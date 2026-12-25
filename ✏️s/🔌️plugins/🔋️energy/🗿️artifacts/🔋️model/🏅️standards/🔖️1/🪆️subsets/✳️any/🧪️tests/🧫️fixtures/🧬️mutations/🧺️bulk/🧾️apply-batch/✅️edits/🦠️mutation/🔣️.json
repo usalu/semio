@@ -1,0 +1,34 @@
+{
+  "mutation": "applyBatch",
+  "groups": [
+    {
+      "mutation": "changeZoneMultiplier",
+      "count": 3,
+      "shared": {
+        "newMultiplier": 4
+      },
+      "columns": {
+        "id": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "mutation": "changeZoneVolume",
+      "count": 2,
+      "shared": {},
+      "columns": {
+        "id": [
+          1,
+          3
+        ],
+        "newVolumeM3": [
+          72.0,
+          96.0
+        ]
+      }
+    }
+  ]
+}

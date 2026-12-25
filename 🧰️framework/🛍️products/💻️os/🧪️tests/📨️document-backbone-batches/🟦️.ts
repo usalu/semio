@@ -117,24 +117,28 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
       });
       const documentId = "doc-retained-bytes";
       const actor = `hub.v1.${"3".repeat(64)}`;
+      const operationBytes = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes / 1024;
       const messageOfSize = (id: string, target: number): Uint8Array => {
-        let textBytes = Math.max(0, target - 128);
+        const count = Math.ceil(target / operationBytes);
+        let textBytes = Math.max(0, target - 256 * count);
         for (let turn = 0; turn < 8; turn += 1) {
+          const each = Math.floor(textBytes / count);
+          const shared = encodePackValue("x".repeat(each));
           const message = encodeBackboneMessage({
             kind: "mutations",
-            envelopes: encodeDocumentBackboneEnvelopeBatchExact([{
-              mutation_id: id,
+            envelopes: encodeDocumentBackboneEnvelopeBatchExact(Array.from({ length: count }, (_, index) => ({
+              mutation_id: `${id}-${index}`,
               document_id: documentId,
               actor: "caller",
               dependencies: [],
               observed: null,
               target: [],
-              diff: { schema: "demo/v1", payload: encodePackValue("x".repeat(textBytes)) },
+              diff: { schema: "demo/v1", payload: index < count - 1 ? shared : encodePackValue("x".repeat(textBytes - each * (count - 1))) },
               inverse: { schema: "demo/v1", payload: encodePackValue(null) },
               timestamp: { actor: 1n, physical_ms: 2n, logical: 3n },
               transaction: null,
               verb: null, line: null,
-            }]),
+            }))),
           });
           if (message.byteLength === target) return message;
           textBytes += target - message.byteLength;
@@ -152,7 +156,8 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
         const state = artifactState(documentId, "space-1")!;
         installVerifiedDocumentBackbonePair(state);
         await handleHubFrame(state, { Session: { actor, color: 1 } });
-        const targets = [262_144, 262_144, 262_144, 262_143] as const;
+        const quarter = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes / 4;
+        const targets = [quarter, quarter, quarter, quarter - 1] as const;
         targets.forEach((target, index) => handleTsRequest({ kind: "send", documentId, clientInstanceId: state.openClientInstanceId, message: { kind: "documentBackbone", message: messageOfSize(`edit-${index}`, target) } }));
         expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - 1);
         expect(state.pendingDocumentBackboneMessages).toBe(4);

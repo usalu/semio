@@ -24,6 +24,11 @@ pub fn diff(payload: &super::CreateMechanicalVentilation, base: &EnergyModelSnap
     {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Schedule {} does not exist.", payload.schedule_id.0), [payload.schedule_id.0.to_string()]);
     }
+    if !(payload.design_flow_m3_s.is_finite() && payload.design_flow_m3_s >= 0.0)
+        || !(payload.fan_total_efficiency > 0.0 && payload.fan_total_efficiency <= 1.0)
+        || !(payload.fan_delta_pressure_pa.is_finite() && payload.fan_delta_pressure_pa >= 0.0) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Mechanical Ventilation {}: flow and fan pressure rise must be finite non-negative values and the fan efficiency must lie in (0, 1].", payload.id.0), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { mechanical_ventilations: Rows::inserting(payload.index as usize, crate::model::MechanicalVentilation {
             id: payload.id,
             zone_id: payload.zone_id,

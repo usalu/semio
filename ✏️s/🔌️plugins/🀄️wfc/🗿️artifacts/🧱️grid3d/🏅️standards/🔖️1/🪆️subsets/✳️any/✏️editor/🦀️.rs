@@ -436,6 +436,16 @@ fn view_required(view: Option<&semio_plugin::ViewModel>) -> Result<&semio_plugin
     view.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid3d.window.required"), "wfc.grid3d.window.required"))
 }
 
+/// 🏠️ The window a fill run lives in, one per view so that every window addresses the same run: the dispatching preview,
+/// else the first preview, else (with no preview open) the dispatching or focused window.
+fn run_window(view_state: Option<&semio_plugin::ViewModel>) -> Option<&str> {
+    let view = view_state?;
+    let dispatching = view.window_id.as_deref().or(view.focused_window_id.as_deref());
+    let mut previews = view.window_instances.iter().filter(|window| window.window_kind_id == preview::WINDOW_KIND_ID).map(|window| window.id.as_str());
+    let first = previews.clone().next();
+    previews.find(|id| Some(*id) == dispatching).or(first).or(dispatching)
+}
+
 fn config_emit(view: Option<&semio_plugin::ViewModel>, mutation: Grid3dWindowConfigMutation) -> Result<Emit<Grid3dMutation>, Fault> {
     Ok(Emit { window_config_mutations: vec![addressed_config(view_required(view)?, mutation)?], ..Default::default() })
 }
@@ -561,8 +571,8 @@ pub fn grid3d_command_emit(
         }
         Grid3dEditorCommand::CollapseSelected { cells } => {
             target_cells(document, &window_config, cells, selected)?;
-            let view = view_required(view_state)?;
-            return Ok(Emit::effect(fill_tool::start_effect(view.window_id.as_deref().or(view.focused_window_id.as_deref()))));
+            view_required(view_state)?;
+            return Ok(Emit::effect(fill_tool::start_effect(run_window(view_state))));
         }
         Grid3dEditorCommand::PickCell { cell_id } | Grid3dEditorCommand::WorldSelect { cell_id } => {
             let Some(cell) = cell_selection::parse_cell(document, cell_id) else {
@@ -621,8 +631,7 @@ pub fn grid3d_command_emit(
             return Ok(Emit::default());
         },
         Grid3dEditorCommand::Solve => {
-            let window = view_state.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref()));
-            return Ok(Emit::effect(fill_tool::start_effect(window)));
+            return Ok(Emit::effect(fill_tool::start_effect(run_window(view_state))));
         }
         Grid3dEditorCommand::ExportMedia { format } => return media::export(document, &shown_tiles(document, shown), format, view_state.map(|view| view.locale)),
         Grid3dEditorCommand::LoadMediaRequest {} => return Ok(media::request()),
@@ -955,6 +964,15 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Grid3dRetainedCommandJobFacto
 #[derive(Default, Clone, Copy)]
 pub struct Grid3dEditor;
 
+/// 📏️ The most bytes the wire of one command may take: an opened file with its name, a part of a finished solve with its head up to what the route admits; everything else keeps the runtime's bound.
+pub fn grid3d_command_wire_maximum(command: &Grid3dEditorCommand) -> usize {
+    match command {
+        Grid3dEditorCommand::ImportMediaFile { .. } => semio_s_plugin_wfc_engine::file_command_wire_bytes(media::GRID3D_FILE_BYTES as usize),
+        Grid3dEditorCommand::CommitFill { .. } => GRID3D_RETAINED_RAW_BYTES,
+        _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+    }
+}
+
 impl ArtifactEditor for Grid3dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
@@ -1132,6 +1150,14 @@ impl ArtifactEditor for Grid3dEditor {
         }
     }
 
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Grid3dEditorCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, grid3d_command_wire_maximum))
+    }
+
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importMediaFile" { media::GRID3D_FILE_BYTES as usize } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
@@ -1291,7 +1317,7 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .action_describe("change-rule", semio_ui_locale::LocalizedLabel::native("Edits one existing adjacency rule in place: its direction, whether it allows or forbids the pair, and optionally its two tiles.", "Bearbeitet eine bestehende Nachbarschaftsregel an Ort und Stelle: Richtung, ob sie das Paar erlaubt oder verbietet, und optional ihre beiden Kacheln."))
         .action_describe("create-rule", semio_ui_locale::LocalizedLabel::native("Allows or forbids tile B on one of the six faces of tile A; pairs no rule mentions are forbidden, so the rules are a closed allow-list.", "Erlaubt oder verbietet Kachel B an einer der sechs Seiten von Kachel A; Paare ohne Regel sind verboten, die Regeln bilden also eine geschlossene Positivliste."))
         .action_describe("delete-rule", semio_ui_locale::LocalizedLabel::native("Removes one adjacency rule by id; since unmentioned pairs are forbidden, deleting an allowing rule narrows what the solve may place.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id; da nicht genannte Paare verboten sind, schränkt das Löschen einer erlaubenden Regel den Löser ein."))
-        .action_describe("pin-cells", semio_ui_locale::LocalizedLabel::native("Pins the named or selected cells to one tile, by default the armed one; restrictions there are dropped and masked cells are skipped.", "Heftet die genannten oder ausgewählten Zellen an eine Kachel an, ohne Angabe an die gewählte; Einschränkungen dort entfallen und ausgeblendete Zellen werden übersprungen."))
+        .action_describe("pin-cells", semio_ui_locale::LocalizedLabel::native("Pins the named or selected cells to one tile, by default the armed one; refused when a cell is masked or its restriction excludes the tile.", "Heftet die genannten oder ausgewählten Zellen an eine Kachel an, ohne Angabe an die gewählte; wird abgelehnt, wenn eine Zelle ausgeblendet ist oder ihre Einschränkung die Kachel ausschließt."))
         .action_describe("restrict-cells", semio_ui_locale::LocalizedLabel::native("Limits the named or selected cells to a set of candidate tiles, so the collapse may only choose among them; pins there are released.", "Beschränkt die genannten oder ausgewählten Zellen auf eine Menge möglicher Kacheln, sodass der Kollaps nur unter diesen wählt; Anheftungen dort werden gelöst."))
         .action_describe("release-cells", semio_ui_locale::LocalizedLabel::native("Drops every pin and restriction of the named or selected cells, so any tile may be placed there again.", "Entfernt alle Anheftungen und Einschränkungen der genannten oder ausgewählten Zellen, sodass dort wieder jede Kachel möglich ist."))
         .action_describe("mask-cells", semio_ui_locale::LocalizedLabel::native("Carves the named or selected cells out of the grid so the collapse leaves them empty, which shapes non-box volumes.", "Nimmt die genannten oder ausgewählten Zellen aus dem Raster, sodass der Kollaps sie leer lässt, womit sich Nicht-Quader-Formen bilden."))

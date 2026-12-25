@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "locks", "steps"],
+        "properties": {
+          "name": { "type": "string" },
+          "locks": { "enum": [true, false, "refused", "silent"] },
+          "user": { "type": "string" },
+          "steps": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "object", "additionalProperties": false, "required": ["open", "actor"], "properties": { "open": { "type": "string" }, "actor": { "type": "string" }, "copiedFrom": { "type": "string" } } },
+                { "type": "object", "additionalProperties": false, "required": ["close"], "properties": { "close": { "type": "string" } } },
+                { "type": "object", "additionalProperties": false, "required": ["add", "in"], "properties": { "add": { "type": "string" }, "in": { "type": "string" } } },
+                { "type": "object", "additionalProperties": false, "required": ["undo", "walls"], "properties": { "undo": { "type": "string" }, "walls": { "type": "array", "items": { "type": "string" } } } }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

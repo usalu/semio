@@ -41,6 +41,7 @@ use semio_plugin::WorldSunConfig;
 #[allow(unused_imports)]
 use std::collections::HashSet;
 use crate::editor::shooting::modes::edit::windows::scene::*;
+use crate::editor::shooting::transient::ShootingTransient;
 use crate::editor::shooting::unit_tests::context::{scene_window_measures, shooting_app};
 
 #[semio_framework_async_macros::async_test]
@@ -55,6 +56,7 @@ async fn renders_world_model_scene() {
     assert_eq!(frame["shape"], json!("rectangle"));
     let fit: Value = parse(scene.fit_json.as_deref().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(fit["enabled"], json!(true));
+    assert_eq!((scene.domain_id.as_deref(), scene.domain_granularity_id.as_deref()), (Some("assets"), Some("asset")));
     let camera: Value = parse(&scene.camera_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(camera["zoom"], json!(1.0));
     assert_eq!(camera["projection"], json!({ "mode": { "kind": "threePoint", "fov": camera["fov"] }, "orientation": { "type": "free" } }));
@@ -88,4 +90,29 @@ async fn definition_declares_the_world_3d_surface_and_body_key() {
 fn inline_mesh_identity_uses_stable_asset_id() {
     let asset = ShootingAsset { id: "asset-7".into(), name: "inline".into(), url: format!("data:model/gltf-binary;base64,{}", "QUJD".repeat(1000)), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None };
     assert_eq!(super::asset_mesh_id(&asset), "mesh:shooting:asset-7");
+}
+
+#[test]
+fn the_scene_shows_the_active_asset_and_a_picked_group_with_it() {
+    let asset = |id: &str| ShootingAsset { id: id.into(), name: id.into(), url: String::new(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None };
+    let snapshot = ShootingSnapshot { assets: vec![asset("a"), asset("b"), asset("c")], active_asset_id: "b".into(), ..Default::default() };
+    let shown = |selected: &[&str]| shown_assets(&snapshot, &selected.iter().map(|id| id.to_string()).collect::<Vec<_>>()).into_iter().map(|asset| asset.id.clone()).collect::<Vec<_>>();
+    assert_eq!(shown(&[]), ["b"]);
+    assert_eq!(shown(&["a"]), ["a", "b"]);
+    assert_eq!(shown(&["a", "c"]), ["a", "b", "c"]);
+}
+
+/// 🎯️ Handles need picked assets and a transform utility, sit at the centre of the picked models, and the payload answers
+/// with the picked ids, so that a cleared selection reaches the host.
+#[test]
+fn transform_handles_follow_the_picked_models() {
+    let asset = |id: &str, x: f64| ShootingAsset { id: id.into(), name: id.into(), url: format!("{id}.glb"), format: "glb".into(), origin: [x, 2.0, 0.0], orientation: None, scale: None };
+    let snapshot = ShootingSnapshot { assets: vec![asset("a", 0.0), asset("b", 4.0)], ..Default::default() };
+    let picked = ["a".to_string(), "b".to_string()];
+    let read = ShootingTransient::default().with_report(&crate::editor::shooting::transient::layers_token("a.glb"), &[], false, &[0.0, 0.0, 400.0, 2.0, 2.0, 420.0]);
+    let shown = |utility: &str, selected: &[String]| parse(&world_selection_json(&snapshot, utility, selected, &read.models), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert_eq!(crate::editor::shooting::ui_helpers_and_io::gumball_pivot(&snapshot, &picked, &[]), Some([2.0, 2.0, 0.0]));
+    assert_eq!(crate::editor::shooting::ui_helpers_and_io::gumball_pivot(&snapshot, &picked[..1], &read.models), Some([1.0, 3.0, 410.0]));
+    assert_eq!((shown("move", &picked)["gumballActive"].clone(), shown("move", &[])["gumballActive"].clone(), shown("", &picked)["gumballActive"].clone()), (json!(true), json!(false), json!(false)));
+    assert_eq!((shown("move", &picked)["ids"].clone(), shown("move", &[])["ids"].clone()), (json!(["a", "b"]), json!([])));
 }

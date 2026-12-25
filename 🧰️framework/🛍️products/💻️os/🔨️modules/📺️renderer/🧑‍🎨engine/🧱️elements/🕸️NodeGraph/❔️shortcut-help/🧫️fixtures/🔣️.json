@@ -1,0 +1,11 @@
+{
+  "chords": [
+    { "chord": ["mod", "a"], "apple": false, "language": "en", "names": ["Ctrl", "A"] },
+    { "chord": ["mod", "a"], "apple": true, "language": "en", "names": ["Cmd", "A"] },
+    { "chord": ["mod", "shift", "z"], "apple": false, "language": "de-CH", "names": ["Strg", "Umschalt", "Z"] },
+    { "chord": ["mod", "shift", "z"], "apple": true, "language": "de", "names": ["Cmd", "Umschalt", "Z"] },
+    { "chord": ["alt", "arrows"], "apple": true, "language": "en", "names": ["Option", "Arrow keys"] },
+    { "chord": ["delete"], "apple": false, "language": "de", "names": ["Entf"] },
+    { "chord": ["shift", "f10"], "apple": false, "language": "en", "names": ["Shift", "F10"] }
+  ]
+}

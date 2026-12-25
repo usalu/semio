@@ -1,3 +1,4 @@
+CREATE TABLE dwg_opaque_object (id INTEGER PRIMARY KEY REFERENCES dwg_object(id), document TEXT NOT NULL);
 CREATE TABLE dwg_placeholder (id INTEGER PRIMARY KEY REFERENCES dwg_object(id));
 CREATE TABLE dwg_dictionary_variable (id INTEGER PRIMARY KEY REFERENCES dwg_object(id), value TEXT NOT NULL);
 CREATE TABLE dwg_annotation_scale (

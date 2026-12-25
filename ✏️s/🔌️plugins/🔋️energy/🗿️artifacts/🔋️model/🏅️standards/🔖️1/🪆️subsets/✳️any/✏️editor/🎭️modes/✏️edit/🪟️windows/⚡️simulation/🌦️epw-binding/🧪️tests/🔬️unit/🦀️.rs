@@ -1,0 +1,98 @@
+use super::*;
+use crate::editor_commands::{OPEN_WEATHER_FILE_ACTION_ID, READ_WEATHER_STATION_ACTION_ID};
+
+const FIXTURE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🌦️bind-epw/🔣️.json");
+
+fn text(node: BuiltNode) -> String {
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |root| serde_json::to_string(root).expect("item projects"))
+}
+
+#[test]
+fn the_import_entry_asks_the_shell_to_bind_the_picked_file() {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    let expected = &fixture["importTreeItem"];
+    let action = import_weather_action();
+    assert_eq!(action.id.as_str(), expected["action"].as_str().unwrap());
+    let declared: Vec<&str> = action.args.iter().map(|argument| argument.id.as_str()).collect();
+    assert_eq!(declared, expected["args"].as_object().unwrap().keys().map(String::as_str).collect::<Vec<_>>());
+    for locale in [Locale::En, Locale::De] {
+        let item = text(import_tree_item(locale).unwrap());
+        assert!(item.contains(expected["action"].as_str().unwrap()));
+        for (key, value) in expected["args"].as_object().unwrap() {
+            assert!(item.contains(key.as_str()) && item.contains(value.as_str().unwrap()), "{key} is missing from {item}");
+        }
+    }
+}
+
+fn linked() -> store::ArtifactLink {
+    let mut link = EnergyWeatherSource::DenverTmy3.link().unwrap();
+    link.target.artifact_id = "doc-01J9ZQ".into();
+    link
+}
+
+fn view() -> semio_plugin::ViewModel {
+    let mut view = semio_plugin::ViewModel::default();
+    view.window_instances = vec![semio_framework::ViewWindowInstance { id: "w-run".into(), window_kind_id: super::super::WINDOW_KIND_ID.into() }];
+    view
+}
+
+fn stored(station: &Station) -> EnergySimulationWindowTransient {
+    EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(station) }
+}
+
+fn lines(weather: Option<&store::ArtifactLink>, station: Option<&Station>, read: bool, locale: Locale) -> String {
+    station_controls(weather, station, read, locale).unwrap().into_iter().map(text).collect()
+}
+
+#[test]
+fn a_stored_summary_reads_back_as_the_summary_it_was() {
+    let summary = crate::session::denver_summary().unwrap();
+    let link = linked();
+    let station = Station::of(&stored(&Station::ready(&link.target.to_uri(), summary)), Some(&link)).unwrap();
+    assert_eq!(station.weather_summary().as_ref(), Some(summary));
+    let mut other = link.clone();
+    other.target.artifact_id = "another".into();
+    assert!(Station::of(&stored(&station), Some(&other)).is_none(), "a station of another artifact is not shown");
+    assert!(Station::of(&EnergySimulationWindowTransient::default(), Some(&link)).is_none());
+}
+
+#[test]
+fn binding_a_linked_artifact_starts_one_read_for_each_simulation_window() {
+    let mut emit = reading_emit::<(), ()>(&linked(), Some(&view())).unwrap();
+    assert_eq!(emit.ephemeral_writes.iter().map(|write| write.window_id().to_string()).collect::<Vec<_>>(), ["w-run"]);
+    assert_eq!(emit.tasks.len(), 1);
+    emit.tasks.pop().unwrap().dispose_cold();
+    assert!(reading_emit::<(), ()>(&linked(), None).unwrap().tasks.is_empty());
+    assert!(reading_emit::<(), ()>(&EnergyWeatherSource::DenverTmy3.link().unwrap(), Some(&view())).unwrap().tasks.is_empty());
+}
+
+#[test]
+fn the_station_entries_follow_the_read() {
+    let link = linked();
+    let address = link.target.to_uri();
+    assert!(station_controls(None, None, false, Locale::En).unwrap().is_empty());
+    assert!(station_controls(Some(&link), None, true, Locale::En).unwrap().is_empty());
+    assert!(station_controls(Some(&link), Some(&Station::ready(&address, crate::session::denver_summary().unwrap())), false, Locale::En).unwrap().is_empty());
+    let unknown = lines(Some(&link), None, false, Locale::En);
+    assert!(unknown.contains(OPEN_WEATHER_FILE_ACTION_ID) && unknown.contains(READ_WEATHER_STATION_ACTION_ID));
+    assert!(lines(Some(&link), Some(&Station::reading(&address)), false, Locale::De).contains("Station wird gelesen"));
+    for (locale, message, button) in [(Locale::En, "The weather file is not open.", "Open weather file"), (Locale::De, "Die Wetterdatei ist nicht geöffnet.", "Wetterdatei öffnen")] {
+        let station = Station::refused(&address, "artifact.link.resolve");
+        assert!(station.blocks_run());
+        let closed = lines(Some(&link), Some(&station), false, locale);
+        assert!(closed.contains(message) && closed.contains(button) && closed.contains(OPEN_WEATHER_FILE_ACTION_ID), "{closed}");
+    }
+    let native = lines(Some(&link), Some(&Station::refused(&address, "not-wired")), false, Locale::En);
+    assert!(native.contains("not available in the desktop app yet") && !native.contains(OPEN_WEATHER_FILE_ACTION_ID));
+    assert!(lines(Some(&link), Some(&Station::answered(&address, b"junk")), false, Locale::De).contains("kein lesbares Wetter"));
+}
+
+#[test]
+fn opening_asks_the_shell_to_open_the_linked_artifact_and_read_it_afterwards() {
+    let emit = open_emit::<(), ()>(&linked());
+    let [semio_framework::kernel::Effect::ReplayShellCommand { action_id, args: Some(args) }] = emit.effects.as_slice() else { panic!("one shell command") };
+    assert_eq!(action_id, "os.open-artifact");
+    assert_eq!(args.get("documentId").and_then(semio_framework_value::DslValue::as_str), Some("doc-01J9ZQ"));
+    assert_eq!(args.get("thenAction").and_then(semio_framework_value::DslValue::as_str), Some(READ_WEATHER_STATION_ACTION_ID));
+    assert!(open_emit::<(), ()>(&EnergyWeatherSource::DenverTmy3.link().unwrap()).effects.is_empty());
+}

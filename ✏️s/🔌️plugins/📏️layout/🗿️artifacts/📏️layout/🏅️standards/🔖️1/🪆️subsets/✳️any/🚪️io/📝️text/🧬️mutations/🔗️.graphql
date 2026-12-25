@@ -29,8 +29,8 @@ input ChangeFrameWrapMode { pageId: String! frameId: String! newWrapMode: String
 input ChangeFrameColumns { pageId: String! frameId: String! newColumns: Float! }
 input UpdateGrid { baselineGrid: Float! baselineOffset: Float! snapToBaseline: Boolean! }
 input SetFrameFlags { pageId: String! frameId: String! locked: Boolean visible: Boolean }
-input UpdateParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Float! leading: Float! tracking: Float! alignment: String! }
-input UpdateTextFrame { pageId: String! frameId: String! storyId: String! threadNext: String insetX: Float! insetY: Float! insetWidth: Float! insetHeight: Float! }
+input UpdateParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Float! leading: Float! tracking: Float! alignment: String! spaceBefore: Float spaceAfter: Float firstLineIndent: Float leftIndent: Float rightIndent: Float listKind: String listMarker: String }
+input UpdateTextFrame { pageId: String! frameId: String! storyId: String! threadNext: String insetX: Float! insetY: Float! insetWidth: Float! insetHeight: Float! verticalAlign: String }
 input UpdateCardFrame { pageId: String! frameId: String! content: String linkId: String }
 input UpdateLayer { pageId: String! layerId: String! name: String! visible: Boolean! locked: Boolean! }
 input CreateCharacterStyle { id: String! name: String index: Int }
@@ -61,5 +61,11 @@ input SetParentPageContent { id: String! layers: Bytes! frames: Bytes! }
 input ReplaceDocument { document: Bytes! }
 input SetPageBackgroundDrawing { pageId: String! drawing: Bytes }
 input DeleteLayer { pageId: String! id: String! }
+input FrameGroup { id: String! name: String! parentId: String frameIds: [String!]! }
+input GroupFrames { pageId: String! id: String! name: String! parentId: String targets: [String!]! }
+input UngroupFrames { pageId: String! id: String! }
+input RenameGroup { pageId: String! id: String! name: String! }
+input AddGroupFrames { pageId: String! id: String! targets: [String!]! }
+input SetPageGroups { pageId: String! groups: [FrameGroup!]! }
 
-union LayoutMutation = RenameLayout | ChangePrintTarget | ChangeDataFields | CreatePage | DeletePage | RenamePage | ChangePageWidth | ChangePageHeight | UpdatePageMargins | UpdatePageColumns | ReorderPages | CreateStory | DeleteStory | EditStory | CreateLink | DeleteLink | ChangeLinkPath | CreateFrame | DeleteFrame | MoveFrame | ResizeFrame | RotateFrame | ChangeFrameFill | ChangeFrameStroke | ChangeFrameWrapMode | ChangeFrameColumns | UpdateGrid | SetFrameFlags | UpdateParagraphStyle | UpdateTextFrame | UpdateCardFrame | UpdateLayer | CreateCharacterStyle | DeleteCharacterStyle | UpdateCharacterStyle | UpdateParentPage | UpdateSpread | SetPageParent | SetPageGuides | SetStoryRuns | UpdateLink | SetPageOverrides | CreateLayer | SetFrameLayer | ReorderFrame | DragFrames | RotateFrames | ScaleFrames | CreateParagraphStyle | DeleteParagraphStyle | CreateParentPage | DeleteParentPage | CreateSpread | DeleteSpread | SetPageSpread | ReorderLayer | SetParentPageContent | ReplaceDocument | SetPageBackgroundDrawing | DeleteLayer
+union LayoutMutation = RenameLayout | ChangePrintTarget | ChangeDataFields | CreatePage | DeletePage | RenamePage | ChangePageWidth | ChangePageHeight | UpdatePageMargins | UpdatePageColumns | ReorderPages | CreateStory | DeleteStory | EditStory | CreateLink | DeleteLink | ChangeLinkPath | CreateFrame | DeleteFrame | MoveFrame | ResizeFrame | RotateFrame | ChangeFrameFill | ChangeFrameStroke | ChangeFrameWrapMode | ChangeFrameColumns | UpdateGrid | SetFrameFlags | UpdateParagraphStyle | UpdateTextFrame | UpdateCardFrame | UpdateLayer | CreateCharacterStyle | DeleteCharacterStyle | UpdateCharacterStyle | UpdateParentPage | UpdateSpread | SetPageParent | SetPageGuides | SetStoryRuns | UpdateLink | SetPageOverrides | CreateLayer | SetFrameLayer | ReorderFrame | DragFrames | RotateFrames | ScaleFrames | CreateParagraphStyle | DeleteParagraphStyle | CreateParentPage | DeleteParentPage | CreateSpread | DeleteSpread | SetPageSpread | ReorderLayer | SetParentPageContent | ReplaceDocument | SetPageBackgroundDrawing | DeleteLayer | GroupFrames | UngroupFrames | RenameGroup | SetPageGroups | AddGroupFrames

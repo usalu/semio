@@ -5,39 +5,39 @@ use super::*;
 #[path="🔃️flip/🦀️.rs"]
 mod flip;
 
-pub(super) struct Inflate {
-    pub(super) snapshot:Snapshot,
-    pub(super) input:Vec<FaceId>,
-    pub(super) selected:HistoryFoldSet<u32>,
-    pub(super) amount:f32,
-    pub(super) inset:bool,
-    pub(super) normals:HistoryFoldIndex<u32,Vec3>,
-    pub(super) boundary:HistoryFoldIndex<(u32,u32),(u32,u32,usize,u32)>,
-    pub(super) edges:HistoryFoldSet<(u32,u32)>,
-    pub(super) displaced:HistoryFoldIndex<u32,u32>,
-    pub(super) last_vertex:Option<u32>,
-    pub(super) last_edge:Option<(u32,u32)>,
-    pub(super) soup:Soup,
-    pub(super) borders:Vec<Vec<u32>>,
-    pub(super) inner:Vec<u32>,
-    pub(super) corners:Vec<u32>,
-    pub(super) cursor:usize,
-    pub(super) face:usize,
-    pub(super) corner:usize,
-    pub(super) emitted_corners:usize,
-    pub(super) build:Option<Build>,
-    pub(super) vertex_sources:Vec<SourceVertex>,
-    pub(super) source_faces:Vec<u32>,
-    pub(super) border_faces:Vec<u32>,
-    pub(super) attributes:Option<SourceAttributeRemap>,
-    pub(super) phase:u8,
+pub struct Inflate {
+    pub snapshot:Snapshot,
+    pub input:Vec<FaceId>,
+    pub selected:HistoryFoldSet<u32>,
+    pub amount:f32,
+    pub inset:bool,
+    pub normals:HistoryFoldIndex<u32,Vec3>,
+    pub boundary:HistoryFoldIndex<(u32,u32),(u32,u32,usize,u32)>,
+    pub edges:HistoryFoldSet<(u32,u32)>,
+    pub displaced:HistoryFoldIndex<u32,u32>,
+    pub last_vertex:Option<u32>,
+    pub last_edge:Option<(u32,u32)>,
+    pub soup:Soup,
+    pub borders:Vec<Vec<u32>>,
+    pub inner:Vec<u32>,
+    pub corners:Vec<u32>,
+    pub cursor:usize,
+    pub face:usize,
+    pub corner:usize,
+    pub emitted_corners:usize,
+    pub build:Option<Build>,
+    pub vertex_sources:Vec<SourceVertex>,
+    pub source_faces:Vec<u32>,
+    pub border_faces:Vec<u32>,
+    pub attributes:Option<SourceAttributeRemap>,
+    pub phase:u8,
 }
 
 impl Inflate {
-    pub(super) fn phase(&self)->&'static str { if self.inset {["inset-selection","snapshot","inset-vertices","inset-borders","inset-corners","inset-transfer","inset-reconstruct","inset-source-vertices","inset-source-remap","inset-surface","inset-attributes"][self.phase as usize]}else {["extrude-selection","snapshot","extrude-boundaries","extrude-vertices","extrude-corners","extrude-borders","extrude-reconstruct","extrude-source-vertices","extrude-source-remap","extrude-surface","extrude-attributes"][self.phase as usize]} }
+    pub fn phase(&self)->&'static str { if self.inset {["inset-selection","snapshot","inset-vertices","inset-borders","inset-corners","inset-transfer","inset-reconstruct","inset-source-vertices","inset-source-remap","inset-surface","inset-attributes"][self.phase as usize]}else {["extrude-selection","snapshot","extrude-boundaries","extrude-vertices","extrude-corners","extrude-borders","extrude-reconstruct","extrude-source-vertices","extrude-source-remap","extrude-surface","extrude-attributes"][self.phase as usize]} }
     fn admit_position(&self)->MeshResult<()> {if self.soup.positions.len()>=100_000 {Err(MeshKernelError::InvalidInput("face expansion exceeds vertex capacity".into()))}else {Ok(())}}
     fn admit_face(&mut self,corners:usize)->MeshResult<()> {if self.soup.faces.len()>=100_000 || self.emitted_corners.saturating_add(corners)>600_000 {return Err(MeshKernelError::InvalidInput("face expansion exceeds mesh capacity".into()));}self.emitted_corners+=corners;Ok(())}
-    pub(super) fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
+    pub fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
         match self.phase {
             0=>{if self.cursor==self.input.len() {self.cursor=0;self.phase=1;}else {let face=self.input[self.cursor];self.snapshot.source.face_boundary(face)?;if !self.selected.insert(face.0) {return Err(MeshKernelError::InvalidInput("duplicate selected face".into()));}self.cursor+=1;}}
             1=>{if self.snapshot.complete() {self.soup.positions=std::mem::take(&mut self.snapshot.soup.positions);self.cursor=0;self.phase=7;}}
@@ -83,32 +83,32 @@ impl Inflate {
     }
 }
 
-pub(super) struct Orient {
-    pub(super) input:Option<Vec<FaceId>>,
-    pub(super) flip_count:usize,
-    pub(super) snapshot:Snapshot,
-    pub(super) attributes:Option<SourceAttributeRemap>,
-    pub(super) edges:HistoryFoldIndex<(u32,u32),Vec<(usize,bool)>>,
-    pub(super) keys:Vec<(u32,u32)>,
-    pub(super) adjacency:Vec<Vec<(usize,bool)>>,
-    pub(super) component:Vec<usize>,
-    pub(super) outward_flip:Vec<bool>,
-    pub(super) shell:Option<ShellWinding>,
-    pub(super) flipped:Vec<bool>,
-    pub(super) flip_incidence:Vec<u8>,
-    pub(super) stack:Vec<usize>,
-    pub(super) active:Option<usize>,
-    pub(super) face:usize,
-    pub(super) corner:usize,
-    pub(super) cursor:usize,
-    pub(super) neighbor:usize,
-    pub(super) reversing:usize,
-    pub(super) incidence:u8,
-    pub(super) build:Option<Build>,
-    pub(super) phase:u8,
+pub struct Orient {
+    pub input:Option<Vec<FaceId>>,
+    pub flip_count:usize,
+    pub snapshot:Snapshot,
+    pub attributes:Option<SourceAttributeRemap>,
+    pub edges:HistoryFoldIndex<(u32,u32),Vec<(usize,bool)>>,
+    pub keys:Vec<(u32,u32)>,
+    pub adjacency:Vec<Vec<(usize,bool)>>,
+    pub component:Vec<usize>,
+    pub outward_flip:Vec<bool>,
+    pub shell:Option<ShellWinding>,
+    pub flipped:Vec<bool>,
+    pub flip_incidence:Vec<u8>,
+    pub stack:Vec<usize>,
+    pub active:Option<usize>,
+    pub face:usize,
+    pub corner:usize,
+    pub cursor:usize,
+    pub neighbor:usize,
+    pub reversing:usize,
+    pub incidence:u8,
+    pub build:Option<Build>,
+    pub phase:u8,
 }
 
-pub(super) struct ShellWinding {
+pub struct ShellWinding {
     seed:usize,
     origin:[f64;3],
     corner:usize,
@@ -134,20 +134,20 @@ impl ShellWinding {
         self.volume=next;
     }
 
-    pub(super) fn reverse(&self)->bool {self.closed&&self.volume<0.0}
+    pub fn reverse(&self)->bool {self.closed&&self.volume<0.0}
 }
 
 impl Orient {
-    pub(super) fn phase(&self)->&'static str {
+    pub fn phase(&self)->&'static str {
         if self.input.is_none() {
             match self.phase {10|11=>return "orient-normal-incidence",12=>return "orient-authored-normals",15=>return "orient-surface",_=>{}}
         }
         ["snapshot","orient-initialize","orient-incidence","orient-adjacency","orient-components","orient-corners","orient-reconstruct","orient-attributes","flip-selection","flip-face-backing","flip-vertex-backing","flip-incidence","flip-normals","flip-winding","flip-publish"][self.phase as usize] }
-    pub(super) fn surface_demand(&self,copy:usize)->Result<Option<semio_framework_value::RetirementDemand>,semio_framework_value::ValueError> {
+    pub fn surface_demand(&self,copy:usize)->Result<Option<semio_framework_value::RetirementDemand>,semio_framework_value::ValueError> {
         if self.phase==15 {return self.attributes.as_ref().unwrap().refined_surface_demand(&self.snapshot.source,copy);}
         Ok(self.flip_surface_demand())
     }
-    pub(super) fn initialization_demands(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
+    pub fn initialization_demands(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
         let count=self.snapshot.soup.faces.len();
         let bytes=if self.adjacency.capacity()<count {size_of::<Vec<(usize,bool)>>()}
             else if self.component.capacity()<count {size_of::<usize>()}
@@ -157,7 +157,7 @@ impl Orient {
         let copy=if bytes!=0||self.cursor==count {0}else {size_of::<Vec<(usize,bool)>>()+size_of::<usize>()+2*size_of::<bool>()};
         Ok(semio_framework_value::RetirementDemand {copy_bytes:copy,capacity_bytes:capacity,depth:3,..Default::default()})
     }
-    pub(super) fn incidence_demands(&self,copy:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
+    pub fn incidence_demands(&self,copy:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
         use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind};
         if self.face==self.snapshot.soup.faces.len() {return Ok(RetirementDemand {depth:3,..Default::default()});}
         let face=&self.snapshot.soup.faces[self.face];let(a,b)=(face[self.corner],face[(self.corner+1)%face.len()]);let key=(a.min(b),a.max(b));
@@ -170,7 +170,7 @@ impl Orient {
         let depth=child_depth.checked_add(2).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"original incidence parent depth overflow"))?;
         Ok(RetirementDemand {copy_bytes,capacity_bytes,depth,..Default::default()})
     }
-    pub(super) fn adjacency_demands(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
+    pub fn adjacency_demands(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
         use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind};
         if self.cursor==self.keys.len() {return Ok(RetirementDemand {depth:3,..Default::default()});}
         let key=self.keys[self.cursor];let owners=self.edges.get(&key).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original adjacency lost its edge owner row"))?;
@@ -182,7 +182,7 @@ impl Orient {
         if capacity_bytes==0&&row.len()==row.capacity() {return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original adjacency exceeds its face corner backing"));}
         Ok(RetirementDemand {copy_bytes:if capacity_bytes==0 {size_of::<(usize,bool)>()}else {0},capacity_bytes,depth,..Default::default()})
     }
-    pub(super) fn components_demands(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
+    pub fn components_demands(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
         use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind};
         let mut push_bytes=0;
         let mut sign_bytes=0;
@@ -205,7 +205,7 @@ impl Orient {
         if push_bytes!=0&&capacity_bytes==0&&self.stack.len()==self.stack.capacity() {return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original component stack exceeds its face backing"));}
         Ok(RetirementDemand {copy_bytes:if capacity_bytes!=0 {0}else {copy_bytes},capacity_bytes,depth:3,..Default::default()})
     }
-    pub(super) fn accumulates(&self,face:usize,shell:&ShellWinding)->bool {
+    pub fn accumulates(&self,face:usize,shell:&ShellWinding)->bool {
         shell.closed && shell.corner<self.snapshot.soup.faces[face].len()-2
     }
 
@@ -262,11 +262,11 @@ impl Orient {
         Ok(())
     }
 
-    pub(super) fn corners_demands(&self)->semio_framework_value::RetirementDemand {
+    pub fn corners_demands(&self)->semio_framework_value::RetirementDemand {
         let swapping=self.snapshot.soup.faces.get(self.face).is_some_and(|face|self.reverses_face(self.face)&&self.reversing<face.len()/2);
         semio_framework_value::RetirementDemand {copy_bytes:if swapping {2*size_of::<u32>()}else {0},depth:3,..Default::default()}
     }
-    pub(super) fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
+    pub fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
         if (8..=14).contains(&self.phase) {return self.advance_flip(grant,receipt);}
         match self.phase {
             0=>{if self.snapshot.complete() {self.phase=1;}}
@@ -360,31 +360,31 @@ impl Orient {
     }
 }
 
-pub(super) struct FillHoles {
-    pub(super) snapshot:Snapshot,
-    pub(super) visited:HistoryFoldSet<u32>,
-    pub(super) vertices:Vec<u32>,
-    pub(super) boundary_edges:Vec<u32>,
-    pub(super) cap:Vec<u32>,
-    pub(super) cap_faces:Vec<u32>,
-    pub(super) corner_sources:Vec<Option<u32>>,
-    pub(super) edge_sources:Vec<Option<u32>>,
-    pub(super) face_sources:Vec<Vec<u32>>,
-    pub(super) attributes:Option<SourceAttributeRemap>,
-    pub(super) cursor:usize,
-    pub(super) start:u32,
-    pub(super) probe:u32,
-    pub(super) rotations:usize,
-    pub(super) corner:usize,
-    pub(super) corners:usize,
-    pub(super) filled:usize,
-    pub(super) build:Option<Build>,
-    pub(super) phase:u8,
+pub struct FillHoles {
+    pub snapshot:Snapshot,
+    pub visited:HistoryFoldSet<u32>,
+    pub vertices:Vec<u32>,
+    pub boundary_edges:Vec<u32>,
+    pub cap:Vec<u32>,
+    pub cap_faces:Vec<u32>,
+    pub corner_sources:Vec<Option<u32>>,
+    pub edge_sources:Vec<Option<u32>>,
+    pub face_sources:Vec<Vec<u32>>,
+    pub attributes:Option<SourceAttributeRemap>,
+    pub cursor:usize,
+    pub start:u32,
+    pub probe:u32,
+    pub rotations:usize,
+    pub corner:usize,
+    pub corners:usize,
+    pub filled:usize,
+    pub build:Option<Build>,
+    pub phase:u8,
 }
 
 impl FillHoles {
-    pub(super) fn phase(&self)->&'static str { ["snapshot","fill-holes-boundaries","fill-holes-rotate","fill-holes-corners","fill-holes-reconstruct","fill-holes-source-corners","fill-holes-source-faces","fill-holes-attributes","fill-holes-surface"][self.phase as usize] }
-    pub(super) fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
+    pub fn phase(&self)->&'static str { ["snapshot","fill-holes-boundaries","fill-holes-rotate","fill-holes-corners","fill-holes-reconstruct","fill-holes-source-corners","fill-holes-source-faces","fill-holes-attributes","fill-holes-surface"][self.phase as usize] }
+    pub fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
         match self.phase {
             0=>{if self.snapshot.complete() {self.cursor=0;self.phase=5;}}
             1=>{

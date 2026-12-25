@@ -1,0 +1,405 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
+@@ -24,7 +24,9 @@
+ import { shellAppFault } from "@semio-tech/framework/mcp/channel";
+ import type { BridgeInstanceRef } from "@semio-tech/framework/mcp/bridge";
+ import { LOCAL_SESSION_RECLAIM_INTERVAL_MS } from "../../🎚️shell-model/🟦️.tsx";
+-import { hubBootstrapOriginV1, hubSessionStorageV1, readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
++import { hubBootstrapOriginV1, hubSessionStorageV1, readViteSEnv, shellActorId } from "../../🔐️identity-binding/🟦️.ts";
++import { holdPluginRuntimeActor, setPluginRuntimeActor } from "../../../🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts";
++import { browserShellSessionPortsV1, openShellSessionV1 } from "../../🪪️shell-session/🟦️.ts";
+ import { type DirectoryCommandResultSlotV1, type SpaceArtifactCreationOwnerV1 } from "../../🧾️space-artifact-creation/🟦️.ts";
+ import { type ShellSpaceAdministrationStateV1 } from "../../🏠️space-administration/🟦️.ts";
+ import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
+@@ -37,7 +39,7 @@
+   const {
+     measuredDevice, dispatch, historyStore, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale,
+     uiTerminology, uiThemeId, uiCustomThemes, uiThemeDraft, refreshHistorySnapshot, dialogOpeningRef, liveDialogRef,
+-    openSpaceId, sessionRef, hostPorts
++    openSpaceId, sessionRef, hostPorts, scope, ephemeral
+   } = core;
+   const documentAccess = hostPorts?.documentAccess;
+   const uiDevice: ElementsSurfaceDevice = measuredDevice === "desktop" ? uiLayout : measuredDevice;
+@@ -50,11 +52,10 @@
+   /** 🧵️ Lazily-created worker running `🟦️backbone-🟦️worker.ts` — one per shell instance, reused across `openDocument` calls. */
+   const backboneWorkerRef = useRef<Worker | null>(null);
+   const backboneWorkerStreamsDetachRef = useRef<(() => void) | null>(null);
+-  /** 🪪️ Per-tab session id component of the actor (contract §C0 `user:{userId}#{shellSessionId}`) —
+-   * stable for this tab's whole lifetime, shared by both the pre-identity `client-{id}` actor and the
+-   * post-sign-in `user:{userId}#{id}` one, so a tab's actor id only ever changes its PREFIX on sign-in,
+-   * never re-mints the suffix mid-session. */
+-  const shellSessionIdRef = useRef<string>(Math.random().toString(36).slice(2));
++  /** 🪪️ The session id component of the actor (contract §C0 `user:{userId}#{shellSessionId}`): shells open at the same time have different ones, and a reload or a later visit claims the one it had, so the kept edits stay this shell's own to undo. */
++  const shellSessionRef = useRef<ReturnType<typeof openShellSessionV1> | null>(null);
++  shellSessionRef.current ??= openShellSessionV1(browserShellSessionPortsV1(scope.storage, ephemeral, scope.shellId));
++  const shellSessionIdRef = useRef<string>(shellSessionRef.current.sessionId);
+   /** 🖋️ Stable per-tab actor id for hub `Hello`/presence frames and operation-origin filtering. */
+   const shellActorIdRef = useRef<string>(`client-${shellSessionIdRef.current}`);
+   /** 🎛️ This host's real chrome as the bridge sees it. `useAgentBridge` runs before `dispatch`/`dock`
+@@ -101,7 +102,7 @@
+   /** 🎯️ Who this shell is for the agent-bridge offer — assigned once the hub connection port exists below. */
+   const agentBridgeOfferScopeRef = useRef<(signal: AbortSignal) => Promise<AgentBridgeOfferScopeV1>>(async () => null);
+   const agentBridge = useAgentBridge({
+-    shellSessionId: shellSessionIdRef.current,
++    shellSessionId: shellSessionRef.current.sessionId,
+     offerScope: useCallback((signal: AbortSignal) => agentBridgeOfferScopeRef.current(signal), []),
+     instances: agentBridgeInstances,
+     shellPort: useMemo(() => followAgentShellPortV1(applyAgentShellCommandRef), []),
+@@ -113,6 +114,13 @@
+   const [identity, setIdentity] = useState<Identity | null>(null);
+   const identityRef = useRef<Identity | null>(null);
+   identityRef.current = identity;
++  useEffect(() => {
++    holdPluginRuntimeActor(shellSessionRef.current!.claimed.then((sessionId) => {
++      shellActorIdRef.current = `${shellActorIdRef.current.slice(0, -shellSessionIdRef.current.length)}${sessionId}`;
++      shellSessionIdRef.current = sessionId;
++      setPluginRuntimeActor(shellActorIdRef.current);
++    }));
++  }, []);
+   /** 🪪️ True once a hub env is configured but the hub could not be reached (§C3 "keep the last
+    * persisted identity, show an offline chip... never blocks the UI thread"). */
+   const [identityOffline, setIdentityOffline] = useState(false);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔸️retire-authenticated-inference/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔸️retire-authenticated-inference/🟦️.ts
+@@ -29,10 +29,6 @@
+     setInferenceHistoryByRuntimeKey({});
+   }, []);
+   useEffect(() => retireAuthenticatedInferencePresentation, [retireAuthenticatedInferencePresentation]);
+-
+-  useEffect(() => {
+-    setPluginRuntimeActor(shellActorIdRef.current);
+-  }, []);
+ 
+   const cancelSessionAuthorityBootstrap = useCallback(() => {
+     const abort = identityBootstrapAbortRef.current;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
+@@ -58,6 +58,14 @@
+  * shell mints/resolves its `user:{userId}#{shellSessionId}` identity (or reverts it on sign-out). */
+ export function setPluginRuntimeActor(actor: string): void {
+   currentPluginRuntimeActor = actor;
++}
++
++/** ⏳️ Settles once every shell of this realm knows which session id its actor carries; an instance opened before that would be stamped with an id its reload cannot claim. */
++export let pluginRuntimeActorSettled: Promise<unknown> = Promise.resolve();
++
++/** ✋️ Holds instance openings until `claim` settles; {@link currentPluginRuntimeActor} is read after it. */
++export function holdPluginRuntimeActor(claim: Promise<unknown>): void {
++  pluginRuntimeActorSettled = Promise.allSettled([pluginRuntimeActorSettled, claim]);
+ }
+ //#endregion 🔖️ActorIdentity
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -66,7 +66,7 @@
+ import { SurfaceRenderRefusedError, effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+ import { uiRefreshSurfaceEvents, pluginSurfaceRef } from "../🖼️surface-refresh/🟦️.ts";
+ import { invocationFromFrames, noteGuestIngressV1 } from "../📥️invocation-frames/🟦️.ts";
+-import { adaptPluginHandle, currentPluginRuntimeActor } from "../🔗️channel-adapter/🟦️.ts";
++import { adaptPluginHandle, currentPluginRuntimeActor, pluginRuntimeActorSettled } from "../🔗️channel-adapter/🟦️.ts";
+ import {
+   createInstanceTable,
+   createPluginHandleScope,
+@@ -141,7 +141,7 @@
+         const memoryBytes = registry.memoryGrantFor(pluginId);
+         const opened = await submitPluginLifecycleTurn(
+           lease,
+-          { kind: "open", input: { appId, purpose, actor: actor ?? currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue(guestMemoryQuotasV1(memoryBytes))) } },
++          { kind: "open", input: { appId, purpose, actor: actor ?? (await pluginRuntimeActorSettled, currentPluginRuntimeActor), config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue(guestMemoryQuotasV1(memoryBytes))) } },
+           "Interactive",
+         );
+         const openingTurns = [opened.turn];
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️shell-session/🟦️.ts
+@@ -0,0 +1,92 @@
++/** 🪪️ The shell session id, the suffix of the shell actor id. Shells open at the same time never have the same one; a reload or a later visit claims one that is free, so the edits it kept stay its own. Where the browser cannot hold an id exclusively, every document gets a new one.
++ * @see ./🧪️tests/🟦️.test.ts */
++
++export const SHELL_SESSION_TAB_KEY = "semio.shell.session";
++export const SHELL_SESSION_POOL_KEY = "semio.shell.sessions";
++const RELOAD_HANDOVER_MS = 1000;
++const CLAIM_DEADLINE_MS = 5000;
++
++export interface ShellSessionStorePortV1 {
++  readonly get: (key: string) => string | null;
++  readonly set: (key: string, value: string) => void;
++}
++
++/** 🔌️ What a claim needs: the store shared by every visit, the store of this tab across its reloads, and the exclusive hold of an id for as long as this document lives (`waitMs` lets a reloaded tab take over from its predecessor); `claim` is `null` where the browser offers no such hold, and one that does not answer within `deadlineMs` counts as refused. */
++export interface ShellSessionPortsV1 {
++  readonly device: ShellSessionStorePortV1;
++  readonly tab: ShellSessionStorePortV1;
++  readonly claim: ((sessionId: string, waitMs: number) => Promise<boolean>) | null;
++  readonly mint: () => string;
++  readonly deadlineMs?: number;
++}
++
++function pooledSessionIdsV1(device: ShellSessionStorePortV1): readonly string[] {
++  try {
++    const stored: unknown = JSON.parse(device.get(SHELL_SESSION_POOL_KEY) ?? "[]");
++    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string" && id !== "") : [];
++  } catch {
++    return [];
++  }
++}
++
++/** 🎫️ `sessionId` is this document's own new id until the claim settles, `claimed` the id it holds from then on. */
++export function openShellSessionV1(ports: ShellSessionPortsV1): { readonly sessionId: string; readonly claimed: Promise<string> } {
++  const own = ports.tab.get(SHELL_SESSION_TAB_KEY), fresh = ports.mint();
++  const hold = async (): Promise<string> => {
++    const { claim } = ports;
++    if (claim === null) return fresh;
++    if (own !== null && (await claim(own, RELOAD_HANDOVER_MS))) return own;
++    for (const candidate of pooledSessionIdsV1(ports.device)) if (candidate !== own && (await claim(candidate, 0))) return candidate;
++    await claim(fresh, 0);
++    return fresh;
++  };
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  const deadline = new Promise<never>((_, reject) => (timer = setTimeout(reject, ports.deadlineMs ?? CLAIM_DEADLINE_MS)));
++  const claimed = Promise.race([hold(), deadline]).finally(() => clearTimeout(timer)).then(
++    (sessionId) => {
++      if (ports.claim === null) return sessionId;
++      ports.tab.set(SHELL_SESSION_TAB_KEY, sessionId);
++      const pool = pooledSessionIdsV1(ports.device);
++      if (!pool.includes(sessionId)) ports.device.set(SHELL_SESSION_POOL_KEY, JSON.stringify([...pool, sessionId]));
++      return sessionId;
++    },
++    () => fresh,
++  );
++  return { sessionId: fresh, claimed };
++}
++
++function browserTabStoreV1(shellId: string): ShellSessionStorePortV1 {
++  return {
++    get: (key) => {
++      try {
++        return globalThis.sessionStorage?.getItem(`${key}.${shellId}`) ?? null;
++      } catch {
++        return null;
++      }
++    },
++    set: (key, value) => {
++      try {
++        globalThis.sessionStorage?.setItem(`${key}.${shellId}`, value);
++      } catch {}
++    },
++  };
++}
++
++function browserSessionClaimV1(locks: LockManager): NonNullable<ShellSessionPortsV1["claim"]> {
++  return (sessionId, waitMs) =>
++    new Promise<boolean>((resolve, reject) => {
++      const options: LockOptions = waitMs > 0 ? { signal: AbortSignal.timeout(waitMs) } : { ifAvailable: true };
++      locks
++        .request(`${SHELL_SESSION_TAB_KEY}.${sessionId}`, options, (lock) => {
++          resolve(lock !== null);
++          return lock === null ? undefined : new Promise<never>(() => {});
++        })
++        .catch((error: unknown) => (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError") ? resolve(false) : reject(error)));
++    });
++}
++
++/** 🌐️ The browser's ports over the shell's scoped storage; an ephemeral shell remembers nothing beyond it, and each shell of one page keeps its own id across the tab's reloads. */
++export function browserShellSessionPortsV1(device: ShellSessionStorePortV1, ephemeral: boolean, shellId: string): ShellSessionPortsV1 {
++  const locks = ephemeral ? undefined : globalThis.navigator?.locks;
++  return { device, tab: ephemeral ? device : browserTabStoreV1(shellId), claim: locks ? browserSessionClaimV1(locks) : null, mint: () => Math.random().toString(36).slice(2) };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️shell-session/🧫️fixtures/🔣️.json
+@@ -0,0 +1,110 @@
++{
++  "cases": [
++    {
++      "name": "edit, keep, reload, undo restores the content before",
++      "locks": true,
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 4", "in": "a"},
++        {"add": "Wall 5", "in": "a"},
++        {"close": "a"},
++        {"open": "a", "actor": "A"},
++        {"undo": "a", "walls": ["Wall 1", "Wall 4"]},
++        {"undo": "a", "walls": ["Wall 1"]}
++      ]
++    },
++    {
++      "name": "a closed tab's edits are undone from a new tab",
++      "locks": true,
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 5", "in": "a"},
++        {"close": "a"},
++        {"open": "b", "actor": "A"},
++        {"undo": "b", "walls": ["Wall 1"]}
++      ]
++    },
++    {
++      "name": "a second tab is another author and each keeps its own across a reload",
++      "locks": true,
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 4", "in": "a"},
++        {"open": "b", "actor": "B"},
++        {"add": "Wall 5", "in": "b"},
++        {"close": "a"},
++        {"close": "b"},
++        {"open": "b", "actor": "B"},
++        {"open": "a", "actor": "A"},
++        {"undo": "a", "walls": ["Wall 1", "Wall 5"]},
++        {"undo": "b", "walls": ["Wall 1"]}
++      ]
++    },
++    {
++      "name": "a duplicated tab is another author",
++      "locks": true,
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 5", "in": "a"},
++        {"open": "b", "actor": "B", "copiedFrom": "a"},
++        {"undo": "b", "walls": ["Wall 1", "Wall 5"]},
++        {"undo": "a", "walls": ["Wall 1"]}
++      ]
++    },
++    {
++      "name": "a tab closed while the other works on",
++      "locks": true,
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 4", "in": "a"},
++        {"open": "b", "actor": "B"},
++        {"close": "a"},
++        {"add": "Wall 5", "in": "b"},
++        {"undo": "b", "walls": ["Wall 1", "Wall 4"]},
++        {"open": "c", "actor": "A"},
++        {"undo": "c", "walls": ["Wall 1"]}
++      ]
++    },
++    {
++      "name": "a signed-in user stays that user and undoes their own edit after a reload",
++      "locks": true,
++      "user": "u1",
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 5", "in": "a"},
++        {"close": "a"},
++        {"open": "a", "actor": "A"},
++        {"undo": "a", "walls": ["Wall 1"]}
++      ]
++    },
++    {
++      "name": "without an exclusive hold every page is a new author",
++      "locks": false,
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 5", "in": "a"},
++        {"close": "a"},
++        {"open": "a", "actor": "B"},
++        {"undo": "a", "walls": ["Wall 1", "Wall 5"]},
++        {"open": "b", "actor": "C", "copiedFrom": "a"}
++      ]
++    },
++    {
++      "name": "a refused hold gives a new author, never a remembered one",
++      "locks": "refused",
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"open": "b", "actor": "B", "copiedFrom": "a"}
++      ]
++    },
++    {
++      "name": "a hold that never answers does not keep the shell waiting",
++      "locks": "silent",
++      "steps": [
++        {"open": "a", "actor": "A"},
++        {"add": "Wall 5", "in": "a"},
++        {"undo": "a", "walls": ["Wall 1"]}
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️shell-session/🧬️schema/🔣️.json
+@@ -0,0 +1,33 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["cases"],
++  "properties": {
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["name", "locks", "steps"],
++        "properties": {
++          "name": { "type": "string" },
++          "locks": { "enum": [true, false, "refused", "silent"] },
++          "user": { "type": "string" },
++          "steps": {
++            "type": "array",
++            "items": {
++              "oneOf": [
++                { "type": "object", "additionalProperties": false, "required": ["open", "actor"], "properties": { "open": { "type": "string" }, "actor": { "type": "string" }, "copiedFrom": { "type": "string" } } },
++                { "type": "object", "additionalProperties": false, "required": ["close"], "properties": { "close": { "type": "string" } } },
++                { "type": "object", "additionalProperties": false, "required": ["add", "in"], "properties": { "add": { "type": "string" }, "in": { "type": "string" } } },
++                { "type": "object", "additionalProperties": false, "required": ["undo", "walls"], "properties": { "undo": { "type": "string" }, "walls": { "type": "array", "items": { "type": "string" } } } }
++              ]
++            }
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️shell-session/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,47 @@
++/** 🧪️ Edit, keep, reopen, undo: the author a reopened shell claims still owns the kept edits. A kept edit is undone by the store's rule, the newest one whose author is the opened actor. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import Ajv2020 from "ajv/dist/2020";
++import { shellActorId } from "../../🔐️identity-binding/🟦️.ts";
++import { openShellSessionV1, type ShellSessionStorePortV1 } from "../🟦️.ts";
++import corpus from "../🧫️fixtures/🔣️.json";
++
++type Step = { open?: string; actor?: string; in?: string; copiedFrom?: string; close?: string; add?: string; undo?: string; walls?: string[] };
++
++const store = (values = new Map<string, string>()): ShellSessionStorePortV1 & { values: Map<string, string> } => ({ values, get: (key) => values.get(key) ?? null, set: (key, value) => void values.set(key, value) });
++
++describe("shell session", () => {
++  test("the fixture matches its schema", () => {
++    expect(new Ajv2020().compile(JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8")))(corpus)).toBe(true);
++  });
++
++  for (const row of corpus.cases) test(row.name, async () => {
++    const device = store(), tabs = new Map<string, ReturnType<typeof store>>(), held = new Map<string, string>(), actors = new Map<string, string>(), labels = new Map<string, string>();
++    let kept: { wall: string; actor: string | null }[] = [{ wall: "Wall 1", actor: null }], minted = 0;
++    for (const step of row.steps as Step[]) {
++      if (step.open !== undefined) {
++        const name = step.open;
++        const tab = tabs.get(name) ?? store(new Map(step.copiedFrom === undefined ? [] : tabs.get(step.copiedFrom)!.values));
++        tabs.set(name, tab);
++        for (const [id, holder] of held) if (holder === name) held.delete(id);
++        const claim = row.locks === false ? null : async (id: string) => (row.locks === "silent" ? new Promise<boolean>(() => {}) : row.locks === "refused" ? Promise.reject(new Error("refused")) : held.has(id) ? false : (held.set(id, name), true));
++        const sessionId = await openShellSessionV1({ device, tab, claim, mint: () => `s${++minted}`, deadlineMs: 20 }).claimed;
++        actors.set(name, shellActorId(sessionId, row.user === undefined ? null : ({ userId: row.user } as never)));
++        const actor = actors.get(name)!;
++        expect([...actors].filter(([other, value]) => other !== name && value === actor)).toEqual([]);
++        if (!labels.has(step.actor!)) expect([...labels.values()]).not.toContain(actor);
++        expect(actor).toBe(labels.get(step.actor!) ?? actor);
++        labels.set(step.actor!, actor);
++      } else if (step.close !== undefined) {
++        actors.delete(step.close);
++        for (const [id, holder] of held) if (holder === step.close) held.delete(id);
++      } else if (step.add !== undefined) {
++        kept = [...kept, { wall: step.add, actor: actors.get(step.in!)! }];
++      } else {
++        const own = kept.map((edit) => edit.actor).lastIndexOf(actors.get(step.undo!)!);
++        kept = kept.filter((_, index) => index !== own || own < 0);
++        expect(kept.map((edit) => edit.wall)).toEqual(step.walls!);
++      }
++    }
++  });
++});

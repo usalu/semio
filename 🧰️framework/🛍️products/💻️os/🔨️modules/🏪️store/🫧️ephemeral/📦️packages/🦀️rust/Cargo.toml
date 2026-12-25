@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 semio-framework-io-control = { path = "../../../../../../../🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust" }
 semio-os-store-read = { path = "../../../🔗️read/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }

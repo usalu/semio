@@ -47,7 +47,7 @@ fn checksum_bytes(value: &str) -> Result<[u8; 16], String> {
         return Ok([0; 16]);
     }
     let compact = value.chars().filter(|character| *character != '-').collect::<String>();
-    if compact.len() != 32 {
+    if compact.len() != 32 || !compact.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err("DWG checksum identifier must contain 32 hexadecimal digits".into());
     }
     let mut bytes = [0; 16];
@@ -570,7 +570,7 @@ pub fn encode_r2010_header_section(value: &semio_s_artifact_stdio_dwg_snapshot_d
     handles.write_b(true);
     handles.write_b(true);
     let string_bits = strings.bit_len();
-    if string_bits > 0x7fff {
+    if strings.overflowed || string_bits > 0x7fff {
         return Err(format!("AC1024 Header string stream {string_bits} bits exceeds the compact size"));
     }
     main.append_bits(&strings);
@@ -609,6 +609,9 @@ pub fn encode_r2010_classes_section(classes: &[semio_s_artifact_stdio_dwg_snapsh
         data.write_bl(class.maintenance_version);
         data.write_bl(class.reserved_values.first().copied().unwrap_or(0));
         data.write_bl(class.reserved_values.get(1).copied().unwrap_or(0));
+    }
+    if strings.overflowed {
+        return Err("DWG class name exceeds 65535 UTF-16 units".into());
     }
     let string_bits = strings.bit_len();
     data.append_bits(&strings);

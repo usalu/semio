@@ -199,9 +199,9 @@ where
                     started_at: source.started_at,
                     finished_at: source.finished_at,
                 };
-                *self.source_forwards = Some(semio_os_store_retirement::resident_backing::SourceIterator::new(source.ops));
-                *self.source_inverse = Some(semio_os_store_retirement::resident_backing::SourceIterator::new(source.inverse));
-                *self.source_metadata = Some(semio_os_store_retirement::resident_backing::SourceIterator::new(metadata));
+                *self.source_forwards = Some(semio_os_store_retirement::resident_backing::PagedSourceIterator::new(source.ops, Default::default));
+                *self.source_inverse = Some(semio_os_store_retirement::resident_backing::PagedSourceIterator::new(source.inverse, Default::default));
+                *self.source_metadata = Some(semio_os_store_retirement::resident_backing::PagedSourceIterator::new(metadata, Default::default));
                 let runtime = self.runtime.as_mut().expect("config hydration runtime remains retained");
                 if runtime.seed_mutation(semio_os_spr::MutationId(edit.id.clone())).is_err() {
                     self.retire_edit(edit);
@@ -217,7 +217,14 @@ where
             Phase::DecodeForward | Phase::DecodeInverse => {
                 let payloads = if self.phase == Phase::DecodeForward { self.source_forwards.as_mut() } else { self.source_inverse.as_mut() };
                 if self.pending_payload.is_none() {
-                    *self.pending_payload = payloads.expect("config operation source remains retained").next();
+                    let source = payloads.expect("config operation source remains retained");
+                    if !source.publication_complete() {
+                        match source.take_next_into(&mut self.pending_payload, grant) {
+                            Ok(progress) => self.last_retirement_progress = progress.unwrap_or_default(),
+                            Err(_) => return self.reject(ConfigStoreHydrationDiagnostic::Initialization),
+                        }
+                        if self.pending_payload.is_none() { return ConfigStoreHydrationStep::Pending(self.progress()); }
+                    }
                 }
                 if let Some(payload) = self.pending_payload.as_ref() {
                     let payload_bytes = Self::payload_bytes(payload);
@@ -272,7 +279,14 @@ where
             }
             Phase::DecodeMetadata => {
                 if self.pending_metadata.is_none() {
-                    *self.pending_metadata = self.source_metadata.as_mut().expect("config metadata source remains retained").next();
+                    let source = self.source_metadata.as_mut().expect("config metadata source remains retained");
+                    if !source.publication_complete() {
+                        match source.take_next_into(&mut self.pending_metadata, grant) {
+                            Ok(progress) => self.last_retirement_progress = progress.unwrap_or_default(),
+                            Err(_) => return self.reject(ConfigStoreHydrationDiagnostic::Initialization),
+                        }
+                        if self.pending_metadata.is_none() { return ConfigStoreHydrationStep::Pending(self.progress()); }
+                    }
                 }
                 if let Some(source) = self.pending_metadata.as_ref() {
                     if source.author_id.as_deref().is_none_or(|actor| actor.trim().is_empty()) { return self.reject(ConfigStoreHydrationDiagnostic::Replay); }

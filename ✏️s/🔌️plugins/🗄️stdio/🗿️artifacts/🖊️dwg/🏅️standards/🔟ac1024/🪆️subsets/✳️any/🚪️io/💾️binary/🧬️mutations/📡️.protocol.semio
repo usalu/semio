@@ -35,3 +35,5 @@ record set-preview tag=11
 field payload bytes
 record set-application-history tag=12
 field payload bytes
+record edit-objects tag=13
+field payload bytes

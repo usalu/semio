@@ -1,8 +1,1 @@
-{
-  "window": "page-1",
-  "tool": "shape",
-  "calls": [
-    "notify",
-    "apply"
-  ]
-}
+{"window": "page-1", "tool": "shape", "calls": ["notify", "apply"], "windows": [{"case": "the session's own window", "own": "a", "command": "b", "listed": ["c"], "window": "a"}, {"case": "the window commands address", "own": null, "command": "b", "listed": ["c"], "window": "b"}, {"case": "the program's first window after a menu action", "own": null, "command": null, "listed": ["c", "d"], "window": "c"}, {"case": "a program without windows", "own": null, "command": null, "listed": [], "window": null}]}

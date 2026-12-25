@@ -24,6 +24,9 @@ pub fn diff(payload: &super::CreateEquipmentGain, base: &EnergyModelSnapshot) ->
     {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Schedule {} does not exist.", payload.schedule_id.0), [payload.schedule_id.0.to_string()]);
     }
+    if !((payload.watts_per_area.is_finite() && payload.watts_per_area >= 0.0) && (0.0..=1.0).contains(&payload.radiant_fraction) && (0.0..=1.0).contains(&payload.latent_fraction)) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Equipment Gain {}: power density must be finite and non-negative and every fraction in [0, 1].", payload.id.0), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { equipment: Rows::inserting(payload.index as usize, crate::model::EquipmentGain { id: payload.id, zone_id: payload.zone_id, schedule_id: payload.schedule_id, watts_per_area: payload.watts_per_area, radiant_fraction: payload.radiant_fraction, latent_fraction: payload.latent_fraction }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

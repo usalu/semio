@@ -6,27 +6,30 @@ enum RulePortDirection { IN OUT UNDIRECTED }
 enum ParameterKind { STRING NUMBER BOOLEAN }
 enum RuleMode { ONCE ALL EXHAUSTIVE }
 enum RuleDangling { DELETE REFUSE }
+enum RulePortRole { DELETE CREATE }
 scalar UInt32
-type RulePort { id: String! kind: String direction: RulePortDirection }
-type RuleNode { var: String! kind: String role: RuleRole! group: String ensure: Boolean! ports: [RulePort!]! }
+type RulePort { id: String! kind: String direction: RulePortDirection newKind: String role: RulePortRole any: Boolean free: Boolean }
+type RuleNode { var: String! kind: String newKind: String role: RuleRole! group: String ensure: Boolean! ports: [RulePort!]! }
 type RuleEndpoint { node: String! port: String }
-type RuleEdge { var: String! kind: String role: RuleRole! group: String ensure: Boolean! directed: Boolean! source: RuleEndpoint! target: RuleEndpoint! }
+type RuleEdge { var: String! kind: String newKind: String role: RuleRole! group: String ensure: Boolean! directed: Boolean! source: RuleEndpoint! target: RuleEndpoint! }
 type RuleAssignment { var: String! property: String! expression: String! }
 type ParameterSpec { name: String! kind: ParameterKind! default: PropertyValue! }
 type RuleLimits { steps: UInt32! elements: UInt32! matches: UInt32! }
-type RuleStrategy { mode: RuleMode! dangling: RuleDangling! injective: Boolean! limits: RuleLimits! }
-type Rule { nodes: [RuleNode!]! edges: [RuleEdge!]! condition: String assignments: [RuleAssignment!]! parameters: [ParameterSpec!]! strategy: RuleStrategy! }
+type RuleStrategy { mode: RuleMode! dangling: RuleDangling! injective: Boolean! limits: RuleLimits! times: UInt32 }
+type RuleGroup { name: String! condition: String }
+type Rule { nodes: [RuleNode!]! edges: [RuleEdge!]! condition: String groups: [RuleGroup!] assignments: [RuleAssignment!]! parameters: [ParameterSpec!]! strategy: RuleStrategy! }
 type LayoutPoint { xIeee754Bits: String!, yIeee754Bits: String! }
 type LayoutPointEntry { key: String!, value: LayoutPoint! }
 type RewritingArtifact { workingGraph: JackSnapshot! @state(class: ARTIFACT), rule: Rule! @state(class: ARTIFACT), parameterBindings: [PropertyValueEntry!]! @state(class: ARTIFACT), ruleLayout: [LayoutPointEntry!]! @state(class: ARTIFACT) }
 
-input RulePortInput { id: String! kind: String direction: RulePortDirection }
-input RuleNodeInput { var: String! kind: String role: RuleRole! group: String ensure: Boolean! ports: [RulePortInput!]! }
+input RulePortInput { id: String! kind: String direction: RulePortDirection newKind: String role: RulePortRole any: Boolean free: Boolean }
+input RuleNodeInput { var: String! kind: String newKind: String role: RuleRole! group: String ensure: Boolean! ports: [RulePortInput!]! }
 input RuleEndpointInput { node: String! port: String }
-input RuleEdgeInput { var: String! kind: String role: RuleRole! group: String ensure: Boolean! directed: Boolean! source: RuleEndpointInput! target: RuleEndpointInput! }
+input RuleEdgeInput { var: String! kind: String newKind: String role: RuleRole! group: String ensure: Boolean! directed: Boolean! source: RuleEndpointInput! target: RuleEndpointInput! }
 input RuleAssignmentInput { var: String! property: String! expression: String! }
 input ParameterSpecInput { name: String! kind: ParameterKind! default: PropertyValueInput! }
 input RuleLimitsInput { steps: UInt32! elements: UInt32! matches: UInt32! }
-input RuleStrategyInput { mode: RuleMode! dangling: RuleDangling! injective: Boolean! limits: RuleLimitsInput! }
-input RuleInput { nodes: [RuleNodeInput!]! edges: [RuleEdgeInput!]! condition: String assignments: [RuleAssignmentInput!]! parameters: [ParameterSpecInput!]! strategy: RuleStrategyInput! }
+input RuleStrategyInput { mode: RuleMode! dangling: RuleDangling! injective: Boolean! limits: RuleLimitsInput! times: UInt32 }
+input RuleGroupInput { name: String! condition: String }
+input RuleInput { nodes: [RuleNodeInput!]! edges: [RuleEdgeInput!]! condition: String groups: [RuleGroupInput!] assignments: [RuleAssignmentInput!]! parameters: [ParameterSpecInput!]! strategy: RuleStrategyInput! }
 input LayoutPointInput { x: Binary64WordInput! y: Binary64WordInput! }

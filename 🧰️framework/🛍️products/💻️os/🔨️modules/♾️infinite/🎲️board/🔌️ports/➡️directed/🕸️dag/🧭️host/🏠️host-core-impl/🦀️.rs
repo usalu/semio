@@ -164,6 +164,7 @@ impl DagHost {
             labels.extend(node_frame_rows(&self.viewport, &self.graph, &self.paint, ghost, true));
         }
         dag_declutter_titles(&mut labels, cam.zoom);
+        labels.extend(self.mark_tip_row());
         let labels: Vec<Value> = labels.iter().map(dag_text_row_value).collect();
         let minimap_widget = minimap_widget_json(&self.viewport, &self.graph, &self.minimap);
         Ok(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
@@ -293,6 +294,7 @@ impl DagHost {
                 scene.stroke(&Stroke::new(edge_stroke), aff, dag_edge_body_stroke(theme, false, true, false, false), None, &preview);
             }
         }
+        self.paint_marks(scene, &aff, rect);
         paint_minimap_widget(&self.viewport, &self.graph, &self.paint, &self.minimap, scene, viewport_w, viewport_h);
     }
 }

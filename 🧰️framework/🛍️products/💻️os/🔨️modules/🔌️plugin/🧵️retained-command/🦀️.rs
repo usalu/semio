@@ -45,7 +45,7 @@ use semio_plugin_retained_work::{ARTIFACT_COMMAND_FAULT_DETAIL_MAXIMUM_BYTES,dec
 
 #[path = "🧵️retained-command-job/🦀️.rs"]
 mod retained_command_job;
-pub use retained_command_job::{ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, reducer_fault_detail};
+pub use retained_command_job::{ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, published_reducer_fault, reducer_fault_detail};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use retained_command_job::ArtifactRetainedCommandPhase;
 

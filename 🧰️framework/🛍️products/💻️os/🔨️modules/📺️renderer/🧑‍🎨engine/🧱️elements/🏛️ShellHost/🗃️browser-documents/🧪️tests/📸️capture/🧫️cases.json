@@ -1,0 +1,33 @@
+{
+  "maximumBytes": 4194304,
+  "cases": [
+    {
+      "name": "a capture of three photos is kept and read back whole",
+      "photos": [
+        400000,
+        500000,
+        600000
+      ],
+      "kept": true
+    },
+    {
+      "name": "a capture above the history limit of one edit group is kept and read back whole",
+      "photos": [
+        900000,
+        900000,
+        900000,
+        900000
+      ],
+      "kept": true
+    },
+    {
+      "name": "a capture too large to open again keeps the copy saved before",
+      "photos": [
+        1500000,
+        1500000,
+        1500000
+      ],
+      "kept": false
+    }
+  ]
+}

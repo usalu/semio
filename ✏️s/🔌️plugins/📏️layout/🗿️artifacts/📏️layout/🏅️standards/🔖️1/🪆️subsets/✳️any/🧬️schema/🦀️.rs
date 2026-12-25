@@ -548,6 +548,9 @@ pub enum Frame {
         #[cfg_attr(any(test, feature = "testkit"), serde(rename = "wrapMode"))]
         #[value(rename = "wrapMode")]
         wrap_mode: String,
+        #[cfg_attr(any(test, feature = "testkit"), serde(rename = "verticalAlign", default, skip_serializing_if = "Option::is_none"))]
+        #[value(rename = "verticalAlign", default, skip_serializing_if = "Option::is_none")]
+        vertical_align: Option<String>,
     },
     #[cfg_attr(any(test, feature = "testkit"), serde(rename = "image"))]
     #[value(rename = "image")]
@@ -715,7 +718,12 @@ pub struct TextStory {
     pub style_runs: Vec<TextStyleRun>,
 }
 
-#[derive(Clone, Debug, semio_framework_dsl_record_derive::DslRecord, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
+/// #️⃣ The reserved story character that shows the number of the page it stands on.
+pub const PAGE_NUMBER: char = '\u{E000}';
+/// 🔢️ The reserved story character that shows how many pages the document has.
+pub const PAGE_COUNT: char = '\u{E001}';
+
+#[derive(Clone, Debug, Default, semio_framework_dsl_record_derive::DslRecord, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
 #[value(deny_unknown_fields)]
@@ -735,6 +743,27 @@ pub struct ParagraphStyle {
     pub leading: f64,
     pub tracking: f64,
     pub alignment: String,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "spaceBefore", default, skip_serializing_if = "Option::is_none"))]
+    #[value(rename = "spaceBefore", default, skip_serializing_if = "Option::is_none")]
+    pub space_before: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "spaceAfter", default, skip_serializing_if = "Option::is_none"))]
+    #[value(rename = "spaceAfter", default, skip_serializing_if = "Option::is_none")]
+    pub space_after: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "firstLineIndent", default, skip_serializing_if = "Option::is_none"))]
+    #[value(rename = "firstLineIndent", default, skip_serializing_if = "Option::is_none")]
+    pub first_line_indent: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "leftIndent", default, skip_serializing_if = "Option::is_none"))]
+    #[value(rename = "leftIndent", default, skip_serializing_if = "Option::is_none")]
+    pub left_indent: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "rightIndent", default, skip_serializing_if = "Option::is_none"))]
+    #[value(rename = "rightIndent", default, skip_serializing_if = "Option::is_none")]
+    pub right_indent: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "listKind", default, skip_serializing_if = "Option::is_none"))]
+    #[value(rename = "listKind", default, skip_serializing_if = "Option::is_none")]
+    pub list_kind: Option<String>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "listMarker", default, skip_serializing_if = "Option::is_none"))]
+    #[value(rename = "listMarker", default, skip_serializing_if = "Option::is_none")]
+    pub list_marker: Option<String>,
 }
 
 /// 🔤️ A named run-level style override (bold/italic/color emphasis) applied on top of a
@@ -825,6 +854,22 @@ pub struct ParentPage {
     pub frames: Vec<Frame>,
 }
 
+/// 🧺️ A named set of one page's frames that act as one; `parent_id` nests it in another group of the page. A page keeps its groups ascending by id and every group's frames ascending by id.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(deny_unknown_fields)]
+pub struct FrameGroup {
+    pub id: String,
+    pub name: String,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "parentId"))]
+    #[value(rename = "parentId")]
+    pub parent_id: Option<String>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "frameIds"))]
+    #[value(rename = "frameIds")]
+    pub frame_ids: Vec<String>,
+}
+
 #[derive(Clone, Debug, semio_framework_dsl_record_derive::DslRecord, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
@@ -857,6 +902,10 @@ pub struct Page {
     pub frames: Vec<Frame>,
     #[dsl(table)]
     pub overrides: Vec<PageOverride>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Vec::is_empty"))]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    #[dsl(table)]
+    pub groups: Vec<FrameGroup>,
     #[cfg_attr(any(test, feature = "testkit"), serde(rename = "backgroundDrawing", default, skip_serializing_if = "Option::is_none"))]
     #[value(rename = "backgroundDrawing", default, skip_serializing_if = "Option::is_none")]
     pub background_drawing: Option<LayoutDrawingMember>,
@@ -1143,6 +1192,9 @@ impl protocol::list_delta::Keyed for Frame {
 }
 
 
+
+#[path = "🧺️groups/🦀️.rs"]
+pub mod groups;
 
 #[path = "✅️validation/🦀️.rs"]
 pub mod validation;

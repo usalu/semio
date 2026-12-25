@@ -95,7 +95,7 @@ export function WasmGraphSurface({
         dispatch(nodeGraphActions.edit, { operations: [row] });
       }}
     >
-      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} enablePointer={false} />
+      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={paintOverlays} enablePointer={false} />
       <canvas ref={labelCanvasRef} className="pointer-events-none absolute inset-0 z-40" />
       {selectionBounds ? <div className="pointer-events-none absolute z-20 border-2 border-accent" style={{ left: selectionBounds.x, top: selectionBounds.y, width: selectionBounds.width, height: selectionBounds.height }} /> : null}
       {marquee ? (

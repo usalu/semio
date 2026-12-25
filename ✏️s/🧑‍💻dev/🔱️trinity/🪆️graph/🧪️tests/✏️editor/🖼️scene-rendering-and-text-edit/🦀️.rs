@@ -3,7 +3,7 @@
 use super::*;
 
 /// 🧸️ The live scene composed from the app's `content` member store (design §20.15: the parent holds no content).
-pub(super) async fn live_scene(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>) -> jack::standards::v1::subsets::any::schema::content::JackWorkingScene {
+pub(super) async fn live_scene(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>) -> jack::standards::v1::subsets::any::schema::content::JackWorkingScene {
     use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
     use store::{snapshot::ArtifactPack, ReferenceSpaceMember};
     let snapshot = app.snapshot().expect("Jack parent projection");
@@ -12,23 +12,23 @@ pub(super) async fn live_scene(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp
     jack::standards::v1::subsets::any::schema::content::JackWorkingScene { nodes, edges }
 }
 
-pub(super) async fn node_id_at(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>, index: usize) -> String {
+pub(super) async fn node_id_at(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, index: usize) -> String {
     live_scene(app).await.nodes[index].id.clone()
 }
 
 /// 🏷️ The live names of the nodes `ids` names, every node when `ids` is `None`, in scene order.
-pub(super) async fn node_names(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>, ids: Option<&[String]>) -> Vec<String> {
+pub(super) async fn node_names(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, ids: Option<&[String]>) -> Vec<String> {
     live_scene(app).await.nodes.into_iter().filter(|node| ids.is_none_or(|ids| ids.contains(&node.id))).map(|node| node.name).collect()
 }
 
 /// 🏷️ The live name of node `id`.
-pub(super) async fn node_name(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>, id: &str) -> String {
+pub(super) async fn node_name(app: &VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, id: &str) -> String {
     live_scene(app).await.nodes.into_iter().find(|node| node.id == id).map(|node| node.name).expect("node")
 }
 
 /// 🕹️ Dispatches the framework-injected `interactionSelect` verb against domain "ast" — the
 /// replacement for the deleted `TrinityJackCommand::SetSelection`.
-pub(super) async fn select_ast(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>, ids: &[&str],cx:&mut semio_framework_job::StepContext<'_>) {
+pub(super) async fn select_ast(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, ids: &[&str],cx:&mut semio_framework_job::StepContext<'_>) {
     let targets: Vec<semio_framework_pack_json::Value> = ids.iter().map(|id| semio_framework_pack_json::json!({ "granularity": "node", "id": id })).collect();
     let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "domainId": "ast", "targets": semio_framework_pack_json::to_json_string(&targets) }));
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(app,"interactionSelect",Some(args),&meta("local"),&mut semio_plugin::artifact_app_laws::fixture_identity(),cx,jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy().close).await.expect("interactionSelect");

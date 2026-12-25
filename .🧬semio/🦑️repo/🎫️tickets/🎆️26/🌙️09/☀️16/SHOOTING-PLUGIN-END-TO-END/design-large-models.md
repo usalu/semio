@@ -1,6 +1,6 @@
 # 🧱️ Models of tens of megabytes in Shooting (design, 2026-12-23, 18:10)
 
-Design only, except for section 5. "Read" means read in source, not run.
+Design, updated 2026-12-24 with the browser route of section 7, which is built. "Read" means read in source, not run.
 
 ## 1. Where the limits come from (read)
 
@@ -50,7 +50,9 @@ Not chosen: a chain of events holding the pieces (they stay in every log, replay
 | 3. Blobs of a document that is opened, browser | **Open** | The browser does not decode the history and nothing produces archive `references` lines, so it fetches a file only when something reads it |
 | 4. Mailbox per app instance, waiting streams | **Mailbox tested, the rest in the patch, not compiled** | `🫙️blob-port` in the tree (9 tests pass); the reactor driver and waiting streams are in `large-model-rust-patch.py` |
 | 5. Renderer loads a model by reference, React | **Covered, tested** | URL `semio-blob:<line>`; `🌐️World3dHost/🫙️byte-file-source`; `GlbInstanceMesh` resolves it. No "loading n of m" display yet, and not seen in a running app |
-| 5. Native WGPU and export | **Open** | still 16 MiB and `data:`/`http:` only |
+| 5. Native WGPU | **Open** | still 16 MiB and `data:`/`http:` only |
+| 5. Shot export (SVG, PNG) by reference, React | **Built (2026-12-24)** | `renderIconRequest` resolves `semio-blob:` through `pageByteFileSources.load` |
+| Browser import by reference, no hub | **Built (2026-12-24), section 7** | host writes the file; no guest mailbox, no Rust patch |
 
 The Rust patch waits until the running Shooting builds are through. Until it is applied and proven, a file reference written by Rust is still lost without an error, so **Shooting must not write one**.
 
@@ -145,4 +147,32 @@ TypeScript tests of these pass. No repository typecheck was run, and the model l
 4. Shooting: paged import and replace (sections 4 and 4b).
 5. Native WGPU and export load by reference; remove the 16 MiB limit. "Loading n of m" in the React renderer.
 6. One 40 MB model: import, sync to a second replica, reopen.
+
+
+## 7. Built 2026-12-24: browser route without the guest (replaces section 4 for the browser)
+
+The host writes the file, the command carries only its URL. No framework Rust changes, so sections 3 points 2 to 4 and 4a points 1 to 4 are not needed for a single-device browser.
+
+| Step | What happens | Where |
+| --- | --- | --- |
+| 1 | `importAsset` and `replaceAsset` declare a hidden argument `fileReferenceAbove` with maximum 193,512 | Shooting manifest |
+| 2 | A picked or dropped file above it is cut into 65,536 byte chunks, 4 MiB in memory at a time, and pinned in the browser blob store under `byte-file:<uuid>`; progress and cancel are the transfer task's; cancel or failure releases the pins | `🛠️ShellHelpers/🗂️byte-file-import`, `writeByteFile` in `🧱️byte-reference` |
+| 3 | The command receives `semio-blob:<root>:<bytes>b` as payload and stores it in `ShootingAsset.url` | unchanged command |
+| 4 | Scene and shot export load it from the store | `🫙️byte-file-source`, `🧩️glb-surface`, `🖼️IconRenderHost/🚚️request` |
+| 5 | The document (with the URL) persists in the browser data folder, the pins never expire | framework, unchanged |
+
+Decisions:
+
+- **Limit 128 MiB** (one node). Above it nothing changes in the format (1 GiB), but the GLB is parsed and drawn whole in one page; that memory has not been measured even at 128 MiB.
+- **Up to 193,512 bytes the file stays a data URL**: it syncs, the mesh export reads it and native hosts see no change. This departs from section 4 ("one format").
+- **The reference stands in `url`**, not in a new `source` field: no schema, codec or example changes. Section 4b step 1 stays open for the synced form.
+- Remodel's mechanism (content as base64 ops in history) was not reused: an edit holds at most 64 MiB, forward and inverse together, so a 50 MB model does not fit.
+- **Undo, redo, delete**: events carry only the URL; pins are never released after a successful import, so every history state finds its file. The store grows until the site data is cleared.
+- **Not synced, said so**: `references()` is not declared, a by-reference import notifies in English and German that other people, other devices and a downloaded document do not get the file.
+
+Open: native WGPU (picker reads up to 128 MiB as a data URL and then fails at import staging; loads stop at 16 MiB), "loading n of m" in the scene, the mesh export (`semio mesh`) has no geometry for a by-reference model and says so, garbage collection, sync (sections 3 and 4a).
+
+### Verified 2026-12-24
+
+Passed: `🧱️byte-reference` 8 (window writer against the fixture roots, `@noble/hashes` oracle), `🗂️byte-file-import` 3 (40,000,000 bytes: kept, progress, read by a new source over an IndexedDB double; cancel releases), `🫙️byte-file-source` 2, model sync size 6, host file-open effects 15, shot render request 2. A plain `tsc` over the changed TypeScript files reports nothing in them; `repo typecheck` did not finish (a generated input timed out). The changed Rust parses (`rustc -Z parse-crate-root-only`), it was not compiled or tested. Not seen in a running browser.
 

@@ -482,6 +482,24 @@
             }
           }
         },
+        "valueSource": {
+          "description": "📸️ The document value a command form shows for this input when it opens: an RFC 6901 pointer into the artifact snapshot, where a {argument} segment picks the record of an array whose id equals that argument's value. argument names the form argument where it is not the property's own name. A UI fact only; a pointer that resolves to nothing leaves the declared default.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "snapshot"
+          ],
+          "properties": {
+            "snapshot": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "argument": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "snapSource": {
           "oneOf": [
             {

@@ -1,4 +1,4 @@
-//! 🎛️ remodeling workflow commands: calibration, GCPs, parameters, clearing, view state and QC export.
+//! 🎛️ remodeling workflow commands: calibration, GCPs, parameters, clearing, frame and report state and QC export.
 
 extern crate semio_os_kernel as store;
 
@@ -8,6 +8,8 @@ pub mod editor {
     pub mod remodeling {
         #[path = "."]
         pub mod commands {
+            #[path = "../../../🎚️apply-preset/🦀️.rs"]
+            pub mod apply_preset;
             #[path = "../../../🧿️add-gcp/🦀️.rs"]
             pub mod add_gcp;
             #[path = "../../../🔭️calibrate-cameras/🦀️.rs"]
@@ -36,8 +38,6 @@ pub mod editor {
             pub mod remove_gcp;
             #[path = "../../../♻️reset-placeholder-mesh/🦀️.rs"]
             pub mod reset_placeholder_mesh;
-            #[path = "../../../📷️set-camera/🦀️.rs"]
-            pub mod set_camera;
             #[path = "../../../🌁️set-dense-params/🦀️.rs"]
             pub mod set_dense_params;
             #[path = "../../../🌠️set-feature-params/🦀️.rs"]
@@ -48,8 +48,6 @@ pub mod editor {
             pub mod set_geo_params;
             #[path = "../../../🥣️set-ingest-params/🦀️.rs"]
             pub mod set_ingest_params;
-            #[path = "../../../👓️set-layer-visibility/🦀️.rs"]
-            pub mod set_layer_visibility;
             #[path = "../../../🪢️set-match-params/🦀️.rs"]
             pub mod set_match_params;
             #[path = "../../../🕸️set-mesh-params/🦀️.rs"]

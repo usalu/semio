@@ -14,13 +14,15 @@
     { "minItems": 4096, "maxItems": 4096 },
     { "minItems": 16384, "maxItems": 16384 },
     { "minItems": 65536, "maxItems": 65536 },
-    { "minItems": 262144, "maxItems": 262144 }
+    { "minItems": 262144, "maxItems": 262144 },
+    { "minItems": 1048576, "maxItems": 1048576 },
+    { "minItems": 4194304, "maxItems": 4194304 }
   ],
   "definitions": {
     "Layout": {
       "const": {
         "version": 2,
-        "sides": [16, 32, 64, 128, 256],
+        "sides": [16, 32, 64, 128, 256, 512, 1024],
         "defaultSide": 256,
         "channels": 4,
         "emptyRgba": [0, 0, 0, 0]

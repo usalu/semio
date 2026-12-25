@@ -8,6 +8,7 @@ import { clearWorldCatalogueDropPreview, clearWorldSelectionPreview, setWorldCat
 import type { WorldCore5 } from "../🔀️paint-and-projection/🟦️.ts";
 import { worldVisibleComponentsV1 } from "../🫥️occlusion/🧩️components/🟦️.ts";
 import { useWorldHandleDrag } from "../🧲️handle-drag/🪝️session/🟦️.ts";
+import { world3dMarqueeAnsweredV1 } from "../🖱️interaction-domain-args/🟦️.ts";
 
 // #region World3dHost
 /**
@@ -16,7 +17,7 @@ import { useWorldHandleDrag } from "../🧲️handle-drag/🪝️session/🟦️
  * 🧯️ Host aborts of a live gesture whose ticks opened the app's tool transaction: window blur and unmount.
  */
 export function useWorldMarqueeAndGumball(core: WorldCore5) {
-  const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, modellingOptions, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, windowInstanceId } = core;
+  const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, modellingOptions, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, wasMarqueeDragRef, windowInstanceId } = core;
   const projectMarqueeSelection = useCallback((path: readonly SelectionMarqueePoint[], mergeMode: typeof marqueeMergeMode, coverage: typeof marqueeCoverage) => {
     if (!hostRef.current || !cameraRef.current) return { mergedComponentIds: null, mergedInstanceIds: null };
     const rect = hostRef.current.getBoundingClientRect();
@@ -41,8 +42,10 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
   const selectionPreviewSourceId = windowInstanceId ?? node.surfaceId;
   const localSelectionPreviewActive = marqueePreview.mergedComponentIds !== null || marqueePreview.mergedInstanceIds !== null || marqueePreview.mergedComponentTargets != null;
   const heldSelectionPreviewActive = marqueeCommitHold !== null && (marqueeCommitHold.mergedComponentIds !== null || marqueeCommitHold.mergedInstanceIds !== null || marqueeCommitHold.mergedComponentTargets != null);
+  const marqueeHeldSince = useRef<{ readonly hold: object; readonly ids?: readonly string[]; readonly componentIds?: readonly number[] } | null>(null);
   useEffect(() => {
     if (!marqueeCommitHold) return;
+    if (marqueeHeldSince.current?.hold !== marqueeCommitHold) marqueeHeldSince.current = { hold: marqueeCommitHold, ids: selection.ids, componentIds: selection.componentIds };
     const selectionIdSet = new Set(selection.ids ?? []);
     const selectionComponentSet = new Set(selection.componentIds ?? []);
     const instanceMatch =
@@ -59,7 +62,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       marqueeCommitHold.mergedComponentTargets != null &&
       marqueeCommitHold.mergedComponentTargets.length === selectionIdSet.size &&
       marqueeCommitHold.mergedComponentTargets.every((id) => selectionIdSet.has(id));
-    if (instanceMatch || componentMatch || targetMatch) setMarqueeCommitHold(null);
+    if (instanceMatch || componentMatch || targetMatch || world3dMarqueeAnsweredV1(marqueeHeldSince.current, selection)) setMarqueeCommitHold(null);
   }, [marqueeCommitHold, selection.componentIds, selection.ids]);
   useLayoutEffect(() => {
     if (localSelectionPreviewActive) {
@@ -123,7 +126,13 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
   }, [hostRef]);
   useEffect(() => () => handleGumballDragCancel("captureLost"), [handleGumballDragCancel]);
 
-  const handleGumballDrag = useCallback((kind: GumballHandleKind, pose: GumballPose) => stepGumballGestureRef.current({ kind: "drag", handle: kind, pose }), []);
+  const handleGumballDrag = useCallback(
+    (kind: GumballHandleKind, pose: GumballPose) => {
+      wasMarqueeDragRef.current = true;
+      stepGumballGestureRef.current({ kind: "drag", handle: kind, pose });
+    },
+    [wasMarqueeDragRef],
+  );
 
   const handleGumballDragEnd = useCallback(
     (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => {

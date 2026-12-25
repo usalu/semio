@@ -6,11 +6,12 @@ import jobApplication from "./💼️job-application/🔣️.json";
 import quiz from "./❓️quiz/🔣️.json";
 import consent from "./✍️consent/🔣️.json";
 import customBox from "./📦️custom-box/🔣️.json";
+import workshop from "./🎓️workshop/🔣️.json";
 
 export type TemplateLanguage = "en" | "de";
 export interface FormsTemplate { id: string; title: string; definition: Record<string, unknown> & { steps: { id: string; title: string; condition?: unknown; blocks: { id: string; label: string; kind: string }[] }[] } }
 
-export const TEMPLATE_SOURCES = [contact, eventRegistration, customerFeedback, jobApplication, quiz, consent, customBox] as const;
+export const TEMPLATE_SOURCES = [contact, eventRegistration, customerFeedback, jobApplication, quiz, consent, customBox, workshop] as const;
 export const TEMPLATE_IDS = TEMPLATE_SOURCES.map(source => source.id);
 
 /** 🌐️ Replaces every `{ en, de }` text by the requested language. */

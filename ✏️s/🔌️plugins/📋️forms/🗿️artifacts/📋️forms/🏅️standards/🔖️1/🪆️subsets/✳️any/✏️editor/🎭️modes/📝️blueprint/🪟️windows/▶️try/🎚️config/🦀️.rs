@@ -18,7 +18,10 @@ pub struct FormsTryWindowConfig {
     pub reviewing: bool,
     #[value(default, skip_serializing_if = "std::ops::Not::not")]
     pub attempted: bool,
-    /// 🗒️ Question id, label and kind of every unfinished answer, as the respondent saw them.
+    /// 🔁️ Refused Next or Submit presses, so the first problem is focused again on every one.
+    #[value(default, skip_serializing_if = "is_first")]
+    pub refusals: u32,
+    /// 🗒️ The questions as the respondent saw them when the first answer was kept.
     #[value(default, skip_serializing_if = "String::is_empty")]
     pub seen_json: String,
     /// 💾️ The unfinished answers as one JSON object, without file contents.
@@ -60,6 +63,7 @@ semio_os_kernel::config_record! {
         started: bool => SetStarted "set-started",
         reviewing: bool => SetReviewing "set-reviewing",
         attempted: bool => SetAttempted "set-attempted",
+        refusals: u32 => SetRefusals "set-refusals",
         seen_json: String => SetSeenJson "set-seen-json",
         answers_json: String => SetAnswersJson "set-answers-json",
     },

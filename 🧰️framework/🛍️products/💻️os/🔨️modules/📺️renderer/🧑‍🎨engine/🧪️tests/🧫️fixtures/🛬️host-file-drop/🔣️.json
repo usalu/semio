@@ -1,0 +1,44 @@
+{
+  "client": {
+    "x": 112.5,
+    "y": 90
+  },
+  "canvas": {
+    "left": 100,
+    "top": 50
+  },
+  "files": [
+    {
+      "name": "a.pdf",
+      "size": 10,
+      "mime": "application/pdf"
+    },
+    {
+      "name": "b.glb",
+      "size": 2,
+      "mime": ""
+    }
+  ],
+  "wire": [
+    {
+      "token": 1,
+      "name": "a.pdf",
+      "size": 10,
+      "mime": "application/pdf",
+      "at": [
+        12.5,
+        40
+      ]
+    },
+    {
+      "token": 2,
+      "name": "b.glb",
+      "size": 2,
+      "mime": "",
+      "at": [
+        12.5,
+        40
+      ]
+    }
+  ]
+}

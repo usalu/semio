@@ -1,0 +1,14 @@
+{
+  "maximum": 4,
+  "rows": [
+    { "name": "a completion ends the batch with the sum", "units": [{ "step": "progress", "items": 2 }, { "step": "progress", "items": 3 }, { "step": "complete", "items": 1 }, { "step": "progress", "items": 5 }], "ran": 3, "result": { "step": "complete", "items": 6 } },
+    { "name": "a completion of the first unit is the result", "units": [{ "step": "complete", "items": 0 }], "ran": 1, "result": { "step": "complete", "items": 0 } },
+    { "name": "a unit that moved nothing ends the batch", "units": [{ "step": "progress", "items": 2 }, { "step": "progress", "items": 0 }, { "step": "progress", "items": 4 }], "ran": 2, "result": { "step": "progress", "items": 2 } },
+    { "name": "a first unit that moved nothing is not repeated", "units": [{ "step": "progress", "items": 0 }, { "step": "complete", "items": 1 }], "ran": 1, "result": { "step": "progress", "items": 0 } },
+    { "name": "the batch stops at the maximum number of units", "units": [{ "step": "progress", "items": 1 }, { "step": "progress", "items": 1 }, { "step": "progress", "items": 1 }, { "step": "progress", "items": 1 }, { "step": "progress", "items": 1 }], "ran": 4, "result": { "step": "progress", "items": 4 } },
+    { "name": "a blocked first unit is reported as itself", "units": [{ "step": "blocked" }, { "step": "progress", "items": 1 }], "ran": 1, "result": { "step": "blocked" } },
+    { "name": "a first unit awaiting input is reported as itself", "units": [{ "step": "input" }, { "step": "progress", "items": 1 }], "ran": 1, "result": { "step": "input" } },
+    { "name": "a blocked unit after progress reports what was moved", "units": [{ "step": "progress", "items": 2 }, { "step": "blocked" }], "ran": 2, "result": { "step": "progress", "items": 2 } },
+    { "name": "a unit awaiting input after progress reports what was moved", "units": [{ "step": "progress", "items": 3 }, { "step": "progress", "items": 1 }, { "step": "input" }], "ran": 3, "result": { "step": "progress", "items": 4 } }
+  ]
+}

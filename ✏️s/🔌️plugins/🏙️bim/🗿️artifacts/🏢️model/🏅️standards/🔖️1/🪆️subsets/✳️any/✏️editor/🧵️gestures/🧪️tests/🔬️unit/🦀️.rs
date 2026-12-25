@@ -1,4 +1,4 @@
-use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{GESTURE_KEYBINDINGS, GestureOwner, Raw, pointer_of};
+use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{GESTURE_KEYBINDINGS, GestureOwner, Raw, eye_of, grounded, pointer_of};
 use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening;
 use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane;
@@ -101,6 +101,129 @@ async fn a_coalesced_batch_follows_every_sample_and_shows_what_the_last_one_show
     assert!(step.mutations.is_empty() && step.refused.is_none(), "a batch of moves never writes");
     assert_eq!(batch.preview, single.preview, "the marks of a batch are the marks of its newest sample");
     assert_eq!(batch.session.cursor([9.0, 9.0]), [3.0, 0.0], "the pointer stands where the newest sample put it");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_3d_window_draws_in_the_plan_of_the_building_where_it_stands() {
+    let mut snapshot = model();
+    for building in snapshot.buildings.clone().keys() {
+        let building = snapshot.buildings.get_mut(building).expect("a building");
+        (building.origin.x, building.origin.y, building.rotation) = (1000.0, 0.0, std::f64::consts::FRAC_PI_2);
+    }
+    let raw = Raw { ground: Some([998.0, 3.0]), ..Raw::default() };
+    let ground = grounded(&snapshot, &Surface::World { storey: "st-ground".into() }, &raw).ground.expect("a ground point");
+    assert!((ground[0] - 3.0).abs() < 1e-9 && (ground[1] - 2.0).abs() < 1e-9, "the world point (998, 3) is plan (3, 2), got {ground:?}");
+    let back = world::to_world(&snapshot, "st-ground", None, [ground[0], ground[1], 0.0]);
+    assert!((back[0] - 998.0).abs() < 1e-9 && (back[1] - 3.0).abs() < 1e-9, "the marks float where the ray hit, got {back:?}");
+    assert_eq!(grounded(&snapshot, &Surface::Plan { storey: "st-ground".into() }, &raw).ground, raw.ground, "a plan window already works in plan coordinates");
+    let mut rig = Rig::plan("wall", model());
+    rig.mv(1.0, 1.0);
+    let painted = |snapshot: &ModelSnapshot| {
+        let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, snapshot, Clone::clone);
+        world::preview_items(snapshot, &inference, &world::config::BimWorldWindowConfig::default(), &rig.preview)
+    };
+    assert_ne!(painted(&snapshot), painted(&model()), "the preview moves with the building");
+}
+
+static PLACED_CASES: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🏗️placed-building/🔣️.json"));
+
+fn placed_cases() -> serde_json::Value {
+    serde_json::from_str((*PLACED_CASES)).expect("the committed cases")
+}
+
+fn triple_of(value: &serde_json::Value) -> [f64; 3] {
+    [value[0].as_f64().expect("x"), value[1].as_f64().expect("y"), value[2].as_f64().expect("z")]
+}
+
+fn stood(mut snapshot: ModelSnapshot, case: &serde_json::Value) -> ModelSnapshot {
+    let number = |key: &str| case[key].as_f64().expect("a number");
+    for id in snapshot.buildings.clone().keys() {
+        let building = snapshot.buildings.get_mut(id).expect("a building");
+        [building.origin.x, building.origin.y] = point_of(&case["origin"]);
+        (building.rotation, building.elevation) = (number("rotation"), number("buildingElevation"));
+    }
+    for id in snapshot.sites.clone().keys() {
+        snapshot.sites.get_mut(id).expect("a site").elevation = number("siteElevation");
+    }
+    snapshot
+}
+
+fn seen_in(snapshot: &ModelSnapshot, ground: [f64; 2]) -> [f64; 2] {
+    grounded(snapshot, &Surface::World { storey: "st-ground".into() }, &Raw { ground: Some(ground), ..Raw::default() }).ground.expect("a ground point")
+}
+
+fn near(a: [f64; 2], b: [f64; 2]) -> bool {
+    (a[0] - b[0]).abs() < 1e-6 && (a[1] - b[1]).abs() < 1e-6
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_column_dragged_in_3d_in_a_placed_building_stores_what_it_stores_unplaced_and_returns() {
+    let cases = placed_cases();
+    let plan = &cases["plan"];
+    let mut drawn = Rig::plan("column", model());
+    let before: Vec<String> = drawn.snapshot.columns.keys().cloned().collect();
+    drawn.click(point_of(&plan["column"])[0], point_of(&plan["column"])[1]);
+    let id = drawn.snapshot.columns.keys().find(|id| !before.contains(id)).cloned().expect("a column");
+    let mut stored = Vec::new();
+    for case in cases["cases"].as_array().expect("cases") {
+        let snapshot = stood(drawn.snapshot.clone(), case);
+        let original = snapshot.columns[&id].clone();
+        let mut ctx = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx::default();
+        ctx.window_kind = world::WINDOW_KIND_ID.into();
+        ctx.world.framed = true;
+        ctx.world.camera = store::Viewport3dOrbit { position: triple_of(&case["camera"]), target: triple_of(&case["target"]), zoom: 1.0, up: None };
+        let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &snapshot, Clone::clone);
+        assert_eq!(inference.storey_levels["st-ground"].top_elevation, plan["columnTop"].as_f64().expect("top"));
+        let (top, raised) = (seen_in(&snapshot, point_of(&case["columnTopSeen"])), seen_in(&snapshot, point_of(&case["columnRaisedSeen"])));
+        let mut rig = Rig::on("select", snapshot.clone(), Surface::World { storey: "st-ground".into() });
+        rig.selected = vec![id.clone()];
+        rig.eye = eye_of(&ctx, &snapshot, &inference, &rig.selected);
+        rig.down(top[0], top[1]);
+        rig.mv(raised[0], raised[1]);
+        rig.up(raised[0], raised[1]);
+        let lifted = rig.snapshot.columns[&id].clone();
+        assert_ne!(lifted, original, "the top is picked where it is seen: {}", case["name"]);
+        rig.down(raised[0], raised[1]);
+        rig.mv(top[0], top[1]);
+        rig.up(top[0], top[1]);
+        assert_eq!(rig.snapshot.columns[&id], original, "up and down again: {}", case["name"]);
+        let (press, release) = (seen_in(&snapshot, point_of(&case["moveSeen"][0])), seen_in(&snapshot, point_of(&case["moveSeen"][1])));
+        rig.eye = None;
+        rig.down(press[0], press[1]);
+        rig.mv(release[0], release[1]);
+        rig.up(release[0], release[1]);
+        let moved = [rig.snapshot.columns[&id].position.x, rig.snapshot.columns[&id].position.y];
+        rig.down(release[0], release[1]);
+        rig.mv(press[0], press[1]);
+        rig.up(press[0], press[1]);
+        let back = [rig.snapshot.columns[&id].position.x, rig.snapshot.columns[&id].position.y];
+        assert!(near(back, [original.position.x, original.position.y]), "there and back: {} {back:?}", case["name"]);
+        stored.push((lifted.base_offset, lifted.top, moved));
+    }
+    assert_eq!((stored[0].0, &stored[0].1), (stored[1].0, &stored[1].1), "the same heights are stored wherever the building stands");
+    assert!(near(stored[0].2, stored[1].2) && !near(stored[0].2, point_of(&plan["column"])), "the same position is stored wherever the building stands: {stored:?}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_working_plane_stands_on_the_floor_of_the_placed_storey_so_drawing_stores_the_unplaced_coordinates() {
+    let cases = placed_cases();
+    for case in cases["cases"].as_array().expect("cases") {
+        let snapshot = stood(model(), case);
+        let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &snapshot, Clone::clone);
+        let height = world::working_plane(&snapshot, &inference, &world::config::BimWorldWindowConfig::default()).origin[2];
+        assert!((height - case["plane"].as_f64().expect("plane")).abs() < 1e-9, "site, building and storey elevation: {} {height}", case["name"]);
+        let camera = triple_of(&case["camera"]);
+        let mut rig = Rig::on("wall", snapshot.clone(), Surface::World { storey: "st-ground".into() });
+        for floor in case["wallFloor"].as_array().expect("points") {
+            let floor = triple_of(floor);
+            let reach = (camera[2] - height) / (camera[2] - floor[2]);
+            let at = seen_in(&snapshot, [camera[0] + reach * (floor[0] - camera[0]), camera[1] + reach * (floor[1] - camera[1])]);
+            rig.click(at[0], at[1]);
+        }
+        let wall = rig.snapshot.walls.values().next().expect("the drawn wall");
+        let (start, end) = plane::axis_ends(&wall.axis);
+        assert!(near(start, point_of(&cases["plan"]["walls"][0])) && near(end, point_of(&cases["plan"]["walls"][1])), "stored in plan coordinates: {} {start:?} {end:?}", case["name"]);
+    }
 }
 
 #[semio_framework_async_macros::async_test]

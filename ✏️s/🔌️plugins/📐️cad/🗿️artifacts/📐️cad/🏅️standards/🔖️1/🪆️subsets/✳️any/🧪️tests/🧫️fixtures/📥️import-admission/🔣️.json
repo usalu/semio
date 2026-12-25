@@ -671,13 +671,18 @@
     },
     {
       "code": "cad.import.unknown-format",
-      "en": "This is not a supported CAD file. Use a STEP, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.",
-      "de": "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."
+      "en": "This is not a supported CAD file. Use a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.",
+      "de": "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."
     },
     {
       "code": "cad.import.unreadable",
       "en": "This file could not be read as {format}.",
       "de": "Diese Datei konnte nicht als {format} gelesen werden."
+    },
+    {
+      "code": "cad.import.open-mesh",
+      "en": "This file could not be read as {format}: it is damaged, or its mesh is not closed. A mesh has to be closed to become a solid: close its holes in the program that wrote it, or export STEP from there.",
+      "de": "Diese Datei konnte nicht als {format} gelesen werden: Sie ist beschädigt, oder ihr Netz ist nicht geschlossen. Ein Netz muss geschlossen sein, um ein Körper zu werden: Schließe seine Löcher im Programm, das es geschrieben hat, oder exportiere dort STEP."
     },
     {
       "code": "cad.import.memory",

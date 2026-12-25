@@ -1,6 +1,6 @@
 //! 🧪️ The sheet rows: papers and dates read as text, every field reads and the writable ones become the mutation that sets exactly that field, a new sheet, viewport or revision applies cleanly, and the inferred rows read off the layout.
 
-use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, default_view, next_view, working_plan_view, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
+use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, default_view, inherited_line, next_view, working_plan_view, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2};
@@ -81,13 +81,16 @@ fn a_revision_row_is_named_by_its_mark_and_description_and_edited_by_field() {
 }
 
 #[test]
-fn a_new_sheet_takes_the_next_number_and_the_project_in_its_title_block() {
+fn a_new_sheet_takes_the_next_number_and_leaves_the_project_lines_to_the_project() {
     let mut model = house_with_sheets();
     model.project.name = "House on the hill".into();
     model.project.author = "UG".into();
     let created = create_sheet(&model, "sh-new", "", "Details").expect("a create-sheet");
     let ModelMutation::CreateSheet(payload) = &created else { panic!("a create-sheet") };
-    assert_eq!((payload.sheet.number.as_str(), payload.sheet.name.as_str(), payload.sheet.project.as_str(), payload.sheet.drawn_by.as_str()), ("A-102", "Details", "House on the hill", "UG"));
+    assert_eq!((payload.sheet.number.as_str(), payload.sheet.name.as_str(), payload.sheet.project.as_str(), payload.sheet.drawn_by.as_str()), ("A-102", "Details", "", ""));
+    assert_eq!(inherited_line(&applied(&model, &created), "sh-new", "project").as_deref(), Some("House on the hill"));
+    assert_eq!(inherited_line(&applied(&model, &created), "sh-new", "drawn_by").as_deref(), Some("UG"));
+    assert_eq!(inherited_line(&applied(&model, &created), "sh-new", "checked_by"), None);
     assert_eq!(next_number(&ModelSnapshot::default()), "A-101");
     assert!(applied(&model, &created).sheets.contains_key("sh-new"));
 }

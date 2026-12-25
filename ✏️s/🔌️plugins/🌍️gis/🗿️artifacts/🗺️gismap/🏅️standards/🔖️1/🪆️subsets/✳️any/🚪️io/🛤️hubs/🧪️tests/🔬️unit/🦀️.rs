@@ -151,6 +151,8 @@ fn registered_entries_run_on_snapshot_packs() {
     let (mut receive, mut publish) = (|_| true, |_| true);
     let mut decode = semio_framework_value::NativeDecodeControl::new_retained(&mut receive);
     let mut encode = semio_framework_value::NativeEncodeControl::new_retained(&mut publish);
+    decode.admit_turn_capacity(grant.maximum_capacity_bytes).expect("decode allowance");
+    encode.admit_turn_capacity(grant.maximum_capacity_bytes).expect("encode allowance");
     let mut control = IoRunControl::new(&mut decode, &mut encode, grant);
     let native = IoPayload::Binary(<GisMapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&map()));
     let table = (entries()[3].run)(&native, &mut control).unwrap();

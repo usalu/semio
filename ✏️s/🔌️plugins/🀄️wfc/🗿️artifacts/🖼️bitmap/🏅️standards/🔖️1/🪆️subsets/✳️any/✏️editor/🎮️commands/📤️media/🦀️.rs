@@ -103,8 +103,8 @@ pub fn load_request() -> Emit<BitmapMutation> {
     })
 }
 
-/// 📥️ The document an opened file leaves behind: a picture replaces the sample and drops the pins, restrictions and ground its
-/// palette no longer carries; a `json` or `txt` file replaces the document.
+/// 📥️ The document an opened file leaves behind: a picture replaces the sample, drops the pins and restrictions, and keeps the
+/// ground colour at its place in the new palette or switches it off; a `json` or `txt` file replaces the document.
 pub fn imported_document(current: &BitmapSnapshot, imported: Imported, losses: &mut Vec<Loss>) -> BitmapSnapshot {
     match imported {
         Imported::Document(document) => *document,
@@ -116,9 +116,12 @@ pub fn imported_document(current: &BitmapSnapshot, imported: Imported, losses: &
                 next.pinned.clear();
                 next.restricted.clear();
             }
-            if next.model.ground.is_some_and(|ground| ground as usize >= input.palette.len()) {
-                next.model.ground = None;
-                losses.push(Loss::Ground);
+            if let Some(ground) = next.model.ground {
+                let color = next.input.palette.get(ground as usize);
+                next.model.ground = input.palette.iter().position(|other| Some(other) == color).map(|at| at as u32);
+                if next.model.ground.is_none() {
+                    losses.push(Loss::Ground);
+                }
             }
             next.input = input;
             next

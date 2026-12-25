@@ -1,4 +1,4 @@
-//! ❓️ Rewriting mutation `edit-condition`: writes or clears the condition that filters matches.
+//! ❓️ Rewriting mutation `edit-condition`: writes or clears the condition that filters matches, or the condition of one forbidden group.
 use crate::standards::v1::subsets::any::schema::diff::RewritingDiff;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 
@@ -11,15 +11,17 @@ use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 #[dsl(keyword = "edit-condition")]
 pub struct EditCondition {
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub new_condition: Option<String>,
 }
 
 /// 🏗️ Builder of `edit-condition` for any aggregate that wraps it.
-pub fn edit_condition<Op>(new_condition: Option<String>) -> Op
+pub fn edit_condition<Op>(group: Option<String>, new_condition: Option<String>) -> Op
 where
     Op: From<EditCondition>,
 {
-    Op::from(EditCondition { new_condition })
+    Op::from(EditCondition { group, new_condition })
 }
 
 impl<Op> protocol::MutationKind<RewritingSnapshot, Op> for EditCondition
@@ -29,10 +31,16 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "edit", entity: "condition", kind: "edit-condition", record: "EditedCondition" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Edit rule condition", "Regelbedingung bearbeiten")
+        match &self.group {
+            None => semio_ui_locale::LocalizedLabel::native("Edit rule condition", "Regelbedingung bearbeiten"),
+            Some(group) => semio_ui_locale::LocalizedLabel::native(&format!("Edit condition of forbidden group \"{group}\""), &format!("Bedingung der Verbotsgruppe \"{group}\" bearbeiten")),
+        }
     }
     fn target(&self) -> Vec<String> {
-        vec!["condition".to_string()]
+        match &self.group {
+            None => vec!["condition".to_string()],
+            Some(group) => vec!["groups".to_string(), group.clone()],
+        }
     }
 }
 

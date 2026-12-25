@@ -6,7 +6,8 @@
   "environmentVariables": [
     "S_HUB_URL",
     "S_DATA_DIR",
-    "GIS_MAP_TILE_SERVE_MODE"
+    "GIS_MAP_TILE_SERVE_MODE",
+    "SEMIO_SITE_ENGINES"
   ],
   "files": [
     ".env",

@@ -70,7 +70,8 @@ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState
  * ({@link ArtifactState.docAbort}, finding 3); an abort is a clean shutdown, not a failure, so it
  * is swallowed without logging. The first answered read of an open that finds no archive, with none read or written
  * before, announces `documentArchiveAbsent` once; a later empty answer only forgets the archive the folder held. Any answer
- * is ignored if a write landed while that read was in flight. */
+ * is ignored if a write landed while that read was in flight. The first archive read is announced even when edits are already
+ * pending: nothing was read before them, so nothing diverged, and the program has to merge it before anything is written. */
 export async function pollFolderOnce(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<void> {
   try {
     const held = state.folderArchive;
@@ -92,7 +93,7 @@ return;
     if (state.folderArchive !== held) return;
     decodeDocumentArchiveBytes(archive);
     const echo = state.folderArchive !== null && equalByteArrays(state.folderArchive, archive);
-    if (!echo && state.facetBacklog.length === 0 && folderWorkUnacknowledged(state)) {
+    if (!echo && state.folderBootstrapped && state.facetBacklog.length === 0 && folderWorkUnacknowledged(state)) {
       setStatus(state, { writeFailure: { code: "external-divergence" } });
       return;
     }

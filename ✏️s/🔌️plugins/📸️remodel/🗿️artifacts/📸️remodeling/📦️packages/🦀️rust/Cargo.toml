@@ -67,6 +67,7 @@ semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-s-artifact-remodel-remodeling-algebra = { workspace = true }
 semio-s-artifact-remodel-remodeling-cmd-ingest = { workspace = true }
+semio-s-artifact-remodel-remodeling-cmd-view = { workspace = true }
 semio-s-artifact-remodel-remodeling-cmd-workflow = { workspace = true }
 semio-s-artifact-remodel-remodeling-examples = { workspace = true }
 semio-s-artifact-remodel-remodeling-feature = { workspace = true }

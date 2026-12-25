@@ -1,0 +1,12 @@
+{
+  "model": {
+    "glazing_materials": {
+      "modified": [
+        {
+          "id": 1,
+          "visible_reflectance_front": 0.11
+        }
+      ]
+    }
+  }
+}

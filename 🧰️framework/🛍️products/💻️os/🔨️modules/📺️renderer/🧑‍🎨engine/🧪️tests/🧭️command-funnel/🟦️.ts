@@ -1,5 +1,4 @@
 /** 🧭️ The input funnel resolves a surface dispatch of a declared command to its command address once: a panel row reaches `handleCommand`, a window action stays on `handleAction`, and an undeclared id is still refused. */
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { SemioFaultError } from "@semio-tech/framework";
 import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
@@ -7,6 +6,7 @@ import { captureClipboardWindowMount, reconcileClipboardWindowMounts } from "../
 import { createInputLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { runShellInput } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts";
 import { offerPastedMediaV1, preselectedFilesV1 } from "../../🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+import clipboardOwner from "./clipboard-owner.json";
 
 const withDefaults = <T extends object>(base: T): T => new Proxy(base, { get: (target, key) => (key in target ? (target as Record<PropertyKey, unknown>)[key] : vi.fn(() => undefined)) });
 const output = { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, uiScope: { kind: "none" } };
@@ -53,7 +53,7 @@ function harness(role = "editor", naturalAsAction = false) {
       clipboardFragmentRef: { current: null }, activeWindowIdRef, spawnedIdsRef: { current: [] }, extraWindowInstancesRef: { current: [] },
       tutorialPlayingRef: { current: false }, tutorialRecordingRef: { current: false }, tutorialDrivenRef: { current: { active: false } }, tutorialRecorderRef: { current: null },
       activeToolIdRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, identityRef: { current: null }, uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: undefined },
-      treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, sessionWorkRef: { current: { begin: () => () => {} } }, historyStore: { get: () => ({ entries: {} }) },
+      sessionWorkRef: { current: { begin: () => () => {} } }, historyStore: { get: () => ({ entries: {} }) },
       uiLocale: "en", uiTerminology: undefined, hubIdentityGateRef: { current: undefined },
       captureDialogOrigin: () => undefined, isCurrentDialogOrigin: () => true, captureEffectOwner: () => ({ session, epoch: ownerEpoch }), isCurrentEffectOwner: (owner: { epoch: number }) => owner.epoch === ownerEpoch,
       directBrowserActorForSession: () => null, dropForSealedInstance: () => false, dropForRetiredInstance: () => false, completeIntroductionInteraction: () => {},
@@ -61,7 +61,7 @@ function harness(role = "editor", naturalAsAction = false) {
       awaitOperationSettle, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       applied: () => settle({ kind: "applied", inputSeq: entry.provenance.inputSeq } as never),
       refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { levels.push(level ?? "warning"); return settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail, diagnostic } as never); },
-      core: withDefaults({ mountedWindowIdsRef, contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
+      core: withDefaults({ focusedHistoryV1: () => ({ canUndo: false, canRedo: false }), mountedWindowIdsRef, treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
       propagateFailure: false, lifecycle: undefined, requiredOperationOwner: undefined, submittedOrigin: undefined, onAction: async () => { throw new Error("no follow-up"); },
     });
     return runShellInput(ports as never);
@@ -192,8 +192,7 @@ it("does not borrow a window view kind for a typed command with no declared kind
   release();
 });
 
-const pasteOwnerCases: { change: "document" | "window" | "focus" | "reopen"; expected: "refused" | "applied" }[] =
-  JSON.parse(readFileSync(new URL("./clipboard-owner.json", import.meta.url), "utf8"));
+const pasteOwnerCases = clipboardOwner as readonly { change: "document" | "window" | "focus" | "reopen"; expected: "refused" | "applied" }[];
 
 for (const row of pasteOwnerCases) it(`settles a delayed Paste after a ${row.change} change`, async () => {
   const h = harness();

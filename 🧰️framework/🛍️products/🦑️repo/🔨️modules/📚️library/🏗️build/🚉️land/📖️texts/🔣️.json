@@ -198,6 +198,8 @@
       "en": "No live file the checks depend on changed; the earlier verdicts stand",
       "de": "Keine Live-Datei, von der die Prüfungen abhängen, hat sich geändert; die früheren Urteile gelten"
     },
+    "recheck.kept-report": {"en": "Not repeated after {count} changed file(s): {kept}", "de": "Nach {count} geänderten Datei(en) nicht wiederholt: {kept}"},
+    "recheck.shadow": {"en": "The checks {id} did not repeat now run once on workers in the background for comparison", "de": "Die bei {id} nicht wiederholten Prüfungen laufen jetzt zum Vergleich einmal im Hintergrund auf Workern"},
     "recheck.scoped": {
       "en": "{count} live file(s) the checks depend on changed; checking again: {gates}",
       "de": "{count} Live-Datei(en), von denen die Prüfungen abhängen, haben sich geändert; prüfe erneut: {gates}"

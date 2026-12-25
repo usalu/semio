@@ -164,6 +164,11 @@ fn one_wall_move_in_511_walls_and_64_windows_updates_in_under_15_ms() {
     }
 }
 
+fn noted() -> semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff {
+    let issue = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Issue { title: "Check".into(), description: String::new(), status: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::IssueStatus::Open, priority: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::IssuePriority::Normal, assignee: String::new(), author: "UG".into(), created: "2026-10-09".into(), labels: Vec::new(), elements: Vec::new(), clash: None, viewpoint: None };
+    semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff::issues("i-law", semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Entry::Created(issue))
+}
+
 mod annotations {
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_hashed;
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
@@ -173,7 +178,7 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::documentation::{AnnotationStylePatch, DimensionPatch, TextNotePatch};
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::columns_beams_slabs::ColumnPatch;
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::ceilings_roofs_openings::OpeningPatch;
-    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::{ProjectPatch, StoreyPatch};
+    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::StoreyPatch;
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::library::WallTypePatch;
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Entry;
     use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
@@ -214,9 +219,9 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         let mut session = ModelInferenceSession::new();
         settle(&mut session, &snapshot);
         let before = session.inference().clone();
-        let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
-        let after = protocol::apply_diff_cold(&renamed, &snapshot).expect("applies");
-        let served = session.update(&after, &renamed).clone();
+        let noted = super::noted();
+        let after = protocol::apply_diff_cold(&noted, &snapshot).expect("applies");
+        let served = session.update(&after, &noted).clone();
         assert!(session.report().gated && session.report().computed == 0 && session.report().computed_by_kind.get("annotation").is_none(), "{:?}", session.report());
         assert_eq!(served, before);
         assert_eq!(served, ModelInference::infer(&after).expect("infers"));
@@ -295,7 +300,6 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
     use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Layer, LayerFunction, Point2, Vertex};
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::ceilings_roofs_openings::CeilingPatch;
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::library::CeilingTypePatch;
-    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::ProjectPatch;
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Entry;
     use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
     use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
@@ -380,9 +384,9 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         let mut snapshot = hung_house();
         let mut session = ModelInferenceSession::new();
         settle(&mut session, &snapshot);
-        let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
-        let after = protocol::apply_diff_cold(&renamed, &snapshot).expect("applies");
-        session.update(&after, &renamed);
+        let noted = super::noted();
+        let after = protocol::apply_diff_cold(&noted, &snapshot).expect("applies");
+        session.update(&after, &noted);
         assert!(session.report().gated && session.report().computed == 0, "{:?}", session.report());
         snapshot.ceilings.cold_clear();
         let removed = session.refresh(&snapshot).clone();
@@ -399,7 +403,6 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
     use protocol::Inference;
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::{Assigned, Entry};
     use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
-    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::ProjectPatch;
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::ceilings_roofs_openings::RoofPatch;
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::columns_beams_slabs::SlabPatch;
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::walls_and_curtain_walls::WallPatch;
@@ -484,9 +487,9 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         let incremental = session.update(&after, &edit).clone();
         assert_eq!(session.report().computed_by_kind.get("surface"), None, "{:?}", session.report());
         assert_eq!(incremental, ModelInference::infer(&after).expect("infers"));
-        let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
-        let named = protocol::apply_diff_cold(&renamed, &after).expect("applies");
-        session.update(&named, &renamed);
+        let noted = super::noted();
+        let named = protocol::apply_diff_cold(&noted, &after).expect("applies");
+        session.update(&named, &noted);
         assert!(session.report().gated && session.report().computed == 0, "{:?}", session.report());
     }
 
@@ -513,7 +516,7 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
     use protocol::Inference;
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Entry;
     use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
-    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::{ProjectPatch, StoreyPatch};
+    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::StoreyPatch;
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::documentation::{SheetPatch, ViewportPatch};
     use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Point2;
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Sheet, Viewport};
@@ -561,8 +564,8 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         let mut session = ModelInferenceSession::new();
         settle(&mut session, &snapshot);
         let before = session.inference().clone();
-        let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
-        let served = apply(&mut session, &mut snapshot, &renamed);
+        let noted = super::noted();
+        let served = apply(&mut session, &mut snapshot, &noted);
         assert!(session.report().gated && session.report().computed == 0 && session.report().computed_by_kind.get("sheet").is_none(), "{:?}", session.report());
         assert_eq!(served, before);
         assert_eq!(served, ModelInference::infer(&snapshot).expect("infers"));
@@ -642,7 +645,6 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, Rule};
     use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::columns_beams_slabs::BeamPatch;
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::patches::coordination::ClashSetPatch;
-    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::ProjectPatch;
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Entry;
     use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
     use protocol::Inference;
@@ -693,8 +695,8 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         let mut snapshot = frame();
         let mut session = ModelInferenceSession::new();
         settle(&mut session, &snapshot);
-        let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
-        apply(&mut session, &mut snapshot, &renamed);
+        let noted = super::noted();
+        apply(&mut session, &mut snapshot, &noted);
         assert!(session.report().gated && session.report().computed == 0, "{:?}", session.report());
         let issue = Issue { title: "Check".into(), description: String::new(), status: IssueStatus::Open, priority: IssuePriority::Normal, assignee: String::new(), author: "UG".into(), created: "2026-10-09".into(), labels: Vec::new(), elements: vec!["w-1".into()], clash: None, viewpoint: None };
         let served = apply(&mut session, &mut snapshot, &ModelDiff::issues("i-1", Entry::Created(issue)));
@@ -1032,5 +1034,62 @@ mod demand {
         assert_eq!(computed, whole, "the demanded run and its slices compute exactly what one full update computes");
         assert_eq!(session.inference(), twin.inference());
         assert_eq!(session.inference(), &ModelInference::infer(&after).expect("infers"));
+    }
+}
+
+mod declared {
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+    use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+    use protocol::Inference;
+
+    static FULL: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json"));
+    static LAW: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🪢️declared-reads/🔣️.json"));
+
+    fn apply(document: &mut serde_json::Value, edit: &serde_json::Value) {
+        let (last, path) = edit["at"].as_array().expect("a path").split_last().expect("a key");
+        let mut at = document;
+        for key in path {
+            at = &mut at[key.as_str().expect("a name")];
+        }
+        at[last.as_str().expect("a name")] = edit["to"].clone();
+    }
+
+    fn decoded(document: &serde_json::Value) -> ModelSnapshot {
+        from_json_str(&document.to_string(), JsonMemberPolicy::Reject).expect("the model decodes")
+    }
+
+    /// 🪢️ LAW: after one edit of anything a node reads, and after its undo, the incremental inference equals the cold one.
+    #[test]
+    fn an_edit_of_anything_a_node_reads_ends_at_the_cold_inference() {
+        let law: serde_json::Value = serde_json::from_str(*LAW).expect("the law decodes");
+        for case in law["cases"].as_array().expect("cases") {
+            let name = case["name"].as_str().expect("a name");
+            let mut document: serde_json::Value = serde_json::from_str(*FULL).expect("the house is json");
+            for edit in case["seed"].as_array().expect("a seed") {
+                apply(&mut document, edit);
+            }
+            let start = decoded(&document);
+            let mut history = vec![(ModelInference::infer(&start).expect("infers"), start)];
+            let mut session = ModelInferenceSession::new();
+            session.sync(&history[0].1);
+            assert_eq!(session.inference(), &history[0].0, "{name}: the first run");
+            for edit in case["edits"].as_array().expect("edits") {
+                apply(&mut document, edit);
+                let snapshot = decoded(&document);
+                let cold = ModelInference::infer(&snapshot).expect("infers");
+                if case["changes"].as_bool().expect("a flag") {
+                    assert!(cold != history[history.len() - 1].0, "{name}: the edit changes nothing");
+                }
+                session.sync(&snapshot);
+                assert_eq!(session.inference(), &cold, "{name}: the edit");
+                history.push((cold, snapshot));
+            }
+            for (cold, snapshot) in history.iter().rev().skip(1) {
+                session.sync(snapshot);
+                assert_eq!(session.inference(), cold, "{name}: the undo");
+            }
+        }
     }
 }

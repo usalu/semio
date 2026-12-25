@@ -4,7 +4,6 @@
 use crate::kernel::SimulationEnvironment;
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
 use semio_framework_artifact_reference::{ArtifactDialect, ArtifactRef};
-use semio_os_kernel::pack::snapshot::ArtifactPack;
 use semio_s_plugin_energy_epw::WeatherSummary;
 use semio_ui_locale::LocalizedLabel;
 
@@ -71,14 +70,14 @@ impl EnergyWeatherSource {
     }
 }
 
-/// 📦️ The built-in Denver file as the same canonical snapshot pack a linked EPW artifact answers with.
-pub(crate) fn denver_pack() -> Result<Vec<u8>, String> {
-    static PACK: std::sync::LazyLock<Result<Vec<u8>, String>> = std::sync::LazyLock::new(|| semio_s_artifact_stdio_epw::standards::energyplus::subsets::any::io::decode_epw(DENVER_TMY3_EPW).map(|snapshot| snapshot.encode_pack()).map_err(|error| error.to_string()));
-    PACK.clone()
+/// 🏔️ The hourly records of the built-in Denver file, read once.
+pub(crate) fn denver_weather() -> Option<&'static semio_s_plugin_energy_engine_site::WeatherData> {
+    static WEATHER: std::sync::LazyLock<Option<semio_s_plugin_energy_engine_site::WeatherData>> = std::sync::LazyLock::new(|| semio_s_plugin_energy_epw::parse(DENVER_TMY3_EPW).ok());
+    WEATHER.as_ref()
 }
 
 /// 📈️ The preview of the built-in Denver file, computed once.
 pub fn denver_summary() -> Option<&'static WeatherSummary> {
-    static SUMMARY: std::sync::LazyLock<Option<WeatherSummary>> = std::sync::LazyLock::new(|| semio_s_plugin_energy_epw::parse(DENVER_TMY3_EPW).ok().and_then(|weather| semio_s_plugin_energy_epw::summarize(&weather)));
+    static SUMMARY: std::sync::LazyLock<Option<WeatherSummary>> = std::sync::LazyLock::new(|| denver_weather().and_then(semio_s_plugin_energy_epw::summarize));
     SUMMARY.as_ref()
 }

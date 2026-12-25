@@ -252,3 +252,15 @@ fn json_text_typed_into_an_object_or_array_input_is_parsed_as_that_shape() {
     let any = semio_framework::ActionArgDef { schema: semio_framework::ArgSchema::Any, ..record };
     assert_eq!(time_travel::time_travel_coerce(&any, false, &DslValue::String("plain".into())), Some(DslValue::String("plain".into())));
 }
+
+/// 🧷️ Text typed over a schemaless number or switch stays a number or a switch, and is refused when it is neither.
+#[test]
+fn text_typed_over_a_schemaless_value_keeps_its_kind() {
+    let any = semio_framework::ActionArgDef { schema: semio_framework::ArgSchema::Any, ..semio_framework::ActionArgDef::index("/newValue", LocalizedLabel::native("New Value", "Neuer Wert")) };
+    let kept = |current: DslValue, text: &str| time_travel::time_travel_keep_kind(&any, Some(&current), DslValue::String(text.into()));
+    assert_eq!(kept(DslValue::float(2.0), "5").and_then(|value| value.as_f64()), Some(5.0));
+    assert_eq!(kept(DslValue::float(2.0), "five"), None);
+    assert_eq!(kept(DslValue::Bool(false), "true"), Some(DslValue::Bool(true)));
+    assert_eq!(kept(DslValue::Bool(false), "yes"), None);
+    assert_eq!(kept(DslValue::String("a".into()), "5"), Some(DslValue::String("5".into())));
+}

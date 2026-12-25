@@ -1,0 +1,40 @@
+{
+  "doors": {
+    "Front Door": {
+      "areaM2": 2.1,
+      "construction": "Door Wood",
+      "glazed": false,
+      "heightM": 2.1,
+      "sillM": 0.0,
+      "surface": "A South"
+    },
+    "Inner Door": {
+      "areaM2": 1.8,
+      "construction": "Door Wood",
+      "glazed": false,
+      "heightM": 2.0,
+      "sillM": 0.0,
+      "surface": "A East"
+    },
+    "Patio Door": {
+      "areaM2": 3.3,
+      "construction": "Double Clear",
+      "glazed": true,
+      "heightM": 2.2,
+      "sillM": 0.0,
+      "surface": "A South"
+    }
+  },
+  "mirrored": [
+    "Inner Door (other side)",
+    "Inner Window (other side)"
+  ],
+  "windows": {
+    "Inner Window": {
+      "areaM2": 1.5,
+      "heightM": 1.0,
+      "sillM": 1.0,
+      "surface": "A East"
+    }
+  }
+}

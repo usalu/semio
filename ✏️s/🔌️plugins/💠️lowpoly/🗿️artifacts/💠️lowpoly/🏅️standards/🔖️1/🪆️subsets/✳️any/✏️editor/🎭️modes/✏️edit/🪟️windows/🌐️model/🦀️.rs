@@ -98,12 +98,20 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
         ("componentIds".to_string(), semio_framework_value::DslValue::Array(selection.component_ids.iter().map(|id| semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(u64::from(*id)))).collect())),
         ("gumballActive".to_string(), semio_framework_value::DslValue::Bool(!paint && pivot.is_some() && operation.is_none() && !locked(config, selection))),
     ];
+    if matches!(active_utility, "brush" | "eraser") {
+        let side = view.snapshot.objects.iter().find(|object| object.id == selection.active_object_id).map_or(semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_PAINT_DEFAULT_SIDE as usize, |object| object.texture_side());
+        let brush = semio_framework_value::DslValue::object([
+            ("radius".to_string(), semio_framework_value::DslValue::float(semio_s_artifact_lowpoly_lowpoly_view::utility_param_f64(&params, "brushSize", 16.0).clamp(0.5, 128.0) / side as f64)),
+            ("square".to_string(), semio_framework_value::DslValue::Bool(semio_s_artifact_lowpoly_lowpoly_view::utility_param_bool(&params, "brushSquare", false))),
+        ]);
+        entries.push(("paintBrush".to_string(), brush));
+    }
     if let Some(pivot) = pivot {
         entries.push(("gumballTarget".to_string(), semio_framework_value::ToValue::to_value(&pivot)));
     }
     if let Some(operation) = &operation {
         entries.push(("engagementGesture".to_string(), semio_framework_value::DslValue::Bool(true)));
-        if operation.kind.granularity().is_none() || !operation.ids.is_empty() {
+        if operation.kind.granularity().is_none() || operation.selection.count > 0 {
             let view = params.get(framing::CAMERA_VIEW_PARAM).and_then(|value| value.as_str()).unwrap_or_default();
             let (right, up) = framing::screen_axes(config.world_camera_position, config.world_camera_target, view);
             let plane = semio_framework_value::DslValue::object([

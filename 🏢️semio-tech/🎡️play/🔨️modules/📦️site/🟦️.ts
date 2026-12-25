@@ -7,7 +7,6 @@ import { readBuildMode } from "../../../../🧰️framework/🔨️modules/🏃�
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buildViteArtifact } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
-import { prefetchPlayMapTiles } from "./🗺️map-tiles/🟦️.ts";
 import { PLAY_HOST } from "../🧩️runtime/📇️catalog/🟦️.ts";
 import { playRuntimeComponentIds } from "../🧩️runtime/🟦️.ts";
 import { playModuleCatalogFindingsV1 } from "./📄pages/🟦️.ts";
@@ -38,17 +37,11 @@ export async function runBuildScript(context: Readonly<{ root: string; repoRoot:
   }));
 }
 
-/** 🏃️ Runs the `MapTilesScript` command under the caller's roots and invocation. */
-export async function runMapTilesScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<void> {
-  if (args.length) throw new Error("map-tiles accepts no arguments");
-  await cancellable(signal => prefetchPlayMapTiles(context.repoRoot, AbortSignal.any([signal, context.invocation.control.signal])));
-}
-
 /** 🏃️ Runs the `BundleSiteScript` command under the caller's roots and invocation. */
 export async function runBundleSiteScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<void> {
   if (args.length) throw new Error("bundle accepts no arguments");
   const root = resolve(context.root, "../..");
-  await cancellable(async(signal) => {await buildViteArtifact({control:scriptCompilerAdmissionControlV1(context.invocation,"vite:entry",0), invocation: context.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), artifactInputs: [...frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),facet:"play"}).map(row=>row.request),flowBrowserPackageRequestV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE)})], root, workspace: context.repoRoot, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", owner: "play:site", signal: context.invocation.control.signal, environment: { SEMIO_BUILD_MODE: readBuildMode(process.env.SEMIO_BUILD_MODE), GIS_MAP_TILE_SERVE_MODE: "bundle" } });});
+  await cancellable(async(signal) => {await buildViteArtifact({control:scriptCompilerAdmissionControlV1(context.invocation,"vite:entry",0), invocation: context.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), artifactInputs: [...frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),facet:"play"}).map(row=>row.request),flowBrowserPackageRequestV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE)})], root, workspace: context.repoRoot, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", owner: "play:site", signal: context.invocation.control.signal, environment: { SEMIO_BUILD_MODE: readBuildMode(process.env.SEMIO_BUILD_MODE), GIS_MAP_TILE_SERVE_MODE: "bundle", SEMIO_PLAY_SITE: process.env.SEMIO_PLAY_SITE ?? "" } });});
 }
 
 /** ⚖️ The release gate over held pages: the generated catalog equals a refusing render of the committed descriptors and every module page file is the one the module catalog binds. Shared by `verify` and release acceptance. */

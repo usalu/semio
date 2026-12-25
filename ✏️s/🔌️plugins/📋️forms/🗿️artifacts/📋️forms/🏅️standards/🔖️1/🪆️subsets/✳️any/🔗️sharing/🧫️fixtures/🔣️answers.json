@@ -1,0 +1,124 @@
+[
+ {
+  "name": "new submissions are added",
+  "held": [
+   {
+    "id": "a",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "q",
+      "label": "Q",
+      "kind": "text",
+      "value": "x"
+     }
+    ]
+   }
+  ],
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"b\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"y\"}]},{\"id\":\"c\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"z\"}]}]}",
+  "added": [
+   "b",
+   "c"
+  ],
+  "present": [],
+  "conflicting": []
+ },
+ {
+  "name": "the same file twice adds nothing",
+  "held": [
+   {
+    "id": "a",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "q",
+      "label": "Q",
+      "kind": "text",
+      "value": "x"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "q",
+      "label": "Q",
+      "kind": "text",
+      "value": "y"
+     }
+    ]
+   }
+  ],
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"b\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"y\"}]}]}",
+  "added": [],
+  "present": [
+   "b"
+  ],
+  "conflicting": []
+ },
+ {
+  "name": "a repeat inside one file is added once",
+  "held": [],
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"a\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"x\"}]},{\"id\":\"a\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"x\"}]}]}",
+  "added": [
+   "a"
+  ],
+  "present": [
+   "a"
+  ],
+  "conflicting": []
+ },
+ {
+  "name": "a held submission is never overwritten",
+  "held": [
+   {
+    "id": "a",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "q",
+      "label": "Q",
+      "kind": "text",
+      "value": "x"
+     }
+    ]
+   }
+  ],
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"a\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"changed\"}]}]}",
+  "added": [],
+  "present": [],
+  "conflicting": [
+   "a"
+  ]
+ },
+ {
+  "name": "a form is not an answer file",
+  "held": [],
+  "file": "{\"definition\": {\"steps\": []}}",
+  "refused": true
+ },
+ {
+  "name": "an answer file with a form in it",
+  "held": [],
+  "file": "{\"schema\": \"forms.answers\", \"responses\": [], \"definition\": {}}",
+  "refused": true
+ },
+ {
+  "name": "a submission without identity",
+  "held": [],
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"x\"}]}]}",
+  "refused": true
+ },
+ {
+  "name": "not JSON",
+  "held": [],
+  "file": "PK",
+  "refused": true
+ }
+]

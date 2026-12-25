@@ -1,6 +1,7 @@
 //! 🖱️ Accessibility and pointer dispatch: the cursor queries, the accessibility dispatch and the pointer dispatch. See [`super`].
 
 use super::*;
+use super::drag_scroll_and_edit_api::is_reversible_submit;
 
 // #region events
 //#region 🔖️UiCommand
@@ -492,6 +493,10 @@ impl EventRouter {
                                 self.push_app_command(tree, id, fired, &mut commands);
                             } else if let Some(id) = self.focus.focused {
                                 self.revert_text_draft(tree, id, *modifiers);
+                                if tree.node(id).is_some_and(|node| matches!(&node.spec.0, UiNode::Input(input) if input.on_submit.as_ref().is_some_and(is_reversible_submit))) {
+                                    let _ = self.focus.clear_focus(tree);
+                                    commands.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: None });
+                                }
                             }
                         }
                     }

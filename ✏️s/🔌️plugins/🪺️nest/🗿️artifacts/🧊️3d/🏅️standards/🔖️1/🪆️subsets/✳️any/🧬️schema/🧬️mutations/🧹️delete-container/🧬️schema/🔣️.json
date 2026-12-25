@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/mutation/delete-container/schema.json",
+  "title": "DeleteContainer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "label": {
+          "en": "Identifier",
+          "de": "Kennung"
+        }
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 2
+  }
+}

@@ -1,4 +1,4 @@
-//! 📌️ Layout editor panels: the catalogue, document, inspection and preflight panels.
+//! 📌️ Layout editor panels: the catalogue, document, find, inspection and preflight panels.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -14,6 +14,8 @@ fn link_presentation_key(panel: &str, id: &str, position: usize) -> semio_plugin
 }
 
 //#region 🪢️TaxonomyMounts
+#[path = "🔎️find/🦀️.rs"]
+pub mod find;
 #[path = "🛍️catalogue/🦀️.rs"]
 pub mod catalogue;
 #[path = "🗿️artifact/🦀️.rs"]
@@ -22,6 +24,8 @@ pub mod document;
 pub mod inspection;
 #[path = "🚦️preflight/🦀️.rs"]
 pub mod preflight;
+#[path = "📶️activity/🦀️.rs"]
+pub mod activity;
 //#endregion 🪢️TaxonomyMounts
 
 //#region 🪢️TaxonomyMounts

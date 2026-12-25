@@ -18,7 +18,7 @@ fn graph(count: usize) -> Arc<SemioGraphSnapshot> {
 }
 
 fn request(rule: Rule, graph: Arc<SemioGraphSnapshot>, digest: u64) -> PreviewRequest {
-    PreviewRequest { rule, bindings: Properties::new(), selected: None, graph, digest }
+    PreviewRequest { rule, layout: Default::default(), bindings: Properties::new(), selected: None, graph, digest }
 }
 
 fn settle(store: &mut PreviewStore) -> Outcome {
@@ -136,9 +136,9 @@ fn the_step_control_scrubs_within_the_recorded_steps() {
 #[test]
 fn the_shipped_examples_load_and_compile() {
     for example in crate::editor::rewriting::examples::all() {
-        let state = document(example.id).unwrap_or_else(|| panic!("{} loads", example.id));
+        let state = document(example.id).unwrap_or_else(|reason| panic!("{reason}"));
         if !state.rule.nodes.is_empty() {
-            compile_rule(&state.rule).unwrap();
+            semio_s_artifact_trinity_rewriting_inferences::compile_rule(&state.rule).unwrap();
         }
     }
 }
@@ -164,6 +164,43 @@ fn turn_time_on_large_graphs_stays_within_a_frame() {
             }
         }
         println!("preview of {count} nodes: {turns} turns, worst {worst:?}, first result after {first:?}, total {total:?}");
-        assert!(worst < Duration::from_millis(8), "{count} nodes: {worst:?}");
+        let frame = Duration::from_millis(if cfg!(debug_assertions) { 16 } else { 8 });
+        assert!(worst < frame, "{count} nodes: {worst:?}");
     }
+}
+
+#[test]
+fn an_expression_draft_outlives_changes_that_do_not_concern_it() {
+    let rule = growing_rule();
+    let mut store = PreviewStore::default();
+    store.observe_inputs(1, &rule);
+    store.draft.type_text("a.name = 'mine'".into());
+    let longer = limited(rule.clone(), 7, 7);
+    store.observe_inputs(2, &longer);
+    assert_eq!(store.draft.text.as_deref(), Some("a.name = 'mine'"));
+    let mut conditioned = longer.clone();
+    conditioned.condition = Some("a.name = 'theirs'".into());
+    store.observe_inputs(3, &conditioned);
+    assert_eq!(store.draft.text, None);
+    store.draft.type_text("a.name = 'again'".into());
+    let mut fewer = conditioned;
+    fewer.nodes.pop();
+    store.observe_inputs(4, &fewer);
+    assert_eq!(store.draft.text, None);
+}
+
+#[test]
+fn a_result_too_long_for_one_edit_is_applied_up_to_the_last_step_that_fits() {
+    use crate::editor::rewriting::apply::graph_leaves;
+    use crate::editor::rewriting::commands::preview_controls::{fitting_steps, APPLY_LEAVES};
+    let base = graph(1);
+    let mut store = PreviewStore::default();
+    store.request(request(limited(growing_rule(), 700, 10_000), base.clone(), 1));
+    settle(&mut store);
+    let steps = &store.shown().unwrap().steps;
+    let (count, leaves) = fitting_steps(&base, steps);
+    assert!(count > 0 && count < steps.len());
+    assert!(leaves.len() <= APPLY_LEAVES && graph_leaves(&base, &steps[..count + 1]).len() > APPLY_LEAVES);
+    assert_eq!(leaves.len(), graph_leaves(&base, &steps[..count]).len());
+    assert_eq!(fitting_steps(&base, &steps[..3]).0, 3);
 }

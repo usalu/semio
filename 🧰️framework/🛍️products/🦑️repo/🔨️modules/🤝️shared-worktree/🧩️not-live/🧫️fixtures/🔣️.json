@@ -1,0 +1,433 @@
+{
+ "rows": [
+  {
+   "version": 1,
+   "wallMs": 90001000,
+   "origin": "g1-m21",
+   "hlc": "0000000000010-000000-g1-m21",
+   "path": "a/Cargo.toml",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001500,
+   "origin": "g1-m21",
+   "hlc": "0000000000010-000000-g1-m21",
+   "path": "a/Cargo.toml",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001100,
+   "origin": "g1-m02",
+   "hlc": "0000000000011-000000-g1-m02",
+   "path": "moved.ts",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001200,
+   "origin": "g1-m03",
+   "hlc": "0000000000012-000000-g1-m03",
+   "path": "taken.ts",
+   "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001300,
+   "origin": "g1-m04",
+   "hlc": "0000000000013-000000-g1-m04",
+   "path": "later-head.ts",
+   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "2222222222222222222222222222222222222222222222222222222222222222",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001400,
+   "origin": "g1-m05",
+   "hlc": "0000000000014-000000-g1-m05",
+   "path": "later-head.ts",
+   "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001600,
+   "origin": "g1-m06",
+   "hlc": "0000000000015-000000-g1-m06",
+   "path": "republish.ts",
+   "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "5555555555555555555555555555555555555555555555555555555555555555"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001700,
+   "origin": "g1-m07",
+   "hlc": "0000000000016-000000-g1-m07",
+   "path": "two-authors.ts",
+   "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "7777777777777777777777777777777777777777777777777777777777777777",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001800,
+   "origin": "g1-m08",
+   "hlc": "0000000000017-000000-g1-m08",
+   "path": "two-authors.ts",
+   "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "6666666666666666666666666666666666666666666666666666666666666666",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90001900,
+   "origin": "g1-m09",
+   "hlc": "0000000000018-000000-g1-m09",
+   "path": "known-winner.ts",
+   "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "version": 1,
+   "wallMs": 90002000,
+   "origin": "g1-m10",
+   "hlc": "0000000000019-000000-g1-m10",
+   "path": "known-winner.ts",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "9999999999999999999999999999999999999999999999999999999999999999",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90002100,
+   "origin": "g1-m11",
+   "hlc": "0000000000020-000000-g1-m11",
+   "path": "gone.ts",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 56800000,
+   "origin": "g1-m12",
+   "hlc": "0000000000030-000000-g1-m12",
+   "path": "old.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 56800001,
+   "origin": "g1-m12",
+   "hlc": "0000000000031-000000-g1-m12",
+   "path": "young.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90000100,
+   "origin": "g1-m12",
+   "hlc": "0000000000032-000000-g1-m12",
+   "path": "author-moved-on.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90000200,
+   "origin": "g1-m12",
+   "hlc": "0000000000033-000000-g1-m12",
+   "path": "later-refused.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90000300,
+   "origin": "g1-m12",
+   "hlc": "0000000000034-000000-g1-m12",
+   "path": "same-content.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90000400,
+   "origin": "g1-m12",
+   "hlc": "0000000000035-000000-g1-m12",
+   "path": "other-author.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90000500,
+   "origin": "g1-m12",
+   "hlc": "0000000000036-000000-g1-m12",
+   "path": "fresh-put.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90000600,
+   "origin": "g1-m12",
+   "hlc": "0000000000037-000000-g1-m12",
+   "path": "earlier-put.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "reason": "stale-writer"
+  },
+  {
+   "version": 1,
+   "wallMs": 90000250,
+   "origin": "g1-m12",
+   "hlc": "0000000000043-000000-g1-m12",
+   "path": "later-refused.ts",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "base": "0000000000000000000000000000000000000000000000000000000000000000",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+ ],
+ "live": {
+  "a/Cargo.toml": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "moved.ts": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "taken.ts": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "later-head.ts": "2222222222222222222222222222222222222222222222222222222222222222",
+  "republish.ts": "5555555555555555555555555555555555555555555555555555555555555555",
+  "two-authors.ts": "6666666666666666666666666666666666666666666666666666666666666666",
+  "known-winner.ts": "9999999999999999999999999999999999999999999999999999999999999999",
+  "gone.ts": null,
+  "old.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "young.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "author-moved-on.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "later-refused.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "same-content.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "other-author.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "fresh-put.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "earlier-put.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+ },
+ "expected": [
+  {
+   "path": "a/Cargo.toml",
+   "origin": "g1-m21",
+   "hlc": "0000000000010-000000-g1-m21",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "winner": {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin": null
+   },
+   "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sinceMs": 90001000,
+   "winnerIsLive": true
+  },
+  {
+   "path": "earlier-put.ts",
+   "origin": "g1-m12",
+   "hlc": "0000000000037-000000-g1-m12",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "winner": {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin": null
+   },
+   "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sinceMs": 90000600,
+   "winnerIsLive": true
+  },
+  {
+   "path": "fresh-put.ts",
+   "origin": "g1-m12",
+   "hlc": "0000000000036-000000-g1-m12",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "winner": {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin": null
+   },
+   "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sinceMs": 90000500,
+   "winnerIsLive": true
+  },
+  {
+   "path": "gone.ts",
+   "origin": "g1-m11",
+   "hlc": "0000000000020-000000-g1-m11",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "winner": {
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "origin": null
+   },
+   "live": null,
+   "sinceMs": 90002100,
+   "winnerIsLive": false
+  },
+  {
+   "path": "known-winner.ts",
+   "origin": "g1-m10",
+   "hlc": "0000000000019-000000-g1-m10",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "winner": {
+    "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "origin": "g1-m09"
+   },
+   "live": "9999999999999999999999999999999999999999999999999999999999999999",
+   "sinceMs": 90002000,
+   "winnerIsLive": true
+  },
+  {
+   "path": "later-refused.ts",
+   "origin": "g1-m12",
+   "hlc": "0000000000033-000000-g1-m12",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "winner": {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin": null
+   },
+   "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sinceMs": 90000200,
+   "winnerIsLive": true
+  },
+  {
+   "path": "moved.ts",
+   "origin": "g1-m02",
+   "hlc": "0000000000011-000000-g1-m02",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "winner": {
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "origin": null
+   },
+   "live": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "sinceMs": 90001100,
+   "winnerIsLive": false
+  },
+  {
+   "path": "other-author.ts",
+   "origin": "g1-m12",
+   "hlc": "0000000000035-000000-g1-m12",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "winner": {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin": null
+   },
+   "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sinceMs": 90000400,
+   "winnerIsLive": true
+  },
+  {
+   "path": "same-content.ts",
+   "origin": "g1-m12",
+   "hlc": "0000000000034-000000-g1-m12",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "winner": {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin": null
+   },
+   "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sinceMs": 90000300,
+   "winnerIsLive": true
+  },
+  {
+   "path": "two-authors.ts",
+   "origin": "g1-m08",
+   "hlc": "0000000000017-000000-g1-m08",
+   "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+   "winner": {
+    "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+    "origin": "g1-m07"
+   },
+   "live": "6666666666666666666666666666666666666666666666666666666666666666",
+   "sinceMs": 90001800,
+   "winnerIsLive": true
+  },
+  {
+   "path": "young.ts",
+   "origin": "g1-m12",
+   "hlc": "0000000000031-000000-g1-m12",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "winner": {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin": null
+   },
+   "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sinceMs": 56800001,
+   "winnerIsLive": true
+  }
+ ],
+ "puts": [
+  {
+   "origin": "g1-m12",
+   "path": "author-moved-on.ts",
+   "hlc": "0000000000042-000000-g1-m12",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "origin": "g1-m12",
+   "path": "later-refused.ts",
+   "hlc": "0000000000043-000000-g1-m12",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "origin": "g1-m12",
+   "path": "same-content.ts",
+   "hlc": "0000000000044-000000-g1-m12",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "origin": "g1-m13",
+   "path": "other-author.ts",
+   "hlc": "0000000000045-000000-g1-m13",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "origin": "g1-m12",
+   "path": "fresh-put.ts",
+   "hlc": "0000099999000-000000-g1-m12",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "origin": "g1-m12",
+   "path": "earlier-put.ts",
+   "hlc": "0000000000001-000000-g1-m12",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+ ],
+ "nowMs": 100000000
+}

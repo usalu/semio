@@ -61,6 +61,7 @@ async fn pack_round_trips_overrides_frame_flags_and_absent_print_target() {
                 Frame::Rect { id: "frame-unlocked".into(), layer_id: "layer-1".into(), bounds: LayoutBounds { x: 0.0, y: 0.0, width: 10.0, height: 10.0, rotation: 0.0 }, locked: Some(false), visible: Some(true), fill: None, stroke: None },
             ],
             background_drawing: None,
+            groups: Vec::new(),
             overrides: vec![
                 PageOverride { object_id: "frame-locked".into(), bounds: Some(LayoutBounds { x: 1.0, y: 2.0, width: 3.0, height: 4.0, rotation: 5.0 }), visible: Some(true), locked: Some(false) },
                 PageOverride { object_id: "frame-unlocked".into(), bounds: None, visible: None, locked: None },

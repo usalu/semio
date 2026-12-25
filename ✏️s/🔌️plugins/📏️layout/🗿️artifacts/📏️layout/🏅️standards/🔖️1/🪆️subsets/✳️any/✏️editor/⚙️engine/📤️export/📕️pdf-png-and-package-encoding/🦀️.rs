@@ -3,6 +3,8 @@
 use super::*;
 use semio_s_artifact_layout_card_host::encode::{bounds, pdf_clip_piece, pdf_piece};
 use semio_s_artifact_layout_card_host::paint::CardShape;
+use semio_framework_pixels::png_encoding::PngRowEncoder;
+const PNG_TURN_UNITS: usize = 256;
 pub use semio_s_artifact_layout_layout_engine_export_primitives::{zip,raster};
 use semio_s_artifact_layout_layout_engine_export_primitives::{unicode,semantic_text,projection};
 use semio_s_artifact_layout_layout_engine::scene::paragraph::{LayoutTextCluster,LayoutGlyphStyle};
@@ -36,8 +38,7 @@ impl LayoutExportJob {
     pub(super) fn plan_pdf_one(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,drawing_read:Option<&semio_framework_io_ports::ChildAdmissionRead<'_>>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         if !work.copy_bytes(std::mem::size_of::<Option<DrawingSourceAddress>>()){return Ok(());}
         let request=self.request.as_ref().unwrap();
-        let selected=self.target_page.filter(|_|request.page_id.is_some()||matches!(request.kind,LayoutExportKind::Svg|LayoutExportKind::Png));
-        let page_index=match selected{Some(index)if self.pdf_page_cursor==0=>Some(index),Some(_)=>None,None=>(self.pdf_page_cursor<request.snapshot.pages.len()).then_some(self.pdf_page_cursor)};
+        let page_index=self.selection().nth(self.pdf_page_cursor).filter(|index|*index<request.snapshot.pages.len());
         let Some(page_index)=page_index else{self.stage=ExportStage::BeginEncode;return Ok(());};
         let snapshot=Arc::clone(&request.snapshot);let page=snapshot.pages.get(page_index).ok_or("layout-export-page-missing").map_err(Fault::from)?;
         if self.drawing.as_ref().is_some_and(DrawingCompositionState::has_active){
@@ -55,7 +56,7 @@ impl LayoutExportJob {
                 match frame{
                     Frame::Text{..}=>self.text.get_or_insert_with(ExportTextState::new).begin_addressed_frame(&snapshot,address.page_index,address.parent_index.is_some(),address.frame_index).map_err(Fault::from)?,
                     Frame::Rect{fill,stroke,..}=>self.push_plan_item(PdfItem::Rect{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,rotation:bounds.rotation,fill:*fill,stroke:*stroke},work).map_err(Fault::from)?,
-                    Frame::Card{id,card_kind,content,link_id,..}=>self.cards.begin(semio_s_artifact_layout_layout_engine::scene::cards::DisplayCard::new(&snapshot,id,&bounds,card_kind,content,link_id.as_deref()), [f64::from(page.width), f64::from(page.height)], &snapshot, self.original_images),
+                    Frame::Card{id,card_kind,content,link_id,..}=>self.cards.scaled(if self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Png){self.raster_scale}else{1.0}).begin(semio_s_artifact_layout_layout_engine::scene::cards::DisplayCard::new(&snapshot,id,&bounds,card_kind,content,link_id.as_deref()), [f64::from(page.width), f64::from(page.height)], &snapshot, self.original_images),
                     Frame::Image{..}=>{
                         let link_index=address.link_index.ok_or("layout-export-image-link-missing").map_err(Fault::from)?;let link=snapshot.links.get(link_index).ok_or("layout-export-image-link-address").map_err(Fault::from)?;let proxy=link.proxy_data_url.as_deref().filter(|value|!value.is_empty());let placed=proxy.is_none()&&semio_s_artifact_layout_layout_engine::scene::link_references_document_drawing(&snapshot,link);
                         let mark=String::new();
@@ -68,7 +69,7 @@ impl LayoutExportJob {
         }Ok(())
     }
 
-    pub(super) fn push_plan_item(&mut self,item:PdfItem,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger)->Result<(),String>{self.pdf_items.push_in(item,work).map_err(|error|error.to_string())?;self.pdf_plan_items+=1;Ok(())}
+    pub(super) fn push_plan_item(&mut self,item:PdfItem,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger)->Result<(),String>{let pictured=matches!(item,PdfItem::Image{placeholder:false,..});self.pdf_items.push_in(item,work).map_err(|error|error.to_string())?;self.pdf_plan_items+=1;self.planned_images+=usize::from(pictured);Ok(())}
 
     pub(super) fn begin_pdf(&mut self,work:&mut OutputWork) -> Result<(), String> {
         self.output.append(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n",work)?;
@@ -471,154 +472,121 @@ impl LayoutExportJob {
         Ok(())
     }
 
-    pub(super) fn begin_png(&mut self,work:&mut OutputWork) -> Result<(), String> {
-        let page = self.page()?;
-        let width = finite_dimension(page.width)?;
-        let height = finite_dimension(page.height)?;
-        self.output.append(b"\x89PNG\r\n\x1a\n",work)?;
-        let mut ihdr=[0u8;13];ihdr[..4].copy_from_slice(&width.to_be_bytes());ihdr[4..8].copy_from_slice(&height.to_be_bytes());ihdr[8..].copy_from_slice(&[8,6,0,0,0]);
-        self.png_chunk(b"IHDR", &ihdr,work)?;
-        let row_bytes = width as usize * 4 + 1;
-        let idat_len = 2usize.checked_add(height as usize * (row_bytes + 5)).and_then(|value| value.checked_add(4)).ok_or("layout-export-output-limit")?;
-        self.output.append(&u32::try_from(idat_len).map_err(|_| "layout-export-output-limit")?.to_be_bytes(),work)?;
-        self.output.append(b"IDAT",work)?;
-        self.png_idat_crc = crc32_update(0, b"IDAT");
-        self.append_idat(&[0x78, 0x01],work)
+    pub(super) fn begin_png(&mut self) -> Result<(), String> {
+        let (width, height) = self.raster_page_size()?;
+        self.png_encoder = Some(PngRowEncoder::new(width, height).map_err(|_| "layout-export-raster-dimension-limit")?);
+        Ok(())
     }
 
-    fn png_chunk(&mut self, kind: &[u8; 4], data: &[u8],work:&mut OutputWork) -> Result<(), String> {
-        self.output.append(&u32::try_from(data.len()).map_err(|_| "layout-export-output-limit")?.to_be_bytes(),work)?;
-        self.output.append(kind,work)?;
-        self.output.append(data,work)?;
-        self.output.append(&crc32_update(crc32_update(0, kind), data).to_be_bytes(),work)
-    }
-
-    fn append_idat(&mut self, bytes: &[u8],work:&mut OutputWork) -> Result<(), String> {
-        self.png_idat_crc = crc32_update(self.png_idat_crc, bytes);
-        self.output.append(bytes,work)
-    }
-
-    pub(super) fn encode_png_one(&mut self,work:&mut OutputWork) -> Result<(), String> {
-        let (width, height) = {
-            let page = self.page()?;
-            (finite_dimension(page.width)?, finite_dimension(page.height)?)
-        };
-        if self.encode_cursor < height as usize {
-            let y = self.encode_cursor as u32;
-            match self.png_row_section {
-                PngRowSection::Initialize => {
-                    let row_len = width as usize * 4 + 1;
-                    if !work.byte_buffer(&mut self.png_row,row_len)?{return Ok(());}
-                    if self.png_row.is_empty(){work.copy(1+size_of::<usize>()*3,1)?;self.png_row.push(0);}
-                    let end=self.png_row.len().saturating_add(OUTPUT_CHUNK_BYTES).min(row_len);
-                    work.copy(end-self.png_row.len()+size_of::<usize>()*3,1)?;self.png_row.resize(end,255);
-                    if end == row_len {
-                        self.png_shape_cursor = 0;
-                        self.png_fill_x = 0;
-                        self.png_row_section = PngRowSection::Fill;
+    /// 🖌️ Paints up to [`PNG_TURN_UNITS`] pixels and passed shapes of the current row.
+    fn paint_png_row(&mut self, width: u32, end_item: usize, work: &mut OutputWork) -> Result<(), String> {
+        let y = self.encode_cursor as u32;
+        let budget = work.remaining().maximum_copy_bytes;
+        let (mut copied, mut deepest) = (0, 1);
+        for _ in 0..PNG_TURN_UNITS {
+            let fidelity = self.fidelity.as_mut().ok_or("layout-export-paint-plan-missing")?;
+            let Some(shape) = fidelity.shape(self.png_shape_cursor).filter(|_| self.png_shape_cursor < end_item) else { self.png_row_section = PngRowSection::Data; break };
+            if let PaintShape::Card { card } = shape {
+                if matches!(self.cards.get(*card)?.paint.shape, CardShape::Open(_) | CardShape::Close) {
+                    if copied > 0 { break; }
+                    if matches!(self.cards.get(*card)?.paint.shape, CardShape::Open(_)) {
+                        work.copy(self.png_row.len(), 1)?; self.cards.below.push(self.png_row.clone());
+                        self.png_shape_cursor += 1; self.png_fill_x = 0; return Ok(());
                     }
-                    return Ok(());
-                }
-                PngRowSection::Fill => {
-                    let fidelity = self.fidelity.as_mut().ok_or("layout-export-paint-plan-missing")?;
-                    let Some(shape) = fidelity.shape(self.png_shape_cursor) else { self.png_row_section = PngRowSection::Header; return Ok(()); };
-                    if let PaintShape::Card { card } = shape {
-                        match self.cards.get(*card)?.paint.shape {
-                            CardShape::Open(_) => {
-                                work.copy(self.png_row.len(), 1)?; self.cards.below.push(self.png_row.clone());
-                                self.png_shape_cursor += 1; self.png_fill_x = 0; return Ok(());
-                            }
-                            CardShape::Close => {
-                                let group = self.cards.alpha_of_close(*card)?;
-                                if self.png_fill_x < width {
-                                    let index = self.png_fill_x as usize * 4 + 1;
-                                    work.copy(8, 1)?;
-                                    fade(&mut self.png_row[index..index + 4], &self.cards.below.last().ok_or("layout-export-card-group")?[index..index + 4], group);
-                                    self.png_fill_x += 1;
-                                } else { self.cards.below.pop(); self.png_shape_cursor += 1; self.png_fill_x = 0; }
-                                return Ok(());
-                            }
-                            _ => {}
-                        }
-                    }
-                    let (bounds, image) = match shape {
-                        PaintShape::Path(path) => (path.world_bounds().unwrap_or([0.0;4]),None),
-                        PaintShape::Image { source, .. } => (faithful_primitives::image_bounds(&self.pdf_items[*source]).ok_or("layout-export-image-missing")?, Some(*source)),
-                        PaintShape::Card { card } => (bounds(&self.cards.get(*card)?.paint), None),
-                    };
-                    let card = match shape { PaintShape::Card { card } => Some(self.cards.get(*card)?), _ => None };
-                    let left = bounds[0].floor().max(0.0).min(f64::from(width)) as u32;
-                    let right = bounds[2].ceil().max(0.0).min(f64::from(width)) as u32;
-                    let x = self.png_fill_x.max(left);
-                    if x >= right || f64::from(y + 1) < bounds[1] || f64::from(y) > bounds[3] {
-                        self.png_shape_cursor += 1; self.png_fill_x = 0; fidelity.reset_sample(); return Ok(());
-                    }
-                    let colors = match image {
-                        Some(source) => {
-                            use semio_framework_value::ByteReadSource;
-                            if let Some(PdfItem::Image { raster: Some(image), .. }) = self.pdf_items.get(source) {
-                                let length = image.rgba.byte_len();
-                                if length > 0 {
-                                    let depth = image.rgba.read_depth(0, length - 1).map_err(|error| error.to_string())?;
-                                    work.copy(4 * 4 * 16, depth)?;
-                                }
-                            }
-                            let mut color = faithful_primitives::image_sample(&self.pdf_items[source], x, y);
-                            if let Some(PdfItem::Image { card: Some(card), .. }) = self.pdf_items.get(source) { color[3] *= self.cards.get(*card)?.raster.clip_coverage(x, y); }
-                            Some((color, [0.0; 4]))
-                        }
-                        None => match card {
-                            Some(card) => { work.copy(4 * 4 * 16, 1)?; card_colors(card, x, y) }
-                            None => fidelity.sample_path_one(self.png_shape_cursor, x, y),
-                        },
-                    };
-                    if let Some((fill, stroke)) = colors {
-                        let index = x as usize * 4 + 1;
-                        work.copy(8+size_of::<usize>()*3,1)?;
-                        faithful_primitives::source_over(&mut self.png_row[index..index + 4], fill);
-                        faithful_primitives::source_over(&mut self.png_row[index..index + 4], stroke);
-                        self.png_fill_x = x + 1;
-                    }
-                    return Ok(());
-                }
-                PngRowSection::Header => {
-                    let len = u16::try_from(self.png_row.len()).map_err(|_| "layout-export-png-row-limit")?;
-                    let mut header = [0u8; 5];
-                    header[0] = u8::from(self.encode_cursor + 1 == height as usize);
-                    header[1..3].copy_from_slice(&len.to_le_bytes());
-                    header[3..5].copy_from_slice(&(!len).to_le_bytes());
-                    self.append_idat(&header,work)?;
-                    self.png_row_byte_cursor = 0;
-                    self.png_row_section = PngRowSection::Data;
-                    return Ok(());
-                }
-                PngRowSection::Data => {
-                    let end = self.png_row_byte_cursor.saturating_add(OUTPUT_CHUNK_BYTES).min(self.png_row.len());
-                    if self.png_row_byte_cursor < end {
-                        let bytes = &self.png_row[self.png_row_byte_cursor..end];
-                        for byte in bytes {
-                            self.png_adler_s1 = (self.png_adler_s1 + u32::from(*byte)) % 65_521;
-                            self.png_adler_s2 = (self.png_adler_s2 + self.png_adler_s1) % 65_521;
-                        }
-                        self.png_idat_crc = crc32_update(self.png_idat_crc, bytes);
-                        self.output.append(bytes,work)?;
-                        self.png_row_byte_cursor = end;
-                        return Ok(());
-                    }
-                    self.png_row.clear();
-                    self.png_row_section = PngRowSection::Initialize;
-                    self.png_row_byte_cursor = 0;
-                    self.png_shape_cursor = 0;
-                    self.encode_cursor += 1;
+                    let group = self.cards.alpha_of_close(*card)?;
+                    if self.png_fill_x < width {
+                        let index = self.png_fill_x as usize * 4 + 1;
+                        work.copy(8, 1)?;
+                        fade(&mut self.png_row[index..index + 4], &self.cards.below.last().ok_or("layout-export-card-group")?[index..index + 4], group);
+                        self.png_fill_x += 1;
+                    } else { self.cards.below.pop(); self.png_shape_cursor += 1; self.png_fill_x = 0; }
                     return Ok(());
                 }
             }
+            let (bounds, image) = match shape {
+                PaintShape::Path(path) => (path.world_bounds().unwrap_or([0.0;4]),None),
+                PaintShape::Image { source, .. } => (faithful_primitives::image_bounds(&self.pdf_items[*source], fidelity.scale).ok_or("layout-export-image-missing")?, Some(*source)),
+                PaintShape::Card { card } => (bounds(&self.cards.get(*card)?.paint), None),
+            };
+            let card = match shape { PaintShape::Card { card } => Some(self.cards.get(*card)?), _ => None };
+            let left = bounds[0].floor().max(0.0).min(f64::from(width)) as u32;
+            let right = bounds[2].ceil().max(0.0).min(f64::from(width)) as u32;
+            let x = self.png_fill_x.max(left);
+            if x >= right || f64::from(y + 1) < bounds[1] || f64::from(y) > bounds[3] {
+                self.png_shape_cursor += 1; self.png_fill_x = 0; fidelity.reset_sample(); continue;
+            }
+            let cost = 8 + size_of::<usize>() * 3 + if image.is_some() || card.is_some() { 4 * 4 * 16 } else { 0 };
+            if copied + cost > budget { break; }
+            let colors = match image {
+                Some(source) => {
+                    use semio_framework_value::ByteReadSource;
+                    if let Some(PdfItem::Image { raster: Some(image), .. }) = self.pdf_items.get(source) {
+                        let length = image.rgba.byte_len();
+                        if length > 0 { deepest = deepest.max(image.rgba.read_depth(0, length - 1).map_err(|error| error.to_string())?); }
+                    }
+                    let mut color = faithful_primitives::image_sample(&self.pdf_items[source], fidelity.scale, x, y);
+                    if let Some(PdfItem::Image { card: Some(card), .. }) = self.pdf_items.get(source) { color[3] *= self.cards.get(*card)?.raster.clip_coverage(x, y); }
+                    Some((color, [0.0; 4]))
+                }
+                None => match card {
+                    Some(card) => card_colors(card, x, y),
+                    None => fidelity.sample_path_one(self.png_shape_cursor, x, y),
+                },
+            };
+            copied += cost;
+            let Some((fill, stroke)) = colors else {
+                if card.is_none() && image.is_none() { break; }
+                self.png_fill_x = x + 1;
+                continue;
+            };
+            let index = x as usize * 4 + 1;
+            faithful_primitives::source_over(&mut self.png_row[index..index + 4], fill);
+            faithful_primitives::source_over(&mut self.png_row[index..index + 4], stroke);
+            self.png_fill_x = x + 1;
         }
-        let adler = (self.png_adler_s2 << 16) | self.png_adler_s1;
-        self.append_idat(&adler.to_be_bytes(),work)?;
-        self.output.append(&self.png_idat_crc.to_be_bytes(),work)?;
-        self.png_chunk(b"IEND", &[],work)?;
-        self.stage = ExportStage::Base64;
+        if copied > 0 { work.copy(copied, deepest)?; }
+        Ok(())
+    }
+
+    pub(super) fn encode_png_one(&mut self,work:&mut OutputWork) -> Result<(), String> {
+        let (width, height) = self.raster_page_size()?;
+        let (first, end_item) = self.page_items();
+        match self.png_row_section {
+            PngRowSection::Initialize => {
+                let row_len = width as usize * 4 + 1;
+                let capacity = self.raster_row_capacity();
+                if !work.byte_buffer(&mut self.png_row,capacity)?{return Ok(());}
+                if self.png_row.is_empty(){work.copy(1+size_of::<usize>()*3,1)?;self.png_row.push(0);}
+                let end=self.png_row.len().saturating_add(OUTPUT_CHUNK_BYTES).min(row_len);
+                work.copy(end-self.png_row.len()+size_of::<usize>()*3,1)?;self.png_row.resize(end,255);
+                if end == row_len {
+                    (self.png_shape_cursor, self.png_fill_x) = (first, 0);
+                    self.png_row_section = PngRowSection::Fill;
+                }
+            }
+            PngRowSection::Fill => return self.paint_png_row(width, end_item, work),
+            PngRowSection::Data => {
+                if !work.byte_buffer(&mut self.png_page, PngRowEncoder::MAXIMUM_APPEND_BYTES)? { return Ok(()); }
+                let encoder = self.png_encoder.as_mut().ok_or("layout-export-png-encoder")?;
+                let consumed = encoder.encode(&self.png_row[1..], self.encode_cursor as u32, &mut self.png_page).map_err(|_| "layout-export-png-encoder")?;
+                let done = encoder.done();
+                if consumed > 0 {
+                    if self.output.len + self.png_page.len() > self.png_cap { return Err("layout-export-png-download-cap".into()); }
+                    work.copy(consumed + self.png_page.len(), 1)?;
+                    self.output.append(&self.png_page, work)?;
+                    self.png_page.clear();
+                    if !done { return Ok(()); }
+                }
+                self.png_row.clear();
+                self.png_row_section = PngRowSection::Initialize;
+                self.png_painted += u64::from(width);
+                self.encode_cursor += 1;
+                if self.encode_cursor >= height as usize {
+                    self.png_encoder = None;
+                    return self.finish_page(ExportStage::Base64, work);
+                }
+            }
+        }
         Ok(())
     }
 

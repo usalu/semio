@@ -42,6 +42,17 @@ pub(super) mod args_bridge {
         Some(semio_framework_value::DslValue::object([(text(args, "field")?, field(args, "value")?.clone())]))
     }
 
+    /// 🖱️ The World3d pointer payload: the point on the gesture plane, the pixel length there, the merge keys (Meta counts as
+    /// Ctrl) and, when the host sends it, the camera as eye, target, up and 1 for orthographic.
+    fn face_pointer_args(args: Option<&semio_framework_value::DslValue>) -> (Vec<f64>, f64, bool, bool, Vec<f64>) {
+        let camera = field(args, "camera").and_then(|camera| {
+            let orthographic = f64::from(u8::from(text(Some(camera), "projection").as_deref() == Some("orthographic")));
+            Some([vec3(Some(camera), "position")?, vec3(Some(camera), "target")?, vec3(Some(camera), "up")?].concat().into_iter().chain([orthographic]).collect())
+        });
+        let held = |key: &str| flag(args, key).unwrap_or(false);
+        (vec3(args, "position").map_or_else(Vec::new, |point| point.to_vec()), number(args, "unitsPerPixel").unwrap_or(0.0), held("shiftKey"), held("ctrlKey") || held("metaKey"), camera.unwrap_or_default())
+    }
+
     fn unknown(action: &str) -> Fault {
         Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("remodeling has no command for action '{action}'"))
     }
@@ -188,8 +199,50 @@ pub(super) mod args_bridge {
                 })
             }
             "setLayerVisibility" => RemodelingCommand::SetLayerVisibility(set_layer_visibility::SetLayerVisibility { layer: text_or("layer", ""), visible: bool_or("visible", true) }),
+            "setMeshEdit" => RemodelingCommand::SetMeshEdit(set_mesh_edit::SetMeshEdit { field: text_or("field", ""), value: text_or("value", "") }),
+            "faceSelection" => RemodelingCommand::FaceSelection(face_selection::FaceSelection { verb: text_or("verb", &text_or("value", "")) }),
+            "worldPointerDown" => {
+                let (position, units_per_pixel, shift_key, ctrl_key, camera) = face_pointer_args(args);
+                RemodelingCommand::WorldPointerDown(face_pointer::WorldPointerDown { position, units_per_pixel, shift_key, ctrl_key, camera })
+            }
+            "worldPointerMove" => {
+                let (position, units_per_pixel, shift_key, ctrl_key, camera) = face_pointer_args(args);
+                RemodelingCommand::WorldPointerMove(face_pointer::WorldPointerMove { position, units_per_pixel, shift_key, ctrl_key, camera })
+            }
+            "worldPointerUp" => {
+                let (position, units_per_pixel, shift_key, ctrl_key, camera) = face_pointer_args(args);
+                RemodelingCommand::WorldPointerUp(face_pointer::WorldPointerUp { position, units_per_pixel, shift_key, ctrl_key, camera })
+            }
+            "setInspection" => RemodelingCommand::SetInspection(set_inspection::SetInspection { field: text_or("field", ""), value: text_or("value", "") }),
             "setFrameCursor" => RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: text(args, "streamId").or_else(|| field(args, "frameIndex").and_then(|_| text(args, "value"))), frame_index: u32_or("frameIndex", u32_or("value", 0)) }),
             "playFrames" => RemodelingCommand::PlayFrames(play_frames::PlayFrames { window_id: text(args, "windowId"), playback: field(args, "playback").map(|_| u32_or("playback", 0)) }),
+            "setDisplayMode" => RemodelingCommand::SetDisplayMode(set_display_mode::SetDisplayMode { display: text_or("display", &text_or("value", "textured")) }),
+            "worldPick" => RemodelingCommand::PickCamera(pick_camera::PickCamera { id: text(args, "id") }),
+            "previousCamera" => RemodelingCommand::PreviousCamera(previous_camera::PreviousCamera {}),
+            "nextCamera" => RemodelingCommand::NextCamera(next_camera::NextCamera {}),
+            "viewCamera" => RemodelingCommand::ViewCamera(view_camera::ViewCamera {}),
+            "alignTool" => RemodelingCommand::AlignTool(align_tool::AlignTool { tool: text_or("tool", "") }),
+            "worldToolPick" => {
+                let [x, y, z] = vec3(args, "position").unwrap_or_default();
+                RemodelingCommand::AlignPick(align_pick::AlignPick { id: text_or("id", ""), x, y, z })
+            }
+            "alignScale" => RemodelingCommand::AlignScale(align_scale::AlignScale { distance: text_or("distance", &text_or("value", "")) }),
+            "alignUnit" => RemodelingCommand::AlignUnit(align_unit::AlignUnit { unit: text_or("unit", &text_or("value", "m")) }),
+            "alignGround" => RemodelingCommand::AlignGround(align_ground::AlignGround {}),
+            "resetPlacement" => RemodelingCommand::ResetPlacement(reset_placement::ResetPlacement {}),
+            "setPlacement" => RemodelingCommand::SetPlacement(set_placement::SetPlacement { field: text_or("field", ""), value: text_or("value", "") }),
+            "proposeRegion" => RemodelingCommand::ProposeRegion(propose_region::ProposeRegion {}),
+            "clearRegion" => RemodelingCommand::ClearRegion(clear_region::ClearRegion {}),
+            "setRegion" => RemodelingCommand::SetRegion(set_region::SetRegion { field: text_or("field", ""), value: text_or("value", "") }),
+            "relocateTargetVolume" => {
+                let after = field(args, "after");
+                let [px, py, pz] = vec3(after, "position").unwrap_or_default();
+                let [sx, sy, sz] = vec3(after, "scale").unwrap_or_default();
+                let turn = field(after, "quaternion").and_then(|value| value.as_array());
+                let part = |at: usize| turn.and_then(|turn| turn.get(at)).and_then(|value| value.as_f64()).unwrap_or(f64::from(u8::from(at == 3)));
+                RemodelingCommand::RelocateRegion(relocate_region::RelocateRegion { px, py, pz, qx: part(0), qy: part(1), qz: part(2), qw: part(3), sx, sy, sz })
+            }
+            "setSelection" => RemodelingCommand::AlignPick(align_pick::AlignPick { id: String::new(), x: 0.0, y: 0.0, z: 0.0 }),
             "setReportTable" => RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: text_or("table", &text_or("value", "frames")) }),
             "importFrames" => RemodelingCommand::ImportFrames(import_frames::ImportFrames {}),
             "importVideo" => RemodelingCommand::ImportVideo(import_video::ImportVideo {}),
@@ -197,7 +250,9 @@ pub(super) mod args_bridge {
             "importModelFile" => RemodelingCommand::ImportModelFile(import_model_file::ImportModelFile { payload: text_or("payload", ""), name: text_or("name", "") }),
             "exportModel" => RemodelingCommand::ExportModel(export_model::ExportModel { format: text_or("format", &text_or("value", "glb")) }),
             "exportQcReport" => RemodelingCommand::ExportQcReport(export_qc_report::ExportQcReport {}),
+            "exportMeshFile" => RemodelingCommand::ExportMeshFile(export_mesh_file::ExportMeshFile { format: text_or("format", "obj"), unit: text_or("unit", "auto"), up: text_or("up", "auto"), texture: text_or("texture", "original") }),
             "setActiveExample" => RemodelingCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: text_or("exampleId", semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::examples::REMODELING_EXAMPLE_BOOT_ID) }),
+            "applyPreset" => RemodelingCommand::ApplyPreset(apply_preset::ApplyPreset { preset: text(args, "preset").unwrap_or_else(|| text_or("value", "balanced")) }),
             "importAbort" => RemodelingCommand::ImportAbort(import_abort::ImportAbort { reason: None }),
             _ => return Err(unknown(action)),
         })

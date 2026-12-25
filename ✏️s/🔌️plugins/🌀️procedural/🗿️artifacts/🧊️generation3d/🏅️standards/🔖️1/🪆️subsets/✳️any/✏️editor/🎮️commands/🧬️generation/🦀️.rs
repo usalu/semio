@@ -1,6 +1,6 @@
 //! 🧬️ Shared Generation3d generation-command projection.
 
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 use semio_s_artifact_procedural_3d_editor_config::Generation3dConfig;
 use semio_s_artifact_procedural_3d_editor_config::Generation3dConfigMutation;
 use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;

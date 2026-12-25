@@ -4,7 +4,7 @@ use crate::editor::gis3d::{Gis3dCommand, Gis3dPlayApp};
 use crate::mutations::change_exaggeration::ChangeExaggeration;
 use crate::mutations::change_imported_features::ChangeImportedFeatures;
 use crate::mutations::{GisTerrainMutation, ReplaceElevationSource};
-use crate::schema::snapshot::GisTerrainSnapshot;
+use crate::schema::snapshot::{ELEVATION_MAX_SIDE, GisTerrainSnapshot};
 use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::DslValue;
@@ -19,7 +19,6 @@ pub const EXPORT_ACTION: &str = "exportTerrainFile";
 pub const MAX_PAYLOAD_BYTES: usize = exchange::MESH_FILE_MAXIMUM_BYTES as usize / 3 * 4 + 256;
 pub(crate) const MAX_WIRE_BYTES: usize = MAX_PAYLOAD_BYTES + 8_192;
 const MAX_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
-const SAMPLE_BUDGET: usize = 20_000;
 const IMPORT_STAGE: &str = "terrain-mesh-import";
 const EXPORT_STAGE: &str = "terrain-mesh-export";
 
@@ -273,7 +272,7 @@ impl ArtifactCommandWork<App> for Work {
                 }
                 let Some(sampler) = self.sampler.as_mut() else {
                     let (format, bytes) = file.decode().map_err(MediaFault::fault)?;
-                    cx.consume_fuel(bytes.len() as u64);
+                    cx.consume_fuel(1);
                     if matches!(format, "json" | "txt") {
                         return Ok(Step::Complete(Emit::mutations(document_import(format, &bytes, input.snapshot).map_err(MediaFault::fault)?)));
                     }
@@ -281,10 +280,13 @@ impl ArtifactCommandWork<App> for Work {
                     self.sampler = Some(Box::new(sampler));
                     return Ok(Step::Progress { stage: IMPORT_STAGE, preview: SAMPLING[0] });
                 };
-                let done = sampler.step(SAMPLE_BUDGET);
+                let budget = cx.fuel_remaining().saturating_sub(ELEVATION_MAX_SIDE as u64 + 1);
+                if budget == 0 {
+                    return Ok(Step::Pending { stage: IMPORT_STAGE, preview: SAMPLING[0] });
+                }
+                cx.consume_fuel(sampler.step(budget as usize) as u64);
                 let (read, total) = sampler.progress();
-                cx.consume_fuel(SAMPLE_BUDGET as u64);
-                if !done {
+                if !sampler.is_done() {
                     return Ok(Step::Progress { stage: IMPORT_STAGE, preview: SAMPLING[10 * read / total.max(1)] });
                 }
                 let sampler = self.sampler.take().map(|sampler| *sampler).ok_or_else(|| semio_framework_value::ValueError::invariant("terrain import lost its sampler"))?;

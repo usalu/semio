@@ -1,0 +1,955 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🧼️history-free/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🧼️history-free/🦀️.rs
+@@ -13,14 +13,6 @@
+     (bytes > HISTORY_FREE_COPY_MAXIMUM_BYTES).then(|| format!("{{\"tooLarge\":{{\"bytes\":{bytes},\"maximumBytes\":{HISTORY_FREE_COPY_MAXIMUM_BYTES}}}}}").into_bytes())
+ }
+ 
+-/// 🚫️ Why a saved pair was not rescued: its history still fits the causal budget, so opening it was refused for another
+-/// reason, or its content could not be replayed.
+-#[derive(Debug)]
+-pub enum HistoryRescueError {
+-    WithinCapacity,
+-    History(VcsError),
+-}
+-
+ /// 🧼️ `content`, a snapshot pack, as the pair of the standalone document `document_id`: no edit, transition, conflict,
+ /// message or owner of the document it came from.
+ pub async fn history_free_pair(document_id: &str, schema: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, content: Vec<u8>) -> Result<ArtifactPackFiles, VcsError> {
+@@ -39,17 +31,40 @@
+     genesis_member_envelope_pack(&log.schema, expected, owner, content).await
+ }
+ 
+-/// 🛟️ The content of a saved pair whose history holds more causal identities than a document opens with, as a
+-/// history-free pair. The history is replayed, which builds no causal set; `pack` and `spr` are only read.
+-pub async fn rescued_history_free_pair<P, Mutation>(pack: &[u8], spr: &[u8], document_id: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, producer: &(impl ArtifactGenesisProducer<P> + Sync)) -> Result<ArtifactPackFiles, HistoryRescueError>
++/// 🛟️ The content of a saved pair that did not open, whatever refused it, as a history-free pair, with what `read` takes
++/// from the replayed document: its content, the identity it was saved under and its log. The history is replayed, which
++/// builds no causal set; `pack` and `spr` are only read.
++pub async fn rescued_history_free_pair<P, Mutation, R>(pack: &[u8], spr: &[u8], document_id: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, producer: &(impl ArtifactGenesisProducer<P> + Sync), read: impl FnOnce(&P, &str, Vec<semio_os_spr::MutationEnvelope>) -> R) -> Result<(ArtifactPackFiles, R), VcsError>
+ where
+     P: Clone + ArtifactPack + 'static,
+     Mutation: OpText + OpBinary + super::Mutation<P> + semio_os_spr::ColdMutation<P> + 'static,
+ {
+-    let parsed = parse_document_pack::<P, Mutation>(pack, spr, producer).await.map_err(|error| HistoryRescueError::History(VcsError::Deserialize(error.to_string())))?;
+-    let identities = parsed.envelope.vcs.edits.iter().map(|edit| 1 + edit.forwards.iter().enumerate().filter(|(index, operation)| edit.mutation_meta.get(*index).and_then(|meta| meta.mutation_id.as_ref()).or_else(|| operation.mutation_id()).is_none_or(|id| id.0 != edit.id)).count()).sum::<usize>() + parsed.envelope.transitions.len();
+-    let content = (identities > semio_os_spr::causal::MUTATION_DAG_CAPACITY).then(|| (parsed.snapshot.encode_pack(), parsed.envelope.schema.clone()));
++    let parsed = parse_document_pack::<P, Mutation>(pack, spr, producer).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
++    let (content, schema) = (parsed.snapshot.encode_pack(), parsed.envelope.schema.clone());
++    let taken = read(parsed.snapshot.as_ref(), &parsed.envelope.id, parsed.envelope.transitions.iter().cloned().collect());
+     discard_parsed_envelope::<P, Mutation>(parsed.into_envelope());
+-    let (content, schema) = content.ok_or(HistoryRescueError::WithinCapacity)?;
+-    history_free_pair(document_id, &schema, dialect, content).await.map_err(HistoryRescueError::History)
++    Ok((history_free_pair(document_id, &schema, dialect, content).await?, taken))
+ }
++
++/// 🪆️ A replayed saved member: its content as a snapshot pack, and the identity of every operation and transition its
++/// history holds.
++pub fn replayed_member<P, Mutation>(parsed: ParsedDocumentText<P, Mutation>) -> (Vec<u8>, std::collections::BTreeSet<String>)
++where
++    P: ArtifactPack + 'static,
++    Mutation: super::Mutation<P>,
++{
++    let mut held = parsed.envelope.transitions.iter().map(|transition| transition.mutation_id.0.clone()).collect::<std::collections::BTreeSet<_>>();
++    for edit in parsed.envelope.vcs.edits.iter() {
++        held.extend(semio_os_spr::mutation_ids_for_edit::<P, Mutation>(edit).into_iter().map(|id| id.0));
++    }
++    let content = parsed.snapshot.encode_pack();
++    discard_parsed_envelope::<P, Mutation>(parsed.into_envelope());
++    (content, held)
++}
++
++/// 🪆️ Whether every event of `events`, encoded envelopes a document's log records for a member, is one the member history
++/// naming `held` already holds.
++pub fn member_events_held(events: &[u8], held: &std::collections::BTreeSet<String>) -> Result<bool, VcsError> {
++    let envelopes = semio_os_spr::decode_envelopes(events).map_err(|error| VcsError::Deserialize(error.to_string()))?;
++    Ok(envelopes.iter().all(|envelope| held.contains(&envelope.mutation_id.0)))
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
+@@ -67,7 +67,7 @@
+ 
+ #[path = "🧼️history-free/🦀️.rs"]
+ mod history_free;
+-pub use history_free::{history_free_copy_refusal, history_free_member_pack, history_free_pair, rescued_history_free_pair, HistoryRescueError, HISTORY_FREE_COPY_MAXIMUM_BYTES};
++pub use history_free::{history_free_copy_refusal, history_free_member_pack, history_free_pair, rescued_history_free_pair, replayed_member, member_events_held, HISTORY_FREE_COPY_MAXIMUM_BYTES};
+ 
+ #[path = "📇️head/🦀️.rs"]
+ mod head;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🦀️.rs
+@@ -1,8 +1,8 @@
+-//! 🧼️ LAW: a history-free pair holds the same content and no event, and a pair past the causal budget is rescued into one
+-//! without touching its bytes (`🧫️fixtures/🧫️history-free`, independent twin `🟦️.ts`).
++//! 🧼️ LAW: a history-free pair holds the same content and no event, and any pair that replays, within the causal budget
++//! or past it, is rescued into one without touching its bytes (`🧫️fixtures/🧫️history-free`, independent twin `🟦️.ts`).
+ 
+ use super::*;
+-use semio_os_store_testing_prelude::text_format::{discard_parsed_envelope, history_free_pair, rescued_history_free_pair, history_free_copy_refusal, HistoryRescueError, HISTORY_FREE_COPY_MAXIMUM_BYTES};
++use semio_os_store_testing_prelude::text_format::{discard_parsed_envelope, history_free_pair, rescued_history_free_pair, history_free_copy_refusal, stamp_document_spr_identity, member_events_held, HISTORY_FREE_COPY_MAXIMUM_BYTES};
+ 
+ /// 📮️ A saved demo pair of `edits` single-operation edits, the edit `n` setting the value `n`.
+ async fn saved(edits: usize) -> (Vec<u8>, Vec<u8>) {
+@@ -33,20 +33,16 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+-async fn a_pair_past_the_budget_is_rescued_with_its_content() {
++async fn every_pair_that_replays_is_rescued_with_its_content() {
+     let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️history-free/🔣️.json")).expect("history free corpus");
+     assert_eq!(corpus["capacity"], serde_json::json!(semio_os_spr::causal::MUTATION_DAG_CAPACITY));
+     for row in corpus["cases"].as_array().expect("cases") {
+         let (name, edits) = (row["name"].as_str().expect("name"), row["edits"].as_u64().expect("edits") as usize);
+         let (pack, spr) = saved(edits).await;
+         let before = (pack.clone(), spr.clone());
+-        let rescued = rescued_history_free_pair::<DemoSnapshot, DemoMutation>(&pack, &spr, "copy-of-demo", &dialect(), &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await;
++        let (files, saved_id) = rescued_history_free_pair::<DemoSnapshot, DemoMutation, _>(&pack, &spr, "copy-of-demo", &dialect(), &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer, |_, id, _| id.to_string()).await.unwrap_or_else(|error| panic!("{name}: not rescued: {error:?}"));
+         assert_eq!((pack, spr), before, "{name}: the saved bytes are only read");
+-        if row["rescued"] != serde_json::json!(true) {
+-            assert!(matches!(rescued, Err(HistoryRescueError::WithinCapacity)), "{name}: a history that fits is not rescued");
+-            continue;
+-        }
+-        let files = rescued.unwrap_or_else(|error| panic!("{name}: not rescued: {error:?}"));
++        assert_eq!(saved_id, "demo", "{name}: the identity it was saved under");
+         let log = semio_os_spr::decode_history(&files.spr, &semio_os_spr::DecodeOptions::default()).await.expect("the copy history decodes");
+         assert_eq!((log.doc_id.as_str(), log.edits.len(), log.transitions.len()), ("copy-of-demo", 0, 0), "{name}: a new identity without history");
+         let copy = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("the copy parses");
+@@ -56,6 +52,48 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
++async fn a_pair_whose_history_cannot_be_read_is_not_rescued() {
++    let (pack, _) = saved(1).await;
++    assert!(rescued_history_free_pair::<DemoSnapshot, DemoMutation, _>(&pack, &[1, 2, 3], "copy-of-demo", &dialect(), &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer, |_, _, _| ()).await.is_err());
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_member_past_the_budget_is_replayed_without_a_store() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️history-free/🔣️.json")).expect("history free corpus");
++    let edits = corpus["memberEdits"].as_u64().expect("member edits") as usize;
++    let expected = semio_framework_artifact_reference::ArtifactRef { artifact_id: "member".into(), dialect: demo_child_dialect() };
++    let owner = OwnerRef { parent: semio_framework_artifact_reference::ArtifactRef { artifact_id: "demo".into(), dialect: dialect() }, slot: "parts".into(), child_id: "first".into() };
++    let (pack, spr) = saved(edits).await;
++    let spr = stamp_document_spr_identity(&spr, "member", "demo/v1", &expected.dialect, Some(&owner)).await.expect("the member history is stamped");
++    let envelope_pack = encode_document_pack_bytes(&pack, &spr).await;
++    let (content, held) = <ArtifactStore<DemoSnapshot, DemoMutation> as MemberFactory>::saved_member(&expected, Some(&owner), &envelope_pack).await.expect("the member replays");
++    assert_eq!(content, DemoSnapshot { n: Some(edits as i32) }.encode_pack());
++    assert_eq!(held.len(), edits, "every saved operation is held");
++    assert!(<ArtifactStore<DemoSnapshot, DemoMutation> as MemberFactory>::saved_member(&expected, None, &envelope_pack).await.is_err(), "another owner's envelope is not replayed as this member");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn an_event_the_log_records_is_held_only_when_the_member_history_names_it() {
++    let (pack, spr) = saved(3).await;
++    let shorter = parse_document_pack::<DemoSnapshot, DemoMutation>(&pack, &spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("the shorter history parses");
++    let (_, held) = semio_os_store_testing_prelude::text_format::replayed_member::<DemoSnapshot, DemoMutation>(shorter);
++    let (pack, spr) = saved(4).await;
++    let longer = parse_document_pack::<DemoSnapshot, DemoMutation>(&pack, &spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("the longer history parses");
++    let events = longer
++        .envelope
++        .vcs
++        .edits
++        .iter()
++        .map(|edit| semio_os_spr::encode_envelopes(&semio_os_spr::mutation_envelope_from_edit::<DemoSnapshot, DemoMutation>(edit, &semio_os_spr::ArtifactId("demo".into()), &semio_os_spr::SchemaId("demo/v1".into())).expect("the edit travels as envelopes")))
++        .collect::<Vec<_>>();
++    discard_parsed_envelope(longer.into_envelope());
++    for (index, recorded) in events.iter().enumerate() {
++        assert_eq!(member_events_held(recorded, &held).expect("the events decode"), index < 3, "edit {}", index + 1);
++    }
++    assert!(member_events_held(&[255], &held).is_err());
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn a_history_free_pair_needs_an_identity_and_content() {
+     assert!(history_free_pair("", "demo/v1", &dialect(), vec![1]).await.is_err());
+     assert!(history_free_pair("copy-of-demo", "demo/v1", &dialect(), Vec::new()).await.is_err());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🟦️.ts
+@@ -1,23 +1,93 @@
+-/** 🧼️ The independent twin of the history-free law: which corpus case is past the budget, and the query text a program
+- * reads, checked against Node's own base64. */
++/** 🧼️ The independent twin of the history-free law: the steps every open path takes around a refusal, and the query text a
++ * program reads, checked against Node's own base64. */
+ import { expect, test } from "bun:test";
+ import corpus from "../🧫️fixtures/🧫️history-free/🔣️.json";
+-import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, historyRescueQueryV1, packBase64V1, readHistoryFreeV1 } from "../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
++import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, historyRescueQueryV1, detachThenRescueV1, loadOrRescueV1, openRescuedDocumentV1, packBase64V1, readHistoryFreeV1, type DocumentRescuePortsV1 } from "../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
+ import { GUEST_HOST_ANSWER_CEILING_BYTES } from "../../../../../../🔨️modules/⏱️trace/🧮️memory/🟦️.ts";
+ 
+-test("a single-operation edit takes one identity, so only a history past the capacity is rescued", () => {
+-  for (const row of corpus.cases) expect(row.edits > corpus.capacity).toBe(row.rescued);
++const original = Uint8Array.of(1, 0, 255, 16);
++const content = Uint8Array.of(1, 7);
++
++/** 🎭️ A program whose instances are numbers: what it was asked, shown and destroyed. */
++function program(rescue: string, answer: Uint8Array = content) {
++  const seen = { queries: [] as unknown[], loaded: [] as number[], published: [] as number[], destroyed: [] as number[], tooLarge: 0 };
++  const ports: DocumentRescuePortsV1 = {
++    create: async () => 2,
++    read: async (_instanceId, query) => {
++      seen.queries.push(query);
++      if (rescue === "fails") throw new Error("unreadable");
++      return answer;
++    },
++    load: async (instanceId) => void seen.loaded.push(instanceId),
++    publish: async (instanceId) => (seen.published.push(instanceId), true),
++    destroy: async (instanceId) => void seen.destroyed.push(instanceId),
++    tooLarge: () => void seen.tooLarge++,
++    unrescued: () => {},
++  };
++  return { ports, seen };
++}
++
++for (const row of corpus.paths) {
++  test(`${row.name}: ${row.outcome}, and what was refused is never written`, async () => {
++    const saved = original.slice();
++    const { ports, seen } = program(row.rescue);
++    const signal = new AbortController().signal;
++    const rescue = () => openRescuedDocumentV1(ports, "copy", saved, signal);
++    const refusal = new Error("refused");
++    let outcome = "loaded";
++    if (row.path === "folder") {
++      let detached = false, rescued: Promise<boolean> | null = null;
++      if (row.refused)
++        detachThenRescueV1({ error: refusal }, () => (detached = true), () => {
++          expect(detached).toBe(true);
++          rescued = rescue();
++        });
++      else detachThenRescueV1(null, () => (detached = true), () => (rescued = rescue()));
++      expect(detached).toBe(true);
++      if (rescued !== null) outcome = (await (rescued as Promise<boolean>)) ? "rescued" : "refused";
++    } else
++      outcome = await loadOrRescueV1(async () => {
++        if (row.refused) throw refusal;
++      }, rescue, signal).catch((error: unknown) => {
++        expect(error).toBe(refusal);
++        return "refused";
++      });
++    expect(outcome).toBe(row.outcome);
++    expect(saved).toEqual(original);
++    expect(seen.queries).toEqual(row.refused ? [{ part: "historyRescue", documentId: "copy", archive: `pk:${Buffer.from(original).toString("base64")}` }] : []);
++    expect(seen.published).toEqual(row.outcome === "rescued" ? [2] : []);
++    expect(seen.destroyed).toEqual(row.outcome === "refused" ? [2] : []);
++  });
++}
++
++test("a cancelled rescue publishes nothing and destroys its instance", async () => {
++  const abort = new AbortController();
++  const { ports, seen } = program("opens");
++  await expect(openRescuedDocumentV1({ ...ports, load: async () => abort.abort(new Error("cancelled")) }, "copy", original, abort.signal)).rejects.toThrow("cancelled");
++  expect([seen.published, seen.destroyed]).toEqual([[], [2]]);
+ });
+ 
++test("a rescued document larger than one reply is told and not loaded", async () => {
++  const { ports, seen } = program("opens", new TextEncoder().encode(corpus.refusal));
++  expect(await openRescuedDocumentV1(ports, "copy", original, new AbortController().signal)).toBe(false);
++  expect([seen.tooLarge, seen.loaded, seen.destroyed]).toEqual([1, [], [2]]);
++});
++
++test("an archive that cannot be merged into a held document is detached, not rescued", () => {
++  let rescued = false;
++  detachThenRescueV1({ error: new Error("document-backbone.archive-unmergeable") }, () => {}, () => (rescued = true));
++  expect(rescued).toBe(false);
++});
++
+ test("pack bytes travel as the pk: base64 Node writes", () => {
+   for (const [hex, text] of corpus.packText) expect(packBase64V1(Buffer.from(hex!, "hex"))).toBe(text!);
+   const large = Uint8Array.from({ length: 100_000 }, (_, index) => (index * 31) % 256);
+   expect(packBase64V1(large)).toBe(`pk:${Buffer.from(large).toString("base64")}`);
+ });
+ 
+-test("the queries name their part, the new identity and, for a rescue, the saved pair", () => {
++test("the queries name their part, the new identity and, for a rescue, the saved archive", () => {
+   expect(historyFreeCopyQueryV1("copy")).toEqual({ part: "historyFreeCopy", documentId: "copy" });
+-  expect(historyRescueQueryV1("copy", { parent_pack: [0, 255, 16], parent_spr: [] })).toEqual({ part: "historyRescue", documentId: "copy", pack: "pk:AP8Q", spr: "pk:" });
++  expect(historyRescueQueryV1("copy", [0, 255, 16])).toEqual({ part: "historyRescue", documentId: "copy", archive: "pk:AP8Q" });
+ });
+ 
+ test("the copy is named beside the archive it comes from", () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️history-free/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️history-free/🔣️.json
+@@ -2,11 +2,20 @@
+   "capacity": 8192,
+   "replyMaximumBytes": 8388576,
+   "refusal": "{\"tooLarge\":{\"bytes\":8388577,\"maximumBytes\":8388576}}",
++  "memberEdits": 8193,
+   "cases": [
+-    { "name": "within the budget", "edits": 3, "rescued": false },
+-    { "name": "at the budget", "edits": 8192, "rescued": false },
+-    { "name": "one past the budget", "edits": 8193, "rescued": true }
++    { "name": "within the budget", "edits": 3 },
++    { "name": "at the budget", "edits": 8192 },
++    { "name": "one past the budget", "edits": 8193 }
+   ],
++  "paths": [
++    { "name": "Import Document", "path": "import", "refused": true, "rescue": "opens", "outcome": "rescued" },
++    { "name": "a kept document", "path": "kept", "refused": true, "rescue": "opens", "outcome": "rescued" },
++    { "name": "a kept document that opens", "path": "kept", "refused": false, "rescue": "opens", "outcome": "loaded" },
++    { "name": "an import that cannot be replayed", "path": "import", "refused": true, "rescue": "fails", "outcome": "refused" },
++    { "name": "a folder document", "path": "folder", "refused": true, "rescue": "opens", "outcome": "rescued" },
++    { "name": "a folder load the person cancelled", "path": "folder", "refused": false, "rescue": "opens", "outcome": "loaded" }
++  ],
+   "fileNames": [["model-20261223T000000Z.semio-archive", "model-20261223T000000Z-without-history.semio-archive"]],
+   "packText": [["", "pk:"], ["00ff10", "pk:AP8Q"]]
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🧼️ History-free copies: the `ReadState` queries a program answers with a document archive whose history is empty, for
+- * the document it shows and for a saved one it refused to open. Rust twin: `🏪️store/🚪️io/📝️text/🧼️history-free`. */
++ * the document it shows and for a saved one it refused to open, and the steps every open path takes around such a refusal.
++ * No step writes what was refused. Rust twin: `🏪️store/🚪️io/📝️text/🧼️history-free`. */
+ 
+ /** 🔎️ Reads one `ReadState` value of an app instance as raw bytes. */
+ export type ReadAppStateBytesV1 = (instanceId: number, query: unknown) => Promise<Uint8Array>;
+@@ -9,9 +10,10 @@
+   return { part: "historyFreeCopy", documentId };
+ }
+ 
+-/** 🛟️ The query for the content of a saved root pair whose history is full, as the new document `documentId`. */
+-export function historyRescueQueryV1(documentId: string, saved: Readonly<{ parent_pack: ArrayLike<number>; parent_spr: ArrayLike<number> }>): Readonly<{ part: "historyRescue"; documentId: string; pack: string; spr: string }> {
+-  return { part: "historyRescue", documentId, pack: packBase64V1(saved.parent_pack), spr: packBase64V1(saved.parent_spr) };
++/** 🛟️ The query for the content of an encoded document archive that did not open, members included, as the new document
++ * `documentId`. */
++export function historyRescueQueryV1(documentId: string, archive: ArrayLike<number>): Readonly<{ part: "historyRescue"; documentId: string; archive: string }> {
++  return { part: "historyRescue", documentId, archive: packBase64V1(archive) };
+ }
+ 
+ /** 📦️ The `pk:` base64 text form a program reads pack bytes from. */
+@@ -41,3 +43,64 @@
+ export function historyFreeCopyFileNameV1(archiveFileName: string): string {
+   return archiveFileName.replace(/(\.[^.]*)?$/u, "-without-history$1");
+ }
++
++/** 🔌️ What opening a rescued document drives: a fresh program instance, its queries and load, its publication as a new
++ * unkept document and its removal; `tooLarge` and `unrescued` tell why there is nothing to publish. */
++export type DocumentRescuePortsV1 = Readonly<{
++  create: () => Promise<number>;
++  read: ReadAppStateBytesV1;
++  load: (instanceId: number, archive: Uint8Array) => Promise<void>;
++  publish: (instanceId: number) => Promise<boolean>;
++  destroy: (instanceId: number) => Promise<void>;
++  tooLarge: (refused: Readonly<{ bytes: number; maximumBytes: number }>) => void;
++  unrescued: (error: unknown) => void;
++}>;
++
++/** 🛟️ Opens the content of `saved`, an encoded archive a program refused, as the new document `documentId` without
++ * history, in an instance of its own. `false` when there is no such content; rejects when `signal` aborts or the loaded
++ * document cannot be shown. `saved` is only read, and an instance that was not shown is destroyed. */
++export async function openRescuedDocumentV1(ports: DocumentRescuePortsV1, documentId: string, saved: ArrayLike<number>, signal: AbortSignal): Promise<boolean> {
++  signal.throwIfAborted();
++  const instanceId = await ports.create();
++  let published = false;
++  try {
++    try {
++      const answer = await readHistoryFreeV1(ports.read, instanceId, historyRescueQueryV1(documentId, saved), signal);
++      const refused = historyFreeCopyRefusalV1(answer);
++      if (refused !== null) {
++        ports.tooLarge(refused);
++        return false;
++      }
++      await ports.load(instanceId, answer);
++    } catch (error) {
++      signal.throwIfAborted();
++      ports.unrescued(error);
++      return false;
++    }
++    signal.throwIfAborted();
++    if (!(await ports.publish(instanceId))) throw signal.reason ?? new Error("document-rescue.publication-unavailable");
++    published = true;
++    return true;
++  } finally {
++    if (!published) await ports.destroy(instanceId).catch(ports.unrescued);
++  }
++}
++
++/** 📥️ A picked or kept archive's load: when it is refused and not cancelled, `rescue` is offered, and the refusal stands
++ * unless the rescue opened a document. */
++export async function loadOrRescueV1(load: () => Promise<void>, rescue: () => Promise<boolean>, signal: AbortSignal): Promise<"loaded" | "rescued"> {
++  try {
++    await load();
++    return "loaded";
++  } catch (refusal) {
++    if (signal.aborted || !(await rescue())) throw refusal;
++    return "rescued";
++  }
++}
++
++/** 📂️ A folder document whose first archive was not taken: the folder is detached before anything else, so it is never
++ * written, and only a failed load (not the person's cancel, not an archive that merely cannot be merged) is rescued. */
++export function detachThenRescueV1(failure: Readonly<{ error: unknown }> | null, detach: () => void, rescue: () => void): void {
++  detach();
++  if (failure !== null && !(failure.error instanceof Error && failure.error.message === "document-backbone.archive-unmergeable")) rescue();
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -282,7 +282,7 @@
+   "copy-saved": { en: "Saved a copy without history as “{file}”. The open document is unchanged.", de: "Kopie ohne Verlauf als „{file}“ gespeichert. Das geöffnete Dokument ist unverändert." },
+   "copy-failed": { en: "“{file}” could not be saved; the open document is unchanged.", de: "„{file}“ konnte nicht gespeichert werden; das geöffnete Dokument ist unverändert." },
+   "copy-cancelled": { en: "Saving “{file}” was cancelled; the open document is unchanged.", de: "Speichern von „{file}“ abgebrochen; das geöffnete Dokument ist unverändert." },
+-  rescued: { en: "The history of “{file}” is too long to be opened. Its content was opened as a new document without history; the file is unchanged.", de: "Der Verlauf von „{file}“ ist zu lang zum Öffnen. Der Inhalt wurde als neues Dokument ohne Verlauf geöffnet; die Datei ist unverändert." },
++  rescued: { en: "“{file}” could not be opened with its history. Its content was opened as a new document without history; the original is unchanged.", de: "„{file}“ ließ sich nicht mit seinem Verlauf öffnen. Der Inhalt wurde als neues Dokument ohne Verlauf geöffnet; das Original ist unverändert." },
+   "load-cancelled": { en: "Loading “{file}” was cancelled; the previous document is unchanged.", de: "Laden von „{file}“ abgebrochen; das bisherige Dokument ist unverändert." },
+   "load-failed": { en: "“{file}” could not be loaded; the previous document is unchanged.", de: "„{file}“ konnte nicht geladen werden; das bisherige Dokument ist unverändert." },
+   "open-cancelled": { en: "Opening “{file}” was cancelled; nothing was opened.", de: "Das Öffnen von „{file}“ wurde abgebrochen; es wurde nichts geöffnet." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -7,7 +7,7 @@
+ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+ import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+-import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, historyRescueQueryV1, readHistoryFreeV1 } from "../../../🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
++import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, loadOrRescueV1, openRescuedDocumentV1, readHistoryFreeV1 } from "../../../🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalFileOpenExtensionsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileEntryV1, naturalFileRefusalV1, naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+@@ -230,7 +230,46 @@
+     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", picked.name, "info");
+     try {
+       await importDocumentArchiveOnce(owned, session, picked);
++    } finally {
++      transferInFlightRef.current = false;
++    }
++  };
++  /** 🛟️ Opens the content of `saved`, a document archive the program `owner` refused to open, as a new document without
++   * history, with its load shown in `task` and cancelled by it. `false` when it was not rescued. */
++  const openRescuedDocument = async (owner: Readonly<{ handle: PluginWasmHandle; app: AppDefinition }>, saved: DocumentArchivePack, name: string, task: Pick<ReturnType<typeof trackDocumentTransfer>, "signal" | "progress">, current: () => boolean): Promise<boolean> => {
++    const read = owner.handle.readAppStateBytes, load = owner.handle.loadAppDocumentArchive;
++    if (!read || !load) return false;
++    const program = spacePrograms.find((entry) => entry.pluginId === owner.handle.pluginId && entry.appId === owner.app.id);
++    task.progress(0, null);
++    const opened = await openRescuedDocumentV1({
++      create: () => owner.handle.createApp(owner.app.id),
++      read,
++      load: (instanceId, bytes) => load(instanceId, decodeDocumentArchiveBytes(bytes), task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId, operation: status.operation, state: status.state })),
++      publish: (instanceId) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label ?? name, breadcrumb: program?.breadcrumb ?? owner.app.breadcrumb }, task, current),
++      destroy: (instanceId) => owner.handle.destroyApp(instanceId),
++      tooLarge: (refused) => tellDocumentTooLargeV1("import", { part: "document", ...refused }, name, uiLocaleRef, showTransientNoticeRef),
++      unrescued: (error) => console.warn(`[os-shell] no rescue of ${name}`, error),
++    }, crypto.randomUUID(), encodeDocumentArchiveBytes(saved), task.signal);
++    if (opened) notifyDocumentTransfer("rescued", name, "warning");
++    return opened;
++  };
++  /** 📂️ The rescue of a document whose attached folder could not load it, as a task of its own. */
++  const rescueRefusedDocument = async (owner: Readonly<{ handle: PluginWasmHandle; app: AppDefinition }>, saved: DocumentArchivePack, name: string): Promise<void> => {
++    const hostOwner = core.sessionRef.current;
++    if (hostOwner === null) return;
++    if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", name, "info");
++    const task = trackDocumentTransfer(name, owner.handle.pluginId);
++    const current = (): boolean => {
++      const host = core.sessionRef.current;
++      return host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && core.loadedPluginsRef.current.some((entry) => entry.handle === owner.handle) && !core.pluginOpInFlightRef.current.has(owner.handle.pluginId);
++    };
++    try {
++      await openRescuedDocument(owner, saved, name, task, current);
++    } catch (error) {
++      console.warn("[os-shell] document rescue failed", error);
++      notifyDocumentTransfer(task.signal.aborted ? "open-cancelled" : "file-open-failed", name, task.signal.aborted ? "info" : "error");
+     } finally {
++      task.finish();
+       transferInFlightRef.current = false;
+     }
+   };
+@@ -265,26 +304,13 @@
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const archiveInstanceId = instanceId;
+       const loadInto = (opened: DocumentArchivePack): Promise<void> => load(archiveInstanceId, opened, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
+-      let rescued = false;
+-      try {
+-        await loadInto(archive);
+-      } catch (refusal) {
+-        const read = owned.handle.readAppStateBytes;
+-        if (task.signal.aborted || !read || archive.members.length !== 0) throw refusal;
+-        const content = await readHistoryFreeV1(read, archiveInstanceId, historyRescueQueryV1(crypto.randomUUID(), archive), task.signal).catch((unrescued: unknown) => {
+-          console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-failed")} no rescue of ${picked.name}`, unrescued);
+-          return null;
+-        });
+-        task.signal.throwIfAborted();
+-        if (content === null) throw refusal;
+-        await loadInto(decodeDocumentArchiveBytes(content));
+-        rescued = true;
+-      }
++      const outcome = await loadOrRescueV1(() => loadInto(archive), () => openRescuedDocument({ handle: owned.handle, app: owned.target.app }, archive, picked.name, task, current), task.signal);
++      if (outcome === "rescued") return void (await owned.handle.destroyApp(archiveInstanceId).catch((destroyError: unknown) => console.error(`[os-shell] refused instance ${archiveInstanceId} could not be closed`, destroyError)));
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const program = spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id);
+       published = await publishOpenedProgram({ handle: owned.handle, app: owned.target.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
+       if (!published) throw task.signal.reason ?? new Error("import.publication-unavailable");
+-      notifyDocumentTransfer(rescued ? "rescued" : "imported", picked.name, rescued ? "warning" : "info");
++      notifyDocumentTransfer("imported", picked.name, "info");
+     } catch (error) {
+       const notice: DocumentTransferNoticeV1 = task.signal.aborted ? "import-cancelled" : "import-failed";
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(notice)} ${picked.name}`, error);
+@@ -645,7 +671,13 @@
+       const archive = decodeDocumentArchiveBytes(bytes);
+       instanceId = await handle.createApp(app.id);
+       checkpoint(1);
+-      await handle.loadAppDocumentArchive(instanceId, archive, task.signal, (progress) => task.progress(progress.completed, progress.total));
++      const program = handle, loading = instanceId, load = handle.loadAppDocumentArchive;
++      const outcome = await loadOrRescueV1(
++        () => load(loading, archive, task.signal, (progress) => task.progress(progress.completed, progress.total)),
++        () => openRescuedDocument({ handle: program, app }, archive, document.name, task, keptOwnerHeld),
++        task.signal,
++      );
++      if (outcome === "rescued") return void (await program.destroyApp(loading).catch((failure) => console.error("[os-shell] refused kept document instance retirement failed", failure)));
+       checkpoint(2);
+       const identity = await handle.readAppDocumentIdentity(instanceId);
+       checkpoint(2);
+@@ -882,5 +914,5 @@
+       },
+     });
+   };
+-  return { openKeptFile, exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
++  return { openKeptFile, exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, rescueRefusedDocument, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🟦️.tsx
+@@ -5,8 +5,8 @@
+ 
+ export type ShellCoreAfterDocumentTransferAndTabs = ShellCoreAfterThemeDriverSettings & ReturnType<typeof useDocumentTransferAndTabs>;
+ export function useDocumentTransferAndTabs(core: ShellCoreAfterThemeDriverSettings) {
+-  const { openKeptFile, exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab } = buildScopeState({ core });
+-  const { documentsView, setDocumentsView, currentDocument, focusedBrowserActorPanels, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi } = useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable });
++  const { openKeptFile, exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, rescueRefusedDocument, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab } = buildScopeState({ core });
++  const { documentsView, setDocumentsView, currentDocument, focusedBrowserActorPanels, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi } = useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, rescueRefusedDocument, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable });
+   const { workbenchLeftTabs, detailsRightTabs, displayBottomLeftTabs, settingsBottomRightDockTab } = useWorkbenchLeftTabsState({ session, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent: core.onIntentStable, hostMode, hostAppId, treeWindowGeneration, frameworkSettingsTab });
+   return {
+     openKeptFile, renameDocument, documentsView, setDocumentsView, currentDocument, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -42,16 +42,16 @@
+ 
+ 
+ /** 🔹 Builds documentTransferRef, revealAgentApproval, revealedApprovalIdsRef, handleAppKeydown of useDocumentTransferAndTabs. */
+-export function useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "exportDocumentArchive" | "importDocumentArchive" | "saveDocumentCopyWithoutHistory" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
++export function useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, rescueRefusedDocument, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "exportDocumentArchive" | "importDocumentArchive" | "saveDocumentCopyWithoutHistory" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "rescueRefusedDocument" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
+   const [documentsView, setDocumentsView] = useState<Readonly<{ renaming: string | null }> | null>(null);
+   const showDocuments = (): void => setDocumentsView({ renaming: null });
+   const renameCurrentDocument = async (): Promise<void> => {
+     const documentId = await saveDocument();
+     if (documentId !== null) setDocumentsView({ renaming: documentId });
+   };
+-  const documentTransferRef = useRef({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer });
++  const documentTransferRef = useRef({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer, rescueRefusedDocument });
+   core.documentTransferRef = documentTransferRef;
+-  documentTransferRef.current = { exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer };
++  documentTransferRef.current = { exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer, rescueRefusedDocument };
+   const importDroppedFiles = (files: readonly File[], target: EventTarget | null): Promise<void> | undefined => {
+     const windowId = (target as Partial<Element> | null)?.closest?.("[data-slot=\"window\"]")?.id;
+     if (!session || !windowId) return undefined;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -163,6 +163,7 @@
+     openNaturalFile: (dropped?: File) => Promise<void>;
+     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
+     notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, options?: DocumentTransferDetailV1) => void;
++    rescueRefusedDocument: (owner: Readonly<{ handle: PluginWasmHandle; app: AppDefinition }>, saved: import("@semio-tech/framework/wire-contracts").DocumentArchivePack, name: string) => Promise<void>;
+   }>;
+   spawnedAppsRef: RefObject<readonly SpawnedAppEntry[]>;
+   refreshSpawnedUi: (spawned: SpawnedAppEntry, viewState: ViewModel, scopeArg?: UiDirtyScope) => Promise<void>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -19,6 +19,7 @@
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { beginDocumentSourceWorkV1 } from "../../../🛠️ShellHelpers/📝️source-revision/document.ts";
+ import { documentTransferNoticeTextV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { detachThenRescueV1 } from "../../../🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
+ import { commandRejectionNoticeV1, appFaultNoticeV1, historyLaneNoticeV1, historyRefusalCodeV1, historyRefusalNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+@@ -144,18 +145,20 @@
+         const file = resolveManifestLabel(entry.session.app.label, uiTerminologyRef.current, uiLocaleRef.current) || entry.session.app.id;
+         const detach = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
+           if (!held()) return;
+-          if (failure !== null) {
+-            console.error("[os-shell] a folder read-back could not be restored", message.documentId, failure.error instanceof Error ? failure.error.message : String(failure.error));
+-            const told = failure.error instanceof DocumentArchiveFaultError && failure.error.fault !== null ? appFaultNoticeV1(failure.error.fault, entry.session.app, uiTerminologyRef.current) : null;
+-            if (told === null) core.documentTransferRef.current.notifyDocumentTransfer("load-failed", file, "error");
+-            else showTransientNoticeRef.current(told.text, "error", told.code);
+-          }
+-          core.documentTransferRef.current.notifyDocumentTransfer("folder-detached", file, "info");
+-          closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
+-          if (core.shellStateRef.current.sync.syncBackboneUri === `actor://${runtimeKey}`) {
+-            dispatch({ type: "SET_SYNC_BACKBONE_URI", value: null });
+-            dispatch({ type: "SET_SYNC_CARD_KIND", value: null });
+-          }
++          detachThenRescueV1(failure, () => {
++            if (failure !== null) {
++              console.error("[os-shell] a folder read-back could not be restored", message.documentId, failure.error instanceof Error ? failure.error.message : String(failure.error));
++              const told = failure.error instanceof DocumentArchiveFaultError && failure.error.fault !== null ? appFaultNoticeV1(failure.error.fault, entry.session.app, uiTerminologyRef.current) : null;
++              if (told === null) core.documentTransferRef.current.notifyDocumentTransfer("load-failed", file, "error");
++              else showTransientNoticeRef.current(told.text, "error", told.code);
++            }
++            core.documentTransferRef.current.notifyDocumentTransfer("folder-detached", file, "info");
++            closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
++            if (core.shellStateRef.current.sync.syncBackboneUri === `actor://${runtimeKey}`) {
++              dispatch({ type: "SET_SYNC_BACKBONE_URI", value: null });
++              dispatch({ type: "SET_SYNC_CARD_KIND", value: null });
++            }
++          }, () => void core.documentTransferRef.current.rescueRefusedDocument({ handle: entry.plugin, app: entry.session.app }, archive, file));
+         };
+         const tellUnsaved = (cancelled: boolean): void => {
+           const read = entry.plugin.readAppDocumentArchive;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -1028,14 +1028,14 @@
+             }
+             "historyRescue" => {
+                 let document_id = query.get("documentId").and_then(DslValue::as_str).ok_or_else(|| refused("historyRescue names no documentId".to_string()))?;
+-                let bytes = |field: &str| query.get(field).and_then(DslValue::as_str).ok_or_else(|| refused(format!("historyRescue names no {field}"))).and_then(|text| store::pack_rt::pack_value_from_base64(text).map_err(|error| refused(error.to_string())));
+-                let (pack, spr) = (bytes("pack")?, bytes("spr")?);
++                let text = query.get("archive").and_then(DslValue::as_str).ok_or_else(|| refused("historyRescue names no archive".to_string()))?;
++                let bytes = store::pack_rt::pack_value_from_base64(text).map_err(|error| refused(error.to_string()))?;
++                let saved = protocol::decode_document_archive_bytes(&bytes).await.map_err(|error| refused(error.to_string()))?;
+                 let dialect: ArtifactDialect = A::DIALECT.into();
+-                let files = store::os_store::text_format::rescued_history_free_pair::<A::Snapshot, A::Mutation>(&pack, &spr, document_id, &dialect, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| match error {
+-                    store::os_store::text_format::HistoryRescueError::WithinCapacity => Fault::new(FaultOrigin::Framework, FaultCode::new("document.history-not-full"), "this document's history is not full, so it was refused for another reason".to_string()),
+-                    store::os_store::text_format::HistoryRescueError::History(error) => error.into_fault(),
+-                })?;
+-                protocol::encode_document_archive_bytes(&protocol::DocumentArchivePack { parent_pack: files.pack, parent_spr: files.spr, members: Vec::new() }).map_err(|error| refused(error.to_string()))?
++                let (root, rescued) = store::os_store::text_format::rescued_history_free_pair::<A::Snapshot, A::Mutation, _>(&saved.parent_pack, &saved.parent_spr, document_id, &dialect, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer, |snapshot, id, log| self.child_composition.saved_root::<A>(snapshot, id, log)).await.map_err(|error| error.into_fault())?;
++                let members = self.child_composition.rescued_members::<A>(&self.stores, saved.members, &rescued?, document_id).await?;
++                let answer = protocol::encode_document_archive_bytes(&protocol::DocumentArchivePack { parent_pack: root.pack, parent_spr: root.spr, members }).map_err(|error| refused(error.to_string()))?;
++                store::os_store::text_format::history_free_copy_refusal(answer.len()).unwrap_or(answer)
+             }
+             "files" => {
+                 let files = store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
+@@ -53,19 +53,7 @@
+             let content = child.member.document_pack_bytes().await.map_err(|error| error.into_fault())?;
+             member.envelope_pack = store::os_store::text_format::history_free_member_pack(&member.envelope_pack, &child.reference, &owner, &content).await.map_err(|error| error.into_fault())?;
+         }
+-        members.sort_by(|left, right| {
+-            (&left.owner.parent.artifact_id, &left.owner.slot, &left.owner.child_id, &left.reference.artifact_kind, &left.reference.standard, &left.reference.subset).cmp(&(
+-                &right.owner.parent.artifact_id,
+-                &right.owner.slot,
+-                &right.owner.child_id,
+-                &right.reference.artifact_kind,
+-                &right.reference.standard,
+-                &right.reference.subset,
+-            ))
+-        });
+-        for (ordinal, member) in members.iter_mut().enumerate() {
+-            member.ordinal = u32::try_from(ordinal).map_err(|_| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "document archive member ordinal exceeds u32"))?;
+-        }
++        order_archive_members(&mut members)?;
+         Ok(protocol::DocumentArchivePack { parent_pack: root.pack, parent_spr: root.spr, members })
+     }
+ 
+@@ -196,23 +184,34 @@
+                 envelope_pack,
+             });
+         }
+-        members.sort_by(|left, right| {
+-            (&left.owner.parent.artifact_id, &left.owner.slot, &left.owner.child_id, &left.reference.artifact_kind, &left.reference.standard, &left.reference.subset).cmp(&(
+-                &right.owner.parent.artifact_id,
+-                &right.owner.slot,
+-                &right.owner.child_id,
+-                &right.reference.artifact_kind,
+-                &right.reference.standard,
+-                &right.reference.subset,
+-            ))
+-        });
+-        for (ordinal, entry) in members.iter_mut().enumerate() {
+-            entry.ordinal = u32::try_from(ordinal).map_err(|_| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "document archive member ordinal exceeds u32"))?;
+-        }
++        order_archive_members(&mut members)?;
+         Ok(members)
+     }
+ }
+ 
++/// 🔢️ The one order of an archive's member roster: by owner and identity, with dense ordinals.
++pub(crate) fn order_archive_members(members: &mut [protocol::OwnedDocumentMemberPackEntry]) -> Result<(), Fault> {
++    members.sort_by(|left, right| {
++        (&left.owner.parent.artifact_id, &left.owner.slot, &left.owner.child_id, &left.reference.artifact_kind, &left.reference.standard, &left.reference.subset).cmp(&(
++            &right.owner.parent.artifact_id,
++            &right.owner.slot,
++            &right.owner.child_id,
++            &right.reference.artifact_kind,
++            &right.reference.standard,
++            &right.reference.subset,
++        ))
++    });
++    for (ordinal, member) in members.iter_mut().enumerate() {
++        member.ordinal = u32::try_from(ordinal).map_err(|_| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "document archive member ordinal exceeds u32"))?;
++    }
++    Ok(())
++}
++
++/// 🧷️ An archive's member coordinate as the store's artifact reference.
++pub(crate) fn archive_artifact_ref(saved: &protocol::DocumentArchiveArtifactRef) -> semio_framework_artifact_reference::ArtifactRef {
++    semio_framework_artifact_reference::ArtifactRef { artifact_id: saved.artifact_id.clone(), dialect: ArtifactDialect { artifact_kind: saved.artifact_kind.clone(), standard: saved.standard.clone(), subset: saved.subset.clone() } }
++}
++
+ /// 🪪️ The persisted schema a derivable child of `dialect` is minted under — read from the member
+ /// roster's own open declarations, so an app deriving a child of a dialect its `M` never declares
+ /// is a fault rather than a member nothing could ever open.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏪️store/🏭️member-factory-visitors-and-no-members/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏪️store/🏭️member-factory-visitors-and-no-members/🦀️.rs
+@@ -29,6 +29,9 @@
+     fn begin_open(admission:&mut MemberOpenSourceAdmission,opened:&mut Option<Self::Open>,cx:&mut semio_framework_job::StepContext<'_>,parent:&semio_framework_job::OriginalCallerSourceParent)->Result<bool,semio_framework_job::OriginalTurnFailure>;
+     async fn create(id: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, initial_pack: &[u8], actor: ActorId) -> Result<Self, VcsError>;
+     async fn open(expected: &semio_framework_artifact_reference::ArtifactRef, owner: Option<&OwnerRef>, envelope_pack: &[u8], actor: ActorId) -> Result<Self, VcsError>;
++    /// 🛟️ A saved member envelope read by replay alone: its content as a snapshot pack and the identities its history
++    /// holds. No store is built, so a history past the causal budget is read too. `envelope_pack` is only read.
++    async fn saved_member(expected: &semio_framework_artifact_reference::ArtifactRef, owner: Option<&OwnerRef>, envelope_pack: &[u8]) -> Result<(Vec<u8>, std::collections::BTreeSet<String>), VcsError>;
+ }
+ 
+ /// 🔭️ One read of ONE composed member's TYPED store, written once and generically: the composing parent's history rows
+@@ -275,6 +278,12 @@
+ 
+         Err(VcsError::ValidationFailed(format!("member dialect '{}' is unavailable in NoMembers", expected.dialect.to_coordinate())))
+     }
++
++    async fn saved_member(expected: &semio_framework_artifact_reference::ArtifactRef, _owner: Option<&OwnerRef>, _envelope_pack: &[u8]) -> Result<(Vec<u8>, std::collections::BTreeSet<String>), VcsError> {
++use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
++
++        Err(VcsError::ValidationFailed(format!("member dialect '{}' is unavailable in NoMembers", expected.dialect.to_coordinate())))
++    }
+ }
+ 
+ impl MemberVisit for NoMembers {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs
+@@ -137,6 +137,16 @@
+             async fn open(expected: &::semio_framework_artifact_reference::ArtifactRef, owner: Option<&$crate::os_store::OwnerRef>, envelope_pack: &[u8], actor: $crate::os_spr::ActorId) -> Result<Self, $crate::os_store::VcsError> {
+                 match (expected.dialect.artifact_kind.as_str(), expected.dialect.standard.as_str(), expected.dialect.subset.as_str()) {
+                     $(($kind, $standard, $subset) => Ok(Self::$variant(Box::new($crate::os_store::open_member_store($schema, expected, owner, envelope_pack, actor, $native_producer,&$catalog_value).await?))),)+
++                    _ => Err($crate::os_store::VcsError::ValidationFailed(format!("no member dialect '{}' registered in {}", ::semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText::to_coordinate(&expected.dialect), stringify!($enum_name)))),
++                }
++            }
++
++            async fn saved_member(expected: &::semio_framework_artifact_reference::ArtifactRef, owner: Option<&$crate::os_store::OwnerRef>, envelope_pack: &[u8]) -> Result<(Vec<u8>, ::std::collections::BTreeSet<String>), $crate::os_store::VcsError> {
++                match (expected.dialect.artifact_kind.as_str(), expected.dialect.standard.as_str(), expected.dialect.subset.as_str()) {
++                    $(($kind, $standard, $subset) => {
++                        let parsed = $crate::os_store::parse_saved_member::<$snapshot, $mutation, _>($schema, expected, owner, envelope_pack, $native_producer).await?;
++                        Ok($crate::os_store::text_format::replayed_member::<$snapshot, $mutation>(parsed))
++                    })+
+                     _ => Err($crate::os_store::VcsError::ValidationFailed(format!("no member dialect '{}' registered in {}", ::semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText::to_coordinate(&expected.dialect), stringify!($enum_name)))),
+                 }
+             }
+@@ -532,6 +542,12 @@
+                 $(if $crate::space_member_group_owns!($group, dialect) { return Ok(Self::$variant(Box::new(<$group as $crate::os_store::MemberFactory>::open(expected, owner, envelope_pack, actor).await?))) })+
+                 Err($crate::os_store::VcsError::ValidationFailed(format!("no member dialect '{}' registered in {}", ::semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText::to_coordinate(dialect), stringify!($enum_name))))
+             }
++
++            async fn saved_member(expected: &::semio_framework_artifact_reference::ArtifactRef, owner: Option<&$crate::os_store::OwnerRef>, envelope_pack: &[u8]) -> Result<(Vec<u8>, ::std::collections::BTreeSet<String>), $crate::os_store::VcsError> {
++                let dialect = &expected.dialect;
++                $(if $crate::space_member_group_owns!($group, dialect) { return <$group as $crate::os_store::MemberFactory>::saved_member(expected, owner, envelope_pack).await })+
++                Err($crate::os_store::VcsError::ValidationFailed(format!("no member dialect '{}' registered in {}", ::semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText::to_coordinate(dialect), stringify!($enum_name))))
++            }
+         }
+ 
+         impl $crate::os_store::MemberVisit for $enum_name {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🏠️space/📥️lifted/🏪️store/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🏠️space/📥️lifted/🏪️store/🦀️.rs
+@@ -81,6 +81,20 @@
+     Ok(store)
+ }
+ 
++/// 🛟️ One member envelope pack read to its replayed content without a store, after its identity is checked: what opening a
++/// member starts with, and all a rescue needs. No causal set is built.
++pub async fn parse_saved_member<P, Mutation, G>(schema: &str, expected: &semio_framework_artifact_reference::ArtifactRef, owner: Option<&OwnerRef>, envelope_pack: &[u8], producer: &G) -> Result<semio_os_store_text_io::text_format::ParsedDocumentText<P, Mutation>, VcsError>
++where
++    P: semio_os_spr::StoreState,
++    Mutation: semio_os_spr::StoreMutationFor<P>,
++    G: ArtifactGenesisProducer<P> + Sync,
++{
++    let (pack, spr) = decode_document_pack_bytes(envelope_pack).await?;
++    let history = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
++    validate_member_history_identity(&history, schema, expected, owner)?;
++    parse_decoded_document_spr::<P, Mutation>(&pack, history, producer).await.map_err(|error| VcsError::Deserialize(error.to_string()))
++}
++
+ /// 🏭️ Generic reload helper every `space_members!`-generated `MemberFactory::open` arm
+ /// calls — reconstructs a previously-persisted child from its full envelope pack via the same
+ /// `parse_document_pack` → `reset(envelope, applied, redo)` path `apply_ops_binary` uses, so a
+@@ -95,10 +109,7 @@
+     G: ArtifactGenesisProducer<P> + ArtifactStorePublication<P> + Sync,
+     C:MemberStoreProducer<P,Mutation>,
+ {
+-    let (pack, spr) = decode_document_pack_bytes(envelope_pack).await?;
+-    let history = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
+-    validate_member_history_identity(&history, schema, expected, owner)?;
+-    let parsed = parse_decoded_document_spr::<P, Mutation>(&pack, history, producer).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
++    let parsed = parse_saved_member::<P, Mutation, G>(schema, expected, owner, envelope_pack, producer).await?;
+     let mut store = ArtifactStore::new::<G>(parsed.envelope, actor).await?;
+     install_funded_member_store_owners(&mut store,catalog)?;
+     Ok(store)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🦀️.rs
+@@ -542,7 +542,7 @@
+ pub use semio_os_store_composition::composition_group::{GroupOwnsError, GroupOwnsPreparation, GroupOwnsStep};
+ pub use semio_os_store_engine_owners::lifted_store::{ArtifactStoreCloseHost, ArtifactStoreCloseView, ArtifactStoreCursorDisposer, ArtifactStoreOwnedDisposer};
+ pub use semio_os_store_space_member::lifted_store::{ArtifactRefs, BlobStore, LinkResolver, LinkState, MemberDirectory, MemberFactory, MemberLinkResolver, MemberStoreVisitor, MemberStoreVisitorMut, MemberVisit, ReferenceSpaceMember, NoBlobStore, NoMembers, SpaceMember, content_id, MemberIdentityRef};
+-pub use semio_os_store_space::lifted_store::{SpaceHost, create_member_store, install_funded_member_store_owners, install_unscheduled_catalog, open_member_store, space_history_store_owners};
++pub use semio_os_store_space::lifted_store::{SpaceHost, create_member_store, install_funded_member_store_owners, install_unscheduled_catalog, open_member_store, parse_saved_member, space_history_store_owners};
+ pub(crate) use semio_os_store_space::lifted_store::{validate_member_history_identity};
+ pub use semio_os_store_engine_core::lifted_store::{ArtifactEnvelopeView, CommandReceipt, HistoryColumn, StoreCursor, StoreLog, StoreMintToken, StoreOwners, StoreWire, build_history_columns};
+ pub use semio_os_store_engine::AtomicStoreReceive;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🗄️store/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🗄️store/🦀️.rs
+@@ -410,6 +410,13 @@
+                 }
+                 Ok(Self(open_member_store("demo/v1", expected, owner, envelope_pack, actor, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer, &crate::DemoMemberStoreProducer::<$mutation>::new()).await?, Some(close_test_store::<DemoSnapshot, $mutation>)))
+             }
++            async fn saved_member(expected: &semio_framework_artifact_reference::ArtifactRef, owner: Option<&OwnerRef>, envelope_pack: &[u8]) -> Result<(Vec<u8>, std::collections::BTreeSet<String>), VcsError> {
++                if expected.dialect != demo_child_dialect() {
++                    return Err(VcsError::ValidationFailed("unregistered fixture member dialect".into()));
++                }
++                let parsed = parse_saved_member::<DemoSnapshot, $mutation, _>("demo/v1", expected, owner, envelope_pack, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await?;
++                Ok(text_format::replayed_member::<DemoSnapshot, $mutation>(parsed))
++            }
+         }
+ 
+         impl MemberVisit for ArtifactStore<DemoSnapshot, $mutation> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🏭️factory/🧪️tests/🏭️factory/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🏭️factory/🧪️tests/🏭️factory/🦀️.rs
+@@ -132,6 +132,10 @@
+                 Err(VcsError::ValidationFailed("selection cannot create".into()))
+             }
+             async fn open(_: &ArtifactRef, _: Option<&OwnerRef>, _: &[u8], _: semio_os_spr::ActorId) -> Result<Self, VcsError> {
++                FACTORY_CALLS.set(FACTORY_CALLS.get() + 1);
++                Err(VcsError::ValidationFailed("selection cannot hydrate".into()))
++            }
++            async fn saved_member(_: &ArtifactRef, _: Option<&OwnerRef>, _: &[u8]) -> Result<(Vec<u8>, std::collections::BTreeSet<String>), VcsError> {
+                 FACTORY_CALLS.set(FACTORY_CALLS.get() + 1);
+                 Err(VcsError::ValidationFailed("selection cannot hydrate".into()))
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs
+@@ -80,7 +80,7 @@
+ pub use semio_framework_value::factory::FactorySharedRetirement as ReturnedSnapshotReadRetirement;
+ pub use semio_os_store_space_schema::space_history_document::{S_SPACE_HISTORY_SCHEMA, SpaceAlternative, SpaceCheckpoint, SpaceHistorySnapshot, SpaceMemberPin};
+ pub use semio_framework_value_snapshot_read::{snapshot_registry_alias_close_step, SnapshotReadRegistryAliasRetirement, SnapshotReadRegistryHandle};
+-pub use semio_os_store_space::lifted_store::{create_member_store, install_unscheduled_catalog, open_member_store, SpaceHost};
++pub use semio_os_store_space::lifted_store::{create_member_store, install_unscheduled_catalog, open_member_store, parse_saved_member, SpaceHost};
+ pub use semio_framework_diagnostic::{FaultFrom, TextError, TextSpan};
+ pub use semio_os_store_space_member::lifted_operation::{UnsupportedMemberFactoryOpen, UnsupportedMemberSnapshotOpen};
+ pub use semio_framework_value::retirement::frame::admit_retirement_frame as admit_artifact_retirement;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🚪️ingress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🚪️ingress/🦀️.rs
+@@ -23,7 +23,7 @@
+ use semio_framework_value::{RetirementDemand, ValueError};
+ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
+ use semio_ui_contract::*;
+-use crate::children_instance_root::genesis_member_schema;
++use crate::children_instance_root::{archive_artifact_ref, genesis_member_schema, order_archive_members};
+ 
+ /// 🪆️ The composed members' share a log entry records, when it is a member transition.
+ fn recorded_members(envelope: &protocol::MutationEnvelope) -> Option<Vec<protocol::MemberEvent>> {
+@@ -66,7 +66,114 @@
+     recorded_shares(named).into_iter().filter(|(_, member)| member.owner.is_empty() && member.slot == slot && member.child_id == child_id).find_map(|(_, member)| member.genesis)
+ }
+ 
++/// 🛟️ What the rescue of a saved document takes from its replayed root: the identity it was saved under, its log and the
++/// members its content declares.
++pub struct SavedRoot {
++    id: String,
++    log: Vec<protocol::MutationEnvelope>,
++    declared: Vec<(String, String, ArtifactRef)>,
++}
++
++/// 🧭️ Where the archive member `index` sits below the saved document `root`, through the members that hold it.
++fn saved_member_path(members: &[protocol::OwnedDocumentMemberPackEntry], index: usize, root: &str) -> Option<MemberPath> {
++    let mut steps = Vec::new();
++    let mut at = &members.get(index)?.owner;
++    for _ in 0..members.len() {
++        steps.push((at.slot.clone(), at.child_id.clone()));
++        if at.parent.artifact_id == root {
++            let mut down = steps.into_iter().rev();
++            let (slot, child_id) = down.next()?;
++            return Some(down.fold(MemberPath::root(slot, child_id), |path, (slot, child_id)| path.join(slot, child_id)));
++        }
++        at = &members.iter().find(|member| member.reference.artifact_id == at.parent.artifact_id)?.owner;
++    }
++    None
++}
++
+ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
++    /// 🛟️ [`SavedRoot`] of a replayed saved document.
++    pub fn saved_root<A: ArtifactApp>(&self, snapshot: &A::Snapshot, id: &str, log: Vec<protocol::MutationEnvelope>) -> Result<SavedRoot, Fault> {
++        let projection = semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| plugin_sdk_fault(format!("saved snapshot child projection failed: {error}")))?;
++        let declared = (0..projection.len())
++            .filter_map(|index| projection.get(index))
++            .map(|(slot, fields)| (slot.to_string(), fields.child_id.to_string(), ArtifactRef { artifact_id: fields.artifact_id.to_owned(), dialect: ArtifactDialect { artifact_kind: fields.artifact_kind.to_string(), standard: fields.standard.to_string(), subset: fields.subset.to_string() } }))
++            .collect();
++        Ok(SavedRoot { id: id.to_string(), log, declared })
++    }
++
++    /// 🛟️ The owned members of a saved document that did not open, as members of the standalone document `document_id`,
++    /// each replayed from its own saved pair and then holding what the saved log records for it: an event its pair lacks is
++    /// folded in as a normal open folds it, and a declared member born in the log that the archive lacks is born again. A
++    /// member that cannot be replayed, or cannot take a recorded event, fails the whole rescue.
++    pub async fn rescued_members<A: ArtifactApp>(&mut self, stores: &InstanceStores<A>, mut members: Vec<protocol::OwnedDocumentMemberPackEntry>, saved: &SavedRoot, document_id: &str) -> Result<Vec<protocol::OwnedDocumentMemberPackEntry>, Fault> {
++        for (slot, child_id, expected) in &saved.declared {
++            if members.iter().any(|member| member.owner.parent.artifact_id == saved.id && member.owner.slot == *slot && member.owner.child_id == *child_id) {
++                continue;
++            }
++            let Some(genesis) = recorded_genesis(saved.log.iter(), slot, child_id) else { continue };
++            let dialect: ArtifactDialect = A::DIALECT.into();
++            let owner = store::os_store::OwnerRef { parent: ArtifactRef { artifact_id: saved.id.clone(), dialect }, slot: slot.clone(), child_id: child_id.clone() };
++            let envelope_pack = store::os_store::text_format::genesis_member_envelope_pack(genesis_member_schema::<M>(&expected.dialect)?, expected, &owner, &genesis).await.map_err(|error| error.into_fault())?;
++            let coordinate = |reference: &ArtifactRef| protocol::DocumentArchiveArtifactRef { artifact_id: reference.artifact_id.clone(), artifact_kind: reference.dialect.artifact_kind.clone(), standard: reference.dialect.standard.clone(), subset: reference.dialect.subset.clone() };
++            members.push(protocol::OwnedDocumentMemberPackEntry { ordinal: 0, reference: coordinate(expected), owner: protocol::DocumentArchiveOwnerRef { parent: coordinate(&owner.parent), slot: slot.clone(), child_id: child_id.clone() }, envelope_pack });
++        }
++        let paths = (0..members.len()).map(|index| saved_member_path(&members, index, &saved.id)).collect::<Vec<_>>();
++        let shares = recorded_shares(saved.log.iter());
++        for (member, path) in members.iter_mut().zip(paths) {
++            let reference = archive_artifact_ref(&member.reference);
++            let mut owner = store::os_store::OwnerRef { parent: archive_artifact_ref(&member.owner.parent), slot: member.owner.slot.clone(), child_id: member.owner.child_id.clone() };
++            let (mut content, held) = M::saved_member(&reference, Some(&owner), &member.envelope_pack).await.map_err(|error| error.into_fault())?;
++            let mut lacking = Vec::new();
++            for (_, share) in &shares {
++                if share.events.is_empty() || path.is_none() || MemberPath::under(&share.owner, share.slot.as_str(), share.child_id.as_str()) != path {
++                    continue;
++                }
++                if !store::os_store::text_format::member_events_held(&share.events, &held).map_err(|error| error.into_fault())? {
++                    lacking.push(share.events.as_slice());
++                }
++            }
++            if !lacking.is_empty() {
++                content = self.folded_member_content(stores, &reference, &owner, &member.envelope_pack, &lacking).await?;
++            }
++            if owner.parent.artifact_id == saved.id {
++                owner.parent.artifact_id = document_id.to_string();
++                member.owner.parent.artifact_id = document_id.to_string();
++            }
++            member.envelope_pack = store::os_store::text_format::history_free_member_pack(&member.envelope_pack, &reference, &owner, &content).await.map_err(|error| error.into_fault())?;
++        }
++        order_archive_members(&mut members)?;
++        Ok(members)
++    }
++
++    /// 🪆️ The content of one saved member after it takes `events` it lacks, in a store of its own that is retired again.
++    async fn folded_member_content<A: ArtifactApp>(&mut self, stores: &InstanceStores<A>, reference: &ArtifactRef, owner: &store::os_store::OwnerRef, envelope_pack: &[u8], events: &[&[u8]]) -> Result<Vec<u8>, Fault> {
++        let retirement = self.child_member_retirement_generation.checked_add(1).ok_or_else(|| plugin_sdk_fault("rescued child retirement generation exhausted"))?;
++        if !self.reclaim_child_retirements(0, 1)? {
++            return Err(plugin_sdk_fault("the rescue waits on retirements that are all still borrowed").with_retryable(true));
++        }
++        let mut member = M::open(reference, Some(owner), envelope_pack, stores.store.local_actor_id().clone()).await.map_err(|error| plugin_sdk_fault(error.to_string()))?;
++        let mut folded = Ok(());
++        for recorded in events {
++            folded = match semio_framework_value::paged::PagedBytes::try_from_slice(recorded) {
++                Ok(payload) => match ReferenceSpaceMember::ingest_remote_payload(&mut member, &payload).await {
++                    Err(error) if !error.to_string().contains("conflicts with its established payload") => Err(error.into_fault()),
++                    _ => Ok(()),
++                },
++                Err(error) => Err(plugin_sdk_fault(error.into_message())),
++            };
++            if folded.is_err() {
++                break;
++            }
++        }
++        let content = match folded {
++            Ok(()) => member.document_pack_bytes().await.map_err(|error| error.into_fault()),
++            Err(fault) => Err(fault),
++        };
++        self.child_member_retirements.insert_admitted(retirement, ChildMemberRetirement::new(ChildMemberEntry { reference: reference.clone(), owner: owner.clone(), member }));
++        self.child_member_retirement_generation = retirement;
++        content
++    }
++
+     /// 🌱️ Opens every composed child the initial snapshot declares and the app derives
+     /// (`ArtifactApp::genesis_child_pack`) through the ordinary restore path, so `children`, the
+     /// composition graph and the child content root are complete from the first frame — a saved

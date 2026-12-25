@@ -26,6 +26,11 @@
     { "name": "the predecessor's identity is never attributed to its successor", "readOf": "layout#1", "program": "layout#2", "used": false },
     { "name": "without a program there is no identity", "readOf": "layout#1", "program": null, "used": false }
   ],
+  "bootAttachments": [
+    { "name": "no stored copy is attached while the program's boot example loads", "pluginId": "layout", "instanceId": 2, "exampleLoading": "layout:2", "readable": false },
+    { "name": "the stored copy is attached once the boot example is in", "pluginId": "layout", "instanceId": 2, "exampleLoading": null, "readable": true },
+    { "name": "another program's boot example holds nothing back", "pluginId": "layout", "instanceId": 2, "exampleLoading": "layout:1", "readable": true }
+  ],
   "supersedingAttachments": [
     { "name": "a newer document in the program's own folder supersedes the older one there", "bindings": [0, 1], "documentId": "09-imported", "path": "/data/os/autosave/layout-s.layout.layout_1_editor", "superseded": ["01-old"] },
     { "name": "reattaching the same document supersedes nothing", "bindings": [0], "documentId": "01-old", "path": "/data/os/autosave/layout-s.layout.layout_1_editor", "superseded": [] },

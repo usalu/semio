@@ -235,7 +235,7 @@ fn fill_completion_envelopes_follow_the_actual_tick_carrier() {
         let mut job = Wfc2dFillRunJob::new(identity(), snapshot, port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
         job.finish_success(payload);
-        assert_eq!(port.has_effects(), !split_now, "nothing is stored before the last part");
+        assert!(!port.has_effects(), "nothing is stored before the final tick is delivered");
         let done = (0..10_000).any(|_| {
             drive_once(&mut job, &mut driver, 1);
             port.has_effects()
@@ -328,6 +328,7 @@ fn one_semantic_step_publishes_one_visible_turn() {
                 let decided = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["decidedCounter"].as_u64().unwrap()).expect("decided counter").value;
                 let total = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["totalCounter"].as_u64().unwrap()).expect("total counter").value;
                 assert!(total > 1 && decided <= total, "the resolved projection must remain bounded");
+                assert!(progress.counters.iter().all(|counter| counter.counter != FillRunCounter::Part.index() && counter.counter != FillRunCounter::Parts.index()), "a solve of one part counts no parts");
                 assert!(tick.payload.is_some(), "visible work must carry a preview");
                 driver.close(&mut job);
                 return;
@@ -446,7 +447,7 @@ fn a_search_out_of_budget_settles_complete_and_keeps_its_decided_slots() {
     let last = (0..100_000).find_map(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).filter(|payload| payload.done)).expect("the run settles");
     let kept: Vec<&str> = case["kept"].as_array().expect("kept").iter().map(|slot| slot.as_str().expect("slot")).collect();
     assert!(kept.iter().all(|slot| last.assignments.get(*slot).is_some_and(Option::is_some)), "{:?}", last.assignments);
-    assert!(port.has_effects() && job.take_set_solve().is_some());
+    assert!((0..4096).any(|_| { drive_once(&mut job, &mut driver, 1); port.has_effects() }) && job.take_set_solve().is_some());
     driver.close(&mut job);
 }
 

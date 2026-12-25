@@ -1,0 +1,11 @@
+{
+  "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+  "cases": [
+    { "name": "elevation tiles in English", "locale": "en-GB", "scene": { "tileUrlTemplate": "/dem/{z}/{x}/{y}.png" }, "label": "Terrain Tiles (Mapzen/Tilezen): elevation data © its providers" },
+    { "name": "elevation tiles in German", "locale": "de", "scene": { "tileUrlTemplate": "https://site.example/dem/{z}/{x}/{y}.png" }, "label": "Terrain Tiles (Mapzen/Tilezen): Höhendaten © ihre Anbieter" },
+    { "name": "elevation tiles without a supported language", "locale": "", "scene": { "tileUrlTemplate": "/dem/{z}/{x}/{y}.png" }, "label": "Terrain Tiles (Mapzen/Tilezen): elevation data © its providers / Terrain Tiles (Mapzen/Tilezen): Höhendaten © ihre Anbieter" },
+    { "name": "a scene that states its credit", "locale": "en", "scene": { "tileUrlTemplate": "/dem/{z}/{x}/{y}.png", "attribution": { "label": "Own survey", "url": "https://survey.example/" } }, "label": "Own survey" },
+    { "name": "a bundled grid, which draws no tiles", "locale": "en", "scene": { "tileUrlTemplate": "/dem/{z}/{x}/{y}.png", "elevationGrid": {} }, "label": null },
+    { "name": "another tile source", "locale": "en", "scene": { "tileUrlTemplate": "/heights/{z}/{x}/{y}.png" }, "label": null }
+  ]
+}

@@ -62,7 +62,7 @@ fn words(value:&CadSnapshot)->Vec<Option<u64>>{let mut output=Vec::new();for row
 fn fill(value:&mut CadSnapshot,number:f64){for rows in value.references_by_model_definition_id.values_mut(){for row in rows{row.origin=[number;3];row.orientation=Some([number;4]);row.scale=Some(number);row.width_world=number;row.opacity=Some(number)}}}
 #[test]
 fn sqlite_snapshot_cad_parent_complete_and_empty_owned_domains_retain_queryable_fields(){
- let expected=fixture();let d=database(&expected);assert_eq!(d.tables.len(),7);assert_eq!(d.tables.iter().map(|t|t.rows.len()).sum::<usize>(),21);assert_eq!(restore(&d),expected);assert_eq!(restore(&import_sqlite_database(&file(&expected),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()),expected);
+ let expected=fixture();let d=database(&expected);assert_eq!(d.tables.len(),11);assert_eq!(d.tables.iter().map(|t|t.rows.len()).sum::<usize>(),21);assert_eq!(restore(&d),expected);assert_eq!(restore(&import_sqlite_database(&file(&expected),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()),expected);
  let mut empty=expected.clone();empty.shape_model=None;empty.building_model=None;empty.energy_model=None;empty.structure_classic_model=None;empty.drawings.clear();empty.breps.clear();empty.nodes.clear();for rows in empty.references_by_model_definition_id.values_mut(){rows.clear()}assert_eq!(database(&empty).tables.iter().map(|t|t.rows.len()).sum::<usize>(),4);assert_eq!(restore(&database(&empty)),empty);
 }
 #[test]

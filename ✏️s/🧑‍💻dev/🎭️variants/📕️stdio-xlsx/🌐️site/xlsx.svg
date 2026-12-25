@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96" width="128" height="96" role="img" aria-labelledby="title description">
+<title id="title">Spreadsheet · Tabelle</title>
+<desc id="description">A table of drinks with a formula column, coloured data bars and a column chart. Eine Getränketabelle mit Formelspalte, farbigen Datenbalken und Säulendiagramm.</desc>
+<rect width="128" height="96" fill="#f7f3e3"/>
+<rect width="128" height="7" fill="#d9d5c7"/>
+<rect y="7" width="8" height="46" fill="#d9d5c7"/>
+<rect x="8" y="7" width="112" height="10" fill="#ff344f"/>
+<g stroke="#7b827d" stroke-width="0.4" fill="none">
+<path d="M0 7H128M0 17H128M0 26H128M0 35H128M0 44H128M0 53H128M8 0V53M24 0V53M50 0V53M76 0V53M120 0V53"/>
+</g>
+<g font-family="system-ui,sans-serif" font-size="5.5" fill="#001117">
+<text x="12" y="14" font-weight="700">Item</text><text x="45" y="14" text-anchor="end" font-weight="700">Qty</text><text x="70" y="14" text-anchor="end" font-weight="700">Price</text><text x="116" y="14" text-anchor="end" font-weight="700">Total</text>
+<rect x="78" y="18" width="27" height="7" fill="#34d1bf" opacity="0.55"/>
+<text x="12" y="24">Tea</text><text x="45" y="24" text-anchor="end">12</text><text x="70" y="24" text-anchor="end">3</text><text x="116" y="24" text-anchor="end">36</text>
+<rect x="78" y="27" width="30" height="7" fill="#34d1bf" opacity="0.55"/>
+<text x="12" y="33">Coffee</text><text x="45" y="33" text-anchor="end">8</text><text x="70" y="33" text-anchor="end">5</text><text x="116" y="33" text-anchor="end">40</text>
+<rect x="78" y="36" width="15" height="7" fill="#34d1bf" opacity="0.55"/>
+<text x="12" y="42">Cocoa</text><text x="45" y="42" text-anchor="end">5</text><text x="70" y="42" text-anchor="end">4</text><text x="116" y="42" text-anchor="end">20</text>
+<rect x="78" y="45" width="24" height="7" fill="#34d1bf" opacity="0.55"/>
+<text x="12" y="51">Juice</text><text x="45" y="51" text-anchor="end">15</text><text x="70" y="51" text-anchor="end">2</text><text x="116" y="51" text-anchor="end">30</text>
+</g>
+<rect x="76" y="17" width="44" height="9" fill="none" stroke="#001117" stroke-width="1.2"/>
+<g fill="#00a69d"><rect x="18" y="63" width="9" height="27"/><rect x="32" y="60" width="9" height="30"/><rect x="46" y="75" width="9" height="15"/><rect x="60" y="66" width="9" height="24"/></g>
+<path d="M14 58V90.5H76" fill="none" stroke="#001117" stroke-width="0.8"/>
+<g font-family="system-ui,sans-serif" font-size="6" fill="#001117"><text x="82" y="68">=SUM(D2:D5)</text><text x="82" y="79" font-size="11" font-weight="700">126</text></g>
+</svg>

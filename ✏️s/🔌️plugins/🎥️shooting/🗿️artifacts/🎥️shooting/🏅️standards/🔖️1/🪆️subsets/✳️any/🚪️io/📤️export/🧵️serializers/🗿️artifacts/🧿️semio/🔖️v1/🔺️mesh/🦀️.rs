@@ -112,7 +112,8 @@ impl Serializer<ShootingSnapshot> for ShootingIntoSemioMesh {
             let snapshot = match gltf_of(asset).map_err(|error| invalid(format!("asset {:?}: {error}", asset.id)))? {
                 Some(snapshot) => snapshot,
                 None => {
-                    diagnostics.push(loss("shooting.export.geometry", format!("asset {:?} embeds no glTF model; it has no geometry here", asset.id)));
+                    let held = if asset.url.starts_with("semio-blob:") { "keeps its model beside the document" } else { "embeds no glTF model" };
+                    diagnostics.push(loss("shooting.export.geometry", format!("asset {:?} {held}; it has no geometry here", asset.id)));
                     continue;
                 }
             };

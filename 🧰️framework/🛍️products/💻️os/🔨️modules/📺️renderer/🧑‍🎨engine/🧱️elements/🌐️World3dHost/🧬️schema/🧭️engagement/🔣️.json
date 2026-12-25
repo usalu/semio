@@ -21,6 +21,18 @@
       "required": ["origin", "xAxis", "yAxis"],
       "additionalProperties": false
     },
+    "camera": {
+      "type": "object",
+      "description": "The pose of the live camera the gesture was made with, which an auto-fit may have moved without a setCamera.",
+      "properties": {
+        "position": { "$ref": "#/$defs/vector" },
+        "target": { "$ref": "#/$defs/vector" },
+        "up": { "$ref": "#/$defs/vector" },
+        "projection": { "enum": ["perspective", "orthographic"] }
+      },
+      "required": ["position", "target", "up", "projection"],
+      "additionalProperties": false
+    },
     "pointer": {
       "type": "object",
       "properties": {
@@ -35,9 +47,10 @@
         "shiftKey": { "type": "boolean" },
         "ctrlKey": { "type": "boolean" },
         "altKey": { "type": "boolean" },
-        "metaKey": { "type": "boolean" }
+        "metaKey": { "type": "boolean" },
+        "camera": { "$ref": "#/$defs/camera" }
       },
-      "required": ["pane", "position", "unitsPerPixel", "revision", "shiftKey", "ctrlKey", "altKey", "metaKey"],
+      "required": ["pane", "position", "unitsPerPixel", "revision", "shiftKey", "ctrlKey", "altKey", "metaKey", "camera"],
       "additionalProperties": false
     },
     "toolPickRequest": {

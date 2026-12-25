@@ -124,6 +124,12 @@ pub fn removed(progress: RetainedCloneProgress) -> PluginLifecycleStep {
     PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: progress.copied_items.max(1), ..progress })
 }
 
+/// 🎟️ Whether this turn can still pay for the parent's owner catalog. A large archive spends most of a turn before it is due, and the
+/// catalog refuses a short grant for good instead of waiting, so the load has to go on in the next turn.
+fn store_owners_are_funded<A: ArtifactApp>(grant: RetainedCloneGrant) -> Result<bool, ValueError> {
+    Ok(semio_framework_value::retained_clone::retained_clone_grant_admits(grant, A::document_store_owners_source_demands()?))
+}
+
 /// 🧯️ Turns a refused owner-catalog admission into its fault, keeping the receipt the refused build actually spent.
 fn owners_admission_fault<P, Mutation>(refusal: store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<P, Mutation>) -> Fault
 where
@@ -185,7 +191,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             ActiveDocumentArchiveLoadPhase::MergeParent | ActiveDocumentArchiveLoadPhase::Terminal => RetirementDemand::default(),
             ActiveDocumentArchiveLoadPhase::HydrateParent => {
                 if active.hydration.is_none() {
-                    item
+                    let source = A::document_store_owners_source_demands()?;
+                    RetirementDemand { depth: source.depth.max(item.depth), ..source }
                 } else {
                     RetirementDemand { capacity_bytes: store::os_store::snapshot_read::retire_document_envelope_birth_bytes::<A::Snapshot, A::Mutation>() + size_of::<store::os_store::document_store_owners::DocumentStoreOwners<A::Snapshot, A::Mutation>>(), depth: 4, ..Default::default() }
                 }
@@ -348,6 +355,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                         if history.schema != A::DOCUMENT_SCHEMA || (!command_backing && !parent.folder_document_matches(&history.doc_id)) {
                             return Err(missing("paged folder archive history changed its document or schema").into());
                         }
+                        if !store_owners_are_funded::<A>(grant)? { return Ok(PluginLifecycleStep::Progress(empty)); }
                         let (owners, built) = A::persisted_document_store_owners(grant).ok_or_else(|| missing("paged archive requires the app's exact Store owner catalog"))?.map_err(owners_admission_fault)?;
                         let mut initial = None;
                         let moved = if parent.has_receiver() {
@@ -393,6 +401,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     }
                 }
                 if active.hydration.is_none() {
+                    if !store_owners_are_funded::<A>(grant)? { return Ok(PluginLifecycleStep::Progress(empty)); }
                     let (owners, built) = A::persisted_document_store_owners(grant).ok_or_else(|| missing("document archive parent requires the app's exact document owner catalog"))?.map_err(owners_admission_fault)?;
                     let archive = active.archive.as_mut().ok_or_else(|| missing("recursive document archive parent input owner is absent"))?;
                     let pack = std::mem::take(&mut archive.parent_pack);
@@ -437,10 +446,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                                 return Ok(PluginLifecycleStep::Progress(if spent == empty { empty } else { item }));
                             }
                             let moved=owner.progress_mark()!=mark;
+                            let awaits_new_turn=owner.awaits_new_turn();
                             if cx.now_us().is_some_and(|now|active.idle.observe(owner.progress_mark(),now)) {
                                 return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive parent hydration stood still for 30 s in {:?} while its turns spent fuel: {}", owner.phase, owner.diagnostic())).with_retained_progress(spent).into());
                             }
                             if moved { active.note_hydration_work(); }
+                            if awaits_new_turn {
+                                return Ok(PluginLifecycleStep::Progress(if spent == empty { empty } else { item }));
+                            }
                             if hydration_batch_open(cx.should_yield()||cx.is_cancelled(),semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,spent).maximum_items,started.zip(cx.now_us()).map(|(start,now)|now.saturating_sub(start)),slice) {
                                 continue;
                             }

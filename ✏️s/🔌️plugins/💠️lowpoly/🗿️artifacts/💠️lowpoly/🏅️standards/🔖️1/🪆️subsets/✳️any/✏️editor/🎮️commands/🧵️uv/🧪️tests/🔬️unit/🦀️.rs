@@ -106,3 +106,15 @@ async fn clearing_seams_without_marks_is_refused() {
     let mut app = app_with_registry().await;
     assert!(!dispatch_refused(&mut app, LowpolyCommand::ClearSeam(uv::clear_seam::ClearSeam {})).await.is_empty());
 }
+
+/// 📊️ A second render of an unchanged, unmoved object reuses its seam segments.
+#[semio_framework_async_macros::async_test]
+async fn unchanged_seams_are_not_rebuilt() {
+    let mut session = semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument::new(semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot::default()).expect("session");
+    session.add_primitive("box").expect("box");
+    let mut object = session.snapshot().objects[0].clone();
+    let first = uv::object_seams(&object).expect("mesh");
+    assert!(std::rc::Rc::ptr_eq(&first, &uv::object_seams(&object).expect("mesh")));
+    object.transform.position[0] += 1.0;
+    assert!(!std::rc::Rc::ptr_eq(&first, &uv::object_seams(&object).expect("mesh")));
+}

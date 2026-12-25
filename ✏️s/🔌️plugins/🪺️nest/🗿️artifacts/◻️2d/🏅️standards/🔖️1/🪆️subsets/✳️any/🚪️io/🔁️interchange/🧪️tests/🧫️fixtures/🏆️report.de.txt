@@ -1,0 +1,23 @@
+Verschnittbericht
+
+Ziel: genutzte Ausdehnung minimieren
+Ausnutzung: 4,9 %
+Genutzte Tafeln: 1
+Genutzte Länge: 240 mm
+Platzierte Teile: 3
+Nicht platzierte Teile: 1
+Schnittlänge: 464,9 mm
+Einstiche: 4
+Materialkosten: 0
+
+Tafeln
+- board #1: 3 Teile, Ausnutzung 4,9 %, genutzt 240 × 160 mm
+
+Teile
+- leaf: 1 von 1 platziert
+- part-001: 0 von 1 platziert
+- plate: 1 von 1 platziert
+- washer: 1 von 1 platziert
+
+Verstöße
+- Overlap: leaf#0

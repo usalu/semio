@@ -139,7 +139,7 @@ fn texts(node: &BuiltNode) -> Vec<String> {
 }
 
 #[test]
-fn the_solver_section_shows_the_current_settings_read_only_in_both_languages_and_one_button_opens_the_command() {
+fn the_solver_section_shows_the_current_settings_read_only_in_both_languages() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut snapshot = sample();
     snapshot.solver = Wfc3dSolver { heuristic: Wfc3dHeuristic::Mrv, max_backtracks: Some(40), restart: crate::schema::snapshot::Wfc3dRestart { kind: Wfc3dRestartKind::Fixed, base: Some(100), factor: None }, max_attempts: 3 };
@@ -149,10 +149,7 @@ fn the_solver_section_shows_the_current_settings_read_only_in_both_languages_and
     let german = render(&snapshot, &ViewModel::new(Locale::De, Terminology::Native)).expect("the artifact tree builds");
     let rows = texts(find(&german, WFC_3D_TREE_SOLVER)).join("|");
     assert!(rows.contains("Wenigste Optionen zuerst") && rows.contains("Max. Versuche") && rows.contains(" 3") && rows.contains("Fest (100)"), "{rows}");
-    let button = find(&english, "wfc-wfc3d-artifact.solver.change");
-    assert!(matches!(button.component, Component::TreeItem(_)));
-    assert!(texts(find(&german, WFC_3D_TREE_SOLVER)).last().expect("the button row").contains("Solver ändern"));
-    assert!(texts(find(&english, WFC_3D_TREE_SOLVER)).last().expect("the button row").contains("Change solver"));
+    assert!(!rows.contains("Solver ändern"), "no row dispatches the command without its arguments");
     assert_eq!(english.bindings.len(), 1);
 }
 

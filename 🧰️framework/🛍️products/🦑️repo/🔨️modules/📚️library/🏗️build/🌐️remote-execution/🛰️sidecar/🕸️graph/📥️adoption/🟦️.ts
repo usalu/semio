@@ -40,16 +40,17 @@ const wait=(milliseconds:number,signal:AbortSignal)=>sleep(milliseconds,undefine
 const keyOf=(head:GenerationHeadCandidateV1)=>JSON.stringify([head.identity,head.platform,head.implementation,head.origin,head.scope,head.generation,head.manifest]);
 
 /** 🎯️ Dispatches one complete whole head while readiness and foreground admission continue to hold. */
-export function createHeadAdoptionTurnV1(ports:Ports):(signal:AbortSignal)=>Promise<void>{
+export function createHeadAdoptionTurnV1(ports:Ports):(signal:AbortSignal)=>Promise<boolean>{
  const now=ports.now??Date.now,pause=ports.wait??wait;
  let running=false,last:Readonly<{key:string;at:number}>|undefined;
+ const cooling=():boolean=>last!==undefined&&now()-last.at<policy.cooldownMilliseconds;
  return async signal=>{
-  if(running||signal.aborted)return;
+  if(running||signal.aborted)return cooling();
   running=true;
   const stop=new AbortController(),active=stop.signal,release=followAbort(stop,signal),turn=setTimeout(()=>stop.abort(new DOMException("The operation timed out.","TimeoutError")),policy.turnMilliseconds);
   let monitor:Promise<void>|undefined;
   try{
-   if(!await ports.eligible(active,false)||active.aborted)return;
+   if(!await ports.eligible(active,false)||active.aborted)return cooling();
    monitor=(async()=>{while(!active.aborted){await pause(policy.watchMilliseconds,active);if(!active.aborted&&!await ports.eligible(active,true).catch(()=>false))stop.abort();}})();
    await ports.withScope(active,async scope=>{
     if(active.aborted||!await ports.eligible(active,true))return;
@@ -64,6 +65,7 @@ export function createHeadAdoptionTurnV1(ports:Ports):(signal:AbortSignal)=>Prom
    });
   }catch(error){if(!active.aborted)ports.fault?.(error);}
   finally{stop.abort();clearTimeout(turn);release();try{await monitor;}finally{running=false;}}
+  return cooling();
  };
 }
 
@@ -215,6 +217,16 @@ export async function publishedHeadV1(input:Readonly<{root:string;origin:string;
  return found;
 }
 
+/** 🔂️ One adoption turn, then the process may end; it stays for further turns only while an attempted head cools down, so a restore that failed is not tried again by the next process. */
+export async function runHeadAdoptionTurnsV1(turn:(signal:AbortSignal)=>Promise<boolean>,after:(signal:AbortSignal)=>Promise<void>,signal:AbortSignal,pause:(milliseconds:number,signal:AbortSignal)=>Promise<unknown>=wait):Promise<void>{
+ while(!signal.aborted){
+  const cooling=await turn(signal);
+  await after(signal);
+  if(!cooling)return;
+  await pause(policy.roundMilliseconds,signal);
+ }
+}
+
 /** 🌱️ Runs the head-only local lane beside Wanted without changing its serving or refresh policy. */
 export async function runHeadAdoptionLaneV1(context:RemoteExecutionSidecarContextV1,input:Readonly<{environment:NodeJS.ProcessEnv;store:string|undefined;origin:string;serveTotalMegabytes:number;steerDirectory:string}>):Promise<void>{
  const {root,signal}=context,{environment,store,origin,serveTotalMegabytes,steerDirectory}=input;
@@ -244,10 +256,8 @@ export async function runHeadAdoptionLaneV1(context:RemoteExecutionSidecarContex
   fault:error=>context.write("graph-head adoption / Graphstand-Übernahme "+String(error instanceof Error?error.message:error).slice(0,200)),
  });
  try{
-  while(!signal.aborted){
-   await tick(signal);
+  await runHeadAdoptionTurnsV1(tick,async()=>{
    if(!context.work?.restartPending&&await liveForHeadAdoptionV1(store,origin,signal))await mirrorWholeGenerationAdoptionReceiptV1({...receiptLocation,signal});
-   await wait(policy.roundMilliseconds,signal);
-  }
+  },signal);
  }finally{await peek.close();}
 }

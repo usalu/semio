@@ -38,7 +38,12 @@ export type FormExpr =
   | { kind: 'not'; expr: FormExpr }
   | { kind: 'greater'; left: FormExpr; right: FormExpr }
   | { kind: 'less'; left: FormExpr; right: FormExpr }
-  | { kind: 'contains'; left: FormExpr; right: FormExpr };
+  | { kind: 'contains'; left: FormExpr; right: FormExpr }
+  | { kind: 'add' | 'subtract' | 'multiply' | 'divide'; left: FormExpr; right: FormExpr }
+  | { kind: 'concat'; items: FormExpr[] };
+
+/** 💯️ What one question is worth and the answer that earns it. */
+export interface FormQuestionScore { points: number; correct: DslValue }
 
 export interface FormQuestion {
   id: string;
@@ -66,6 +71,8 @@ export interface FormQuestion {
   allowOther?: boolean;
   rows?: FormQuestionOption[];
   alt?: string;
+  expression?: FormExpr;
+  score?: FormQuestionScore;
 }
 
 export interface FormStep {
@@ -77,4 +84,4 @@ export interface FormStep {
 }
 
 /** 🧺️ The question kinds the form itself answers; every other kind is an extension. */
-export const FORM_BUILTIN_KINDS = ["text", "longText", "number", "slider", "boolean", "single", "multi", "date", "color", "vector", "note", "image", "file", "email", "url", "phone", "time", "dateTime", "rating", "scale", "ranking", "matrix", "signature"] as const;
+export const FORM_BUILTIN_KINDS = ["text", "longText", "number", "slider", "boolean", "single", "multi", "date", "color", "vector", "note", "image", "file", "email", "url", "phone", "time", "dateTime", "rating", "scale", "ranking", "matrix", "signature", "calculated"] as const;

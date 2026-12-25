@@ -134,12 +134,25 @@ fn borrowed_preview_json_matches_existing_and_independent_oracle(){
  for case in fixture["cases"].as_array().unwrap(){let text=case["json"].as_str().unwrap();let decoded=decode_fill_source(text);let expected=crate::editor::bitmap::modes::edit::tools::fill::BitmapFillPayload::decode_json(text);assert_eq!(decoded,expected,"{}",case["id"]);assert_eq!(decoded.is_some(),case["accepted"].as_bool().unwrap(),"{}",case["id"]);if decoded.is_some(){let independent:serde_json::Value=serde_json::from_str(text).unwrap();let actual=decoded.unwrap();assert_eq!(actual.pixels,independent["pixels"].as_str().unwrap());assert_eq!(actual.decided,independent["decided"].as_str().unwrap());assert_eq!(actual.width,independent["width"].as_u64().unwrap() as u32);assert_eq!(actual.height,independent["height"].as_u64().unwrap() as u32);assert_eq!(actual.contradiction,independent["contradiction"].as_bool().unwrap());assert_eq!(actual.done,independent["done"].as_bool().unwrap());}}
 }
 
-/// 🗝️ Whether a legend pattern names the layer `id`: the layer itself, one of its parts, or for `out-#` a painted run.
+/// 🗝️ Whether a legend pattern names the layer `id`: the layer itself or one of its parts.
 fn names(pattern: &str, id: &str) -> bool {
-    match pattern.strip_suffix('#') {
-        Some(prefix) => id.strip_prefix(prefix).is_some_and(|rest| rest.starts_with(|first: char| first.is_ascii_digit())),
-        None => id == pattern || id.strip_prefix(pattern).is_some_and(|rest| rest.starts_with('-')),
-    }
+    id == pattern || id.strip_prefix(pattern).is_some_and(|rest| rest.starts_with('-'))
+}
+
+#[test]
+fn an_open_pixel_with_one_colour_left_is_painted_without_a_stripe() {
+    let board = board::Board { width: 2, height: 1, cells: vec![Some(board::BoardCell { colors: 1, rgb: [0, 0, 0] }), Some(board::BoardCell { colors: 2, rgb: [255, 255, 255] })], ..Default::default() };
+    let layers: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_string(&semio_framework_pack_json::array(board::board_layers(&board, 1.0)))).unwrap();
+    let segments = |id: &str| layers.as_array().unwrap().iter().find(|layer| layer["id"] == id).map_or(0, |layer| layer["segments"].as_array().unwrap().len());
+    assert_eq!((segments("out-blend-000000"), segments("out-blend-ffffff"), segments("out-hatch")), (5, 5, 2), "one square each, one diagonal");
+}
+
+#[test]
+fn only_a_running_or_finalized_run_is_shown() {
+    use semio_framework_tool_run::ToolRunState as State;
+    let shown = [State::Starting, State::Running, State::Paused, State::Complete, State::Finalizing, State::Finalized];
+    assert!(shown.into_iter().all(shows_fill_run));
+    assert!([State::Aborting, State::Aborted, State::Faulted].into_iter().all(|state| !shows_fill_run(state)));
 }
 
 #[test]

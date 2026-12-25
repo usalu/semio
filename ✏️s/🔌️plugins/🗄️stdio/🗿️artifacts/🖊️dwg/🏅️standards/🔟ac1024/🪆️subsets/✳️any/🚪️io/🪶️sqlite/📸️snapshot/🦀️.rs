@@ -124,7 +124,8 @@ fn project_body(p:&mut number::Projection<'_,'_>,id:i64,value:&DwgLogicalObjectB
  DwgLogicalObjectBody::BlockBasePointParameter(v)=>blocks::project_base_point(p,id,v),
  DwgLogicalObjectBody::BlockVerticalConstraintParameter(v)=>blocks::project_constraint_parameter(p,id,v,"vertical"),
  DwgLogicalObjectBody::BlockHorizontalConstraintParameter(v)=>blocks::project_constraint_parameter(p,id,v,"horizontal"),
- DwgLogicalObjectBody::Layout(v)=>layout::project(p,id,v)
+ DwgLogicalObjectBody::Layout(v)=>layout::project(p,id,v),
+ DwgLogicalObjectBody::Opaque(v)=>p.insert_key("dwg_opaque_object",id,&[semio_os_kernel::sqlite_snapshot::artifact::Cell::Text(&semio_framework_pack_json::to_json_string(v))])
 }}
 fn reconstruct_body(r:&mut reader::Reader<'_,'_,'_>,id:i64,kind:&str)->Result<DwgLogicalObjectBody,ValueError>{Ok(match kind{
  "dictionary"=>DwgLogicalObjectBody::Dictionary(tables::reconstruct_dictionary(r,id)?),
@@ -170,6 +171,7 @@ fn reconstruct_body(r:&mut reader::Reader<'_,'_,'_>,id:i64,kind:&str)->Result<Dw
  "block_vertical_constraint_parameter"=>DwgLogicalObjectBody::BlockVerticalConstraintParameter(blocks::reconstruct_constraint_parameter(r,id,"vertical")?),
  "block_horizontal_constraint_parameter"=>DwgLogicalObjectBody::BlockHorizontalConstraintParameter(blocks::reconstruct_constraint_parameter(r,id,"horizontal")?),
  "layout"=>DwgLogicalObjectBody::Layout(layout::reconstruct(r,id)?),
+ "opaque"=>DwgLogicalObjectBody::Opaque(semio_framework_pack_json::from_json_str(r.component("dwg_opaque_object",id)?.text(1)?,semio_framework_pack_json::JsonMemberPolicy::Reject)?),
  _=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"DWG logical object body kind is unknown"))
 })}
 

@@ -23,6 +23,9 @@ where
             || base.model.schedules.weekly.iter().any(|schedule| schedule.id == payload.activity_schedule_id)
             || base.model.schedules.annual.iter().any(|schedule| schedule.id == payload.activity_schedule_id)
             || base.model.schedules.time_series.iter().any(|schedule| schedule.id == payload.activity_schedule_id))
+        || !payload.people_per_area.is_finite()
+        || payload.people_per_area < 0.0
+        || ![payload.sensible_fraction, payload.latent_fraction, payload.radiant_fraction].iter().all(|fraction| (0.0..=1.0).contains(fraction))
     {
         return Vec::new();
     }

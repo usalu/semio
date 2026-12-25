@@ -1,5 +1,7 @@
 /** 🔸️ The apply named layout phase of useDirectoryLaneAndLayout. */
-import { useCallback } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
+import { declaredAppFindV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { installAppFindEscapeV1 } from "../../🔎️app-find/🟦️.ts";
 import { type AppRole, resolveLayoutForMode, type WindowLayout } from "@semio-tech/framework";
 import { SURFACE_ROLE_CONTROL_IDS, roleSwitchTargetV1, stepModeIdV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { useActionHotkey } from "@semio-tech/ui-react";
@@ -43,13 +45,18 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
     [],
     { overrides: uiKeybindingOverrides },
   );
+  const appFind = declaredAppFindV1(session?.app);
   useActionHotkey(
     "ui.find.toggle",
     useCallback(() => dispatch({ type: "SET_FIND_OPEN", value: (open) => !open }), []),
     undefined,
-    [],
-    { overrides: uiKeybindingOverrides },
+    [appFind !== null],
+    { overrides: shellOverridesForAppV1(uiKeybindingOverrides, appFind !== null) },
   );
+  useEffect(() => {
+    if (!appFind) return;
+    return installAppFindEscapeV1(document, appFind);
+  }, [appFind?.panelTabId, appFind?.fieldKey]);
 
   const applyNamedLayout = useCallback(
     (layout: WindowLayout) => {

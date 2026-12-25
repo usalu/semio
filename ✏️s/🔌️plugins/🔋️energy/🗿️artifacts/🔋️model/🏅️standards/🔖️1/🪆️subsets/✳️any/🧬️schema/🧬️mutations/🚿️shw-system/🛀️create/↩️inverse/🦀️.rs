@@ -10,7 +10,8 @@ where
     Op: From<super::CreateShwSystem> + From<crate::DeleteShwSystem>,
 {
     Ok((|| {
-    if base.model.shw_systems.iter().any(|item| item.id == payload.id)
+    if super::diff::inadmissible(payload)
+        || base.model.shw_systems.iter().any(|item| item.id == payload.id)
         || payload.index as usize > base.model.shw_systems.len()
         || !(base.model.schedules.constants.iter().any(|schedule| schedule.id == payload.schedule_id)
             || base.model.schedules.daily.iter().any(|schedule| schedule.id == payload.schedule_id)

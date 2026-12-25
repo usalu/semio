@@ -18,7 +18,7 @@ macro_rules! assets {
 assets!(
     "alpha.png" => "image/png", "interlaced.png" => "image/png", "palette.png" => "image/png", "deep.png" => "image/png", "gray.png" => "image/png",
     "photo.jpg" => "image/jpeg", "subsampled.jpg" => "image/jpeg", "progressive.jpg" => "image/jpeg", "turned.jpg" => "image/jpeg", "odd.jpg" => "image/jpeg",
-    "still.gif" => "image/gif", "animated.gif" => "image/gif"
+    "still.gif" => "image/gif", "animated.gif" => "image/gif", "lossless.webp" => "image/webp", "lossy.webp" => "image/webp"
 );
 
 fn turn(size: [f64; 2], content: &str, asset: Option<CardAsset>, fidelity: CardFidelity) -> CardTurn {
@@ -248,4 +248,24 @@ fn a_decoding_job_reports_the_memory_it_will_hold() {
     assert_eq!(job.bytes(), 0);
     assert!(matches!(job.step(CardBudget { units: 1 }, &BoxServices), CardTurn::Pending { .. }));
     assert_eq!(job.bytes(), 2 * 64 * 48 * 4);
+}
+
+#[test]
+fn a_still_webp_picture_shows_the_pixels_it_was_written_from() {
+    let (png, _) = drawn([64.0, 48.0], "{}", "alpha.png", EXACT);
+    let (lossless, _) = drawn([64.0, 48.0], "{}", "lossless.webp", EXACT);
+    let (lossy, _) = drawn([64.0, 48.0], "{}", "lossy.webp", EXACT);
+    assert_eq!((lossless.columns, lossless.rows), (png.columns, png.rows));
+    assert!(png.pixels.chunks(4).zip(lossless.pixels.chunks(4)).all(|(left, right)| left == right || left[3] == 0 && right[3] == 0));
+    assert_eq!((lossy.columns, lossy.rows), (png.columns, png.rows));
+}
+
+#[test]
+fn a_picture_names_the_part_of_its_source_it_shows() {
+    let (whole, _) = drawn([64.0, 48.0], "{}", "alpha.png", EXACT);
+    assert_eq!(whole.window, [0.0, 0.0, 1.0, 1.0]);
+    let (part, _) = drawn([48.0, 36.0], "{\"cropLeft\":0.25,\"cropTop\":0.25}", "alpha.png", EXACT);
+    assert_eq!(part.window, [0.25, 0.25, 0.75, 0.75]);
+    let (covered, _) = drawn([160.0, 160.0], "{\"fit\":\"cover\"}", "alpha.png", EXACT);
+    assert_eq!(covered.window, [0.125, 0.0, 0.75, 1.0]);
 }

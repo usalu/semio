@@ -66,7 +66,8 @@ impl MapHost {
         let v: serde_json::Value = serde_json::from_str(json)?;
         let mut next = self.theme;
         Self::apply_theme_field(&mut next, &v, "surfaceClear", |t, c| t.surface_clear = c);
-        Self::apply_theme_field(&mut next, &v, "landFill", |t, c| t.land_fill = c);
+        Self::apply_theme_field(&mut next, &v, "landFill", |t, c| (t.land_fill, t.ice_fill) = (c, ice_of(c)));
+        Self::apply_theme_field(&mut next, &v, "iceFill", |t, c| t.ice_fill = c);
         Self::apply_theme_field(&mut next, &v, "landStroke", |t, c| {
             let rgba = c.to_rgba8();
             t.land_stroke = Color::from_rgba8(rgba.r, rgba.g, rgba.b, 0);
@@ -251,17 +252,19 @@ impl MapHost {
         self.layer_switches.weight(self.policy(), target)
     }
 
+    /// 🖼️ The raster tile z of the view; image mode has nothing but pictures, so it never goes below the ideal one.
     pub fn pick_raster_tile_zoom(&self) -> u32 {
-        tiles::pick_zoom(&self.camera, &self.viewport, self.policy(), self.pinned_band_id())
+        let policy = self.policy();
+        let z = tiles::pick_zoom(&self.camera, &self.viewport, policy, self.pinned_band_id());
+        if !matches!(self.render_mode, MapTileMode::Image) {
+            return z;
+        }
+        z.max(tiles::fit_zoom(&self.camera, &self.viewport, map_view_facts(&self.camera, &self.viewport, policy).ideal_tile_z))
     }
 
     pub fn pick_vector_tile_zoom(&self) -> u32 {
         let policy = self.policy();
-        let mut z = policy.vector_tile_z_target(map_view_facts(&self.camera, &self.viewport, policy), self.pick_raster_tile_zoom());
-        while z > 0 && tiles::visible_tile_cursor(&self.camera, &self.viewport, z).remaining() > MAX_VISIBLE_TILE_REQUESTS {
-            z -= 1;
-        }
-        z
+        tiles::fit_zoom(&self.camera, &self.viewport, policy.vector_tile_z_target(map_view_facts(&self.camera, &self.viewport, policy), self.pick_raster_tile_zoom()))
     }
 
     pub fn render_mode_str(&self) -> &'static str {
@@ -348,6 +351,11 @@ impl MapHost {
                 }
                 next_interaction = MapInteraction::None;
             }
+            MapInteractionIntent::Camera { x, y, zoom } => {
+                (next_camera.x, next_camera.y, next_camera.zoom) = (x, y, zoom);
+                clamp_camera_to_world_bounds(&mut next_camera, &self.viewport);
+                emit_camera = true;
+            }
         }
         MapInteractionPlan { revision: self.interaction_revision, expected_camera: self.camera.clone(), expected_interaction: self.interaction.clone(), next_camera, next_interaction, emit_camera }
     }
@@ -412,9 +420,18 @@ impl MapHost {
             }
         }
         self.edit.set_editing(sync.editing.unwrap_or_default());
+        let order: std::collections::BTreeMap<String, Vec<String>> = sync
+            .overlays
+            .iter()
+            .map(|(layer, features)| {
+                let mut seen = std::collections::HashSet::new();
+                (layer.clone(), features.iter().filter(|feature| seen.insert(feature.id.as_str())).map(|feature| feature.id.clone()).collect())
+            })
+            .collect();
         let layers: std::collections::BTreeMap<String, std::collections::BTreeMap<String, MapOverlayFeature>> = sync.overlays.into_iter().map(|(layer, features)| (layer, features.into_iter().map(|feature| (feature.id.clone(), feature)).collect())).collect();
-        if layers != self.overlays.layers {
+        if layers != self.overlays.layers || order != self.overlay_order {
             self.overlays.layers = layers;
+            self.overlay_order = order;
             self.overlay_index = std::cell::OnceCell::new();
             self.overlay_revision = self.overlay_revision.wrapping_add(1);
         }
@@ -494,14 +511,29 @@ impl MapHost {
         WorldBounds::of([Point::new(min.x - pad, min.y - pad), Point::new(max.x + pad, max.y + pad)].map(|corner| map_viewport::screen_to_world(&self.camera, &self.viewport, corner)))
     }
 
-    /// 🎯️ The nearest pickable overlay feature within its layer's hit radius as `{ "kind": <granularity>, "id" }`, or `null`; markers, lines and area edges beat the interior of an area, and the topmost (last declared) layer wins a tie.
+    /// 🎯️ The nearest pickable overlay feature within its layer's hit radius as `{ "kind": <granularity>, "id" }`, a cluster as `{ "kind": "cluster", "id": <first member>, "count", "camera": [x, y, zoom] }`, or `null`; markers, lines and area edges beat the interior of an area, and the topmost (last declared) layer wins a tie.
     pub fn hit_test_feature_json(&self, sx: f64, sy: f64) -> String {
-        let mut best: Option<(&str, &str, (bool, f64))> = None;
-        let layers: Vec<&MapOverlayLayer> = self.pickable_overlays().collect();
-        for layer in layers.into_iter().rev() {
+        let mut best: Option<(&str, &str, (bool, f64), Option<&Marker>)> = None;
+        let layout = self.overlay_layout();
+        for (layer_index, layer) in self.policy().overlay_layers().iter().enumerate().rev() {
             let Some(granularity) = layer.granularity.as_deref() else {
                 continue;
             };
+            if layer.geometry == MapOverlayGeometry::Point {
+                let Some(order) = self.overlay_order.get(&layer.id) else {
+                    continue;
+                };
+                for marker in layout.markers.iter().filter(|marker| marker.layer == layer_index) {
+                    let at = map_viewport::world_to_screen(&self.camera, &self.viewport, marker.world);
+                    let distance = (at.x - sx).hypot(at.y - sy);
+                    let reach = if marker.count > 1 { layer.hit_radius_px.max(marker.radius) } else { layer.hit_radius_px };
+                    let id = order[marker.feature].as_str();
+                    if distance <= reach && best.is_none_or(|(kind, nearest, rank, _)| (false, distance) < rank || (kind == granularity && (false, distance) == rank && id < nearest)) {
+                        best = Some((granularity, id, (false, distance), Some(marker)));
+                    }
+                }
+                continue;
+            }
             let query = self.world_bounds_of_screen(&[Point::new(sx, sy)], layer.hit_radius_px.max(0.0) + 1.0);
             for entry in self.overlay_index().candidates(&layer.id, query) {
                 let points: Vec<Point> = entry.world.iter().map(|world| map_viewport::world_to_screen(&self.camera, &self.viewport, *world)).collect();
@@ -509,12 +541,18 @@ impl MapHost {
                     continue;
                 };
                 let rank = (layer.geometry == MapOverlayGeometry::Area && distance == 0.0, distance);
-                if distance <= layer.hit_radius_px && best.is_none_or(|(_, _, best_rank)| rank < best_rank) {
-                    best = Some((granularity, entry.id.as_str(), rank));
+                if distance <= layer.hit_radius_px && best.is_none_or(|(_, _, best_rank, _)| rank < best_rank) {
+                    best = Some((granularity, entry.id.as_str(), rank, None));
                 }
             }
         }
-        best.map_or_else(|| "null".into(), |(kind, id, _)| serde_json::json!({ "kind": kind, "id": id }).to_string())
+        best.map_or_else(
+            || "null".into(),
+            |(kind, id, _, marker)| match marker.filter(|marker| marker.count > 1) {
+                Some(marker) => serde_json::json!({ "kind": MAP_CLUSTER_KIND, "id": id, "count": marker.count, "camera": self.cluster_camera(marker) }).to_string(),
+                None => serde_json::json!({ "kind": kind, "id": id }).to_string(),
+            },
+        )
     }
 
     /// 🧺️ `{ "<pickable layer id>": [ids] }` with one (possibly empty) row per pickable overlay layer, testing only the features near `region`.
@@ -522,7 +560,7 @@ impl MapHost {
         let query = self.world_bounds_of_screen(region, 1.0);
         let mut rows = serde_json::Map::new();
         for layer in self.pickable_overlays() {
-            let ids: Vec<serde_json::Value> = self
+            let mut ids: std::collections::BTreeMap<String, ()> = self
                 .overlay_index()
                 .candidates(&layer.id, query)
                 .into_iter()
@@ -531,9 +569,12 @@ impl MapHost {
                     let enough = if layer.geometry == MapOverlayGeometry::Point { !points.is_empty() } else { points.len() >= 2 };
                     enough && admits(layer, &points)
                 })
-                .map(|entry| serde_json::Value::String(entry.id.clone()))
+                .map(|entry| (entry.id.clone(), ()))
                 .collect();
-            rows.insert(layer.id.clone(), serde_json::Value::Array(ids));
+            if layer.geometry == MapOverlayGeometry::Point && !region.is_empty() {
+                ids.extend(self.cluster_members(&layer.id, |at| admits(layer, &[at])));
+            }
+            rows.insert(layer.id.clone(), ids.into_keys().map(serde_json::Value::String).collect());
         }
         serde_json::Value::Object(rows).to_string()
     }

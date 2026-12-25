@@ -5,6 +5,7 @@ use crate::answering::{initial_answer, pages, render as answering};
 use crate::forms_config::FormsConfig;
 use crate::question_extensions::ExtensionSurface;
 use crate::schema::definition::FormsDefinition;
+use crate::schema::response::report::piping::preview;
 use crate::viewer::forms::walkthrough::{describe_condition, question_offsets, screen_at, screen_count, Screen};
 use crate::viewer::forms::FORMS_VIEW_APP_ID;
 use crate::{FormExpr, FormQuestion, FormStep, FormsSnapshot};
@@ -94,6 +95,7 @@ fn lacking(words: &Words, question: &FormQuestion) -> Option<&'static str> {
         "matrix" if no_options || question.rows.as_ref().is_none_or(Vec::is_empty) => Some(words.say("This table has no rows or columns yet.", "Diese Tabelle hat noch keine Zeilen oder Spalten.")),
         "vector" if question.fields.as_ref().is_none_or(Vec::is_empty) => Some(words.say("No fields yet.", "Noch keine Felder.")),
         "image" if question.src.as_deref().is_none_or(str::is_empty) => Some(words.say("No image chosen.", "Kein Bild ausgewählt.")),
+        "calculated" if question.expression.is_none() => Some(words.say("No formula yet.", "Noch keine Formel.")),
         _ => None,
     }
 }
@@ -113,7 +115,16 @@ fn chunk(words: &Words, definition: &FormsDefinition, contributions: &[semio_fra
     let prefix = if offset == 0 { PREFIX.to_string() } else { format!("{PREFIX}.from{offset}") };
     let form = answering::Form { prefix: &prefix, german: words.german, bind: None, text_route: None, contributions, extension: ExtensionSurface::View, controller_id: FORMS_VIEW_APP_ID };
     let value = initial_answer(question);
-    nodes.push(answering::render_question(&form, question, &answering::Answer { value: &value, error: None, filter: "", offset })?);
+    let mut shown = question.clone();
+    shown.label = preview(definition, &question.label);
+    shown.description = question.description.as_deref().map(|text| preview(definition, text));
+    shown.text = question.text.as_deref().map(|text| preview(definition, text));
+    nodes.push(answering::render_question(&form, &shown, &answering::Answer { value: &value, error: None, filter: "", offset })?);
+    if offset == 0 {
+        if let Some(formula) = question.expression.as_ref().filter(|_| question.kind == "calculated").and_then(crate::schema::definition::formula::format) {
+            nodes.push(line(&format!("{key}.formula"), &format!("{}: {formula}", words.say("Computed from", "Berechnet aus")))?);
+        }
+    }
     if let Some(missing) = missing { nodes.push(line(&format!("{key}.empty"), missing)?); }
     Ok(nodes)
 }
@@ -147,7 +158,7 @@ fn screen_name(words: &Words, definition: &FormsDefinition, screen: usize) -> St
         Screen::Welcome => words.say("Welcome", "Begrüßung").to_string(),
         Screen::Thanks => words.say("Thank-you page", "Dankesseite").to_string(),
         Screen::Step(index) => {
-            let title = &definition.steps[index].title;
+            let title = preview(definition, &definition.steps[index].title);
             if title.is_empty() { format!("{} {}", words.say("Page", "Seite"), index + 1) } else { format!("{}. {title}", index + 1) }
         }
     }
@@ -176,11 +187,11 @@ fn step_screen(words: &Words, definition: &FormsDefinition, contributions: &[sem
         let total = definition.steps.len();
         children.push(line("progress", &if words.german { format!("Seite {} von {total}", index + 1) } else { format!("Page {} of {total}", index + 1) })?);
     }
-    if !step.title.is_empty() { children.push(heading("step-title", &step.title)?); }
-    if let Some(description) = &step.description { children.extend(prose("step-description", description)?); }
+    if !step.title.is_empty() { children.push(heading("step-title", &preview(definition, &step.title))?); }
+    if let Some(description) = &step.description { children.extend(prose("step-description", &preview(definition, description))?); }
     if let Some(condition) = &step.condition { children.push(condition_line(words, definition, "step-condition", true, condition)?); }
     let chunks: Vec<(&FormQuestion, usize)> = step.blocks.iter().flat_map(|question| question_offsets(question).into_iter().map(move |offset| (question, offset))).collect();
-    let costs: Vec<usize> = chunks.iter().map(|(question, offset)| answering::node_cost(question) + usize::from(*offset == 0 && question.condition.is_some()) + usize::from(lacking(words, question).is_some())).collect();
+    let costs: Vec<usize> = chunks.iter().map(|(question, offset)| answering::node_cost(question) + usize::from(*offset == 0 && question.expression.is_some()) + usize::from(*offset == 0 && question.condition.is_some()) + usize::from(lacking(words, question).is_some())).collect();
     let parts = pages(&costs, PART_NODES);
     let page = page.min(parts.len() - 1);
     let (from, to) = parts[page];
@@ -201,7 +212,8 @@ pub fn render(document: &FormsSnapshot, config: &FormsConfig, view: &semio_plugi
     let count = screen_count(definition);
     let current = (config.viewer_screen as usize).min(count.saturating_sub(1));
     let title = document.title.as_deref().filter(|title| !title.is_empty()).unwrap_or(words.say("Untitled form", "Formular ohne Titel"));
-    let mut children = vec![heading("title", title)?];
+    let mut children = answering::theme_scope(&format!("{PREFIX}.theme"), definition.theme.as_ref())?;
+    children.push(heading("title", title)?);
     if current == 0 {
         if let Some(description) = &definition.description { children.extend(prose("description", description)?); }
         if let Some(settings) = &definition.settings {
@@ -234,17 +246,23 @@ pub fn render(document: &FormsSnapshot, config: &FormsConfig, view: &semio_plugi
             }
         }
         Screen::Thanks => {
+            let points: u64 = definition.steps.iter().flat_map(|step| &step.blocks).filter_map(|question| question.score.as_ref()).map(|score| u64::from(score.points)).sum();
+            if points > 0 {
+                children.push(line("score", &if words.german { format!("Zeigt die Punktzahl von höchstens {points} Punkten.") } else { format!("Shows the score out of at most {points} points.") })?);
+                if definition.settings.as_ref().and_then(|settings| settings.show_answers) == Some(true) { children.push(line("answers", words.say("Right and wrong answers are shown with the correct ones.", "Richtige und falsche Antworten werden mit den Lösungen gezeigt."))?); }
+                if let Some(ranges) = &definition.results { children.extend(prose("results", &crate::schema::definition::result_ranges_text(ranges))?); }
+            }
             let thanks = definition.thanks.clone().unwrap_or_default();
             children.push(line("thanks-note", words.say("Shown after submitting:", "Wird nach dem Absenden gezeigt:"))?);
-            children.push(heading("thanks-title", thanks.title.as_deref().filter(|title| !title.is_empty()).unwrap_or(words.say("Thank you", "Vielen Dank")))?);
-            children.extend(prose("thanks-text", thanks.text.as_deref().unwrap_or(words.say("Your answers were recorded.", "Ihre Antworten wurden gespeichert.")))?);
+            children.push(heading("thanks-title", &preview(definition, thanks.title.as_deref().filter(|title| !title.is_empty()).unwrap_or(words.say("Thank you", "Vielen Dank"))))?);
+            children.extend(prose("thanks-text", &preview(definition, thanks.text.as_deref().unwrap_or(words.say("Your answers were recorded.", "Ihre Antworten wurden gespeichert."))))?);
         }
     }
     let back = if page > 0 { Some(Target { screen: current, page: Some(page - 1) }) } else { current.checked_sub(1).map(|screen| Target { screen, page: None }) };
     let next = if page + 1 < parts { Some(Target { screen: current, page: Some(page + 1) }) } else { Some(current + 1).filter(|screen| *screen < count).map(|screen| Target { screen, page: Some(0) }) };
     let navigation = vec![step_button(&words, "back", words.say("Back", "Zurück"), "chevron-left", back)?, jump(&words, definition, current)?, step_button(&words, "next", &forward, "chevron-right", next)?];
-    children.push(answering::stack(&format!("{PREFIX}.navigation"), ui::Axis::Horizontal, navigation)?);
-    answering::stack(PREFIX, ui::Axis::Vertical, children)
+    children.push(answering::action_row(&format!("{PREFIX}.navigation"), words.german, navigation)?);
+    answering::form_stack(PREFIX, title, children)
 }
 //#endregion 🔖️Render
 

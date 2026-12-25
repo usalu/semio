@@ -1,0 +1,7 @@
+{
+  "stroke": { "from": [0.20, 0.27], "to": [0.65, 0.58], "moves": 24 },
+  "camera": { "surfaceId": "lowpoly.play.uv", "windowId": "lowpoly-uv", "camera": { "x": 12.5, "y": -8, "zoom": 2.25 } },
+  "refused": { "windowId": "lowpoly-uv", "position": "nowhere" },
+  "gumball": { "ticks": 12, "dx": 0.25, "travelled": 3.0 },
+  "extrude": { "values": [0.2, 0.35, 0.6] }
+}

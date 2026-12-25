@@ -6,7 +6,9 @@ use std::collections::HashSet;
 impl DagGraphState {
     /// 🧽️ Drops everything the engine and the indices hold, so the next sync builds them anew.
     pub(super) fn forget_engine(&mut self) {
+        let shared_inputs = self.engine.shared_inputs;
         self.engine = DagBoardEngine::new();
+        self.engine.shared_inputs = shared_inputs;
         self.node_id_map.clear();
         self.handle_key_map.clear();
         self.handle_port_shape.clear();
@@ -19,11 +21,19 @@ impl DagGraphState {
         self.scene.count(|held| *held = work);
     }
 
+    /// 🔀️ Declares whether wires may close a loop and share an input port; a graph that is no dataflow draws every wire it has.
+    pub fn set_free_wiring(&mut self, free: bool) {
+        if self.engine.shared_inputs != free {
+            self.engine.shared_inputs = free;
+            self.sync_engine();
+        }
+    }
+
     /// 🔁️ Writes the difference between the snapshot and what the engine holds; a node or wire that did not change is left alone.
     pub fn sync_engine(&mut self) {
         self.clear_hover_ports();
         self.unscope_hits();
-        self.engine.enforce_acyclic = true;
+        self.engine.enforce_acyclic = !self.engine.shared_inputs;
         self.scene.epoch += 1;
         let epoch = self.scene.epoch;
         let mut next = self.scene.next_id.max(1);
@@ -204,7 +214,7 @@ impl DagGraphState {
 
     fn sync_wires(&mut self, epoch: u64, mut next: u64, mut unclaimed: HashMap<String, EdgeId>, touched: &HashSet<NodeId>) -> (Vec<EdgeId>, u64) {
         let existing: Vec<(String, String)> = self.host_snapshot.edges.iter().map(|edge| (dag_port_endpoint_parts(&edge.source).0, dag_port_endpoint_parts(&edge.target).0)).collect();
-        let acyclic = acyclic_endpoints(&existing);
+        let every_wire = self.engine.shared_inputs || acyclic_endpoints(&existing);
         let mut refiled = Vec::new();
         self.edge_engine_ids.clear();
         self.edge_engine_ids.resize(self.host_snapshot.edges.len(), None);
@@ -212,7 +222,7 @@ impl DagGraphState {
             let edge = &self.host_snapshot.edges[index];
             let (source_node, source_port) = dag_port_endpoint_parts(&edge.source);
             let (target_node, target_port) = dag_port_endpoint_parts(&edge.target);
-            if !acyclic && would_create_cycle(&existing, &source_node, &target_node) {
+            if !every_wire && would_create_cycle(&existing, &source_node, &target_node) {
                 continue;
             }
             let (Some((from, source)), Some((to, target))) = (self.port_handle(&source_node, false, &source_port), self.port_handle(&target_node, true, &target_port)) else {

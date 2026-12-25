@@ -42,10 +42,14 @@ fn editing_windows_present_localized_progress_and_exact_cancellation() {
     for case in fixture["cases"].as_array().unwrap() {
         let locale = match case["locale"].as_str().unwrap() { "en" => Locale::En, "de" => Locale::De, _ => panic!("explicit fixture locale") };
         let operations = [ArtifactOperationProgress {
+            tool_id: "decimate".into(),
+            actor: "local".into(),
+            app_instance_id: 1,
+            window_id: None,
             operation_id: u64::from_str_radix(fixture["operationId"].as_str().unwrap(), 16).unwrap(),
             generation: u64::from_str_radix(fixture["generation"].as_str().unwrap(), 16).unwrap(),
             label: LocalizedLabel::native("Modeling", "Modellierung"),
-            completed_units: fixture["completed"].as_u64().unwrap(),
+            completed_units: fixture["completed"].as_u64().unwrap(), total_units: None,
             cancelling: case["cancelling"].as_bool().unwrap(),
         }];
         let key = format!("framework.operation.{}", fixture["operationId"].as_str().unwrap());
@@ -53,7 +57,10 @@ fn editing_windows_present_localized_progress_and_exact_cancellation() {
             let body = body.as_str().unwrap();
             let tree = scene(body, locale, &operations);
             assert_eq!(tree["key"], format!("{body}.with-progress"));
-            assert!(find(&tree, body).is_some(), "the original editing surface remains present");
+            let resting = scene(body, locale, &[]);
+            assert_eq!(resting["key"], tree["key"], "the surface has the same parent with and without an operation");
+            assert_eq!(tree["children"][0]["key"], body);
+            assert_eq!(resting["children"][0]["key"], body);
             assert!(has_text(&find(&tree, &key).unwrap()["accessibility"], case["label"].as_str().unwrap()));
             let status = find(&tree, &format!("{key}.status")).unwrap();
             assert_eq!(status["accessibility"]["live"], "polite");
@@ -70,12 +77,12 @@ fn editing_windows_present_localized_progress_and_exact_cancellation() {
             assert_eq!(binding["action"]["version"], 1);
             assert_eq!(binding["args"]["operationId"], fixture["operationId"]);
             assert_eq!(binding["args"]["generation"], fixture["generation"]);
-            assert!(find(&scene(body, locale, &[]), "framework.operations").is_none());
+            assert!(find(&resting, "framework.operations").is_none());
         }
         assert!(find(&scene(fixture["excludedBody"].as_str().unwrap(), locale, &operations), "framework.operations").is_none());
     }
     let semio_framework::kernel::UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } = LowpolyPlayApp::operation_progress_scope() else { panic!("progress changes target the editing windows") };
     assert_eq!(serde_json::to_value(window_bodies).unwrap(), fixture["bodies"]);
     assert!(panel_bodies.is_empty());
-    assert!(!utilities && !tools && !engagements && !measures && !labels);
+    assert!(engagements && !utilities && !tools && !measures && !labels, "a running job is offered for cancelling in the engagement");
 }

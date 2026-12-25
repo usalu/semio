@@ -15,7 +15,11 @@
 
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use crate::terminology::{card_name, LayoutLabels};
-use semio_s_artifact_layout_layout_editor_commands::{cards, ui_value_map, ui_value_text, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_PLAY_APP_ID};
+use semio_plugin::{Buildable, HasBase};
+use semio_ui_contract as ui;
+use semio_s_artifact_layout_layout_model::groups::holds_frame;
+use semio_s_artifact_layout_layout_model::{FrameGroup, Page};
+use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, ui_value_map, ui_value_text, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_PLAY_APP_ID};
 use semio_s_artifact_layout_layout_engine::scene::thumbnails::{THUMBNAILS_PER_RENDER, page_thumbnail};
 use semio_s_artifact_layout_layout_model::{Frame, LAYOUT_DOCUMENT_SCHEMA};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
@@ -52,6 +56,8 @@ pub const LAYOUT_DOCUMENT_SECTIONS: [&str; 9] = [
     "layout-document.links",
     "layout-document.styles",
 ];
+/// 👥️ The section of the frame groups, shown while the document has one.
+pub const LAYOUT_DOCUMENT_GROUPS: &str = "layout-document.groups";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -142,6 +148,50 @@ fn layout_tree_item(
     Ok(item)
 }
 
+/// 👥️ One group row: its page, its group, its number on the page and how deep it is nested.
+struct GroupRow<'a> {
+    page: &'a Page,
+    group: &'a FrameGroup,
+    number: usize,
+    depth: usize,
+}
+
+/// 🌿️ The groups of a page, each enclosing group before the groups in it.
+fn group_rows(page: &Page) -> Vec<GroupRow<'_>> {
+    let mut rows = Vec::new();
+    let mut open: Vec<(&str, usize)> = page.groups.iter().rev().filter(|group| group.parent_id.is_none()).map(|group| (group.id.as_str(), 0)).collect();
+    while let Some((id, depth)) = open.pop() {
+        let Some(at) = page.groups.iter().position(|group| group.id == id) else { continue };
+        rows.push(GroupRow { page, group: &page.groups[at], number: at + 1, depth });
+        open.extend(page.groups.iter().rev().filter(|group| group.parent_id.as_deref() == Some(id)).map(|group| (group.id.as_str(), depth + 1)));
+    }
+    rows
+}
+
+/// ✏️ One group: it selects its frames, and its `commit` binding is the tree's inline rename.
+fn group_item(row: &GroupRow<'_>, labels: &LayoutLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let failed = |stage: &'static str| PluginAssemblyError::new("ui.fixed-capacity", stage);
+    let text = |value: &str| UiText::try_from_str(value).ok_or_else(|| failed("layout group row text admission failed"));
+    let shown = if row.group.name.is_empty() { format!("{} {}", labels.group_word.as_str(), row.number) } else { row.group.name.clone() };
+    let members: Vec<String> = row.page.frames.iter().filter(|frame| holds_frame(&row.page.groups, &row.group.id, frame.id())).map(|frame| frame.id().to_string()).collect();
+    let (action, args) = layout_action("renamePageGroup", Some(ui_value_map([("pageId", ui_value_text(&row.page.id)?), ("groupId", ui_value_text(&row.group.id)?), ("value", ui_value_text(&row.group.name)?)])?))?;
+    let item = ui::tree_item(semio_s_artifact_layout_layout_editor_commands::ui_label(format!("{}{shown}", "· ".repeat(row.depth)))?)
+        .try_id(&format!("layout-document.group.{}.{}", row.page.id, row.group.id))
+        .map_err(|_| failed("layout group row id admission failed"))?
+        .description(text(&format!("{} · {} {}", row.page.name, members.len(), labels.frames.as_str()))?)
+        .icon(text("layers")?);
+    let item = item.try_on_with(ui::Trigger::Commit, action, args.ok_or_else(|| failed("layout group rename admission failed"))?).map_err(|_| failed("layout group rename admission failed"))?;
+    let mut node = item.try_build().map_err(|_| failed("layout group row admission failed"))?;
+    let mut referenced: UiFixedList<String> = UiFixedList::default();
+    let fits = members.into_iter().all(|id| referenced.try_push(id).is_ok());
+    if fits {
+        if let semio_plugin::Component::TreeItem(props) = &mut node.component {
+            props.target = Some(row_target(LAYOUT_PLAY_APP_ID, Some(selection_args(referenced, "replace")?), Some(INTERACTION_SELECT_ACTION_ID))?);
+        }
+    }
+    Ok(node)
+}
+
 /// 🎨️ One row of the merged style roster — paragraph and character styles are two document
 /// collections that render as one windowed section, so they are flattened into one entry slice
 /// before the window is taken.
@@ -192,7 +242,7 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
 
     let mut budget = THUMBNAILS_PER_RENDER;
 
-    PanelTreeBuilder::new(LAYOUT_DOCUMENT_ROOT)?
+    let mut tree = PanelTreeBuilder::new(LAYOUT_DOCUMENT_ROOT)?
         .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[0], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.artifact.as_str())?), true, std::slice::from_ref(doc), |document| {
             layout_tree_item("layout-document.document.root", Label::data(document.name.clone()), Some(LAYOUT_DOCUMENT_SCHEMA.into()), Some("file-text".into()), None, None)
         })?
@@ -218,7 +268,12 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
             &frames,
             |(page, frame)| layout_tree_item(frame.id(), Label::data(frame.id()), Some(format!("{} · {}", page.name, frame_kind_word(frame, labels))), Some(frame_icon(frame).into()), None, Some(LAYOUT_GRANULARITY_ELEMENT)),
             semio_s_artifact_layout_layout_editor_commands::ui_label(labels.drop_here.as_str())?,
-        )?
+        )?;
+    let groups: Vec<GroupRow<'_>> = doc.pages.iter().flat_map(group_rows).collect();
+    if !groups.is_empty() {
+        tree = tree.window_section(windows, LAYOUT_DOCUMENT_GROUPS, Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.groups.as_str())?), true, &groups, |row| group_item(row, labels))?;
+    }
+    tree
         .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[4], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.parent_pages.as_str())?), false, &doc.parent_pages, |parent| {
             layout_tree_item(parent_page_row_id(&parent.id), Label::data(parent.name.clone()), Some(format!("{}×{}", parent.width as i64, parent.height as i64)), Some("copy".into()), None, None)
         })?

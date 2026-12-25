@@ -115,7 +115,7 @@ fn keeps_everything(command: &BitmapEditorCommand, snapshot: &BitmapSnapshot, in
 /// 👁️ What a live run of this document revision shows as decided, which keep preview then pins and an export writes.
 fn live_assignment(input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>) -> Option<Vec<Option<u32>>> {
     let (BitmapEditorCommand::KeepPreview { pixels: None, contradiction: false, .. } | BitmapEditorCommand::ExportMedia { .. }) = input.command else { return None };
-    crate::editor::bitmap::modes::edit::tools::fill::BitmapFillFolds::assignment(input.operation.app_instance_id, input.operation.canonical_base_revision)
+    crate::editor::bitmap::modes::edit::windows::output::kept_assignment(input.context.and_then(|context| context.original_tool_run()), Some(input.operation.canonical_base_revision))
 }
 
 /// 🙋️ Solve and Collapse Selected address the one fill run: a searching run takes the request and is resumed, else the

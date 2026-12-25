@@ -31,6 +31,13 @@ export function byteFileSources(host: () => ByteFileSourceHost) {
     return entry;
   };
   return {
+    async load(url: string): Promise<string> {
+      const entry = open(url);
+      await entry.pending;
+      if (entry.url !== undefined) return entry.url;
+      entries.delete(url);
+      throw entry.error;
+    },
     suspend(url: string): string {
       const entry = open(url);
       if (entry.url !== undefined) return entry.url;

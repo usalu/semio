@@ -16,6 +16,14 @@
     "layers": {
       "$ref": "#/$defs/RemodelingLayerVisibility",
       "x-semio-state": "config"
+    },
+    "meshEdit": {
+      "$ref": "#/$defs/RemodelingMeshEditSettings",
+      "x-semio-state": "config"
+    },
+    "view": {
+      "$ref": "#/$defs/RemodelingModelView",
+      "x-semio-state": "config"
     }
   },
   "$defs": {
@@ -24,9 +32,6 @@
       "additionalProperties": false,
       "required": [
         "mesh",
-        "dense",
-        "sparse",
-        "cameras",
         "gcps",
         "motion"
       ],
@@ -55,6 +60,33 @@
           "type": "boolean",
           "x-semio-state": "config"
         }
+      },
+      "x-semio-state": "config"
+    },
+    "RemodelingMeshEditSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "targetTriangles", "iterations", "lambda", "mu", "maxRimVertices", "minTriangles", "faces", "faceMesh"],
+      "properties": {
+        "operation": { "enum": ["simplify", "smooth", "fillHoles", "removeSmall", "keepLargest", "flipNormals", "crop", "deleteFaces"], "x-semio-state": "config" },
+        "targetTriangles": { "type": "integer", "minimum": 4, "maximum": 1048576, "x-semio-state": "config" },
+        "iterations": { "type": "integer", "minimum": 1, "maximum": 100, "x-semio-state": "config" },
+        "lambda": { "type": "number", "minimum": 0.05, "maximum": 0.9, "x-semio-state": "config" },
+        "mu": { "type": "number", "minimum": -0.95, "maximum": -0.05, "x-semio-state": "config" },
+        "maxRimVertices": { "type": "integer", "minimum": 3, "maximum": 10000, "x-semio-state": "config" },
+        "minTriangles": { "type": "integer", "minimum": 1, "maximum": 1048576, "x-semio-state": "config" },
+        "faces": { "type": "string", "x-semio-state": "config" },
+        "faceMesh": { "type": "string", "x-semio-state": "config" }
+      },
+      "x-semio-state": "config"
+    },
+    "RemodelingModelView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display", "viewing"],
+      "properties": {
+        "display": { "enum": ["solid", "wireframe", "textured", "normals"], "x-semio-state": "config" },
+        "viewing": { "type": "boolean", "x-semio-state": "config" }
       },
       "x-semio-state": "config"
     },
@@ -90,6 +122,24 @@
             "layers": {
               "$ref": "#/$defs/RemodelingLayerVisibility"
             }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "settings"],
+          "properties": {
+            "kind": { "const": "set-mesh-edit" },
+            "settings": { "$ref": "#/$defs/RemodelingMeshEditSettings" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "view"],
+          "properties": {
+            "kind": { "const": "set-view" },
+            "view": { "$ref": "#/$defs/RemodelingModelView" }
           }
         }
       ]

@@ -1,0 +1,7 @@
+{
+  "lost": ["TABLESTYLE", "VIEW", "TABLESTYLE"],
+  "missing": [
+    { "kind": "TABLESTYLE", "count": 2 },
+    { "kind": "VIEW", "count": 1 }
+  ]
+}

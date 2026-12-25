@@ -4,6 +4,7 @@
 
 // #region 🔌️Adapters
 import { treeDataActivation } from "@semio-tech/ui-react";
+import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import {
   createSegmentedDownloadSink,
@@ -148,6 +149,32 @@ describe("segmented download assembled sink", () => {
     });
     expect(text).toBe(payload);
   });
+
+  /** 🐘️ A file past the former 32 MiB cap arrives whole, checked by a third-party zip reader. */
+  it("assembles a download larger than 32 MiB into one archive a zip reader opens", async () => {
+    const photo = new Uint8Array(40 * 1024 * 1024);
+    for (let at = 0; at < photo.length; at += 1) photo[at] = (at * 31 + (at >>> 12)) & 0xff;
+    const archive = zipSync({ "photo.raw": photo }, { level: 0 });
+    let offset = 0;
+    const delivered: Blob[] = [];
+    await drainSegmentedMediaExport("package.zip", "application/zip", "9", "semio-segmented-handle-v1:identity", async () => {
+      if (offset >= archive.length) return undefined;
+      const chunk = archive.slice(offset, offset + SEGMENTED_DOWNLOAD_CONTRACT.chunkBytes);
+      offset += chunk.length;
+      return chunk;
+    }, { sinkFactory: segmentedDownloadSinkFactory((_, blob) => delivered.push(blob)) });
+    expect(delivered).toHaveLength(1);
+    expect(delivered[0]!.size).toBe(archive.length);
+    const assembled = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(delivered[0]!);
+    });
+    const read = unzipSync(new Uint8Array(assembled))["photo.raw"]!;
+    expect(read.length).toBe(photo.length);
+    expect(read.every((byte, at) => byte === photo[at])).toBe(true);
+  }, 60_000);
 
   /** 🧯️ A drain that aborts delivers NOTHING: a truncated payload must never reach the user as a file
    * that looks complete. */

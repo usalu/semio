@@ -1,0 +1,63 @@
+{
+  "quality": {
+    "points": [[0.25, 2], [0.75, 3], [1.5, 5], [4.0, 9]],
+    "publishedPoints": 3,
+    "errorColours": [[33, 102, 172], [103, 169, 207], [241, 163, 64]],
+    "viewColours": [[178, 24, 43], [241, 163, 64], [103, 169, 207]],
+    "errorCounts": [1, 1, 1, 0],
+    "viewCounts": [0, 1, 1, 1]
+  },
+  "ramp": { "at": [0.0, 0.25, 0.5, 0.75, 1.0, 0.125], "colours": [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37], [64, 42, 112]] },
+  "depth": {
+    "streamIds": ["stream-a", "stream-b"],
+    "frame": 4294967303,
+    "width": 3,
+    "height": 2,
+    "depth": [2.0, 0.0, 4.0, 3.0, 2.0, 4.0],
+    "confidence": [1.0, 0.0, 0.5, 0.25, 0.0, 1.0],
+    "streamId": "stream-b",
+    "frameIndex": 7,
+    "nearest": 2.0,
+    "farthest": 4.0,
+    "depthPixels": [[253, 231, 37], [0, 0, 0], [68, 1, 84], [33, 145, 140], [253, 231, 37], [68, 1, 84]],
+    "confidencePixels": [[253, 231, 37], [0, 0, 0], [33, 145, 140], [59, 82, 139], [0, 0, 0], [253, 231, 37]]
+  },
+  "extents": [
+    { "from": [640, 480], "to": [320, 240] },
+    { "from": [1000, 333], "to": [320, 107] },
+    { "from": [100, 50], "to": [100, 50] }
+  ],
+  "pairs": {
+    "streamIds": ["stream-a"],
+    "first": 0,
+    "second": 1,
+    "firstExtent": [100, 80],
+    "secondExtent": [100, 80],
+    "pixels": [[10.0, 20.0, 30.0, 40.0], [50.0, 60.0, 70.0, 75.0]],
+    "gap": 20,
+    "stored": [0.1, 0.25, 0.3, 0.5, 0.5, 0.75, 0.7, 0.9375],
+    "segments": [[-100.0, -20.0], [40.0, 0.0], [-60.0, 20.0], [80.0, 35.0]]
+  },
+  "crops": [
+    { "centre": 0.5, "side": 1000, "edge": 320, "origin": 340 },
+    { "centre": 0.0, "side": 1000, "edge": 320, "origin": 0 },
+    { "centre": 0.99, "side": 1000, "edge": 320, "origin": 680 },
+    { "centre": 0.5, "side": 200, "edge": 320, "origin": 0 }
+  ],
+  "choices": [
+    { "field": "pointColours", "value": "error", "accepted": true },
+    { "field": "picture", "value": "matches", "accepted": true },
+    { "field": "pairNumber", "value": "3", "accepted": true },
+    { "field": "match", "value": "4", "accepted": true },
+    { "field": "viewNumber", "value": "0", "accepted": false },
+    { "field": "picture", "value": "sketch", "accepted": false },
+    { "field": "colour", "value": "error", "accepted": false }
+  ],
+  "numberArgs": [
+    { "value": 3.0, "text": "3" },
+    { "value": 0, "text": "0" },
+    { "value": 2.5, "text": "" },
+    { "value": -1.0, "text": "" }
+  ],
+  "chosen": { "pointColours": "error", "picture": "matches", "view": 0, "pair": 2, "match": 4 }
+}

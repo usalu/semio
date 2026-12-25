@@ -40,7 +40,7 @@ pub struct ShootingConfig {
     pub selected_shot_ids: Vec<String>,
     /// 👁️ "Center model in viewport" toggle.
     pub center_model: bool,
-    /// 👁️ Bumped whenever the active asset changes to re-trigger a viewport fit.
+    /// 👁️ Bumped to ask the scene window to frame anew; the top bit records that the user has posed the camera since.
     pub fit_revision: u32,
     /// 🎥️ The free/live viewport camera — session-only, never a document field.
     #[dsl(block)]

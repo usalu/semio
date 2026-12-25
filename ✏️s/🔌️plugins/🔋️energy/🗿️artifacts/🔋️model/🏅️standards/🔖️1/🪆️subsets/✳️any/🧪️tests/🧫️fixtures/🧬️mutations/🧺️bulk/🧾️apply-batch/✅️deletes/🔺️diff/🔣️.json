@@ -1,0 +1,28 @@
+{
+  "model": {
+    "surfaces": {
+      "removed": [
+        {
+          "index": 0,
+          "key": 10
+        },
+        {
+          "index": 1,
+          "key": 11
+        }
+      ]
+    },
+    "fenestrations": {
+      "removed": [
+        {
+          "index": 0,
+          "key": 70
+        },
+        {
+          "index": 1,
+          "key": 71
+        }
+      ]
+    }
+  }
+}

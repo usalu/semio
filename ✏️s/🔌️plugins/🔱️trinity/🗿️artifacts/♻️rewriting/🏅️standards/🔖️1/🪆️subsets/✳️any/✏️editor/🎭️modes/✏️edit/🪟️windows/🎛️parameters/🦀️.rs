@@ -1,16 +1,14 @@
 //! 🎛️ Trinity Rewriting app — Parameters window: the strategy and its limits, and one typed input per rule parameter. A number
 //! previews while it is dragged and commits once; text commits on blur or Enter.
 
-use crate::editor::rewriting::expression_editor::{self, Draft, ExpressionTarget};
-use crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_EXPRESSION;
+use crate::editor::rewriting::expression_editor;
 use crate::editor::rewriting::messages::Message;
-use crate::editor::rewriting::ui::{button, field, line, stack, stepper, switch};
+use crate::editor::rewriting::ui::{button, field, labelled, line, option, stack, stepper, switch};
 use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, ParameterSpec, RuleDangling, RuleMode};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_framework_graph_manifest::PropertyValue;
-use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
-use semio_plugin::{scene_surface, BuiltNode, Locale, TextEditorScene, UiAssemblyResult};
-use semio_ui_contract::{InputKind, SurfaceKind};
+use semio_plugin::{BuiltNode, Locale, UiAssemblyResult};
+use semio_ui_contract::InputKind;
 
 const BODY: &str = "trinity-rewriting.parameters";
 
@@ -35,15 +33,15 @@ fn parameter(state: &RewritingSnapshot, spec: &ParameterSpec, preview: Option<&P
         (ParameterKind::String, value) => field(&id, &spec.name, &value_text(value), InputKind::Text, "setParameter", &args)?,
     };
     let remove = button(&format!("{BODY}.remove.{}", spec.name), Message::RemoveParameter.text(locale), "trash", true, "removeParameter", &args)?;
-    stack(&format!("{BODY}.row.{}", spec.name), true, false, [line(&format!("{BODY}.name.{}", spec.name), &spec.name)?, control, remove])
+    stack(&format!("{BODY}.row.{}", spec.name), true, false, [labelled(&format!("{BODY}.name.{}", spec.name), &spec.name, control)?, remove])
 }
 
 fn choices(state: &RewritingSnapshot, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
     let strategy = &state.rule.strategy;
     let mark = |chosen: bool| if chosen { "circle-dot" } else { "circle" };
-    let choice = |id: &str, message: Message, chosen: bool, field_name: &str, value: &str| button(&format!("{BODY}.{id}"), message.text(locale), mark(chosen), true, "setStrategy", &[("field", field_name), ("value", value)]);
-    let limit = |id: &'static str, message: Message, value: u32| field(&format!("{BODY}.{id}"), message.text(locale), &value.to_string(), InputKind::Number, "setStrategy", &[("field", id)]);
-    Ok(vec![
+    let choice = |id: &str, message: Message, chosen: bool, field_name: &str, value: &str| option(&format!("{BODY}.{id}"), message.text(locale), mark(chosen), chosen, "setStrategy", &[("field", field_name), ("choice", value)]);
+    let limit = |id: &'static str, message: Message, value: u32| labelled(&format!("{BODY}.{id}.row"), message.text(locale), field(&format!("{BODY}.{id}"), message.text(locale), &value.to_string(), InputKind::Number, "setStrategy", &[("field", id)])?);
+    let mut rows = vec![
         line(&format!("{BODY}.strategy"), Message::Strategy.text(locale))?,
         choice("once", Message::ModeOnce, strategy.mode == RuleMode::Once, "mode", "once")?,
         choice("all", Message::ModeAll, strategy.mode == RuleMode::All, "mode", "all")?,
@@ -54,33 +52,29 @@ fn choices(state: &RewritingSnapshot, locale: Locale) -> UiAssemblyResult<Vec<Bu
         limit("steps", Message::StepLimitField, strategy.limits.steps)?,
         limit("elements", Message::ElementLimitField, strategy.limits.elements)?,
         limit("matches", Message::MatchLimitField, strategy.limits.matches)?,
-    ])
+    ];
+    if strategy.mode == RuleMode::Exhaustive {
+        let times = strategy.times.map(|times| times.to_string()).unwrap_or_default();
+        let control = field(&format!("{BODY}.times"), Message::TimesField.text(locale), &times, InputKind::Number, "setStrategy", &[("field", "times")])?;
+        rows.push(labelled(&format!("{BODY}.times.row"), Message::TimesField.text(locale), control)?);
+    }
+    Ok(rows)
 }
 
-/// 🧮️ The code editor of the drafted expression with its error mark, and the buttons that keep or drop it.
-fn expression(state: &RewritingSnapshot, graph: &SemioGraphSnapshot, draft: &Draft, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
-    let text = draft.shown(&state.rule).to_owned();
-    let title = match &draft.target {
-        ExpressionTarget::Condition => Message::Condition.text(locale).to_owned(),
-        ExpressionTarget::Assignment { var, property } => format!("{var}.{property}"),
-    };
-    let diagnostics = expression_editor::error_span(&text).map(|(start, end)| semio_framework_pack_json::json!([{ "start": start, "end": end, "severity": "error", "message": Message::ExpressionAt.fill(locale, &[&expression_editor::marked(&text).unwrap_or_default()]) }]).to_string());
-    let selection = semio_framework_pack_json::json!({ "start": draft.cursor.0, "end": draft.cursor.1 }).to_string();
-    let completions = expression_editor::completions_json(&text, draft.cursor.1 as usize, &expression_editor::scope(&state.rule, graph));
-    let scene = TextEditorScene { diagnostics_json: diagnostics, selection_json: Some(selection), tokens_json: Some(expression_editor::tokens_json(&text)), completions_json: Some(completions), ..TextEditorScene::base(text, None, None) };
-    let changed = draft.text.is_some();
-    Ok(vec![
-        line(&format!("{BODY}.expression.title"), &title)?,
-        scene_surface(TRINITY_REWRITING_PLAY_SURFACE_EXPRESSION, SurfaceKind::TextEditor, &scene, &title, None)?,
-        button(&format!("{BODY}.expression.save"), Message::SaveExpression.text(locale), "check", changed, "commitExpression", &[])?,
-        button(&format!("{BODY}.expression.revert"), Message::RevertExpression.text(locale), "undo", changed, "revertExpression", &[])?,
-    ])
+/// 🧮️ The condition as one line, with the place it stops being readable; the expression window edits it with completion.
+fn condition(state: &RewritingSnapshot, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let text = state.rule.condition.as_deref().unwrap_or_default();
+    let mut rows = vec![labelled(&format!("{BODY}.condition.row"), Message::Condition.text(locale), field(&format!("{BODY}.condition"), Message::Condition.text(locale), text, InputKind::Text, "setCondition", &[])?)?];
+    if let Some(mark) = expression_editor::marked(text) {
+        rows.push(line(&format!("{BODY}.condition.error"), &Message::ExpressionAt.fill(locale, &[&mark]))?);
+    }
+    Ok(rows)
 }
 
-/// 🖼️ The window body; `previews` holds the values being dragged, `draft` the expression being typed.
-pub fn render(state: &RewritingSnapshot, graph: &SemioGraphSnapshot, previews: &semio_framework_graph_manifest::PropertyBag, draft: &Draft, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+/// 🖼️ The window body; `previews` holds the values being dragged.
+pub fn render(state: &RewritingSnapshot, previews: &semio_framework_graph_manifest::PropertyBag, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let mut children = choices(state, locale)?;
-    children.extend(expression(state, graph, draft, locale)?);
+    children.extend(condition(state, locale)?);
     children.push(line(&format!("{BODY}.heading"), if state.rule.parameters.is_empty() { Message::NoParameters.text(locale) } else { Message::Parameters.text(locale) })?);
     for spec in &state.rule.parameters {
         children.push(parameter(state, spec, previews.get(&spec.name), locale)?);

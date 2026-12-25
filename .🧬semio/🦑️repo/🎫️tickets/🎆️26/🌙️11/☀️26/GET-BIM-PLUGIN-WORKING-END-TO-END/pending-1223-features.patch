@@ -1,0 +1,54 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
+@@ -315,9 +315,41 @@
+     WindowMeasure::Number { id: format!("bim.option.{}.{option}", group.id), label: Some(label.to_string()), value, min: None, max: None, step: Some(0.05), ready: None, loading: None, waiting: None, disabled: None, on_change: option_action(group, option) }
+ }
+ 
++/// 🪜️ The options of the fillet and stair tools, which draw with no library type.
++fn shaping_options(labels: &BimLabels, tool: &str, entries: &[(String, String)]) -> WindowMeasure {
++    let action = |option: &str| bim_window_action("setToolOption", Some(DslValue::object([("tool".to_string(), DslValue::String(tool.to_string())), ("option".to_string(), DslValue::String(option.to_string()))])));
++    let number = |option: &str, label: &str, fallback: f64| {
++        let value = tool_options::chosen(entries, tool, option).and_then(|value| value.parse().ok()).unwrap_or(fallback);
++        WindowMeasure::Number { id: format!("bim.option.{tool}.{option}"), label: Some(label.to_string()), value, min: None, max: None, step: Some(0.05), ready: None, loading: None, waiting: None, disabled: None, on_change: action(option) }
++    };
++    let select = |option: &str, label: &str, items: &[(&str, &str)]| {
++        let value = tool_options::chosen(entries, tool, option).unwrap_or(items[0].0).to_string();
++        WindowMeasure::Select { id: format!("bim.option.{tool}.{option}"), label: Some(label.to_string()), value, items: items.iter().map(|(value, label)| MeasureSelectItem { id: value.to_string(), value: value.to_string(), label: label.to_string() }).collect(), on_change: action(option) }
++    };
++    let children = if tool == "fillet" {
++        vec![number("radius", labels.option_radius.as_str(), 0.5)]
++    } else {
++        vec![
++            select("shape", labels.field_flight_shape.as_str(), &[("straight", labels.choice_straight.as_str()), ("l-turn", labels.choice_l_turn.as_str()), ("u-turn", labels.choice_u_turn.as_str())]),
++            select("turn", labels.field_flight_turn.as_str(), &[("left", labels.choice_left.as_str()), ("right", labels.choice_right.as_str())]),
++            number("split", labels.field_flight_split.as_str(), 0.5),
++            number("gap", labels.field_flight_gap.as_str(), 0.1),
++            number("landing", labels.field_landing_depth.as_str(), 1.0),
++        ]
++    };
++    let mut measure = WindowMeasure::measure_group(format!("bim.option.{tool}"), labels.option_group.as_str(), children);
++    if let WindowMeasure::Group { active_utility_id, .. } = &mut measure {
++        *active_utility_id = Some(tool.to_string());
++    }
++    measure
++}
++
+ /// 🧰️ The options of the armed tool for the framework's Utility Options rail: the type (or the offer to create one when the library has none) and, for walls, the location line, the height
+ /// and the base offset.
+ pub fn tool_option_measures(snapshot: &ModelSnapshot, labels: &BimLabels, utility: &str, entries: &[(String, String)]) -> Option<WindowMeasure> {
++    if matches!(utility, "fillet" | "stair") {
++        return Some(shaping_options(labels, utility, entries));
++    }
+     let group = tool_options::group_of(utility)?;
+     let types = group.family.types(snapshot);
+     let kind = family_label(labels, group.family);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -113,6 +113,7 @@
+     option_automatic: "Automatic", "Automatisch";
+     option_height: "Height (0 = storey top)", "Höhe (0 = bis Geschossdecke)";
+     option_offset: "Base offset", "Basisversatz";
++    option_radius: "Fillet radius (m)", "Ausrundungsradius (m)";
+     option_location: "Location line", "Bezugslinie";
+     option_location_center: "Centre line", "Mittellinie";
+     option_location_interior: "Interior face", "Innenseite";

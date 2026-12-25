@@ -4,7 +4,7 @@
 //! SDK) is the sole runtime adapter, so this file can never structurally emit an artifact or draft
 //! mutation. MUST NOT import anything from the sibling editor module (`policyViewerPurityBreaches`).
 
-use crate::standards::v1::subsets::any::io::text::snapshot::{default_terrain_document, framed_terrain_camera_json};
+use crate::standards::v1::subsets::any::io::text::snapshot::{default_terrain_document, framed_terrain_camera_json, refit_terrain_camera_json};
 use crate::standards::v1::subsets::any::schema::mutations::GisTerrainMutation;
 use semio_framework::kernel::UiDirtyScope;
 use semio_plugin::retained_command::{ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
@@ -88,7 +88,7 @@ pub fn window_emit(command: &GisTerrainViewCommand, snapshot: &GisTerrainSnapsho
     use terrain::config::{GisTerrainViewerWindowConfigMutation, SetCamera, SetTerrainDisplay, TerrainDisplaySettings};
     let mutation = match command {
         GisTerrainViewCommand::SetCamera { camera_json } => {
-            let camera_json = framed_terrain_camera_json(camera_json, snapshot).ok_or_else(|| invalid_payload("the camera is not a JSON object"))?;
+            let camera_json = framed_terrain_camera_json(camera_json, snapshot, &window.camera_json).ok_or_else(|| invalid_payload("the camera is not a JSON object"))?;
             GisTerrainViewerWindowConfigMutation::SetCamera(SetCamera { camera_json })
         }
         GisTerrainViewCommand::ConfigureTerrainDisplay { mode, ramp, sun_azimuth_degrees, sun_altitude_degrees } => {
@@ -101,11 +101,11 @@ pub fn window_emit(command: &GisTerrainViewCommand, snapshot: &GisTerrainSnapsho
                 .validate().map_err(|_| invalid_payload("choose a listed display and colour ramp and a sun within range"))?;
             GisTerrainViewerWindowConfigMutation::SetTerrainDisplay(SetTerrainDisplay { display })
         }
-        GisTerrainViewCommand::FitTerrainView {} => GisTerrainViewerWindowConfigMutation::SetCamera(SetCamera { camera_json: String::new() }),
+        GisTerrainViewCommand::FitTerrainView {} => GisTerrainViewerWindowConfigMutation::SetCamera(SetCamera { camera_json: refit_terrain_camera_json(&window.camera_json) }),
     };
     Ok(Emit {
         window_config_mutations: vec![terrain::config::addressed(view, mutation)?],
-        ui_scope: UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
+        ui_scope: UiDirtyScope::Partial { window_bodies: if matches!(command, GisTerrainViewCommand::SetCamera { .. }) { Vec::new() } else { vec![terrain::BODY_KEY.into()] }, panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
         ..Default::default()
     })
 }

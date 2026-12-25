@@ -240,11 +240,9 @@ fn locked<T>(mutex: &Mutex<T>) -> Result<std::sync::MutexGuard<'_, T>, Fault> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct FormsJobKey {
+struct FormsWindowKey {
     app_id: String,
     document_id: String,
-    operation_id: String,
-    generation: u64,
     window_id: String,
     window_kind_id: String,
     window_generation: u64,
@@ -256,36 +254,57 @@ enum TryValueWork {
     Bulk { source: Arc<str> },
 }
 
-struct TryValueSession {
-    key: FormsJobKey,
-    baseline_root_token: usize,
-    baseline_revision: u64,
-    work: TryValueWork,
+impl TryValueWork {
+    fn question(&self) -> Option<&str> {
+        match self {
+            Self::Single { payload, .. } => Some(&payload.key),
+            Self::Bulk { .. } => None,
+        }
+    }
+
+    /// 🔁️ The question whose whole answer this is; only such a newer value may replace queued edits of the same question.
+    fn replaces(&self) -> Option<&str> {
+        match self {
+            Self::Single { payload, .. } if payload.option_value.is_none() && payload.operation.is_none() && payload.vector_index.is_none() && payload.param_key.is_none() => Some(&payload.key),
+            _ => None,
+        }
+    }
 }
 
-static SESSIONS: OnceLock<Mutex<BTreeMap<FormsJobKey, TryValueSession>>> = OnceLock::new();
+/// 📌️ Answers computed for the window but not yet visible in the transient they were computed from.
+struct TryHead {
+    baseline_root_token: usize,
+    baseline_revision: u64,
+    values: FormsTryValues,
+}
 
-fn sessions() -> &'static Mutex<BTreeMap<FormsJobKey, TryValueSession>> { SESSIONS.get_or_init(|| Mutex::new(BTreeMap::new())) }
+impl TryHead {
+    fn working(head: Option<&Self>, transient: &FormsTryWindowTransient) -> Option<FormsTryValues> {
+        head.filter(|head| head.baseline_root_token == transient.try_values.root_token() && head.baseline_revision == transient.try_values.revision()).map(|head| head.values.clone())
+    }
+}
+
+/// 📥️ The edits of one Try window in the order they were made.
+#[derive(Default)]
+struct TryQueue {
+    pending: Vec<TryValueWork>,
+    head: Option<TryHead>,
+}
+
+static QUEUES: OnceLock<Mutex<BTreeMap<FormsWindowKey, TryQueue>>> = OnceLock::new();
+
+fn queues() -> &'static Mutex<BTreeMap<FormsWindowKey, TryQueue>> { QUEUES.get_or_init(|| Mutex::new(BTreeMap::new())) }
 
 pub fn cancel_pending_generations(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) -> Result<(), Fault> {
     cancel_inputs(operation, lease)?;
-    locked(sessions())?.retain(|key, _| {
-        key.app_id != operation.app_instance_id.to_string()
-            || key.document_id != operation.parent_document_id
-            || key.window_id != lease.window_id
-            || key.window_kind_id != lease.window_kind_id
-            || key.window_generation != lease.window_generation
-            || key.document_generation != lease.document_generation
-    });
+    locked(queues())?.remove(&window_key(operation, lease));
     Ok(())
 }
 
-fn job_key(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) -> FormsJobKey {
-    FormsJobKey {
+fn window_key(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) -> FormsWindowKey {
+    FormsWindowKey {
         app_id: operation.app_instance_id.to_string(),
         document_id: operation.parent_document_id.clone(),
-        operation_id: operation.operation_id.to_string(),
-        generation: operation.generation,
         window_id: lease.window_id.clone(),
         window_kind_id: lease.window_kind_id.clone(),
         window_generation: lease.window_generation,
@@ -293,31 +312,18 @@ fn job_key(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindow
     }
 }
 
-fn payload_key(payload: &SetTryValueStep) -> FormsJobKey {
-    FormsJobKey {
-        app_id: payload.app_id.clone(),
-        document_id: payload.document_id.clone(),
-        operation_id: payload.operation_id.clone(),
-        generation: payload.generation,
-        window_id: payload.window_id.clone(),
-        window_kind_id: payload.window_kind_id.clone(),
-        window_generation: payload.window_generation,
-        document_generation: payload.document_generation,
-    }
-}
-
-fn continuation(session: &TryValueSession) -> SetTryValueStep {
+fn continuation(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease, bulk: bool) -> SetTryValueStep {
     SetTryValueStep {
-        app_id: session.key.app_id.clone(),
-        document_id: session.key.document_id.clone(),
-        operation_id: session.key.operation_id.clone(),
-        generation: session.key.generation,
+        app_id: operation.app_instance_id.to_string(),
+        document_id: operation.parent_document_id.clone(),
+        operation_id: operation.operation_id.to_string(),
+        generation: operation.generation,
         cursor: 0,
-        target_index: matches!(session.work, TryValueWork::Bulk { .. }).then_some(u64::MAX).unwrap_or(0),
-        window_id: session.key.window_id.clone(),
-        window_kind_id: session.key.window_kind_id.clone(),
-        window_generation: session.key.window_generation,
-        document_generation: session.key.document_generation,
+        target_index: if bulk { u64::MAX } else { 0 },
+        window_id: lease.window_id.clone(),
+        window_kind_id: lease.window_kind_id.clone(),
+        window_generation: lease.window_generation,
+        document_generation: lease.document_generation,
     }
 }
 
@@ -347,23 +353,23 @@ fn validate_target(window_id: &str, window_kind_id: &str, lease: &FormsTryWindow
 fn start(
     operation: &semio_plugin::AppOperationContext,
     lease: &FormsTryWindowLease,
-    transient: &FormsTryWindowTransient,
     work: TryValueWork,
 ) -> Result<TryWindowCommandOutput, Fault> {
-    cancel_pending_generations(operation, lease)?;
-    let key = job_key(operation, lease);
-    let session = TryValueSession {
-        key: key.clone(),
-        baseline_root_token: transient.try_values.root_token(),
-        baseline_revision: transient.try_values.revision(),
-        work,
-    };
-    let mut live = locked(sessions())?;
-    if live.len() >= MAX_LIVE_TRY_VALUE_SESSIONS {
-        return Err(fault("forms.try-value.busy", "the bounded Forms Try session pool is full"));
+    let key = window_key(operation, lease);
+    let next = continuation(operation, lease, matches!(work, TryValueWork::Bulk { .. }));
+    let mut live = locked(queues())?;
+    if !live.contains_key(&key) && live.len() >= MAX_LIVE_TRY_VALUE_SESSIONS {
+        live.retain(|_, queue| !queue.pending.is_empty());
+        if live.len() >= MAX_LIVE_TRY_VALUE_SESSIONS {
+            return Err(fault("forms.try-value.busy", "the bounded Forms Try window pool is full"));
+        }
     }
-    let next = continuation(&session);
-    live.insert(key, session);
+    let waiting = live.entry(key).or_default();
+    if let Some(question) = work.replaces() { waiting.pending.retain(|queued| queued.question() != Some(question)); }
+    if waiting.pending.len() >= MAX_TRY_VALUE_ENTRIES {
+        return Err(fault("forms.try-value.busy", "too many Forms Try edits are waiting"));
+    }
+    waiting.pending.push(work);
     Ok(TryWindowCommandOutput::emit(Emit { effects: vec![queue(&next)], ui_scope: UiDirtyScope::None, ..Default::default() }))
 }
 
@@ -382,11 +388,11 @@ pub fn start_window(
     if payload.key.len() > 512 { return Err(fault("forms.try-value.key-too-large", "the Forms Try-value key exceeds 512 UTF-8 bytes")); }
     if let Some(chunks) = &payload.value_json_chunks {
         if payload.value_json.is_some() || payload.input_id.is_some() || payload.input_index.is_some() || payload.input_count.is_some() { return Err(fault("forms.try-value.input-invalid", "a complete chunked answer cannot mix input transports")); }
-        let Ok(source) = semio_ui_contract::UiValue::join_text_chunks(chunks.iter().map(String::as_str), MAX_COMMAND_INPUT_BYTES) else { return Ok(TryWindowCommandOutput::transient(bound_reached(transient, &payload.key, "answerBytes", MAX_COMMAND_INPUT_BYTES)?)) };
-        return start(operation, lease, transient, TryValueWork::Single { payload: payload.clone(), source: Arc::from(source) });
+        let Ok(source) = semio_ui_contract::UiValue::join_text_chunks(chunks.iter().map(String::as_str), MAX_COMMAND_INPUT_BYTES) else { return Ok(TryWindowCommandOutput::transient(bound_reached(&working_transient(operation, lease, transient)?, &payload.key, "answerBytes", MAX_COMMAND_INPUT_BYTES)?)) };
+        return start(operation, lease, TryValueWork::Single { payload: payload.clone(), source: Arc::from(source) });
     }
     if payload.payload.is_some() || payload.text.is_some() || (payload.value_json.is_none() && (payload.option_value.is_some() || payload.operation.is_some())) {
-        return start(operation, lease, transient, TryValueWork::Single { payload: payload.clone(), source: Arc::from("null") });
+        return start(operation, lease, TryValueWork::Single { payload: payload.clone(), source: Arc::from("null") });
     }
     let Some(value_json) = &payload.value_json else { return Err(fault("forms.try-value.input-missing", "the Forms answer command carries no change")) };
     let input_count = payload.input_count.unwrap_or(1);
@@ -395,7 +401,7 @@ pub fn start_window(
     let Some(input) = stage_command_input(operation, lease, "setTryValue", input_id, payload.input_index.unwrap_or(0), input_count, value_json.owner())? else {
         return Ok(TryWindowCommandOutput::emit(Emit::default()));
     };
-    start(&input.operation, lease, transient, TryValueWork::Single { payload: payload.clone(), source: input.source })
+    start(&input.operation, lease, TryValueWork::Single { payload: payload.clone(), source: input.source })
 }
 
 /// 🚧️ Keeps the previous answer and records which bound the field has to report.
@@ -420,7 +426,8 @@ pub fn start_bulk_window(
     transient: &FormsTryWindowTransient,
     lease: &FormsTryWindowLease,
 ) -> Result<TryWindowCommandOutput, Fault> {
-    start(operation, lease, transient, TryValueWork::Bulk { source })
+    let _ = transient;
+    start(operation, lease, TryValueWork::Bulk { source })
 }
 
 fn apply_single(snapshot: &FormsSnapshot, values: &FormsTryValues, payload: &SetTryValue, source: &str) -> Result<FormsTryValues, Fault> {
@@ -552,22 +559,62 @@ pub fn advance_restored(
     restored: &Object,
 ) -> Result<TryWindowCommandOutput, Fault> {
     validate_continuation(payload, operation, lease)?;
-    let key = payload_key(payload);
-    let session = locked(sessions())?.remove(&key).ok_or_else(|| fault("forms.try-value.checkpoint-stale", "the Forms continuation no longer owns a live Try window session"))?;
-    if session.baseline_root_token != transient.try_values.root_token() || session.baseline_revision != transient.try_values.revision() {
-        return Err(fault("forms.try-value.checkpoint-stale", "the Forms continuation baseline changed"));
-    }
-    let mut base = transient.try_values.clone();
-    if base.is_empty() {
+    Ok(match drain(snapshot, operation, lease, transient, restored)? {
+        Some(next) => TryWindowCommandOutput::transient(next),
+        None => TryWindowCommandOutput::emit(Emit::default()),
+    })
+}
+
+/// 🧵️ The window's answers as far as they are computed, ahead of the published transient when that lags.
+fn working_transient(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease, transient: &FormsTryWindowTransient) -> Result<FormsTryWindowTransient, Fault> {
+    let live = locked(queues())?;
+    let head = live.get(&window_key(operation, lease)).and_then(|queue| queue.head.as_ref());
+    Ok(TryHead::working(head, transient).map_or_else(|| transient.clone(), |try_values| FormsTryWindowTransient { try_values }))
+}
+
+/// 🚰️ Applies every waiting edit of the window in the order it was made and returns the answers still to publish, or `None`
+/// when the published transient already holds them. A refused edit is left out without losing the others.
+pub fn drain(
+    snapshot: &FormsSnapshot,
+    operation: &semio_plugin::AppOperationContext,
+    lease: &FormsTryWindowLease,
+    transient: &FormsTryWindowTransient,
+    restored: &Object,
+) -> Result<Option<FormsTryWindowTransient>, Fault> {
+    let key = window_key(operation, lease);
+    let (work, head) = {
+        let mut live = locked(queues())?;
+        let Some(waiting) = live.get_mut(&key) else { return Ok(None) };
+        (std::mem::take(&mut waiting.pending), TryHead::working(waiting.head.as_ref(), transient))
+    };
+    if work.is_empty() { return Ok(head.map(|try_values| FormsTryWindowTransient { try_values })); }
+    let ahead = head.is_some();
+    let mut values = head.unwrap_or_else(|| transient.try_values.clone());
+    if values.is_empty() {
         for (key, value) in restored.iter() {
-            base = stored(&base, key, &semio_framework_pack_json::to_string(value))?;
+            values = stored(&values, key, &semio_framework_pack_json::to_string(value))?;
         }
     }
-    let try_values = match session.work {
-        TryValueWork::Single { payload, source } => apply_single(snapshot, &base, &payload, &source)?,
-        TryValueWork::Bulk { source } => apply_bulk(&base, &source)?,
-    };
-    Ok(TryWindowCommandOutput::transient(FormsTryWindowTransient { try_values }))
+    let (mut applied, mut refused) = (false, None);
+    for edit in work {
+        let next = match edit {
+            TryValueWork::Single { payload, source } => apply_single(snapshot, &values, &payload, &source),
+            TryValueWork::Bulk { source } => apply_bulk(&values, &source),
+        };
+        match next {
+            Ok(next) => (values, applied) = (next, true),
+            Err(fault) => refused = Some(fault),
+        }
+    }
+    if !applied {
+        if let Some(fault) = refused { return Err(fault); }
+    }
+    if applied || ahead {
+        if let Some(waiting) = locked(queues())?.get_mut(&key) {
+            waiting.head = Some(TryHead { baseline_root_token: transient.try_values.root_token(), baseline_revision: transient.try_values.revision(), values: values.clone() });
+        }
+    }
+    Ok(Some(FormsTryWindowTransient { try_values: values }))
 }
 
 pub fn handle(_payload: &SetTryValue, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {

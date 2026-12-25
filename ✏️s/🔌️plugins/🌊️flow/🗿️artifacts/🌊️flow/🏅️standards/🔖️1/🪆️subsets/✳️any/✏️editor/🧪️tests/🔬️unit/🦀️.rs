@@ -27,7 +27,7 @@ use semio_s_artifact_stdio_semio_flow::schema::mutations::SemioFlowMutation;
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot;
 use serde_json::Value;
 #[allow(unused_imports)]
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 #[allow(unused_imports)]
 use semio_plugin::NoConfigMutation;
 #[allow(unused_imports)]

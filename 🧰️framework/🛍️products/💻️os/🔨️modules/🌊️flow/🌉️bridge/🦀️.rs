@@ -307,7 +307,9 @@ pub fn build_channel_eval_json(host_snapshot: &FlowHostSnapshot, channels: &Eval
             }
             _ => channels.inputs.get(id).cloned().unwrap_or_default(),
         };
-        let output_dict = channels.outputs.get(id);
+        let answer = channels.outputs.get(id);
+        let disabled = answer.is_some_and(neural::is_disabled_answer);
+        let output_dict = answer.filter(|_| !disabled);
         let mut entry = semio_framework_pack_json::Object::new();
         entry.insert("in".to_string(), semio_framework_pack_json::Value::Object(input_ports_json(&input_dict, kind_info)));
         entry.insert("out".to_string(), semio_framework_pack_json::Value::Object(output_dict.map(output_ports_json).unwrap_or_default()));
@@ -315,6 +317,9 @@ pub fn build_channel_eval_json(host_snapshot: &FlowHostSnapshot, channels: &Eval
             if let Some(error) = output.get("error").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()) {
                 entry.insert("error".to_string(), semio_framework_pack_json::Value::String(error.to_string()));
             }
+        }
+        if disabled {
+            entry.insert("disabled".to_string(), semio_framework_pack_json::Value::Bool(true));
         }
         widgets.insert(id.to_string(), semio_framework_pack_json::Value::Object(entry));
         neural::ColdRetire::retire_cold(input_dict);

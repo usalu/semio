@@ -1,0 +1,17 @@
+{
+  "spaceId": "space",
+  "artifactId": "weather",
+  "dialect": { "artifactKind": "s.stdio.epw", "standard": "energyplus", "subset": "*" },
+  "first": { "revision": "r1", "bytes": [1, 0, 255, 128] },
+  "second": { "revision": "r2", "bytes": [2, 2] },
+  "cases": [
+    { "name": "closed-target", "head": "first", "steps": [["read", "a"], ["finish", "r1"]], "results": { "a": "r1" }, "opened": ["r1"], "closed": ["r1"] },
+    { "name": "deleted-target", "head": "deleted", "steps": [["read", "a"]], "results": { "a": "link-read.target-deleted" }, "opened": [], "closed": [] },
+    { "name": "absent-target", "head": "absent", "steps": [["read", "a"]], "results": { "a": "link-read.target-unavailable" }, "opened": [], "closed": [] },
+    { "name": "wrong-dialect", "head": "first", "wanted": "other", "steps": [["read", "a"]], "results": { "a": "link-read.target-dialect" }, "opened": [], "closed": [] },
+    { "name": "cancelled-read", "head": "first", "steps": [["read", "a"], ["cancel", "a"]], "results": { "a": "link-read.cancelled" }, "opened": ["r1"], "closed": ["r1"] },
+    { "name": "two-readers", "head": "first", "steps": [["read", "a"], ["read", "b"], ["finish", "r1"]], "results": { "a": "r1", "b": "r1" }, "opened": ["r1"], "closed": ["r1"] },
+    { "name": "one-of-two-cancels", "head": "first", "steps": [["read", "a"], ["read", "b"], ["cancel", "a"], ["finish", "r1"]], "results": { "a": "link-read.cancelled", "b": "r1" }, "opened": ["r1"], "closed": ["r1"] },
+    { "name": "edited-during-read", "head": "first", "steps": [["read", "a"], ["edit", "second"], ["read", "b"], ["finish", "r2"], ["finish", "r1"]], "results": { "a": "r1", "b": "r2" }, "opened": ["r1", "r2"], "closed": ["r2", "r1"] }
+  ]
+}

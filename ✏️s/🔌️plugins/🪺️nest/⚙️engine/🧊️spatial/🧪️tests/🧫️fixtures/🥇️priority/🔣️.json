@@ -1,0 +1,6 @@
+{
+  "problem": {"parts": [{"shape": {"box": {"size": [100, 100, 50]}}, "quantity": 1, "orientations": "fixed"}, {"shape": {"box": {"size": [50, 50, 50]}}, "quantity": 1, "orientations": "fixed", "priority": 5}], "containers": [{"shape": {"box": {"size": [100, 100, 50]}}, "quantity": 1}], "rules": {"workLimit": 2000}},
+  "expect": {"partCounts": [0, 1]},
+  "relax": {"/parts/1/priority": 0},
+  "relaxedExpect": {"partCounts": [1, 0]}
+}

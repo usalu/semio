@@ -238,7 +238,7 @@
     "lightLane": { "megabytes": 2048, "scaleBasisPoints": 625, "maximumRequestMegabytes": 1024 },
     "memory": {
       "serving": {"afterMilliseconds": 60000, "keepMegabytes": 512, "keepBasisPoints": 15000},
-      "floorBasisPoints": 2000,
+      "floorBasisPoints": 1500,
       "floorMinimumMegabytes": 1536,
       "floorMaximumMegabytes": 4096,
       "budgetBasisPoints": 10000,

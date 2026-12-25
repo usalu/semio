@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-store-one-item-batch",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "stage-resume-gap-20261225T034240-990aab",
+ "origin": "g1-server",
+ "atMs": 1798182691070,
+ "digest": "d6eef074a43303b8",
+ "firstError": {
+  "code": "E0063",
+  "target": "lib:semio_os_store_one_item_batch",
+  "message": "missing field `superseded` in initializer of `lifted_one_item_publication::ArtifactStoreBatchStage<(), ()>`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs",
+  "line": 1008
+ }
+}

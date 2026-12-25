@@ -19,6 +19,7 @@ path = "🦀️.rs"
 base64_codec = { workspace = true }
 pack = { workspace = true }
 semio-framework-async = { workspace = true }
+semio-framework-tool-run = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-ui-contract = { workspace = true }

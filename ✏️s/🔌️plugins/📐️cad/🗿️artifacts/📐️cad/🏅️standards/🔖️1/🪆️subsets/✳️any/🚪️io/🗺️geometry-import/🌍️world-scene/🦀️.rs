@@ -15,8 +15,8 @@ fn array(values: &[f64]) -> DslValue {
 const FADED_OPACITY: f64 = 0.35;
 
 /// 🧱️ The shared world instance representation, parameterized by view-specific labels and interaction state.
-pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, faded: impl Fn(&CadObject) -> bool, locked_opacity: f64) -> String {
-    let rows: Vec<DslValue> = objects.iter().filter(|object| object.visible).map(|object| with_component_source(object, geometry, DslValue::object([
+pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, faded: impl Fn(&CadObject) -> bool, tint: impl Fn(&CadObject) -> Option<String>, locked_opacity: f64) -> String {
+    let rows: Vec<DslValue> = objects.iter().filter(|object| object.visible).map(|object| with_component_source(object, geometry, with_tint(tint(object), DslValue::object([
         ("id".into(), DslValue::String(object.id.clone())),
         ("meshId".into(), DslValue::String(resolve_object_mesh_url(object).map_or_else(|| object.id.clone(), |url| world3d_mesh_id_from_url(&url)))),
         ("position".into(), array(&object.origin)),
@@ -29,8 +29,19 @@ pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: i
         ("disabled".into(), DslValue::Bool(object.locked)),
         ("opacity".into(), DslValue::float(if object.locked { locked_opacity } else if faded(object) { FADED_OPACITY } else { 1.0 })),
         ("pickKind".into(), DslValue::String(pick_kind(object).into())),
-    ]))).collect();
+    ])))).collect();
     semio_framework_pack_json::to_json_string(&rows)
+}
+
+/// 🖍️ `row` with the colour a running tool paints the instance in, where it has one.
+fn with_tint(tint: Option<String>, row: DslValue) -> DslValue {
+    match (tint, row) {
+        (Some(tint), DslValue::Object(mut fields)) => {
+            fields.push(("tint".into(), DslValue::String(tint)));
+            DslValue::Object(fields)
+        }
+        (_, row) => row,
+    }
 }
 
 /// 🎯️ The operand kind a whole object is to a tool.
@@ -71,16 +82,22 @@ fn with_component_source(object: &CadObject, geometry: Option<&CadGeometry>, row
 /// 🥽️ The shared mesh roster, with URL assets deduplicated and solid geometry tessellated by object.
 pub fn meshes(objects: &[CadObject], geometry: Option<&CadGeometry>, fallback: &str) -> String {
     let mut host = CadHostImport::default();
-    mesh_roster(objects, fallback, |object| mesh_row(object, geometry, &mut host))
+    mesh_roster(objects, fallback, |object| mesh_entry(&object.id, "data", &mesh_text(object, geometry, &mut host)))
 }
 
-/// 🧱️ The roster entry of one object that renders its own geometry; `host` imports the raw geometry once for all entries.
-pub fn mesh_row(object: &CadObject, geometry: Option<&CadGeometry>, host: &mut CadHostImport) -> String {
+/// 🧱️ The mesh of one object that renders its own geometry, as the JSON text a roster entry carries; `host` imports the raw
+/// geometry once for all objects.
+pub fn mesh_text(object: &CadObject, geometry: Option<&CadGeometry>, host: &mut CadHostImport) -> String {
     let mut data = object_mesh_data_with(object, geometry, host);
     if labelled_topology(object, geometry).is_none() {
         data.component_references = Default::default();
     }
-    semio_framework_pack_json::to_json_string(&DslValue::object([("id".into(), DslValue::String(object.id.clone())), ("data".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))]))
+    semio_framework_pack_json::to_json_string(&semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))
+}
+
+/// 📇️ The roster entry `{"id":…,"<member>":…}` of `id` over `value`, already JSON text.
+pub fn mesh_entry(id: &str, member: &str, value: &str) -> String {
+    format!("{{\"id\":{},\"{member}\":{value}}}", semio_framework_pack_json::to_json_string(&DslValue::String(id.into())))
 }
 
 /// 🗂️ The roster over `objects`: one entry per distinct URL asset and `row` for every other visible object, or the

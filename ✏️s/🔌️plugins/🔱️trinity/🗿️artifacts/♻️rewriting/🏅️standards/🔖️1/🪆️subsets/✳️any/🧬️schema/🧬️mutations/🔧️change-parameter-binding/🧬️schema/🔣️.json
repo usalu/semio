@@ -30,7 +30,7 @@
       }
     },
     "newValue": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json",
+      "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json#/$defs/PropertyValueTransport",
       "x-semio-ui": {
         "role": "value",
         "label": {

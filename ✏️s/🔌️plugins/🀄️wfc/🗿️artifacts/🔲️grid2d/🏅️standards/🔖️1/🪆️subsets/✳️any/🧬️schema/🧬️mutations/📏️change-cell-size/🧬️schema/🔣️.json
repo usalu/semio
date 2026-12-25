@@ -12,6 +12,7 @@
     "cellWidth": {
       "type": "number",
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/cellWidth" },
         "widget": "stepper",
         "role": "value",
         "label": {
@@ -27,6 +28,7 @@
     "cellHeight": {
       "type": "number",
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/cellHeight" },
         "widget": "stepper",
         "role": "value",
         "label": {

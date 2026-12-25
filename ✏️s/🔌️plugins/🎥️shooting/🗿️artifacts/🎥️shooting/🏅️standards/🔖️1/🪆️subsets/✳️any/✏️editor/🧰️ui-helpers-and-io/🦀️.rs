@@ -1,5 +1,6 @@
 //! 🧰️ UI node builders and ports of the shooting editor: the action constructors, the scene value helpers, the tree item builder and the photo io ports. See [`super`].
 
+use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
 use crate::{ShootingSnapshot, SHOOTING_DOCUMENT_SCHEMA};
 use semio_plugin::tree_item_with_action;
 use semio_plugin::AppIo;
@@ -20,6 +21,8 @@ pub const SHOOTING_PLAY_CONTROLLER_ID: &str = SHOOTING_PLAY_APP_ID;
 /// only, `HierarchyProvider::Flat`. Shot selection is NOT part of this domain — see
 /// `ShootingConfig::selected_shot_ids`'s doc comment.
 pub const SHOOTING_INTERACTION_DOMAIN: &str = "assets";
+/// 📦️ The one granularity of [`SHOOTING_INTERACTION_DOMAIN`]: a whole asset.
+pub const SHOOTING_ASSET_GRANULARITY: &str = "asset";
 //#endregion 🔖️Constants
 
 //#region 🔖️Commands
@@ -69,6 +72,63 @@ pub fn target_shots<'a>(snapshot: &'a crate::ShootingSnapshot, shot_ids: &[Strin
     let chosen: Vec<_> = snapshot.shots.iter().filter(|shot| wanted.contains(&shot.id)).collect();
     if chosen.is_empty() && shot_ids.is_empty() { crate::active_shot(snapshot).into_iter().collect() } else { chosen }
 }
+
+/// 🎚️ The top bit of `ShootingConfig::fit_revision`: the user has posed the scene camera since it was last framed.
+pub const CAMERA_POSED: u32 = 1 << 31;
+
+/// 🖼️ Whether the scene window shows the fit of the active model rather than the stored camera.
+pub fn scene_is_framed(config: &ShootingConfig) -> bool {
+    config.center_model && config.fit_revision & CAMERA_POSED == 0
+}
+
+/// 🔁️ The `fit_revision` that asks the scene window to frame anew.
+pub fn next_fit_revision(fit_revision: u32) -> u32 {
+    (fit_revision & !CAMERA_POSED).wrapping_add(1)
+}
+
+/// 🎯️ The config edits that frame the active model after it was chosen, imported or replaced.
+pub fn frame_active_model(config: &ShootingConfig) -> Vec<ShootingConfigMutation> {
+    let revision = ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: next_fit_revision(config.fit_revision) });
+    let center = (!config.center_model).then(|| ShootingConfigMutation::SetCenterModel(crate::editor::shooting::config::SetCenterModel { value: true }));
+    center.into_iter().chain([revision]).collect()
+}
+
+/// 🫳️ Drops the picked assets through the framework interaction lane, so that an asset chosen by activating it is the
+/// only one the scene shows and no transform handles stay behind.
+pub fn drop_asset_picks() -> semio_plugin::Effect {
+    let text = |value: &str| DslValue::String(value.into());
+    let args = DslValue::object([("domainId".to_string(), text(SHOOTING_INTERACTION_DOMAIN)), ("targets".to_string(), text("[]")), ("merge".to_string(), text("replace")), ("method".to_string(), text("pick"))]);
+    semio_plugin::Effect::DispatchAction { req: semio_plugin::RequestId(0), action: semio_plugin::INTERACTION_SELECT_ACTION_ID.into(), args: Some(args), delay_ms: 0 }
+}
+
+/// 🔄️ `point` turned by the unit quaternion `[x, y, z, w]`.
+pub fn rotated([x, y, z, w]: [f64; 4], point: [f64; 3]) -> [f64; 3] {
+    let cross = |u: [f64; 3], v: [f64; 3]| [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    let twice = cross([x, y, z], point).map(|value| 2.0 * value);
+    let turned = cross([x, y, z], twice);
+    std::array::from_fn(|axis| point[axis] + w * twice[axis] + turned[axis])
+}
+
+/// 🎯️ Where the model of `asset` is seen: the centre of the box a scene host reported for it, placed like the asset;
+/// its origin while no host has read the model.
+pub fn model_center(asset: &crate::ShootingAsset, models: &[crate::editor::shooting::transient::ShootingModelLayers]) -> [f64; 3] {
+    let token = crate::editor::shooting::transient::layers_token(&asset.url);
+    let Some(local) = models.iter().find(|model| model.token == token).and_then(|model| model.bounds) else { return asset.origin };
+    let scale = crate::shooting_asset_scale(asset);
+    let centre = rotated(asset.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]), std::array::from_fn(|axis| (local[axis] + local[axis + 3]) / 2.0 * scale[axis]));
+    std::array::from_fn(|axis| centre[axis] + asset.origin[axis])
+}
+
+/// 🕹️ Where the transform handles of the picked assets sit and what they turn and scale about: the mean of the centres
+/// of their models.
+pub fn gumball_pivot(snapshot: &ShootingSnapshot, selected: &[String], models: &[crate::editor::shooting::transient::ShootingModelLayers]) -> Option<[f64; 3]> {
+    let centres: Vec<[f64; 3]> = snapshot.assets.iter().filter(|asset| selected.contains(&asset.id)).map(|asset| model_center(asset, models)).collect();
+    let count = centres.len() as f64;
+    (!centres.is_empty()).then(|| std::array::from_fn(|axis| centres.iter().map(|centre| centre[axis]).sum::<f64>() / count))
+}
+
+/// 🏷️ What the document tree puts before a shot's id to key its row.
+pub const SHOT_ROW_PREFIX: &str = "shooting-shot:";
 
 /// 🧭️ The arguments that turn the scene camera to one standard view.
 pub fn standard_view_args(view: &str) -> DslValue {

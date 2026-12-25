@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪭️air-system-design/🗑️delete",
+  "semanticKind": "delete-air-system-design",
+  "displayName": "Delete Air System Design",
+  "emoji": "🗑️",
+  "aggregateVariant": "DeleteAirSystemDesign",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "delete-air-system-design",
+  "binaryTag": 350,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

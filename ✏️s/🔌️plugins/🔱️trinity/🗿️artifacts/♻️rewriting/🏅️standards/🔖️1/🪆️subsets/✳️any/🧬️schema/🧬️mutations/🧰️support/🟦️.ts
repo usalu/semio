@@ -48,8 +48,8 @@ export function incidenceFault(rule:Rule,node:RuleNode):MutationFault|undefined{
 export const assignmentKeysOf=(rule:Rule,variables:readonly string[]):string[]=>rule.assignments.filter(assignment=>variables.includes(assignment.var)).map(assignment=>assignmentKey(assignment.var,assignment.property));
 /** 🔁️ Expression text with every `from.property` reference renamed; strings and `$parameters` stay. */
 export function renameReferences(text:string,from:string,to:string):string{const tokens=[...text.matchAll(/"(?:\\[\s\S]|[^"\\])*(?:"|$)|'[^']*(?:'|$)|[A-Za-z_][A-Za-z0-9_]*|\S/gu)];let renamed="",copied=0;for(let at=0;at+1<tokens.length;at++){const token=tokens[at]!;if(token[0]!==from||tokens[at+1]![0]!=="."||tokens[at-1]?.[0]==="$"||!isVariable(from))continue;renamed+=text.slice(copied,token.index)+to;copied=token.index+from.length;}return renamed+text.slice(copied);}
-/** 📌️ Whether the condition or an assignment expression refers to `variable`. */
-export const mentions=(rule:Rule,variable:string):boolean=>[...(rule.condition===undefined?[]:[rule.condition]),...rule.assignments.map(assignment=>assignment.expression)].some(text=>renameReferences(text,variable,"")!==text);
+/** 📌️ Whether a condition or an assignment expression refers to `variable`. */
+export const mentions=(rule:Rule,variable:string):boolean=>[...(rule.condition===undefined?[]:[rule.condition]),...(rule.groups??[]).flatMap(group=>group.condition===undefined?[]:[group.condition]),...rule.assignments.map(assignment=>assignment.expression)].some(text=>renameReferences(text,variable,"")!==text);
 /** 📍️ Where the rule node `variable` sits: its layout point, else its default slot; nothing for no node. */
 export function ruleGraphPosition(snapshot:RewritingArtifact,variable:string):LayoutPoint|undefined{const at=snapshot.rule.nodes.findIndex(node=>node.var===variable);if(at<0)return undefined;return snapshot.ruleLayout[variable]??{x:binary64((at%4)*220),y:binary64(Math.floor(at/4)*160)};}
 /** 🟰️ Numeric equality of two layout points. */

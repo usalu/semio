@@ -65,7 +65,12 @@ line = rename layout
      | set parent page content
      | replace document
      | set page background drawing
-     | delete layer ;
+     | delete layer
+     | group frames
+     | ungroup frames
+     | rename group
+     | set page groups
+     | join group ;
 rename layout = 'rename-layout', space, text ;
 change print target = 'change-print-target', space, [ text ] ;
 change data fields = 'change-data-fields', space, [ text ] ;
@@ -93,8 +98,8 @@ change frame stroke = 'change-frame-stroke', space, id, space, id, space, [ bloc
 change frame wrap mode = 'change-frame-wrap-mode', space, id, space, id, space, text ;
 change frame columns = 'change-frame-columns', space, id, space, id, space, number ;
 update grid = 'update-grid', space, number, space, number, space, boolean ;
-update paragraph style = 'update-paragraph-style', space, id, space, text, space, text, space, number, space, number, space, number, space, number, space, text ;
-update text frame = 'update-text-frame', space, id, space, id, space, text, space, text, space, number, space, number, space, number, space, number ;
+update paragraph style = 'update-paragraph-style', space, id, space, text, space, text, space, number, space, number, space, number, space, number, space, text, space, [ number ], space, [ number ], space, [ number ], space, [ number ], space, [ number ], space, [ text ], space, [ text ] ;
+update text frame = 'update-text-frame', space, id, space, id, space, text, space, text, space, number, space, number, space, number, space, number, space, [ text ] ;
 update card frame = 'update-card-frame', space, id, space, id, space, [ text ], space, [ id ] ;
 update layer = 'update-layer', space, id, space, id, space, text, space, boolean, space, boolean ;
 create character style = 'create-character-style', space, id, space, [ text ], space, [ number ] ;
@@ -138,3 +143,8 @@ set parent page content = 'set-parent-page-content', space, id, space, block, sp
 replace document = 'replace-document', space, block ;
 set page background drawing = 'set-page-background-drawing', space, id, space, [ block ] ;
 delete layer = 'delete-layer', space, id, space, id ;
+group frames = 'group-frames', space, id, space, id, space, text, space, [ id ], space, block ;
+ungroup frames = 'ungroup-frames', space, id, space, id ;
+rename group = 'rename-group', space, id, space, id, space, text ;
+set page groups = 'set-page-groups', space, id, space, block ;
+join group = 'add-group-frames', space, id, space, id, space, block ;

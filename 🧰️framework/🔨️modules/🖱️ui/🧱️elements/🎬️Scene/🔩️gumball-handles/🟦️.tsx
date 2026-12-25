@@ -18,6 +18,8 @@ const GUMBALL_PLANE_SCALE_DEPTH = 0.012;
 const GUMBALL_PLANE_SCALE_PICK = 0.12;
 export const GUMBALL_RING_RADIUS = 1.06;
 export const GUMBALL_RING_TUBE = 0.01;
+/** 🖐️ Half width of the invisible band a rotate ring is grabbed by, in gumball units (an eighth of the eye distance). */
+export const GUMBALL_RING_PICK_TUBE = 0.06;
 const GUMBALL_SCALE_OFFSET = 1.45;
 const GUMBALL_SCALE_SHAFT_RADIUS = 0.007;
 const GUMBALL_SCALE_BOX = 0.055;

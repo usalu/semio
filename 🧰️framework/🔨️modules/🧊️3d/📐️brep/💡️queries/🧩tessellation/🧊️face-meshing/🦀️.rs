@@ -37,6 +37,9 @@ pub(super) fn append_face_mesh(transfer: &mut MeshTransfer, report: &mut Tessell
         hole_ranges.push((start, positions.len()));
     }
     let mut tris = build_constrained_triangulation(&uvs, (0, outer_count), &hole_ranges)?;
+    if !surface.is_planar() {
+        seed_interior(surface, &mut positions, &mut uvs, &mut poles, &mut tris, deflection);
+    }
     if !surface.is_planar() && !refine_adaptive(surface, &mut positions, &mut uvs, &mut poles, &mut tris, deflection, DEFAULT_ANGULAR_TOL) {
         report.unconverged_faces += 1;
     }

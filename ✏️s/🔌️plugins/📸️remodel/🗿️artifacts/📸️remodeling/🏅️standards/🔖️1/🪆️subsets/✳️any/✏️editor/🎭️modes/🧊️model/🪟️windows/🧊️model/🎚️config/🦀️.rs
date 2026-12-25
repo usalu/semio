@@ -2,6 +2,10 @@
 
 use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value_derive::{FromValue, ToValue};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::mesh_edit::{MeshEditOperation, MeshEditPlan};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::face_selection::decode_faces;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RegionBox;
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::RemodelingDisplay;
 use store::os_store::codec_registry::native_snapshot::{OriginalArtifactPackReceiving, OriginalSnapshotRecordReceiving};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving)]
@@ -9,15 +13,117 @@ use store::os_store::codec_registry::native_snapshot::{OriginalArtifactPackRecei
 #[value(rename_all = "camelCase")]
 pub struct RemodelingLayerVisibility {
     pub mesh: bool,
-    pub dense: bool,
-    pub sparse: bool,
-    pub cameras: bool,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub dense: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub sparse: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub cameras: Option<bool>,
     pub gcps: bool,
     pub motion: bool,
 }
 
 impl Default for RemodelingLayerVisibility {
-    fn default() -> Self { Self { mesh: true, dense: true, sparse: true, cameras: true, gcps: true, motion: true } }
+    fn default() -> Self { Self { mesh: true, dense: None, sparse: None, cameras: None, gcps: true, motion: true } }
+}
+
+impl RemodelingLayerVisibility {
+    /// 👁️ Whether an evidence layer (a cloud or the cameras) is drawn: the user's `choice`, else only while there is no result mesh.
+    pub fn shown(choice: Option<bool>, meshed: bool) -> bool {
+        choice.unwrap_or(!meshed)
+    }
+}
+
+/// ✂️ The operation and values of the mesh-editing tool: every operation keeps its own values.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct RemodelingMeshEditSettings {
+    pub operation: String,
+    pub target_triangles: u32,
+    pub iterations: u32,
+    pub lambda: f64,
+    pub mu: f64,
+    pub max_rim_vertices: u32,
+    pub min_triangles: u32,
+    #[value(default)]
+    pub faces: String,
+    #[value(default)]
+    pub face_mesh: String,
+}
+
+impl Default for RemodelingMeshEditSettings {
+    fn default() -> Self { Self { operation: "simplify".into(), target_triangles: 100_000, iterations: 5, lambda: 0.5, mu: -0.53, max_rim_vertices: 64, min_triangles: 100, faces: String::new(), face_mesh: String::new() } }
+}
+
+/// 🧾️ The operations the mesh-editing tool offers, by their setting value.
+pub const REMODELING_MESH_EDIT_OPERATIONS: [&str; 7] = ["simplify", "smooth", "fillHoles", "removeSmall", "keepLargest", "flipNormals", "crop"];
+
+/// 🗑️ The operation only the face selection sets: delete the picked faces.
+pub const REMODELING_MESH_EDIT_DELETE_FACES: &str = "deleteFaces";
+
+impl RemodelingMeshEditSettings {
+    /// 🛠️ The edit these settings describe; `None` for an unknown operation.
+    pub fn operation(&self, region: Option<&RegionBox>) -> Option<MeshEditOperation> {
+        Some(match self.operation.as_str() {
+            "crop" => {
+                let region = region?;
+                let [w, x, y, z] = region.rotation_wxyz;
+                MeshEditOperation::Crop { center: region.center, rotation: [x, y, z, w], half: region.half_extents }
+            }
+            "simplify" => MeshEditOperation::Simplify { target_triangles: self.target_triangles as usize },
+            "smooth" => MeshEditOperation::Smooth { iterations: self.iterations as usize, lambda: self.lambda as f32, mu: self.mu as f32 },
+            "fillHoles" => MeshEditOperation::FillHoles { max_rim_vertices: self.max_rim_vertices as usize },
+            "removeSmall" => MeshEditOperation::RemoveSmallComponents { min_triangles: self.min_triangles as usize },
+            "keepLargest" => MeshEditOperation::KeepLargestComponent,
+            "flipNormals" => MeshEditOperation::FlipNormals,
+            _ => return None,
+        })
+    }
+
+    /// 🗺️ The run these settings describe: [`Self::operation`], or the deletion of the faces picked in the window.
+    pub fn plan(&self, region: Option<&RegionBox>) -> Option<MeshEditPlan> {
+        if self.operation == REMODELING_MESH_EDIT_DELETE_FACES {
+            return decode_faces(&self.faces).map(|faces| MeshEditPlan::DeleteFaces { mesh: self.face_mesh.clone(), faces });
+        }
+        self.operation(region).map(MeshEditPlan::Operation)
+    }
+
+    /// 🎚️ These settings with `field` set to `value`; `None` when the field is unknown or the value is outside its range.
+    pub fn with(&self, field: &str, value: &str) -> Option<Self> {
+        let mut next = self.clone();
+        let whole = |low: u32, high: u32| value.parse::<f64>().ok().filter(|number| number.fract() == 0.0 && *number >= f64::from(low) && *number <= f64::from(high)).map(|number| number as u32);
+        let decimal = |low: f64, high: f64| value.parse::<f64>().ok().filter(|number| *number >= low && *number <= high);
+        match field {
+            "operation" => next.operation = REMODELING_MESH_EDIT_OPERATIONS.iter().find(|known| **known == value)?.to_string(),
+            "targetTriangles" => next.target_triangles = whole(4, 1 << 20)?,
+            "iterations" => next.iterations = whole(1, 100)?,
+            "lambda" => next.lambda = decimal(0.05, 0.9)?,
+            "mu" => next.mu = decimal(-0.95, -0.05)?,
+            "maxRimVertices" => next.max_rim_vertices = whole(3, 10_000)?,
+            "minTriangles" => next.min_triangles = whole(1, 1 << 20)?,
+            _ => return None,
+        }
+        Some(next)
+    }
+}
+
+/// 👁️ How the window shows the result: the display mode and whether it looks through the camera of the time cursor.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct RemodelingModelView {
+    pub display: String,
+    pub viewing: bool,
+}
+
+impl Default for RemodelingModelView {
+    fn default() -> Self { Self { display: RemodelingDisplay::default().word().into(), viewing: false } }
+}
+
+impl RemodelingModelView {
+    /// 🎨️ The display mode these settings name.
+    pub fn display(&self) -> RemodelingDisplay { RemodelingDisplay::from_word(&self.display).unwrap_or_default() }
 }
 
 #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
@@ -29,6 +135,12 @@ pub struct RemodelingModelWindowConfig {
     pub camera: store::Viewport3dOrbit,
     #[dsl(block)]
     pub layers: RemodelingLayerVisibility,
+    #[dsl(block)]
+    #[value(default)]
+    pub mesh_edit: RemodelingMeshEditSettings,
+    #[dsl(block)]
+    #[value(default)]
+    pub view: RemodelingModelView,
 }
 
 impl Default for RemodelingModelWindowConfig {
@@ -36,6 +148,8 @@ impl Default for RemodelingModelWindowConfig {
         Self {
             camera: store::Viewport3dOrbit { position: [4.0, -4.0, 3.0], target: [0.0; 3], zoom: 1.0, up: None },
             layers: RemodelingLayerVisibility::default(),
+            mesh_edit: RemodelingMeshEditSettings::default(),
+            view: RemodelingModelView::default(),
         }
     }
 }
@@ -46,6 +160,8 @@ impl Default for RemodelingModelWindowConfig {
 pub enum RemodelingModelWindowConfigMutation {
     SetCamera { camera: store::Viewport3dOrbit },
     SetLayers { layers: RemodelingLayerVisibility },
+    SetMeshEdit { settings: RemodelingMeshEditSettings },
+    SetView { view: RemodelingModelView },
 }
 
 impl protocol::Mutation<RemodelingModelWindowConfig> for RemodelingModelWindowConfigMutation {
@@ -80,11 +196,43 @@ impl protocol::Mutation<RemodelingModelWindowConfig> for RemodelingModelWindowCo
         outcome_classes: &[protocol::MutationOutcomeClass::Applied],
         composition: protocol::MutationComposition::Atomic,
         required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+    }, protocol::MutationLeafDescriptor {
+        schema_version: 1,
+        owner: "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧊️model/🪟️windows/🧊️model/🎚️config",
+        semantic_kind: "set-mesh-edit",
+        display_name: "Set Remodeling Model Window Mesh Edit",
+        emoji: "🎚️",
+        aggregate_variant: "SetMeshEdit",
+        payload_schema: "remodeling.modelwindowconfig",
+        text_opcode: None,
+        binary_tag: None,
+        invertibility: protocol::MutationInvertibility::ExplicitMutation,
+        diff_participation: protocol::MutationDiffParticipation::Detect,
+        outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+        composition: protocol::MutationComposition::Atomic,
+        required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+    }, protocol::MutationLeafDescriptor {
+        schema_version: 1,
+        owner: "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧊️model/🪟️windows/🧊️model/🎚️config",
+        semantic_kind: "set-view",
+        display_name: "Set Remodeling Model Window View",
+        emoji: "🎚️",
+        aggregate_variant: "SetView",
+        payload_schema: "remodeling.modelwindowconfig",
+        text_opcode: None,
+        binary_tag: None,
+        invertibility: protocol::MutationInvertibility::ExplicitMutation,
+        diff_participation: protocol::MutationDiffParticipation::Detect,
+        outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+        composition: protocol::MutationComposition::Atomic,
+        required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
     }];
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
             Self::SetCamera { .. } => &Self::DESCRIPTORS[0],
             Self::SetLayers { .. } => &Self::DESCRIPTORS[1],
+            Self::SetMeshEdit { .. } => &Self::DESCRIPTORS[2],
+            Self::SetView { .. } => &Self::DESCRIPTORS[3],
         }
     }
 }
@@ -95,6 +243,8 @@ impl protocol::ColdMutation<RemodelingModelWindowConfig> for RemodelingModelWind
         let diff = match self {
             Self::SetCamera { camera } => RemodelingModelWindowConfigDiff { camera: (&base.camera != camera).then(|| camera.clone()), ..Default::default() },
             Self::SetLayers { layers } => RemodelingModelWindowConfigDiff { layers: (&base.layers != layers).then(|| layers.clone()), ..Default::default() },
+            Self::SetMeshEdit { settings } => RemodelingModelWindowConfigDiff { mesh_edit: (&base.mesh_edit != settings).then(|| settings.clone()), ..Default::default() },
+            Self::SetView { view } => RemodelingModelWindowConfigDiff { view: (&base.view != view).then(|| view.clone()), ..Default::default() },
         };
         match protocol::DiffAlgebra::<RemodelingModelWindowConfig>::is_empty(&diff) {
             true => protocol::MutationOutcome::empty().warning("mutation.no-op", "Window configuration is unchanged."),
@@ -105,6 +255,8 @@ impl protocol::ColdMutation<RemodelingModelWindowConfig> for RemodelingModelWind
         Ok(vec![match self {
             Self::SetCamera { .. } => Self::SetCamera { camera: base.camera.clone() },
             Self::SetLayers { .. } => Self::SetLayers { layers: base.layers.clone() },
+            Self::SetMeshEdit { .. } => Self::SetMeshEdit { settings: base.mesh_edit.clone() },
+            Self::SetView { .. } => Self::SetView { view: base.view.clone() },
         }])
     }
 }
@@ -201,6 +353,8 @@ impl RemodelingModelWindowConfigMutation {
         Ok(match self {
             Self::SetCamera { .. } => b"camera",
             Self::SetLayers { .. } => b"layers",
+            Self::SetMeshEdit { .. } => b"meshEdit",
+            Self::SetView { .. } => b"view",
         })
     }
 }
@@ -227,6 +381,8 @@ impl semio_plugin::app::WindowConfigApplyMutation<RemodelingModelWindowConfig> f
         Ok(match self {
             Self::SetCamera { camera } => Self::SetCamera { camera: std::mem::replace(&mut post.camera, camera) },
             Self::SetLayers { layers } => Self::SetLayers { layers: std::mem::replace(&mut post.layers, layers) },
+            Self::SetMeshEdit { settings } => Self::SetMeshEdit { settings: std::mem::replace(&mut post.mesh_edit, settings) },
+            Self::SetView { view } => Self::SetView { view: std::mem::replace(&mut post.view, view) },
         })
     }
 }
@@ -276,7 +432,16 @@ pub fn addressed_layers(view: &semio_plugin::ViewModel, layers: RemodelingLayerV
     if kind != super::REMODELING_PLAY_WINDOW_MAIN { return Err(semio_plugin::Fault::from("remodeling-model-window-kind-required")); }
     Ok(semio_plugin::WindowConfigMutation::of::<RemodelingModelWindowConfigOwner>(id, RemodelingModelWindowConfigMutation::SetLayers { layers }))
 }
+/// 🪟️ The write of `settings` into the Model window `id`.
+pub fn addressed_view(id: &str, settings: RemodelingModelView) -> semio_plugin::WindowConfigMutation { semio_plugin::WindowConfigMutation::of::<RemodelingModelWindowConfigOwner>(id, RemodelingModelWindowConfigMutation::SetView { view: settings }) }
 
+/// 🎯️ The Model window a panel control or window action speaks for: the dispatching window, else the focused one.
+pub fn addressed_mesh_edit(view: &semio_plugin::ViewModel, mesh_edit: RemodelingMeshEditSettings) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
+    let id = view.window_id.as_deref().or(view.focused_window_id.as_deref()).ok_or_else(|| semio_plugin::Fault::from("remodeling-model-window-required"))?;
+    let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| semio_plugin::Fault::from("remodeling-window-stale"))?;
+    if kind != super::REMODELING_PLAY_WINDOW_MAIN { return Err(semio_plugin::Fault::from("remodeling-model-window-kind-required")); }
+    Ok(semio_plugin::WindowConfigMutation::of::<RemodelingModelWindowConfigOwner>(id, RemodelingModelWindowConfigMutation::SetMeshEdit { settings: mesh_edit }))
+}
 
 //#region 🔺️Diff
 /// 🔺️ Sparse field delta for the window configuration; an absent field is untouched.
@@ -285,6 +450,8 @@ pub fn addressed_layers(view: &semio_plugin::ViewModel, layers: RemodelingLayerV
 pub struct RemodelingModelWindowConfigDiff {
     pub camera: Option<store::Viewport3dOrbit>,
     pub layers: Option<RemodelingLayerVisibility>,
+    pub mesh_edit: Option<RemodelingMeshEditSettings>,
+    pub view: Option<RemodelingModelView>,
 }
 
 impl protocol::MutationDiff<RemodelingModelWindowConfig> for RemodelingModelWindowConfigDiff {}
@@ -297,6 +464,12 @@ impl protocol::ColdMutationDiff<RemodelingModelWindowConfig> for RemodelingModel
         if other.layers.is_some() {
             self.layers = other.layers;
         }
+        if other.mesh_edit.is_some() {
+            self.mesh_edit = other.mesh_edit;
+        }
+        if other.view.is_some() {
+            self.view = other.view;
+        }
     }
 
     fn apply(&self, unpublished: &mut RemodelingModelWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -307,6 +480,12 @@ impl protocol::ColdMutationDiff<RemodelingModelWindowConfig> for RemodelingModel
         }
         if let Some(layers) = &self.layers {
             next.layers = layers.clone();
+        }
+        if let Some(mesh_edit) = &self.mesh_edit {
+            next.mesh_edit = mesh_edit.clone();
+        }
+        if let Some(view) = &self.view {
+            next.view = view.clone();
         }
         *unpublished = next;
         Ok(())
@@ -324,6 +503,8 @@ impl protocol::ColdDiffAlgebra<RemodelingModelWindowConfig> for RemodelingModelW
         Self {
             camera: self.camera.as_ref().map(|_| base.camera.clone()),
             layers: self.layers.as_ref().map(|_| base.layers.clone()),
+            mesh_edit: self.mesh_edit.as_ref().map(|_| base.mesh_edit.clone()),
+            view: self.view.as_ref().map(|_| base.view.clone()),
         }
     }
 }

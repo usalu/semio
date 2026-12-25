@@ -1,0 +1,6 @@
+{
+  "problem": {"parts": [{"shape": {"box": {"size": [40, 40, 40]}}, "quantity": 1, "orientations": "fixed"}], "containers": [{"shape": {"box": {"size": [100, 100, 50]}}, "quantity": 1, "cost": 10}, {"shape": {"box": {"size": [100, 100, 50]}}, "quantity": 1, "cost": 3}], "rules": {"workLimit": 2000, "objective": "minimiseCost"}},
+  "expect": {"placed": 1, "containerKinds": [1]},
+  "relax": {"/containers/0/cost": 1},
+  "relaxedExpect": {"containerKinds": [0]}
+}

@@ -43,7 +43,6 @@
   "introductionSkip",
   "labels",
   "labelSources",
-  "assumed",
   "questionKinds",
   "templates",
   "templateRoot",
@@ -54,7 +53,8 @@
   "viewports",
   "accessibilityTags",
   "budgets",
-  "scaleFixture"
+  "scaleFixture",
+  "features"
  ],
  "properties": {
   "$schema": {
@@ -172,37 +172,9 @@
     "minLength": 1
    }
   },
-  "assumed": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": [
-    "why",
-    "welcomeTitle",
-    "welcomeText",
-    "ruleMinLength"
-   ],
-   "properties": {
-    "why": {
-     "type": "string",
-     "minLength": 1
-    },
-    "welcomeTitle": {
-     "type": "string",
-     "minLength": 1
-    },
-    "welcomeText": {
-     "type": "string",
-     "minLength": 1
-    },
-    "ruleMinLength": {
-     "type": "string",
-     "minLength": 1
-    }
-   }
-  },
   "questionKinds": {
    "type": "array",
-   "minItems": 23,
+   "minItems": 24,
    "uniqueItems": true,
    "items": {
     "type": "string",
@@ -429,6 +401,279 @@
   "scaleFixture": {
    "type": "string",
    "minLength": 1
+  },
+  "features": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "piping",
+    "calculation",
+    "quiz",
+    "signature",
+    "theme",
+    "prefill",
+    "everyKind",
+    "phones",
+    "targetPx"
+   ],
+   "properties": {
+    "piping": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "title",
+      "answer",
+      "shown"
+     ],
+     "properties": {
+      "title": {
+       "$ref": "#/$defs/text"
+      },
+      "answer": {
+       "type": "string",
+       "minLength": 1
+      },
+      "shown": {
+       "$ref": "#/$defs/text"
+      }
+     }
+    },
+    "calculation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "title",
+      "factors",
+      "values",
+      "shown"
+     ],
+     "properties": {
+      "title": {
+       "$ref": "#/$defs/text"
+      },
+      "factors": {
+       "type": "array",
+       "minItems": 2,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "id",
+         "kind",
+         "label"
+        ],
+        "properties": {
+         "id": {
+          "type": "string",
+          "minLength": 1
+         },
+         "kind": {
+          "const": "number"
+         },
+         "label": {
+          "$ref": "#/$defs/text"
+         }
+        }
+       }
+      },
+      "values": {
+       "type": "array",
+       "minItems": 2,
+       "items": {
+        "type": "integer"
+       }
+      },
+      "shown": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "quiz": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "title",
+      "definition",
+      "answers",
+      "points",
+      "maximum"
+     ],
+     "properties": {
+      "title": {
+       "$ref": "#/$defs/text"
+      },
+      "definition": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "steps",
+        "results"
+       ],
+       "properties": {
+        "steps": {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "object"
+         }
+        },
+        "results": {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "object"
+         }
+        }
+       }
+      },
+      "answers": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "planet",
+        "sides"
+       ],
+       "properties": {
+        "planet": {
+         "type": "string",
+         "minLength": 1
+        },
+        "sides": {
+         "type": "integer"
+        }
+       }
+      },
+      "points": {
+       "type": "integer"
+      },
+      "maximum": {
+       "type": "integer"
+      }
+     }
+    },
+    "signature": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "title",
+      "page",
+      "question",
+      "typed"
+     ],
+     "properties": {
+      "title": {
+       "$ref": "#/$defs/text"
+      },
+      "page": {
+       "$ref": "#/$defs/text"
+      },
+      "question": {
+       "$ref": "#/$defs/text"
+      },
+      "typed": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "theme": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "accent"
+     ],
+     "properties": {
+      "accent": {
+       "type": "string",
+       "pattern": "^#[0-9a-f]{6}$"
+      }
+     }
+    },
+    "prefill": {
+     "type": "string",
+     "minLength": 1
+    },
+    "everyKind": {
+     "type": "array",
+     "minItems": 22,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "question",
+       "value",
+       "shown"
+      ],
+      "properties": {
+       "question": {
+        "type": "object",
+        "required": [
+         "id",
+         "kind",
+         "label"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "type": "string"
+         },
+         "label": {
+          "$ref": "#/$defs/text"
+         }
+        }
+       },
+       "value": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "array"
+         },
+         {
+          "type": "object"
+         }
+        ]
+       },
+       "shown": {
+        "$ref": "#/$defs/text"
+       }
+      }
+     }
+    },
+    "phones": {
+     "type": "array",
+     "minItems": 2,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "width",
+       "height"
+      ],
+      "properties": {
+       "width": {
+        "type": "integer"
+       },
+       "height": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "targetPx": {
+     "const": 44
+    }
+   }
   }
  }
 }

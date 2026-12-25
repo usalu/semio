@@ -304,8 +304,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 let remaining=semio_plugin_reactor_app::remaining_plugin_turn_grant(turn,*spent);
                 self.publish_mounted_owned_child_operation_unit(mounted,cx,remaining).await?;
             } else if !acknowledged_page && !custody && !cancelled && mounted.pending_child_publication.is_some() {
+                let remaining = semio_plugin_reactor_app::remaining_plugin_turn_grant(turn, *spent);
+                if !super::child_operation_unit::child_receiving_unit_fits(*spent, remaining, semio_framework_job::original_receiving_scope_headroom().0) {
+                    return Ok(publication_pump_counts_as_attempt(attempted, moved, true));
+                }
                 record_typed_operation_unit(TypedOperationUnitKind::Store);
-                self.publish_mounted_typed_child_operation_unit(mounted, cx).await?;
+                self.publish_mounted_typed_child_operation_unit(mounted, remaining, cx).await?;
             } else if !acknowledged_page && !custody && !cancelled && mounted_typed_interaction_writes_are_next::<A>(mounted) {
                 record_typed_operation_unit(TypedOperationUnitKind::Store);
                 self.publish_mounted_typed_interaction_unit(mounted, identity.as_deref_mut(), cx).await?;

@@ -1,0 +1,98 @@
+{
+  "distribution": {
+    "index.html": "<!doctype html><html><head><title>semio · os</title></head><body><script type=\"module\" crossorigin src=\"/🧶️bundles/app.js\"></script></body></html>",
+    "🧶️bundles/app.js": "export const a = 1;\n",
+    "🔌️plugin-modules/🧵️shard/x.wasm": "asm"
+  },
+  "title": "<title>semio · Building energy · Gebäudeenergie</title>",
+  "requests": [
+    {
+      "path": "",
+      "status": 200,
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "path": "storage-worker.js",
+      "status": 200,
+      "type": "text/javascript; charset=utf-8"
+    },
+    {
+      "path": "documents/deep/link",
+      "status": 404,
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "path": "..%2f..%2fetc%2fpasswd",
+      "status": 404,
+      "type": "text/html; charset=utf-8"
+    }
+  ],
+  "foreign": {
+    "file": "extra.js",
+    "text": "fetch(\"https://modules.assets.semio-tech.com/x\")"
+  },
+  "channel": {
+    "constant": "export const APP_CHANNEL_VERSION = 26;\n",
+    "cases": [
+      {
+        "name": "same version",
+        "descriptors": {
+          "🔌️plugin-modules/🏬️energy/🔣️.json": {
+            "executionProtocol": {
+              "appChannelVersion": 26
+            }
+          }
+        },
+        "refused": false
+      },
+      {
+        "name": "component of another version",
+        "descriptors": {
+          "🔌️plugin-modules/🏬️energy/🔣️.json": {
+            "executionProtocol": {
+              "appChannelVersion": 27
+            }
+          }
+        },
+        "refused": true
+      },
+      {
+        "name": "no component",
+        "descriptors": {},
+        "refused": true
+      }
+    ]
+  },
+  "descriptor": {
+    "required": [
+      "draw-zone",
+      "export-model"
+    ],
+    "cases": [
+      {
+        "name": "the component's own",
+        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "site": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "refused": false
+      },
+      {
+        "name": "another descriptor than the component's",
+        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "site": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}\n",
+        "refused": true
+      },
+      {
+        "name": "an action is missing",
+        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
+        "site": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
+        "refused": true
+      },
+      {
+        "name": "no descriptor in the site",
+        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "site": null,
+        "refused": true
+      }
+    ]
+  }
+}

@@ -3,8 +3,16 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 /** ⏱️ Finite transport budgets authored with the neutral portable asset contract. */
 export const TILE_PROXY_TRANSPORT_LIMITS_V1 = Object.freeze({ ...schema.definitions.TileProxyTransportLimitsV1.default });
 
+const directTileTemplate = new RegExp(schema.definitions.DirectTileTemplateV1.pattern, "u");
+
+/** 🧩️ Whether `value` is a bounded https tile URL template with `{z}`, `{x}` and `{y}`, safe to request from a visitor's browser. */
+export function isDirectTileTemplateV1(value: unknown): value is string {
+  return typeof value === "string" && value.length <= schema.definitions.DirectTileTemplateV1.maxLength && directTileTemplate.test(value);
+}
+
 /** 🗂️ One owner-authored upstream and workspace cache route. `maxZoom` is the deepest level the upstream serves; `staticDelivery: "direct"` marks
- * an upstream whose tiles a static build must not copy, so the published site requests them from the visitor's browser. */
+ * an upstream whose tiles a static build must not copy, so the published site requests them from the visitor's browser; such an upstream is a
+ * tile URL template or a TileJSON endpoint the browser resolves. */
 export type TileProxyAssetSpecV1 = { readonly kind: "tile-proxy"; readonly route: string; readonly upstream: string; readonly cache: string; readonly userAgent: string; readonly maxZoom?: number; readonly staticDelivery?: "copy" | "direct" };
 
 type TileProxyFieldRule = { readonly type?: string; readonly const?: string; readonly enum?: readonly string[]; readonly minimum?: number; readonly maximum?: number; readonly minLength?: number; readonly maxLength?: number; readonly pattern?: string };

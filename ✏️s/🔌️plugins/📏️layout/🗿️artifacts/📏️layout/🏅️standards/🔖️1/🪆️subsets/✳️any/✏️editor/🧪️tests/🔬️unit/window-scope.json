@@ -239,10 +239,274 @@
       "none": "accepted"
     },
     {
-      "verb": "exportJson",
+      "verb": "nudgeSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "duplicateSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "alignSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "distributeSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "orderSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "flagSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "arrangePage",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "zoomIn",
       "class": "window-action",
       "blueprint": "accepted",
       "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "zoomOut",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "zoomActual",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "selectNextFrame",
+      "class": "selection",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "selectPreviousFrame",
+      "class": "selection",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "pickImportFile",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "canvasDoubleClick",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "editText",
+      "class": "selection",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "textEditInput",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "textEditCommit",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "textEditCancel",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "styleTextSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "toggleBold",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "toggleItalic",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "setPageFormat",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "setPageOrientation",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "findNext",
+      "class": "selection",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "findPrevious",
+      "class": "selection",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "replaceText",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "replaceAllText",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "setFind",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "groupSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "ungroupSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "leaveGroup",
+      "class": "selection",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "renamePageGroup",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "insertPageNumber",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "insertPageCount",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
       "panel": "accepted",
       "none": "accepted"
     }

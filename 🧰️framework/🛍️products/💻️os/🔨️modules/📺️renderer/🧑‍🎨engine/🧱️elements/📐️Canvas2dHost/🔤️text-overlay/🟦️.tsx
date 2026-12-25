@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEven
 import { usePrefersReducedMotion } from "../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
 import { canvas2dLayerRecords, parseTextOverlay, textOverlayAdmits, textOverlayCaret, textOverlayCaretSegment, textOverlayLine, textOverlayLineBounds, textOverlayOffsetAt, textOverlayPlacement, textOverlaySelectionPieces, TextOverlaySession, textOverlayVertical, type TextOverlay, type TextOverlayEvent, type TextOverlayLine } from "@semio-tech/framework";
 
-/** 🔎️ Reads the overlay a canvas publishes on its `meta` layer. */
+/** 🔎️ Reads the overlay a canvas publishes on whichever of its `meta` layers carries one. */
 export function parseCanvas2dTextOverlay(layersJson: string | undefined): TextOverlay | null {
   if (!layersJson) return null;
   try {
     const layers = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly textEdit?: unknown }[];
-    return parseTextOverlay(layers.find((layer) => layer.role === "meta")?.textEdit);
+    return parseTextOverlay(layers.find((layer) => layer.role === "meta" && layer.textEdit !== undefined)?.textEdit);
   } catch {
     return null;
   }
@@ -291,6 +291,10 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
             event.preventDefault();
             event.currentTarget.setRangeText("\t", event.currentTarget.selectionStart, event.currentTarget.selectionEnd, "end");
             report(event.currentTarget);
+          } else if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && shown.actions.chords?.some((chord) => chord.key === event.key.toLowerCase())) {
+            event.preventDefault();
+            track(event.currentTarget);
+            send.current(session.current.chord(event.key));
           } else {
             moveByLine(event);
           }

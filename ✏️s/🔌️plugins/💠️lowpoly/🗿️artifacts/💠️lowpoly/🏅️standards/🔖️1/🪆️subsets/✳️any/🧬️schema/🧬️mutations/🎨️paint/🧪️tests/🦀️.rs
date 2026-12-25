@@ -32,3 +32,7 @@ mod tests_dabs_off_the_texture;
 mod tests_lowers_the_top_layer_to_the_bottom;
 #[path = "../../👯️duplicate-paint-layer/🧪️tests/👯️copies/🦀️.rs"]
 mod tests_copies_the_base_layer_above_itself;
+#[path = "../../🔲️resize-paint-texture/🧪️tests/🔲️grows/🦀️.rs"]
+mod tests_grows_the_hull_texture;
+#[path = "../../🔲️resize-paint-texture/🧪️tests/🗜️shrinks/🦀️.rs"]
+mod tests_shrinks_the_hull_texture;

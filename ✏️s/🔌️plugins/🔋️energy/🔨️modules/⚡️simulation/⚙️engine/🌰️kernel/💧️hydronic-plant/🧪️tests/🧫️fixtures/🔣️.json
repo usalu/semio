@@ -1,0 +1,1294 @@
+{
+  "loops": [
+    {
+      "name": "boiler part load",
+      "config": {
+        "id": 1,
+        "name": "Heating",
+        "loop_type": "Heating",
+        "supply_temperature_c": 60.0,
+        "return_temperature_c": 45.0,
+        "design_flow_kg_s": 1.2,
+        "equipment_ids": [
+          11,
+          12
+        ]
+      },
+      "pump": {
+        "loop_id": 1,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "id": 12,
+          "name": "Boiler 12",
+          "design": {
+            "Boiler": {
+              "fuel": "OtherFuel",
+              "nominal_capacity_w": 20000.0,
+              "nominal_efficiency": 0.82,
+              "min_part_load_ratio": 0.0,
+              "efficiency_curve": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": -5.0,
+      "load_w": 18000.0,
+      "expected": {
+        "capacity_w": 50000.0,
+        "served_w": 18000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.28875306800134753,
+        "pump_w": 44.70238617063078,
+        "units": [
+          [
+            18000.0,
+            0.6,
+            20831.32735366224
+          ]
+        ]
+      }
+    },
+    {
+      "name": "boiler below minimum part load",
+      "config": {
+        "id": 1,
+        "name": "Heating",
+        "loop_type": "Heating",
+        "supply_temperature_c": 60.0,
+        "return_temperature_c": 45.0,
+        "design_flow_kg_s": 1.2,
+        "equipment_ids": [
+          11,
+          12
+        ]
+      },
+      "pump": {
+        "loop_id": 1,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "id": 12,
+          "name": "Boiler 12",
+          "design": {
+            "Boiler": {
+              "fuel": "OtherFuel",
+              "nominal_capacity_w": 20000.0,
+              "nominal_efficiency": 0.82,
+              "min_part_load_ratio": 0.0,
+              "efficiency_curve": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": 8.0,
+      "load_w": 3000.0,
+      "expected": {
+        "capacity_w": 50000.0,
+        "served_w": 3000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.04812551133355792,
+        "pump_w": 7.711214698527948,
+        "units": [
+          [
+            3000.0,
+            0.1,
+            3753.3254463454628
+          ]
+        ]
+      }
+    },
+    {
+      "name": "two boilers in sequence",
+      "config": {
+        "id": 1,
+        "name": "Heating",
+        "loop_type": "Heating",
+        "supply_temperature_c": 60.0,
+        "return_temperature_c": 45.0,
+        "design_flow_kg_s": 1.2,
+        "equipment_ids": [
+          11,
+          12
+        ]
+      },
+      "pump": {
+        "loop_id": 1,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "id": 12,
+          "name": "Boiler 12",
+          "design": {
+            "Boiler": {
+              "fuel": "OtherFuel",
+              "nominal_capacity_w": 20000.0,
+              "nominal_efficiency": 0.82,
+              "min_part_load_ratio": 0.0,
+              "efficiency_curve": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": -10.0,
+      "load_w": 42000.0,
+      "expected": {
+        "capacity_w": 50000.0,
+        "served_w": 42000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.6737571586698109,
+        "pump_w": 122.08273568603374,
+        "units": [
+          [
+            30000.0,
+            1.0,
+            33745.66030808438
+          ],
+          [
+            12000.0,
+            0.6,
+            14634.146341463416
+          ]
+        ]
+      }
+    },
+    {
+      "name": "equipment short of load",
+      "config": {
+        "id": 1,
+        "name": "Heating",
+        "loop_type": "Heating",
+        "supply_temperature_c": 60.0,
+        "return_temperature_c": 45.0,
+        "design_flow_kg_s": 1.2,
+        "equipment_ids": [
+          11,
+          12
+        ]
+      },
+      "pump": {
+        "loop_id": 1,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "id": 12,
+          "name": "Boiler 12",
+          "design": {
+            "Boiler": {
+              "fuel": "OtherFuel",
+              "nominal_capacity_w": 20000.0,
+              "nominal_efficiency": 0.82,
+              "min_part_load_ratio": 0.0,
+              "efficiency_curve": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": -15.0,
+      "load_w": 65000.0,
+      "expected": {
+        "capacity_w": 50000.0,
+        "served_w": 50000.0,
+        "unmet_w": 15000.0,
+        "mass_flow_kg_s": 0.8020918555592986,
+        "pump_w": 160.0815285723781,
+        "units": [
+          [
+            30000.0,
+            1.0,
+            33745.66030808438
+          ],
+          [
+            20000.0,
+            1.0,
+            24390.243902439026
+          ]
+        ]
+      }
+    },
+    {
+      "name": "design flow short of load",
+      "config": {
+        "id": 4,
+        "name": "Flow limited",
+        "loop_type": "Heating",
+        "supply_temperature_c": 60.0,
+        "return_temperature_c": 55.0,
+        "design_flow_kg_s": 0.5,
+        "equipment_ids": [
+          11,
+          12
+        ]
+      },
+      "pump": {
+        "loop_id": 4,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "id": 12,
+          "name": "Boiler 12",
+          "design": {
+            "Boiler": {
+              "fuel": "OtherFuel",
+              "nominal_capacity_w": 20000.0,
+              "nominal_efficiency": 0.82,
+              "min_part_load_ratio": 0.0,
+              "efficiency_curve": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": -5.0,
+      "load_w": 20000.0,
+      "expected": {
+        "capacity_w": 10389.5,
+        "served_w": 10389.5,
+        "unmet_w": 9610.5,
+        "mass_flow_kg_s": 0.5,
+        "pump_w": 143.52667048382477,
+        "units": [
+          [
+            10389.5,
+            0.34631666666666666,
+            12537.163590021197
+          ]
+        ]
+      }
+    },
+    {
+      "name": "no load",
+      "config": {
+        "id": 1,
+        "name": "Heating",
+        "loop_type": "Heating",
+        "supply_temperature_c": 60.0,
+        "return_temperature_c": 45.0,
+        "design_flow_kg_s": 1.2,
+        "equipment_ids": [
+          11,
+          12
+        ]
+      },
+      "pump": {
+        "loop_id": 1,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "id": 12,
+          "name": "Boiler 12",
+          "design": {
+            "Boiler": {
+              "fuel": "OtherFuel",
+              "nominal_capacity_w": 20000.0,
+              "nominal_efficiency": 0.82,
+              "min_part_load_ratio": 0.0,
+              "efficiency_curve": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": 12.0,
+      "load_w": 0.0,
+      "expected": {
+        "capacity_w": 50000.0,
+        "served_w": 0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.0,
+        "pump_w": 0.0,
+        "units": []
+      }
+    },
+    {
+      "name": "chiller full load",
+      "config": {
+        "id": 3,
+        "name": "Cooling",
+        "loop_type": "Cooling",
+        "supply_temperature_c": 7.0,
+        "return_temperature_c": 12.0,
+        "design_flow_kg_s": 2.5,
+        "equipment_ids": [
+          21
+        ]
+      },
+      "pump": {
+        "loop_id": 3,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 21,
+          "name": "Chiller 21",
+          "design": {
+            "Chiller": {
+              "rating": {
+                "reference_capacity_w": 40000.0,
+                "reference_cop": 3.2,
+                "capacity_curve": [
+                  0.257896,
+                  0.0389016,
+                  -0.00021708,
+                  0.0468684,
+                  -0.00094284,
+                  -0.00034344
+                ],
+                "eir_temperature_curve": [
+                  0.933884,
+                  -0.058212,
+                  0.00450036,
+                  0.00243,
+                  0.000486,
+                  -0.001215
+                ],
+                "eir_part_load_curve": [
+                  0.222903,
+                  0.313387,
+                  0.46371
+                ],
+                "min_part_load_ratio": 0.1,
+                "min_unload_ratio": 0.2,
+                "source_temperature_min_c": 12.0,
+                "source_temperature_max_c": 40.0
+              }
+            }
+          }
+        }
+      ],
+      "outdoor_c": 35.0,
+      "load_w": 60000.0,
+      "expected": {
+        "capacity_w": 36833.69919999999,
+        "served_w": 36833.69919999999,
+        "unmet_w": 23166.30080000001,
+        "mass_flow_kg_s": 1.750340383967009,
+        "pump_w": 360.4923829239082,
+        "units": [
+          [
+            36833.69919999999,
+            1.0,
+            13002.786626641837
+          ]
+        ]
+      }
+    },
+    {
+      "name": "chiller part load",
+      "config": {
+        "id": 3,
+        "name": "Cooling",
+        "loop_type": "Cooling",
+        "supply_temperature_c": 7.0,
+        "return_temperature_c": 12.0,
+        "design_flow_kg_s": 2.5,
+        "equipment_ids": [
+          21
+        ]
+      },
+      "pump": {
+        "loop_id": 3,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 21,
+          "name": "Chiller 21",
+          "design": {
+            "Chiller": {
+              "rating": {
+                "reference_capacity_w": 40000.0,
+                "reference_cop": 3.2,
+                "capacity_curve": [
+                  0.257896,
+                  0.0389016,
+                  -0.00021708,
+                  0.0468684,
+                  -0.00094284,
+                  -0.00034344
+                ],
+                "eir_temperature_curve": [
+                  0.933884,
+                  -0.058212,
+                  0.00450036,
+                  0.00243,
+                  0.000486,
+                  -0.001215
+                ],
+                "eir_part_load_curve": [
+                  0.222903,
+                  0.313387,
+                  0.46371
+                ],
+                "min_part_load_ratio": 0.1,
+                "min_unload_ratio": 0.2,
+                "source_temperature_min_c": 12.0,
+                "source_temperature_max_c": 40.0
+              }
+            }
+          }
+        }
+      ],
+      "outdoor_c": 29.0,
+      "load_w": 18000.0,
+      "expected": {
+        "capacity_w": 40644.284799999994,
+        "served_w": 18000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.8553614650631174,
+        "pump_w": 135.5698630716261,
+        "units": [
+          [
+            18000.0,
+            0.4428666930313411,
+            5631.090666244024
+          ]
+        ]
+      }
+    },
+    {
+      "name": "chiller false loading",
+      "config": {
+        "id": 3,
+        "name": "Cooling",
+        "loop_type": "Cooling",
+        "supply_temperature_c": 7.0,
+        "return_temperature_c": 12.0,
+        "design_flow_kg_s": 2.5,
+        "equipment_ids": [
+          21
+        ]
+      },
+      "pump": {
+        "loop_id": 3,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 21,
+          "name": "Chiller 21",
+          "design": {
+            "Chiller": {
+              "rating": {
+                "reference_capacity_w": 40000.0,
+                "reference_cop": 3.2,
+                "capacity_curve": [
+                  0.257896,
+                  0.0389016,
+                  -0.00021708,
+                  0.0468684,
+                  -0.00094284,
+                  -0.00034344
+                ],
+                "eir_temperature_curve": [
+                  0.933884,
+                  -0.058212,
+                  0.00450036,
+                  0.00243,
+                  0.000486,
+                  -0.001215
+                ],
+                "eir_part_load_curve": [
+                  0.222903,
+                  0.313387,
+                  0.46371
+                ],
+                "min_part_load_ratio": 0.1,
+                "min_unload_ratio": 0.2,
+                "source_temperature_min_c": 12.0,
+                "source_temperature_max_c": 40.0
+              }
+            }
+          }
+        }
+      ],
+      "outdoor_c": 24.0,
+      "load_w": 6000.0,
+      "expected": {
+        "capacity_w": 41745.52479999999,
+        "served_w": 6000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.2851204883543724,
+        "pump_w": 44.55614109990748,
+        "units": [
+          [
+            6000.0,
+            0.1437279811128402,
+            3495.5848218560704
+          ]
+        ]
+      }
+    },
+    {
+      "name": "chiller cycling",
+      "config": {
+        "id": 3,
+        "name": "Cooling",
+        "loop_type": "Cooling",
+        "supply_temperature_c": 7.0,
+        "return_temperature_c": 12.0,
+        "design_flow_kg_s": 2.5,
+        "equipment_ids": [
+          21
+        ]
+      },
+      "pump": {
+        "loop_id": 3,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 21,
+          "name": "Chiller 21",
+          "design": {
+            "Chiller": {
+              "rating": {
+                "reference_capacity_w": 40000.0,
+                "reference_cop": 3.2,
+                "capacity_curve": [
+                  0.257896,
+                  0.0389016,
+                  -0.00021708,
+                  0.0468684,
+                  -0.00094284,
+                  -0.00034344
+                ],
+                "eir_temperature_curve": [
+                  0.933884,
+                  -0.058212,
+                  0.00450036,
+                  0.00243,
+                  0.000486,
+                  -0.001215
+                ],
+                "eir_part_load_curve": [
+                  0.222903,
+                  0.313387,
+                  0.46371
+                ],
+                "min_part_load_ratio": 0.1,
+                "min_unload_ratio": 0.2,
+                "source_temperature_min_c": 12.0,
+                "source_temperature_max_c": 40.0
+              }
+            }
+          }
+        }
+      ],
+      "outdoor_c": 5.0,
+      "load_w": 2000.0,
+      "expected": {
+        "capacity_w": 36694.92639999999,
+        "served_w": 2000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.09504016278479081,
+        "pump_w": 15.242205010951084,
+        "units": [
+          [
+            2000.0,
+            0.05450344764828308,
+            1414.2020373202001
+          ]
+        ]
+      }
+    },
+    {
+      "name": "heat pump with boiler backup",
+      "config": {
+        "id": 2,
+        "name": "Low temperature",
+        "loop_type": "Heating",
+        "supply_temperature_c": 45.0,
+        "return_temperature_c": 38.0,
+        "design_flow_kg_s": 1.5,
+        "equipment_ids": [
+          31,
+          11
+        ]
+      },
+      "pump": {
+        "loop_id": 2,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 31,
+          "name": "HeatPump 31",
+          "design": {
+            "HeatPump": {
+              "rating": {
+                "reference_capacity_w": 25000.0,
+                "reference_cop": 3.4,
+                "capacity_curve": [
+                  0.81,
+                  -0.0035,
+                  0.0,
+                  0.027,
+                  0.00012,
+                  -0.0001
+                ],
+                "eir_temperature_curve": [
+                  0.62,
+                  0.0115,
+                  5e-05,
+                  -0.019,
+                  0.0005,
+                  -0.00025
+                ],
+                "eir_part_load_curve": [
+                  0.12,
+                  0.67,
+                  0.21
+                ],
+                "min_part_load_ratio": 0.1,
+                "min_unload_ratio": 0.2,
+                "source_temperature_min_c": -15.0,
+                "source_temperature_max_c": 18.0
+              }
+            }
+          }
+        },
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": -7.0,
+      "load_w": 35000.0,
+      "expected": {
+        "capacity_w": 42522.0,
+        "served_w": 35000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 1.1993068006692134,
+        "pump_w": 274.2365344014169,
+        "units": [
+          [
+            12522.000000000002,
+            1.0,
+            5432.338235294119
+          ],
+          [
+            22478.0,
+            0.7492666666666666,
+            25626.730030202107
+          ]
+        ]
+      }
+    },
+    {
+      "name": "heat pump below source limit",
+      "config": {
+        "id": 2,
+        "name": "Low temperature",
+        "loop_type": "Heating",
+        "supply_temperature_c": 45.0,
+        "return_temperature_c": 38.0,
+        "design_flow_kg_s": 1.5,
+        "equipment_ids": [
+          31,
+          11
+        ]
+      },
+      "pump": {
+        "loop_id": 2,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      "equipment": [
+        {
+          "id": 31,
+          "name": "HeatPump 31",
+          "design": {
+            "HeatPump": {
+              "rating": {
+                "reference_capacity_w": 25000.0,
+                "reference_cop": 3.4,
+                "capacity_curve": [
+                  0.81,
+                  -0.0035,
+                  0.0,
+                  0.027,
+                  0.00012,
+                  -0.0001
+                ],
+                "eir_temperature_curve": [
+                  0.62,
+                  0.0115,
+                  5e-05,
+                  -0.019,
+                  0.0005,
+                  -0.00025
+                ],
+                "eir_part_load_curve": [
+                  0.12,
+                  0.67,
+                  0.21
+                ],
+                "min_part_load_ratio": 0.1,
+                "min_unload_ratio": 0.2,
+                "source_temperature_min_c": -15.0,
+                "source_temperature_max_c": 18.0
+              }
+            }
+          }
+        },
+        {
+          "id": 11,
+          "name": "Boiler 11",
+          "design": {
+            "Boiler": {
+              "fuel": "NaturalGas",
+              "nominal_capacity_w": 30000.0,
+              "nominal_efficiency": 0.89,
+              "min_part_load_ratio": 0.2,
+              "efficiency_curve": [
+                0.83888,
+                0.34,
+                -0.23,
+                0.05
+              ]
+            }
+          }
+        }
+      ],
+      "outdoor_c": -25.0,
+      "load_w": 9000.0,
+      "expected": {
+        "capacity_w": 38550.0,
+        "served_w": 9000.0,
+        "unmet_w": 0.0,
+        "mass_flow_kg_s": 0.30839317731494054,
+        "pump_w": 47.660191147023276,
+        "units": [
+          [
+            8550.000000000004,
+            1.0,
+            4539.04411764706
+          ],
+          [
+            449.99999999999636,
+            0.014999999999999878,
+            562.9988169518149
+          ]
+        ]
+      }
+    }
+  ],
+  "coils": [
+    {
+      "name": "heating from loop",
+      "heating_capacity_w": 5000.0,
+      "cooling_capacity_w": 6000.0,
+      "sensible_heat_ratio": 0.75,
+      "fan": [
+        0.3,
+        150.0,
+        0.6
+      ],
+      "outdoor_air_m3_s": 0.05,
+      "request": {
+        "zone_temperature_c": 21.0,
+        "outdoor_temperature_c": -5.0,
+        "heating_load_w": 2500.0,
+        "cooling_load_w": 0.0
+      },
+      "heating_available_w": 100000.0,
+      "cooling_available_w": null,
+      "expected": [
+        3565.6827284033725,
+        0.0,
+        2500.0,
+        0.0
+      ]
+    },
+    {
+      "name": "heating loop exhausted in part",
+      "heating_capacity_w": 5000.0,
+      "cooling_capacity_w": 6000.0,
+      "sensible_heat_ratio": 0.75,
+      "fan": [
+        0.3,
+        150.0,
+        0.6
+      ],
+      "outdoor_air_m3_s": 0.05,
+      "request": {
+        "zone_temperature_c": 21.0,
+        "outdoor_temperature_c": -5.0,
+        "heating_load_w": 4000.0,
+        "cooling_load_w": 0.0
+      },
+      "heating_available_w": 1500.0,
+      "cooling_available_w": null,
+      "expected": [
+        1500.0,
+        0.0,
+        5.6400000000001,
+        0.0
+      ]
+    },
+    {
+      "name": "cooling from loop",
+      "heating_capacity_w": 5000.0,
+      "cooling_capacity_w": 6000.0,
+      "sensible_heat_ratio": 0.75,
+      "fan": [
+        0.3,
+        150.0,
+        0.6
+      ],
+      "outdoor_air_m3_s": 0.05,
+      "request": {
+        "zone_temperature_c": 21.0,
+        "outdoor_temperature_c": 30.0,
+        "heating_load_w": 0.0,
+        "cooling_load_w": 2000.0
+      },
+      "heating_available_w": null,
+      "cooling_available_w": 100000.0,
+      "expected": [
+        0.0,
+        3091.3812291331765,
+        0.0,
+        2000.0
+      ]
+    },
+    {
+      "name": "cooling loop exhausted in part",
+      "heating_capacity_w": 5000.0,
+      "cooling_capacity_w": 6000.0,
+      "sensible_heat_ratio": 0.75,
+      "fan": [
+        0.3,
+        150.0,
+        0.6
+      ],
+      "outdoor_air_m3_s": 0.05,
+      "request": {
+        "zone_temperature_c": 21.0,
+        "outdoor_temperature_c": 30.0,
+        "heating_load_w": 0.0,
+        "cooling_load_w": 5000.0
+      },
+      "heating_available_w": null,
+      "cooling_available_w": 2400.0,
+      "expected": [
+        0.0,
+        2400.0,
+        0.0,
+        1181.76
+      ]
+    }
+  ],
+  "findings": {
+    "loops": [
+      {
+        "id": 1,
+        "name": "Heating",
+        "loop_type": "Heating",
+        "supply_temperature_c": 60.0,
+        "return_temperature_c": 45.0,
+        "design_flow_kg_s": 1.2,
+        "equipment_ids": [
+          11,
+          12
+        ]
+      },
+      {
+        "id": 5,
+        "name": "Tower",
+        "loop_type": "Condenser",
+        "supply_temperature_c": 30.0,
+        "return_temperature_c": 35.0,
+        "design_flow_kg_s": 1.0,
+        "equipment_ids": []
+      },
+      {
+        "id": 6,
+        "name": "Empty",
+        "loop_type": "Cooling",
+        "supply_temperature_c": 7.0,
+        "return_temperature_c": 12.0,
+        "design_flow_kg_s": 1.0,
+        "equipment_ids": []
+      }
+    ],
+    "equipment": [
+      {
+        "id": 11,
+        "name": "Boiler 11",
+        "design": {
+          "Boiler": {
+            "fuel": "NaturalGas",
+            "nominal_capacity_w": 30000.0,
+            "nominal_efficiency": 0.89,
+            "min_part_load_ratio": 0.2,
+            "efficiency_curve": [
+              0.83888,
+              0.34,
+              -0.23,
+              0.05
+            ]
+          }
+        }
+      },
+      {
+        "id": 12,
+        "name": "Boiler 12",
+        "design": {
+          "Boiler": {
+            "fuel": "OtherFuel",
+            "nominal_capacity_w": 20000.0,
+            "nominal_efficiency": 0.82,
+            "min_part_load_ratio": 0.0,
+            "efficiency_curve": [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      {
+        "id": 21,
+        "name": "Chiller 21",
+        "design": {
+          "Chiller": {
+            "rating": {
+              "reference_capacity_w": 40000.0,
+              "reference_cop": 3.2,
+              "capacity_curve": [
+                0.257896,
+                0.0389016,
+                -0.00021708,
+                0.0468684,
+                -0.00094284,
+                -0.00034344
+              ],
+              "eir_temperature_curve": [
+                0.933884,
+                -0.058212,
+                0.00450036,
+                0.00243,
+                0.000486,
+                -0.001215
+              ],
+              "eir_part_load_curve": [
+                0.222903,
+                0.313387,
+                0.46371
+              ],
+              "min_part_load_ratio": 0.1,
+              "min_unload_ratio": 0.2,
+              "source_temperature_min_c": 12.0,
+              "source_temperature_max_c": 40.0
+            }
+          }
+        }
+      }
+    ],
+    "pumps": [
+      {
+        "loop_id": 1,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      },
+      {
+        "loop_id": 6,
+        "head_pa": 179352.0,
+        "total_efficiency": 0.63,
+        "part_load_curve": [
+          0.0,
+          0.5726,
+          -0.301,
+          0.7347
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "equipment_id": 99,
+        "heating_loop_id": 1,
+        "cooling_loop_id": null
+      }
+    ],
+    "expected": [
+      [
+        "plant-loop-simplified",
+        [
+          "Heating"
+        ]
+      ],
+      [
+        "plant-loop-condenser",
+        [
+          "Tower"
+        ]
+      ],
+      [
+        "plant-loop-inoperable",
+        [
+          "Empty"
+        ]
+      ],
+      [
+        "plant-equipment-unused",
+        [
+          "Chiller 21"
+        ]
+      ],
+      [
+        "plant-connection-invalid",
+        [
+          "#99"
+        ]
+      ]
+    ]
+  }
+}

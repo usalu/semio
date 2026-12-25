@@ -2047,6 +2047,16 @@
       "key": "savingValueText",
       "en": "Saving … {pct} %",
       "de": "Wird gespeichert … {pct} %"
+    },
+    {
+      "key": "finishedOutcome",
+      "en": "Finished · {outcome}",
+      "de": "Beendet · {outcome}"
+    },
+    {
+      "key": "partlySolved",
+      "en": "partly solved ({n} of {m})",
+      "de": "teilweise gelöst ({n} von {m})"
     }
   ],
   "reservedReasons": [

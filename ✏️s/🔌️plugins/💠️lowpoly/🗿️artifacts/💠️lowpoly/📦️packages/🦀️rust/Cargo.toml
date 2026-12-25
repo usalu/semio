@@ -23,6 +23,7 @@ semio-framework-dsl = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-schema-registry = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-editor = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-examples = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-inferences = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-io = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }

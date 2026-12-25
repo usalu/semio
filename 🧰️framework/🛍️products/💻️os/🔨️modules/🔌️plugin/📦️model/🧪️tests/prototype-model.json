@@ -18,10 +18,10 @@
     "accepted": true
   },
   {
-    "name": "alternate rejected in release",
+    "name": "prepared alternate in release",
     "target": "alternate",
     "held": true,
     "mode": "release",
-    "accepted": false
+    "accepted": true
   }
 ]

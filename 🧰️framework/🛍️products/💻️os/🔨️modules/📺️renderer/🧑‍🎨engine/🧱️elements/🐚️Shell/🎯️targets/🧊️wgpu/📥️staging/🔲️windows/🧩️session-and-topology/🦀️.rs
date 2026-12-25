@@ -54,7 +54,8 @@ impl WindowState {
 
     pub fn take_window_topology_action(&mut self, token: u64) -> Option<semio_ui_action::BoundedAction> {
         let index = self.window_topology_action_tokens.iter().position(|candidate| *candidate == token)?;
-        debug_assert_eq!(self.window_topology_action_tokens.remove(index), Some(token));
+        let removed = self.window_topology_action_tokens.remove(index);
+        debug_assert_eq!(removed, Some(token));
         self.window_topology_actions.remove_at(index)
     }
 

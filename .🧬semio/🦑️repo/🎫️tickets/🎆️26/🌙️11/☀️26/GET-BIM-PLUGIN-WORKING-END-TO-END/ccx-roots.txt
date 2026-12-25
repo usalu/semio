@@ -1,0 +1,5 @@
+semio-s-artifact-bim-model
+semio-s-artifact-bim-model-calculated-columns
+semio-s-artifact-bim-model-costs
+semio-s-artifact-bim-model-fixture
+semio-s-artifact-bim-model-sun

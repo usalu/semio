@@ -128,15 +128,15 @@ pub mod map_viewport {
     }
 }
 
+/// 🖱️ Wheel travel in CSS px per zoom level: one mouse notch (100 to 120 px) zooms about half a level.
+pub const MAP_WHEEL_PX_PER_LEVEL: f64 = 220.0;
+/// 🧢️ The most levels one wheel event zooms.
+pub const MAP_WHEEL_MAX_LEVELS: f64 = 1.5;
+
+/// 🎡️ Zooms about screen point `(sx, sy)` in proportion to `delta_y`, the wheel travel in CSS px (positive zooms out).
 pub fn map_wheel_screen(camera: &mut camera::Camera, viewport: &camera::Viewport, sx: f64, sy: f64, delta_y: f64) {
-    let zoom_factor = if delta_y < 0.0 {
-        1.12
-    } else if delta_y > 0.0 {
-        1.0 / 1.12
-    } else {
-        1.0
-    };
-    let next_zoom = clamp_map_zoom(camera.zoom * zoom_factor);
+    let levels = if delta_y.is_finite() { (-delta_y / MAP_WHEEL_PX_PER_LEVEL).clamp(-MAP_WHEEL_MAX_LEVELS, MAP_WHEEL_MAX_LEVELS) } else { 0.0 };
+    let next_zoom = clamp_map_zoom(camera.zoom * levels.exp2());
     let screen = Point::new(sx, sy);
     let world_before = map_viewport::screen_to_world(camera, viewport, screen);
     let half_w = viewport.width as f64 / 2.0;

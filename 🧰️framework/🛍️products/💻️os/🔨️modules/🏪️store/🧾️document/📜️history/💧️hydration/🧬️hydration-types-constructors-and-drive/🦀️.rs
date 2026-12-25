@@ -169,6 +169,7 @@ where
     pub(super) mutation_admission:semio_framework_job::OriginalConstructionAdmission,
     pub(super) mutation_refusal:ManuallyDrop<Option<semio_framework_job::OriginalConstructionFailure>>,
     pub(super) mutation_constructing:bool,
+    pub(super) mutation_commits:u64,
     pub(super) mutation_output:OwnedSlot<M>,
     pub original_failure:ManuallyDrop<Option<semio_framework_job::OriginalTurnFailure>>,
     pub original_context_failure:ManuallyDrop<Option<semio_framework_job::OriginalTurnFailure>>,
@@ -183,6 +184,10 @@ where
     pub replay_order: ManuallyDrop<Option<semio_os_vcs::HistoryPageStack<String>>>,
     pub replay_total: u32,
     pub(super) replay_done: u64,
+    /// 🧹️ Turns that released something of a retired owner: a retirement moves no cursor, and this is what shows that it advances.
+    pub(super) retired: u64,
+    /// 🚧️ Whether the last step left its retired owner untouched because the rest of the turn cannot fund it.
+    pub(super) retirement_unfunded: bool,
     pub(super) head: Option<HydrationHead<P>>,
     pub(super) replay_base: Option<std::sync::Arc<P>>,
     pub pin_refs: ManuallyDrop<Option<std::collections::HashSet<ArtifactRef>>>,
@@ -361,7 +366,7 @@ where
         Self {
             actor: ManuallyDrop::new(actor),
             original_source:None,original_meta:OwnedSlot::default(),empty_messages:OwnedSlot::default(),fold_output:OwnedSlot::default(),fold_protocol:OwnedSlot::default(),mutation_domain:OwnedSlot::default(),metadata_message:0,semantic_index:0,
-            mutation_receiving:ManuallyDrop::new(None),mutation_admission:Default::default(),mutation_refusal:ManuallyDrop::new(None),mutation_constructing:false,mutation_output:OwnedSlot::default(),original_failure:ManuallyDrop::new(None),original_context_failure:ManuallyDrop::new(None),
+            mutation_receiving:ManuallyDrop::new(None),mutation_admission:Default::default(),mutation_refusal:ManuallyDrop::new(None),mutation_constructing:false,mutation_commits:0,mutation_output:OwnedSlot::default(),original_failure:ManuallyDrop::new(None),original_context_failure:ManuallyDrop::new(None),
             pack: ManuallyDrop::new(pack),
             initial: ManuallyDrop::new(initial),
             history: ManuallyDrop::new(Some(std::sync::Arc::new(history))),
@@ -373,6 +378,8 @@ where
             replay_order: ManuallyDrop::new(Some(if eager_replay_page { semio_os_vcs::HistoryPageStack::new() } else { semio_os_vcs::HistoryPageStack::empty() })),
             replay_total: 0,
             replay_done: 0,
+            retired: 0,
+            retirement_unfunded: false,
             head: None,
             replay_base: None,
             pin_refs: ManuallyDrop::new(Some(std::collections::HashSet::new())),
@@ -540,20 +547,37 @@ where
     }
 
     /// 🧍️ The cursor of the current phase: unchanged after a turn means the turn got nowhere, whatever it spent.
-    pub fn progress_mark(&self) -> [u64; 9] {
+    pub fn progress_mark(&self) -> [u64; 10] {
         let fold = self.fold_job.as_ref().map_or(self.fold_completed, |job| job.completed());
-        [self.phase as u64, self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done]
+        [self.phase as u64 | (self.retired << 8), self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done, self.mutation_commits]
     }
 
     /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.
     pub fn diagnostic(&self) -> String {
         let job = self.fold_job.as_ref().map_or_else(|| String::from("none"), |job| format!("completed={} output_ready={} rejection_ready={}", job.completed(), job.original_output_ready(), job.original_rejection_ready()));
         let mutation = self.mutation_receiving.as_ref().map(|cursor| (cursor.is_ready(), cursor.domain_failure().is_some(), cursor.terminal_is_empty()));
-        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.mutation_constructing, self.mutation_output.value.is_some(), self.diagnostic, self.last_wait)
+        format!("hydration[retired={} phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]", self.retired, self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.mutation_constructing, self.mutation_output.value.is_some(), self.diagnostic, self.last_wait)
     }
 
     pub fn drive_active(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, MemberOpenDiagnostic> {
-        drive_hydration_retirement(&mut self.active, cx, grant)
+        let before = cx.retained_progress();
+        let retiring = self.active.is_some();
+        let driven = drive_hydration_retirement(&mut self.active, cx, grant);
+        self.note_retired(cx, before);
+        self.retirement_unfunded = retiring && self.active.is_some() && cx.retained_progress() == before;
+        driven
+    }
+
+    /// 🚧️ Whether only a new turn can go on: the owner being retired asks for more than this turn has left, however much time it still has.
+    pub fn awaits_new_turn(&self) -> bool {
+        self.retirement_unfunded
+    }
+
+    /// 🧹️ Counts a turn that moved bytes or items of a retired owner since `before`.
+    pub(super) fn note_retired(&mut self, cx: &StepContext<'_>, before: RetainedCloneProgress) {
+        if cx.retained_progress() != before {
+            self.retired = self.retired.wrapping_add(1);
+        }
     }
 
     pub(super) fn admit_active<T: semio_framework_value::retirement::RetireOwned>(&mut self, value: T, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<(), MemberOpenDiagnostic> {

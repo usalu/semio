@@ -1,0 +1,147 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🟦️.tsx
+@@ -122,6 +122,17 @@
+   return { kind: "attach", path: localFolderAutosavePathV1(dataDir, identity) };
+ }
+ 
++/** 🛟️ Whether a program boot has a saved document of this app to restore. A saved document wins over the boot example at
++ * every start: an example is opened only when nothing saved is remembered. */
++export function localFolderBootRestoresV1(dataDir: string | undefined, bindings: LocalFolderBindings, program: Readonly<{ pluginId: string; appId: string }>): boolean {
++  return Boolean(dataDir) && bindings.bindings.some((binding) => binding.pluginId === program.pluginId && binding.appId === program.appId);
++}
++
++/** 🚦️ Whether a program's identity may be read, which is what attaches its stored copy: not while its boot example still loads. @see ./🧪️tests/💾️autosave/autosave.test.ts */
++export function localFolderIdentityReadableV1(pluginId: string, instanceId: number, exampleLoadingProgram: string | null): boolean {
++  return exampleLoadingProgram !== `${pluginId}:${instanceId}`;
++}
++
+ /** 🏷️ The name a person knows a folder by: its last path segment. */
+ export function localFolderNameV1(path: string): string {
+   const segments = path.split(/[\\/]+/u).filter((segment) => segment.length > 0);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
+@@ -8,7 +8,7 @@
+ import { syncAttachDocumentIdV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { requestBackboneFilePath, requestBackboneFolderPath } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+-import { commitLocalFoldersConfigMutationV1, localFolderAutoPersistenceV1, localFolderProgramIdentityV1, localFolderReconnectOfferV1, localFolderSupersededBindingsV1, readLocalFolderBindingsV1, type LocalFolderIdentityV1 } from "../../📎️local-folders/🟦️.tsx";
++import { commitLocalFoldersConfigMutationV1, localFolderAutoPersistenceV1, localFolderIdentityReadableV1, localFolderProgramIdentityV1, localFolderReconnectOfferV1, localFolderSupersededBindingsV1, readLocalFolderBindingsV1, type LocalFolderIdentityV1 } from "../../📎️local-folders/🟦️.tsx";
+ import { attachLocalFolder, detachLocalFolder, type LocalFolderBinding, type LocalFolderBindings } from "@semio-tech/framework/config/mutations";
+ import { reduceBootstrapUiState, reduceExecutionTargetUiState, retainInferencePortOwnerAfterCloseV1 } from "../../🪪️host-bootstrap/🟦️.tsx";
+ import { type SyncAttachTargetV1 } from "../../../🔄️ShellSync/🟦️.tsx";
+@@ -305,8 +305,10 @@
+   }, [closeDocument, forgetLocalFolder, requestCloseDocument, syncBackboneUri]);
+ 
+   /** 🪪️ The document identity the focused program holds, read once per program (retried while its channel comes up): the
+-   * key a remembered folder binding is offered back under. */
++   * key a remembered folder binding is offered back under. It is not read while the program's boot example still loads, so a
++   * stored document is attached after the example and replaces it, and the example is never written over it. */
+   const syncTargetProgram = resolveSyncTargetSession();
++  const [exampleLoadingProgram, setExampleLoadingProgram] = useState<string | null>(null);
+   const [syncProgramRead, setSyncProgramRead] = useState<Readonly<{ program: string; identity: LocalFolderIdentityV1 }> | null>(null);
+   const syncProgramKey = syncTargetProgram === null ? null : `${syncTargetProgram.pluginId}#${syncTargetProgram.instanceId}#${syncTargetProgram.app.id}`;
+   const syncProgramIdentity = localFolderProgramIdentityV1(syncProgramRead, syncProgramKey);
+@@ -316,7 +318,7 @@
+     const appId = syncTargetProgram?.app.id;
+     const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === pluginId)?.handle;
+     setSyncProgramRead(null);
+-    if (pluginId === undefined || instanceId === undefined || appId === undefined || plugin === undefined) return;
++    if (pluginId === undefined || instanceId === undefined || appId === undefined || plugin === undefined || !localFolderIdentityReadableV1(pluginId, instanceId, exampleLoadingProgram)) return;
+     let live = true;
+     let timer: ReturnType<typeof setTimeout> | null = null;
+     const read = (attempt: number): void => {
+@@ -331,7 +333,7 @@
+       live = false;
+       if (timer !== null) clearTimeout(timer);
+     };
+-  }, [syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncTargetProgram?.app.id, loadedPlugins]);
++  }, [syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncTargetProgram?.app.id, loadedPlugins, exampleLoadingProgram]);
+   /** 📂️ The remembered folder offered back for the focused program's document, while that document is not attached. */
+   const folderReconnectOffer = useMemo(
+     () => localFolderReconnectOfferV1(localFolderBindings, syncProgramIdentity, new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId))),
+@@ -361,5 +363,5 @@
+     const path = kind === "folder" ? await requestBackboneFolderPath() : await requestBackboneFilePath();
+     if (path) dispatch({ type: "SET_SYNC_DRAFT_PATH", value: path });
+   }, []);
+-  return { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath };
++  return { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, setExampleLoadingProgram };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts
+@@ -17,11 +17,11 @@
+ export function useShellUriAndDocuments(core: ShellCoreAfterApplyHostEffects) {
+   const { resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, cancelSpaceArtifactCreationsForRuntime, backgroundSpaceIndexSessionsRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, tutorialDrivenRef, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, scope, showTransientNoticeRef, syncBackboneUri, uiLocaleRef, hostApp, updateSpacePanel, updateSpacePanelFrom, loadedPluginsRef } = useScopeState({ core });
+   const { openDocument } = useOpenDocument({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef: core.sealedInstancesRef, refreshUiRef: core.refreshUiRef, showTransientNoticeRef, uiLocaleRef });
+-  const { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath } = useCloseDocumentState({ shellStateRef: core.shellStateRef, openDocumentSessionsRef, cancelSpaceArtifactCreationsForRuntime, backboneWorkerRef, backgroundSpaceIndexSessionsRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, socketActorReadyRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, dispatch, retireDocumentAttachment, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, core, tutorialDrivenRef, retireBrowserActorUi, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, closeDocumentRef, scope, resolveSyncTargetSession, loadedPlugins, showTransientNoticeRef, openDocument, syncBackboneUri });
++  const { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, setExampleLoadingProgram } = useCloseDocumentState({ shellStateRef: core.shellStateRef, openDocumentSessionsRef, cancelSpaceArtifactCreationsForRuntime, backboneWorkerRef, backgroundSpaceIndexSessionsRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, socketActorReadyRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, dispatch, retireDocumentAttachment, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, core, tutorialDrivenRef, retireBrowserActorUi, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, closeDocumentRef, scope, resolveSyncTargetSession, loadedPlugins, showTransientNoticeRef, openDocument, syncBackboneUri });
+   const { spawnProgram } = useSpawnProgram({ pluginOpInFlightRef: core.pluginOpInFlightRef, showTransientNoticeRef, uiLocaleRef, loadedPluginsRef, sessionRef, hostApp, updateSpacePanelFrom });
+   return {
+     resolveSyncTargetSession, openDocument, closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone,
+-    folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, spawnProgram
++    folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, setExampleLoadingProgram, spawnProgram
+   };
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx
+@@ -3,6 +3,8 @@
+ import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
+ import { SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
+ import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, type PanelTabSelectionOptions, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
++import { localFolderBootRestoresV1, readLocalFolderBindingsV1 } from "../../📎️local-folders/🟦️.tsx";
++import { readShownExampleV1, writeShownExampleV1 } from "../../🖼️shown-example/🟦️.ts";
+ import { resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
+ import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+@@ -14,7 +16,7 @@
+ /** 🔷 Builds brand, localDocumentOwnerRegistry, hostMode, mobile of usePanelHosting. */
+ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssembly }) {
+   const {
+-    brand, navbarTrailingItems, localDocumentOwnerRegistry, hostMode, mobile, locks, defaults, dispatch, loadedPlugins, session,
++    localDataDir, scope, brand, navbarTrailingItems, localDocumentOwnerRegistry, hostMode, mobile, locks, defaults, dispatch, loadedPlugins, session,
+     instanceFault, localPrograms, uiLocale, uiTerminology, landingAppId, hostAppId, hostControllerId, spacePrograms,
+     windowUiByWindowId, windowEngagementsByWindowId, windowMeasuresByWindowId, appLabelsOverlay,
+     spawnedWindowActivityByWindowId, spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures,
+@@ -75,12 +77,23 @@
+   const initialExampleReady = useInitialExampleReadiness(session ? `${session.pluginId}:${session.instanceId}` : null,!hostMode && !session?.documentInitialized,useCallback(() => {
+     if (!session || !focusedPluginManifest || !focusedApp || !focusedProgram) return;
+     if (exampleOptions.length === 0) return Promise.resolve();
++    if (!locks.exampleId && localFolderBootRestoresV1(localDataDir, readLocalFolderBindingsV1(scope.storage), { pluginId: session.pluginId, appId: session.app.id })) {
++      dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: readShownExampleV1(scope.storage, session.pluginId, session.app.id, exampleOptions) });
++      return Promise.resolve();
++    }
+     const exampleId = resolveBootExampleId(activeExampleId,exampleOptions,defaults.exampleId);
+     return dispatchActiveExample(exampleId);
+-  },[session,focusedPluginManifest,focusedApp,focusedProgram,exampleOptions,activeExampleId,defaults.exampleId,dispatchActiveExample]),useCallback(async () => {
++  },[session,focusedPluginManifest,focusedApp,focusedProgram,exampleOptions,activeExampleId,defaults.exampleId,dispatchActiveExample,locks.exampleId,localDataDir,scope.storage,dispatch]),useCallback(async () => {
+     if (session) await refreshUi(session,{ kind: "full" });
+   },[session,refreshUi]));
+ 
++  useEffect(() => {
++    if (session && initialExampleReady && !hostMode) writeShownExampleV1(scope.storage, session.pluginId, session.app.id, activeExampleId);
++  }, [activeExampleId, initialExampleReady, hostMode, session?.pluginId, session?.app.id, scope.storage]);
++
++  const exampleLoadingProgram = session && !initialExampleReady ? `${session.pluginId}:${session.instanceId}` : null;
++  useEffect(() => core.setExampleLoadingProgram(exampleLoadingProgram), [exampleLoadingProgram]);
++
+   //#region 🎛️PanelTabBarHosting — `buildPanelSelectionProps` is the single source of an anchor's tab
+   const closePeerRightDockAnchors = useCallback((except: Anchor) => {
+     for (const peer of ["top-right", "bottom-right", "right-middle"] as const) {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️shown-example/🟦️.ts
+@@ -0,0 +1,15 @@
++/** 🖼️ Which bundled example the picker names for a program's document, persisted local-only so that the name outlives a reload. */
++import type { StoragePort } from "@semio-tech/framework";
++
++const keyOf = (pluginId: string, appId: string): string => `semio.shell.shown-example.${pluginId}.${appId}`;
++
++/** ✍️ Records the name the picker shows; the empty id says the document is no bundled example. */
++export function writeShownExampleV1(storage: StoragePort, pluginId: string, appId: string, exampleId: string): void {
++  storage.set(keyOf(pluginId, appId), exampleId);
++}
++
++/** 📖️ The recorded name, while the program still offers that example. */
++export function readShownExampleV1(storage: StoragePort, pluginId: string, appId: string, offered: readonly { readonly id: string }[]): string {
++  const kept = storage.get(keyOf(pluginId, appId));
++  return offered.find((example) => example.id === kept)?.id ?? "";
++}

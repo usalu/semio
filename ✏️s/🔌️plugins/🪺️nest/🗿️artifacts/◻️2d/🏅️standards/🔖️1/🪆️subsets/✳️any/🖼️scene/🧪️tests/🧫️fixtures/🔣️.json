@@ -1,0 +1,417 @@
+{
+  "document": {
+    "parts": [
+      {
+        "id": "a",
+        "label": "A",
+        "outline": {
+          "start": [
+            0,
+            0
+          ],
+          "segments": [
+            {
+              "Line": {
+                "to": [
+                  20,
+                  0
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  20,
+                  10
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  0,
+                  10
+                ]
+              }
+            }
+          ]
+        },
+        "holes": [],
+        "quantity": 3,
+        "priority": 0,
+        "value": 1,
+        "orientation": {
+          "Step": {
+            "degrees": 90
+          }
+        },
+        "mirrorable": false,
+        "allowedStockIds": []
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "outline": {
+          "start": [
+            0,
+            0
+          ],
+          "segments": [
+            {
+              "Line": {
+                "to": [
+                  10,
+                  0
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  10,
+                  10
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  0,
+                  10
+                ]
+              }
+            }
+          ]
+        },
+        "holes": [],
+        "quantity": 1,
+        "priority": 0,
+        "value": 1,
+        "orientation": {
+          "Step": {
+            "degrees": 90
+          }
+        },
+        "mirrorable": false,
+        "allowedStockIds": []
+      }
+    ],
+    "stock": [
+      {
+        "id": "board",
+        "label": "Board",
+        "outline": {
+          "Rectangle": {
+            "width": 100,
+            "height": 50
+          }
+        },
+        "holes": [],
+        "zones": [],
+        "quantity": 1,
+        "cost": 1,
+        "remnant": false,
+        "margin": {
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "bottom": 0
+        }
+      }
+    ],
+    "rules": {
+      "spacing": 0,
+      "kerf": 0,
+      "objective": "MinimiseExtent",
+      "partInHole": false,
+      "commonLine": false,
+      "guillotine": false,
+      "startCorner": "BottomLeft",
+      "seed": 1
+    },
+    "placements": [
+      {
+        "partId": "a",
+        "copy": 0,
+        "stockId": "board",
+        "stockCopy": 0,
+        "pose": {
+          "x": 0,
+          "y": 0,
+          "angle": 0,
+          "mirrored": false
+        },
+        "pinned": false
+      },
+      {
+        "partId": "a",
+        "copy": 1,
+        "stockId": "board",
+        "stockCopy": 0,
+        "pose": {
+          "x": 30,
+          "y": 0,
+          "angle": 0,
+          "mirrored": false
+        },
+        "pinned": true
+      },
+      {
+        "partId": "b",
+        "copy": 0,
+        "stockId": "board",
+        "stockCopy": 0,
+        "pose": {
+          "x": 5,
+          "y": 5,
+          "angle": 0,
+          "mirrored": false
+        },
+        "pinned": false
+      }
+    ]
+  },
+  "figures": {
+    "placed": 3,
+    "unplaced": [
+      "a#2"
+    ],
+    "usedStock": 1,
+    "utilisation": 0.1,
+    "usedLength": 50
+  },
+  "overlapping": [
+    [
+      "a#0",
+      "b#0"
+    ]
+  ],
+  "hits": [
+    {
+      "point": [
+        1,
+        1
+      ],
+      "key": "a#0"
+    },
+    {
+      "point": [
+        40,
+        5
+      ],
+      "key": "a#1"
+    },
+    {
+      "point": [
+        14,
+        14
+      ],
+      "key": "b#0"
+    },
+    {
+      "point": [
+        90,
+        40
+      ],
+      "key": null
+    }
+  ],
+  "operations": [
+    {
+      "id": "move",
+      "command": "shift",
+      "keys": [
+        "a#1"
+      ],
+      "by": [
+        5,
+        2
+      ],
+      "poses": {
+        "a#1": [
+          35,
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "id": "align-left",
+      "command": "align-left",
+      "keys": [
+        "a#0",
+        "a#1"
+      ],
+      "poses": {
+        "a#1": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "rotate",
+      "command": "rotate",
+      "keys": [
+        "a#1"
+      ],
+      "degrees": 90,
+      "poses": {
+        "a#1": [
+          45,
+          -5,
+          90
+        ]
+      }
+    },
+    {
+      "id": "mirror-refused",
+      "command": "mirror",
+      "keys": [
+        "a#1"
+      ],
+      "poses": {}
+    },
+    {
+      "id": "duplicate",
+      "command": "duplicate",
+      "keys": [
+        "a#1"
+      ],
+      "poses": {
+        "a#3": [
+          40,
+          10,
+          0
+        ]
+      },
+      "quantity": {
+        "a": 4
+      }
+    },
+    {
+      "id": "pin-all",
+      "command": "pin-all",
+      "keys": [],
+      "pinned": [
+        "a#0",
+        "a#1",
+        "b#0"
+      ]
+    },
+    {
+      "id": "clear-unpinned",
+      "command": "clear-unpinned",
+      "keys": [],
+      "placed": [
+        "a#1"
+      ]
+    }
+  ],
+  "handle": {
+    "selected": [
+      "a#1"
+    ],
+    "pivot": [
+      40,
+      5
+    ],
+    "top": [
+      40,
+      10
+    ],
+    "knobRiseCanvas": 24
+  },
+  "turns": [
+    {
+      "pivot": [
+        0,
+        0
+      ],
+      "from": [
+        10,
+        0
+      ],
+      "to": [
+        0,
+        10
+      ],
+      "degrees": 90
+    },
+    {
+      "pivot": [
+        1,
+        1
+      ],
+      "from": [
+        2,
+        1
+      ],
+      "to": [
+        1,
+        0
+      ],
+      "degrees": -90
+    },
+    {
+      "pivot": [
+        0,
+        0
+      ],
+      "from": [
+        -10,
+        1
+      ],
+      "to": [
+        -10,
+        -1
+      ],
+      "degrees": 11.421186274999286
+    }
+  ],
+  "snaps": [
+    {
+      "keys": [
+        "a#1"
+      ],
+      "degrees": 70,
+      "snapped": 90
+    },
+    {
+      "keys": [
+        "a#1"
+      ],
+      "degrees": 40,
+      "snapped": 0
+    },
+    {
+      "keys": [
+        "a#1"
+      ],
+      "degrees": -80,
+      "snapped": 270
+    },
+    {
+      "keys": [
+        "a#0",
+        "a#1"
+      ],
+      "degrees": 52,
+      "snapped": 45
+    }
+  ],
+  "drop": {
+    "part": "a",
+    "at": [
+      70,
+      30
+    ],
+    "key": "a#2",
+    "pose": [
+      60,
+      25,
+      0
+    ]
+  }
+}

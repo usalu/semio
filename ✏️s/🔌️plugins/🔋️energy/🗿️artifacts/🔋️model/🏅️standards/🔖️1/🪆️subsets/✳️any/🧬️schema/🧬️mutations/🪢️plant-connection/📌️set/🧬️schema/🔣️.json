@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/set-plant-connection/schema.json",
+  "title": "SetPlantConnection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "equipmentId",
+    "heatingLoopId",
+    "coolingLoopId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setPlantConnection"
+    },
+    "equipmentId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Zone equipment",
+          "de": "Zonengerät"
+        },
+        "ref": {
+          "kind": "zoneEquipment"
+        },
+        "order": 10
+      }
+    },
+    "heatingLoopId": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Heating loop",
+          "de": "Heizkreis"
+        },
+        "ref": {
+          "kind": "plantLoop"
+        },
+        "order": 20
+      }
+    },
+    "coolingLoopId": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Cooling loop",
+          "de": "Kühlkreis"
+        },
+        "ref": {
+          "kind": "plantLoop"
+        },
+        "order": 30
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "set-row",
+    "row": "StatePlantConnection",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "plant_connections",
+    "labels": {
+      "en": "Connect coils to loops",
+      "de": "Register an Kreise anschließen"
+    },
+    "semantics": {
+      "verb": "set",
+      "entity": "plant-connection",
+      "kind": "set-plant-connection",
+      "record": "SetPlantConnection"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

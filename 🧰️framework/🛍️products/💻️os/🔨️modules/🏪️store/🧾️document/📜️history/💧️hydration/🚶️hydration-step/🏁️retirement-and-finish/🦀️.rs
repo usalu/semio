@@ -53,7 +53,11 @@ where
         if self.runtime.is_none(){self.phase=Phase::CloseEnvelopeOwners;cx.consume_fuel(1);return PersistedDocumentHydrationStep::Pending(self.progress())}
         let runtime = self.runtime.as_mut().expect("envelope hydration runtime remains retained");
         let owners = self.owners.as_ref().expect("envelope hydration owner catalog remains retained");
-        match drive_hydration_runtime(runtime, &owners.initial_snapshot_retirement, cx, grant) {
+        let before = cx.retained_progress();
+        let driven = drive_hydration_runtime(runtime, &owners.initial_snapshot_retirement, cx, grant);
+        self.note_retired(cx, before);
+        self.retirement_unfunded = matches!(driven, Ok(false)) && cx.retained_progress() == before;
+        match driven {
             Ok(true) => {
                 self.runtime.take();
                 self.phase = Phase::CloseEnvelopeOwners;
@@ -68,6 +72,7 @@ where
     pub(super) fn step_close_envelope_owners(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> PersistedDocumentHydrationStep<P, M> {
         let owners = self.owners.as_mut().expect("envelope hydration owner catalog remains retained");
         let child = RetainedCloneGrant { maximum_items: grant.maximum_items.min(1), maximum_depth: grant.maximum_depth.saturating_sub(1), ..grant };
+        let before = cx.retained_progress();
         let (step, performed) = match cx.with_original_effect(child, |_, effect| owners.close_uninstalled_owners_step(effect)) {
             Ok(Some((Ok(step), performed))) => (step, performed),
             Ok(Some((Err(_), _))) | Err(_) => return self.reject(MemberOpenDiagnostic::Initialization),
@@ -84,6 +89,7 @@ where
             }
             RetainedCloneStep::Progress(progress) => if let Err(diagnostic) = semio_framework_os_store_member_open::record_member_step_performed(cx, progress, performed) { return self.reject(diagnostic); },
         }
+        self.retirement_unfunded = cx.retained_progress() == before;
         PersistedDocumentHydrationStep::Pending(self.progress())
     }
 

@@ -9,8 +9,8 @@ use semio_framework_tool_run::ToolRunIdentity;
 use semio_plugin::{ArtifactInstanceOperationOwner, PluginLifecycleFailure, PluginLifecycleStep, ToolRunJobPort};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
 
-/// 🔑️ What tells one published working graph from another without reading it.
-pub type GraphIdentity = (usize, usize, usize, u64);
+/// 🔑️ The number of a working graph version, which grows whenever the content differs from the held one.
+pub type GraphIdentity = u64;
 
 /// ⏯️ A run action asked of the host and not answered yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,12 +19,21 @@ pub enum RunRequest {
     Finalize,
 }
 
+/// 📮️ A run action on its way to the host, with the run it was asked for, the wanted result and how often the poll waited for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PendingRun {
+    pub request: RunRequest,
+    pub run: Option<(u64, u32)>,
+    pub wanted: Option<u64>,
+    pub polls: u8,
+}
+
 /// 🔗️ The half of the run the instance holds.
 #[derive(Default)]
 pub struct RunLink {
     pub port: Option<ToolRunJobPort>,
     pub job: Option<ToolRunIdentity>,
-    pub requested: Option<(RunRequest, Option<(u64, u32)>)>,
+    pub requested: Option<PendingRun>,
     pub started: Option<u64>,
 }
 
@@ -38,6 +47,18 @@ pub struct RewritingInstanceOwner {
 }
 
 impl RewritingInstanceOwner {
+    /// 🕸️ Holds `graph` and answers its version; equal content keeps the held copy and its version.
+    pub fn hold_graph(&mut self, graph: &SemioGraphSnapshot) -> (GraphIdentity, Arc<SemioGraphSnapshot>) {
+        let version = match &self.graph {
+            Some((version, held)) if held.as_ref() == graph => return (*version, held.clone()),
+            Some((version, _)) => version + 1,
+            None => 0,
+        };
+        let held = Arc::new(graph.clone());
+        self.graph = Some((version, held.clone()));
+        (version, held)
+    }
+
     /// ⏰️ Wakes the live run job, if any.
     pub fn wake(&self) {
         if let Some(port) = self.link.port.as_ref() {

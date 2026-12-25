@@ -1,12 +1,14 @@
 // 📖️ Reader windows and panel fixtures: reader window refresh, concurrent read-only runs in two windows and the running panel fixture with its trace key and start offers.
 
 //#region 🎯️RetargetAndSettings
-/// ⚖️ LAW: the panel needs no prior selection, so it offers the app's only run-declaring tool (fixture `readyTool`).
+/// ⚖️ LAW: the panel needs no prior selection: it offers the active run tool, else the active mode's first, else the first declared
+/// (fixture `readyTool`).
 #[test]
 fn tool_run_panel_offers_the_fixture_ready_tool() {
     for row in fixture()["readyTool"].as_array().expect("ready tool rows") {
         let declared: Vec<&str> = row["declared"].as_array().expect("declared").iter().map(text).collect();
-        assert_eq!(semio_plugin_tool_run::tool_run_ready_tool(row["activeUtility"].as_str(), row["activeTool"].as_str(), &declared), row["expected"].as_str(), "{}", row["id"]);
+        let mode_tools: Vec<&str> = row["modeTools"].as_array().expect("mode tools").iter().map(text).collect();
+        assert_eq!(semio_plugin_tool_run::tool_run_ready_tool(row["activeUtility"].as_str(), row["activeTool"].as_str(), &mode_tools, &declared), row["expected"].as_str(), "{}", row["id"]);
     }
 }
 

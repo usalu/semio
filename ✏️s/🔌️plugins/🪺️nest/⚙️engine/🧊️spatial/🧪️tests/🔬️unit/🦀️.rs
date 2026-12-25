@@ -1,0 +1,735 @@
+//! 🧪️ Behaviour of the 3D engine against the language neutral fixtures of `🧫️fixtures`.
+
+use super::*;
+use semio_s_plugin_nest_foundation::{ProblemMapping, ViolationKind};
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+const MIXED: [&str; 6] = ["📦️boxes", "🔠️ells", "🔻️tetrahedra", "🛢️cylinder", "🕸️mesh-container", "🚧️obstacle"];
+
+/// 🗂️ Folder of the fixtures.
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../🧪️tests/🧫️fixtures")
+}
+
+/// 📇️ Every fixture name, sorted.
+fn names() -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(root()).expect("fixtures").map(|e| e.expect("entry").file_name().into_string().expect("utf-8")).filter(|n| !n.starts_with('.')).collect();
+    out.sort();
+    out
+}
+
+/// 📖️ One fixture document.
+fn fixture(name: &str) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(root().join(name).join("🔣️.json")).expect(name)).expect(name)
+}
+
+fn number(v: &Value, key: &str, default: f64) -> f64 {
+    v.get(key).and_then(Value::as_f64).unwrap_or(default)
+}
+
+fn whole(v: &Value, key: &str) -> Option<u32> {
+    v.get(key).and_then(Value::as_u64).map(|n| n as u32)
+}
+
+fn flag(v: &Value, key: &str, default: bool) -> bool {
+    v.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+fn items<'a>(v: &'a Value, key: &str) -> &'a [Value] {
+    v.get(key).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
+}
+
+fn numbers<const N: usize>(v: &Value) -> [f64; N] {
+    std::array::from_fn(|i| v[i].as_f64().expect("number"))
+}
+
+fn mesh(v: &Value) -> (Vec<[f64; 3]>, Vec<[u32; 3]>) {
+    (items(v, "vertices").iter().map(numbers).collect(), items(v, "triangles").iter().map(|t| numbers::<3>(t).map(|i| i as u32)).collect())
+}
+
+fn shape(v: &Value) -> SpatialShape {
+    if let Some(b) = v.get("box") {
+        return SpatialShape::Box { size: numbers(&b["size"]) };
+    }
+    let (vertices, triangles) = mesh(&v["mesh"]);
+    SpatialShape::Mesh { vertices, triangles }
+}
+
+fn part(v: &Value) -> SpatialPart {
+    let mut out = SpatialPart::new(shape(&v["shape"]), whole(v, "quantity").expect("quantity"));
+    out.priority = number(v, "priority", 0.0) as i32;
+    out.value = number(v, "value", 0.0);
+    out.mass = number(v, "mass", out.mass);
+    out.centre_of_mass = v.get("centreOfMass").filter(|c| !c.is_null()).map(numbers);
+    out.orientations = match &v["orientations"] {
+        Value::Null => OrientationPolicy::default(),
+        Value::String(s) => match s.as_str() {
+            "fixed" => OrientationPolicy::Fixed,
+            "upright" => OrientationPolicy::Upright,
+            "quarter" => OrientationPolicy::Quarter,
+            "free" => OrientationPolicy::Free,
+            other => panic!("orientations {other}"),
+        },
+        list => OrientationPolicy::List(items(list, "list").iter().map(numbers).collect()),
+    };
+    out.stackable = flag(v, "stackable", true);
+    out.max_load = v.get("maxLoad").and_then(Value::as_f64);
+    out.fragile = flag(v, "fragile", false);
+    out.group = whole(v, "group");
+    out.stop = whole(v, "stop");
+    out.clearance = number(v, "clearance", 0.0);
+    out.containers = items(v, "containers").iter().map(|c| c.as_u64().expect("index") as u32).collect();
+    out
+}
+
+fn container(v: &Value) -> SpatialContainer {
+    let s = &v["shape"];
+    let shape_of = if let Some(b) = s.get("box") {
+        ContainerShape::Box { size: numbers(&b["size"]) }
+    } else if let Some(c) = s.get("cylinder") {
+        ContainerShape::Cylinder { radius: number(c, "radius", 0.0), height: number(c, "height", 0.0) }
+    } else {
+        let (vertices, triangles) = mesh(&s["mesh"]);
+        ContainerShape::Mesh { vertices, triangles }
+    };
+    let mut out = SpatialContainer::new(shape_of, whole(v, "quantity").expect("quantity"));
+    out.obstacles = items(v, "obstacles").iter().map(|o| Obstacle { shape: shape(&o["shape"]), position: numbers(&o["position"]), rotation: numbers(&o["rotation"]) }).collect();
+    out.cost = number(v, "cost", out.cost);
+    out.max_mass = v.get("maxMass").and_then(Value::as_f64);
+    out.wall_clearance = number(v, "wallClearance", 0.0);
+    out.loading_side = match v.get("loadingSide").and_then(Value::as_str).unwrap_or("top") {
+        "top" => LoadingSide::Top,
+        "+x" => LoadingSide::PositiveX,
+        "-x" => LoadingSide::NegativeX,
+        "+y" => LoadingSide::PositiveY,
+        "-y" => LoadingSide::NegativeY,
+        other => panic!("loading side {other}"),
+    };
+    out
+}
+
+/// 🧾️ The engine problem of a fixture problem.
+fn problem(v: &Value) -> SpatialProblem {
+    let r = &v["rules"];
+    let defaults = SpatialRules::default();
+    let rules = SpatialRules {
+        clearance: number(r, "clearance", defaults.clearance),
+        objective: match r.get("objective").and_then(Value::as_str).unwrap_or("minimiseHeight") {
+            "minimiseHeight" => SpatialObjective::MinimiseHeight,
+            "minimiseContainers" => SpatialObjective::MinimiseContainers,
+            "minimiseCost" => SpatialObjective::MinimiseCost,
+            "maximiseValue" => SpatialObjective::MaximiseValue,
+            other => panic!("objective {other}"),
+        },
+        min_support: number(r, "minSupport", defaults.min_support),
+        gravity: flag(r, "gravity", defaults.gravity),
+        balance: r.get("balance").filter(|b| !b.is_null()).map(|b| Balance { x: number(b, "x", 0.0), y: number(b, "y", 0.0) }),
+        unload_order: flag(r, "unloadOrder", defaults.unload_order),
+        no_interlocking: flag(r, "noInterlocking", defaults.no_interlocking),
+        cavities: flag(r, "cavities", defaults.cavities),
+        work_limit: r.get("workLimit").and_then(Value::as_u64),
+    };
+    SpatialProblem { parts: items(v, "parts").iter().map(part).collect(), containers: items(v, "containers").iter().map(container).collect(), rules }
+}
+
+/// 📍️ Placements written in a fixture under `key`.
+fn placements(case: &Value, key: &str) -> Vec<SpatialPlacement> {
+    items(case, key)
+        .iter()
+        .map(|p| SpatialPlacement {
+            instance: InstanceId::new(whole(p, "part").expect("part"), whole(p, "copy").expect("copy")),
+            stock: StockId::new(whole(p, "container").expect("container"), whole(p, "containerCopy").expect("containerCopy")),
+            pose: SpatialPose { position: numbers(&p["position"]), rotation: numbers(&p["rotation"]) },
+            hold: match p.get("hold").and_then(Value::as_str).unwrap_or("free") {
+                "free" => Hold::Free,
+                "pinned" => Hold::Pinned,
+                "dragged" => Hold::Dragged,
+                other => panic!("hold {other}"),
+            },
+        })
+        .collect()
+}
+
+fn start(case: &Value) -> SpatialNester {
+    SpatialNester::new(problem(&case["problem"]), &placements(case, "warm"), case.get("seed").and_then(Value::as_u64).unwrap_or(1)).expect("valid problem")
+}
+
+/// 🏃️ Runs about `units` work units.
+fn run(nester: &mut SpatialNester, units: u64) -> Advance {
+    let mut done = 0;
+    nester.step(&mut || {
+        done += 1;
+        done >= units
+    })
+}
+
+/// 🏁️ Runs until nothing is left to try.
+fn finish(nester: &mut SpatialNester) {
+    while nester.step(&mut || false) != Advance::Exhausted {}
+}
+
+fn solved(case: &Value) -> SpatialNester {
+    let mut nester = start(case);
+    finish(&mut nester);
+    nester
+}
+
+fn kinds(violations: &[Violation]) -> BTreeSet<String> {
+    violations.iter().map(|v| v.kind.id().to_owned()).collect()
+}
+
+fn found(nester: &SpatialNester, instance: InstanceId) -> Option<&SpatialPlacement> {
+    nester.best().placements.iter().find(|p| p.instance == instance)
+}
+
+fn assert_valid(problem: &SpatialProblem, nester: &SpatialNester) {
+    assert_eq!(verify(problem, &nester.best().placements), Vec::new());
+}
+
+/// 🔍️ Compares a solved layout with the `expect` object of a fixture.
+fn assert_expected(name: &str, problem: &SpatialProblem, nester: &SpatialNester, expect: &Value) {
+    let layout = &nester.best().placements;
+    let report = report(problem, layout).expect("valid problem");
+    if let Some(placed) = expect.get("placed").and_then(Value::as_u64) {
+        assert_eq!(layout.len() as u64, placed, "{name}: placed");
+    }
+    if let Some(counts) = expect.get("partCounts").and_then(Value::as_array) {
+        let actual: Vec<u64> = (0..problem.parts.len() as u32).map(|p| layout.iter().filter(|l| l.instance.part == p).count() as u64).collect();
+        assert_eq!(actual, counts.iter().map(|c| c.as_u64().expect("count")).collect::<Vec<_>>(), "{name}: part counts");
+    }
+    if let Some(height) = expect.get("maxHeight").and_then(Value::as_f64) {
+        assert!(report.containers.iter().all(|c| c.height <= height + 1e-6), "{name}: height {:?}", report.containers);
+    }
+    let used: BTreeSet<StockId> = layout.iter().map(|l| l.stock).collect();
+    if let Some(stocks) = expect.get("stocks").and_then(Value::as_u64) {
+        assert_eq!(used.len() as u64, stocks, "{name}: containers used");
+    }
+    if let Some(wanted) = expect.get("containerKinds").and_then(Value::as_array) {
+        let actual: BTreeSet<u64> = used.iter().map(|s| u64::from(s.stock)).collect();
+        assert_eq!(actual, wanted.iter().map(|c| c.as_u64().expect("kind")).collect(), "{name}: container kinds");
+    }
+    if let Some(parts) = expect.get("sameContainer").and_then(Value::as_array) {
+        for p in parts.iter().map(|p| p.as_u64().expect("part") as usize) {
+            let stocks: Vec<StockId> = layout.iter().filter(|l| l.instance.part as usize == p).map(|l| l.stock).collect();
+            assert_eq!(stocks.len() as u32, problem.parts[p].quantity, "{name}: group placed");
+            assert!(stocks.windows(2).all(|w| w[0] == w[1]), "{name}: group split {stocks:?}");
+        }
+    }
+    if let Some(order) = expect.get("ascending") {
+        let axis = order["axis"].as_u64().expect("axis") as usize;
+        let at: Vec<f64> = items(order, "parts").iter().map(|p| found(nester, InstanceId::new(p.as_u64().expect("part") as u32, 0)).expect("placed").pose.position[axis]).collect();
+        assert!(at.windows(2).all(|w| w[0] < w[1]), "{name}: order {at:?}");
+    }
+    for (key, within) in [("comWithin", true), ("comOutside", false)] {
+        if let Some(limit) = expect.get(key) {
+            let limit: [f64; 2] = numbers(limit);
+            let ContainerShape::Box { size } = problem.containers[0].shape else { panic!("{name}: balance needs a box") };
+            let com = report.containers[0].centre_of_mass;
+            let inside = (0..2).all(|i| (com[i] - size[i] * 0.5).abs() <= limit[i] * size[i] + 1e-6);
+            assert_eq!(inside, within, "{name}: centre of mass {com:?}");
+        }
+    }
+}
+
+fn relaxed(case: &Value) -> Value {
+    let mut out = case.clone();
+    for (pointer, value) in case["relax"].as_object().expect("relax") {
+        let (parent, key) = pointer.rsplit_once('/').expect("pointer");
+        out["problem"].pointer_mut(parent).and_then(Value::as_object_mut).expect(pointer).insert(key.to_owned(), value.clone());
+    }
+    out["expect"] = case["relaxedExpect"].clone();
+    out
+}
+
+fn check_side(name: &str, case: &Value, solve: bool) {
+    let problem = problem(&case["problem"]);
+    let expect = &case["expect"];
+    if case.get("layout").is_some() {
+        let wanted: BTreeSet<String> = items(expect, "violations").iter().map(|v| v.as_str().expect("id").to_owned()).collect();
+        assert_eq!(kinds(&verify(&problem, &placements(case, "layout"))), wanted, "{name}: hand layout");
+    }
+    if solve {
+        let nester = solved(case);
+        assert_valid(&problem, &nester);
+        assert_expected(name, &problem, &nester, expect);
+    }
+}
+
+/// ⚖️ Solves and judges a fixture, then again with its rule switched off.
+fn check(name: &str) {
+    let case = fixture(name);
+    check_side(name, &case, true);
+    if case.get("relax").is_some() {
+        let other = relaxed(&case);
+        let solve = other["expect"].as_object().expect("expectation").keys().any(|k| k != "violations");
+        check_side(&format!("{name} relaxed"), &other, solve);
+    }
+}
+
+#[test]
+fn boxes_are_all_placed_validly() {
+    check("📦️boxes");
+    check("🗼️height");
+}
+
+#[test]
+fn concave_meshes_are_placed_validly() {
+    check("🔠️ells");
+}
+
+#[test]
+fn tetrahedra_are_placed_validly() {
+    check("🔻️tetrahedra");
+}
+
+#[test]
+fn a_cylinder_is_filled_validly() {
+    check("🛢️cylinder");
+}
+
+#[test]
+fn a_mesh_container_is_filled_validly() {
+    check("🕸️mesh-container");
+}
+
+#[test]
+fn obstacles_are_avoided() {
+    check("🚧️obstacle");
+}
+
+#[test]
+fn support_rule() {
+    check("🪵️support");
+}
+
+#[test]
+fn fragile_rule() {
+    check("🥚️fragile");
+}
+
+#[test]
+fn stackable_rule() {
+    check("🚫️stackable");
+}
+
+#[test]
+fn max_load_rule() {
+    check("🏋️max-load");
+}
+
+#[test]
+fn container_mass_rule() {
+    check("⚖️mass");
+}
+
+#[test]
+fn balance_rule() {
+    check("🎯️balance");
+}
+
+#[test]
+fn unload_order_rule() {
+    check("🚚️unload-order");
+}
+
+#[test]
+fn interlocking_rule() {
+    check("🪝️interlock");
+}
+
+#[test]
+fn part_in_cavity_rule() {
+    check("🕳️cavity");
+}
+
+#[test]
+fn group_rule() {
+    check("👪️group");
+}
+
+#[test]
+fn clearance_rule() {
+    check("↔️clearance");
+}
+
+#[test]
+fn priority_beats_volume() {
+    check("🥇️priority");
+}
+
+#[test]
+fn value_objective() {
+    check("💎️value");
+}
+
+#[test]
+fn cost_objective() {
+    check("💶️cost");
+}
+
+#[test]
+fn several_containers_are_opened() {
+    check("🗃️containers");
+}
+
+#[test]
+fn allowed_containers() {
+    check("🔐️allowed");
+}
+
+#[test]
+fn verify_detects_every_hand_made_violation() {
+    let mut seen = BTreeSet::new();
+    for name in names() {
+        let case = fixture(&name);
+        if case.get("layout").is_some() {
+            check_side(&name, &case, false);
+            seen.extend(items(&case["expect"], "violations").iter().map(|v| v.as_str().expect("id").to_owned()));
+        }
+    }
+    let all = ["overlap", "spacing", "outside-stock", "rotation", "stock-not-allowed", "duplicate", "unknown-instance", "unknown-stock", "support", "load", "fragile", "stackable", "mass", "balance", "unload-order", "interlocked", "group"];
+    assert_eq!(seen, all.iter().map(|&k| k.to_owned()).collect());
+}
+
+#[test]
+fn layouts_do_not_depend_on_the_thread_count() {
+    for name in MIXED {
+        let case = fixture(name);
+        let layouts: Vec<_> = [1, 2, 4]
+            .into_iter()
+            .map(|threads| {
+                let mut nester = start(&case);
+                nester.set_threads(threads);
+                finish(&mut nester);
+                (nester.best().clone(), nester.metrics().work_units)
+            })
+            .collect();
+        assert_eq!(layouts[0], layouts[1], "{name}: 2 threads");
+        assert_eq!(layouts[0], layouts[2], "{name}: 4 threads");
+    }
+}
+
+#[test]
+fn layouts_do_not_depend_on_step_slicing() {
+    for name in ["📦️boxes", "🔠️ells"] {
+        let case = fixture(name);
+        let whole = solved(&case);
+        for slice in [1, 7, 64] {
+            let mut nester = start(&case);
+            while run(&mut nester, slice) != Advance::Exhausted {}
+            assert_eq!(nester.best(), whole.best(), "{name}: slice {slice}");
+            assert_eq!(nester.encode(), whole.encode(), "{name}: slice {slice}");
+        }
+    }
+}
+
+/// 🧰️ Mixed boxes with a work budget no test reaches.
+fn roomy() -> (Value, SpatialProblem) {
+    let mut case = fixture("📦️boxes");
+    case["problem"]["rules"]["workLimit"] = json!(1_000_000);
+    let problem = problem(&case["problem"]);
+    (case, problem)
+}
+
+#[test]
+fn pins_and_drags_are_never_moved() {
+    let (mut case, problem) = roomy();
+    case["warm"] = json!([
+        {"part": 0, "copy": 0, "container": 0, "containerCopy": 0, "position": [170.0, 80.0, 15.0], "rotation": [1.0, 0.0, 0.0, 0.0], "hold": "pinned"},
+        {"part": 1, "copy": 2, "container": 0, "containerCopy": 0, "position": [100.0, 50.0, 20.0], "rotation": [1.0, 0.0, 0.0, 0.0], "hold": "dragged"}
+    ]);
+    let held = placements(&case, "warm");
+    let mut nester = start(&case);
+    for _ in 0..20 {
+        run(&mut nester, 100);
+        for h in &held {
+            assert_eq!(found(&nester, h.instance), Some(h));
+            assert!(nester.live().placements.contains(h));
+        }
+        assert_valid(&problem, &nester);
+    }
+}
+
+#[test]
+fn conflicting_pins_are_kept_and_the_rest_is_nested() {
+    let (mut case, problem) = roomy();
+    case["warm"] = json!([
+        {"part": 1, "copy": 0, "container": 0, "containerCopy": 0, "position": [20.0, 20.0, 20.0], "rotation": [1.0, 0.0, 0.0, 0.0], "hold": "pinned"},
+        {"part": 1, "copy": 1, "container": 0, "containerCopy": 0, "position": [30.0, 20.0, 20.0], "rotation": [1.0, 0.0, 0.0, 0.0], "hold": "pinned"}
+    ]);
+    let mut nester = start(&case);
+    run(&mut nester, 400);
+    assert_eq!(nester.best().placements.len(), 20);
+    let conflicts = verify(&problem, &nester.best().placements);
+    assert_eq!(kinds(&conflicts), BTreeSet::from(["overlap".to_owned()]));
+    assert!(conflicts.iter().all(|v| v.instances == [InstanceId::new(1, 0), InstanceId::new(1, 1)]));
+}
+
+#[test]
+fn amendments_continue_the_run() {
+    let (case, problem) = roomy();
+    let mut nester = start(&case);
+    run(&mut nester, 300);
+    let instance = InstanceId::new(0, 0);
+    let stock = StockId::new(0, 0);
+    let pose = SpatialPose { position: [30.0, 20.0, 15.0], rotation: math::IDENTITY };
+    let apply = |nester: &mut SpatialNester, amendment| {
+        let before = nester.metrics().work_units;
+        nester.amend(amendment).expect("amendment");
+        assert_valid(&problem, nester);
+        run(nester, 200);
+        assert!(nester.metrics().work_units > before, "the run restarted or stopped");
+        assert_valid(&problem, nester);
+    };
+
+    apply(&mut nester, Amendment::Drag { instance, stock, pose });
+    assert_eq!(found(&nester, instance), Some(&SpatialPlacement { instance, stock, pose, hold: Hold::Dragged }));
+
+    apply(&mut nester, Amendment::Drop { instance, stock, pose, pin: true });
+    assert_eq!(found(&nester, instance), Some(&SpatialPlacement { instance, stock, pose, hold: Hold::Pinned }));
+
+    apply(&mut nester, Amendment::Unpin(instance));
+    assert_eq!(found(&nester, instance).map(|p| p.hold), Some(Hold::Free));
+
+    apply(&mut nester, Amendment::Pin(instance));
+    let pinned = *found(&nester, instance).expect("placed");
+    assert_eq!(pinned.hold, Hold::Pinned);
+    run(&mut nester, 500);
+    assert_eq!(found(&nester, instance), Some(&pinned));
+
+    apply(&mut nester, Amendment::Unplace(instance));
+    run(&mut nester, 500);
+    assert_eq!(found(&nester, instance), None);
+    assert!(nester.best().unplaced.contains(&instance));
+
+    apply(&mut nester, Amendment::Restore(instance));
+    run(&mut nester, 2000);
+    assert_eq!(found(&nester, instance).map(|p| p.hold), Some(Hold::Free));
+
+    apply(&mut nester, Amendment::Drop { instance, stock, pose, pin: false });
+    assert!(found(&nester, instance).is_none_or(|p| p.hold == Hold::Free));
+}
+
+#[test]
+fn amendments_naming_nothing_are_refused() {
+    let (case, _) = roomy();
+    let mut nester = start(&case);
+    let ghost = InstanceId::new(9, 0);
+    assert_eq!(nester.amend(Amendment::Unplace(ghost)), Err(NestRefusal::UnknownInstance(ghost)));
+    let stock = StockId::new(0, 3);
+    let drag = Amendment::Drag { instance: InstanceId::new(0, 0), stock, pose: SpatialPose::default() };
+    assert_eq!(nester.amend(drag), Err(NestRefusal::UnknownStock(stock)));
+}
+
+#[test]
+fn a_checkpoint_continues_identically() {
+    for name in ["📦️boxes", "🔠️ells", "🪵️support"] {
+        let case = fixture(name);
+        let problem = problem(&case["problem"]);
+        let mut first = start(&case);
+        run(&mut first, 137);
+        let bytes = first.encode();
+        let mut second = SpatialNester::restore(problem, &bytes).expect("checkpoint");
+        assert_eq!(second.encode(), bytes, "{name}");
+        finish(&mut first);
+        finish(&mut second);
+        assert_eq!(first.best(), second.best(), "{name}");
+        assert_eq!(first.metrics(), second.metrics(), "{name}");
+        assert_eq!(first.encode(), second.encode(), "{name}");
+    }
+}
+
+#[test]
+fn broken_checkpoints_and_problems_are_refused() {
+    let (case, problem) = roomy();
+    let bytes = start(&case).encode();
+    let refused = |problem: SpatialProblem, bytes: &[u8]| SpatialNester::restore(problem, bytes).err().map(|e| e.id());
+    assert_eq!(refused(problem.clone(), &bytes[..bytes.len() - 8]), Some("checkpoint"));
+    let mut other = problem.clone();
+    other.parts[0].quantity += 1;
+    assert_eq!(refused(other, &bytes), Some("checkpoint"));
+    assert_eq!(SpatialNester::new(SpatialProblem { parts: Vec::new(), ..problem }, &[], 1).err(), Some(NestRefusal::EmptyProblem));
+}
+
+#[test]
+fn replacing_the_problem_keeps_placements_and_places_new_parts() {
+    let (case, mut changed) = roomy();
+    let mut nester = start(&case);
+    run(&mut nester, 400);
+    nester.amend(Amendment::Pin(InstanceId::new(0, 0))).expect("placed part");
+    let before = nester.best().clone();
+    let units = nester.metrics().work_units;
+    let mapping = ProblemMapping::identity(changed.parts.len(), changed.containers.len());
+    changed.parts.push(SpatialPart::new(SpatialShape::Box { size: [10.0; 3] }, 2));
+    nester.replace_problem(changed.clone(), &mapping).expect("valid problem");
+    for p in &before.placements {
+        assert_eq!(found(&nester, p.instance), Some(p));
+    }
+    run(&mut nester, 1000);
+    assert!(nester.metrics().work_units > units);
+    assert_eq!(nester.best().placements.len(), before.placements.len() + 2);
+    assert_valid(&changed, &nester);
+}
+
+/// 🧊️ Two free cubes at both ends of a long container, the first one optionally pinned.
+fn two_cubes(hold: Hold) -> (SpatialNester, SpatialProblem, Vec<SpatialPlacement>) {
+    let cube = SpatialPart::new(SpatialShape::Box { size: [30.0; 3] }, 2);
+    let long = SpatialContainer::new(ContainerShape::Box { size: [100.0, 40.0, 40.0] }, 1);
+    let problem = SpatialProblem { parts: vec![cube], containers: vec![long], rules: SpatialRules::default() };
+    let at = |copy, x, hold| SpatialPlacement { instance: InstanceId::new(0, copy), stock: StockId::new(0, 0), pose: SpatialPose { position: [x, 15.0, 15.0], rotation: math::IDENTITY }, hold };
+    let warm = vec![at(0, 15.0, Hold::Free), at(1, 85.0, hold)];
+    (SpatialNester::new(problem.clone(), &warm, 1).expect("valid problem"), problem, warm)
+}
+
+#[test]
+fn replacing_the_problem_unplaces_only_what_became_invalid() {
+    let (mut nester, mut changed, warm) = two_cubes(Hold::Free);
+    changed.containers[0].shape = ContainerShape::Box { size: [60.0, 40.0, 40.0] };
+    nester.replace_problem(changed.clone(), &ProblemMapping::identity(1, 1)).expect("valid problem");
+    assert_eq!(found(&nester, warm[0].instance), Some(&warm[0]));
+    assert_ne!(found(&nester, warm[1].instance).map(|p| p.pose), Some(warm[1].pose));
+    assert_valid(&changed, &nester);
+}
+
+#[test]
+fn replacing_the_problem_keeps_pins() {
+    let (mut nester, mut changed, warm) = two_cubes(Hold::Pinned);
+    changed.containers[0].shape = ContainerShape::Box { size: [60.0, 40.0, 40.0] };
+    nester.replace_problem(changed, &ProblemMapping::identity(1, 1)).expect("valid problem");
+    assert_eq!(found(&nester, warm[1].instance), Some(&warm[1]));
+}
+
+#[test]
+fn replacing_the_problem_renumbers_parts() {
+    let (case, mut changed) = roomy();
+    let mut nester = start(&case);
+    run(&mut nester, 400);
+    let before = nester.best().clone();
+    changed.parts.remove(0);
+    let mapping = ProblemMapping { parts: vec![None, Some(0), Some(1)], stock: vec![Some(0)] };
+    nester.replace_problem(changed.clone(), &mapping).expect("valid problem");
+    for p in before.placements.iter().filter(|p| p.instance.part > 0) {
+        let renamed = SpatialPlacement { instance: mapping.instance(p.instance).expect("kept"), ..*p };
+        assert_eq!(found(&nester, renamed.instance), Some(&renamed));
+    }
+    assert!(nester.best().placements.iter().all(|p| p.instance.part < 2));
+    assert_valid(&changed, &nester);
+}
+
+#[test]
+fn nearest_valid_snaps_an_overlapping_drag() {
+    let (_, problem, warm) = two_cubes(Hold::Free);
+    let mut moved = warm[1];
+    assert_eq!(nearest_valid(&problem, &warm, moved), Some(moved.pose));
+    moved.pose.position = [35.0, 15.0, 15.0];
+    let pose = nearest_valid(&problem, &warm, moved).expect("room beside the other cube");
+    assert!((pose.position[0] - 45.0).abs() <= 1.0, "{pose:?}");
+    assert_eq!(verify(&problem, &[warm[0], SpatialPlacement { pose, ..moved }]), Vec::new());
+}
+
+#[test]
+fn nearest_valid_gives_up_in_a_full_container() {
+    let cube = SpatialPart::new(SpatialShape::Box { size: [40.0; 3] }, 2);
+    let tight = SpatialContainer::new(ContainerShape::Box { size: [40.0; 3] }, 1);
+    let problem = SpatialProblem { parts: vec![cube], containers: vec![tight], rules: SpatialRules::default() };
+    let at = |copy| SpatialPlacement { instance: InstanceId::new(0, copy), stock: StockId::new(0, 0), pose: SpatialPose { position: [20.0; 3], rotation: math::IDENTITY }, hold: Hold::Free };
+    assert_eq!(nearest_valid(&problem, &[at(0)], at(1)), None);
+}
+
+#[test]
+fn report_names_support_load_mass_and_loading_order() {
+    let mut case = fixture("🪵️support");
+    case["problem"]["parts"][0]["mass"] = json!(10);
+    case["problem"]["parts"][1]["mass"] = json!(4);
+    case["layout"][1]["position"] = json!([30, 30, 75]);
+    case["problem"]["parts"][1]["shape"] = json!({"box": {"size": [60, 60, 30]}});
+    let problem = problem(&case["problem"]);
+    let report = report(&problem, &placements(&case, "layout")).expect("valid problem");
+    let (a, b) = (InstanceId::new(0, 0), InstanceId::new(1, 0));
+    let of = |id| report.supports.iter().find(|s| s.instance == id).expect("reported");
+    assert_eq!((of(b).support, of(b).supporters.clone()), (1.0, vec![a]));
+    assert!((of(a).carried - 4.0).abs() < 1e-9 && of(b).carried == 0.0);
+    let cargo = &report.containers[0];
+    assert_eq!((cargo.stock, cargo.mass, cargo.height), (StockId::new(0, 0), 14.0, 90.0));
+    assert!((cargo.centre_of_mass[2] - 600.0 / 14.0).abs() < 1e-9);
+    assert!((cargo.fill - 324_000.0 / 600_000.0).abs() < 1e-9);
+    assert_eq!(report.sequence, vec![a, b]);
+}
+
+#[test]
+fn metrics_describe_the_best_layout() {
+    let (case, problem) = roomy();
+    let mut nester = start(&case);
+    run(&mut nester, 500);
+    let metrics = nester.metrics();
+    assert_eq!((metrics.placed, metrics.unplaced, metrics.used_stock), (20, 0, 1));
+    assert!((metrics.utilization - 748_000.0 / 2_000_000.0).abs() < 1e-9);
+    assert_eq!(metrics.used_length, report(&problem, &nester.best().placements).expect("valid problem").containers[0].height);
+    assert!(metrics.history.windows(2).all(|w| w[0].work_units <= w[1].work_units) && !metrics.history.is_empty());
+}
+
+#[test]
+#[ignore = "writes layouts for the Python oracle into NEST_SPATIAL_OUT"]
+fn export_layouts() {
+    let out = PathBuf::from(std::env::var_os("NEST_SPATIAL_OUT").expect("NEST_SPATIAL_OUT"));
+    std::fs::create_dir_all(&out).expect("output folder");
+    let cases: BTreeMap<String, Value> = names().into_iter().map(|n| (n.clone(), fixture(&n))).collect();
+    for (name, case) in cases {
+        let layout: Vec<Value> = solved(&case)
+            .best()
+            .placements
+            .iter()
+            .map(|p| json!({"part": p.instance.part, "copy": p.instance.copy, "container": p.stock.stock, "containerCopy": p.stock.copy, "position": p.pose.position, "rotation": p.pose.rotation}))
+            .collect();
+        std::fs::write(out.join(format!("{name}.json")), json!({"problem": case["problem"], "layout": layout}).to_string()).expect("write");
+    }
+}
+
+/// 🧨️ With the solver's clash test blinded, the independent judge still keeps overlaps out of `best`.
+#[test]
+fn a_broken_solver_predicate_never_reaches_the_best_layout() {
+    let mut problem = SpatialProblem {
+        parts: vec![SpatialPart::new(SpatialShape::Box { size: [10.0; 3] }, 8)],
+        containers: vec![SpatialContainer::new(ContainerShape::Box { size: [40.0, 40.0, 40.0] }, 1)],
+        rules: SpatialRules::default(),
+    };
+    problem.rules.work_limit = Some(200);
+    let mut nester = SpatialNester::new(problem.clone(), &[], 1).expect("valid problem");
+    while nester.step(&mut || false) != Advance::Exhausted {}
+    let [first, second] = [nester.best().placements[0], nester.best().placements[1]];
+    shape::BLIND.set(true);
+    nester.amend(Amendment::Drag { instance: first.instance, stock: second.stock, pose: second.pose }).expect("amend");
+    let layout = nester.best().placements.clone();
+    let caught = verify(&problem, &[second, SpatialPlacement { instance: first.instance, ..second }]);
+    shape::BLIND.set(false);
+    assert!(caught.iter().any(|v| v.kind == ViolationKind::Overlap), "{caught:?}");
+    assert_eq!(verify(&problem, &layout), Vec::new());
+}
+
+#[test]
+fn the_solver_clash_test_sees_every_crossing_the_judge_sees() {
+    use crate::shape::{clash, penetrates, Solid};
+    let flat = [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 10.0, 0.0]];
+    assert!(penetrates(&flat, &[[2.0, 2.0, -1.0], [2.0, 2.0, 1.0], [8.0, 8.0, 1.0]]));
+    assert!(!penetrates(&flat, &[[2.0, 2.0, 0.0], [2.0, 2.0, 1.0], [8.0, 8.0, 1.0]]));
+    let shape = SpatialShape::Mesh { vertices: vec![[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 10.0, 0.0], [0.0, 0.0, 10.0]], triangles: vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]] };
+    let mut problem = SpatialProblem { parts: vec![SpatialPart::new(shape.clone(), 2)], containers: vec![SpatialContainer::new(ContainerShape::Box { size: [100.0; 3] }, 1)], ..SpatialProblem::default() };
+    problem.rules.gravity = false;
+    problem.parts[0].orientations = OrientationPolicy::Free;
+    let rotations = model::rotations(&OrientationPolicy::Free);
+    let mut rng = semio_s_plugin_nest_foundation::Rng::from_seed(7);
+    let mut crossings = 0;
+    for _ in 0..4000 {
+        let (p, q) = (rotations[rng.next_range(0, rotations.len() as u64) as usize], rotations[rng.next_range(0, rotations.len() as u64) as usize]);
+        let at = [50.0; 3];
+        let to: [f64; 3] = std::array::from_fn(|_| 50.0 + 20.0 * (rng.next_f64() - 0.5));
+        let place = |copy: u32, rotation, position| SpatialPlacement { instance: InstanceId::new(0, copy), stock: StockId::new(0, 0), pose: SpatialPose { position, rotation }, hold: Hold::Free };
+        if verify(&problem, &[place(0, p, at), place(1, q, to)]).iter().any(|v| v.kind == ViolationKind::Overlap) {
+            crossings += 1;
+            assert!(clash(&Solid::new(&shape, p), at, &Solid::new(&shape, q), to, 0.0), "missed overlap {p:?} {q:?} {to:?}");
+        }
+    }
+    assert!(crossings > 100);
+}

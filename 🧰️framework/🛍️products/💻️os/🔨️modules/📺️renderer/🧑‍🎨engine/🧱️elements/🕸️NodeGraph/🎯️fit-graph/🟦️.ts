@@ -10,6 +10,14 @@ export function fitGraphCameraV1(nodes: readonly NodeGraphNodeRecord[] | undefin
   return content ? dagFitCamera(content, width, height) : null;
 }
 
+/** 🚪️ The camera a surface without a stored one opens on: the whole graph, never enlarged. `null` keeps the scene's camera: it is a stored one,
+ * there is nothing to frame, or the surface has no size yet. The engine takes it with the first graph it is shown and keeps its own afterwards. */
+export function openingGraphCameraV1(stored: DagCameraState | null | undefined, nodes: readonly NodeGraphNodeRecord[] | undefined, width: number, height: number): DagCameraState | null {
+  if (stored && (stored.x !== 0 || stored.y !== 0 || stored.zoom !== 1) || width < 8 || height < 8) return null;
+  const fitted = fitGraphCameraV1(nodes, width, height);
+  return fitted && { ...fitted, zoom: Math.min(fitted.zoom, 1) };
+}
+
 /** 🔲️ Fits one mounted graph surface and persists the camera; answers whether it did. */
 export type NodeGraphFitRunnerV1 = () => boolean;
 

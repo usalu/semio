@@ -43,8 +43,18 @@
       "valid": false
     },
     {
-      "id": "1024-square",
+      "id": "large-canvas",
+      "bytes": 1048576,
+      "valid": true
+    },
+    {
+      "id": "largest-canvas",
       "bytes": 4194304,
+      "valid": true
+    },
+    {
+      "id": "unoffered-square",
+      "bytes": 36864,
       "valid": false
     }
   ],

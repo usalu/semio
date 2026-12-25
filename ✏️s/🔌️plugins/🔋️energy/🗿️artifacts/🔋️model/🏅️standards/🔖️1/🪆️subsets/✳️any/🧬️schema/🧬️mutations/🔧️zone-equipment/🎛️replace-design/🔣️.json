@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔧️zone-equipment/🎛️replace-design",
+  "semanticKind": "replace-zone-equipment-design",
+  "displayName": "Replace Zone Equipment Design",
+  "emoji": "🎛️",
+  "aggregateVariant": "ReplaceZoneEquipmentDesign",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "replace-zone-equipment-design",
+  "binaryTag": 340,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

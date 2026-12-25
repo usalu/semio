@@ -1,0 +1,21 @@
+{
+  "model": {
+    "doors": {
+      "inserted": [
+        {
+          "index": 0,
+          "row": {
+            "id": 7,
+            "name": "DOOR SOUTH",
+            "surface_id": 3,
+            "construction_id": 2,
+            "area_m2": 1.89,
+            "height_m": 2.1,
+            "sill_height_m": 0.0,
+            "vertices_m": []
+          }
+        }
+      ]
+    }
+  }
+}

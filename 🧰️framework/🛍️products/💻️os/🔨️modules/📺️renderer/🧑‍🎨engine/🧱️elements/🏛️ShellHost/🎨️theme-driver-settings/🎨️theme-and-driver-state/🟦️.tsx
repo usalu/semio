@@ -1,16 +1,17 @@
 /** 🎨️ The theme and driver state and the theme save callbacks of the theme driver settings hook. */
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
+import { useShellSite } from "../../../🧭️SiteNavigation/🟦️.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { type LocalizedLabel } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type UiPreferencesConfigMutation, setCustomDriver, setCustomTheme, setDriver, setKeybindingOverride as setKeybindingOverrideMutation, setTheme } from "@semio-tech/framework/config/mutations";
 import { buildKeysByActionId, builtinUiDrivers, builtinUiThemes, composeControlKeybindings, SHELL_KEYBINDINGS, DEFAULT_UI_DRIVER, patchUiThemeGeometry, parseUiTheme, serializeUiTheme, type ThemeAppearanceName, type ThemePaletteGroup, UI_TERMINOLOGY_NATIVE, type UiDriver, type UiTheme } from "@semio-tech/ui-react";
 import { canonicalUiDriver, canonicalUiTheme, commitUiPreferenceOnLaneV1, foldUiPreferenceLanePageV1, LOCAL_ONLY_UI_PREFERENCE_VOCABULARY_V1, readUiPreferenceLane, UI_PREFERENCE_UNSHARED_TEXT_V1, UI_PREFERENCES_LANE_SCHEMA_V1, uiPreferenceEnvelopeTextV1, uiPreferenceLaneKeyV1 } from "../../../🎚️UiPreferences/🟦️.ts";
-import { buildOsCommands, showShortcutOverview } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { NOTED_OS_COMMAND_LABEL_KEYS_V1, buildOsCommands, showShortcutOverview } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { downloadMediaExport, requestFileOpen } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
-import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
+import { OPEN_HUB_COMMAND_ID, resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { type SettingsHostApi } from "../../../📌️ChromePanels/⚙️settings-general/🟦️.tsx";
 import { appShortcutRowsV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
@@ -63,21 +64,21 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
   );
   const openShortcutOverview = useCallback(() => showShortcutOverview(dispatch), [dispatch]);
   useShortcutOverviewKey(openShortcutOverview, uiKeybindingOverrides);
+  const site = useShellSite();
   const osCommands = useMemo(
-    () => buildOsCommands(uiThemeList, [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])], activeIntroduction != null, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, uiTerminology, uiLocale, hasOpenArtifactSurfaces, { appearance: uiAppearance, themeId: uiThemeId, layout: uiLayout, locale: uiLocale, terminology: uiTerminology, driver: uiDriverId }, offersNewDocumentV1(session?.app)),
-    [uiThemeList, session?.app, session?.app.terminologies, activeIntroduction, uiLocale, uiTerminology, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, hasOpenArtifactSurfaces, uiAppearance, uiThemeId, uiLayout, uiDriverId],
+    () => buildOsCommands(uiThemeList, [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])], activeIntroduction != null, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, uiTerminology, uiLocale, hasOpenArtifactSurfaces, { appearance: uiAppearance, themeId: uiThemeId, layout: uiLayout, locale: uiLocale, terminology: uiTerminology, driver: uiDriverId }, offersNewDocumentV1(session?.app)).filter((command) => !site || command.id !== OPEN_HUB_COMMAND_ID),
+    [site, uiThemeList, session?.app, session?.app.terminologies, activeIntroduction, uiLocale, uiTerminology, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, hasOpenArtifactSurfaces, uiAppearance, uiThemeId, uiLayout, uiDriverId],
   );
 
   /** 🧭️ Direct theme/appearance/locale/terminology/driver/layout setters below (settings panel, theme/driver
    * editors) bypass `dispatchOsCommand`'s named-command path entirely — this reuses the exact same `os.*`
-   * command id (and its `osCommands`-resolved, locale-adapted label) so a direct-path change folds together
-   * with a command-palette-triggered one in the history panel regardless of which path triggered it. */
+   * command id and label key so a direct-path change folds together with a command-palette-triggered one in the
+   * history panel, which reads in whatever language is chosen later. */
   const noteOsCommand = useCallback(
-    (commandId: string, detail?: Record<string, unknown>) => {
-      const rawLabel = osCommands.find((entry) => entry.id === commandId)?.label as LocalizedLabel | string | undefined;
-      noteShellCommand(commandId, manifestLabelTextV1(rawLabel ?? commandId, uiTerminology), detail);
+    (commandId: keyof typeof NOTED_OS_COMMAND_LABEL_KEYS_V1, detail?: Record<string, unknown>) => {
+      noteShellCommand(commandId, shellLabelTextV1(NOTED_OS_COMMAND_LABEL_KEYS_V1[commandId]), detail);
     },
-    [osCommands, noteShellCommand, uiTerminology],
+    [noteShellCommand],
   );
 
   const commitUiPreference = useCallback(

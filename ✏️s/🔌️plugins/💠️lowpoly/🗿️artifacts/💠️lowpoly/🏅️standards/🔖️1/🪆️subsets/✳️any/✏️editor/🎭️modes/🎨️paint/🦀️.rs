@@ -25,7 +25,7 @@ pub fn definition() -> ModeDefinition {
 pub fn layout() -> NamedLayout {
     create_named_layout(
         LOWPOLY_PLAY_LAYOUT_PAINT,
-        "Paint / Malen",
+        LocalizedLabel::native("Paint", "Malen"),
         crate::lowpoly_layout(&[model::LOWPOLY_PLAY_WINDOW_MAIN, uv::LOWPOLY_PLAY_WINDOW_UV], &[0.6, 0.4]),
         "builtin",
         Some("paintbrush".into()),

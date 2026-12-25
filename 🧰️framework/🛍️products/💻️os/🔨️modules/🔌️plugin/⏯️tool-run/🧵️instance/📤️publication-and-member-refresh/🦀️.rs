@@ -9,9 +9,9 @@ const RUN_PUBLICATION_SHARE: RetainedCloneGrant = RetainedCloneGrant { maximum_i
 const RUN_PUBLICATION_WORK: u64 = 64 << 10;
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> ToolRunCtx<'ctx, A, M, X> {
-    pub(super) fn reject_tool_run_publication(&mut self, run: u64, generation: u32) -> Result<(), Fault> {
+    pub(super) fn reject_tool_run_publication(&mut self, run: u64, generation: u32, reason: u16) -> Result<(), Fault> {
         let Some(entry) = selected_entry_mut!(self.tool_runs) else { return Ok(()) };
-        entry.framework_step(ToolRunStepKind::Danger, TOOL_RUN_REASON_CONFLICT, &[ToolRunStepArg::Unsigned(entry.provisional.len() as u64)]);
+        entry.framework_step(ToolRunStepKind::Danger, reason, &[ToolRunStepArg::Unsigned(entry.provisional.len() as u64)]);
         if let Some(finalize)=entry.finalize.as_mut(){finalize.phase=ToolRunFinalizePhase::Closing;finalize.rejected=true;}
         self.tool_runs.close_current_job();
         let _=(run,generation);
@@ -30,7 +30,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if finalize.publication.is_none(){
             if entry.provisional.is_empty(){let d=RetirementDemand{copy_bytes:size_of::<ToolRunFinalizePhase>(),depth:1,..Default::default()};if cx.retained_work_can_enter(d){finalize.phase=ToolRunFinalizePhase::Closing;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);}return Ok(())}
             if !self.stores.store.parts_ref().log.operation_wire.as_ref().is_some_and(|wire|wire.original_message_admission.is_some()){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original ToolRun publication requires its installed native causal encoder").into())}
-            if entry.actor.as_str()!=self.stores.store.local_actor_id().0.as_str(){return self.reject_tool_run_publication(run,generation).map_err(Into::into)}
+            if entry.actor.as_str()!=self.stores.store.local_actor_id().0.as_str(){return self.reject_tool_run_publication(run,generation, TOOL_RUN_REASON_CONFLICT).map_err(Into::into)}
             if !finalize.ingress.actor_ready(){let turn=finalize.ingress.admit_actor(&entry.actor,grant);semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(())}
             if finalize.ingress.transaction.is_none(){let clock=semio_framework_tool_machine::authoring_clock(run);if let Some(p)=finalize.ingress.admit_transaction(&entry.actor,&clock,self.app.instance_id().await,&entry.tool_id,grant)?{cx.consume_retained(p)?;cx.consume_fuel(p.copied_items as u64);}return Ok(())}
             let mut group=[0;32];let group=entry.identity.id.group_id_into(&mut group);
@@ -242,7 +242,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let decoded = self.child_composition.children.get(&(member.slot.clone(), member.child_id.clone())).map(|child| child.member.visit_member(ToolRunMemberEmit { slot: &member.slot, child_id: &member.child_id, ops: &member.ops, emit: &mut member.emit, owner:&mut member.emission_owner, grant, effect }));
             match decoded {
                 Some(Ok((_,progress)))=>{self.tool_runs.retain_original_receipt(grant,progress)?;return Ok(());},
-                _ => return self.reject_tool_run_publication(run, generation),
+                _ => return self.reject_tool_run_publication(run, generation, TOOL_RUN_REASON_CONFLICT),
             }
         }
         let finalize=entry.finalize.as_mut().ok_or_else(||tool_run_slot_lost("member finalizer"))?;

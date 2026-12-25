@@ -50,6 +50,14 @@ pub fn group(id: &str, label: &str, children: Vec<BuiltNode>) -> UiAssemblyResul
     ui_admit(ui_admit(ui_admit(ui::tree_item(ui_label(label)?).try_id(id))?.try_children(children))?.try_build())
 }
 
+/// 🏷️ A list entry titled by what the respondent reads; the stored name follows as a hint when it differs.
+fn named_group(id: &str, title: Option<&str>, name: &str, children: Vec<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
+    let shown = title.filter(|title| !title.trim().is_empty()).unwrap_or(name);
+    let item = ui_admit(ui::tree_item(ui::Label(ui::UiText::clipped(shown))).try_id(id))?;
+    let item = if shown == name { item } else { item.description(ui::UiText::clipped(name)) };
+    ui_admit(ui_admit(item.try_children(children))?.try_build())
+}
+
 fn property_label<'a>(field: &str, labels: &'a FormsLabels) -> &'a str {
     match field {
         "kind" => labels.kind.as_str(), "label" => labels.label.as_str(), "description" => labels.description.as_str(),
@@ -58,6 +66,7 @@ fn property_label<'a>(field: &str, labels: &'a FormsLabels) -> &'a str {
         "step" => labels.step_field.as_str(), "unit" => labels.unit.as_str(), "schema" => labels.schema.as_str(),
         "text" => labels.text.as_str(), "src" => labels.src.as_str(), "accept" => labels.accept.as_str(),
         "exampleId" => labels.example_id.as_str(),
+        "expression" => labels.formula.as_str(), "score.points" => labels.points.as_str(), "score.correct" => labels.correct_answer.as_str(),
         "appearance" => labels.appearance.as_str(), "allowOther" => labels.allow_other.as_str(),
         "optionLines" => labels.option_lines.as_str(), "rowLines" => labels.matrix_rows.as_str(), "alt" => labels.alt_text.as_str(),
         "rules.minLength" => labels.rule_min_length.as_str(), "rules.maxLength" => labels.rule_max_length.as_str(),
@@ -80,6 +89,9 @@ fn property_value(question: &FormQuestion, field: &str) -> String {
         "text" => question.text.clone().unwrap_or_default(), "src" => question.src.clone().unwrap_or_default(),
         "accept" => question.accept.clone().unwrap_or_default(), "exampleId" => question.example_id.clone().unwrap_or_default(),
         "alt" => question.alt.clone().unwrap_or_default(),
+        "expression" => question.expression.as_ref().and_then(crate::schema::definition::formula::format).unwrap_or_default(),
+        "score.points" => question.score.as_ref().map(|score| score.points.to_string()).unwrap_or_default(),
+        "score.correct" => question.score.as_ref().map(|score| crate::schema::definition::correct_text(question, &score.correct)).unwrap_or_default(),
         "optionLines" => lines(question.options.as_deref()), "rowLines" => lines(question.rows.as_deref()),
         rule if rule.starts_with("rules.") => rule_value(question, &rule["rules.".len()..]),
         _ => String::new(),
@@ -156,7 +168,19 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
         }
         return row(&id, label, select, "patchQuestions", args);
     }
+    if field == "score.correct" && matches!(question.kind.as_str(), "single" | "boolean") {
+        let choices: Vec<(&str, &str)> = if question.kind == "boolean" { vec![("true", labels.yes.as_str()), ("false", labels.no.as_str())] } else { question.options.iter().flatten().map(|option| (option.value.as_str(), option.label.as_str())).collect() };
+        let current = match question.score.as_ref().map(|score| &score.correct) {
+            Some(semio_framework_value::DslValue::Bool(flag)) => flag.to_string(),
+            Some(semio_framework_value::DslValue::String(value)) => value.clone(),
+            _ => String::new(),
+        };
+        let mut select = ui_admit(ui::select(ui_text_value(current)?).try_item(ui_text_value("")?, ui_label(labels.no_correct_answer.as_str())?))?;
+        for (value, label) in choices { select = ui_admit(select.try_item(ui_text_value(value)?, ui_label(label)?))?; }
+        return row(&id, label, select, "patchQuestions", args);
+    }
     let kind = match field {
+        "score.points" => ui::InputKind::Number,
         "min" | "max" | "step" | "rules.minLength" | "rules.maxLength" | "rules.minSelected" | "rules.maxSelected" => ui::InputKind::Number,
         "rules.earliest" | "rules.latest" if question.kind == "date" => ui::InputKind::Date,
         "description" | "text" | "optionLines" | "rowLines" => ui::InputKind::LongText,
@@ -174,7 +198,7 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
 pub fn option_row(question: &FormQuestion, option: &crate::FormQuestionOption, labels: &FormsLabels) -> UiAssemblyResult<BuiltNode> {
     let id = format!("forms-play-inspector.option.{}", option.value);
     let ids = || question_ids(&[question.id.clone()]);
-    group(&id, &option.value, vec![
+    named_group(&id, Some(&option.label), &option.value, vec![
         text_row(&format!("{id}.value"), labels.value.as_str(), &option.value, "patchQuestionOptions", arguments(vec![("field", ui_value_text("value")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
         text_row(&format!("{id}.label"), labels.label.as_str(), &option.label, "patchQuestionOptions", arguments(vec![("field", ui_value_text("label")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
         text_row(&format!("{id}.src"), labels.option_image.as_str(), option.src.as_deref().filter(|src| fits(src)).unwrap_or(""), "patchQuestionOptions", arguments(vec![("field", ui_value_text("src")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
@@ -187,7 +211,7 @@ pub fn option_row(question: &FormQuestion, option: &crate::FormQuestionOption, l
 pub fn vector_row(question: &FormQuestion, field: &crate::FormVectorField, labels: &FormsLabels) -> UiAssemblyResult<BuiltNode> {
     let id = format!("forms-play-inspector.vector.{}", field.key);
     let args = |property: &str| arguments(vec![("field", ui_value_text(property)?), ("fieldKey", ui_value_text(&field.key)?), ("questionId", ui_value_text(&question.id)?)]);
-    group(&id, &field.key, vec![
+    named_group(&id, field.label.as_deref(), &field.key, vec![
         text_row(&format!("{id}.label"), labels.label.as_str(), field.label.as_deref().unwrap_or(&field.key), "patchVectorField", args("label")?)?,
         input_row(&format!("{id}.value"), labels.default.as_str(), ui::InputKind::Number, field.value.map(|value| value.to_string()).unwrap_or_default(), "patchVectorField", args("value")?)?,
         button(&format!("{id}.remove"), labels.remove.as_str(), "removeVectorField", arguments(vec![("fieldKey", ui_value_text(&field.key)?), ("questionId", ui_value_text(&question.id)?)])?)?,

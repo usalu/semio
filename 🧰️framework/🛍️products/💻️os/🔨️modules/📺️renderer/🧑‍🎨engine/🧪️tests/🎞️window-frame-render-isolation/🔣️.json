@@ -1,0 +1,13 @@
+{
+  "law": "The footer renders only for a change it shows. A tool key and an edit of an unattended history show nothing in it; opening a panel does. A press on the footer after those steps still sees the newest tool.",
+  "anchor": "bottom-left",
+  "steps": [
+    { "name": "tool key arms the utility", "dispatch": [{ "type": "SET_ACTIVE_UTILITY", "windowId": "plan", "utilityId": "wall" }], "footerRenders": 0 },
+    { "name": "tool key arms the tool", "dispatch": [{ "type": "SET_ACTIVE_TOOL", "toolId": "wall" }], "footerRenders": 0 },
+    { "name": "edit adds a history row", "dispatch": [], "historyRows": 1, "footerRenders": 0 },
+    { "name": "second edit adds a history row", "dispatch": [], "historyRows": 2, "footerRenders": 0 },
+    { "name": "tool key arms another tool", "dispatch": [{ "type": "SET_ACTIVE_TOOL", "toolId": "door" }], "footerRenders": 0 },
+    { "name": "a panel opens", "dispatch": [{ "type": "SET_PANEL_VISIBLE", "anchor": "bottom-left", "value": true }], "footerRenders": 1 }
+  ],
+  "pressSees": "window"
+}

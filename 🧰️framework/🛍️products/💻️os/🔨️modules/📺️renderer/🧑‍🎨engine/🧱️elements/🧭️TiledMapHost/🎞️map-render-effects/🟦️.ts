@@ -4,6 +4,7 @@ import { useCanvasAppearanceSync } from "@semio-tech/ui-react";
 import { createMapSession } from "../../🪪️WasmSessionLoader/🟦️.tsx";
 import { DEFAULT_CAMERA_JSON, type MapCamera, type MapRenderMode, parseCameraJson, parseMapScreenPoint } from "../📐️map-parsing/🟦️.ts";
 import { EMPTY_MAP_TILE_STATUS, MapRenderer } from "../🖼️map-renderer/🟦️.ts";
+import { mapWheelTravelPx } from "../🎡️map-wheel/🟦️.ts";
 import type { MapCore1 } from "../🧰️map-state/🟦️.ts";
 
 type MapRendererFailure = "session" | "canvas2d" | "scene" | "tile-refresh" | "recovery" | "startup-timeout";
@@ -18,7 +19,7 @@ const KEYBOARD_ZOOM = new Map([["+", -120], ["=", -120], ["-", 120]]);
 // #region TiledMapHost
 /** 🎞️ Creates the renderer, keeps it in step with the scene lanes and installs the wheel zoom. */
 export function useMapRenderEffects(core: MapCore1) {
-  const { canvasRef, clampCamera, containerRef, dispatchCameraRef, frameListenersRef, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, panningRef, popupFeature, popupRef, readContainerSize, rendererRef, resolveMapPaneElement, scene, setContextMenu, setMarqueeOverlay, setTileStatus, shellScope, userAdjustedCameraRef } = core;
+  const { canvasRef, clampCamera, containerRef, dispatchCameraRef, frameListenersRef, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, panningRef, popupFeature, popupRef, readContainerSize, rendererRef, scene, setContextMenu, setMarqueeOverlay, setTileStatus, shellScope, userAdjustedCameraRef } = core;
   const [renderAttempt, setRenderAttempt] = useState(0);
   const [canvasRevision, setCanvasRevision] = useState(0);
   const [rendererFailure, setRendererFailure] = useState<MapRendererFailure | null>(null);
@@ -215,9 +216,7 @@ export function useMapRenderEffects(core: MapCore1) {
                 applySize();
               });
             });
-      const pane = resolveMapPaneElement(container);
-      resizeObserver?.observe(pane);
-      if (pane !== container) resizeObserver?.observe(container);
+      resizeObserver?.observe(container);
 
       applySize();
       next.startLoop(recover);
@@ -227,7 +226,7 @@ export function useMapRenderEffects(core: MapCore1) {
     };
     void boot().catch(() => fail(bootFailure));
     return release;
-  }, [clampCamera, readContainerSize, renderAttempt, resolveMapPaneElement, scene?.tileUrlTemplate, scene?.vectorTileUrlTemplate]);
+  }, [clampCamera, readContainerSize, renderAttempt, scene?.tileUrlTemplate, scene?.vectorTileUrlTemplate]);
 
   useCanvasAppearanceSync(() => rendererRef.current?.syncTheme(), true, shellScope?.rootRef.current ?? undefined);
 
@@ -323,8 +322,7 @@ export function useMapRenderEffects(core: MapCore1) {
       const canvas = canvasRef.current;
       if (!r || !canvas) return;
       const rect = canvas.getBoundingClientRect();
-      let deltaY = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? 400 : 1);
-      if (event.ctrlKey) deltaY *= 2.5;
+      const deltaY = mapWheelTravelPx(event);
       userAdjustedCameraRef.current = true;
       r.session.wheelScreen(event.clientX - rect.left, event.clientY - rect.top, deltaY);
       mirrorSessionCameraToReact();

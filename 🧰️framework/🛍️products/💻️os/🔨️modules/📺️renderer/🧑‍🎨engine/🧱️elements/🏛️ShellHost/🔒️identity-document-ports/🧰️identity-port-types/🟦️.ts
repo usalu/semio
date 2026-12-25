@@ -56,6 +56,8 @@ export type OpenDocumentSession = {
   replacements: LatestDocumentReplacementV1<DocumentArchivePack>;
   persistence: FolderArchivePersistenceV1;
   readBack: FolderReadBackRouteV1<DocumentArchivePack>;
+  /** 🛑️ Aborts the load of the saved document: the person's Cancel while it opens. */
+  cancel?: AbortController;
   creationMount: ArtifactCreationCatalogMountV1 | null;
   /** 🚦️ What the store reported last, and whether the document has become too large to save. */
   status?: ArtifactSyncStatus;

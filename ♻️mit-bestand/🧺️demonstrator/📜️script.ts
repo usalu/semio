@@ -33,9 +33,9 @@ if (import.meta.vitest) {
   const { DEMONSTRATOR_LOCALES } = await import("./🔨️modules/🌐️locale/🟦️.ts");
   const { registerTests1: registerDescriptionTests } = await import("./🧪️tests/🧪️demonstratorpanedescription/🟦️.ts");
   await registerDescriptionTests(import.meta.vitest, { demonstratorPaneDescriptionParagraphs, demonstratorPaneViews, DEMONSTRATOR_LOCALES }, { directory: import.meta.dir, url: import.meta.url });
-  const { demonstratorGisMapTileServeMode, DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_VECTOR } = await import("./🔨️modules/📦️site/🗺️tile-serve-mode/🟦️.ts");
+  const { demonstratorGisMapTileServeMode } = await import("./🔨️modules/📦️site/🗺️tile-serve-mode/🟦️.ts");
   const { registerTests1: registerMapTileTests } = await import("./🧪️tests/🧪️demonstratormaptiles/🟦️.ts");
-  await registerMapTileTests(import.meta.vitest, { demonstratorGisMapTileServeMode, DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_VECTOR });
+  await registerMapTileTests(import.meta.vitest, { demonstratorGisMapTileServeMode });
   const { registerTests1: registerCompileClosureTests } = await import("./🧪️tests/🧪️demonstratorcompileclosure/🟦️.ts");
   await registerCompileClosureTests(import.meta.vitest);
   const { registerDemonstratorLocaleTests } = await import("./🧪️tests/🧪️demonstratorlocale/🟦️.ts");

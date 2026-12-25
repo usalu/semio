@@ -144,7 +144,7 @@ export function parseLowpolyGroup(value: unknown, at = "$"): LowpolyGroup {
 
 /** 📏️ A declared texture side below the default. */
 export function parseLowpolyTextureSize(value: unknown, at = "$"): number {
-  if (value !== 16 && value !== 32 && value !== 64 && value !== 128) throw new Error(`${at}: not a paint texture side below 256`);
+  if (value !== 16 && value !== 32 && value !== 64 && value !== 128 && value !== 512 && value !== 1024) throw new Error(`${at}: not a stored paint texture side`);
   return value;
 }
 

@@ -1,6 +1,7 @@
 //! 📏️ Dimensional kinds and their inference.
 //!
 //! `Length * Length` is an `Area`, `Area / Length` is a `Length`, `Length + Angle` is an error: the rules below are the whole table.
+//! `+` also joins two texts; text never mixes with another kind.
 //! A dimensional base can only be raised to a literal power that lands on a kind (`Length ^ 2` is an `Area`, `Area ^ 0.5` a `Length`).
 
 use crate::errors::{ErrorKind, ExprError};
@@ -176,6 +177,9 @@ fn walk(expr: &Expr, params: &BTreeMap<String, Kind>, at: &mut Vec<usize>) -> Re
         Expr::Binary(op, left, right) => {
             let (l, r) = (child(0, left, at)?, child(1, right, at)?);
             let site = op.symbol();
+            if *op == BinaryOp::Add && l == Kind::Text && r == Kind::Text {
+                return Ok(Kind::Text);
+            }
             if !l.is_numeric() {
                 return fail(at, ErrorKind::OperandKind { site, position: 0, expected: Kind::NUMERIC, found: l });
             }

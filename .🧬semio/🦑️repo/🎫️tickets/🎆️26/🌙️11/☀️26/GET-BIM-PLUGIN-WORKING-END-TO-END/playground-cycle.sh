@@ -53,7 +53,8 @@ tooling() {
   export SEMIO_TOOLING_RESERVE_MIB="${SEMIO_TOOLING_RESERVE_MIB:-1024}"
   say "tooling loaded from $SEMIO_TOOLING_ROOT"
 }
-idle() { pgrep -f 'script[.]ts components describe|dev playground bim' >/dev/null && fail "a component build or BIM playground start is running"; return 0; }
+# A shell that only names the command in its text (a watcher of another session) is no build: shells do not count.
+idle() { ps -axo comm=,command= | awk '$1 !~ /sh$/' | grep -qE 'script[.]ts components describe|dev playground[ ]bim' && fail "a component build or BIM playground start is running"; return 0; }
 
 prepare() {
   say "sealing $dir + $list + $patches${FROM:+, files from $FROM}"

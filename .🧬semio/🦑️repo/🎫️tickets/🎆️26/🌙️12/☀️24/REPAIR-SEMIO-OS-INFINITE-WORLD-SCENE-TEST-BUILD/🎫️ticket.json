@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Os Infinite World Scene Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-os-infinite-world-scene` (Cargo.toml) no longer compiles its tests check at revision stage-agent-mesh-20261224T044746-973aaa: E0560 struct `TerrainTileCounts` has no field named `stroke_limited` (🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs:340). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-blob-port -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract -p semio-framework-pets-staging-draft -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host -p semio-os-infinite-world-model -p semio-os-infinite-world-components -p semio-os-infinite-world-scene -p semio-os-infinite-world-cursors -p semio-os-infinite-world-handle-drag`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-os-infinite-world-scene` compiles its tests check again at revision tree-20261225T0000 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
       "prompt": "`semio-os-infinite-world-scene` (Cargo.toml) no longer compiles its tests check at revision stage-agent-mesh-20261224T044746-973aaa: E0560 struct `TerrainTileCounts` has no field named `stroke_limited` (🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs:340). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-blob-port -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract -p semio-framework-pets-staging-draft -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host -p semio-os-infinite-world-model -p semio-os-infinite-world-components -p semio-os-infinite-world-scene -p semio-os-infinite-world-cursors -p semio-os-infinite-world-handle-drag`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-25 03:25:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-os-infinite-world-scene` compiles its tests check again at revision tree-20261225T0000 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/REPAIR-SEMIO-OS-INFINITE-WORLD-SCENE-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

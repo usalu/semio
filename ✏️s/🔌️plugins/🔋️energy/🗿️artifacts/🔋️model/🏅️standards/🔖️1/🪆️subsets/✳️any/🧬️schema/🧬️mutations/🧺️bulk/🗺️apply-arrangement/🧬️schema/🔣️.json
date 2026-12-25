@@ -1,0 +1,183 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/apply-arrangement/schema.json",
+  "title": "ApplyArrangement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "ids",
+    "arrangement"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "applyArrangement"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "uniqueItems": true,
+      "description": "Source zones; empty only for storeys, which then takes the ground floor.",
+      "x-semio-ui": {
+        "label": {
+          "en": "Zones",
+          "de": "Zonen"
+        }
+      }
+    },
+    "arrangement": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "offsetM"
+          ],
+          "properties": {
+            "kind": {
+              "const": "copy"
+            },
+            "offsetM": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "count",
+            "offsetM"
+          ],
+          "properties": {
+            "kind": {
+              "const": "array"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offsetM": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "fromM",
+            "toM",
+            "inPlace"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mirror"
+            },
+            "fromM": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "toM": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "inPlace": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "degrees",
+            "pivotM",
+            "inPlace"
+          ],
+          "properties": {
+            "kind": {
+              "const": "rotate"
+            },
+            "degrees": {
+              "type": "number"
+            },
+            "pivotM": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "inPlace": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "count",
+            "heightM"
+          ],
+          "properties": {
+            "kind": {
+              "const": "storeys"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "heightM": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Arrangement",
+          "de": "Anordnung"
+        }
+      }
+    }
+  }
+}

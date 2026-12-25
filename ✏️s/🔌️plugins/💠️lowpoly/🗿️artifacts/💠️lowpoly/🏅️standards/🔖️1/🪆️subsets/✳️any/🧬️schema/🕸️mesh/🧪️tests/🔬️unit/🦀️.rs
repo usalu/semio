@@ -1,4 +1,5 @@
 use super::*;
+use semio_framework_3d::mesh::MeshModelingOps;
 
 #[test]
 fn a_damaged_topology_is_refused_before_it_reaches_the_kernel() {

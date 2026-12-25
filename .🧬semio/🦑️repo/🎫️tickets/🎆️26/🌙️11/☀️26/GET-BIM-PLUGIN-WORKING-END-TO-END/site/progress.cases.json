@@ -1,0 +1,5 @@
+[
+  { "name": "one language, unbroken", "languages": ["en"], "kept": true, "files": [{ "path": "/core", "size": 30, "wire": 3000000 }, { "path": "/glue", "size": 10, "wire": 1000000 }], "breaks": [], "asked": ["/core", "/glue"], "values": [25, 50, 75, 100], "alerts": [] },
+  { "name": "two languages, the line breaks off once", "languages": ["en", "de"], "kept": true, "files": [{ "path": "/core", "size": 30, "wire": 3000000 }, { "path": "/glue", "size": 10, "wire": 1000000 }], "breaks": ["/glue"], "asked": ["/core", "/glue", "/glue"], "values": [25, 50, 75, 100], "alerts": ["en", "de"] },
+  { "name": "nothing kept downloads nothing twice", "languages": ["de"], "kept": false, "files": [{ "path": "/core", "size": 30, "wire": 3000000 }], "breaks": [], "asked": [], "values": [], "alerts": [] }
+]

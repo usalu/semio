@@ -4,8 +4,10 @@
 #[path = "🖼️render/🦀️.rs"]
 pub mod render;
 
-use crate::playbook::{effective_values, eval_playbook_expr, PlaybookEffectiveValues, PlaybookExpr, PlaybookValues};
+use crate::playbook::{effective_values_where, eval_playbook_expr, playbook_expr_references, settle_step, PlaybookEffectiveValues, PlaybookExpr, PlaybookValues};
 use crate::schema::definition::FormsDefinition;
+use crate::schema::response::report::piping::{piped, placeholders, PipeAnchor};
+use crate::schema::response::report::ReportWords;
 use crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl;
 use crate::{FormQuestion, FormStep};
 use semio_framework_pack_json::{Object, Value};
@@ -156,22 +158,6 @@ pub fn initial_answer(question: &FormQuestion) -> Value {
     semio_framework_pack_json::from_dsl_value(&crate::schema::validation::initial_answer(question))
 }
 
-fn references<'a>(expr: &'a PlaybookExpr, names: &mut Vec<&'a str>) {
-    let mut pending = vec![expr];
-    while let Some(expr) = pending.pop() {
-        match expr {
-            PlaybookExpr::Const { .. } => {}
-            PlaybookExpr::Var { name } => names.push(name.as_str()),
-            PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } => {
-                pending.push(left);
-                pending.push(right);
-            }
-            PlaybookExpr::And { items } | PlaybookExpr::Or { items } => pending.extend(items.iter()),
-            PlaybookExpr::Truthy { expr } | PlaybookExpr::Not { expr } => pending.push(expr),
-        }
-    }
-}
-
 fn located<'a>(definition: &'a FormsDefinition, id: &str) -> Option<(&'a FormStep, &'a FormQuestion)> {
     definition.steps.iter().find_map(|step| step.blocks.iter().find(|question| question.id == id).map(|question| (step, question)))
 }
@@ -200,10 +186,15 @@ fn typed_answer(question: Option<&FormQuestion>, value: &Value) -> semio_framewo
 /// transitively. No other answer is parsed. `stored(key)` returns the respondent's value, `None` while the question is untouched.
 pub fn step_values(definition: &FormsDefinition, steps: &[&FormStep], stored: &dyn Fn(&str) -> Option<Value>) -> PlaybookEffectiveValues {
     let mut pending: Vec<&str> = Vec::new();
-    for condition in definition.steps.iter().filter_map(|step| step.condition.as_ref()) { references(condition, &mut pending); }
+    for condition in definition.steps.iter().filter_map(|step| step.condition.as_ref()) { playbook_expr_references(condition, &mut pending); }
+    for step in steps.iter() {
+        for text in [Some(&step.title), step.description.as_ref()].into_iter().flatten() { pending.extend(placeholders(text)); }
+    }
     for block in steps.iter().flat_map(|step| step.blocks.iter()) {
         pending.push(block.id.as_str());
-        if let Some(condition) = &block.condition { references(condition, &mut pending); }
+        for text in [Some(&block.label), block.description.as_ref(), block.text.as_ref()].into_iter().flatten() { pending.extend(placeholders(text)); }
+        if let Some(expression) = &block.expression { playbook_expr_references(expression, &mut pending); }
+        if let Some(condition) = &block.condition { playbook_expr_references(condition, &mut pending); }
     }
     let own: std::collections::HashMap<&str, &FormQuestion> = steps.iter().flat_map(|step| step.blocks.iter()).map(|question| (question.id.as_str(), question)).collect();
     let mut seen = std::collections::HashSet::new();
@@ -211,16 +202,35 @@ pub fn step_values(definition: &FormsDefinition, steps: &[&FormStep], stored: &d
     while let Some(name) = pending.pop() {
         if !seen.insert(name) { continue; }
         let found = own.get(name).copied().or_else(|| question(definition, name));
-        if let Some(condition) = found.and_then(|question| question.condition.as_ref()) { references(condition, &mut pending); }
+        if let Some(condition) = found.and_then(|question| question.condition.as_ref()) { playbook_expr_references(condition, &mut pending); }
+        if let Some(expression) = found.and_then(|question| question.expression.as_ref()) { playbook_expr_references(expression, &mut pending); }
         let value = stored(name).or_else(|| found.map(initial_answer));
         if let Some(value) = value {
             let value = typed_answer(found, &value);
             if let Some(displaced) = values.insert(name.into(), value) { <semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(displaced); }
         }
     }
-    let effective = effective_values(&definition.steps, &values);
+    let effective = effective_values_where(&definition.steps, &values, &|id| seen.contains(id));
     values.retire_cold();
     effective
+}
+
+/// 🗣️ The words inserted answers are written with.
+pub fn words(german: bool) -> ReportWords<'static> {
+    if german { ReportWords { yes: "Ja", no: "Nein", signature: "Unterschrieben", day_first: true } } else { ReportWords { yes: "Yes", no: "No", signature: "Signed", day_first: false } }
+}
+
+/// 🪈️ `question` as this respondent reads it: its texts with the earlier answers inserted.
+pub fn piped_question<'a>(definition: &FormsDefinition, question: &'a FormQuestion, values: &PlaybookValues, german: bool) -> std::borrow::Cow<'a, FormQuestion> {
+    let piping = |text: &str| text.contains("{{");
+    if !piping(&question.label) && !question.description.as_deref().is_some_and(piping) && !question.text.as_deref().is_some_and(piping) { return std::borrow::Cow::Borrowed(question); }
+    let words = words(german);
+    let insert = |text: &str| piped(definition, PipeAnchor::Question(&question.id), text, values, &words);
+    let mut shown = question.clone();
+    shown.label = insert(&question.label);
+    shown.description = question.description.as_deref().map(insert);
+    shown.text = question.text.as_deref().map(insert);
+    std::borrow::Cow::Owned(shown)
 }
 
 /// 📥️ Adds one answer, typed for validation and submission.
@@ -228,15 +238,10 @@ pub fn insert_answer(values: &mut PlaybookValues, question: &FormQuestion, value
     if let Some(displaced) = values.insert(question.id.clone(), typed_answer(Some(question), value)) { <semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(displaced); }
 }
 
-/// 🫥️ Drops the answers a hidden step or question holds, before later conditions read them. Applying it step by step in document order
-/// gives the effective answers of the whole form.
-pub fn drop_hidden(step: &FormStep, values: &mut PlaybookValues) {
-    let shown_step = shown(step.condition.as_ref(), values);
-    for block in &step.blocks {
-        if (!shown_step || !shown(block.condition.as_ref(), values)) && values.contains_key(&block.id) {
-            if let Some(value) = values.remove(&block.id).and_then(semio_framework_value_ordered::ordered::Removal::into_owned) { <semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(value); }
-        }
-    }
+/// 🫥️ Drops the answers a hidden step or question holds, before later conditions read them, and gives its calculated questions their
+/// values. Applying it step by step in document order gives the effective answers of the whole form.
+pub fn drop_hidden(definition: &FormsDefinition, step: &FormStep, values: &mut PlaybookValues) {
+    settle_step(&definition.steps, step, values, &|_| true);
 }
 
 /// 🚨️ One failing visible question, with the bound its message names.
@@ -247,9 +252,9 @@ pub struct Failure {
     pub bound: Option<String>,
 }
 
-pub fn failures(step: &FormStep, values: &PlaybookValues) -> Vec<Failure> {
+pub fn failures(step: &FormStep, values: &PlaybookValues, offered: &[String]) -> Vec<Failure> {
     if !shown(step.condition.as_ref(), values) { return Vec::new(); }
-    crate::schema::validation::step_errors(step, values)
+    crate::schema::validation::step_errors_offered(step, values, offered)
         .into_iter()
         .map(|error| {
             let bound = error.bound.as_ref().and_then(|bound| match bound {
@@ -348,6 +353,7 @@ fn edited(question: &FormQuestion, current: Value, change: Change) -> Edit {
 }
 
 pub fn apply_answer(question: &FormQuestion, current: Value, change: Change) -> Edit {
+    if question.kind == "calculated" { return Edit::Value(Value::Null); }
     match edited(question, current, change) {
         Edit::Value(value) if semio_framework_pack_json::to_string(&value).len() > MAX_ANSWER_BYTES => Edit::Bound { code: "answerBytes", limit: MAX_ANSWER_BYTES },
         edit => edit,
@@ -373,66 +379,29 @@ pub fn committed_text(value: &semio_framework_value::DslValue) -> Option<String>
     }
 }
 
-//#region 🔖️Drafts
-/// 🗒️ One persisted unfinished answer with the question as the respondent saw it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Draft {
-    pub question_id: String,
-    pub label: String,
-    pub kind: String,
-    pub value: Value,
+//#region 👥️Presence
+/// 👥️ A collaborator's shown name: their label, else their actor id.
+fn peer_name<'a>(actor: &'a str, peer: &'a semio_plugin::app::PeerPresence) -> &'a str {
+    peer.label.as_deref().filter(|label| !label.is_empty()).unwrap_or(actor)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DraftReason {
-    Removed,
-    Changed,
+/// 🙋️ The other people on this form, or `None` when alone.
+pub fn also_here<'a>(peers: impl Iterator<Item = (&'a str, &'a semio_plugin::app::PeerPresence)>, german: bool) -> Option<String> {
+    let names: Vec<&str> = peers.map(|(actor, peer)| peer_name(actor, peer)).collect();
+    (!names.is_empty()).then(|| format!("{}: {}", if german { "Auch hier" } else { "Also here" }, names.join(", ")))
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct DraftChange {
-    pub question_id: String,
-    pub label: String,
-    pub reason: DraftReason,
-}
-
-/// 💾️ Merges the current answers into the drafts; file contents are never kept.
-pub fn drafts_from(definition: &FormsDefinition, before: Vec<Draft>, values: &[(String, Value)]) -> Vec<Draft> {
-    let mut drafts: std::collections::BTreeMap<String, Draft> = before.into_iter().map(|draft| (draft.question_id.clone(), draft)).collect();
-    for (key, value) in values {
-        let Some(question) = question(definition, key) else { continue };
-        let kept = match value {
-            Value::Object(object) if question.kind == "file" => Value::Object(object.clone().into_iter().filter(|(name, _)| name != "content").collect()),
-            other => other.clone(),
-        };
-        let seen = drafts.get(key);
-        let label = seen.map_or_else(|| question.label.clone(), |seen| seen.label.clone());
-        let kind = seen.map_or_else(|| question.kind.clone(), |seen| seen.kind.clone());
-        drafts.insert(key.clone(), Draft { question_id: key.clone(), label, kind, value: kept });
+/// 🫵️ Per selected id of one interaction domain, the actor and name of everyone who has it selected.
+pub fn selected_by<'a>(peers: impl Iterator<Item = (&'a str, &'a semio_plugin::app::PeerPresence)>, domain: &str) -> std::collections::HashMap<&'a str, Vec<(&'a str, &'a str)>> {
+    let mut selections: std::collections::HashMap<&str, Vec<(&str, &str)>> = std::collections::HashMap::new();
+    for (actor, peer) in peers {
+        for selection in peer.interaction.iter().flat_map(|interaction| &interaction.domains).filter(|selection| selection.domain == domain) {
+            for id in &selection.selected { selections.entry(id.as_str()).or_default().push((actor, peer_name(actor, peer))); }
+        }
     }
-    drafts.into_values().collect()
+    selections
 }
-
-/// 🔔️ The answered questions that were deleted or reworded since the respondent saw them.
-pub fn draft_changes(definition: &FormsDefinition, drafts: &[Draft]) -> Vec<DraftChange> {
-    drafts
-        .iter()
-        .filter_map(|draft| {
-            let reason = match question(definition, &draft.question_id) {
-                None => DraftReason::Removed,
-                Some(question) if question.label != draft.label || question.kind != draft.kind => DraftReason::Changed,
-                Some(_) => return None,
-            };
-            Some(DraftChange { question_id: draft.question_id.clone(), label: draft.label.clone(), reason })
-        })
-        .collect()
-}
-
-/// 👌️ Forgets removed answers and takes the current wording as seen.
-pub fn acknowledged(definition: &FormsDefinition, drafts: Vec<Draft>) -> Vec<Draft> {
-    drafts.into_iter().filter_map(|draft| question(definition, &draft.question_id).map(|question| Draft { label: question.label.clone(), kind: question.kind.clone(), ..draft })).collect()
-}
-//#endregion 🔖️Drafts
+//#endregion 👥️Presence
 
 //#region 🧪️Tests
 #[cfg(test)]

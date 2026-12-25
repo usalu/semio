@@ -139,7 +139,7 @@ async fn query_ownership_runtime_publishes_transient_result_without_document_edi
     original_caller.retire(remaining_fuel).expect("paid original Jack law caller retirement");
 }
 
-pub(super) async fn drive_query_ownership_operations(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(u64, u64, u64), String> {
+pub(super) async fn drive_query_ownership_operations(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(u64, u64, u64), String> {
     use semio_plugin::app::TypedOperationResultLane::{Transient, WindowConfig, WindowTransient};
 
     let receipt = artifact_app_laws::settle_registered_typed_operation(app, JACK_TEST_INSTANCE, trinity_mounted_owner_policy(), &mut artifact_app_laws::fixture_identity(), cx)

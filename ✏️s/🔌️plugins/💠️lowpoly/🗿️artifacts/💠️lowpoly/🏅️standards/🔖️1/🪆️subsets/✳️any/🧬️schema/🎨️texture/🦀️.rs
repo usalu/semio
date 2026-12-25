@@ -1,7 +1,8 @@
 //! 🎨️ Canonical Lowpoly paint storage and compute extent.
-/// 📏️ The texture sides an object may declare. 256² is the largest a whole-layer fill gesture publishes: a 512² fill
-/// is 1 048 576 pixel bytes, at the store's one-item ceiling `ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES` before its framing.
-pub const LOWPOLY_PAINT_TEXTURE_SIZES:[u32;5]=[16,32,64,128,256];
+/// 📏️ The texture sides an object may declare.
+pub const LOWPOLY_PAINT_TEXTURE_SIZES:[u32;7]=[16,32,64,128,256,512,1024];
+/// 🔢️ The sides a person chooses from; the two smallest are for fixtures and imports.
+pub const LOWPOLY_PAINT_TEXTURE_CHOICES:[u32;5]=[64,128,256,512,1024];
 /// 📏️ The side of an object that declares none.
 pub const LOWPOLY_PAINT_DEFAULT_SIDE:u32=256;
 /// 📐️ Canvas units the UV view spans, whatever the texture side.
@@ -451,6 +452,120 @@ pub fn flood_paint_region(pixels:&mut [u8],side:usize,seed:(usize,usize),color:[
  if let Some(mut flood)=PaintFlood::new(pixels,side,seed,color,tolerance,within){flood.step(pixels,within,usize::MAX);}
 }
 
+//#region 🔲️Resize
+/// 🔲️ The RGBA square `pixels` of side `from` resampled to side `to`. Nearest takes the source texel under the centre of
+/// each target texel; smooth averages whole blocks when shrinking by a whole factor and interpolates bilinearly when
+/// growing, both weighted by alpha so a transparent texel lends no colour. An empty or wholly transparent result is empty.
+pub fn resample_paint(pixels:&[u8],from:usize,to:usize,smooth:bool)->Vec<u8>{
+    if pixels.len()!=from*from*4||from==0||to==0{return Vec::new();}
+    let mut out=vec![0u8;to*to*4];
+    for y in 0..to{
+        for x in 0..to{
+            let texel=if !smooth{
+                let at=(((2*y+1)*from/(2*to))*from+(2*x+1)*from/(2*to))*4;
+                [pixels[at],pixels[at+1],pixels[at+2],pixels[at+3]]
+            }else if to<from&&from%to==0{
+                let factor=from/to;
+                blend_texels((0..factor*factor).map(|index|((y*factor+index/factor)*from+x*factor+index%factor,1.0)),pixels)
+            }else{
+                let place=|target:usize|{let centre=((target as f64+0.5)*from as f64/to as f64-0.5).clamp(0.0,(from-1) as f64);let low=centre.floor() as usize;(low,(low+1).min(from-1),centre-low as f64)};
+                let ((left,right,along),(top,bottom,down))=(place(x),place(y));
+                blend_texels([(top*from+left,(1.0-along)*(1.0-down)),(top*from+right,along*(1.0-down)),(bottom*from+left,(1.0-along)*down),(bottom*from+right,along*down)].into_iter(),pixels)
+            };
+            out[(y*to+x)*4..(y*to+x)*4+4].copy_from_slice(&texel);
+        }
+    }
+    if out.iter().all(|byte|*byte==0){out.clear();}
+    out
+}
+
+/// 🖼️ A `width` × `height` RGBA picture as a `side`² layer: scaled to fit by the nearest source texel, keeping its aspect,
+/// and centred on a transparent ground.
+pub fn place_picture(pixels:&[u8],width:usize,height:usize,side:usize)->Vec<u8>{
+    let mut out=vec![0u8;side*side*4];
+    if width==0||height==0||pixels.len()!=width*height*4{return out;}
+    let longest=width.max(height);
+    let fitted=|length:usize|((length*side*2+longest)/(2*longest)).clamp(1,side);
+    let (across,down)=(fitted(width),fitted(height));
+    let (left,top)=((side-across)/2,(side-down)/2);
+    for y in 0..down{
+        for x in 0..across{
+            let from=(((2*y+1)*height/(2*down))*width+(2*x+1)*width/(2*across))*4;
+            let to=((top+y)*side+left+x)*4;
+            out[to..to+4].copy_from_slice(&pixels[from..from+4]);
+        }
+    }
+    out
+}
+
+/// ⚖️ The alpha-weighted mean of the texels `at` with their weights.
+fn blend_texels(at:impl Iterator<Item=(usize,f64)>,pixels:&[u8])->[u8;4]{
+    let (mut color,mut alpha,mut total)=([0.0f64;3],0.0f64,0.0f64);
+    for (index,weight) in at{
+        let texel=&pixels[index*4..index*4+4];
+        let weighted=weight*f64::from(texel[3]);
+        for channel in 0..3{color[channel]+=weighted*f64::from(texel[channel]);}
+        alpha+=weighted;
+        total+=weight;
+    }
+    if alpha<=0.0||total<=0.0{return [0;4];}
+    let byte=|value:f64|value.round().clamp(0.0,255.0) as u8;
+    let opacity=byte(alpha/total);
+    if opacity==0{return [0;4];}
+    [byte(color[0]/alpha),byte(color[1]/alpha),byte(color[2]/alpha),opacity]
+}
+//#endregion 🔲️Resize
+
+//#region 🎨️Colour
+/// 🌈️ The swatches every document offers: black, white, red, orange, yellow, green, blue, purple, brown and grey.
+pub const PAINT_DEFAULT_SWATCHES:[[u8;3];10]=[[0,0,0],[255,255,255],[229,57,53],[251,140,0],[253,216,53],[67,160,71],[30,136,229],[142,36,170],[121,85,72],[158,158,158]];
+
+/// 🔤️ `#rgb`, `#rrggbb` or `#rrggbbaa`, the `#` optional, as RGBA; opaque unless an alpha is stated.
+pub fn parse_hex_color(text:&str)->Option<[u8;4]>{
+    let digits=text.strip_prefix('#').unwrap_or(text).as_bytes();
+    let nibbles=digits.iter().map(|digit|(*digit as char).to_digit(16).map(|value|value as u8)).collect::<Option<Vec<u8>>>()?;
+    match nibbles.len(){
+        3=>Some([nibbles[0]*17,nibbles[1]*17,nibbles[2]*17,255]),
+        6|8=>{let mut out=[255;4];for (channel,pair) in out.iter_mut().zip(nibbles.chunks_exact(2)){*channel=pair[0]*16+pair[1];}Some(out)}
+        _=>None,
+    }
+}
+
+/// #️⃣ A colour as `#rrggbb`.
+pub fn color_hex(color:[u8;3])->String{format!("#{:02x}{:02x}{:02x}",color[0],color[1],color[2])}
+
+/// 🖼️ The colours `composites` (RGBA squares with their side) show besides [`PAINT_DEFAULT_SWATCHES`], the most frequent
+/// first, at most `limit`. A side past 256 is sampled every `side/256` pixels; a colour counts in a composite when it
+/// covers 1/1024 of its samples, so the blended rim of a soft brush does not.
+pub fn used_paint_colors<'a>(composites:impl IntoIterator<Item=(&'a [u8],usize)>,limit:usize)->Vec<[u8;3]>{
+    let mut totals=std::collections::BTreeMap::<[u8;3],usize>::new();
+    for (pixels,side) in composites{
+        let step=(side/LOWPOLY_PAINT_DEFAULT_SIDE as usize).max(1);
+        let mut counts=std::collections::HashMap::<[u8;3],usize>::new();
+        let mut samples=0;
+        for row in (0..side).step_by(step){
+            for column in (0..side).step_by(step){
+                let at=(row*side+column)*4;
+                let Some(pixel)=pixels.get(at..at+3) else{continue};
+                samples+=1;
+                *counts.entry([pixel[0],pixel[1],pixel[2]]).or_default()+=1;
+            }
+        }
+        let least=(samples/1024).max(4);
+        for (color,count) in counts{if count>=least&&!PAINT_DEFAULT_SWATCHES.contains(&color){*totals.entry(color).or_default()+=count;}}
+    }
+    let mut ranked:Vec<([u8;3],usize)>=totals.into_iter().collect();
+    ranked.sort_by(|left,right|right.1.cmp(&left.1).then(left.0.cmp(&right.0)));
+    ranked.into_iter().take(limit).map(|(color,_)|color).collect()
+}
+//#endregion 🎨️Colour
+
+#[cfg(test)]
+#[path="🧪️tests/📏️resample/🦀️.rs"]
+mod resample_tests;
+#[cfg(test)]
+#[path="🧪️tests/🎨️colour/🦀️.rs"]
+mod colour_tests;
 #[cfg(test)]
 #[path="🧪️tests/🖌️compose/🦀️.rs"]
 mod compose_tests;

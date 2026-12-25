@@ -6,6 +6,13 @@ use super::*;
 
 // #region 🔖️HostScene
 // #region 🔖️MapContent
+/// 🔤️ The first tile zoom whose raster tiles carry place names.
+const RASTER_LABEL_TILE_Z_MIN: u32 = 4;
+/// 🌳️ How far a park leans from the land colour towards the water colour, so it never reads as water.
+const PARK_WATER_SHARE: f64 = 0.25;
+/// 🧊️ How far figure-ground ice leans from the land ink towards the paper.
+const FIGURE_ICE_PAPER_SHARE: f64 = 0.25;
+
 #[derive(Clone, Copy)]
 struct VectorTileCoordinates {
     z: u32,
@@ -247,7 +254,7 @@ impl MapHost {
     }
 
     /// 🔢️ Mixes the per-toggle visibility and weights (key bytes plus exact value bits) into the cache key.
-    fn layer_switches_hash(switches: &MapLayerSwitches) -> u64 {
+    pub(crate) fn layer_switches_hash(switches: &MapLayerSwitches) -> u64 {
         let visibility = switches.visibility.iter().fold(REVISION_FNV_OFFSET, |h, (key, visible)| fnv1a_mix(fnv1a_bytes(h, key.as_bytes()), *visible as u64));
         switches.weights.iter().fold(visibility, |h, (key, weight)| fnv1a_mix(fnv1a_bytes(h, key.as_bytes()), weight.to_bits()))
     }
@@ -264,7 +271,7 @@ impl MapHost {
 
     /// 🔢️ Mixes the 12-color theme palette into the cache key via its 8-bit-per-channel form.
     fn theme_hash(t: &MapPalette) -> u64 {
-        [t.surface_clear, t.land_fill, t.land_stroke, t.label_fill, t.label_halo, t.region_fill, t.region_stroke, t.route_stroke, t.position_fill, t.position_stroke, t.selection_stroke, t.hover_stroke]
+        [t.surface_clear, t.land_fill, t.land_stroke, t.label_fill, t.label_halo, t.region_fill, t.region_stroke, t.route_stroke, t.position_fill, t.position_stroke, t.selection_stroke, t.hover_stroke, t.ice_fill]
             .into_iter()
             .fold(REVISION_FNV_OFFSET, |h, c| {
                 let rgba = c.to_rgba8();
@@ -331,7 +338,8 @@ impl MapHost {
         match preset.technique {
             MapPaintTechnique::Colored => {
                 let fine_land_canvas = gates.land_backdrop && land_on;
-                (land_on && (fine_land_canvas || policy.band(band).land_wash)).then(|| weighted_opaque_fill(self.theme.land_fill, self.role_weight(MapLayerRole::LandCover)))
+                let sea_painted = gates.water && self.role_on(MapLayerRole::WaterArea) && !self.sea_is_background();
+                (land_on && (fine_land_canvas || policy.band(band).land_wash || sea_painted)).then(|| weighted_opaque_fill(self.theme.land_fill, self.role_weight(MapLayerRole::LandCover)))
             }
             MapPaintTechnique::FigureGround => {
                 let (ink, paper) = (self.theme.slot(preset.ink), self.theme.slot(preset.paper));
@@ -346,6 +354,13 @@ impl MapHost {
                 })
             }
         }
+    }
+
+    /// 🌊️ Whether the visible tiles leave the sea unpainted: they carry country polygons and no water layer.
+    fn sea_is_background(&self) -> bool {
+        let policy = self.policy();
+        let layers = || self.visible_vector_tiles().into_iter().flat_map(|(_, _, _, tile)| tile.layers.iter());
+        layers().any(|layer| policy.layer_role(&layer.name) == Some(MapLayerRole::AdminArea)) && !layers().any(|layer| policy.layer_role(&layer.name) == Some(MapLayerRole::WaterArea))
     }
 
     /// 🎨️ Paints the screen-pinned backdrop for the visible vector tiles, including raster gaps.
@@ -378,18 +393,44 @@ impl MapHost {
         *cache.borrow_mut() = Some(CachedLayerScene { scene: fresh, key, anchor_x: self.camera.x, anchor_y: self.camera.y });
     }
 
-    /// 🧱️ The vector feature layer through [`Self::append_layer_cached`].
+    /// 🧱️ The vector feature layer and, above it, its captions through [`Self::append_layer_cached`]; the captions also follow the overlay layout they avoid.
     fn append_vector_tiles_cached(&self, out: &mut Scene) {
-        self.append_layer_cached(out, &self.vector_scene_cache, self.vector_scene_cache_key(), &self.vector_scene_rebuild_count, || self.touch_visible_vector_tiles(), |scene| self.append_vector_tiles(scene));
+        let key = self.vector_scene_cache_key();
+        self.append_layer_cached(out, &self.vector_scene_cache, key, &self.vector_scene_rebuild_count, || self.touch_visible_vector_tiles(), |scene| self.append_vector_tiles(scene));
+        let labels = fnv1a_mix(key, self.overlay_layout_key());
+        self.append_layer_cached(out, &self.basemap_label_cache, labels, &std::cell::Cell::new(0), || {}, |scene| self.append_basemap_labels(scene));
     }
 
     /// 🔑️ Hashes every overlay-scene input except the camera position. The longitude span is quantized so
     /// that the rounding of a pan does not count as a change of label size.
     fn overlay_scene_cache_key(&self) -> u64 {
         let span = viewport_lon_span_degrees(&self.camera, &self.viewport);
-        [self.camera.zoom.to_bits(), self.viewport.width as u64, self.viewport.height as u64, (span * 1e6).round() as u64, self.policy_revision, self.overlay_revision, self.marks_revision, Self::layer_switches_hash(&self.layer_switches), Self::theme_hash(&self.theme)]
+        let (column, row) = self.overlay_cell();
+        [self.camera.zoom.to_bits(), self.viewport.width as u64, self.viewport.height as u64, (span * 1e6).round() as u64, self.overlay_layout_key(), column as u64, row as u64, Self::theme_hash(&self.theme)]
             .into_iter()
             .fold(REVISION_FNV_OFFSET, fnv1a_mix)
+    }
+
+    /// 🔲️ The viewport-sized cell of the camera; a cached overlay scene covers every pan inside it.
+    fn overlay_cell(&self) -> (i64, i64) {
+        let cell = |center: f64, size: u32| (center * self.camera.zoom / f64::from(size.max(1))).floor() as i64;
+        (cell(self.camera.x, self.viewport.width), cell(self.camera.y, self.viewport.height))
+    }
+
+    /// 👁️ Whether the box `area`, in px around `world`, can show while the camera stays in its cell: half a viewport beyond the cell on every side.
+    fn overlay_in_reach(&self, world: Point, area: Rect) -> bool {
+        let (column, row) = self.overlay_cell();
+        let near = |from: f64, to: f64, cell: i64, size: u32| {
+            let size = f64::from(size.max(1));
+            to >= (cell as f64 - 0.5) * size && from <= (cell as f64 + 1.5) * size
+        };
+        let (x, y) = (world.x * self.camera.zoom, -world.y * self.camera.zoom);
+        near(x + area.x0(), x + area.x1(), column, self.viewport.width) && near(y + area.y0(), y + area.y1(), row, self.viewport.height)
+    }
+
+    fn marker_in_reach(&self, marker: &Marker) -> bool {
+        let halo = marker.radius * 1.75 + 2.0;
+        self.overlay_in_reach(marker.world, Rect::new(-halo, -halo, halo, halo))
     }
 
     /// 📍️ The overlay layers through [`Self::append_layer_cached`].
@@ -397,13 +438,8 @@ impl MapHost {
         self.append_layer_cached(out, &self.overlay_scene_cache, self.overlay_scene_cache_key(), &self.overlay_scene_rebuild_count, || {}, |scene| self.append_overlays(scene));
     }
 
-    fn append_vector_tiles(&self, scene: &mut Scene) {
-        if !vector_tiles_available_at_camera_zoom(self.camera.zoom) {
-            return;
-        }
-        let span = viewport_lon_span_degrees(&self.camera, &self.viewport);
-        let forced_lod = self.pinned_band_id();
-
+    /// 🧩️ The held vector tiles of the finest z that intersect the viewport, in key order.
+    fn visible_vector_tiles(&self) -> Vec<(u32, u32, u32, &vector_tiles::VectorTile)> {
         let mut draw: Vec<(u32, u32, u32, &vector_tiles::VectorTile)> = Vec::new();
         for (key, tile) in &self.tiles.vector_tiles {
             let Some((tz, tx, ty)) = tiles::parse_tile_key(key) else {
@@ -416,21 +452,74 @@ impl MapHost {
             self.tiles.touch_vector(key);
             draw.push((tz, tx, ty, tile));
         }
-        if draw.is_empty() {
-            return;
-        }
         let render_z = draw.iter().map(|(tz, _, _, _)| *tz).max().unwrap_or(0);
         draw.retain(|(tz, _, _, _)| *tz == render_z);
         draw.sort_by_key(|(tz, tx, ty, _)| (*tz, *tx, *ty));
+        draw
+    }
 
+    fn append_vector_tiles(&self, scene: &mut Scene) {
+        if !vector_tiles_available_at_camera_zoom(self.camera.zoom) {
+            return;
+        }
+        let draw = self.visible_vector_tiles();
+        let Some(&(render_z, ..)) = draw.first() else {
+            return;
+        };
+        let span = viewport_lon_span_degrees(&self.camera, &self.viewport);
+        let forced_lod = self.pinned_band_id();
         let preset = self.style_preset();
         match preset.technique {
             MapPaintTechnique::Colored => self.append_vector_tiles_colored(scene, &draw, render_z, span, forced_lod),
             MapPaintTechnique::FigureGround => self.append_vector_tiles_figure(scene, &draw, render_z, span, forced_lod, MapFigurePalette { ink: self.theme.slot(preset.ink), paper: self.theme.slot(preset.paper) }),
         }
-        if [MapLayerRole::RoadLabel, MapLayerRole::PointLabel, MapLayerRole::PlaceLabel].into_iter().any(|role| self.role_on(role)) {
-            self.append_vector_tile_labels(scene, &draw, span, self.theme.slot(preset.label_fill), self.theme.slot(preset.label_halo));
+    }
+
+    /// 🏷️ Whether the raster below already names places and roads: combined mode at a tile zoom with lettering, once a raster tile is there.
+    fn raster_carries_labels(&self) -> bool {
+        matches!(self.render_mode, MapTileMode::Combined) && self.pick_raster_tile_zoom() >= RASTER_LABEL_TILE_Z_MIN && !self.tiles.tile_images.is_empty()
+    }
+
+    /// 🖋️ Text and outline colour of a caption: picture tiles are light in every theme, so over them the darker of the two is the text.
+    pub(crate) fn caption_colors(&self, fill: Color, halo: Color) -> (Color, Color) {
+        if matches!(self.render_mode, MapTileMode::Image | MapTileMode::Combined) && brightness(fill) > brightness(halo) {
+            return (halo, fill);
         }
+        (fill, halo)
+    }
+
+    fn append_basemap_labels(&self, scene: &mut Scene) {
+        if self.raster_carries_labels() || !vector_tiles_available_at_camera_zoom(self.camera.zoom) || ![MapLayerRole::RoadLabel, MapLayerRole::PointLabel, MapLayerRole::PlaceLabel].into_iter().any(|role| self.role_on(role)) {
+            return;
+        }
+        let draw = self.visible_vector_tiles();
+        let preset = self.style_preset();
+        let (fill, halo) = self.caption_colors(self.theme.slot(preset.label_fill), self.theme.slot(preset.label_halo));
+        self.append_vector_tile_labels(scene, &draw, viewport_lon_span_degrees(&self.camera, &self.viewport), fill, halo);
+    }
+
+    /// 📦️ The screen boxes of the overlay markers and captions near the viewport, which basemap captions keep clear of.
+    fn overlay_boxes(&self) -> BoxGrid {
+        let layout = self.overlay_layout();
+        let layers = self.policy().overlay_layers();
+        let mut boxes = BoxGrid::default();
+        for marker in layout.markers.iter().filter(|marker| self.marker_in_reach(marker)) {
+            let layer = &layers[marker.layer];
+            if !self.layer_visible(&MapLayerTarget::Overlay(layer.id.clone())) {
+                continue;
+            }
+            let at = map_viewport::world_to_screen(&self.camera, &self.viewport, marker.world);
+            let r = marker.radius;
+            boxes.insert(Rect::new(at.x - r, at.y - r, at.x + r, at.y + r));
+            if let (Some(offset), Some(label)) = (marker.label, self.marker_feature(layer, marker).and_then(|feature| feature.label.as_deref())) {
+                boxes.insert(label_box(label.trim(), layout.label_px[marker.layer], Point::new(at.x + offset.x, at.y + offset.y)));
+            }
+        }
+        boxes
+    }
+
+    fn marker_feature(&self, layer: &MapOverlayLayer, marker: &Marker) -> Option<&MapOverlayFeature> {
+        self.overlays.feature(&layer.id, self.overlay_order.get(&layer.id)?.get(marker.feature)?)
     }
 
     fn append_vector_tile_labels(&self, scene: &mut Scene, draw: &[(u32, u32, u32, &vector_tiles::VectorTile)], span: f64, label_fill: Color, label_halo: Color) {
@@ -480,7 +569,7 @@ impl MapHost {
         let viewport_area = self.viewport.width.max(1) as f64 * self.viewport.height.max(1) as f64;
         let max_labels = (viewport_area / (cell * cell * 2.6)).round() as usize;
         let max_labels = max_labels.clamp(48, 140);
-        let mut declutter = LabelDeclutter::for_viewport(&self.viewport, cell, max_labels);
+        let mut declutter = LabelDeclutter::for_viewport(&self.viewport, max_labels, self.overlay_boxes());
         for candidate in candidates {
             if declutter.try_place(&candidate.label, candidate.screen, candidate.px) {
                 text::append_label(scene, &candidate.label, candidate.screen, candidate.px, label_fill, label_halo);
@@ -504,16 +593,18 @@ impl MapHost {
         let band_row = policy.band(band);
         let road_lod_scale = band_row.road_stroke_scale;
 
+        let raster_below = matches!(self.render_mode, MapTileMode::Combined);
         let land_on = self.role_on(MapLayerRole::LandCover);
         let green_weight = self.role_weight(MapLayerRole::GreenArea);
         let gates = policy.layer_gates(band, span, render_z);
         let fine_land_canvas = gates.land_backdrop && land_on;
         let draw_coastline = gates.coastline && self.role_on(MapLayerRole::Coastline);
-        let park_fill = if fine_land_canvas { weighted_opaque_fill(self.theme.land_fill, (green_weight * 0.94).clamp(0.25, 1.0)) } else { weighted_opaque_fill(self.theme.region_fill, green_weight) };
+        let park_fill = if fine_land_canvas { weighted_opaque_fill(self.theme.land_fill, (green_weight * 0.94).clamp(0.25, 1.0)) } else { weighted_opaque_fill(mix_colors(self.theme.land_fill, self.theme.region_fill, PARK_WATER_SHARE), green_weight) };
         let draw_water = gates.water && self.role_on(MapLayerRole::WaterArea);
         let draw_waterways = gates.water && self.role_on(MapLayerRole::Waterway) && policy.waterway_visible(band);
-        let draw_land = gates.land_cover && land_on;
-        let draw_green = gates.land_cover && self.role_on(MapLayerRole::GreenArea);
+        let draw_land = gates.land_cover && land_on && !raster_below;
+        let ice_fill = weighted_opaque_fill(self.theme.ice_fill, land_weight);
+        let draw_green = gates.land_cover && self.role_on(MapLayerRole::GreenArea) && !raster_below;
         let draw_admin = gates.land_cover && self.role_on(MapLayerRole::AdminArea);
         let draw_buildings = gates.buildings && self.role_on(MapLayerRole::Building);
         let draw_roads = gates.roads && self.role_on(MapLayerRole::Road);
@@ -536,6 +627,9 @@ impl MapHost {
                             if !feat.rings.is_empty() && policy.water_area_visible(band, policy.feature_facts(&feat.properties).class) {
                                 self.append_vector_tile_polygon(scene, VectorTileCoordinates { z: *tz, x: *tx, y: *ty, extent }, &feat.rings, water_fill, Color::from_rgba8(0, 0, 0, 0), 0.0);
                             }
+                        }
+                        Some(MapLayerRole::LandCover) if land_on && !raster_below && !feat.rings.is_empty() && policy.ice_class(policy.feature_facts(&feat.properties).class) => {
+                            self.append_vector_tile_polygon(scene, VectorTileCoordinates { z: *tz, x: *tx, y: *ty, extent }, &feat.rings, ice_fill, Color::from_rgba8(0, 0, 0, 0), 0.0);
                         }
                         Some(MapLayerRole::LandCover) if draw_land_cover => {
                             if !feat.rings.is_empty() {
@@ -603,16 +697,16 @@ impl MapHost {
         let gates = policy.layer_gates(band, span, render_z);
         let land_on = self.role_on(MapLayerRole::LandCover);
         let draw_land_backdrop = gates.land_backdrop && land_on;
-        let draw_coastline = gates.coastline && self.role_on(MapLayerRole::Coastline);
         let draw_buildings = gates.buildings && self.role_on(MapLayerRole::Building);
         let draw_water = gates.water && self.role_on(MapLayerRole::WaterArea);
+        let ice_fill = mix_colors(ink, paper, FIGURE_ICE_PAPER_SHARE);
         let draw_land = gates.land_cover && land_on;
         let draw_green = gates.land_cover && self.role_on(MapLayerRole::GreenArea);
         let draw_admin_areas = gates.land_cover && self.role_on(MapLayerRole::AdminArea) && !draw_land_backdrop;
 
         for (tz, tx, ty, tile) in draw {
             let has_admin_areas = tile.layers.iter().any(|l| policy.layer_role(l.name.as_str()) == Some(MapLayerRole::AdminArea) && l.features.iter().any(|f| !f.rings.is_empty()));
-            let use_land_mass_silhouette = draw_land_backdrop || (draw_coastline && !has_admin_areas && draw_water && !draw_buildings);
+            let use_land_mass_silhouette = draw_land_backdrop || (land_on && draw_water && !has_admin_areas && !draw_buildings);
 
             let mut layers: Vec<_> = tile.layers.iter().collect();
             layers.sort_by_key(|l| policy.draw_rank(l.name.as_str()));
@@ -641,6 +735,9 @@ impl MapHost {
                 let role = policy.layer_role(layer.name.as_str());
                 for feat in &layer.features {
                     match role {
+                        Some(MapLayerRole::LandCover) if land_on && !feat.rings.is_empty() && policy.ice_class(policy.feature_facts(&feat.properties).class) => {
+                            self.append_vector_tile_polygon_rings_nonzero(scene, VectorTileCoordinates { z: *tz, x: *tx, y: *ty, extent }, &feat.rings, ice_fill);
+                        }
                         Some(role @ (MapLayerRole::LandCover | MapLayerRole::GreenArea)) if !use_land_mass_silhouette && (if role == MapLayerRole::LandCover { draw_land } else { draw_green }) => {
                             if !feat.rings.is_empty() {
                                 self.append_vector_tile_polygon_rings_nonzero(scene, VectorTileCoordinates { z: *tz, x: *tx, y: *ty, extent }, &feat.rings, ink);
@@ -690,7 +787,7 @@ impl MapHost {
     }
 
     /// 🕹️ Whether one overlay feature is selected or hovered under its layer's granularity.
-    fn overlay_marks(&self, layer: &MapOverlayLayer, id: &str) -> (bool, bool) {
+    pub(crate) fn overlay_marks(&self, layer: &MapOverlayLayer, id: &str) -> (bool, bool) {
         let Some(granularity) = layer.granularity.as_deref() else {
             return (false, false);
         };
@@ -701,122 +798,171 @@ impl MapHost {
 
     /// 🗺️ Every overlay layer the policy declares, in declaration order, each behind its layer toggle.
     fn append_overlays(&self, scene: &mut Scene) {
-        for layer in self.policy().overlay_layers() {
+        let layout = self.overlay_layout();
+        for (index, layer) in self.policy().overlay_layers().iter().enumerate() {
             if !self.layer_visible(&MapLayerTarget::Overlay(layer.id.clone())) {
                 continue;
             }
             match layer.geometry {
                 MapOverlayGeometry::Area => self.append_overlay_areas(scene, layer),
                 MapOverlayGeometry::Line => self.append_overlay_lines(scene, layer),
-                MapOverlayGeometry::Point => self.append_overlay_points(scene, layer),
+                MapOverlayGeometry::Point => self.append_overlay_points(scene, &layout, index, layer),
             }
+        }
+        self.append_overlay_marks(scene, &layout);
+        self.append_overlay_captions(scene, &layout);
+    }
+
+    /// 〰️ The screen path of a line or area feature; `None` with too few coordinates.
+    fn overlay_path(&self, geometry: MapOverlayGeometry, feature: &MapOverlayFeature) -> Option<BezPath> {
+        let area = geometry == MapOverlayGeometry::Area;
+        if feature.coordinates.len() < if area { 3 } else { 2 } {
+            return None;
+        }
+        let points: Vec<(f64, f64)> = feature
+            .coordinates
+            .iter()
+            .map(|[lon, lat]| {
+                let w = projection::lonlat_to_world(*lon, *lat);
+                (w.x, w.y)
+            })
+            .collect();
+        let to_screen = |wx, wy| map_viewport::world_to_screen(&self.camera, &self.viewport, Point::new(wx, wy));
+        let mut path = BezPath::new();
+        if area {
+            Self::append_screen_ring(&mut path, &points, to_screen, self.screen_segment_jump_limit());
+        } else {
+            Self::append_screen_polyline(&mut path, &points, to_screen, f64::INFINITY);
+        }
+        Some(path)
+    }
+
+    fn overlay_width(&self, layer: &MapOverlayLayer, feature: &MapOverlayFeature) -> f64 {
+        let weight = self.layer_weight(&MapLayerTarget::Overlay(layer.id.clone()));
+        let own = feature.width.filter(|width| *width > 0.0);
+        match layer.geometry {
+            MapOverlayGeometry::Line => own.unwrap_or(layer.line_width) * weight,
+            _ => own.unwrap_or(layer.line_width * weight),
         }
     }
 
     fn append_overlay_areas(&self, scene: &mut Scene, layer: &MapOverlayLayer) {
         let fill = self.theme.slot(layer.fill);
         let stroke = self.theme.slot(layer.stroke);
-        let width = layer.line_width * self.layer_weight(&MapLayerTarget::Overlay(layer.id.clone()));
-        let jump = self.screen_segment_jump_limit();
         for feature in self.overlays.features(&layer.id) {
-            if feature.coordinates.len() < 3 {
+            let Some(path) = self.overlay_path(layer.geometry, feature) else {
                 continue;
-            }
-            let fill = feature_paint(feature, fill, true);
-            let stroke = feature_paint(feature, stroke, false);
-            let width = feature.width.filter(|width| *width > 0.0).unwrap_or(width);
-            let mut path = BezPath::new();
-            let ring: Vec<(f64, f64)> = feature
-                .coordinates
-                .iter()
-                .map(|[lon, lat]| {
-                    let w = projection::lonlat_to_world(*lon, *lat);
-                    (w.x, w.y)
-                })
-                .collect();
-            Self::append_screen_ring(&mut path, &ring, |wx, wy| map_viewport::world_to_screen(&self.camera, &self.viewport, Point::new(wx, wy)), jump);
-            scene.fill(FillRule::NonZero, Affine::IDENTITY, fill, None, &path);
-            scene.stroke(&Stroke::new(width), Affine::IDENTITY, stroke, None, &path);
+            };
+            scene.fill(FillRule::NonZero, Affine::IDENTITY, feature_paint(feature, fill, true), None, &path);
+            scene.stroke(&Stroke::new(self.overlay_width(layer, feature)), Affine::IDENTITY, feature_paint(feature, stroke, false), None, &path);
         }
     }
 
     fn append_overlay_lines(&self, scene: &mut Scene, layer: &MapOverlayLayer) {
-        let stroke_color = self.theme.slot(layer.stroke);
-        let selection_color = self.theme.selection_stroke;
-        let hover_color = self.theme.hover_stroke;
-        let weight = self.layer_weight(&MapLayerTarget::Overlay(layer.id.clone()));
+        let stroke = self.theme.slot(layer.stroke);
         for feature in self.overlays.features(&layer.id) {
-            if feature.coordinates.len() < 2 {
+            let Some(path) = self.overlay_path(layer.geometry, feature) else {
                 continue;
-            }
-            let (selected, hovered) = self.overlay_marks(layer, &feature.id);
-            let mut path = BezPath::new();
-            for (i, [lon, lat]) in feature.coordinates.iter().enumerate() {
-                let w = projection::lonlat_to_world(*lon, *lat);
-                let s = map_viewport::world_to_screen(&self.camera, &self.viewport, w);
-                if i == 0 {
-                    path.move_to(s);
-                } else {
-                    path.line_to(s);
-                }
-            }
-            let width = feature.width.filter(|width| *width > 0.0).unwrap_or(layer.line_width) * weight;
-            if selected || hovered {
-                let halo = if selected { selection_color } else { hover_color };
-                scene.stroke(&Stroke::new(width * 2.4), Affine::IDENTITY, halo, None, &path);
-            }
-            let color = if selected {
-                selection_color
-            } else if hovered {
-                hover_color
-            } else {
-                feature_paint(feature, stroke_color, false)
             };
-            scene.stroke(&Stroke::new(width), Affine::IDENTITY, color, None, &path);
+            scene.stroke(&Stroke::new(self.overlay_width(layer, feature)), Affine::IDENTITY, feature_paint(feature, stroke, false), None, &path);
         }
     }
 
-    fn append_overlay_points(&self, scene: &mut Scene, layer: &MapOverlayLayer) {
-        let label_fill = self.theme.label_fill;
-        let label_halo = self.theme.label_halo;
-        let span = viewport_lon_span_degrees(&self.camera, &self.viewport);
-        let policy = self.policy();
-        let weight = self.layer_weight(&MapLayerTarget::Overlay(layer.id.clone()));
-        let labels = MapLayerTarget::OverlayLabels(layer.id.clone());
-        let labels_on = self.layer_visible(&labels);
-        let label_px = policy.label_px(policy.band_for_span(span, None), span, self.layer_weight(&labels));
-        for feature in self.overlays.features(&layer.id) {
-            let Some([lon, lat]) = feature.coordinates.first().copied() else {
-                continue;
-            };
-            let (selected, hovered) = self.overlay_marks(layer, &feature.id);
-            let fill_slot = feature.style.as_deref().and_then(|style| layer.style_fills.iter().find(|row| row.style == style)).map_or(layer.fill, |row| row.fill);
-            let fill = feature_paint(feature, self.theme.slot(fill_slot), false);
-            let stroke = if selected {
-                self.theme.selection_stroke
-            } else if hovered {
-                self.theme.hover_stroke
-            } else {
-                feature_opacity(feature, self.theme.slot(layer.stroke))
-            };
-            let s = map_viewport::world_to_screen(&self.camera, &self.viewport, projection::lonlat_to_world(lon, lat));
-            let r = layer.point_radius * weight;
-            let circle = Circle::new(s, r);
-            if selected || hovered {
-                let halo = Circle::new(s, r * 1.75);
-                let halo_color = if selected { self.theme.selection_stroke } else { self.theme.hover_stroke };
-                scene.fill(FillRule::NonZero, Affine::IDENTITY, halo_color, None, &halo);
-            }
-            scene.fill(FillRule::NonZero, Affine::IDENTITY, fill, None, &circle);
-            let outline = feature.width.filter(|width| *width > 0.0).unwrap_or(layer.point_stroke);
-            let stroke_width = if selected || hovered { outline * weight * 1.5 } else { outline * weight };
-            scene.stroke(&Stroke::new(stroke_width), Affine::IDENTITY, stroke, None, &circle);
-            if labels_on {
-                if let Some(label) = feature.label.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
-                    let anchor = Point::new(s.x, s.y - r - layer.label_offset_px);
-                    text::append_label(scene, label, anchor, label_px, label_fill, label_halo);
+    /// 🖍️ Hovered, then selected features above every layer: lines and outlines thicker in the mark colour inside a contrasting halo with their own colour as core, markers on a ringed halo.
+    fn append_overlay_marks(&self, scene: &mut Scene, layout: &OverlayLayout) {
+        let contrast = self.theme.label_halo;
+        for selected_pass in [false, true] {
+            let mark = if selected_pass { self.theme.selection_stroke } else { self.theme.hover_stroke };
+            for (index, layer) in self.policy().overlay_layers().iter().enumerate() {
+                if !self.layer_visible(&MapLayerTarget::Overlay(layer.id.clone())) {
+                    continue;
+                }
+                if layer.geometry == MapOverlayGeometry::Point {
+                    for marker in layout.markers.iter().filter(|marker| marker.layer == index && (marker.selected || marker.hovered) && marker.selected == selected_pass && self.marker_in_reach(marker)) {
+                        if let Some(feature) = self.marker_feature(layer, marker) {
+                            self.append_marked_marker(scene, layer, feature, marker, mark);
+                        }
+                    }
+                    continue;
+                }
+                let Some(granularity) = layer.granularity.as_deref() else {
+                    continue;
+                };
+                let hovered = self.hovered_id().filter(|id| !selected_pass && self.hovered_kind() == Some(granularity) && !self.selected_ids(granularity).any(|selected| selected == *id));
+                for id in self.selected_ids(granularity).filter(|_| selected_pass).chain(hovered) {
+                    let Some((feature, path)) = self.overlays.feature(&layer.id, id).and_then(|feature| Some((feature, self.overlay_path(layer.geometry, feature)?))) else {
+                        continue;
+                    };
+                    let width = self.overlay_width(layer, feature);
+                    let outline = width * 2.0 + 2.0;
+                    scene.stroke(&Stroke::new(outline + 4.0), Affine::IDENTITY, contrast, None, &path);
+                    scene.stroke(&Stroke::new(outline), Affine::IDENTITY, mark, None, &path);
+                    scene.stroke(&Stroke::new(width), Affine::IDENTITY, feature_paint(feature, self.theme.slot(layer.stroke), false), None, &path);
                 }
             }
+        }
+    }
+
+    fn marker_fill(&self, layer: &MapOverlayLayer, feature: &MapOverlayFeature) -> Color {
+        let slot = feature.style.as_deref().and_then(|style| layer.style_fills.iter().find(|row| row.style == style)).map_or(layer.fill, |row| row.fill);
+        feature_paint(feature, self.theme.slot(slot), false)
+    }
+
+    fn append_marked_marker(&self, scene: &mut Scene, layer: &MapOverlayLayer, feature: &MapOverlayFeature, marker: &Marker, mark: Color) {
+        let s = map_viewport::world_to_screen(&self.camera, &self.viewport, marker.world);
+        let r = marker.radius;
+        let weight = self.layer_weight(&MapLayerTarget::Overlay(layer.id.clone()));
+        let contrast = self.theme.label_halo;
+        scene.fill(FillRule::NonZero, Affine::IDENTITY, contrast, None, &Circle::new(s, r * 1.75 + 2.0));
+        scene.fill(FillRule::NonZero, Affine::IDENTITY, mark, None, &Circle::new(s, r * 1.75));
+        let circle = Circle::new(s, r);
+        scene.fill(FillRule::NonZero, Affine::IDENTITY, self.marker_fill(layer, feature), None, &circle);
+        scene.stroke(&Stroke::new(feature.width.filter(|width| *width > 0.0).unwrap_or(layer.point_stroke) * weight * 1.5), Affine::IDENTITY, contrast, None, &circle);
+    }
+
+    fn append_overlay_points(&self, scene: &mut Scene, layout: &OverlayLayout, layer_index: usize, layer: &MapOverlayLayer) {
+        let weight = self.layer_weight(&MapLayerTarget::Overlay(layer.id.clone()));
+        for marker in layout.markers.iter().filter(|marker| marker.layer == layer_index && self.marker_in_reach(marker)) {
+            let Some(feature) = self.marker_feature(layer, marker) else {
+                continue;
+            };
+            let s = map_viewport::world_to_screen(&self.camera, &self.viewport, marker.world);
+            let r = marker.radius;
+            let circle = Circle::new(s, r);
+            if marker.count > 1 {
+                let fill = self.theme.slot(layer.fill);
+                let count = marker.count.to_string();
+                let px = cluster_count_px(layer.point_radius * weight);
+                let size = label_box(&count, px, Point::ZERO);
+                scene.fill(FillRule::NonZero, Affine::IDENTITY, fill, None, &circle);
+                scene.stroke(&Stroke::new(layer.point_stroke * weight), Affine::IDENTITY, self.theme.slot(layer.stroke), None, &circle);
+                text::append_label(scene, &count, Point::new(s.x - size.width() * 0.5, s.y - size.y0() - size.height() * 0.5), px, self.theme.slot(layer.stroke), fill);
+                continue;
+            }
+            if marker.selected || marker.hovered {
+                continue;
+            }
+            scene.fill(FillRule::NonZero, Affine::IDENTITY, self.marker_fill(layer, feature), None, &circle);
+            let outline = feature.width.filter(|width| *width > 0.0).unwrap_or(layer.point_stroke);
+            scene.stroke(&Stroke::new(outline * weight), Affine::IDENTITY, feature_opacity(feature, self.theme.slot(layer.stroke)), None, &circle);
+        }
+    }
+
+    /// 🔤️ The placed captions above every overlay layer.
+    fn append_overlay_captions(&self, scene: &mut Scene, layout: &OverlayLayout) {
+        let layers = self.policy().overlay_layers();
+        let (fill, halo) = self.caption_colors(self.theme.label_fill, self.theme.label_halo);
+        for marker in &layout.markers {
+            let layer = &layers[marker.layer];
+            let (Some(offset), Some(label)) = (marker.label, self.marker_feature(layer, marker).and_then(|feature| feature.label.as_deref())) else {
+                continue;
+            };
+            let px = layout.label_px[marker.layer];
+            if !self.overlay_in_reach(marker.world, label_box(label.trim(), px, offset)) {
+                continue;
+            }
+            let s = map_viewport::world_to_screen(&self.camera, &self.viewport, marker.world);
+            text::append_label(scene, label.trim(), Point::new(s.x + offset.x, s.y + offset.y), px, fill, halo);
         }
     }
 

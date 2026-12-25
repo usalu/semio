@@ -18,6 +18,22 @@ pub fn write_object_handle(writer: &mut DwgBitWriter, base: u64, target: Option<
         Some(value) => writer.write_handle(4, value),
     }
 }
+/// 🔗️ The main-stream half of an object's relations: how many reactors the handle stream carries and
+/// whether it has no extension dictionary.
+pub fn write_object_relations(data: &mut DwgBitWriter, object: &semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) {
+    data.write_bl(object.reactor_handles.len() as u32);
+    data.write_b(object.extension_dictionary_handle.is_none());
+}
+/// 🧷️ The handle-stream half: the owner, every reactor (null ones included) and the extension dictionary.
+pub fn write_object_relation_handles(handles: &mut DwgBitWriter, object: &semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) {
+    write_object_handle(handles, object.handle, object.owner_handle);
+    for reactor in &object.reactor_handles {
+        handles.write_handle(4, *reactor);
+    }
+    if let Some(dictionary) = object.extension_dictionary_handle {
+        handles.write_handle(3, dictionary);
+    }
+}
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_xrecord_values(values: &[semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgXRecordValue]) -> Result<DwgBitWriter, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgXRecordValue;
@@ -41,7 +57,7 @@ pub fn encode_xrecord_values(values: &[semio_s_artifact_stdio_dwg_snapshot_objec
         match value {
             DwgXRecordValue::String { value, .. } => {
                 let units = value.encode_utf16().collect::<Vec<_>>();
-                data.write_rs(units.len() as u16);
+                data.write_rs(u16::try_from(units.len()).map_err(|_| format!("XRECORD string of group {group_code} exceeds {} units", u16::MAX))?);
                 for unit in units {
                     data.write_rs(unit);
                 }
@@ -54,7 +70,7 @@ pub fn encode_xrecord_values(values: &[semio_s_artifact_stdio_dwg_snapshot_objec
             DwgXRecordValue::Integer64 { value, .. } => data.write_rll(*value as u64),
             DwgXRecordValue::Point3d { value, .. } => data.write_3rd(*value),
             DwgXRecordValue::Binary { octets, .. } => {
-                data.write_rc(octets.len() as u8);
+                data.write_rc(u8::try_from(octets.len()).map_err(|_| format!("XRECORD binary value of group {group_code} exceeds {} bytes", u8::MAX))?);
                 for octet in octets {
                     data.write_rc(*octet);
                 }
@@ -79,7 +95,7 @@ pub fn encode_r2010_eed(writer: &mut DwgBitWriter, _base: u64, records: &[semio_
                 DwgXRecordValue::String { group_code: 1000, value } => {
                     values.write_rc(0);
                     let units = value.encode_utf16().collect::<Vec<_>>();
-                    values.write_rs(units.len() as u16);
+                    values.write_rs(u16::try_from(units.len()).map_err(|_| format!("EED string exceeds {} units", u16::MAX))?);
                     for unit in units {
                         values.write_rs(unit);
                     }
@@ -98,7 +114,7 @@ pub fn encode_r2010_eed(writer: &mut DwgBitWriter, _base: u64, records: &[semio_
                 }
                 DwgXRecordValue::Binary { group_code: 1004, octets } => {
                     values.write_rc(4);
-                    values.write_rc(octets.len() as u8);
+                    values.write_rc(u8::try_from(octets.len()).map_err(|_| format!("EED binary value exceeds {} bytes", u8::MAX))?);
                     for octet in octets {
                         values.write_rc(*octet);
                     }
@@ -144,6 +160,9 @@ pub fn finish_r2010_object_frame(data: &DwgBitWriter, mut handles: DwgBitWriter)
         handles.write_b(true);
     }
     let handle_stream_bits = handles.bit_len();
+    if data.overflowed || handles.overflowed {
+        return Err(format!("DWG object holds a text longer than {} UTF-16 units", u16::MAX));
+    }
     let mut payload = DwgBitWriter::new();
     payload.append_bits(data);
     payload.append_bits(&handles);

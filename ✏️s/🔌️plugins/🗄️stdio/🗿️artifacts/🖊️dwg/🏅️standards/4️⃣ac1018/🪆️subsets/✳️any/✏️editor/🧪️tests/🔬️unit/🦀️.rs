@@ -1,5 +1,7 @@
 use semio_s_artifact_stdio_contract::apply_mutation;
 use super::*;
+use semio_plugin::ArtifactEditor;
+use semio_s_artifact_stdio_contract::editing;
 
 #[semio_framework_async_macros::async_test]
 async fn create_editor_builds_a_definition_for_the_editor_role() {

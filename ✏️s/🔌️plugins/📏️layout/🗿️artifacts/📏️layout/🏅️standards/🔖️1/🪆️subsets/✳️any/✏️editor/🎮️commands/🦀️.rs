@@ -54,6 +54,8 @@ pub mod zoom_to_selection;
 pub mod rotate_selection;
 #[path = "🧺️selection-scope/🦀️.rs"]
 pub mod selection_scope;
+#[path = "🧺️group-selection/🦀️.rs"]
+pub mod group_selection;
 #[path = "↔️nudge-selection/🦀️.rs"]
 pub mod nudge_selection;
 #[path = "👯️duplicate-selection/🦀️.rs"]
@@ -66,6 +68,8 @@ pub mod order_selection;
 pub mod flag_selection;
 #[path = "🗃️arrange-page/🦀️.rs"]
 pub mod arrange_page;
+#[path = "🔎️find-text/🦀️.rs"]
+pub mod find_text;
 #[path = "⏭️select-frame/🦀️.rs"]
 pub mod select_frame;
 #[path = "🔍️zoom-view/🦀️.rs"]

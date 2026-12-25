@@ -73,6 +73,9 @@ fn eval(expr: &Expr, env: &BTreeMap<String, Value>, at: &mut Vec<usize>) -> Resu
         Expr::Unary(UnaryOp::Not, operand) => Ok(Value::Bool(!flag(&sub(0, operand, at)?))),
         Expr::Binary(op, left, right) => {
             let (a, b) = (sub(0, left, at)?, sub(1, right, at)?);
+            if let (BinaryOp::Add, Value::Text(x), Value::Text(y)) = (op, &a, &b) {
+                return Ok(Value::Text(format!("{x}{y}")));
+            }
             let kind = binary_kind(*op, a.kind(), b.kind(), literal_exponent(right)).ok_or_else(|| ExprError::at(at, ErrorKind::MixedKinds { site: op.symbol(), left: a.kind(), right: b.kind() }))?;
             let (x, y) = (magnitude(&a), magnitude(&b));
             let raw = match op {

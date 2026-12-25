@@ -6,6 +6,7 @@ use crate::terminology::{card_name, card_text, frame_word, LayoutLabels};
 use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, ui_label, ui_value_map, ui_value_text, LayoutInteractionSnapshot};
 use semio_s_artifact_layout_layout_model::rgba_to_hex;
 use semio_s_artifact_layout_layout_editor_commands::patch_document::{text_chunks, used_links};
+use semio_s_artifact_layout_layout_editor_commands::patch_page::page_format;
 use semio_s_artifact_layout_layout_model::{Frame, Page, LAYOUT_DOCUMENT_SCHEMA};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
@@ -116,6 +117,15 @@ fn page_fields(page: &Page, labels: &LayoutLabels) -> Vec<Field> {
         Field { key: "columnsCount".into(), label: labels.columns, value: number(page.columns.count), kind: InputKind::Number },
         Field { key: "columnsGutter".into(), label: labels.gutter, value: number(page.columns.gutter), kind: InputKind::Number },
     ]
+}
+
+fn format_label<'a>(id: &'a str, labels: &'a LayoutLabels) -> &'a str {
+    match id {
+        page_format::SQUARE => labels.format_square.as_str(),
+        page_format::CUSTOM => labels.format_custom.as_str(),
+        "slide-16-9" => labels.format_slide.as_str(),
+        id => page_format::PAGE_FORMATS.iter().find(|format| format.id == id).map_or(id, |format| format.en),
+    }
 }
 
 fn frame_fields(frame: &Frame, document: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<Field> {
@@ -359,6 +369,13 @@ fn paragraph_row(style: &semio_s_artifact_layout_layout_model::ParagraphStyle, l
         paragraph_input(&style.id, "leading", labels.leading, number(style.leading), InputKind::Number)?,
         paragraph_input(&style.id, "tracking", labels.tracking, number(style.tracking), InputKind::Number)?,
         paragraph_alignment(&style.id, &style.alignment, labels)?,
+        paragraph_input(&style.id, "spaceBefore", labels.space_before, style.space_before.map(number).unwrap_or_default(), InputKind::Number)?,
+        paragraph_input(&style.id, "spaceAfter", labels.space_after, style.space_after.map(number).unwrap_or_default(), InputKind::Number)?,
+        paragraph_input(&style.id, "firstLineIndent", labels.first_line_indent, style.first_line_indent.map(number).unwrap_or_default(), InputKind::Number)?,
+        paragraph_input(&style.id, "leftIndent", labels.left_indent, style.left_indent.map(number).unwrap_or_default(), InputKind::Number)?,
+        paragraph_input(&style.id, "rightIndent", labels.right_indent, style.right_indent.map(number).unwrap_or_default(), InputKind::Number)?,
+        select_row("patchDocument", &format!("{}.listKind", style.id), labels.list_kind, style.list_kind.as_deref().unwrap_or("none"), [("none", labels.list_none.as_str()), ("bullet", labels.list_bullet.as_str()), ("number", labels.list_number.as_str())], None, None)?,
+        paragraph_input(&style.id, "listMarker", labels.list_marker, style.list_marker.clone().unwrap_or_default(), InputKind::Text)?,
         document_button(&format!("{}.delete", style.id), "true", labels.delete_paragraph_style)?,
     ])
 }
@@ -376,6 +393,27 @@ fn character_row(style: &semio_s_artifact_layout_layout_model::CharacterStyle, l
         paragraph_input(&style.id, "tracking", labels.tracking, style.tracking.map(number).unwrap_or_default(), InputKind::Number)?,
         document_button(&format!("{}.delete", style.id), "true", labels.delete_character_style)?,
     ])
+}
+
+/// 🎨️ What a character style is called in a list: its name, else the emphasis it sets, else its id.
+fn character_style_title(style: &semio_s_artifact_layout_layout_model::CharacterStyle, labels: &LayoutLabels) -> String {
+    if let Some(name) = style.name.as_deref().filter(|name| !name.is_empty()) {
+        return name.to_string();
+    }
+    let emphasis: Vec<&str> = [(style.font_weight.is_some_and(|weight| weight >= 600), &labels.bold), (style.italic == Some(true), &labels.italic)].into_iter().filter(|(on, _)| *on).map(|(_, label)| label.as_str()).collect();
+    if emphasis.is_empty() { style.id.clone() } else { emphasis.join(" ") }
+}
+
+/// 🖍️ Sets the text last selected on the canvas in one of the document's character styles, or clears it.
+fn selection_style_row(windows: &semio_plugin::TreeWindows<'_>, document: &LayoutSnapshot, labels: &LayoutLabels) -> UiAssemblyResult<BuiltNode> {
+    let id = "layout-play-inspector.styleTextSelection.styleId";
+    let item = ui::tree_item(ui::Label(text(labels.selection_style.as_str())?)).try_id(id).map_err(|_| admit())?;
+    semio_plugin::tree_window_indexed_item(windows, item, id, false, document.character_styles.len() + 1, |index| {
+        let style = index.checked_sub(1).map(|at| document.character_styles.get(at).ok_or_else(admit)).transpose()?;
+        let title = style.map_or_else(|| labels.thread_none.as_str().to_string(), |style| character_style_title(style, labels));
+        let args = ui_value_map([("styleId", ui_value_text(style.map_or("", |style| style.id.as_str()))?)])?;
+        semio_plugin::tree_item_with_action(format!("{id}.choice.{index}"), ui_label(&title)?, None, layout_action("styleTextSelection", Some(args))?)
+    })
 }
 
 fn story_select(windows: &semio_plugin::TreeWindows<'_>, frame_id: &str, page_id: &str, story_id: &str, document: &LayoutSnapshot, labels: &LayoutLabels) -> UiAssemblyResult<BuiltNode> {
@@ -566,9 +604,55 @@ fn row_section(builder: PanelTreeBuilder, windows: &semio_plugin::TreeWindows<'_
     builder.window_section(windows, id, Some(ui_label(label.as_str())?), true, rows, |build| build())
 }
 
-/// 🕹️ Summary stays a read-only tree. Document, active page, and the selected frame are inputs bound to `patchDocument`, `patchPage`, and `patchFrame`.
+/// 🕹️ The sections of the current selection come first (frame, style runs, page), the document-wide ones after them. Summary stays a read-only tree; document, active page and selected frame are inputs bound to `patchDocument`, `patchPage` and `patchFrame`.
 pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interaction: &LayoutInteractionSnapshot, labels: &LayoutLabels, windows: &semio_plugin::TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let dictionary_stamp = text_chunks::dictionary_stamp(document);
+    let mut builder = PanelTreeBuilder::new("layout-play-inspector")?;
+    if let Some(frame_id) = interaction.ids.first() {
+        builder = frame_sections(builder, document, config, labels, windows, frame_id)?;
+    }
+    if let Some(page) = document.pages.iter().find(|page| page.id == config.active_page_id) {
+        let page_values = page_fields(page, labels);
+        let mut page_rows = field_rows(&page_values, "patchPage", None, Some(&page.id));
+        page_rows.insert(1, lazy(|| select_row("patchPage", "format", labels.page_format, page_format::format_of(page.width, page.height), page_format::choices().map(|(id, ..)| (id, format_label(id, labels))), None, Some(&page.id))));
+        page_rows.insert(2, lazy(|| select_row("patchPage", "orientation", labels.orientation, page_format::orientation_of(page.width, page.height), [(page_format::PORTRAIT, labels.portrait.as_str()), (page_format::LANDSCAPE, labels.landscape.as_str())], None, Some(&page.id))));
+        page_rows.push(lazy(|| choice_row(windows, "patchPage", "spreadId", labels.spread, &page.spread_id, document.spreads.iter().map(|spread| (spread.id.as_str(), spread.name.as_str())), None, Some(&page.id))));
+        page_rows.push(lazy(|| parent_select(windows, &page.id, &page.parent_page_id, document, labels)));
+        if document.background_drawing.is_some() {
+            page_rows.push(lazy(|| {
+                let control = ui::button(ui::Label(text(labels.copy_document_drawing.as_str())?)).disabled(true).try_id("layout-play-inspector.patchPage.copyDocumentDrawing.input").map_err(|_| admit())?.try_build().map_err(|_| admit())?;
+                ui::tree_item(ui::Label(text(labels.copy_document_drawing.as_str())?)).try_id("layout-play-inspector.patchPage.copyDocumentDrawing").map_err(|_| admit())?.description(text(labels.drawing_copy_unavailable.as_str())?).try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
+            }));
+        }
+        page_rows.push(lazy(|| match page.background_drawing {
+            Some(_) => page_drawing_button(&page.id, "clearPageDrawing", "layout-play-inspector.clearPageDrawing", labels.clear_page_drawing),
+            None => page_drawing_button(&page.id, "createPageDrawing", "layout-play-inspector.createPageDrawing", labels.create_page_drawing),
+        }));
+        page_rows.push(lazy(|| page_button(&page.id, "addGuide", labels.add_guide)));
+        page_rows.push(lazy(|| page_button(&page.id, "moveEarlier", labels.move_earlier)));
+        page_rows.push(lazy(|| page_button(&page.id, "moveLater", labels.move_later)));
+        if document.pages.len() > 1 { page_rows.push(lazy(|| page_button(&page.id, "delete", labels.delete_page))); }
+        page_rows.push(lazy(|| page_button_value(&page.id, "addLayer", labels.group_layer.as_str(), labels.add_layer)));
+        builder = row_section(builder, windows, "layout-play-inspector.page", labels.group_page, &page_rows)?;
+        let guides: Vec<_> = page.guides.iter().enumerate().collect();
+        builder = builder.window_section(windows, "layout-play-inspector.guides", Some(ui_label(labels.guide.as_str())?), true, &guides, |(index, guide)| grouped(&format!("layout-play-inspector.guide.{index}"), &format!("{} {}", labels.guide.as_str(), index + 1), [
+            guide_input(&page.id, *index, "x", labels.x, guide.x)?,
+            guide_input(&page.id, *index, "y", labels.y, guide.y)?,
+            guide_input(&page.id, *index, "width", labels.width, guide.width)?,
+            guide_input(&page.id, *index, "height", labels.height, guide.height)?,
+            page_button(&page.id, &format!("guide.{index}.moveEarlier"), labels.move_earlier)?,
+            page_button(&page.id, &format!("guide.{index}.moveLater"), labels.move_later)?,
+            page_button(&page.id, &format!("guide.{index}.delete"), labels.delete_guide)?,
+        ]))?;
+        builder = builder.window_section(windows, "layout-play-inspector.layers", Some(ui_label(labels.layers.as_str())?), true, &page.layers, |layer| grouped(&format!("layout-play-inspector.layer.{}", layer.id), &layer.name, [
+            layer_name(&page.id, &layer.id, &layer.name, labels)?,
+            layer_flag(&page.id, &layer.id, "visible", layer.visible, labels.visible)?,
+            layer_flag(&page.id, &layer.id, "locked", layer.locked, labels.locked)?,
+            page_button(&page.id, &format!("{}.moveEarlier", layer.id), labels.move_earlier)?,
+            page_button(&page.id, &format!("{}.moveLater", layer.id), labels.move_later)?,
+            page_button(&page.id, &format!("{}.delete", layer.id), labels.delete_layer)?,
+        ]))?;
+    }
     let items = ui_node_list([
         tree_item_desc("layout-play-inspector.schema", ui_label(labels.schema.as_str())?, Some(LAYOUT_DOCUMENT_SCHEMA.into())),
         tree_item_desc("layout-play-inspector.name", ui_label(labels.name.as_str())?, Some(document.name.clone())),
@@ -576,7 +660,7 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
         tree_item_desc("layout-play-inspector.active-page", ui_label(labels.active_page.as_str())?, Some(config.active_page_id.clone())),
         tree_item_desc("layout-play-inspector.selected-count", ui_label(labels.selected.as_str())?, Some(interaction.ids.len().to_string())),
     ])?;
-    let mut builder = PanelTreeBuilder::new("layout-play-inspector")?.section("layout-play-inspector.summary", Some(ui_label(labels.inspection.as_str())?), true, items)?;
+    builder = builder.section("layout-play-inspector.summary", Some(ui_label(labels.inspection.as_str())?), true, items)?;
     let document_values = document_fields(document, labels);
     builder = row_section(builder, windows, "layout-play-inspector.document", labels.group_document, &field_rows(&document_values, "patchDocument", None, None))?;
     builder = row_section(builder, windows, "layout-play-inspector.create", labels.create, &[
@@ -620,50 +704,14 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
             grouped(&format!("layout-play-inspector.link.{}", link.id), link_title(link), delete)
         }
     })?;
-    if let Some(page) = document.pages.iter().find(|page| page.id == config.active_page_id) {
-        let page_values = page_fields(page, labels);
-        let mut page_rows = field_rows(&page_values, "patchPage", None, Some(&page.id));
-        page_rows.push(lazy(|| choice_row(windows, "patchPage", "spreadId", labels.spread, &page.spread_id, document.spreads.iter().map(|spread| (spread.id.as_str(), spread.name.as_str())), None, Some(&page.id))));
-        page_rows.push(lazy(|| parent_select(windows, &page.id, &page.parent_page_id, document, labels)));
-        if document.background_drawing.is_some() {
-            page_rows.push(lazy(|| {
-                let control = ui::button(ui::Label(text(labels.copy_document_drawing.as_str())?)).disabled(true).try_id("layout-play-inspector.patchPage.copyDocumentDrawing.input").map_err(|_| admit())?.try_build().map_err(|_| admit())?;
-                ui::tree_item(ui::Label(text(labels.copy_document_drawing.as_str())?)).try_id("layout-play-inspector.patchPage.copyDocumentDrawing").map_err(|_| admit())?.description(text(labels.drawing_copy_unavailable.as_str())?).try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
-            }));
-        }
-        page_rows.push(lazy(|| match page.background_drawing {
-            Some(_) => page_drawing_button(&page.id, "clearPageDrawing", "layout-play-inspector.clearPageDrawing", labels.clear_page_drawing),
-            None => page_drawing_button(&page.id, "createPageDrawing", "layout-play-inspector.createPageDrawing", labels.create_page_drawing),
-        }));
-        page_rows.push(lazy(|| page_button(&page.id, "addGuide", labels.add_guide)));
-        page_rows.push(lazy(|| page_button(&page.id, "moveEarlier", labels.move_earlier)));
-        page_rows.push(lazy(|| page_button(&page.id, "moveLater", labels.move_later)));
-        if document.pages.len() > 1 { page_rows.push(lazy(|| page_button(&page.id, "delete", labels.delete_page))); }
-        page_rows.push(lazy(|| page_button_value(&page.id, "addLayer", labels.group_layer.as_str(), labels.add_layer)));
-        builder = row_section(builder, windows, "layout-play-inspector.page", labels.group_page, &page_rows)?;
-        let guides: Vec<_> = page.guides.iter().enumerate().collect();
-        builder = builder.window_section(windows, "layout-play-inspector.guides", Some(ui_label(labels.guide.as_str())?), true, &guides, |(index, guide)| grouped(&format!("layout-play-inspector.guide.{index}"), &format!("{} {}", labels.guide.as_str(), index + 1), [
-            guide_input(&page.id, *index, "x", labels.x, guide.x)?,
-            guide_input(&page.id, *index, "y", labels.y, guide.y)?,
-            guide_input(&page.id, *index, "width", labels.width, guide.width)?,
-            guide_input(&page.id, *index, "height", labels.height, guide.height)?,
-            page_button(&page.id, &format!("guide.{index}.moveEarlier"), labels.move_earlier)?,
-            page_button(&page.id, &format!("guide.{index}.moveLater"), labels.move_later)?,
-            page_button(&page.id, &format!("guide.{index}.delete"), labels.delete_guide)?,
-        ]))?;
-        builder = builder.window_section(windows, "layout-play-inspector.layers", Some(ui_label(labels.layers.as_str())?), true, &page.layers, |layer| grouped(&format!("layout-play-inspector.layer.{}", layer.id), &layer.name, [
-            layer_name(&page.id, &layer.id, &layer.name, labels)?,
-            layer_flag(&page.id, &layer.id, "visible", layer.visible, labels.visible)?,
-            layer_flag(&page.id, &layer.id, "locked", layer.locked, labels.locked)?,
-            page_button(&page.id, &format!("{}.moveEarlier", layer.id), labels.move_earlier)?,
-            page_button(&page.id, &format!("{}.moveLater", layer.id), labels.move_later)?,
-            page_button(&page.id, &format!("{}.delete", layer.id), labels.delete_layer)?,
-        ]))?;
-    }
-    let Some(frame_id) = interaction.ids.first() else { return builder.build() };
+    builder.build()
+}
+
+/// 🖼️ The sections of the selected frame: its fields, then the style runs of its story.
+fn frame_sections(builder: PanelTreeBuilder, document: &LayoutSnapshot, config: &LayoutWindowConfig, labels: &LayoutLabels, windows: &semio_plugin::TreeWindows<'_>, frame_id: &str) -> UiAssemblyResult<PanelTreeBuilder> {
     let Some((page_id, source)) = locate_frame(document, frame_id, &config.active_page_id) else {
         let missing = ui_node_list([tree_item_desc("layout-play-inspector.missing", ui_label(labels.selection_not_found.as_str())?, None)])?;
-        return builder.section("layout-play-inspector.frame", Some(ui_label(labels.group_frame.as_str())?), true, missing)?.build();
+        return builder.section("layout-play-inspector.frame", Some(ui_label(labels.group_frame.as_str())?), true, missing);
     };
     let frame = selection_frame(document, page_id, source);
     let local = document.pages.iter().any(|page| page.id == page_id && page.frames.iter().any(|item| item.id() == frame.id()));
@@ -680,17 +728,19 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
         frame_rows.push(lazy(|| frame_button(frame_id, page_id, "backward", labels.send_backward)));
     }
     frame_rows.push(lazy(|| tree_item_desc("layout-play-inspector.frame.kind", ui_label(labels.kind.as_str())?, Some(frame_kind_label(&frame, labels)))));
-    if let Frame::Text { wrap_mode, story_id, thread_next, .. } = &frame {
+    if let Frame::Text { wrap_mode, story_id, thread_next, vertical_align, .. } = &frame {
         if let Some(story) = document.stories.iter().find(|story| story.id == *story_id) {
             frame_rows.push(lazy(|| chunked_text(windows, &format!("layout-play-inspector.selected.story.{}.content", story.id), &format!("story.{}.content", story.id), &story.content, labels.story, &text_chunks::fingerprint(story.content.as_bytes()))));
         }
         if local {
             frame_rows.push(lazy(|| wrap_row(frame_id, page_id, wrap_mode, labels)));
+            frame_rows.push(lazy(|| select_row("patchFrame", "verticalAlign", labels.vertical_align, vertical_align.as_deref().unwrap_or("top"), [("top", labels.align_top.as_str()), ("center", labels.align_middle.as_str()), ("bottom", labels.align_bottom.as_str())], Some(frame_id), Some(page_id))));
             frame_rows.push(lazy(|| story_select(windows, frame_id, page_id, story_id, document, labels)));
         }
         frame_rows.push(lazy(|| frame_button(frame_id, page_id, "addStyleRun", labels.add_style_run)));
         frame_rows.push(lazy(|| frame_button(frame_id, page_id, "clearStyleRuns", labels.clear_style_runs)));
         if local { frame_rows.push(lazy(|| thread_select(windows, frame_id, page_id, thread_next, document, labels))); }
+        frame_rows.push(lazy(|| selection_style_row(windows, document, labels)));
     }
     if local { frame_rows.extend(card_rows(windows, "", &frame, page_id, document, labels)); }
     if let Frame::Image { link_id, .. } = &frame {
@@ -709,14 +759,14 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
             }
         }
     }
-    builder = row_section(builder, windows, "layout-play-inspector.frame", labels.group_frame, &frame_rows)?;
+    let mut builder = row_section(builder, windows, "layout-play-inspector.frame", labels.group_frame, &frame_rows)?;
     if let Frame::Text { story_id, .. } = &frame {
         if let Some(story) = document.stories.iter().find(|story| story.id == *story_id) {
             let runs: Vec<_> = story.style_runs.iter().enumerate().collect();
             builder = builder.window_section(windows, "layout-play-inspector.runs", Some(ui_label(labels.style_run.as_str())?), true, &runs, |(index, run)| style_run(windows, frame_id, page_id, *index, run, &story.content, document, labels))?;
         }
     }
-    builder.build()
+    Ok(builder)
 }
 
 #[cfg(test)]

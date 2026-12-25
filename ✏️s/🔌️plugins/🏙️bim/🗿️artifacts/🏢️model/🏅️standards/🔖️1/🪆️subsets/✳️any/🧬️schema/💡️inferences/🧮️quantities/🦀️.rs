@@ -25,7 +25,7 @@ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::
 use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::mep::MepValue;
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::element_solids::columns::profile_loop;
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::segment_of;
-use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::railings::baluster_count;
+use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::railings::{baluster_count, glass_material};
 use semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::{curtain_walls, wall_sweeps};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value, ElementSolid};
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::walls;
@@ -725,7 +725,8 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
     } else if let Some(stair) = snapshot.stairs.get(id) {
         (dep_object([("storey", dep_value(&stair.storey)), ("phase", dep_value(&stair.phase))]), DslValue::Null, BTreeSet::new())
     } else if let Some(railing) = snapshot.railings.get(id) {
-        (dep_object([("railing", dep_value(&Railing { name: String::new(), ..railing.clone() })), ("host", semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::rail_hosts::dependency(snapshot, railing))]), DslValue::Null, BTreeSet::from([railing.material.clone()]))
+        let glass = matches!(railing.infill, Infill::Glass { .. }).then(|| glass_material(snapshot)).flatten().map(str::to_string);
+        (dep_object([("railing", dep_value(&Railing { name: String::new(), ..railing.clone() })), ("host", semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::rail_hosts::dependency(snapshot, railing))]), DslValue::Null, std::iter::once(railing.material.clone()).chain(glass).collect())
     } else if let Some(ramp) = snapshot.ramps.get(id) {
         (dep_value(&Ramp { name: String::new(), ..ramp.clone() }), DslValue::Null, BTreeSet::from([ramp.material.clone()]))
     } else if snapshot.components.contains_key(id) {

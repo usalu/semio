@@ -16,6 +16,7 @@ import {createReadyWatchStatusV1} from "./🚦️ready/💓️beat/📖️watch-
 import {agentBeatFileV1,endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1,startReadyBeatV1} from "./🚦️ready/💓️beat/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {followRepoInstallationEnvironmentV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️reexec/🟦️.ts";
 import {selfReinstallBrakeForRootV1} from "../../✋️holds/🟦️.ts";
 import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "./🤝️ready-drain/🟦️.ts";
 import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1,type ReadySnapshotRefusalV1,type ReadyStartV1} from "./🚦️ready/🪂️sealed-fallback/🟦️.ts";
@@ -203,9 +204,16 @@ export function remoteExecutionSidecarWatchV1(role:RemoteExecutionSidecarRoleV1,
 }
 
 /** ⏱️ How long the launcher waits before it starts a crashed child again: it climbs the ladder `ladderMilliseconds` (15 s, 30 s, 1 min, 5 min) one rung per crash in a row and starts again at the first rung once a child ran for `stableMilliseconds`. */
-export const REMOTE_EXECUTION_SIDECAR_RESTART_V1=Object.freeze({ladderMilliseconds:SIDECAR_CRASH_POLICY_V1.ladderMilliseconds,stableMilliseconds:SIDECAR_CRASH_POLICY_V1.stableMilliseconds,handoverMilliseconds:120_000,orphanGraceMilliseconds:30_000,handoverRetryAfterMilliseconds:600_000,handoverAttempts:3,handoverRetryMilliseconds:2000,shutdownMilliseconds:sidecarRestartPolicyV1.shutdownMilliseconds,killMarginMilliseconds:5000});
+export const REMOTE_EXECUTION_SIDECAR_RESTART_V1=Object.freeze({ladderMilliseconds:SIDECAR_CRASH_POLICY_V1.ladderMilliseconds,stableMilliseconds:SIDECAR_CRASH_POLICY_V1.stableMilliseconds,handoverMilliseconds:120_000,orphanGraceMilliseconds:30_000,handoverRetryAfterMilliseconds:600_000,handoverAttempts:3,handoverRetryMilliseconds:2000,restMilliseconds:undefined as number|undefined,shutdownMilliseconds:sidecarRestartPolicyV1.shutdownMilliseconds,killMarginMilliseconds:5000});
 
-/** 🔁️ The process the replica daemon supervises: a small launcher that runs the role in a child process and starts the child again by itself, a moment later and with the new code, when the child ends because the code it runs changed (exit status 75). A code landing therefore never depends on the daemon's loop to bring the service back (a daemon that is busy for minutes used to leave the cache and the scheduler down after they exited for new code). A child that crashes (a module that is missing for a moment while another landing replaces a folder is the usual cause) is started again by the launcher after a back-off of 1 s doubling to 15 s, with a log line that names the status: the role is back, with its worker, within seconds of the cause going away, instead of after the daemon's own back-off of up to a minute. The launcher ends only when it is told to (SIGTERM) or when the lease of its daemon (`SEMIO_FLEET_SIDECAR_LEASE`, renewed by the daemon every 5 s) was not renewed for `SEMIO_FLEET_SIDECAR_LEASE_MS` (2 h: a Windows daemon needs 10 to 50 minutes to open its tree and restarts for a blocked loop, so a shorter lease ended the readiness supervisor of the worker during every such restart); a daemon that restarts meanwhile adopts the launcher, which proves that it lives and runs the same entry script by its record (`SEMIO_FLEET_SIDECAR_RECORD`, rewritten every 2 s). It forwards SIGTERM and ends a process that is still alive `shutdownMilliseconds` and a margin after it (SIGKILL: a child whose event loop is busy cannot answer SIGTERM, and a stop must end in declared seconds, never in minutes; the state of every role is on disk and resumes at the next start). It keeps no other state. Every child starts with the self-reinstall brake of the declared holds, read at that start (`selfReinstallBrakeForRootV1`), so no `repo` the role runs on a held fleet machine starts a background reinstall. @see ../../✋️holds/🔣️holds.json */
+/** 🚦️ What the launcher does after its child ended with `code`: `rest` (the role did its turn and holds no memory until `waitMilliseconds` are over), `code` (it ended for new code) or `crash`. A pure function.
+ * @see ./🧪️tests/💤️rest/🧫️fixtures/🔣️.json */
+export function sidecarExitV1(role:string,code:number):Readonly<{kind:"rest";waitMilliseconds:number}|{kind:"code"}|{kind:"crash"}>{
+ const rest=sidecarRestartPolicyV1.rest,waitMilliseconds=(rest.milliseconds as Readonly<Record<string,number>>)[role];
+ return code===75?{kind:"code"}:code===rest.exitStatus&&waitMilliseconds!==undefined?{kind:"rest",waitMilliseconds}:{kind:"crash"};
+}
+
+/** 🔁️ The process the replica daemon supervises: a small launcher that runs the role in a child process and starts the child again by itself, a moment later and with the new code, when the child ends because the code it runs changed (exit status 75). A code landing therefore never depends on the daemon's loop to bring the service back (a daemon that is busy for minutes used to leave the cache and the scheduler down after they exited for new code). A child that crashes (a module that is missing for a moment while another landing replaces a folder is the usual cause) is started again by the launcher after a back-off of 1 s doubling to 15 s, with a log line that names the status: the role is back, with its worker, within seconds of the cause going away, instead of after the daemon's own back-off of up to a minute. The launcher ends only when it is told to (SIGTERM) or when the lease of its daemon (`SEMIO_FLEET_SIDECAR_LEASE`, renewed by the daemon every 5 s) was not renewed for `SEMIO_FLEET_SIDECAR_LEASE_MS` (2 h: a Windows daemon needs 10 to 50 minutes to open its tree and restarts for a blocked loop, so a shorter lease ended the readiness supervisor of the worker during every such restart); a daemon that restarts meanwhile adopts the launcher, which proves that it lives and runs the same entry script by its record (`SEMIO_FLEET_SIDECAR_RECORD`, rewritten every 2 s). It forwards SIGTERM and ends a process that is still alive `shutdownMilliseconds` and a margin after it (SIGKILL: a child whose event loop is busy cannot answer SIGTERM, and a stop must end in declared seconds, never in minutes; the state of every role is on disk and resumes at the next start). A role named in `rest.milliseconds` of the schema does one turn and ends with `rest.exitStatus`: the launcher alone stays and starts it again after the declared wait. It keeps no other state. Every child starts with the self-reinstall brake of the declared holds, read at that start (`selfReinstallBrakeForRootV1`), so no `repo` the role runs on a held fleet machine starts a background reinstall. @see ../../✋️holds/🔣️holds.json */
 export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSidecarRoleV1,entry:string,environment:Readonly<Record<string,string|undefined>>,restart:typeof REMOTE_EXECUTION_SIDECAR_RESTART_V1=REMOTE_EXECUTION_SIDECAR_RESTART_V1):Promise<never>{
  const base=environment.SEMIO_FLEET_SIDECAR_LEASE,record=environment.SEMIO_FLEET_SIDECAR_RECORD,protocol=await import("../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts"),startedMs=Date.now(),lease=base===undefined||base===""?undefined:protocol.sidecarLeaseOfV1(base,process.pid);
  type Child=ReturnType<typeof Bun.spawn>;
@@ -335,20 +343,21 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   try{child=launch();alive=true;healed=setTimeout(()=>{clearSidecarCrashV1(crashDirectory,role);if(catchingSince!==undefined){catchingSince=undefined;clearSidecarCatchUpV1(fleetRoot,role);}publishSidecarCrashesV1(fleetRoot,crashDirectory,Date.now(),ladder);},restart.stableMilliseconds);healed.unref?.();for(;;){const waiting:Child|undefined=child;if(waiting===undefined)break;code=await waiting.exited;asked=waiting.signalCode==="SIGTERM";if(waiting===child)break;}}catch{}
   clearTimeout(healed);
   alive=false;
-  const ran=Date.now()-started;
-  startupCrashes=code!==0&&code!==75&&ran<READY_FALLBACK_POLICY_V1.startupMilliseconds?startupCrashes+1:0;
-  lastEnded=!switching&&code!==75?{crashes:startupCrashes,ranMilliseconds:ran,exit:code}:null;
-  if(stopping)process.exit(code===75||asked?0:code);
+  const ran=Date.now()-started,exit=sidecarExitV1(role,code),resting=exit.kind==="rest";
+  startupCrashes=code!==0&&exit.kind==="crash"&&ran<READY_FALLBACK_POLICY_V1.startupMilliseconds?startupCrashes+1:0;
+  lastEnded=!switching&&exit.kind==="crash"?{crashes:startupCrashes,ranMilliseconds:ran,exit:code}:null;
+  if(stopping)process.exit(exit.kind!=="crash"||asked?0:code);
   if(switching){switching=false;startupCrashes=0;await Bun.sleep(500);continue;}
   if(lastEnded!==null&&lastEnded.crashes>=READY_FALLBACK_POLICY_V1.crashesBeforeFallback){prepared=await fallbackControl.start(lastEnded);if(prepared.note==="fallback"){await Bun.sleep(500);continue;}}
-  if(code===75){
+  if(exit.kind!=="crash"){
+   if(resting){clearSidecarCrashV1(crashDirectory,role);publishSidecarCrashesV1(fleetRoot,crashDirectory,Date.now(),ladder);if(catchingSince!==undefined){catchingSince=undefined;clearSidecarCatchUpV1(fleetRoot,role);}}
    if(!stopping&&entryHash!==undefined&&protocol.sidecarEntryHashV1(entry)!==entryHash){
     say(sidecarRestartTextV1("launcherHandover",{role}));
     const successor=await handOverLauncher();
     if(successor!==undefined){say(sidecarRestartTextV1("launcherHandedOver",{role,pid:successor}));process.exit(0);}
     say(sidecarRestartTextV1("launcherHandoverFailed",{role}));
    }
-   await Bun.sleep(500);continue;
+   await Bun.sleep(exit.kind==="rest"?restart.restMilliseconds??exit.waitMilliseconds:500);continue;
   }
   const refusal=takeSidecarRefusalV1(crashDirectory,role),waiting=Date.now()-started<restart.stableMilliseconds?sidecarCatchUpV1(refusal,readSidecarAttestationV1(fleetRoot),Date.now()):null;
   if(waiting!==null){catchingSince??=Date.now();publishSidecarCatchUpV1(fleetRoot,role,waiting.events,catchingSince,Date.now());await Bun.sleep(waiting.waitMilliseconds);continue;}
@@ -390,6 +399,7 @@ const loadsIdleCompactionV1=(role:string):boolean=>((sidecarRestartPolicyV1.runt
 if(import.meta.main){
  const role=process.argv[2];
  if(role!=="agent"&&role!=="scheduler"&&role!=="cache"&&role!=="graph"&&role!=="pool"&&role!=="ready"&&role!=="spool"&&role!=="health"){sayBuildV1("remote-execution.usage-sidecar-agent-scheduler-cache-graph-pool");process.exit(2);}
+ followRepoInstallationEnvironmentV1(process.env);
  if(process.env.SEMIO_SIDECAR_CHILD!=="1")await runRemoteExecutionSidecarLauncherV1(role,import.meta.path,process.env);
  const root=process.env.SEMIO_FLEET_ROOT??process.cwd();
  startSidecarBeatV1(role,root);
@@ -410,7 +420,7 @@ if(import.meta.main){
  if(loadsIdleCompactionV1(role))(await import("../../🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts")).startSidecarIdleCompactionV1({role,root,environment:process.env,signal:controller.signal,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
  try{
   await runRemoteExecutionSidecarV1(role,{root,environment:process.env,signal:controller.signal,drain:drain.signal,work,handedOver:()=>handoverAsked,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
-  process.exit(changed||work.reload===true?75:0);
+  process.exit(changed||work.reload===true?75:!controller.signal.aborted&&role in sidecarRestartPolicyV1.rest.milliseconds?sidecarRestartPolicyV1.rest.exitStatus:0);
  }catch(error){
   process.stderr.write(`${new Date().toISOString()} ${role} stopped: ${(error as Error).message}\n`);
   writeSidecarRefusalV1(machinePathV1(root,".cache","f",SIDECAR_CRASH_POLICY_V1.directory),role,(error as Error).message);

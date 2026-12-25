@@ -1,5 +1,5 @@
 use super::*;
-use crate::standards::v1::subsets::any::schema::rule::{RuleEdge, RuleEndpoint};
+use crate::standards::v1::subsets::any::schema::rule::{RuleEdge, RuleEndpoint, RulePort, RulePortRole};
 use semio_ui_locale::Locale;
 
 fn rule() -> Rule {
@@ -50,4 +50,18 @@ fn every_sentence_exists_in_both_languages_with_the_same_placeholders() {
             assert_eq!(english.contains(&slot), german.contains(&slot), "{message:?}");
         }
     }
+}
+
+#[test]
+fn a_port_and_a_kind_show_what_the_step_does_to_them() {
+    let port = |id: &str| RulePort { id: id.into(), ..RulePort::default() };
+    let ports = vec![RulePort { role: Some(RulePortRole::Delete), ..port("x") }, RulePort { role: Some(RulePortRole::Create), ..port("y") }, RulePort { any: Some(true), free: Some(true), ..port("z") }];
+    let rule = Rule { nodes: vec![RuleNode { var: "a".into(), kind: Some("Piece".into()), new_kind: Some("Core".into()), ports, ..RuleNode::default() }], ..Rule::default() };
+    let drawn = |side| {
+        let view = rule_view(&rule, &RuleLayout::new(), side, Locale::En);
+        let node = &view.nodes[0];
+        (node.label.clone().unwrap(), node.inputs.iter().chain(&node.outputs).filter_map(|port| port.label.clone()).filter(|label| !label.is_empty()).collect::<Vec<_>>())
+    };
+    assert_eq!(drawn(RuleSide::Left), ("a: Piece".to_owned(), vec!["− x".to_owned(), "z (any, free)".to_owned()]));
+    assert_eq!(drawn(RuleSide::Right), ("a: Piece → Core".to_owned(), vec!["+ y".to_owned(), "z".to_owned()]));
 }

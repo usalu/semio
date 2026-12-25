@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/delete-gas-material/schema.json",
+  "title": "DeleteGasMaterial",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deleteGasMaterial"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "ID",
+          "de": "ID"
+        },
+        "group": "identity",
+        "order": 10,
+        "ref": {
+          "kind": "gasMaterial",
+          "domain": "energyModel",
+          "granularity": "gasMaterial"
+        }
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "delete-row",
+    "row": "StateGasMaterial",
+    "branchType": "ModelMaterialState",
+    "branch": "materials",
+    "collection": "gas_materials",
+    "key": "id",
+    "inverse": "CreateGasMaterial",
+    "restriction": {
+      "row": "StateConstruction",
+      "branch": "materials",
+      "collection": "constructions",
+      "field": "layer_material_ids",
+      "storage": "shared-array",
+      "kind": "references"
+    },
+    "labels": {
+      "en": "Delete gas gap",
+      "de": "Gasfüllung löschen"
+    },
+    "semantics": {
+      "verb": "delete",
+      "entity": "gas-material",
+      "kind": "delete-gas-material",
+      "record": "DeletedGasMaterial"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored removal violates its declared row invariant."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed gas gap does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The removal makes no change."
+      },
+      "referenced": {
+        "level": "error",
+        "code": "mutation.target-referenced",
+        "message": "The addressed row is still referenced."
+      }
+    }
+  }
+}

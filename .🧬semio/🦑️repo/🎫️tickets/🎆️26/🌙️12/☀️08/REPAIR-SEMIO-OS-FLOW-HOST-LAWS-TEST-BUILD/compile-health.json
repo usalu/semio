@@ -3,16 +3,9 @@
  "crate": "semio-os-flow-host-laws",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261222T0000",
- "origin": "g1-m14",
- "atMs": 1797933264196,
- "digest": "a15373b959bcbe4d",
- "firstError": {
-  "code": "E0616",
-  "target": "lib:semio_os_flow_host_laws",
-  "message": "field `eval_json` of struct `semio_os_flow_host_session::FlowEvalSessionState` is private",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⚖️laws/../🧹️retirement/🧪️tests/🧹️retirement/🦀️.rs",
-  "line": 57
- }
+ "status": "ok",
+ "revision": "stage-resume-gap-20261225T034240-990aab",
+ "origin": "g1-m20",
+ "atMs": 1798181152984,
+ "digest": ""
 }

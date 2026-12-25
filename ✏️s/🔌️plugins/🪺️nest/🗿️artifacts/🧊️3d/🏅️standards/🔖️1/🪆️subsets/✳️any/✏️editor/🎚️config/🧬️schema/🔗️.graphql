@@ -1,0 +1,16 @@
+"""🧬️ config schema of s.nest.nest3d."""
+type Nest3dConfig {
+  orbitTargetX: Float!
+  orbitTargetY: Float!
+  orbitTargetZ: Float!
+  orbitYaw: Float!
+  orbitPitch: Float!
+  orbitDistance: Float!
+  pinOnDrop: Boolean!
+  snapping: Boolean!
+  showLabels: Boolean!
+  activeTool: String!
+  sectionAxis: String!
+  sectionFraction: Float!
+  loadStep: Int!
+}

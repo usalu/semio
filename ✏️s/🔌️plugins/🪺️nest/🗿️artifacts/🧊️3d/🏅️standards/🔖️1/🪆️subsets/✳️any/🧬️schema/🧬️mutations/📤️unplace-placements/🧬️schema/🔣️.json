@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/mutation/unplace-placements/schema.json",
+  "title": "UnplacePlacements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keys"
+  ],
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/PlacementKey"
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Placements",
+          "de": "Platzierungen"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "PlacementKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Part",
+              "de": "Teil"
+            }
+          }
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Copy",
+              "de": "Exemplar"
+            }
+          }
+        }
+      }
+    }
+  }
+}

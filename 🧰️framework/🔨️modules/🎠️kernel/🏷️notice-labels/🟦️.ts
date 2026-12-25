@@ -163,6 +163,7 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "clipboard.paste.empty", en: "The clipboard holds nothing this app can paste. Copy something here first.", de: "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas." },
   { code: "clipboard.paste.incompatible", en: "The clipboard holds something this app cannot paste. Copy from this app or a compatible one.", de: "Die Zwischenablage enthält etwas, das diese App nicht einfügen kann. Kopiere aus dieser oder einer kompatiblen App." },
   { code: "clipboard.paste.unreadable", en: "The clipboard content could not be read as a paste here. Copy it again.", de: "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut." },
+  { code: "plugin.command-wire-exceeds-maximum", en: "This is too large to send as one request. Work on fewer items at once or use a smaller file.", de: "Das ist zu groß für eine einzelne Anfrage. Bearbeite weniger Elemente auf einmal oder wähle eine kleinere Datei." },
 ] as const;
 
 /** 🪧️ The `{en, de}` notice of a framework-namespace refusal `code`; `undefined` for any other code. */

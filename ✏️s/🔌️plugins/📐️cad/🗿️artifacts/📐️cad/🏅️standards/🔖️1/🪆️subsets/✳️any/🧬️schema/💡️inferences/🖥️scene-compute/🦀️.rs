@@ -310,9 +310,17 @@ pub fn house_play_scene() -> Result<CadSnapshot, semio_plugin::Fault> {
 }
 
 pub fn next_cad_id(prefix: &str) -> String {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-    let next = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    format!("{prefix}-{next}")
+    format!("{prefix}-{}", CAD_ID_SOURCE.with(std::cell::Cell::get)())
+}
+
+thread_local! {
+    static CAD_ID_SOURCE: std::cell::Cell<fn() -> String> = const { std::cell::Cell::new(semio_os_identity::time_ordered_id) };
+}
+
+/// 🪪️ Replaces what [`next_cad_id`] appends on this thread, so that a law mints predictable ids. The editor keeps the
+/// repository's time-ordered ids seeded by the host's entropy, which no other instance, tab or reload repeats.
+pub fn set_cad_id_source(source: fn() -> String) {
+    CAD_ID_SOURCE.with(|held| held.set(source));
 }
 
 /// 🌲️ The initial per-pane camera for the Concrete Forest Left example — session-only runtime state

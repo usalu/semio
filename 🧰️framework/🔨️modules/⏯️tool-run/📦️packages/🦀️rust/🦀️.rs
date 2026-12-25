@@ -44,6 +44,7 @@ pub use component::{
     ToolRunRejection,
     ToolRunTransition,
     ToolRunLane,
+    tool_run_shows_trace,
     ToolRunMachine,
     ToolRunVerdict,
     ToolRunStepKind,
@@ -106,4 +107,5 @@ pub use component::{
     ToolRunAction,
     ToolRunLabel,
     tool_run_format,
+    tool_run_end_headline,
 };

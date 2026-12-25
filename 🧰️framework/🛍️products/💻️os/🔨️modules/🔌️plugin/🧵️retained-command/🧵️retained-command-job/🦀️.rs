@@ -108,7 +108,10 @@ pub struct ArtifactRetainedCommandJob<A: ArtifactApp> {
     pub(super) publication: RetainedJobPublication,
     pub(super) fault_publication: RetainedFaultPublication,
     pub(super) pending_publication: Option<ArtifactCommandPublication>,
+    pub(super) starved_turns: u32,
     pub(super) publication_delivered: bool,
+    /// 🏁️ Whether the fault reached its receiver: from then on it is the result, also when a cancel arrives.
+    pub(super) fault_delivered: bool,
     pub(super) fault: Option<Fault>,
     pub(super) fault_retirement: Option<ControlledRetirement<Fault>>,
     pub(super) decode_error: Option<protocol::ProtocolError>,
@@ -302,7 +305,9 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
             publication: RetainedJobPublication::new(),
             fault_publication: RetainedFaultPublication::new(),
             pending_publication: None,
+            starved_turns: 0,
             publication_delivered: false,
+            fault_delivered: false,
             fault: None,
             fault_retirement: None,
             decode_error: None,
@@ -402,7 +407,7 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
     fn advance_publication<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         if let Some(fault) = self.fault.as_ref() {
             let result = self.fault_publication.advance_from_fault(fault, cx).map_err(|failure|failure.primary_value().cloned().unwrap_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication advance refused")))?;
-            if result.is_some() { self.publication_delivered = true; }
+            if result.is_some() { (self.publication_delivered, self.fault_delivered) = (true, true); }
             return Ok(result);
         }
         match self.pending_publication {
@@ -465,7 +470,7 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
 
     fn reducer_fault(&mut self, fault: Fault) {
         self.phase = ArtifactRetainedCommandPhase::Fault;
-        self.fault = Some(fault);
+        self.fault = Some(published_reducer_fault(&fault));
     }
 
     #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -482,9 +487,18 @@ pub fn reducer_fault_detail(fault: &Fault) -> Vec<u8> {
     })
 }
 
+/// ⏳️ Consecutive turns a command may wait for a grant that carries its next step before it ends with the figures instead of waiting on.
+const STARVED_TURNS: u32 = 256;
+
+/// 📮️ The fault one refused reducer step publishes: the mounted operation captures at most
+/// [`ARTIFACT_COMMAND_FAULT_DETAIL_MAXIMUM_BYTES`] of fault wire and never ends on a longer one.
+pub fn published_reducer_fault(fault: &Fault) -> Fault {
+    semio_framework_diagnostic::decode_fault_bytes(&reducer_fault_detail(fault))
+}
+
 impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
     pub fn advance_original<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
-        if cx.is_cancelled() && !(self.publication_delivered && self.fault.is_some()) { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
+        if cx.is_cancelled() && !self.fault_delivered { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
         if cx.should_yield() || cx.retained_grant().maximum_items == 0 || cx.retained_grant().maximum_depth == 0 { return Ok(None); }
         if self.publication_delivered { self.retire_publication(cx)?; return Ok(None); }
         if self.pending_publication.is_some() || self.fault.is_some() { return self.advance_publication(cx); }
@@ -628,10 +642,14 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                 let demand = work.work_demands(&input, cx.retained_grant().maximum_copy_bytes)?;
                 if !cx.retained_work_can_enter(demand) {
                     if !semio_framework_job::retained_work::RetainedWorkBudget::new(cx.original_total_retained_grant()).can_enter(demand) { self.fault(crate::admission::static_fault!("interactive-job.command-work-funding","retained command normal-work demand exceeds its original funding")); return Ok(None); }
-                    cx.consume_fuel(1);
+                    self.starved_turns += 1;
+                    let starved = (self.starved_turns >= STARVED_TURNS).then(|| Fault::new(semio_framework::FaultOrigin::Framework, "interactive-job.command-starved", format!("{} got no turn that carries its next step: needs {demand:?}, granted {:?}", work.tool_id(), cx.retained_grant())));
+                    if let Some(fault) = starved { self.reducer_fault(fault); return Ok(None); }
+                    cx.consume_fuel(cx.fuel_remaining());
                     return Ok(None);
                 }
-                let step = match work.step(&input, cx) {
+                self.starved_turns = 0;
+                let step = match work.step_with_instance_owner(&input, self.producer_instance_operation_owner.as_ref(), cx) {
                     Ok(step) => step,
                     Err(failure) => {
                         let Some(fault) = failure.plain_refusal().cloned() else { return Err(failure) };

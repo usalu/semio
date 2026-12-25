@@ -284,12 +284,13 @@ pub fn flow_apply_outcome(facts: &mut DagNodeFacts, node: &DagNodeSpec, outcome:
             }
         }
     };
+    let disabled = outcome.outputs.is_some_and(neural_engine::is_disabled_answer);
     write(&mut facts.inputs, node.inputs(), outcome.inputs, outcome.params);
-    write(&mut facts.outputs, node.outputs(), outcome.outputs, None);
+    write(&mut facts.outputs, node.outputs(), outcome.outputs.filter(|_| !disabled), None);
     facts.notice = outcome.outputs.zip(outcome.locale).and_then(|(outputs, locale)| neural_engine::output_notice_line(outputs, locale));
     if !facts.error.as_ref().is_some_and(|error| error.persistent) {
         let reported = outcome.error.or_else(|| outcome.outputs.and_then(|outputs| outputs.get("error")).and_then(Value::as_atom).and_then(Atom::as_str));
-        facts.error = reported.map(flow_evaluation_error);
+        facts.error = reported.filter(|_| !disabled).map(flow_evaluation_error);
     }
 }
 

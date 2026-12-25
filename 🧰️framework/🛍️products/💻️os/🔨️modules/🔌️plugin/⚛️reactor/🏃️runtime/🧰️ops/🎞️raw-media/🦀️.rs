@@ -142,7 +142,8 @@ pub async fn drive_raw_media_format<PA: PluginApp>(
     let slot = lifetimes.get_mut(instance).ok_or_else(|| reactor_close_fault("Original picker lifetime is absent"))?;
     if !slot.admit_command_origin(key, cx)? { return Ok(true); }
     if closing.contains(&instance) && !slot.raw_media.picker.request_supersession(cx)? { return Ok(true); }
-    active.app.advance_original_media_format(&mut slot.raw_media.picker, identity, cx).await?;
+    let mounted = &mut *active;
+    mounted.app.advance_original_media_format(&mut slot.raw_media.picker, identity, mounted.surface_contexts.view(), cx).await?;
     Ok(slot.raw_media.picker.receipt_due())
 }
 

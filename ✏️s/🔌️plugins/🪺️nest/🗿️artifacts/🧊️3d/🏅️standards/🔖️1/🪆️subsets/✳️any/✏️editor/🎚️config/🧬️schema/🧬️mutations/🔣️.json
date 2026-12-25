@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/config/mutations.json",
+  "title": "Nest3dConfigMutation",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeCamera"
+      ],
+      "properties": {
+        "ChangeCamera": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/config/mutation/change-camera/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeSettings"
+      ],
+      "properties": {
+        "ChangeSettings": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/config/mutation/change-settings/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeView"
+      ],
+      "properties": {
+        "ChangeView": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/config/mutation/change-view/schema.json"
+        }
+      }
+    }
+  ]
+}

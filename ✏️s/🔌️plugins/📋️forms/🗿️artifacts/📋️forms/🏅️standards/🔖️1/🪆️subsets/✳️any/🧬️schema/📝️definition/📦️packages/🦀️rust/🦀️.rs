@@ -57,6 +57,12 @@ pub mod examples {
         mod component;
         pub use component::*;
     }
+    #[path = "."]
+    pub mod column {
+        #[path = "../../../../📚️examples/🏛️column/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
 }
 #[path = "."]
 pub mod editor {

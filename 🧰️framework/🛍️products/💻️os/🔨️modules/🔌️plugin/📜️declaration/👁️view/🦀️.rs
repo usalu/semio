@@ -13,17 +13,7 @@ pub mod history_view;
 #[path = "../⏯️tool-run/🦀️.rs"]
 pub mod tool_run_contract;
 #[doc(hidden)]
-#[path = "../../👥️presence/♻️retirement/🦀️.rs"]
-pub mod presence_retirement;
-#[doc(hidden)]
-#[path = "../../🎚️config/🚫️none/♻️retirement/🦀️.rs"]
-pub mod no_config_retirement;
-#[doc(hidden)]
-#[path = "../../📝️draft/🚫️none/♻️retirement/🦀️.rs"]
-pub mod no_draft_retirement;
-#[doc(hidden)]
-#[path = "../../🫧️transient/♻️retirement/🦀️.rs"]
-pub mod transient_retirement;
+pub use semio_plugin_decl_empty_state::{no_config_retirement, no_draft_retirement, presence_retirement, transient_retirement};
 use semio_framework::ActionKind;
 use semio_framework::ActionDefinition;
 use semio_framework::FaultCode;
@@ -76,9 +66,7 @@ pub use operation_contexts::{
 mod lane_views;
 pub use lane_views::{ConfigView, DraftView, HoverSurface, InteractionView, PresencePeersView, PresenceView};
 
-#[path = "🕳️empty-lanes/🦀️.rs"]
-mod empty_lanes;
-pub use empty_lanes::{
+pub use semio_plugin_decl_empty_state::{
     NoConfig, NoConfigMutation, NoConfigGenesisOwner, NoDraft, NoDraftMutation, NoDraftGenesisOwner, NoPresence, NoPresenceMutation,
     NoStateDiff, NoTransient, NoTransientMutation,
 };

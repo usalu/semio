@@ -1,16 +1,18 @@
 /** 🔧️ `change-form-setting` payload — mirrors Rust `ChangeFormSetting`: the absolute set of ONE form-level field (`value: null` clears it). */
-import type { FormsDefinition, FormsSettings, FormsThanks, FormsWelcome } from "../../../📝️definition/🟦️.ts";
+import type { FormsDefinition, FormsResultRange, FormsSettings, FormsThanks, FormsTheme, FormsWelcome } from "../../../📝️definition/🟦️.ts";
 
 export type FormSetting =
   | { setting: "description" | "submitLabel"; value: string | null }
   | { setting: "welcome"; value: FormsWelcome | null }
   | { setting: "thanks"; value: FormsThanks | null }
-  | { setting: "showProgress" | "review" | "closed"; value: boolean | null }
-  | { setting: "responseLimit"; value: number | null };
+  | { setting: "showProgress" | "review" | "closed" | "showAnswers"; value: boolean | null }
+  | { setting: "responseLimit"; value: number | null }
+  | { setting: "results"; value: FormsResultRange[] | null }
+  | { setting: "theme"; value: FormsTheme | null };
 export type ChangeFormSetting = FormSetting & { expected?: FormSetting | null };
 
 const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
-const PAGE_FIELDS: readonly string[] = ["description", "welcome", "thanks"];
+const PAGE_FIELDS: readonly string[] = ["description", "welcome", "thanks", "results", "theme"];
 
 /** 🔎️ The same field as `definition` holds it now. */
 export function readFormSetting(definition: FormsDefinition, setting: FormSetting["setting"]): FormSetting {

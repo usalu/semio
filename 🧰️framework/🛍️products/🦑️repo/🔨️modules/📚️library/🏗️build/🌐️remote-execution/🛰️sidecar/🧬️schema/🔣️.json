@@ -23,6 +23,7 @@
         "agent": {"graceMilliseconds": 5000, "drainMilliseconds": 3900000, "drainPollMilliseconds": 5000},
         "editRate": {"roles": ["scheduler", "cache"], "windowMilliseconds": 3600000, "samples": 8, "gapFactor": 3, "quietCeilingMilliseconds": 1800000, "maximumFactor": 4, "maximumCeilingMilliseconds": 7200000},
         "handoff": {"pollMilliseconds": 50, "waitSeconds": 120},
+        "rest": {"exitStatus": 79, "milliseconds": {"health": 90000, "graph": 90000}},
         "runtime": {"roles": ["scheduler", "cache"], "loads": {"/🏛️sealed/🪞️live-exact/🛫️run/🧵️thread/🟦️.ts": ["agent"], "/🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts": ["agent", "cache"]}, "timeoutMilliseconds": 120000, "record": "runtime-closure"},
         "verify": {"roles": ["scheduler", "cache", "agent"], "timeoutMilliseconds": 120000, "refusalCharacters": 200},
         "scope": {

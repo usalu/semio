@@ -31,7 +31,7 @@ use semio_plugin_command::lifted_command::{TimeTravelPanel, time_travel_arg_text
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_window_config::WindowConfigOwner;
-use semio_plugin_time_travel_panel::panel_pointer::{time_travel_coerce, time_travel_default_value, time_travel_entity_names, time_travel_input_at, time_travel_json, time_travel_pointer_get, time_travel_pointer_insert, time_travel_pointer_remove, time_travel_pointer_set, time_travel_reference_fallback_label, time_travel_resolve_options, time_travel_resolve_snaps, time_travel_switch_variant, time_travel_variant_selector};
+use semio_plugin_time_travel_panel::panel_pointer::{time_travel_coerce, time_travel_default_value, time_travel_keep_kind, time_travel_entity_names, time_travel_input_at, time_travel_json, time_travel_pointer_get, time_travel_pointer_insert, time_travel_pointer_remove, time_travel_pointer_set, time_travel_reference_fallback_label, time_travel_resolve_options, time_travel_resolve_snaps, time_travel_switch_variant, time_travel_variant_selector};
 use semio_ui_contract::*;
 use semio_plugin_instance_extension::InstanceExtension;
 use semio_plugin_instance_docs::docs_plugin_app_impl::history_changed_event;

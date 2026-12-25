@@ -1,0 +1,8 @@
+{
+  "quantityUnit": "K",
+  "cases": [
+    { "name": "absolute temperature into a °C field", "field": 600.0, "current": 873.15, "required": 823.15, "written": 550.0 },
+    { "name": "absolute temperature into a K field", "field": 873.15, "current": 873.15, "required": 823.15, "written": 823.15 },
+    { "name": "temperature difference into a K field", "field": 3.0, "current": 3.0, "required": 5.0, "written": 5.0 }
+  ]
+}

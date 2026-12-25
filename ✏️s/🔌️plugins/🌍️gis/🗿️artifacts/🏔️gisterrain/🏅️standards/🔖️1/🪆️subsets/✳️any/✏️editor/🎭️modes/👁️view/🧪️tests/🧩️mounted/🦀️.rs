@@ -199,6 +199,12 @@ async fn gis3d_config_dsl_round_trips_default_and_populated() {
     semio_os_store_test_support::assert_dsl_pack_equivalence(&populated);
 }
 
+fn without_fit(camera_json: &str) -> Value {
+    let mut camera: Value = serde_json::from_str(camera_json).expect("camera JSON");
+    camera.as_object_mut().expect("camera object").remove("fit");
+    camera
+}
+
 #[semio_framework_async_macros::async_test]
 async fn a_window_keeps_its_display_choice_and_fit_view_restores_the_framing_camera() {
     use crate::artifact::editor::gis3d::commands::view::set_camera;
@@ -221,7 +227,12 @@ async fn a_window_keeps_its_display_choice_and_fit_view_restores_the_framing_cam
     let terrain: Value = serde_json::from_str(fitted.terrain_json.as_deref().expect("terrain lane")).expect("terrain JSON");
     assert_eq!([terrain["displayMode"].as_str(), terrain["colorRamp"].as_str()], [Some("slope"), Some("viridis")]);
     assert_eq!([terrain["sunAzimuthDegrees"].as_u64(), terrain["sunAltitudeDegrees"].as_u64()], [Some(135), Some(30)]);
-    assert_eq!(fitted.camera_json, framed.camera_json);
+    assert_eq!(without_fit(&fitted.camera_json), without_fit(&framed.camera_json));
+    dispatch(&mut running, Gis3dCommand::SetCamera(set_camera::SetCamera { camera_json: r#"{"position":[4.0,5.0,6.0]}"#.into() })).await;
+    dispatch(&mut running, Gis3dCommand::FitTerrainView(crate::artifact::editor::gis3d::commands::view::fit_terrain_view::FitTerrainView {})).await;
+    let refitted = decode(&render(&mut running, GIS3D_PLAY_BODY_COMPOSITE).await);
+    assert_eq!(without_fit(&refitted.camera_json), without_fit(&framed.camera_json));
+    assert_ne!(refitted.camera_json, fitted.camera_json);
     assert_eq!(running.snapshot().expect("document after"), document);
     close(&mut running);
 }

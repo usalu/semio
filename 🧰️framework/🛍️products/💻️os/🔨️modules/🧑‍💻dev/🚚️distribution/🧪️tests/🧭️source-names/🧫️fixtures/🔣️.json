@@ -1,0 +1,34 @@
+{
+  "repoRoot": "/repo",
+  "playDir": "/repo/play",
+  "sources": [
+    {
+      "source": "./entry.ts",
+      "name": "play/entry.ts"
+    },
+    {
+      "source": "/repo/framework/a.ts",
+      "name": "framework/a.ts"
+    },
+    {
+      "source": "/repo/node_modules/react/index.js",
+      "name": "node_modules/react/index.js"
+    },
+    {
+      "source": "/repo/.cache/b/d/m/j/0a1b2c/node_modules/react/index.js",
+      "name": "node_modules/react/index.js"
+    },
+    {
+      "source": "/repo/.cache/b/d/m/j/0a1b2c/node_modules/@scope/pkg/x.js",
+      "name": "node_modules/@scope/pkg/x.js"
+    },
+    {
+      "source": "/repo/.cache/b/p/m/x.js",
+      "name": ".cache/b/p/m/x.js"
+    },
+    {
+      "source": "\u0000vite/preload-helper.js",
+      "name": "virtual/vite/preload-helper.js"
+    }
+  ]
+}

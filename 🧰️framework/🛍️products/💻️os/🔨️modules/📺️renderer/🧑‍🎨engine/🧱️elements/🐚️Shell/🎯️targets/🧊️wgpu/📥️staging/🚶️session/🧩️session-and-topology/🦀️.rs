@@ -4,6 +4,9 @@
 
 use super::*;
 
+/// ⏳️ How long the shell waits for a revealed find panel to present its query field.
+const APP_FIND_FOCUS_SETTLE_MS: f64 = 1000.0;
+
 //#region ShellLifecycle
 impl<'ctx> SessionCtx<'ctx> {
     pub fn poll_shell_io(&mut self) -> bool {
@@ -82,6 +85,23 @@ impl<'ctx> SessionCtx<'ctx> {
             self.sync_dock();
             self.windows.active_window_id = self.dock.dock.active_window_id.clone();
         }
+    }
+
+    /// 🔎️ Runs an app's declared find: its panel tab is revealed and its query field takes the keyboard as soon as a
+    /// presented frame shows it. `false` for a tab the app does not declare.
+    pub fn open_app_find(&mut self, find: &semio_framework::manifest::shortcuts::AppFind) -> bool {
+        let Some(group) = self.docs.session.as_ref().and_then(|session| flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().find(|tab| tab.id() == find.panel_tab_id).map(|tab| tab.group)) else {
+            return false;
+        };
+        if self.dock.reveal_dock_tab(&find.panel_tab_id).is_none() {
+            let state = self.dock.anchor_state_mut(PanelAnchor::from_group(group));
+            state.path = vec![find.panel_tab_id.clone()];
+            state.visible = true;
+        }
+        self.sync_session_chrome();
+        self.input.pending_action_line_focus = Some((find.field_key.clone(), chrome_now_ms() + APP_FIND_FOCUS_SETTLE_MS));
+        self.settle.owe_settle();
+        true
     }
 
     /// 🧭️ The dock's tab sources are the session's own panel tabs, so every chrome sync rebuilds it.

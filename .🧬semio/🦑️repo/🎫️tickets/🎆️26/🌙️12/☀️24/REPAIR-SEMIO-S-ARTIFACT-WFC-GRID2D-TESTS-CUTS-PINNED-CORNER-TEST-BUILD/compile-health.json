@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-grid2d-tests-cuts-pinned-corner",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml",
+ "status": "broken",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-server",
+ "atMs": 1798126798447,
+ "digest": "7a7ef733c8f50559",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_wfc_grid2d_tests_cuts_pinned_corner",
+  "message": "unresolved import `semio_s_artifact_wfc_grid2d_diff::standards::v1::subsets::any::io::import::deserializers::artifacts::json`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕳️mask-cell/🧪️tests/🕳️cuts/📦️packages/🦀️rust/🪞️mirror/🦀️.rs",
+  "line": 48
+ }
+}

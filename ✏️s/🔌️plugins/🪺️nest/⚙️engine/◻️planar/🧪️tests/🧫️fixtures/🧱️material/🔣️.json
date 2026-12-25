@@ -1,0 +1,9 @@
+{"description":"Material, thickness and allowed stock select the sheet.","seed":18,
+"parts":[{"outline":{"rectangle":[20,20]},"material":"steel","thickness":2},{"outline":{"rectangle":[20,20]},"material":"wood","thickness":2},{"outline":{"rectangle":[20,20]},"material":"steel","thickness":5},{"outline":{"rectangle":[20,20]},"allowedStock":[1]}],
+"stock":[{"outline":{"rectangle":[50,50]},"material":"steel","thickness":2},{"outline":{"rectangle":[50,50]},"material":"wood","thickness":2},{"outline":{"rectangle":[50,50]},"material":"steel","thickness":5}],
+"expect":{"placed":4,"unplaced":0,"usedStock":3,"stockTypes":[0,1,2]},
+"checks":[
+{"name":"wrong material","layout":[{"part":0,"stock":1,"x":0,"y":0}],"violations":["material"]},
+{"name":"wrong thickness","layout":[{"part":0,"stock":2,"x":0,"y":0}],"violations":["material"]},
+{"name":"not listed","layout":[{"part":3,"stock":0,"x":0,"y":0}],"violations":["stock-not-allowed"]}
+]}

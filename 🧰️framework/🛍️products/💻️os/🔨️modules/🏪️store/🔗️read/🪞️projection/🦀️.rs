@@ -20,7 +20,7 @@ impl<T:Send+Sync+'static> Drop for SnapshotReadProjection<T>{fn drop(&mut self){
 pub struct Cursor<T:Send+Sync+'static>{root:SnapshotReadProjection<T>,active:ManuallyDrop<Option<ControlledRetirement<crate::ErasedSnapshotRead>>>}
 impl<T:Send+Sync+'static> Cursor<T>{
  fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
-  if self.root.projection.is_some(){return if self.root.has_original_issuer(){Ok(RetirementDemand{depth:1,..Default::default()})}else{Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"context projection retains no matching original Store issuer"))};}
+  if self.root.projection.is_some(){return if self.root.read.is_none()||self.root.has_original_issuer(){Ok(RetirementDemand{depth:1,..Default::default()})}else{Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"context projection retains no matching original Store issuer"))};}
   if self.root.read.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()});}
   self.active.as_ref().map_or(Ok(Default::default()),|owner|Ok(RetirementDemand{copy_bytes:owner.next_copy_byte_demand()?,capacity_bytes:owner.next_capacity_byte_demand(body)?,release_bytes:owner.next_release_byte_demand()?,depth:owner.next_depth_demand()?}))
  }

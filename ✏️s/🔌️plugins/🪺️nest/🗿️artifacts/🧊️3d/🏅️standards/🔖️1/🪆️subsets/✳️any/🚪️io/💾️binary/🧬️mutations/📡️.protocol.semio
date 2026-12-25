@@ -1,0 +1,11 @@
+dialect protocol
+protocol nest3d.mutations
+version 1
+schema nest.nest3d
+start record
+framing record
+
+# One operation is the pack value of the mutation, tagged by its "mutation" member.
+header fixed 0
+record operation tag=0
+field body bytes

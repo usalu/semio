@@ -1,7 +1,7 @@
 //! 📝️ Generate-mode window — the input form for the active generation.
 
 use crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_GENERATE_FORM;
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use crate::editor::flow::modes::edit::windows::main::transient::FlowWindowTransient;
 use crate::editor::flow::editor_vocabulary::{flow_action, ui_value_map, ui_value_text};

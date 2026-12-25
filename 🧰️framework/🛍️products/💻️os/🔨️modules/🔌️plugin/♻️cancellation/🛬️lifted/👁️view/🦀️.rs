@@ -13,6 +13,8 @@ pub struct ArtifactOperationProgress {
     pub generation: u64,
     pub label: LocalizedLabel,
     pub completed_units: u64,
+    /// 🏁️ The end of the count, when the app declares one; the shell then shows a percentage.
+    pub total_units: Option<u64>,
     pub cancelling: bool,
 }
 

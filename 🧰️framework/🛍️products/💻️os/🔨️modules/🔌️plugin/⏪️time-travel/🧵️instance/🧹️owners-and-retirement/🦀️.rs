@@ -19,16 +19,30 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             Some(member) => {
                 let key = member.key.clone();
                 let entry = children.member_mut(key.borrowed()).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new(TIME_TRAVEL_MEMBER_GONE_CODE), format!("the composed member {} a history edit targets is gone", member.store())))?;
-                let parts = store.parts_ref();
-                let outbound = match (parts.wire.backbone.as_ref(), &command) {
-                    (Some(parent @ store::os_store::backbone::Backbones::Memory(memory)), TimeTravelStoreCommand::StepCommit) if memory.outbox.is_some() => {
-                        Some(TimeTravelMemberOutbound { parent, path: &member.path, lane: &mut member.replay_outbound_lane })
-                    }
-                    _ => None,
-                };
+                let outbound = matches!(command, TimeTravelStoreCommand::StepCommit)
+                    .then_some(TimeTravelMemberOutbound { queue: &mut member.replay_outbound, path: &member.path, lane: &mut member.replay_outbound_lane });
                 entry.member.visit_member_mut(TimeTravelMemberRun { owners: &mut member.owners, command, receiving, outbound }).await
             }
         }
+    }
+
+    /// 🪆️ Records what a finalized history edit changed in a composed member in the document's own log, which every
+    /// replica and every saved copy is read from.
+    pub(super) async fn record_finalized_member(&mut self) -> Result<(), Fault> {
+        let Some(member) = self.time_travel.member.as_mut().filter(|member| !member.replay_outbound.is_empty()) else { return Ok(()) };
+        let key = member.key.clone();
+        let shares = std::mem::take(&mut member.replay_outbound)
+            .into_iter()
+            .filter_map(|message| match message {
+                store::os_store::backbone::BackboneMessage::Member { envelopes, .. } => {
+                    Some((protocol::MemberEvent { owner: key.owner.clone(), slot: key.slot.clone(), child_id: key.child_id.clone(), events: envelopes.to_vec_owner(), ..Default::default() }, false))
+                }
+                _ => None,
+            })
+            .collect();
+        self.child_composition.publish_member_events(&mut *self.stores, shares).await?;
+        let _queued = self.stores.store.flush_outbound().await;
+        Ok(())
     }
 
     /// 🪪️ Finalization moves the original request into the same typed document or member owner.

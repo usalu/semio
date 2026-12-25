@@ -210,7 +210,7 @@ fn patch(quadratic: bool, kind: PlaneKind, load: impl Fn(f64) -> [f64; 2], suppo
         }
     }
     let field = nodes.iter().map(|node| (node.id.clone(), field([node.pos[0], node.pos[1]]))).collect();
-    Patch { model: AnalysisModel { nodes, elements, supports }, case: LoadCase { id: "load".into(), nodal_loads, member_loads: vec![], self_weight: false }, field }
+    Patch { model: AnalysisModel { nodes, elements, supports }, case: LoadCase { id: "load".into(), nodal_loads, member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] }, field }
 }
 
 fn solved(patch: &Patch) -> StaticResult {
@@ -379,7 +379,7 @@ fn tri6_regions_mix_with_bars_in_static_modal_and_buckling_analyses() {
     assert!(with.checks.residual_norm < 1e-9);
     let frequencies = modal(&mixed.model, 2, &SolverSettings::default()).unwrap().frequencies_hz;
     assert!(frequencies[0] > modal(&alone.model, 1, &SolverSettings::default()).unwrap().frequencies_hz[0]);
-    let compression = LoadCase { id: "push".into(), nodal_loads: vec![NodalLoad { node_id: lattice_id(12, 0), dof: Dof::Tx, value: -0.5 }, NodalLoad { node_id: lattice_id(12, 2), dof: Dof::Tx, value: -0.5 }], member_loads: vec![], self_weight: false };
+    let compression = LoadCase { id: "push".into(), nodal_loads: vec![NodalLoad { node_id: lattice_id(12, 0), dof: Dof::Tx, value: -0.5 }, NodalLoad { node_id: lattice_id(12, 2), dof: Dof::Tx, value: -0.5 }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
     assert!(buckling(&mixed.model, &compression, 1, [0.0; 3], &SolverSettings::default()).unwrap().factors[0] > 0.0);
 }
 // #endregion 🔖️Cantilever

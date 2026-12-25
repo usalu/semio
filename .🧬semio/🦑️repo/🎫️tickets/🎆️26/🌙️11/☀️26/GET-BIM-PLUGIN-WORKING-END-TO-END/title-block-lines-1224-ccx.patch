@@ -1,0 +1,190 @@
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs	2026-12-23 22:21:52
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs	2026-12-24 13:56:38
+@@ -139,9 +139,15 @@
+         return control_row(&id, label.as_str(), control);
+     }
+     let input_kind = if quantity.is_some() { InputKind::Text } else { field.input };
++    let inherited = match ids {
++        [id] => semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::inherited_line(snapshot, id, field.key),
++        _ => None,
++    };
+     let mut input = ui::input(input_kind).value(ui_text(value.as_deref().unwrap_or(""))?).try_id(format!("{id}.input")).map_err(|_| ui_capacity_error())?.try_label(label.as_str()).map_err(|_| ui_capacity_error())?.commit(ui_text("blur")?);
+     if value.is_none() {
+         input = input.placeholder(ui::Label(ui_text(labels.field_mixed.as_str())?));
++    } else if let Some(inherited) = inherited {
++        input = input.placeholder(ui::Label(ui_text(&format!("{}: {inherited}", labels.field_from_project.as_str()))?));
+     }
+     if input_kind == InputKind::Number {
+         input = input.step(0.1);
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs	2026-12-24 06:26:40
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs	2026-12-24 13:56:38
+@@ -199,6 +199,7 @@
+     field_paper: "Paper (A0 to A4, or width × height in mm)", "Papier (A0 bis A4 oder Breite × Höhe in mm)";
+     field_orientation: "Orientation", "Ausrichtung";
+     field_project_line: "Project line", "Projektzeile";
++    field_from_project: "From the project", "Aus dem Projekt";
+     field_drawn_by: "Drawn by", "Gezeichnet";
+     field_checked_by: "Checked by", "Geprüft";
+     field_date: "Date (year-month-day)", "Datum (Jahr-Monat-Tag)";
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🦀️.rs	2026-12-23 22:21:52
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🦀️.rs	2026-12-24 13:56:38
+@@ -135,9 +135,20 @@
+     (101..).map(|ordinal| format!("A-{ordinal}")).find(|candidate| snapshot.sheets.values().all(|row| &row.number != candidate)).unwrap_or_else(|| "A-1".to_string())
+ }
+ 
+-/// 📄️ A new sheet: A3 landscape, the next free number, named by the caller, with the project line and the author of the project in its title block.
++/// 🪪️ What the title block of the sheet `id` prints for the field `key` while its own line is empty: the name or the author of the project.
++pub fn inherited_line(snapshot: &ModelSnapshot, id: &str, key: &str) -> Option<String> {
++    let sheet = snapshot.sheets.get(id)?;
++    let (own, inherited) = match key {
++        "project" => (&sheet.project, &snapshot.project.name),
++        "drawn_by" => (&sheet.drawn_by, &snapshot.project.author),
++        _ => return None,
++    };
++    (own.trim().is_empty() && !inherited.trim().is_empty()).then(|| inherited.clone())
++}
++
++/// 📄️ A new sheet: A3 landscape, the next free number, named by the caller; its title block takes the name and the author of the project.
+ pub fn create_sheet(snapshot: &ModelSnapshot, id: &str, _parent: &str, name: &str) -> Created {
+-    let sheet = Sheet { project: snapshot.project.name.clone(), drawn_by: snapshot.project.author.clone(), ..Sheet::standard(&next_number(snapshot), name) };
++    let sheet = Sheet::standard(&next_number(snapshot), name);
+     Ok(ModelMutation::CreateSheet(semio_s_artifact_bim_model_mut_any_145::standards::v1::subsets::any::schema::mutations::create_sheet::CreateSheet { id: id.into(), sheet }))
+ }
+ 
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🧪️tests/🔬️unit/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🧪️tests/🔬️unit/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 22:21:52
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 13:56:38
+@@ -1,6 +1,6 @@
+ //! 🧪️ The sheet rows: papers and dates read as text, every field reads and the writable ones become the mutation that sets exactly that field, a new sheet, viewport or revision applies cleanly, and the inferred rows read off the layout.
+ 
+-use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, default_view, next_view, working_plan_view, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
++use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, default_view, inherited_line, next_view, working_plan_view, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
+ use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2};
+@@ -81,13 +81,16 @@
+ }
+ 
+ #[test]
+-fn a_new_sheet_takes_the_next_number_and_the_project_in_its_title_block() {
++fn a_new_sheet_takes_the_next_number_and_leaves_the_project_lines_to_the_project() {
+     let mut model = house_with_sheets();
+     model.project.name = "House on the hill".into();
+     model.project.author = "UG".into();
+     let created = create_sheet(&model, "sh-new", "", "Details").expect("a create-sheet");
+     let ModelMutation::CreateSheet(payload) = &created else { panic!("a create-sheet") };
+-    assert_eq!((payload.sheet.number.as_str(), payload.sheet.name.as_str(), payload.sheet.project.as_str(), payload.sheet.drawn_by.as_str()), ("A-102", "Details", "House on the hill", "UG"));
++    assert_eq!((payload.sheet.number.as_str(), payload.sheet.name.as_str(), payload.sheet.project.as_str(), payload.sheet.drawn_by.as_str()), ("A-102", "Details", "", ""));
++    assert_eq!(inherited_line(&applied(&model, &created), "sh-new", "project").as_deref(), Some("House on the hill"));
++    assert_eq!(inherited_line(&applied(&model, &created), "sh-new", "drawn_by").as_deref(), Some("UG"));
++    assert_eq!(inherited_line(&applied(&model, &created), "sh-new", "checked_by"), None);
+     assert_eq!(next_number(&ModelSnapshot::default()), "A-101");
+     assert!(applied(&model, &created).sheets.contains_key("sh-new"));
+ }
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🦀️.rs	2026-12-23 22:21:59
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🦀️.rs	2026-12-24 13:56:38
+@@ -297,7 +297,8 @@
+         .collect();
+     let rows = revisions_of(snapshot, id);
+     let scales: Vec<u32> = viewports.iter().filter(|placed| placed.table.is_none()).map(|placed| placed.scale).collect();
+-    let title = title_block::title_block(&frame, sheet, &scales, rows.last().map(|(_, row)| row.number.as_str()));
++    let printed = title_block::inheriting(sheet, &snapshot.project.name, &snapshot.project.author);
++    let title = title_block::title_block(&frame, &printed, &scales, rows.last().map(|(_, row)| row.number.as_str()));
+     let revisions = title_block::revision_table(&title.rect, &rows);
+     let findings = findings_of(&frame, &viewports, &title.rect, &revisions.rect);
+     SheetLayout { sheet: id.to_string(), number: sheet.number.clone(), name: sheet.name.clone(), paper: sheet.paper.name(), width, height, frame, viewports, title_block: title, revisions, clouds: clouds_of(snapshot, id), findings }
+@@ -318,6 +319,10 @@
+         ("flows", DslValue::object(snapshot.viewports.iter().filter(|(_, viewport)| viewport.table.is_some() && schedules.contains(&viewport.view)).map(|(viewport_id, viewport)| (viewport_id.clone(), dep_value(viewport))))),
+         ("language", dep_value(&snapshot.project.language)),
+         ("sheet", dep_value(sheet)),
++        ("title_lines", {
++            let printed = title_block::inheriting(sheet, &snapshot.project.name, &snapshot.project.author);
++            dep_value(&vec![printed.project, printed.drawn_by])
++        }),
+         ("underlays", traced),
+         ("viewports", DslValue::object(viewports.iter().map(|(viewport_id, viewport)| ((*viewport_id).clone(), dep_value(*viewport))))),
+         ("clouds", DslValue::object(snapshot.revision_clouds.iter().filter(|(_, row)| matches!(&row.on, CloudHost::Sheet { sheet: host } if host == id)).map(|(row_id, row)| (row_id.clone(), dep_value(row))))),
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🧾️title-block/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🧾️title-block/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🧾️title-block/🦀️.rs	2026-12-23 22:21:59
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🧾️title-block/🦀️.rs	2026-12-24 13:56:38
+@@ -35,6 +35,12 @@
+     distinct.into_iter().map(|scale| format!("1:{scale}")).collect::<Vec<_>>().join(", ")
+ }
+ 
++/// 🪪️ The sheet as its title block prints it: a project line left empty takes the name of the project, a drawn by line left empty its author.
++pub fn inheriting(sheet: &Sheet, project: &str, author: &str) -> Sheet {
++    let line = |own: &str, inherited: &str| if own.trim().is_empty() { inherited.to_string() } else { own.to_string() };
++    Sheet { project: line(&sheet.project, project), drawn_by: line(&sheet.drawn_by, author), ..sheet.clone() }
++}
++
+ /// 🧾️ The title block of `sheet` in the bottom right corner of `frame`. An empty scale line prints the scales of the viewports, an empty revision mark the mark of the last row of the revision table.
+ pub fn title_block(frame: &PaperRect, sheet: &Sheet, scales: &[u32], last_mark: Option<&str>) -> TitleBlock {
+     let width = TITLE_BLOCK_WIDTH.min(frame.width);
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs	2026-12-24 13:52:33
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs	2026-12-24 13:56:38
+@@ -169,7 +169,7 @@
+ }
+ 
+ #[test]
+-fn a_diff_the_graph_does_not_read_is_gated_and_computes_no_family() {
++fn a_rename_of_the_project_computes_no_family_and_no_solid() {
+     let snapshot = frame();
+     let mut session = ModelInferenceSession::new();
+     settle(&mut session, &snapshot);
+@@ -177,7 +177,7 @@
+     let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
+     let after = protocol::apply_diff_cold(&renamed, &snapshot).expect("applies");
+     let served = session.update(&after, &renamed).clone();
+-    assert!(session.report().gated && session.report().computed == 0 && session.report().computed_by_kind.get("family").is_none(), "{:?}", session.report());
++    assert!(session.report().computed_by_kind.get("family").is_none() && session.report().computed_by_kind.get("solid").is_none(), "{:?}", session.report());
+     assert_eq!(served, before);
+ }
+ 
+@@ -338,4 +338,27 @@
+     snapshot.wall_sweeps.get_mut("sweep-rhs").expect("sweep").height = 2.97;
+     let inference = ModelInference::infer(&snapshot).expect("infers");
+     assert!(inference.diagnostics.iter().any(|found| found.code == semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::DiagnosticCode::WallSweepAboveWall), "{:?}", inference.diagnostics);
++}
++
++#[test]
++fn renaming_the_project_alone_reaches_the_title_block_lines_left_empty() {
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Sheet;
++    let mut snapshot = frame();
++    snapshot.project.author = "UG".into();
++    snapshot.sheets.cold_insert("sh-empty".into(), Sheet::standard("A-101", "Plans"));
++    snapshot.sheets.cold_insert("sh-own".into(), Sheet { project: "Own line".into(), drawn_by: "MK".into(), ..Sheet::standard("A-102", "Own") });
++    let lines = |inference: &ModelInference, id: &str| -> Vec<String> {
++        let cells = &inference.sheet_layouts[id].title_block.cells;
++        ["project", "drawn-by", "checked-by"].iter().map(|slug| cells.iter().find(|cell| cell.field.slug() == *slug).expect("cell").value.clone()).collect()
++    };
++    let mut session = ModelInferenceSession::new();
++    settle(&mut session, &snapshot);
++    assert_eq!(lines(session.inference(), "sh-empty"), ["Model", "UG", ""]);
++    assert_eq!(lines(session.inference(), "sh-own"), ["Own line", "MK", ""]);
++    let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), author: Some("XY".into()), ..Default::default() }), ..Default::default() };
++    let after = protocol::apply_diff_cold(&renamed, &snapshot).expect("applies");
++    let served = session.update(&after, &renamed).clone();
++    assert_eq!(lines(&served, "sh-empty"), ["Renamed", "XY", ""]);
++    assert_eq!(lines(&served, "sh-own"), ["Own line", "MK", ""]);
++    assert_eq!(served, ModelInference::infer(&after).expect("infers"));
+ }
+diff -ruN b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️entities/🦀️.rs c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️entities/🦀️.rs
+--- b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️entities/🦀️.rs	2026-12-23 22:22:00
++++ c/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️entities/🦀️.rs	2026-12-24 13:56:38
+@@ -395,9 +395,9 @@
+     #[dsl(statements, block)] pub paper: Paper,
+     /// Landscape puts the long side of the paper along the width, portrait along the height.
+     pub orientation: Orientation,
+-    /// The project line of the title block; empty prints none.
++    /// The project line of the title block; empty prints the name of the project.
+     pub project: String,
+-    /// Who drew the sheet, as printed in the title block.
++    /// Who drew the sheet, as printed in the title block; empty prints the author of the project.
+     pub drawn_by: String,
+     /// Who checked the sheet, as printed in the title block.
+     pub checked_by: String,

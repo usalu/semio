@@ -20,7 +20,8 @@ pub struct QualityReport {
     pub angle_histogram: [u32; 18],
 }
 
-fn corner_angle(prev: [f64; 2], p: [f64; 2], next: [f64; 2]) -> f64 {
+/// 📐️ Interior angle in degrees at `p` between the edges to `prev` and `next`.
+pub(super) fn corner_angle(prev: [f64; 2], p: [f64; 2], next: [f64; 2]) -> f64 {
     let (v1, v2) = ([prev[0] - p[0], prev[1] - p[1]], [next[0] - p[0], next[1] - p[1]]);
     let cosine = (v1[0] * v2[0] + v1[1] * v2[1]) / ((v1[0] * v1[0] + v1[1] * v1[1]).sqrt() * (v2[0] * v2[0] + v2[1] * v2[1]).sqrt());
     cosine.clamp(-1.0, 1.0).acos().to_degrees()

@@ -32,7 +32,11 @@ impl LayoutExportJob{
   }else{0};
   let own=RetirementDemand{copy_bytes:size_of::<u64>()*2+if self.restore_target.is_some(){size_of::<Option<LayoutExportCheckpoint>>()}else{0},depth:1,..Default::default()};
   let raster = match (self.stage, self.fidelity.as_ref()) {
-   (ExportStage::Encode, Some(state)) => state.paged_raster_demand(&self.pdf_items)?,
+   (ExportStage::Encode, _) if self.discarded.is_some() || self.discarded_retirement.is_some() => Some(super::plan_storage::owner_close_demand(&self.discarded, &self.discarded_retirement)?),
+   (ExportStage::Encode, Some(state)) => match state.paged_raster_demand(&self.pdf_items)? {
+    Some(demand) => Some(demand),
+    None => match self.request.as_ref() { Some(request) => state.reduction_demand(&self.pdf_items, request.kind, self.planned_images)?, None => None },
+   },
    _ => None,
   };
   let mut child = if let Some(raster) = raster { raster } else { match (self.stage, self.package_section, assets) {

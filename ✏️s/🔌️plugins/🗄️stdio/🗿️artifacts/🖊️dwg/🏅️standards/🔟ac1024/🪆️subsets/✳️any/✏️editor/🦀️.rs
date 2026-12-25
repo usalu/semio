@@ -1,186 +1,90 @@
-//! ✏️ DWG AC1024 editor — thin, kit-based editor surface (ticket
-//! 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §2.1). `DwgAc1024Editor`
-//! implements `ArtifactEditor`, wiring the shared `ImageWindowKit` 2D drawing render and the snapshot Details window.
+//! ✏️ DWG AC1024 editor — a 2D CAD editor over the logical drawing: the [canvas window](modes::edit::windows::main), tools run by
+//! the [engine](interaction), granular [commands](commands), the [side panels](panels) and the shared Details and Source windows.
 
+use crate::editor::dwg_ac1024::commands::{self, DOMAIN, GRANULARITY, SPACE_DOMAIN, SPACE_GRANULARITY};
 use crate::editor::dwg_ac1024::modes::edit;
+use crate::editor::dwg_ac1024::{clipboard, interaction, labels, panels};
 use crate::editor::dwg_ac1024::modes::edit::windows::main;
-use semio_s_artifact_stdio_dwg_mutations::standards::v_ac1024::subsets::any::schema::mutations::DwgMutation;
-
-use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::schema::snapshot::DwgSnapshot;
-use semio_plugin::app::InteractionView;
-use semio_plugin::retained_command::{ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
-use semio_plugin::AppOperationContext;
-use semio_plugin::ArtifactEditor;
-use semio_plugin::ArtifactOwnedToolJobFactory;
-use semio_plugin::ArtifactOwnedToolJobRequest;
-use semio_plugin::ArtifactToolFactoryRegistry;
-use semio_plugin::ArtifactToolPublicationContract;
-use semio_plugin::ArtifactToolPublicationLane;
-use semio_plugin::ArtifactView;
-use semio_plugin::ConfigView;
-use {semio_framework_artifact_reference::Dialect};
-use semio_plugin::DraftView;
-use semio_plugin::Editor;
-use semio_plugin::Emit;
-use semio_plugin::Fault;
-use semio_ui_locale::Label;
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
-use semio_plugin::NoDraft;
-use semio_plugin::NoDraftMutation;
-use semio_plugin::NoPresence;
-use semio_plugin::NoPresenceMutation;
-use semio_plugin::NoTransient;
-use semio_plugin::NoTransientMutation;
-use {semio_framework_artifact_reference::StandardId};
-use {semio_framework_artifact_reference::SubsetId};
-use semio_plugin::ToolExecutionContract;
-use semio_plugin::ToolFactoryKey;
-use semio_plugin::ToolJobFactory;
-use semio_plugin::ToolJobFactoryError;
-use semio_plugin::ToolOperationSpec;
-use semio_plugin::EditorApp;
-use semio_plugin::InteractiveJobClassification;
-use semio_framework_2d_compute::EngineHandles;
+use crate::editor::dwg_ac1024::session::DwgSession;
+use crate::viewer::dwg_ac1024::canvas;
+use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
+use semio_plugin::{built_to_component_tree, AppDefinition, ArtifactView, ComponentTree, Editor, InteractionDefinition, UiAssemblyResult};
 use semio_s_artifact_stdio_contract::editing;
+use semio_ui_locale::{Label, Locale};
+
+pub use semio_s_artifact_stdio_dwg_mutations::standards::v_ac1024::subsets::any::schema::mutations::DwgMutation;
+pub use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::schema::snapshot::DwgSnapshot;
 
 //#region 🔖️Dialect
 pub const DWG_AC1024_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId::ANY };
-pub const DWG_AC1024_DOCUMENT_SCHEMA: &str = "stdio.dwg";
+pub const DOCUMENT_SCHEMA: &str = "stdio.dwg";
+pub const DWG_AC1024_DOCUMENT_SCHEMA: &str = DOCUMENT_SCHEMA;
 //#endregion 🔖️Dialect
 
-//#region 🔖️Command
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
-pub enum DwgAc1024EditCommand {
-    /// 🎬️ Navbar example picker payload.
-    SetActiveExample { example_id: String },
-    EditSnapshot { event: editing::SnapshotEditEvent },
-}
-
-impl protocol::OpBinary for DwgAc1024EditCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = DWG_AC1024_DOCUMENT_SCHEMA_COMMAND_TOOL_IDS;
-
-    fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
-        Ok(semio_framework_pack_json::to_json_string(self).into_bytes())
-    }
-    fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
-        let parsed = semio_framework_pack_json::parse_bytes(bytes, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| protocol::ProtocolError::Malformed { what: "DwgAc1024EditCommand", offset: 0, detail: error.to_string() })?;
-        <Self as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(&parsed)).map_err(|error| protocol::ProtocolError::Malformed { what: "DwgAc1024EditCommand", offset: 0, detail: error.to_string() })
-    }
-}
-//#endregion 🔖️Command
-
-const DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_CONTRACT: ArtifactToolPublicationContract = ArtifactToolPublicationContract { tool_id: semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::HostOnly] };
-
-const DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_TOOL_IDS: &[&str] = &[semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID];
-const DWG_AC1024_DOCUMENT_SCHEMA_COMMAND_TOOL_IDS: &[&str] = &[
-    semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID,
-    editing::SET_SNAPSHOT_VALUE_ACTION_ID,
-    editing::INSERT_SNAPSHOT_VALUE_ACTION_ID,
-    editing::REMOVE_SNAPSHOT_VALUE_ACTION_ID,
-    editing::MOVE_SNAPSHOT_VALUE_ACTION_ID,
-    editing::RENAME_SNAPSHOT_KEY_ACTION_ID,
-    editing::REPLACE_SNAPSHOT_SOURCE_ACTION_ID,
-];
-const DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_SCHEMA: &str = "stdio.dwg.tool-command.v1";
-const DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_BYTES: usize = 8_192;
-
-fn dwg_ac1024_editor_example_snapshot(example_id: &str) -> DwgSnapshot {
-    if example_id == semio_s_artifact_stdio_dwg_examples::examples::demo::ID {
-        <DwgSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_stdio_dwg_examples::examples::demo::PRIMARY_TEXT).unwrap_or_default()
+/// 📚️ The snapshot an example id loads.
+pub fn example_snapshot(example_id: &str) -> DwgSnapshot {
+    use semio_s_artifact_stdio_dwg_examples::examples::{architectural, demo};
+    if example_id == architectural::ID {
+        architectural::snapshot()
+    } else if example_id == demo::ID {
+        demo::snapshot()
     } else {
-        DwgSnapshot::default()
+        new_drawing()
     }
 }
 
-fn dwg_ac1024_editor_command_id(command: &DwgAc1024EditCommand) -> &'static str {
-    if let DwgAc1024EditCommand::EditSnapshot { event } = command { return event.action_id(); }
-    match command {
-        DwgAc1024EditCommand::SetActiveExample { .. } => semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID,
-        _ => "other",
-    }
+/// 🆕️ An empty drawing that is a complete document: layer `0`, the standard styles and both spaces, ready to save as DWG.
+pub fn new_drawing() -> DwgSnapshot {
+    use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgDrawing;
+    DwgSnapshot::from_drawing(&DwgDrawing::default()).expect("the empty drawing is a document")
 }
 
-fn dwg_ac1024_editor_command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<DwgAc1024EditCommand, Fault> {
-    if editing::is_snapshot_edit_action(action) { return editing::snapshot_edit_event_from_action(action, args).and_then(|event| event.map(|event| DwgAc1024EditCommand::EditSnapshot { event }).ok_or_else(|| Fault::from(format!("action '{action}' is not a snapshot edit")))); }
-    match action {
-        semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID => Ok(DwgAc1024EditCommand::SetActiveExample { example_id: semio_s_artifact_stdio_contract::example_id_argument(args, "") }),
-        _ => Err(Fault::from(format!("action '{action}' is not setActiveExample"))),
-    }
-}
-
-fn dwg_ac1024_editor_retained_extent(command: &DwgAc1024EditCommand, _snapshot: &DwgSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
-    matches!(command, DwgAc1024EditCommand::SetActiveExample { .. }).then_some(1)
-}
-
-fn dwg_ac1024_editor_retained_reduce(
-    command: &DwgAc1024EditCommand,
-    _snapshot: &DwgSnapshot,
-    _config: &NoConfig,
-    _history: &semio_plugin::HistoryView,
-    _interaction: &protocol::InteractionState,
-    _hover: &semio_plugin::app::InteractionHoverState,
-    _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<DwgAc1024Editor>>>,
-    _operation: &AppOperationContext,
-) -> Result<Emit<DwgMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    match command {
-        DwgAc1024EditCommand::SetActiveExample { example_id } => Ok(Emit {
-            effects: vec![semio_s_artifact_stdio_contract::load_example_effect(&dwg_ac1024_editor_example_snapshot(example_id), DWG_AC1024_DOCUMENT_SCHEMA)],
-            ..Default::default()
-        }),
-        _ => Err(Fault::from("stdio-example-retained-route-mismatch")),
-    }
-}
-
-struct DwgAc1024EditorExampleFactory {
-    keys: Vec<ToolFactoryKey>,
-}
-
-impl DwgAc1024EditorExampleFactory {
-    fn new(controller_id: &str) -> Self {
-        Self { keys: DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
-    }
-}
-
-impl ToolJobFactory for DwgAc1024EditorExampleFactory {
-    type Payload = ArtifactRetainedCommandPayload<EditorApp<DwgAc1024Editor>>;
-    type Job = ArtifactRetainedCommandJob<EditorApp<DwgAc1024Editor>>;
-    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
-    fn payload_schema_id(&self) -> &str { DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_SCHEMA }
-    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
-    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::bounded_first_step(DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_BYTES, 64, 1, 65_536, 7_500) }
-    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_BYTES, checkpoint_resume: false);
-}
-
-impl ArtifactOwnedToolJobFactory for DwgAc1024EditorExampleFactory {
-    type Owner = EditorApp<DwgAc1024Editor>;
-    const TOOL_IDS: &'static [&'static str] = DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_TOOL_IDS;
-    const DOCUMENT_SCHEMA: &'static str = DWG_AC1024_DOCUMENT_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_CONTRACT];
-}
-//#region 🔖️Editor
 #[derive(Default, Clone, Copy)]
 pub struct DwgAc1024Editor;
 
-impl ArtifactEditor for DwgAc1024Editor {
+/// 🧬️ Implements the DWG editor of one standard for `$editor`; both standards share every tool, panel and codec.
+#[macro_export]
+macro_rules! dwg_editor {
+    (editor: $editor:ident, dialect: $dialect:ident, format_kind: $format_kind:literal, controller: $controller:literal, owner_file: $owner_file:literal, edit_rules: $edit_rules:path) => {
+const _: () = {
+use semio_framework_2d_compute::EngineHandles;
+use semio_plugin::{ArtifactEditor, ArtifactView, ComponentTree, ConfigView, DraftView, Effect, Emit, Fault, NoConfig, NoConfigMutation, NoDraft, NoDraftMutation, NoPresence, NoPresenceMutation, UiAssemblyResult};
+use semio_s_artifact_stdio_contract::editing::{self, BoundedNativeEditingEditor, SnapshotEditingCommand};
+impl $crate::editor::dwg_ac1024::commands::DwgCommandCarrier for $editor {
+    fn dwg_command(command: &Self::Command) -> Option<&$crate::editor::dwg_ac1024::commands::DwgEditorCommand> {
+        match command {
+            SnapshotEditingCommand::Native(command) => Some(command),
+            SnapshotEditingCommand::Edit(_) => None,
+        }
+    }
+    fn dwg_mutation(mutation: $crate::editor::dwg_ac1024::DwgMutation) -> Self::Mutation {
+        mutation
+    }
+    fn dwg_example(example_id: &str) -> Vec<Effect> {
+        vec![semio_s_artifact_stdio_contract::load_example_effect(&$crate::editor::dwg_ac1024::example_snapshot(example_id), $crate::editor::dwg_ac1024::DOCUMENT_SCHEMA)]
+    }
+}
+
+impl ArtifactEditor for $editor {
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_stdio_dwg_examples::examples::demo::source()]
+        use semio_s_artifact_stdio_dwg_examples::examples::{architectural, demo};
+        vec![architectural::source(), demo::source()]
     }
-    type Snapshot = DwgSnapshot;
-    type Mutation = DwgMutation;
+    type Snapshot = $crate::editor::dwg_ac1024::DwgSnapshot;
+    type Mutation = $crate::editor::dwg_ac1024::DwgMutation;
     type Config = NoConfig;
     type ConfigMutation = NoConfigMutation;
     type Draft = NoDraft;
     type DraftMutation = NoDraftMutation;
     type Presence = NoPresence;
     type PresenceMutation = NoPresenceMutation;
-    type Transient = NoTransient;
-    type TransientMutation = NoTransientMutation;
-    type Command = DwgAc1024EditCommand;
+    type Transient = $crate::editor::dwg_ac1024::transient::DwgCanvasTransient;
+    type TransientMutation = $crate::editor::dwg_ac1024::transient::DwgCanvasTransientMutation;
+    type Command = SnapshotEditingCommand<$crate::editor::dwg_ac1024::commands::DwgEditorCommand>;
 
-    const DIALECT: Dialect = DWG_AC1024_DIALECT;
-    const DOCUMENT_SCHEMA: &'static str = DWG_AC1024_DOCUMENT_SCHEMA;
+    const DIALECT: Dialect = $dialect;
+    const DOCUMENT_SCHEMA: &'static str = $crate::editor::dwg_ac1024::DOCUMENT_SCHEMA;
 
     /// 📂️ Opening a natural file or a document pack is the whole-document LOAD (genesis path), never a history mutation.
     fn import_media(port: &str, media: &semio_plugin::app::Media, _doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, semio_plugin::MediaError> {
@@ -188,10 +92,13 @@ impl ArtifactEditor for DwgAc1024Editor {
     }
 
     fn natural_file_codec() -> Option<semio_plugin::NaturalFileCodec> {
-        Some(semio_plugin::NaturalFileCodec { format_kind: "s.stdio.dwg@ac1024", extension: ".dwg", media_type: "image/vnd.dwg", binary: true })
+        Some(semio_plugin::NaturalFileCodec { format_kind: $format_kind, extension: ".dwg", media_type: "image/vnd.dwg", binary: true })
     }
 
     fn encode_natural_file(snapshot: &Self::Snapshot) -> Result<Vec<u8>, semio_plugin::MediaError> {
+        if let Some(refusal) = $crate::editor::dwg_ac1024::overwrite_refusal(snapshot) {
+            return Err(semio_plugin::MediaError::Payload("artifact:native".into(), refusal));
+        }
         semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_dwg(snapshot).map_err(|error| semio_plugin::MediaError::Payload("artifact:native".into(), error.to_string()))
     }
 
@@ -199,98 +106,262 @@ impl ArtifactEditor for DwgAc1024Editor {
         semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes).map_err(|error| semio_plugin::MediaError::Payload("artifact:native".into(), error))
     }
 
-    semio_s_artifact_stdio_contract::snapshot_editing_bounded_first_step_tool_proofs! {
-        owner: EditorApp<DwgAc1024Editor>,
-        owner_file: "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.stdio.dwg@ac1024/*#editor",
+    semio_s_artifact_stdio_contract::snapshot_details_editor_support! {
+        owner_file: $owner_file,
+        controller: $controller,
         artifact_schema: "stdio.dwg",
-        factory: "DwgAc1024EditorExampleFactory",
-        factory_type: DwgAc1024EditorExampleFactory,
-        contract: ToolExecutionContract::bounded_first_step(DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_BYTES, 64, 1, 65_536, 7_500),
-        tools: ["setActiveExample"]
+        preparation: "stdio-dwg-snapshot-edit",
+        bounded_native: true
     }
 
-    fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
-        registry.register(DwgAc1024EditorExampleFactory::new(registry.controller_id()))?;
-        editing::register_snapshot_edit_tool_factory::<Self>(registry)
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        $crate::editor::dwg_ac1024::commands::fault_notices()
     }
 
-    fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
-        let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if editing::is_snapshot_edit_action(&original.tool_id) { return editing::build_snapshot_edit_tool_job::<Self>(request, output, cx); }
-        if !DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_TOOL_IDS.contains(&original.tool_id.as_str()) {
-            return Ok(false);
-        }
-        if dwg_ac1024_editor_command_id(&original.command) != original.tool_id {
-            return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "stdio-example-tool-mismatch").into());
-        }
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, dwg_ac1024_editor_command_id, DWG_AC1024_DOCUMENT_SCHEMA_EXAMPLE_BYTES, 1, false, |request| BoundedArtifactCommandWork::new(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, dwg_ac1024_editor_retained_reduce, dwg_ac1024_editor_retained_extent))
+    fn command_id(command: &Self::Command) -> &'static str {
+        editing::snapshot_editing_command_id(command, |native| $crate::editor::dwg_ac1024::commands::action_id(&native.action).unwrap_or("unknown-action"))
     }
-
-    fn build_artifact_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Snapshot, Self::Mutation>>> {
-        Some(store::cold_mutation_apply_preparation_factory::<Self::Snapshot, Self::Mutation>())
-    }
-
-    fn command_id(command: &Self::Command) -> &'static str { dwg_ac1024_editor_command_id(command) }
 
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
-        let args = args.as_ref(); dwg_ac1024_editor_command_from_action(action, args) }
+        editing::snapshot_editing_command_from_action(action, args.as_ref(), $crate::editor::dwg_ac1024::commands::DwgEditorCommand::new)
+    }
 
-    fn reference_birth()->Option<fn()->Result<DwgSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(DwgSnapshot { version: "AC1024".into(), ..DwgSnapshot::default() })
-    })}
+    fn clipboard_media_type() -> Option<semio_plugin::MediaType> {
+        Some($crate::editor::dwg_ac1024::clipboard::media_type())
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        $crate::editor::dwg_ac1024::clipboard::copy(doc.snapshot, &interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids, $controller)
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<Self::Mutation> {
+        $crate::editor::dwg_ac1024::clipboard::cut(doc.snapshot, &interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids).unwrap_or_default()
+    }
+
+    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> semio_plugin::kernel::PastePlacement {
+        let shown = interaction.selection($crate::editor::dwg_ac1024::commands::SPACE_DOMAIN).ids.first().and_then(|id| id.parse().ok());
+        $crate::editor::dwg_ac1024::clipboard::place(doc.snapshot, &interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids, shown, placement)
+    }
+
+    fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Vec<Self::Mutation>, semio_plugin::kernel::ClipboardError> {
+        $crate::editor::dwg_ac1024::clipboard::paste(doc.snapshot, fragment, placement)
+    }
+
+    fn context_menu_with_request_context(request: &semio_plugin::ContextMenuRequest, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel, interaction: &semio_plugin::app::InteractionView<'_>, registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
+        $crate::editor::dwg_ac1024::context_rows(request, &interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids, view_state, registry)
+    }
+
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        Ok($crate::editor::dwg_ac1024::topology(doc.snapshot))
+    }
+
+    fn reference_birth() -> Option<fn() -> Result<$crate::editor::dwg_ac1024::DwgSnapshot, semio_plugin::Fault>> {
+        Some(|| Ok($crate::editor::dwg_ac1024::new_drawing()))
+    }
 
     fn handle(
         command: &Self::Command,
-        _doc: &ArtifactView<'_, Self::Snapshot>,
+        doc: &ArtifactView<'_, Self::Snapshot>,
         _cfg: &ConfigView<'_, Self::Config>,
-        _interaction: &InteractionView<'_>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
         _view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
         match command {
-            DwgAc1024EditCommand::EditSnapshot { event } => <Self as editing::SnapshotEditingEditor>::snapshot_edit_emit(event, _doc.snapshot),
-            DwgAc1024EditCommand::SetActiveExample { example_id } => Ok(Emit {
-                effects: vec![semio_s_artifact_stdio_contract::load_example_effect(&dwg_ac1024_editor_example_snapshot(example_id), DWG_AC1024_DOCUMENT_SCHEMA)],
-                ..Default::default()
-            }),
+            SnapshotEditingCommand::Edit(event) => <Self as editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot),
+            SnapshotEditingCommand::Native(command) if command.action == "setActiveExample" => {
+                let id = command.arguments().and_then(|args| $crate::editor::dwg_ac1024::interaction::DwgArgs(Some(&args)).text("exampleId").map(str::to_string)).unwrap_or_default();
+                Ok(Emit { effects: <Self as $crate::editor::dwg_ac1024::commands::DwgCommandCarrier>::dwg_example(&id), ..Default::default() })
+            }
+            SnapshotEditingCommand::Native(command) => {
+                let selection: Vec<u64> = interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids.iter().filter_map(|id| id.parse().ok()).collect();
+                let outcome = $crate::editor::dwg_ac1024::commands::run(doc.snapshot, &selection, &mut $crate::editor::dwg_ac1024::session::DwgSession::default(), None, command).map_err(|fault| $crate::editor::dwg_ac1024::commands::refuse(&fault))?;
+                Ok($crate::editor::dwg_ac1024::commands::emission(outcome, None, |mutation| mutation))
+            }
         }
     }
 
-    fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        match body_key {
-            main::BODY_KEY => main::render(doc.snapshot).map(semio_plugin::built_to_component_tree),
-            editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.dwg@ac1024/*#editor").map(semio_plugin::built_to_component_tree),
-            editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details(doc, view_state.locale, "s.stdio.dwg@ac1024/*#editor", &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY)).map(semio_plugin::built_to_component_tree),
-            editing::SNAPSHOT_SOURCE_BODY_KEY => editing::render_snapshot_source(doc, view_state.locale).map(semio_plugin::built_to_component_tree),
-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+    fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> UiAssemblyResult<ComponentTree> {
+        $crate::editor::dwg_ac1024::render_body($controller, body_key, doc, view_state, &$crate::editor::dwg_ac1024::session::DwgSession::default(), &[], &[])
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        _cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        transient_view: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<ComponentTree> {
+        let session = $crate::editor::dwg_ac1024::session::DwgSession::decode(&transient_view.snapshot.session);
+        let selection: Vec<u64> = interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids.iter().filter_map(|id| id.parse().ok()).collect();
+        let active = $crate::editor::dwg_ac1024::commands::active_tool(view_state);
+        let peers = $crate::viewer::dwg_ac1024::canvas::peer_selections(interaction, $crate::editor::dwg_ac1024::commands::DOMAIN);
+        let mut session = session;
+        let document = $crate::editor::dwg_ac1024::commands::document_of(doc.snapshot);
+        if session.document != 0 && session.document != document { session.reset(document); }
+        if let Some(tool) = active.filter(|tool| $crate::editor::dwg_ac1024::interaction::TOOLS.contains(&tool.as_str())) {
+            session.adopt_tool(&tool);
         }
+        let revision = doc.render_operation_ref().filter(|_| doc.provisional_generation() == 0).map(|operation| operation.canonical_base_revision);
+        $crate::viewer::dwg_ac1024::canvas::pinned(revision, || $crate::editor::dwg_ac1024::render_body($controller, body_key, doc, view_state, &session, &selection, &peers)).map(Some).map_err(Into::into)
     }
 }
-//#endregion 🔖️Editor
 
-
-impl editing::SnapshotEditingEditor for DwgAc1024Editor {
+impl editing::SnapshotEditingEditor for $editor {
     fn snapshot_edit_event(command: &Self::Command) -> Option<&editing::SnapshotEditEvent> {
-        match command { DwgAc1024EditCommand::EditSnapshot { event } => Some(event), _ => None }
+        match command { SnapshotEditingCommand::Edit(event) => Some(event), _ => None }
     }
     fn snapshot_edit_rules() -> &'static editing::EditRules {
-        &crate::editor::dwg_ac1024::edit_rules::EDIT_RULES
+        &$edit_rules
     }
+}
+
+impl BoundedNativeEditingEditor for $editor {
+    const NATIVE_TOOL_IDS: &'static [&'static str] = $crate::editor::dwg_ac1024::commands::TOOL_IDS;
+    const NATIVE_PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = $crate::editor::dwg_ac1024::commands::PUBLICATION_CONTRACTS;
+    const NATIVE_PAYLOAD_SCHEMA: &'static str = $crate::editor::dwg_ac1024::commands::PAYLOAD_SCHEMA;
+    const NATIVE_MAXIMUM_WORK_ITEMS: usize = 8;
+
+    fn native_edit_mutations(_command: &Self::Command, _snapshot: &Self::Snapshot) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        Err(Fault::from("stdio-dwg-native-work-required"))
+    }
+
+    fn native_edit_work(tool_id: &'static str) -> Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<Self>>> {
+        Box::new($crate::editor::dwg_ac1024::commands::DwgEditorWork::<Self>::new(tool_id))
+    }
+}
+};
+    };
+}
+
+crate::dwg_editor!(editor: DwgAc1024Editor, dialect: DWG_AC1024_DIALECT, format_kind: "s.stdio.dwg@ac1024", controller: "s.stdio.dwg@ac1024/*#editor", owner_file: "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🦀️.rs", edit_rules: crate::editor::dwg_ac1024::edit_rules::EDIT_RULES);
+
+/// 🛑️ Why saving over the file this document was read from is refused: it holds content that was never loaded.
+pub fn overwrite_refusal(snapshot: &DwgSnapshot) -> Option<String> {
+    let missing = snapshot.not_loaded();
+    if missing.is_empty() { return None; }
+    let listed = missing.iter().map(|(kind, count)| format!("{kind} ×{count}")).collect::<Vec<_>>().join(", ");
+    Some(format!(
+        "Not saved: saving would delete content of this file that was not loaded ({listed}). Use “Save Copy Without Missing Content” in Sheets and Blocks.\nNicht gespeichert: Speichern würde nicht geladene Inhalte dieser Datei löschen ({listed}). Verwenden Sie „Kopie ohne fehlende Inhalte speichern“ unter Blätter und Blöcke."
+    ))
+}
+
+/// 🖼️ Every body of a DWG editor addressed as `controller`.
+pub fn render_body(controller: &'static str, body_key: &str, doc: &ArtifactView<'_, DwgSnapshot>, view_state: &semio_plugin::ViewModel, session: &DwgSession, selection: &[u64], peers: &[(u8, Vec<u64>)]) -> UiAssemblyResult<ComponentTree> {
+    let locale: Locale = view_state.locale;
+    match body_key {
+        main::BODY_KEY => main::render(controller, doc.snapshot, session, selection, peers, view_state).map(built_to_component_tree),
+        panels::LAYERS_WINDOW_KIND_ID => panels::layers(controller, doc.snapshot, session, selection, locale).map(built_to_component_tree),
+        panels::PROPERTIES_WINDOW_KIND_ID => panels::properties(controller, doc.snapshot, session, selection, locale).map(built_to_component_tree),
+        panels::DRAWING_WINDOW_KIND_ID => panels::drawing(controller, doc.snapshot, session, locale).map(built_to_component_tree),
+        editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, controller).map(built_to_component_tree),
+        editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details(doc, locale, controller, &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY)).map(built_to_component_tree),
+        editing::SNAPSHOT_SOURCE_BODY_KEY => editing::render_snapshot_source(doc, locale).map(built_to_component_tree),
+        _ => semio_plugin::built_text_to_component_tree(Label::data(format!("{}: {body_key}", labels::pick(locale, "Unknown body", "Unbekannter Bereich")))),
+    }
+}
+
+/// 🖱️ The rows of a right click or menu key: clipboard and object commands for the selection, view commands otherwise.
+pub fn context_rows(request: &semio_plugin::ContextMenuRequest, selection: &[String], view_state: &semio_plugin::ViewModel, registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
+    if !request.surface.as_ref().is_some_and(|surface| surface.kind == "canvas2d") { return Vec::new(); }
+    let groups: &[&[&str]] = if selection.is_empty() {
+        &[&["paste"], &["select-all-objects", "zoom-extents"], &["toggle-grid", "toggle-object-snap", "toggle-ortho", "toggle-lineweights", "cycle-background"]]
+    } else {
+        &[&["cut", "copy", "paste"], &["duplicate-selection", "erase-selection"], &["explode-selection", "join-selection", "reverse-selection", "bring-to-front", "send-to-back", "hide-selection", "match-properties"], &["select-similar", "invert-selection", "zoom-selection"]]
+    };
+    let mut menu = semio_plugin::Menu::of(registry, view_state);
+    for (at, group) in groups.iter().enumerate() {
+        if at > 0 { menu = menu.separator(); }
+        for &command in *group { menu = menu.command(command); }
+    }
+    menu.build()
+}
+
+/// 🗺️ The selectable objects of every space, and the spaces that can be shown. Both domains are flat, so the framework asks
+/// only to select everything and a pick or an edit never lists the drawing.
+pub fn topology(snapshot: &DwgSnapshot) -> semio_plugin::InteractionTopology {
+    let node = |handle: u64, granularity: &str| semio_plugin::TopologyNode { id: handle.to_string(), granularity: granularity.into(), parent: None };
+    let ordered = canvas::selectable_objects(snapshot).map(|handle| node(handle, GRANULARITY)).collect();
+    let spaces = std::iter::once(0).chain(panels::layouts(snapshot).into_iter().map(|(handle, _)| handle)).map(|handle| node(handle, SPACE_GRANULARITY)).collect();
+    semio_plugin::InteractionTopology { domains: std::collections::BTreeMap::from([(DOMAIN.to_string(), semio_plugin::DomainTopology { ordered }), (SPACE_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered: spaces })]) }
 }
 
 //#region 🔖️Manifest
+/// 🕹️ Declares the selection domain of drawing objects.
+pub fn install_interaction(definition: &mut AppDefinition) {
+    definition.interactions.push(InteractionDefinition {
+        id: DOMAIN.into(),
+        label: labels::label("Drawing Objects", "Zeichnungsobjekte"),
+        granularities: vec![semio_plugin::GranularityDefinition { id: GRANULARITY.into(), label: labels::label("Object", "Objekt"), icon_id: "square".into() }],
+        hierarchy: semio_plugin::HierarchyProvider::Flat,
+        hover: semio_plugin::HoverSpec::default(),
+        selection: semio_plugin::SelectionSpec {
+            modes: vec![semio_plugin::SelectionMode::Multiple, semio_plugin::SelectionMode::Single],
+            methods: vec![semio_plugin::SelectionMethod::Pick, semio_plugin::SelectionMethod::Rectangle],
+            merges: vec![semio_plugin::MergeMode::Replace, semio_plugin::MergeMode::Additive, semio_plugin::MergeMode::Subtractive, semio_plugin::MergeMode::Invertive],
+            transitive: false,
+            broadcast: true,
+        },
+    });
+    definition.interactions.push(InteractionDefinition {
+        id: SPACE_DOMAIN.into(),
+        label: labels::label("Shown Space", "Gezeigter Bereich"),
+        granularities: vec![semio_plugin::GranularityDefinition { id: SPACE_GRANULARITY.into(), label: labels::label("Model or Layout", "Modell oder Layout"), icon_id: "square".into() }],
+        hierarchy: semio_plugin::HierarchyProvider::Flat,
+        hover: semio_plugin::HoverSpec::default(),
+        selection: semio_plugin::SelectionSpec {
+            modes: vec![semio_plugin::SelectionMode::Single],
+            methods: vec![semio_plugin::SelectionMethod::Pick],
+            merges: vec![semio_plugin::MergeMode::Replace],
+            transitive: false,
+            broadcast: false,
+        },
+    });
+    for action in semio_plugin::interaction_action_definitions(definition) {
+        if !definition.actions.iter().any(|declared| declared.id == action.id) {
+            definition.actions.push(action);
+        }
+    }
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn create_dwg_ac1024_editor() -> semio_plugin::AppDefinition {
-    let builder = Editor::builder(DWG_AC1024_DIALECT).document(["stdio", "dwgac1024"]).icon_id("box").mode_def(edit::definition()).default_mode_id(edit::DWG_AC1024_EDIT_MODE_ID).window_kind_def(main::definition()).window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition()).default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID)).command(semio_s_artifact_stdio_contract::set_active_example_command())
-        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(semio_s_artifact_stdio_dwg_examples::examples::demo::ID, semio_s_artifact_stdio_dwg_examples::examples::demo::label())], semio_s_artifact_stdio_dwg_examples::examples::demo::ID))
+pub fn create_dwg_ac1024_editor() -> AppDefinition {
+    editor_definition(Editor::builder(DWG_AC1024_DIALECT).document(["stdio", "dwgac1024"]))
+}
+
+/// 🧱️ The editor manifest over a builder carrying the dialect of either standard.
+pub fn editor_definition(builder: semio_plugin::app::EditorBuilder) -> AppDefinition {
+    use semio_s_artifact_stdio_dwg_examples::examples::{architectural, demo};
+    let mut builder = builder.icon_id("box").mode_def(edit::definition()).default_mode_id(edit::DWG_AC1024_EDIT_MODE_ID).window_kind_def(main::definition());
+    for window in panels::definitions() {
+        builder = builder.window_kind_def(window);
+    }
+    builder = builder.window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition()).default_layout(edit::layout());
+    for utility in commands::utilities() {
+        builder = builder.utility(utility);
+    }
+    builder = builder.command(semio_s_artifact_stdio_contract::set_active_example_command())
+        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(architectural::ID, architectural::label()), (demo::ID, demo::label())], architectural::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_description())
-        .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
-        ;
-    editing::snapshot_edit_commands_with(builder).build_definition()
+        .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_plugin::InteractiveJobClassification::Migrated);
+    for command in commands::commands() {
+        builder = builder.command(command);
+    }
+    for id in ["erase-selection", "delete-layer", "delete-block", "delete-layout", "purge-unused"] {
+        builder = builder.action_destructive(id);
+    }
+    for &(keys, action) in commands::KEYBINDINGS {
+        builder = builder.keybinding(keys, action);
+    }
+    let mut definition = editing::snapshot_edit_commands_with(builder).build_definition();
+    install_interaction(&mut definition);
+    definition
 }
 //#endregion 🔖️Manifest
 

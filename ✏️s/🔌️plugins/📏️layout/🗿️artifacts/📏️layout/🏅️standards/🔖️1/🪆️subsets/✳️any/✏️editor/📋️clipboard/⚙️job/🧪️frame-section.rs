@@ -52,7 +52,7 @@ fn frame_section_writes_canonical_rows_into_the_shared_packet_buffer() {
         if caller.turn(GRANT, |cx| section.step(original, &selection, &mut packet, cx)).unwrap() { done = true; break; }
     }
     assert!(done);
-    let suffix = br#"],"stories":[],"links":[],"paragraphStyles":[],"characterStyles":[]}"#;
+    let suffix = br#"],"stories":[],"links":[],"paragraphStyles":[],"characterStyles":[],"groups":[]}"#;
     let mut offset = 0; for _ in 0..256 { if caller.turn(GRANT, |cx| packet.append(suffix, &mut offset, cx)).unwrap() { break; } } assert_eq!(offset, suffix.len());
     let mut text = None; for _ in 0..100_000 { if let Some(value) = caller.turn(GRANT, |cx| packet.finish(cx)).unwrap() { text = Some(value); break; } }
     let value: serde_json::Value = serde_json::from_str(text.as_ref().unwrap()).unwrap();

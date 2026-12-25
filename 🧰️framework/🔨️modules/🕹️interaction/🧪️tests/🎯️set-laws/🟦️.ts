@@ -3,10 +3,23 @@ import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import corpus from "../🧫️fixtures/🎯️set-laws/🔣️.json";
 import schema from "../../🧬️schema/🎯️set-laws/🔣️.json";
-import { domainTopologyAncestors, domainTopologyDescendantClosure, nextHover, nextSelection, validateState, type DomainTopology, type InteractionDefinition, type MergeMode, type SelectionSpec } from "../../🟦️.ts";
+import groups from "../🧫️fixtures/🫂️closed-groups.json";
+import { closedGroupTargets, domainTopologyAncestors, domainTopologyDescendantClosure, nextHover, nextSelection, validateState, type DomainTopology, type InteractionDefinition, type MergeMode, type SelectionSpec } from "../../🟦️.ts";
+
+/** 🫂️ A pick over closed groups takes, adds, removes and inverts whole groups; a member pick takes one. */
+export function testClosedGroupLaws(): void {
+  const spec: SelectionSpec = { modes: ["multiple"], methods: ["pick"], merges: ["replace"], transitive: false, broadcast: true };
+  for (const row of groups.cases) {
+    const current = { granularity: "object", ids: row.seed };
+    const input = { targets: row.picked.map((id) => ({ granularity: ("granularity" in row ? row.granularity : "object") as string, id })), merge: row.merge as MergeMode, mode: "multiple" as const };
+    const next = nextSelection(spec, current, { ordered: [] }, { ...input, targets: closedGroupTargets(groups.groups, current.ids, input) });
+    assert.deepEqual(next.ids, row.selected, row.id);
+  }
+}
 
 /** 🧮️ Verifies shared interaction set algebra, bounded traversal and large-batch work against SQLite. */
 export function testInteractionSetLaws(): void {
+  testClosedGroupLaws();
   const validate = new Ajv({ strict: true }).compile(schema);
   assert(validate(corpus), JSON.stringify(validate.errors));
   const database = new Database(":memory:");

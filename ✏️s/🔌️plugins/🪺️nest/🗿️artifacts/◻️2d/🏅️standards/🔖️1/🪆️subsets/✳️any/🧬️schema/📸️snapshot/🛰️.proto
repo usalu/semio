@@ -1,0 +1,201 @@
+syntax = "proto3";
+
+package semio.s.nest.nest2d.v1;
+
+
+message Nest2dPoint {
+  double x = 1;
+  double y = 2;
+}
+
+// The persisted 2D nesting document.
+message Nest2dSnapshot {
+  repeated Nest2dPart parts = 1;
+  repeated Nest2dStock stock = 2;
+  Nest2dRules rules = 3;
+  repeated Nest2dPlacement placements = 4;
+}
+
+// One part to nest.
+message Nest2dPart {
+  string id = 1;
+  optional string label = 2;
+  Nest2dContour outline = 3;
+  repeated Nest2dContour holes = 4;
+  uint32 quantity = 5;
+  sint32 priority = 6;
+  double value = 7;
+  Nest2dOrientation orientation = 8;
+  bool mirrorable = 9;
+  optional double grain_degrees = 10;
+  optional string material = 11;
+  optional double thickness = 12;
+  optional double spacing = 13;
+  repeated string allowed_stock_ids = 14;
+  optional string group = 15;
+  optional uint32 minimum_grade = 16;
+}
+
+// A closed outline.
+message Nest2dContour {
+  Nest2dPoint start = 1;
+  repeated Nest2dSegment segments = 2;
+}
+
+// One contour edge.
+message Nest2dSegment {
+  oneof variant {
+    Nest2dLineSegment line = 1;
+    Nest2dArcSegment arc = 2;
+    Nest2dCubicSegment cubic = 3;
+  }
+}
+
+// A straight edge to `to`.
+message Nest2dLineSegment {
+  Nest2dPoint to = 1;
+}
+
+// A circular arc to `to` with the DXF bulge.
+message Nest2dArcSegment {
+  Nest2dPoint to = 1;
+  double bulge = 2;
+}
+
+// A cubic Bezier edge to `to`.
+message Nest2dCubicSegment {
+  Nest2dPoint control1 = 1;
+  Nest2dPoint control2 = 2;
+  Nest2dPoint to = 3;
+}
+
+// The rotations a part may take.
+message Nest2dOrientation {
+  oneof variant {
+    bool fixed = 1;
+    Nest2dStepOrientation step = 2;
+    Nest2dListOrientation list = 3;
+    bool free = 4;
+  }
+}
+
+// Rotations in multiples of `degrees`.
+message Nest2dStepOrientation {
+  double degrees = 1;
+}
+
+// An explicit list of rotations.
+message Nest2dListOrientation {
+  repeated double degrees = 1;
+}
+
+// One kind of stock sheet.
+message Nest2dStock {
+  string id = 1;
+  optional string label = 2;
+  Nest2dStockOutline outline = 3;
+  repeated Nest2dContour holes = 4;
+  repeated Nest2dZone zones = 5;
+  uint32 quantity = 6;
+  double cost = 7;
+  optional string material = 8;
+  optional double thickness = 9;
+  optional double grain_degrees = 10;
+  bool remnant = 11;
+  Nest2dMargin margin = 12;
+}
+
+// The outline of a stock piece.
+message Nest2dStockOutline {
+  oneof variant {
+    Nest2dRectangle rectangle = 1;
+    Nest2dContour contour = 2;
+  }
+}
+
+// A rectangular sheet.
+message Nest2dRectangle {
+  double width = 1;
+  double height = 2;
+}
+
+// One marked area of a stock piece.
+message Nest2dZone {
+  string id = 1;
+  Nest2dZoneKind kind = 2;
+  Nest2dContour outline = 3;
+}
+
+// A defect or a quality area.
+message Nest2dZoneKind {
+  oneof variant {
+    bool defect = 1;
+    Nest2dQualityZone quality = 2;
+  }
+}
+
+// A quality area; higher grades are better.
+message Nest2dQualityZone {
+  uint32 grade = 1;
+}
+
+// The unusable border per side.
+message Nest2dMargin {
+  double left = 1;
+  double right = 2;
+  double top = 3;
+  double bottom = 4;
+}
+
+// The nesting rules.
+message Nest2dRules {
+  double spacing = 1;
+  double kerf = 2;
+  Nest2dObjective objective = 3;
+  bool part_in_hole = 4;
+  bool common_line = 5;
+  bool guillotine = 6;
+  Nest2dCorner start_corner = 7;
+  optional uint64 work_limit = 8;
+  uint64 seed = 9;
+}
+
+// What a solve optimises.
+enum Nest2dObjective {
+  NEST2D_OBJECTIVE_MINIMISEEXTENT = 0;
+  NEST2D_OBJECTIVE_MINIMISECOUNT = 1;
+  NEST2D_OBJECTIVE_MINIMISECOST = 2;
+  NEST2D_OBJECTIVE_MAXIMISEVALUE = 3;
+}
+
+// The corner a layout grows from.
+enum Nest2dCorner {
+  NEST2D_CORNER_BOTTOMLEFT = 0;
+  NEST2D_CORNER_BOTTOMRIGHT = 1;
+  NEST2D_CORNER_TOPLEFT = 2;
+  NEST2D_CORNER_TOPRIGHT = 3;
+}
+
+// One placed copy.
+message Nest2dPlacement {
+  string part_id = 1;
+  uint32 copy = 2;
+  string stock_id = 3;
+  uint32 stock_copy = 4;
+  Nest2dPose pose = 5;
+  bool pinned = 6;
+}
+
+// Where a copy lies.
+message Nest2dPose {
+  double x = 1;
+  double y = 2;
+  double angle = 3;
+  bool mirrored = 4;
+}
+
+// One copy of one part.
+message Nest2dInstanceKey {
+  string part_id = 1;
+  uint32 copy = 2;
+}

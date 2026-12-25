@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-construction/schema.json",
+  "title": "ChangeDoorConstruction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newConstructionId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeDoorConstruction"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Door",
+          "de": "Tür"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "door",
+          "domain": "energyModel",
+          "granularity": "door"
+        }
+      }
+    },
+    "newConstructionId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Construction",
+          "de": "Aufbau"
+        },
+        "group": "assignment",
+        "order": 40,
+        "ref": {
+          "kind": "construction",
+          "domain": "energyModel",
+          "granularity": "construction"
+        }
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "reference-row",
+    "references": [
+      "Constructions"
+    ],
+    "row": "StateDoor",
+    "branchType": "ModelGeometryState",
+    "branch": "geometry",
+    "collection": "doors",
+    "field": "construction_id",
+    "input": "new_construction_id",
+    "key": "id",
+    "labels": {
+      "en": "Change door: Construction",
+      "de": "Tür: Aufbau ändern"
+    },
+    "semantics": {
+      "verb": "change",
+      "entity": "door",
+      "kind": "change-door-construction",
+      "record": "ChangedDoorConstruction"
+    },
+    "referenceTarget": "key",
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The door violates its authored field bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed door does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The door already carries this value."
+      },
+      "reference": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The referenced object does not exist."
+      }
+    }
+  }
+}

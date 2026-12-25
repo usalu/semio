@@ -8,6 +8,9 @@ export interface ImportedStory extends TextStyles { story: TextStory }
 export type TextColor = NonNullable<CharacterStyle["color"]>;
 export type TextColors = ReadonlyMap<string, TextColor>;
 
+/** #️⃣ The reserved story characters showing the page number and the number of pages. */
+const pageNumber = "\uE000", pageCount = "\uE001";
+const lengths = [["SpaceBefore", "spaceBefore"], ["SpaceAfter", "spaceAfter"], ["FirstLineIndent", "firstLineIndent"], ["LeftIndent", "leftIndent"], ["RightIndent", "rightIndent"]] as const;
 const noParagraph = "ParagraphStyle/$ID/NormalParagraphStyle";
 const noCharacter = "CharacterStyle/$ID/[No character style]";
 const reject = (code: string): never => { throw new Error(code); };
@@ -81,7 +84,47 @@ const propertyNode = (name: string, value: string, type: string): XmlNode => ele
 
 /** 📝️ Maps an owned paragraph style into the semantic IDML style element. */
 export function paragraphNode(style: ParagraphStyle): XmlNode {
-  return element("ParagraphStyle", [["Self", style.id], ["Name", style.name], ["PointSize", decimal(binary64Value(style.fontSize))], ["FontStyle", fontStyle(style.fontWeight, false)], ["Tracking", decimal(binary64Value(style.tracking))], ["Justification", justification(style.alignment)]], [element("Properties", [], [propertyNode("AppliedFont", style.fontFamily, "string"), propertyNode("Leading", decimal(binary64Value(style.leading)), "unit")])]);
+  const attrs: [string, string][] = [["Self", style.id], ["Name", style.name], ["PointSize", decimal(binary64Value(style.fontSize))], ["FontStyle", fontStyle(style.fontWeight, false)], ["Tracking", decimal(binary64Value(style.tracking))], ["Justification", justification(style.alignment)]];
+  for (const [name, key] of lengths) if (style[key] !== undefined) attrs.push([name, decimal(binary64Value(style[key]!))]);
+  const properties = [propertyNode("AppliedFont", style.fontFamily, "string"), propertyNode("Leading", decimal(binary64Value(style.leading)), "unit")];
+  if (style.listKind === "bullet") {
+    attrs.push(["BulletsAndNumberingListType", "BulletList"]);
+    const [first, ...rest] = style.listMarker ?? "";
+    if (first !== undefined) {
+      attrs.push(["BulletsTextAfter", rest.join("") + "^t"]);
+      properties.push(element("BulletChar", [["BulletCharacterType", "UnicodeOnly"], ["BulletCharacterValue", String(first.codePointAt(0))]]));
+    }
+  } else if (style.listKind === "number") {
+    attrs.push(["BulletsAndNumberingListType", "NumberedList"]);
+    if (style.listMarker !== undefined) attrs.push(["NumberingExpression", "^#" + style.listMarker + "^t"]);
+  }
+  return element("ParagraphStyle", attrs, [element("Properties", [], properties)]);
+}
+const afterTab = (value: string): string => value.endsWith("^t") ? value.slice(0, -2) : value;
+function paragraphLayout(source: XmlNode, base: ParagraphStyle | undefined): Partial<ParagraphStyle> {
+  const layout: Partial<ParagraphStyle> = {};
+  for (const [name, key] of lengths) {
+    const value = number(source, name);
+    const next = value === undefined ? base?.[key] : value === 0 ? undefined : binary64(value);
+    if (next !== undefined) layout[key] = next;
+  }
+  const declared = attr(source, "BulletsAndNumberingListType");
+  const kind = declared === "BulletList" ? "bullet" : declared === "NumberedList" ? "number" : declared === undefined ? base?.listKind : undefined;
+  if (kind === undefined) return layout;
+  layout.listKind = kind;
+  let marker = base?.listMarker;
+  if (kind === "bullet") {
+    const properties = children(source).find((child) => local(child) === "Properties");
+    const bullet = properties && children(properties).find((child) => local(child) === "BulletChar");
+    const value = bullet && attr(bullet, "BulletCharacterValue");
+    if (value !== undefined) marker = String.fromCodePoint(Number(value)) + afterTab(attr(source, "BulletsTextAfter") ?? "");
+  } else {
+    const expression = attr(source, "NumberingExpression");
+    const suffix = expression?.startsWith("^#") ? afterTab(expression.slice(2)) : undefined;
+    if (suffix !== undefined && suffix !== ".") marker = suffix;
+  }
+  if (marker !== undefined) layout.listMarker = marker;
+  return layout;
 }
 /** 🔠️ Maps optional character overrides without inventing inherited values. */
 export function characterNode(style: CharacterStyle): XmlNode {
@@ -131,7 +174,7 @@ function paragraphStyle(source: XmlNode, base: ParagraphStyle | undefined, id: s
   const size = number(source, "PointSize") ?? (base ? binary64Value(base.fontSize) : 12);
   const justify = justification(attr(source, "Justification") ?? base?.alignment ?? "left");
   const face = attr(source, "FontStyle");
-  return { id, name: attr(source, "Name") ?? "Paragraph", fontFamily: property(source, "AppliedFont") ?? attr(source, "AppliedFont") ?? base?.fontFamily ?? "sans-serif", fontSize: binary64(size), fontWeight: face === undefined ? base?.fontWeight ?? 400 : fontWeight(face), leading: binary64(number(source, "Leading") ?? (base ? binary64Value(base.leading) : size * 1.2)), tracking: binary64(number(source, "Tracking") ?? (base ? binary64Value(base.tracking) : 0)), alignment: justify === "CenterAlign" ? "center" : justify === "RightAlign" ? "right" : justify === "LeftJustified" ? "justify" : "left" };
+  return { id, name: attr(source, "Name") ?? "Paragraph", fontFamily: property(source, "AppliedFont") ?? attr(source, "AppliedFont") ?? base?.fontFamily ?? "sans-serif", fontSize: binary64(size), fontWeight: face === undefined ? base?.fontWeight ?? 400 : fontWeight(face), leading: binary64(number(source, "Leading") ?? (base ? binary64Value(base.leading) : size * 1.2)), tracking: binary64(number(source, "Tracking") ?? (base ? binary64Value(base.tracking) : 0)), alignment: justify === "CenterAlign" ? "center" : justify === "RightAlign" ? "right" : justify === "LeftJustified" ? "justify" : "left", ...paragraphLayout(source, base) };
 }
 function characterStyle(source: XmlNode, base: CharacterStyle | undefined, colors: TextColors, id: string): CharacterStyle {
   const face = attr(source, "FontStyle");
@@ -224,7 +267,8 @@ export function readStory(root: XmlNode, input: TextStyles, colors: TextColors =
     const current = pending.pop()!;
     const paragraph = local(current.node) === "ParagraphStyleRange" ? inlineParagraph(current.node, styles, current.paragraph) : current.paragraph;
     const character = local(current.node) === "CharacterStyleRange" ? inlineCharacter(current.node, styles, colors, current.character) : current.character;
-    if (local(current.node) === "Content") append(content(current.node), paragraph, character);
+    if (local(current.node) === "Content") append(children(current.node).map((child) => child.kind === "processingInstruction" ? child.target === "ACE" && child.data.trim() === "18" ? pageNumber : "" : content(child)).join(""), paragraph, character);
+    else if (local(current.node) === "TextVariableInstance") append(attr(current.node, "AssociatedTextVariable")?.endsWith("Last Page Number") ? pageCount : attr(current.node, "ResultText") ?? "", paragraph, character);
     else if (local(current.node) === "Br") append("\n", paragraph, character);
     else { const next = children(current.node); for (let at = next.length - 1; at >= 0; at--) pending.push({ node: next[at], paragraph, character }); }
   }
@@ -256,7 +300,14 @@ function fragment(story: TextStory, start: number, index: Utf8Index, maximumByte
     const line = value.indexOf("\n");
     if (line >= 0) end = start + utf8Positions(value.slice(0, line)).length;
     if (end <= start) return reject("layout.idml.story-cursor");
-    node = element("Content", [], [{ kind: "text", text: story.content.slice(begin, positions.get(end)) }]);
+    const counted = story.content.indexOf(pageCount, begin);
+    if (counted === begin) {
+      end = start + 3;
+      node = element("TextVariableInstance", [["Self", `${story.id}-pages-${start}`], ["Name", "Last Page Number"], ["ResultText", ""], ["AssociatedTextVariable", "TextVariable/Last Page Number"]]);
+    } else {
+      if (counted > begin && counted < positions.get(end)!) end = start + utf8Positions(story.content.slice(begin, counted)).length;
+      node = element("Content", [], story.content.slice(begin, positions.get(end)).split(pageNumber).flatMap((piece, at): XmlNode[] => [...(at ? [{ kind: "processingInstruction" as const, target: "ACE", data: "18" }] : []), ...(piece ? [{ kind: "text" as const, text: piece }] : [])]));
+    }
   }
   return { end, node: element("ParagraphStyleRange", [["AppliedParagraphStyle", owner?.paragraphStyleId ?? noParagraph]], [element("CharacterStyleRange", [["AppliedCharacterStyle", owner?.characterStyleId ?? noCharacter]], [node])]) };
 }

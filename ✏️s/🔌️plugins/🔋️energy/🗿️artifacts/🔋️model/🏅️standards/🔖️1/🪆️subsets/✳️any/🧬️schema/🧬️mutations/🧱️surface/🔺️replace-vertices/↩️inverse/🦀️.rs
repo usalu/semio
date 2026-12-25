@@ -16,6 +16,10 @@ where
     if payload.new_vertices_m.len() < 3 || existing.vertices_m == payload.new_vertices_m {
         return Vec::new();
     }
+    let host = crate::model::Surface { vertices_m: payload.new_vertices_m.clone(), ..existing.clone() };
+    if !payload.new_vertices_m.iter().flatten().all(|coordinate| coordinate.is_finite()) || !host.encloses_area() || base.model.fenestrations.iter().any(|item| item.surface_id == payload.id && !item.polygon_fits(&host)) {
+        return Vec::new();
+    }
     vec![vocabulary::replace_surface_vertices(payload.id, existing.vertices_m.clone())]
 
     })())

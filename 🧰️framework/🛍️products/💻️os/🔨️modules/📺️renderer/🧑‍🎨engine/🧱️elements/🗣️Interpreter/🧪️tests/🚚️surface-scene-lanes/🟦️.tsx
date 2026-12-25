@@ -1,7 +1,7 @@
 import { surfaceKindSceneFromLanes } from "../../🔌️surface-bridge/🟦️.tsx";
 import { loadWorld3dSceneLanesFixture, loadCanvas2dSceneLanesFixture, loadBoard2dSceneLanesFixture, loadPaint2dSceneLanesFixture, loadSceneTableLanesFixture, loadTextEditorLanesFixture, loadGraphSceneLanesFixture } from "@semio-tech/ui/testing/fixtures";
 import { findSceneLaneResources, SceneLaneResourceReader } from "../../🚚️surface-scene-lanes/📥️resources/🟦️.ts";
-import { windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
+import { parseWindowResourcePage, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
 import { useSceneResourceTexts } from "../../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
 import { GuestDocumentWindowContext, LocalDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
 import { TreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
@@ -143,6 +143,26 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(Buffer.byteLength(full, "utf8")).toBe(ref.bytes);
       expect(verify()).toBe(full);
       expect(verify({ ...ref, hash: "0000000000000000" })).toBeUndefined();
+    });
+
+    it("asks only for the segments whose text it does not hold yet", () => {
+      const resource = (text: string) => parseWindowResourcePage(`framework.resource.v1.${"0".repeat(16)}.${windowResourceTextDigest([text])}.${Buffer.byteLength(text)}.1`)!.resource;
+      const lane = (texts: readonly string[]) => ({ bodyKey: "lane", ref: { lane: "instances", bytes: 0, hash: windowResourceTextDigest(texts) }, segments: texts.map((text) => ({ carrier: {} as any, page: { resource: resource(text), index: 1 } })) });
+      const held = new Map<string, string>();
+      const read = (texts: readonly string[]) => {
+        const reader = new SceneLaneResourceReader(lane(texts) as any, held);
+        const asked: string[] = [];
+        for (let request = reader.request; request; request = reader.request) {
+          const text = texts.find((text) => resource(text).key === request!.resource.key)!;
+          asked.push(text);
+          expect(reader.accept(request, text)).toBe(true);
+        }
+        return { asked, text: reader.text };
+      };
+      expect(read(["one,", "two,", "three"])).toEqual({ asked: ["one,", "two,", "three"], text: "one,two,three" });
+      expect(read(["one,", "2,", "three"])).toEqual({ asked: ["2,"], text: "one,2,three" });
+      expect(read(["one,", "2,", "three"])).toEqual({ asked: [], text: "one,2,three" });
+      expect([...held.values()]).toEqual(["one,", "2,", "three"]);
     });
 
     it("requests one scene resource at a time and clears the request on transfer or unmount", () => {

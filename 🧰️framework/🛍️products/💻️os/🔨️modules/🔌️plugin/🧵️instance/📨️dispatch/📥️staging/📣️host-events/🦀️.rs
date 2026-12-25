@@ -143,12 +143,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             self.host_events.routes.reset_lookup(&mut self.host_events.action_event_complete,&mut self.host_events.action_event_removed,cx)?;return Ok(false)
         }
         let Some(event)=self.host_events.queue.front()else{if source.pending(){cx.with_original_retirement(|cx|source.close_step(cx))?;return Ok(false)}self.host_events.delivering=false;return Ok(true)};
-        match self.prepare_host_event_typed_command(source,event,cx).await?{None=>return Ok(false),Some(false)=>{let p=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);self.host_events.action_event_complete=true;}return Ok(false)},Some(true)=>{}}
+        match self.prepare_host_event_typed_command(source,event,cx).await.inspect_err(|_|self.host_events.action_event_complete=true)?{None=>return Ok(false),Some(false)=>{let p=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);self.host_events.action_event_complete=true;}return Ok(false)},Some(true)=>{}}
         if source.metadata.is_none()&&source.receipt.is_none(){
             if self.host_events.action_delivery.metadata.is_none(){let held=meta.view_state.as_deref().and_then(|view|view.window_id.as_deref());let target=event.window_id().filter(|target|held!=Some(*target));if target.is_none(){meta.admit_routing_alias(&mut self.host_events.action_delivery.construction,&mut self.host_events.action_delivery.metadata,cx)?;}else{match self.host_events.routes.prepare_window_alias(target.unwrap_or_default(),&mut self.host_events.action_delivery.metadata,cx)?{Some(false)=>{self.host_events.action_event_complete=true;},_=>{}}}return Ok(false)}
             source.capture_metadata(&mut self.host_events.action_delivery.metadata,cx)?;return Ok(false)
         }
-        if let Some(outcome)=self.dispatch_typed_command_inner(source,&mut None,&mut None,false,identity,cx).await?{*self.host_events.action_delivery.outcome=Some(outcome);}
+        if let Some(outcome)=self.dispatch_typed_command_inner(source,&mut None,&mut None,false,identity,cx).await.inspect_err(|_|self.host_events.action_event_complete=true)?{*self.host_events.action_delivery.outcome=Some(outcome);}
         Ok(false)
     }
 }

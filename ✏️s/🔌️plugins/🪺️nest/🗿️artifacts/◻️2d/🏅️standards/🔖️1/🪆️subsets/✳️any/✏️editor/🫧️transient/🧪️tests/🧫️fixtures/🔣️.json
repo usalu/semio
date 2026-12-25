@@ -1,0 +1,155 @@
+{
+  "cases": [
+    {
+      "id": "set-gesture",
+      "before": {
+        "dragKeys": [],
+        "dragFrom": [],
+        "dragTo": [],
+        "measure": [],
+        "turn": [],
+        "drop": []
+      },
+      "mutation": {
+        "SetGesture": {
+          "dragKeys": [
+            "a#0"
+          ],
+          "dragFrom": [
+            1,
+            2
+          ],
+          "dragTo": [
+            4,
+            6
+          ],
+          "measure": [
+            0,
+            0,
+            3,
+            4
+          ],
+          "turn": [],
+          "drop": []
+        }
+      },
+      "after": {
+        "dragKeys": [
+          "a#0"
+        ],
+        "dragFrom": [
+          1,
+          2
+        ],
+        "dragTo": [
+          4,
+          6
+        ],
+        "measure": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "turn": [],
+        "drop": []
+      },
+      "delta": [
+        3,
+        4
+      ],
+      "measured": 5
+    },
+    {
+      "id": "turn-gesture",
+      "before": {
+        "dragKeys": [],
+        "dragFrom": [],
+        "dragTo": [],
+        "measure": [],
+        "turn": [],
+        "drop": []
+      },
+      "mutation": {
+        "SetGesture": {
+          "dragKeys": [
+            "a#0"
+          ],
+          "dragFrom": [
+            10,
+            0
+          ],
+          "dragTo": [
+            0,
+            10
+          ],
+          "measure": [],
+          "turn": [
+            0,
+            0
+          ],
+          "drop": []
+        }
+      },
+      "after": {
+        "dragKeys": [
+          "a#0"
+        ],
+        "dragFrom": [
+          10,
+          0
+        ],
+        "dragTo": [
+          0,
+          10
+        ],
+        "measure": [],
+        "turn": [
+          0,
+          0
+        ],
+        "drop": []
+      },
+      "delta": null,
+      "measured": null,
+      "degrees": 90
+    },
+    {
+      "id": "hover-drop",
+      "before": {
+        "dragKeys": [],
+        "dragFrom": [],
+        "dragTo": [],
+        "measure": [],
+        "turn": [],
+        "drop": []
+      },
+      "mutation": {
+        "SetGesture": {
+          "dragKeys": [],
+          "dragFrom": [],
+          "dragTo": [],
+          "measure": [],
+          "turn": [],
+          "drop": [
+            12,
+            7
+          ]
+        }
+      },
+      "after": {
+        "dragKeys": [],
+        "dragFrom": [],
+        "dragTo": [],
+        "measure": [],
+        "turn": [],
+        "drop": [
+          12,
+          7
+        ]
+      },
+      "delta": null,
+      "measured": null
+    }
+  ]
+}

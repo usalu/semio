@@ -1,0 +1,15 @@
+{
+  "schema": "remodeling.reconstruction.run-ends.v1",
+  "document": "checker",
+  "ceiling": {
+    "refusalPercent": 85,
+    "reason": "memoryCeiling",
+    "cases": [
+      { "name": "one byte below the ceiling of a mobile grant", "grantBytes": 536870912, "residentBytes": 456340274, "refused": false, "args": [] },
+      { "name": "at the ceiling of a mobile grant", "grantBytes": 536870912, "residentBytes": 456340275, "refused": true, "args": [435, 512] },
+      { "name": "past the ceiling of a desktop grant", "grantBytes": 2147483648, "residentBytes": 2000000000, "refused": true, "args": [1907, 2048] }
+    ]
+  },
+  "replay": { "checkpointDecisions": 5, "grantBytes": 536870912, "residentBytes": 500000000, "reason": "memoryCeiling", "args": [476, 512] },
+  "lostFrame": { "reason": "pipelineFailed", "args": [2] }
+}

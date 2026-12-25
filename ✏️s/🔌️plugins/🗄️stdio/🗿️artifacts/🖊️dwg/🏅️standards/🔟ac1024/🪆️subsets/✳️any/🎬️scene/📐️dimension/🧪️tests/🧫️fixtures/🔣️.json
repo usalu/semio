@@ -1,0 +1,7 @@
+{
+  "angles": [
+    { "decimalPlaces": 4, "angularPlaces": 0, "text": "45°" },
+    { "decimalPlaces": 4, "angularPlaces": 2, "text": "45.00°" },
+    { "decimalPlaces": 3, "angularPlaces": 65535, "text": "45.000°" }
+  ]
+}

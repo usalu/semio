@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { blake3 } from "@noble/hashes/blake3.js";
 import Ajv from "ajv";
-import { BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, byteFileUrl, byteLink, byteLinks, parseByteFileUrl, isBlobReference, parseStoredReferenceLine, readByteFile, storedReferenceLine, type ByteTreeLink } from "../🟦️.ts";
+import { BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, byteFileUrl, byteLink, byteLinks, parseByteFileUrl, isBlobReference, parseStoredReferenceLine, readByteFile, storedReferenceLine, writeByteFile, type ByteTreeLink } from "../🟦️.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const fixture = read("./🧫️fixtures/🔣️.json");
@@ -106,4 +106,26 @@ test("the schema and the guard admit the same references", () => {
   const validate = new Ajv({ strict: false }).compile(read("../🧬️schema/🔣️.json"));
   const good = { root: "0".repeat(64), byteSize: 1, mediaType: "image/jpeg" };
   for (const value of [good, { ...good, byteSize: 0 }, { ...good, byteSize: 2 ** 30 + 1 }, { ...good, root: "x" }, { ...good, extra: 1 }, { root: good.root, byteSize: 1 }]) assert.equal(isBlobReference(value), validate(value), JSON.stringify(value));
+});
+
+test("a file written window by window has the root and the blobs of its tree", async () => {
+  for (const row of fixture.files) {
+    const { bytes } = tree(row.byteSize, row.seed);
+    let stored = 0;
+    let reported = 0;
+    const file = await writeByteFile(
+      row.byteSize,
+      async (from, to) => bytes.subarray(from, to),
+      async (blobs) => {
+        for (const blob of blobs) {
+          assert.equal(blob.hash, hex(blake3(blob.bytes)), row.name);
+          stored += 1;
+        }
+      },
+      { progress: (written) => (reported = written) },
+    );
+    assert.deepEqual(file, { root: row.root, byteSize: row.byteSize }, row.name);
+    assert.equal(stored, row.blobs, row.name);
+    assert.equal(reported, row.byteSize, row.name);
+  }
 });

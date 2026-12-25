@@ -192,6 +192,35 @@ fn graph_edit(rows: serde_json::Value) -> Result<semio_plugin::Emit<crate::Wfc2d
     dispatch(&Wfc2dEditorCommand::NodeGraphEdit { operations_json: rows.to_string() }, &crate::examples::two_room_corridor::document(), &Wfc2dConfig::default())
 }
 
+/// 🔭️ On opening, every example's graph is readable: at the zoom that fits it into the window the names are drawn at
+/// their world size and no two nodes, even at the widest, overlap.
+#[test]
+fn every_example_opens_as_a_readable_graph() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔭️graph-scale.json")).expect("fixture");
+    let pair = |value: &serde_json::Value| [value[0].as_f64().unwrap(), value[1].as_f64().unwrap()];
+    let (window, node, padding) = (pair(&law["window"]), pair(&law["node"]), law["padding"].as_f64().unwrap());
+    let (text, cases) = (&law["text"], law["cases"].as_array().expect("cases"));
+    let documents = crate::examples::documents();
+    assert_eq!(cases.len(), documents.len());
+    for (case, document) in cases.iter().zip(documents) {
+        let scale = crate::editor::wfc2d::wfc2d_graph_scale(&document);
+        assert!((scale - case["scale"].as_f64().unwrap()).abs() < 1e-2, "{}: {scale}", case["example"]);
+        let slots: Vec<[f64; 2]> = document.slots.iter().map(|slot| [slot.x, slot.y]).collect();
+        for (index, a) in slots.iter().enumerate() {
+            assert!(slots[index + 1..].iter().all(|b| (0..2).any(|axis| (a[axis] - b[axis]).abs() * scale >= node[axis])), "{}: nodes overlap", case["example"]);
+        }
+        let zoom = (0..2)
+            .map(|axis| {
+                let span = slots.iter().map(|slot| slot[axis]).fold(f64::MIN, f64::max) - slots.iter().map(|slot| slot[axis]).fold(f64::MAX, f64::min);
+                (window[axis] - 2.0 * padding) / (span * scale + node[axis])
+            })
+            .fold(f64::MAX, f64::min);
+        let (world, min, max) = (text["world"].as_f64().unwrap(), text["min"].as_f64().unwrap(), text["max"].as_f64().unwrap());
+        assert!(zoom >= law["namesFromZoom"].as_f64().unwrap().max(min / world), "{}: zoom {zoom}", case["example"]);
+        assert!((world * zoom).clamp(min, max) >= law["minLabelPx"].as_f64().unwrap());
+    }
+}
+
 /// 🔗️ Against the shared contract: every accepted row decodes — `setSlider` and `insertPort` are refused BY NAME, a wfc
 /// slot graph has neither inline sliders nor variadic ports — and every refused row (the deleted `setHostSnapshot` and
 /// `deleteSelection` included) refuses its whole batch.
@@ -215,7 +244,7 @@ fn node_graph_rows_follow_the_shared_contract() {
 /// an absolute move row is no record and is refused by name.
 #[test]
 fn a_journaled_drag_record_lands_one_relative_leaf_and_a_malformed_one_is_refused() {
-    let scale = crate::editor::wfc2d::WFC_2D_GRAPH_VIEW_SCALE;
+    let scale = crate::editor::wfc2d::wfc2d_graph_scale(&crate::examples::two_room_corridor::document());
     let emit = graph_edit(serde_json::json!([{ "operation": "move", "gestureId": "node-drag:1", "nodeIds": ["room-a", "room-b", "ghost"], "dx": 2.0 * scale, "dy": -0.5 * scale }])).expect("a record dispatches");
     assert_eq!(emit.artifact_mutations, vec![crate::mutations::drag_slots(vec!["room-a".into(), "room-b".into()], 2.0, -0.5)], "slots only, offset in document units");
     let Err(fault) = graph_edit(serde_json::json!([{ "operation": "move", "nodeId": "room-a", "x": 1.0, "y": 2.0 }])) else { panic!("an absolute move row is no gesture record") };
@@ -225,7 +254,7 @@ fn a_journaled_drag_record_lands_one_relative_leaf_and_a_malformed_one_is_refuse
 /// 📐️ Two records of one batch moving nodes by DIFFERENT offsets are two leaves, still ONE edit.
 #[test]
 fn two_records_moving_by_different_offsets_are_one_edit_of_two_leaves() {
-    let scale = crate::editor::wfc2d::WFC_2D_GRAPH_VIEW_SCALE;
+    let scale = crate::editor::wfc2d::wfc2d_graph_scale(&crate::examples::two_room_corridor::document());
     let emit = graph_edit(serde_json::json!([
         { "operation": "move", "gestureId": "align:1", "nodeIds": ["room-a"], "dx": 0.0, "dy": scale },
         { "operation": "move", "gestureId": "align:1", "nodeIds": ["corridor"], "dx": 0.0, "dy": 2.0 * scale }
@@ -239,7 +268,7 @@ fn two_records_moving_by_different_offsets_are_one_edit_of_two_leaves() {
 #[test]
 fn a_seeded_gesture_is_one_tool_transaction_and_nothing_moved_is_zero_trace() {
     let document = crate::examples::two_room_corridor::document();
-    let scale = crate::editor::wfc2d::WFC_2D_GRAPH_VIEW_SCALE;
+    let scale = crate::editor::wfc2d::wfc2d_graph_scale(&crate::examples::two_room_corridor::document());
     let record = |gesture: &str, dx: f64| format!("[{{\"operation\":\"move\",\"gestureId\":\"{gesture}\",\"nodeIds\":[\"room-a\"],\"dx\":{},\"dy\":0.0}}]", dx * scale);
     let first = crate::editor::wfc2d::dispatch(&Wfc2dEditorCommand::NodeGraphEdit { operations_json: record("node-drag:1", 1.0) }, &document, &Wfc2dConfig::default(), "seed-one").expect("the drag dispatches");
     let transaction = first.transaction.clone().expect("the release is a tool transaction");
@@ -790,4 +819,26 @@ fn a_request_while_a_cancelled_run_closes_is_refused_with_a_notice() {
         }
     }
     assert!(<Wfc2dEditor as semio_plugin::ArtifactEditor>::fault_notices().iter().any(|(code, _)| *code == "wfc2d.solve.closing"), "the shell has words for the refusal");
+}
+
+/// 📏️ The largest file the picker hands over and a full part of a solve fit the wire of their command; one byte more of file is refused before any command is built.
+#[test]
+fn the_largest_file_and_solve_fit_their_command_wire() {
+    use crate::editor::wfc2d::{wfc2d_command_wire_maximum, Wfc2dEditorCommand, Wfc2dEditor};
+    let file = <Wfc2dEditor as semio_plugin::ArtifactEditor>::import_maximum_bytes("importMediaFile");
+    let part = semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 4;
+    let commands = [
+        Wfc2dEditorCommand::ImportMediaFile { name: "\u{1d538}".repeat(255), payload: "a".repeat(file) },
+        Wfc2dEditorCommand::CommitFill { payload_json: "a".repeat(part + 4096) },
+    ];
+    for command in commands {
+        let wire = protocol::OpBinary::encode_op(&command).expect("the command encodes").len();
+        assert!(wire > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM && wire <= wfc2d_command_wire_maximum(&command), "{wire}");
+    }
+    let mut staging = semio_framework::kernel::ImportStaging::default();
+    let refusal = semio_framework::kernel::import_payload_chunks(&"a".repeat(file + 1))
+        .iter()
+        .find_map(|chunk| staging.admit_args(Some(&semio_framework::kernel::import_chunk_arguments("large.json", chunk, None)), file).err())
+        .expect("one byte more is refused");
+    assert_eq!(refusal.code(), "file-import.size");
 }

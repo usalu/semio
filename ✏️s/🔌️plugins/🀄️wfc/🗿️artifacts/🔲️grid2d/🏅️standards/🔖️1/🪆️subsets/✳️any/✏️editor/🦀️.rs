@@ -477,6 +477,7 @@ impl ArtifactCommandWork<EditorApp<Grid2dEditor>> for Grid2dCommandWork {
             solve_json: input.context.map_or("", |context| context.transient.as_ref().payload_json.as_str()),
             run: preview::live_fill_payload(input.context.and_then(|context| context.original_tool_run()), Some(input.operation.canonical_base_revision)),
             revision: Some(input.operation.canonical_base_revision),
+            instance: input.operation.app_instance_id,
             live: input.context.and_then(|context| context.original_tool_run()).filter(|run| run.tool_id == fill_tool::TOOL_ID && matches!(run.state, semio_framework_tool_run::ToolRunState::Running | semio_framework_tool_run::ToolRunState::Paused | semio_framework_tool_run::ToolRunState::Aborting)).map(|run| (run.identity.id.app_instance_id, run.identity.id.run, run.state)),
         };
         let emit = Grid2dEditor::dispatch(input.command, &doc, &cfg, view_state, &situation)?;
@@ -730,27 +731,22 @@ impl Grid2dEditor {
     }
 
     /// ▶️ Asks the document view's one fill run for `scope`: a run that is not over takes the request and resumes when
-    /// paused; otherwise a run starts on the preview window, first recording there which cells it collapses.
-    fn run(view_state: Option<&ViewModel>, config: &Grid2dWindowConfig, scope: String, live: Option<(u32, u64, semio_framework_tool_run::ToolRunState)>) -> Result<Emit<Grid2dMutation>, Fault> {
+    /// paused; otherwise a run starts on the preview window and takes the plan of which cells it collapses. Nothing is
+    /// written, so the request reads the same from either window.
+    fn run(view_state: Option<&ViewModel>, scope: Option<Vec<u32>>, instance: u32, live: Option<(u32, u64, semio_framework_tool_run::ToolRunState)>) -> Result<Emit<Grid2dMutation>, Fault> {
         if let Some((instance, run, state)) = live {
             if state == semio_framework_tool_run::ToolRunState::Aborting {
                 return Err(refused("wfc.grid2d.solve.closing"));
             }
-            fill_tool::request(instance, run, cells::decode_scope(&scope));
+            fill_tool::request(instance, run, scope);
             let resume = (state == semio_framework_tool_run::ToolRunState::Paused).then(fill_tool::resume_effect);
             return Ok(Emit { effects: resume.into_iter().collect(), ..Default::default() });
         }
         let window_id = view_state.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref())).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
         let previews = || view_state.into_iter().flat_map(|view| view.window_instances.iter()).filter(|window| window.window_kind_id == preview::WINDOW_KIND_ID);
         let target = if previews().any(|window| window.id == window_id) { window_id } else { previews().next().map_or(window_id, |window| window.id.as_str()) };
-        let mut emit = Emit::effect(fill_tool::start_effect(target));
-        let set_scope = window::Grid2dWindowConfigMutation::SetRunScope(window::Grid2dWindowConfigSetRunScope { scope: scope.clone() });
-        if target != window_id {
-            emit.window_config_mutations = vec![window::preview_config(target, set_scope)];
-        } else if config.run_scope != scope {
-            emit.window_config_mutations = Self::config_emit(view_state, set_scope)?.window_config_mutations;
-        }
-        Ok(emit)
+        fill_tool::plan(instance, scope);
+        Ok(Emit::effect(fill_tool::start_effect(target)))
     }
 
     /// ✏️ The editor's whole command behaviour, reachable from BOTH the `ArtifactEditor::handle`
@@ -829,10 +825,10 @@ impl Grid2dEditor {
             Grid2dEditorCommand::SetGridFactor { factor } => {
                 return Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetGridFactor(window::Grid2dWindowConfigSetGridFactor { factor: if *factor > 0.0 { *factor } else { 1.0 } }));
             }
-            Grid2dEditorCommand::Solve => return Self::run(view_state, &window_config, String::new(), situation.live),
+            Grid2dEditorCommand::Solve => return Self::run(view_state, None, situation.instance, situation.live),
             Grid2dEditorCommand::CollapseSelected => {
-                let scope = cells::encode_scope(&hand::scope(doc.snapshot, situation)?);
-                return Self::run(view_state, &window_config, scope, situation.live);
+                let scope = hand::scope(doc.snapshot, situation)?;
+                return Self::run(view_state, Some(scope), situation.instance, situation.live);
             }
             Grid2dEditorCommand::CanvasPointerUp { surface_id, start_x, start_y, x, y, width, height, shift, ctrl, alt, cancelled } => {
                 let on_preview = surface_id == preview::SURFACE_ID || surface_id.ends_with(preview::WINDOW_KIND_ID);
@@ -869,6 +865,15 @@ impl Grid2dEditor {
 /// 🚫️ A refusal the shell words by its notice.
 fn refused(code: &'static str) -> Fault {
     Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), code)
+}
+
+/// 📏️ The most bytes the wire of one command may take: an opened file with its name, a finished solve up to what the route admits; everything else keeps the runtime's bound.
+pub fn grid2d_command_wire_maximum(command: &Grid2dEditorCommand) -> usize {
+    match command {
+        Grid2dEditorCommand::ImportMediaFile { .. } => semio_s_plugin_wfc_engine::file_command_wire_bytes(media::WFC_GRID2D_FILE_BYTES as usize),
+        Grid2dEditorCommand::CommitFill { .. } => GRID2D_RETAINED_RAW_BYTES,
+        _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+    }
 }
 
 impl ArtifactEditor for Grid2dEditor {
@@ -993,8 +998,7 @@ impl ArtifactEditor for Grid2dEditor {
             return Ok(None);
         }
         let window_id = request.window_id.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
-        let scope = cells::decode_scope(&window::config_from_snapshot(request.window_config.as_ref()).run_scope);
-        Ok(Some(Box::new(fill_tool::Grid2dFillRunJob::new(request.identity, window_id, request.snapshot, scope, request.port))))
+        Ok(Some(Box::new(fill_tool::Grid2dFillRunJob::new(request.identity, window_id, request.snapshot, None, request.port))))
     }
 
     semio_plugin::bounded_first_step_tool_proofs! {
@@ -1096,6 +1100,14 @@ impl ArtifactEditor for Grid2dEditor {
         Ok(artifact_panel::interaction_topology(doc.snapshot))
     }
 
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Grid2dEditorCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, grid2d_command_wire_maximum))
+    }
+
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importMediaFile" { media::WFC_GRID2D_FILE_BYTES as usize } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
     /// 🎥️ The canvas host syncs its own camera as one nested `camera` object; the palette's
     /// `set-camera` form states the three scalars flat. Both reach the same command.
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
@@ -1185,7 +1197,7 @@ impl ArtifactEditor for Grid2dEditor {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation>, Fault> {
-        let situation = Situation { selection: interaction.state.selection.get(cells::DOMAIN), ..Default::default() };
+        let situation = Situation { selection: interaction.state.selection.get(cells::DOMAIN), instance: doc.operation_optional().map_or(0, |operation| operation.app_instance_id), ..Default::default() };
         Self::dispatch(command, doc, cfg, view_state, &situation)
     }
 

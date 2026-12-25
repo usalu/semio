@@ -1,0 +1,84 @@
+# 🧊️ The persisted s.nest.nest3d document. Millimetres, kilograms, z up.
+
+type Color { r: Int! g: Int! b: Int! a: Int! }
+
+type ArtifactDialect { artifactKind: String! standard: String! subset: String! }
+type ArtifactRef { artifactId: String! dialect: ArtifactDialect! }
+type MeshChild { childId: String! target: ArtifactRef! }
+
+"""Tagged by kind: box (width, depth, height), mesh (positions, indices) or meshChild (child)."""
+type Shape3d { kind: String! width: Float depth: Float height: Float positions: [Float!] indices: [Long!] child: MeshChild }
+
+"""Tagged by kind: box, cylinder (radius, height), mesh or meshChild."""
+type ContainerShape3d { kind: String! width: Float depth: Float height: Float radius: Float positions: [Float!] indices: [Long!] child: MeshChild }
+
+"""Written as the string Fixed, Upright, Quarter or Free, or as an object holding List."""
+scalar Orientation3d
+
+type Part3d {
+  id: String!
+  label: String
+  shape: Shape3d!
+  quantity: Long!
+  priority: Int!
+  value: Float!
+  mass: Float!
+  centreOfMass: [Float!]
+  orientation: Orientation3d!
+  stackable: Boolean!
+  maxLoad: Float
+  fragile: Boolean!
+  group: String
+  unloadOrder: Long
+  clearance: Float
+  allowedContainerIds: [String!]
+  material: String
+  color: Color
+}
+
+type Obstacle { id: String! x: Float! y: Float! z: Float! width: Float! depth: Float! height: Float! }
+
+enum LoadingSide { PlusX MinusX PlusY MinusY Top }
+
+type Container3d {
+  id: String!
+  label: String
+  shape: ContainerShape3d!
+  obstacles: [Obstacle!]!
+  quantity: Long!
+  cost: Float!
+  maxMass: Float
+  wallClearance: Float!
+  loadingSide: LoadingSide!
+  material: String
+}
+
+enum Objective3d { MinimiseExtent MinimiseCount MinimiseCost MaximiseValue }
+
+type Balance { maxOffsetX: Float! maxOffsetY: Float! }
+
+type Rules3d {
+  clearance: Float!
+  objective: Objective3d!
+  minSupportRatio: Float!
+  gravity: Boolean!
+  balance: Balance
+  lifoUnload: Boolean!
+  noInterlocking: Boolean!
+  cavityNesting: Boolean!
+  workLimit: Long
+  seed: Long!
+}
+
+type Pose3d { x: Float! y: Float! z: Float! qx: Float! qy: Float! qz: Float! qw: Float! }
+
+type PlacementKey { partId: String! copy: Long! }
+
+type Placement3d { partId: String! copy: Long! containerId: String! containerCopy: Long! pose: Pose3d! pinned: Boolean! }
+
+type Nest3dSnapshot {
+  parts: [Part3d!]!
+  containers: [Container3d!]!
+  rules: Rules3d!
+  placements: [Placement3d!]!
+}

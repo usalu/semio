@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-3d-mesh-modeling-shells"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Retained inflate, orientation, hole filling, bridge and boundary extrude work"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "framework"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-3d-mesh-contract = { path = "../../../../🧬️contract/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-document = { path = "../../../../📄️document/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-reconstruction = { path = "../../../🔁️reconstruction/📦️packages/🦀️rust" }
+semio-framework-value.workspace = true
+semio-framework-mesh-engine.workspace = true

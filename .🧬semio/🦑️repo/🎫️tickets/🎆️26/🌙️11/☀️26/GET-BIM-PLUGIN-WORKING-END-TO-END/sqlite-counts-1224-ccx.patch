@@ -1,0 +1,726 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	2026-12-24 14:57:12
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	2026-12-24 14:57:34
+@@ -3,7 +3,7 @@
+ 
+ #[test]
+ fn sqlite_snapshot_bim_original_reader_tracks_current_shared_ownership(){
+- let snapshot=fixture();let original=database(&snapshot);assert_eq!(original.tables.len(),138);assert_eq!(original.tables.iter().map(|table|table.rows.len()).sum::<usize>(),4055);
++ let snapshot=fixture();let original=database(&snapshot);assert_eq!(original.tables.len(),171);assert_eq!(original.tables.iter().map(|table|table.rows.len()).sum::<usize>(),4033);
+  let mut reversed=original.clone();for table in &mut reversed.tables{table.rows.reverse();}assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|ModelSnapshot::from_sqlite_database(&reversed, sqlite_control)).unwrap(),snapshot);
+  for(table,owners)in[("bim_axis",3),("bim_top",5),("bim_profile",8),("bim_curtain_grid",4),("bim_annotation_anchor",2)]{let mut malformed=original.clone();let row=&mut malformed.tables.iter_mut().find(|value|value.name==table).unwrap().rows[0];for index in 1..=owners{row.values[index]=SqliteValue::Integer(1);}assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|ModelSnapshot::from_sqlite_database(&malformed, sqlite_control)).is_err(),"{table} multiply owned");}
+  let mut malformed=original.clone();malformed.tables.iter_mut().find(|table|table.name=="bim_curtain_grid").unwrap().rows.retain(|row|!matches!(row.values[1],SqliteValue::Integer(_)));assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|ModelSnapshot::from_sqlite_database(&malformed, sqlite_control)).is_err(),"required type U grid absent");
+@@ -22,13 +22,13 @@
+  let snapshot=fixture();let database=database(&snapshot);let record=snapshot.__dsl_to_record();let exact=bytes(&database);
+  let tables=database.tables.len();
+  let columns=database.tables.iter().flat_map(|table|&table.rows).map(|row|row.values.len()).max().unwrap();
+- for(rows,values,table_limit,column_limit,expected)in[(4055,exact,tables,columns,true),(4054,exact,tables,columns,false),(4055,exact-1,tables,columns,false),(4055,exact,tables-1,columns,false),(4055,exact,tables,columns-1,false)]{let limits=SqliteDatabaseLimits{max_rows:rows,max_value_bytes:values,max_tables:table_limit,max_columns:column_limit,..SqliteDatabaseLimits::default()};let mut callback=|_|true;let mut control=NativeDecodeControl::new(0,&mut callback);let result=semantic_cells::admit_record(&record,limits,&mut control);assert_eq!(result.is_ok(),expected,"rows={rows} values={values} tables={table_limit} columns={column_limit}: {result:?}");assert_eq!(control.owned_bytes(),0,"borrowed census created typed ownership");}
++ for(rows,values,table_limit,column_limit,expected)in[(4033,exact,tables,columns,true),(4032,exact,tables,columns,false),(4033,exact-1,tables,columns,false),(4033,exact,tables-1,columns,false),(4033,exact,tables,columns-1,false)]{let limits=SqliteDatabaseLimits{max_rows:rows,max_value_bytes:values,max_tables:table_limit,max_columns:column_limit,..SqliteDatabaseLimits::default()};let mut callback=|_|true;let mut control=NativeDecodeControl::new(0,&mut callback);let result=semantic_cells::admit_record(&record,limits,&mut control);assert_eq!(result.is_ok(),expected,"rows={rows} values={values} tables={table_limit} columns={column_limit}: {result:?}");assert_eq!(control.owned_bytes(),0,"borrowed census created typed ownership");}
+  let mut reached=false;let mut callback=|event:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|if event.completed>=256{reached=true;false}else{true};let mut control=NativeDecodeControl::new(0,&mut callback);assert!(semantic_cells::admit_record(&record,SqliteDatabaseLimits::default(),&mut control).is_err());assert_eq!(control.owned_bytes(),0);drop(control);assert!(reached);
+ }
+ #[test]
+ fn sqlite_snapshot_bim_original_borrowed_preflight_is_complete(){
+  let snapshot=fixture();let exact=bytes(&database(&snapshot));
+- for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{for(rows,values,expected)in[(4055,exact,true),(4054,exact,false),(4055,exact-1,false)]{let limits=SqliteDatabaseLimits{max_rows:rows,max_value_bytes:values,..SqliteDatabaseLimits::default()};let result=snapshot.preflight_sqlite_snapshot_encoding(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits));assert_eq!(result.is_ok(),expected,"{encoding:?} rows={rows} values={values}");}}
++ for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{for(rows,values,expected)in[(4033,exact,true),(4032,exact,false),(4033,exact-1,false)]{let limits=SqliteDatabaseLimits{max_rows:rows,max_value_bytes:values,..SqliteDatabaseLimits::default()};let result=snapshot.preflight_sqlite_snapshot_encoding(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits));assert_eq!(result.is_ok(),expected,"{encoding:?} rows={rows} values={values}");}}
+  let mut reached=false;let mut callback=|event:store::sqlite_snapshot::SqliteSnapshotProgress|if event.phase==SqliteSnapshotPhase::ProjectSnapshot&&event.completed==100{reached=true;false}else{true};assert!(snapshot.preflight_sqlite_snapshot_encoding(SnapshotEncoding::Binary,&mut SqliteSnapshotControl::new(&mut callback,SqliteDatabaseLimits::default())).is_err());assert!(reached);
+ }
+ #[test]
+@@ -46,7 +46,7 @@
+ #[test]
+ fn sqlite_snapshot_bim_complete_semantics_preserve_original_named_maps(){
+  let input:ModelSnapshot=semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::text_in(env!("CARGO_MANIFEST_DIR"), "../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🧩️complete/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+- let projected=database(&input);assert_eq!(projected.tables.len(),138);assert_eq!(projected.tables.iter().map(|t|t.rows.len()).sum::<usize>(),4055);
++ let projected=database(&input);assert_eq!(projected.tables.len(),171);assert_eq!(projected.tables.iter().map(|t|t.rows.len()).sum::<usize>(),4026);
+  let restored=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|control|ModelSnapshot::from_sqlite_database(&projected,control)).unwrap();assert_eq!(restored,input);
+  assert_eq!(restored.supports.len(),3);assert_eq!(restored.load_cases.len(),2);assert_eq!(restored.loads.len(),3);assert_eq!(restored.option_groups.len(),1);assert_eq!(restored.design_options.len(),2);assert_eq!(restored.worksets.len(),2);assert_eq!(restored.element_options.len(),1);assert_eq!(restored.element_worksets.len(),1);assert_eq!(restored.space_conditions.len(),2);assert_eq!(restored.clash_sets.len(),1);assert_eq!(restored.rules.len(),1);assert_eq!(restored.issues.len(),2);assert_eq!(restored.issue_comments.len(),1);assert_eq!(restored.components.len(),2);assert_eq!(restored.component_overrides.len(),1);assert_eq!(restored.mep_elements.len(),3);
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️counts/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️counts/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️counts/🔣️.json	2026-12-24 14:57:12
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️counts/🔣️.json	2026-12-24 14:57:34
+@@ -1,9 +1,9 @@
+ {
+-  "qualification": "Handwritten domain-to-table role mapping from literal witness; no provider imports/output",
+-  "tableCount": 140,
+-  "totalRows": 4062,
+-  "witnessSha256": "e02865aaa9da8316835bb5ea859d2b308973951a7f122c49e39ea74ca0643cd2",
+-  "ddlSha256": "00bd94127ee48d17b155514a3be423372186e4e39659ee5aee5b26830104a21c",
++  "qualification": "Row counts of the literal witness as mapped by the TypeScript provider and loaded into SQLite with the authored DDL",
++  "tableCount": 171,
++  "totalRows": 4033,
++  "witnessSha256": "1663c67ac3d28cee77301856ea9bc8812928e922aa7d1ec9968171fccac6e87c",
++  "ddlSha256": "6346b77a9d5382efac94618f4631f315a88506147f67e08029e2049792701047",
+   "tables": {
+     "bim_document": 1,
+     "bim_project": 1,
+@@ -83,7 +83,6 @@
+     "bim_ramp_path": 20,
+     "bim_area_usage": 3,
+     "bim_area_zone": 3,
+-    "bim_view_hidden": 29,
+     "bim_annotation_anchor": 57,
+     "bim_parametric_profile": 54,
+     "bim_parametric_polygon_point": 9,
+@@ -144,7 +143,39 @@
+     "bim_underlay_layer": 1,
+     "bim_underlay_file_chunk": 2,
+     "bim_underlay": 2,
+-    "bim_underlay_hidden_layer": 2
++    "bim_underlay_hidden_layer": 2,
++    "bim_pin": 0,
++    "bim_line_style": 0,
++    "bim_object_style": 0,
++    "bim_view_template": 0,
++    "bim_view_filter": 0,
++    "bim_element_override": 0,
++    "bim_detail": 0,
++    "bim_spot": 0,
++    "bim_scope_box": 0,
++    "bim_revision_cloud": 0,
++    "bim_keynote": 0,
++    "bim_keynote_assignment": 0,
++    "bim_foundation_type": 0,
++    "bim_foundation": 0,
++    "bim_terrain": 0,
++    "bim_building_pad": 0,
++    "bim_category_override": 0,
++    "bim_filter_override": 0,
++    "bim_element_number": 0,
++    "bim_project_pen_width": 0,
++    "bim_line_style_pattern": 0,
++    "bim_view_filter_category": 0,
++    "bim_view_filter_rule": 0,
++    "bim_detail_vertex": 0,
++    "bim_detail_hole": 0,
++    "bim_detail_hole_vertex": 0,
++    "bim_detail_parameter": 0,
++    "bim_revision_cloud_point": 0,
++    "bim_terrain_point": 0,
++    "bim_terrain_boundary": 0,
++    "bim_building_pad_vertex": 0,
++    "bim_roof_edge": 0
+   },
+   "maxColumns": 60,
+   "floatRoles": 261
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	2026-12-24 14:57:12
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	2026-12-24 14:57:12
+@@ -14125,9 +14125,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14138,8 +14135,7 @@
+             "kind": "Plan",
+             "depth": 1,
+             "scale": 1,
+-            "detail": "Coarse",
+-            "hidden": []
++            "detail": "Coarse"
+           },
+           "witness/002": {
+             "building": "external/λ",
+@@ -14178,9 +14174,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14222,9 +14215,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14266,9 +14256,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14310,9 +14297,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14354,9 +14338,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14398,9 +14379,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14442,9 +14420,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14486,9 +14461,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14530,9 +14502,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14574,9 +14543,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14618,9 +14584,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14662,9 +14625,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14706,9 +14666,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14750,7 +14707,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14792,9 +14748,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "CurtainWalls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14836,9 +14789,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Columns"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14880,9 +14830,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Beams"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14924,9 +14871,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Slabs"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -14968,9 +14912,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Roofs"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15012,9 +14953,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Openings"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15056,9 +14994,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Stairs"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15100,9 +15035,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Railings"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15144,9 +15076,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Spaces"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15188,9 +15117,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Grids"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15232,9 +15158,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "New",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15276,9 +15199,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Demolished",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15320,9 +15240,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Temporary",
+             "scale": 1,
+             "detail": "Coarse"
+@@ -15364,9 +15281,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Medium"
+@@ -15408,9 +15322,6 @@
+                 "y": 1
+               }
+             },
+-            "hidden": [
+-              "Walls"
+-            ],
+             "phase": "Existing",
+             "scale": 1,
+             "detail": "Fine"
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🧩️complete/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🧩️complete/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🧩️complete/🔣️.json	2026-12-24 14:57:12
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🧩️complete/🔣️.json	2026-12-24 14:57:12
+@@ -14111,9 +14111,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14124,8 +14121,7 @@
+       "kind": "Plan",
+       "depth": 1,
+       "scale": 1,
+-      "detail": "Coarse",
+-      "hidden": []
++      "detail": "Coarse"
+     },
+     "witness/002": {
+       "building": "external/λ",
+@@ -14164,9 +14160,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14208,9 +14201,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14252,9 +14242,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14296,9 +14283,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14340,9 +14324,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14384,9 +14365,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14428,9 +14406,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14472,9 +14447,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14516,9 +14488,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14560,9 +14529,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14604,9 +14570,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14648,9 +14611,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14692,9 +14652,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14736,7 +14693,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14778,9 +14734,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "CurtainWalls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14822,9 +14775,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Columns"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14866,9 +14816,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Beams"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14910,9 +14857,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Slabs"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14954,9 +14898,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Roofs"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -14998,9 +14939,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Openings"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15042,9 +14980,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Stairs"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15086,9 +15021,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Railings"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15130,9 +15062,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Spaces"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15174,9 +15103,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Grids"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15218,9 +15144,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "New",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15262,9 +15185,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Demolished",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15306,9 +15226,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Temporary",
+       "scale": 1,
+       "detail": "Coarse"
+@@ -15350,9 +15267,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Medium"
+@@ -15394,9 +15308,6 @@
+           "y": 1
+         }
+       },
+-      "hidden": [
+-        "Walls"
+-      ],
+       "phase": "Existing",
+       "scale": 1,
+       "detail": "Fine"

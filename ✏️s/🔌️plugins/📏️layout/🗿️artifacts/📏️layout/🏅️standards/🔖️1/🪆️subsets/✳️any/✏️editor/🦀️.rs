@@ -54,8 +54,8 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint, preview};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::transient::LayoutWindowTransient;
-use semio_s_artifact_layout_layout_editor_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, preflight as preflight_panel};
-use semio_s_artifact_layout_layout_editor_panels::preflight::{run_layout_preflight, PreflightIssue};
+use semio_s_artifact_layout_layout_editor_panels::{catalogue as catalogue_panel, document as document_panel, find as find_panel, inspection as inspection_panel, preflight as preflight_panel, activity as activity_panel};
+use semio_s_artifact_layout_layout_editor_panels::preflight::{preflight_rows, run_layout_preflight, PreflightIssue};
 use semio_s_artifact_layout_layout_editor_commands::cards;
 use semio_s_artifact_layout_layout_editor_panels::terminology::{card_name, card_text, frame_word, layout_labels};
 use semio_s_artifact_layout_layout_editor_panels::terminology::LayoutLabels;
@@ -118,9 +118,11 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::bluepr
 #[cfg(test)] use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_SURFACE_BLUEPRINT;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT;
 use semio_s_artifact_layout_layout_editor_panels::catalogue::LAYOUT_PLAY_BODY_CATALOGUE;
+use semio_s_artifact_layout_layout_editor_panels::find::LAYOUT_PLAY_BODY_FIND;
 use semio_s_artifact_layout_layout_editor_panels::document::LAYOUT_PLAY_BODY_ARTIFACT;
 use semio_s_artifact_layout_layout_editor_panels::inspection::LAYOUT_PLAY_BODY_INSPECTION;
 use semio_s_artifact_layout_layout_editor_panels::preflight::LAYOUT_PLAY_BODY_PREFLIGHT;
+use semio_s_artifact_layout_layout_editor_panels::activity::LAYOUT_PLAY_BODY_ACTIVITY;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::LAYOUT_PLAY_BODY_PREVIEW;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::LAYOUT_PLAY_SURFACE_PREVIEW;
 #[cfg(test)] use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::LAYOUT_PLAY_WINDOW_PREVIEW;
@@ -180,6 +182,24 @@ mod text_edit_input { pub type TextEditInput = super::text_edit::TextEditInput; 
 mod text_edit_commit { pub type TextEditCommit = super::text_edit::TextEditCommit; pub(super) use super::local_transform_without_window as handle; }
 mod text_edit_cancel { pub type TextEditCancel = super::text_edit::TextEditCancel; pub(super) use super::local_transform_without_window as handle; }
 mod style_text_selection { pub type StyleTextSelection = super::text_edit::StyleTextSelection; pub(super) use super::local_transform_without_window as handle; }
+mod toggle_bold { pub type ToggleBold = super::text_edit::ToggleBold; pub(super) use super::local_transform_without_window as handle; }
+mod toggle_italic { pub type ToggleItalic = super::text_edit::ToggleItalic; pub(super) use super::local_transform_without_window as handle; }
+mod insert_page_number { pub type InsertPageNumber = super::text_edit::InsertPageNumber; pub(super) use super::local_transform_without_window as handle; }
+mod insert_page_count { pub type InsertPageCount = super::text_edit::InsertPageCount; pub(super) use super::local_transform_without_window as handle; }
+
+mod set_page_format { pub use semio_s_artifact_layout_layout_editor_commands::patch_page::page_format::{set_format as handle, SetPageFormat}; }
+mod set_page_orientation { pub use semio_s_artifact_layout_layout_editor_commands::patch_page::page_format::{set_orientation as handle, SetPageOrientation}; }
+
+mod find_next { pub use semio_s_artifact_layout_layout_editor_commands::find_text::{find_next as handle, FindNext}; }
+mod find_previous { pub use semio_s_artifact_layout_layout_editor_commands::find_text::{find_previous as handle, FindPrevious}; }
+mod replace_text { pub use semio_s_artifact_layout_layout_editor_commands::find_text::{replace_text as handle, ReplaceText}; }
+mod replace_all_text { pub use semio_s_artifact_layout_layout_editor_commands::find_text::{replace_all_text as handle, ReplaceAllText}; }
+mod set_find { pub use semio_s_artifact_layout_layout_editor_commands::find_text::{set_find as handle, SetFind}; }
+
+mod group_selection { pub use semio_s_artifact_layout_layout_editor_commands::group_selection::{handle, GroupSelection}; }
+mod ungroup_selection { pub use semio_s_artifact_layout_layout_editor_commands::group_selection::{handle, UngroupSelection}; }
+mod leave_group { pub use semio_s_artifact_layout_layout_editor_commands::group_selection::{handle, LeaveGroup}; }
+mod rename_page_group { pub use semio_s_artifact_layout_layout_editor_commands::group_selection::{handle_rename as handle, RenamePageGroup}; }
 
 use semio_s_artifact_layout_layout_editor_commands::pick_image;
 use semio_s_artifact_layout_layout_editor_commands::text_edit;
@@ -252,6 +272,21 @@ semio_plugin::app_commands! {
         "importDocument" as "import-document" => import_document::ImportDocument,
         "importDocumentRequest" as "import-document-request" => import_document_request::ImportDocumentRequest,
         "exportJson" as "export-json" => export_json::ExportJson,
+        "toggleBold" as "toggle-bold" => toggle_bold::ToggleBold,
+        "toggleItalic" as "toggle-italic" => toggle_italic::ToggleItalic,
+        "setPageFormat" as "set-page-format" => set_page_format::SetPageFormat,
+        "setPageOrientation" as "set-page-orientation" => set_page_orientation::SetPageOrientation,
+        "findNext" as "find-next" => find_next::FindNext,
+        "findPrevious" as "find-previous" => find_previous::FindPrevious,
+        "replaceText" as "replace-text" => replace_text::ReplaceText,
+        "replaceAllText" as "replace-all-text" => replace_all_text::ReplaceAllText,
+        "setFind" as "set-find" => set_find::SetFind,
+        "groupSelection" as "group-selection" => group_selection::GroupSelection,
+        "ungroupSelection" as "ungroup-selection" => ungroup_selection::UngroupSelection,
+        "leaveGroup" as "leave-group" => leave_group::LeaveGroup,
+        "renamePageGroup" as "rename-page-group" => rename_page_group::RenamePageGroup,
+        "insertPageNumber" as "insert-page-number" => insert_page_number::InsertPageNumber,
+        "insertPageCount" as "insert-page-count" => insert_page_count::InsertPageCount,
     }
 }
 

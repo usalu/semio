@@ -10,7 +10,7 @@ import{parseQuestionDictionary,type QuestionDictionary}from"@semio-tech/framewor
 export{parseQuestionDictionary,type QuestionDictionary};
 
 export interface GridSettings { baselineGrid: Binary64; baselineOffset: Binary64; snapToBaseline: boolean }
-export interface ParagraphStyle { id: string; name: string; fontFamily: string; fontSize: Binary64; fontWeight: number; leading: Binary64; tracking: Binary64; alignment: string }
+export interface ParagraphStyle { id: string; name: string; fontFamily: string; fontSize: Binary64; fontWeight: number; leading: Binary64; tracking: Binary64; alignment: string; spaceBefore?: Binary64; spaceAfter?: Binary64; firstLineIndent?: Binary64; leftIndent?: Binary64; rightIndent?: Binary64; listKind?: string; listMarker?: string }
 export interface CharacterStyle { id: string; name: string | null; fontFamily: string | null; fontSize: Binary64 | null; fontWeight: number | null; italic: boolean | null; color: [Binary32, Binary32, Binary32, Binary32] | null; tracking: Binary64 | null }
 export interface TextStyleRun { start: bigint; end: bigint; paragraphStyleId: string | null; characterStyleId: string | null }
 export interface TextStory { id: string; content: string; styleRuns: TextStyleRun[] }
@@ -21,13 +21,15 @@ export interface PageMargins { top: Binary64; right: Binary64; bottom: Binary64;
 export interface PageColumns { count: number; gutter: Binary64 }
 export interface Layer { id: string; name: string; visible: boolean; locked: boolean; objectIds: string[] }
 export interface FrameRect { kind: "rect"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; fill: [Binary32, Binary32, Binary32, Binary32] | null; stroke: [Binary32, Binary32, Binary32, Binary32] | null }
-export interface FrameText { kind: "text"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; storyId: string; threadNext: string | null; columns: number; inset: LayoutRect; wrapMode: string }
+export interface FrameText { kind: "text"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; storyId: string; threadNext: string | null; columns: number; inset: LayoutRect; wrapMode: string; verticalAlign?: string }
 export interface FrameImage { kind: "image"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; linkId: string }
 export interface FrameCard { kind: "card"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; cardKind: string; content: string; linkId: string | null }
 export type Frame = FrameRect | FrameText | FrameImage | FrameCard;
 export interface PageOverride { objectId: string; bounds: LayoutBounds | null; visible: boolean | null; locked: boolean | null }
 export interface ParentPage { id: string; name: string; width: Binary64; height: Binary64; layerIds: string[]; layers: Layer[]; frames: Frame[] }
-export interface Page { id: string; name: string; spreadId: string; parentPageId: string | null; width: Binary64; height: Binary64; margins: PageMargins; columns: PageColumns; guides: LayoutRect[]; layerIds: string[]; layers: Layer[]; frames: Frame[]; overrides: PageOverride[]; backgroundDrawing?: LayoutDrawingMember }
+/** 🧺️ A named set of one page's frames that act as one. */
+export interface FrameGroup { id: string; name: string; parentId: string | null; frameIds: string[] }
+export interface Page { id: string; name: string; spreadId: string; parentPageId: string | null; width: Binary64; height: Binary64; margins: PageMargins; columns: PageColumns; guides: LayoutRect[]; layerIds: string[]; layers: Layer[]; frames: Frame[]; overrides: PageOverride[]; groups?: FrameGroup[]; backgroundDrawing?: LayoutDrawingMember }
 export interface Spread { id: string; name: string; pageIds: string[] }
 export type DrawingSourceAddress = {kind:"document"} | {kind:"page";page:number};
 export interface LayoutArtifact {
@@ -100,9 +102,27 @@ export function parseGridSettings(value: unknown, at = "$" ): GridSettings {
   const keys = ["baselineGrid", "baselineOffset", "snapToBaseline"], row = record(value, keys, keys, at);
   return { baselineGrid: word(row.baselineGrid, `${at}.baselineGrid`), baselineOffset: word(row.baselineOffset, `${at}.baselineOffset`), snapToBaseline: boolean(row.snapToBaseline, `${at}.snapToBaseline`) };
 }
+/** 📐️ The optional paragraph fields; an absent one is zero space or indent and no list. */
+export const PARAGRAPH_NUMBER_FIELDS = ["spaceBefore", "spaceAfter", "firstLineIndent", "leftIndent", "rightIndent"] as const;
+export const PARAGRAPH_TEXT_FIELDS = ["listKind", "listMarker"] as const;
+export const PARAGRAPH_LAYOUT_FIELDS = [...PARAGRAPH_NUMBER_FIELDS, ...PARAGRAPH_TEXT_FIELDS] as const;
+export const LIST_MARKER_BYTES = 32;
+/** ✅️ Whether spacing, indents and list settings are admissible; absent and null fields are. */
+export function paragraphLayoutValid(style: object): boolean {
+  const row = style as Partial<Record<(typeof PARAGRAPH_LAYOUT_FIELDS)[number], unknown>>;
+  const numbers = PARAGRAPH_NUMBER_FIELDS.every((key) => {
+    if (row[key] == null) return true;
+    const value = binary64Value(row[key] as Binary64);
+    return Number.isFinite(value) && (key === "firstLineIndent" || value >= 0);
+  });
+  return numbers && (row.listKind == null || row.listKind === "bullet" || row.listKind === "number") && (row.listMarker == null || new TextEncoder().encode(row.listMarker as string).length <= LIST_MARKER_BYTES);
+}
+/** ✅️ Whether a text frame's vertical alignment is admissible. */
+export const verticalAlignValid = (align: string | null | undefined): boolean => align == null || align === "top" || align === "center" || align === "bottom";
 export function parseParagraphStyle(value: unknown, at = "$" ): ParagraphStyle {
-  const keys = ["id", "name", "fontFamily", "fontSize", "fontWeight", "leading", "tracking", "alignment"], row = record(value, keys, keys, at);
-  return { id: string(row.id, `${at}.id`), name: string(row.name, `${at}.name`), fontFamily: string(row.fontFamily, `${at}.fontFamily`), fontSize: word(row.fontSize, `${at}.fontSize`), fontWeight: integer(row.fontWeight, `${at}.fontWeight`), leading: word(row.leading, `${at}.leading`), tracking: word(row.tracking, `${at}.tracking`), alignment: string(row.alignment, `${at}.alignment`) };
+  const keys = ["id", "name", "fontFamily", "fontSize", "fontWeight", "leading", "tracking", "alignment"], row = record(value, [...keys, ...PARAGRAPH_LAYOUT_FIELDS], keys, at);
+  const layout = Object.fromEntries(PARAGRAPH_LAYOUT_FIELDS.filter((key) => Object.hasOwn(row, key)).map((key) => [key, (PARAGRAPH_TEXT_FIELDS as readonly string[]).includes(key) ? string(row[key], `${at}.${key}`) : word(row[key], `${at}.${key}`)]));
+  return { ...layout, id: string(row.id, `${at}.id`), name: string(row.name, `${at}.name`), fontFamily: string(row.fontFamily, `${at}.fontFamily`), fontSize: word(row.fontSize, `${at}.fontSize`), fontWeight: integer(row.fontWeight, `${at}.fontWeight`), leading: word(row.leading, `${at}.leading`), tracking: word(row.tracking, `${at}.tracking`), alignment: string(row.alignment, `${at}.alignment`) };
 }
 export function parseCharacterStyle(value: unknown, at = "$" ): CharacterStyle {
   const keys = ["id", "name", "fontFamily", "fontSize", "fontWeight", "italic", "color", "tracking"], row = record(value, keys, keys, at);
@@ -142,14 +162,14 @@ export function parseLayer(value: unknown, at = "$" ): Layer {
 }
 export function parseFrame(value: unknown, at = "$" ): Frame {
   const base = ["kind", "id", "layerId", "bounds", "locked", "visible"];
-  const discriminator = parseSchemaRecord(value, [...base, "fill", "stroke", "storyId", "threadNext", "columns", "inset", "wrapMode", "linkId", "cardKind", "content"], at).kind;
+  const discriminator = parseSchemaRecord(value, [...base, "fill", "stroke", "storyId", "threadNext", "columns", "inset", "wrapMode", "verticalAlign", "linkId", "cardKind", "content"], at).kind;
   if (discriminator === "rect") {
     const keys = [...base, "fill", "stroke"], row = record(value, keys, keys, at);
     return { kind: "rect", id: string(row.id, `${at}.id`), layerId: string(row.layerId, `${at}.layerId`), bounds: parseLayoutBounds(row.bounds, `${at}.bounds`), locked: nullable(row.locked, boolean, `${at}.locked`), visible: nullable(row.visible, boolean, `${at}.visible`), fill: nullable(row.fill, rgba, `${at}.fill`), stroke: nullable(row.stroke, rgba, `${at}.stroke`) };
   }
   if (discriminator === "text") {
-    const keys = [...base, "storyId", "threadNext", "columns", "inset", "wrapMode"], row = record(value, keys, keys, at);
-    return { kind: "text", id: string(row.id, `${at}.id`), layerId: string(row.layerId, `${at}.layerId`), bounds: parseLayoutBounds(row.bounds, `${at}.bounds`), locked: nullable(row.locked, boolean, `${at}.locked`), visible: nullable(row.visible, boolean, `${at}.visible`), storyId: string(row.storyId, `${at}.storyId`), threadNext: nullable(row.threadNext, string, `${at}.threadNext`), columns: integer(row.columns, `${at}.columns`), inset: parseLayoutRect(row.inset, `${at}.inset`), wrapMode: string(row.wrapMode, `${at}.wrapMode`) };
+    const keys = [...base, "storyId", "threadNext", "columns", "inset", "wrapMode"], row = record(value, [...keys, "verticalAlign"], keys, at);
+    return { ...(Object.hasOwn(row, "verticalAlign") ? { verticalAlign: string(row.verticalAlign, `${at}.verticalAlign`) } : {}), kind: "text", id: string(row.id, `${at}.id`), layerId: string(row.layerId, `${at}.layerId`), bounds: parseLayoutBounds(row.bounds, `${at}.bounds`), locked: nullable(row.locked, boolean, `${at}.locked`), visible: nullable(row.visible, boolean, `${at}.visible`), storyId: string(row.storyId, `${at}.storyId`), threadNext: nullable(row.threadNext, string, `${at}.threadNext`), columns: integer(row.columns, `${at}.columns`), inset: parseLayoutRect(row.inset, `${at}.inset`), wrapMode: string(row.wrapMode, `${at}.wrapMode`) };
   }
   if (discriminator === "image") {
     const keys = [...base, "linkId"], row = record(value, keys, keys, at);
@@ -169,9 +189,14 @@ export function parseParentPage(value: unknown, at = "$" ): ParentPage {
   const keys = ["id", "name", "width", "height", "layerIds", "layers", "frames"], row = record(value, keys, keys, at);
   return { id: string(row.id, `${at}.id`), name: string(row.name, `${at}.name`), width: word(row.width, `${at}.width`), height: word(row.height, `${at}.height`), layerIds: strings(row.layerIds, `${at}.layerIds`), layers: array(row.layers, `${at}.layers`).map((item, index) => parseLayer(item, `${at}.layers[${index}]`)), frames: array(row.frames, `${at}.frames`).map((item, index) => parseFrame(item, `${at}.frames[${index}]`)) };
 }
+export function parseFrameGroup(value: unknown, at = "$" ): FrameGroup {
+  const keys = ["id", "name", "parentId", "frameIds"], row = record(value, keys, keys, at);
+  return { id: string(row.id, `${at}.id`), name: string(row.name, `${at}.name`), parentId: nullable(row.parentId, string, `${at}.parentId`), frameIds: strings(row.frameIds, `${at}.frameIds`) };
+}
 export function parsePage(value: unknown, at = "$" ): Page {
-  const keys = ["id", "name", "spreadId", "parentPageId", "width", "height", "margins", "columns", "guides", "layerIds", "layers", "frames", "overrides"], row = record(value, [...keys,"backgroundDrawing"], keys, at);
+  const keys = ["id", "name", "spreadId", "parentPageId", "width", "height", "margins", "columns", "guides", "layerIds", "layers", "frames", "overrides"], row = record(value, [...keys,"groups","backgroundDrawing"], keys, at);
   const result: Page = { id: string(row.id, `${at}.id`), name: string(row.name, `${at}.name`), spreadId: string(row.spreadId, `${at}.spreadId`), parentPageId: nullable(row.parentPageId, string, `${at}.parentPageId`), width: word(row.width, `${at}.width`), height: word(row.height, `${at}.height`), margins: parsePageMargins(row.margins, `${at}.margins`), columns: parsePageColumns(row.columns, `${at}.columns`), guides: array(row.guides, `${at}.guides`).map((item, index) => parseLayoutRect(item, `${at}.guides[${index}]`)), layerIds: strings(row.layerIds, `${at}.layerIds`), layers: array(row.layers, `${at}.layers`).map((item, index) => parseLayer(item, `${at}.layers[${index}]`)), frames: array(row.frames, `${at}.frames`).map((item, index) => parseFrame(item, `${at}.frames[${index}]`)), overrides: array(row.overrides, `${at}.overrides`).map((item, index) => parsePageOverride(item, `${at}.overrides[${index}]`)) };
+  if (Object.hasOwn(row, "groups")) result.groups = array(row.groups, `${at}.groups`).map((item, index) => parseFrameGroup(item, `${at}.groups[${index}]`));
   if (Object.hasOwn(row, "backgroundDrawing")) result.backgroundDrawing = parseLayoutDrawingMember(row.backgroundDrawing, `${at}.backgroundDrawing`);
   return result;
 }

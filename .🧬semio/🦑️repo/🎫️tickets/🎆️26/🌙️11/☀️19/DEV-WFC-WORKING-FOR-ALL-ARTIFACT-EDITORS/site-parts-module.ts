@@ -62,7 +62,8 @@ await fetchDescriptorManifest(pluginId, "https://site.invalid/module/bridge.js")
 await writeFile(join(target, "🔣️.json"), descriptor.json);
 await writeFile(join(target, "🛂️.descriptor.semio"), descriptor.pack);
 await writeFile(join(target, MODULE_BRIDGE_FILE), pluginComponentBridgeSource(base, monolithicComponentTable(parsed, base)));
-const rustc = spawnSync("rustc", ["-V"], { cwd: checkout, encoding: "utf8" }).stdout?.trim() || "unrecorded";
+const version = spawnSync("rustc", ["-vV"], { cwd: checkout, encoding: "utf8" }).stdout ?? "";
+const rustc = `rustc ${/^release: (.+)$/mu.exec(version)?.[1]} (${/^commit-hash: (.+)$/mu.exec(version)?.[1]})`;
 await writeFile(join(target, COMPONENT_RECEIPT_FILE), encodeComponentReceiptV1({ schema: "semio.plugin.component-receipt/v1", pluginId, packageId: "semio:wfc", profile: mode === "release" ? "release" : "prototype", target: "wasm32-wasip2", wasmSha256: await digest(core!), wasmBytes: (await lstat(core!)).size, semanticDescriptorSha256: createHash("sha256").update(semantic).digest("hex"), toolchain: rustc, sourceTreeDigest: "0".repeat(64), provenanceSha256: "0".repeat(64) }));
 const files = (await walk(target)).map((path) => relative(target, path).replaceAll("\\", "/")).sort();
 await writeFile(join(target, ".semio-artifact.json"), JSON.stringify({ version: 1, owner: componentModuleOwnerV1(crate), files }));

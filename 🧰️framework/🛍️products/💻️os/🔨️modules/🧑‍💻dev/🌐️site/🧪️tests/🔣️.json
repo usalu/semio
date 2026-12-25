@@ -26,6 +26,7 @@
     ".nojekyll", "404.html", "alpha/index.html", "beta-2d/index.html", "index.html", "site/alpha.svg", "site/beta-2d.svg", "site/icon.svg",
     "🔤️fonts/anta/latin/regular.woff2", "🛡️favicon.svg", "🧶️bundles/boot.js", "🧶️bundles/shell.css", "🧾️packed.json"
   ],
+  "single": { "published": [".nojekyll", "404.html", "index.html", "site/alpha.svg", "site/icon.svg", "🔤️fonts/anta/latin/regular.woff2", "🛡️favicon.svg", "🧶️bundles/boot.js", "🧶️bundles/shell.css", "🧾️packed.json"], "address": "/", "cards": ["/?example=first-one"], "example": "first-one" },
   "outside": ["https://example.org/a.js", "//example.org/a.js", "relative.js", "/absent.js", "/../CNAME"],
   "selection": [
     { "id": "built variant", "built": "alpha", "search": "", "site": null, "variant": "alpha" },

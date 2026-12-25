@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/nest/2d/transient/schema.json",
+  "title": "Nest2dTransient",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dragKeys",
+    "dragFrom",
+    "dragTo",
+    "measure",
+    "turn",
+    "drop"
+  ],
+  "properties": {
+    "dragKeys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-state": "transient"
+    },
+    "dragFrom": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    },
+    "dragTo": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    },
+    "measure": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    },
+    "turn": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    },
+    "drop": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    }
+  }
+}

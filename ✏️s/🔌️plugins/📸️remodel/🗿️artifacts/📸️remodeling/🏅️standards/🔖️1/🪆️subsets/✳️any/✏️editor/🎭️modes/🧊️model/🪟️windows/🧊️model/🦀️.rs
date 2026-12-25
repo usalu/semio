@@ -1,20 +1,23 @@
 //! 🧊️ Remodeling play app — the Model window: the World3d scene carrying the reconstructed mesh, the
-//! sparse/dense clouds, the recovered camera positions, the ground control points and, at the time cursor, what moves.
+//! sparse/dense clouds, the recovered cameras as pickable frustums, the ground control points and, at the time cursor,
+//! what moves.
 
-use crate::editor::remodeling::modes::model::windows::model::config::RemodelingModelWindowConfig;
+use crate::editor::remodeling::modes::capture::windows::frames::{import_buttons, EMPTY_STATE_PADDING};
+use crate::editor::remodeling::modes::model::windows::model::config::{RemodelingLayerVisibility, RemodelingModelWindowConfig};
 use crate::editor::remodeling::modes::model::windows::model::motion;
-use crate::editor::remodeling::modes::model::windows::model::options::layers;
+use crate::editor::remodeling::modes::model::windows::model::options::{cameras, display, layers, point_colours};
 use crate::editor::remodeling::transient::RemodelingTransient;
 use semio_s_artifact_remodel_remodeling_session::editor::remodeling::reconstruction_session::RECONSTRUCTION_TRACE_CAMERA_MESH;
 use semio_s_artifact_remodel_remodeling_session::editor::remodeling::reconstruction_session::RECONSTRUCTION_TRACE_MESH_LANE;
 use semio_s_artifact_remodel_remodeling_session::editor::remodeling::reconstruction_session::RECONSTRUCTION_TRACE_POINT_MESH;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
-use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label;
-use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_coarser_view_data, remodeling_inline_view_data, remodeling_mesh_data_json, remodeling_view_data, RemodelingViewData};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::{remodeling_action, ui_label};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::face_selection::{self, FaceCamera};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::align_edits::{region_world, ALIGN_PICK_TOOLS};
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_camera_frame, remodeling_camera_json, remodeling_camera_picture, remodeling_coarser_view_data, remodeling_cursor_camera, remodeling_frustums, remodeling_inline_view_data, remodeling_mesh_data_json, remodeling_placement_transform, remodeling_selection_json, remodeling_view_data, remodeling_view_from, RemodelingViewData, REMODELING_VIEW_CLOUD_POINTS_MAX, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX, REMODELING_VIEW_CAMERAS_MAX, REMODELING_VIEW_INLINE_CAMERAS_MAX};
 use semio_ui_contract::{Buildable, HasBase, HasChildren, HasStackLayout};
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_mesh_content_handle_parts, RemodelingSnapshot};
 use semio_plugin::world3d_scene;
-use semio_plugin::world3d_selection_json;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
 use semio_plugin::UtilityRef;
@@ -33,8 +36,12 @@ use serde_json::json;
 pub const REMODELING_PLAY_WINDOW_MAIN: &str = "remodeling-main";
 pub const REMODELING_PLAY_BODY_MAIN: &str = "remodeling.play.main";
 const REMODELING_PLAY_SURFACE_MAIN: &str = "remodeling.play";
-const REMODELING_MESH_ID: &str = "remodeling-result";
+pub const REMODELING_MESH_ID: &str = "remodeling-result";
 const INLINE_COARSER_STEPS: u32 = 4;
+/// 🔲️ The id of the region box among the target volumes.
+pub const REMODELING_REGION_VOLUME_ID: &str = "remodeling-region";
+/// 👆️ Colour of the picked points.
+const PICK_RGB: [u8; 3] = [255, 0, 200];
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -48,7 +55,7 @@ pub fn definition() -> WindowKindDefinition {
         icon_id: "remodeling-model".into(),
         options: WindowOptions { measures: Vec::new(), engagement: WindowEngagementSlot::None },
         actions: Vec::new(),
-        utilities: ["select", "measure", "sculpt"].iter().map(|id| UtilityRef::from(*id)).collect(),
+        utilities: ["select", "selectMarquee", "selectLasso", "measure", "sculpt"].iter().map(|id| UtilityRef::from(*id)).collect(),
         interactions: Vec::new(),
         params_schema: None,
         artifact_snapshot_schema: None,
@@ -59,20 +66,22 @@ pub fn definition() -> WindowKindDefinition {
 }
 
 /// ☑️ The live chrome measures for this window, collected from its own `☑️options/*`.
-pub fn window_measures(config: &RemodelingModelWindowConfig, labels: &RemodelingLabels) -> Vec<WindowMeasure> {
-    vec![layers::measure(&config.layers, labels)]
+pub fn window_measures(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, labels: &RemodelingLabels) -> Vec<WindowMeasure> {
+    let meshed = remodeling_mesh_content_handle_parts(&scene.results.mesh.mesh).is_some();
+    vec![layers::measure(&config.layers, meshed, labels), display::measure(&config.view, labels), cameras::measure(&config.view, labels)]
 }
 //#endregion 🔖️Definition
 
 //#region 🔖️Scene
 /// 🧊️ The mesh lane: the reconstruction trace markers first, at the indices `instance3d` trace records
 /// name (`RECONSTRUCTION_TRACE_MESH_LANE`), then the entry of the result mesh when one exists.
-fn world_meshes_json(view: &RemodelingViewData, result: Option<String>) -> String {
+fn world_meshes_json(view: &RemodelingViewData, result: Option<String>, frustums: Vec<String>) -> String {
     let marker = |lane: u32, mesh: semio_framework::MeshData| format!(r#"{{"id":"{}","data":{}}}"#, RECONSTRUCTION_TRACE_MESH_LANE[lane as usize], remodeling_mesh_data_json(&mesh));
     let mut meshes = vec![marker(RECONSTRUCTION_TRACE_POINT_MESH, trace_point_marker()), marker(RECONSTRUCTION_TRACE_CAMERA_MESH, trace_camera_marker())];
     if let Some(mesh) = result {
         meshes.push(format!(r#"{{"id":"{REMODELING_MESH_ID}",{mesh}}}"#));
     }
+    meshes.extend(frustums);
     format!("[{}]", meshes.join(","))
 }
 
@@ -90,18 +99,18 @@ fn trace_camera_marker() -> semio_framework::MeshData {
     semio_framework::MeshData { positions: vec![0.0, 0.0, 0.0, -0.6, -0.45, 1.0, 0.6, -0.45, 1.0, 0.6, 0.45, 1.0, -0.6, 0.45, 1.0], indices: vec![0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4, 1, 2, 3, 1, 3, 4], ..Default::default() }
 }
 
-fn world_instances_json(view: &RemodelingViewData, config: &RemodelingModelWindowConfig) -> String {
-    if !config.layers.mesh || view.mesh_json.is_none() {
-        return "[]".into();
-    }
-    json!([{ "id": REMODELING_MESH_ID, "meshId": REMODELING_MESH_ID, "position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0], "selected": false, "hovered": false }]).to_string()
+fn world_instances_json(scene: &RemodelingSnapshot, view: &RemodelingViewData, config: &RemodelingModelWindowConfig, frustums: Vec<String>) -> String {
+    let (position, rotation, scale) = remodeling_placement_transform(&scene.placement);
+    let mesh = (config.layers.mesh && view.mesh_json.is_some()).then(|| json!({ "id": REMODELING_MESH_ID, "meshId": REMODELING_MESH_ID, "position": position, "rotation": rotation, "scale": scale, "selected": false, "hovered": false }).to_string());
+    format!("[{}]", mesh.into_iter().chain(frustums).collect::<Vec<_>>().join(","))
 }
 
 /// ☁️ `World3dScene.points_json`: the stored sparse and dense clouds, the recovered cameras and the
 /// control points the layer toggles admit. A running reconstruction shows its cameras and points
 /// through the framework `toolRunTrace` lane until they are stored.
 fn world_points_json(view: &RemodelingViewData, config: &RemodelingModelWindowConfig, moving: &[String]) -> Option<String> {
-    let layers: Vec<&str> = [(config.layers.sparse, &view.sparse_layer), (config.layers.dense, &view.dense_layer), (config.layers.cameras, &view.camera_layer), (config.layers.gcps, &view.gcp_layer)]
+    let shown = |choice| RemodelingLayerVisibility::shown(choice, view.mesh_json.is_some());
+    let layers: Vec<&str> = [(shown(config.layers.sparse), &view.sparse_layer), (shown(config.layers.dense), &view.dense_layer), (shown(config.layers.cameras), &view.camera_layer), (config.layers.gcps, &view.gcp_layer)]
         .into_iter()
         .filter_map(|(shown, layer)| layer.as_deref().filter(|_| shown))
         .chain(moving.iter().map(String::as_str))
@@ -109,13 +118,79 @@ fn world_points_json(view: &RemodelingViewData, config: &RemodelingModelWindowCo
     (!layers.is_empty()).then(|| format!("[{}]", layers.join(",")))
 }
 
+/// 👆️ Whether the active alignment tool asks for points on the mesh.
+fn picking(cursor: &RemodelingTransient) -> bool {
+    cursor.align_tool.as_deref().is_some_and(|tool| ALIGN_PICK_TOOLS.iter().any(|(name, _)| *name == tool))
+}
+
+/// 👆️ The markers of the picked points.
+fn pick_layer(scene: &RemodelingSnapshot, cursor: &RemodelingTransient) -> Option<String> {
+    let points: Vec<[f64; 3]> = cursor.align_points.as_chunks::<3>().0.iter().map(|point| scene.placement.world(*point)).collect();
+    let positions: Vec<u8> = points.iter().flatten().flat_map(|value| (*value as f32).to_le_bytes()).collect();
+    let colors: Vec<u8> = points.iter().flat_map(|_| PICK_RGB).collect();
+    (!points.is_empty()).then(|| json!({ "id": "remodeling-picks", "positionsB64": base64_codec::base64_standard_encode(positions), "colorsB64": base64_codec::base64_standard_encode(colors), "size": 14.0, "sizeAttenuation": false }).to_string())
+}
+
+/// 🔲️ The region box as a World3d target volume; it takes handles while the region tool is active.
+fn region_volume(scene: &RemodelingSnapshot, cursor: &RemodelingTransient) -> Option<String> {
+    let (center, rotation, size) = region_world(&scene.placement, scene.region.as_ref()?);
+    let locked = cursor.align_tool.as_deref() != Some("region");
+    (!picking(cursor)).then(|| format!("[{}]", json!({ "id": REMODELING_REGION_VOLUME_ID, "origin": center, "orientation": rotation, "scale": size, "color": "#f472b6", "hidden": false, "locked": locked })))
+}
+
+/// 💬️ What the active alignment tool waits for.
+fn pick_prompt(cursor: &RemodelingTransient, locale: semio_plugin::Locale) -> Option<String> {
+    let tool = cursor.align_tool.as_deref()?;
+    let (_, wanted) = ALIGN_PICK_TOOLS.iter().find(|(name, _)| *name == tool)?;
+    let have = cursor.align_points.len() / 3;
+    let (en, de) = match tool {
+        "scale" if have >= *wanted => ("Both points are picked. Type the distance in the Align and region tab.", "Beide Punkte sind gewählt. Geben Sie den Abstand im Reiter Ausrichten und Bereich ein."),
+        "scale" => ("Set scale: click two points whose real distance you know.", "Maßstab: zwei Punkte anklicken, deren wirklicher Abstand bekannt ist."),
+        "ground" => ("Set ground: click three points on the ground.", "Boden: drei Punkte auf dem Boden anklicken."),
+        _ => ("Set origin: click the point that becomes the origin.", "Ursprung: den Punkt anklicken, der der Ursprung wird."),
+    };
+    Some(format!("{} ({have}/{wanted})", semio_plugin::surface_name(locale, en, de)))
+}
+
 /// 🫙️ Why the window shows no mesh.
-fn missing_mesh_reason(view: &RemodelingViewData, locale: semio_plugin::Locale) -> String {
+fn missing_mesh_reason(view: &RemodelingViewData, has_media: bool, locale: semio_plugin::Locale) -> String {
     if view.bounds.is_some() {
         semio_plugin::surface_name(locale, "No mesh was reconstructed yet. The view shows the points and cameras found so far.", "Noch kein Netz rekonstruiert. Die Ansicht zeigt die bisher gefundenen Punkte und Kameras.").to_string()
+    } else if has_media {
+        semio_plugin::surface_name(locale, "Nothing reconstructed yet. Run the reconstruction.", "Noch nichts rekonstruiert. Rekonstruktion starten.").to_string()
     } else {
-        semio_plugin::surface_name(locale, "Nothing reconstructed yet. Run a reconstruction or import a mesh.", "Noch nichts rekonstruiert. Rekonstruktion starten oder Netz importieren.").to_string()
+        semio_plugin::surface_name(locale, "Nothing reconstructed yet. Import photos or a video, then run the reconstruction.", "Noch nichts rekonstruiert. Fotos oder ein Video importieren, dann die Rekonstruktion starten.").to_string()
     }
+}
+
+/// 🎯️ The recovered camera of the time cursor: the window's selected camera.
+fn selected_camera(scene: &RemodelingSnapshot, cursor: &RemodelingTransient) -> Option<String> {
+    remodeling_cursor_camera(scene, cursor.stream_id.as_deref(), cursor.frame_index)
+}
+
+/// 📷️ Which frame the selected camera took.
+fn camera_note(scene: &RemodelingSnapshot, camera_id: &str, locale: semio_plugin::Locale) -> Option<String> {
+    let (ordinal, frame) = remodeling_camera_frame(camera_id)?;
+    let stream = scene.streams.get(ordinal)?;
+    let name = if stream.name.is_empty() { &stream.id } else { &stream.name };
+    Some(format!("{}: {name}, {} {frame}", semio_plugin::surface_name(locale, "Camera", "Kamera"), semio_plugin::surface_name(locale, "frame", "Bild")))
+}
+
+/// 🖱️ The selection of the window: the paint mode, the operand pick while a tool asks for points, and the region handles.
+fn selection_json(config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, faces: Option<&FaceMode>) -> String {
+    let base = remodeling_selection_json(config.view.display());
+    let extra = if let Some(mode) = faces {
+        let (x_axis, y_axis) = mode.camera.screen_axes();
+        let plane = json!({ "origin": mode.camera.target, "xAxis": x_axis, "yAxis": y_axis });
+        format!(r#""engagementSessionActive":true,"engagementDrag":true,"engagementPlane":{plane},"targets":{{"mesh":false,"vertex":false,"edge":false,"face":false,"exclusive":true}},"selectionMode":"face","granularity":"face","activeObjectId":"{REMODELING_MESH_ID}","componentIds":{}"#, json!(mode.selected))
+    } else if picking(cursor) {
+        r#""toolPick":{"accept":["solid"],"picked":[]}"#.to_string()
+    } else if cursor.align_tool.as_deref() == Some("region") {
+        format!(r#""targetVolumeIds":["{REMODELING_REGION_VOLUME_ID}"]"#)
+    } else {
+        return base;
+    };
+    base.strip_suffix('}').map_or_else(|| base.clone(), |open| format!("{open},{extra}}}"))
 }
 
 /// 🧊️ [`render_with_resources`] for a receiver without window resources: the coarse mesh travels inline.
@@ -123,15 +198,74 @@ pub fn render(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, 
     render_with_resources(scene, config, cursor, locale, None)
 }
 
+/// 📷️ The view the window declares: the camera of the time cursor while it looks through it, else its own.
+pub fn face_camera(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient) -> FaceCamera {
+    let through = config.view.viewing.then(|| remodeling_view_from(scene, &selected_camera(scene, cursor).unwrap_or_default())).flatten();
+    match through {
+        Some(through) => FaceCamera { eye: through.position, target: through.target, up: through.up, orthographic: false },
+        None => FaceCamera { eye: config.camera.position, target: config.camera.target, up: config.camera.up.unwrap_or([0.0, 0.0, 1.0]), orthographic: false },
+    }
+}
+
+/// 🔺️ What a window whose utility picks faces shows and asks of the host.
+struct FaceMode {
+    selected: Vec<u32>,
+    camera: FaceCamera,
+    lasso: bool,
+}
+
+/// 🗝️ The face mode of the window; `None` while no face is pickable.
+fn face_mode(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, view: &RemodelingViewData, faces: Option<bool>) -> Option<FaceMode> {
+    let lasso = faces.filter(|_| config.layers.mesh && view.mesh_json.is_some() && !picking(cursor))?;
+    let key = face_selection::mesh_key(&scene.results.mesh.mesh.child_id);
+    let selected = (cursor.face_mesh == key).then(|| face_selection::decode_faces(&cursor.faces)).flatten().unwrap_or_default();
+    Some(FaceMode { selected, camera: face_camera(scene, config, cursor), lasso })
+}
+
+/// ✏️ The outline of the gesture being drawn: the rectangle between its corners, or the closed lasso path.
+fn face_outline(mode: &FaceMode, cursor: &RemodelingTransient) -> Option<String> {
+    let points = cursor.face_stroke.as_chunks::<3>().0;
+    let (&first, &last) = (points.first()?, points.last()?);
+    let corners = if mode.lasso {
+        points.to_vec()
+    } else {
+        let right = mode.camera.screen_axes().0;
+        let across: f64 = (0..3).map(|axis| (last[axis] - first[axis]) * right[axis]).sum();
+        let beside = |from: [f64; 3], sign: f64| std::array::from_fn(|axis| from[axis] + sign * across * right[axis]);
+        vec![first, beside(first, 1.0), last, beside(last, -1.0)]
+    };
+    let segments: Vec<serde_json::Value> = (0..corners.len()).map(|at| json!({ "kind": "segment", "from": corners[at], "to": corners[(at + 1) % corners.len()] })).collect();
+    Some(json!(segments).to_string())
+}
+
+/// 📝️ What is selected and which keys act on it.
+fn face_note(selected: usize, locale: semio_plugin::Locale) -> String {
+    if selected == 0 {
+        return semio_plugin::surface_name(locale, "Click a face or drag around faces; Shift adds, Ctrl removes. Wireframe also selects hidden faces.", "Eine Fläche anklicken oder Flächen umfahren; Umschalt fügt hinzu, Strg entfernt. Drahtgitter wählt auch verdeckte Flächen.").to_string();
+    }
+    let selected_label = semio_plugin::surface_name(locale, "faces selected", "Flächen ausgewählt");
+    let keys = semio_plugin::surface_name(locale, "Delete removes them, L selects the connected part, Shift+G grows, Ctrl+I inverts.", "Entf löscht sie, L wählt das zusammenhängende Teil, Umschalt+G erweitert, Strg+I kehrt um.");
+    format!("{selected} {selected_label}. {keys}")
+}
+
 /// 🚚️ Renders the window. A receiver of resource content gets the result mesh named by its content key, so it is
 /// fetched in bounded pages and not sent again when only the camera or a layer changes; any other receiver gets
 /// the coarse mesh.
 pub fn render_with_resources(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let view = if requests.is_some_and(semio_plugin::WindowResourceRequests::receives_content) { remodeling_view_data(scene) } else { remodeling_inline_view_data(scene) };
+    render_picking_faces(scene, config, cursor, locale, requests, None)
+}
+
+/// 🔺️ [`render_with_resources`] of a window whose armed utility picks faces of the result mesh. Faces are pickable only on
+/// the copy a receiver of resource content shows: the inline copy is another reduction of the mesh.
+pub fn render_picking_faces(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>, faces: Option<bool>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let display = config.view.display();
+    let receives = requests.is_some_and(semio_plugin::WindowResourceRequests::receives_content);
+    let mut view = if receives { remodeling_view_data(scene, display) } else { remodeling_inline_view_data(scene, display) };
+    point_colours::recolour(&mut view, scene, cursor, if receives { REMODELING_VIEW_CLOUD_POINTS_MAX } else { REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX });
     let name = semio_plugin::surface_name(locale, "Model view", "Modellansicht");
     let (view, surface, coarser) = match requests {
         Some(requests) => {
-            let (world_scene, content) = world(scene, config, cursor, &view, true)?;
+            let (world_scene, content) = world(scene, config, cursor, &view, true, faces)?;
             let pages = semio_plugin::prepare_scene_pages_with_content(REMODELING_PLAY_SURFACE_MAIN, world_scene, content, requests.window_id)?;
             let surface = semio_plugin::scene_surface_from_pages(REMODELING_PLAY_SURFACE_MAIN, ContractSurfaceKind::World3d, &pages, name, None, requests)?;
             (view, surface, false)
@@ -140,18 +274,42 @@ pub fn render_with_resources(scene: &RemodelingSnapshot, config: &RemodelingMode
     };
     let failed = || semio_plugin::PluginAssemblyError::new("ui.model-note", "the model view and its note could not be assembled");
     let note = |id: &str, message: String| semio_ui_contract::text(ui_label(message)?).try_id(id).map_err(|_| failed())?.try_build().map_err(|_| failed());
-    let noted = |note: semio_plugin::BuiltNode, surface: semio_plugin::BuiltNode| semio_ui_contract::column().grow(true).try_id("remodeling-model.body").map_err(|_| failed())?.try_child(note).map_err(|_| failed())?.try_child(surface).map_err(|_| failed())?.try_build().map_err(|_| failed());
+    let mut notes = Vec::new();
+    if let Some(mode) = face_mode(scene, config, cursor, &view, faces).filter(|_| requests.is_some_and(semio_plugin::WindowResourceRequests::receives_content)) {
+        notes.push(note("remodeling-model.faces", face_note(mode.selected.len(), locale))?);
+    }
     if view.mesh_json.is_none() {
-        return noted(note("remodeling-model.reason", missing_mesh_reason(&view, locale))?, surface);
+        notes.push(note("remodeling-model.reason", missing_mesh_reason(&view, !scene.streams.is_empty(), locale))?);
+        if view.bounds.is_none() && scene.streams.is_empty() {
+            notes.extend(import_buttons("remodeling-model", semio_plugin::surface_name(locale, "Import photos", "Fotos importieren"), semio_plugin::surface_name(locale, "Import video", "Video importieren"))?);
+            let (action, _) = remodeling_action("importModel", None)?;
+            notes.push(semio_ui_contract::button(ui_label(semio_plugin::surface_name(locale, "Import model", "Modell importieren"))?).try_id("remodeling-model.import-model").map_err(|_| failed())?.try_on(semio_ui_contract::Trigger::Activate, action).map_err(|_| failed())?.try_build().map_err(|_| failed())?);
+        }
+    } else if coarser {
+        notes.push(note("remodeling-model.coarser", semio_plugin::surface_name(locale, "Shown coarser so it fits this view.", "Vergröbert dargestellt, damit es in diese Ansicht passt.").to_string())?);
     }
-    if coarser {
-        return noted(note("remodeling-model.coarser", semio_plugin::surface_name(locale, "Shown coarser so it fits this view.", "Vergröbert dargestellt, damit es in diese Ansicht passt.").to_string())?, surface);
+    if let Some(message) = pick_prompt(cursor, locale) {
+        notes.push(note("remodeling-model.pick", message)?);
     }
-    Ok(surface)
+    if let Some(message) = selected_camera(scene, cursor).and_then(|camera_id| camera_note(scene, &camera_id, locale)) {
+        notes.push(note("remodeling-model.camera", message)?);
+    }
+    notes.extend(point_colours::notes(scene, cursor, locale, view.mesh_json.is_none())?);
+    if notes.is_empty() {
+        return Ok(surface);
+    }
+    let mut body = semio_ui_contract::column().grow(true).try_id("remodeling-model.body").map_err(|_| failed())?;
+    if view.mesh_json.is_none() {
+        body = body.padding(EMPTY_STATE_PADDING);
+    }
+    for child in notes.into_iter().chain([surface]) {
+        body = body.try_child(child).map_err(|_| failed())?;
+    }
+    body.try_build().map_err(|_| failed())
 }
 
 /// 🌍️ The World3d scene of one view of the reconstruction, its mesh named by content or carried as data.
-fn world(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, view: &RemodelingViewData, by_content: bool) -> semio_plugin::UiAssemblyResult<(semio_plugin::World3dScene, semio_plugin::SceneContent)> {
+fn world(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, view: &RemodelingViewData, by_content: bool, faces: Option<bool>) -> semio_plugin::UiAssemblyResult<(semio_plugin::World3dScene, semio_plugin::SceneContent)> {
     let camera_json = semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&config.camera));
     let mut content = semio_plugin::SceneContent::default();
     let result = match &view.mesh_json {
@@ -159,23 +317,47 @@ fn world(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, curso
         Some(mesh) => Some(format!(r#""data":{mesh}"#)),
         None => None,
     };
-    let mut world_scene = world3d_scene(camera_json, world_meshes_json(view, result), world_instances_json(view, config), world3d_selection_json("rectangle", &[], None), &WorldSunConfig::default());
-    let moving = if config.layers.motion { motion::point_layers(scene, cursor.stream_id.as_deref(), cursor.frame_index) } else { Vec::new() };
+    let selected = selected_camera(scene, cursor).unwrap_or_default();
+    let maximum = if by_content { REMODELING_VIEW_CAMERAS_MAX } else { REMODELING_VIEW_INLINE_CAMERAS_MAX };
+    let cameras = RemodelingLayerVisibility::shown(config.layers.cameras, view.mesh_json.is_some()) && !picking(cursor);
+    let mut frustums = if cameras { remodeling_frustums(scene, view.bounds, &selected, maximum) } else { Default::default() };
+    let through = config.view.viewing.then(|| remodeling_view_from(scene, &selected)).flatten();
+    if let Some(picture) = (by_content && through.is_none() && cameras).then(|| remodeling_camera_picture(scene, view.bounds, &selected)).flatten() {
+        frustums.meshes.push(format!(r#"{{"id":"{}","content":"{}"}}"#, picture.mesh_id, content.insert(picture.mesh_json)?));
+        frustums.instances.push(picture.instance_json);
+    }
+    let camera_json = through.map_or_else(|| camera_json.clone(), |through| {
+        let posed = store::Viewport3dOrbit { position: through.position, target: through.target, zoom: config.camera.zoom, up: Some(through.up) };
+        remodeling_camera_json(&semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&posed)), through.fov_degrees)
+    });
+    let mode = face_mode(scene, config, cursor, view, faces).filter(|_| by_content);
+    let mut world_scene = world3d_scene(camera_json, world_meshes_json(view, result, frustums.meshes), world_instances_json(scene, view, config, frustums.instances), selection_json(config, cursor, mode.as_ref()), &WorldSunConfig::default());
+    let mut moving = if config.layers.motion { motion::point_layers(scene, cursor.stream_id.as_deref(), cursor.frame_index) } else { Vec::new() };
+    moving.extend(pick_layer(scene, cursor));
+    world_scene.target_volumes_json = region_volume(scene, cursor);
+    if cursor.align_tool.as_deref() == Some("region") {
+        world_scene.interaction_json = Some(r#"{"activeUtility":"transform"}"#.to_string());
+    }
     world_scene.points_json = world_points_json(view, config, &moving);
-    world_scene.fit_json = view.bounds.map(|bounds| semio_plugin::world3d_fit_json(view.revision, 1.2, Some(bounds)));
+    world_scene.engagement_preview_json = mode.as_ref().and_then(|mode| face_outline(mode, cursor));
+    world_scene.fit_json = match through.is_some() || mode.is_some() {
+        true => Some(format!(r#"{{"enabled":false,"revision":{}}}"#, view.revision)),
+        false => view.bounds.map(|bounds| semio_plugin::world3d_fit_json(view.revision, 1.2, Some(bounds))),
+    };
     Ok((world_scene, content))
 }
 
 /// 🪶️ The surface of a receiver without window resources: the coarse view, made coarser until it fits one publication.
 fn inline_surface(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, mut view: RemodelingViewData, name: &str) -> semio_plugin::UiAssemblyResult<(RemodelingViewData, semio_plugin::BuiltNode, bool)> {
     for steps in 1..=INLINE_COARSER_STEPS {
-        let (world_scene, _) = world(scene, config, cursor, &view, false)?;
+        let (world_scene, _) = world(scene, config, cursor, &view, false, None)?;
         if let Some(surface) = semio_plugin::scene_surface_within_credits(REMODELING_PLAY_SURFACE_MAIN, ContractSurfaceKind::World3d, &world_scene, name, None)? {
             return Ok((view, surface, steps > 1));
         }
-        view = remodeling_coarser_view_data(scene, steps);
+        view = remodeling_coarser_view_data(scene, config.view.display(), steps);
+        point_colours::recolour(&mut view, scene, cursor, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX >> (2 * steps));
     }
-    let (world_scene, _) = world(scene, config, cursor, &view, false)?;
+    let (world_scene, _) = world(scene, config, cursor, &view, false, None)?;
     let surface = semio_plugin::scene_surface(REMODELING_PLAY_SURFACE_MAIN, ContractSurfaceKind::World3d, &world_scene, name, None)?;
     Ok((view, surface, true))
 }

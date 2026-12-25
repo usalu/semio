@@ -54,7 +54,7 @@ pub fn documents_reload_identically() {
 /// 🍼️ LAW (design §12, §20.15): a child-lane mutation of the cad editor is edited in history end to end on its member store.
 #[inline(never)]
 pub fn child_history_edits_end_to_end() {
-    let seed = [("translateSelection", r#"{"objectIds":["object-hexagonal-cut-concrete-forest-left"],"dx":1.5,"dy":0.0,"dz":0.0}"#)];
+    let seed = [("translateSelection", r#"{"objectIds":["object-house-shape-1"],"dx":1.5,"dy":0.0,"dz":0.0}"#)];
     let summary = acceptance::block_on_acceptance(acceptance::assert_child_history_edits_end_to_end::<Editor, Members>("cad", cad_app_manifest_for_tests, &seed));
     println!("[child-history-edit] {summary}");
 }

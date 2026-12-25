@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/🦀️.rs
+@@ -389,7 +389,7 @@
+             Phase::SeedHistory { edit, lane, index } => self.seed_history(cx, edit, lane, index),
+             Phase::FoldSupersessions { transition } => {
+                 let envelope=self.envelope.as_ref().expect("original supersession envelope");let runtime=self.runtime.as_mut().expect("original supersession runtime");let source=envelope.transitions.get(transition).map(|event|native_supersession::NativeSupersessionSource{event,previous:transition.checked_sub(1).and_then(|at|envelope.transitions.get(at)),document:&envelope.id,line:envelope.active_alternative_id.as_deref()});
+-                match self.supersession_native.advance(source,&mut runtime.supersessions,cx){Ok(Some(true))=>self.phase=Phase::FoldSupersessions{transition:transition+1},Ok(Some(false))=>self.phase=Phase::CountApplied{position:0},Ok(None)=>{},Err(error)=>{self.original_failure=Some(error);self.phase=Phase::RetireFault;}}Turn::Yield
++                match self.supersession_native.advance(source,&mut runtime.supersessions,cx){Ok(Some(true))=>{if let Some(event)=envelope.transitions.get(transition){runtime.observe_timestamp(event.timestamp);}self.phase=Phase::FoldSupersessions{transition:transition+1}},Ok(Some(false))=>self.phase=Phase::CountApplied{position:0},Ok(None)=>{},Err(error)=>{self.original_failure=Some(error);self.phase=Phase::RetireFault;}}Turn::Yield
+             }
+             Phase::CountApplied { position } => {
+                 let Some(id) = self.applied_id(position) else {
+--- a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🧪️tests/🔬️unit/🦀️.rs
+@@ -69,3 +69,20 @@
+     assert!(ArtifactVersion(1) < ArtifactVersion(2));
+ }
+ //#endregion 🔖️Identifiers
++
++
++#[test]
++fn a_reloaded_clock_stamps_after_every_kept_stamp_even_behind_the_wall_clock() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🕰️reused-actor-clock/🔣️.json")).unwrap();
++    let stamp = |row: &serde_json::Value| HybridLogicalTimestamp { actor: row["actor"].as_u64().unwrap(), physical_ms: row["physicalMs"].as_u64().unwrap(), logical: row["logical"].as_u64().unwrap() };
++    for case in fixture["cases"].as_array().unwrap() {
++        let wall = case["wallMs"].as_u64().unwrap();
++        let kept: Vec<_> = case["kept"].as_array().unwrap().iter().map(stamp).collect();
++        let mut clock = HybridLogicalTimestamp::new(case["replica"].as_u64().unwrap(), wall);
++        kept.iter().for_each(|seen| clock.merge(seen));
++        clock.tick(wall);
++        for seen in &kept {
++            assert!((clock.physical_ms, clock.logical) > (seen.physical_ms, seen.logical), "{}", case["name"]);
++        }
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🧪️tests/🧫️fixtures/🕰️reused-actor-clock/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "cases": [
++    { "name": "the wall clock is behind the last kept edit", "replica": 7, "wallMs": 1000, "kept": [{ "actor": 3, "physicalMs": 5000, "logical": 4 }] },
++    { "name": "the kept stamps are out of order", "replica": 7, "wallMs": 1000, "kept": [{ "actor": 3, "physicalMs": 5000, "logical": 9 }, { "actor": 3, "physicalMs": 4000, "logical": 30 }] },
++    { "name": "the wall clock stands on the last kept millisecond", "replica": 7, "wallMs": 5000, "kept": [{ "actor": 3, "physicalMs": 5000, "logical": 2 }] },
++    { "name": "the wall clock is ahead", "replica": 7, "wallMs": 9000, "kept": [{ "actor": 3, "physicalMs": 5000, "logical": 2 }] }
++  ]
++}

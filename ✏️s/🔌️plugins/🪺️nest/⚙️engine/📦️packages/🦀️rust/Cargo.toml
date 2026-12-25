@@ -1,0 +1,21 @@
+[package]
+workspace = "../../.."
+name = "semio-s-plugin-nest-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Nesting engines shared by every `nest` artifact"
+
+[package.metadata.semio]
+role = "s-module"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-plugin-nest-foundation = { workspace = true }
+semio-s-plugin-nest-planar = { workspace = true }
+semio-s-plugin-nest-spatial = { workspace = true }

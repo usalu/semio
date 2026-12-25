@@ -434,6 +434,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
         note_echo(replica, path, known.as_ref(), sha256, false);
         return Ok(Step::Applied);
     }
+    if restoring && fs::symlink_metadata(&target).is_ok_and(|meta| meta.is_file()) && hash_file(&target).is_ok_and(|local| local.sha256 != sha256) { keep_lost(replica, path, &target, hlc)?; }
     if !restoring { stale_writer(replica, path, hlc, sha256, &target, known.as_ref()); }
     let mut merged: Option<Vec<u8>> = None;
     if !restoring && fs::symlink_metadata(&target).is_ok() && differs_within(&target, known.as_ref(), replica.apply_state().limits.chunk_bytes) {

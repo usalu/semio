@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CalculatedColumn",
+  "description": "🧮️ One calculated column of a schedule: its name, its formula in the expression syntax and whether it is summed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "formula", "total"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "pattern": "^(?!text:)" },
+    "formula": { "type": "string", "minLength": 1 },
+    "total": { "type": "boolean" }
+  }
+}

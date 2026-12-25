@@ -93,3 +93,4 @@ fn warning(note: semio_s_artifact_bim_model_examples::standards::v1::subsets::an
 
 #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🔋️energy/🔖️1/✳️any/🦀️.rs"]
 pub mod serializer;
+pub use serializer::ModelIntoEnergy;

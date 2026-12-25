@@ -1,5 +1,7 @@
 semio trinity.rewriting.dsl v1
-working-graph=schema="trinity.graph" name="Nakagin Capsule Tower — Ground Floor" manifest-id="nakagin" manifest=node-kinds=[] edge-kinds=[] port-kinds=[] camera=x=0 y=0 zoom=1 content=child_id="nakagin-jack-demo-content" target=artifact-id="nakagin-jack-demo-content" artifact-kind="s.stdio.semio" standard="v1" subset="graph" root-node-id="7dc5b737-3b6b-4068-b315-b7bacc91c2e1" query=""
-rule=nodes=[{var="a" kind="Piece" role=preserve ensure=false ports=[]} {var="b" kind="Piece" role=preserve ensure=false ports=[]}] edges=[{var="r" kind="Connection" role=preserve ensure=false directed=true source=node="a" target=node="b"}] condition="a.name = 'b'" assignments=[{var="a" property="label" expression="$label"}] parameters=[{name="label" kind=string default="nakagin-core"}] strategy=mode=once dangling=delete injective=true limits=steps=1000 elements=16384 matches=4096
-parameter-bindings={label="nakagin-core"}
-rule-layout={a={x=0 y=0} b={x=-140 y=80}}
+working-graph=schema=trinity.graph name="Nakagin Capsule Tower — Ground Floor" manifest-id=nakagin root-node-id="7dc5b737-3b6b-4068-b315-b7bacc91c2e1" query="" camera=x=0 y=0 zoom=1 content=child_id=nakagin-jack-demo-content target=artifact-id=nakagin-jack-demo-content artifact-kind=s.stdio.semio standard=v1 subset=graph rule=condition="a.name = 'b'" nodes=[ { var=a kind=Piece role=preserve ensure=false ports=[ ] } { var=b kind=Piece role=preserve ensure=false ports=[ ] } ] edges=[ { var=r kind=Connection role=preserve ensure=false directed=true source=node=a target=node=b } ] groups=[ ] assignments=[ { var=a property=label expression="$label" } ] parameters=[ { name=label kind=string default="nakagin-core" } ] strategy=mode=once dangling=delete injective=true limits=steps=1000 elements=16384 matches=4096 parameter-bindings={
+  label="nakagin-core"
+}
+rule-layout={
+  a={ x=0 y=0 } b={ x=-140 y=80 }
+}

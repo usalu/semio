@@ -15,7 +15,8 @@
     "assetId": {
       "type": "string",
       "x-semio-ui": {
-        "role": "identifier",
+        "widget": "reference",
+        "role": "target",
         "label": {
           "en": "Frame",
           "de": "Bild"
@@ -24,7 +25,12 @@
           "en": "Asset of the frame whose capture facts are discarded.",
           "de": "Asset des Bildes, dessen Aufnahmedaten verworfen werden."
         },
-        "group": "record",
+        "ref": {
+          "kind": "asset",
+          "domain": "assets",
+          "granularity": "asset"
+        },
+        "group": "target",
         "order": 10
       }
     }

@@ -1,0 +1,4 @@
+#!/usr/bin/python3 -I
+"""🧷️ Records the linker call without its LTO level and ends, so that the compiler's memory is free before the link."""
+import re,sys
+open('/Users/ueli/.frz/energy-link/linker-new.txt','w').write('\n'.join(x for x in sys.argv[1:] if not re.fullmatch(r'--lto-O\d',x))); sys.exit(7)

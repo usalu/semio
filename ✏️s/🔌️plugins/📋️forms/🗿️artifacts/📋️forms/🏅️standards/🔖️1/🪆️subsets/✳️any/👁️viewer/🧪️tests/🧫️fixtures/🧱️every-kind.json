@@ -304,6 +304,22 @@
           "params": {
             "quantity": 2
           }
+        },
+        {
+          "id": "calculated",
+          "label": "Total",
+          "kind": "calculated",
+          "expression": {
+            "kind": "add",
+            "left": {
+              "kind": "var",
+              "name": "number"
+            },
+            "right": {
+              "kind": "const",
+              "value": 1
+            }
+          }
         }
       ]
     }

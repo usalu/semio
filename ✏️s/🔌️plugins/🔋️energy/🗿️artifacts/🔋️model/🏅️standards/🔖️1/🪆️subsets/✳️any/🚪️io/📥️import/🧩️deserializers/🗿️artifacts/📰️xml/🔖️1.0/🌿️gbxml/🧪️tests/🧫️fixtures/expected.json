@@ -1,0 +1,74 @@
+{
+  "airChanges": {
+    "air-changes": {
+      "z1": 0.7,
+      "z2": 0.5,
+      "z4": 0.45
+    },
+    "imperial-two-rooms": {
+      "Office zone": 0.35
+    }
+  },
+  "bim-box": {
+    "floorAreaM2": 9.99,
+    "shades": 0,
+    "spaces": 1,
+    "surfaceAreaM2": 58.38,
+    "surfaces": 6,
+    "volumeM3": 29.97,
+    "windowAreaM2": 1.44,
+    "windows": 1,
+    "zones": 1
+  },
+  "bim-stack": {
+    "floorAreaM2": 63.27,
+    "shades": 0,
+    "spaces": 3,
+    "surfaceAreaM2": 278.82,
+    "surfaces": 18,
+    "volumeM3": 170.829,
+    "windowAreaM2": 2.88,
+    "windows": 2,
+    "zones": 3
+  },
+  "bim-zoning": {
+    "floorAreaM2": 19.98,
+    "shades": 0,
+    "spaces": 2,
+    "surfaceAreaM2": 116.76,
+    "surfaces": 12,
+    "volumeM3": 59.94,
+    "windowAreaM2": 2.88,
+    "windows": 2,
+    "zones": 2
+  },
+  "imperial-two-rooms": {
+    "floorAreaM2": 18.580608,
+    "shades": 1,
+    "spaces": 2,
+    "surfaceAreaM2": 96.619162,
+    "surfaces": 12,
+    "volumeM3": 45.306955,
+    "windowAreaM2": 1.858061,
+    "windows": 1,
+    "zones": 2
+  },
+  "quantities": {
+    "brickConductivityWMK": 0.6922938661417323,
+    "brickDensityKgM3": 1922.2156048752165,
+    "brickSpecificHeatJKgK": 837.3600000000001,
+    "brickThicknessM": 0.1016,
+    "coolingSetpointC": 25.555555555555554,
+    "elevationM": 1609.344,
+    "heatingSetpointC": 20.0,
+    "insulationResistanceM2KW": 2.2894323892153534,
+    "lightingWM2": 10.763910416709722,
+    "outdoorAirPerPersonM3S": 0.007079211648000001,
+    "peoplePerM2": 0.21527820833419442,
+    "personHeatW": 131.8819815,
+    "visibleTransmittance": 0.71,
+    "windowHeightM": 1.2192,
+    "windowSillM": 0.9144000000000001,
+    "windowUWM2K": 1.9873921682218363
+  }
+}

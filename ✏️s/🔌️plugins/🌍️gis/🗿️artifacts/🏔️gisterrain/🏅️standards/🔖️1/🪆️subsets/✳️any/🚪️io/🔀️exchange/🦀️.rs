@@ -275,12 +275,13 @@ pub fn decode_surface(format: &str, bytes: &[u8]) -> Result<(Surface, Vec<Notice
     let mut lines = 0;
     if semio == SemioMeshFormat::Gltf {
         let file = if bytes.starts_with(b"glTF") { decode_glb(bytes) } else { parse_gltf_document(bytes) }.map_err(unreadable)?;
+        let local = semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::gltf::v2_0::any::SemioMeshFromGltf::local(&file).map_err(|error| ExchangeError::Unreadable(error.to_string()))?;
         for (index, m) in mesh_instances(&file.document) {
             let place = |[x, y, z]: [f64; 3]| {
                 let [x, y, z]: [f64; 3] = std::array::from_fn(|row| m[row] * x + m[4 + row] * y + m[8 + row] * z + m[12 + row]);
                 [x, -z, y]
             };
-            for primitive in mesh.meshes.get(index).into_iter().flat_map(|mesh| &mesh.primitives) {
+            for primitive in local.meshes.get(index).into_iter().flat_map(|mesh| &mesh.primitives) {
                 surface.add(primitive, &place, &mut lines);
             }
         }
@@ -336,6 +337,7 @@ pub struct SurfaceSampler {
     heights: Vec<f64>,
     conflicting: Vec<bool>,
     next: usize,
+    row: usize,
 }
 
 impl SurfaceSampler {
@@ -401,6 +403,7 @@ impl SurfaceSampler {
             heights: vec![f64::NEG_INFINITY; columns * rows],
             conflicting: vec![false; columns * rows],
             next: 0,
+            row: 0,
             surface,
             notices,
         })
@@ -423,14 +426,14 @@ impl SurfaceSampler {
         self.heights[node] = previous.max(height);
     }
 
-    fn triangle(&mut self, index: usize) -> usize {
+    fn triangle(&mut self, index: usize, budget: usize) -> (usize, bool) {
         let [a, b, c] = self.surface.triangles[index].map(|corner| {
             let [x, y, z] = self.surface.points[corner as usize];
             [(x - self.low[0]) / self.spacing[0], (y - self.low[1]) / self.spacing[1], z]
         });
         let area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
         if area.abs() < 1e-9 {
-            return 1;
+            return (1, true);
         }
         let range = |axis: usize, side: usize| {
             let low = (a[axis].min(b[axis]).min(c[axis]) - 1e-3).ceil().max(0.0) as usize;
@@ -438,7 +441,8 @@ impl SurfaceSampler {
             low..high + 1
         };
         let mut visited = 1;
-        for row in range(1, self.rows) {
+        let rows = range(1, self.rows);
+        for row in rows.start.max(self.row)..rows.end {
             for column in range(0, self.columns) {
                 visited += 1;
                 let [x, y] = [column as f64, row as f64];
@@ -449,31 +453,45 @@ impl SurfaceSampler {
                     self.keep(row * self.columns + column, first * a[2] + second * b[2] + third * c[2]);
                 }
             }
+            if visited >= budget && row + 1 < rows.end {
+                self.row = row + 1;
+                return (visited, false);
+            }
         }
-        visited
+        self.row = 0;
+        (visited, true)
     }
 
-    /// ⏭️ Samples elements until about `budget` grid nodes were visited; `true` when the whole surface is read.
-    pub fn step(&mut self, budget: usize) -> bool {
+    /// ✅️ Whether the whole surface is read.
+    pub fn is_done(&self) -> bool {
+        self.next == self.total()
+    }
+
+    /// ⏭️ Samples until about `budget` grid nodes are visited, resuming inside a large triangle, and returns the number
+    /// visited: at most `budget` plus one grid row.
+    pub fn step(&mut self, budget: usize) -> usize {
         let mut spent = 0;
-        while self.next < self.total() && spent < budget {
-            if self.surface.triangles.is_empty() {
+        while !self.is_done() && spent < budget {
+            let read = if self.surface.triangles.is_empty() {
                 let [x, y, z] = self.surface.points[self.next];
                 let column = ((x - self.low[0]) / self.spacing[0]).round().clamp(0.0, (self.columns - 1) as f64) as usize;
                 let row = ((y - self.low[1]) / self.spacing[1]).round().clamp(0.0, (self.rows - 1) as f64) as usize;
                 self.keep(row * self.columns + column, z);
                 spent += 1;
+                true
             } else {
-                spent += self.triangle(self.next);
-            }
-            self.next += 1;
+                let (visited, read) = self.triangle(self.next, budget - spent);
+                spent += visited;
+                read
+            };
+            self.next += usize::from(read);
         }
-        self.next == self.total()
+        spent
     }
 
     /// 🏁️ The sampled grid in signed millimetres, south to north, with uncovered nodes marked missing.
     pub fn finish(mut self) -> Result<(ElevationSource, Vec<Notice>), ExchangeError> {
-        while !self.step(usize::MAX) {}
+        self.step(usize::MAX);
         let mut missing = MissingSamples::new(self.heights.len()).ok_or(ExchangeError::Extent)?;
         let mut gaps = 0;
         let mut samples = Vec::with_capacity(self.heights.len());

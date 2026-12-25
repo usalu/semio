@@ -1,7 +1,7 @@
 //! 🎟️ Applies original trace increments and compacts paged footage under the caller’s grant.
 
 use super::*;
-use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
 use semio_framework_value_persistent::list::{PagedListError, PagedListReleaseFailure, PagedListReleaseOutcome, PagedListReservationFailure, PagedListReservationOutcome};
 use std::mem::{size_of, take};
@@ -313,6 +313,55 @@ impl ToolRunTraceStore {
         c.group.push(op);
         c.rank += 1;
         Ok(receipt(progress.copy_bytes, 0, 0))
+    }
+
+    /// 🧹️ The grant the next step of a release of the whole store needs; the default once nothing is left.
+    pub fn release_demand(&self) -> Result<RetirementDemand, ValueError> {
+        if let Some(c) = self.compaction.first() {
+            return Ok(close_quote(&c.data)?.map_or_else(|| self.compaction_release_demand(), |(_, demand)| demand));
+        }
+        Ok(close_quote(&self.data)?.map_or_else(Default::default, |(_, demand)| demand))
+    }
+
+    /// 🫗️ Releases as many records and pages as the grant and `more` allow and answers one receipt for the whole portion.
+    /// What is released is gone, so only a store whose run draws no trace any more is released.
+    pub fn release_portion(&mut self, effect: &mut RetainedAllocationEffect<'_>, more: &mut dyn FnMut() -> bool) -> Result<RetainedCloneProgress, ValueError> {
+        let grant = effect.grant();
+        let (mut total, mut steps) = (RetainedCloneProgress::default(), 0_usize);
+        loop {
+            let left = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(total.copied_bytes), maximum_release_bytes: grant.maximum_release_bytes.saturating_sub(total.released_bytes), ..grant };
+            let demand = self.release_demand()?;
+            if demand == RetirementDemand::default() || !retained_clone_grant_admits(left, demand) {
+                break;
+            }
+            let progress = {
+                let mut step = effect.nested(left);
+                if let Some(c) = self.compaction.first_mut() {
+                    match close_quote(&c.data)? {
+                        Some((stage, demand)) => close(&mut c.data, stage, demand, &mut step)?,
+                        None if perform(&mut step, demand)? => {
+                            self.compaction = Vec::new();
+                            self.retiring = false;
+                            receipt(demand.copy_bytes, 0, demand.release_bytes)
+                        }
+                        None => Default::default(),
+                    }
+                } else if let Some((stage, demand)) = close_quote(&self.data)? {
+                    close(&mut self.data, stage, demand, &mut step)?
+                } else {
+                    Default::default()
+                }
+            };
+            if progress == RetainedCloneProgress::default() {
+                break;
+            }
+            total = RetainedCloneProgress { copied_items: 1, copied_bytes: total.copied_bytes + progress.copied_bytes, retained_capacity_bytes: 0, released_bytes: total.released_bytes + progress.released_bytes };
+            steps += 1;
+            if steps % 32 == 0 && !more() {
+                break;
+            }
+        }
+        Ok(total)
     }
 
     /// 📏️ Quotes exactly one structural reservation, source advance, or retired trace page.

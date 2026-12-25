@@ -12,5 +12,10 @@
     { "id": "@semio-tech/framework-editor-rs-extra", "engine": null },
     { "id": "@semio-tech/framework-surface-rs", "engine": null },
     { "id": "@semio-tech/framework-os-node-graph-rs/index", "engine": null }
+  ],
+  "environments": [
+    { "id": "unset", "environment": {}, "declared": null },
+    { "id": "forms", "environment": { "SEMIO_SITE_ENGINES": "editor,graph" }, "declared": ["editor", "graph"] },
+    { "id": "none", "environment": { "SEMIO_SITE_ENGINES": "" }, "declared": [] }
   ]
 }

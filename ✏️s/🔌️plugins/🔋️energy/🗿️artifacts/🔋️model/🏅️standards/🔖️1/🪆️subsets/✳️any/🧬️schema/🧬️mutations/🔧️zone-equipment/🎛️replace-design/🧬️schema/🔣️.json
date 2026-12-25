@@ -1,0 +1,267 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-zone-equipment-design/schema.json",
+  "title": "ReplaceZoneEquipmentDesign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "designKind",
+    "source",
+    "heating",
+    "cooling",
+    "continuousFan",
+    "efficiency",
+    "coolingCop",
+    "sensibleHeatRatio",
+    "fanFlowM3S",
+    "fanPressurePa",
+    "fanEfficiency",
+    "outdoorAirM3S"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceZoneEquipmentDesign"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Zone equipment",
+          "de": "Zonengerät"
+        },
+        "ref": {
+          "kind": "zoneEquipment"
+        },
+        "order": 10
+      }
+    },
+    "designKind": {
+      "type": "string",
+      "enum": [
+        "Baseboard",
+        "ForcedAir"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Design",
+          "de": "Auslegung"
+        },
+        "options": {
+          "Baseboard": {
+            "en": "Baseboard",
+            "de": "Sockelheizung"
+          },
+          "ForcedAir": {
+            "en": "Forced air",
+            "de": "Umluftgerät"
+          }
+        },
+        "order": 20
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Electricity",
+        "NaturalGas",
+        "HeatPump"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Heat source",
+          "de": "Wärmeerzeugung"
+        },
+        "options": {
+          "Electricity": {
+            "en": "Electricity",
+            "de": "Strom"
+          },
+          "NaturalGas": {
+            "en": "Natural gas",
+            "de": "Erdgas"
+          },
+          "HeatPump": {
+            "en": "Heat pump",
+            "de": "Wärmepumpe"
+          }
+        },
+        "order": 30
+      }
+    },
+    "heating": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Heating coil",
+          "de": "Heizregister"
+        },
+        "order": 40
+      }
+    },
+    "cooling": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Cooling coil",
+          "de": "Kühlregister"
+        },
+        "order": 50
+      }
+    },
+    "continuousFan": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Fan runs continuously",
+          "de": "Ventilator läuft dauernd"
+        },
+        "order": 60
+      }
+    },
+    "efficiency": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Efficiency or heating COP",
+          "de": "Wirkungsgrad oder Heiz-Leistungszahl"
+        },
+        "order": 70
+      }
+    },
+    "coolingCop": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Cooling COP",
+          "de": "Kälte-Leistungszahl"
+        },
+        "order": 80
+      }
+    },
+    "sensibleHeatRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Sensible heat ratio",
+          "de": "Sensibler Wärmeanteil"
+        },
+        "order": 90
+      }
+    },
+    "fanFlowM3S": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Fan air flow",
+          "de": "Ventilatorvolumenstrom"
+        },
+        "unit": "m³/s",
+        "order": 100
+      }
+    },
+    "fanPressurePa": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Fan pressure rise",
+          "de": "Ventilatordruckerhöhung"
+        },
+        "unit": "Pa",
+        "order": 110
+      }
+    },
+    "fanEfficiency": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Fan efficiency",
+          "de": "Ventilatorwirkungsgrad"
+        },
+        "order": 120
+      }
+    },
+    "outdoorAirM3S": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Outdoor air flow",
+          "de": "Außenluftvolumenstrom"
+        },
+        "unit": "m³/s",
+        "order": 130
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "replace-row",
+    "row": "StateZoneEquipmentAssignment",
+    "branchType": "ModelControlState",
+    "branch": "controls",
+    "collection": "zone_equipment",
+    "labels": {
+      "en": "Replace zone equipment design",
+      "de": "Auslegung des Zonengeräts ersetzen"
+    },
+    "semantics": {
+      "verb": "replace",
+      "entity": "zone-equipment",
+      "kind": "replace-zone-equipment-design",
+      "record": "ReplacedZoneEquipmentDesign"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

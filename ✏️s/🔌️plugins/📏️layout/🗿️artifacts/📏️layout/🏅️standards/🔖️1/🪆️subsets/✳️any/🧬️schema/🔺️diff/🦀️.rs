@@ -11,7 +11,7 @@ use protocol::{Identified, Patchable};
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_s_artifact_layout_layout_model::set_frame_layer;
-use semio_s_artifact_layout_layout_model::{CharacterStyle, Frame, GridSettings, ImageLink, Layer, LayoutDrawingMember, LayoutRect, Page, PageOverride, ParagraphStyle, ParentPage, Spread, TextStory, TextStyleRun};
+use semio_s_artifact_layout_layout_model::{CharacterStyle, Frame, FrameGroup, GridSettings, ImageLink, Layer, LayoutDrawingMember, LayoutRect, Page, PageOverride, ParagraphStyle, ParentPage, Spread, TextStory, TextStyleRun};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use protocol::list_delta::RowPatch;
 use protocol::{ApplyCapability, ColdDiffAlgebra, ColdMutationDiff, DiffAlgebra, MutationApplyError, MutationApplyResult, MutationDiff};
@@ -71,6 +71,10 @@ pub use data_entries_delta::*;
 #[path = "🖼️page-frames-delta/🦀️.rs"]
 mod page_frames_delta;
 pub use page_frames_delta::*;
+
+#[path = "🧺️groups-diff/🦀️.rs"]
+mod groups_diff;
+pub use groups_diff::*;
 
 #[path = "🩹️row-patches/🦀️.rs"]
 mod row_patches;

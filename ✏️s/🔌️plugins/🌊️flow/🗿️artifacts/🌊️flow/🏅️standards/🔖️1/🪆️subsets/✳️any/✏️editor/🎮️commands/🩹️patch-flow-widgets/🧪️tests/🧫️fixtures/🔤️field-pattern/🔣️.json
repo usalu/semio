@@ -1,5 +1,5 @@
 {
-  "pattern": "^(value|label|min|max|step|text|color|src|name|schema|format|action|mode|maximum|function|port:(add|rename|type|move|remove):(input|output)(:.+)?|param:[^:]+:.+)$",
+  "pattern": "^(value|label|min|max|step|text|color|src|name|schema|format|action|mode|maximum|disabled|function|port:(add|rename|type|move|remove):(input|output)(:.+)?|param:[^:]+:.+)$",
   "accepted": [
     "value",
     "label",
@@ -15,6 +15,7 @@
     "action",
     "mode",
     "maximum",
+    "disabled",
     "function",
     "port:add:input",
     "port:add:output",

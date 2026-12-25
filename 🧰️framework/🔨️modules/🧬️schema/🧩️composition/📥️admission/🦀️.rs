@@ -8,9 +8,9 @@ pub use owned_pages::OwnedPagedChildRestoreProjection;
 
 
 /// 📏️ Fixed restore admission bounds; sparse container walks consume their own step budget.
-pub const CHILD_RESTORE_MAXIMUM_REFERENCES: usize = 64;
+pub const CHILD_RESTORE_MAXIMUM_REFERENCES: usize = 1_024;
 pub const CHILD_RESTORE_MAXIMUM_FIELD_BYTES: usize = 256;
-pub const CHILD_RESTORE_MAXIMUM_VISIT_STEPS: usize = 256;
+pub const CHILD_RESTORE_MAXIMUM_VISIT_STEPS: usize = 4_096;
 
 /// 🛑️ Exact loaded-parent projection failures, before opening or publishing any child store.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,7 +43,7 @@ impl std::error::Error for ChildRestoreProjectionError {}
 #[derive(Debug)]
 pub struct ChildRestoreProjection<'a> {
     slots: &'static [semio_framework_schema_composition::ChildSlotSpec],
-    rows: [Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>; CHILD_RESTORE_MAXIMUM_REFERENCES],
+    rows: Vec<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>,
     length: usize,
     steps: usize,
 }
@@ -187,7 +187,7 @@ impl<'a> ChildRestoreProjection<'a> {
 
     /// 🧺️ Creates an empty caller-owned recipient before a scoped typed source loan.
     pub const fn empty_recipient() -> Self {
-        Self { slots: &[], rows: [None; CHILD_RESTORE_MAXIMUM_REFERENCES], length: 0, steps: 0 }
+        Self { slots: &[], rows: Vec::new(), length: 0, steps: 0 }
     }
 
     /// 🏁️ Confirms the scoped recipient holds no borrowed source rows or slot authority.
@@ -217,7 +217,7 @@ impl<'a> ChildRestoreProjection<'a> {
         let result = snapshot.visit_child_refs(&mut MeteredChildVisitor { projection: self, charge: &mut charge, copy_bytes });
         let output = result.map(|()| receive(self));
         let rows = self.length;
-        self.rows[..rows].fill(None);
+        self.rows.clear();
         self.length = 0;
         self.steps = 0;
         self.slots = &[];
@@ -235,7 +235,7 @@ impl<'a> ChildRestoreProjection<'a> {
                 || slots[..index].iter().any(|prior| prior.name == slot.name)
             { return Err(ChildRestoreProjectionError::InvalidSlot) }
         }
-        let mut projection = Self { slots, rows: [None; CHILD_RESTORE_MAXIMUM_REFERENCES], length: 0, steps: 0 };
+        let mut projection = Self { slots, rows: Vec::new(), length: 0, steps: 0 };
         snapshot.visit_child_refs(&mut projection)?;
         Ok(projection)
     }
@@ -257,7 +257,7 @@ impl<'a> ChildRestoreProjection<'a> {
                 || slots[..index].iter().any(|prior| prior.name == slot.name)
             { return Err(ChildRestoreProjectionError::InvalidSlot.into()) }
         }
-        let mut projection = Self { slots, rows: [None; CHILD_RESTORE_MAXIMUM_REFERENCES], length: 0, steps: 0 };
+        let mut projection = Self { slots, rows: Vec::new(), length: 0, steps: 0 };
         *copy_bytes += std::mem::size_of::<Self>();
         snapshot.visit_child_refs(&mut MeteredChildVisitor { projection: &mut projection, charge: &mut charge, copy_bytes })?;
         *copy_bytes += std::mem::size_of::<Self>();
@@ -329,7 +329,7 @@ impl<'a> semio_framework_schema_composition::ChildRefVisitor<'a> for ChildRestor
     fn child(&mut self, slot: &'static str, fields: ChildRefFields<'a>) -> Result<(), Self::Error> {
         if self.length == CHILD_RESTORE_MAXIMUM_REFERENCES { return Err(Self::Error::ReferenceLimit) }
         validate_child_row(self.slots, self.rows[..self.length].iter().flatten().copied(), slot, fields)?;
-        self.rows[self.length] = Some((slot, fields));
+        self.rows.push(Some((slot, fields)));
         self.length += 1;
         Ok(())
     }

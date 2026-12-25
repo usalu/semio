@@ -1,0 +1,15 @@
+{
+  "page": { "width": 600, "height": 800 },
+  "cases": [
+    { "name": "a drag draws from press to release", "kind": "rect", "keys": ["free"], "press": [50, 50], "release": [150, 130], "box": [50, 50, 100, 80] },
+    { "name": "a drag up and left draws the same box", "kind": "rect", "keys": ["free"], "press": [150, 130], "release": [50, 50], "box": [50, 50, 100, 80] },
+    { "name": "shift draws a square of the longer side", "kind": "rect", "keys": ["free", "shift"], "press": [50, 50], "release": [150, 130], "box": [50, 50, 100, 100] },
+    { "name": "alt grows about the press", "kind": "rect", "keys": ["free", "alt"], "press": [100, 100], "release": [150, 130], "box": [50, 70, 100, 60] },
+    { "name": "shift and alt draw a centred square", "kind": "rect", "keys": ["free", "shift", "alt"], "press": [100, 100], "release": [150, 130], "box": [50, 50, 100, 100] },
+    { "name": "both ends snap to the page edges and centre", "kind": "rect", "keys": [], "press": [3, 4], "release": [297, 398], "box": [0, 0, 300, 400] },
+    { "name": "a click places the default rectangle", "kind": "rect", "keys": ["free"], "press": [40, 40], "release": [40, 40], "box": [40, 40, 120, 64] },
+    { "name": "a click places the default text frame", "kind": "text", "keys": ["free"], "press": [40, 40], "release": [41, 40], "box": [40, 40, 200, 120] },
+    { "name": "a drawn text frame gets its own story", "kind": "text", "keys": ["free"], "press": [50, 50], "release": [350, 250], "box": [50, 50, 300, 200] },
+    { "name": "escape leaves no frame", "kind": "rect", "keys": ["free"], "press": [50, 50], "release": [150, 130], "cancel": true, "box": null }
+  ]
+}

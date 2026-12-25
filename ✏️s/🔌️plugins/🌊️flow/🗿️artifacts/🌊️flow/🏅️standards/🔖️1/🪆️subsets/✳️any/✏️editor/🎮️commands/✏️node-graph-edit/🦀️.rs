@@ -5,7 +5,7 @@ use flow::FlowHostGhostWidgets as _;
 use flow::FlowHostPorts as _;
 use flow::FlowHostScreenPointer as _;
 use crate::editor::flow::modes::edit::tools::drag::flow_drag_tool_emit;
-use crate::editor::flow::commands::patch_flow_widgets::widget_field_leaf;
+use crate::editor::flow::commands::patch_flow_widgets::{apply_disabled_field, widget_field_leaf};
 use semio_framework_tool_machine::{node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use semio_plugin::NoConfig;
@@ -505,7 +505,7 @@ fn apply_operations(content: &SemioFlowSnapshot, library: &[semio_framework_arti
                     let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(value_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::from(format!("nodeGraphEdit setNodeParam refusal: {error}")))?;
                     let cluster = is_cluster_field(key) && edit.content.nodes.iter().any(|node| node.id == *node_id && node.kind == "cluster");
                     let annotation = edit.content.nodes.iter().any(|node| node.id == *node_id && is_annotation_node(node));
-                    if annotation { set_annotation_value(&mut edit, node_id, key, &value) } else if key == "function" && edit.content.nodes.iter().any(|node| node.id == *node_id && called_function(node).is_some()) { calls::set_function(&mut edit, library, node_id, value.as_str().unwrap_or_default()) } else if cluster { apply_cluster_field(&mut edit, node_id, key, value.as_str().unwrap_or_default(), seed) } else { edit.set_node_value(node_id, key, &value).map(|()| if key == "mode" { calls::reshape(&mut edit, library, node_id) }) }.map_err(|reason| Fault::from(format!("nodeGraphEdit setNodeParam refusal: {reason}")))?;
+                    if key == "disabled" { apply_disabled_field(&mut edit, node_id, value.as_str().unwrap_or_default()); Ok(()) } else if annotation { set_annotation_value(&mut edit, node_id, key, &value) } else if key == "function" && edit.content.nodes.iter().any(|node| node.id == *node_id && called_function(node).is_some()) { calls::set_function(&mut edit, library, node_id, value.as_str().unwrap_or_default()) } else if cluster { apply_cluster_field(&mut edit, node_id, key, value.as_str().unwrap_or_default(), seed) } else { edit.set_node_value(node_id, key, &value).map(|()| if key == "mode" { calls::reshape(&mut edit, library, node_id) }) }.map_err(|reason| Fault::from(format!("nodeGraphEdit setNodeParam refusal: {reason}")))?;
                 }
                 FlowNodeGraphEditOp::Reconnect { synapse_id, source_node_id, source_port_id, target_node_id, target_port_id } => {
                     reconnect(&mut host, &mut edit, synapse_id, (source_node_id, source_port_id), (target_node_id, target_port_id))?;

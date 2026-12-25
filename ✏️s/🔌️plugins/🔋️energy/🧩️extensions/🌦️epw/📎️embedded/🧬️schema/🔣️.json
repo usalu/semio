@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/extensions/epw/embedded-weather.json",
+  "title": "EmbeddedWeather",
+  "description": "One weather file reduced to the columns a run reads; the energy model stores it as its `importedWeather`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "sourceName", "sourceSha256", "city", "latitude", "longitude", "elevation", "timeZone", "calendar", "hours", "columnsSha256", "columns"],
+  "properties": {
+    "format": { "const": "energy.weather/1" },
+    "sourceName": { "type": "string", "maxLength": 255 },
+    "sourceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "city": { "type": "string", "maxLength": 255 },
+    "latitude": { "type": "string", "maxLength": 32 },
+    "longitude": { "type": "string", "maxLength": 32 },
+    "elevation": { "type": "string", "maxLength": 32 },
+    "timeZone": { "type": "string", "maxLength": 32 },
+    "calendar": { "enum": ["typicalYear", "actualDates"] },
+    "hours": { "type": "integer", "minimum": 24, "maximum": 8784, "multipleOf": 24 },
+    "columnsSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "columns": {
+      "description": "One raw DEFLATE stream per column, keyed by the column names of x-semio-columns in their order; base64 in JSON.",
+      "type": "object",
+      "minProperties": 15,
+      "maxProperties": 15,
+      "additionalProperties": { "type": "string", "contentEncoding": "base64", "maxLength": 87384 }
+    }
+  },
+  "x-semio-columns": {
+    "layout": "A column is its byte planes, lowest byte first, one byte per hour and plane; values are two's-complement integers of the EPW value times 10^scale.",
+    "bytesPerHour": 32,
+    "list": [
+      { "name": "year", "epwColumn": 1, "scale": 0, "bytes": 2 },
+      { "name": "month", "epwColumn": 2, "scale": 0, "bytes": 2 },
+      { "name": "day", "epwColumn": 3, "scale": 0, "bytes": 2 },
+      { "name": "hour", "epwColumn": 4, "scale": 0, "bytes": 2 },
+      { "name": "minute", "epwColumn": 5, "scale": 0, "bytes": 2 },
+      { "name": "dryBulbC", "epwColumn": 7, "scale": 1, "bytes": 2, "missing": 999 },
+      { "name": "dewPointC", "epwColumn": 8, "scale": 1, "bytes": 2, "missing": 999 },
+      { "name": "relativeHumidityPercent", "epwColumn": 9, "scale": 0, "bytes": 2, "missing": 999 },
+      { "name": "pressurePa", "epwColumn": 10, "scale": 0, "bytes": 4, "missing": 999999 },
+      { "name": "horizontalInfraredWM2", "epwColumn": 13, "scale": 0, "bytes": 2, "missing": 9999 },
+      { "name": "directNormalWM2", "epwColumn": 15, "scale": 0, "bytes": 2, "missing": 9999 },
+      { "name": "diffuseHorizontalWM2", "epwColumn": 16, "scale": 0, "bytes": 2, "missing": 9999 },
+      { "name": "windDirectionDeg", "epwColumn": 21, "scale": 0, "bytes": 2, "missing": 999 },
+      { "name": "windSpeedMS", "epwColumn": 22, "scale": 1, "bytes": 2, "missing": 9990 },
+      { "name": "liquidPrecipitationMm", "epwColumn": 34, "scale": 1, "bytes": 2 }
+    ]
+  }
+}

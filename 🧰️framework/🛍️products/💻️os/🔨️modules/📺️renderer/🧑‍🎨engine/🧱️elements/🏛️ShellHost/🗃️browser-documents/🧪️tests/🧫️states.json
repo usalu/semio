@@ -1,5 +1,7 @@
 {
   "cases": [
+    {"status": {"persisted": true, "pendingMutations": 0}, "writer": true, "unopened": false, "opening": true, "state": "opening", "live": false, "attached": true, "available": true, "loses": [false, false]},
+    {"status": null, "writer": null, "unopened": false, "opening": true, "state": "opening", "live": false, "attached": true, "available": true, "loses": [false, false]},
     {"status": null, "writer": null, "unopened": false, "attached": false, "available": false, "state": "unavailable", "live": false, "loses": [false, true]},
     {"status": null, "writer": null, "unopened": false, "attached": false, "state": "fresh", "live": false, "available": true, "loses": [false, true]},
     {"status": null, "writer": null, "unopened": false, "state": "starting", "live": false, "attached": true, "available": true, "loses": [false, true]},
@@ -8,6 +10,7 @@
     {"status": {"persisted": false, "pendingMutations": 0}, "writer": null, "unopened": false, "state": "saving", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": true, "pendingMutations": 0}, "writer": false, "unopened": false, "state": "follower", "live": false, "attached": true, "available": true, "loses": [false, false]},
     {"status": {"persisted": false, "pendingMutations": 1, "code": "quota-exceeded"}, "writer": true, "unopened": false, "state": "full", "live": true, "attached": true, "available": true, "loses": [true, true]},
+    {"status": {"persisted": false, "pendingMutations": 1, "code": "document-too-large"}, "writer": true, "unopened": false, "state": "large", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": false, "pendingMutations": 1, "code": "folder-write-failed"}, "writer": true, "unopened": false, "state": "failed", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": false, "pendingMutations": 1, "code": "open-elsewhere"}, "writer": false, "unopened": false, "state": "elsewhere", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": false, "pendingMutations": 1, "code": "external-divergence"}, "writer": false, "unopened": false, "state": "diverged", "live": true, "attached": true, "available": true, "loses": [true, true]},
@@ -18,6 +21,12 @@
     {"name": "what loads before the person touches the page is not an edit", "steps": ["change", "change"], "edited": 0},
     {"name": "a touch alone saves nothing", "steps": ["change", "touch"], "edited": 0},
     {"name": "the first change after a touch is the first edit, reported once", "steps": ["change", "touch", "same", "change", "change"], "edited": 1}
+  ],
+  "changes": [
+    { "name": "an untouched document", "history": { "editCount": 0, "entries": {} }, "count": 0 },
+    { "name": "its own edits", "history": { "editCount": 2, "entries": { "a": { "mutations": [{ "id": "1" }] }, "b": { "mutations": [{ "id": "2" }] } } }, "count": 2 },
+    { "name": "edits of an embedded document only", "history": { "editCount": 0, "entries": { "a": { "mutations": [{ "id": "1", "store": "graph" }, { "id": "2", "store": "graph" }] } } }, "count": 2 },
+    { "name": "both, and a row without changes", "history": { "editCount": 1, "entries": { "a": { "mutations": [{ "id": "1" }] }, "b": { "mutations": [{ "id": "2", "store": "graph" }] }, "c": {} } }, "count": 2 }
   ],
   "shells": [
     {"hostMode": false, "hubConfigured": false, "dataDir": "/@browser", "storage": true, "browserOnly": true},

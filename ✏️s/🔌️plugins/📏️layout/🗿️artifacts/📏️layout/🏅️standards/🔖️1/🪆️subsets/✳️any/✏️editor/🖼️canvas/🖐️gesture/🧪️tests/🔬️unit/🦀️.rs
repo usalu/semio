@@ -1,4 +1,4 @@
-use semio_s_artifact_layout_layout_editor_commands::canvas::gesture::{step, GestureCache, GestureContext, GestureStep, LayoutPointerGesture, PointerDevice, PointerPhase, PointerSample};
+use semio_s_artifact_layout_layout_editor_commands::canvas::gesture::{step, FrameDraw, GestureCache, GestureContext, GestureStep, LayoutPointerGesture, PointerDevice, PointerPhase, PointerSample};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_s_artifact_layout_layout_model::{Frame, LayoutBounds, LayoutRect};
@@ -29,7 +29,7 @@ fn document(width: f64, height: f64, frames: Vec<Frame>) -> LayoutSnapshot {
 /// ▶️ Runs one event of a gesture on the document's first page.
 fn event(document: &LayoutSnapshot, selected: &[String], phase: PointerPhase, sample: PointerSample, open: Option<&LayoutPointerGesture>, cache: &mut GestureCache) -> GestureStep {
     let config = LayoutWindowConfig::default();
-    let context = GestureContext { document, page: &document.pages[0], config: &config, selected, serial: "gesture", revision: "revision", resizable: true };
+    let context = GestureContext { document, page: &document.pages[0], config: &config, selected, serial: "gesture", revision: "revision", resizable: true, draw: None };
     step(&context, phase, sample, open, cache)
 }
 
@@ -152,5 +152,42 @@ fn a_gesture_over_a_thousand_frames_indexes_its_candidates_once() {
             }
         }
         assert_eq!(cache.builds, 1, "{kind}");
+    }
+}
+
+/// ⚖️ A draw tool creates exactly the fixture's box on release, selects it, returns to Select and opens drawn text.
+#[test]
+fn draw_gestures_create_the_box_the_fixture_names() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️draw.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let document = document(number(&fixture["page"]["width"]), number(&fixture["page"]["height"]), Vec::new());
+        let config = LayoutWindowConfig::default();
+        let kind = case["kind"].as_str().unwrap();
+        let context = GestureContext { document: &document, page: &document.pages[0], config: &config, selected: &[], serial: "gesture", revision: "revision", resizable: false, draw: Some(FrameDraw { kind, frame_id: "drawn", story_id: "drawn-story" }) };
+        let key = |wanted: &str| case["keys"].as_array().unwrap().iter().any(|key| key == wanted);
+        let sample = |at: &serde_json::Value| { let at = [number(&at[0]), number(&at[1])]; PointerSample { screen: at, world: at, extend: key("shift"), duplicate: key("alt"), free: key("free"), ..PointerSample::default() } };
+        let mut cache = GestureCache::default();
+        let pressed = step(&context, PointerPhase::Press, sample(&case["press"]), None, &mut cache);
+        assert!(pressed.mutations.is_empty() && pressed.effects.is_empty(), "{name}");
+        let dragged = step(&context, PointerPhase::Drag, sample(&case["release"]), pressed.gesture.as_deref(), &mut cache);
+        assert!(dragged.mutations.is_empty(), "{name}: the preview edits nothing");
+        let phase = if case["cancel"] == true { PointerPhase::Cancel } else { PointerPhase::Release };
+        let done = step(&context, phase, sample(&case["release"]), dragged.gesture.as_deref(), &mut cache);
+        assert!(done.gesture.is_none(), "{name}");
+        if case["box"].is_null() {
+            assert!(done.mutations.is_empty() && done.effects.is_empty(), "{name}");
+            continue;
+        }
+        let kinds: Vec<_> = done.mutations.iter().map(|mutation| match mutation { LayoutMutation::CreateLayer(_) => "create-layer", LayoutMutation::CreateStory(_) => "create-story", LayoutMutation::CreateFrame(_) => "create-frame", _ => "other" }).collect();
+        let expected: &[&str] = if kind == "text" { &["create-layer", "create-story", "create-frame"] } else { &["create-layer", "create-frame"] };
+        assert_eq!(kinds, expected, "{name}");
+        let Some(LayoutMutation::CreateFrame(created)) = done.mutations.last() else { panic!("{name}") };
+        let found = created.frame.bounds();
+        for (at, found) in [found.x, found.y, found.width, found.height].into_iter().enumerate() {
+            assert!((found - number(&case["box"][at])).abs() < 1e-9, "{name}: {:?}", created.frame.bounds());
+        }
+        assert_eq!(done.edit.is_some(), kind == "text", "{name}");
+        assert!(done.effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::SetActiveTool { tool_id } if tool_id == "select")), "{name}");
     }
 }

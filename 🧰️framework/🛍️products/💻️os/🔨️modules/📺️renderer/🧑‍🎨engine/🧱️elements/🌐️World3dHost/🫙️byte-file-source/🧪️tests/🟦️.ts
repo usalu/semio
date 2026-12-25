@@ -1,8 +1,8 @@
 /** 🧪️ A scene's byte file URL becomes a loadable object URL, over the neutral byte file fixture and an in-repo IndexedDB
- * double, with `@noble/hashes` as the address oracle. Run with `bun test` or `node --test`. */
+ * double, with `@noble/hashes` as the address oracle. Run with `bun test`. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "bun:test";
 import { blake3 } from "@noble/hashes/blake3.js";
 
 import { byteFileUrl } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";

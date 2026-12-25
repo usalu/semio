@@ -2,7 +2,7 @@
   "worldUp": [0, 0, 1],
   "perspective": { "view": "perspective", "keys": "8", "label": { "en": "Perspective", "de": "Perspektive" } },
   "actionLabel": { "en": "Set Standard View", "de": "Standardansicht festlegen" },
-  "otherKeys": ["mod+o", "mod+e", "mod+shift+e", "shift+c", "shift+v"],
+  "otherKeys": ["mod+i", "mod+e", "mod+shift+e", "mod+shift+c", "delete,backspace", "mod+d", "shift+c", "shift+v"],
   "views": [
     { "view": "top", "keys": "1", "label": { "en": "Top", "de": "Oben" }, "direction": [0, 0, 1], "up": [0, 1, 0], "screenRight": [1, 0, 0] },
     { "view": "bottom", "keys": "2", "label": { "en": "Bottom", "de": "Unten" }, "direction": [0, 0, -1], "up": [0, -1, 0], "screenRight": [1, 0, 0] },

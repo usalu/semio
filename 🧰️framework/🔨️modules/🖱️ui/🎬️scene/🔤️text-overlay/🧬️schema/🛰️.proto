@@ -36,6 +36,11 @@ message TextOverlayActions {
   string input = 1;
   string commit = 2;
   string cancel = 3;
+  repeated TextOverlayChord chords = 4;
+}
+message TextOverlayChord {
+  string key = 1;
+  string action = 2;
 }
 message TextOverlayEvent {
   string action = 1;

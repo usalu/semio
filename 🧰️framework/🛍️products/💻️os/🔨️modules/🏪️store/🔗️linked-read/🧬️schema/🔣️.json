@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LinkedReadTranscripts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["limits", "cases"],
+  "properties": {
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pageBytes", "maximumBytes", "maximumPending", "maximumActors"],
+      "properties": { "pageBytes": { "type": "integer", "minimum": 1 }, "maximumBytes": { "type": "integer", "minimum": 1 }, "maximumPending": { "type": "integer", "minimum": 1 }, "maximumActors": { "type": "integer", "minimum": 1 } }
+    },
+    "cases": { "type": "array", "items": { "$ref": "#/definitions/case" } }
+  },
+  "definitions": {
+    "bytes": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+    "dialect": { "type": "object", "additionalProperties": false, "required": ["artifactKind", "standard", "subset"], "properties": { "artifactKind": { "type": "string" }, "standard": { "type": "string" }, "subset": { "type": "string" } } },
+    "document": { "type": "object", "additionalProperties": false, "required": ["revision", "dialect", "bytes"], "properties": { "revision": { "type": "string" }, "dialect": { "$ref": "#/definitions/dialect" }, "bytes": { "$ref": "#/definitions/bytes" } } },
+    "refusal": { "enum": ["link-read.target-unavailable", "link-read.target-deleted", "link-read.target-dialect", "link-read.cancelled", "link-read.capacity"] },
+    "step": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "request": { "type": "object", "additionalProperties": false, "required": ["reader", "owner", "artifact", "pin", "dialect"], "properties": { "reader": { "type": "string" }, "owner": { "type": "integer" }, "artifact": { "type": "string" }, "pin": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "head" } } }, "dialect": { "$ref": "#/definitions/dialect" } } },
+        "step": { "type": "integer", "minimum": 1 },
+        "run": { "const": true },
+        "cancel": { "type": "string" },
+        "retire": { "type": "integer" },
+        "delete": { "type": "string" },
+        "write": { "type": "object", "additionalProperties": false, "required": ["artifact", "document"], "properties": { "artifact": { "type": "string" }, "document": { "$ref": "#/definitions/document" } } }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "store", "steps", "expect"],
+      "properties": {
+        "name": { "type": "string" },
+        "store": { "type": "object", "additionalProperties": { "$ref": "#/definitions/document" } },
+        "steps": { "type": "array", "items": { "$ref": "#/definitions/step" } },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["completions", "opens", "closes", "reads"],
+          "properties": {
+            "completions": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["reader"], "properties": { "reader": { "type": "string" }, "bytes": { "$ref": "#/definitions/bytes" }, "refusal": { "$ref": "#/definitions/refusal" } }, "oneOf": [{ "required": ["bytes"] }, { "required": ["refusal"] }] } },
+            "opens": { "type": "integer" },
+            "closes": { "type": "integer" },
+            "reads": { "type": "integer" }
+          }
+        }
+      }
+    }
+  }
+}

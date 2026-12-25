@@ -1,0 +1,47 @@
+[
+ {
+  "name": "darwin rotates only the logs over the bound",
+  "platform": "darwin",
+  "maxBytes": 10,
+  "keepBytes": 4,
+  "logs": {
+   "semio-fleet-relay.log": "0123456789abc",
+   "semio-fleet-compact.log": "short",
+   "semio-fleet-cache.log": "abcdefghijk",
+   "other.log": "0123456789abc"
+  },
+  "expected": {
+   "semio-fleet-relay.log": [
+    "",
+    "9abc"
+   ],
+   "semio-fleet-compact.log": [
+    "short",
+    null
+   ],
+   "semio-fleet-cache.log": [
+    "",
+    "hijk"
+   ],
+   "other.log": [
+    "0123456789abc",
+    null
+   ]
+  }
+ },
+ {
+  "name": "linux keeps its journal",
+  "platform": "linux",
+  "maxBytes": 10,
+  "keepBytes": 4,
+  "logs": {
+   "semio-fleet-relay.log": "0123456789abc"
+  },
+  "expected": {
+   "semio-fleet-relay.log": [
+    "0123456789abc",
+    null
+   ]
+  }
+ }
+]

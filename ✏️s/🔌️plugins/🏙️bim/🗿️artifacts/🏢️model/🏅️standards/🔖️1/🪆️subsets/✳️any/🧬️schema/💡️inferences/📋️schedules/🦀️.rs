@@ -21,7 +21,7 @@ pub mod table;
 pub use rows::{AuthoredView, Facts};
 
 /// 🗺️ The snapshot collections the schedules read, directly or through the quantities they are computed from.
-pub const READS: &[&str] = &["schedules", "properties", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "slabs", "slab_types", "ceilings", "roofs", "roof_types", "columns", "column_types", "beams", "beam_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "materials", "storeys", "buildings", "sites"];
+pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "schedules", "properties", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "slabs", "slab_types", "ceilings", "roofs", "roof_types", "columns", "column_types", "beams", "beam_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "materials", "storeys", "buildings", "sites"];
 
 //#region 🔖️Values
 /// 🧾️ One cell of a schedule table: nothing, a text (a stable token for enumerations, localized only when shown) or a number in the unit of its field (metres, square metres, cubic metres, kilograms, a count).

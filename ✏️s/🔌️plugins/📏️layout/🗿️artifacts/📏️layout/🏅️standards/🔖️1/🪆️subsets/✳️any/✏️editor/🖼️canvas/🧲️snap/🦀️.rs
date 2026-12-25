@@ -8,6 +8,13 @@ use semio_s_artifact_layout_layout_model::Page;
 
 pub use semio_s_artifact_draw_drawing_geometry_base::snapping::{Snap, SnapIndex, SNAP_TOLERANCE_PX};
 
+/// 🧲️ The delta that moves the box `[x, y, width, height]` by `delta` onto the candidates, and the lines it snapped to.
+pub fn snap_move(index: &SnapIndex, [x, y, width, height]: [f64; 4], delta: [f64; 2], zoom: f64) -> ([f64; 2], Vec<Vec<f64>>) {
+    let [x, y] = [x + delta[0], y + delta[1]];
+    let snapped = index.snap_moving([&[x, x + width * 0.5, x + width], &[y, y + height * 0.5, y + height]], Some([x, y, width, height]), None, SNAP_TOLERANCE_PX, zoom);
+    ([delta[0] + snapped.delta[0], delta[1] + snapped.delta[1]], snapped.guides.iter().map(|line| line.to_vec()).collect())
+}
+
 /// 📏️ The most baseline lines a page offers.
 pub const BASELINE_LINE_LIMIT: usize = 4_096;
 

@@ -32,7 +32,7 @@ pub fn definition() -> ModeDefinition {
 pub fn layout() -> NamedLayout {
     create_named_layout(
         GENERATION2D_PLAY_LAYOUT_GENERATE,
-        "Generate",
+        LocalizedLabel::native("Generate", "Generieren"),
         create_default_layout(
             &[generations::GENERATION2D_PLAY_WINDOW_GENERATIONS.into(), form::GENERATION2D_PLAY_WINDOW_GENERATE_FORM.into(), preview::GENERATION2D_PLAY_WINDOW_GENERATE_PREVIEW.into()], Axis::Horizontal,
             Some(&[0.22, 0.43, 0.35]),

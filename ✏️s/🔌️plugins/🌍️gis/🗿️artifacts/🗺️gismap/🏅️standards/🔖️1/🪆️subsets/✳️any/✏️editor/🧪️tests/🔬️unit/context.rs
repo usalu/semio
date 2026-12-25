@@ -40,7 +40,8 @@ where
     let document_a = instance_a.document_text().await.expect("initial document a");
     let document_b = instance_b.document_text().await.expect("initial document b");
     assert_eq!(document_a.dsl, document_b.dsl, "hot peers start from the same serialized initial snapshot");
-    assert_eq!(document_a.ops, document_b.ops, "hot peers start with the same document identity and history cursor");
+    let history = |ops: &str| ops.split_once('\n').map(|(head, rest)| (head.split_once(" schema=").map(|(_, schema)| schema.to_string()), rest.to_string()));
+    assert_eq!(history(&document_a.ops), history(&document_b.ops), "hot peers start with the same schema and history cursor; every instance mints its own document identity");
     let (backbone_a, backbone_b) = store::os_store::backbone::MemoryBackbone::pair(channel, channel).await;
     instance_a.attach_hot_backbone(store::os_store::backbone::Backbones::Memory(backbone_a)).await.expect("attach hot backbone a after equal initial state proof");
     instance_b.attach_hot_backbone(store::os_store::backbone::Backbones::Memory(backbone_b)).await.expect("attach hot backbone b after equal initial state proof");

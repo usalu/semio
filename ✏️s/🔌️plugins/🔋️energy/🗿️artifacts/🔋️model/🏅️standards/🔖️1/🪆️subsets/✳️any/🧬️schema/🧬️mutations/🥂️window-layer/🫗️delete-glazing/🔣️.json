@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🥂️window-layer/🫗️delete-glazing",
+  "semanticKind": "delete-glazing-material",
+  "displayName": "Delete Glazing Pane",
+  "emoji": "🫗️",
+  "aggregateVariant": "DeleteGlazingMaterial",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "delete-glazing-material",
+  "binaryTag": 310,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

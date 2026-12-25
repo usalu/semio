@@ -353,7 +353,7 @@ pub fn render(view: &impl SlotGraphView, camera: GraphCamera, selection: &[Strin
         .try_id("wfc.graph.status").map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.status.id"))?
         .try_label(message.as_str()).map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.status.aria"))?
         .try_build().map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.status.build"))?;
-    column().try_id("wfc.graph.body").map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.body.id"))?
+    column().grow(true).try_id("wfc.graph.body").map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.body.id"))?
         .try_children(vec![caption, scene]).map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.body.children"))?
         .try_build().map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.body.build"))
 }

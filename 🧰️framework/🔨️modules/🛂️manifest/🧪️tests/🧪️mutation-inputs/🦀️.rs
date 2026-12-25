@@ -201,6 +201,27 @@ fn framework_input_documents_resolve_by_id_without_registration() {
         assert_eq!(registered_input_schema_document(id), Some(document.clone()), "{id}");
     }
     assert!(registered_input_schema_document("https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/link/schema.json").is_some());
+    assert!(registered_input_schema_document("https://json.schemas.assets.semio-tech.com/framework/value/type/schema.json").is_some());
+}
+
+/// 🔁️ A drafted property value is admitted plain as well as tagged, and its input stays one schemaless value.
+#[test]
+fn a_property_value_transport_admits_the_plain_and_the_tagged_form() {
+    let parse = |raw: &str| semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("JSON"));
+    let id = "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json";
+    let leaf = |reference: &str| format!(r#"{{"type":"object","required":["newValue"],"properties":{{"newValue":{{"$ref":"{reference}","x-semio-ui":{{"label":{{"en":"New Value","de":"Neuer Wert"}}}}}}}}}}"#);
+    let compile = |schema: &str| semio_framework_schema::OwnedJsonSchemaValidator::compile_with_documents(schema, &FRAMEWORK_INPUT_SCHEMA_DOCUMENTS).expect("the leaf compiles");
+    let transport_leaf = leaf(&format!("{id}#/$defs/PropertyValueTransport"));
+    let (exact, transport) = (compile(&leaf(id)), compile(&transport_leaf));
+    let fixture = parse(include_str!("../../../🕸️graph/🛂️manifest/🧪️tests/🧫️fixtures/🔁️transport/🔣️.json"));
+    for case in fixture.get("cases").and_then(DslValue::as_array).expect("cases") {
+        let payload = DslValue::object([("newValue".to_string(), case.get("value").expect("value").clone())]);
+        let text = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&payload));
+        assert_eq!(Some(exact.is_valid_json(&text)), case.get("exact").and_then(DslValue::as_bool), "exact {text}");
+        assert_eq!(Some(transport.is_valid_json(&text)), case.get("transport").and_then(DslValue::as_bool), "transport {text}");
+    }
+    let inputs = mutation_input_defs(&transport_leaf, &registered_input_schema_document).expect("the leaf describes its input");
+    assert!(matches!(inputs[0].schema, ArgSchema::Any));
 }
 
 /// 🗂️ The lookup parses each registered text once: a repeated lookup returns the same document, and an id nobody published stays unresolved after the index holds every framework document.

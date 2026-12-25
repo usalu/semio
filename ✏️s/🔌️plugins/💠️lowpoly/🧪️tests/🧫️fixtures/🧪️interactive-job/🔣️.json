@@ -280,6 +280,17 @@
       "blocker": null
     },
     {
+      "toolId": "resizePaintTexture",
+      "classification": "migrated",
+      "lanes": [
+        "artifact"
+      ],
+      "preparation": [
+        "Artifact"
+      ],
+      "blocker": null
+    },
+    {
       "toolId": "paintFill",
       "classification": "migrated",
       "lanes": [
@@ -338,6 +349,33 @@
       "blocker": null
     },
     {
+      "toolId": "exportPaintTexture",
+      "classification": "migrated",
+      "lanes": [
+        "host-only"
+      ],
+      "preparation": [],
+      "blocker": null
+    },
+    {
+      "toolId": "loadPaintTextureRequest",
+      "classification": "migrated",
+      "lanes": [
+        "host-only"
+      ],
+      "preparation": [],
+      "blocker": null
+    },
+    {
+      "toolId": "importPaintTexture",
+      "classification": "migrated",
+      "lanes": [
+        "host-only"
+      ],
+      "preparation": [],
+      "blocker": null
+    },
+    {
       "toolId": "importMeshFile",
       "classification": "migrated",
       "lanes": [
@@ -388,6 +426,17 @@
     },
     {
       "toolId": "setActiveObject",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "paintColor",
       "classification": "migrated",
       "lanes": [
         "config"
@@ -683,9 +732,12 @@
       "toolId": "canvasEscape",
       "classification": "migrated",
       "lanes": [
-        "config"
+        "artifact",
+        "config",
+        "transient"
       ],
       "preparation": [
+        "Artifact",
         "Config"
       ],
       "blocker": null

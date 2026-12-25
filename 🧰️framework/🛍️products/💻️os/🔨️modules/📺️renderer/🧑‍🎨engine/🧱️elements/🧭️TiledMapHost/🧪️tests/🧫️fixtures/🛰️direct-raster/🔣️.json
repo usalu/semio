@@ -1,5 +1,5 @@
 {
-  "routes": { "/osm": "https://tiles.example/{z}/{x}/{y}.png" },
+  "routes": { "/osm": { "upstream": "https://tiles.example/{z}/{x}/{y}.png", "maxZoom": 19 } },
   "visible": { "z": 3, "x": 4, "y": 2, "key": "3/4/2" },
   "nearby": { "z": 3, "x": 5, "y": 2, "key": "3/5/2" },
   "cases": [

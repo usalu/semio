@@ -1,0 +1,375 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/create-glazing-material/schema.json",
+  "title": "CreateGlazingMaterial",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "index",
+    "id",
+    "name",
+    "thicknessM",
+    "conductivityWMK",
+    "solarTransmittance",
+    "solarReflectanceFront",
+    "solarReflectanceBack",
+    "visibleTransmittance",
+    "visibleReflectanceFront",
+    "visibleReflectanceBack",
+    "infraredTransmittance",
+    "infraredEmissivityFront",
+    "infraredEmissivityBack"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "createGlazingMaterial"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "group": "order",
+        "order": 5
+      }
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "ID",
+          "de": "ID"
+        },
+        "group": "identity",
+        "order": 10
+      }
+    },
+    "name": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "identity",
+        "order": 15
+      }
+    },
+    "thicknessM": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Thickness",
+          "de": "Dicke"
+        },
+        "group": "thermal",
+        "order": 20,
+        "unit": "m"
+      }
+    },
+    "conductivityWMK": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Conductivity",
+          "de": "Wärmeleitfähigkeit"
+        },
+        "group": "thermal",
+        "order": 21,
+        "unit": "W/(m·K)"
+      }
+    },
+    "solarTransmittance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Solar transmittance",
+          "de": "Solarer Transmissionsgrad"
+        },
+        "group": "thermal",
+        "order": 22,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "solarReflectanceFront": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Solar reflectance, front",
+          "de": "Solarer Reflexionsgrad vorn"
+        },
+        "group": "thermal",
+        "order": 23,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "solarReflectanceBack": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Solar reflectance, back",
+          "de": "Solarer Reflexionsgrad hinten"
+        },
+        "group": "thermal",
+        "order": 24,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "visibleTransmittance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Visible transmittance",
+          "de": "Lichttransmissionsgrad"
+        },
+        "group": "thermal",
+        "order": 25,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "visibleReflectanceFront": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Visible reflectance, front",
+          "de": "Lichtreflexionsgrad vorn"
+        },
+        "group": "thermal",
+        "order": 26,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "visibleReflectanceBack": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Visible reflectance, back",
+          "de": "Lichtreflexionsgrad hinten"
+        },
+        "group": "thermal",
+        "order": 27,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "infraredTransmittance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Infrared transmittance",
+          "de": "Infrarot-Transmissionsgrad"
+        },
+        "group": "thermal",
+        "order": 28,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "infraredEmissivityFront": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Emissivity, front",
+          "de": "Emissionsgrad vorn"
+        },
+        "group": "thermal",
+        "order": 29,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    },
+    "infraredEmissivityBack": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Emissivity, back",
+          "de": "Emissionsgrad hinten"
+        },
+        "group": "thermal",
+        "order": 30,
+        "displayUnit": "%",
+        "displayFactor": 100
+      }
+    }
+  },
+  "x-semio-energy-row-birth": {
+    "row": "StateGlazingMaterial",
+    "fields": [
+      {
+        "field": "id",
+        "input": "id",
+        "storage": "fixed"
+      },
+      {
+        "field": "name",
+        "input": "name",
+        "storage": "sealed"
+      },
+      {
+        "field": "thickness_m",
+        "input": "thickness_m",
+        "storage": "fixed"
+      },
+      {
+        "field": "conductivity_w_m_k",
+        "input": "conductivity_w_m_k",
+        "storage": "fixed"
+      },
+      {
+        "field": "solar_transmittance",
+        "input": "solar_transmittance",
+        "storage": "fixed"
+      },
+      {
+        "field": "solar_reflectance_front",
+        "input": "solar_reflectance_front",
+        "storage": "fixed"
+      },
+      {
+        "field": "solar_reflectance_back",
+        "input": "solar_reflectance_back",
+        "storage": "fixed"
+      },
+      {
+        "field": "visible_transmittance",
+        "input": "visible_transmittance",
+        "storage": "fixed"
+      },
+      {
+        "field": "visible_reflectance_front",
+        "input": "visible_reflectance_front",
+        "storage": "fixed"
+      },
+      {
+        "field": "visible_reflectance_back",
+        "input": "visible_reflectance_back",
+        "storage": "fixed"
+      },
+      {
+        "field": "infrared_transmittance",
+        "input": "infrared_transmittance",
+        "storage": "fixed"
+      },
+      {
+        "field": "infrared_emissivity_front",
+        "input": "infrared_emissivity_front",
+        "storage": "fixed"
+      },
+      {
+        "field": "infrared_emissivity_back",
+        "input": "infrared_emissivity_back",
+        "storage": "fixed"
+      }
+    ],
+    "recreation": "exact"
+  },
+  "x-semio-energy-operation": {
+    "category": "create-row",
+    "row": "StateGlazingMaterial",
+    "branchType": "ModelMaterialState",
+    "branch": "materials",
+    "collection": "glazing_materials",
+    "key": "id",
+    "inverse": "DeleteGlazingMaterial",
+    "labels": {
+      "en": "Create glazing pane",
+      "de": "Glasscheibe erstellen"
+    },
+    "semantics": {
+      "verb": "create",
+      "entity": "glazing-material",
+      "kind": "create-glazing-material",
+      "record": "CreatedGlazingMaterial"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored row violates its declared field bounds."
+      },
+      "duplicate": {
+        "level": "fatal",
+        "code": "mutation.duplicate-id",
+        "message": "An object with this identity already exists."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The authored insertion rank is past the end of the collection."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The creation makes no change."
+      },
+      "reference": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The original referenced entity does not exist."
+      }
+    },
+    "validationBeforeRank": false,
+    "defaultRank": "explicit",
+    "name": "name",
+    "nameValidation": "verbatim",
+    "unique": false
+  }
+}

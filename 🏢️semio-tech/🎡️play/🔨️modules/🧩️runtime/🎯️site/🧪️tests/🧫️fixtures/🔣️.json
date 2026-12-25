@@ -1,0 +1,78 @@
+{
+  "catalog": {
+    "host": "play.example.test",
+    "groups": [
+      {
+        "id": "design",
+        "panes": [
+          {
+            "variant": "cad"
+          },
+          {
+            "variant": "forms"
+          }
+        ]
+      },
+      {
+        "id": "assembly",
+        "panes": [
+          {
+            "variant": "puzzle"
+          }
+        ]
+      }
+    ]
+  },
+  "sites": {
+    "forms": {
+      "host": "forms.example.test",
+      "title": {
+        "en": "Forms · semio"
+      },
+      "panes": [
+        "forms"
+      ]
+    },
+    "broken": {
+      "host": "x.example.test",
+      "title": {
+        "en": "x"
+      },
+      "panes": [
+        "absent"
+      ]
+    }
+  },
+  "selections": [
+    {
+      "id": null,
+      "standalone": false,
+      "host": "play.example.test",
+      "title": "semio · Play",
+      "panes": [
+        "cad",
+        "forms",
+        "puzzle"
+      ]
+    },
+    {
+      "id": "forms",
+      "standalone": true,
+      "host": "forms.example.test",
+      "title": "Forms · semio",
+      "panes": [
+        "forms"
+      ]
+    }
+  ],
+  "refusals": [
+    {
+      "id": "absent-site",
+      "error": "Unknown static site"
+    },
+    {
+      "id": "broken",
+      "error": "names no authored pane"
+    }
+  ]
+}

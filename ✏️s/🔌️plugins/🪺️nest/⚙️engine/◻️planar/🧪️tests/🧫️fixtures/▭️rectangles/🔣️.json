@@ -1,0 +1,14 @@
+{"description":"Two rectangle sizes, quarter turns, unlimited sheets; basic violations.","seed":1,
+"parts":[{"outline":{"rectangle":[30,20]},"quantity":10,"rotation":{"step":90}},{"outline":{"rectangle":[12,9]},"quantity":10,"rotation":{"step":90}}],
+"stock":[{"outline":{"rectangle":[200,100]},"quantity":null}],
+"expect":{"placed":20,"unplaced":0,"usedStock":1},
+"checks":[
+{"name":"separate","layout":[{"part":0,"x":0,"y":0},{"part":1,"x":30.01,"y":0}],"violations":[]},
+{"name":"overlapping","layout":[{"part":0,"x":0,"y":0},{"part":1,"x":25,"y":0}],"violations":["overlap"]},
+{"name":"outside","layout":[{"part":0,"x":180,"y":0}],"violations":["outside-stock"]},
+{"name":"eighth turn","layout":[{"part":0,"x":50,"y":50,"angle":45}],"violations":["rotation"]},
+{"name":"mirrored","layout":[{"part":0,"x":50,"y":0,"mirrored":true}],"violations":["mirroring"]},
+{"name":"twice","layout":[{"part":0,"x":0,"y":0},{"part":0,"x":100,"y":0}],"violations":["duplicate"]},
+{"name":"no such copy","layout":[{"part":0,"copy":99,"x":0,"y":0}],"violations":["unknown-instance"]},
+{"name":"no such stock","layout":[{"part":0,"stock":3,"x":0,"y":0}],"violations":["unknown-stock"]}
+]}

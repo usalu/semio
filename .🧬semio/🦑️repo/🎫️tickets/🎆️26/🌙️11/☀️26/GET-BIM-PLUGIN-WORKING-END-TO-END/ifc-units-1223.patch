@@ -1,0 +1,2321 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+index 65d74de..b85be1a 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -11467,6 +11467,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-ifc-geometry",
+  "semio-s-artifact-stdio-json",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-xml",
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🧫️fixtures/footing.ifc b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🧫️fixtures/footing.ifc
+index e5d131b..d84420e 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🧫️fixtures/footing.ifc
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🧫️fixtures/footing.ifc
+@@ -5,7 +5,7 @@ FILE_NAME('','2026-12-22T06:24:56',(''),(''),'IfcOpenShell 0.8.4-e8eb5e4','IfcOp
+ FILE_SCHEMA(('IFC4'));
+ ENDSEC;
+ DATA;
+-#1=IFCPROJECT('1MCzxPnl102f4qIk7WRR1r',$,'P',$,$,$,$,$,$);
++#1=IFCPROJECT('1MCzxPnl102f4qIk7WRR1r',$,'P',$,$,$,$,$,#12);
+ #2=IFCSITE('3ttAusdkf1J9S11rLKihsM',$,'Site',$,$,$,$,$,$,$,$,$,$,$);
+ #3=IFCBUILDING('1Nzp4u1mr5wA3cbcRQEbDv',$,'Building',$,$,$,$,$,$,$,$,$);
+ #4=IFCBUILDINGSTOREY('3sqbVtbw13oRm$y39M8na_',$,'Ground',$,$,$,$,$,$,0.);
+@@ -15,5 +15,7 @@ DATA;
+ #8=IFCFOOTING('3Gzd6wrt18CB0_dEMd5Di8',$,'F1',$,$,$,$,$,$);
+ #9=IFCFOOTING('2acbfYQ6L7fex7Yg8J9T0G',$,'F2',$,$,$,$,$,$);
+ #10=IFCRELCONTAINEDINSPATIALSTRUCTURE('03_Bqce3TACxo$GnYH9mcg',$,$,$,(#8,#9),#4);
++#11=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
++#12=IFCUNITASSIGNMENT((#11));
+ ENDSEC;
+ END-ISO-10303-21;
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
+index caf0b66..377bfd4 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
+@@ -165,6 +165,15 @@ pub const NOTES: &[(&str, &str, &str)] = &[
+     ("schedule-not-hours", "{0}: the schedule '{1}' is not a window of hours (for example Office 08-18) and the loads run all year", "{0}: der Zeitplan '{1}' ist kein Stundenfenster (zum Beispiel Büro 08-18), die Lasten laufen ganzjährig"),
+     ("no-ventilation", "{0}: the ventilation of a space that is neither heated nor cooled is not written", "{0}: die Lüftung eines weder beheizten noch gekühlten Raums wird nicht geschrieben"),
+     ("more-notes", "{0} further notes are not listed", "{0} weitere Hinweise sind nicht aufgeführt"),
++    ("ifc-angle-unit-assumed", "the plane angle unit of the file is missing or invalid: angles were read as radians", "Die Winkeleinheit der Datei fehlt oder ist ungültig: Winkel wurden als Radiant gelesen"),
++    ("ifc-area-unit-assumed", "the area unit of the file is missing or invalid: areas were read as square metres", "Die Flächeneinheit der Datei fehlt oder ist ungültig: Flächen wurden als Quadratmeter gelesen"),
++    ("ifc-length-unit-assumed", "the length unit of the file is missing or invalid: lengths were read as metres", "Die Längeneinheit der Datei fehlt oder ist ungültig: Längen wurden als Meter gelesen"),
++    ("ifc-map-unit-assumed", "the map coordinates state no readable unit of their own: they were read in the project unit {0}", "Die Kartenkoordinaten nennen keine lesbare eigene Einheit: sie wurden in der Projekteinheit {0} gelesen"),
++    ("ifc-map-scale-unit", "the map scale {0} leaves out the units (project {1}, map {2}): it would mean a factor of {3} between model and map, so the factor {0} was used", "der Kartenmassstab {0} übergeht die Einheiten (Projekt {1}, Karte {2}): er würde den Faktor {3} zwischen Modell und Karte bedeuten, daher wurde der Faktor {0} verwendet"),
++    ("ifc-map-scale-unusual", "the map scale {0} means a factor of {1} between model and map, which is no surveying factor: it was kept unchanged", "der Kartenmassstab {0} bedeutet den Faktor {1} zwischen Modell und Karte, was kein Vermessungsfaktor ist: er wurde unverändert übernommen"),
++    ("ifc-map-unit-from-scale", "the map system names no unit: it was taken from the scale {0} (project unit {1}), so eastings, northings and height were read in metres", "das Kartensystem nennt keine Einheit: sie wurde aus dem Massstab {0} übernommen (Projekteinheit {1}), daher wurden Rechtswert, Hochwert und Höhe in Metern gelesen"),
++    ("ifc-value-unit-assumed", "a unit a value names itself is invalid: the unit of the file was used for it", "Eine an einem Wert angegebene Einheit ist ungültig: dafür wurde die Einheit der Datei verwendet"),
++    ("ifc-volume-unit-assumed", "the volume unit of the file is missing or invalid: volumes were read as cubic metres", "Die Volumeneinheit der Datei fehlt oder ist ungültig: Volumen wurden als Kubikmeter gelesen"),
+ ];
+ 
+ fn text(table: &'static [(&str, &str, &str)], code: &str, german: bool) -> Option<&'static str> {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
+index e190abd..0e255d6 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
+@@ -471,6 +471,42 @@
+   "more-notes": {
+    "en": "{0} further notes are not listed",
+    "de": "{0} weitere Hinweise sind nicht aufgeführt"
++  },
++  "ifc-angle-unit-assumed": {
++   "en": "the plane angle unit of the file is missing or invalid: angles were read as radians",
++   "de": "Die Winkeleinheit der Datei fehlt oder ist ungültig: Winkel wurden als Radiant gelesen"
++  },
++  "ifc-area-unit-assumed": {
++   "en": "the area unit of the file is missing or invalid: areas were read as square metres",
++   "de": "Die Flächeneinheit der Datei fehlt oder ist ungültig: Flächen wurden als Quadratmeter gelesen"
++  },
++  "ifc-length-unit-assumed": {
++   "en": "the length unit of the file is missing or invalid: lengths were read as metres",
++   "de": "Die Längeneinheit der Datei fehlt oder ist ungültig: Längen wurden als Meter gelesen"
++  },
++  "ifc-map-unit-assumed": {
++   "en": "the map coordinates state no readable unit of their own: they were read in the project unit {0}",
++   "de": "Die Kartenkoordinaten nennen keine lesbare eigene Einheit: sie wurden in der Projekteinheit {0} gelesen"
++  },
++  "ifc-map-scale-unit": {
++   "en": "the map scale {0} leaves out the units (project {1}, map {2}): it would mean a factor of {3} between model and map, so the factor {0} was used",
++   "de": "der Kartenmassstab {0} übergeht die Einheiten (Projekt {1}, Karte {2}): er würde den Faktor {3} zwischen Modell und Karte bedeuten, daher wurde der Faktor {0} verwendet"
++  },
++  "ifc-map-scale-unusual": {
++   "en": "the map scale {0} means a factor of {1} between model and map, which is no surveying factor: it was kept unchanged",
++   "de": "der Kartenmassstab {0} bedeutet den Faktor {1} zwischen Modell und Karte, was kein Vermessungsfaktor ist: er wurde unverändert übernommen"
++  },
++  "ifc-map-unit-from-scale": {
++   "en": "the map system names no unit: it was taken from the scale {0} (project unit {1}), so eastings, northings and height were read in metres",
++   "de": "das Kartensystem nennt keine Einheit: sie wurde aus dem Massstab {0} übernommen (Projekteinheit {1}), daher wurden Rechtswert, Hochwert und Höhe in Metern gelesen"
++  },
++  "ifc-value-unit-assumed": {
++   "en": "a unit a value names itself is invalid: the unit of the file was used for it",
++   "de": "Eine an einem Wert angegebene Einheit ist ungültig: dafür wurde die Einheit der Datei verwendet"
++  },
++  "ifc-volume-unit-assumed": {
++   "en": "the volume unit of the file is missing or invalid: volumes were read as cubic metres",
++   "de": "Die Volumeneinheit der Datei fehlt oder ist ungültig: Volumen wurden als Kubikmeter gelesen"
+   }
+  }
+ }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🦀️.rs
+index fa0b7c2..59d7cf4 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🦀️.rs
+@@ -8,6 +8,7 @@ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Geometry;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_stdio_contract::part21::{parse_part21, Part21Document, Part21Header, Part21Instance};
++use std::borrow::Cow;
+ use std::future::Future;
+ use std::pin::Pin;
+ use std::task::{Context, Poll, Waker};
+@@ -199,7 +200,7 @@ impl IfcCursor {
+             let Some((schema, header)) = self.header.take() else { return Err(NOT_PART21.to_string()) };
+             let document = Part21Document { header, instances: std::mem::take(&mut self.instances) };
+             let geometry = std::mem::take(&mut self.geometry);
+-            self.mapping = Some(Box::pin(async move { map(schema, &document, geometry).await }));
++            self.mapping = Some(Box::pin(async move { map(schema, Cow::Owned(document), geometry).await }));
+         }
+         let Some(mapping) = self.mapping.as_mut() else { return Ok(None) };
+         match mapping.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🦀️.rs
+new file mode 100644
+index 0000000..ba72a86
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🦀️.rs
+@@ -0,0 +1,499 @@
++//! 📏️ The one place an IFC import turns a number of the file into a model quantity: before the mapping reads anything, every length, area, volume and plane angle of the document is rewritten in metres, square
++//! metres, cubic metres and radians, and the unit assignment then states exactly those. Directions, ratios, counts and compound plane angles (degrees by definition) keep their numbers. Units are resolved by
++//! [`LengthUnitWork`]; a unit a value or a map coordinate system names itself wins over the assigned one; a missing or invalid unit is read as the SI unit and reported.
++//! The eastings, northings and height of an `IfcMapConversion` are in the unit of its target system (else of the project) and its `Scale` converts project units into that unit, so both are restated in metres.
++//! Only the georeference is concerned: `Scale` never touches building geometry. A missing `Scale` is a physical factor of 1.0.
++//! This deviates from the schema, whose literal default is 1.0 on the raw numbers: where project and map unit differ that would make a building in millimetres 1000 times its size on a map in metres, which no file means.
++//! The physical factor of a stated `Scale` is `Scale × map unit / project unit`, both units in metres. Within 1 % of 1.0 it is a surveying factor and kept. Within 1 % of the ratio of the two units the `Scale` left the units out: it is
++//! divided by that ratio, so 0.9996 between millimetres and metres stays 0.9996 and 1.0 stays 1.0, and reported. Any other factor is kept and reported.
++//! IFC 2x3 states the same conversion in the property sets `ePSet_MapConversion` and `ePSet_ProjectedCRS`, whose `MapUnit` is a unit name.
++//! A map system without a unit of its own is in metres when `Scale` is within 1 % of the project unit expressed in metres; else it is read in the project unit. A note says which.
++//! 📎 https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcrepresentationresource/lexical/ifcmapconversion.htm
++//! 📎 https://www.buildingsmart.org/wp-content/uploads/2020/02/User-Guide-for-Geo-referencing-in-IFC-v2.0.pdf
++
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::{bilingual, Note};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{refs, text, Geometry};
++use crate::standards::v1::subsets::any::io::import::ifc::spatial::string_of;
++use crate::standards::v1::subsets::any::io::import::ifc::{pace, pause, STRIDE};
++use semio_s_artifact_stdio_contract::part21::{Part21Document, Part21Instance, Part21Value};
++use semio_s_artifact_stdio_ifc_geometry::graph::{GeometryConstituent, GeometryEntity, GeometryGraph, GeometryStandard};
++use semio_s_artifact_stdio_ifc_geometry::units::{LengthUnitControl, LengthUnitLimits, LengthUnitResult, LengthUnitWork, UnitKind};
++use std::borrow::Cow;
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 🏷️ The instances a unit resolution reads.
++const DECLARING: [&str; 10] = ["IFCPROJECT", "IFCUNITASSIGNMENT", "IFCSIUNIT", "IFCCONVERSIONBASEDUNIT", "IFCCONVERSIONBASEDUNITWITHOFFSET", "IFCCONTEXTDEPENDENTUNIT", "IFCDERIVEDUNIT", "IFCMONETARYUNIT", "IFCMEASUREWITHUNIT", "IFCDIMENSIONALEXPONENTS"];
++
++/// 📚️ The unit declarations of a document as the graph the resolver reads.
++struct Declarations<'a> {
++    rows: Vec<&'a Part21Instance>,
++    standard: GeometryStandard,
++}
++
++impl GeometryGraph for Declarations<'_> {
++    type Value = Part21Value;
++
++    fn standard(&self) -> GeometryStandard {
++        self.standard
++    }
++
++    fn len(&self) -> usize {
++        self.rows.len()
++    }
++
++    fn source_identity(&self) -> usize {
++        self.rows.as_ptr() as usize
++    }
++
++    fn entity(&self, index: usize) -> Option<GeometryEntity<'_, Self::Value>> {
++        let instance = self.rows.get(index)?;
++        let (name, args) = instance.entities.first()?;
++        Some(GeometryEntity { id: instance.id, name, args, constituent_count: instance.entities.len() })
++    }
++
++    fn constituent(&self, instance: usize, index: usize) -> Option<GeometryConstituent<'_, Self::Value>> {
++        let (name, args) = self.rows.get(instance)?.entities.get(index)?;
++        Some(GeometryConstituent { name, args })
++    }
++}
++
++/// 🔢️ SI units per source unit and the unit that states them, `None` for a missing or invalid unit.
++async fn resolve(graph: &Declarations<'_>, mut work: LengthUnitWork) -> Option<(u64, f64)> {
++    loop {
++        let result = work.advance(graph, 0, STRIDE, &mut |_| LengthUnitControl::Continue);
++        match result {
++            LengthUnitResult::Pending => pause().await,
++            LengthUnitResult::Resolved { unit, metres_per_unit, .. } => return Some((unit, metres_per_unit)),
++            _ => return None,
++        }
++    }
++}
++
++/// 📐️ The kind of quantity a typed value or a physical quantity names.
++fn kind_of(name: &str) -> Option<UnitKind> {
++    match name.to_ascii_uppercase().as_str() {
++        "IFCLENGTHMEASURE" | "IFCPOSITIVELENGTHMEASURE" | "IFCNONNEGATIVELENGTHMEASURE" | "IFCQUANTITYLENGTH" => Some(UnitKind::Length),
++        "IFCAREAMEASURE" | "IFCQUANTITYAREA" => Some(UnitKind::Area),
++        "IFCVOLUMEMEASURE" | "IFCQUANTITYVOLUME" => Some(UnitKind::Volume),
++        "IFCPLANEANGLEMEASURE" | "IFCPOSITIVEPLANEANGLEMEASURE" => Some(UnitKind::PlaneAngle),
++        _ => None,
++    }
++}
++
++/// 🔎️ The kinds of the typed measures inside `value`.
++fn kinds_in(value: &Part21Value, found: &mut BTreeSet<UnitKind>) {
++    match value {
++        Part21Value::Typed { name, items } => {
++            found.extend(kind_of(name));
++            items.iter().for_each(|item| kinds_in(item, found));
++        }
++        Part21Value::List(items) => items.iter().for_each(|item| kinds_in(item, found)),
++        _ => {}
++    }
++}
++
++/// 🏷️ The values of an instance that may name their own unit: the unit and the kinds of those values.
++fn named_unit(name: &str, args: &[Part21Value]) -> Option<(u64, BTreeSet<UnitKind>)> {
++    let (values, unit) = match name {
++        "IFCQUANTITYLENGTH" | "IFCQUANTITYAREA" | "IFCQUANTITYVOLUME" => return Some((args.get(2)?.as_ref_id()?, kind_of(name).into_iter().collect())),
++        "IFCPROPERTYSINGLEVALUE" => (args.get(2)?, args.get(3)?),
++        "IFCPROPERTYENUMERATION" => (args.get(1)?, args.get(2)?),
++        _ => return None,
++    };
++    let unit = unit.as_ref_id()?;
++    let mut kinds = BTreeSet::new();
++    kinds_in(values, &mut kinds);
++    Some((unit, kinds))
++}
++
++/// ✖️ Every number inside `value` multiplied by `factor`.
++fn times(value: &mut Part21Value, factor: f64) {
++    if factor == 1.0 {
++        return;
++    }
++    match value {
++        Part21Value::Real(_) | Part21Value::Int(_) => {
++            if let Some(product) = value.as_real().map(|number| number * factor).filter(|product| product.is_finite()) {
++                *value = Part21Value::Real(product.into());
++            }
++        }
++        Part21Value::List(items) | Part21Value::Typed { items, .. } => items.iter_mut().for_each(|item| times(item, factor)),
++        _ => {}
++    }
++}
++
++/// ✖️ Every typed measure inside `value` in SI units.
++fn measures(value: &mut Part21Value, factors: &BTreeMap<UnitKind, f64>) {
++    match value {
++        Part21Value::Typed { name, items } => match kind_of(name) {
++            Some(kind) => items.iter_mut().for_each(|item| times(item, factors[&kind])),
++            None => items.iter_mut().for_each(|item| measures(item, factors)),
++        },
++        Part21Value::List(items) => items.iter_mut().for_each(|item| measures(item, factors)),
++        _ => {}
++    }
++}
++
++/// 📏️ The untyped length arguments of an entity.
++fn length_arguments(entity: &str) -> &'static [usize] {
++    match entity {
++        "IFCCARTESIANPOINT" | "IFCCARTESIANPOINTLIST2D" | "IFCCARTESIANPOINTLIST3D" => &[0],
++        "IFCRECTANGLEPROFILEDEF" => &[3, 4],
++        "IFCCIRCLEPROFILEDEF" => &[3],
++        "IFCISHAPEPROFILEDEF" => &[3, 4, 5, 6, 7],
++        "IFCEXTRUDEDAREASOLID" | "IFCMATERIALLAYERSETUSAGE" => &[3],
++        "IFCMATERIALLAYER" | "IFCCIRCLE" => &[1],
++        "IFCSITE" => &[11],
++        "IFCBUILDING" => &[9, 10],
++        "IFCBUILDINGSTOREY" => &[9],
++        "IFCSTAIRFLIGHT" => &[10, 11],
++        "IFCDOOR" | "IFCWINDOW" => &[8, 9],
++        _ => &[],
++    }
++}
++
++/// 📐️ How far a factor may be from the value it stands for: a surveying factor from 1.0, a `Scale` from a unit or a ratio of units.
++const SURVEY: f64 = 0.01;
++
++/// 🎯️ Whether `value` lies within [`SURVEY`] of `target`.
++fn near(value: f64, target: f64) -> bool {
++    (value / target - 1.0).abs() <= SURVEY
++}
++
++/// 🗺️ The physical factor between model and map of a stated `Scale` between a project and a map unit given in metres, and the note it leaves.
++fn physical_scale(stated: f64, project: f64, map: f64) -> (f64, Option<Note>) {
++    let ratio = map / project;
++    let factor = stated * ratio;
++    if near(factor, 1.0) {
++        (factor, None)
++    } else if near(factor, ratio) {
++        let note = Note::new("ifc-map-scale-unit").arg(figure(stated)).arg(symbol(project)).arg(symbol(map)).arg(figure(factor));
++        (stated, Some(note))
++    } else {
++        (factor, Some(Note::new("ifc-map-scale-unusual").arg(figure(stated)).arg(figure(factor))))
++    }
++}
++
++/// 🧭️ The `Scale` that says a map system without a unit of its own is in metres: the project unit expressed in metres.
++fn metric_by_scale(stated: Option<f64>, project: f64) -> Option<f64> {
++    stated.filter(|&stated| !near(project, 1.0) && near(stated, project))
++}
++
++/// 📝️ The note a map unit taken from the `Scale` leaves.
++fn unit_from_scale(stated: f64, project: f64) -> Note {
++    Note::new("ifc-map-unit-from-scale").arg(figure(stated)).arg(symbol(project))
++}
++
++/// 🔢️ A number of a note: rounded to six decimals.
++fn figure(value: f64) -> String {
++    ((value * 1e6).round() / 1e6).to_string()
++}
++
++/// 📏️ Metres per unit of a `MapUnit` written as a name in `ePSet_ProjectedCRS`.
++fn metres_of(name: &str) -> Option<f64> {
++    Some(match name.chars().filter(char::is_ascii_alphabetic).collect::<String>().to_ascii_uppercase().as_str() {
++        "M" | "METRE" | "METER" => 1.0,
++        "MM" | "MILLIMETRE" | "MILLIMETER" => 1e-3,
++        "CM" | "CENTIMETRE" | "CENTIMETER" => 1e-2,
++        "KM" | "KILOMETRE" | "KILOMETER" => 1e3,
++        "FT" | "FOOT" | "FEET" => 0.3048,
++        "FTUS" | "USSURVEYFOOT" => 1200.0 / 3937.0,
++        "IN" | "INCH" => 0.0254,
++        _ => return None,
++    })
++}
++
++/// 🔤️ The symbol of the length unit of `metres` metres.
++fn symbol(metres: f64) -> String {
++    let known = [("m", 1.0), ("mm", 1e-3), ("cm", 1e-2), ("km", 1e3), ("ft", 0.3048), ("US survey ft", 1200.0 / 3937.0), ("in", 0.0254)];
++    known.into_iter().find(|(_, unit)| (metres / unit - 1.0).abs() < 1e-9).map_or_else(|| format!("{metres} m"), |(name, _)| name.to_string())
++}
++
++struct Factors {
++    rows: BTreeMap<u64, f64>,
++    assigned: BTreeMap<UnitKind, f64>,
++    named: BTreeMap<(u64, UnitKind), f64>,
++    conversions: BTreeMap<u64, f64>,
++    scales: BTreeMap<u64, f64>,
++    systems: BTreeSet<u64>,
++    metre: u64,
++}
++
++impl Factors {
++    fn apply(&self, id: u64, name: &str, args: &mut [Part21Value]) {
++        if let Some(&scale) = self.scales.get(&id) {
++            let at = if name == "IFCMAPCONVERSION" { 7 } else { 2 };
++            match args.get_mut(at) {
++                Some(Part21Value::Typed { items, .. }) => items.iter_mut().for_each(|item| *item = Part21Value::Real(scale.into())),
++                Some(value) => *value = Part21Value::Real(scale.into()),
++                None => {}
++            }
++        }
++        if let Some(&factor) = self.rows.get(&id) {
++            if let Some(value) = args.get_mut(2) {
++                times(value, factor);
++            }
++            if let Some(unit) = args.get_mut(3) {
++                *unit = Part21Value::Unset;
++            }
++            return;
++        }
++        let length = self.assigned[&UnitKind::Length];
++        match name {
++            "IFCMEASUREWITHUNIT" | "IFCDIMENSIONALEXPONENTS" => {}
++            "IFCQUANTITYLENGTH" | "IFCQUANTITYAREA" | "IFCQUANTITYVOLUME" => {
++                let kind = kind_of(name).unwrap_or(UnitKind::Length);
++                let named = args.get(2).and_then(Part21Value::as_ref_id).and_then(|unit| self.named.get(&(unit, kind)).copied());
++                if let Some(value) = args.get_mut(3) {
++                    times(value, named.unwrap_or(self.assigned[&kind]));
++                }
++                if let Some(unit) = args.get_mut(2).filter(|_| named.is_some()) {
++                    *unit = Part21Value::Unset;
++                }
++            }
++            "IFCPROPERTYSINGLEVALUE" | "IFCPROPERTYENUMERATION" => {
++                let (values, unit) = if name == "IFCPROPERTYSINGLEVALUE" { (2, 3) } else { (1, 2) };
++                let named = args.get(unit).and_then(Part21Value::as_ref_id);
++                let mut factors = self.assigned.clone();
++                let mut own = false;
++                for (kind, factor) in &mut factors {
++                    if let Some(found) = named.and_then(|unit| self.named.get(&(unit, *kind))) {
++                        (*factor, own) = (*found, true);
++                    }
++                }
++                if let Some(value) = args.get_mut(values) {
++                    measures(value, &factors);
++                }
++                if let Some(unit) = args.get_mut(unit).filter(|_| own) {
++                    *unit = Part21Value::Unset;
++                }
++            }
++            "IFCMAPCONVERSION" => {
++                let Some(&map) = self.conversions.get(&id) else { return };
++                args.iter_mut().skip(2).take(3).for_each(|value| times(value, map));
++            }
++            "IFCPROJECTEDCRS" => {
++                if let Some(unit) = args.get_mut(6).filter(|_| self.systems.contains(&id)) {
++                    *unit = Part21Value::Ref(self.metre);
++                }
++            }
++            _ => {
++                let untyped = length_arguments(name);
++                for (at, value) in args.iter_mut().enumerate() {
++                    if untyped.contains(&at) {
++                        times(value, length);
++                    } else {
++                        measures(value, &self.assigned);
++                    }
++                }
++            }
++        }
++    }
++}
++
++/// 🏷️ The note a unit of `kind` that is missing or invalid leaves.
++fn assumed(kind: UnitKind) -> &'static str {
++    match kind {
++        UnitKind::Length => "ifc-length-unit-assumed",
++        UnitKind::Area => "ifc-area-unit-assumed",
++        UnitKind::Volume => "ifc-volume-unit-assumed",
++        UnitKind::PlaneAngle => "ifc-angle-unit-assumed",
++    }
++}
++
++fn si_unit(id: u64, kind: UnitKind) -> Part21Instance {
++    let name = |value: &str| Part21Value::Enum(value.to_string());
++    Part21Instance { id, entities: vec![("IFCSIUNIT".to_string(), vec![Part21Value::Derived, name(kind.unit_type()), Part21Value::Unset, name(kind.si_name())])] }
++}
++
++/// 📏️ Rewrites `document` and `geometry` in SI units and returns what had to be assumed. A file already in SI units is left as it is; it hands the turn back every [`STRIDE`] instances.
++pub async fn to_si(schema: Schema, document: &mut Cow<'_, Part21Document>, geometry: &mut Geometry) -> Vec<String> {
++    let mut assigned = BTreeMap::new();
++    let mut units = BTreeMap::new();
++    let mut named = BTreeMap::new();
++    let mut conversions = BTreeMap::new();
++    let mut scales = BTreeMap::new();
++    let mut omissions = Vec::new();
++    let mut systems = BTreeSet::new();
++    let mut present = BTreeSet::new();
++    let mut unresolved = false;
++    let mut unstated = false;
++    let mut rows = BTreeMap::new();
++    {
++        let source: &Part21Document = document;
++        let standard = if schema == Schema::Ifc2x3 { GeometryStandard::Ifc2x3 } else { GeometryStandard::Ifc4 };
++        let mut graph = Declarations { rows: Vec::new(), standard };
++        let mut wanted = BTreeSet::new();
++        let mut maps = Vec::new();
++        let mut targets = BTreeMap::new();
++        let mut sets = Vec::new();
++        let mut system_rows = BTreeSet::new();
++        for (index, instance) in source.instances.iter().enumerate() {
++            pace(index).await;
++            let declares = match instance.entities.as_slice() {
++                [(name, _)] => DECLARING.iter().any(|entity| name.eq_ignore_ascii_case(entity)),
++                parts => parts.iter().any(|(name, _)| name.to_ascii_uppercase().ends_with("UNIT")),
++            };
++            if declares {
++                graph.rows.push(instance);
++            }
++            let Some((name, args)) = instance.entities.first() else { continue };
++            let name = name.to_ascii_uppercase();
++            if let Some((unit, kinds)) = named_unit(&name, args) {
++                wanted.extend(kinds.into_iter().map(|kind| (unit, kind)));
++            }
++            match name.as_str() {
++                "IFCMAPCONVERSION" => maps.push((instance.id, args.get(1).and_then(Part21Value::as_ref_id), args.get(7).and_then(Part21Value::as_real))),
++                "IFCPROJECTEDCRS" => {
++                    if let Some(unit) = args.get(6).and_then(Part21Value::as_ref_id) {
++                        targets.insert(instance.id, unit);
++                        wanted.insert((unit, UnitKind::Length));
++                    }
++                }
++                "IFCQUANTITYLENGTH" | "IFCQUANTITYAREA" | "IFCQUANTITYVOLUME" => present.extend(kind_of(&name)),
++                "IFCPROPERTYSET" => match args.get(2).and_then(Part21Value::as_str) {
++                    Some(set) if set.eq_ignore_ascii_case("ePSet_MapConversion") => sets.push(refs(args, 4)),
++                    Some(set) if set.eq_ignore_ascii_case("ePSet_ProjectedCRS") => system_rows.extend(refs(args, 4)),
++                    _ => {}
++                },
++                "IFCMEASUREWITHUNIT" => {}
++                _ => args.iter().for_each(|value| kinds_in(value, &mut present)),
++            }
++        }
++        let project = graph.rows.iter().find(|instance| instance.entity("IFCPROJECT").is_some()).map(|instance| instance.id);
++        let limits = LengthUnitLimits { entities: graph.rows.len().max(1), ..LengthUnitLimits::default() };
++        for kind in UnitKind::ALL {
++            let found = match project {
++                Some(project) => resolve(&graph, LengthUnitWork::of_kind(kind, project, 0, limits)).await,
++                None => None,
++            };
++            if let Some((unit, factor)) = found {
++                units.insert(kind, unit);
++                assigned.insert(kind, factor);
++            } else {
++                assigned.insert(kind, 1.0);
++            }
++        }
++        for (unit, kind) in wanted {
++            match resolve(&graph, LengthUnitWork::of_unit(kind, unit, 0, limits)).await {
++                Some((_, factor)) => {
++                    named.insert((unit, kind), factor);
++                }
++                None => unresolved = true,
++            }
++        }
++        for (conversion, target, stated) in maps {
++            let project = assigned[&UnitKind::Length];
++            let own = target.and_then(|target| targets.get(&target)).and_then(|unit| named.get(&(*unit, UnitKind::Length))).copied();
++            let told = metric_by_scale(stated, project).filter(|_| own.is_none());
++            let map = own.unwrap_or(if told.is_some() { 1.0 } else { project });
++            conversions.insert(conversion, map);
++            omissions.extend(told.map(|stated| unit_from_scale(stated, project)));
++            if let Some(stated) = stated {
++                let (scale, note) = physical_scale(stated, project, map);
++                if scale != stated {
++                    scales.insert(conversion, scale);
++                }
++                omissions.extend(note);
++            }
++            unstated |= own.is_none() && told.is_none() && project != 1.0;
++            if let Some(target) = target.filter(|target| targets.contains_key(target) && own.is_some_and(|own| own != 1.0)) {
++                systems.insert(target);
++            }
++        }
++        if !sets.is_empty() {
++            let project = assigned[&UnitKind::Length];
++            let members: BTreeSet<u64> = sets.iter().flatten().chain(&system_rows).copied().collect();
++            let mut values = BTreeMap::new();
++            for (index, instance) in source.instances.iter().enumerate() {
++                pace(index).await;
++                if let Some(args) = instance.entity("IFCPROPERTYSINGLEVALUE").filter(|_| members.contains(&instance.id)) {
++                    values.insert(instance.id, args);
++                }
++            }
++            let stated = system_rows.iter().filter_map(|id| values.get(id)).find(|args| text(args, 0) == "MapUnit").and_then(|args| args.get(2)).and_then(string_of);
++            let own = stated.as_deref().and_then(metres_of);
++            for members in sets {
++                let scale = members.iter().filter_map(|id| values.get(id)).find(|args| text(args, 0) == "Scale").and_then(|args| args.get(2)).and_then(Part21Value::as_typed).and_then(|(_, items)| items.first()?.as_real());
++                let told = metric_by_scale(scale, project).filter(|_| own.is_none());
++                let metres = own.unwrap_or(if told.is_some() { 1.0 } else { project });
++                omissions.extend(told.map(|stated| unit_from_scale(stated, project)));
++                let mut placed = false;
++                for id in members {
++                    let Some(args) = values.get(&id) else { continue };
++                    match text(args, 0).as_str() {
++                        "Eastings" | "Northings" | "OrthogonalHeight" => {
++                            let unit = args.get(3).and_then(Part21Value::as_ref_id).and_then(|unit| named.get(&(unit, UnitKind::Length))).copied();
++                            rows.insert(id, unit.unwrap_or(metres));
++                            placed = true;
++                        }
++                        "Scale" => {
++                            let Some((_, [value])) = args.get(2).and_then(Part21Value::as_typed) else { continue };
++                            let Some(stated) = value.as_real() else { continue };
++                            let (scale, note) = physical_scale(stated, project, metres);
++                            rows.insert(id, 1.0);
++                            if scale != stated {
++                                scales.insert(id, scale);
++                            }
++                            omissions.extend(note);
++                        }
++                        _ => {}
++                    }
++                }
++                unstated |= placed && own.is_none() && told.is_none() && (project != 1.0 || stated.is_some());
++            }
++        }
++    }
++    let mut notes: Vec<Note> = UnitKind::ALL.into_iter().filter(|kind| !units.contains_key(kind) && (*kind == UnitKind::Length || present.contains(kind))).map(|kind| Note::new(assumed(kind))).collect();
++    if unresolved {
++        notes.push(Note::new("ifc-value-unit-assumed"));
++    }
++    if unstated {
++        notes.push(Note::new("ifc-map-unit-assumed").arg(symbol(assigned[&UnitKind::Length])));
++    }
++    notes.extend(omissions);
++    let notes: Vec<String> = notes.iter().map(bilingual).collect();
++    if scales.is_empty() && assigned.values().chain(named.values()).chain(rows.values()).all(|factor| *factor == 1.0) {
++        return notes;
++    }
++    let length = assigned[&UnitKind::Length];
++    for (index, point) in geometry.points.values_mut().enumerate() {
++        pace(index).await;
++        point.iter_mut().for_each(|number| *number *= length);
++    }
++    for (index, rows) in geometry.lists.values_mut().enumerate() {
++        pace(index).await;
++        rows.iter_mut().flatten().for_each(|number| *number *= length);
++    }
++    let document = document.to_mut();
++    let last = document.instances.iter().map(|instance| instance.id).chain(geometry.points.keys().chain(geometry.directions.keys()).chain(geometry.lists.keys()).chain(geometry.members.keys()).copied()).max().unwrap_or_default();
++    let metre = last + 1;
++    let replaced: BTreeMap<u64, (u64, UnitKind)> = UnitKind::ALL.into_iter().zip(1..).filter(|(kind, _)| assigned[kind] != 1.0).filter_map(|(kind, offset)| units.get(&kind).map(|unit| (*unit, (metre + offset, kind)))).collect();
++    let factors = Factors { rows, assigned, named, conversions, scales, systems, metre };
++    for (index, instance) in document.instances.iter_mut().enumerate() {
++        pace(index).await;
++        let id = instance.id;
++        for (name, args) in &mut instance.entities {
++            let name = name.to_ascii_uppercase();
++            if name == "IFCUNITASSIGNMENT" {
++                if let Some(Part21Value::List(items)) = args.first_mut() {
++                    for item in items {
++                        if let Some((stated, _)) = item.as_ref_id().and_then(|unit| replaced.get(&unit)) {
++                            *item = Part21Value::Ref(*stated);
++                        }
++                    }
++                }
++                continue;
++            }
++            factors.apply(id, &name, args);
++        }
++    }
++    document.instances.push(si_unit(metre, UnitKind::Length));
++    document.instances.extend(replaced.into_values().map(|(stated, kind)| si_unit(stated, kind)));
++    notes
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔬️unit/🦀️.rs
+new file mode 100644
+index 0000000..c08bae1
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,131 @@
++//! 🧪️ One small house stated in metres, millimetres, feet and degrees imports as one model; the expected numbers are independent of the importer (`🔮️oracle`).
++
++use super::to_si;
++use crate::standards::v1::subsets::any::io::import::ifc::import_ifc2x3;
++use crate::standards::v1::subsets::any::io::import::ifc::stream::IfcCursor;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Geometry;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, OpeningKind, Profile, PropertyValue, TopConstraint};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_stdio_contract::part21::{parse_part21, Part21Document};
++use std::borrow::Cow;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("the fixture is JSON")
++}
++
++fn texts(list: &serde_json::Value) -> Vec<&str> {
++    list.as_array().expect("a list").iter().map(|text| text.as_str().expect("a text")).collect()
++}
++
++fn check(model: &ModelSnapshot, expected: &serde_json::Value, tolerance: f64, case: &str) {
++    let near = |found: f64, pointer: &str| {
++        let wanted = expected.pointer(pointer).and_then(serde_json::Value::as_f64).expect(pointer);
++        assert!((found - wanted).abs() <= tolerance, "{case} {pointer}: {found} against {wanted}");
++    };
++    near(model.sites["site-1"].elevation, "/siteElevation");
++    near(model.buildings["bldg-1"].elevation, "/buildingElevation");
++    near(model.storeys["st-0"].height, "/storeyHeights/st-0");
++    near(model.storeys["st-1"].height, "/storeyHeights/st-1");
++    let wall = &model.walls["w-1"];
++    let Axis::Line { end, .. } = &wall.axis else { panic!("{case}: a straight wall") };
++    near(end.x, "/wall/end/0");
++    near(end.y, "/wall/end/1");
++    near(wall.base_offset, "/wall/baseOffset");
++    let TopConstraint::Unconnected { height } = wall.top else { panic!("{case}: a free wall") };
++    near(height, "/wall/height");
++    let layers = &model.wall_types[&wall.wall_type].layers;
++    near(layers[0].thickness, "/wall/layers/0");
++    near(layers[1].thickness, "/wall/layers/1");
++    let opening = &model.openings["o-1"];
++    let OpeningKind::Window { window_type } = &opening.kind else { panic!("{case}: a window") };
++    let window = &model.window_types[window_type];
++    near(opening.offset, "/opening/offset");
++    near(opening.sill_override.unwrap_or(window.sill), "/opening/sill");
++    near(opening.width.unwrap_or(window.width), "/opening/width");
++    near(opening.height.unwrap_or(window.height), "/opening/height");
++    let slab = &model.slabs["sl-1"];
++    near(model.slab_types[&slab.slab_type].layers[0].thickness, "/slab/thickness");
++    near(slab.offset, "/slab/offset");
++    near(slab.boundary[2].point.x, "/slab/far/0");
++    near(slab.boundary[2].point.y, "/slab/far/1");
++    let column = &model.columns["c-1"];
++    near(column.position.x, "/column/position/0");
++    near(column.position.y, "/column/position/1");
++    let TopConstraint::Unconnected { height } = column.top else { panic!("{case}: a free column") };
++    near(height, "/column/height");
++    let Profile::Circle { diameter } = model.column_types[&column.column_type].profile else { panic!("{case}: a round column") };
++    near(diameter, "/column/diameter");
++    let grid = model.grids.values().next().expect("a grid line");
++    near(grid.start.x, "/grid/start/0");
++    near(grid.end.x, "/grid/end/0");
++    for (name, value) in model.properties["w-1"]["Custom"].iter() {
++        let number = match value {
++            PropertyValue::Length { value } | PropertyValue::Area { value } | PropertyValue::Volume { value } | PropertyValue::Angle { value } | PropertyValue::Real { value } => *value,
++            PropertyValue::Integer { value } => {
++                assert_eq!(*value, 3, "{case}: a count keeps its number");
++                continue;
++            }
++            other => panic!("{case} {name}: {other:?}"),
++        };
++        near(number, &format!("/properties/{name}"));
++    }
++}
++
++#[test]
++fn the_same_house_in_every_unit_is_the_same_model_by_both_readers() {
++    let fixture = fixture();
++    let tolerance = fixture["tolerance"].as_f64().expect("tolerance");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let name = case["name"].as_str().expect("name");
++        let file: String = case["file"].as_array().expect("a file").iter().map(|line| format!("{}\n", line.as_str().expect("a line"))).collect();
++        let expected = texts(&case["notes"]);
++        let mut cursor = IfcCursor::default();
++        cursor.push(file.as_bytes()).expect("the stream takes the file");
++        for (model, notes) in [import_ifc2x3(file.as_bytes()).expect("the file imports"), cursor.finish().expect("the stream imports")] {
++            assert_eq!(notes, expected, "{name}");
++            check(&model, &fixture["expected"], tolerance, name);
++        }
++    }
++}
++
++/// 📍️ A case that states a point has it in metres afterwards: no map scale touches geometry.
++fn check_point(document: &Part21Document, case: &serde_json::Value) {
++    let Some(wanted) = case["point"].as_array() else { return };
++    let found = document.instances.iter().filter_map(|instance| instance.entity("IFCCARTESIANPOINT")).next().and_then(|args| args[0].as_list()).expect("a point");
++    for (found, wanted) in found.iter().zip(wanted) {
++        assert!((found.as_real().expect("a number") - wanted.as_f64().expect("a number")).abs() <= 1e-9, "{}: {found:?}", case["name"]);
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_map_conversion_is_restated_in_metres() {
++    for case in fixture()["mapConversions"].as_array().expect("cases") {
++        let name = case["name"].as_str().expect("name");
++        let parsed = parse_part21(case["file"].as_str().expect("a file")).expect("the text is Part-21");
++        let mut document = Cow::Borrowed(&parsed);
++        assert_eq!(to_si(Schema::Ifc4, &mut document, &mut Geometry::default()).await, texts(&case["notes"]), "{name}");
++        check_point(&document, case);
++        let conversion = document.instances.iter().find_map(|instance| instance.entity("IFCMAPCONVERSION")).expect("a conversion");
++        for (at, wanted) in [2, 3, 4, 7].into_iter().zip(case["eastingsNorthingsHeightScale"].as_array().expect("numbers")) {
++            let found = conversion[at].as_real();
++            assert!(match (found, wanted.as_f64()) { (Some(found), Some(wanted)) => (found - wanted).abs() <= 1e-9, (found, wanted) => found.is_none() && wanted.is_none() }, "{name} argument {at}: {found:?}");
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_map_conversion_property_sets_are_restated_in_metres() {
++    for case in fixture()["propertySetConversions"].as_array().expect("cases") {
++        let name = case["name"].as_str().expect("name");
++        let parsed = parse_part21(case["file"].as_str().expect("a file")).expect("the text is Part-21");
++        let mut document = Cow::Borrowed(&parsed);
++        assert_eq!(to_si(Schema::Ifc2x3, &mut document, &mut Geometry::default()).await, texts(&case["notes"]), "{name}");
++        check_point(&document, case);
++        for (property, wanted) in ["Eastings", "Northings", "OrthogonalHeight", "Scale"].into_iter().zip(case["eastingsNorthingsHeightScale"].as_array().expect("numbers")) {
++            let row = document.instances.iter().filter_map(|instance| instance.entity("IFCPROPERTYSINGLEVALUE")).find(|args| args[0].as_str() == Some(property));
++            let found = row.and_then(|args| args[2].as_typed()).and_then(|(_, items)| items[0].as_real());
++            assert!(match (found, wanted.as_f64()) { (Some(found), Some(wanted)) => (found - wanted).abs() <= 1e-9, (found, wanted) => found.is_none() && wanted.is_none() }, "{name} {property}: {found:?}");
++        }
++    }
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔮️oracle/🐍️.py b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔮️oracle/🐍️.py
+new file mode 100644
+index 0000000..0e2bf3e
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔮️oracle/🐍️.py
+@@ -0,0 +1,147 @@
++"""🔮️ A second reading of the fixture files with its own Part-21 reader and unit arithmetic (IfcOpenShell is not installed): every file states the same house."""
++import json
++import math
++import pathlib
++import re
++
++FIXTURE = json.loads((pathlib.Path(__file__).parents[2] / "🧫️fixtures" / "🔣️.json").read_text(encoding="utf-8"))
++PREFIX = {"$": 1.0, ".MILLI.": 1e-3}
++KIND = {"LENGTHUNIT": 1, "AREAUNIT": 2, "VOLUMEUNIT": 3, "PLANEANGLEUNIT": 1}
++
++
++def split(text):
++    parts, depth, quoted, current = [], 0, False, ""
++    for char in text:
++        quoted ^= char == "'"
++        depth += 0 if quoted else (char == "(") - (char == ")")
++        if char == "," and not depth and not quoted:
++            parts.append(current)
++            current = ""
++        else:
++            current += char
++    return parts + [current]
++
++
++def read(lines):
++    rows = {}
++    for line in lines:
++        match = re.fullmatch(r"#(\d+)=(\w+)\((.*)\);", line)
++        if match:
++            rows["#" + match[1]] = (match[2], split(match[3]))
++    return rows
++
++
++def items(value):
++    return [item for item in split(value[1:-1]) if item]
++
++
++def factor(rows, ref):
++    name, args = rows[ref]
++    if name == "IFCSIUNIT":
++        return PREFIX[args[2]] ** KIND[args[1].strip(".")]
++    measure, base = rows[args[3]][1]
++    value = float(measure[measure.index("(") + 1 : -1])
++    return value * factor(rows, base) if value > 0 else None
++
++
++def assigned(rows):
++    found = {key: 1.0 for key in KIND}
++    project = next(args for name, args in rows.values() if name == "IFCPROJECT")
++    for ref in items(rows[project[8]][1][0]) if project[8] != "$" else []:
++        found[rows[ref][1][1].strip(".")] = factor(rows, ref) or 1.0
++    return found
++
++
++def near(value, target):
++    return abs(value / target - 1.0) <= 0.01
++
++
++def physical(stated, project, map_unit):
++    """The factor between model and map and what has to be said about it: none stated means 1; near the ratio of the units, the units were left out."""
++    if stated is None:
++        return 1.0, None
++    factor = stated * map_unit / project
++    if near(factor, 1.0):
++        return factor, None
++    if near(factor, map_unit / project):
++        return stated, "leaves out the units"
++    return factor, "no surveying factor"
++
++
++def judge(case, rows, project, named, numbers, stated):
++    expected = case["eastingsNorthingsHeightScale"]
++    from_scale = named is None and stated is not None and not near(project, 1.0) and near(stated, project)
++    map_unit = named or (1.0 if from_scale else project)
++    scale, said = physical(stated, project, map_unit)
++    same([value * map_unit for value in numbers], expected[:3], case["name"])
++    same(scale, 1.0 if expected[3] is None else expected[3], case["name"])
++    for phrase in ("leaves out the units", "no surveying factor"):
++        assert (said == phrase) == any(phrase in note for note in case["notes"]), (case["name"], phrase)
++    assert from_scale == any("taken from the scale" in note for note in case["notes"]), case["name"]
++    assert (named is None and not from_scale and project != 1.0) == any("no readable unit" in note for note in case["notes"]), case["name"]
++    if "point" in case:
++        point = next(args for name, args in rows.values() if name == "IFCCARTESIANPOINT")
++        same([float(value) * project for value in items(point[0])], case["point"], case["name"])
++
++
++def house(rows):
++    unit = assigned(rows)
++    length = unit["LENGTHUNIT"]
++    of = lambda name: [args for kind, args in rows.values() if kind == name]
++    one = lambda name: of(name)[0]
++    point = lambda ref: [float(v) * length for v in items(rows[ref][1][0])]
++    origin = lambda placement: point(rows[rows[placement][1][1]][1][0])
++    body = lambda product: next(rows[rows[r][1][3][1:-1]][1] for r in items(rows[product[6]][1][2]) if rows[r][1][1] == "'Body'")
++    wall, hole, column, grid_axis = one("IFCWALLSTANDARDCASE"), one("IFCOPENINGELEMENT"), one("IFCCOLUMN"), one("IFCGRIDAXIS")
++    slab = body(one("IFCSLAB"))
++    ends = lambda curve: [point(ref) for ref in items(rows[curve][1][0])]
++    axis = next(rows[rows[r][1][3][1:-1]][1] for r in items(rows[wall[6]][1][2]) if rows[r][1][1] == "'Axis'")
++    properties = {}
++    for args in of("IFCPROPERTYSINGLEVALUE"):
++        kind, value = args[2][:-1].split("(")
++        scale = {"IFCLENGTHMEASURE": length, "IFCAREAMEASURE": unit["AREAUNIT"], "IFCVOLUMEMEASURE": unit["VOLUMEUNIT"], "IFCPLANEANGLEMEASURE": unit["PLANEANGLEUNIT"]}.get(kind, 1.0)
++        properties[args[0].strip("'")] = float(value) * (factor(rows, args[3]) if args[3] != "$" else scale)
++    properties.pop("Count")
++    storeys = of("IFCBUILDINGSTOREY")
++    return {
++        "siteElevation": float(one("IFCSITE")[11]) * length,
++        "buildingElevation": (float(one("IFCBUILDING")[9]) - float(one("IFCSITE")[11])) * length,
++        "storeyHeights": {"st-0": (float(storeys[1][9]) - float(storeys[0][9])) * length, "st-1": float(one("IFCQUANTITYLENGTH")[3]) * length},
++        "wall": {"end": [v for v in ends("#" + next(k for k, row in rows.items() if row[1] is axis)[1:])[1]], "height": float(body(wall)[3]) * length, "baseOffset": origin(wall[5])[2], "layers": [float(args[1]) * length for args in of("IFCMATERIALLAYER")]},
++        "opening": {"offset": origin(hole[5])[0], "sill": origin(hole[5])[2], "width": float(rows[body(hole)[0]][1][3]) * length, "height": float(body(hole)[3]) * length},
++        "slab": {"thickness": float(slab[3]) * length, "offset": point(rows[slab[1]][1][0])[2] + float(slab[3]) * length, "far": ends(rows[slab[0]][1][2])[2]},
++        "column": {"position": origin(column[5])[:2], "diameter": 2 * float(one("IFCCIRCLEPROFILEDEF")[3]) * length, "height": float(body(column)[3]) * length},
++        "grid": {"start": ends(grid_axis[1])[0], "end": ends(grid_axis[1])[1]},
++        "properties": properties,
++    }
++
++
++def same(found, expected, path):
++    if isinstance(expected, dict):
++        assert found.keys() == expected.keys(), path
++        for key in expected:
++            same(found[key], expected[key], f"{path}.{key}")
++    elif isinstance(expected, list):
++        assert len(found) == len(expected), path
++        for index, (a, b) in enumerate(zip(found, expected)):
++            same(a, b, f"{path}[{index}]")
++    else:
++        assert math.isclose(found, expected, abs_tol=FIXTURE["tolerance"]), (path, found, expected)
++
++
++for case in FIXTURE["cases"]:
++    same(house(read(case["file"])), FIXTURE["expected"], case["name"])
++for case in FIXTURE["mapConversions"]:
++    rows = read(line + ";" for line in case["file"].split(";") if line.startswith("#"))
++    project = assigned(rows)["LENGTHUNIT"]
++    crs, conversion = rows["#5"][1], rows["#6"][1]
++    named = factor(rows, crs[6]) if crs[6] != "$" else None
++    judge(case, rows, project, named, [float(v) for v in conversion[2:5]], None if conversion[7] == "$" else float(conversion[7]))
++NAMES = {"METRE": 1.0, "FOOT": 0.3048}
++for case in FIXTURE["propertySetConversions"]:
++    rows = read(line + ";" for line in case["file"].split(";") if line.startswith("#"))
++    project = assigned(rows)["LENGTHUNIT"]
++    values = {args[0].strip("'"): args[2][args[2].index("(") + 1 : -1] for name, args in rows.values() if name == "IFCPROPERTYSINGLEVALUE"}
++    named = NAMES[values["MapUnit"].strip("'")] if "MapUnit" in values else None
++    judge(case, rows, project, named, [float(values[name]) for name in ("Eastings", "Northings", "OrthogonalHeight")], float(values["Scale"]) if "Scale" in values else None)
++print("ok")
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..b443d90
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧫️fixtures/🔣️.json
+@@ -0,0 +1,1062 @@
++{
++ "tolerance": 1e-06,
++ "expected": {
++  "siteElevation": 408,
++  "buildingElevation": 0,
++  "storeyHeights": {
++   "st-0": 3,
++   "st-1": 2.8
++  },
++  "wall": {
++   "end": [
++    5,
++    0
++   ],
++   "height": 3,
++   "baseOffset": 0,
++   "layers": [
++    0.25,
++    0.05
++   ]
++  },
++  "opening": {
++   "offset": 2,
++   "sill": 0.9,
++   "width": 1.5,
++   "height": 1.2
++  },
++  "slab": {
++   "thickness": 0.2,
++   "offset": 0,
++   "far": [
++    5,
++    4
++   ]
++  },
++  "column": {
++   "position": [
++    4,
++    3
++   ],
++   "diameter": 0.3,
++   "height": 3
++  },
++  "grid": {
++   "start": [
++    -1,
++    0
++   ],
++   "end": [
++    6,
++    0
++   ]
++  },
++  "properties": {
++   "Run": 5,
++   "Face": 15,
++   "Bulk": 4.5,
++   "Tilt": 0.5235987755982988,
++   "Gap": 0.025,
++   "Share": 0.5
++  }
++ },
++ "cases": [
++  {
++   "name": "metres",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('h.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC2X3'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
++    "#2=IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);",
++    "#3=IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);",
++    "#4=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);",
++    "#5=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#6=IFCUNITASSIGNMENT((#1,#2,#3,#4));",
++    "#7=IFCDIRECTION((0.,0.,1.));",
++    "#8=IFCPROJECT('0000000000000000000007',$,'House',$,$,$,$,$,#6);",
++    "#9=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#10=IFCAXIS2PLACEMENT3D(#9,$,$);",
++    "#11=IFCLOCALPLACEMENT($,#10);",
++    "#12=IFCSITE('0000000000000000000011',$,'Plot',$,'site-1',#11,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#13=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#14=IFCAXIS2PLACEMENT3D(#13,$,$);",
++    "#15=IFCLOCALPLACEMENT(#11,#14);",
++    "#16=IFCBUILDING('0000000000000000000015',$,'House',$,'bldg-1',#15,$,$,.ELEMENT.,408.,$,$);",
++    "#17=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#18=IFCAXIS2PLACEMENT3D(#17,$,$);",
++    "#19=IFCLOCALPLACEMENT(#15,#18);",
++    "#20=IFCBUILDINGSTOREY('0000000000000000000019',$,'Ground',$,'st-0',#19,$,$,.ELEMENT.,0.);",
++    "#21=IFCCARTESIANPOINT((0.,0.,3.));",
++    "#22=IFCAXIS2PLACEMENT3D(#21,$,$);",
++    "#23=IFCLOCALPLACEMENT(#15,#22);",
++    "#24=IFCBUILDINGSTOREY('0000000000000000000023',$,'Upper',$,'st-1',#23,$,$,.ELEMENT.,3.);",
++    "#25=IFCQUANTITYLENGTH('GrossHeight',$,$,2.8);",
++    "#26=IFCELEMENTQUANTITY('0000000000000000000025',$,'Qto_BuildingStoreyBaseQuantities',$,$,(#25));",
++    "#27=IFCRELDEFINESBYPROPERTIES('0000000000000000000026',$,$,$,(#24),#26);",
++    "#28=IFCRELAGGREGATES('0000000000000000000027',$,$,$,#8,(#12));",
++    "#29=IFCRELAGGREGATES('0000000000000000000028',$,$,$,#12,(#16));",
++    "#30=IFCRELAGGREGATES('0000000000000000000029',$,$,$,#16,(#20,#24));",
++    "#31=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#32=IFCAXIS2PLACEMENT3D(#31,$,$);",
++    "#33=IFCLOCALPLACEMENT(#19,#32);",
++    "#34=IFCCARTESIANPOINT((0.,0.));",
++    "#35=IFCCARTESIANPOINT((5.,0.));",
++    "#36=IFCPOLYLINE((#34,#35));",
++    "#37=IFCCARTESIANPOINT((2.5,0.));",
++    "#38=IFCAXIS2PLACEMENT2D(#37,$);",
++    "#39=IFCRECTANGLEPROFILEDEF(.AREA.,$,#38,5.,0.3);",
++    "#40=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#41=IFCAXIS2PLACEMENT3D(#40,$,$);",
++    "#42=IFCEXTRUDEDAREASOLID(#39,#41,#7,3.);",
++    "#43=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#36));",
++    "#44=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#42));",
++    "#45=IFCPRODUCTDEFINITIONSHAPE($,$,(#43,#44));",
++    "#46=IFCWALLSTANDARDCASE('0000000000000000000045',$,'w-1',$,$,#33,#45,'w-1');",
++    "#47=IFCMATERIAL('Brick');",
++    "#48=IFCMATERIALLAYER(#47,0.25,$);",
++    "#49=IFCMATERIALLAYER(#47,0.05,$);",
++    "#50=IFCMATERIALLAYERSET((#48,#49),'Ext');",
++    "#51=IFCMATERIALLAYERSETUSAGE(#50,.AXIS2.,.POSITIVE.,-0.15);",
++    "#52=IFCRELASSOCIATESMATERIAL('0000000000000000000051',$,$,$,(#46),#51);",
++    "#53=IFCCARTESIANPOINT((2.,0.,0.9));",
++    "#54=IFCAXIS2PLACEMENT3D(#53,$,$);",
++    "#55=IFCLOCALPLACEMENT(#33,#54);",
++    "#56=IFCCARTESIANPOINT((0.,0.));",
++    "#57=IFCAXIS2PLACEMENT2D(#56,$);",
++    "#58=IFCRECTANGLEPROFILEDEF(.AREA.,$,#57,1.5,0.3);",
++    "#59=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#60=IFCAXIS2PLACEMENT3D(#59,$,$);",
++    "#61=IFCEXTRUDEDAREASOLID(#58,#60,#7,1.2);",
++    "#62=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#61));",
++    "#63=IFCPRODUCTDEFINITIONSHAPE($,$,(#62));",
++    "#64=IFCOPENINGELEMENT('0000000000000000000063',$,'o-1',$,$,#55,#63,'o-1');",
++    "#65=IFCRELVOIDSELEMENT('0000000000000000000064',$,$,$,#46,#64);",
++    "#66=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#67=IFCAXIS2PLACEMENT3D(#66,$,$);",
++    "#68=IFCLOCALPLACEMENT(#55,#67);",
++    "#69=IFCWINDOW('0000000000000000000068',$,'o-1',$,$,#68,$,'n-1',1.2,1.5);",
++    "#70=IFCRELFILLSELEMENT('0000000000000000000069',$,$,$,#64,#69);",
++    "#71=IFCCARTESIANPOINT((0.,0.));",
++    "#72=IFCCARTESIANPOINT((5.,0.));",
++    "#73=IFCCARTESIANPOINT((5.,4.));",
++    "#74=IFCCARTESIANPOINT((0.,4.));",
++    "#75=IFCCARTESIANPOINT((0.,0.));",
++    "#76=IFCPOLYLINE((#71,#72,#73,#74,#75));",
++    "#77=IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#76);",
++    "#78=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#79=IFCAXIS2PLACEMENT3D(#78,$,$);",
++    "#80=IFCLOCALPLACEMENT(#19,#79);",
++    "#81=IFCCARTESIANPOINT((0.,0.,-0.2));",
++    "#82=IFCAXIS2PLACEMENT3D(#81,$,$);",
++    "#83=IFCEXTRUDEDAREASOLID(#77,#82,#7,0.2);",
++    "#84=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#83));",
++    "#85=IFCPRODUCTDEFINITIONSHAPE($,$,(#84));",
++    "#86=IFCSLAB('0000000000000000000080',$,'sl-1',$,$,#80,#85,'sl-1',.FLOOR.);",
++    "#87=IFCCARTESIANPOINT((0.,0.));",
++    "#88=IFCAXIS2PLACEMENT2D(#87,$);",
++    "#89=IFCCIRCLEPROFILEDEF(.AREA.,$,#88,0.15);",
++    "#90=IFCCARTESIANPOINT((4.,3.,0.));",
++    "#91=IFCAXIS2PLACEMENT3D(#90,$,$);",
++    "#92=IFCLOCALPLACEMENT(#19,#91);",
++    "#93=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#94=IFCAXIS2PLACEMENT3D(#93,$,$);",
++    "#95=IFCEXTRUDEDAREASOLID(#89,#94,#7,3.);",
++    "#96=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#95));",
++    "#97=IFCPRODUCTDEFINITIONSHAPE($,$,(#96));",
++    "#98=IFCCOLUMN('0000000000000000000092',$,'c-1',$,$,#92,#97,'c-1');",
++    "#99=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000098',$,$,$,(#46,#86,#98),#20);",
++    "#100=IFCCARTESIANPOINT((-1.,0.));",
++    "#101=IFCCARTESIANPOINT((6.,0.));",
++    "#102=IFCPOLYLINE((#100,#101));",
++    "#103=IFCGRIDAXIS('A',#102,.T.);",
++    "#104=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#105=IFCAXIS2PLACEMENT3D(#104,$,$);",
++    "#106=IFCLOCALPLACEMENT(#15,#105);",
++    "#107=IFCGRID('0000000000000000000106',$,'Grid',$,'g-a',#106,$,(#103),(),$);",
++    "#108=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000107',$,$,$,(#107),#16);",
++    "#109=IFCPROPERTYSINGLEVALUE('Run',$,IFCLENGTHMEASURE(5.),$);",
++    "#110=IFCPROPERTYSINGLEVALUE('Face',$,IFCAREAMEASURE(15.),$);",
++    "#111=IFCPROPERTYSINGLEVALUE('Bulk',$,IFCVOLUMEMEASURE(4.5),$);",
++    "#112=IFCPROPERTYSINGLEVALUE('Tilt',$,IFCPLANEANGLEMEASURE(0.5235987755982988),$);",
++    "#113=IFCPROPERTYSINGLEVALUE('Gap',$,IFCLENGTHMEASURE(25.),#5);",
++    "#114=IFCPROPERTYSINGLEVALUE('Share',$,IFCREAL(0.5),$);",
++    "#115=IFCPROPERTYSINGLEVALUE('Count',$,IFCINTEGER(3),$);",
++    "#116=IFCPROPERTYSET('0000000000000000000115',$,'Custom',$,(#109,#110,#111,#112,#113,#114,#115));",
++    "#117=IFCRELDEFINESBYPROPERTIES('0000000000000000000116',$,$,$,(#46),#116);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": []
++  },
++  {
++   "name": "millimetres with prefixed area and volume units",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('h.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC2X3'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#2=IFCSIUNIT(*,.AREAUNIT.,.MILLI.,.SQUARE_METRE.);",
++    "#3=IFCSIUNIT(*,.VOLUMEUNIT.,.MILLI.,.CUBIC_METRE.);",
++    "#4=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);",
++    "#5=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#6=IFCUNITASSIGNMENT((#1,#2,#3,#4));",
++    "#7=IFCDIRECTION((0.,0.,1.));",
++    "#8=IFCPROJECT('0000000000000000000007',$,'House',$,$,$,$,$,#6);",
++    "#9=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#10=IFCAXIS2PLACEMENT3D(#9,$,$);",
++    "#11=IFCLOCALPLACEMENT($,#10);",
++    "#12=IFCSITE('0000000000000000000011',$,'Plot',$,'site-1',#11,$,$,.ELEMENT.,$,$,408000.,$,$);",
++    "#13=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#14=IFCAXIS2PLACEMENT3D(#13,$,$);",
++    "#15=IFCLOCALPLACEMENT(#11,#14);",
++    "#16=IFCBUILDING('0000000000000000000015',$,'House',$,'bldg-1',#15,$,$,.ELEMENT.,408000.,$,$);",
++    "#17=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#18=IFCAXIS2PLACEMENT3D(#17,$,$);",
++    "#19=IFCLOCALPLACEMENT(#15,#18);",
++    "#20=IFCBUILDINGSTOREY('0000000000000000000019',$,'Ground',$,'st-0',#19,$,$,.ELEMENT.,0.);",
++    "#21=IFCCARTESIANPOINT((0.,0.,3000.));",
++    "#22=IFCAXIS2PLACEMENT3D(#21,$,$);",
++    "#23=IFCLOCALPLACEMENT(#15,#22);",
++    "#24=IFCBUILDINGSTOREY('0000000000000000000023',$,'Upper',$,'st-1',#23,$,$,.ELEMENT.,3000.);",
++    "#25=IFCQUANTITYLENGTH('GrossHeight',$,$,2799.9999999999995);",
++    "#26=IFCELEMENTQUANTITY('0000000000000000000025',$,'Qto_BuildingStoreyBaseQuantities',$,$,(#25));",
++    "#27=IFCRELDEFINESBYPROPERTIES('0000000000000000000026',$,$,$,(#24),#26);",
++    "#28=IFCRELAGGREGATES('0000000000000000000027',$,$,$,#8,(#12));",
++    "#29=IFCRELAGGREGATES('0000000000000000000028',$,$,$,#12,(#16));",
++    "#30=IFCRELAGGREGATES('0000000000000000000029',$,$,$,#16,(#20,#24));",
++    "#31=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#32=IFCAXIS2PLACEMENT3D(#31,$,$);",
++    "#33=IFCLOCALPLACEMENT(#19,#32);",
++    "#34=IFCCARTESIANPOINT((0.,0.));",
++    "#35=IFCCARTESIANPOINT((5000.,0.));",
++    "#36=IFCPOLYLINE((#34,#35));",
++    "#37=IFCCARTESIANPOINT((2500.,0.));",
++    "#38=IFCAXIS2PLACEMENT2D(#37,$);",
++    "#39=IFCRECTANGLEPROFILEDEF(.AREA.,$,#38,5000.,300.);",
++    "#40=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#41=IFCAXIS2PLACEMENT3D(#40,$,$);",
++    "#42=IFCEXTRUDEDAREASOLID(#39,#41,#7,3000.);",
++    "#43=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#36));",
++    "#44=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#42));",
++    "#45=IFCPRODUCTDEFINITIONSHAPE($,$,(#43,#44));",
++    "#46=IFCWALLSTANDARDCASE('0000000000000000000045',$,'w-1',$,$,#33,#45,'w-1');",
++    "#47=IFCMATERIAL('Brick');",
++    "#48=IFCMATERIALLAYER(#47,250.,$);",
++    "#49=IFCMATERIALLAYER(#47,50.,$);",
++    "#50=IFCMATERIALLAYERSET((#48,#49),'Ext');",
++    "#51=IFCMATERIALLAYERSETUSAGE(#50,.AXIS2.,.POSITIVE.,-150.);",
++    "#52=IFCRELASSOCIATESMATERIAL('0000000000000000000051',$,$,$,(#46),#51);",
++    "#53=IFCCARTESIANPOINT((2000.,0.,900.));",
++    "#54=IFCAXIS2PLACEMENT3D(#53,$,$);",
++    "#55=IFCLOCALPLACEMENT(#33,#54);",
++    "#56=IFCCARTESIANPOINT((0.,0.));",
++    "#57=IFCAXIS2PLACEMENT2D(#56,$);",
++    "#58=IFCRECTANGLEPROFILEDEF(.AREA.,$,#57,1500.,300.);",
++    "#59=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#60=IFCAXIS2PLACEMENT3D(#59,$,$);",
++    "#61=IFCEXTRUDEDAREASOLID(#58,#60,#7,1200.);",
++    "#62=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#61));",
++    "#63=IFCPRODUCTDEFINITIONSHAPE($,$,(#62));",
++    "#64=IFCOPENINGELEMENT('0000000000000000000063',$,'o-1',$,$,#55,#63,'o-1');",
++    "#65=IFCRELVOIDSELEMENT('0000000000000000000064',$,$,$,#46,#64);",
++    "#66=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#67=IFCAXIS2PLACEMENT3D(#66,$,$);",
++    "#68=IFCLOCALPLACEMENT(#55,#67);",
++    "#69=IFCWINDOW('0000000000000000000068',$,'o-1',$,$,#68,$,'n-1',1200.,1500.);",
++    "#70=IFCRELFILLSELEMENT('0000000000000000000069',$,$,$,#64,#69);",
++    "#71=IFCCARTESIANPOINT((0.,0.));",
++    "#72=IFCCARTESIANPOINT((5000.,0.));",
++    "#73=IFCCARTESIANPOINT((5000.,4000.));",
++    "#74=IFCCARTESIANPOINT((0.,4000.));",
++    "#75=IFCCARTESIANPOINT((0.,0.));",
++    "#76=IFCPOLYLINE((#71,#72,#73,#74,#75));",
++    "#77=IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#76);",
++    "#78=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#79=IFCAXIS2PLACEMENT3D(#78,$,$);",
++    "#80=IFCLOCALPLACEMENT(#19,#79);",
++    "#81=IFCCARTESIANPOINT((0.,0.,-200.));",
++    "#82=IFCAXIS2PLACEMENT3D(#81,$,$);",
++    "#83=IFCEXTRUDEDAREASOLID(#77,#82,#7,200.);",
++    "#84=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#83));",
++    "#85=IFCPRODUCTDEFINITIONSHAPE($,$,(#84));",
++    "#86=IFCSLAB('0000000000000000000080',$,'sl-1',$,$,#80,#85,'sl-1',.FLOOR.);",
++    "#87=IFCCARTESIANPOINT((0.,0.));",
++    "#88=IFCAXIS2PLACEMENT2D(#87,$);",
++    "#89=IFCCIRCLEPROFILEDEF(.AREA.,$,#88,150.);",
++    "#90=IFCCARTESIANPOINT((4000.,3000.,0.));",
++    "#91=IFCAXIS2PLACEMENT3D(#90,$,$);",
++    "#92=IFCLOCALPLACEMENT(#19,#91);",
++    "#93=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#94=IFCAXIS2PLACEMENT3D(#93,$,$);",
++    "#95=IFCEXTRUDEDAREASOLID(#89,#94,#7,3000.);",
++    "#96=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#95));",
++    "#97=IFCPRODUCTDEFINITIONSHAPE($,$,(#96));",
++    "#98=IFCCOLUMN('0000000000000000000092',$,'c-1',$,$,#92,#97,'c-1');",
++    "#99=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000098',$,$,$,(#46,#86,#98),#20);",
++    "#100=IFCCARTESIANPOINT((-1000.,0.));",
++    "#101=IFCCARTESIANPOINT((6000.,0.));",
++    "#102=IFCPOLYLINE((#100,#101));",
++    "#103=IFCGRIDAXIS('A',#102,.T.);",
++    "#104=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#105=IFCAXIS2PLACEMENT3D(#104,$,$);",
++    "#106=IFCLOCALPLACEMENT(#15,#105);",
++    "#107=IFCGRID('0000000000000000000106',$,'Grid',$,'g-a',#106,$,(#103),(),$);",
++    "#108=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000107',$,$,$,(#107),#16);",
++    "#109=IFCPROPERTYSINGLEVALUE('Run',$,IFCLENGTHMEASURE(5000.),$);",
++    "#110=IFCPROPERTYSINGLEVALUE('Face',$,IFCAREAMEASURE(15000000.),$);",
++    "#111=IFCPROPERTYSINGLEVALUE('Bulk',$,IFCVOLUMEMEASURE(4500000000.),$);",
++    "#112=IFCPROPERTYSINGLEVALUE('Tilt',$,IFCPLANEANGLEMEASURE(0.5235987755982988),$);",
++    "#113=IFCPROPERTYSINGLEVALUE('Gap',$,IFCLENGTHMEASURE(25.),#5);",
++    "#114=IFCPROPERTYSINGLEVALUE('Share',$,IFCREAL(0.5),$);",
++    "#115=IFCPROPERTYSINGLEVALUE('Count',$,IFCINTEGER(3),$);",
++    "#116=IFCPROPERTYSET('0000000000000000000115',$,'Custom',$,(#109,#110,#111,#112,#113,#114,#115));",
++    "#117=IFCRELDEFINESBYPROPERTIES('0000000000000000000116',$,$,$,(#46),#116);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": []
++  },
++  {
++   "name": "feet, square feet, cubic feet and degrees",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('h.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC2X3'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);",
++    "#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
++    "#3=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.3048),#2);",
++    "#4=IFCCONVERSIONBASEDUNIT(#1,.LENGTHUNIT.,'FOOT',#3);",
++    "#5=IFCDIMENSIONALEXPONENTS(2,0,0,0,0,0,0);",
++    "#6=IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);",
++    "#7=IFCMEASUREWITHUNIT(IFCAREAMEASURE(0.09290304),#6);",
++    "#8=IFCCONVERSIONBASEDUNIT(#5,.AREAUNIT.,'SQUARE FOOT',#7);",
++    "#9=IFCDIMENSIONALEXPONENTS(3,0,0,0,0,0,0);",
++    "#10=IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);",
++    "#11=IFCMEASUREWITHUNIT(IFCVOLUMEMEASURE(0.028316846592),#10);",
++    "#12=IFCCONVERSIONBASEDUNIT(#9,.VOLUMEUNIT.,'CUBIC FOOT',#11);",
++    "#13=IFCDIMENSIONALEXPONENTS(0,0,0,0,0,0,0);",
++    "#14=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);",
++    "#15=IFCMEASUREWITHUNIT(IFCPLANEANGLEMEASURE(0.017453292519943295),#14);",
++    "#16=IFCCONVERSIONBASEDUNIT(#13,.PLANEANGLEUNIT.,'DEGREE',#15);",
++    "#17=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#18=IFCUNITASSIGNMENT((#4,#8,#12,#16));",
++    "#19=IFCDIRECTION((0.,0.,1.));",
++    "#20=IFCPROJECT('0000000000000000000019',$,'House',$,$,$,$,$,#18);",
++    "#21=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#22=IFCAXIS2PLACEMENT3D(#21,$,$);",
++    "#23=IFCLOCALPLACEMENT($,#22);",
++    "#24=IFCSITE('0000000000000000000023',$,'Plot',$,'site-1',#23,$,$,.ELEMENT.,$,$,1338.5826771653542,$,$);",
++    "#25=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#26=IFCAXIS2PLACEMENT3D(#25,$,$);",
++    "#27=IFCLOCALPLACEMENT(#23,#26);",
++    "#28=IFCBUILDING('0000000000000000000027',$,'House',$,'bldg-1',#27,$,$,.ELEMENT.,1338.5826771653542,$,$);",
++    "#29=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#30=IFCAXIS2PLACEMENT3D(#29,$,$);",
++    "#31=IFCLOCALPLACEMENT(#27,#30);",
++    "#32=IFCBUILDINGSTOREY('0000000000000000000031',$,'Ground',$,'st-0',#31,$,$,.ELEMENT.,0.);",
++    "#33=IFCCARTESIANPOINT((0.,0.,9.84251968503937));",
++    "#34=IFCAXIS2PLACEMENT3D(#33,$,$);",
++    "#35=IFCLOCALPLACEMENT(#27,#34);",
++    "#36=IFCBUILDINGSTOREY('0000000000000000000035',$,'Upper',$,'st-1',#35,$,$,.ELEMENT.,9.84251968503937);",
++    "#37=IFCQUANTITYLENGTH('GrossHeight',$,$,9.186351706036744);",
++    "#38=IFCELEMENTQUANTITY('0000000000000000000037',$,'Qto_BuildingStoreyBaseQuantities',$,$,(#37));",
++    "#39=IFCRELDEFINESBYPROPERTIES('0000000000000000000038',$,$,$,(#36),#38);",
++    "#40=IFCRELAGGREGATES('0000000000000000000039',$,$,$,#20,(#24));",
++    "#41=IFCRELAGGREGATES('0000000000000000000040',$,$,$,#24,(#28));",
++    "#42=IFCRELAGGREGATES('0000000000000000000041',$,$,$,#28,(#32,#36));",
++    "#43=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#44=IFCAXIS2PLACEMENT3D(#43,$,$);",
++    "#45=IFCLOCALPLACEMENT(#31,#44);",
++    "#46=IFCCARTESIANPOINT((0.,0.));",
++    "#47=IFCCARTESIANPOINT((16.404199475065617,0.));",
++    "#48=IFCPOLYLINE((#46,#47));",
++    "#49=IFCCARTESIANPOINT((8.202099737532809,0.));",
++    "#50=IFCAXIS2PLACEMENT2D(#49,$);",
++    "#51=IFCRECTANGLEPROFILEDEF(.AREA.,$,#50,16.404199475065617,0.9842519685039369);",
++    "#52=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#53=IFCAXIS2PLACEMENT3D(#52,$,$);",
++    "#54=IFCEXTRUDEDAREASOLID(#51,#53,#19,9.84251968503937);",
++    "#55=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#48));",
++    "#56=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#54));",
++    "#57=IFCPRODUCTDEFINITIONSHAPE($,$,(#55,#56));",
++    "#58=IFCWALLSTANDARDCASE('0000000000000000000057',$,'w-1',$,$,#45,#57,'w-1');",
++    "#59=IFCMATERIAL('Brick');",
++    "#60=IFCMATERIALLAYER(#59,0.8202099737532808,$);",
++    "#61=IFCMATERIALLAYER(#59,0.16404199475065617,$);",
++    "#62=IFCMATERIALLAYERSET((#60,#61),'Ext');",
++    "#63=IFCMATERIALLAYERSETUSAGE(#62,.AXIS2.,.POSITIVE.,-0.49212598425196846);",
++    "#64=IFCRELASSOCIATESMATERIAL('0000000000000000000063',$,$,$,(#58),#63);",
++    "#65=IFCCARTESIANPOINT((6.561679790026246,0.,2.952755905511811));",
++    "#66=IFCAXIS2PLACEMENT3D(#65,$,$);",
++    "#67=IFCLOCALPLACEMENT(#45,#66);",
++    "#68=IFCCARTESIANPOINT((0.,0.));",
++    "#69=IFCAXIS2PLACEMENT2D(#68,$);",
++    "#70=IFCRECTANGLEPROFILEDEF(.AREA.,$,#69,4.921259842519685,0.9842519685039369);",
++    "#71=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#72=IFCAXIS2PLACEMENT3D(#71,$,$);",
++    "#73=IFCEXTRUDEDAREASOLID(#70,#72,#19,3.9370078740157477);",
++    "#74=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#73));",
++    "#75=IFCPRODUCTDEFINITIONSHAPE($,$,(#74));",
++    "#76=IFCOPENINGELEMENT('0000000000000000000075',$,'o-1',$,$,#67,#75,'o-1');",
++    "#77=IFCRELVOIDSELEMENT('0000000000000000000076',$,$,$,#58,#76);",
++    "#78=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#79=IFCAXIS2PLACEMENT3D(#78,$,$);",
++    "#80=IFCLOCALPLACEMENT(#67,#79);",
++    "#81=IFCWINDOW('0000000000000000000080',$,'o-1',$,$,#80,$,'n-1',3.9370078740157477,4.921259842519685);",
++    "#82=IFCRELFILLSELEMENT('0000000000000000000081',$,$,$,#76,#81);",
++    "#83=IFCCARTESIANPOINT((0.,0.));",
++    "#84=IFCCARTESIANPOINT((16.404199475065617,0.));",
++    "#85=IFCCARTESIANPOINT((16.404199475065617,13.123359580052492));",
++    "#86=IFCCARTESIANPOINT((0.,13.123359580052492));",
++    "#87=IFCCARTESIANPOINT((0.,0.));",
++    "#88=IFCPOLYLINE((#83,#84,#85,#86,#87));",
++    "#89=IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#88);",
++    "#90=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#91=IFCAXIS2PLACEMENT3D(#90,$,$);",
++    "#92=IFCLOCALPLACEMENT(#31,#91);",
++    "#93=IFCCARTESIANPOINT((0.,0.,-0.6561679790026247));",
++    "#94=IFCAXIS2PLACEMENT3D(#93,$,$);",
++    "#95=IFCEXTRUDEDAREASOLID(#89,#94,#19,0.6561679790026247);",
++    "#96=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#95));",
++    "#97=IFCPRODUCTDEFINITIONSHAPE($,$,(#96));",
++    "#98=IFCSLAB('0000000000000000000092',$,'sl-1',$,$,#92,#97,'sl-1',.FLOOR.);",
++    "#99=IFCCARTESIANPOINT((0.,0.));",
++    "#100=IFCAXIS2PLACEMENT2D(#99,$);",
++    "#101=IFCCIRCLEPROFILEDEF(.AREA.,$,#100,0.49212598425196846);",
++    "#102=IFCCARTESIANPOINT((13.123359580052492,9.84251968503937,0.));",
++    "#103=IFCAXIS2PLACEMENT3D(#102,$,$);",
++    "#104=IFCLOCALPLACEMENT(#31,#103);",
++    "#105=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#106=IFCAXIS2PLACEMENT3D(#105,$,$);",
++    "#107=IFCEXTRUDEDAREASOLID(#101,#106,#19,9.84251968503937);",
++    "#108=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#107));",
++    "#109=IFCPRODUCTDEFINITIONSHAPE($,$,(#108));",
++    "#110=IFCCOLUMN('0000000000000000000104',$,'c-1',$,$,#104,#109,'c-1');",
++    "#111=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000110',$,$,$,(#58,#98,#110),#32);",
++    "#112=IFCCARTESIANPOINT((-3.280839895013123,0.));",
++    "#113=IFCCARTESIANPOINT((19.68503937007874,0.));",
++    "#114=IFCPOLYLINE((#112,#113));",
++    "#115=IFCGRIDAXIS('A',#114,.T.);",
++    "#116=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#117=IFCAXIS2PLACEMENT3D(#116,$,$);",
++    "#118=IFCLOCALPLACEMENT(#27,#117);",
++    "#119=IFCGRID('0000000000000000000118',$,'Grid',$,'g-a',#118,$,(#115),(),$);",
++    "#120=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000119',$,$,$,(#119),#28);",
++    "#121=IFCPROPERTYSINGLEVALUE('Run',$,IFCLENGTHMEASURE(16.404199475065617),$);",
++    "#122=IFCPROPERTYSINGLEVALUE('Face',$,IFCAREAMEASURE(161.45865625064582),$);",
++    "#123=IFCPROPERTYSINGLEVALUE('Bulk',$,IFCVOLUMEMEASURE(158.91600024669864),$);",
++    "#124=IFCPROPERTYSINGLEVALUE('Tilt',$,IFCPLANEANGLEMEASURE(30.),$);",
++    "#125=IFCPROPERTYSINGLEVALUE('Gap',$,IFCLENGTHMEASURE(25.),#17);",
++    "#126=IFCPROPERTYSINGLEVALUE('Share',$,IFCREAL(0.5),$);",
++    "#127=IFCPROPERTYSINGLEVALUE('Count',$,IFCINTEGER(3),$);",
++    "#128=IFCPROPERTYSET('0000000000000000000127',$,'Custom',$,(#121,#122,#123,#124,#125,#126,#127));",
++    "#129=IFCRELDEFINESBYPROPERTIES('0000000000000000000128',$,$,$,(#58),#128);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": []
++  },
++  {
++   "name": "metres and degrees",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('h.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC2X3'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
++    "#2=IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);",
++    "#3=IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);",
++    "#4=IFCDIMENSIONALEXPONENTS(0,0,0,0,0,0,0);",
++    "#5=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);",
++    "#6=IFCMEASUREWITHUNIT(IFCPLANEANGLEMEASURE(0.017453292519943295),#5);",
++    "#7=IFCCONVERSIONBASEDUNIT(#4,.PLANEANGLEUNIT.,'DEGREE',#6);",
++    "#8=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#9=IFCUNITASSIGNMENT((#1,#2,#3,#7));",
++    "#10=IFCDIRECTION((0.,0.,1.));",
++    "#11=IFCPROJECT('0000000000000000000010',$,'House',$,$,$,$,$,#9);",
++    "#12=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#13=IFCAXIS2PLACEMENT3D(#12,$,$);",
++    "#14=IFCLOCALPLACEMENT($,#13);",
++    "#15=IFCSITE('0000000000000000000014',$,'Plot',$,'site-1',#14,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#16=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#17=IFCAXIS2PLACEMENT3D(#16,$,$);",
++    "#18=IFCLOCALPLACEMENT(#14,#17);",
++    "#19=IFCBUILDING('0000000000000000000018',$,'House',$,'bldg-1',#18,$,$,.ELEMENT.,408.,$,$);",
++    "#20=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#21=IFCAXIS2PLACEMENT3D(#20,$,$);",
++    "#22=IFCLOCALPLACEMENT(#18,#21);",
++    "#23=IFCBUILDINGSTOREY('0000000000000000000022',$,'Ground',$,'st-0',#22,$,$,.ELEMENT.,0.);",
++    "#24=IFCCARTESIANPOINT((0.,0.,3.));",
++    "#25=IFCAXIS2PLACEMENT3D(#24,$,$);",
++    "#26=IFCLOCALPLACEMENT(#18,#25);",
++    "#27=IFCBUILDINGSTOREY('0000000000000000000026',$,'Upper',$,'st-1',#26,$,$,.ELEMENT.,3.);",
++    "#28=IFCQUANTITYLENGTH('GrossHeight',$,$,2.8);",
++    "#29=IFCELEMENTQUANTITY('0000000000000000000028',$,'Qto_BuildingStoreyBaseQuantities',$,$,(#28));",
++    "#30=IFCRELDEFINESBYPROPERTIES('0000000000000000000029',$,$,$,(#27),#29);",
++    "#31=IFCRELAGGREGATES('0000000000000000000030',$,$,$,#11,(#15));",
++    "#32=IFCRELAGGREGATES('0000000000000000000031',$,$,$,#15,(#19));",
++    "#33=IFCRELAGGREGATES('0000000000000000000032',$,$,$,#19,(#23,#27));",
++    "#34=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#35=IFCAXIS2PLACEMENT3D(#34,$,$);",
++    "#36=IFCLOCALPLACEMENT(#22,#35);",
++    "#37=IFCCARTESIANPOINT((0.,0.));",
++    "#38=IFCCARTESIANPOINT((5.,0.));",
++    "#39=IFCPOLYLINE((#37,#38));",
++    "#40=IFCCARTESIANPOINT((2.5,0.));",
++    "#41=IFCAXIS2PLACEMENT2D(#40,$);",
++    "#42=IFCRECTANGLEPROFILEDEF(.AREA.,$,#41,5.,0.3);",
++    "#43=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#44=IFCAXIS2PLACEMENT3D(#43,$,$);",
++    "#45=IFCEXTRUDEDAREASOLID(#42,#44,#10,3.);",
++    "#46=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#39));",
++    "#47=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#45));",
++    "#48=IFCPRODUCTDEFINITIONSHAPE($,$,(#46,#47));",
++    "#49=IFCWALLSTANDARDCASE('0000000000000000000048',$,'w-1',$,$,#36,#48,'w-1');",
++    "#50=IFCMATERIAL('Brick');",
++    "#51=IFCMATERIALLAYER(#50,0.25,$);",
++    "#52=IFCMATERIALLAYER(#50,0.05,$);",
++    "#53=IFCMATERIALLAYERSET((#51,#52),'Ext');",
++    "#54=IFCMATERIALLAYERSETUSAGE(#53,.AXIS2.,.POSITIVE.,-0.15);",
++    "#55=IFCRELASSOCIATESMATERIAL('0000000000000000000054',$,$,$,(#49),#54);",
++    "#56=IFCCARTESIANPOINT((2.,0.,0.9));",
++    "#57=IFCAXIS2PLACEMENT3D(#56,$,$);",
++    "#58=IFCLOCALPLACEMENT(#36,#57);",
++    "#59=IFCCARTESIANPOINT((0.,0.));",
++    "#60=IFCAXIS2PLACEMENT2D(#59,$);",
++    "#61=IFCRECTANGLEPROFILEDEF(.AREA.,$,#60,1.5,0.3);",
++    "#62=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#63=IFCAXIS2PLACEMENT3D(#62,$,$);",
++    "#64=IFCEXTRUDEDAREASOLID(#61,#63,#10,1.2);",
++    "#65=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#64));",
++    "#66=IFCPRODUCTDEFINITIONSHAPE($,$,(#65));",
++    "#67=IFCOPENINGELEMENT('0000000000000000000066',$,'o-1',$,$,#58,#66,'o-1');",
++    "#68=IFCRELVOIDSELEMENT('0000000000000000000067',$,$,$,#49,#67);",
++    "#69=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#70=IFCAXIS2PLACEMENT3D(#69,$,$);",
++    "#71=IFCLOCALPLACEMENT(#58,#70);",
++    "#72=IFCWINDOW('0000000000000000000071',$,'o-1',$,$,#71,$,'n-1',1.2,1.5);",
++    "#73=IFCRELFILLSELEMENT('0000000000000000000072',$,$,$,#67,#72);",
++    "#74=IFCCARTESIANPOINT((0.,0.));",
++    "#75=IFCCARTESIANPOINT((5.,0.));",
++    "#76=IFCCARTESIANPOINT((5.,4.));",
++    "#77=IFCCARTESIANPOINT((0.,4.));",
++    "#78=IFCCARTESIANPOINT((0.,0.));",
++    "#79=IFCPOLYLINE((#74,#75,#76,#77,#78));",
++    "#80=IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#79);",
++    "#81=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#82=IFCAXIS2PLACEMENT3D(#81,$,$);",
++    "#83=IFCLOCALPLACEMENT(#22,#82);",
++    "#84=IFCCARTESIANPOINT((0.,0.,-0.2));",
++    "#85=IFCAXIS2PLACEMENT3D(#84,$,$);",
++    "#86=IFCEXTRUDEDAREASOLID(#80,#85,#10,0.2);",
++    "#87=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#86));",
++    "#88=IFCPRODUCTDEFINITIONSHAPE($,$,(#87));",
++    "#89=IFCSLAB('0000000000000000000083',$,'sl-1',$,$,#83,#88,'sl-1',.FLOOR.);",
++    "#90=IFCCARTESIANPOINT((0.,0.));",
++    "#91=IFCAXIS2PLACEMENT2D(#90,$);",
++    "#92=IFCCIRCLEPROFILEDEF(.AREA.,$,#91,0.15);",
++    "#93=IFCCARTESIANPOINT((4.,3.,0.));",
++    "#94=IFCAXIS2PLACEMENT3D(#93,$,$);",
++    "#95=IFCLOCALPLACEMENT(#22,#94);",
++    "#96=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#97=IFCAXIS2PLACEMENT3D(#96,$,$);",
++    "#98=IFCEXTRUDEDAREASOLID(#92,#97,#10,3.);",
++    "#99=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#98));",
++    "#100=IFCPRODUCTDEFINITIONSHAPE($,$,(#99));",
++    "#101=IFCCOLUMN('0000000000000000000095',$,'c-1',$,$,#95,#100,'c-1');",
++    "#102=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000101',$,$,$,(#49,#89,#101),#23);",
++    "#103=IFCCARTESIANPOINT((-1.,0.));",
++    "#104=IFCCARTESIANPOINT((6.,0.));",
++    "#105=IFCPOLYLINE((#103,#104));",
++    "#106=IFCGRIDAXIS('A',#105,.T.);",
++    "#107=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#108=IFCAXIS2PLACEMENT3D(#107,$,$);",
++    "#109=IFCLOCALPLACEMENT(#18,#108);",
++    "#110=IFCGRID('0000000000000000000109',$,'Grid',$,'g-a',#109,$,(#106),(),$);",
++    "#111=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000110',$,$,$,(#110),#19);",
++    "#112=IFCPROPERTYSINGLEVALUE('Run',$,IFCLENGTHMEASURE(5.),$);",
++    "#113=IFCPROPERTYSINGLEVALUE('Face',$,IFCAREAMEASURE(15.),$);",
++    "#114=IFCPROPERTYSINGLEVALUE('Bulk',$,IFCVOLUMEMEASURE(4.5),$);",
++    "#115=IFCPROPERTYSINGLEVALUE('Tilt',$,IFCPLANEANGLEMEASURE(30.),$);",
++    "#116=IFCPROPERTYSINGLEVALUE('Gap',$,IFCLENGTHMEASURE(25.),#8);",
++    "#117=IFCPROPERTYSINGLEVALUE('Share',$,IFCREAL(0.5),$);",
++    "#118=IFCPROPERTYSINGLEVALUE('Count',$,IFCINTEGER(3),$);",
++    "#119=IFCPROPERTYSET('0000000000000000000118',$,'Custom',$,(#112,#113,#114,#115,#116,#117,#118));",
++    "#120=IFCRELDEFINESBYPROPERTIES('0000000000000000000119',$,$,$,(#49),#119);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": []
++  },
++  {
++   "name": "no unit assignment is read as SI and reported",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('h.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC2X3'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#2=IFCDIRECTION((0.,0.,1.));",
++    "#3=IFCPROJECT('0000000000000000000002',$,'House',$,$,$,$,$,$);",
++    "#4=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#5=IFCAXIS2PLACEMENT3D(#4,$,$);",
++    "#6=IFCLOCALPLACEMENT($,#5);",
++    "#7=IFCSITE('0000000000000000000006',$,'Plot',$,'site-1',#6,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#8=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#9=IFCAXIS2PLACEMENT3D(#8,$,$);",
++    "#10=IFCLOCALPLACEMENT(#6,#9);",
++    "#11=IFCBUILDING('0000000000000000000010',$,'House',$,'bldg-1',#10,$,$,.ELEMENT.,408.,$,$);",
++    "#12=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#13=IFCAXIS2PLACEMENT3D(#12,$,$);",
++    "#14=IFCLOCALPLACEMENT(#10,#13);",
++    "#15=IFCBUILDINGSTOREY('0000000000000000000014',$,'Ground',$,'st-0',#14,$,$,.ELEMENT.,0.);",
++    "#16=IFCCARTESIANPOINT((0.,0.,3.));",
++    "#17=IFCAXIS2PLACEMENT3D(#16,$,$);",
++    "#18=IFCLOCALPLACEMENT(#10,#17);",
++    "#19=IFCBUILDINGSTOREY('0000000000000000000018',$,'Upper',$,'st-1',#18,$,$,.ELEMENT.,3.);",
++    "#20=IFCQUANTITYLENGTH('GrossHeight',$,$,2.8);",
++    "#21=IFCELEMENTQUANTITY('0000000000000000000020',$,'Qto_BuildingStoreyBaseQuantities',$,$,(#20));",
++    "#22=IFCRELDEFINESBYPROPERTIES('0000000000000000000021',$,$,$,(#19),#21);",
++    "#23=IFCRELAGGREGATES('0000000000000000000022',$,$,$,#3,(#7));",
++    "#24=IFCRELAGGREGATES('0000000000000000000023',$,$,$,#7,(#11));",
++    "#25=IFCRELAGGREGATES('0000000000000000000024',$,$,$,#11,(#15,#19));",
++    "#26=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#27=IFCAXIS2PLACEMENT3D(#26,$,$);",
++    "#28=IFCLOCALPLACEMENT(#14,#27);",
++    "#29=IFCCARTESIANPOINT((0.,0.));",
++    "#30=IFCCARTESIANPOINT((5.,0.));",
++    "#31=IFCPOLYLINE((#29,#30));",
++    "#32=IFCCARTESIANPOINT((2.5,0.));",
++    "#33=IFCAXIS2PLACEMENT2D(#32,$);",
++    "#34=IFCRECTANGLEPROFILEDEF(.AREA.,$,#33,5.,0.3);",
++    "#35=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#36=IFCAXIS2PLACEMENT3D(#35,$,$);",
++    "#37=IFCEXTRUDEDAREASOLID(#34,#36,#2,3.);",
++    "#38=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#31));",
++    "#39=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#37));",
++    "#40=IFCPRODUCTDEFINITIONSHAPE($,$,(#38,#39));",
++    "#41=IFCWALLSTANDARDCASE('0000000000000000000040',$,'w-1',$,$,#28,#40,'w-1');",
++    "#42=IFCMATERIAL('Brick');",
++    "#43=IFCMATERIALLAYER(#42,0.25,$);",
++    "#44=IFCMATERIALLAYER(#42,0.05,$);",
++    "#45=IFCMATERIALLAYERSET((#43,#44),'Ext');",
++    "#46=IFCMATERIALLAYERSETUSAGE(#45,.AXIS2.,.POSITIVE.,-0.15);",
++    "#47=IFCRELASSOCIATESMATERIAL('0000000000000000000046',$,$,$,(#41),#46);",
++    "#48=IFCCARTESIANPOINT((2.,0.,0.9));",
++    "#49=IFCAXIS2PLACEMENT3D(#48,$,$);",
++    "#50=IFCLOCALPLACEMENT(#28,#49);",
++    "#51=IFCCARTESIANPOINT((0.,0.));",
++    "#52=IFCAXIS2PLACEMENT2D(#51,$);",
++    "#53=IFCRECTANGLEPROFILEDEF(.AREA.,$,#52,1.5,0.3);",
++    "#54=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#55=IFCAXIS2PLACEMENT3D(#54,$,$);",
++    "#56=IFCEXTRUDEDAREASOLID(#53,#55,#2,1.2);",
++    "#57=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#56));",
++    "#58=IFCPRODUCTDEFINITIONSHAPE($,$,(#57));",
++    "#59=IFCOPENINGELEMENT('0000000000000000000058',$,'o-1',$,$,#50,#58,'o-1');",
++    "#60=IFCRELVOIDSELEMENT('0000000000000000000059',$,$,$,#41,#59);",
++    "#61=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#62=IFCAXIS2PLACEMENT3D(#61,$,$);",
++    "#63=IFCLOCALPLACEMENT(#50,#62);",
++    "#64=IFCWINDOW('0000000000000000000063',$,'o-1',$,$,#63,$,'n-1',1.2,1.5);",
++    "#65=IFCRELFILLSELEMENT('0000000000000000000064',$,$,$,#59,#64);",
++    "#66=IFCCARTESIANPOINT((0.,0.));",
++    "#67=IFCCARTESIANPOINT((5.,0.));",
++    "#68=IFCCARTESIANPOINT((5.,4.));",
++    "#69=IFCCARTESIANPOINT((0.,4.));",
++    "#70=IFCCARTESIANPOINT((0.,0.));",
++    "#71=IFCPOLYLINE((#66,#67,#68,#69,#70));",
++    "#72=IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#71);",
++    "#73=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#74=IFCAXIS2PLACEMENT3D(#73,$,$);",
++    "#75=IFCLOCALPLACEMENT(#14,#74);",
++    "#76=IFCCARTESIANPOINT((0.,0.,-0.2));",
++    "#77=IFCAXIS2PLACEMENT3D(#76,$,$);",
++    "#78=IFCEXTRUDEDAREASOLID(#72,#77,#2,0.2);",
++    "#79=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#78));",
++    "#80=IFCPRODUCTDEFINITIONSHAPE($,$,(#79));",
++    "#81=IFCSLAB('0000000000000000000075',$,'sl-1',$,$,#75,#80,'sl-1',.FLOOR.);",
++    "#82=IFCCARTESIANPOINT((0.,0.));",
++    "#83=IFCAXIS2PLACEMENT2D(#82,$);",
++    "#84=IFCCIRCLEPROFILEDEF(.AREA.,$,#83,0.15);",
++    "#85=IFCCARTESIANPOINT((4.,3.,0.));",
++    "#86=IFCAXIS2PLACEMENT3D(#85,$,$);",
++    "#87=IFCLOCALPLACEMENT(#14,#86);",
++    "#88=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#89=IFCAXIS2PLACEMENT3D(#88,$,$);",
++    "#90=IFCEXTRUDEDAREASOLID(#84,#89,#2,3.);",
++    "#91=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#90));",
++    "#92=IFCPRODUCTDEFINITIONSHAPE($,$,(#91));",
++    "#93=IFCCOLUMN('0000000000000000000087',$,'c-1',$,$,#87,#92,'c-1');",
++    "#94=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000093',$,$,$,(#41,#81,#93),#15);",
++    "#95=IFCCARTESIANPOINT((-1.,0.));",
++    "#96=IFCCARTESIANPOINT((6.,0.));",
++    "#97=IFCPOLYLINE((#95,#96));",
++    "#98=IFCGRIDAXIS('A',#97,.T.);",
++    "#99=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#100=IFCAXIS2PLACEMENT3D(#99,$,$);",
++    "#101=IFCLOCALPLACEMENT(#10,#100);",
++    "#102=IFCGRID('0000000000000000000101',$,'Grid',$,'g-a',#101,$,(#98),(),$);",
++    "#103=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000102',$,$,$,(#102),#11);",
++    "#104=IFCPROPERTYSINGLEVALUE('Run',$,IFCLENGTHMEASURE(5.),$);",
++    "#105=IFCPROPERTYSINGLEVALUE('Face',$,IFCAREAMEASURE(15.),$);",
++    "#106=IFCPROPERTYSINGLEVALUE('Bulk',$,IFCVOLUMEMEASURE(4.5),$);",
++    "#107=IFCPROPERTYSINGLEVALUE('Tilt',$,IFCPLANEANGLEMEASURE(0.5235987755982988),$);",
++    "#108=IFCPROPERTYSINGLEVALUE('Gap',$,IFCLENGTHMEASURE(25.),#1);",
++    "#109=IFCPROPERTYSINGLEVALUE('Share',$,IFCREAL(0.5),$);",
++    "#110=IFCPROPERTYSINGLEVALUE('Count',$,IFCINTEGER(3),$);",
++    "#111=IFCPROPERTYSET('0000000000000000000110',$,'Custom',$,(#104,#105,#106,#107,#108,#109,#110));",
++    "#112=IFCRELDEFINESBYPROPERTIES('0000000000000000000111',$,$,$,(#41),#111);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": [
++    "the length unit of the file is missing or invalid: lengths were read as metres\nDie Längeneinheit der Datei fehlt oder ist ungültig: Längen wurden als Meter gelesen",
++    "the area unit of the file is missing or invalid: areas were read as square metres\nDie Flächeneinheit der Datei fehlt oder ist ungültig: Flächen wurden als Quadratmeter gelesen",
++    "the volume unit of the file is missing or invalid: volumes were read as cubic metres\nDie Volumeneinheit der Datei fehlt oder ist ungültig: Volumen wurden als Kubikmeter gelesen",
++    "the plane angle unit of the file is missing or invalid: angles were read as radians\nDie Winkeleinheit der Datei fehlt oder ist ungültig: Winkel wurden als Radiant gelesen"
++   ]
++  },
++  {
++   "name": "an invalid length unit is read as metres and reported",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('h.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC2X3'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);",
++    "#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
++    "#3=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.),#2);",
++    "#4=IFCCONVERSIONBASEDUNIT(#1,.LENGTHUNIT.,'NOTHING',#3);",
++    "#5=IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);",
++    "#6=IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);",
++    "#7=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);",
++    "#8=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#9=IFCUNITASSIGNMENT((#4,#5,#6,#7));",
++    "#10=IFCDIRECTION((0.,0.,1.));",
++    "#11=IFCPROJECT('0000000000000000000010',$,'House',$,$,$,$,$,#9);",
++    "#12=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#13=IFCAXIS2PLACEMENT3D(#12,$,$);",
++    "#14=IFCLOCALPLACEMENT($,#13);",
++    "#15=IFCSITE('0000000000000000000014',$,'Plot',$,'site-1',#14,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#16=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#17=IFCAXIS2PLACEMENT3D(#16,$,$);",
++    "#18=IFCLOCALPLACEMENT(#14,#17);",
++    "#19=IFCBUILDING('0000000000000000000018',$,'House',$,'bldg-1',#18,$,$,.ELEMENT.,408.,$,$);",
++    "#20=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#21=IFCAXIS2PLACEMENT3D(#20,$,$);",
++    "#22=IFCLOCALPLACEMENT(#18,#21);",
++    "#23=IFCBUILDINGSTOREY('0000000000000000000022',$,'Ground',$,'st-0',#22,$,$,.ELEMENT.,0.);",
++    "#24=IFCCARTESIANPOINT((0.,0.,3.));",
++    "#25=IFCAXIS2PLACEMENT3D(#24,$,$);",
++    "#26=IFCLOCALPLACEMENT(#18,#25);",
++    "#27=IFCBUILDINGSTOREY('0000000000000000000026',$,'Upper',$,'st-1',#26,$,$,.ELEMENT.,3.);",
++    "#28=IFCQUANTITYLENGTH('GrossHeight',$,$,2.8);",
++    "#29=IFCELEMENTQUANTITY('0000000000000000000028',$,'Qto_BuildingStoreyBaseQuantities',$,$,(#28));",
++    "#30=IFCRELDEFINESBYPROPERTIES('0000000000000000000029',$,$,$,(#27),#29);",
++    "#31=IFCRELAGGREGATES('0000000000000000000030',$,$,$,#11,(#15));",
++    "#32=IFCRELAGGREGATES('0000000000000000000031',$,$,$,#15,(#19));",
++    "#33=IFCRELAGGREGATES('0000000000000000000032',$,$,$,#19,(#23,#27));",
++    "#34=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#35=IFCAXIS2PLACEMENT3D(#34,$,$);",
++    "#36=IFCLOCALPLACEMENT(#22,#35);",
++    "#37=IFCCARTESIANPOINT((0.,0.));",
++    "#38=IFCCARTESIANPOINT((5.,0.));",
++    "#39=IFCPOLYLINE((#37,#38));",
++    "#40=IFCCARTESIANPOINT((2.5,0.));",
++    "#41=IFCAXIS2PLACEMENT2D(#40,$);",
++    "#42=IFCRECTANGLEPROFILEDEF(.AREA.,$,#41,5.,0.3);",
++    "#43=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#44=IFCAXIS2PLACEMENT3D(#43,$,$);",
++    "#45=IFCEXTRUDEDAREASOLID(#42,#44,#10,3.);",
++    "#46=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#39));",
++    "#47=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#45));",
++    "#48=IFCPRODUCTDEFINITIONSHAPE($,$,(#46,#47));",
++    "#49=IFCWALLSTANDARDCASE('0000000000000000000048',$,'w-1',$,$,#36,#48,'w-1');",
++    "#50=IFCMATERIAL('Brick');",
++    "#51=IFCMATERIALLAYER(#50,0.25,$);",
++    "#52=IFCMATERIALLAYER(#50,0.05,$);",
++    "#53=IFCMATERIALLAYERSET((#51,#52),'Ext');",
++    "#54=IFCMATERIALLAYERSETUSAGE(#53,.AXIS2.,.POSITIVE.,-0.15);",
++    "#55=IFCRELASSOCIATESMATERIAL('0000000000000000000054',$,$,$,(#49),#54);",
++    "#56=IFCCARTESIANPOINT((2.,0.,0.9));",
++    "#57=IFCAXIS2PLACEMENT3D(#56,$,$);",
++    "#58=IFCLOCALPLACEMENT(#36,#57);",
++    "#59=IFCCARTESIANPOINT((0.,0.));",
++    "#60=IFCAXIS2PLACEMENT2D(#59,$);",
++    "#61=IFCRECTANGLEPROFILEDEF(.AREA.,$,#60,1.5,0.3);",
++    "#62=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#63=IFCAXIS2PLACEMENT3D(#62,$,$);",
++    "#64=IFCEXTRUDEDAREASOLID(#61,#63,#10,1.2);",
++    "#65=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#64));",
++    "#66=IFCPRODUCTDEFINITIONSHAPE($,$,(#65));",
++    "#67=IFCOPENINGELEMENT('0000000000000000000066',$,'o-1',$,$,#58,#66,'o-1');",
++    "#68=IFCRELVOIDSELEMENT('0000000000000000000067',$,$,$,#49,#67);",
++    "#69=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#70=IFCAXIS2PLACEMENT3D(#69,$,$);",
++    "#71=IFCLOCALPLACEMENT(#58,#70);",
++    "#72=IFCWINDOW('0000000000000000000071',$,'o-1',$,$,#71,$,'n-1',1.2,1.5);",
++    "#73=IFCRELFILLSELEMENT('0000000000000000000072',$,$,$,#67,#72);",
++    "#74=IFCCARTESIANPOINT((0.,0.));",
++    "#75=IFCCARTESIANPOINT((5.,0.));",
++    "#76=IFCCARTESIANPOINT((5.,4.));",
++    "#77=IFCCARTESIANPOINT((0.,4.));",
++    "#78=IFCCARTESIANPOINT((0.,0.));",
++    "#79=IFCPOLYLINE((#74,#75,#76,#77,#78));",
++    "#80=IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#79);",
++    "#81=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#82=IFCAXIS2PLACEMENT3D(#81,$,$);",
++    "#83=IFCLOCALPLACEMENT(#22,#82);",
++    "#84=IFCCARTESIANPOINT((0.,0.,-0.2));",
++    "#85=IFCAXIS2PLACEMENT3D(#84,$,$);",
++    "#86=IFCEXTRUDEDAREASOLID(#80,#85,#10,0.2);",
++    "#87=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#86));",
++    "#88=IFCPRODUCTDEFINITIONSHAPE($,$,(#87));",
++    "#89=IFCSLAB('0000000000000000000083',$,'sl-1',$,$,#83,#88,'sl-1',.FLOOR.);",
++    "#90=IFCCARTESIANPOINT((0.,0.));",
++    "#91=IFCAXIS2PLACEMENT2D(#90,$);",
++    "#92=IFCCIRCLEPROFILEDEF(.AREA.,$,#91,0.15);",
++    "#93=IFCCARTESIANPOINT((4.,3.,0.));",
++    "#94=IFCAXIS2PLACEMENT3D(#93,$,$);",
++    "#95=IFCLOCALPLACEMENT(#22,#94);",
++    "#96=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#97=IFCAXIS2PLACEMENT3D(#96,$,$);",
++    "#98=IFCEXTRUDEDAREASOLID(#92,#97,#10,3.);",
++    "#99=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#98));",
++    "#100=IFCPRODUCTDEFINITIONSHAPE($,$,(#99));",
++    "#101=IFCCOLUMN('0000000000000000000095',$,'c-1',$,$,#95,#100,'c-1');",
++    "#102=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000101',$,$,$,(#49,#89,#101),#23);",
++    "#103=IFCCARTESIANPOINT((-1.,0.));",
++    "#104=IFCCARTESIANPOINT((6.,0.));",
++    "#105=IFCPOLYLINE((#103,#104));",
++    "#106=IFCGRIDAXIS('A',#105,.T.);",
++    "#107=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#108=IFCAXIS2PLACEMENT3D(#107,$,$);",
++    "#109=IFCLOCALPLACEMENT(#18,#108);",
++    "#110=IFCGRID('0000000000000000000109',$,'Grid',$,'g-a',#109,$,(#106),(),$);",
++    "#111=IFCRELCONTAINEDINSPATIALSTRUCTURE('0000000000000000000110',$,$,$,(#110),#19);",
++    "#112=IFCPROPERTYSINGLEVALUE('Run',$,IFCLENGTHMEASURE(5.),$);",
++    "#113=IFCPROPERTYSINGLEVALUE('Face',$,IFCAREAMEASURE(15.),$);",
++    "#114=IFCPROPERTYSINGLEVALUE('Bulk',$,IFCVOLUMEMEASURE(4.5),$);",
++    "#115=IFCPROPERTYSINGLEVALUE('Tilt',$,IFCPLANEANGLEMEASURE(0.5235987755982988),$);",
++    "#116=IFCPROPERTYSINGLEVALUE('Gap',$,IFCLENGTHMEASURE(25.),#8);",
++    "#117=IFCPROPERTYSINGLEVALUE('Share',$,IFCREAL(0.5),$);",
++    "#118=IFCPROPERTYSINGLEVALUE('Count',$,IFCINTEGER(3),$);",
++    "#119=IFCPROPERTYSET('0000000000000000000118',$,'Custom',$,(#112,#113,#114,#115,#116,#117,#118));",
++    "#120=IFCRELDEFINESBYPROPERTIES('0000000000000000000119',$,$,$,(#49),#119);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": [
++    "the length unit of the file is missing or invalid: lengths were read as metres\nDie Längeneinheit der Datei fehlt oder ist ungültig: Längen wurden als Meter gelesen"
++   ]
++  }
++ ],
++ "mapConversions": [
++  {
++   "name": "millimetre project, metre map, scale 0.001",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.001);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, no map unit: values are in project units",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,$);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,$);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [2600, 1200, 0.408, null],
++   "notes": ["the map coordinates state no readable unit of their own: they were read in the project unit mm\nDie Kartenkoordinaten nennen keine lesbare eigene Einheit: sie wurden in der Projekteinheit mm gelesen"]
++  },
++  {
++   "name": "millimetre project, map in the project unit",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#1);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,1.);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [2600, 1200, 0.408, 1],
++   "notes": []
++  },
++  {
++   "name": "metre project, map in metres",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,1.);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, metre map, scale missing",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,$);#9=IFCCARTESIANPOINT((4000.,3000.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, null],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, metre map, scale 1.0",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,1.);#9=IFCCARTESIANPOINT((4000.,3000.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": ["the map scale 1 leaves out the units (project mm, map m): it would mean a factor of 1000 between model and map, so the factor 1 was used\nder Kartenmassstab 1 übergeht die Einheiten (Projekt mm, Karte m): er würde den Faktor 1000 zwischen Modell und Karte bedeuten, daher wurde der Faktor 1 verwendet"]
++  },
++  {
++   "name": "millimetre project, metre map, surveying factor 0.9996",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.0009996);#9=IFCCARTESIANPOINT((4000.,3000.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 0.9996],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, metre map, surveying factor 1.0003",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.0010003);#9=IFCCARTESIANPOINT((4000.,3000.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1.0003],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, metre map, scale 0.9996 without the units stays 0.9996",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.9996);#9=IFCCARTESIANPOINT((4000.,3000.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 0.9996],
++   "notes": ["the map scale 0.9996 leaves out the units (project mm, map m): it would mean a factor of 999.6 between model and map, so the factor 0.9996 was used\nder Kartenmassstab 0.9996 übergeht die Einheiten (Projekt mm, Karte m): er würde den Faktor 999.6 zwischen Modell und Karte bedeuten, daher wurde der Faktor 0.9996 verwendet"]
++  },
++  {
++   "name": "foot project, metre map, scale missing",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCCONVERSIONBASEDUNIT(#8,.LENGTHUNIT.,'FOOT',#7);#7=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.3048),#2);#8=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,$);#9=IFCCARTESIANPOINT((10.,20.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [3.048, 6.096, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, null],
++   "notes": []
++  },
++  {
++   "name": "foot project, metre map, scale 0.3048",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCCONVERSIONBASEDUNIT(#8,.LENGTHUNIT.,'FOOT',#7);#7=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.3048),#2);#8=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.3048);#9=IFCCARTESIANPOINT((10.,20.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [3.048, 6.096, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": []
++  },
++  {
++   "name": "foot project, metre map, scale 1.0",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCCONVERSIONBASEDUNIT(#8,.LENGTHUNIT.,'FOOT',#7);#7=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.3048),#2);#8=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,1.);#9=IFCCARTESIANPOINT((10.,20.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [3.048, 6.096, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": ["the map scale 1 leaves out the units (project ft, map m): it would mean a factor of 3.28084 between model and map, so the factor 1 was used\nder Kartenmassstab 1 übergeht die Einheiten (Projekt ft, Karte m): er würde den Faktor 3.28084 zwischen Modell und Karte bedeuten, daher wurde der Faktor 1 verwendet"]
++  },
++  {
++   "name": "our export: metres on both sides, surveying factor kept",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.9996);#9=IFCCARTESIANPOINT((4.,3.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 0.9996],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, no map unit, scale 0.001: metres",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,$);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.001);#9=IFCCARTESIANPOINT((4000.,3000.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": ["the map system names no unit: it was taken from the scale 0.001 (project unit mm), so eastings, northings and height were read in metres\ndas Kartensystem nennt keine Einheit: sie wurde aus dem Massstab 0.001 übernommen (Projekteinheit mm), daher wurden Rechtswert, Hochwert und Höhe in Metern gelesen"]
++  },
++  {
++   "name": "foot project, no map unit, scale 0.3048: metres",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCCONVERSIONBASEDUNIT(#8,.LENGTHUNIT.,'FOOT',#7);#7=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.3048),#2);#8=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,$);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.3048);#9=IFCCARTESIANPOINT((10.,20.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [3.048, 6.096, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": ["the map system names no unit: it was taken from the scale 0.3048 (project unit ft), so eastings, northings and height were read in metres\ndas Kartensystem nennt keine Einheit: sie wurde aus dem Massstab 0.3048 übernommen (Projekteinheit ft), daher wurden Rechtswert, Hochwert und Höhe in Metern gelesen"]
++  },
++  {
++   "name": "millimetre project, metre map, factor of 5",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#3);#5=IFCPROJECTEDCRS('EPSG:2056',$,$,$,$,$,#2);#6=IFCMAPCONVERSION($,#5,2600000.,1200000.,408.,1.,0.,0.005);#9=IFCCARTESIANPOINT((4000.,3000.,0.));ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 5],
++   "notes": ["the map scale 0.005 means a factor of 5 between model and map, which is no surveying factor: it was kept unchanged\nder Kartenmassstab 0.005 bedeutet den Faktor 5 zwischen Modell und Karte, was kein Vermessungsfaktor ist: er wurde unverändert übernommen"]
++  }
++ ],
++ "propertySetConversions": [
++  {
++   "name": "millimetre project, map in metres: the scale becomes one",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCUNITASSIGNMENT((#1));#3=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#2);#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#11=IFCPROPERTYSINGLEVALUE('MapUnit',$,IFCLABEL('METRE'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(0.001),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10,#11));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#3),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#3),#31);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, no map unit: values are in project units",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCUNITASSIGNMENT((#1));#3=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#2);#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408000.),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#3),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#3),#31);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, null],
++   "notes": ["the map coordinates state no readable unit of their own: they were read in the project unit mm\nDie Kartenkoordinaten nennen keine lesbare eigene Einheit: sie wurden in der Projekteinheit mm gelesen"]
++  },
++  {
++   "name": "millimetre project, map in metres, no scale stated",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#2=IFCUNITASSIGNMENT((#1));#3=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#2);#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#11=IFCPROPERTYSINGLEVALUE('MapUnit',$,IFCLABEL('METRE'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10,#11));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#3),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#3),#31);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, null],
++   "notes": []
++  },
++  {
++   "name": "metre project, map in feet, no scale stated",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#2=IFCUNITASSIGNMENT((#1));#3=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#2);#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#11=IFCPROPERTYSINGLEVALUE('MapUnit',$,IFCLABEL('FOOT'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(1000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(2000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(10.),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10,#11));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#3),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#3),#31);ENDSEC;END-ISO-10303-21;",
++   "eastingsNorthingsHeightScale": [304.8, 609.6, 3.048, null],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, metre map, scale 1.0",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#3);#9=IFCCARTESIANPOINT((4000.,3000.,0.));#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#11=IFCPROPERTYSINGLEVALUE('MapUnit',$,IFCLABEL('METRE'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(1.),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10,#11));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#4),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#4),#31);ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": ["the map scale 1 leaves out the units (project mm, map m): it would mean a factor of 1000 between model and map, so the factor 1 was used\nder Kartenmassstab 1 übergeht die Einheiten (Projekt mm, Karte m): er würde den Faktor 1000 zwischen Modell und Karte bedeuten, daher wurde der Faktor 1 verwendet"]
++  },
++  {
++   "name": "foot project, metre map, scale 0.3048",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCCONVERSIONBASEDUNIT(#8,.LENGTHUNIT.,'FOOT',#7);#7=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.3048),#2);#8=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#3);#9=IFCCARTESIANPOINT((10.,20.,0.));#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#11=IFCPROPERTYSINGLEVALUE('MapUnit',$,IFCLABEL('METRE'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(0.3048),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10,#11));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#4),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#4),#31);ENDSEC;END-ISO-10303-21;",
++   "point": [3.048, 6.096, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": []
++  },
++  {
++   "name": "our export: metres on both sides, surveying factor kept",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#3);#9=IFCCARTESIANPOINT((4.,3.,0.));#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(1.0003),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#4),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#4),#31);ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1.0003],
++   "notes": []
++  },
++  {
++   "name": "millimetre project, metre map, literal 0.9996",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#3);#9=IFCCARTESIANPOINT((4000.,3000.,0.));#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#11=IFCPROPERTYSINGLEVALUE('MapUnit',$,IFCLABEL('METRE'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(0.9996),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10,#11));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#4),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#4),#31);ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 0.9996],
++   "notes": ["the map scale 0.9996 leaves out the units (project mm, map m): it would mean a factor of 999.6 between model and map, so the factor 0.9996 was used\nder Kartenmassstab 0.9996 übergeht die Einheiten (Projekt mm, Karte m): er würde den Faktor 999.6 zwischen Modell und Karte bedeuten, daher wurde der Faktor 0.9996 verwendet"]
++  },
++  {
++   "name": "millimetre project, no map unit, scale 0.001: metres",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#3);#9=IFCCARTESIANPOINT((4000.,3000.,0.));#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(0.001),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#4),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#4),#31);ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": ["the map system names no unit: it was taken from the scale 0.001 (project unit mm), so eastings, northings and height were read in metres\ndas Kartensystem nennt keine Einheit: sie wurde aus dem Massstab 0.001 übernommen (Projekteinheit mm), daher wurden Rechtswert, Hochwert und Höhe in Metern gelesen"]
++  },
++  {
++   "name": "foot project, no map unit, scale 0.3048: metres",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCCONVERSIONBASEDUNIT(#8,.LENGTHUNIT.,'FOOT',#7);#7=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.3048),#2);#8=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#3);#9=IFCCARTESIANPOINT((10.,20.,0.));#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(0.3048),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#4),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#4),#31);ENDSEC;END-ISO-10303-21;",
++   "point": [3.048, 6.096, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 1],
++   "notes": ["the map system names no unit: it was taken from the scale 0.3048 (project unit ft), so eastings, northings and height were read in metres\ndas Kartensystem nennt keine Einheit: sie wurde aus dem Massstab 0.3048 übernommen (Projekteinheit ft), daher wurden Rechtswert, Hochwert und Höhe in Metern gelesen"]
++  },
++  {
++   "name": "millimetre project, metre map, factor of 5",
++   "file": "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('g.ifc','',(''),(''),'','','');FILE_SCHEMA(('IFC2X3'));ENDSEC;DATA;#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);#3=IFCUNITASSIGNMENT((#1));#4=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'P',$,$,$,$,$,#3);#9=IFCCARTESIANPOINT((4000.,3000.,0.));#10=IFCPROPERTYSINGLEVALUE('Name',$,IFCLABEL('EPSG:2056'),$);#11=IFCPROPERTYSINGLEVALUE('MapUnit',$,IFCLABEL('METRE'),$);#20=IFCPROPERTYSINGLEVALUE('Eastings',$,IFCLENGTHMEASURE(2600000.),$);#21=IFCPROPERTYSINGLEVALUE('Northings',$,IFCLENGTHMEASURE(1200000.),$);#22=IFCPROPERTYSINGLEVALUE('OrthogonalHeight',$,IFCLENGTHMEASURE(408.),$);#23=IFCPROPERTYSINGLEVALUE('Scale',$,IFCREAL(0.005),$);#30=IFCPROPERTYSET('0BBBBBBBBBBBBBBBBBBBBB',$,'ePSet_ProjectedCRS',$,(#10,#11));#31=IFCPROPERTYSET('0CCCCCCCCCCCCCCCCCCCCC',$,'ePSet_MapConversion',$,(#20,#21,#22,#23));#32=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#4),#30);#33=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#4),#31);ENDSEC;END-ISO-10303-21;",
++   "point": [4, 3, 0],
++   "eastingsNorthingsHeightScale": [2600000, 1200000, 408, 5],
++   "notes": ["the map scale 0.005 means a factor of 5 between model and map, which is no surveying factor: it was kept unchanged\nder Kartenmassstab 0.005 bedeutet den Faktor 5 zwischen Modell und Karte, was kein Vermessungsfaktor ist: er wurde unverändert übernommen"]
++  }
++ ]
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🦀️.rs
+index 6d08398..d62222c 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🦀️.rs
+@@ -52,6 +52,7 @@ pub struct Index {
+ #[derive(Debug, Default)]
+ pub struct Geometry {
+     pub points: BTreeMap<u64, [f64; 3]>,
++    pub directions: BTreeMap<u64, [f64; 3]>,
+     pub lists: BTreeMap<u64, Box<[[f64; 3]]>>,
+     pub members: BTreeMap<u64, Box<[u32]>>,
+ }
+@@ -71,9 +72,12 @@ impl Geometry {
+     pub fn absorb(&mut self, mut instance: Part21Instance) -> Option<Part21Instance> {
+         let [(name, args)] = instance.entities.as_mut_slice() else { return Some(instance) };
+         match name.to_ascii_uppercase().as_str() {
+-            "IFCCARTESIANPOINT" | "IFCDIRECTION" => {
++            "IFCCARTESIANPOINT" => {
+                 self.points.insert(instance.id, pad3(&reals(args, 0)));
+             }
++            "IFCDIRECTION" => {
++                self.directions.insert(instance.id, pad3(&reals(args, 0)));
++            }
+             "IFCCARTESIANPOINTLIST3D" => {
+                 self.lists.insert(instance.id, args.first().map(triples).unwrap_or_default().into_boxed_slice());
+             }
+@@ -253,7 +257,7 @@ impl<'a> Doc<'a> {
+ 
+     /// 🧭️ An `IfcDirection` as a 3D vector.
+     pub fn direction(&self, value: &Part21Value) -> Option<[f64; 3]> {
+-        value.as_ref_id().and_then(|id| self.geometry.points.get(&id).copied()).or_else(|| self.follow_args(value, "IFCDIRECTION").map(|args| pad3(&reals(args, 0))))
++        value.as_ref_id().and_then(|id| self.geometry.directions.get(&id).copied()).or_else(|| self.follow_args(value, "IFCDIRECTION").map(|args| pad3(&reals(args, 0))))
+     }
+ 
+     /// 📐️ The rigid placement of an `IfcAxis2Placement3D` or `IfcAxis2Placement2D`.
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust/Cargo.toml
+index 8bf68fa..9aac6be 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust/Cargo.toml
+@@ -59,6 +59,7 @@ semio-s-artifact-bim-model-tests-5 = { path = "../../../../../🧬️schema/💡
+ semio-s-artifact-bim-model-wall-layout = { path = "../../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-contract = { workspace = true }
+ semio-s-artifact-stdio-gltf-model = { workspace = true }
++semio-s-artifact-stdio-ifc-geometry = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-ifc-2x3-stdio = { path = "../../../../📤️export/🏗️ifc/🧱️codec/🏭️stdio-2x3/📦️packages/🦀️rust", optional = true }
+ semio-s-artifact-stdio-json = { workspace = true }
+ semio-s-artifact-stdio-svg = { workspace = true }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs
+index 3991117..42279d1 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs
+@@ -15,10 +15,13 @@ use semio_os_kernel::io::io_mechanism::Deserializer;
+ use semio_framework::io_schema::{Confidence, IoError, IoFidelity, IoOutcome, IoPayload, IoResult};
+ use semio_framework_artifact_reference::Dialect;
+ use semio_s_artifact_stdio_contract::part21::Part21Value;
++use std::borrow::Cow;
+ use std::collections::BTreeMap;
+ use std::future::Future;
+ use std::task::{Context, Poll, Waker};
+ 
++#[path = "📏️units/🦀️.rs"]
++pub mod units;
+ #[path = "🌊️stream/🦀️.rs"]
+ pub mod stream;
+ #[path = "🏛️spatial/🦀️.rs"]
+@@ -134,7 +137,7 @@ pub fn import_document(schema: Schema, document: &semio_s_artifact_stdio_contrac
+ 
+ /// 📥️ [`import_document`] for a document whose geometry records are held in `geometry`, mapped in one go.
+ pub fn import_compacted(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document, geometry: Geometry) -> Result<(ModelSnapshot, Vec<String>), String> {
+-    let mut mapping = std::pin::pin!(map(schema, document, geometry));
++    let mut mapping = std::pin::pin!(map(schema, Cow::Borrowed(document), geometry));
+     let mut context = Context::from_waker(Waker::noop());
+     loop {
+         if let Poll::Ready(mapped) = mapping.as_mut().poll(&mut context) {
+@@ -144,10 +147,13 @@ pub fn import_compacted(schema: Schema, document: &semio_s_artifact_stdio_contra
+ }
+ 
+ /// 🗺️ The one IFC mapping. It hands the turn back after every pass and after every [`STRIDE`] items of a long one, so a caller polls it in bounded steps and drops it to cancel.
+-pub async fn map(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document, geometry: Geometry) -> Result<(ModelSnapshot, Vec<String>), String> {
+-    let mut doc = Doc::new(document);
++pub async fn map(schema: Schema, mut document: Cow<'_, semio_s_artifact_stdio_contract::part21::Part21Document>, mut geometry: Geometry) -> Result<(ModelSnapshot, Vec<String>), String> {
++    let assumed = units::to_si(schema, &mut document, &mut geometry).await;
++    pause().await;
++    let mut doc = Doc::new(&document);
+     doc.geometry = geometry;
+     let mut import = Import::new(schema, doc);
++    import.notes = assumed;
+     pause().await;
+     spatial::read(&mut import);
+     pause().await;
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock
+index 6310b35..6c29bf5 100644
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock
+@@ -9552,6 +9552,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-ifc-geometry",
+  "semio-s-artifact-stdio-json",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-xml",
+@@ -14222,6 +14223,22 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-stdio-ifc-geometry"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-paged-list",
++ "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-ifc-geometry-rings",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-ifc-geometry-rings"
++version = "0.1.0"
++
+ [[package]]
+ name = "semio-s-artifact-stdio-json"
+ version = "0.1.0"
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/🧪️tests/📏️units.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/🧪️tests/📏️units.rs
+index 618c6d4..960a1ba 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/🧪️tests/📏️units.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/🧪️tests/📏️units.rs
+@@ -1,5 +1,5 @@
+ use super::{reader,shared};
+-use shared::units::{LengthUnitControl,LengthUnitLimits,LengthUnitResult,LengthUnitWork};
++use shared::units::{LengthUnitControl,LengthUnitLimits,LengthUnitResult,LengthUnitWork,UnitKind};
+ use crate::standards::v4::subsets::any::schema::snapshot::from_part21_document;
+ fn document(data:&str)->super::IfcSnapshot{let source=format!("ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;{}ENDSEC;END-ISO-10303-21;",data);from_part21_document("stdio.ifc",&semio_s_artifact_stdio_contract::part21::parse_part21(&source).unwrap())}
+ #[semio_framework_async_macros::async_test]
+@@ -11,3 +11,6 @@ async fn unchanged_official_units(){for(source,project,expected)in[(include_str!
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn latched_cancellation_still_allows_controlled_close(){let source=document("#1=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,$,$,$,$,$,$,#2);#2=IFCUNITASSIGNMENT((#3));#3=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);");let graph=reader::Ifc4GeometryGraph(&source);let mut work=LengthUnitWork::new(1,7,LengthUnitLimits::default());work.advance(&graph,7,2,&mut |_|LengthUnitControl::Continue);assert_eq!(work.advance(&graph,7,0,&mut |_|LengthUnitControl::Cancel),LengthUnitResult::Cancelled);let mut closed=false;for _ in 0..1000{let before=work.work;closed=work.close(1,&mut |_|LengthUnitControl::Cancel);assert!(work.work-before<=1);if closed{break}}assert!(closed);}
++
++#[semio_framework_async_macros::async_test]
++async fn assigned_and_named_units_of_every_quantity_resolve(){let cases:semio_framework_pack_json::Value=semio_framework_pack_json::parse(include_str!("../../../../../../../📐️geometry/📏️units/🧪️tests/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();for case in cases["quantities"].as_array().unwrap(){let source=document(case["data"].as_str().unwrap());let graph=reader::Ifc4GeometryGraph(&source);let kind=match case["kind"].as_str().unwrap(){"area"=>UnitKind::Area,"volume"=>UnitKind::Volume,"planeAngle"=>UnitKind::PlaneAngle,_=>UnitKind::Length};let expected=case["metresPerUnit"].as_f64().unwrap();for mut work in [LengthUnitWork::of_kind(kind,1,7,LengthUnitLimits::default()),LengthUnitWork::of_unit(kind,3,7,LengthUnitLimits::default())]{let result=work.advance(&graph,7,1000,&mut |_|LengthUnitControl::Continue);assert!(matches!(result,LengthUnitResult::Resolved{metres_per_unit,..}if(metres_per_unit-expected).abs()<=expected*1e-14),"{:?}",case["name"]);}}}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🟦️.ts b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🟦️.ts
+index fd09b40..18c83c5 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🟦️.ts
+@@ -3,6 +3,8 @@ export type LengthUnitResult={status:"pending"}|{status:"resolved";project:strin
+ export interface LengthUnitLimits{entities:number;references:number;depth:number}
+ export const DEFAULT_LENGTH_UNIT_LIMITS:Readonly<LengthUnitLimits>=Object.freeze({entities:200_000,references:200_000,depth:64});
+ export type LengthUnitControl="continue"|"yield"|"cancel";
++export type UnitKind="length"|"area"|"volume"|"planeAngle";
++const kinds=Object.freeze({length:{unitType:"LENGTHUNIT",siName:"METRE",power:1,exponent:1n,measures:["IFCLENGTHMEASURE","IFCPOSITIVELENGTHMEASURE"],ifc4:["IFCNONNEGATIVELENGTHMEASURE"]},area:{unitType:"AREAUNIT",siName:"SQUARE_METRE",power:2,exponent:2n,measures:["IFCAREAMEASURE"],ifc4:[]},volume:{unitType:"VOLUMEUNIT",siName:"CUBIC_METRE",power:3,exponent:3n,measures:["IFCVOLUMEMEASURE"],ifc4:[]},planeAngle:{unitType:"PLANEANGLEUNIT",siName:"RADIAN",power:1,exponent:0n,measures:["IFCPLANEANGLEMEASURE","IFCPOSITIVEPLANEANGLEMEASURE","IFCRATIOMEASURE"],ifc4:[]}} as const);
+ const powers:Readonly<Record<string,number>>=Object.freeze({EXA:18,PETA:15,TERA:12,GIGA:9,MEGA:6,KILO:3,HECTO:2,DECA:1,DECI:-1,CENTI:-2,MILLI:-3,MICRO:-6,NANO:-9,PICO:-12,FEMTO:-15,ATTO:-18});
+ const u64=(value:bigint):boolean=>typeof value==="bigint"&&value>0n&&value<=18_446_744_073_709_551_615n;
+ /** 📏️ Resolve one project against its captured immutable source; retain the original snapshot lease until bounded close finishes. */
+@@ -12,7 +14,10 @@ export class LengthUnitWork{
+  private sourceIdentity:object|undefined;private sourceLength:number|undefined;private result:LengthUnitResult={status:"pending"};private closed=false;
+  work=0;
+  readonly project:bigint;readonly sourceVersion:bigint;readonly limits:Readonly<LengthUnitLimits>;
+- constructor(project:bigint,sourceVersion:bigint,limits:Readonly<LengthUnitLimits>=DEFAULT_LENGTH_UNIT_LIMITS){this.project=project;this.sourceVersion=sourceVersion;this.limits=limits;this.limits=Object.freeze({entities:limits.entities,references:limits.references,depth:limits.depth});if(!u64(project)||typeof sourceVersion!=="bigint"||sourceVersion<0n||sourceVersion>18_446_744_073_709_551_615n||Object.values(this.limits).some(value=>!Number.isSafeInteger(value)||value<1))this.fail(typeof project==="bigint"?project:0n,"invalid-length-unit-request");}
++ readonly kind:UnitKind;
++ /** 🌱️ A unit a value names itself instead of the assigned one. */
++ static ofUnit(kind:UnitKind,unit:bigint,sourceVersion:bigint,limits:Readonly<LengthUnitLimits>=DEFAULT_LENGTH_UNIT_LIMITS):LengthUnitWork{const work=new LengthUnitWork(unit,sourceVersion,limits,kind);work.selected=unit;work.unit=unit;return work;}
++ constructor(project:bigint,sourceVersion:bigint,limits:Readonly<LengthUnitLimits>=DEFAULT_LENGTH_UNIT_LIMITS,kind:UnitKind="length"){this.kind=kind;this.project=project;this.sourceVersion=sourceVersion;this.limits=limits;this.limits=Object.freeze({entities:limits.entities,references:limits.references,depth:limits.depth});if(!u64(project)||typeof sourceVersion!=="bigint"||sourceVersion<0n||sourceVersion>18_446_744_073_709_551_615n||Object.values(this.limits).some(value=>!Number.isSafeInteger(value)||value<1))this.fail(typeof project==="bigint"?project:0n,"invalid-length-unit-request");}
+  private fail(entity:bigint,reason:string,status:"invalid"|"limited"="invalid"):void{this.result={status,entity:(typeof entity==="bigint"&&entity>=0n&&entity<=18_446_744_073_709_551_615n?entity:0n).toString(),reason};}
+  private entity<V>(graph:GeometryGraph<V>,id:bigint):GeometryEntity<V>|undefined{const ordinal=this.index.get(id);return ordinal===undefined?undefined:graph.entity(ordinal);}
+  advance<V>(graph:GeometryGraph<V>,sourceVersion:bigint,maximumWork:number,control:(work:number)=>LengthUnitControl=()=>"continue"):LengthUnitResult{
+@@ -32,7 +37,7 @@ export class LengthUnitWork{
+  private step<V>(graph:GeometryGraph<V>):void{
+   const values=graph.values;
+   if(this.phase==="index"){
+-   if(this.cursor===graph.length){this.phase="project";return;}
++   if(this.cursor===graph.length){this.phase=this.selected===0n?"project":"resolve";return;}
+    const entity=graph.entity(this.cursor);if(!entity||!u64(entity.id)){this.fail(this.project,"invalid-instance");return;}
+    if(this.index.has(entity.id)){this.fail(entity.id,"duplicate-instance");return;}this.index.set(entity.id,this.cursor++);return;
+   }
+@@ -52,23 +57,23 @@ export class LengthUnitWork{
+    const entity=this.entity(graph,id);if(!entity){this.fail(id,"missing-assigned-unit");return;}if(entity.constituentCount!==1){this.fail(id,"unsupported-complex-unit");return;}
+    if(entity.name==="IFCMONETARYUNIT")return;
+    if(!["IFCSIUNIT","IFCCONVERSIONBASEDUNIT","IFCCONVERSIONBASEDUNITWITHOFFSET","IFCCONTEXTDEPENDENTUNIT","IFCDERIVEDUNIT"].includes(entity.name)){this.fail(id,"invalid-assigned-unit");return;}
+-   if(values.enumeration(entity.args[1])!=="LENGTHUNIT")return;
++   if(values.enumeration(entity.args[1])!==kinds[this.kind].unitType)return;
+    if(this.selected!==0n){this.fail(id,"ambiguous-length-unit");return;}this.selected=id;return;
+   }
+   const id=this.unit,entity=this.entity(graph,id);if(!entity||entity.constituentCount!==1){this.fail(id,"invalid-length-unit");return;}
+   if(this.visited.has(id)){this.fail(id,"cyclic-length-unit");return;}if(this.visited.size>=this.limits.depth){this.fail(id,"depth-limit","limited");return;}this.visited.add(id);
+-  if(values.enumeration(entity.args[1])!=="LENGTHUNIT"){this.fail(id,"invalid-length-unit-type");return;}
++  if(values.enumeration(entity.args[1])!==kinds[this.kind].unitType){this.fail(id,"invalid-length-unit-type");return;}
+   if(entity.name==="IFCSIUNIT"){
+    if(!values.derived(entity.args[0])){this.fail(id,"invalid-si-dimensions");return;}
+-   if(values.enumeration(entity.args[3])!=="METRE"){this.fail(id,"invalid-si-length-name");return;}
++   if(values.enumeration(entity.args[3])!==kinds[this.kind].siName){this.fail(id,"invalid-si-length-name");return;}
+    const prefix=values.enumeration(entity.args[2]),power=values.unset(entity.args[2])?0:prefix===undefined?undefined:powers[prefix];if(power===undefined){this.fail(id,"invalid-si-prefix");return;}
+-   const scale=this.scale*10**power;if(!Number.isFinite(scale)||scale<=0){this.fail(id,"unrepresentable-length-scale");return;}this.result={status:"resolved",project:this.project.toString(),unit:this.selected.toString(),metresPerUnit:scale};return;
++   const scale=this.scale*10**(power*kinds[this.kind].power);if(!Number.isFinite(scale)||scale<=0){this.fail(id,"unrepresentable-length-scale");return;}this.result={status:"resolved",project:this.project.toString(),unit:this.selected.toString(),metresPerUnit:scale};return;
+   }
+   if(!["IFCCONVERSIONBASEDUNIT","IFCCONVERSIONBASEDUNITWITHOFFSET"].includes(entity.name)){this.fail(id,"unsupported-length-unit");return;}
+   if(entity.name==="IFCCONVERSIONBASEDUNITWITHOFFSET"&&(graph.standard==="IFC2X3"||values.real(entity.args[4])!==0)){this.fail(id,"nonlinear-length-unit");return;}
+-  const dimensionsId=values.reference(entity.args[0]),dimensions=dimensionsId===undefined?undefined:this.entity(graph,dimensionsId);if(!dimensions||dimensions.constituentCount!==1||dimensions.name!=="IFCDIMENSIONALEXPONENTS"||dimensions.args.length!==7||[0,1,2,3,4,5,6].some(index=>values.integer(dimensions.args[index])!==(index===0?1n:0n))){this.fail(id,"invalid-length-dimensions");return;}
++  const dimensionsId=values.reference(entity.args[0]),dimensions=dimensionsId===undefined?undefined:this.entity(graph,dimensionsId);if(!dimensions||dimensions.constituentCount!==1||dimensions.name!=="IFCDIMENSIONALEXPONENTS"||dimensions.args.length!==7||[0,1,2,3,4,5,6].some(index=>values.integer(dimensions.args[index])!==(index===0?kinds[this.kind].exponent:0n))){this.fail(id,"invalid-length-dimensions");return;}
+   const factorId=values.reference(entity.args[3]),factor=factorId===undefined?undefined:this.entity(graph,factorId);if(!factor||factor.constituentCount!==1||factor.name!=="IFCMEASUREWITHUNIT"){this.fail(id,"invalid-length-factor");return;}
+-  const typed=values.typed(factor.args[0]),names=graph.standard==="IFC4"?["IFCLENGTHMEASURE","IFCPOSITIVELENGTHMEASURE","IFCNONNEGATIVELENGTHMEASURE"]:["IFCLENGTHMEASURE","IFCPOSITIVELENGTHMEASURE"],value=typed?.items.length===1&&names.includes(typed.name)?values.real(typed.items[0]):undefined,next=values.reference(factor.args[1]);if(value===undefined||!Number.isFinite(value)||value<=0||next===undefined){this.fail(id,"invalid-length-factor");return;}
++  const typed=values.typed(factor.args[0]),names:readonly string[]=graph.standard==="IFC4"?[...kinds[this.kind].measures,...kinds[this.kind].ifc4]:kinds[this.kind].measures,value=typed?.items.length===1&&names.includes(typed.name)?values.real(typed.items[0]):undefined,next=values.reference(factor.args[1]);if(value===undefined||!Number.isFinite(value)||value<=0||next===undefined){this.fail(id,"invalid-length-factor");return;}
+   const scale=this.scale*value;if(!Number.isFinite(scale)||scale<=0){this.fail(id,"unrepresentable-length-scale");return;}this.scale=scale;this.unit=next;
+  }
+  /** 🧹️ Release retained lookup entries under the original owner's close grant. */
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🦀️.rs
+index 90d9712..6d957dd 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📏️ Project-explicit length unit resolution over a borrowed original graph.
++//! 📏️ Project-explicit resolution of the length, area, volume and plane angle units over a borrowed original graph. `metres_per_unit` is the number of SI units (metre, square metre, cubic metre, radian) in one unit of the resolved kind.
+ use super::graph::{GeometryEntity,GeometryGraph,GeometryStandard,GeometryValue};
+ use std::collections::{BTreeMap,BTreeSet};
+ #[derive(Clone,Copy,Debug,PartialEq)]
+@@ -8,12 +8,29 @@ pub struct LengthUnitLimits{pub entities:usize,pub references:usize,pub depth:us
+ impl Default for LengthUnitLimits{fn default()->Self{Self{entities:200_000,references:200_000,depth:64}}}
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub enum LengthUnitControl{Continue,Yield,Cancel}
++/// 📐️ The quantity a unit measures: https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcmeasureresource/lexical/ifcunitenum.htm
++#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord)]
++pub enum UnitKind{Length,Area,Volume,PlaneAngle}
++impl UnitKind{
++ pub const ALL:[Self;4]=[Self::Length,Self::Area,Self::Volume,Self::PlaneAngle];
++ /// 🏷️ The `UnitType` of an assigned unit of this kind.
++ pub fn unit_type(self)->&'static str{match self{Self::Length=>"LENGTHUNIT",Self::Area=>"AREAUNIT",Self::Volume=>"VOLUMEUNIT",Self::PlaneAngle=>"PLANEANGLEUNIT"}}
++ /// 🏷️ The `Name` of the SI unit of this kind.
++ pub fn si_name(self)->&'static str{match self{Self::Length=>"METRE",Self::Area=>"SQUARE_METRE",Self::Volume=>"CUBIC_METRE",Self::PlaneAngle=>"RADIAN"}}
++ fn power(self)->i32{match self{Self::Length|Self::PlaneAngle=>1,Self::Area=>2,Self::Volume=>3}}
++ fn exponent(self)->i64{match self{Self::Length=>1,Self::Area=>2,Self::Volume=>3,Self::PlaneAngle=>0}}
++ fn measure(self,name:&str,standard:GeometryStandard)->bool{match self{Self::Length=>matches!(name,"IFCLENGTHMEASURE"|"IFCPOSITIVELENGTHMEASURE")||standard==GeometryStandard::Ifc4&&name=="IFCNONNEGATIVELENGTHMEASURE",Self::Area=>name=="IFCAREAMEASURE",Self::Volume=>name=="IFCVOLUMEMEASURE",Self::PlaneAngle=>matches!(name,"IFCPLANEANGLEMEASURE"|"IFCPOSITIVEPLANEANGLEMEASURE"|"IFCRATIOMEASURE")}}
++}
+ #[derive(Clone,Copy)]
+ enum Phase{Index,Project,Assignment,Units,Resolve}
+ /// 🧭️ Retain only IDs and ordinals; the caller holds its captured snapshot through controlled close.
+-pub struct LengthUnitWork{project:u64,source_version:u64,limits:LengthUnitLimits,index:BTreeMap<u64,usize>,visited:BTreeSet<u64>,assigned_units:BTreeSet<u64>,cursor:usize,assignment:u64,assigned:usize,unit:u64,selected:u64,scale:f64,phase:Phase,source_identity:Option<usize>,source_length:Option<usize>,result:LengthUnitResult,closed:bool,pub work:usize}
++pub struct LengthUnitWork{kind:UnitKind,project:u64,source_version:u64,limits:LengthUnitLimits,index:BTreeMap<u64,usize>,visited:BTreeSet<u64>,assigned_units:BTreeSet<u64>,cursor:usize,assignment:u64,assigned:usize,unit:u64,selected:u64,scale:f64,phase:Phase,source_identity:Option<usize>,source_length:Option<usize>,result:LengthUnitResult,closed:bool,pub work:usize}
+ impl LengthUnitWork{
+- pub fn new(project:u64,source_version:u64,limits:LengthUnitLimits)->Self{let mut result=Self{project,source_version,limits,index:BTreeMap::new(),visited:BTreeSet::new(),assigned_units:BTreeSet::new(),cursor:0,assignment:0,assigned:0,unit:0,selected:0,scale:1.,phase:Phase::Index,source_identity:None,source_length:None,result:LengthUnitResult::Pending,closed:false,work:0};if project==0||limits.entities==0||limits.references==0||limits.depth==0{result.fail(project,"invalid-length-unit-request");}result}
++ pub fn new(project:u64,source_version:u64,limits:LengthUnitLimits)->Self{Self::of_kind(UnitKind::Length,project,source_version,limits)}
++ /// 🌱️ The assigned unit of `kind` of the project.
++ pub fn of_kind(kind:UnitKind,project:u64,source_version:u64,limits:LengthUnitLimits)->Self{let mut result=Self{kind,project,source_version,limits,index:BTreeMap::new(),visited:BTreeSet::new(),assigned_units:BTreeSet::new(),cursor:0,assignment:0,assigned:0,unit:0,selected:0,scale:1.,phase:Phase::Index,source_identity:None,source_length:None,result:LengthUnitResult::Pending,closed:false,work:0};if project==0||limits.entities==0||limits.references==0||limits.depth==0{result.fail(project,"invalid-length-unit-request");}result}
++ /// 🌱️ A unit a value names itself instead of the assigned one.
++ pub fn of_unit(kind:UnitKind,unit:u64,source_version:u64,limits:LengthUnitLimits)->Self{let mut result=Self::of_kind(kind,unit,source_version,limits);result.selected=unit;result.unit=unit;result}
+  fn fail(&mut self,entity:u64,reason:&'static str){self.result=LengthUnitResult::Invalid{entity,reason};}
+  fn limited(&mut self,entity:u64,reason:&'static str){self.result=LengthUnitResult::Limited{entity,reason};}
+  fn entity<'a,G:GeometryGraph>(&self,graph:&'a G,id:u64)->Option<GeometryEntity<'a,G::Value>>{graph.entity(*self.index.get(&id)?)}
+@@ -28,24 +45,24 @@ impl LengthUnitWork{
+  }
+  fn step<G:GeometryGraph>(&mut self,graph:&G){
+   match self.phase{
+-   Phase::Index=>{if self.cursor==graph.len(){self.phase=Phase::Project;return}let Some(entity)=graph.entity(self.cursor)else{self.fail(self.project,"invalid-instance");return};if entity.id==0{self.fail(self.project,"invalid-instance");return}if self.index.insert(entity.id,self.cursor).is_some(){self.fail(entity.id,"duplicate-instance");return}self.cursor+=1;return},
++   Phase::Index=>{if self.cursor==graph.len(){self.phase=if self.selected==0{Phase::Project}else{Phase::Resolve};return}let Some(entity)=graph.entity(self.cursor)else{self.fail(self.project,"invalid-instance");return};if entity.id==0{self.fail(self.project,"invalid-instance");return}if self.index.insert(entity.id,self.cursor).is_some(){self.fail(entity.id,"duplicate-instance");return}self.cursor+=1;return},
+    Phase::Project=>{let Some(entity)=self.entity(graph,self.project).filter(|entity|entity.name=="IFCPROJECT"&&entity.constituent_count==1)else{self.fail(self.project,"missing-project");return};let Some(assignment)=entity.args.get(8).and_then(GeometryValue::as_reference)else{self.fail(self.project,"missing-unit-assignment");return};self.assignment=assignment;self.phase=Phase::Assignment;return},
+    Phase::Assignment=>{let Some(entity)=self.entity(graph,self.assignment).filter(|entity|entity.name=="IFCUNITASSIGNMENT"&&entity.constituent_count==1)else{self.fail(self.assignment,"invalid-unit-assignment");return};let Some(units)=entity.args.first().and_then(GeometryValue::as_aggregate)else{self.fail(self.assignment,"invalid-unit-assignment");return};if units.len()>self.limits.references{self.limited(self.assignment,"reference-limit");return}self.phase=Phase::Units;return},
+-   Phase::Units=>{let Some(units)=self.entity(graph,self.assignment).and_then(|entity|entity.args.first()).and_then(GeometryValue::as_aggregate)else{self.fail(self.assignment,"source-version-changed");return};if self.assigned==units.len(){if self.selected==0{self.fail(self.assignment,"missing-length-unit");return}self.unit=self.selected;self.phase=Phase::Resolve;return}let Some(id)=units[self.assigned].as_reference()else{self.fail(self.assignment,"invalid-assigned-unit");return};self.assigned+=1;if !self.assigned_units.insert(id){self.fail(id,"duplicate-assigned-unit");return}let Some(entity)=self.entity(graph,id)else{self.fail(id,"missing-assigned-unit");return};if entity.constituent_count!=1{self.fail(id,"unsupported-complex-unit");return}if entity.name=="IFCMONETARYUNIT"{return}if !matches!(entity.name,"IFCSIUNIT"|"IFCCONVERSIONBASEDUNIT"|"IFCCONVERSIONBASEDUNITWITHOFFSET"|"IFCCONTEXTDEPENDENTUNIT"|"IFCDERIVEDUNIT"){self.fail(id,"invalid-assigned-unit");return}if entity.args.get(1).and_then(GeometryValue::as_enum)!=Some("LENGTHUNIT"){return}if self.selected!=0{self.fail(id,"ambiguous-length-unit");return}self.selected=id;return},
++   Phase::Units=>{let Some(units)=self.entity(graph,self.assignment).and_then(|entity|entity.args.first()).and_then(GeometryValue::as_aggregate)else{self.fail(self.assignment,"source-version-changed");return};if self.assigned==units.len(){if self.selected==0{self.fail(self.assignment,"missing-length-unit");return}self.unit=self.selected;self.phase=Phase::Resolve;return}let Some(id)=units[self.assigned].as_reference()else{self.fail(self.assignment,"invalid-assigned-unit");return};self.assigned+=1;if !self.assigned_units.insert(id){self.fail(id,"duplicate-assigned-unit");return}let Some(entity)=self.entity(graph,id)else{self.fail(id,"missing-assigned-unit");return};if entity.constituent_count!=1{self.fail(id,"unsupported-complex-unit");return}if entity.name=="IFCMONETARYUNIT"{return}if !matches!(entity.name,"IFCSIUNIT"|"IFCCONVERSIONBASEDUNIT"|"IFCCONVERSIONBASEDUNITWITHOFFSET"|"IFCCONTEXTDEPENDENTUNIT"|"IFCDERIVEDUNIT"){self.fail(id,"invalid-assigned-unit");return}if entity.args.get(1).and_then(GeometryValue::as_enum)!=Some(self.kind.unit_type()){return}if self.selected!=0{self.fail(id,"ambiguous-length-unit");return}self.selected=id;return},
+    Phase::Resolve=>{}
+   }
+   let id=self.unit;let Some(entity)=self.entity(graph,id).filter(|entity|entity.constituent_count==1)else{self.fail(id,"invalid-length-unit");return};
+   if self.visited.contains(&id){self.fail(id,"cyclic-length-unit");return}if self.visited.len()>=self.limits.depth{self.limited(id,"depth-limit");return}self.visited.insert(id);
+-  if entity.args.get(1).and_then(GeometryValue::as_enum)!=Some("LENGTHUNIT"){self.fail(id,"invalid-length-unit-type");return}
++  if entity.args.get(1).and_then(GeometryValue::as_enum)!=Some(self.kind.unit_type()){self.fail(id,"invalid-length-unit-type");return}
+   if entity.name=="IFCSIUNIT"{
+-   if !entity.args.first().is_some_and(GeometryValue::is_derived){self.fail(id,"invalid-si-dimensions");return}if entity.args.get(3).and_then(GeometryValue::as_enum)!=Some("METRE"){self.fail(id,"invalid-si-length-name");return}
+-   let power=match entity.args.get(2){Some(value)if value.is_unset()=>Some(0),Some(value)=>value.as_enum().and_then(prefix_power),None=>None};let Some(power)=power else{self.fail(id,"invalid-si-prefix");return};let scale=self.scale*10_f64.powi(power);if !scale.is_finite()||scale<=0.{self.fail(id,"unrepresentable-length-scale");return}self.result=LengthUnitResult::Resolved{project:self.project,unit:self.selected,metres_per_unit:scale};return
++   if !entity.args.first().is_some_and(GeometryValue::is_derived){self.fail(id,"invalid-si-dimensions");return}if entity.args.get(3).and_then(GeometryValue::as_enum)!=Some(self.kind.si_name()){self.fail(id,"invalid-si-length-name");return}
++   let power=match entity.args.get(2){Some(value)if value.is_unset()=>Some(0),Some(value)=>value.as_enum().and_then(prefix_power),None=>None};let Some(power)=power else{self.fail(id,"invalid-si-prefix");return};let scale=self.scale*10_f64.powi(power*self.kind.power());if !scale.is_finite()||scale<=0.{self.fail(id,"unrepresentable-length-scale");return}self.result=LengthUnitResult::Resolved{project:self.project,unit:self.selected,metres_per_unit:scale};return
+   }
+   if !matches!(entity.name,"IFCCONVERSIONBASEDUNIT"|"IFCCONVERSIONBASEDUNITWITHOFFSET"){self.fail(id,"unsupported-length-unit");return}
+   if entity.name=="IFCCONVERSIONBASEDUNITWITHOFFSET"&&(graph.standard()==GeometryStandard::Ifc2x3||entity.args.get(4).and_then(GeometryValue::as_real)!=Some(0.)){self.fail(id,"nonlinear-length-unit");return}
+-  let dimensions=entity.args.first().and_then(GeometryValue::as_reference).and_then(|id|self.entity(graph,id));if !dimensions.is_some_and(|value|value.constituent_count==1&&value.name=="IFCDIMENSIONALEXPONENTS"&&value.args.len()==7&&value.args.iter().enumerate().all(|(index,exponent)|exponent.as_integer()==Some(if index==0{1}else{0}))){self.fail(id,"invalid-length-dimensions");return}
++  let dimensions=entity.args.first().and_then(GeometryValue::as_reference).and_then(|id|self.entity(graph,id));if !dimensions.is_some_and(|value|value.constituent_count==1&&value.name=="IFCDIMENSIONALEXPONENTS"&&value.args.len()==7&&value.args.iter().enumerate().all(|(index,exponent)|exponent.as_integer()==Some(if index==0{self.kind.exponent()}else{0}))){self.fail(id,"invalid-length-dimensions");return}
+   let Some(factor)=entity.args.get(3).and_then(GeometryValue::as_reference).and_then(|id|self.entity(graph,id)).filter(|value|value.constituent_count==1&&value.name=="IFCMEASUREWITHUNIT")else{self.fail(id,"invalid-length-factor");return};
+-  let value=factor.args.first().and_then(GeometryValue::as_typed).filter(|(name,items)|items.len()==1&&(matches!(*name,"IFCLENGTHMEASURE"|"IFCPOSITIVELENGTHMEASURE")||graph.standard()==GeometryStandard::Ifc4&&*name=="IFCNONNEGATIVELENGTHMEASURE")).and_then(|(_,items)|items[0].as_real());let next=factor.args.get(1).and_then(GeometryValue::as_reference);let(Some(value),Some(next))=(value,next)else{self.fail(id,"invalid-length-factor");return};if !value.is_finite()||value<=0.{self.fail(id,"invalid-length-factor");return}let scale=self.scale*value;if !scale.is_finite()||scale<=0.{self.fail(id,"unrepresentable-length-scale");return}self.scale=scale;self.unit=next;
++  let value=factor.args.first().and_then(GeometryValue::as_typed).filter(|(name,items)|items.len()==1&&self.kind.measure(name,graph.standard())).and_then(|(_,items)|items[0].as_real());let next=factor.args.get(1).and_then(GeometryValue::as_reference);let(Some(value),Some(next))=(value,next)else{self.fail(id,"invalid-length-factor");return};if !value.is_finite()||value<=0.{self.fail(id,"invalid-length-factor");return}let scale=self.scale*value;if !scale.is_finite()||scale<=0.{self.fail(id,"unrepresentable-length-scale");return}self.scale=scale;self.unit=next;
+  }
+  /// 🧹️ Drain retained scalar lookup entries within the caller's original close work grant.
+  pub fn close(&mut self,maximum_work:usize,control:&mut dyn FnMut(usize)->LengthUnitControl)->bool{
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🔣️.json
+index bc01d95..97058a1 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🔣️.json
+@@ -345,6 +345,14 @@
+       }
+     }
+   ],
++  "quantities": [
++    {"name": "square millimetre", "kind": "area", "data": "#1=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,$,$,$,$,$,$,#2);#2=IFCUNITASSIGNMENT((#3));#3=IFCSIUNIT(*,.AREAUNIT.,.MILLI.,.SQUARE_METRE.);", "metresPerUnit": 1e-06},
++    {"name": "cubic millimetre", "kind": "volume", "data": "#1=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,$,$,$,$,$,$,#2);#2=IFCUNITASSIGNMENT((#3));#3=IFCSIUNIT(*,.VOLUMEUNIT.,.MILLI.,.CUBIC_METRE.);", "metresPerUnit": 1e-09},
++    {"name": "radian", "kind": "planeAngle", "data": "#1=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,$,$,$,$,$,$,#2);#2=IFCUNITASSIGNMENT((#3));#3=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);", "metresPerUnit": 1},
++    {"name": "square foot", "kind": "area", "data": "#1=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,$,$,$,$,$,$,#2);#2=IFCUNITASSIGNMENT((#3));#3=IFCCONVERSIONBASEDUNIT(#4,.AREAUNIT.,'SQUARE FOOT',#5);#4=IFCDIMENSIONALEXPONENTS(2,0,0,0,0,0,0);#5=IFCMEASUREWITHUNIT(IFCAREAMEASURE(0.09290304),#6);#6=IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);", "metresPerUnit": 0.09290304},
++    {"name": "cubic foot", "kind": "volume", "data": "#1=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,$,$,$,$,$,$,#2);#2=IFCUNITASSIGNMENT((#3));#3=IFCCONVERSIONBASEDUNIT(#4,.VOLUMEUNIT.,'CUBIC FOOT',#5);#4=IFCDIMENSIONALEXPONENTS(3,0,0,0,0,0,0);#5=IFCMEASUREWITHUNIT(IFCVOLUMEMEASURE(0.028316846592),#6);#6=IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);", "metresPerUnit": 0.028316846592},
++    {"name": "degree", "kind": "planeAngle", "data": "#1=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,$,$,$,$,$,$,#2);#2=IFCUNITASSIGNMENT((#3));#3=IFCCONVERSIONBASEDUNIT(#4,.PLANEANGLEUNIT.,'DEGREE',#5);#4=IFCDIMENSIONALEXPONENTS(0,0,0,0,0,0,0);#5=IFCMEASUREWITHUNIT(IFCPLANEANGLEMEASURE(0.017453292519943295),#6);#6=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);", "metresPerUnit": 0.017453292519943295}
++  ],
+   "editing": {
+     "name": "Declared Prefix Edit Preserves Source Coordinates",
+     "source": {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🟦️.test.ts b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🟦️.test.ts
+index a0af6a5..b7b8c65 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🟦️.test.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🧪️tests/🟦️.test.ts
+@@ -13,17 +13,18 @@ import Decimal from "decimal.js";
+ import Ajv from "ajv";
+ import {decodeIfc4,encodeIfc4} from "../../../🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/🟦️.ts";
+ import {Ifc4GeometryGraph} from "../../../🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
+-import {LengthUnitWork,DEFAULT_LENGTH_UNIT_LIMITS,type LengthUnitResult} from "../🟦️.ts";
++import {LengthUnitWork,DEFAULT_LENGTH_UNIT_LIMITS,type LengthUnitResult,type UnitKind} from "../🟦️.ts";
+ export const records:{name:string;passed:boolean;error?:string}[]=[];
+ export const checks:Promise<void>[]=[];
+ const test=(name:string,run:()=>void):void=>{checks.push(register(name,()=>{try{run();records.push({name,passed:true});}catch(error){records.push({name,passed:false,error:String(error)});throw error;}}));};
+ interface UnitCase{name:string;data:string;standard?:string;expected:{status:string;metresPerUnit?:number;reason?:string};decimalPower?:number;decimalFactors?:string[]}
+-const fixtures=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8")) as {cases:UnitCase[];editing:{source:{file:string};project:string;unit:string;attribute:number;prefixAfter:string;refusedPrefix:string;metresBefore:number;metresAfter:number}};
++const fixtures=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8")) as {cases:UnitCase[];quantities:{name:string;kind:UnitKind;data:string;metresPerUnit:number}[];editing:{source:{file:string};project:string;unit:string;attribute:number;prefixAfter:string;refusedPrefix:string;metresBefore:number;metresAfter:number}};
+ const wrap=(data:string):string=>"ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;"+data+"ENDSEC;END-ISO-10303-21;";
+ const graph=(data:string)=>new Ifc4GeometryGraph(decodeIfc4(wrap(data)));
+ const resolve=(data:string,grant=1):LengthUnitResult=>{const source=graph(data),work=new LengthUnitWork(1n,7n);let result:LengthUnitResult={status:"pending"};for(let turn=0;turn<10000&&result.status==="pending";turn++)result=work.advance(source,7n,grant);assert.notEqual(result.status,"pending");return result;};
+ const ajv=new Ajv({strict:false}),validate=ajv.compile(JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json",import.meta.url),"utf8")));
+ for(const fixture of fixtures.cases)test(fixture.name,()=>{const result=resolve(fixture.data);assert.equal(result.status,fixture.expected.status);assert.ok(validate(result),JSON.stringify(validate.errors));if(result.status==="resolved"){assert.ok(Math.abs(result.metresPerUnit-fixture.expected.metresPerUnit!)<=Math.abs(fixture.expected.metresPerUnit!)*1e-14);const independent=fixture.decimalFactors?.reduce((value,factor)=>value.times(factor),new Decimal(1))??(fixture.decimalPower===undefined?new Decimal(fixture.expected.metresPerUnit!):new Decimal(10).pow(fixture.decimalPower));assert.ok(independent.minus(result.metresPerUnit).abs().lte(independent.abs().times('1e-14')));}else if(result.status==="invalid")assert.equal(result.reason,fixture.expected.reason);});
++for(const fixture of fixtures.quantities)test(fixture.name,()=>{const source=graph(fixture.data),assigned=new LengthUnitWork(1n,7n,DEFAULT_LENGTH_UNIT_LIMITS,fixture.kind),named=LengthUnitWork.ofUnit(fixture.kind,3n,7n);for(const work of[assigned,named]){const result=work.advance(source,7n,1000);assert.equal(result.status,"resolved");if(result.status==="resolved")assert.ok(new Decimal(String(fixture.metresPerUnit)).minus(result.metresPerUnit).abs().lte(new Decimal(String(fixture.metresPerUnit)).times('1e-14')));}});
+ test("every caller turn keeps its work grant and resumes",()=>{const source=graph(fixtures.cases[17].data),work=new LengthUnitWork(1n,7n);let turns=0,result:LengthUnitResult;do{const before=work.work;result=work.advance(source,7n,1);assert.ok(work.work-before<=1);turns++;}while(result.status==="pending"&&turns<1000);assert.equal(result.status,"resolved");assert.ok(turns>source.length);});
+ test("zero work grant and caller yield preserve frontier",()=>{const source=graph(fixtures.cases[0].data),work=new LengthUnitWork(1n,7n);assert.equal(work.advance(source,7n,0).status,"pending");assert.equal(work.work,0);assert.equal(work.advance(source,7n,10,()=>"yield").status,"pending");assert.equal(work.work,0);assert.equal(work.advance(source,7n,100).status,"resolved");});
+ test("cancel discards pending state and never publishes scale",()=>{const source=graph(fixtures.cases[17].data),work=new LengthUnitWork(1n,7n);work.advance(source,7n,2);assert.equal(work.advance(source,7n,10,()=>"cancel").status,"cancelled");assert.equal(work.advance(source,7n,100).status,"cancelled");});
+diff --git a/🌎️hub/Cargo.lock b/🌎️hub/Cargo.lock
+index 412c1c9..adafc86 100644
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -28659,6 +28659,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-ifc-geometry",
+  "semio-s-artifact-stdio-json",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-xml",

@@ -1,0 +1,43 @@
+{
+  "doors": {
+    "Front door": {
+      "areaM2": 2.1,
+      "construction": "Front door door",
+      "heightM": 2.1,
+      "resistanceM2KW": 0.385555556,
+      "sillM": 0.0,
+      "surface": "a-south"
+    },
+    "Inner door": {
+      "areaM2": 1.8,
+      "construction": "Timber door",
+      "heightM": 2.0,
+      "sillM": 0.0,
+      "surface": "partition"
+    },
+    "Shed door": {
+      "areaM2": 2.0,
+      "construction": "Wall",
+      "heightM": 2.0,
+      "sillM": 0.0,
+      "surface": "b-south"
+    }
+  },
+  "skipped": [
+    "Hatch"
+  ],
+  "windows": {
+    "Inner window": {
+      "areaM2": 1.5,
+      "heightM": 1.0,
+      "sillM": 1.0,
+      "surface": "partition"
+    },
+    "Patio door": {
+      "areaM2": 3.3,
+      "heightM": 2.2,
+      "sillM": 0.0,
+      "surface": "a-south"
+    }
+  }
+}

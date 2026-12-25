@@ -1,0 +1,80 @@
+{
+  "name": "@semio-tech/nest-3d-rs",
+  "$schema": "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
+  "projectType": "library",
+  "tags": [
+    "language:rust",
+    "role:artifact",
+    "family:nest"
+  ],
+  "namedInputs": {
+    "nativeSources": [
+      "{workspaceRoot}/✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/**/*.{ts,tsx,json,semio,wit,sql}"
+    ]
+  },
+  "targets": {
+    "build": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production"
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/build.json"
+      ],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts build",
+        "forwardAllArgs": true
+      }
+    },
+    "check": {
+      "executor": "repo:script",
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts check",
+        "forwardAllArgs": true
+      }
+    },
+    "test": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test",
+        "forwardAllArgs": true
+      }
+    },
+    "mutation-inventory": {
+      "executor": "repo:script",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/Cargo.lock"
+      ],
+      "outputs": [],
+      "cache": true,
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏭️bridge",
+        "command": "repo ./📜️script.ts list-mutations",
+        "forwardAllArgs": true
+      }
+    },
+    "mutation-inventory-check": {
+      "executor": "repo:script",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/Cargo.lock"
+      ],
+      "outputs": [],
+      "cache": true,
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏭️bridge",
+        "command": "repo ./📜️script.ts check",
+        "forwardAllArgs": false
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "plugin": "flow",
+  "name": "Flow",
+  "title": "Flow · semio",
+  "host": "flow.semio-tech.com",
+  "description": {
+    "en": "Visual programming with node graphs in the browser",
+    "de": "Visuelles Programmieren mit Knotengraphen im Browser"
+  },
+  "icon": "icon.svg",
+  "readme": "README-site.md",
+  "packages": ["react", "react-dom", "three", "katex", "@react-three/fiber", "pdfjs-dist", "@bytecodealliance/preview2-shim"]
+}

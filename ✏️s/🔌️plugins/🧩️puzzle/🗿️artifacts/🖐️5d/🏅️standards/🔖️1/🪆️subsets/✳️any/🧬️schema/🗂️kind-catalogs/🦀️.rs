@@ -302,12 +302,7 @@ type KitMemberProducer = semio_s_artifact_stdio_semio_base::SemioMemberStoreProd
 
 semio_os_kernel::space_members! {
     native_producer: &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer,
-    history_limits: store::os_store::HistoryReadLimits {
-        file_bytes: 67_108_864, frame_body_bytes: 1_048_576, records: 8192,
-        maximum_fields: 128, maximum_text_bytes: 1_048_576, maximum_binary_bytes: 1_048_576,
-        maximum_json_bytes: 1_048_576, maximum_json_allocation_bytes: 8_388_608,
-        maximum_json_items: 65_536, maximum_json_depth: 64
-    },
+    history_limits: store::os_store::HistoryReadLimits::DOCUMENT,
     maximum_history_allocation_bytes: 8_388_608,
     pub enum Puzzle5dMembers, Puzzle5dMembersOpen {
         Kit("s.stdio.semio", "v1", "kit", "stdio.semio") => (SemioKitSnapshot, SemioKitMutation, KitMemberProducer, KitMemberProducer::new()),

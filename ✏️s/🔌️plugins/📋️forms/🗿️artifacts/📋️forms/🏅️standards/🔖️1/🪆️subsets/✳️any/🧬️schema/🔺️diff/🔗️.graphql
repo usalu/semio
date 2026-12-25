@@ -1,6 +1,6 @@
 # 🪪️ FormsDiff imports the canonical OS Store child identity.
 # import ArtifactChild from "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🔗️.graphql"
-# import FormQuestion, FormStep, FormExpr, FormsWelcome, FormsThanks, FormsSettings, DslValue from "../📝️definition/🔗️.graphql"
+# import FormQuestion, FormStep, FormExpr, FormsWelcome, FormsThanks, FormsTheme, FormsSettings, FormsResultRange, DslValue from "../📝️definition/🔗️.graphql"
 # import FormsResponse from "../📨️response/🔗️.graphql"
 type FormsDiff {
   schema: String @state(class: ARTIFACT)
@@ -13,13 +13,17 @@ type FormsDiff {
   welcome: FormsOptionalWelcome @state(class: ARTIFACT)
   thanks: FormsOptionalThanks @state(class: ARTIFACT)
   settings: FormsOptionalSettings @state(class: ARTIFACT)
+  results: FormsOptionalResults @state(class: ARTIFACT)
+  theme: FormsOptionalTheme @state(class: ARTIFACT)
 }
 
 type FormsOptionalText { value: String }
 type FormsOptionalExpr { value: FormExpr }
 type FormsOptionalWelcome { value: FormsWelcome }
 type FormsOptionalThanks { value: FormsThanks }
+type FormsOptionalTheme { value: FormsTheme }
 type FormsOptionalSettings { value: FormsSettings }
+type FormsOptionalResults { value: [FormsResultRange!] }
 
 type FormsBlockField { field: String! value: DslValue }
 

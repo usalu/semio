@@ -10,7 +10,7 @@ import { NODE_GRAPH_KEY_ZOOM_FACTOR, revealGraphRect, zoomGraphCameraAt, type Gr
 import { dagContentBounds, dagFitCamera, dagWorldToScreen, parseDagMinimapWidgetOccluder } from "../🖼️dag-overlays/🟦️.tsx";
 import { flowJsonText, nodeGraphInputDecodeControl, publishNodeGraphSelection, type GraphKeyboardPort } from "../🧰️graph-core/🟦️.ts";
 import { observeFlowTask, readFlowTask, setFlowSessionHover } from "../🔄️flow-session-sync/🟦️.ts";
-import { previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
+import { disableToggleRows, previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
 import { tidyFlowSelection } from "../🪟️view-tools/🟦️.ts";
 import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
 
@@ -118,6 +118,8 @@ export function useFlowKeys(core: FlowCoreAfterFlowPickAndSpotlight) {
           live().openSpotlightAtClient(rect.left + rect.width / 2, rect.top + rect.height / 3, container);
           return true;
         }
+        case "help":
+          return false;
         case "menu":
           openMenu(focusedId);
           return true;
@@ -150,6 +152,12 @@ export function useFlowKeys(core: FlowCoreAfterFlowPickAndSpotlight) {
           const toggle = previewToggleArgs(scene.previewOffJson, targets);
           if (!toggle) return false;
           dispatch("setPreviewOff", toggle);
+          return true;
+        }
+        case "disable": {
+          const operations = editable ? disableToggleRows(scene.hostSnapshotJson, targets) : [];
+          if (operations.length === 0) return false;
+          dispatch(nodeGraphActions.edit, { operations });
           return true;
         }
         case "delete":

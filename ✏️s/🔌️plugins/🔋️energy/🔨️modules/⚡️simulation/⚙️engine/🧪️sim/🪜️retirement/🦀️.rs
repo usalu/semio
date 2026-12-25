@@ -181,7 +181,9 @@ pub fn close_results_step(results: &mut Results, close_string_owner: &mut String
 
 pub fn close_time_series_step(table: &mut TimeSeriesTable, close_string_owner: &mut String, maximum_bytes: usize) -> Option<(usize, usize)> {
     if let Some((_, series)) = table.series.last_mut() {
-        if series.values.pop().is_some() || series.timestamps_hours.pop().is_some() {
+        if !series.values.is_empty() || !series.timestamps_hours.is_empty() {
+            series.values.clear();
+            series.timestamps_hours.clear();
             return Some((1, 0));
         }
         if let Some(released) = close_string_step(&mut series.key, maximum_bytes) {

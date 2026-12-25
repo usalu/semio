@@ -1,0 +1,318 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/create-door/schema.json",
+  "title": "CreateDoor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "index",
+    "id",
+    "name",
+    "surfaceId",
+    "constructionId",
+    "areaM2",
+    "heightM",
+    "sillHeightM",
+    "verticesM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "createDoor"
+    },
+    "index": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "group": "order",
+        "order": 5,
+        "step": 1,
+        "precision": 0
+      }
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "ID",
+          "de": "ID"
+        },
+        "group": "identity",
+        "order": 10,
+        "step": 1,
+        "precision": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "[^\\t\\n\\u000B\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "identity",
+        "order": 20
+      }
+    },
+    "surfaceId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Host surface",
+          "de": "Trägerfläche"
+        },
+        "group": "assignment",
+        "order": 30,
+        "ref": {
+          "kind": "surface",
+          "domain": "energyModel",
+          "granularity": "surface"
+        }
+      }
+    },
+    "constructionId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Construction",
+          "de": "Aufbau"
+        },
+        "group": "assignment",
+        "order": 40,
+        "ref": {
+          "kind": "construction",
+          "domain": "energyModel",
+          "granularity": "construction"
+        }
+      }
+    },
+    "areaM2": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Area",
+          "de": "Fläche"
+        },
+        "group": "geometry",
+        "order": 50,
+        "unit": "m²",
+        "step": 0.01,
+        "precision": 2
+      }
+    },
+    "heightM": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Height",
+          "de": "Höhe"
+        },
+        "group": "geometry",
+        "order": 60,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 2
+      }
+    },
+    "sillHeightM": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Sill height",
+          "de": "Brüstungshöhe"
+        },
+        "group": "geometry",
+        "order": 70,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 2
+      }
+    },
+    "verticesM": {
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 0
+        },
+        {
+          "type": "array",
+          "minItems": 3
+        }
+      ],
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Vertices",
+          "de": "Eckpunkte"
+        },
+        "group": "geometry",
+        "order": 80,
+        "description": {
+          "en": "Polygon corners in the host surface's plane, at least three; empty derives the rectangle from area, height and sill height.",
+          "de": "Polygonecken in der Ebene der Trägerfläche, mindestens drei; leer leitet das Rechteck aus Fläche, Höhe und Brüstungshöhe ab."
+        }
+      }
+    }
+  },
+  "x-semio-energy-row-birth": {
+    "row": "StateDoor",
+    "recreation": "exact",
+    "fields": [
+      {
+        "field": "id",
+        "input": "id",
+        "storage": "fixed"
+      },
+      {
+        "field": "name",
+        "input": "name",
+        "storage": "sealed"
+      },
+      {
+        "field": "surface_id",
+        "input": "surface_id",
+        "storage": "fixed"
+      },
+      {
+        "field": "construction_id",
+        "input": "construction_id",
+        "storage": "fixed"
+      },
+      {
+        "field": "area_m2",
+        "input": "area_m2",
+        "storage": "fixed"
+      },
+      {
+        "field": "height_m",
+        "input": "height_m",
+        "storage": "fixed"
+      },
+      {
+        "field": "sill_height_m",
+        "input": "sill_height_m",
+        "storage": "fixed"
+      },
+      {
+        "field": "vertices_m",
+        "input": "vertices_m",
+        "storage": "sealed"
+      }
+    ]
+  },
+  "x-semio-energy-operation": {
+    "category": "create-row",
+    "row": "StateDoor",
+    "branchType": "ModelGeometryState",
+    "branch": "geometry",
+    "collection": "doors",
+    "key": "id",
+    "name": "name",
+    "unique": false,
+    "nameValidation": "nonblank",
+    "inverse": "DeleteDoor",
+    "validationBeforeRank": true,
+    "defaultRank": "id-order",
+    "scalarOrder": "after-rules",
+    "rules": [
+      {
+        "input": "surface_id",
+        "kind": "reference",
+        "storage": "direct",
+        "collections": [
+          "Surfaces"
+        ],
+        "target": "row"
+      },
+      {
+        "input": "construction_id",
+        "kind": "reference",
+        "storage": "direct",
+        "collections": [
+          "Constructions"
+        ],
+        "target": "row"
+      },
+      {
+        "input": "vertices_m",
+        "kind": "finite-ring"
+      }
+    ],
+    "labels": {
+      "en": "Create door",
+      "de": "Tür erstellen"
+    },
+    "semantics": {
+      "verb": "create",
+      "entity": "door",
+      "kind": "create-door",
+      "record": "CreatedDoor"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The door violates its authored field bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The insertion rank is past the end of the doors."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The creation makes no change."
+      },
+      "duplicate": {
+        "level": "fatal",
+        "code": "mutation.duplicate-id",
+        "message": "A door with this identity already exists."
+      },
+      "reference": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The referenced host surface or construction does not exist."
+      }
+    }
+  }
+}

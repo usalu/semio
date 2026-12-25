@@ -1,15 +1,21 @@
 import {existsSync, statSync} from "node:fs";
 import {join} from "node:path";
-import {openFile} from "../files.ts";
+import {menu, openFile} from "../files.ts";
 import {choose, entries, execute, panel, ready, type Scenario} from "../lib.ts";
 
 const EXPORT = /Export model|Modell exportieren/u, OPEN = /Open File|Datei öffnen/u;
+
+/** 📂️ Whether the File menu holds "Open File…": taking it asks for a file. */
+const menuOffers = async (context: Parameters<Scenario["run"]>[0]): Promise<boolean> => {
+  const chooser = context.page.waitForEvent("filechooser", {timeout: 10_000}).then(() => true, () => false);
+  return await menu(context, "file", OPEN) && await chooser;
+};
 
 export const scenario: Scenario = {id: "exchange", title: "Export the document and import it again", async run(context) {
   const all = await entries(context);
   const out = all.find(entry => EXPORT.test(entry.label)), into = all.find(entry => OPEN.test(entry.label));
   context.check("export offered", out, all.map(entry => entry.label).join(", ").slice(0, 300));
-  context.check("open file offered", into, into?.label ?? "");
+  context.check("open file offered", into ?? await menuOffers(context), into?.label ?? "File menu");
   if (!out) return;
   const waiting = context.page.waitForEvent("download", {timeout: 60_000}).catch(() => null);
   await choose(context, EXPORT);

@@ -1,0 +1,85 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-24 21:17:05
++++ b/Cargo.toml	2026-12-24 21:17:05
+@@ -506,6 +506,7 @@
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/staged-form/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫙️empty-state/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust",
+diff -ruN a/🧰️framework/Cargo.toml b/🧰️framework/Cargo.toml
+--- a/🧰️framework/Cargo.toml	2026-12-24 21:17:05
++++ b/🧰️framework/Cargo.toml	2026-12-24 21:17:05
+@@ -1106,6 +1106,7 @@
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/staged-form/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust",
++    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫙️empty-state/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust",
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust/Cargo.toml
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust/Cargo.toml	2026-12-24 21:17:05
+@@ -0,0 +1,24 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-plugin-decl-history-view"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "The command history views an app reads"
++
++[package.metadata.semio]
++role = "framework"
++id = "plugin-decl-history-view"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
++semio-framework-diagnostic = { path = "../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust", features = ["mutation-testing"] }
++semio-ui-locale = { path = "../../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust/🦀️.rs
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎮️command/📦️packages/🦀️rust/🦀️.rs	2026-12-24 21:17:05
+@@ -0,0 +1,7 @@
++//! 🎮️ Crate root of the history views; the module stays beside its owner.
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++
++#[path = "../../🦀️.rs"]
++mod history_view;
++pub use history_view::*;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml	2026-12-24 21:17:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml	2026-12-24 21:17:05
+@@ -44,6 +44,7 @@
+ semio-plugin-store-lifecycle = { path = "../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
+ semio-plugin-transient-publication = { path = "../../../../🫧️transient/🧱️owner/📦️packages/🦀️rust" }
+ semio-framework-schema-composition = { path = "../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
++semio-plugin-decl-history-view = { path = "../../../🎮️command/📦️packages/🦀️rust" }
+ semio-plugin-decl-empty-state = { path = "../../🫙️empty-state/📦️packages/🦀️rust" }
+ semio-plugin-decl-tool-contract = { path = "../../🛬️lifted/👷️job/📦️packages/🦀️rust" }
+ semio-framework-tool-machine = { workspace = true }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🦀️.rs	2026-12-24 21:17:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🦀️.rs	2026-12-24 21:17:05
+@@ -7,8 +7,7 @@
+ #[doc(hidden)]
+ pub use semio_plugin_decl_tool_contract::gesture_contract;
+ #[doc(hidden)]
+-#[path = "../🎮️command/🦀️.rs"]
+-pub mod history_view;
++pub use semio_plugin_decl_history_view as history_view;
+ #[doc(hidden)]
+ #[path = "../⏯️tool-run/🦀️.rs"]
+ pub mod tool_run_contract;

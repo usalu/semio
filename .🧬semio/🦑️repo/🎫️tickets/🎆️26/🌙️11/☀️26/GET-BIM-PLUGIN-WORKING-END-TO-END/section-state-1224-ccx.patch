@@ -1,0 +1,933 @@
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs	2026-12-24 13:35:02
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs	2026-12-24 13:43:11
+@@ -106,15 +106,15 @@
+ }
+ //#endregion 🔖️Cells
+ 
+-/// ⏳️ A value the background run has not brought up to the model yet, said in words so a screen reader hears it too.
+-fn outdated(labels: &BimLabels, value: impl std::fmt::Display) -> TableCell {
+-    text(format!("{value} · {}", labels.status_updating.as_str()))
++/// ⏳️ A value the background run has not brought up to the model, with the `mark` saying so in words so a screen reader hears it too.
++fn marked(mark: &str, value: impl std::fmt::Display) -> TableCell {
++    text(format!("{value} · {mark}"))
+ }
+ 
+-/// 📋️ The table of schedule `id`: the one of the last run, or, while that is still being brought up to the model, one whose rows and authored cells are read from the snapshot (see [`live`]).
+-fn current<'a>(snapshot: &ModelSnapshot, schedule: &Schedule, inference: &'a ModelInference, id: &str, updating: bool) -> Option<Cow<'a, ScheduleTable>> {
++/// 📋️ The table of schedule `id`: the one of the last run, or, while that is `behind` the model, one whose rows and authored cells are read from the snapshot (see [`live`]).
++fn current<'a>(snapshot: &ModelSnapshot, schedule: &Schedule, inference: &'a ModelInference, id: &str, behind: Option<&str>) -> Option<Cow<'a, ScheduleTable>> {
+     let last = inference.schedules.get(id);
+-    if !updating {
++    if behind.is_none() {
+         return last.map(Cow::Borrowed);
+     }
+     Some(Cow::Owned(live(snapshot, schedule, &inference.quantities.elements, last)))
+@@ -122,19 +122,19 @@
+ 
+ //#region 🔖️List
+ /// 📋️ The list of the schedules of the model and the presets that create one: a row per schedule (name, category, number of rows) with show and delete buttons, then a row per preset with a create button.
+-pub fn list_rows(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, updating: bool) -> Vec<DslValue> {
++pub fn list_rows(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, behind: Option<&str>) -> Vec<DslValue> {
+     let mut rows: Vec<DslValue> = snapshot
+         .schedules
+         .iter()
+         .map(|(id, schedule)| {
+-            let items = current(snapshot, schedule, inference, id, updating).map_or(0, |found| found.items);
+-            let counted = updating && (schedule.category.is_material() || schedule.category.is_finish() || schedule.filter.iter().any(|filter| computed(schedule.category, &filter.key)));
++            let items = current(snapshot, schedule, inference, id, behind).map_or(0, |found| found.items);
++            let counted = behind.filter(|_| schedule.category.is_material() || schedule.category.is_finish() || schedule.filter.iter().any(|filter| computed(schedule.category, &filter.key)));
+             row(
+                 id,
+                 vec![
+                     ("name".into(), text(&schedule.name)),
+                     ("detail".into(), text(vocabulary::category_label(labels, schedule.category))),
+-                    ("rows".into(), if counted { outdated(labels, items) } else { number(f64::from(items)) }),
++                    ("rows".into(), counted.map_or_else(|| number(f64::from(items)), |mark| marked(mark, items))),
+                     ("actions".into(), TableCell::Buttons { buttons: vec![view_button("table", labels.sch_show.as_str(), "schedule", id), button("download", labels.sch_export_csv.as_str(), "exportScheduleCsv", object([("id", id.as_str())])), button("frame", labels.sch_place_on_sheet.as_str(), "createEntity", object([("kind", "viewport"), ("parent", ""), ("name", id.as_str())])), button("trash", &BimLabels::named(labels.act_delete_named, &schedule.name), "deleteSelection", DslValue::object([("ids".to_string(), DslValue::Array(vec![DslValue::String(id.clone())]))]))] }),
+                 ],
+             )
+@@ -163,9 +163,9 @@
+     .to_string()
+ }
+ 
+-fn list_surface(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, locale: semio_plugin::Locale, updating: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++fn list_surface(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, locale: semio_plugin::Locale, behind: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+     let columns = vec![column_value("name", labels.column_name.as_str()), column_value("detail", labels.field_category.as_str()), column_value("rows", labels.sch_rows.as_str()), column_value("actions", labels.sch_actions.as_str())];
+-    table(columns, list_rows(snapshot, inference, labels, updating), None, &[], locale)
++    table(columns, list_rows(snapshot, inference, labels, behind), None, &[], locale)
+ }
+ //#endregion 🔖️List
+ 
+@@ -203,11 +203,11 @@
+ }
+ 
+ /// 🧾️ The columns and rows of the inferred table of `schedule`, texts localized: an item row is keyed by its element id (a pick selects it), a group row `group:<n>`, the grand total `total`.
+-pub fn table_parts(snapshot: &ModelSnapshot, schedule: &Schedule, inference: &ModelInference, id: &str, labels: &BimLabels, updating: bool) -> (Vec<DslValue>, Vec<DslValue>) {
+-    table_rows(snapshot, schedule, current(snapshot, schedule, inference, id, updating).as_deref(), labels, updating)
++pub fn table_parts(snapshot: &ModelSnapshot, schedule: &Schedule, inference: &ModelInference, id: &str, labels: &BimLabels, behind: Option<&str>) -> (Vec<DslValue>, Vec<DslValue>) {
++    table_rows(snapshot, schedule, current(snapshot, schedule, inference, id, behind).as_deref(), labels, behind)
+ }
+ 
+-fn table_rows(snapshot: &ModelSnapshot, schedule: &Schedule, found: Option<&ScheduleTable>, labels: &BimLabels, updating: bool) -> (Vec<DslValue>, Vec<DslValue>) {
++fn table_rows(snapshot: &ModelSnapshot, schedule: &Schedule, found: Option<&ScheduleTable>, labels: &BimLabels, behind: Option<&str>) -> (Vec<DslValue>, Vec<DslValue>) {
+     let columns: Vec<DslValue> = schedule.columns.iter().enumerate().map(|(index, column)| column_value(&format!("c{index}"), &vocabulary::heading(labels, column))).collect();
+     let Some(found) = found else { return (columns, Vec::new()) };
+     let rows = found
+@@ -228,7 +228,7 @@
+                 .enumerate()
+                 .map(|(index, (cell, column))| {
+                     let action = if found_row.kind == RowKind::Item { cell_action(snapshot, &column.key, &found_row.elements) } else { None };
+-                    let stale = updating && computed(schedule.category, &column.key);
++                    let stale = behind.filter(|_| computed(schedule.category, &column.key));
+                     let named = match (&column.key, found_row.kind, found_row.elements.first()) {
+                         (ScheduleKey::Field { field }, RowKind::Item, Some(element)) => semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::column_name(snapshot, *field, element, semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::Language::of(labels.locale().as_str())).map(|value| ScheduleCell::Text { value }),
+                         _ => None,
+@@ -241,8 +241,8 @@
+                             shown_total = true;
+                             text(&if found.missing > 0 { format!("{}, {}", labels.row_total.as_str(), BimLabels::counted(labels.row_total_missing, found.missing as usize)) } else { labels.row_total.as_str().to_string() })
+                         }
+-                        (None, ScheduleCell::Empty) if stale && found_row.kind == RowKind::Item => text(labels.status_updating.as_str()),
+-                        (None, ScheduleCell::Number { .. } | ScheduleCell::Text { .. }) if stale => outdated(labels, vocabulary::cell_text(labels, &column.key, cell)),
++                        (None, ScheduleCell::Empty) if stale.is_some() && found_row.kind == RowKind::Item => text(stale.unwrap_or_default()),
++                        (None, ScheduleCell::Number { .. } | ScheduleCell::Text { .. }) if stale.is_some() => marked(stale.unwrap_or_default(), vocabulary::cell_text(labels, &column.key, cell)),
+                         (None, ScheduleCell::Number { value }) => number(*value),
+                         (None, other) => text(vocabulary::cell_text(labels, &column.key, other)),
+                     };
+@@ -265,10 +265,10 @@
+     semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding(snapshot, element).filter(|row| !row.library).map(|row| row.kind.to_string())
+ }
+ 
+-fn table_surface(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, selected: &[String], labels: &BimLabels, locale: semio_plugin::Locale, updating: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+-    let Some(schedule) = snapshot.schedules.get(&config.schedule) else { return list_surface(snapshot, inference, labels, locale, updating) };
+-    let found = current(snapshot, schedule, inference, &config.schedule, updating);
+-    let (columns, rows) = table_rows(snapshot, schedule, found.as_deref(), labels, updating);
++fn table_surface(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, selected: &[String], labels: &BimLabels, locale: semio_plugin::Locale, behind: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++    let Some(schedule) = snapshot.schedules.get(&config.schedule) else { return list_surface(snapshot, inference, labels, locale, behind) };
++    let found = current(snapshot, schedule, inference, &config.schedule, behind);
++    let (columns, rows) = table_rows(snapshot, schedule, found.as_deref(), labels, behind);
+     table(columns, rows, found.and_then(|found| picked_kind(snapshot, &found)).as_deref(), selected, locale)
+ }
+ //#endregion 🔖️Table
+@@ -382,14 +382,14 @@
+ 
+ //#region 🔖️Render
+ /// 🧮️ Renders the schedule window: the list without a chosen schedule, else its table (the `selected` elements marked) or its definition editor.
+-pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, selected: &[String], labels: &BimLabels, locale: semio_plugin::Locale, updating: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, selected: &[String], labels: &BimLabels, locale: semio_plugin::Locale, behind: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+     if !snapshot.schedules.contains_key(&config.schedule) {
+-        return list_surface(snapshot, inference, labels, locale, updating);
++        return list_surface(snapshot, inference, labels, locale, behind);
+     }
+     if config.editing {
+         editor_surface(snapshot, config, labels, locale)
+     } else {
+-        table_surface(snapshot, inference, config, selected, labels, locale, updating)
++        table_surface(snapshot, inference, config, selected, labels, locale, behind)
+     }
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 13:35:02
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 13:43:40
+@@ -56,7 +56,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_list_has_a_row_per_schedule_with_show_export_and_delete_and_a_row_per_preset() {
+     let (snapshot, inference) = house();
+-    let rows = list_rows(&snapshot, &inference, &BimLabels::NATIVE_EN, false);
++    let rows = list_rows(&snapshot, &inference, &BimLabels::NATIVE_EN, None);
+     assert_eq!(rows.len(), snapshot.schedules.len() + PRESETS.len());
+     let door = rows.iter().map(json).find(|row| row.contains("\"sch-door\"")).expect("the door schedule row");
+     for action in ["\"setView\"", "\"exportScheduleCsv\"", "\"deleteSelection\""] {
+@@ -86,22 +86,22 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_table_keys_item_rows_by_element_group_rows_by_position_and_labels_the_total() {
+     let (snapshot, inference) = house();
+-    let (columns, rows) = table_parts(&snapshot, &snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_EN, false);
++    let (columns, rows) = table_parts(&snapshot, &snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_EN, None);
+     assert_eq!(columns.len(), snapshot.schedules["sch-wall"].columns.len());
+     let ids: Vec<String> = rows.iter().map(|row| json(row)).collect();
+     assert!(ids.iter().any(|row| row.contains("\"id\":\"w-south\"")), "an item row is selected by its element id");
+     assert!(ids.iter().any(|row| row.contains("\"id\":\"group:")), "a group row is keyed by its position");
+     let total = ids.last().expect("rows");
+     assert!(total.contains("\"id\":\"total\"") && total.contains("Total"), "the grand total row is labelled in the locale: {total}");
+-    let (_, german) = table_parts(&snapshot, &snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_DE, false);
++    let (_, german) = table_parts(&snapshot, &snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_DE, None);
+     assert!(json(german.last().expect("rows")).contains("Summe"));
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn headings_and_enumerated_cells_follow_the_locale() {
+     let (snapshot, inference) = house();
+-    let (english, _) = table_parts(&snapshot, &snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_EN, false);
+-    let (german, rows) = table_parts(&snapshot, &snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_DE, false);
++    let (english, _) = table_parts(&snapshot, &snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_EN, None);
++    let (german, rows) = table_parts(&snapshot, &snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_DE, None);
+     assert_ne!(english.iter().map(json).collect::<Vec<_>>(), german.iter().map(json).collect::<Vec<_>>());
+     assert!(german.iter().map(json).any(|column| column.contains("Anschlag")), "the swing column speaks German");
+     assert!(rows.iter().map(json).any(|row| row.contains("Rechts") || row.contains("Links")), "a swing token shows as a word");
+@@ -110,7 +110,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_finish_schedule_shows_the_surface_and_the_material_name_of_every_finished_room() {
+     let (snapshot, inference) = house();
+-    let (columns, rows) = table_parts(&snapshot, &snapshot.schedules["sch-finish"], &inference, "sch-finish", &BimLabels::NATIVE_DE, false);
++    let (columns, rows) = table_parts(&snapshot, &snapshot.schedules["sch-finish"], &inference, "sch-finish", &BimLabels::NATIVE_DE, None);
+     assert!(columns.iter().map(json).any(|column| column.contains("Bauteilseite")) && columns.iter().map(json).any(|column| column.contains("Belagsfläche")));
+     let text: String = rows.iter().map(json).collect();
+     assert!(text.contains("Boden") && text.contains("Decke") && text.contains("Wände"), "the surfaces are words of the locale: {text}");
+@@ -121,13 +121,13 @@
+ async fn the_window_renders_the_list_the_table_and_the_editor_in_both_languages() {
+     let (snapshot, inference) = house();
+     for (labels, locale) in [(&BimLabels::NATIVE_EN, semio_plugin::Locale::En), (&BimLabels::NATIVE_DE, semio_plugin::Locale::De)] {
+-        assert!(render(&snapshot, &inference, &config("", false), &[], labels, locale, false).is_ok(), "the list");
+-        assert!(render(&snapshot, &inference, &config("sch-room", false), &[], labels, locale, false).is_ok(), "the table");
+-        assert!(render(&snapshot, &inference, &config("sch-finish", true), &[], labels, locale, false).is_ok(), "the definition editor");
+-        assert!(render(&snapshot, &inference, &config("sch-vanished", false), &[], labels, locale, false).is_ok(), "an unknown schedule falls back to the list");
++        assert!(render(&snapshot, &inference, &config("", false), &[], labels, locale, None).is_ok(), "the list");
++        assert!(render(&snapshot, &inference, &config("sch-room", false), &[], labels, locale, None).is_ok(), "the table");
++        assert!(render(&snapshot, &inference, &config("sch-finish", true), &[], labels, locale, None).is_ok(), "the definition editor");
++        assert!(render(&snapshot, &inference, &config("sch-vanished", false), &[], labels, locale, None).is_ok(), "an unknown schedule falls back to the list");
+     }
+     assert!(matches!(definition().surface_kind, SurfaceKind::Table));
+-    assert!(render(&ModelSnapshot::default(), &ModelInference::default(), &BimScheduleWindowConfig::default(), &[], &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok());
++    assert!(render(&ModelSnapshot::default(), &ModelInference::default(), &BimScheduleWindowConfig::default(), &[], &BimLabels::NATIVE_EN, semio_plugin::Locale::En, None).is_ok());
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -148,7 +148,7 @@
+     assert_eq!(kind("material"), None, "a material take-off stands for library entries, which the elements domain does not hold");
+     assert_eq!(row_kind(&snapshot, &inference, "sch-nothing"), None);
+     for key in ["wall", "room", "material"] {
+-        assert!(render(&snapshot, &inference, &config(&format!("sch-{key}"), false), &[], &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok(), "{key} renders with or without a pick kind");
++        assert!(render(&snapshot, &inference, &config(&format!("sch-{key}"), false), &[], &BimLabels::NATIVE_EN, semio_plugin::Locale::En, None).is_ok(), "{key} renders with or without a pick kind");
+     }
+ }
+ 
+@@ -167,7 +167,7 @@
+         schedule.filter = Vec::new();
+         snapshot.schedules.cold_insert("sch-cells".into(), schedule);
+         let inference = ModelInference::infer(&snapshot).expect("infers");
+-        let (_, rows) = table_parts(&snapshot, &snapshot.schedules["sch-cells"], &inference, "sch-cells", &BimLabels::NATIVE_EN, false);
++        let (_, rows) = table_parts(&snapshot, &snapshot.schedules["sch-cells"], &inference, "sch-cells", &BimLabels::NATIVE_EN, None);
+         let first = json(rows.first().expect("an item row"));
+         assert_eq!(first.contains(case["action"].as_str().unwrap_or("setField")), case["action"].is_string(), "{case}: {first}");
+     }
+@@ -195,7 +195,7 @@
+     let inference = ModelInference::infer(&snapshot).expect("infers");
+     for (id, schedule) in snapshot.schedules.iter() {
+         let count = schedule.columns.len();
+-        let (columns, rows) = table_parts(&snapshot, schedule, &inference, id, &BimLabels::NATIVE_EN, false);
++        let (columns, rows) = table_parts(&snapshot, schedule, &inference, id, &BimLabels::NATIVE_EN, None);
+         assert_eq!(columns.len(), count, "{id}: one header per column");
+         for (index, column) in columns.iter().enumerate() {
+             assert!(json(column).contains(&format!("\"id\":\"c{index}\"")), "{id}: header {index} reads field c{index}");
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 13:35:03
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 13:43:11
+@@ -129,6 +129,25 @@
+     assert_eq!(job.fraction(&model), 0.5, "the unpublished pages were discarded");
+ }
+ 
++#[test]
++fn a_sheet_exported_while_its_view_is_updating_takes_the_new_drawing() {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{Demand, ModelNode};
++    let instance = empty_instance();
++    let model = house_with_sheets();
++    let old = finished(&mut sheets_job("svg", Some("sh-sections"), None, &instance), &model).0.data;
++    let mut thicker = model.clone();
++    for id in model.wall_types.keys() {
++        thicker.wall_types.get_mut(id.as_str()).expect("the type").layers[0].thickness += 0.2;
++    }
++    let drawing = Demand::default().with(ModelNode::View("v-section-a".into()));
++    inference::with_demand(Some(&instance), Some([2; 32]), &thicker, &Demand::default(), |_| ());
++    assert!(!inference::lend_handle(&instance, inference::DOCUMENT, |session| session.is_current(&drawing)), "the view is updating");
++    let during = finished(&mut sheets_job("svg", Some("sh-sections"), None, &instance), &thicker).0.data;
++    let fresh = empty_instance();
++    assert_eq!(during, finished(&mut sheets_job("svg", Some("sh-sections"), None, &fresh), &thicker).0.data);
++    assert_ne!(during, old);
++}
++
+ /// 🖼️ A grey PNG one pixel wide and `rows` high.
+ fn png(rows: u32) -> Vec<u8> {
+     use semio_framework_deflate::{checksum::{adler32_update, crc32_update}, deflate};
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🦀️.rs	2026-12-24 13:35:03
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🦀️.rs	2026-12-24 13:43:11
+@@ -166,9 +166,10 @@
+     let schedule = &doc.snapshot.schedules[&id];
+     let instance = ctx.gestures.as_ref();
+     let language = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::Language::of_output(doc.snapshot, ctx.labels().map(|labels| labels.locale().as_str()).unwrap_or_default());
+-    let records = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(instance, doc.snapshot, |found| {
++    let records = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(instance, doc.snapshot, |found| {
+         named_records(doc.snapshot, schedule, found.schedules.get(&id), language)
+-    });
++    })
++    .map_err(|error| fault("app.schedule.inference", format!("the schedule table could not be inferred: {error:?}")))?;
+     Ok(download(doc.snapshot, &id, semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::csv::codec::document_text(records.into_iter().map(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::csv::codec::record).collect())))
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs	2026-12-24 13:35:03
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs	2026-12-24 13:43:11
+@@ -4,12 +4,14 @@
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+ use crate::editor::bim::{ExportCommands, ExportHost};
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{Analysis, AnalysisPhase};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{job_ended, job_started, Analysis, AnalysisPhase};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
+ use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
++use std::cell::RefCell;
++use std::collections::BTreeSet;
+ use value_derive::{FromValue, ToValue};
+ 
+ /// ⏩️ Graph nodes one job step may finish.
+@@ -29,19 +31,49 @@
+     fault("bim.analyse.inference", format!("the model could not be analysed: {error}"))
+ }
+ 
++thread_local! {
++    /// 🖌️ The instances whose windows a job left to be drawn again.
++    static REDRAW: RefCell<BTreeSet<u32>> = RefCell::default();
++    /// 🔁️ The instances to be asked for their pending work again.
++    static REASK: RefCell<BTreeSet<u32>> = RefCell::default();
++}
++
++/// 🔔️ Leaves the instance to be drawn and asked for pending work again. The runtime only asks an app by instance id, so this is all that is held outside the instance.
++pub fn wake(instance: u32) {
++    REDRAW.with_borrow_mut(|set| set.insert(instance));
++    REASK.with_borrow_mut(|set| set.insert(instance));
++}
++
++/// 🖌️ Whether the windows of the instance are still to be drawn again.
++pub fn redraw_pending(instance: u32) -> bool {
++    REDRAW.with_borrow(|set| set.contains(&instance))
++}
++
++/// 🖌️ Takes the request to draw the windows of the instance again.
++pub fn take_redraw(instance: u32) -> bool {
++    REDRAW.with_borrow_mut(|set| set.remove(&instance))
++}
++
++/// 🔁️ Takes the request to ask the instance for its pending work again.
++pub fn take_reask(instance: u32) -> bool {
++    REASK.with_borrow_mut(|set| set.remove(&instance))
++}
++
+ /// 🧵️ The mounted analysis command borrows the current rendered revision under its own operation.
+ pub struct AnalyseWork<A> {
+     tool_id: &'static str,
+     analysis: Option<Analysis>,
+     owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
++    instance_id: u32,
++    revision: Option<[u8; 32]>,
+     complete: bool,
+     host: std::marker::PhantomData<fn() -> A>,
+ }
+ 
+ impl<A: ExportHost> AnalyseWork<A> {
+     /// 🏗️ The work of tool `tool_id`.
+-    pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { tool_id, analysis: None, owner, complete: false, host: Default::default() }
++    pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle, instance_id: u32) -> Self {
++        Self { tool_id, analysis: None, owner, instance_id, revision: None, complete: false, host: Default::default() }
+     }
+ }
+ 
+@@ -70,6 +102,10 @@
+             return Err(Fault::from("bim.analyse.cancelled").into());
+         }
+         let owner = &self.owner;
++        let revision = input.operation.canonical_base_revision;
++        if self.revision.replace(revision).is_none() && job_started(Some(owner), revision) {
++            wake(self.instance_id);
++        }
+         let analysis = self.analysis.get_or_insert_with(|| Analysis::driving(owner, input.operation.canonical_base_revision));
+         let observation = match analysis.advance_observed(input.snapshot, cx) {
+             Ok(progress) => progress,
+@@ -89,6 +125,12 @@
+             return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: crate::editor::bim::refresh_scope::checked(), ..Emit::default() }));
+         }
+         Ok(if observation.advanced { ArtifactCommandWorkStep::Progress { stage, preview: PREVIEW } } else { ArtifactCommandWorkStep::Pending { stage, preview: PREVIEW } })
++    }
++
++    fn begin_close(&mut self) {
++        if !std::mem::replace(&mut self.complete, true) && job_ended(Some(&self.owner), self.revision) {
++            wake(self.instance_id);
++        }
+     }
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🪟️windows/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🪟️windows/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🪟️windows/🦀️.rs	2026-12-24 13:35:03
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🪟️windows/🦀️.rs	2026-12-24 13:43:11
+@@ -134,6 +134,10 @@
+         }
+         Ok(redrawn(self.analyse.step(input, cx)?, input.snapshot))
+     }
++
++    fn begin_close(&mut self) {
++        self.analyse.begin_close()
++    }
+ }
+ 
+ /// 🗺️ The plan window over its cached `layer`, with the underlays of its view.
+@@ -146,26 +150,26 @@
+ 
+ /// 🖇️ What the underlays of its view add to the section window.
+ #[allow(clippy::too_many_arguments)]
+-pub fn of_section(instance: Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, view_state: &ViewModel, inference: &ModelInference, config: &section::config::BimSectionWindowConfig, elements: &[String], preview: &Preview, updating: bool) -> Underlaid {
++pub fn of_section(instance: Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, view_state: &ViewModel, inference: &ModelInference, config: &section::config::BimSectionWindowConfig, elements: &[String], preview: &Preview, behind: bool) -> Underlaid {
+     let snapshot = doc.snapshot;
+-    of_view(instance, doc, view_state, section::BODY_KEY, section::active_view(snapshot, config), &config.hidden_elements, config.viewport, || section_drawn(instance, doc, view_state, inference, config, elements, updating).bounds(), config.framed, elements, preview)
++    of_view(instance, doc, view_state, section::BODY_KEY, section::active_view(snapshot, config), &config.hidden_elements, config.viewport, || section_drawn(instance, doc, view_state, inference, config, elements, behind).bounds(), config.framed, elements, preview)
+ }
+ 
+ /// 🧊️ The encoded drawing of the section window, kept while what it draws holds, so a pointer move encodes only the overlay.
+ #[allow(clippy::too_many_arguments)]
+-fn section_drawn(instance: Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, view_state: &ViewModel, inference: &ModelInference, config: &section::config::BimSectionWindowConfig, elements: &[String], updating: bool) -> section::Drawn {
++fn section_drawn(instance: Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, view_state: &ViewModel, inference: &ModelInference, config: &section::config::BimSectionWindowConfig, elements: &[String], behind: bool) -> section::Drawn {
+     let snapshot = doc.snapshot;
+     let window = view_state.window_id.as_deref().unwrap_or_default();
+     let make = || section::drawn_of(snapshot, inference, config, elements, bim_labels(view_state));
+-    let Some(operation) = doc.committed_render_operation().filter(|_| !updating && !faulted(inference)) else { return make() };
++    let Some(operation) = doc.committed_render_operation().filter(|_| !behind && !faulted(inference)) else { return make() };
+     let since = if elements.is_empty() { drawn_since(instance, window, config.clone(), operation.canonical_base_revision, || section::shown_drawing(snapshot, inference, config)) } else { operation.canonical_base_revision };
+     kept(instance, window, (since, config.clone(), elements.to_vec(), view_state.locale, view_state.terminology), make)
+ }
+ 
+ /// 📐️ The section window with underlays.
+ #[allow(clippy::too_many_arguments)]
+-pub fn section_window(instance: Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, view_state: &ViewModel, inference: &ModelInference, config: &section::config::BimSectionWindowConfig, elements: &[String], utility: &str, revision: u32, overlay: &[DslValue], underlaid: &Underlaid, updating: bool) -> UiAssemblyResult<BuiltNode> {
+-    let drawn = section_drawn(instance, doc, view_state, inference, config, elements, updating);
++pub fn section_window(instance: Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, view_state: &ViewModel, inference: &ModelInference, config: &section::config::BimSectionWindowConfig, elements: &[String], utility: &str, revision: u32, overlay: &[DslValue], underlaid: &Underlaid, behind: bool) -> UiAssemblyResult<BuiltNode> {
++    let drawn = section_drawn(instance, doc, view_state, inference, config, elements, behind);
+     publish(view_state, section::BODY_KEY, section::SURFACE_ID, section::scene_under(&drawn, config, utility, revision, overlay, underlaid), section::surface_name(view_state.locale), &underlaid.scene)
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:35:03
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:43:11
+@@ -11,8 +11,8 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::{BIM_MODEL_DIALECT, BIM_MODEL_DOCUMENT_SCHEMA};
+ use semio_framework_artifact_reference::Dialect;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::{self, Language};
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, findings, prefer_panel, shown_model, with_view_behind, with_view_deferred, with_view_demand};
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelNode};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, findings, prefer_panel, shown_model, faulted, with_view_behind, with_view_deferred, with_view_demand};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, Freshness, ModelNode};
+ use semio_plugin::app::InteractionView;
+ use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandInputs, ArtifactRetainedCommandPayload};
+ use semio_plugin::AppActionRegistry;
+@@ -167,14 +167,17 @@
+     if let Some(checks) = awaited(body_key) {
+         prefer_panel(instance, &Demand::of(checks));
+     }
+-    let mut behind = false;
++    let mut freshness = Freshness::Current;
+     let node = if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY {
+         plan_body(instance, doc, cfg, view_state, utility, elements, hover, preview)?
+     } else if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY {
+         let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::current(cfg);
+-        with_view_deferred(instance, doc, &scheduled(snapshot, &config), |inference, updating| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::render(snapshot, inference, &config, elements, labels, view_state.locale, updating))?
++        with_view_deferred(instance, doc, &scheduled(snapshot, &config), |inference, seen| {
++            freshness = seen;
++            semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::render(snapshot, inference, &config, elements, labels, view_state.locale, mark_of(seen, labels))
++        })?
+     } else if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY {
+-        section_body(instance, snapshot, doc, cfg, view_state, utility, elements, hover, preview, &mut behind)?
++        section_body(instance, snapshot, doc, cfg, view_state, utility, elements, hover, preview, &mut freshness)?
+     } else {
+         with_view_demand(instance, doc, &asked(doc, demand_of(body_key, snapshot, cfg, elements, library)), |inference, open| match body_key {
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics::BODY_KEY | semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::CLASHES_KEY | semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::RULES_KEY if open.is_some() => semio_plugin::built_text_node(Label::data(labels.status_checking.as_str().to_string())).map_err(|_| semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error()),
+@@ -212,6 +215,9 @@
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::render(snapshot, inference, elements, library, labels, view_state.locale),
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::VIEW_BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::view_render(snapshot, inference, elements, library, view_state.locale),
+         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::BODY_KEY => {
++            if faulted(inference) {
++                freshness = Freshness::Outdated;
++            }
+             let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::config::current(cfg);
+             let active = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::active_sheet(snapshot, &config);
+             let layout = active.as_ref().and_then(|id| inference.sheet_layouts.get(id));
+@@ -245,26 +251,55 @@
+         })?
+     };
+     let mut node = accessible_surface(node, body_key, labels)?;
+-    if behind {
+-        node = semio_s_artifact_bim_model_kit::editor::bim::kit::accessible(node, &format!("{} · {}", labels.window_section.as_str(), labels.status_updating.as_str()), None)?;
++    if let Some(mark) = mark_of(freshness, labels) {
++        let name = match body_key {
++            semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY => labels.window_schedule,
++            semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::BODY_KEY => labels.window_sheet,
++            _ => labels.window_section,
++        };
++        node = semio_s_artifact_bim_model_kit::editor::bim::kit::accessible(node, &format!("{} · {mark}", name.as_str()), None)?;
+     }
++    if freshness == Freshness::Outdated {
++        node = left_behind(node, labels)?;
++    }
+     Ok(semio_plugin::built_to_component_tree(node))
+ }
+ 
+-/// ✂️ The section window body. Its render turn computes what the handles stand on and leaves the drawing of its view to the background run: until that is there the window shows the old drawing with a note on it saying it is being updated (`behind` says so to the caller), or only that line when there is no old one. The note is part of the canvas, so the surface is never remounted.
++/// 🚦️ The words a window marks what it shows with while that is not the model's.
++pub fn mark_of(freshness: Freshness, labels: &BimLabels) -> Option<&str> {
++    match freshness {
++        Freshness::Current => None,
++        Freshness::Updating => Some(labels.status_updating.as_str()),
++        Freshness::Outdated => Some(labels.status_outdated.as_str()),
++    }
++}
++
++/// 🚧️ The body of a window the background runs gave up on: the mark and its one action above what is still shown.
++pub fn left_behind(body: semio_plugin::BuiltNode, labels: &BimLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++    use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_action, ui_capacity_error, ui_label};
++    use semio_ui_contract::{Buildable, HasBase, HasChildren};
++    let (action, _) = bim_action("analyseModel", None)?;
++    let mark = semio_ui_contract::text(ui_label(labels.status_outdated.as_str())?).try_id("bim.behind.mark").map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())?;
++    let update = semio_ui_contract::button(ui_label(labels.action_update.as_str())?).try_id("bim.behind.update").map_err(|_| ui_capacity_error())?.try_on(semio_ui_contract::Trigger::Activate, action).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())?;
++    semio_ui_contract::column().try_child(mark).map_err(|_| ui_capacity_error())?.try_child(update).map_err(|_| ui_capacity_error())?.try_child(body).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())
++}
++
++/// ✂️ The section window body. Its render turn computes what the handles stand on and leaves the drawing of its view to the background run: until that is there the window shows the old drawing with a note on it saying it is being updated or is not up to date (`freshness` says which to the caller), or only that line when there is no old one. The note is part of the canvas, so the surface is never remounted.
+ #[allow(clippy::too_many_arguments)]
+-fn section_body(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, snapshot: &ModelSnapshot, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel, utility: &str, elements: &[String], hover: &[String], preview: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview, behind: &mut bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++fn section_body(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, snapshot: &ModelSnapshot, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel, utility: &str, elements: &[String], hover: &[String], preview: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview, freshness: &mut Freshness) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+     use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section;
+     let labels = bim_labels(view_state);
+     let config = section::config::current(cfg);
+     let view = section::active_view(snapshot, &config);
+     let shapes = Demand::of(kinds::LEVELS | kinds::LAYOUTS | kinds::CURTAINS | kinds::FRAMES | kinds::OPTIONS | kinds::ROOMS);
+     let wanted = view.iter().fold(Demand::default(), |demand, id| demand.with(ModelNode::View(id.clone())));
+-    let line = || semio_plugin::built_text_node(Label::data(format!("{} · {}", labels.window_section.as_str(), labels.status_updating.as_str()))).map_err(|_| semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error());
+-    with_view_behind(instance, doc, &shapes, &wanted, |inference, updating| {
+-        let updating = updating && !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference);
+-        if updating && view.as_ref().is_some_and(|id| !inference.view_linework.contains_key(id)) {
+-            return line();
++    let line = |mark: &str| semio_plugin::built_text_node(Label::data(format!("{} · {mark}", labels.window_section.as_str()))).map_err(|_| semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error());
++    with_view_behind(instance, doc, &shapes, &wanted, |inference, seen| {
++        *freshness = seen;
++        let mark = mark_of(seen, labels);
++        let behind = mark.is_some();
++        if let Some(mark) = mark.filter(|_| view.as_ref().is_some_and(|id| !inference.view_linework.contains_key(id))) {
++            return line(mark);
+         }
+         let painted = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&section::active_view(snapshot, &config).unwrap_or_default());
+         let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, view_state.window_id.as_deref().unwrap_or_default(), painted);
+@@ -275,17 +310,16 @@
+         overlay.extend(semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::section_column_records(snapshot, inference, elements, start, end, utility, per_pixel));
+         overlay.extend(section::hover_records(snapshot, inference, &config, elements, hover));
+         overlay.push(semio_s_artifact_bim_model_gestures::editor::bim::gestures::cursor::record(snapshot, section::WINDOW_KIND_ID, utility, preview, preview.running, labels, view_state.locale));
+-        if updating {
+-            *behind = true;
++        if let Some(mark) = mark {
+             let drawn = view.as_ref().and_then(|id| inference.view_linework.get(id)).and_then(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(&drawing.lines));
+-            overlay.push(updating_note(drawn.map_or([0.0; 2], |[x, y, ..]| [x, y]), labels.status_updating.as_str(), per_pixel));
++            overlay.push(updating_note(drawn.map_or([0.0; 2], |[x, y, ..]| [x, y]), mark, per_pixel));
+         }
+         let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&section::active_view(snapshot, &config).unwrap_or_default());
+-        let underlaid = under::of_section(instance, doc, view_state, inference, &config, elements, preview, updating);
++        let underlaid = under::of_section(instance, doc, view_state, inference, &config, elements, preview, behind);
+         match semio_plugin::WindowResourceRequests::scene(view_state, section::BODY_KEY) {
+-            _ if !underlaid.scene.is_empty() => under::section_window(instance, doc, view_state, inference, &config, elements, utility, revision, &overlay, &underlaid, updating),
++            _ if !underlaid.scene.is_empty() => under::section_window(instance, doc, view_state, inference, &config, elements, utility, revision, &overlay, &underlaid, behind),
+             Some(requests) => {
+-                let key = doc.committed_render_operation().filter(|_| !updating && !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|operation| section::SceneKey::of(if elements.is_empty() { semio_s_artifact_bim_model_gestures::editor::bim::gestures::drawn_since(instance, requests.window_id, config.clone(), operation.canonical_base_revision, || section::shown_drawing(snapshot, inference, &config)) } else { operation.canonical_base_revision }, &config, elements, utility, revision, labels, &overlay));
++                let key = doc.committed_render_operation().filter(|_| !behind && !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|operation| section::SceneKey::of(if elements.is_empty() { semio_s_artifact_bim_model_gestures::editor::bim::gestures::drawn_since(instance, requests.window_id, config.clone(), operation.canonical_base_revision, || section::shown_drawing(snapshot, inference, &config)) } else { operation.canonical_base_revision }, &config, elements, utility, revision, labels, &overlay));
+                 let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::section_pages(instance, requests.window_id, key, || section::pages_over(snapshot, inference, &config, elements, utility, revision, labels, &overlay, requests.window_id))?;
+                 section::render_pages(&pages, view_state.locale, &requests)
+             }
+@@ -478,7 +512,7 @@
+             });
+         }
+         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, BimCommand::command_id, BIM_BOUNDED_RAW_BYTES, BIM_BOUNDED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match &*request.command {
+-            BimCommand::AnalyseModel(_) => Box::new(under::PrepareWork::new(request.instance_operation_owner.clone(), analyse_model::AnalyseWork::new(tool_id, request.instance_operation_owner.clone()))),
++            BimCommand::AnalyseModel(_) => Box::new(under::PrepareWork::new(request.instance_operation_owner.clone(), analyse_model::AnalyseWork::new(tool_id, request.instance_operation_owner.clone(), request.app_instance_id))),
+             BimCommand::ExportModel(_) => Box::new(export_model::ModelExportWork::new(tool_id, request.instance_operation_owner.clone())),
+             BimCommand::ExportSheets(_) => Box::new(export_sheets::SheetsExportWork::new(tool_id, request.instance_operation_owner.clone())),
+             _ => Box::new(BimCommandWork::new(tool_id, request.instance_operation_owner.clone())),
+@@ -531,6 +565,18 @@
+ 
+     fn register_window_transient_owners(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), Fault> {
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::register(registry)
++    }
++
++    fn take_mounted_pending_effects_retry(instance_id: u32) -> bool {
++        analyse_model::take_reask(instance_id)
++    }
++
++    fn mounted_ui_refresh_pending(instance_id: u32) -> bool {
++        analyse_model::redraw_pending(instance_id)
++    }
++
++    fn take_mounted_ui_refresh(instance_id: u32) -> bool {
++        analyse_model::take_redraw(instance_id)
+     }
+ 
+     fn mounted_job_maintenance_demands(_instance_id: u32, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-24 13:35:02
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-24 13:43:11
+@@ -202,6 +202,8 @@
+     measure_snapping: "Snapping", "Fang";
+     status_checking: "Checking model…", "Modell wird geprüft…";
+     status_updating: "updating", "wird aktualisiert";
++    status_outdated: "Not up to date", "Nicht aktuell";
++    action_update: "Update", "Aktualisieren";
+     status_checking_progress: "Checking model… {count}%", "Modell wird geprüft… {count} %";
+     key_tab_value: "Tab: next value", "Tab: nächster Wert";
+     key_tab_type: "Tab: next type", "Tab: nächster Typ";
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs	2026-12-24 13:35:03
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs	2026-12-24 13:43:40
+@@ -4,7 +4,7 @@
+ use protocol::Inference;
+ use semio_framework_job::{Generation, RevisionId};
+ use semio_plugin::{AppRenderOperationContext, ArtifactEditor as _, ArtifactInstanceOperationOwnerHandle, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1};
+-use semio_s_artifact_bim_model_bim::editor::bim::{render_body, BimModelApp};
++use semio_s_artifact_bim_model_bim::editor::bim::{left_behind, mark_of, render_body, BimModelApp};
+ use semio_s_artifact_bim_model_bim::editor::bim::commands::{canvas_pointer_down, canvas_pointer_move, canvas_pointer_up};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, demo};
+@@ -17,7 +17,7 @@
+ use semio_s_artifact_bim_model_gestures::editor::bim::panels::{classification, families, properties};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::live::live;
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, kinds, Demand, ModelInferenceSession, ModelNode, NodeKind, FUNDED_STEP_NODES};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, kinds, Demand, Freshness, ModelInferenceSession, ModelNode, NodeKind, FUNDED_STEP_NODES};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, world};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::schedule_kit::{preset, PRESETS};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2};
+@@ -74,7 +74,7 @@
+     lean("an edit with a selected wall");
+     let table = Demand::default().with(ModelNode::Schedule(listed.to_string()));
+     let edited = committed(&after, &history, &owner, 10).await;
+-    instance::with_view_deferred(Some(&owner), &edited, &table, |_, updating| assert!(updating, "the open table says it is behind the edit instead of waiting"));
++    instance::with_view_deferred(Some(&owner), &edited, &table, |_, freshness| assert_eq!(freshness, Freshness::Updating, "the open table says it is behind the edit instead of waiting"));
+     lean("an edit with an open schedule");
+     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&plan_window), None, None);
+     ctx.gestures = Some(owner.clone());
+@@ -90,7 +90,7 @@
+     while !current {
+         assert!(turns < law["turns"].as_u64().unwrap(), "the open table is brought up to date");
+         instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([10; 32], &after, false)).expect("a background slice runs");
+-        instance::with_view_deferred(Some(&owner), &edited, &table, |_, updating| current = !updating);
++        instance::with_view_deferred(Some(&owner), &edited, &table, |_, freshness| current = freshness == Freshness::Current);
+         turns += 1;
+     }
+     lean("the background slices up to the open table");
+@@ -98,9 +98,9 @@
+     let typed = law["typed"].as_str().unwrap();
+     let row_of = |row: &str| format!("\"id\":\"{row}\"");
+     let shown = |doc: &ArtifactView<'_, ModelSnapshot>| {
+-        instance::with_view_deferred(Some(&owner), doc, &table, |inference, updating| {
+-            assert!(updating, "the table is behind the edit");
+-            let (_, rows) = schedule::table_parts(doc.snapshot, &doc.snapshot.schedules[listed], inference, listed, &BimLabels::NATIVE_EN, updating);
++        instance::with_view_deferred(Some(&owner), doc, &table, |inference, freshness| {
++            assert_eq!(freshness, Freshness::Updating, "the table is behind the edit");
++            let (_, rows) = schedule::table_parts(doc.snapshot, &doc.snapshot.schedules[listed], inference, listed, &BimLabels::NATIVE_EN, Some("updating"));
+             rows.iter().map(semio_framework_pack_json::to_json_string).collect::<String>()
+         })
+     };
+@@ -320,7 +320,7 @@
+         BimModelApp::render_with_instance_operation_owner(&owner, section::BODY_KEY, doc, &cfg, &section_window).expect("the section renders");
+         assert!(!instance::report(Some(&owner)).computed_by_kind.contains_key("view"), "the render turn computed linework");
+     };
+-    let held = |doc: &ArtifactView<'_, ModelSnapshot>| instance::with_view_deferred(Some(&owner), doc, &wanted, |inference, updating| (inference.view_linework.get(&drawn).cloned(), updating));
++    let held = |doc: &ArtifactView<'_, ModelSnapshot>| instance::with_view_deferred(Some(&owner), doc, &wanted, |inference, freshness| (inference.view_linework.get(&drawn).cloned(), freshness));
+     let settle = |revision: u8, snapshot: &ModelSnapshot| {
+         let mut slices = 0;
+         while instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([revision; 32], snapshot, slices == 0)).expect("a background slice runs").is_some() {
+@@ -331,7 +331,7 @@
+     let mut models = vec![house.clone()];
+     let doc = committed(&house, &history, &owner, 1).await;
+     render(&doc);
+-    assert_eq!(held(&doc), (None, true), "a first open has nothing to show but its progress");
++    assert_eq!(held(&doc), (None, Freshness::Updating), "a first open has nothing to show but its progress");
+     settle(1, &house);
+     let mut revision = 1;
+     for edit in law["edits"].as_array().expect("edits") {
+@@ -340,10 +340,10 @@
+         revision += 1;
+         let doc = committed(&model, &history, &owner, revision).await;
+         render(&doc);
+-        assert_eq!(held(&doc), (before, true), "{edit}: the old drawing stays, marked");
++        assert_eq!(held(&doc), (before, Freshness::Updating), "{edit}: the old drawing stays, marked");
+         settle(revision, &model);
+         let cold = ModelInference::infer(&model).expect("infers").view_linework.remove(&drawn);
+-        assert_eq!(held(&doc), (cold, false), "{edit}");
++        assert_eq!(held(&doc), (cold, Freshness::Current), "{edit}");
+         models.push(model.clone());
+     }
+     let (first, second) = (edited(&models, &law["edits"][0]), edited(&models, &law["edits"][2]));
+@@ -352,4 +352,65 @@
+     render(&committed(&second, &history, &owner, revision + 2).await);
+     let superseded = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([revision + 1; 32], &first, false)).expect("a background slice runs");
+     assert!(superseded.is_none(), "the next edit cancels the run of the one before");
++}
++
++/// 🪦️ A run that is cancelled or fails ends the same way for the session: its job closes unfinished.
++#[semio_framework_async_macros::async_test]
++async fn a_run_that_ends_unfinished_is_retried_once_then_only_a_person_starts_it_again() {
++    let house = decode_model_snapshot_json(include_str!("../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json")).expect("the house decodes");
++    let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
++    let history = HistoryView::empty();
++    let config = BimConfig::default();
++    let cfg = ConfigView { snapshot: &config, window: None };
++    let section_window = view(Locale::En, &[("window", section::WINDOW_KIND_ID)], Some("window"));
++    let drawn = section::active_view(&house, &section::config::current(&cfg)).expect("the house has a section");
++    let wanted = Demand::default().with(ModelNode::View(drawn));
++    let shown = |doc: &ArtifactView<'_, ModelSnapshot>| {
++        BimModelApp::render_with_instance_operation_owner(&owner, section::BODY_KEY, doc, &cfg, &section_window).expect("the section renders");
++        instance::with_view_deferred(Some(&owner), doc, &wanted, |_, freshness| freshness)
++    };
++
++    let first = committed(&house, &history, &owner, 1).await;
++    assert_eq!(shown(&first), Freshness::Updating);
++    assert!(instance::claim_background(Some(&owner), [1; 32]), "the job of the revision");
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/💡️inferences/🖊️drawn-once/🔣️.json")).unwrap();
++    let edited_model = edited(std::slice::from_ref(&house), &law["edits"][0]);
++    let second = committed(&edited_model, &history, &owner, 2).await;
++    assert_eq!(shown(&second), Freshness::Updating);
++    assert!(!instance::job_ended(Some(&owner), Some([1; 32])), "cancelled by an edit: the newer run takes over");
++
++    assert!(instance::claim_background(Some(&owner), [2; 32]), "the job of the newer revision");
++    assert!(!instance::job_started(Some(&owner), [2; 32]));
++    assert!(instance::job_ended(Some(&owner), Some([2; 32])), "the views and the pending work are asked again");
++    assert_eq!(shown(&second), Freshness::Updating, "the retry is silent");
++    assert!(instance::claim_background(Some(&owner), [2; 32]), "one automatic retry");
++    assert!(instance::job_ended(Some(&owner), None), "a retry that ends before its first step counts too");
++    assert!(!instance::claim_background(Some(&owner), [2; 32]), "not a second one");
++    assert_eq!(shown(&second), Freshness::Outdated);
++
++    assert!(instance::job_started(Some(&owner), [2; 32]), "a person presses Update");
++    assert_eq!(shown(&second), Freshness::Updating);
++    let mut slices = 0;
++    while instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([2; 32], &edited_model, slices == 0)).expect("a background slice runs").is_some() {
++        slices += 1;
++        assert!(slices < 1000, "the background run ends");
++    }
++    assert_eq!(shown(&second), Freshness::Current);
++}
++
++#[test]
++fn a_window_left_behind_says_so_with_one_action_in_english_and_german() {
++    for (labels, mark, action) in [(&BimLabels::NATIVE_EN, "Not up to date", "Update"), (&BimLabels::NATIVE_DE, "Nicht aktuell", "Aktualisieren")] {
++        assert_eq!(mark_of(Freshness::Current, labels), None);
++        assert_eq!(mark_of(Freshness::Outdated, labels), Some(mark));
++        let body = semio_plugin::built_text_node(semio_ui_locale::Label::data("body".to_string())).expect("a text node");
++        let node = left_behind(body, labels).expect("the notice");
++        let children: Vec<_> = node.children.iter().collect();
++        assert_eq!(children.len(), 3);
++        let semio_ui_contract::Component::Text(text) = &children[0].component else { panic!("the mark is text") };
++        assert_eq!(text.value.0.as_str(), mark);
++        let semio_ui_contract::Component::Button(button) = &children[1].component else { panic!("the action is a button") };
++        assert_eq!(button.label.0.as_str(), action);
++        assert_eq!(children[1].bindings.iter().map(|binding| binding.action.name.as_str()).collect::<Vec<_>>(), ["analyseModel"]);
++    }
+ }
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs	2026-12-24 13:35:02
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs	2026-12-24 13:43:11
+@@ -26,7 +26,7 @@
+                             pub mod instance;
+                             #[path = "../../🕸️model-graph/📡️session/🦀️.rs"]
+                             pub mod session;
+-                            pub use session::{Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport, FUNDED_STEP_NODES};
++                            pub use session::{Demand, Freshness, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport, FUNDED_STEP_NODES};
+                         }
+                     }
+                 }
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-24 13:35:02
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-24 13:43:11
+@@ -259,6 +259,14 @@
+     read: Option<ArcLease<ModelSnapshot>>,
+ }
+ 
++/// 🚦️ What a view may claim about what it shows: it is the model's, a run is bringing it up, or the runs gave up on it and only a person starts one again.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Freshness {
++    Current,
++    Updating,
++    Outdated,
++}
++
+ /// 🧠️ The inference state of one open document.
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct ModelInferenceSession {
+@@ -280,6 +288,10 @@
+     first: Demand,
+     panels: Demand,
+     unanswered: Option<[u8; 32]>,
++    claimed: Option<[u8; 32]>,
++    seen: Option<[u8; 32]>,
++    interrupted: Option<[u8; 32]>,
++    given_up: Option<[u8; 32]>,
+     computed_total: usize,
+     terrains: TerrainStore,
+     preparing: Option<Preparing>,
+@@ -310,7 +322,7 @@
+     pub fn with_cache_budget(bytes: usize) -> Self {
+         let cache = ::semio_framework_async::poll::resolve_ready(InferenceCache::new(InferenceCacheConfig { enabled: true, budget_bytes: bytes, ..InferenceCacheConfig::default() }));
+         let engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
+-        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default(), panels: Demand::default(), unanswered: None, computed_total: 0, terrains: TerrainStore::default(), preparing: None, shown: Vec::new() }
++        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default(), panels: Demand::default(), unanswered: None, claimed: None, seen: None, interrupted: None, given_up: None, computed_total: 0, terrains: TerrainStore::default(), preparing: None, shown: Vec::new() }
+     }
+ 
+     /// 🏷️ [`named`] of the committed `snapshot` of `stamp`, formed once per revision and language: a camera or pointer move never walks the model. `None`: `snapshot` reads as it is.
+@@ -398,15 +410,62 @@
+         [self.first.clone(), panels, Demand::checks()]
+     }
+ 
+-    /// 🎟️ Whether a background job is due for `revision`: answers `true` once while something of its stages is missing or a question is unanswered; a job that ran to its end can be claimed again, for a window opened afterwards.
++    /// 🎟️ Whether a background job is due for `revision`: answers `true` once while something of its stages is missing or a question is unanswered; a job that ran to its end can be claimed again, for a window opened afterwards, and a revision whose job [`job_ended`](Self::job_ended) twice is not claimed any more.
+     pub fn claim_background(&mut self, revision: [u8; 32]) -> bool {
+         let preparing = self.preparing.is_some_and(|preparing| preparing.stamp == Some(SnapshotStamp(revision)));
+         let open = preparing || self.settled == Some(SnapshotStamp(revision)) && self.stages().iter().any(|stage| !self.is_current(stage));
+-        let due = (open || self.unanswered == Some(revision)) && self.background != Some(revision);
++        let due = (open || self.unanswered == Some(revision)) && self.background != Some(revision) && self.given_up != Some(revision);
+         if due {
+             self.background = Some(revision);
++            self.claimed = Some(revision);
+         }
+         due
++    }
++
++    /// 👀️ Names the newest revision a view asked for, whether or not the session could serve it.
++    pub fn look_at(&mut self, revision: [u8; 32]) {
++        self.seen = Some(revision);
++    }
++
++    /// 🚦️ What a view of `revision` that shows `wanted` may claim; `failed` says its own read could not bring the session up, which makes a background job due.
++    pub fn freshness(&mut self, revision: [u8; 32], wanted: &Demand, failed: bool) -> Freshness {
++        if !failed && self.is_current(wanted) {
++            return Freshness::Current;
++        }
++        if self.given_up == Some(revision) && self.background != Some(revision) {
++            return Freshness::Outdated;
++        }
++        if failed {
++            self.unanswered = Some(revision);
++        }
++        Freshness::Updating
++    }
++
++    /// 🎬️ The first step of a job for `revision`. A job nobody claimed was asked for by a person: it starts over, with its one retry. `true` when that takes the revision out of [`Freshness::Outdated`].
++    pub fn job_started(&mut self, revision: [u8; 32]) -> bool {
++        if self.claimed.take() == Some(revision) {
++            return false;
++        }
++        self.background = Some(revision);
++        self.interrupted = None;
++        self.given_up.take().is_some()
++    }
++
++    /// 🪦️ A job closed without finishing, whether cancelled or failed; `revision` is `None` when it took no step. A newer edit takes over silently. Else the first such end leaves the revision claimable for one retry and the second gives it up. `true` when the views have to be drawn and pending work asked for again.
++    pub fn job_ended(&mut self, revision: Option<[u8; 32]>) -> bool {
++        let Some(revision) = revision.or(self.claimed) else { return false };
++        self.claimed = self.claimed.filter(|claimed| *claimed != revision);
++        if self.background != Some(revision) {
++            return false;
++        }
++        self.background = None;
++        if self.pending.is_some() || self.seen.is_some_and(|seen| seen != revision) {
++            return false;
++        }
++        if self.interrupted.replace(revision) == Some(revision) {
++            self.given_up = Some(revision);
++        }
++        true
+     }
+ 
+     /// 🏁️ Finishes the open run of the rendered revision by one bounded slice under a funded caller; `true` once nothing is open. An edit recorded since makes the revision unreadable until it is rendered.
+diff -ru a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs	2026-12-24 13:35:03
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs	2026-12-24 13:43:11
+@@ -8,7 +8,7 @@
+ //! An engine fault never shows as an empty model: a read keeps the last complete inference and adds the finding [`DiagnosticCode::InferenceFault`], which the diagnostics panel and the problem counters show in English and German
+ //! ([`shown`]); the calls whose caller can refuse (`try_*`, exports, jobs) hand the fault over as a value.
+ 
+-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
++use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, Freshness, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
+ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::{ordered, Diagnostic, DiagnosticCode, DiagnosticIndex};
+ use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::SpaceRoom;
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+@@ -109,6 +109,7 @@
+         });
+     };
+     lend(instance, DOCUMENT, |session| {
++        session.look_at(operation.canonical_base_revision);
+         let result = session.try_sync_at(Some(SnapshotStamp(operation.canonical_base_revision)), doc.snapshot).map(|_| ());
+         if result.is_ok() {
+             session.record_rendered_revision(operation.canonical_base_revision);
+@@ -129,6 +130,9 @@
+ pub fn with_view_demand<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, demand: &Demand, read: impl FnOnce(&ModelInference, Option<RunProgress>) -> R) -> R {
+     let revision = doc.committed_render_operation().map(|operation| operation.canonical_base_revision);
+     lend(instance, if revision.is_some() { DOCUMENT } else { PREVIEW }, |session| {
++        if let Some(revision) = revision {
++            session.look_at(revision);
++        }
+         let result = session.try_toward(revision.map(SnapshotStamp), doc.snapshot, demand, usize::MAX).map(|_| ());
+         if let Some(revision) = revision.filter(|_| result.is_ok()) {
+             session.record_rendered_revision(revision);
+@@ -148,26 +152,33 @@
+ }
+ 
+ /// 🐢️ [`with_view_demand`] for a view that shows at once what it has, even before anything was computed: the nodes `wanted` names are brought up first by the background run and `read` learns whether what it shows is still being
+-/// updated. A read without a committed revision waits for all of `wanted`, because nothing follows it.
+-pub fn with_view_deferred<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, wanted: &Demand, read: impl FnOnce(&ModelInference, bool) -> R) -> R {
++/// updated or was given up ([`Freshness`]). A read without a committed revision waits for all of `wanted`, because nothing follows it.
++pub fn with_view_deferred<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, wanted: &Demand, read: impl FnOnce(&ModelInference, Freshness) -> R) -> R {
+     with_view_behind(instance, doc, &Demand::default(), wanted, read)
+ }
+ 
+ /// 🐇️ [`with_view_deferred`] for a view that also reads at once what `now` names, such as the handles over a drawing that is still behind.
+-pub fn with_view_behind<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, now: &Demand, wanted: &Demand, read: impl FnOnce(&ModelInference, bool) -> R) -> R {
++pub fn with_view_behind<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, now: &Demand, wanted: &Demand, read: impl FnOnce(&ModelInference, Freshness) -> R) -> R {
+     let revision = doc.committed_render_operation().map(|operation| operation.canonical_base_revision);
+     lend(instance, if revision.is_some() { DOCUMENT } else { PREVIEW }, |session| {
+         let mut demand = now.clone();
+         if revision.is_none() {
+             demand.add(wanted);
+         }
++        if let Some(revision) = revision {
++            session.look_at(revision);
++        }
+         let result = session.try_toward(revision.map(SnapshotStamp), doc.snapshot, &demand, usize::MAX).map(|_| ());
+         if let Some(revision) = revision.filter(|_| result.is_ok()) {
+             session.record_rendered_revision(revision);
+         }
+         session.prefer(wanted);
+-        let updating = !session.is_current(wanted);
+-        read(&shown(session, result), updating)
++        let freshness = match revision {
++            Some(revision) => session.freshness(revision, wanted, result.is_err()),
++            None if result.is_err() => Freshness::Outdated,
++            None => Freshness::Current,
++        };
++        read(&shown(session, result), freshness)
+     })
+ }
+ 
+@@ -197,6 +208,16 @@
+ /// 🌒️ Whether the instance wants its background job for `revision` now (`true` once for each revision that was left open).
+ pub fn claim_background(instance: Instance<'_>, revision: [u8; 32]) -> bool {
+     lend(instance, DOCUMENT, |session| session.claim_background(revision))
++}
++
++/// 🎬️ [`ModelInferenceSession::job_started`] on the document's session.
++pub fn job_started(instance: Instance<'_>, revision: [u8; 32]) -> bool {
++    lend(instance, DOCUMENT, |session| session.job_started(revision))
++}
++
++/// 🪦️ [`ModelInferenceSession::job_ended`] on the document's session.
++pub fn job_ended(instance: Instance<'_>, revision: Option<[u8; 32]>) -> bool {
++    lend(instance, DOCUMENT, |session| session.job_ended(revision))
+ }
+ 
+ /// 💡️ [`with_inference`] whose run failure is a value: a fault of the engine is returned instead of shown.

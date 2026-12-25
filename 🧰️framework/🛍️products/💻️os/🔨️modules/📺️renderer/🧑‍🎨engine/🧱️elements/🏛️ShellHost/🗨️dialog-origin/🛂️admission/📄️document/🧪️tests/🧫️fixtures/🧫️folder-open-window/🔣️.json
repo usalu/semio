@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "id": "edits-wait-for-an-empty-folder-then-are-written-once", "steps": ["edit", "edit", "absent"], "calls": ["write"], "writable": true },
+    { "id": "edits-wait-and-are-merged-with-the-stored-document", "steps": ["edit", { "archive": { "merge": { "merged": 2, "ahead": 1 }, "load": "loaded" } }], "calls": ["merge", "write", "write"], "writable": true },
+    { "id": "an-edited-program-is-never-loaded-over", "steps": ["edit", { "archive": { "merge": "unmergeable", "load": "loaded" } }, "edit"], "calls": ["merge", "detach failed"], "writable": false },
+    { "id": "a-failed-merge-of-an-edited-program-writes-nothing", "steps": ["edit", { "archive": { "merge": "failed" } }, "edit"], "calls": ["merge", "detach failed"], "writable": false },
+    { "id": "an-unedited-program-loads-the-stored-document", "steps": [{ "archive": { "load": "loaded" } }], "calls": ["load"], "writable": true },
+    { "id": "a-message-that-changes-nothing-does-not-keep-the-program", "steps": ["announce", { "archive": { "load": "loaded" } }], "calls": ["load", "write"], "writable": true },
+    { "id": "a-cancelled-first-load-writes-nothing-and-is-told", "steps": [{ "archive": { "load": "cancelled" } }, "edit"], "calls": ["load", "detach cancelled"], "writable": false }
+  ]
+}

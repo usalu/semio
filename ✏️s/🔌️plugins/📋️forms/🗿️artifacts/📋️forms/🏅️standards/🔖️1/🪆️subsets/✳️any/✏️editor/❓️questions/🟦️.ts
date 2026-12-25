@@ -1,6 +1,7 @@
 import type { DslValue, FormExpr, FormQuestion } from "../../🧬️schema/🧱️form-model/🟦️.ts";
 import{parseFormsValue,formsValueNumber}from"../../🧬️schema/🌱️value/🟦️.ts";
-import{parseFormsDefinition}from"../../🧬️schema/📝️definition/🟦️.ts";
+import{parseFormsDefinition,isScorable,parseCorrect,FORMS_MAX_POINTS}from"../../🧬️schema/📝️definition/🟦️.ts";
+import{parseFormula}from"../../🧬️schema/📝️definition/🧮️formula/🟦️.ts";
 
 import { bulkOptions } from "./🧰️edits/🟦️.ts";
 import { parseCondition } from "../../🧬️schema/📝️definition/🟦️.ts";
@@ -57,6 +58,18 @@ export function patchQuestion(question: FormQuestion, field: string, value: unkn
       if (next.kind === "multi" && (intrinsic.kind!=="array"||intrinsic.items.some(item=>item.kind!=="text"))) throw new Error("invalid-value");
       next.default = intrinsic;
     }
+  } else if (field === "expression") {
+    if (next.kind !== "calculated" || value !== null && typeof value !== "string") throw new Error("invalid-value");
+    if (!value?.trim()) delete next.expression;
+    else { const expression = parseFormula(value); if (!expression) throw new Error("invalid-value"); next.expression = expression; }
+  } else if (field === "score.points") {
+    const points = value === null || value === "" ? 0 : Number(value);
+    if (!isScorable(next.kind) || !Number.isInteger(points) || points < 0 || points > FORMS_MAX_POINTS) throw new Error("invalid-value");
+    if (points === 0) delete next.score; else next.score = { points, correct: next.score?.correct ?? { kind: "null" } };
+  } else if (field === "score.correct") {
+    const correct = isScorable(next.kind) && typeof value === "string" ? parseCorrect(next, value) : undefined;
+    if (!correct) throw new Error("invalid-value");
+    next.score = { points: next.score?.points ?? 1, correct };
   } else if (field === "condition") {
     if (value === null) delete next.condition; else { try { next.condition = parseCondition(value); } catch { throw new Error("invalid-condition"); } }
   } else if (field === "params") {
@@ -99,6 +112,21 @@ function patchRules(current: FormQuestion["rules"], field: string, value: unknow
   return Object.keys(rules).length ? rules as FormQuestion["rules"] : undefined;
 }
 
+const GERMAN_SEEDS: Readonly<Record<string, string>> = { "Enter text": "Text eingeben", "Long Text": "Langtext", "Enter long text": "Längeren Text eingeben", "Email": "E-Mail", "Web Address": "Webadresse", "Phone": "Telefon", "Number": "Zahl", "Slider": "Schieberegler", "Yes or No": "Ja oder Nein", "Single Select": "Einzelauswahl", "Multi Select": "Mehrfachauswahl", "Ranking": "Rangfolge", "Rating": "Bewertung", "Scale": "Skala", "Calculated": "Berechnet", "Note": "Notiz", "Informational note": "Hinweistext", "Date": "Datum", "Time": "Uhrzeit", "Date and Time": "Datum und Uhrzeit", "Signature": "Unterschrift", "Color": "Farbe", "Image": "Bild", "File": "Datei", "Vector": "Vektor", "Low": "Niedrig", "High": "Hoch", "Row A": "Zeile A", "Row B": "Zeile B", "Inputs": "Angaben" };
+
+/** 🗣️ A seeded text in German; anything the seeds do not contain stays as it is. */
+export const localizedSeed = (text: string, german: boolean): string => (german && Object.hasOwn(GERMAN_SEEDS, text) ? GERMAN_SEEDS[text]! : text);
+
+/** 🌍️ A freshly seeded question in the author's language. */
+export function localizeSeedQuestion(question: FormQuestion, german: boolean): FormQuestion {
+  const localized = { ...question, label: localizedSeed(question.label, german) };
+  if (question.placeholder !== undefined) localized.placeholder = localizedSeed(question.placeholder, german);
+  if (question.text !== undefined) localized.text = localizedSeed(question.text, german);
+  if (question.options) localized.options = question.options.map((option) => ({ ...option, label: localizedSeed(option.label, german) }));
+  if (question.rows) localized.rows = question.rows.map((row) => ({ ...row, label: localizedSeed(row.label, german) }));
+  return localized;
+}
+
 /** 🌱️ Initializes the built-in field contracts shared with the Rust authoring commands. */
 export function defaultQuestionForKind(kind: string, id: string): FormQuestion {
   const question: FormQuestion = { id, kind, label: kind };
@@ -117,6 +145,7 @@ export function defaultQuestionForKind(kind: string, id: string): FormQuestion {
     case "rating": return { ...question, label: "Rating", max: 5 };
     case "scale": return { ...question, label: "Scale", min: 0, max: 10, options: choices("Low", "High") };
     case "note": return { ...question, label: "Note", text: "Informational note" };
+    case "calculated": return { ...question, label: "Calculated" };
     case "date": return { ...question, label: "Date" };
     case "time": return { ...question, label: "Time" };
     case "dateTime": return { ...question, label: "Date and Time" };

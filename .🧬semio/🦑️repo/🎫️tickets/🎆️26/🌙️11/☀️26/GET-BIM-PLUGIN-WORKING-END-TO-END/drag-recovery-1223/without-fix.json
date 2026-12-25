@@ -1,0 +1,17 @@
+[
+ [
+  "🚑️guest-recovery/🪝️hook/🟦️.tsx",
+  "          releaseWindowPointersV1(scope.rootRef.current);\n          core.operationDocumentLoads.retire(gone.pluginId, gone.instanceId);\n          core.documentLoadGateRef.current.retire(gone.pluginId, gone.instanceId);\n          core.historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, programHistoryKeyV1(gone), null));\n          core.dispatch({ type: \"SET_ERROR\", value: null });\n",
+  ""
+ ],
+ [
+  "🚑️guest-recovery/🪝️hook/🟦️.tsx",
+  "          dispatch({ type: \"SET_ERROR\", value: null });\n          const filled",
+  "          const filled"
+ ],
+ [
+  "🚑️guest-recovery/🪝️hook/🟦️.tsx",
+  "    windowsCheck.current = setTimeout(restoreLostWindows, GUEST_WINDOWS_CHECK_MS_V1);\n",
+  ""
+ ]
+]

@@ -1,0 +1,171 @@
+/* #region 📨️Forms responses
+ * One centred column: the three views as a segmented control, search and order on one line, exports as quiet buttons, then the report as cards of
+ * questions. */
+[data-ui-node-key="forms-responses"] {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 64rem !important;
+  margin-inline: auto;
+  padding: 1.5rem 1.5rem 2rem !important;
+  gap: 1.5rem !important;
+}
+
+[data-ui-node-key="forms-responses"] svg[data-shared-border-overlay] {
+  display: none !important;
+}
+
+[data-ui-node-key="forms-responses"] :is([data-shared-border-cell], [data-shared-border-frame], [data-ui-axis], [data-slot="button-group"]) {
+  border: 0 !important;
+}
+
+[data-ui-node-key="forms-responses"] [data-shared-border-cell] {
+  padding: 0 !important;
+}
+
+[data-ui-node-key="forms-responses.toolbar"] {
+  gap: 0.75rem !important;
+}
+
+[data-ui-node-key="forms-responses.toolbar"] > [data-ui-axis="horizontal"] {
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 0.5rem !important;
+}
+
+[data-ui-node-key="forms-responses"] [data-slot="button-group"] {
+  height: auto !important;
+  background: transparent;
+}
+
+[data-ui-node-key="forms-responses"] :is([data-slot="button-group-item"], [data-slot="select-trigger"], [data-slot="input"]) {
+  box-sizing: border-box;
+  min-height: 2.25rem !important;
+  padding-inline: 0.75rem !important;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  outline: 1px solid var(--border-element-color);
+  outline-offset: -1px;
+}
+
+[data-ui-node-key="forms-responses"] [data-ui-axis] [data-slot="button-group-item"] [data-slot="inline-label"] {
+  font-size: 0.875rem;
+}
+
+[data-ui-node-key="forms-responses.views"] {
+  gap: 0 !important;
+  border-bottom: 2px solid var(--border-emphasized-color) !important;
+}
+
+[data-ui-node-key="forms-responses.views"] [data-slot="button-group-item"] {
+  min-height: 2.75rem !important;
+  outline: 0;
+  font-weight: 600;
+}
+
+/* The view shown is the one whose own button is disabled. */
+[data-ui-node-key="forms-responses.views"] [data-slot="button-group-item"]:disabled {
+  opacity: 1;
+  background-color: var(--active-base);
+  color: var(--active-foreground);
+}
+
+[data-ui-node-key="forms-responses.query"] > :not(svg) {
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+
+[data-ui-node-key="forms-responses.query"] > :first-child {
+  flex: 1 1 14rem !important;
+}
+
+[data-ui-node-key="forms-responses.query"] [data-slot="input-root"],
+[data-ui-node-key="forms-responses.query"] > :first-child [data-slot="input"] {
+  width: 100%;
+  background-color: var(--base) !important;
+}
+
+[data-ui-node-key="forms-responses.query"] [data-slot="select-trigger"] {
+  width: 12rem;
+}
+
+/* While nothing is saved there is nothing to search or export: only the views and the import stay. */
+[data-ui-node-key="forms-responses"]:has([data-ui-node-key="forms-responses.export-csv"]:disabled) :is([data-ui-node-key="forms-responses.query"], [data-ui-node-key="forms-responses.exports"]) {
+  display: none !important;
+}
+
+[data-ui-node-key="forms-responses"] > :has(> [data-ui-node-key="forms-responses.empty"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  border: 2px dashed var(--border-element-color) !important;
+  padding: 4rem 1.5rem !important;
+  text-align: center;
+}
+
+[data-ui-node-key="forms-responses.empty"] {
+  max-width: 32rem;
+  font-size: 1.25rem !important;
+  line-height: 1.5;
+}
+
+/* The report. */
+[data-ui-node-key="forms-responses"] [data-slot="tree-search"] {
+  display: none;
+}
+
+[data-ui-node-key="forms-responses"] [data-slot="tree"] {
+  --tree-row-height: 2.25rem !important;
+  --tree-row-min-height: 2.25rem !important;
+  --tree-row-max-height: none !important;
+  width: 100%;
+  overflow: visible;
+}
+
+[data-ui-node-key="forms-responses"] [data-slot="tree"] [data-dim="true"] {
+  opacity: 1;
+}
+
+[data-ui-node-key="forms-responses"] [data-slot="tree-item-row"] {
+  --tree-row-height: 2.25rem !important;
+  --tree-row-min-height: 2.25rem !important;
+  --tree-row-max-height: 2.25rem !important;
+  background-color: var(--panel);
+}
+
+[data-ui-node-key="forms-responses"] [data-slot="tree-item-row"][data-tree-group="true"] {
+  margin-top: 0.75rem;
+  border-top: 2px solid var(--border-emphasized-color);
+  background-color: transparent;
+}
+
+[data-ui-node-key="forms-responses"] [data-slot="tree-label"] {
+  font-size: 0.875rem !important;
+  color: var(--foreground);
+  text-transform: none;
+  white-space: normal;
+}
+
+[data-ui-node-key="forms-responses"] [data-tree-group="true"] [data-slot="tree-label"] {
+  font-weight: 700;
+}
+
+[data-ui-node-key="forms-responses"] [role="progressbar"] {
+  height: 0.75rem;
+  width: clamp(5rem, 24vw, 16rem);
+  box-shadow: 0 0 0 1px var(--border-normal-color);
+}
+
+@layer document-focus {
+  [data-ui-node-key="forms-responses"] :is(button, input, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-stroke) !important;
+    outline-offset: 1px !important;
+  }
+}
+
+@media (max-width: 40rem) {
+  [data-ui-node-key="forms-responses"] {
+    padding: 1rem 0.75rem 1.5rem !important;
+  }
+}
+/* #endregion 📨️Forms responses */

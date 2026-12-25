@@ -1,0 +1,8 @@
+dialect grammar
+grammar nest.nest2d.mutations
+extension nest2d
+start line
+
+line = keyword [SP arguments]
+keyword = "create-part" / "delete-part" / "change-part" / "create-stock" / "delete-stock" / "change-stock" / "change-rules" / "move-placements" / "set-placements" / "pin-placements" / "unpin-placements" / "unplace-placements" / "replace-content"
+arguments = OCTET+

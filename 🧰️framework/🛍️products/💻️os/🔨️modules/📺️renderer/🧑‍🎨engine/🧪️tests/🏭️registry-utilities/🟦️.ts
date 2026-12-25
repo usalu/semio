@@ -16,7 +16,7 @@ import { render, waitFor } from "@semio-tech/ui-react/test";
 import { describe, expect, it, vi } from "vitest";
 import { deriveUtilityNodes, actionSemanticsForKind, resolveWindowActions, resolveModeTools, type ActionDefinition, type AppDefinition, type AppModeDefinition, type AppWindowKindDefinition, type CommandDefinition, type UtilityDefinition, type WindowMeasure } from "@semio-tech/framework";
 import { progressPanelTabSelection, type PanelTabNode, type TreeDataSection } from "@semio-tech/ui-react";
-import { builtNodeToSnapshot, snapWorldPointToGrid, UiDocumentStore, findPressedUtilityLeafId, resolveUtilityNodes, resolveUtilities, panelTabDefinitionToNode, panelAnchorForGroup, partitionFrameworkHistoryPanelTab, shellLabel, syncShellLabelLocale, resolveUtilityActivation, isWorldTransformGumballMode, worldGumballConfigForProjection, gumballTransformDeltaBetweenPoses, gumballIdentityDelta, worldPaintStep, WORLD_PAINT_IDLE, world3dGumballSelectionArgsV1, world3dRelocateDragTargetV1, world3dRelocateDispatchArgsV1, world3dVolumeBrushOriginV1, world3dVolumeBrushCommits, gumballLivePreviewDeltaBetweenPoses, applyGumballLivePreviewDeltaToPose, resolveCommands, commandAddressKey, commandCategories, buildOsCommands, createCoalescingActionDispatcher, dispatchOsCommand, type ResolvedToolDefinition, buildToolTabs, toolCategoryOpenPath, toolLeafInactiveRepress, toolIdFromPanelTabId, reconcileToolTabSelection, toolPanelTreeContentRevision, type ToolTabSelection } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { builtNodeToSnapshot, snapWorldPointToGrid, UiDocumentStore, findPressedUtilityLeafId, resolveUtilityNodes, resolveUtilities, panelTabDefinitionToNode, panelAnchorForGroup, partitionFrameworkHistoryPanelTab, shellLabel, syncShellLabelLocale, resolveUtilityActivation, isWorldTransformGumballMode, worldGumballConfigForProjection, gumballTransformDeltaBetweenPoses, gumballIdentityDelta, world3dGumballSelectionArgsV1, world3dRelocateDragTargetV1, world3dRelocateDispatchArgsV1, world3dVolumeBrushOriginV1, world3dVolumeBrushCommits, gumballLivePreviewDeltaBetweenPoses, applyGumballLivePreviewDeltaToPose, resolveCommands, commandAddressKey, commandCategories, buildOsCommands, createCoalescingActionDispatcher, dispatchOsCommand, type ResolvedToolDefinition, buildToolTabs, toolCategoryOpenPath, toolLeafInactiveRepress, toolIdFromPanelTabId, reconcileToolTabSelection, toolPanelTreeContentRevision, type ToolTabSelection } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { programArmedToolRevealV1 } from "../../🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { buildContractNode, panelTreePanelHost } from "../🧰️engine-contract-helpers/🟦️.ts";
 
@@ -142,26 +142,6 @@ describe("registry-derived utilities and activation (P5)", () => {
     expect(gumballIdentityDelta("transform", base, "rotateY")).toEqual({ action: "rotateSelection", args: { ...base, ax: 0, ay: 0, az: 1, angle: 0 } });
     expect(gumballIdentityDelta("scale", base)).toEqual({ action: "scaleSelection", args: { ...base, sx: 1, sy: 1, sz: 1 } });
     expect(gumballTransformDeltaBetweenPoses("move", { position: [0, 0, 0], quaternion: [0, 0, 0, 1], scale: [1, 1, 1] }, { position: [0, 0, 0], quaternion: [0, 0, 0, 1], scale: [1, 1, 1] }, base)).toBeNull();
-  });
-
-  it("worldPaintStep streams a gesture's dabs into one transaction, commits on release, swallows the click and aborts with zero trace (the wgpu world engine's press/move/release protocol)", () => {
-    const steps = (events: Parameters<typeof worldPaintStep>[1][]) => {
-      let gesture = WORLD_PAINT_IDLE;
-      const dispatched: (Record<string, unknown> | null)[] = [];
-      for (const event of events) {
-        const next = worldPaintStep(gesture, event);
-        gesture = next.gesture;
-        dispatched.push(next.dispatch);
-      }
-      return { gesture, dispatched };
-    };
-    const dab = (origin: "press" | "drag" | "click", u: number) => ({ kind: "dab" as const, origin, objectId: "obj-1", u, v: 0.5 });
-    const drag = steps([dab("press", 0.1), { kind: "press" }, dab("drag", 0.2), { kind: "release" }, dab("click", 0.2)]);
-    expect(drag.dispatched).toEqual([{ objectId: "obj-1", u: 0.1, v: 0.5, phase: "stream" }, null, { objectId: "obj-1", u: 0.2, v: 0.5, phase: "stream" }, { phase: "commit" }, null]);
-    expect(drag.gesture).toEqual(WORLD_PAINT_IDLE);
-    expect(steps([{ kind: "press" }, { kind: "release" }, dab("click", 0.4)]).dispatched).toEqual([null, null, { objectId: "obj-1", u: 0.4, v: 0.5 }]);
-    expect(steps([dab("drag", 0.3), { kind: "cancel", reason: "blur" }, { kind: "release" }]).dispatched).toEqual([{ objectId: "obj-1", u: 0.3, v: 0.5, phase: "stream" }, { phase: "abort", reason: "blur" }, null]);
-    expect(steps([{ kind: "cancel", reason: "captureLost" }]).dispatched).toEqual([null]);
   });
 
   it("gumballTransformDeltaBetweenPoses emits incremental translate/rotate/scale args", () => {

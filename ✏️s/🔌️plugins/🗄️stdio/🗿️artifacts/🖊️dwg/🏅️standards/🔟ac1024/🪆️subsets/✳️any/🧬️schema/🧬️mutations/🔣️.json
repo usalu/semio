@@ -39,6 +39,9 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/mutation/set-application-history/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/mutation/edit-objects/schema.json"
     }
   ]
 }

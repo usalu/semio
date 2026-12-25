@@ -81,7 +81,7 @@ impl DagChannelRef {
 #[derive(Clone,Debug,PartialEq,Serialize,Deserialize,ToValue,FromValue,semio_framework_value::RetireOwned)]
 #[serde(tag="status",rename_all="camelCase",deny_unknown_fields)]
 #[value(tag="status",rename_all="camelCase",deny_unknown_fields)]
-pub enum DagNodeEvaluationStatus {Ok{},Queued{},Computing{},Error{message:String},Blocked{ports:Vec<String>}}
+pub enum DagNodeEvaluationStatus {Ok{},Queued{},Computing{},Error{message:String},Blocked{ports:Vec<String>},Disabled{}}
 
 /// 🚦️ Holds admitted per-node evaluation facts independently of physical field spelling.
 pub type DagNodeStatuses=OrderedMap<DagNodeEvaluationStatus>;

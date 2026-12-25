@@ -1,6 +1,6 @@
 /** 🧱️ The plugin lifecycle state, refs and effects and the plugin and hub document program install callbacks. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
-import { createBundledPluginSource, createDevPluginSource, createExtensionSource, extensionRegistryFromCatalog, multiplexPluginSources, type PluginModuleAcquired, type PluginSource, resolvePlaygroundDefaultAppId, resolvePluginRegistryId } from "@semio-tech/framework";
+import { onDemandPluginEntries, createBundledPluginSource, createDevPluginSource, createExtensionSource, extensionRegistryFromCatalog, multiplexPluginSources, type PluginModuleAcquired, type PluginSource, resolvePlaygroundDefaultAppId, resolvePluginRegistryId } from "@semio-tech/framework";
 import { DEV_STREAM_ROUTES } from "@semio-tech/framework/backbone";
 import { resolveBootPrimaryAppV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { type UiStatus } from "@semio-tech/ui-react";
@@ -77,12 +77,13 @@ export function usePluginLifecycleState({ core }: { readonly core: ShellCoreAfte
   /** 🔌️ Dev hosts stream availability on the page's stream channel (`DEV_STREAM_ROUTES`, one WebSocket for every stream of
    * the page and its workers, never an HTTP/1.1 connection held per stream); shipped static bundles replay one immediate
    * `snapshot` per tree ({@link createBundledPluginSource}) so dependency contributors install without
-   * Vite middleware. The modules staged beside the shell answer first; the hub source answers what this
+   * Vite middleware; of the extensions only those that contribute to a running program are announced, and announcing one
+   * reads its descriptor, not its code. The modules staged beside the shell answer first; the hub source answers what this
    * device does not serve — local-first, and only when something opens it: the hub source announces nothing. */
   const extensionRegistry = useMemo(() => extensionRegistryFromCatalog(catalog), [catalog]);
   const pluginSource: PluginSource = useMemo(() => {
     const local = import.meta.env.PROD
-      ? [createBundledPluginSource(registry), createBundledPluginSource(extensionRegistry)]
+      ? [createBundledPluginSource(registry), createBundledPluginSource(extensionRegistry, onDemandPluginEntries(extensionRegistry, registry))]
       : [
           createDevPluginSource(registry, streamMuxWatchV1(announcedPageStreams(), DEV_STREAM_ROUTES.pluginModules)),
           createExtensionSource(catalog, streamMuxWatchV1(announcedPageStreams(), DEV_STREAM_ROUTES.extensionModules)),

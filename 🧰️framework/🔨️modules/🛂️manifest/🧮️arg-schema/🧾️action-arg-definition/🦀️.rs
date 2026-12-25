@@ -177,6 +177,14 @@ impl ActionArgDef {
         vec![types, bytes]
     }
 
+    /// 📷️ The picture original port: one hidden optional argument on a plugin's file import command that has the shell hand
+    /// it every picture as a small preview, with the address and pixel size of the original it keeps, up to `maximum_bytes`.
+    pub fn picture_original(maximum_bytes: u32) -> Vec<Self> {
+        let mut bytes = Self::with_schema("pictureOriginalBytes", LocalizedLabel::native("Picture original byte limit", "Größengrenze für Originalbilder"), ArgSchema::number(None, Some(f64::from(maximum_bytes)), None, true));
+        bytes.presentation = Some(ArgPresentation::Hidden);
+        vec![bytes]
+    }
+
     /// 🛬️ The file drop port: two hidden optional arguments on a plugin's file import command that let the shell hand it a
     /// file dropped onto one of the app's windows, naming the extensions or media types and the byte limit the command takes.
     pub fn file_drop(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {

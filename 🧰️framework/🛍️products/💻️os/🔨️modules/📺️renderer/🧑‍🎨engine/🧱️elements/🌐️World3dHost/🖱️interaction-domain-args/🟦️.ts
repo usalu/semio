@@ -29,5 +29,15 @@ export function world3dSelectionActionArgs(domainId: string, granularity: string
 export function world3dSelectionTargetsActionArgs(domainId: string, targets: readonly { readonly granularity: string; readonly id: string }[], merge: MergeMode, method: "pick" | "rectangle" | "lasso" = "pick") {
   return { domainId, targets: JSON.stringify(targets), merge, method };
 }
+/** 🫵️ What a double click on an object picks: the object alone, out of its group. `null` while a tool, a paint mode or a tool
+ * pick owns the pointer, and for anything but an object. The click before it has already selected as usual. */
+export function world3dMemberPickV1(under: { readonly granularity: string; readonly id: string } | null, owned: boolean): { readonly granularity: "member"; readonly id: string } | null {
+  return owned || under?.granularity !== "object" ? null : { granularity: "member", id: under.id };
+}
+/** ✋️ Whether the guest has answered a marquee: what is selected differs from what was selected when the marked preview was
+ * first shown. The answer may hold more than the marquee touched (a group is selected whole), and then replaces the preview. */
+export function world3dMarqueeAnsweredV1(before: { readonly ids?: readonly string[]; readonly componentIds?: readonly number[] }, now: { readonly ids?: readonly string[]; readonly componentIds?: readonly number[] }): boolean {
+  return JSON.stringify([before.ids ?? [], before.componentIds ?? []]) !== JSON.stringify([now.ids ?? [], now.componentIds ?? []]);
+}
 //#endregion 🎯️WorldInteractionDomain
 //#endregion 🔖️World3dHost

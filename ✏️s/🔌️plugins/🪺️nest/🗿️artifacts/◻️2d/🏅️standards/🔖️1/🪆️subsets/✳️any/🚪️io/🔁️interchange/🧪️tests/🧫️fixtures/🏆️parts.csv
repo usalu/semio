@@ -1,0 +1,5 @@
+id,label,quantity,priority,value,orientation,mirrorable,grain_degrees,material,thickness,spacing,allowed_stock,group,minimum_grade,width,height,outline,holes
+leaf,,1,0,0,fixed,false,,,,,,,,40,40,M 0 40 C 20 40 40 20 40 0 C 26.666666666666686 0 13.333333333333314 6.666666666666686 0 20 Z,
+part-001,,1,0,0,fixed,false,,,,,,,,30,40,M 0 40 L 30 40 L 30 0 L 0 0 Z,
+plate,,1,0,0,fixed,false,,,,,,,,60,30,M 0 30 L 60 30 L 60 0 L 0 0 Z,
+washer,,1,0,0,fixed,false,,,,,,,,40,40,M 40 20 A 20 20 0 0 0 0 20 A 20 20 0 0 0 40 20 Z,M 25 20 A 5 5 0 0 1 15 20 A 5 5 0 0 1 25 20 Z

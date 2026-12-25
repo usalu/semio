@@ -20,6 +20,8 @@ consumes = ["flow.extension"]
 
 [[package.metadata.semio.playground]]
 variant = "flow"
+app = "s.flow.flow@1/*#editor"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🧬️schema/🔣️.json"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 ports = { react = 6016, wgpu = 6116 }
 engines = ["./🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/📦️packages/🦀️rust"]

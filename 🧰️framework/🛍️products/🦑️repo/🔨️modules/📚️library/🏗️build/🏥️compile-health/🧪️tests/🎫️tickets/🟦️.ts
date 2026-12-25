@@ -111,7 +111,7 @@ test("the schedule command refuses two modes, --plan with a mode and an unknown 
  await runHealth({root,environment:{},signal:control.signal,write:line=>said.push(line)},{
   machine:async()=>++asked===1?undefined:{origin:"g1-m05",store:join(root,"store")},
   wait:async()=>{},
-  watch:async(request,ports)=>{watched.push(request.origin+" "+request.store);expect(ports.signal).toBe(control.signal);expect(ports.languages).toEqual(["en","de"]);control.abort();},
+  round:async(request,ports)=>{watched.push(request.origin+" "+request.store);expect(ports.signal).toBe(control.signal);expect(ports.languages).toEqual(["en","de"]);},
  });
  expect(said[0]).toContain("no fleet store yet");expect(watched).toEqual(["g1-m05 "+join(root,"store")]);expect(existsSync(join(root,"store"))).toBe(false);
 }));

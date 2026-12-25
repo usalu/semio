@@ -62,9 +62,11 @@ use shard_frame_and_budget_bridge::{SHARD_TURN_ADMITTED_JOBS_MAXIMUM, to_actor_t
 mod shard_outcome_and_loop_state;
 pub use shard_outcome_and_loop_state::{JobAuthority, ShardLoop, ShardOutcome};
 
-#[path = "💼️spawned-job-ledger/🦀️.rs"]
-mod spawned_job_ledger;
-pub use spawned_job_ledger::*;
+pub use semio_plugin_job_ledger::*;
+
+#[path = "mirror-child-jobs.rs"]
+mod mirror_child_jobs;
+pub use mirror_child_jobs::mirror_child_jobs;
 
 #[path = "📄️fixed-replay-seed/🦀️.rs"]
 mod fixed_replay_seed;

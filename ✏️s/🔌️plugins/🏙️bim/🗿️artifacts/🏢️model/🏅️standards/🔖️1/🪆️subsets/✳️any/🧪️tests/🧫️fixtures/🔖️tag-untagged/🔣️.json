@@ -1,0 +1,1047 @@
+{
+  "description": "Expected tags of `tag-untagged` over the house snapshot: per storey and category choice, the element, what its tag reads and the plan point it stands at. Written independently of the Rust code.",
+  "model": "../🌿️gbxml/🏠️house/📸️snapshot/🔣️.json",
+  "cases": [
+    {
+      "storey": "st-attic",
+      "categories": [],
+      "expected": [
+        {
+          "element": "w-a-east",
+          "category": "Name",
+          "at": [
+            10.0,
+            4.0
+          ]
+        },
+        {
+          "element": "w-a-north-1-0",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "w-a-south",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "w-a-west-1-0",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "sl-a",
+          "category": "Name",
+          "at": [
+            5.0,
+            4.0
+          ]
+        },
+        {
+          "element": "rf-bay",
+          "category": "Name",
+          "at": [
+            10.0,
+            2.5
+          ]
+        },
+        {
+          "element": "rf-main",
+          "category": "Name",
+          "at": [
+            5.0,
+            4.0
+          ]
+        },
+        {
+          "element": "sp-a1",
+          "category": "Number",
+          "at": [
+            5.0,
+            4.0
+          ]
+        },
+        {
+          "element": "g-1",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "g-2",
+          "category": "Name",
+          "at": [
+            5.0,
+            5.0
+          ]
+        },
+        {
+          "element": "g-3",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "g-a",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "g-b",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "g-c",
+          "category": "Name",
+          "at": [
+            10.0,
+            4.0
+          ]
+        }
+      ]
+    },
+    {
+      "storey": "st-basement",
+      "categories": [],
+      "expected": [
+        {
+          "element": "o-b-door",
+          "category": "Type",
+          "at": [
+            3.6,
+            2.0
+          ]
+        },
+        {
+          "element": "o-b-light-n1",
+          "category": "Type",
+          "at": [
+            7.0,
+            8.0
+          ]
+        },
+        {
+          "element": "o-b-light-n2",
+          "category": "Type",
+          "at": [
+            1.8,
+            8.0
+          ]
+        },
+        {
+          "element": "o-b-light-s1",
+          "category": "Type",
+          "at": [
+            1.8,
+            0.0
+          ]
+        },
+        {
+          "element": "o-b-light-s2",
+          "category": "Type",
+          "at": [
+            7.0,
+            0.0
+          ]
+        },
+        {
+          "element": "o-b-light-w",
+          "category": "Type",
+          "at": [
+            0.0,
+            5.0
+          ]
+        },
+        {
+          "element": "w-b-bay",
+          "category": "Name",
+          "at": [
+            10.75,
+            2.5
+          ]
+        },
+        {
+          "element": "w-b-east-1",
+          "category": "Name",
+          "at": [
+            10.0,
+            0.5
+          ]
+        },
+        {
+          "element": "w-b-east-2",
+          "category": "Name",
+          "at": [
+            10.0,
+            6.0
+          ]
+        },
+        {
+          "element": "w-b-north",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "w-b-south",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "w-b-spine",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "w-b-west",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "c-b-support",
+          "category": "Name",
+          "at": [
+            6.8,
+            5.0
+          ]
+        },
+        {
+          "element": "bm-b-support",
+          "category": "Name",
+          "at": [
+            6.8,
+            5.0
+          ]
+        },
+        {
+          "element": "sl-b",
+          "category": "Name",
+          "at": [
+            6.666666667,
+            3.5
+          ]
+        },
+        {
+          "element": "sr-cellar",
+          "category": "Name",
+          "at": [
+            2.7,
+            7.75
+          ]
+        },
+        {
+          "element": "sp-b1",
+          "category": "Number",
+          "at": [
+            1.8,
+            4.0
+          ]
+        },
+        {
+          "element": "sp-b2",
+          "category": "Number",
+          "at": [
+            7.0,
+            4.0
+          ]
+        },
+        {
+          "element": "g-1",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "g-2",
+          "category": "Name",
+          "at": [
+            5.0,
+            5.0
+          ]
+        },
+        {
+          "element": "g-3",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "g-a",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "g-b",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "g-c",
+          "category": "Name",
+          "at": [
+            10.0,
+            4.0
+          ]
+        }
+      ]
+    },
+    {
+      "storey": "st-ground",
+      "categories": [],
+      "expected": [
+        {
+          "element": "o-g-cellar-door",
+          "category": "Type",
+          "at": [
+            2.7,
+            5.0
+          ]
+        },
+        {
+          "element": "o-g-living-door",
+          "category": "Type",
+          "at": [
+            3.6,
+            1.6
+          ]
+        },
+        {
+          "element": "o-g-patio",
+          "category": "Type",
+          "at": [
+            8.4,
+            0.0
+          ]
+        },
+        {
+          "element": "o-g-wc-door",
+          "category": "Type",
+          "at": [
+            0.9,
+            5.0
+          ]
+        },
+        {
+          "element": "o-g-bay-1",
+          "category": "Type",
+          "at": [
+            10.495321132,
+            1.556504144
+          ]
+        },
+        {
+          "element": "o-g-bay-2",
+          "category": "Type",
+          "at": [
+            10.749999534,
+            2.501321466
+          ]
+        },
+        {
+          "element": "o-g-bay-3",
+          "category": "Type",
+          "at": [
+            10.493989605,
+            3.445778864
+          ]
+        },
+        {
+          "element": "o-g-cellar-north",
+          "category": "Type",
+          "at": [
+            2.7,
+            8.0
+          ]
+        },
+        {
+          "element": "o-g-hall-west",
+          "category": "Type",
+          "at": [
+            0.0,
+            3.0
+          ]
+        },
+        {
+          "element": "o-g-kitchen-east",
+          "category": "Type",
+          "at": [
+            10.0,
+            6.0
+          ]
+        },
+        {
+          "element": "o-g-kitchen-north",
+          "category": "Type",
+          "at": [
+            6.8,
+            8.0
+          ]
+        },
+        {
+          "element": "o-g-living",
+          "category": "Type",
+          "at": [
+            5.9,
+            0.0
+          ]
+        },
+        {
+          "element": "o-g-wc-north",
+          "category": "Type",
+          "at": [
+            0.9,
+            8.0
+          ]
+        },
+        {
+          "element": "o-g-kitchen-void",
+          "category": "Type",
+          "at": [
+            6.8,
+            5.0
+          ]
+        },
+        {
+          "element": "w-g-bay",
+          "category": "Name",
+          "at": [
+            10.75,
+            2.5
+          ]
+        },
+        {
+          "element": "w-g-cross",
+          "category": "Name",
+          "at": [
+            5.0,
+            5.0
+          ]
+        },
+        {
+          "element": "w-g-east-1",
+          "category": "Name",
+          "at": [
+            10.0,
+            0.5
+          ]
+        },
+        {
+          "element": "w-g-east-2",
+          "category": "Name",
+          "at": [
+            10.0,
+            6.0
+          ]
+        },
+        {
+          "element": "w-g-north",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "w-g-spine",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "w-g-wc",
+          "category": "Name",
+          "at": [
+            1.8,
+            6.5
+          ]
+        },
+        {
+          "element": "w-g-west",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "sl-g",
+          "category": "Name",
+          "at": [
+            6.666666667,
+            3.5
+          ]
+        },
+        {
+          "element": "sr-main",
+          "category": "Name",
+          "at": [
+            1.65,
+            1.7
+          ]
+        },
+        {
+          "element": "rl-cellar",
+          "category": "Name",
+          "at": [
+            2.7,
+            6.55
+          ]
+        },
+        {
+          "element": "sp-g2",
+          "category": "Number",
+          "at": [
+            0.9,
+            6.5
+          ]
+        },
+        {
+          "element": "sp-g3",
+          "category": "Number",
+          "at": [
+            2.7,
+            6.5
+          ]
+        },
+        {
+          "element": "sp-g4",
+          "category": "Number",
+          "at": [
+            7.0,
+            2.5
+          ]
+        },
+        {
+          "element": "sp-g5",
+          "category": "Number",
+          "at": [
+            7.0,
+            6.5
+          ]
+        },
+        {
+          "element": "g-1",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "g-2",
+          "category": "Name",
+          "at": [
+            5.0,
+            5.0
+          ]
+        },
+        {
+          "element": "g-3",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "g-a",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "g-b",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "g-c",
+          "category": "Name",
+          "at": [
+            10.0,
+            4.0
+          ]
+        }
+      ]
+    },
+    {
+      "storey": "st-upper",
+      "categories": [],
+      "expected": [
+        {
+          "element": "o-u-bath-door",
+          "category": "Type",
+          "at": [
+            0.75,
+            5.0
+          ]
+        },
+        {
+          "element": "o-u-child-door",
+          "category": "Type",
+          "at": [
+            3.6,
+            6.5
+          ]
+        },
+        {
+          "element": "o-u-master-door",
+          "category": "Type",
+          "at": [
+            3.6,
+            1.0
+          ]
+        },
+        {
+          "element": "o-u-bath-north",
+          "category": "Type",
+          "at": [
+            0.9,
+            8.0
+          ]
+        },
+        {
+          "element": "o-u-bay-1",
+          "category": "Type",
+          "at": [
+            10.495321132,
+            1.556504144
+          ]
+        },
+        {
+          "element": "o-u-bay-2",
+          "category": "Type",
+          "at": [
+            10.749999534,
+            2.501321466
+          ]
+        },
+        {
+          "element": "o-u-bay-3",
+          "category": "Type",
+          "at": [
+            10.493989605,
+            3.445778864
+          ]
+        },
+        {
+          "element": "o-u-child-east",
+          "category": "Type",
+          "at": [
+            10.0,
+            6.0
+          ]
+        },
+        {
+          "element": "o-u-child-north-1",
+          "category": "Type",
+          "at": [
+            6.8,
+            8.0
+          ]
+        },
+        {
+          "element": "o-u-child-north-2",
+          "category": "Type",
+          "at": [
+            4.6,
+            8.0
+          ]
+        },
+        {
+          "element": "o-u-landing-north",
+          "category": "Type",
+          "at": [
+            2.6,
+            8.0
+          ]
+        },
+        {
+          "element": "o-u-landing-south",
+          "category": "Type",
+          "at": [
+            1.5,
+            0.0
+          ]
+        },
+        {
+          "element": "o-u-landing-west",
+          "category": "Type",
+          "at": [
+            0.0,
+            2.6
+          ]
+        },
+        {
+          "element": "o-u-master",
+          "category": "Type",
+          "at": [
+            6.0,
+            0.0
+          ]
+        },
+        {
+          "element": "w-u-bath",
+          "category": "Name",
+          "at": [
+            0.9,
+            5.0
+          ]
+        },
+        {
+          "element": "w-u-bath-east",
+          "category": "Name",
+          "at": [
+            1.8,
+            6.5
+          ]
+        },
+        {
+          "element": "w-u-bay",
+          "category": "Name",
+          "at": [
+            10.75,
+            2.5
+          ]
+        },
+        {
+          "element": "w-u-bedrooms",
+          "category": "Name",
+          "at": [
+            6.8,
+            4.5
+          ]
+        },
+        {
+          "element": "w-u-east-1",
+          "category": "Name",
+          "at": [
+            10.0,
+            0.5
+          ]
+        },
+        {
+          "element": "w-u-east-2",
+          "category": "Name",
+          "at": [
+            10.0,
+            6.0
+          ]
+        },
+        {
+          "element": "w-u-north",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "w-u-south",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "w-u-spine",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "w-u-west",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "sl-u",
+          "category": "Name",
+          "at": [
+            6.666666667,
+            3.5
+          ]
+        },
+        {
+          "element": "rl-main",
+          "category": "Name",
+          "at": [
+            1.466666667,
+            3.566666667
+          ]
+        },
+        {
+          "element": "sp-u1",
+          "category": "Number",
+          "at": [
+            3.0,
+            3.0
+          ]
+        },
+        {
+          "element": "sp-u2",
+          "category": "Number",
+          "at": [
+            0.9,
+            6.5
+          ]
+        },
+        {
+          "element": "sp-u3",
+          "category": "Number",
+          "at": [
+            7.0,
+            2.0
+          ]
+        },
+        {
+          "element": "sp-u4",
+          "category": "Number",
+          "at": [
+            7.0,
+            6.5
+          ]
+        },
+        {
+          "element": "g-1",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "g-2",
+          "category": "Name",
+          "at": [
+            5.0,
+            5.0
+          ]
+        },
+        {
+          "element": "g-3",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "g-a",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "element": "g-b",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "g-c",
+          "category": "Name",
+          "at": [
+            10.0,
+            4.0
+          ]
+        }
+      ]
+    },
+    {
+      "storey": "st-ground",
+      "categories": [
+        "doors",
+        "spaces"
+      ],
+      "expected": [
+        {
+          "element": "o-g-cellar-door",
+          "category": "Type",
+          "at": [
+            2.7,
+            5.0
+          ]
+        },
+        {
+          "element": "o-g-living-door",
+          "category": "Type",
+          "at": [
+            3.6,
+            1.6
+          ]
+        },
+        {
+          "element": "o-g-patio",
+          "category": "Type",
+          "at": [
+            8.4,
+            0.0
+          ]
+        },
+        {
+          "element": "o-g-wc-door",
+          "category": "Type",
+          "at": [
+            0.9,
+            5.0
+          ]
+        },
+        {
+          "element": "sp-g2",
+          "category": "Number",
+          "at": [
+            0.9,
+            6.5
+          ]
+        },
+        {
+          "element": "sp-g3",
+          "category": "Number",
+          "at": [
+            2.7,
+            6.5
+          ]
+        },
+        {
+          "element": "sp-g4",
+          "category": "Number",
+          "at": [
+            7.0,
+            2.5
+          ]
+        },
+        {
+          "element": "sp-g5",
+          "category": "Number",
+          "at": [
+            7.0,
+            6.5
+          ]
+        }
+      ]
+    },
+    {
+      "storey": "st-basement",
+      "categories": [
+        "walls"
+      ],
+      "expected": [
+        {
+          "element": "w-b-bay",
+          "category": "Name",
+          "at": [
+            10.75,
+            2.5
+          ]
+        },
+        {
+          "element": "w-b-east-1",
+          "category": "Name",
+          "at": [
+            10.0,
+            0.5
+          ]
+        },
+        {
+          "element": "w-b-east-2",
+          "category": "Name",
+          "at": [
+            10.0,
+            6.0
+          ]
+        },
+        {
+          "element": "w-b-north",
+          "category": "Name",
+          "at": [
+            5.0,
+            8.0
+          ]
+        },
+        {
+          "element": "w-b-south",
+          "category": "Name",
+          "at": [
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "element": "w-b-spine",
+          "category": "Name",
+          "at": [
+            3.6,
+            4.0
+          ]
+        },
+        {
+          "element": "w-b-west",
+          "category": "Name",
+          "at": [
+            0.0,
+            4.0
+          ]
+        }
+      ]
+    }
+  ]
+}

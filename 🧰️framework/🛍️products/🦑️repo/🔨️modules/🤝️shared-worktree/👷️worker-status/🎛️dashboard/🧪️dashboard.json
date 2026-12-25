@@ -1,0 +1,299 @@
+{
+  "environment": {
+    "input": {
+      "HOME": "/Users/w",
+      "PATH": "/usr/bin:/bin",
+      "SEMIO_LANGUAGE": "en",
+      "SEMIO_HOST_CAPACITY": "off",
+      "SEMIO_WORKER_STATUS_SOCKET": "/tmp/s",
+      "SEMIO_WORKSPACE_ROOT": "/w"
+    },
+    "expected": {
+      "HOME": "/Users/w",
+      "PATH": "/usr/bin:/bin",
+      "SEMIO_LANGUAGE": "de",
+      "SEMIO_WORKSPACE_ROOT": "/w"
+    },
+    "language": "de"
+  },
+  "terminals": [
+    {
+      "name": "macos",
+      "platform": "darwin",
+      "worktree": "/Users/w/it's here",
+      "program": "/usr/local/bin/repo",
+      "directory": "/d",
+      "dataDirectory": "/d/data",
+      "environment": {},
+      "installed": [],
+      "language": "en",
+      "expected": {
+        "argv": [
+          "open",
+          "/d/dashboard.command"
+        ],
+        "file": {
+          "name": "dashboard.command",
+          "content": "#!/bin/sh\nunset SEMIO_HOST_CAPACITY\nexport SEMIO_LANGUAGE=en\nexport SEMIO_DASHBOARD_DATA='/d/data'\ncd '/Users/w/it'\\''s here' || exit 1\nexec '/usr/local/bin/repo' dashboard tui\n"
+        }
+      },
+      "words": [
+        "/Users/w/it's here",
+        "/usr/local/bin/repo"
+      ]
+    },
+    {
+      "name": "override",
+      "platform": "darwin",
+      "worktree": "/w",
+      "program": "repo",
+      "directory": "/d",
+      "dataDirectory": "/d/data",
+      "environment": {
+        "SEMIO_STATUS_TERMINAL": "[\"my-terminal\",\"-e\"]"
+      },
+      "installed": [],
+      "language": "de",
+      "expected": {
+        "argv": [
+          "my-terminal",
+          "-e",
+          "env",
+          "-u",
+          "SEMIO_HOST_CAPACITY",
+          "SEMIO_LANGUAGE=de",
+          "SEMIO_DASHBOARD_DATA=/d/data",
+          "repo",
+          "dashboard",
+          "tui"
+        ]
+      }
+    },
+    {
+      "name": "windows terminal",
+      "platform": "win32",
+      "worktree": "C:\\w",
+      "program": "C:\\b\\repo.exe",
+      "directory": "C:\\d",
+      "dataDirectory": "C:\\d\\data",
+      "environment": {},
+      "installed": [
+        "wt.exe"
+      ],
+      "language": "en",
+      "expected": {
+        "argv": [
+          "wt.exe",
+          "-d",
+          "C:\\w",
+          "cmd.exe",
+          "/d",
+          "/k",
+          "C:\\d/dashboard.cmd"
+        ],
+        "file": {
+          "name": "dashboard.cmd",
+          "content": "@echo off\r\nchcp 65001 >nul\r\nset \"SEMIO_HOST_CAPACITY=\"\r\nset \"SEMIO_LANGUAGE=en\"\r\nset \"SEMIO_DASHBOARD_DATA=C:\\d\\data\"\r\ncd /d \"C:\\w\"\r\n\"C:\\b\\repo.exe\" dashboard tui\r\n"
+        }
+      }
+    },
+    {
+      "name": "windows console",
+      "platform": "win32",
+      "worktree": "C:\\w",
+      "program": "C:\\b\\repo.exe",
+      "directory": "C:\\d",
+      "dataDirectory": "C:\\d\\data",
+      "environment": {},
+      "installed": [],
+      "language": "en",
+      "expected": {
+        "argv": [
+          "cmd.exe",
+          "/d",
+          "/c",
+          "start",
+          "",
+          "/d",
+          "C:\\w",
+          "cmd.exe",
+          "/d",
+          "/k",
+          "C:\\d/dashboard.cmd"
+        ],
+        "file": {
+          "name": "dashboard.cmd",
+          "content": "@echo off\r\nchcp 65001 >nul\r\nset \"SEMIO_HOST_CAPACITY=\"\r\nset \"SEMIO_LANGUAGE=en\"\r\nset \"SEMIO_DASHBOARD_DATA=C:\\d\\data\"\r\ncd /d \"C:\\w\"\r\n\"C:\\b\\repo.exe\" dashboard tui\r\n"
+        }
+      }
+    },
+    {
+      "name": "linux preferred",
+      "platform": "linux",
+      "worktree": "/w",
+      "program": "repo",
+      "directory": "/d",
+      "dataDirectory": "/d/data",
+      "environment": {
+        "DISPLAY": ":0",
+        "TERMINAL": "foot"
+      },
+      "installed": [
+        "foot",
+        "xterm"
+      ],
+      "language": "en",
+      "expected": {
+        "argv": [
+          "foot",
+          "-e",
+          "env",
+          "-u",
+          "SEMIO_HOST_CAPACITY",
+          "SEMIO_LANGUAGE=en",
+          "SEMIO_DASHBOARD_DATA=/d/data",
+          "repo",
+          "dashboard",
+          "tui"
+        ]
+      }
+    },
+    {
+      "name": "linux gnome",
+      "platform": "linux",
+      "worktree": "/w",
+      "program": "repo",
+      "directory": "/d",
+      "dataDirectory": "/d/data",
+      "environment": {
+        "WAYLAND_DISPLAY": "w"
+      },
+      "installed": [
+        "gnome-terminal",
+        "xterm"
+      ],
+      "language": "en",
+      "expected": {
+        "argv": [
+          "gnome-terminal",
+          "--working-directory=/w",
+          "--",
+          "env",
+          "-u",
+          "SEMIO_HOST_CAPACITY",
+          "SEMIO_LANGUAGE=en",
+          "SEMIO_DASHBOARD_DATA=/d/data",
+          "repo",
+          "dashboard",
+          "tui"
+        ]
+      }
+    },
+    {
+      "name": "linux headless",
+      "platform": "linux",
+      "worktree": "/w",
+      "program": "repo",
+      "directory": "/d",
+      "dataDirectory": "/d/data",
+      "environment": {},
+      "installed": [
+        "xterm"
+      ],
+      "language": "en",
+      "error": "dashboard.no-desktop"
+    },
+    {
+      "name": "linux bare",
+      "platform": "linux",
+      "worktree": "/w",
+      "program": "repo",
+      "directory": "/d",
+      "dataDirectory": "/d/data",
+      "environment": {
+        "DISPLAY": ":0"
+      },
+      "installed": [],
+      "language": "en",
+      "error": "dashboard.no-terminal"
+    }
+  ],
+  "browsers": [
+    {
+      "platform": "darwin",
+      "environment": {},
+      "target": "/d/open-a.html",
+      "expected": [
+        "open",
+        "/d/open-a.html"
+      ]
+    },
+    {
+      "platform": "linux",
+      "environment": {},
+      "target": "/d/open-a.html",
+      "expected": [
+        "xdg-open",
+        "/d/open-a.html"
+      ]
+    },
+    {
+      "platform": "win32",
+      "environment": {},
+      "target": "C:\\d\\o'a.html",
+      "expected": [
+        "powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "Start-Process 'C:\\d\\o''a.html'"
+      ]
+    },
+    {
+      "platform": "darwin",
+      "environment": {
+        "SEMIO_DASHBOARD_URL_OPENER": "[\"opener\"]"
+      },
+      "target": "/d/open-a.html",
+      "expected": [
+        "opener",
+        "/d/open-a.html"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "state": "starting",
+      "view": "web"
+    },
+    {
+      "state": "running",
+      "view": "web",
+      "url": "http://127.0.0.1:7820",
+      "reused": false,
+      "stoppable": true
+    },
+    {
+      "state": "opened",
+      "view": "terminal"
+    },
+    {
+      "state": "stopped",
+      "view": "web"
+    },
+    {
+      "state": "failed",
+      "view": "web",
+      "error": {
+        "key": "dashboard.start-failed",
+        "en": "The web dashboard did not start",
+        "de": "Das Web-Dashboard startete nicht"
+      }
+    }
+  ],
+  "redirect": {
+    "address": "http://127.0.0.1:7820",
+    "token": "a b</script>",
+    "location": "http://127.0.0.1:7820/#token=a%20b%3C%2Fscript%3E"
+  }
+}

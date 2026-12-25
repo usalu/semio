@@ -9,6 +9,8 @@ import { buildSpacePanelState, parsePanelState } from "../../../../🛠️ShellH
 import { flattenPanelTabLeaves, panelAnchorForGroup } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { introductionTargetsWindow, sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { syncAttachTargetV1 } from "../../../../🔄️ShellSync/🟦️.tsx";
+import { APP_FIND_ACTION_ID, type AppFindV1 } from "../../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { focusAppFindFieldV1 } from "../../../🔎️app-find/🟦️.ts";
 import { panelDefinitionPath, requiredHostPanelLeafId } from "../../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 
@@ -102,6 +104,28 @@ export function handleSyncCardAction({ dispatch, browseSyncBackbonePath, syncCar
   return refuse("undeclared-action", `sync card: ${action.action}`);
 }
 
+/** 🔎️ Reveals the panel tab of an app's declared find and moves the keyboard into its query field. */
+export function handleAppFindAction({ mobile, dispatch, session, find, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "mobile" | "dispatch"> & {
+  readonly session: ActiveSession;
+  readonly find: AppFindV1;
+  readonly refuse: (reason: InputRefusalReasonV1, detail?: string) => InputOutcomeV1;
+  readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
+}) {
+  const leaf = flattenPanelTabLeaves(session.app.panelTabs).find((tab) => panelTabKindId(tab.kind) === find.panelTabId);
+  const path = panelDefinitionPath(session.app.panelTabs, find.panelTabId);
+  if (!leaf || !path) return refuse("undeclared-action", `${APP_FIND_ACTION_ID}: unknown tab "${find.panelTabId}"`);
+  if (mobile) {
+    dispatch({ type: "SET_MOBILE_PANEL_PATH", value: path });
+    dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: true });
+  } else {
+    const anchor = panelAnchorForGroup(leaf.group);
+    dispatch({ type: "SET_PANEL_PATH", anchor, value: path });
+    dispatch({ type: "SET_PANEL_VISIBLE", anchor, value: true });
+  }
+  focusAppFindFieldV1(document, find.fieldKey);
+  return applied();
+}
+
 /** 🗂️ Validates and applies a panel tab activation on the host or the session program. */
 export function handleSetActivePanelTabAction({ hostApp, updateSpacePanel, mobile, dispatch, session, action, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "hostApp" | "updateSpacePanel" | "mobile" | "dispatch"> & {
   readonly session: ActiveSession;
@@ -115,8 +139,10 @@ export function handleSetActivePanelTabAction({ hostApp, updateSpacePanel, mobil
   const leaf = flattenPanelTabLeaves(targetApp.panelTabs).find((tab) => panelTabKindId(tab.kind) === tabId);
   const path = panelDefinitionPath(targetApp.panelTabs, tabId);
   if (!leaf || !path) return refuse("undeclared-action", `setActivePanelTab: unknown tab "${tabId}"`);
-  const currentPanel = parsePanelState(session.viewState) ?? buildSpacePanelState([], requiredHostPanelLeafId(hostApp));
-  updateSpacePanel(buildSpacePanelState(currentPanel.spawnedApps, tabId, currentPanel.activeSpawnedId));
+  if (hostApp) {
+    const currentPanel = parsePanelState(session.viewState) ?? buildSpacePanelState([], requiredHostPanelLeafId(hostApp));
+    updateSpacePanel(buildSpacePanelState(currentPanel.spawnedApps, tabId, currentPanel.activeSpawnedId));
+  }
   if (mobile) {
     dispatch({ type: "SET_MOBILE_PANEL_PATH", value: path });
     dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: true });

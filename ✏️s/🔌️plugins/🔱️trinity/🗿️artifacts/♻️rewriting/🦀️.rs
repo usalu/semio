@@ -252,6 +252,14 @@ pub mod examples {
         pub use semio_s_artifact_trinity_rewriting_layout::examples::cap_open_ports::*;
     }
     #[path = "."]
+    pub mod oscillating {
+        pub use semio_s_artifact_trinity_rewriting_layout::examples::oscillating::*;
+    }
+    #[path = "."]
+    pub mod blank {
+        pub use semio_s_artifact_trinity_rewriting_layout::examples::blank::*;
+    }
+    #[path = "."]
     pub mod grow_chain {
         pub use semio_s_artifact_trinity_rewriting_layout::examples::grow_chain::*;
     }

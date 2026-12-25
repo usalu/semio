@@ -68,6 +68,9 @@ path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules
 [workspace.dependencies.semio-framework-artifact-infinite-dag]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-artifact-playbook-flow]
+path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🧩️extensions/🌊️flow/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-artifact-playbook-playbook]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/📦️packages/🦀️rust"
 

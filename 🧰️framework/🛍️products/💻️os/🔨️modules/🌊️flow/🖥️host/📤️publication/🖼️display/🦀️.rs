@@ -14,7 +14,7 @@ impl<'a> OriginalDisplay<'a>{
   let output=self.output(row);if output.is_some_and(|out|out.iter().next().is_some()){return None}
   let V::Object(entries)=self.fallback? else{return None};let id=widget_id_for(&self.snapshot.widgets()[row.widget]);let entry=&entries.iter().find(|(key,_)|key==id)?.1;
   let V::Object(fields)=entry else{return None};
-  let answered=fields.iter().any(|(key,value)|key=="error"||(key=="out"&&matches!(value,V::Object(rows) if !rows.is_empty())));
+  let answered=fields.iter().any(|(key,value)|key=="error"||key=="disabled"||(key=="out"&&matches!(value,V::Object(rows) if !rows.is_empty())));
   answered.then_some(entry)
  }
 
@@ -28,7 +28,9 @@ impl<'a> OriginalDisplay<'a>{
   match field.kind{0=>self.input(row.widget).and_then(|dict|dict.entry_at_rank(field.rank)).map(|(key,value)|(key.as_str(),value)).ok_or_else(absent),1=>self.params(row.widget).and_then(|dict|dict.entry_at_rank(field.rank)).map(|(key,value)|(key.as_str(),value)).ok_or_else(absent),2=>self.slots(row.widget).and_then(|dict|dict.entry_at_rank(field.rank)).map(|(key,value)|(key.as_str(),value)).ok_or_else(absent),3=>{let key=&self.info(row.widget).and_then(|info|info.inputs.get(field.rank)).ok_or_else(absent)?.name;Ok((key,self.merged(row.widget,key).ok_or_else(absent)?))},_=>Err(absent())}
  }
  fn output(&self,row:&Row)->Option<&'a Dictionary>{self.channels.outputs.get(widget_id_for(&self.snapshot.widgets()[row.widget]))}
- pub fn error(&self,row:&Row)->Option<&'a str>{self.output(row)?.get("error")?.as_atom()?.as_str()}
+ fn disabled(&self,row:&Row)->bool{self.output(row).is_some_and(neural_engine::is_disabled_answer)}
+ fn answer(&self,row:&Row)->Option<&'a Dictionary>{self.output(row).filter(|_|!self.disabled(row))}
+ pub fn error(&self,row:&Row)->Option<&'a str>{self.answer(row)?.get("error")?.as_atom()?.as_str()}
 }
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
@@ -44,15 +46,15 @@ impl JsonWriteSource for OriginalDisplay<'_>{
   if path.is_empty(){return Ok(JsonWriteNode::Object(self.rows.len()))}
   let row=self.rows.get(path[0]).ok_or_else(absent)?;
   if let Some(entry)=self.fallback_entry(row){return entry.node_at_path(&path[1..])}
-  if path.len()==1{return Ok(JsonWriteNode::Object(2+usize::from(self.error(row).is_some())))}
-  match path[1]{0=>{if path.len()==2{return Ok(JsonWriteNode::Object(row.fields.len()))}value_node(self.field(row,path[2])?.1,&path[3..])},1=>{match self.output(row){Some(dict)=>dict.node_at_path(&path[2..]),None if path.len()==2=>Ok(JsonWriteNode::Object(0)),None=>Err(absent())}},2 if path.len()==2=>self.error(row).map(JsonWriteNode::String).ok_or_else(absent),_=>Err(absent())}
+  if path.len()==1{return Ok(JsonWriteNode::Object(2+usize::from(self.disabled(row)||self.error(row).is_some())))}
+  match path[1]{0=>{if path.len()==2{return Ok(JsonWriteNode::Object(row.fields.len()))}value_node(self.field(row,path[2])?.1,&path[3..])},1=>{match self.answer(row){Some(dict)=>dict.node_at_path(&path[2..]),None if path.len()==2=>Ok(JsonWriteNode::Object(0)),None=>Err(absent())}},2 if path.len()==2&&self.disabled(row)=>Ok(JsonWriteNode::Bool(true)),2 if path.len()==2=>self.error(row).map(JsonWriteNode::String).ok_or_else(absent),_=>Err(absent())}
  }
  fn object_key_at_path(&self,path:&[usize],index:usize)->Result<&str,ValueError>{
   if path.is_empty(){return self.rows.get(index).map(|row|widget_id_for(&self.snapshot.widgets()[row.widget])).ok_or_else(absent)}
   let row=self.rows.get(path[0]).ok_or_else(absent)?;
   if let Some(entry)=self.fallback_entry(row){return entry.object_key_at_path(&path[1..],index)}
-  if path.len()==1{return ["in","out","error"].get(index).copied().ok_or_else(absent)}
-  match path[1]{0 if path.len()==2=>Ok(self.field(row,index)?.0),0=>self.field(row,path[2])?.1.as_dictionary().ok_or_else(absent)?.object_key_at_path(&path[3..],index),1=>self.output(row).ok_or_else(absent)?.object_key_at_path(&path[2..],index),_=>Err(absent())}
+  if path.len()==1{return ["in","out",if self.disabled(row){"disabled"}else{"error"}].get(index).copied().ok_or_else(absent)}
+  match path[1]{0 if path.len()==2=>Ok(self.field(row,index)?.0),0=>self.field(row,path[2])?.1.as_dictionary().ok_or_else(absent)?.object_key_at_path(&path[3..],index),1=>self.answer(row).ok_or_else(absent)?.object_key_at_path(&path[2..],index),_=>Err(absent())}
  }
 }
 impl FlowDisplayCursor{

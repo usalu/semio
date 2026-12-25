@@ -1,0 +1,7 @@
+{
+  "previewBytes": 2097152,
+  "storyBytes": 307200,
+  "pages": 200,
+  "pictures": 100,
+  "formats": ["png", "svg", "pdf", "step", "idml", "dxf", "dwg", "package", "json"]
+}

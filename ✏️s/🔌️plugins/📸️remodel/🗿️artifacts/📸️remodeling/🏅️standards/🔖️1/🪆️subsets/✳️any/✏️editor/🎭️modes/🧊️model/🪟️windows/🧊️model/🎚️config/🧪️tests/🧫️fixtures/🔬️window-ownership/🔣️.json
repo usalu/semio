@@ -150,6 +150,18 @@
       }
     },
     {
+      "owner": "model",
+      "windowId": "remodel-model-right",
+      "windowKindId": "remodeling-main",
+      "mutation": {
+        "kind": "set-view",
+        "view": {
+          "display": "normals",
+          "viewing": true
+        }
+      }
+    },
+    {
       "owner": "frames",
       "windowId": "remodel-frames-left",
       "windowKindId": "remodeling-frames",

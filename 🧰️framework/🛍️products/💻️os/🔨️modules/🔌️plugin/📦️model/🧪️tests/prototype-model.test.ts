@@ -6,7 +6,7 @@ import {componentStageTargetV1} from "../../🖨️describe/🧩️component-sta
 import fixture from "./prototype-model.json" with {type:"json"};
 
 const workspace = resolve(import.meta.dir, "../../../../../../..");
-const authored = JSON.parse(readFileSync(join(workspace, "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🧬️schema/🔣️.json"), "utf8")).prototypeComponent;
+const authored = JSON.parse(readFileSync(join(workspace, "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🧬️schema/🔣️.json"), "utf8")).components.plugins[0];
 const ordinary = "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust/Cargo.toml";
 const file = readFileSync(new URL("../🟦️.ts", import.meta.url), "utf8");
 const source = file.slice(file.indexOf("export function describeComponentModelV1("), file.indexOf("/** 📦️ Creates and publishes"));
@@ -32,9 +32,9 @@ for (const row of fixture) test(row.name, async () => {
     buildModePolicy:() => ({cargoProfile:mode}), requireComponentSourceV1:() => ({sourceRoot:workspace}),
     requireNativeStoragePathV1:(_:unknown, path:string) => path, dirname, join, protocol:{receipt:"receipt.json"},
     componentProfileV1:() => mode, componentStageTargetV1,
-    requirePreparedPrototypeComponentV1:(held:unknown, caller:unknown, operation:unknown) => {
+    requirePreparedVariantPluginsV1:(held:unknown, caller:unknown, operation:unknown) => {
       expect([held, caller, operation]).toEqual([proof, invocation, control]);
-      return authored;
+      return [authored];
     },
     describeComponentStageV1:async (_:unknown, __:unknown, target:{pluginId:string;packageName:string;packageId:string;role:string}) => {
       expect(target).toMatchObject({pluginId, packageName:owner, packageId, role:"plugin"});
@@ -44,7 +44,7 @@ for (const row of fixture) test(row.name, async () => {
     CATALOG_DESCRIPTOR_MAX_BYTES:1024, policy:{maximumOutputBytes:1024}, verifySemanticDescriptorPairBytesV1:() => {},
   };
   try {
-    const oracle = db.query("SELECT NOT (?1 AND (NOT ?2 OR ?3)) AS allowed").get(Number(alternate), Number(row.held), Number(mode === "release")) as {allowed:number};
+    const oracle = db.query("SELECT NOT (?1 AND NOT ?2) AS allowed").get(Number(alternate), Number(row.held)) as {allowed:number};
     expect(row.accepted).toBe(Boolean(oracle.allowed));
     const describe = new Function(...Object.keys(ports), code)(...Object.values(ports));
     const run = describe({}, {package:{manifest, name:owner}, pass:{profile:mode}, wasm:"/linked/component.wasm"},

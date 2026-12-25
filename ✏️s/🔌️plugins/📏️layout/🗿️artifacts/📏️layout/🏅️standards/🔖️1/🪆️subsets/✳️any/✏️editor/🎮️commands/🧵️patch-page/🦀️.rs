@@ -178,6 +178,9 @@ pub fn handle(payload: &PatchPage, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg:
     if matches!(payload.field.as_str(),"pageDrawingWidth"|"pageDrawingHeight"|"copyDocumentDrawing") { return Err(DRAWING_CHILD_ROUTE.fault()); }
     let page_id = payload.page_id.as_deref().filter(|id| !id.is_empty()).ok_or_else(|| PAGE_REQUIRED.fault())?;
     let page = doc.snapshot.pages.iter().find(|page| page.id == page_id).ok_or_else(|| PAGE_UNKNOWN.fault())?;
+    if matches!(payload.field.as_str(), "format" | "orientation") {
+        return Ok(Emit::mutations(page_format::mutations(page, &payload.field, &payload.value)?));
+    }
     check_value(doc.snapshot, &payload.field, &payload.value)?;
     match page_field_mutation(doc.snapshot, page, &payload.field, &payload.value) {
         Some(mutation) => Ok(Emit::mutations(vec![mutation])),
@@ -188,3 +191,4 @@ pub fn handle(payload: &PatchPage, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg:
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod drawing_control_tests;
 
 #[path="🖼️drawing/🦀️.rs"]pub mod drawing;
+#[path="📏️page-format/🦀️.rs"]pub mod page_format;

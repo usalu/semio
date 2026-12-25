@@ -90,19 +90,33 @@ export function world3dInstanceLocalCorners(
 /** 🎨️ EdgesGeometry cache keyed by source BufferGeometry — `gltf.scene.clone(true)` shares geometries across every per-instance clone of the same GLB, so this dedupes edge computation across instances. */
 const GLB_EDGE_GEOMETRY_CACHE = new WeakMap<BufferGeometry, EdgesGeometry>();
 
-/** 🎨️ Adds a border-color {@link EdgesGeometry} outline to every mesh under `root` (idempotent), using the shared {@link GLB_EDGE_GEOMETRY_CACHE}. */
+/** 📐️ The crease angle from which a model of `triangles` triangles outlines an edge, `null` for a model too dense to outline:
+ * a small model outlines every crease, a dense one only its features, so tessellation does not blacken curved surfaces,
+ * and a huge one none, which also spares the edge scan that would stall the page.
+ *
+ * 🧫️ Pinned by `🧪️tests/🧫️fixtures/📐️glb-outline.json`.
+ * @see https://threejs.org/docs/#api/en/geometries/EdgesGeometry */
+export function glbOutlineCreaseDegreesV1(triangles: number): number | null {
+  return triangles <= 20_000 ? 1 : triangles <= 500_000 ? 30 : null;
+}
+
+/** 🎨️ Adds a border-color {@link EdgesGeometry} outline to every mesh under `root` (idempotent), using the shared {@link GLB_EDGE_GEOMETRY_CACHE}, by the crease rule of {@link glbOutlineCreaseDegreesV1} over the whole model. */
 export function applyGlbMeshEdgeBorders(root: Object3D, borderColor: string): void {
   const targets: Mesh[] = [];
+  let triangles = 0;
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     const geometry = object.geometry;
+    triangles += (geometry?.index?.count ?? geometry?.getAttribute("position")?.count ?? 0) / 3;
     if (!geometry || object.children.some((child) => child.userData[WORLD_MESH_OUTLINE_USER_DATA_KEY])) return;
     targets.push(object);
   });
+  const creaseDegrees = glbOutlineCreaseDegreesV1(triangles);
+  if (creaseDegrees === null) return;
   for (const object of targets) {
     let edges = GLB_EDGE_GEOMETRY_CACHE.get(object.geometry);
     if (!edges) {
-      edges = new EdgesGeometry(object.geometry);
+      edges = new EdgesGeometry(object.geometry, creaseDegrees);
       GLB_EDGE_GEOMETRY_CACHE.set(object.geometry, edges);
     }
     const outline = new LineSegments(edges, new LineBasicMaterial({ color: new Color(borderColor) }));

@@ -11,6 +11,22 @@
     "mutation": {
       "const": "editCondition"
     },
+    "group": {
+      "type": "string",
+      "x-semio-ui": {
+        "label": {
+          "en": "Forbidden group",
+          "de": "Verbotsgruppe"
+        },
+        "description": {
+          "en": "Group whose condition is written; absent writes the rule condition.",
+          "de": "Gruppe, deren Bedingung geschrieben wird; ohne Angabe die Regelbedingung."
+        },
+        "role": "value",
+        "group": "value",
+        "order": 5
+      }
+    },
     "newCondition": {
       "type": "string",
       "x-semio-ui": {

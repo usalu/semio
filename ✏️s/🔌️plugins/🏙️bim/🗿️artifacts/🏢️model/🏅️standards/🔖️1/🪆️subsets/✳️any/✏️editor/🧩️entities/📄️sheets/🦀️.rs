@@ -134,9 +134,20 @@ pub fn next_number(snapshot: &ModelSnapshot) -> String {
     (101..).map(|ordinal| format!("A-{ordinal}")).find(|candidate| snapshot.sheets.values().all(|row| &row.number != candidate)).unwrap_or_else(|| "A-1".to_string())
 }
 
-/// 📄️ A new sheet: A3 landscape, the next free number, named by the caller, with the project line and the author of the project in its title block.
+/// 🪪️ What the title block of the sheet `id` prints for the field `key` while its own line is empty: the name or the author of the project.
+pub fn inherited_line(snapshot: &ModelSnapshot, id: &str, key: &str) -> Option<String> {
+    let sheet = snapshot.sheets.get(id)?;
+    let (own, inherited) = match key {
+        "project" => (&sheet.project, &snapshot.project.name),
+        "drawn_by" => (&sheet.drawn_by, &snapshot.project.author),
+        _ => return None,
+    };
+    (own.trim().is_empty() && !inherited.trim().is_empty()).then(|| inherited.clone())
+}
+
+/// 📄️ A new sheet: A3 landscape, the next free number, named by the caller; its title block takes the name and the author of the project.
 pub fn create_sheet(snapshot: &ModelSnapshot, id: &str, _parent: &str, name: &str) -> Created {
-    let sheet = Sheet { project: snapshot.project.name.clone(), drawn_by: snapshot.project.author.clone(), ..Sheet::standard(&next_number(snapshot), name) };
+    let sheet = Sheet::standard(&next_number(snapshot), name);
     Ok(ModelMutation::CreateSheet(semio_s_artifact_bim_model_mut_any_145::standards::v1::subsets::any::schema::mutations::create_sheet::CreateSheet { id: id.into(), sheet }))
 }
 

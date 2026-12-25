@@ -10,7 +10,7 @@ where
     Op: From<super::CreateFault> + From<crate::DeleteFault>,
 {
     Ok((|| {
-    if base.model.faults.iter().any(|item| item.id == payload.id)
+    if !(0.0..=1.0).contains(&payload.severity) || base.model.faults.iter().any(|item| item.id == payload.id)
         || payload.index as usize > base.model.faults.len()
         || !base.model.ideal_loads.iter().any(|row| row.id == payload.target_equipment_id)
         || !(base.model.schedules.constants.iter().any(|schedule| schedule.id == payload.start_schedule_id)

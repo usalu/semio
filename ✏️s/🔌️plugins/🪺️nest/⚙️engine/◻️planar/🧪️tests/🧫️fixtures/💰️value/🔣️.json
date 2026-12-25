@@ -1,0 +1,5 @@
+{"description":"Four small valuable squares beat one big cheap one.","seed":16,
+"parts":[{"outline":{"rectangle":[49,49]},"value":1},{"outline":{"rectangle":[24,24]},"quantity":4,"value":5}],
+"stock":[{"outline":{"rectangle":[50,50]}}],
+"rules":{"objective":"maximise-value"},
+"expect":{"placed":4,"unplaced":1,"placedPerPart":[0,4]}}

@@ -1,6 +1,6 @@
 //! 📷️ Shooting play app commands — shot labeling and field patches, adding, duplicating, deleting and reordering shots, and drawing styles.
 
-use crate::editor::shooting::ui_helpers_and_io::target_shots;
+use crate::editor::shooting::ui_helpers_and_io::{target_shots, SHOT_ROW_PREFIX};
 use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
 use crate::editor::shooting::ui_helpers_and_io::ShootingDispatchCtx;
 use crate::mutations::change_shot_format::ChangeShotFormat;
@@ -174,7 +174,7 @@ pub fn section_mutations(shot: &ShootingShot, field: &str, raw: &str) -> Option<
 }
 
 /// 🆔️ A generated id no row in `taken` uses yet.
-fn fresh_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str> + Clone) -> String {
+pub(crate) fn fresh_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str> + Clone) -> String {
     loop {
         let id = crate::next_shooting_id(prefix);
         if !taken.clone().any(|used| used == id) {
@@ -197,11 +197,16 @@ pub mod set_active_shot {
         pub shot_id: Option<String>,
     }
 
-    pub fn handle(payload: &SetActiveShot, _doc: &ArtifactView<'_, crate::ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
-        match payload.shot_id.as_deref().filter(|id| !id.is_empty()) {
-            Some(id) => Ok(Emit::mutations(vec![ShootingMutation::SetActiveShot(SetActiveShotMutation { shot_id: Some(id.into()) })])),
-            None => Ok(Emit::default()),
-        }
+    /// 👆️ Makes a shot the one previewed, inspected and exported, and ends a multi-selection, so that edits follow it.
+    /// Choosing the active one again records no edit.
+    pub fn handle(payload: &SetActiveShot, doc: &ArtifactView<'_, crate::ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let Some(id) = payload.shot_id.as_deref().filter(|id| doc.snapshot.shots.iter().any(|shot| shot.id == *id)) else { return Ok(Emit::default()) };
+        let inactive = crate::active_shot(doc.snapshot).is_none_or(|shot| shot.id != id);
+        Ok(Emit {
+            artifact_mutations: inactive.then(|| ShootingMutation::SetActiveShot(SetActiveShotMutation { shot_id: Some(id.into()) })).into_iter().collect(),
+            config_mutations: (!cfg.snapshot.selected_shot_ids.is_empty()).then(|| selection(Vec::new())).into_iter().collect(),
+            ..Default::default()
+        })
     }
 }
 //#endregion 🔖️SetActiveShot
@@ -572,6 +577,57 @@ pub mod move_shots {
     }
 }
 //#endregion 🔖️MoveShots
+
+//#region 🔖️DropShots
+pub mod drop_shots {
+    use super::*;
+
+    /// 🧲️ Puts a dragged shot, or the whole selection it belongs to, before or after the row it is dropped on.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "drop-shots")]
+    pub struct DropShots {
+        pub shot_ids: Vec<String>,
+        pub target_id: String,
+        pub drop_position: String,
+    }
+
+    /// 🔃️ The moves that put `moved`, in list order, beside `target`.
+    pub fn drop_moves(order: &[&str], moved: &[&str], target: &str, after: bool) -> Vec<(String, usize)> {
+        if moved.contains(&target) || !order.contains(&target) {
+            return Vec::new();
+        }
+        let block: Vec<&str> = order.iter().copied().filter(|id| moved.contains(id)).collect();
+        let mut wanted: Vec<&str> = order.iter().copied().filter(|id| !moved.contains(id)).collect();
+        let at = wanted.iter().position(|id| *id == target).map_or(wanted.len(), |index| index + usize::from(after));
+        wanted.splice(at..at, block);
+        let mut current: Vec<&str> = order.to_vec();
+        let mut moves = Vec::new();
+        for (index, id) in wanted.iter().enumerate() {
+            if current[index] != *id {
+                let from = current.iter().position(|other| other == id).unwrap_or(index);
+                let row = current.remove(from);
+                current.insert(index, row);
+                moves.push(((*id).to_owned(), index));
+            }
+        }
+        moves
+    }
+
+    pub fn handle(payload: &DropShots, doc: &ArtifactView<'_, crate::ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let after = match payload.drop_position.as_str() {
+            "before" => false,
+            "after" => true,
+            other => return Err(invalid_value("dropPosition", other)),
+        };
+        let selected = &cfg.snapshot.selected_shot_ids;
+        let dragged = if payload.shot_ids.iter().any(|id| selected.contains(id)) { selected } else { &payload.shot_ids };
+        let order: Vec<&str> = doc.snapshot.shots.iter().map(|shot| shot.id.as_str()).collect();
+        let moved: Vec<&str> = dragged.iter().map(String::as_str).collect();
+        let target = payload.target_id.strip_prefix(SHOT_ROW_PREFIX).unwrap_or(&payload.target_id);
+        Ok(Emit::mutations(drop_moves(&order, &moved, target, after).into_iter().map(|(id, to_index)| ShootingMutation::ReorderShots(ReorderShots { id, to_index })).collect()))
+    }
+}
+//#endregion 🔖️DropShots
 
 //#region 🔖️ToggleShotSelection
 pub mod toggle_shot_selection {

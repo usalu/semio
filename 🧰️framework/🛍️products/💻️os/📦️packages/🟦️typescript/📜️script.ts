@@ -63,12 +63,13 @@ class StoreOraclesTestScript extends BundleScript {
   }
 }
 
-/** 🗃️ Runs the archive-load host twin against the channel's language-neutral corpus, the attached-document replacement law, the document-port control turn law, the folder archive persistence law and the folder read-back law under `bun:test`. */
+/** 🗃️ Runs the archive-load host twin against the channel's language-neutral corpus, the attached-document replacement law, the document-port control turn law, the folder archive persistence law, the folder read-back law and the kept stored document law under `bun:test`. */
 class ChannelOraclesTestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     if (segments.length) throw new Error("test-channel-oracles accepts no arguments");
     const oracles = ["🧪️document-archive-load-host", "🧪️attached-document-replacement", "🧪️document-port-control-turn", "🧪️folder-archive-persistence", "🧪️folder-read-back"].map((oracle) => join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🧪️tests", oracle, "🟦️.ts"));
-    await runOwnedCommand(process.execPath, ["test", ...oracles], this.repoRoot, "os-channel-oracles", TEST_LEVEL_BUDGET_MS.fundamental);
+    const kept = join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🧪️tests/🟦️.ts");
+    await runOwnedCommand(process.execPath, ["test", ...oracles, kept], this.repoRoot, "os-channel-oracles", TEST_LEVEL_BUDGET_MS.fundamental);
   }
 }
 

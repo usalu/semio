@@ -110,7 +110,7 @@ fn vacant_page() -> Page {
         layer_ids: Vec::new(),
         layers: Vec::new(),
         frames: Vec::new(),
-        overrides: Vec::new(),
+        overrides: Vec::new(), groups: Vec::new(),
         background_drawing: None,
     }
 }

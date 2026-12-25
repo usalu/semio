@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/nest/3d/transient/schema.json",
+  "title": "Nest3dTransient",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "held",
+    "measure"
+  ],
+  "properties": {
+    "held": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-state": "transient"
+    },
+    "measure": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    }
+  }
+}

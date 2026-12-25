@@ -159,6 +159,7 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
                 let link = lookup.link(link_id);
                 let proxy_data_url = link.and_then(|link| link.proxy_data_url.as_ref()).filter(|url| !url.is_empty()).cloned();
                 let has_proxy = proxy_data_url.is_some();
+                let original = link.filter(|link| link.state.as_deref() != Some("missing") && link.hash.starts_with("blake3:")).map(|link| (link.id.clone(), link.hash.clone()));
                 let placeholder = link.is_none_or(|l| l.state.as_deref() == Some("missing") || (l.proxy_data_url.is_none() && !l.hash.starts_with("blake3:")));
                 if chrome_blueprint {
                     rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, None, Some([0.85, 0.45, 0.2, 0.9])));
@@ -166,7 +167,7 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
                 let deferred_drawing = !proxy_band && !has_proxy
                     && link.is_some_and(|link| link_references_document_drawing(doc, link));
                 let preview = if proxy_band || has_proxy || deferred_drawing { String::new() } else { link.map(|link| preview_mark(&link.artifact_kind)).unwrap_or_default() };
-                images.push(DisplayImage { drawing_bounds:deferred_drawing.then_some([bounds.x,bounds.y,bounds.width,bounds.height,bounds.rotation]), object_id: id.clone(), x: bounds.x as f32, y: bounds.y as f32, width: bounds.width as f32, height: bounds.height as f32, rotation: bounds.rotation as f32, placeholder, proxy_data_url, preview, stack: 0 });
+                images.push(DisplayImage { drawing_bounds:deferred_drawing.then_some([bounds.x,bounds.y,bounds.width,bounds.height,bounds.rotation]), object_id: id.clone(), x: bounds.x as f32, y: bounds.y as f32, width: bounds.width as f32, height: bounds.height as f32, rotation: bounds.rotation as f32, placeholder, proxy_data_url, original, preview, stack: 0 });
                 if !deferred_drawing && !proxy_band && !has_proxy {
                     if let Some(kind) = link.and_then(|link| (!link.artifact_kind.is_empty()).then(|| link.artifact_kind.clone())) {
                         let glyphs = placed_kind_glyphs(engine.as_deref_mut(), doc, bounds, &kind);

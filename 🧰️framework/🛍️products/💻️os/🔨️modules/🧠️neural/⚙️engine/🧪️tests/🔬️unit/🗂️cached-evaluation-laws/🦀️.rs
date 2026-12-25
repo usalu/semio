@@ -14,7 +14,7 @@ fn collect_injects_declared_defaults_for_unconnected_inputs() {
         ..Default::default()
     };
     let tree = Tree { neurons: vec![Neuron::with_kind("get", "list.get", Dictionary::new())], synapses: vec![] };
-    let Ok(input) = collect_neuron_input(&tree, &HistoryFoldIndex::new(), "get", Some(&operator)) else { panic!("defaults collect") };
+    let Ok(input) = collect_neuron_input(&tree, &HistoryFoldIndex::new(), "get", Some(&operator), &|_| false) else { panic!("defaults collect") };
     assert_eq!(input.get("index").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_f64()), Some(0.0));
     assert_eq!(input.get("wrap").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_bool()), Some(false));
     input.retire_cold();

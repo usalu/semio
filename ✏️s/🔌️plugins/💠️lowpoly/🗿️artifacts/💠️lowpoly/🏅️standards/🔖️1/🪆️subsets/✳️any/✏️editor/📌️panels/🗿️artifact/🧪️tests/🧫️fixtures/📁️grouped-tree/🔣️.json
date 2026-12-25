@@ -1,0 +1,8 @@
+{
+  "objects": 5,
+  "groups": [
+    { "id": "group-outer", "name": "Outer", "members": ["group-inner", "obj-3"] },
+    { "id": "group-inner", "name": "Inner", "members": ["obj-1", "obj-2"] }
+  ],
+  "rows": ["group-outer", "group-inner", "obj-1", "obj-2", "obj-3", "obj-0", "obj-4"]
+}

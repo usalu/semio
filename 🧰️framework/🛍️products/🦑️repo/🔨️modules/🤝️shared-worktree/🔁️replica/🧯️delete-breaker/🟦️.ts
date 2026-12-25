@@ -146,7 +146,6 @@ export function deleteBreakerTextV1(language:"en"|"de",key:string,variables:Read
 export function deleteFindingV1(kind:DeleteFindingKindV1,origin:string,latch:Readonly<Omit<DeleteLatchV1,"reason">&{reason:DeleteReasonV1|"vacant"}>,count:number=latch.count,policy:DeleteBreakerPolicyV1=DELETE_BREAKER_POLICY_V1):DeleteFindingV1{
  const variables={count,origin,limit:policy.maximumDeletes,seconds:Math.round(policy.windowMilliseconds/1000),percent:DELETE_SHARE_RULE_V1.basisPoints/100,roots:latch.roots.slice(0,policy.sampleLimit).join(", "),paths:latch.sample.join(", ")},key=`finding.${kind}.${latch.reason}`;
  const finding:DeleteFindingV1={version:1,kind,origin,reason:latch.reason,count,sinceMs:latch.sinceMs,sample:latch.sample.map(path=>clippedTextV1(path,FINDING_TEXT_MAXIMUM)),en:deleteBreakerTextV1("en",key,variables),de:deleteBreakerTextV1("de",key,variables)};
- check("Finding",finding,"Closed delete breaker finding required");
  return finding;
 }
 

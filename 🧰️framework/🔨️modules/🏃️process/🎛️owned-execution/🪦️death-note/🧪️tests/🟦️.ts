@@ -7,7 +7,7 @@ import {join} from "node:path";
 import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {deathCauseV1,findCrashReportV1,formatKillJournalV1,killJournalNotesV1,killJournalV1,stopRequestDirectoryV1,killReasonKindV1,killRecordLineV1,killSenderV1,killSendersBetweenV1,ownedDeathNoteSignalV1,ownedDeathNoteV1,recordKillV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
+import {deathCauseV1,findCrashReportV1,formatKillJournalV1,killJournalNotesV1,killJournalV1,stopRequestDirectoryV1,killReasonKindV1,killRecordLineV1,killRecordPruneV1,killSenderV1,killSendersBetweenV1,ownedDeathNoteSignalV1,ownedDeathNoteV1,recordKillV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
 import {ownedKillRecorderV1} from "../../../🪓️termination/🟦️.ts";
 import {runOwnedCommand} from "../../🟦️.ts";
 
@@ -144,6 +144,7 @@ test("every signal an owned command sends leaves one record through the recorder
  for(const [reason,kind] of [["cancelled","cancellation"],["deadline","deadline"],["timeout 5 ms","timeout"],["SIGTERM","interrupt"],["host warden cancel","warden-cancel"],["lease revoked","lease-revoke"],["owner exited","parent-exit"],["whatever","other"]] as const)expect(killReasonKindV1(reason),reason).toBe(kind);
 });
 
+const records=(directory:string)=>readdirSync(directory).filter(name=>name.endsWith(".json"));
 const journalHere=(name:string)=>fileURLToPath(new URL("./🧫️kill-journal/"+name,import.meta.url));
 
 test("the kill journal lines are the same in TypeScript and the Python oracle for every case, in both languages",()=>{
@@ -164,9 +165,9 @@ test("the journal keeps the signals of a whole day, newest first, and names the 
   expect(formatKillJournalV1("en",rows,now)[0]).toContain("2 signal(s)");
   recordKillV1({reason:"cancellation",target:7,signal:"SIGINT"},directory,now);
   expect(killJournalV1(directory,now+5*hour).map(row=>row.target),"a record of 25 h ago is no longer read, one of 6 h stays").toEqual([7,-4711]);
-  expect(readdirSync(directory)).toHaveLength(4);
+  expect(records(directory)).toHaveLength(4);
   recordKillV1({reason:"cancellation",target:8,signal:"SIGINT"},directory,now+5*hour);
-  expect(readdirSync(directory),"the next write removes the record older than a day").toHaveLength(4);
+  expect(records(directory),"a write a whole interval after the last prune removes the record older than a day").toHaveLength(4);
   expect(killJournalV1(directory,now+5*hour).map(row=>row.target)).toEqual([8,7,-4711]);
   expect(killJournalV1(join(directory,"none"),now)).toEqual([]);
  }finally{rmSync(directory,{recursive:true,force:true});}
@@ -200,4 +201,34 @@ test("the kill journal is resolved alike by every writer and reader, whatever th
   expect(killJournalV1(stopRequestDirectoryV1(reader),now).map(row=>row.target)).toEqual([66267]);
   expect(stopRequestDirectoryV1({TMPDIR:"/x"})).toBe(stopRequestDirectoryV1({TMPDIR:"/y"}));
  }finally{for(const path of [state,tmpA,tmpB])rmSync(path,{recursive:true,force:true});}
+});
+
+const pruneHere=(name:string)=>fileURLToPath(new URL("./🧫️kill-prune/"+name,import.meta.url));
+
+test("a prune removes the expired and, above the count cap, the oldest records, a batch at a time, alike in TypeScript and the Python oracle",()=>{
+ const cases=JSON.parse(readFileSync(pruneHere("cases.json"),"utf8")) as {name:string;now:number;names:string[];policy:Parameters<typeof killRecordPruneV1>[2]}[],expected=JSON.parse(readFileSync(pruneHere("expected.json"),"utf8")) as string[][];
+ const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0),oracle=python?JSON.parse(spawnSync(python,["-I","-X","utf8",pruneHere("🐍️.py"),pruneHere("cases.json")],{encoding:"utf8"}).stdout) as string[][]:expected;
+ expect(oracle).toEqual(expected);
+ cases.forEach((row,at)=>expect(killRecordPruneV1(row.names,row.now,row.policy),row.name).toEqual(expected[at]!));
+});
+
+test("a write prunes at most once per interval, so a burst of signals never reads the whole folder each time",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"kill-prune-")),now=1_000_000_000_000,day=86_400_000;
+ try{
+  recordKillV1({reason:"first",target:1,signal:"SIGKILL"},directory,now);
+  writeFileSync(join(directory,`${now-2*day}-1-0.json`),"{}");
+  recordKillV1({reason:"burst",target:2,signal:"SIGKILL"},directory,now+59_000);
+  expect(records(directory)).toHaveLength(3);
+  recordKillV1({reason:"later",target:3,signal:"SIGKILL"},directory,now+60_000);
+  expect(records(directory)).toHaveLength(3);
+  expect(records(directory).some(name=>name.startsWith(`${now-2*day}-`))).toBe(false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a reader opens only the records whose name lies in its window",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"kill-window-")),now=1_000_000_000_000;
+ try{
+  writeFileSync(join(directory,`${now-3_600_000}-1-0.json`),killRecordLineV1({version:1,at:now,pid:1,ppid:1,command:"c",reason:"stale name",target:5,signal:"SIGKILL"}));
+  expect(killSenderV1(5,directory,now)).toBeUndefined();
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

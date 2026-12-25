@@ -29,6 +29,7 @@ variant = "trinity-rewriting"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.trinity.rewriting@1/*#editor"
 aliases = ["trinity rewriting"]
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧬️schema/🔣️.json"
 ports = { react = 6056, wgpu = 6156 }
 
 [package.metadata.semio.sources]

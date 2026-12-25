@@ -31,6 +31,7 @@
             "scanline"
           ],
           "x-semio-ui": {
+            "valueSource": { "snapshot": "/solver/heuristic" },
             "widget": "select",
             "role": "value",
             "label": {
@@ -63,6 +64,7 @@
           "type": "integer",
           "minimum": 0,
           "x-semio-ui": {
+            "valueSource": { "snapshot": "/solver/maxBacktracks" },
             "widget": "stepper",
             "role": "value",
             "label": {
@@ -101,6 +103,7 @@
                 "luby"
               ],
               "x-semio-ui": {
+                "valueSource": { "snapshot": "/solver/restart/kind", "argument": "restart" },
                 "widget": "select",
                 "role": "value",
                 "label": {
@@ -137,6 +140,7 @@
               "type": "integer",
               "minimum": 1,
               "x-semio-ui": {
+                "valueSource": { "snapshot": "/solver/restart/base", "argument": "restartBase" },
                 "widget": "stepper",
                 "role": "value",
                 "label": {
@@ -157,6 +161,7 @@
               "type": "number",
               "exclusiveMinimum": 1,
               "x-semio-ui": {
+                "valueSource": { "snapshot": "/solver/restart/factor", "argument": "restartFactor" },
                 "widget": "stepper",
                 "role": "value",
                 "label": {
@@ -232,6 +237,7 @@
           "minimum": 1,
           "maximum": 4294967295,
           "x-semio-ui": {
+            "valueSource": { "snapshot": "/solver/maxAttempts" },
             "widget": "stepper",
             "role": "value",
             "label": {

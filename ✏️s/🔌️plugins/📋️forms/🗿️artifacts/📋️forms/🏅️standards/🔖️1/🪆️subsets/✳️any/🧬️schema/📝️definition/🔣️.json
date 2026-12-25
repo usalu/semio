@@ -218,6 +218,19 @@
             "group": "behavior",
             "order": 50
           }
+        },
+        "showAnswers": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Show correct answers after submitting",
+              "de": "Richtige Antworten nach dem Absenden zeigen"
+            },
+            "group": "behavior",
+            "order": 60
+          }
         }
       },
       "x-semio-ui": {
@@ -228,6 +241,290 @@
         },
         "group": "behavior",
         "order": 50
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "min",
+          "max",
+          "text"
+        ],
+        "properties": {
+          "min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "From points",
+                "de": "Ab Punkten"
+              },
+              "group": "content",
+              "order": 10
+            }
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "To points",
+                "de": "Bis Punkte"
+              },
+              "group": "content",
+              "order": 20
+            }
+          },
+          "text": {
+            "type": "string",
+            "x-semio-ui": {
+              "widget": "multiline",
+              "role": "value",
+              "label": {
+                "en": "Result text",
+                "de": "Ergebnistext"
+              },
+              "group": "content",
+              "order": 30
+            }
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Result texts",
+          "de": "Ergebnistexte"
+        },
+        "group": "content",
+        "order": 90
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Accent colour",
+              "de": "Akzentfarbe"
+            },
+            "group": "content",
+            "order": 10
+          }
+        },
+        "scheme": {
+          "enum": [
+            "light",
+            "dark",
+            "auto"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Light or dark",
+              "de": "Hell oder dunkel"
+            },
+            "group": "content",
+            "order": 20,
+            "options": {
+              "light": {
+                "en": "Light",
+                "de": "Hell"
+              },
+              "dark": {
+                "en": "Dark",
+                "de": "Dunkel"
+              },
+              "auto": {
+                "en": "Automatic",
+                "de": "Automatisch"
+              }
+            }
+          }
+        },
+        "font": {
+          "enum": [
+            "sans",
+            "serif",
+            "mono"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Font",
+              "de": "Schrift"
+            },
+            "group": "content",
+            "order": 30,
+            "options": {
+              "sans": {
+                "en": "Anta (sans serif)",
+                "de": "Anta (serifenlos)"
+              },
+              "serif": {
+                "en": "Kelly Slab (slab serif)",
+                "de": "Kelly Slab (Slab-Serife)"
+              },
+              "mono": {
+                "en": "Share Tech Mono",
+                "de": "Share Tech Mono"
+              }
+            }
+          }
+        },
+        "corners": {
+          "enum": [
+            "square",
+            "rounded",
+            "round"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Corners",
+              "de": "Ecken"
+            },
+            "group": "content",
+            "order": 40,
+            "options": {
+              "square": {
+                "en": "Square",
+                "de": "Eckig"
+              },
+              "rounded": {
+                "en": "Rounded",
+                "de": "Abgerundet"
+              },
+              "round": {
+                "en": "Very round",
+                "de": "Stark gerundet"
+              }
+            }
+          }
+        },
+        "cover": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "src",
+            "alt"
+          ],
+          "properties": {
+            "src": {
+              "type": "string",
+              "maxLength": 16384,
+              "pattern": "^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]*$",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Picture",
+                  "de": "Bild"
+                },
+                "group": "content",
+                "order": 10
+              }
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 256,
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Description",
+                  "de": "Beschreibung"
+                },
+                "group": "content",
+                "order": 20
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Cover picture",
+              "de": "Titelbild"
+            },
+            "group": "content",
+            "order": 50
+          }
+        },
+        "logo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "src",
+            "alt"
+          ],
+          "properties": {
+            "src": {
+              "type": "string",
+              "maxLength": 16384,
+              "pattern": "^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]*$",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Picture",
+                  "de": "Bild"
+                },
+                "group": "content",
+                "order": 10
+              }
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 256,
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Description",
+                  "de": "Beschreibung"
+                },
+                "group": "content",
+                "order": 20
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Logo",
+              "de": "Logo"
+            },
+            "group": "content",
+            "order": 60
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Appearance",
+          "de": "Erscheinungsbild"
+        },
+        "group": "content",
+        "order": 100
       }
     }
   },
@@ -683,6 +980,256 @@
             "label": {
               "en": "Contains",
               "de": "Enthält"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "add",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Add",
+              "de": "Addieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "subtract",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Subtract",
+              "de": "Subtrahieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "multiply",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Multiply",
+              "de": "Multiplizieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "divide",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Divide",
+              "de": "Dividieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "items"
+          ],
+          "properties": {
+            "kind": {
+              "const": "concat",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Expression"
+              },
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Conditions",
+                  "de": "Bedingungen"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Join text",
+              "de": "Text verbinden"
             }
           }
         }
@@ -1401,6 +1948,63 @@
             },
             "group": "content",
             "order": 250
+          }
+        },
+        "expression": {
+          "$ref": "#/$defs/Expression",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Formula",
+              "de": "Formel"
+            },
+            "group": "content",
+            "order": 260
+          }
+        },
+        "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "points",
+            "correct"
+          ],
+          "properties": {
+            "points": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Points",
+                  "de": "Punkte"
+                },
+                "group": "behavior",
+                "order": 10
+              }
+            },
+            "correct": {
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Correct answer",
+                  "de": "Richtige Antwort"
+                },
+                "group": "behavior",
+                "order": 20
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Quiz score",
+              "de": "Quizwertung"
+            },
+            "group": "behavior",
+            "order": 270
           }
         }
       }

@@ -5,7 +5,7 @@ import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../../�
 import {readBoundedRecordV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {mapBoundedV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
-import {HOSTS_POLICY_V1,hostsReportV1,hostsTextLinesV1,hostsTextV1,validateHostRecordV1,validateHostsReportV1,type HostRecordV1,type HostsFactsV1,type HostsLanguageV1,type HostsMirrorV1,type HostsReportV1,type HostsSchedulerMachineV1,type HostsSchedulerWorkerV1,type HostsSourceV1,type HostStateV1} from "../🟦️.ts";
+import {HOSTS_POLICY_V1,hostsReportV1,hostsTextLinesV1,hostsTextV1,validateHostRecordV1,validateHostsReportV1,type HostRecordV1,type HostsAttestV1,type HostsFactsV1,type HostsLanguageV1,type HostsMirrorV1,type HostsReportV1,type HostsSchedulerMachineV1,type HostsSchedulerWorkerV1,type HostsSourceV1,type HostStateV1} from "../🟦️.ts";
 import {HOST_RECORD_FILE_V1} from "../📟️probe/🟦️.ts";
 
 /** 🖥️ `repo fleet status --section=hosts`: one row per worker with cores, load, CPU, memory, swap, disk, power, thermal state, remote execution use and freshness, the decision free or busy and the totals of the fleet; with `--json` the closed report. Reads the host records of the fleet store, the warden memory mirrors (fallback for a worker without host record), the scheduler (running, slots, headroom) and the wall outlets; changes nothing.
@@ -63,7 +63,7 @@ export async function systemReadersV1(root:string,environment:NodeJS.ProcessEnv,
 
 /** 🧺️ Collects the facts of the view: every origin directory of the store (host record and memory mirror), the scheduler rows and the fresh wall outlets; a failing source is reported in `sources` and leaves its facts absent. */
 export async function collectHostsFactsV1(readers:HostsReadersV1,now:number):Promise<HostsFactsV1>{
- const sources:HostsSourceV1[]=[],records:Record<string,HostRecordV1|null>={},mirrors:Record<string,HostsMirrorV1|null>={};
+ const sources:HostsSourceV1[]=[],records:Record<string,HostRecordV1|null>={},mirrors:Record<string,HostsMirrorV1|null>={},attests:Record<string,HostsAttestV1|null>={};
  let origins:string[]=[],outletWatts:number|null=null,store:string|undefined;
  try{store=await readers.store();if(store===undefined)throw Error(both("error.store"));sources.push({id:"store",ok:true});}
  catch(error){sources.push({id:"store",ok:false,error:error instanceof Error?error.message:String(error)});}
@@ -72,6 +72,8 @@ export async function collectHostsFactsV1(readers:HostsReadersV1,now:number):Pro
   origins=(await readers.list(base)).filter(name=>/^g[0-9]+-(server|m[0-9]+)$/u.test(name));
   await mapBoundedV1(origins,policy.store.parallelReads,async origin=>{
    const own=record(await readers.read(join(base,origin,HOST_RECORD_FILE_V1))),mirror=record(await readers.read(join(base,origin,"memory.json"))) as {atMs?:number;absent?:boolean;host?:{totalMegabytes?:number;availableMegabytes?:number;swapUsedMegabytes?:number|null;pressure?:HostsMirrorV1["pressure"]}}|undefined;
+   const attest=record(await readers.read(join(base,origin,policy.store.attest))) as Partial<HostsAttestV1>|undefined;
+   attests[origin]=typeof attest?.wallMs==="number"&&typeof attest.sync==="boolean"?{wallMs:attest.wallMs,sync:attest.sync,...typeof attest.publishGround==="string"?{publishGround:attest.publishGround}:{}}:null;
    records[origin]=own!==undefined&&validateHostRecordV1(own).length===0&&(own as HostRecordV1).origin===origin?own as HostRecordV1:null;
    mirrors[origin]=mirror?.host!==undefined&&mirror.absent!==true&&typeof mirror.atMs==="number"&&typeof mirror.host.totalMegabytes==="number"&&typeof mirror.host.availableMegabytes==="number"?{atMs:mirror.atMs,totalMegabytes:mirror.host.totalMegabytes,availableMegabytes:mirror.host.availableMegabytes,swapUsedMegabytes:mirror.host.swapUsedMegabytes??null,pressure:mirror.host.pressure??"normal"}:null;
   });
@@ -91,7 +93,7 @@ export async function collectHostsFactsV1(readers:HostsReadersV1,now:number):Pro
   if(scheduler!==undefined){machines=scheduler.machines;workers=scheduler.workers;origins=[...new Set([...origins,...Object.keys(machines),...Object.keys(workers)])];}
   sources.push({id:"scheduler",ok:scheduler!==undefined,...scheduler===undefined?{error:"no scheduler published"}:{}});
  }catch(error){sources.push({id:"scheduler",ok:false,error:error instanceof Error?error.message:String(error)});}
- return {atMs:now,origins,records,mirrors,machines,workers,outletWatts,sources};
+ return {atMs:now,origins,records,mirrors,machines,workers,outletWatts,sources,attests};
 }
 
 /** ▶️ Runs the hosts view for `repo fleet status --section=hosts ...`: prints the table and totals in the chosen language, or with `--json` the report validated against its schema. Exit 0; 1 when no fleet store is available; 2 for a usage error. */

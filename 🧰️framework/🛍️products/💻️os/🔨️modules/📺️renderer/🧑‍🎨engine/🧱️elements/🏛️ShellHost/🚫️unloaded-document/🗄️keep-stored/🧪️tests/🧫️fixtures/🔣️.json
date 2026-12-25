@@ -1,0 +1,63 @@
+{
+  "day": "2026-12-24T09:00:00.000Z",
+  "schema": {
+    "type": "object",
+    "required": ["replacements", "failures"],
+    "properties": {
+      "replacements": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "folder", "present", "kept", "after"] } },
+      "failures": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "folder", "present", "fault"] } }
+    }
+  },
+  "replacements": [
+    {
+      "id": "the stored entry is kept and the shown document takes its place",
+      "folder": { "house": "old:A" },
+      "present": ["house", "new"],
+      "kept": "house.kept-2026-12-24",
+      "after": { "house": "new", "house.kept-2026-12-24": "old:A" }
+    },
+    {
+      "id": "a second unreadable file of the same day gets its own name",
+      "folder": { "house": "old:B", "house.kept-2026-12-24": "old:A" },
+      "present": ["house", "new"],
+      "kept": "house.kept-2026-12-24-2",
+      "after": { "house": "new", "house.kept-2026-12-24": "old:A", "house.kept-2026-12-24-2": "old:B" }
+    },
+    {
+      "id": "a third one too",
+      "folder": { "house": "old:C", "house.kept-2026-12-24": "old:A", "house.kept-2026-12-24-2": "old:B" },
+      "present": ["house", "new"],
+      "kept": "house.kept-2026-12-24-3",
+      "after": { "house": "new", "house.kept-2026-12-24": "old:A", "house.kept-2026-12-24-2": "old:B", "house.kept-2026-12-24-3": "old:C" }
+    },
+    {
+      "id": "the same bytes are not copied twice",
+      "folder": { "house": "old:A", "house.kept-2026-12-24": "old:A" },
+      "present": ["house", "new"],
+      "kept": "house.kept-2026-12-24",
+      "after": { "house": "new", "house.kept-2026-12-24": "old:A" }
+    },
+    {
+      "id": "a shown document of another identity is stored under its own and the unreadable entry stays",
+      "folder": { "house": "old:A" },
+      "present": ["fresh", "new"],
+      "kept": "house.kept-2026-12-24",
+      "after": { "house": "old:A", "house.kept-2026-12-24": "old:A", "fresh": "new" }
+    },
+    {
+      "id": "what the other identity already stored is kept too",
+      "folder": { "house": "old:A", "fresh": "older" },
+      "present": ["fresh", "new"],
+      "kept": "house.kept-2026-12-24",
+      "after": { "house": "old:A", "house.kept-2026-12-24": "old:A", "fresh": "new", "fresh.kept-2026-12-24": "older" }
+    }
+  ],
+  "failures": [
+    { "id": "the copy cannot be written", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "refuse-copy" },
+    { "id": "the copy reads back differently", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "damage-copy" },
+    { "id": "the replacement cannot be written", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "refuse-replace" },
+    { "id": "the shown document cannot be read", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "no-present" },
+    { "id": "another writer changed the entry meanwhile", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "other-writer" },
+    { "id": "the folder cannot be read", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "refuse-read" }
+  ]
+}

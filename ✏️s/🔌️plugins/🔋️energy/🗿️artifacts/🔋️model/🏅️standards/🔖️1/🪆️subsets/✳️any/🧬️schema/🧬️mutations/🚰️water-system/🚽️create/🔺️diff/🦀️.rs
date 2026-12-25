@@ -21,6 +21,12 @@ pub fn diff(payload: &super::CreateWaterSystem, base: &EnergyModelSnapshot) -> p
     {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Schedule {} does not exist.", payload.schedule_id.0), [payload.schedule_id.0.to_string()]);
     }
+    if payload.fixture_count == 0 {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Water system {} needs at least one fixture.", payload.id.0), [payload.id.0.to_string()]);
+    }
+    if !payload.peak_flow_l_s.is_finite() || payload.peak_flow_l_s <= 0.0 {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Water system {}: peak flow (L/s) must be a positive finite value, got {}.", payload.id.0, payload.peak_flow_l_s), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { water_systems: Rows::inserting(payload.index as usize, crate::model::WaterSystemConfig { id: payload.id, fixture_count: payload.fixture_count, peak_flow_l_s: payload.peak_flow_l_s, schedule_id: payload.schedule_id }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

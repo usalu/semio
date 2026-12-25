@@ -444,6 +444,7 @@ pub fn dependency(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
         ("storey", dep_value(&snapshot.storeys.get(storey).cloned())),
         ("curtain_walls", dep_records(snapshot.curtain_walls.iter().filter(|(_, row)| row.storey == storey))),
         ("curtain_wall_types", dep_types(snapshot.curtain_walls.values().filter(|row| row.storey == storey).map(|row| &row.curtain_wall_type), &snapshot.curtain_wall_types)),
+        ("mullions", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_dependency(snapshot, snapshot.curtain_walls.values().filter(|row| row.storey == storey).map(|row| &row.curtain_wall_type))),
         ("columns", dep_records(columns())),
         ("column_types", dep_types(columns().map(|(_, row)| &row.column_type), &snapshot.column_types)),
         ("beams", dep_records(beams())),
@@ -462,7 +463,7 @@ pub fn dependency(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
 
 /// 📖️ The snapshot collections the plan reads.
 pub const READS: &[&str] = &[
-    "storeys", "buildings", "sites", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "stairs", "ramps", "railings", "spaces", "grids", "materials",
+    "families", "family_parameters", "family_solids", "storeys", "buildings", "sites", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "stairs", "ramps", "railings", "spaces", "grids", "materials",
 ];
 //#endregion 🔖️Dependency
 

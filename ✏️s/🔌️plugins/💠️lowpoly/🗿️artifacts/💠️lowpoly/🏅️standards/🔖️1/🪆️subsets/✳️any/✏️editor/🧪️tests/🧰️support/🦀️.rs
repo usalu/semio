@@ -8,7 +8,7 @@ use semio_framework_tool_machine::GesturePhase;
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
 use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, camera, chrome, engagement, document, media, mesh_edit, object, paint, patch_object, selection, sun, transform, utility, uv};
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit, SetPaintUtilityEdit, SetUtilityParamsEdit, SetPaintColorEdit, SetEngagementInputEdit, SetSunEdit};
-use semio_s_artifact_lowpoly_lowpoly_modes::{self, editor::lowpoly::modes::paint as paint_mode};
+use semio_s_artifact_lowpoly_lowpoly_modes::{self as edit, editor::lowpoly::modes::paint as paint_mode};
 use semio_s_artifact_lowpoly_lowpoly_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, layers as layers_panel};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::LowpolyScratch, editor::lowpoly::session::LowpolyTransient, editor::lowpoly::session::LowpolyTransientMutation};
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
@@ -60,7 +60,6 @@ use semio_plugin::WindowEngagementStatus;
 use semio_plugin::WindowMeasure;
 use std::collections::HashMap;
 use pack::snapshot::ArtifactPack;
-use semio_framework_2d_compute::EngineHandles;
 use camera::set_camera;
 use chrome::toggle_show_edges;
 use engagement::{engagement_input, engagement_submit};
@@ -75,7 +74,7 @@ use transform::{rotate_selection, scale_selection, translate_selection};
 use utility::set_utility_param;
 use uv::{clear_seam, mark_uv_seam, unwrap_active};
 use semio_plugin::InteractionRef;
-use semio_plugin::artifact_app_laws::{close_registered_fixture_app, dispatch_fixture_action, meta, new_app_with_registry, render_registered_fixture_app, OriginalFixtureScope};
+use semio_plugin::artifact_app_laws::{close_fixture_result_page, take_fixture_result_page, close_registered_fixture_app, dispatch_fixture_action, meta, new_app_with_registry, render_registered_fixture_app, OriginalFixtureScope};
 use semio_plugin::{App, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
 
 /// 🪪️ The one live instance every fixture app binds — a registry-backed app refuses typed
@@ -147,7 +146,7 @@ pub async fn app_with_registry() -> LowpolyApp {
 pub fn action_meta() -> semio_plugin::ActionMeta {
     let id = edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN;
     let mut action = meta("local");
-    action.view_state = Some(ViewModel { window_id: Some(id.into()), window_instances: vec![ViewWindowInstance { id: id.into(), window_kind_id: id.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+    action.view_state = Some(std::sync::Arc::new(ViewModel { window_id: Some(id.into()), window_instances: vec![ViewWindowInstance { id: id.into(), window_kind_id: id.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }));
     action
 }
 
@@ -177,9 +176,19 @@ pub async fn act(app: &mut LowpolyApp, action: &str, args: serde_json::Value) {
 pub async fn dispatch_refused(app: &mut LowpolyApp, command: LowpolyCommand) -> String {
     let verb = command.command_id().to_string();
     if let Err(fault) = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action_meta(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await {
-        return fault.message;
+        return fault.primary.message().to_string();
     }
     settle_faults(app, &verb).await.into_iter().next().unwrap_or_else(|| panic!("{verb} was admitted and settled without a refusal"))
+}
+
+/// 📃️ Takes one published result page through the fixture's original caller, closes it and acknowledges its token.
+pub fn take_result_page(app: &mut LowpolyApp) -> Option<(semio_plugin::app::TypedOperationResultLane, Vec<u8>)> {
+    let grant = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close;
+    let mut page = take_fixture_result_page(&mut app.0, INSTANCE, grant, app.1.cx()).expect("original result page turn")?;
+    let taken = (page.lane, page.bytes().to_vec());
+    let token = close_fixture_result_page(&mut page, grant, app.1.cx()).expect("close result page");
+    assert!(app.acknowledge_typed_operation_result(token).expect("result ACK"), "result ACK rejected");
+    Some(taken)
 }
 
 /// 🔁️ `settle`, but a fault page is collected instead of asserted away.
@@ -190,11 +199,10 @@ async fn settle_faults(app: &mut LowpolyApp, action: &str) -> Vec<String> {
         assert!(std::time::Instant::now() < deadline, "{action} did not settle");
         let _ = app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap_or_else(|fault| panic!("{action} maintenance: {fault:?}"));
         app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} publication: {fault:?}"));
-        while let Some(page) = app.take_typed_operation_result_page(INSTANCE) {
-            if page.lane == semio_plugin::app::TypedOperationResultLane::Fault {
-                faults.push(String::from_utf8_lossy(page.bytes()).to_string());
+        while let Some((lane, bytes)) = take_result_page(app) {
+            if lane == semio_plugin::app::TypedOperationResultLane::Fault {
+                faults.push(String::from_utf8_lossy(&bytes).to_string());
             }
-            assert!(app.acknowledge_typed_operation_result(page.token).unwrap_or(false), "{action} rejected its result ACK");
         }
         while app.take_typed_operation_effect().is_some() {}
         while app.take_typed_operation_event().is_some() {}
@@ -220,10 +228,8 @@ pub async fn settle(app: &mut LowpolyApp, action: &str) -> usize {
         assert!(std::time::Instant::now() < deadline, "{action} did not settle");
         let _ = app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap_or_else(|fault| panic!("{action} maintenance: {fault:?}"));
         app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} publication: {fault:?}"));
-        while let Some(page) = app.take_typed_operation_result_page(INSTANCE) {
-            let lane = page.lane;
-            let fault = (lane == semio_plugin::app::TypedOperationResultLane::Fault).then(|| String::from_utf8_lossy(page.bytes()).to_string());
-            assert!(app.acknowledge_typed_operation_result(page.token).unwrap_or(false), "{action} rejected its result ACK");
+        while let Some((lane, bytes)) = take_result_page(app) {
+            let fault = (lane == semio_plugin::app::TypedOperationResultLane::Fault).then(|| String::from_utf8_lossy(&bytes).to_string());
             assert!(fault.is_none(), "{action} publication fault: {}", fault.unwrap_or_default());
             lanes += 1;
         }

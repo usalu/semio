@@ -1,0 +1,33 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-remodel-remodeling-mesh-export"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "remodeling mesh export: the mesh file writers and the resumable mesh media export of the stored snapshot."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-job-publication = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
+semio-framework-mesh-engine = { workspace = true }
+semio-framework-pixels = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-remodel-remodeling-images = { workspace = true }
+semio-s-artifact-remodel-remodeling-model = { workspace = true }
+semio-s-artifact-stdio-jpg = { workspace = true }
+
+[dev-dependencies]
+base64_codec = { workspace = true }
+serde_json = { workspace = true }

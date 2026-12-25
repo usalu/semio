@@ -1,0 +1,48 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔮️oracle/🐍️.py b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔮️oracle/🐍️.py
+index ddf9b61..eb14e29 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔮️oracle/🐍️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔮️oracle/🐍️.py
+@@ -5,6 +5,7 @@ import pathlib
+ 
+ import ifcopenshell
+ import ifcopenshell.util.placement
++import ifcopenshell.util.unit
+ 
+ FIXTURE = pathlib.Path(__file__).parents[2] / "🧫️fixtures" / "🌍️georeference" / "🔣️.json"
+ 
+@@ -13,9 +14,10 @@ for case in json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]:
+     expected = {note["code"]: note["args"] for note in case["notes"]}
+     site = model.by_type("IfcSite")[0]
+     matrix = ifcopenshell.util.placement.get_local_placement(site.ObjectPlacement)
+-    x, y, z = (float(matrix[row][3]) for row in range(3))
++    metres = ifcopenshell.util.unit.calculate_unit_scale(model)
++    x, y, z = (float(matrix[row][3]) * metres for row in range(3))
+     turn = math.degrees(math.atan2(matrix[1][0], matrix[0][0]))
+-    moved = any(abs(value) > 1e-6 for value in (x, y, turn)) or (abs(z) > 1e-6 and abs(z - site.RefElevation) > 1e-6)
++    moved = any(abs(value) > 1e-6 for value in (x, y, turn)) or (abs(z) > 1e-6 and abs(z - site.RefElevation * metres) > 1e-6)
+     assert moved == ("site-placement-dropped" in expected), case["name"]
+     if moved:
+         args = expected["site-placement-dropped"]
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧫️fixtures/🌍️georeference/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧫️fixtures/🌍️georeference/🔣️.json
+index c5ee1c6..ee16e8b 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧫️fixtures/🌍️georeference/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧫️fixtures/🌍️georeference/🔣️.json
+@@ -32,13 +32,13 @@
+      "code": "site-placement-dropped",
+      "args": [
+       "Plot",
+-      "2600000000",
+-      "1200000000",
+-      "500000",
+-      "mm",
++      "2600000",
++      "1200000",
++      "500",
++      "m",
+       "90"
+      ],
+-     "text": "site Plot: the offset of its placement was not imported: x 2600000000, y 1200000000, z 500000 mm, rotation 90°. The model has no map position yet.\nGrundstück Plot: der Versatz seiner Platzierung wurde nicht importiert: x 2600000000, y 1200000000, z 500000 mm, Drehung 90°. Das Modell hat noch keine Kartenposition."
++     "text": "site Plot: the offset of its placement was not imported: x 2600000, y 1200000, z 500 m, rotation 90°. The model has no map position yet.\nGrundstück Plot: der Versatz seiner Platzierung wurde nicht importiert: x 2600000, y 1200000, z 500 m, Drehung 90°. Das Modell hat noch keine Kartenposition."
+     }
+    ]
+   },

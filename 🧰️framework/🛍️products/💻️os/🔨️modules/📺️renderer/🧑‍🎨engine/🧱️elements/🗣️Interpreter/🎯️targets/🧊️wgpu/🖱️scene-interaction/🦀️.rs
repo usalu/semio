@@ -143,14 +143,14 @@ pub fn surface_canvas_context_press(window_id: &str, x: f32, y: f32) -> Option<s
 }
 
 /// 🎯️ Runs one key on the keyboard cursor of the canvas under a window-local point, `false` when it leaves the key alone.
-pub fn canvas_keyboard_key_at(window_id: &str, x: f32, y: f32, key: &semio_ui_wgpu_input::KeyAction, shift: bool, input: &mut semio_ui_wgpu_input::InputState<semio_ui_declaration::layout::ActionDescriptor>) -> bool {
+pub fn canvas_keyboard_key_at(window_id: &str, x: f32, y: f32, key: &semio_ui_wgpu_input::KeyAction, modifiers: &semio_ui_wgpu_input::PointerModifiers, input: &mut semio_ui_wgpu_input::InputState<semio_ui_declaration::layout::ActionDescriptor>) -> bool {
     UI_ENGINE.with(|cell| {
         let engine = cell.borrow();
         let Some(generation) = engine.surface_generation(window_id) else { return false };
         let Some(hit) = engine.scene_at(window_id, x, y) else { return false };
         let Some(node) = engine.tree(window_id).and_then(|tree| tree.node(hit.node)) else { return false };
         let UiNode::ComponentScene(scene) = &node.spec.0 else { return false };
-        semio_renderer_wgpu_scene_render::canvas_keyboard_key(scene, hit.rect, window_id, generation, key, shift, input).unwrap_or_else(|fault| {
+        semio_renderer_wgpu_scene_render::canvas_keyboard_key(scene, hit.rect, window_id, generation, key, modifiers, input).unwrap_or_else(|fault| {
             input.record_action_fault(fault);
             true
         })

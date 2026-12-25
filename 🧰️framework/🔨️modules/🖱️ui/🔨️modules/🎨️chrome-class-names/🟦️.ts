@@ -62,6 +62,15 @@ export const panelTabButtonClass = cn(
 /** ⚓️ Floating panel tab strip frame inside {@link WindowChrome} — sizes the strip; the edge toward the panel body is declared separately by {@link panelTabBarEdge}. */
 export const panelAnchorTabBarClass = cn(panelTabFrameClass, "max-w-full h-[var(--panel-header-height)]");
 
+/** 🪜️ Frame of the open floating panel's tab strip: never wider than the panel, as tall as its rows, on an opaque ground. */
+export const panelWrappedTabBarClass = cn(panelTabFrameClass, "shrink max-w-full min-h-[var(--panel-header-height)] ui-surface");
+
+/** 🪢️ Tab row of {@link panelWrappedTabBarClass}: tabs that do not fit continue on further rows, so none is scrolled out of sight. */
+export const panelWrappedTabRowClass = "relative z-40 flex min-w-0 flex-auto flex-wrap items-stretch";
+
+/** 📏️ One row of a wrapped strip is as tall as the strip's single row. */
+export const panelWrappedTabButtonClass = "min-h-[var(--panel-header-height)]";
+
 /** 🧭️ The one physical edge a tab strip shares with the panel body: collapsed strips defer every edge to the hosting chrome frame, expanded ones own only the content-facing side. */
 export function panelTabBarEdge(variant: "panel" | "chrome" | "mobile", direction: "up" | "down", expanded: boolean): "top" | "bottom" | undefined {
   if (variant === "mobile") return "bottom";

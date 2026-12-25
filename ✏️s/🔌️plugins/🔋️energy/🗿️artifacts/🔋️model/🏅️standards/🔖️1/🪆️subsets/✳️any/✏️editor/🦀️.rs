@@ -140,9 +140,6 @@ use crate::editor_inspector::*;
 mod retained_commands;
 use retained_commands::*;
 
-#[path = "📬️store-preparation/🦀️.rs"]
-mod store_preparation;
-use store_preparation::*;
 
 #[path = "🔀️file-transfer/🦀️.rs"]
 pub mod file_transfer;

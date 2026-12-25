@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "en": {
+    "summary": "Edit of {path} is not live ({key})",
+    "detail": "The version {yours} of {path} written on {origin} (hlc {hlc}) was refused as stale and is not live since {since}. The winner is {winner} of {winnerOrigin}. {live}",
+    "winnerLive": "The live file is still the winner.",
+    "movedOn": "The live file has moved on to {sha}.",
+    "gone": "The file no longer exists on the reporting machine.",
+    "unknownOrigin": "an unknown machine",
+    "suggestion": "On {origin}: take the live version of the file in (keep your text aside first), redo your change on top of it and only then edit further.",
+    "note": "Your edit is not live. Take the other version in before you edit these files further:",
+    "line": "{path}: your version {yours} is not live since {since}; the winner is {winner}. {live}",
+    "resolution": "The refused content is live, its author has published the path again or the refusal no longer stands.",
+    "turn": "not live: {open} path(s), {reported} reported, {notes} note(s) sent, {settled} settled, {failed} failed"
+  },
+  "de": {
+    "summary": "Änderung an {path} ist nicht live ({key})",
+    "detail": "Die auf {origin} geschriebene Version {yours} von {path} (hlc {hlc}) wurde als veraltet abgelehnt und ist seit {since} nicht live. Gewonnen hat {winner} von {winnerOrigin}. {live}",
+    "winnerLive": "Die Live-Datei ist noch immer der Gewinner.",
+    "movedOn": "Die Live-Datei steht inzwischen auf {sha}.",
+    "gone": "Die Datei existiert auf der meldenden Maschine nicht mehr.",
+    "unknownOrigin": "einer unbekannten Maschine",
+    "suggestion": "Auf {origin}: die Live-Version der Datei übernehmen (den eigenen Text vorher sichern), die Änderung darauf erneut ausführen und erst dann weiter bearbeiten.",
+    "note": "Deine Änderung ist nicht live. Übernimm die andere Version, bevor du diese Dateien weiter bearbeitest:",
+    "line": "{path}: deine Version {yours} ist seit {since} nicht live; gewonnen hat {winner}. {live}",
+    "resolution": "Der abgelehnte Inhalt ist live, sein Autor hat den Pfad erneut veröffentlicht oder die Ablehnung besteht nicht mehr.",
+    "turn": "nicht live: {open} Pfad(e), {reported} gemeldet, {notes} Notiz(en) gesendet, {settled} erledigt, {failed} fehlgeschlagen"
+  }
+}

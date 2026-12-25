@@ -1,7 +1,7 @@
 //! 🧱️ Walls, curtain walls and the openings they host in the plan: poché with opening gaps, layer lines, door and window symbols.
 
 use crate::standards::v1::subsets::any::schema::inferences::plan_linework::{classify, outline_style, Context, Cutting, PlanKind, PlanStyle, PlanVertex, Sheet};
-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged as corners, extents_of};
+use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::bulged as corners;
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::segment_of;
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::{OpeningFrame, PlanRole as Stroke, PlanShape};
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::WallLayout;
@@ -177,8 +177,9 @@ fn draw_curtain(sheet: &mut Sheet, cx: &Context<'_>, id: &str, curtain: &Curtain
     if cutting == Cutting::Cut {
         let Some(kind) = cx.snapshot.curtain_wall_types.get(&curtain.curtain_wall_type) else { return };
         let last = layout.u_edges.len().saturating_sub(1);
+        let (border, interior) = (semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(cx.snapshot, &kind.border_mullion), semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(cx.snapshot, &kind.interior_mullion));
         for (k, s) in layout.u_edges.iter().copied().enumerate().take(10_001) {
-            let (width, depth) = extents_of(if k == 0 || k == last { &kind.border_mullion } else { &kind.interior_mullion });
+            let (width, depth) = if k == 0 || k == last { border } else { interior };
             let (centre, tangent) = (axis.point_at_length(s), axis.tangent_at_length(s));
             let (half, normal) = (Point::new(tangent.x * width / 2.0, tangent.y * width / 2.0), Point::new(-tangent.y * depth / 2.0, tangent.x * depth / 2.0));
             let corner = |a: f64, b: f64| Corner::corner(centre.x + a * half.x + b * normal.x, centre.y + a * half.y + b * normal.y);

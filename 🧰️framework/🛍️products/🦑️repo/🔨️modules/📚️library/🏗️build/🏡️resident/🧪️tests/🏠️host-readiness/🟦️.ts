@@ -84,11 +84,11 @@ describe("fleet host readiness: scenarios of a fake home",()=>{
    expect(typed(record)).toEqual({state:"not-applicable",cause:"platform"});
   }
  });
- test("under the host the checkout and the store are probed, a held network volume is a pending grant",async()=>{
+ test("under the host the checkout and the store are probed, a slow store leaves the grant unknown",async()=>{
   const fake=fakeHome("host",true),probed:string[]=[];
   try{
-   const record=await hostReadinessV1({home:fake.home,platform:"darwin",environment:{SEMIO_FLEET_STORE_ROOT:"/Volumes/semio-store"},run:fake.run,root:join(fake.home,"Documents","semio"),responsible:async()=>fake.paths.executable,documents:async root=>{probed.push(root);return{state:"ok"};},mounts:()=>vectors.mounts[0]!.table,storeAccess:async store=>{probed.push(store);return"waiting-for-consent";}});
-   expect(typed(record)).toEqual({state:"grant-pending",required:["documents-folder","network-volumes"],grant:"pending",pending:["network-volumes"]});
+   const record=await hostReadinessV1({home:fake.home,platform:"darwin",environment:{SEMIO_FLEET_STORE_ROOT:"/Volumes/semio-store"},run:fake.run,root:join(fake.home,"Documents","semio"),responsible:async()=>fake.paths.executable,documents:async root=>{probed.push(root);return{state:"ok"};},mounts:()=>vectors.mounts[0]!.table,storeAccess:async store=>{probed.push(store);return"slow";}});
+   expect(typed(record)).toEqual({state:"present",required:["documents-folder","network-volumes"],grant:"unknown",unknown:"store-unanswered"});
    expect(probed.sort()).toEqual([join(fake.home,"Documents","semio"),"/Volumes/semio-store"].sort());
   }finally{fake.dispose();}
  });

@@ -9,7 +9,7 @@ use semio_s_artifact_layout_layout_model::{CharacterStyle, Frame, ImageLink, Par
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_mutations_content::{create_character_style::CreateCharacterStyle, update_character_style::UpdateCharacterStyle, create_paragraph_style::CreateParagraphStyle, create_story::CreateStory, create_link::CreateLink};
-use semio_s_artifact_layout_layout_mutations_frames::{create_frame::CreateFrame, update_text_frame::UpdateTextFrame};
+use semio_s_artifact_layout_layout_mutations_frames::{create_frame::CreateFrame, group_frames::GroupFrames, add_group_frames::AddGroupFrames, update_text_frame::UpdateTextFrame};
 
 use semio_s_artifact_layout_layout_clipboard_wire::row_wire;
 mod packet_bytes {
@@ -50,12 +50,12 @@ fn bounded_unique<'a>(ids: impl Iterator<Item = &'a str>) -> bool {
 use semio_s_artifact_layout_layout_clipboard_core::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
-enum RowAddress { Frame(usize), Story(usize), Link(usize), Paragraph(usize), Character(usize) }
+enum RowAddress { Frame(usize), Story(usize), Link(usize), Paragraph(usize), Character(usize), Group(usize) }
 
 fn borrowed_row<'a>(source: semio_framework_value::retained_clone::RetainedCloneRef<'a, LayoutSnapshot>, page: usize, row: RowAddress) -> Result<semio_framework_value::retained_clone::RetainedCloneRef<'a, dyn semio_framework_pack_json::ArtifactCanonicalJsonTree>, semio_framework_value::ValueError> {
     use semio_framework_pack_json::ArtifactCanonicalJsonTree;
     use semio_framework_value::{ValueError, ValueRefusalKind};
-    let (tag, index) = match row { RowAddress::Frame(index) => (0, index), RowAddress::Story(index) => (1, index), RowAddress::Link(index) => (2, index), RowAddress::Paragraph(index) => (3, index), RowAddress::Character(index) => (4, index) };
+    let (tag, index) = match row { RowAddress::Frame(index) => (0, index), RowAddress::Story(index) => (1, index), RowAddress::Link(index) => (2, index), RowAddress::Paragraph(index) => (3, index), RowAddress::Character(index) => (4, index), RowAddress::Group(index) => (5, index) };
     let discriminator = index.checked_mul(8).and_then(|value| value.checked_add(tag)).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "Clipboard row identity exceeds capacity"))?;
     source.try_project(discriminator, move |document| -> Result<&dyn ArtifactCanonicalJsonTree, ValueError> {
         match row {
@@ -64,12 +64,13 @@ fn borrowed_row<'a>(source: semio_framework_value::retained_clone::RetainedClone
             RowAddress::Link(index) => document.links.get(index).map(|row| row as &dyn ArtifactCanonicalJsonTree),
             RowAddress::Paragraph(index) => document.paragraph_styles.get(index).map(|row| row as &dyn ArtifactCanonicalJsonTree),
             RowAddress::Character(index) => document.character_styles.get(index).map(|row| row as &dyn ArtifactCanonicalJsonTree),
+            RowAddress::Group(index) => document.pages.get(page).and_then(|page| page.groups.get(index)).map(|row| row as &dyn ArtifactCanonicalJsonTree),
         }.ok_or_else(|| ValueError::invariant("Clipboard original row disappeared"))
     })
 }
 
 #[derive(Clone, Copy, semio_framework_value::RetireOwned)]
-enum PacketDelimiter { Frames, Stories, Links, Paragraphs, Characters, End, Comma }
+enum PacketDelimiter { Frames, Stories, Links, Paragraphs, Characters, Groups, End, Comma }
 
 impl PacketDelimiter {
     fn bytes(self) -> &'static [u8] {
@@ -79,6 +80,7 @@ impl PacketDelimiter {
             Self::Links => br#"],"links":["#,
             Self::Paragraphs => br#"],"paragraphStyles":["#,
             Self::Characters => br#"],"characterStyles":["#,
+            Self::Groups => br#"],"groups":["#,
             Self::End => b"]}",
             Self::Comma => b",",
         }
@@ -96,6 +98,7 @@ struct CopyTraversal {
     comma: bool,
     finished: bool,
     frame_at: usize,
+    group_at: usize,
     pending: Option<RowAddress>,
     content: ContentScan,
     styles: StyleScan,
@@ -107,20 +110,20 @@ impl CopyTraversal {
         if !references.complete { return Err(ValueError::invariant("Clipboard dependencies are not ready")); }
         if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
         let bytes = std::mem::size_of::<Self>() + std::mem::size_of::<Option<CopyItem>>();
-        if self.section == 6 {
+        if self.section == 7 {
             if !admit_scan_turn(cx, "clipboard-packet-complete", bytes)? { return Ok(None); }
-            self.section = 7; return Ok(Some(CopyItem::Complete));
+            self.section = 8; return Ok(Some(CopyItem::Complete));
         }
-        if self.section == 7 { return Err(ValueError::invariant("Clipboard packet traversal already completed")); }
+        if self.section == 8 { return Err(ValueError::invariant("Clipboard packet traversal already completed")); }
         if !self.prefix {
             if !admit_scan_turn(cx, "clipboard-packet-section", bytes)? { return Ok(None); }
             let prefix = match self.section {
                 0 => PacketDelimiter::Frames, 1 => PacketDelimiter::Stories, 2 => PacketDelimiter::Links,
-                3 => PacketDelimiter::Paragraphs, 4 => PacketDelimiter::Characters, 5 => PacketDelimiter::End,
+                3 => PacketDelimiter::Paragraphs, 4 => PacketDelimiter::Characters, 5 => PacketDelimiter::Groups, 6 => PacketDelimiter::End,
                 _ => return Err(ValueError::invariant("Clipboard packet section is invalid")),
             };
             self.prefix = true; self.first = true;
-            if self.section == 5 { self.section = 6; }
+            if self.section == 6 { self.section = 7; }
             return Ok(Some(CopyItem::Bytes(prefix)));
         }
         if let Some(row) = self.pending {
@@ -154,6 +157,16 @@ impl CopyTraversal {
                     Some(ContentStep::Found(at)) => self.pending = Some(if self.section == 3 { RowAddress::Paragraph(at) } else { RowAddress::Character(at) }),
                     Some(ContentStep::Complete) => self.finished = true,
                     _ => {},
+                }
+            },
+            5 => {
+                if !admit_scan_turn(cx, "clipboard-packet-groups", bytes)? { return Ok(None); }
+                match page.groups.get(self.group_at) {
+                    Some(group) => {
+                        if page.frames.iter().enumerate().all(|(at, frame)| selected.contains(&at) || !semio_s_artifact_layout_layout_model::groups::holds_frame(&page.groups, &group.id, frame.id())) { self.pending = Some(RowAddress::Group(self.group_at)); }
+                        self.group_at += 1;
+                    },
+                    None => self.finished = true,
                 }
             },
             _ => return Err(ValueError::invariant("Clipboard packet traversal is invalid")),
@@ -457,7 +470,8 @@ pub fn copy(document: &LayoutSnapshot, page_id: &str, ids: &[String]) -> Result<
     let paragraph_styles: Vec<_> = document.paragraph_styles.iter().filter(|style| paragraphs.contains(style.id.as_str())).cloned().collect();
     let character_styles: Vec<_> = document.character_styles.iter().filter(|style| characters.contains(style.id.as_str())).cloned().collect();
     if paragraph_styles.len() != paragraphs.len() || character_styles.len() != characters.len() { return Err(invalid("Clipboard text styles are missing")); }
-    let packet = LayoutClipboard { schema: SCHEMA.into(), frames, stories, links, paragraph_styles, character_styles };
+    let groups: Vec<_> = page.groups.iter().filter(|group| page.frames.iter().all(|frame| !semio_s_artifact_layout_layout_model::groups::holds_frame(&page.groups, &group.id, frame.id()) || frames.iter().any(|copied| copied.id() == frame.id()))).cloned().collect();
+    let packet = LayoutClipboard { schema: SCHEMA.into(), frames, stories, links, paragraph_styles, character_styles, groups };
     validate(&packet)?;
     let text = semio_framework_pack_json::to_json_string(&packet.to_value());
     if text.len() > semio_plugin::kernel::CLIPBOARD_TEXT_MAX_BYTES { return Err(invalid("Clipboard fragment exceeds capacity")); }
@@ -466,6 +480,7 @@ pub fn copy(document: &LayoutSnapshot, page_id: &str, ids: &[String]) -> Result<
 
 fn validate(packet: &LayoutClipboard) -> Result<(), ClipboardError> {
     if packet.schema != SCHEMA || packet.frames.is_empty() || !bounded_unique(packet.frames.iter().map(Frame::id)) || !bounded_unique(packet.stories.iter().map(|row| row.id.as_str())) || !bounded_unique(packet.links.iter().map(|row| row.id.as_str())) || !bounded_unique(packet.paragraph_styles.iter().map(|row| row.id.as_str())) || !bounded_unique(packet.character_styles.iter().map(|row| row.id.as_str())) { return Err(invalid("Invalid Clipboard identities or capacity")); }
+    if !bounded_unique(packet.groups.iter().map(|row| row.id.as_str())) || packet.groups.iter().any(|group| group.frame_ids.iter().any(|id| !packet.frames.iter().any(|frame| frame.id() == id))) { return Err(invalid("Clipboard group is invalid")); }
     let stories: BTreeSet<_> = packet.stories.iter().map(|row| row.id.as_str()).collect();
     let links: BTreeSet<_> = packet.links.iter().map(|row| row.id.as_str()).collect();
     let paragraphs: BTreeSet<_> = packet.paragraph_styles.iter().map(|row| row.id.as_str()).collect();
@@ -506,6 +521,7 @@ pub fn paste(
     fragment: &ClipboardFragment,
     placement: &PastePlacement,
     operation: &AppOperationContext,
+    entered: Option<&str>,
 ) -> Result<Vec<LayoutMutation>, ClipboardError> {
     let mut packet = decode(fragment)?;
     let page = document.pages.iter().find(|page| page.id == page_id).ok_or_else(|| invalid("Clipboard target page is missing"))?;
@@ -525,15 +541,26 @@ pub fn paste(
     for style in packet.character_styles.drain(..) { let id = character_ids[&style.id].clone(); operations.push(LayoutMutation::CreateCharacterStyle(CreateCharacterStyle { id: id.clone(), name: style.name.clone(), index: None })); operations.push(LayoutMutation::UpdateCharacterStyle(UpdateCharacterStyle { id, name: style.name, font_family: style.font_family, font_size: style.font_size, font_weight: style.font_weight, italic: style.italic, color: style.color, tracking: style.tracking })); }
     for mut story in packet.stories.drain(..) { story.id = story_ids[&story.id].clone(); for run in &mut story.style_runs { if let Some(id) = &mut run.paragraph_style_id { *id = paragraph_ids[id].clone(); } if let Some(id) = &mut run.character_style_id { *id = character_ids[id].clone(); } } operations.push(LayoutMutation::CreateStory(CreateStory { story, index: None })); }
     for mut link in packet.links.drain(..) { link.id = link_ids[&link.id].clone(); operations.push(LayoutMutation::CreateLink(CreateLink { link, index: None })); }
+    let copies: Vec<(String, String)> = frame_ids.iter().map(|(source, copy)| (source.clone(), copy.clone())).collect();
+    let mut grouped = Vec::new();
+    if let Some(entered) = entered {
+        grouped.push(LayoutMutation::AddGroupFrames(AddGroupFrames { page_id: page.id.clone(), id: entered.to_string(), targets: packet.frames.iter().map(|frame| frame_ids[frame.id()].clone()).collect() }));
+    }
+    for (index, (group, mut targets)) in semio_s_artifact_layout_layout_model::groups::copied_groups(&packet.groups, &packet.frames, &copies).into_iter().enumerate() {
+        targets.sort();
+        let id = operation.entity_id("group", &format!("paste-{index}")).map_err(ClipboardError::Refused)?;
+        grouped.push(LayoutMutation::GroupFrames(GroupFrames { page_id: page.id.clone(), id, name: group.name.clone(), parent_id: entered.map(str::to_string), targets }));
+    }
     let mut threads = Vec::new();
     for mut frame in packet.frames.drain(..) {
         match &mut frame {
             Frame::Rect { id, layer_id, bounds, .. } | Frame::Text { id, layer_id, bounds, .. } | Frame::Image { id, layer_id, bounds, .. } | Frame::Card { id, layer_id, bounds, .. } => { *id = frame_ids[id].clone(); *layer_id = layer.clone(); bounds.x += offset[0]; bounds.y += offset[1]; }
         }
-        match &mut frame { Frame::Text { id, story_id, thread_next, inset, .. } => { *story_id = story_ids[story_id].clone(); if let Some(next) = thread_next.take().and_then(|id| frame_ids.get(&id).cloned()) { threads.push(LayoutMutation::UpdateTextFrame(UpdateTextFrame { page_id: page.id.clone(), frame_id: id.clone(), story_id: story_id.clone(), thread_next: Some(next), inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height })); } }, Frame::Image { link_id, .. } | Frame::Card { link_id: Some(link_id), .. } => *link_id = link_ids[link_id].clone(), _ => {} }
+        match &mut frame { Frame::Text { id, story_id, thread_next, inset, vertical_align, .. } => { *story_id = story_ids[story_id].clone(); if let Some(next) = thread_next.take().and_then(|id| frame_ids.get(&id).cloned()) { threads.push(LayoutMutation::UpdateTextFrame(UpdateTextFrame { page_id: page.id.clone(), frame_id: id.clone(), story_id: story_id.clone(), thread_next: Some(next), inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height, vertical_align: vertical_align.clone() })); } }, Frame::Image { link_id, .. } | Frame::Card { link_id: Some(link_id), .. } => *link_id = link_ids[link_id].clone(), _ => {} }
         operations.push(LayoutMutation::CreateFrame(CreateFrame { page_id: page.id.clone(), frame, index: None, layer_id: Some(layer.clone()) }));
     }
     operations.extend(threads);
+    operations.extend(grouped);
     Ok(operations)
 }
 

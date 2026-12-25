@@ -4,6 +4,10 @@ use serde_json::{json, Value};
 
 /// 🔑️ Utility-param key of the active standard view (`""` while the camera is free).
 pub const CAMERA_VIEW_PARAM: &str = "cameraView";
+/// 🗺️ The utility parameter holding this user's pan and zoom of the UV view as `[x, y, zoom]`.
+pub const UV_CAMERA_PARAM: &str = "uvCamera";
+/// 🔢️ How often this user asked to fit the UV view; each time is a new framing for the canvas.
+pub const UV_FIT_PARAM: &str = "uvFit";
 /// 🔑️ Utility-param key of the projection (`"perspective"` or `"orthographic"`).
 pub const CAMERA_PROJECTION_PARAM: &str = "cameraProjection";
 

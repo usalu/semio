@@ -31,7 +31,7 @@
     "key": {
       "type": "string",
       "x-semio-ui": {
-        "role": "key",
+        "role": "value",
         "label": {
           "en": "Property",
           "de": "Eigenschaft"
@@ -51,7 +51,7 @@
     "before": {
       "type": "string",
       "x-semio-ui": {
-        "role": "anchor",
+        "role": "value",
         "label": {
           "en": "Insert before property",
           "de": "Vor Eigenschaft einfügen"

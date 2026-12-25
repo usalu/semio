@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "the first save attaches the document", "previous": { "session": 1 }, "next": { "session": 1, "runtimeKey": "doc-1" }, "attached": true },
+    { "name": "nothing changed", "previous": { "session": 1 }, "next": { "session": 1 }, "attached": false },
+    { "name": "another document is opened", "previous": { "session": 1, "runtimeKey": "doc-1" }, "next": { "session": 1, "runtimeKey": "doc-2" }, "attached": false },
+    { "name": "another session is attached", "previous": { "session": 1 }, "next": { "session": 2, "runtimeKey": "doc-1" }, "attached": false },
+    { "name": "the document is detached", "previous": { "session": 1, "runtimeKey": "doc-1" }, "next": { "session": 1 }, "attached": false }
+  ]
+}

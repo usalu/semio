@@ -280,7 +280,8 @@ pub fn layout_of(snapshot: &ModelSnapshot, id: &str, drawings: &BTreeMap<&str, &
         .collect();
     let rows = revisions_of(snapshot, id);
     let scales: Vec<u32> = viewports.iter().filter(|placed| placed.table.is_none()).map(|placed| placed.scale).collect();
-    let title = title_block::title_block(&frame, sheet, &scales, rows.last().map(|(_, row)| row.number.as_str()));
+    let printed = title_block::inheriting(sheet, &snapshot.project.name, &snapshot.project.author);
+    let title = title_block::title_block(&frame, &printed, &scales, rows.last().map(|(_, row)| row.number.as_str()));
     let revisions = title_block::revision_table(&title.rect, &rows);
     let findings = findings_of(&frame, &viewports, &title.rect, &revisions.rect);
     SheetLayout { sheet: id.to_string(), number: sheet.number.clone(), name: sheet.name.clone(), paper: sheet.paper.name(), width, height, frame, viewports, title_block: title, revisions, findings }
@@ -299,6 +300,10 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
         ("schedules", DslValue::object(schedules.iter().map(|schedule| ((*schedule).clone(), snapshot.schedules.get(*schedule).map_or(DslValue::Null, dep_value))))),
         ("flows", DslValue::object(snapshot.viewports.iter().filter(|(_, viewport)| viewport.table.is_some() && schedules.contains(&viewport.view)).map(|(viewport_id, viewport)| (viewport_id.clone(), dep_value(viewport))))),
         ("sheet", dep_value(sheet)),
+        ("title_lines", {
+            let printed = title_block::inheriting(sheet, &snapshot.project.name, &snapshot.project.author);
+            dep_value(&vec![printed.project, printed.drawn_by])
+        }),
         ("viewports", DslValue::object(viewports.iter().map(|(viewport_id, viewport)| ((*viewport_id).clone(), dep_value(*viewport))))),
         ("revisions", DslValue::object(revisions_of(snapshot, id).into_iter().map(|(row_id, row)| (row_id.clone(), dep_value(row))))),
         (
@@ -309,7 +314,7 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
 }
 
 /// 📖️ The snapshot collections the layout of a sheet reads.
-pub const READS: &[&str] = &["sheets", "viewports", "sheet_revisions", "views", "schedules"];
+pub const READS: &[&str] = &["sheets", "viewports", "sheet_revisions", "views", "schedules", "project"];
 //#endregion 🔖️Dependency
 
 //#region 🔖️Metrics

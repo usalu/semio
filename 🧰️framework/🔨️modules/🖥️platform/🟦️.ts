@@ -108,7 +108,7 @@ export function createTabStackLayout(windowIds: readonly string[], titles?: read
   return createStackLayout(windowIds, titles);
 }
 
-export function createNamedLayout(id: string, label: string, layout: WindowLayout, origin: NamedLayout["origin"] = "builtin", iconId?: IconName, groupPath?: readonly string[]): NamedLayout {
+export function createNamedLayout<L extends NamedLayout["label"]>(id: string, label: L, layout: WindowLayout, origin: NamedLayout["origin"] = "builtin", iconId?: IconName, groupPath?: readonly string[]): NamedLayout & { readonly label: L } {
   return {
     id,
     label,

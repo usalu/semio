@@ -1,0 +1,20 @@
+{
+  "model": {
+    "surfaces": {
+      "removed": [
+        {
+          "index": 0,
+          "key": 3
+        }
+      ]
+    },
+    "doors": {
+      "removed": [
+        {
+          "index": 0,
+          "key": 7
+        }
+      ]
+    }
+  }
+}

@@ -25,7 +25,7 @@ pub(crate) fn page(doc: &LayoutSnapshot, width: f64, height: f64) -> Result<Page
         return Err("layout.interchange.page-dimensions".into());
     }
     let number = doc.pages.len() + 1;
-    Ok(Page { id: format!("page-{number}"), name: format!("Page {number}"), spread_id: "spread-1".into(), parent_page_id: None, width, height, margins: PageMargins { top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 }, columns: PageColumns { count: 1, gutter: 0.0 }, guides: Vec::new(), layer_ids: Vec::new(), layers: Vec::new(), frames: Vec::new(), overrides: Vec::new(), background_drawing: None })
+    Ok(Page { id: format!("page-{number}"), name: format!("Page {number}"), spread_id: "spread-1".into(), parent_page_id: None, width, height, margins: PageMargins { top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 }, columns: PageColumns { count: 1, gutter: 0.0 }, guides: Vec::new(), layer_ids: Vec::new(), layers: Vec::new(), frames: Vec::new(), overrides: Vec::new(), groups: Vec::new(), background_drawing: None })
 }
 
 fn place(page: &mut Page, frame: Frame) -> Result<(), String> {
@@ -49,7 +49,7 @@ pub(crate) fn text(doc: &mut LayoutSnapshot, page: &mut Page, layer_id: &str, bo
     let id = format!("{}-text-{}", page.id, page.frames.len() + 1);
     let story_id = format!("story-{id}");
     doc.stories.push(TextStory { id: story_id.clone(), content, style_runs: runs });
-    place(page, Frame::Text { id, layer_id: layer_id.into(), bounds, locked: None, visible: None, story_id, thread_next: None, columns: 1, inset, wrap_mode: "none".into() })
+    place(page, Frame::Text { id, layer_id: layer_id.into(), bounds, locked: None, visible: None, story_id, thread_next: None, columns: 1, inset, wrap_mode: "none".into(), vertical_align: None })
 }
 
 /// 🖼️ An image frame whose link keeps the picture itself.

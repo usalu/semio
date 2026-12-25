@@ -10,7 +10,13 @@ import { largeForm } from "../../../../../../✏️s/🔌️plugins/📋️forms
 import journeys from "../../🧫️fixtures/📋️forms/🗺️journeys/🔣️.json" with { type: "json" };
 import schema from "../../🧫️fixtures/📋️forms/🗺️journeys/🧬️schema/🔣️.json" with { type: "json" };
 import { parseCsv } from "../🧰️driver/🔣️csv/🟦️.ts";
-import { backup, journeyForm, localize } from "../🧰️driver/💾️backup/🟦️.ts";
+import { backup, calculationForm, everyKindForm, journeyForm, localize, quizForm, signatureForm } from "../🧰️driver/💾️backup/🟦️.ts";
+import { piped } from "../../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/📊️report/🪈️piping/🟦️.ts";
+import { score } from "../../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/📊️report/💯️scoring/🟦️.ts";
+import { answerText, definitionColumns } from "../../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/📊️report/🟦️.ts";
+import { parseFormula } from "../../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️definition/🧮️formula/🟦️.ts";
+import { readLaunchLink, writeLaunchLink } from "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔗️launch-link/🟦️.ts";
+import { THEME_BACKGROUNDS, themeAccent } from "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎨️ThemeScopeHost/🌈️scope/🟦️.ts";
 
 const repository = join(import.meta.dirname, "../../../../../..");
 const languages = ["en", "de"] as const;
@@ -47,6 +53,33 @@ describe("forms journey fixture", () => {
       const [, animal] = parseFormsJsonArtifact(journeyForm(language)).definition.steps;
       expect(isStepVisible(animal!, { pet: { kind: "text", value: "yes" } })).toBe(true);
       expect(isStepVisible(animal!, { pet: { kind: "text", value: "no" } })).toBe(false);
+    });
+
+    test(`${language}: the feature forms decode and behave as the journeys expect`, () => {
+      for (const form of [calculationForm(language), quizForm(language), signatureForm(language), everyKindForm(language)]) expect(() => parseFormsJsonArtifact(form), form.id).not.toThrow();
+      const { piping, calculation, quiz } = journeys.features;
+      expect(piped(journeyForm(language).definition as never, { kind: "step", id: "animal" } as never, piping.title[language], { name: piping.answer } as never, { yes: "", no: "", signature: "", dayFirst: false } as never)).toBe(piping.shown[language]);
+      expect(parseFormula(calculation.factors.map(factor => `{${factor.id}}`).join(" * "))).toBeDefined();
+      expect(calculation.values.reduce((product, value) => product * value, 1)).toBe(Number(calculation.shown));
+      const answers = Object.entries(quiz.answers).map(([questionId, value]) => ({ questionId, value }));
+      expect(score(quizForm(language).definition as never, answers)).toMatchObject({ points: quiz.points, maximum: quiz.maximum });
+    });
+
+    test(`${language}: every answerable kind reads as the journey expects`, () => {
+      const form = everyKindForm(language);
+      const columns = new Map(definitionColumns(form.definition as never).map(column => [column.id, column]));
+      const spoken = (key: "yes" | "no" | "signature") => journeys.labels[key][language];
+      const shownWords = { yes: spoken("yes"), no: spoken("no"), signature: spoken("signature"), dayFirst: language === "de" };
+      for (const { question, value, shown } of journeys.features.everyKind) expect(answerText(columns.get(question.id)!, value, shownWords), question.id).toBe(shown[language]);
+      expect(journeys.features.everyKind.map(entry => entry.question.kind).sort()).toEqual(FORM_BUILTIN_KINDS.filter(kind => kind !== "note" && kind !== "image").sort());
+    });
+
+    test(`${language}: the link round trips with its prefill and the accent is adjusted`, async () => {
+      const written = await writeLaunchLink({ origin: "http://localhost", pathname: "/", hash: "#forms" }, { payload: JSON.stringify({ definition: journeyForm(language).definition }), mode: "fill" });
+      expect(written.kind).toBe("link");
+      const hash = new URL((written as { url: string }).url).hash;
+      expect(await readLaunchLink(`${hash}&p.name=${journeys.features.prefill}`)).toMatchObject({ kind: "launch", parameters: { name: journeys.features.prefill } });
+      expect(themeAccent(journeys.features.theme.accent, THEME_BACKGROUNDS.light).adjusted).toBe(true);
     });
 
     test(`${language}: the expected table is what the export writes`, () => {

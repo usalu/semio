@@ -234,10 +234,158 @@
       ]
     },
     {
+      "toolId": "applyPreset",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
       "toolId": "playFrames",
       "lanes": [
         "WindowConfig",
         "Transient"
+      ]
+    },
+    {
+      "toolId": "setMeshEdit",
+      "lanes": [
+        "WindowConfig"
+      ]
+    },
+    {
+      "toolId": "alignTool",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "worldToolPick",
+      "lanes": [
+        "Artifact",
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "alignScale",
+      "lanes": [
+        "Artifact",
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "alignUnit",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "alignGround",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "resetPlacement",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "setPlacement",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "proposeRegion",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "clearRegion",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "setRegion",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "relocateTargetVolume",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "worldPointerDown",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "worldPointerMove",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "worldPointerUp",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "faceSelection",
+      "lanes": [
+        "WindowConfig",
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "setInspection",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "setDisplayMode",
+      "lanes": [
+        "WindowConfig"
+      ]
+    },
+    {
+      "toolId": "worldPick",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "previousCamera",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "nextCamera",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "viewCamera",
+      "lanes": [
+        "WindowConfig",
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "exportMeshFile",
+      "lanes": [
+        "HostOnly"
       ]
     },
     {
@@ -446,6 +594,82 @@
       "feature": "play or pause the frames cursor and arm the next playback timer"
     },
     {
+      "id": "applyPreset",
+      "execution": "bounded",
+      "feature": "apply one parameter preset as one undoable edit"
+    },
+    {
+      "id": "setMeshEdit",
+      "execution": "bounded",
+      "feature": "publish one mesh edit setting to the Model window config"
+    },
+    {"id": "alignTool", "execution": "bounded", "feature": "choose or cancel the alignment tool"},
+    {"id": "worldToolPick", "execution": "bounded", "feature": "take one picked mesh point"},
+    {"id": "alignScale", "execution": "bounded", "feature": "scale from the two picked points"},
+    {"id": "alignUnit", "execution": "bounded", "feature": "choose the distance unit"},
+    {"id": "alignGround", "execution": "bounded", "feature": "detect the ground"},
+    {"id": "resetPlacement", "execution": "bounded", "feature": "reset the placement"},
+    {"id": "setPlacement", "execution": "bounded", "feature": "set one typed placement value"},
+    {"id": "proposeRegion", "execution": "bounded", "feature": "propose a region from the sparse cloud"},
+    {"id": "clearRegion", "execution": "bounded", "feature": "remove the region"},
+    {"id": "setRegion", "execution": "bounded", "feature": "set one typed region value"},
+    {"id": "relocateTargetVolume", "execution": "bounded", "feature": "move the region by its handles"},
+    {
+      "id": "worldPointerDown",
+      "execution": "bounded",
+      "feature": "one step of a face selection gesture"
+    },
+    {
+      "id": "worldPointerMove",
+      "execution": "bounded",
+      "feature": "one step of a face selection gesture"
+    },
+    {
+      "id": "worldPointerUp",
+      "execution": "bounded",
+      "feature": "one step of a face selection gesture"
+    },
+    {
+      "id": "faceSelection",
+      "execution": "bounded",
+      "feature": "invert, grow, complete or delete the picked faces"
+    },
+    {
+      "id": "setInspection",
+      "execution": "bounded",
+      "feature": "choose what the windows inspect"
+    },
+    {
+      "id": "setDisplayMode",
+      "execution": "bounded",
+      "feature": "publish the display mode to the Model window config"
+    },
+    {
+      "id": "worldPick",
+      "execution": "bounded",
+      "feature": "select the picked recovered camera by moving the time cursor"
+    },
+    {
+      "id": "previousCamera",
+      "execution": "bounded",
+      "feature": "select the recovered camera before the selected one"
+    },
+    {
+      "id": "nextCamera",
+      "execution": "bounded",
+      "feature": "select the recovered camera after the selected one"
+    },
+    {
+      "id": "viewCamera",
+      "execution": "bounded",
+      "feature": "look through the selected recovered camera or return to the free view"
+    },
+    {
+      "id": "exportMeshFile",
+      "execution": "bounded",
+      "feature": "write the mesh file in resumable turns and publish it as one segmented download"
+    },
+    {
       "id": "importModel",
       "execution": "bounded",
       "feature": "request one host model or document file"
@@ -467,8 +691,8 @@
     "ownedInterface": "RemodelingRetainedCatalogOracle",
     "runtimeDependency": false,
     "expected": {
-      "routes": 40,
-      "bounded": 40,
+      "routes": 64,
+      "bounded": 64,
       "resumable": 0,
       "unique": true
     }

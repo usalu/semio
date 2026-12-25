@@ -8234,8 +8234,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -18005,6 +18007,7 @@ dependencies = [
  "semio-framework-icon-contract",
  "semio-framework-value",
  "semio-ui-contract",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]

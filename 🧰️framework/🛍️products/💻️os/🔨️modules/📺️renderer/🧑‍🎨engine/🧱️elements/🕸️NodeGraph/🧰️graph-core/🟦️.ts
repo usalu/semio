@@ -301,7 +301,7 @@ export function portHandleId(port: NodeGraphPortRecord): string {
 //#endregion Parsing
 
 //#region Keyboard
-function isEditableGraphKeyTarget(target: EventTarget | null): boolean {
+export function isEditableGraphKeyTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;

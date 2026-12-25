@@ -19,6 +19,20 @@
       ]
     },
     {
+      "name": "undo, then the clipboard, then the selection make the edit menu",
+      "entries": [
+        { "id": "selectAll", "category": "selection" },
+        { "id": "cut", "category": "edit" },
+        { "id": "copy", "category": "edit" },
+        { "id": "paste", "category": "edit" },
+        { "id": "undo", "category": "history" },
+        { "id": "clearSelection", "category": "selection" }
+      ],
+      "expected": [
+        { "id": "edit", "en": "Edit", "de": "Bearbeiten", "sections": [["undo"], ["cut", "copy", "paste"], ["selectAll", "clearSelection"]] }
+      ]
+    },
+    {
       "name": "categories no menu names go under actions, an id is listed once",
       "entries": [
         { "id": "simplify", "category": "document" },

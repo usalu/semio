@@ -1,0 +1,166 @@
+{
+ "cases": [
+  {
+   "name": "live reds in staged files, the caused error in an unstaged declaration: only its cause is left out",
+   "stages": [
+    {
+     "id": "keys",
+     "paths": [
+      "lib/keys.ts"
+     ]
+    },
+    {
+     "id": "mcp",
+     "paths": [
+      "lib/mcp.ts"
+     ]
+    },
+    {
+     "id": "free",
+     "paths": [
+      "lib/free.ts"
+     ]
+    },
+    {
+     "id": "census",
+     "paths": [
+      "lib/census.ts"
+     ]
+    }
+   ],
+   "reds": [
+    {
+     "file": "lib/keys.ts",
+     "code": "TS2769"
+    },
+    {
+     "file": "lib/mcp.ts",
+     "code": "TS2345"
+    }
+   ],
+   "causes": [
+    {
+     "stage": "census",
+     "file": "lib/mesh.d.ts"
+    }
+   ],
+   "expect": {
+    "landed": [
+     "keys",
+     "mcp",
+     "free"
+    ],
+    "left": [
+     "census"
+    ],
+    "runs": 3
+   }
+  },
+  {
+   "name": "a caused error in a staged file blames its stage beside live reds",
+   "stages": [
+    {
+     "id": "keys",
+     "paths": [
+      "lib/keys.ts"
+     ]
+    },
+    {
+     "id": "mcp",
+     "paths": [
+      "lib/mcp.ts"
+     ]
+    },
+    {
+     "id": "free",
+     "paths": [
+      "lib/free.ts"
+     ]
+    },
+    {
+     "id": "census",
+     "paths": [
+      "lib/census.ts"
+     ]
+    }
+   ],
+   "reds": [
+    {
+     "file": "lib/keys.ts",
+     "code": "TS2769"
+    },
+    {
+     "file": "lib/mcp.ts",
+     "code": "TS2345"
+    }
+   ],
+   "causes": [
+    {
+     "stage": "mcp",
+     "file": "lib/mcp.ts"
+    }
+   ],
+   "expect": {
+    "landed": [
+     "keys",
+     "free",
+     "census"
+    ],
+    "left": [
+     "mcp"
+    ],
+    "runs": 2
+   }
+  },
+  {
+   "name": "only live reds: everything lands in one run",
+   "stages": [
+    {
+     "id": "keys",
+     "paths": [
+      "lib/keys.ts"
+     ]
+    },
+    {
+     "id": "mcp",
+     "paths": [
+      "lib/mcp.ts"
+     ]
+    },
+    {
+     "id": "free",
+     "paths": [
+      "lib/free.ts"
+     ]
+    },
+    {
+     "id": "census",
+     "paths": [
+      "lib/census.ts"
+     ]
+    }
+   ],
+   "reds": [
+    {
+     "file": "lib/keys.ts",
+     "code": "TS2769"
+    },
+    {
+     "file": "lib/mcp.ts",
+     "code": "TS2345"
+    }
+   ],
+   "causes": [],
+   "expect": {
+    "landed": [
+     "keys",
+     "mcp",
+     "free",
+     "census"
+    ],
+    "left": [],
+    "runs": 1
+   }
+  }
+ ]
+}

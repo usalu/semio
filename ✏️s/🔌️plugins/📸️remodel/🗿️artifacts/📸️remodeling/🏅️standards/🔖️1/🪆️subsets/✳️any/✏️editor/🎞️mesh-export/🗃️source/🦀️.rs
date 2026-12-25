@@ -1,5 +1,5 @@
 //! 🗃️ Incrementally indexes original bounded Remodel mesh leaves for borrowed GLB reads.
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{mesh_leaf_full_units, mesh_leaf_scalar, mesh_leaf_units, remodeling_durable_chunk, MESH_LEAF_PACKED, RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{Placement, mesh_leaf_full_units, mesh_leaf_scalar, mesh_leaf_units, remodeling_durable_chunk, MESH_LEAF_PACKED, RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild};
 use semio_framework_mesh_engine::io::binary::stream::GlbSource;
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
 use std::{cmp::Ordering, mem::size_of};
@@ -11,7 +11,8 @@ const MAX_TEXTURE_BYTES: usize = 32 << 20;
 const BOX_ID: &str = "remodeling-mesh-constant-box";
 const CONTENT_PREFIX: &[u8] = b"remodeling-mesh-content:";
 
-pub(super) fn constant_mesh(id: &str) -> (bool, bool, u64) {
+/// 🧊️ Whether an id names the constant empty or box mesh, with the work spent comparing.
+pub fn constant_mesh(id: &str) -> (bool, bool, u64) {
     fn equal(actual: &[u8], expected: &[u8], work: &mut u64) -> bool {
         *work += 1;
         if actual.len() != expected.len() { return false; }
@@ -228,13 +229,19 @@ impl MeshIndex {
     }
 
     /// 🔎️ Borrows the exact immutable artifacts supplied by the original metered lookup.
-    pub fn source<'a>(&'a self, original: Option<&'a RemodelingDurableArtifact>, texture: Option<&'a RemodelingDurableArtifact>) -> MeshSource<'a> { MeshSource { index: self, original, texture } }
+    pub fn source<'a>(&'a self, original: Option<&'a RemodelingDurableArtifact>, texture: Option<&'a RemodelingDurableArtifact>) -> MeshSource<'a> { MeshSource { index: self, original, texture, placement: Placement::default() } }
 }
 
 /// 🧊️ Read-only scalar projection over an indexed immutable snapshot.
-pub struct MeshSource<'a> { index: &'a MeshIndex, original: Option<&'a RemodelingDurableArtifact>, texture: Option<&'a RemodelingDurableArtifact> }
+pub struct MeshSource<'a> { index: &'a MeshIndex, original: Option<&'a RemodelingDurableArtifact>, texture: Option<&'a RemodelingDurableArtifact>, placement: Placement }
 
 impl MeshSource<'_> {
+    /// 📍️ Reads positions and normals where `placement` puts them.
+    pub fn placed(mut self, placement: &Placement) -> Self {
+        self.placement = placement.clone();
+        self
+    }
+
     fn scalar(&self, tag: usize, at: usize, work: &mut u64) -> Option<u32> {
         *work += 1;
         if at >= self.index.counts[tag] { return None; }
@@ -247,6 +254,21 @@ impl MeshSource<'_> {
         let mut value = [0.0; N];
         for (axis, part) in value.iter_mut().enumerate() { *part = f32::from_bits(self.scalar(tag, start.checked_add(axis)?, work)?); }
         Some(value)
+    }
+
+    /// 🎨️ Whether every vertex carries a colour.
+    pub fn has_colors(&self) -> bool { self.index.counts[2] != 0 }
+
+    /// 🖌️ The colour of one vertex as bytes, without any alpha the content carries.
+    pub fn color(&self, vertex: usize) -> (Option<[u8; 3]>, u64) {
+        let stride = self.index.counts[2] / (self.index.counts[0] / 3).max(1);
+        let mut work = 0;
+        let mut color = [0; 3];
+        for (axis, part) in color.iter_mut().enumerate() {
+            let Some(bits) = self.scalar(2, vertex * stride + axis, &mut work) else { return (None, work) };
+            *part = (f32::from_bits(bits).clamp(0.0, 1.0) * 255.0).round() as u8;
+        }
+        (Some(color), work)
     }
 }
 
@@ -262,8 +284,8 @@ impl GlbSource for MeshSource<'_> {
     fn has_normals(&self) -> bool { self.index.counts[1] == self.index.counts[0] }
     fn has_uvs(&self) -> bool { self.index.counts[4] != 0 }
     fn uv(&self, vertex: usize) -> (Option<[f32; 2]>, u64) { let mut work = 0; let value = self.vector(4, vertex, &mut work); (value, work) }
-    fn position(&self, vertex: usize) -> (Option<[f32; 3]>, u64) { let mut work = 0; let value = self.vector(0, vertex, &mut work); (value, work) }
-    fn normal(&self, vertex: usize) -> (Option<[f32; 3]>, u64) { let mut work = 0; let value = self.vector(1, vertex, &mut work); (value, work) }
+    fn position(&self, vertex: usize) -> (Option<[f32; 3]>, u64) { let mut work = 0; let value = self.vector(0, vertex, &mut work).map(|point: [f32; 3]| self.placement.world(point.map(f64::from)).map(|value| value as f32)); (value, work) }
+    fn normal(&self, vertex: usize) -> (Option<[f32; 3]>, u64) { let mut work = 0; let turn = Placement { rotation_wxyz: self.placement.rotation_wxyz, ..Placement::default() }; let value = self.vector(1, vertex, &mut work).map(|normal: [f32; 3]| turn.world(normal.map(f64::from)).map(|value| value as f32)); (value, work) }
     fn index(&self, index: usize) -> (Option<u32>, u64) { let mut work = 0; let value = self.scalar(3, index, &mut work); (value, work) }
     fn texture_len(&self) -> usize { self.index.texture_len }
     fn texture_run(&self, at: usize) -> Option<&[u8]> {

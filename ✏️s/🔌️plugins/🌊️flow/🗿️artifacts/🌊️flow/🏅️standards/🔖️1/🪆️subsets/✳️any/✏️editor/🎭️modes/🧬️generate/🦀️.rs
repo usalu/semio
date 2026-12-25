@@ -42,7 +42,7 @@ pub fn definition() -> ModeDefinition {
 pub fn layout() -> NamedLayout {
     create_named_layout(
         FLOW_PLAY_LAYOUT_GENERATE,
-        "Generate",
+        LocalizedLabel::native("Generate", "Generieren"),
         create_default_layout(
             &[FLOW_PLAY_WINDOW_GENERATIONS.into(), FLOW_PLAY_WINDOW_GENERATE_FORM.into(), FLOW_PLAY_WINDOW_GENERATE_PREVIEW.into()], Axis::Horizontal,
             Some(&[0.22, 0.43, 0.35]),

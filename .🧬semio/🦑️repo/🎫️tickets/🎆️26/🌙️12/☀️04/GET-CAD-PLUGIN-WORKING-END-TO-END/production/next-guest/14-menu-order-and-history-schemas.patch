@@ -1,0 +1,53 @@
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️replace-annotation/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️replace-annotation/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️replace-annotation/🧬️schema/🔣️.json	2026-12-25 09:40:02
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️replace-annotation/🧬️schema/🔣️.json	2026-12-25 09:40:02
+@@ -82,14 +82,14 @@
+               "objectId": {
+                 "type": "string",
+                 "x-semio-ui": {
+-                  "widget": "text",
++                  "widget": "reference",
+                   "role": "target",
+                   "label": {
+                     "en": "Object",
+                     "de": "Objekt"
+                   },
+                   "group": "target",
+-                  "order": 10
++                  "order": 10, "ref": {"kind": "object"}
+                 }
+               },
+               "fraction": {
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗒️create-annotation/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗒️create-annotation/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗒️create-annotation/🧬️schema/🔣️.json	2026-12-25 09:40:02
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗒️create-annotation/🧬️schema/🔣️.json	2026-12-25 09:40:02
+@@ -82,14 +82,14 @@
+               "objectId": {
+                 "type": "string",
+                 "x-semio-ui": {
+-                  "widget": "text",
++                  "widget": "reference",
+                   "role": "target",
+                   "label": {
+                     "en": "Object",
+                     "de": "Objekt"
+                   },
+                   "group": "target",
+-                  "order": 10
++                  "order": 10, "ref": {"kind": "object"}
+                 }
+               },
+               "fraction": {
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 06:52:24
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 06:52:24
+@@ -538,8 +538,8 @@
+                 let menu = cad_menu_choices(menu, "setSectionPlane", "mode", "scissors", &CAD_SECTION_WORDS, &words).separator();
+                 cad_menu_choices(menu, "setPickFilter", "filter", "mouse-pointer", &CAD_PICK_FILTER_WORDS, &words)
+             })
+-            .destructive_command("deleteObject")
+             .destructive_command("deleteAnnotation")
++            .destructive_command("deleteObject")
+             .build()
+     }
+ 

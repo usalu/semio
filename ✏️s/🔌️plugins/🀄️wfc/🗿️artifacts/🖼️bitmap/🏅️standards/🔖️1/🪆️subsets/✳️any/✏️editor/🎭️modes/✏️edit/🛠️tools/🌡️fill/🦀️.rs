@@ -382,15 +382,15 @@ impl FillReason {
 
     fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::Cancelled | Self::KeptContradiction => ToolRunVerdict::Warning,
-            Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
+            Self::Collapsed => ToolRunVerdict::Success,
+            Self::Cancelled => ToolRunVerdict::Warning,
+            Self::Contradiction | Self::KeptContradiction | Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
         }
     }
 
     fn template(self) -> LocalizedLabel {
         match self {
-            Self::Collapsed => LocalizedLabel::native("Collapsed", "Kollabiert"),
+            Self::Collapsed => LocalizedLabel::native("Collapsed: {0} pixels decided", "Kollabiert: {0} Pixel entschieden"),
             Self::Contradiction => LocalizedLabel::native("No solution fits these rules. Relax a rule or remove a pin, then solve again.", "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten."),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
             Self::KeptContradiction => LocalizedLabel::native("No solution: keeping the shown pixels may be the reason. Solve again to start without them.", "Keine Lösung: Die beibehaltenen Pixel können der Grund sein. Erneut lösen, um ohne sie zu beginnen."),
@@ -485,6 +485,7 @@ pub struct BitmapFillRunJob {
     outbox: std::collections::VecDeque<BitmapFillPayload>,
     outbox_tick: Option<(FillStage, FillReason, ToolRunState)>,
     commit_due: bool,
+    undelivered: bool,
     asked: u64,
     held: Vec<(u32, u8)>,
     retired: Vec<engine::job::WfcJob<engine::grid2d::Grid2dTopology>>,
@@ -532,6 +533,7 @@ impl BitmapFillRunJob {
             outbox: Default::default(),
             outbox_tick: None,
             commit_due: false,
+            undelivered: false,
             asked: ask.serial,
             held: Vec::new(),
             retired: Vec::new(),
@@ -618,7 +620,8 @@ impl BitmapFillRunJob {
                 continue;
             }
             let chosen = domain.first_set().filter(|_| domain.count_ones() == 1).map(|pattern| parts.decoder.anchor_tile(pattern).get() as u8);
-            let decided = chosen.filter(|_| self.scoped.as_ref().is_none_or(|scope| scope.contains(&(index as u32))));
+            let held = self.held.binary_search_by_key(&(index as u32), |held| held.0).ok().map(|at| self.held[at].1);
+            let decided = held.or_else(|| chosen.filter(|_| self.scoped.as_ref().is_none_or(|scope| scope.contains(&(index as u32)))));
             let mut cell = BitmapFillCell { decided: decided.is_some(), color: decided.unwrap_or_default(), ..Default::default() };
             if cells <= BOARD_MAXIMUM_CELLS {
                 let shares = crate::inferences::bitmap_color_shares(&parts.model, &parts.decoder, domain);
@@ -706,8 +709,8 @@ impl BitmapFillRunJob {
             self.last_payload = Some(payload);
         }
         self.publication = Some(engine::job::Publication::new(engine::job::PublicationKind::Preview, bytes, Vec::new()));
-        if last && std::mem::take(&mut self.commit_due) {
-            self.commit_solve();
+        if last {
+            self.undelivered = std::mem::take(&mut self.commit_due);
         }
         FillRun::Staged
     }
@@ -736,7 +739,7 @@ impl BitmapFillRunJob {
         Some(parts.decoder.anchor_tile(engine::ids::PatternId(pattern)).get())
     }
 
-    /// 📤️ Hands the finished result to the editor, in parts when one message would be too large.
+    /// 📤️ Hands the finished result to the editor once its final tick is delivered, in parts when one message would be too large.
     fn commit_solve(&mut self) {
         let Some(head) = self.last_payload.as_ref() else { return };
         let mut solve = self.board.view(head).to_set_solve();
@@ -883,7 +886,12 @@ impl BitmapFillRunJob {
                 }
             }
             PrepStage::Child => self.drain_child(context),
-            PrepStage::Done => FillRun::Complete,
+            PrepStage::Done => {
+                if std::mem::take(&mut self.undelivered) {
+                    self.commit_solve();
+                }
+                FillRun::Complete
+            }
         }
     }
 
@@ -941,13 +949,11 @@ impl InteractiveJob for BitmapFillRunJob {
     }
 
     fn begin_close(&mut self) {
-        if !matches!(self.prep, PrepStage::Done) {
-            BitmapFillFolds::retire(self.identity.id);
-        }
         BitmapFillAsks::close(self.identity.id, self.identity.generation);
         self.closing = true;
         self.outbox.clear();
         self.commit_due = false;
+        self.undelivered = false;
         self.pending_tick = false;
         self.pending_finish = None;
         if let Some(child) = &mut self.child {

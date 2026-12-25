@@ -1,0 +1,319 @@
+{
+ "cut": {
+  "count": 7,
+  "path": {
+   "unit": "Prüfstände/🧰️Übersicht/",
+   "repeat": 100
+  },
+  "en": {
+   "head": "7 source paths differ between",
+   "tail": "Publish, restore or retire them."
+  },
+  "de": {
+   "head": "7 Quellpfade weichen zwischen",
+   "tail": "Veröffentlichen, wiederherstellen oder ausmustern."
+  }
+ },
+ "record": {
+  "version": 1,
+  "wallMs": 5,
+  "pid": 7,
+  "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "store": "ok",
+  "storeSinceMs": 3,
+  "pending": null,
+  "failures": [],
+  "trust": {
+   "scope": "shared-source",
+   "verifiedMs": null,
+   "lostMs": null,
+   "lostKind": null
+  }
+ },
+ "sift": [
+  {
+   "name": "one long German text is dropped among good ones",
+   "findings": [
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "Ä",
+      "repeat": 10,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "apply-quarantined",
+     "en": "Paused.",
+     "de": {
+      "unit": "ü",
+      "repeat": 1025,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "torn-restored",
+     "en": "Paused.",
+     "de": {
+      "unit": "ö",
+      "repeat": 1023,
+      "tail": "🧰"
+     }
+    }
+   ],
+   "kept": [
+    "publish-paused",
+    "torn-restored"
+   ],
+   "dropped": [
+    1
+   ]
+  },
+  {
+   "name": "an emoji counts as one character at the limit",
+   "findings": [
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "🧰",
+      "repeat": 1024,
+      "tail": ""
+     }
+    }
+   ],
+   "kept": [
+    "publish-paused"
+   ],
+   "dropped": []
+  },
+  {
+   "name": "nothing but broken findings leaves no list",
+   "findings": [
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "🧰",
+      "repeat": 1025,
+      "tail": ""
+     }
+    }
+   ],
+   "kept": [],
+   "dropped": [
+    0
+   ]
+  },
+  {
+   "name": "at most eight findings are listed",
+   "findings": [
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    },
+    {
+     "version": 1,
+     "origin": "m",
+     "reason": "rate",
+     "count": 1,
+     "sinceMs": 1,
+     "sample": [
+      "a/b"
+     ],
+     "kind": "publish-paused",
+     "en": "Paused.",
+     "de": {
+      "unit": "a",
+      "repeat": 1,
+      "tail": ""
+     }
+    }
+   ],
+   "kept": [
+    "publish-paused",
+    "publish-paused",
+    "publish-paused",
+    "publish-paused",
+    "publish-paused",
+    "publish-paused",
+    "publish-paused",
+    "publish-paused"
+   ],
+   "dropped": []
+  }
+ ]
+}

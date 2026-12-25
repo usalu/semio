@@ -128,6 +128,8 @@ pub struct ReconstructionRunJob {
     /// 🧭️ Cameras and points of the normalized reconstruction shown again so far, while that is going on.
     reframing: Option<usize>,
     depth_maps_seen: usize,
+    /// 🌡️ Reads the size of the guest's linear memory; absent off wasm.
+    pub(super) memory: fn() -> Option<usize>,
 }
 
 /// 📉️ Whether a run placed fewer than half of its accepted photos, which its result alone does not show.
@@ -193,6 +195,7 @@ impl ReconstructionRunJob {
             placement_reported: false,
             reframing: None,
             depth_maps_seen: 0,
+            memory: semio_framework_trace::guest_linear_memory_bytes,
         }
     }
 
@@ -233,6 +236,13 @@ impl ReconstructionRunJob {
 
     fn upsert(&mut self, key: u64, reason: ReconstructionRunReason, subject: ToolRunTraceSubject) {
         debug_assert!(RECONSTRUCTION_TRACED_REASONS.contains(&reason), "a traced reason reads complete without arguments");
+        let subject = match (&self.scene, subject) {
+            (Some(scene), ToolRunTraceSubject::Instance3d { mesh, position, rotation, scale }) => {
+                let (position, rotation, scale) = placed_instance(&scene.placement, position, rotation, scale);
+                ToolRunTraceSubject::Instance3d { mesh, position, rotation, scale }
+            }
+            (_, subject) => subject,
+        };
         if self.live() {
             self.writer.upsert(key, reason.verdict(), reason.code(), subject);
         }
@@ -513,6 +523,7 @@ impl ReconstructionRunJob {
     }
 
     fn fault(&mut self, reason: ReconstructionRunReason, args: &[u64]) {
+        self.replay_to = self.replay_to.min(self.decisions);
         self.step(reason, args);
         self.phase = RunPhase::Settled;
         self.owed.push_back(Owed::Fault);
@@ -520,6 +531,10 @@ impl ReconstructionRunJob {
 
     /// 🦶️ One bounded unit of the current phase; `true` when it completed a decision.
     pub(super) fn advance(&mut self) -> Result<bool, &'static str> {
+        if let Some(bytes) = self.past_memory_ceiling() {
+            self.fault(ReconstructionRunReason::MemoryCeiling, &[bytes as u64 >> 20, semio_framework_trace::guest_linear_memory_grant_bytes() as u64 >> 20]);
+            return Ok(true);
+        }
         match self.phase {
             RunPhase::Ingest { .. } => self.advance_ingest(),
             RunPhase::Pipeline => self.advance_pipeline(),
@@ -527,6 +542,15 @@ impl ReconstructionRunJob {
             RunPhase::Products(_) => self.advance_products(),
             RunPhase::Settled => Ok(false),
         }
+    }
+
+    /// 🛑️ The linear memory in use once it has reached the refusal share of the grant, past which a guest does no
+    /// further unbounded work: the run ends with its reason while the worker can still say it.
+    fn past_memory_ceiling(&self) -> Option<usize> {
+        if matches!(self.phase, RunPhase::Settled) {
+            return None;
+        }
+        (self.memory)().filter(|bytes| *bytes >= semio_framework_trace::guest_linear_memory_refusal_ceiling_bytes())
     }
 
     fn advance_ingest(&mut self) -> Result<bool, &'static str> {
@@ -822,8 +846,8 @@ impl ReconstructionRunJob {
                 Ok(true) => self.decide(),
                 Ok(false) => {}
                 Err(_) => {
-                    self.phase = RunPhase::Settled;
-                    self.owed.push_back(Owed::Fault);
+                    let stage = u64::from(self.stage.index()) + 1;
+                    self.fault(ReconstructionRunReason::PipelineFailed, &[stage]);
                 }
             }
         }

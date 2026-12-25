@@ -141,9 +141,10 @@ pub fn artifact_profile_lto(mode: &str, target: &str, compositions: &[String]) -
 }
 
 /// 🧾️ Emits the bounded stable cargo CLI selectors of one request for one workspace; the schema admits the request and the authored policy derives every value.
-pub fn render_json(value: &Json, owner: &str, kind: Kind) -> Result<Rendered, String> {
+pub fn render_json(value: &Json, owner: &str, kind: Kind, compute: &[String]) -> Result<Rendered, String> {
     let policy = policy()?;
-    let input = Json::obj().with("owner", Json::str(owner)).with("kind", Json::str(kind.wire()));
+    let mut input = Json::obj().with("owner", Json::str(owner)).with("kind", Json::str(kind.wire()));
+    if !compute.is_empty() { input = input.with("compute", Json::Arr(compute.iter().map(|name| Json::str(name)).collect())); }
     if !policy.checks.request.is_valid_json(&value.compact()) || !policy.checks.manifest.is_valid_json(&input.compact()) { return Err(CLOSED_INPUTS.into()); }
     let request = Request::read(value);
     let authored: &[Constraint] = if kind == Kind::Repository { &policy.owners.iter().find(|(name, _)| name == owner).ok_or("Registered actual Cargo profile workspace owner required")?.1 } else { &[] };
@@ -153,6 +154,7 @@ pub fn render_json(value: &Json, owner: &str, kind: Kind) -> Result<Rendered, St
     let mut overrides: Vec<(String, String)> = Vec::new();
     let mut put = |name: &str, level: &str| match overrides.iter_mut().find(|(seen, _)| seen == name) { Some(row) => row.1 = level.to_owned(), None => overrides.push((name.to_owned(), level.to_owned())) };
     for item in authored { if if wasm { item.origin == "wasm" || prototype } else { item.origin == "native" && prototype } { put(&item.package, &item.opt_level); } }
+    if request.mode == "release" && role == "component" { for name in compute { put(name, "3"); } }
     if prototype && request.producer == "browser-canvas" { for name in &policy.browser { put(name, "3"); } }
     if overrides.len() > number(&policy.protocol, "maximumPackageRows") { return Err("Combined package constraint capacity exceeded".into()); }
     overrides.sort_by(|a, b| compare(&a.0, &b.0));
@@ -192,7 +194,7 @@ pub fn render_json(value: &Json, owner: &str, kind: Kind) -> Result<Rendered, St
 }
 
 /// 🧾️ Emits the selectors of a typed request.
-pub fn render(request: &Request, owner: &str, kind: Kind) -> Result<Rendered, String> { render_json(&request.to_json(), owner, kind) }
+pub fn render(request: &Request, owner: &str, kind: Kind, compute: &[String]) -> Result<Rendered, String> { render_json(&request.to_json(), owner, kind, compute) }
 
 /// 🏷️ The cargo profile a build mode selects.
 pub fn cargo_profile(mode: &str) -> Result<&'static str, String> { match mode { "prototype" => Ok("prototype"), "release" => Ok("release"), _ => Err("Build mode must be prototype or release".into()) } }

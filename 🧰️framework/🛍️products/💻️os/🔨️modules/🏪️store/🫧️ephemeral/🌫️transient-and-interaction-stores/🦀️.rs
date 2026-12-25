@@ -97,6 +97,16 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
         }
     }
 
+    /// 🌡️ Enough returned reads wait that the pump runs ahead of its rotation.
+    pub fn returned_reads_under_pressure(&self) -> bool {
+        self.reads.as_ref().is_some_and(|reads| reads.returned_under_pressure())
+    }
+
+    /// 🚰️ A turn may still take its read; otherwise it waits for the returned-read pump.
+    pub fn snapshot_read_headroom(&self) -> bool {
+        self.reads.as_ref().is_none_or(|reads| reads.has_headroom())
+    }
+
     /// 🧾️ A returned read, or its active retirement, still awaits the returned-read pump.
     pub fn returned_read_pending(&self) -> bool {
         self.active_returned_read.is_some() || self.reads.as_ref().is_some_and(|reads| reads.has_returned())

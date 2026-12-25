@@ -1,0 +1,527 @@
+{
+  "model": {
+    "zones": [
+      {
+        "id": 1,
+        "name": "Office #2"
+      },
+      {
+        "id": 2,
+        "name": "Lab"
+      },
+      {
+        "id": 3,
+        "name": "Büro"
+      }
+    ],
+    "surfaces": [
+      {
+        "id": 4,
+        "name": "Wand Süd",
+        "zoneId": 2
+      },
+      {
+        "id": 5,
+        "name": "Lab",
+        "zoneId": 1
+      }
+    ],
+    "outputVariables": [
+      {
+        "name": "Zone Foo",
+        "key": "*"
+      },
+      {
+        "name": "Zone Foo",
+        "key": "Lab"
+      }
+    ]
+  },
+  "targets": [
+    {
+      "collection": null,
+      "text": "Office #2",
+      "expected": [
+        "1"
+      ]
+    },
+    {
+      "collection": null,
+      "text": "Lab",
+      "expected": [
+        "2"
+      ]
+    },
+    {
+      "collection": "surfaces",
+      "text": "Lab",
+      "expected": [
+        "5"
+      ]
+    },
+    {
+      "collection": "zones",
+      "text": "Lab",
+      "expected": [
+        "2"
+      ]
+    },
+    {
+      "collection": "airflow_network",
+      "text": "Büro",
+      "expected": [
+        "3"
+      ]
+    },
+    {
+      "collection": null,
+      "text": "Wand Süd",
+      "expected": [
+        "4"
+      ]
+    },
+    {
+      "collection": null,
+      "text": "Büro #4",
+      "expected": [
+        "4"
+      ]
+    },
+    {
+      "collection": null,
+      "text": "Office #2 #3",
+      "expected": [
+        "3"
+      ]
+    },
+    {
+      "collection": null,
+      "text": "#4 + #5",
+      "expected": [
+        "4",
+        "5"
+      ]
+    },
+    {
+      "collection": null,
+      "text": "#99",
+      "expected": []
+    },
+    {
+      "collection": null,
+      "text": "Nobody",
+      "expected": []
+    },
+    {
+      "collection": null,
+      "text": "Zone Foo [Lab]",
+      "expected": [
+        "o1"
+      ]
+    },
+    {
+      "collection": null,
+      "text": "Zone Foo",
+      "expected": [
+        "o0",
+        "o1"
+      ]
+    }
+  ],
+  "lists": [
+    {
+      "name": "empty",
+      "syntheticWeather": false,
+      "notes": [],
+      "ignoredOutputs": [],
+      "maxBytes": 512,
+      "en": [
+        {
+          "label": "No findings",
+          "description": "",
+          "targets": null,
+          "additive": false
+        }
+      ],
+      "de": [
+        {
+          "label": "Keine Befunde",
+          "description": "",
+          "targets": null,
+          "additive": false
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "syntheticWeather": true,
+      "ignoredOutputs": [
+        "Zone Foo [Lab]",
+        "Zone Bar"
+      ],
+      "maxBytes": 512,
+      "notes": [
+        {
+          "code": "zone-multiplier",
+          "ignored": false,
+          "collection": "zones",
+          "entities": [
+            "Office #2",
+            "Lab"
+          ]
+        },
+        {
+          "code": "surface-multiplier",
+          "ignored": true,
+          "collection": "surfaces",
+          "entities": [
+            "Lab",
+            "Gone"
+          ]
+        },
+        {
+          "code": "people",
+          "ignored": false,
+          "collection": "people",
+          "entities": [
+            "Büro #4"
+          ]
+        },
+        {
+          "code": "adjacency-pair",
+          "ignored": true,
+          "collection": "adjacency_pairs",
+          "entities": [
+            "#4 + #5"
+          ]
+        }
+      ],
+      "en": [
+        {
+          "label": "No weather file: the run used synthetic weather.",
+          "description": "Approximated",
+          "targets": null,
+          "additive": false
+        },
+        {
+          "label": "The zone multiplier scales the air volume and the run totals, not the surfaces, gains or loads the zone is solved with.",
+          "description": "Approximated · 2 objects",
+          "targets": [
+            "1",
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Office #2",
+          "description": "",
+          "targets": [
+            "1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Lab",
+          "description": "",
+          "targets": [
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "The surface multiplier is ignored.",
+          "description": "Ignored · 2 objects",
+          "targets": [
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Lab",
+          "description": "",
+          "targets": [
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Gone",
+          "description": "Not found in the model",
+          "targets": null,
+          "additive": false
+        },
+        {
+          "label": "People are simulated at office activity; activity schedule and heat fractions are ignored.",
+          "description": "Approximated · 1 object",
+          "targets": [
+            "4"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Büro #4",
+          "description": "",
+          "targets": [
+            "4"
+          ],
+          "additive": false
+        },
+        {
+          "label": "The adjacency pair has no matching interzone boundary and is ignored.",
+          "description": "Ignored · 1 object",
+          "targets": [
+            "4",
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ #4 + #5",
+          "description": "",
+          "targets": [
+            "4",
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "Requested output variable is not published.",
+          "description": "Ignored · 2 objects",
+          "targets": [
+            "o1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Zone Foo [Lab]",
+          "description": "",
+          "targets": [
+            "o1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Zone Bar",
+          "description": "Not found in the model",
+          "targets": null,
+          "additive": false
+        }
+      ],
+      "de": [
+        {
+          "label": "Keine Wetterdatei: Der Lauf verwendete synthetisches Wetter.",
+          "description": "Angenähert",
+          "targets": null,
+          "additive": false
+        },
+        {
+          "label": "Der Zonenmultiplikator skaliert das Luftvolumen und die Laufsummen, nicht die Flächen, Gewinne oder Lasten, mit denen die Zone gelöst wird.",
+          "description": "Angenähert · 2 Objekte",
+          "targets": [
+            "1",
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Office #2",
+          "description": "",
+          "targets": [
+            "1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Lab",
+          "description": "",
+          "targets": [
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "Der Flächenmultiplikator wird ignoriert.",
+          "description": "Ignoriert · 2 Objekte",
+          "targets": [
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Lab",
+          "description": "",
+          "targets": [
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Gone",
+          "description": "Im Modell nicht gefunden",
+          "targets": null,
+          "additive": false
+        },
+        {
+          "label": "Personen werden mit Büroaktivität simuliert; Aktivitätszeitplan und Wärmeanteile werden ignoriert.",
+          "description": "Angenähert · 1 Objekt",
+          "targets": [
+            "4"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Büro #4",
+          "description": "",
+          "targets": [
+            "4"
+          ],
+          "additive": false
+        },
+        {
+          "label": "Das Nachbarschaftspaar hat keine passende Zwischenzonen-Randbedingung und wird ignoriert.",
+          "description": "Ignoriert · 1 Objekt",
+          "targets": [
+            "4",
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ #4 + #5",
+          "description": "",
+          "targets": [
+            "4",
+            "5"
+          ],
+          "additive": false
+        },
+        {
+          "label": "Angeforderte Ausgabevariable wird nicht veröffentlicht.",
+          "description": "Ignoriert · 2 Objekte",
+          "targets": [
+            "o1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Zone Foo [Lab]",
+          "description": "",
+          "targets": [
+            "o1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Zone Bar",
+          "description": "Im Modell nicht gefunden",
+          "targets": null,
+          "additive": false
+        }
+      ]
+    },
+    {
+      "name": "batched",
+      "syntheticWeather": false,
+      "ignoredOutputs": [],
+      "maxBytes": 70,
+      "notes": [
+        {
+          "code": "zone-floor-area-flag",
+          "ignored": true,
+          "collection": "zones",
+          "entities": [
+            "Office #2",
+            "Lab",
+            "Büro"
+          ]
+        }
+      ],
+      "en": [
+        {
+          "label": "The zone is excluded from the total floor area but the flag has no effect.",
+          "description": "Ignored · 3 objects · selects 1–2 of 3",
+          "targets": [
+            "1",
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "Add objects 3–3 of 3 to the selection",
+          "description": "",
+          "targets": [
+            "3"
+          ],
+          "additive": true
+        },
+        {
+          "label": "↳ Office #2",
+          "description": "",
+          "targets": [
+            "1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Lab",
+          "description": "",
+          "targets": [
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Büro",
+          "description": "",
+          "targets": [
+            "3"
+          ],
+          "additive": false
+        }
+      ],
+      "de": [
+        {
+          "label": "Die Zone ist von der Gesamtfläche ausgenommen, die Markierung hat aber keine Wirkung.",
+          "description": "Ignoriert · 3 Objekte · wählt 1–2 von 3",
+          "targets": [
+            "1",
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "Objekte 3–3 von 3 zur Auswahl hinzufügen",
+          "description": "",
+          "targets": [
+            "3"
+          ],
+          "additive": true
+        },
+        {
+          "label": "↳ Office #2",
+          "description": "",
+          "targets": [
+            "1"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Lab",
+          "description": "",
+          "targets": [
+            "2"
+          ],
+          "additive": false
+        },
+        {
+          "label": "↳ Büro",
+          "description": "",
+          "targets": [
+            "3"
+          ],
+          "additive": false
+        }
+      ]
+    }
+  ]
+}

@@ -50,6 +50,16 @@ pub fn crate_key(crates: &[String]) -> String {
     semio_framework_hash::sha256_hex(text.as_bytes())[..12].to_owned()
 }
 
+#[path = "🌳️source-root/🦀️.rs"]
+pub mod source_root;
+
+/// 🌳️ The folder name a tree outside the repository gets inside a lane, `None` for the repository's own sources.
+pub fn source_folder(repository: &Path, cargo: &[String]) -> Option<String> {
+    let current = std::env::current_dir().ok()?;
+    let checkout = |at: &Path| at.join("package.json").is_file() && at.join("📋️project.json").is_file();
+    source_root::foreign_source(repository, &current, cargo, &checkout).map(|source| format!("r-{}", workspace_key(&source)))
+}
+
 /// 🗺️ The key of a Cargo workspace: the same directory always gives the same key, whatever its spelling.
 pub fn workspace_key(workspace: &Path) -> String {
     let absolute = std::path::absolute(workspace).unwrap_or_else(|_| workspace.to_owned());

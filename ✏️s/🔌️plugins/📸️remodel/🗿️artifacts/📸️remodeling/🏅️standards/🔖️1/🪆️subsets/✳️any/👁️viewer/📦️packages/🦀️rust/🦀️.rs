@@ -24,6 +24,8 @@ pub mod viewer {
                         #[path = "../../🎭️modes/👁️view/🪟️windows/🧊️model/🦀️.rs"]
                         mod component;
                         pub use component::*;
+                        #[path = "../../🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🦀️.rs"]
+                        pub mod config;
                     }
                 }
             }

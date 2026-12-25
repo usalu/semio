@@ -152,6 +152,12 @@ export interface TreeCheckboxProps {
   ariaLabel?: string;
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
+  /** 🔤️ Visible words next to the box; clicking them toggles it. */
+  text?: string;
+  /** 🚨️ Required and validity state of a surrounding field. */
+  ariaRequired?: boolean;
+  ariaInvalid?: boolean;
+  ariaErrorMessage?: string;
   /** 🕰️ The value the state's AUTHORITY last published, when `checked` may still be an optimistic
    * draft — stamped as `data-published-value` so a reader outside React can tell a pending draft from a
    * landed change. See `WindowMeasureToggle`. */
@@ -169,8 +175,8 @@ export interface TreeCheckboxProps {
  *
  * @see https://html.spec.whatwg.org/multipage/input.html#checkbox-state-(type=checkbox)
  */
-export const TreeCheckbox: React.FC<TreeCheckboxProps> = ({ id, checked, onCheckedChange, title, disabled, ariaLabel, ariaLabelledBy, ariaDescribedBy, publishedValue }) => (
-  <label data-slot="tree-action-checkbox-wrapper" className="inline-flex h-medium min-w-tiny flex-shrink-0 cursor-pointer items-center justify-center" title={title} onClick={(event) => event.stopPropagation()}>
+export const TreeCheckbox: React.FC<TreeCheckboxProps> = ({ id, checked, onCheckedChange, title, disabled, ariaLabel, ariaLabelledBy, ariaDescribedBy, ariaRequired, ariaInvalid, ariaErrorMessage, publishedValue, text }) => (
+  <label data-slot="tree-action-checkbox-wrapper" className={text === undefined ? "inline-flex h-medium min-w-tiny flex-shrink-0 cursor-pointer items-center justify-center" : "flex min-h-medium min-w-0 cursor-pointer items-center justify-start gap-double text-start [@media(pointer:coarse)]:min-h-11"} title={title} onClick={(event) => event.stopPropagation()}>
     <input
       data-slot="tree-action-checkbox"
       id={id}
@@ -180,6 +186,9 @@ export const TreeCheckbox: React.FC<TreeCheckboxProps> = ({ id, checked, onCheck
       aria-label={ariaLabel ?? title ?? id}
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
+      aria-required={ariaRequired || undefined}
+      aria-invalid={ariaInvalid || undefined}
+      aria-errormessage={ariaInvalid ? ariaErrorMessage : undefined}
       checked={checked}
       disabled={disabled}
       onChange={(event) => {
@@ -188,6 +197,7 @@ export const TreeCheckbox: React.FC<TreeCheckboxProps> = ({ id, checked, onCheck
         onCheckedChange(event.currentTarget.checked);
       }}
     />
+    {text === undefined ? null : <span data-slot="checkbox-text" className="min-w-0 text-sm [overflow-wrap:anywhere]">{text}</span>}
   </label>
 );
 

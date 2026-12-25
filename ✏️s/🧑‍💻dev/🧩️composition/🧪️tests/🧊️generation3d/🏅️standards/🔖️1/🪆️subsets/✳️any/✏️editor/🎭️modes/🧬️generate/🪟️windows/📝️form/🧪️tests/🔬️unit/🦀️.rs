@@ -1,4 +1,4 @@
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 use super::*;
 use semio_s_artifact_procedural_3d_editor_commands::add_generation;
 use semio_s_artifact_procedural_3d_editor_commands::update_generation_values;

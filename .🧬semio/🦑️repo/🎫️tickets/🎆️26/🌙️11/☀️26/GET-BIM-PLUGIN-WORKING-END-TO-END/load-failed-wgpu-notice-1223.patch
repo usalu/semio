@@ -1,0 +1,348 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧬️component/🦀️.rs
+@@ -22,6 +22,16 @@
+ /// ⏱️ How long a close waits for the store to acknowledge before asking (`DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1`).
+ pub const SHELL_CLOSE_FLUSH_TIMEOUT_MS: f64 = 10_000.0;
+ 
++/// 🔁️ What opening a document again takes.
++#[derive(Clone)]
++pub struct ShellDocumentReload {
++    pub document_id: String,
++    pub plugin_id: String,
++    pub schema: String,
++    pub bindings: Vec<PersistenceBinding>,
++    pub backbone_uri: Option<String>,
++}
++
+ /// 🔃️ `SyncState`: the document sync backbone, channel, status, link, hub documents, reseed and auto check-in.
+ ///
+ /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `sync`.
+@@ -39,6 +49,10 @@
+     pub sync_terminal_fault: Option<String>,
+     /// 🚫️ The document whose load failed and was released, until a load takes it completely; the reconnect band says it is not saved.
+     pub unloaded_document: Option<String>,
++    /// 🔁️ How the attached document was opened, so that a release can offer to load it again.
++    pub opened: Option<ShellDocumentReload>,
++    /// 🪧️ The released document the person is told about until a load takes it completely or the notice is hidden.
++    pub unsaved_notice: Option<ShellDocumentReload>,
+     /// 🚦️ Latest sync health for the active document's status badge.
+     pub sync_status: Option<ArtifactSyncStatus>,
+     /// 🚪️ The window close the shell is holding: waiting for the store to acknowledge, or asking before a discard.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -204,6 +204,8 @@
+                 next_sync_binding_generation: 1,
+                 sync_terminal_fault: None,
+                 unloaded_document: None,
++                opened: None,
++                unsaved_notice: None,
+                 sync_status: None,
+                 close_guard: None,
+                 sync_link: DocumentLinkStatus::Linked,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
+@@ -39,6 +39,7 @@
+             self.hub_documents.remove(&shell_hub_document_key(&channel.document_key));
+             let _ = channel.cmd_tx.send(store_sync::sync::ArtifactActorMsg::Detach);
+             self.document_host.close_key(&channel.document_key);
++            self.unsaved_notice = self.opened.take().filter(|opened| opened.document_id == channel.document_id);
+             self.unloaded_document = Some(channel.document_id);
+         }
+         self.sync_backbone_uri = None;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs
+@@ -158,6 +158,7 @@
+         let actor_uri = format!("actor://{document_id}");
+         let binding_generation = self.sync.mint_sync_binding_generation()?;
+         let actor = self.directory.current_shell_actor(session.instance_id);
++        self.sync.opened = Some(ShellDocumentReload { document_id: document_id.clone(), plugin_id: session.plugin_id.clone(), schema: schema.clone(), bindings: bindings.clone(), backbone_uri: backbone_uri.clone() });
+         let channels = self.sync.document_host.open(ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: document_id.clone(), schema, bindings, watch_external: true, actor }).await;
+         let events = self.sync.document_host.subscribe_key(&channels.document_key).await;
+         let binding_effects = match plugin.bind_document_backbone(session.instance_id, binding_generation, &actor_uri).await {
+@@ -196,9 +197,21 @@
+         if self.sync.sync_channel.as_ref().is_some_and(|channel| self.sync.unloaded_document.as_deref() == Some(channel.document_id.as_str())) {
+             self.sync.unloaded_document = None;
+         }
++        if self.sync.sync_channel.as_ref().is_some_and(|channel| self.sync.unsaved_notice.as_ref().is_some_and(|unsaved| unsaved.document_id == channel.document_id)) {
++            self.sync.unsaved_notice = None;
++        }
+         self.sync.sync_card_kind = None;
+         self.as_session().refresh_history_snapshot().await;
+         Ok(())
++    }
++
++    /// 💾️ Exports what the program shows of a released document, through the person's save dialog.
++    pub async fn save_unsaved_copy(&mut self) -> Result<(), String> {
++        let session = self.docs.session.clone().ok_or("session missing")?;
++        let plugin = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned().ok_or("plugin missing")?;
++        let archive = plugin.read_app_document_archive(session.instance_id).await.map_err(|error| error.to_string())?;
++        let bytes = store_sync::encode_document_archive_bytes(&archive).map_err(|error| error.to_string())?;
++        present_media_export_bytes("document.semio-archive".into(), "application/vnd.semio.document-archive".into(), bytes).await.map(|_| ())
+     }
+ 
+     /// 📌️ ticket §C5 item 4 — the one EXPLICIT close (a user-initiated "Detach"), same
+@@ -313,6 +326,34 @@
+                     }
+                     Ok(())
+                 }
++                UNSAVED_COPY_ACTION => {
++                    if let Err(error) = self.save_unsaved_copy().await {
++                        self.prefs.note_dispatch_fault(&error, &mut self.chrome);
++                    }
++                    Ok(())
++                }
++                UNSAVED_RELOAD_ACTION => {
++                    let Some(unsaved) = self.sync.unsaved_notice.clone() else { return Ok(()) };
++                    let folder = unsaved.backbone_uri.clone().filter(|uri| uri.starts_with("folder://") || uri.starts_with("file://"));
++                    let loaded = match folder {
++                        Some(uri) => self.attach_sync_backbone_as(uri, Some(unsaved.document_id)).await,
++                        None => {
++                            let surface = unsaved.bindings.iter().find_map(|binding| match binding {
++                                PersistenceBinding::Hub { surface, .. } => surface.clone(),
++                                PersistenceBinding::Folder { .. } => None,
++                            });
++                            self.open_document(unsaved.document_id, unsaved.schema, unsaved.bindings, surface, unsaved.backbone_uri).await
++                        }
++                    };
++                    if let Err(error) = loaded {
++                        self.prefs.note_dispatch_fault(&error, &mut self.chrome);
++                    }
++                    Ok(())
++                }
++                UNSAVED_DISMISS_ACTION => {
++                    self.sync.unsaved_notice = None;
++                    Ok(())
++                }
+                 _ => Ok(()),
+             }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/📎️local-folders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/📎️local-folders/🦀️.rs
+@@ -33,7 +33,7 @@
+ pub struct FolderReconnectBandPlan {
+     pub band: Rect,
+     pub lines: Vec<ChromeBandLine>,
+-    pub buttons: [(&'static str, &'static str, String, Rect); 2],
++    pub buttons: Vec<(&'static str, &'static str, String, Rect)>,
+ }
+ 
+ /// 📐️ Lays the band out bottom-centre through the time-travel band's [`chrome_band_layout`], stacked above
+@@ -44,11 +44,36 @@
+     let floor = below.map_or(height, |rect| rect.y);
+     let layout = chrome_band_layout(&message, " ", &[reconnect.as_str(), forget.as_str()], floor, width, folder_band_max_width(width), theme);
+     let (reconnect_rect, forget_rect) = (layout.buttons[0], layout.buttons[1]);
+-    FolderReconnectBandPlan { band: layout.band, lines: layout.lines, buttons: [(FOLDER_RECONNECT_CONTROL_ID, FOLDER_RECONNECT_ACTION, reconnect, reconnect_rect), (FOLDER_FORGET_CONTROL_ID, FOLDER_FORGET_ACTION, forget, forget_rect)] }
++    FolderReconnectBandPlan { band: layout.band, lines: layout.lines, buttons: vec![(FOLDER_RECONNECT_CONTROL_ID, FOLDER_RECONNECT_ACTION, reconnect, reconnect_rect), (FOLDER_FORGET_CONTROL_ID, FOLDER_FORGET_ACTION, forget, forget_rect)] }
+ }
+ 
+ //#endregion 🔖️Reconnect
++
++//#region 🔖️Unsaved
++/// 🆔️ The unsaved notice's own nodes and verbs.
++pub const UNSAVED_STATUS_ID: &str = "s-unsaved-document";
++
++pub const UNSAVED_COPY_ACTION: &str = "saveUnsavedCopy";
++
++pub const UNSAVED_RELOAD_ACTION: &str = "reloadUnsaved";
++
++pub const UNSAVED_DISMISS_ACTION: &str = "dismissUnsaved";
++//#endregion 🔖️Unsaved
++
+ impl PrefsState {
++    /// 🪧️ The notice of a released document, laid out like the reconnect band; a way out the session cannot take is left out.
++    pub fn unsaved_band_plan_for(&self, document_id: &str, copy: bool, reload: bool, theme: &Theme, chrome: &ChromeState, history: &HistoryState) -> FolderReconnectBandPlan {
++        let locale = self.active_locale();
++        let below = self.history_reprojection_band_plan_for(theme, chrome, history).map(|(_, plan)| plan.band).or_else(|| history.history_time_travel.as_ref().map(|status| self.time_travel_band_plan_for(status, theme, chrome).band));
++        let ways = [(copy, "s-unsaved-copy", UNSAVED_COPY_ACTION, LocalFolderText::SaveCopy), (reload, "s-unsaved-reload", UNSAVED_RELOAD_ACTION, LocalFolderText::LoadAgain), (true, "s-unsaved-dismiss", UNSAVED_DISMISS_ACTION, LocalFolderText::HideNotice)];
++        let ways: Vec<_> = ways.into_iter().filter(|way| way.0).map(|(_, control, action, text)| (control, action, local_folder_text(text, "", locale))).collect();
++        let labels: Vec<&str> = ways.iter().map(|way| way.2.as_str()).collect();
++        let floor = below.map_or(chrome.screen_h, |rect| rect.y);
++        let layout = chrome_band_layout(&local_folder_text(LocalFolderText::Unloaded, document_id, locale), " ", &labels, floor, chrome.screen_w, folder_band_max_width(chrome.screen_w), theme);
++        let buttons = ways.into_iter().zip(layout.buttons).map(|((control, action, label), rect)| (control, action, label, rect)).collect();
++        FolderReconnectBandPlan { band: layout.band, lines: layout.lines, buttons }
++    }
++
+     /// 📐️ This frame's band, localized.
+     pub fn folder_reconnect_band_plan_for(&self, offer: &LocalFolderBinding, unloaded: Option<&str>, theme: &Theme, chrome: &ChromeState, history: &HistoryState) -> FolderReconnectBandPlan {
+         let locale = self.active_locale();
+@@ -74,6 +99,14 @@
+         (LocalFolderText::Message, Locale::De) => format!("Dieses Dokument war mit dem Ordner „{folder}“ verbunden."),
+         (LocalFolderText::Unsaved, Locale::En) => format!("Not saved: the document in “{folder}” could not be loaded and is unchanged. Export a copy, then reconnect to load it again."),
+         (LocalFolderText::Unsaved, Locale::De) => format!("Nicht gespeichert: Das Dokument in „{folder}“ konnte nicht geladen werden und ist unverändert. Exportiere eine Kopie und verbinde dann erneut."),
++        (LocalFolderText::Unloaded, Locale::En) => format!("“{folder}” is not being saved: its stored document could not be loaded, and nothing stored was changed. Save a copy of what you see, then load it again (loading replaces what you see)."),
++        (LocalFolderText::Unloaded, Locale::De) => format!("„{folder}“ wird nicht gespeichert: Das gespeicherte Dokument konnte nicht geladen werden, und nichts Gespeichertes wurde geändert. Speichere eine Kopie des Angezeigten und lade es dann erneut (das Laden ersetzt das Angezeigte)."),
++        (LocalFolderText::SaveCopy, Locale::En) => "Save a copy".into(),
++        (LocalFolderText::SaveCopy, Locale::De) => "Kopie speichern".into(),
++        (LocalFolderText::LoadAgain, Locale::En) => "Load again".into(),
++        (LocalFolderText::LoadAgain, Locale::De) => "Erneut laden".into(),
++        (LocalFolderText::HideNotice, Locale::En) => "Hide notice".into(),
++        (LocalFolderText::HideNotice, Locale::De) => "Hinweis ausblenden".into(),
+         (LocalFolderText::Attach, Locale::En) => "Reconnect folder".into(),
+         (LocalFolderText::Attach, Locale::De) => "Ordner wieder verbinden".into(),
+         (LocalFolderText::Forget, Locale::En) => "Forget folder".into(),
+@@ -93,6 +126,10 @@
+     Forget,
+     Unidentified,
+     Unsaved,
++    Unloaded,
++    SaveCopy,
++    LoadAgain,
++    HideNotice,
+ }
+ 
+ impl LocalFolderText {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/📎️local-folders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/📎️local-folders/🦀️.rs
+@@ -126,6 +126,24 @@
+         self.folder_reconnect_offer(history, sync).filter(|offer| !history.local_folder_direct_reattach || history.local_folder_reattach_tried.as_deref() == Some(offer.document_id.as_str()))
+     }
+ 
++    /// 🚫️ The released document the folder band does not speak for.
++    pub fn unsaved_notice<'a>(&self, history: &HistoryState, sync: &'a SyncState) -> Option<&'a ShellDocumentReload> {
++        let unsaved = sync.unsaved_notice.as_ref()?;
++        let folder = unsaved.bindings.iter().any(|binding| matches!(binding, semio_os_kernel::sync::PersistenceBinding::Folder { .. }));
++        (!(folder && self.folder_reconnect_band_offer(history, sync).is_some_and(|offer| offer.document_id == unsaved.document_id))).then_some(unsaved)
++    }
++
++    /// 🧱️ The one band of the document's storage above the history bands, with the document its buttons act on: the unsaved notice, else the folder offer.
++    pub fn storage_band(&self, prefs: &PrefsState, theme: &Theme, chrome: &ChromeState, history: &HistoryState, sync: &SyncState) -> Option<(FolderReconnectBandPlan, String)> {
++        if let Some(unsaved) = self.unsaved_notice(history, sync) {
++            let copy = self.sync_program_identity().is_none_or(|identity| identity.document_id == unsaved.document_id);
++            let reload = self.session.as_ref().is_some_and(|session| session.plugin_id == unsaved.plugin_id);
++            return Some((prefs.unsaved_band_plan_for(&unsaved.document_id, copy, reload, theme, chrome, history), unsaved.document_id.clone()));
++        }
++        let offer = self.folder_reconnect_band_offer(history, sync)?;
++        Some((prefs.folder_reconnect_band_plan_for(&offer, sync.unloaded_document.as_deref(), theme, chrome, history), offer.document_id))
++    }
++
+     /// 🔁️ The folder the shell reopens by itself now: on a build that does so, the offer for the session's document, once
+     /// per document.
+     pub fn direct_reattach_candidate(&self, history: &HistoryState, sync: &SyncState) -> Option<LocalFolderBinding> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/📎️local-folders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/📎️local-folders/🦀️.rs
+@@ -15,8 +15,7 @@
+     /// click, the keyboard ring and an assistive technology reconnect or forget the same way; none registers under a modal
+     /// dialog.
+     pub fn render_folder_reconnect_band_step(&mut self, cursor: &mut ShellChromeChildCursor, overlay: &mut DrawList, atlas: &mut FontAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme) -> bool {
+-        let Some(offer) = self.docs.folder_reconnect_band_offer(&self.history, &self.sync) else { return true };
+-        let plan = self.prefs.folder_reconnect_band_plan_for(&offer, self.sync.unloaded_document.as_deref(), theme, &self.chrome, &self.history);
++        let Some((plan, document_id)) = self.docs.storage_band(&self.prefs, theme, &self.chrome, &self.history, &self.sync) else { return true };
+         let band = plan.band;
+         let hair = theme.stroke_hairline;
+         let baseline = |rect: Rect| rect.y + (rect.h + theme.font_size_small) * 0.5 - 1.0;
+@@ -58,7 +57,7 @@
+                     _ => {
+                         if !self.chrome.chrome_build.dialog_open() {
+                             note_chrome_control_name(control_id, Some(label.as_str()));
+-                            let event = ActionDescriptor { controller_id: "framework.sync".into(), action: action.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "documentId": offer.document_id.clone() }) };
++                            let event = ActionDescriptor { controller_id: "framework.sync".into(), action: action.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "documentId": document_id.clone() }) };
+                             input.register_hit(HitTarget { rect, event: Some(event), control_id: Some(control_id.to_string()), kind: HitKind::Button, drag_axis: None, drag_data: None });
+                         }
+                     }
+@@ -72,8 +71,14 @@
+     /// 🔊️ The band's live node — React's polite `role=status` region: named by the message it paints and described by
+     /// what it is about ("Folder of this document").
+     pub fn folder_reconnect_accessibility_node(&self, node_id: u64) -> Option<ui_contract::AccessibilityProjectionNode> {
+-        let offer = self.docs.folder_reconnect_band_offer(&self.history, &self.sync)?;
+         let locale = self.prefs.active_locale();
++        if let Some(unsaved) = self.docs.unsaved_notice(&self.history, &self.sync) {
++            let mut node = chrome_status_accessibility_node(node_id, UNSAVED_STATUS_ID, local_folder_text(LocalFolderText::Unloaded, &unsaved.document_id, locale));
++            node.role = "alert".into();
++            node.live = ui_contract::liveness_name(ui_contract::Liveness::Assertive).to_string();
++            return Some(node);
++        }
++        let offer = self.docs.folder_reconnect_band_offer(&self.history, &self.sync)?;
+         let mut node = chrome_status_accessibility_node(node_id, FOLDER_RECONNECT_STATUS_ID, local_folder_text(LocalFolderText::of(&offer, self.sync.unloaded_document.as_deref()), local_folder_name(local_folder_path(&offer)), locale));
+         node.description = Some(local_folder_text(LocalFolderText::Label, "", locale));
+         Some(node)
+@@ -81,8 +86,8 @@
+ 
+     /// 🗂️ The stacked rect the listing band sits above: the folder offer's band when one shows, else the history bands.
+     fn local_files_below(&self, theme: &Theme) -> Option<Rect> {
+-        if let Some(offer) = self.docs.folder_reconnect_band_offer(&self.history, &self.sync) {
+-            return Some(self.prefs.folder_reconnect_band_plan_for(&offer, self.sync.unloaded_document.as_deref(), theme, &self.chrome, &self.history).band);
++        if let Some((plan, _)) = self.docs.storage_band(&self.prefs, theme, &self.chrome, &self.history, &self.sync) {
++            return Some(plan.band);
+         }
+         self.prefs.history_reprojection_band_plan_for(theme, &self.chrome, &self.history).map(|(_, plan)| plan.band).or_else(|| self.history.history_time_travel.as_ref().map(|status| self.prefs.time_travel_band_plan_for(status, theme, &self.chrome).band))
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs
+@@ -82,7 +82,7 @@
+     pub fn subfooter_height(&self, theme: &Theme) -> f32 {
+         let session = self.history.history_time_travel.as_ref().map(|status| self.prefs.time_travel_band_plan_for(status, theme, &self.chrome).band.y);
+         let reprojection = self.prefs.history_reprojection_band_plan_for(theme, &self.chrome, &self.history).map(|(_, plan)| plan.band.y);
+-        let folder = self.docs.folder_reconnect_band_offer(&self.history, &self.sync).map(|offer| self.prefs.folder_reconnect_band_plan_for(&offer, self.sync.unloaded_document.as_deref(), theme, &self.chrome, &self.history).band.y);
++        let folder = self.docs.storage_band(&self.prefs, theme, &self.chrome, &self.history, &self.sync).map(|(plan, _)| plan.band.y);
+         (self.chrome.screen_h - [session, reprojection, folder].into_iter().flatten().fold(self.chrome.screen_h, f32::min)).max(0.0)
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📄️shell-docs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📄️shell-docs/🦀️.rs
+@@ -12,11 +12,11 @@
+ use semio_renderer_wgpu_shell_directory::ShellDirectoryHomePublicationOutcome;
+ use semio_renderer_wgpu_shell_history::{HistoryState, SHELL_CHROME_IO_FIELD_BYTES};
+ use semio_renderer_wgpu_shell_plugins::PluginState;
+-use semio_renderer_wgpu_shell_prefs::{ActiveSession, DockTabNode, PrefsState, ResolvedCommand, ShellConflictRow, TimeTravelVerb, UI_COMPUTE_WORKER_COUNT_STORAGE_KEY, capture_ui_prefs_snapshot, command_address_stable_key, custom_themes_from, display_panel_body, env_lock, read_ui_preferences, resolve_appearance_id, resolve_locale_id, resolve_ui_driver_chrome, settings_tree_select_item_with, stored_field_get, theme_from_document, time_travel_band_controls, with_chrome_prefs};
++use semio_renderer_wgpu_shell_prefs::{ActiveSession, DockTabNode, FolderReconnectBandPlan, PrefsState, ResolvedCommand, ShellConflictRow, TimeTravelVerb, UI_COMPUTE_WORKER_COUNT_STORAGE_KEY, capture_ui_prefs_snapshot, command_address_stable_key, custom_themes_from, display_panel_body, env_lock, read_ui_preferences, resolve_appearance_id, resolve_locale_id, resolve_ui_driver_chrome, settings_tree_select_item_with, stored_field_get, theme_from_document, time_travel_band_controls, with_chrome_prefs};
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, TutorialState};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_surfaces::ShellPoolFuture;
+-use semio_renderer_wgpu_shell_sync::SyncState;
++use semio_renderer_wgpu_shell_sync::{ShellDocumentReload, SyncState};
+ use semio_framework::{AppDefinition, IconName, ViewSessionIdentity};
+ use semio_framework::kernel::UiDirtyScope;
+ #[cfg(not(target_arch = "wasm32"))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗨️shell-view-overlays/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗨️shell-view-overlays/🦀️.rs
+@@ -14,7 +14,7 @@
+ use semio_renderer_wgpu_shell_input::{context_menu_item_at_path, ChromeDialogPaintOp, ChromeDialogSemantics, ContextMenuItem, ContextMenuState, OverlayState, ShellInputState, ShellPaletteKind, TIME_TRAVEL_BAND_STATUS_ID, note_chrome_control_description, note_chrome_control_disabled, note_chrome_control_name, with_chrome_control_names};
+ use semio_renderer_wgpu_shell_plugins::PluginState;
+ use semio_renderer_wgpu_shell_pointer::{UI_INTRODUCTION_BACK_CONTROL_ID, UI_INTRODUCTION_NEXT_CONTROL_ID, UI_INTRODUCTION_SKIP_CONTROL_ID, UI_INTRODUCTION_VEIL_CONTROL_ID};
+-use semio_renderer_wgpu_shell_prefs::{BAND_LABEL_ACCEPTED, BAND_LABEL_PREPARATION_PROGRESS, BAND_LABEL_PROCESSED, BAND_LABEL_PROGRESS, BAND_LABEL_REPLAY_FAULTED, BAND_LABEL_TARGET, BAND_LABEL_WORST, BandTongue, CHROME_ICON_TINY, ChromeGroupItem, LOCAL_FILE_OPEN_ACTION, LOCAL_FILES_SCROLL_ID, LOCAL_FILES_STATUS_ID, LocalFolderText, PrefsState, TimeTravelVerb, band_label, history_reprojection_message, history_reprojection_running, local_folder_name, local_folder_path, local_files_title, local_folder_text, retained_chrome_group_item_width, time_travel_band_lines, time_travel_progress_key, time_travel_stage_key, time_travel_target_text};
++use semio_renderer_wgpu_shell_prefs::{BAND_LABEL_ACCEPTED, BAND_LABEL_PREPARATION_PROGRESS, BAND_LABEL_PROCESSED, BAND_LABEL_PROGRESS, BAND_LABEL_REPLAY_FAULTED, BAND_LABEL_TARGET, BAND_LABEL_WORST, BandTongue, CHROME_ICON_TINY, ChromeGroupItem, LOCAL_FILE_OPEN_ACTION, LOCAL_FILES_SCROLL_ID, LOCAL_FILES_STATUS_ID, LocalFolderText, PrefsState, TimeTravelVerb, UNSAVED_STATUS_ID, band_label, history_reprojection_message, history_reprojection_running, local_folder_name, local_folder_path, local_files_title, local_folder_text, retained_chrome_group_item_width, time_travel_band_lines, time_travel_progress_key, time_travel_stage_key, time_travel_target_text};
+ use semio_renderer_wgpu_shell_session::{SHELL_PALETTE_TINY_UI_SPACING, SessionCtx, ShellPalettePlanEntry};
+ use semio_renderer_wgpu_shell_state::ShellState;
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, SurfaceState, TutorialState};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔀️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔀️shell-actions/🦀️.rs
+@@ -14,12 +14,12 @@
+ use semio_renderer_wgpu_shell_history::HistoryState;
+ use semio_renderer_wgpu_shell_input::ShellInputState;
+ use semio_renderer_wgpu_shell_plugins::{DEFAULT_APP_NONE_VALUE, PluginState, ShellExtensionStoreRecord};
+-use semio_renderer_wgpu_shell_prefs::{ActiveSession, FOLDER_FORGET_ACTION, FOLDER_RECONNECT_ACTION, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, LocalFolderText, PrefsState, ReplayRefusalReasonV1, command_address_stable_key, dsl_value_as_json, local_folder_path, local_folder_text, set_active_theme_id};
+-use semio_renderer_wgpu_shell_session::{SessionCtx, download_media_export, fold_history_patch, panel_json, program_space_index, same_session};
++use semio_renderer_wgpu_shell_prefs::{ActiveSession, FOLDER_FORGET_ACTION, FOLDER_RECONNECT_ACTION, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, LocalFolderText, PrefsState, ReplayRefusalReasonV1, UNSAVED_COPY_ACTION, UNSAVED_DISMISS_ACTION, UNSAVED_RELOAD_ACTION, command_address_stable_key, dsl_value_as_json, local_folder_path, local_folder_text, set_active_theme_id};
++use semio_renderer_wgpu_shell_session::{SessionCtx, download_media_export, fold_history_patch, present_media_export_bytes, panel_json, program_space_index, same_session};
+ use semio_renderer_wgpu_shell_state::ShellState;
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, SurfaceState, TutorialState};
+ use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
+-use semio_renderer_wgpu_shell_sync::{ShellPreparedDocumentOpen, ShellSyncChannel, SyncState, shell_hub_document_key};
++use semio_renderer_wgpu_shell_sync::{ShellPreparedDocumentOpen, ShellSyncChannel, ShellDocumentReload, SyncState, shell_hub_document_key};
+ use semio_renderer_wgpu_shell_window_actions::{SPACE_INDEX_DOCUMENT_ID, WindowActionsCtx, bind_wgpu_document_socket_surface, can_check_in, checkpoint_landed, custom_ui_driver_id, delete_custom_theme, directory_command_from_action, find_space_index_app, open_artifact_relay_target, parse_persistence_binding, refresh_scope_label, route_document_backbone_effects, scope_action_to_window, seed_hub_document, shell_sync_owner_matches, space_artifact_creation_replay_choice, surface_role_apps, window_action_definition};
+ use semio_renderer_wgpu_shell_commands::{SHELL_THEME_IMPORT_ACCEPT, custom_theme_id_for_label, save_custom_theme_document, staged_arg_value};
+ #[cfg(not(target_arch = "wasm32"))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🚫️wgpu-unloaded-document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🚫️wgpu-unloaded-document/🦀️.rs
+@@ -11,10 +11,21 @@
+         let channels = shell.sync.document_host.open(semio_os_kernel::sync::ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 }, document_id: "unloaded".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor }).await;
+         let events = shell.sync.document_host.subscribe_key(&channels.document_key).await;
+         shell.sync.sync_channel = Some(semio_renderer_wgpu_shell_sync::ShellSyncChannel { document_id: "unloaded".into(), document_key: channels.document_key, actor_uri: "actor://unloaded".into(), instance_id: 1, plugin_id: "absent".into(), hub_owner: None, binding_generation: 1, cmd_tx: channels.cmd_tx, events, connected_at_ms: 0 });
++        shell.sync.opened = Some(semio_renderer_wgpu_shell_sync::ShellDocumentReload { document_id: "unloaded".into(), plugin_id: "absent".into(), schema: "demo/v1".into(), bindings: Vec::new(), backbone_uri: None });
+         shell.sync.release_unloaded_document(&shell.plugins.plugins).await;
+         assert!(shell.sync.sync_channel.is_none() && shell.sync.active_sync_owner().is_none());
+         assert!(!shell.sync.document_unsaved(), "nothing is held back for a later write");
+         assert_eq!(shell.sync.unloaded_document.as_deref(), Some("unloaded"), "the person is told it is not saved");
+         assert!(shell.sync.sync_backbone_uri.is_none());
++        let theme = Theme::light();
++        for (locale, words, ways) in [(semio_ui_locale::Locale::En, "is not being saved", ["Save a copy", "Hide notice"]), (semio_ui_locale::Locale::De, "wird nicht gespeichert", ["Kopie speichern", "Hinweis ausblenden"])] {
++            shell.prefs.locale_id = if locale == semio_ui_locale::Locale::De { "de".into() } else { "en".into() };
++            let (plan, document_id) = shell.docs.storage_band(&shell.prefs, &theme, &shell.chrome, &shell.history, &shell.sync).expect("a lasting notice");
++            assert_eq!(document_id, "unloaded");
++            assert!(plan.lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>().join(" ").contains(words));
++            assert_eq!(plan.buttons.iter().map(|button| button.2.as_str()).collect::<Vec<_>>(), ways, "a session without the program offers no load");
++        }
++        let node = OverlaysViewCtx::of(&mut shell).folder_reconnect_accessibility_node(1).expect("announced");
++        assert_eq!(node.role, "alert");
+     });
+ }

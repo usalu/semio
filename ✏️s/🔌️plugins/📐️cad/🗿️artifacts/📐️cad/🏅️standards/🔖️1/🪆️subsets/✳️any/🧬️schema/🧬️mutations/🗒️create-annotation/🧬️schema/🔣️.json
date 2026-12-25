@@ -59,14 +59,15 @@
             "note"
           ],
           "x-semio-ui": {
-            "widget": "text",
+            "widget": "select",
             "role": "value",
             "label": {
               "en": "Kind",
               "de": "Art"
             },
             "group": "kind",
-            "order": 30
+            "order": 30,
+            "options": {"linear": {"en": "Linear", "de": "Linear"}, "aligned": {"en": "Aligned", "de": "Ausgerichtet"}, "angular": {"en": "Angular", "de": "Winkel"}, "radial": {"en": "Radial", "de": "Radial"}, "note": {"en": "Note", "de": "Notiz"}}
           }
         },
         "anchors": {
@@ -81,14 +82,14 @@
               "objectId": {
                 "type": "string",
                 "x-semio-ui": {
-                  "widget": "text",
+                  "widget": "reference",
                   "role": "target",
                   "label": {
                     "en": "Object",
                     "de": "Objekt"
                   },
                   "group": "target",
-                  "order": 10
+                  "order": 10, "ref": {"kind": "object"}
                 }
               },
               "fraction": {
@@ -204,7 +205,8 @@
               "de": "Ebene"
             },
             "group": "content",
-            "order": 80
+            "order": 80,
+            "ref": {"kind": "layer"}
           }
         }
       },

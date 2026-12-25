@@ -201,7 +201,7 @@ pub fn user_named_layouts(preferences: &UiPreferences, app_id: Option<&str>) -> 
         .map(|saved| {
             saved
                 .iter()
-                .filter_map(|(id, entry)| Some(semio_ui_declaration::layout::NamedLayout { id: id.clone(), label: entry.label.clone(), icon_id: None, layout: semio_ui_declaration::layout::WindowLayout::from_value(entry.layout.clone()).ok()?, origin: "user".to_string(), group_path: None }))
+                .filter_map(|(id, entry)| Some(semio_ui_declaration::layout::NamedLayout::saved(id.clone(), entry.label.clone(), semio_ui_declaration::layout::WindowLayout::from_value(entry.layout.clone()).ok()?)))
                 .collect()
         })
         .unwrap_or_default();
@@ -218,7 +218,7 @@ pub fn named_layout_events(preferences: &UiPreferences, app_id: Option<&str>, la
     let after: HashMap<String, UserNamedLayout> = layouts
         .iter()
         .filter(|layout| layout.origin == "user")
-        .filter_map(|layout| Some((layout.id.clone(), UserNamedLayout { label: layout.label.clone(), layout: layout.layout.to_value() })))
+        .filter_map(|layout| Some((layout.id.clone(), UserNamedLayout { label: layout.title(false).to_string(), layout: layout.layout.to_value() })))
         .collect();
     let ids: std::collections::BTreeSet<&String> = before.keys().chain(after.keys()).collect();
     ids.into_iter().filter(|id| before.get(*id) != after.get(*id)).map(|id| set_named_layout(key.clone(), id.clone(), after.get(id).cloned())).collect()

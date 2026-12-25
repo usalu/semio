@@ -1,0 +1,238 @@
+{
+  "$schema": "../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔮️ nest3d's second-implementation oracle of the editing algebra. The nesting solve is an inference and is not covered here.",
+  "oracles": [
+    {
+      "id": "nest3d-python-independent",
+      "ecosystem": "python",
+      "package": "",
+      "version": "",
+      "capabilities": [
+        "nest3d-1-mutate"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "rationale": "A second implementation of the `s.nest.nest3d` document and its thirteen mutations in Python at `./🐍️.py`, with its own guards, cascades, sparse delta and inverse. It links nothing of the Rust crate. No third-party package models this document: packing libraries compute layouts and generic JSON patch libraries have none of these guards or cascades.",
+      "kind": "verified-native-second-implementation",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository second implementation",
+        "version": "0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "nativeSecondImplementation": {
+        "format": "s.nest.nest3d",
+        "noThirdPartySurvey": {
+          "ecosystemsSearched": [
+            "python/pypi"
+          ],
+          "candidatesConsidered": [
+            {
+              "package": "py3dbp",
+              "reason": "it computes a box packing; it models no document and no editing operation."
+            },
+            {
+              "package": "jsonpatch",
+              "reason": "a generic JSON patch library has no notion of this vocabulary's guards, cascades or canonical insertion indices."
+            }
+          ]
+        },
+        "subjectImplementationLanguage": "rust",
+        "secondImplementationLanguage": "python",
+        "specificationSource": "../🧬️schema/📸️snapshot/🔣️.json; ../🧬️schema/🧬️mutations/🔣️.json; each ../🧬️schema/🧬️mutations/*/🧬️schema/🔣️.json",
+        "fixtureCoverage": {
+          "vectors": 16,
+          "capabilitiesCovered": [
+            "nest3d-1-mutate"
+          ]
+        }
+      }
+    }
+  ],
+  "noOracleDecisions": [],
+  "mutationCatalogs": [
+    {
+      "id": "nest3d-1-any",
+      "capability": "nest3d-1-mutate",
+      "standardDirectoryName": "🔖️1",
+      "subsetDirectoryName": "✳️any",
+      "kinds": [
+        "create-part",
+        "delete-part",
+        "change-part",
+        "create-container",
+        "delete-container",
+        "change-container",
+        "change-rules",
+        "move-placements",
+        "set-placements",
+        "pin-placements",
+        "unpin-placements",
+        "unplace-placements",
+        "replace-content"
+      ],
+      "vectors": [
+        {
+          "mutationId": "create-part",
+          "sourceMutationDirectoryName": "🧩️create-part",
+          "mutationDirectoryName": "🧩️create-part",
+          "scenarios": [
+            {
+              "id": "inserts-a-part-in-id-order",
+              "directoryName": "🧩️inserts"
+            },
+            {
+              "id": "refuses-a-taken-id",
+              "directoryName": "🚫️duplicate"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-part",
+          "sourceMutationDirectoryName": "🗑️delete-part",
+          "mutationDirectoryName": "🗑️delete-part",
+          "scenarios": [
+            {
+              "id": "removes-a-part-and-its-placements",
+              "directoryName": "🗑️removes"
+            },
+            {
+              "id": "refuses-an-unknown-id",
+              "directoryName": "🚫️missing"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-part",
+          "sourceMutationDirectoryName": "🔧️change-part",
+          "mutationDirectoryName": "🔧️change-part",
+          "scenarios": [
+            {
+              "id": "lowers-the-quantity-and-drops-copies",
+              "directoryName": "🔧️lowers"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-container",
+          "sourceMutationDirectoryName": "📦️create-container",
+          "mutationDirectoryName": "📦️create-container",
+          "scenarios": [
+            {
+              "id": "inserts-a-container",
+              "directoryName": "📦️inserts"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-container",
+          "sourceMutationDirectoryName": "🧹️delete-container",
+          "mutationDirectoryName": "🧹️delete-container",
+          "scenarios": [
+            {
+              "id": "removes-a-container-and-its-placements",
+              "directoryName": "🧹️removes"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-container",
+          "sourceMutationDirectoryName": "🛠️change-container",
+          "mutationDirectoryName": "🛠️change-container",
+          "scenarios": [
+            {
+              "id": "lowers-the-quantity-and-drops-copies",
+              "directoryName": "🛠️lowers"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-rules",
+          "sourceMutationDirectoryName": "📐️change-rules",
+          "mutationDirectoryName": "📐️change-rules",
+          "scenarios": [
+            {
+              "id": "replaces-the-rules",
+              "directoryName": "📐️replaces"
+            }
+          ]
+        },
+        {
+          "mutationId": "move-placements",
+          "sourceMutationDirectoryName": "🚚️move-placements",
+          "mutationDirectoryName": "🚚️move-placements",
+          "scenarios": [
+            {
+              "id": "moves-and-adds-placements",
+              "directoryName": "🚚️upserts"
+            },
+            {
+              "id": "skips-a-missing-copy",
+              "directoryName": "⚠️skips"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-placements",
+          "sourceMutationDirectoryName": "🎯️set-placements",
+          "mutationDirectoryName": "🎯️set-placements",
+          "scenarios": [
+            {
+              "id": "replaces-the-layout",
+              "directoryName": "🎯️replaces"
+            }
+          ]
+        },
+        {
+          "mutationId": "pin-placements",
+          "sourceMutationDirectoryName": "📌️pin-placements",
+          "mutationDirectoryName": "📌️pin-placements",
+          "scenarios": [
+            {
+              "id": "pins-placements",
+              "directoryName": "📌️pins"
+            }
+          ]
+        },
+        {
+          "mutationId": "unpin-placements",
+          "sourceMutationDirectoryName": "📍️unpin-placements",
+          "mutationDirectoryName": "📍️unpin-placements",
+          "scenarios": [
+            {
+              "id": "unpins-a-placement",
+              "directoryName": "📍️unpins"
+            }
+          ]
+        },
+        {
+          "mutationId": "unplace-placements",
+          "sourceMutationDirectoryName": "📤️unplace-placements",
+          "mutationDirectoryName": "📤️unplace-placements",
+          "scenarios": [
+            {
+              "id": "takes-placements-out",
+              "directoryName": "📤️removes"
+            }
+          ]
+        },
+        {
+          "mutationId": "replace-content",
+          "sourceMutationDirectoryName": "🔁️replace-content",
+          "mutationDirectoryName": "🔁️replace-content",
+          "scenarios": [
+            {
+              "id": "replaces-the-document",
+              "directoryName": "🔁️replaces"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

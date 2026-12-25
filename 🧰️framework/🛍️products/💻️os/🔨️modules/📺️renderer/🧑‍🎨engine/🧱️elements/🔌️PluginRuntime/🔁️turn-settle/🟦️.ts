@@ -349,6 +349,19 @@ export function effectsRequestOperationProgressV1(effects: readonly WireVariant[
  * waiting on instead of only counting the round trips it spent. A settle waiting on named surfaces
  * reports the ones that never published; a drain reports the surfaces it DID publish, because those
  * are the owners whose retirement is holding the guest in `MoreWork`. */
+/** 🚫️ Surfaces the program did not publish and said why: `reason` is its first fault, `surfaces` the ones still missing. */
+export class SurfaceRenderRefusedError extends Error {
+  readonly reason: string;
+  readonly surfaces: readonly string[];
+
+  constructor(message: string, reason: string, surfaces: readonly string[]) {
+    super(message);
+    this.name = "SurfaceRenderRefusedError";
+    this.reason = reason;
+    this.surfaces = surfaces;
+  }
+}
+
 /** 🧯️ The guest-side `Error` shell frames a settle collected (`shell_fault_effect` in
  * `🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs` — a dirty surface whose render faulted, a refused commit), decoded to
  * their display messages. A settle that throws because a requested surface never published would
@@ -458,7 +471,9 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
   if (!cancelled() && !sliced && requiredSurfaceIds?.size && !hasRequiredUiPatches(results, requiredSurfaceIds)) {
     const published = new Set(results.flatMap((result) => result.uiPatches.map(wirePatchSurfaceId).filter((surface): surface is string => surface !== null)));
     const missing = [...requiredSurfaceIds].filter((surface) => !published.has(surface));
-    throw new Error(`PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(settleShellFaultMessages(actorId, results))}, turns=${JSON.stringify(settleMissingSurfaceDiagnosticsV1(results))})`);
+    const faults = settleShellFaultMessages(actorId, results);
+    const message = `PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(faults)}, turns=${JSON.stringify(settleMissingSurfaceDiagnosticsV1(results))})`;
+    throw faults.length ? new SurfaceRenderRefusedError(message, faults[0]!, missing) : new Error(message);
   }
   activation?.assertActive();
   if(cancelled())throw cancellation!.signal.reason??new Error("staging.cancelled");

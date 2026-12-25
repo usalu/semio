@@ -509,7 +509,7 @@ async fn every_refused_whole_document_load_is_named_and_told_in_every_locale() {
     let (maximum_members, maximum_bytes) = (protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES);
     let oversized = protocol::DocumentArchivePack { parent_pack: vec![0; maximum_bytes + 1], ..own.clone() };
     let oversized_bytes = oversized.parent_pack.len() + oversized.parent_spr.len();
-    let member_maximum = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES;
+    let member_maximum = store::os_store::owned_schema_decode::DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES;
     let heavy_member = protocol::OwnedDocumentMemberPackEntry { envelope_pack: vec![1; member_maximum + 1], ..refusal_member(0) };
     let refused = [
         ("too many members", protocol::DocumentArchivePack { members: (0..=maximum_members as u32).map(refusal_member).collect(), ..own.clone() }, "plugin.document-load.too-many-members", vec![(maximum_members + 1).to_string(), maximum_members.to_string()]),

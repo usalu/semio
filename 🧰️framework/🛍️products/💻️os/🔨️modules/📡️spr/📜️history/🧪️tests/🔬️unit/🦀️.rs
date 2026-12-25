@@ -40,8 +40,8 @@ async fn sample_log() -> HistoryLog {
                 actor: Some("alice".into()),
                 started_at: "2024-01-15T10:30:00Z".to_string(),
                 finished_at: Some("2024-01-15T10:30:05Z".to_string()), verb: Some("typeText".to_string()),
-                ops: vec![OpPayload { text: Some("set foo=1".to_string()), binary: None }, OpPayload { text: Some("set bar=2".to_string()), binary: None }],
-                inverse: Vec::new(),
+                ops: vec![OpPayload { text: Some("set foo=1".to_string()), binary: None }, OpPayload { text: Some("set bar=2".to_string()), binary: None }].into(),
+                inverse: Default::default(),
                 meta: None, lane: None,
             },
             HistoryEdit { line: None,
@@ -49,8 +49,8 @@ async fn sample_log() -> HistoryLog {
                 actor: None,
                 started_at: "not-a-canonical-timestamp".to_string(),
                 finished_at: None, verb: None,
-                ops: vec![OpPayload { text: Some("set baz=3".to_string()), binary: None }],
-                inverse: Vec::new(),
+                ops: vec![OpPayload { text: Some("set baz=3".to_string()), binary: None }].into(),
+                inverse: Default::default(),
                 meta: Some(vec![HistoryOpMeta {
                     op_id: Some("op-1".to_string()),
                     dependencies: vec!["edit-1".to_string()],
@@ -63,7 +63,7 @@ async fn sample_log() -> HistoryLog {
                     origin: protocol::mutation::MutationOrigin::Contributed { plugin_id: "flow".to_string(), mutation_id: protocol::ids::SchemaId("widget.doc#recolor".to_string()), payload_hash: protocol::ids::PayloadHash([3u8; 32]) },
                     messages: Vec::new(),
                     transaction: Some(protocol::mutation::TransactionRef { id: "tx-0123456789abcdef".to_string(), tool: "s.puzzle.2d#select".to_string() }),
-                }]), lane: None,
+                }].into()), lane: None,
             },
         ].into_iter().collect(),
         transitions: vec![
@@ -139,7 +139,7 @@ fn cold_fold_retires_every_history_size() {
     let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/cold-fold-sizes.json")).unwrap();
     let (undo, redo) = (law["undoEvery"].as_u64().unwrap(), law["redoEvery"].as_u64().unwrap());
     for count in law["edits"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap()) {
-        let edits = (1..=count).map(|index| HistoryEdit { line: None, id: format!("edit-{index}"), actor: Some("alice".into()), started_at: "2024-01-15T10:30:00Z".to_string(), finished_at: None, verb: None, ops: vec![OpPayload { text: Some(format!("set value={index}")), binary: None }], inverse: Vec::new(), meta: None, lane: None }).collect::<Vec<_>>();
+        let edits = (1..=count).map(|index| HistoryEdit { line: None, id: format!("edit-{index}"), actor: Some("alice".into()), started_at: "2024-01-15T10:30:00Z".to_string(), finished_at: None, verb: None, ops: vec![OpPayload { text: Some(format!("set value={index}")), binary: None }].into(), inverse: Default::default(), meta: None, lane: None }).collect::<Vec<_>>();
         let mut transitions = Vec::new();
         let mut withdrawn = 0;
         for index in (1..=count).filter(|index| index % undo == 0) {

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/⛩️change-height",
+  "semanticKind": "change-door-height",
+  "displayName": "Change Door Height",
+  "emoji": "⛩️",
+  "aggregateVariant": "ChangeDoorHeight",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-door-height",
+  "binaryTag": 326,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

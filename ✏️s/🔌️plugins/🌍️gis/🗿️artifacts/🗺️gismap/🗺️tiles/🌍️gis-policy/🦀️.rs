@@ -121,6 +121,7 @@ fn gis_map_overlay_layers() -> Vec<MapOverlayLayer> {
         fill,
         stroke,
         style_fills: Vec::new(),
+        cluster: true,
     };
     let regions = layer(GIS_MAP_OVERLAY_REGIONS, MapOverlayGeometry::Area, Some(GIS_MAP_REGION_GRANULARITY), MapPaletteSlot::RegionFill, MapPaletteSlot::RegionStroke);
     let routes = MapOverlayLayer { hit_radius_px: GIS_MAP_ROUTE_WIDTH * 4.0 + 6.0, ..layer(GIS_MAP_OVERLAY_ROUTES, MapOverlayGeometry::Line, Some(GIS_MAP_ROUTE_GRANULARITY), MapPaletteSlot::RouteStroke, MapPaletteSlot::RouteStroke) };
@@ -156,6 +157,7 @@ pub fn gis_map_policy_descriptor() -> MapPolicyDescriptor {
         layers: vector_style::gis_map_source_layers(),
         default_draw_rank: vector_style::GIS_MAP_DEFAULT_DRAW_RANK,
         feature_keys: vector_style::gis_map_feature_keys(),
+        ice_classes: vec!["ice".into()],
         road_spans: vector_style::gis_map_road_spans(),
         road_widths: vector_style::gis_map_road_widths(),
         boundary_widths: vector_style::gis_map_boundary_widths(),

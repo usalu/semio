@@ -4,8 +4,9 @@
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetUtilityParamsEdit};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::mesh_edit, editor::lowpoly::session::LowpolyScratch};
 use semio_s_artifact_lowpoly_lowpoly_view::{resolve_active_object_id, utility_param_bool, utility_params_value};
+use semio_s_artifact_lowpoly_lowpoly_kit::gumball::world_origin_in;
 use semio_s_artifact_lowpoly_lowpoly_kit::framing::{screen_axes, CAMERA_VIEW_PARAM};
-use semio_s_artifact_lowpoly_lowpoly_kit::operation::{params_with, LowpolyOperation, OperationKind, LAST_OPERATION_PARAM, OPERATION_PARAM};
+use semio_s_artifact_lowpoly_lowpoly_kit::operation::{params_with, LowpolyOperation, MirrorOrigin, OperationKind, SelectionStamp, LAST_OPERATION_PARAM, OPERATION_PARAM};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
@@ -35,6 +36,37 @@ fn mesh_fault(fault: MeshFault) -> Fault {
     .fault(fault.code())
 }
 
+/// 🪞️ The coordinate of the mirror plane on the chosen axis, in the object's own space.
+fn mirror_offset(object: &LowpolyObject, operation: &LowpolyOperation) -> f32 {
+    let axis = (operation.value as usize).min(2);
+    let origin = match operation.mirror.origin {
+        MirrorOrigin::Object => 0.0,
+        MirrorOrigin::Selection => operation.mirror.centre[axis],
+        MirrorOrigin::World => world_origin_in(&object.transform)[axis],
+    };
+    (origin + operation.mirror.offset) as f32
+}
+
+/// 🎯️ The mean of the selected vertices (of all vertices without a selection), in the object's own space.
+fn selection_centre(mesh: &HalfedgeMesh, selection: &LowpolySelection) -> [f64; 3] {
+    let mut held: std::collections::BTreeSet<u32> = selection
+        .ids
+        .iter()
+        .flat_map(|&id| match selection.mode.as_str() {
+            "vertex" => vec![VertexId(id)],
+            "edge" => mesh.edge_endpoints(EdgeId(id)).map(|(a, b)| vec![a, b]).unwrap_or_default(),
+            "face" => mesh.face_vertex_ids(FaceId(id)).unwrap_or_default(),
+            _ => Vec::new(),
+        })
+        .map(|vertex| vertex.0)
+        .collect();
+    if held.is_empty() {
+        held = (0..mesh.vertex_count() as u32).collect();
+    }
+    let points: Vec<[f32; 3]> = held.into_iter().filter_map(|id| mesh.vertex_position(VertexId(id)).ok()).map(|position| position.0).collect();
+    std::array::from_fn(|axis| points.iter().map(|point| f64::from(point[axis])).sum::<f64>() / points.len().max(1) as f64)
+}
+
 /// 🧮️ The pure kernel call of `operation` on the components `ids` of `object`'s mesh.
 fn run(mesh: &HalfedgeMesh, object: &LowpolyObject, operation: &LowpolyOperation, ids: &[u32]) -> Result<MeshEdit, MeshFault> {
     let value = operation.value as f32;
@@ -50,7 +82,7 @@ fn run(mesh: &HalfedgeMesh, object: &LowpolyObject, operation: &LowpolyOperation
         OperationKind::Bevel => operations::bevel(mesh, &selection, &BevelParams { amount: value, segments: operation.segments }),
         OperationKind::LoopCut => operations::loop_cut(mesh, &selection, &LoopCutParams { cuts: operation.value as u32 }),
         OperationKind::Subdivide => operations::subdivide(mesh, &selection, &SubdivideParams { levels: operation.value as u32, smooth: false }),
-        OperationKind::Mirror => operations::mirror(mesh, &selection, &MirrorParams { axis: match operation.value as u32 { 1 => MirrorAxis::Y, 2 => MirrorAxis::Z, _ => MirrorAxis::X }, bisect: true, weld: 0.001 }),
+        OperationKind::Mirror => operations::mirror(mesh, &selection, &MirrorParams { axis: match operation.value as u32 { 1 => MirrorAxis::Y, 2 => MirrorAxis::Z, _ => MirrorAxis::X }, bisect: true, weld: 0.001, offset: mirror_offset(object, operation) }),
         OperationKind::Decimate => operations::decimate(mesh, &selection, &DecimateParams { ratio: value }),
         OperationKind::Merge => operations::merge(mesh, &selection, &MergeParams { mode: MergeMode::ByDistance, distance: value }),
         OperationKind::Snap => operations::snap(mesh, &selection, &SnapParams { grid: value, position: object.transform.position, rotation: object.transform.rotation.map(f32::to_radians), scale: object.transform.scale }),
@@ -66,6 +98,7 @@ struct ResultKey {
     segments: u32,
     ids: Vec<u32>,
     placement: [u32; 9],
+    plane: u32,
 }
 
 thread_local! {
@@ -90,6 +123,7 @@ fn evaluate(snapshot: &LowpolySnapshot, operation: &LowpolyOperation, ids: &[u32
         value: operation.value.to_bits(),
         segments: operation.segments,
         ids: ids.to_vec(),
+        plane: mirror_offset(object, operation).to_bits(),
         placement: std::array::from_fn(|axis| [transform.position, transform.rotation, transform.scale][axis / 3][axis % 3].to_bits()),
     });
     if let Some(hit) = FINISHED.with(|finished| finished.borrow().as_ref().filter(|(held, _)| Some(held) == key.as_ref()).map(|(_, edit)| Rc::clone(edit))) {
@@ -125,13 +159,19 @@ fn opened(config: &LowpolyConfig) -> Result<LowpolyOperation, Fault> {
 
 fn open(mut operation: LowpolyOperation, snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
     let kind = operation.kind;
-    operation.ids = selected_ids(kind, ctx);
+    let ids = selected_ids(kind, ctx);
+    operation.selection = SelectionStamp::of(&ids);
     operation.drag = None;
-    if operation.ids.is_empty() && kind.granularity().is_some() && kind != OperationKind::LoopCut {
+    if ids.is_empty() && kind.granularity().is_some() && kind != OperationKind::LoopCut {
         return Err(LowpolyFaultKind::OperationSelection.fault(format!("{} needs selected {} components", kind.id(), kind.granularity().unwrap_or_default())));
     }
-    if !operation.ids.is_empty() || kind.granularity().is_none() {
-        evaluate(snapshot, &operation, &operation.ids)?;
+    if kind == OperationKind::Mirror {
+        if let Some(object) = snapshot.objects.iter().find(|object| object.id == operation.object_id) {
+            operation.mirror.centre = selection_centre(&cached_mesh(object)?.halfedge, ctx.current_selection());
+        }
+    }
+    if !ids.is_empty() || kind.granularity().is_none() {
+        evaluate(snapshot, &operation, &ids)?;
     }
     Ok(Emit::config(vec![store(config, &[(OPERATION_PARAM, Some(&operation))])]))
 }
@@ -158,7 +198,7 @@ pub mod start_operation {
 
     pub fn handle(payload: &StartOperation, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let kind = OperationKind::from_id(&payload.kind).ok_or_else(|| LowpolyFaultKind::OperationRefused.fault(format!("unknown operation {}", payload.kind)))?;
-        let mut operation = LowpolyOperation::new(kind, target_object(doc.snapshot, cfg.snapshot, ctx), Vec::new());
+        let mut operation = LowpolyOperation::new(kind, target_object(doc.snapshot, cfg.snapshot, ctx), &[]);
         if let Some(value) = payload.value {
             operation = operation.with_value(f64::from(value));
         }
@@ -180,9 +220,11 @@ pub mod update_operation {
         pub value: Option<f32>,
         pub segments: Option<u32>,
         pub steps: Option<f32>,
+        pub origin: Option<String>,
+        pub offset: Option<f32>,
     }
 
-    pub fn handle(payload: &UpdateOperation, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+    pub fn handle(payload: &UpdateOperation, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let mut operation = opened(cfg.snapshot)?;
         if let Some(value) = payload.value {
             operation = operation.with_value(f64::from(value));
@@ -193,8 +235,16 @@ pub mod update_operation {
         if let Some(steps) = payload.steps {
             operation = operation.stepped(f64::from(steps));
         }
-        if !operation.ids.is_empty() || operation.kind.granularity().is_none() {
-            evaluate(doc.snapshot, &operation, &operation.ids)?;
+        if let Some(origin) = payload.origin.as_deref() {
+            operation = operation.with_mirror_origin(MirrorOrigin::from_id(origin).ok_or_else(|| LowpolyFaultKind::OperationRefused.fault(format!("unknown mirror origin {origin}")))?);
+        }
+        if let Some(offset) = payload.offset {
+            operation = operation.with_mirror_offset(f64::from(offset));
+        }
+        let ids = selected_ids(operation.kind, ctx);
+        let effective = operation.effective_ids(&ids, None).filter(|ids| !ids.is_empty() || operation.kind.granularity().is_none());
+        if let Some(ids) = effective {
+            evaluate(doc.snapshot, &operation, &ids)?;
         }
         Ok(Emit::config(vec![store(cfg.snapshot, &[(OPERATION_PARAM, Some(&operation))])]))
     }
@@ -212,9 +262,10 @@ pub mod confirm_operation {
     pub fn handle(_payload: &ConfirmOperation, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let mut operation = opened(cfg.snapshot)?;
         operation.drag = None;
-        operation.ids = operation.effective_ids(&selected_ids(operation.kind, ctx), None).ok_or_else(|| LowpolyFaultKind::OperationClosed.fault("the selection changed since the operation opened"))?;
-        let (_, edit) = evaluate(doc.snapshot, &operation, &operation.ids)?;
-        ctx.set_current_selection(LowpolySelection { mode: operation.kind.granularity().unwrap_or("mesh").to_string(), ids: operation.ids.clone(), ..LowpolySelection::default() });
+        let ids = operation.effective_ids(&selected_ids(operation.kind, ctx), None).ok_or_else(|| LowpolyFaultKind::OperationClosed.fault("the selection changed since the operation opened"))?;
+        operation.selection = SelectionStamp::of(&ids);
+        let (_, edit) = evaluate(doc.snapshot, &operation, &ids)?;
+        ctx.set_current_selection(LowpolySelection { mode: operation.kind.granularity().unwrap_or("mesh").to_string(), ids, ..LowpolySelection::default() });
         ctx.set_selection_object_id(Some(operation.object_id.clone()));
         let mut emit = mesh_edit(doc.snapshot, cfg.snapshot, ctx, move |doc| {
             *doc.active_mesh_mut().map_err(|error| error.to_string())? = edit.mesh.clone();

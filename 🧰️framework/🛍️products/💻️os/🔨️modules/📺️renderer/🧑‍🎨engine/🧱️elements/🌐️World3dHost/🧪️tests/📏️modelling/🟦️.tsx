@@ -26,7 +26,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
   recorded.camera = camera;
-  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 600 }, localClippingEnabled: false }, scene: new three.Scene(), size: recorded.size, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 }, get: () => ({ camera, controls: null }) };
+  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 600 }, localClippingEnabled: false }, scene: new three.Scene(), size: recorded.size, raycaster: new three.Raycaster(), invalidate: () => {}, setEvents: () => {}, clock: { elapsedTime: 0 }, get: () => ({ camera, controls: null, events: {} }) };
   return {
     ...actual,
     useFrame: (callback: (frameState: unknown, delta: number) => void) => {
@@ -78,6 +78,7 @@ import {
   world3dSelectionWithPickFilter,
   world3dSubElementPaint,
   world3dToneColorExpression,
+  world3dToneInkExpression,
   type World3dProjectedAnnotation,
 } from "../../📏️modelling/🟦️.tsx";
 import { parseWorld3dAnnotationLayer, parseWorld3dModellingOptions, parseWorld3dScalarField, type World3dPickGranularity, type World3dTone } from "@semio-tech/framework";
@@ -174,6 +175,11 @@ describe("📏️ annotation projection", () => {
     const [b] = projectWorld3dAnnotations(layer, far, SIZE);
     expect(a!.arc!.radius).toBe(64);
     expect(b!.arc!.radius).toBe(64);
+  });
+
+  it("carries an authored colour into the projection, also while the annotation is hidden", () => {
+    const layer = layerOf({ items: [{ kind: "marker", id: "a", position: [0, 0, 0], color: "#12ab9f", text: { en: "P", de: "P" } }, { kind: "marker", id: "b", position: [0, 0, 50], color: "#12ab9f", text: { en: "P", de: "P" } }, { kind: "marker", id: "c", position: [0, 0, 0], text: { en: "P", de: "P" } }] });
+    expect(projectWorld3dAnnotations(layer, orthographic(), SIZE).map((entry) => entry.color)).toEqual(["#12ab9f", "#12ab9f", undefined]);
   });
 
   it("hides an annotation whose anchor is behind the camera", () => {
@@ -349,6 +355,7 @@ describe("🖍️ sub-element highlight tokens", () => {
     expect(world3dToneColorExpression("danger")).toBe("var(--color-danger)");
     expect(world3dToneColorExpression("neutral")).toBe("var(--color-foreground)");
     expect(typeof resolveWorld3dToneHex("primary")).toBe("string");
+    expect((["success", "warning", "info", "danger", "neutral"] as const).map(world3dToneInkExpression)).toEqual(["var(--success-ink)", "var(--warning-ink)", "var(--info-ink)", "var(--destructive-foreground)", "var(--color-foreground)"]);
   });
 
   it("speaks the strings of the layer in English and German", () => {

@@ -4814,6 +4814,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-artifact-playbook-flow"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-playbook-playbook",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-flow",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-artifact-playbook-playbook"
 version = "0.1.0"
 dependencies = [
@@ -4828,7 +4839,6 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-ordered",
  "semio-framework-value-testing-allocator",
- "semio-os-flow",
  "semio-os-kernel",
  "semio-os-store-test-support",
  "semio-ui-declaration",
@@ -5952,6 +5962,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -12626,6 +12637,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-repo-cargo-generated-sources",
+ "semio-framework-repo-cargo-request",
  "semio-plugin-build-driver-stages",
  "semio-plugin-describe-emitter",
  "semio-repo-build-profile",
@@ -13516,6 +13528,7 @@ dependencies = [
  "semio-os-flow-operators",
  "semio-os-kernel-neural-engine",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -16293,10 +16306,10 @@ dependencies = [
  "semio-framework-pack-error",
  "semio-framework-pack-json",
  "semio-framework-replication",
- "semio-framework-surface",
+ "semio-framework-surface-node-graph",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-infinite-board-dag-graph",
  "semio-os-infinite-board-dag-host",
  "semio-os-infinite-directed-presentation",
@@ -16574,6 +16587,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "serde_json",
@@ -17062,6 +17076,7 @@ dependencies = [
  "semio-os-store-paged-one-item",
  "semio-os-store-snapshot-clone",
  "semio-os-store-space-member",
+ "semio-os-store-space-schema",
  "semio-os-store-sync",
  "semio-os-store-testing-doubles",
  "semio-os-store-testing-fixtures",
@@ -17481,6 +17496,7 @@ dependencies = [
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-framework-value-testing-allocator",
@@ -17622,6 +17638,7 @@ name = "semio-os-store-member-open-store"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
+ "semio-framework-async",
  "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-job",
@@ -20805,6 +20822,7 @@ dependencies = [
  "semio-plugin-host-guest-runtime",
  "semio-plugin-host-operation",
  "semio-plugin-host-process-transport",
+ "semio-plugin-job-ledger",
  "semio-ui-runtime",
  "serde",
  "serde_json",
@@ -24835,6 +24853,7 @@ dependencies = [
  "semio-framework-job-worker-authority",
  "semio-framework-pack-json",
  "semio-framework-test-fixtures",
+ "semio-framework-tool-run",
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -25049,12 +25068,15 @@ dependencies = [
  "semio-plugin-extension",
  "semio-plugin-instance-app",
  "semio-plugin-interaction",
+ "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
+ "semio-plugin-reactor-lifecycle",
  "semio-plugin-retained-command",
  "semio-plugin-retained-command-operation",
+ "semio-plugin-runtime-ops",
  "semio-plugin-store-lifecycle",
  "semio-plugin-testing-caller",
  "semio-plugin-testing-fixtures",
@@ -25299,10 +25321,12 @@ dependencies = [
  "semio-plugin-runtime-ops",
  "semio-plugin-testing-caller",
  "semio-plugin-testing-fixtures",
+ "semio-plugin-testing-instance-laws",
  "semio-plugin-testing-laws",
  "semio-plugin-tests-01",
  "semio-plugin-tests-02",
  "semio-plugin-tests-05",
+ "semio-plugin-tests-05-4",
  "semio-plugin-tests-mounted-fixtures",
  "semio-plugin-window-config",
  "semio-plugin-window-kits",
@@ -25829,6 +25853,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-os-store-operation-wire",
  "semio-os-store-replay-operation",
+ "serde_json",
 ]
 
 [[package]]
@@ -25882,6 +25907,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-snapshot-read",
@@ -31236,6 +31262,7 @@ dependencies = [
  "semio-framework-icon-contract",
  "semio-framework-value",
  "semio-ui-contract",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]

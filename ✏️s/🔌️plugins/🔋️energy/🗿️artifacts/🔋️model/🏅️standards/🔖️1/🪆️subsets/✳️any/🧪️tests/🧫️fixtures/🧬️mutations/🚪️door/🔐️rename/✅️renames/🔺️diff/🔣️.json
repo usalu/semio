@@ -1,0 +1,12 @@
+{
+  "model": {
+    "doors": {
+      "modified": [
+        {
+          "id": 7,
+          "name": "ENTRANCE"
+        }
+      ]
+    }
+  }
+}

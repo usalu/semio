@@ -370,6 +370,13 @@ export function leftoverWorldOverlayCoveringSelectionV1(overlay: LeftoverWorldSe
   return answered ? { ...overlay, ids: [], selectionCleared: false, gumballActive: false, gumballAnchorId: null } : overlay;
 }
 
+/** 🎯️ Where the transform handles sit: the document's own point as soon as it answers for the picked ids, until then the local pose. */
+export function worldGumballTargetV1(base: Pick<WorldSelectionRecord, "ids" | "gumballTarget">, picked: readonly string[], local: readonly [number, number, number] | undefined): readonly [number, number, number] | undefined {
+  const ids = base.ids ?? [];
+  const answered = base.gumballTarget != null && ids.length === picked.length && picked.every((id) => ids.includes(id));
+  return answered ? base.gumballTarget : local ?? base.gumballTarget;
+}
+
 export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, leftover: LeftoverWorldSelectionOverlayV1 | null, instances: readonly WorldInstanceRecord[] = [], meshes: readonly WorldMeshRecord[] = []): WorldSelectionRecord {
   if (!leftoverWorldOverlayAppliesV1(leftover) || !leftover) return base;
   const covered = leftoverWorldOverlayIdsInDocumentV1(leftover.ids, instances, meshes);
@@ -392,7 +399,7 @@ export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, le
     ...(leftover.ids.length > 0 ? { ids: leftover.ids, activeObjectId: worldActiveInstanceIdV1(instances, base.activeObjectId && worldIdsCoverInstanceV1(instances, leftover.ids, base.activeObjectId) ? base.activeObjectId : leftover.ids[0]) } : {}),
     hoveredId: leftover.hoveredId ?? base.hoveredId,
     gumballActive: leftover.gumballActive || Boolean(base.gumballActive),
-    gumballTarget: pose.gumballTarget ?? base.gumballTarget,
+    gumballTarget: worldGumballTargetV1(base, leftover.ids, pose.gumballTarget),
     transformMode: base.transformMode ?? pose.transformMode,
   };
 }
@@ -524,9 +531,10 @@ export function worldInstancePickBlocked(activeUtility: string | undefined): boo
   return activeUtility === "brush" || activeUtility === "volumeBrush" || activeUtility === "surfaceBrush";
 }
 
-/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), paint mode or a live engagement session claim it for a marquee or tool gesture instead (Alt hands an engaged press back to orbit); `transform` leaves it to orbit because its gumball handles take their own presses first. */
-export function world3dLeftPressOrbits(press: { readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey?: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly engagementSessionActive?: boolean }): boolean {
-  if (press.shiftKey || press.ctrlKey || press.metaKey || state.paintMode) return false;
+/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), a paint-mode press on the model (`paintOnModel`, so one on empty space still orbits) or a live engagement session claim it for a marquee or tool gesture instead (Alt hands an engaged press back to orbit); `transform` leaves it to orbit because its gumball handles take their own presses first. */
+export function world3dLeftPressOrbits(press: { readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey?: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly paintOnModel?: boolean; readonly engagementSessionActive?: boolean }): boolean {
+  if (press.shiftKey || press.ctrlKey || press.metaKey) return false;
+  if (state.paintMode) return state.paintOnModel === false;
   if (state.engagementSessionActive) return press.altKey === true;
   return !(world3dSelectionUtility(state.activeUtility) || state.activeUtility === "fill" || state.activeUtility === "worldRelocate" || worldInstancePickBlocked(state.activeUtility ?? undefined));
 }
@@ -568,6 +576,11 @@ const skipWorldInstanceRaycast = () => null;
 /** 🚫️ Restores the native raycast explicitly because R3F ignores undefined props. */
 export function worldInstanceMeshRaycast<T>(pickEnabled: boolean, nativeRaycast: T): T | typeof skipWorldInstanceRaycast {
   return pickEnabled ? nativeRaycast : skipWorldInstanceRaycast;
+}
+
+/** 🖌️ Whether the surface of an instance answers the pointer: to be picked, or, while no pick is on, to be painted. */
+export function worldInstanceSurfaceAnswers(instance: { readonly picked: boolean; readonly painted: boolean; readonly disabled: boolean; readonly provisional: boolean }): boolean {
+  return !instance.disabled && !instance.provisional && (instance.picked || instance.painted);
 }
 
 /** 🚫️ Walks a GLB/instance root and disables mesh raycasts when pick is blocked. */
@@ -786,6 +799,22 @@ export function world3dInstanceInteractionTargets(instances: readonly WorldInsta
     targets.push(target);
   }
   return targets;
+}
+
+/** 🫥️ Depth, as a share of the hit distance, a surface may lie in front of a vertex or edge it still touches. */
+export const WORLD3D_COMPONENT_OCCLUSION_SLACK = 0.02;
+
+/** 🧱️ Whether a solid surface under the pointer hides the vertex or edge hit at `distance`, so a click never takes what the eye does not see. */
+export function world3dComponentOccluded(intersections: readonly { readonly distance: number; readonly object: { readonly userData?: Record<string, unknown> } }[], distance: number): boolean {
+  return intersections.some((hit) => hit.object.userData?.world3dSolid === true && hit.distance < distance * (1 - WORLD3D_COMPONENT_OCCLUSION_SLACK));
+}
+
+/** 📏️ The world length `pixels` screen pixels cover at `distance` from the camera, for a canvas `height` pixels tall: the raycast
+ * thresholds of points and lines, so a vertex or edge is picked from the same screen distance at every zoom.
+ * @see ../🎯️tool-pick/🟦️.ts */
+export function world3dPickThresholdWorld(pixels: number, camera: { readonly isOrthographicCamera?: boolean; readonly fov?: number; readonly top?: number; readonly bottom?: number; readonly zoom?: number }, distance: number, height: number): number {
+  const visible = camera.isOrthographicCamera ? (camera.top ?? 0) - (camera.bottom ?? 0) : 2 * distance * Math.tan(((camera.fov ?? 45) * Math.PI) / 360);
+  return (pixels * visible) / (camera.zoom || 1) / Math.max(height, 1);
 }
 
 /** 🎯️ Resolves a line-segment raycast through the displayed mesh's edge identifiers. */

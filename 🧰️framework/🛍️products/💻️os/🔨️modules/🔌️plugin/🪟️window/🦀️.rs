@@ -433,6 +433,11 @@ impl SceneContent {
 
     pub fn is_empty(&self) -> bool { self.references.is_empty() }
 
+    /// 📇️ Every reference held.
+    pub fn references(&self) -> impl Iterator<Item = &str> {
+        self.references.keys().map(String::as_str)
+    }
+
     /// ➖️ Forgets the text of `reference`.
     pub fn remove(&mut self, reference: &str) {
         if self.references.remove(reference).is_some() {
@@ -536,26 +541,26 @@ fn scene_overhead(lanes: &[(&'static str, String)]) -> usize {
 }
 
 /// 🧊️ Splits `scene` once, moving every lane payload out of it, and hashes every resource segment for `window_id`; see [`scene_surface_from_pages`].
+/// A lane longer than a page is cut where [`content_chunks`] cuts it, so an edit leaves every segment it did not touch as it
+/// was and a receiver that kept that text does not ask for it again.
 pub fn prepare_scene_pages<T: semio_ui_scene::SceneDoc>(id: &str, scene: T, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T>> {
     let (spine, split) = scene.into_lanes();
     let lanes: Vec<(&'static str, String)> = split.into_iter().map(|lane| (lane.key, T::carrier_text(lane.key, lane.payload))).collect();
     let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(&lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
     let mut segments = Vec::new();
     for (lane_index, (key, payload)) in lanes.iter().enumerate() {
-        if T::overlay_lane(key) { continue; }
+        if T::overlay_lane(key) || payload.is_empty() { continue; }
+        let parts = if payload.len() > window_resource::WINDOW_RESOURCE_PAGE_BYTES { content_chunks(payload, window_resource::WINDOW_RESOURCE_MAX_BYTES).into_iter().map(|(_, part)| part).collect() } else { vec![payload.as_str()] };
         let mut start = 0;
-        let mut segment = 0;
-        while start < payload.len() {
+        for (segment, part) in parts.into_iter().enumerate() {
             if segments.len() >= resource_limit || segment >= UI_BUILT_CHILDREN_MAX {
                 return Err(ui_assembly_error("scene-resource.metadata-capacity"));
             }
-            let mut end = (start + window_resource::WINDOW_RESOURCE_MAX_BYTES).min(payload.len());
-            while !payload.is_char_boundary(end) { end -= 1; }
+            let end = start + part.len();
             let owner = format!("{id}/{key}/{segment}");
-            let resource = window_resource::WindowResource::new(window_id, &owner, &payload[start..end]).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
+            let resource = window_resource::WindowResource::new(window_id, &owner, part).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
             segments.push(SceneResourceSegment { lane: lane_index, start, end, resource });
             start = end;
-            segment += 1;
         }
     }
     Ok(PreparedScenePages { id: id.to_owned(), window_id: window_id.to_owned(), spine, lanes, segments, content: SceneContent::default(), inlined: std::sync::OnceLock::new() })

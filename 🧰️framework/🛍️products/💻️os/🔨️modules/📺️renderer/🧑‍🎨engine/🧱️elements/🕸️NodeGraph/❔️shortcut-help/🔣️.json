@@ -1,0 +1,87 @@
+{
+  "text": {
+    "open": { "en": "Keyboard and pointer shortcuts", "de": "Tastatur- und Zeigerkürzel" },
+    "title": { "en": "Shortcuts", "de": "Kürzel" },
+    "description": { "en": "What keys, mouse, trackpad and touch do on the graph.", "de": "Was Tasten, Maus, Trackpad und Berührung im Graphen bewirken." },
+    "or": { "en": "or", "de": "oder" }
+  },
+  "names": {
+    "mod": { "apple": { "en": "Cmd", "de": "Cmd" }, "other": { "en": "Ctrl", "de": "Strg" } },
+    "alt": { "apple": { "en": "Option", "de": "Wahltaste" }, "other": { "en": "Alt", "de": "Alt" } },
+    "shift": { "en": "Shift", "de": "Umschalt" },
+    "enter": { "en": "Enter", "de": "Eingabe" },
+    "escape": { "en": "Esc", "de": "Esc" },
+    "delete": { "apple": { "en": "Forward Delete", "de": "Entfernen vorwärts" }, "other": { "en": "Delete", "de": "Entf" } },
+    "backspace": { "apple": { "en": "Delete", "de": "Löschtaste" }, "other": { "en": "Backspace", "de": "Rücktaste" } },
+    "arrows": { "en": "Arrow keys", "de": "Pfeiltasten" },
+    "plus": { "en": "Plus", "de": "Plus" },
+    "minus": { "en": "Minus", "de": "Minus" },
+    "contextmenu": { "en": "Menu key", "de": "Menütaste" },
+    "doubleclick": { "en": "Double-click empty canvas", "de": "Doppelklick auf leere Fläche" },
+    "wheel": { "en": "Mouse wheel", "de": "Mausrad" },
+    "scroll": { "en": "Two-finger scroll", "de": "Mit zwei Fingern scrollen" },
+    "pinch": { "en": "Pinch", "de": "Zwei Finger spreizen oder zusammenziehen" },
+    "middledrag": { "en": "Drag with the middle button", "de": "Mit der mittleren Taste ziehen" }
+  },
+  "groups": [
+    {
+      "id": "navigate",
+      "title": { "en": "Move around", "de": "Bewegen" },
+      "rows": [
+        { "id": "focus", "label": { "en": "Go from node to node", "de": "Von Knoten zu Knoten gehen" }, "chords": [["arrows"]] },
+        { "id": "choose", "label": { "en": "Select, or open the value", "de": "Auswählen oder Wert öffnen" }, "chords": [["enter"]] },
+        { "id": "extend", "label": { "en": "Add to the selection", "de": "Zur Auswahl hinzufügen" }, "chords": [["shift", "enter"]] },
+        { "id": "clear", "label": { "en": "Clear the selection", "de": "Auswahl aufheben" }, "chords": [["escape"]] }
+      ]
+    },
+    {
+      "id": "view",
+      "title": { "en": "View", "de": "Ansicht" },
+      "rows": [
+        { "id": "zoomIn", "intent": "zoom", "label": { "en": "Zoom in", "de": "Vergrößern" }, "chords": [["plus"]] },
+        { "id": "zoomOut", "intent": "zoom", "label": { "en": "Zoom out", "de": "Verkleinern" }, "chords": [["minus"]] },
+        { "id": "fitAll", "intent": "fit", "label": { "en": "Show the whole graph", "de": "Ganzen Graphen zeigen" }, "chords": [["0"]] },
+        { "id": "fitSelection", "intent": "fit", "label": { "en": "Show the selection", "de": "Auswahl zeigen" }, "chords": [["shift", "0"]] },
+        { "id": "zoomWheel", "label": { "en": "Zoom", "de": "Zoomen" }, "chords": [["wheel"], ["pinch"]] },
+        { "id": "pan", "label": { "en": "Pan", "de": "Verschieben der Ansicht" }, "chords": [["scroll"], ["middledrag"]] }
+      ]
+    },
+    {
+      "id": "edit",
+      "title": { "en": "Edit", "de": "Bearbeiten" },
+      "rows": [
+        { "id": "search", "intent": "search", "label": { "en": "Search and add nodes", "de": "Knoten suchen und hinzufügen" }, "chords": [["/"], ["f"], ["doubleclick"]] },
+        { "id": "move", "intent": "move", "label": { "en": "Move the selection", "de": "Auswahl verschieben" }, "chords": [["alt", "arrows"]] },
+        { "id": "nudge", "intent": "move", "label": { "en": "Move the selection by one unit", "de": "Auswahl um eine Einheit verschieben" }, "chords": [["alt", "shift", "arrows"]] },
+        { "id": "selectAll", "intent": "selectAll", "label": { "en": "Select all", "de": "Alles auswählen" }, "chords": [["mod", "a"]] },
+        { "id": "duplicate", "intent": "duplicate", "label": { "en": "Duplicate", "de": "Duplizieren" }, "chords": [["mod", "d"]] },
+        { "id": "delete", "intent": "delete", "label": { "en": "Delete", "de": "Löschen" }, "chords": [["delete"], ["backspace"]] },
+        { "id": "group", "intent": "group", "label": { "en": "Group into a cluster", "de": "Zu einem Cluster gruppieren" }, "chords": [["mod", "g"]] },
+        { "id": "ungroup", "intent": "ungroup", "label": { "en": "Dissolve the cluster", "de": "Cluster auflösen" }, "chords": [["mod", "shift", "g"]] },
+        { "id": "rename", "intent": "rename", "label": { "en": "Rename the cluster", "de": "Cluster umbenennen" }, "chords": [["f2"]] },
+        { "id": "tidy", "intent": "tidy", "label": { "en": "Tidy up the selection", "de": "Auswahl anordnen" }, "chords": [["shift", "l"]] },
+        { "id": "preview", "intent": "preview", "label": { "en": "Show or hide the preview", "de": "Vorschau ein- oder ausblenden" }, "chords": [["p"]] },
+        { "id": "disable", "intent": "disable", "label": { "en": "Disable or enable", "de": "Deaktivieren oder aktivieren" }, "chords": [["mod", "e"]] }
+      ]
+    },
+    {
+      "id": "history",
+      "title": { "en": "History and clipboard", "de": "Verlauf und Zwischenablage" },
+      "rows": [
+        { "id": "undo", "label": { "en": "Undo", "de": "Rückgängig" }, "chords": [["mod", "z"]] },
+        { "id": "redo", "label": { "en": "Redo", "de": "Wiederholen" }, "chords": [["mod", "shift", "z"], ["mod", "y"]] },
+        { "id": "copy", "label": { "en": "Copy", "de": "Kopieren" }, "chords": [["mod", "c"]] },
+        { "id": "cut", "label": { "en": "Cut", "de": "Ausschneiden" }, "chords": [["mod", "x"]] },
+        { "id": "paste", "label": { "en": "Paste", "de": "Einfügen" }, "chords": [["mod", "v"]] }
+      ]
+    },
+    {
+      "id": "help",
+      "title": { "en": "Help", "de": "Hilfe" },
+      "rows": [
+        { "id": "menu", "intent": "menu", "label": { "en": "Context menu", "de": "Kontextmenü" }, "chords": [["contextmenu"], ["shift", "f10"]] },
+        { "id": "help", "intent": "help", "label": { "en": "Show these shortcuts", "de": "Diese Kürzel zeigen" }, "chords": [["?"]] }
+      ]
+    }
+  ]
+}

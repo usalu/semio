@@ -25,7 +25,7 @@ pub(crate) fn witnesses() -> Vec<(String, LayoutSnapshot, LayoutMutation)> {
         let (base, mutation) = text::bridge_decode_pair(before, mutation).unwrap_or_else(|error| panic!("{name}: {error}"));
         (name, base, mutation)
     };
-    for corpus in ["🧬️structure", "🕸️graph", "⚙️semantic"] {
+    for corpus in ["🧬️structure", "🕸️graph", "⚙️semantic", "🧺️groups"] {
         let corpus: serde_json::Value = serde_json::from_str(&crate::test_fixture_text(&format!("../../../../🧪️tests/🧫️fixtures/{corpus}/🔣️.json"))).unwrap();
         for case in corpus["cases"].as_array().unwrap() {
             rows.push(decode(case["name"].as_str().unwrap().into(), &case["before"].to_string(), &case["mutation"].to_string()));

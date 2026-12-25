@@ -269,7 +269,7 @@ impl ArtifactEditor for ShootingPlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        Self::render_body(body_key, doc, cfg, view_state, &ShootingTransient::default())
+        Self::render_body(body_key, doc, cfg, view_state, &ShootingTransient::default(), &[])
     }
 
     fn render_with_request_context(
@@ -279,10 +279,10 @@ impl ArtifactEditor for ShootingPlayApp {
         cfg: &ConfigView<'_, ShootingConfig>,
         view_state: &semio_plugin::ViewModel,
         transient: &semio_plugin::TransientView<'_, ShootingTransient>,
-        _interaction: &InteractionView<'_>,
+        interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        Self::render_body(body_key, doc, cfg, view_state, transient.snapshot).map(Some).map_err(Into::into)
+        Self::render_body(body_key, doc, cfg, view_state, transient.snapshot, &interaction.selection(SHOOTING_INTERACTION_DOMAIN).ids).map(Some).map_err(Into::into)
     }
 
     fn window_engagements(doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, WindowEngagement> {
@@ -303,12 +303,12 @@ impl ArtifactEditor for ShootingPlayApp {
     }
 }
 impl ShootingPlayApp {
-    /// 🖼️ One body of the editor, from the document, the config and the source layers the scene hosts reported.
-    fn render_body(body_key: &str, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel, transient: &ShootingTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    /// 🖼️ One body of the editor, from the document, the config, the source layers the scene hosts reported and the picked assets.
+    fn render_body(body_key: &str, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel, transient: &ShootingTransient, selected_assets: &[String]) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let snapshot = doc.snapshot;
         let labels = shooting_play_labels(view_state);
         match body_key {
-            SHOOTING_PLAY_BODY_SCENE => scene_window::render(snapshot, cfg.snapshot, view_state.active_utility_id.as_deref().unwrap_or("move"), view_state.locale, transient),
+            SHOOTING_PLAY_BODY_SCENE => scene_window::render(snapshot, cfg.snapshot, view_state.active_utility_id.as_deref().unwrap_or_default(), view_state.locale, transient, selected_assets),
             SHOOTING_PLAY_BODY_ICON => icon_window::render(snapshot, cfg.snapshot, view_state.locale),
             SHOOTING_PLAY_BODY_ARTIFACT => document_panel::render(snapshot, &cfg.snapshot.selected_shot_ids, labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_ARTIFACT)),
             SHOOTING_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_CATALOGUE)),

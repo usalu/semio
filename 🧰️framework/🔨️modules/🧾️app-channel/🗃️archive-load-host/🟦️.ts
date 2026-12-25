@@ -1,5 +1,6 @@
 /** 🗃️ App channel document archive load host: the archive load steps, outcomes, fault error and the host that drives a load to its answer. */
 
+import { unthrottledPause } from "../../⏳️async/🪃️continuation/🟦️.ts";
 import type { Fault } from "@semio-tech/framework";
 import { type AppCommandValue, type AppFrameValue, type DocumentArchiveLoadStatus, type DocumentArchivePack } from "../../🪢️wire-contracts/🟦️.ts";
 
@@ -166,6 +167,6 @@ export function documentArchiveLoadReplyV1(frames: readonly AppFrameValue[], seq
 
 /** ⏳️ Lets archive maintenance run between progress requests and gives the page time to handle input and cancellation. */
 export function nextArchivePollTurnV1(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 32));
+  return unthrottledPause(32);
 }
 //#endregion 🔖️AppChannelClient

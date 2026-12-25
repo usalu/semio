@@ -1,0 +1,19 @@
+{
+  "entries": [
+    { "from": "s.shooting.shooting@1/*", "into": "s.stdio.semio@v1/mesh", "direction": "export", "exact": false },
+    { "from": "s.stdio.semio@v1/mesh", "into": "s.shooting.shooting@1/*", "direction": "import", "exact": false },
+    { "from": "s.stdio.semio@v1/image", "into": "s.shooting.shooting@1/*", "direction": "import", "exact": false }
+  ],
+  "exactEntries": 4,
+  "triangle": { "positions": [[0, 0, 0], [1, 0, 0], [0, 2, 0]], "indices": [0, 1, 2] },
+  "meshImportCodes": ["shooting.import.no-shots", "shooting.import.empty-mesh"],
+  "meshExportCodes": ["shooting.export.lighting"],
+  "placements": [
+    { "name": "unplaced", "origin": [0, 0, 0], "orientation": [0, 0, 0, 1], "scale": null, "positions": [[0, 0, 0], [1, 0, 0], [0, 2, 0]], "indices": [0, 1, 2] },
+    { "name": "moved", "origin": [10, 20, 30], "orientation": [0, 0, 0, 1], "scale": null, "positions": [[10, 30, -20], [11, 30, -20], [10, 32, -20]], "indices": [0, 1, 2] },
+    { "name": "a quarter turn about the vertical axis, scaled", "origin": [0, 0, 0], "orientation": [0, 0, 0.7071067811865476, 0.7071067811865476], "scale": [2, 3, 4], "positions": [[0, 0, 0], [0, 0, -2], [0, 8, 0]], "indices": [0, 1, 2] },
+    { "name": "mirrored", "origin": [0, 0, 0], "orientation": [0, 0, 0, 1], "scale": [-1, 1, 1], "positions": [[0, 0, 0], [-1, 0, 0], [0, 2, 0]], "indices": [0, 2, 1] }
+  ],
+  "besideDocument": { "url": "semio-blob:sha256/00", "codes": ["shooting.export.lighting", "shooting.export.geometry"] },
+  "image": { "width": 2, "height": 1, "codes": ["shooting.import.image-plane", "shooting.import.frames"], "positions": [[-1, 0, 0], [1, 0, 0], [1, 1, 0], [-1, 1, 0]] }
+}

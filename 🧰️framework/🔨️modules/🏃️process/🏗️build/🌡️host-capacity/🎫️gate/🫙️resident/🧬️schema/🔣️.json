@@ -1,0 +1,9 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "description": "EN: How the resident memory of grants without a measurement is read. DE: Wie der residente Speicher von Zusagen ohne Messung gelesen wird.",
+      "const": {"tableMilliseconds": 5000, "timeoutMilliseconds": 3000, "outputBytes": 4194304, "maximumDepth": 64}
+    }
+  }
+}

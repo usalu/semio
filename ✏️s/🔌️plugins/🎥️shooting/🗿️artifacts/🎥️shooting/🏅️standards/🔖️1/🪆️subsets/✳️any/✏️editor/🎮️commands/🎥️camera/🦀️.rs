@@ -5,7 +5,7 @@
 //! label `SaveCamera` stores is the text the scene window's camera field submits — typing it publishes nothing.
 
 use crate::editor::shooting::config::{SetCamera as SetConfigCamera, SetCenterModel as SetConfigCenterModel, SetFitRevision, ShootingConfig, ShootingConfigMutation};
-use crate::editor::shooting::ui_helpers_and_io::ShootingDispatchCtx;
+use crate::editor::shooting::ui_helpers_and_io::{scene_is_framed, ShootingDispatchCtx, CAMERA_POSED};
 use crate::mutations::create_saved_camera::CreateSavedCamera;
 use crate::mutations::patch_shot_camera::PatchShotCamera;
 use crate::mutations::replace_shot_camera::ReplaceShotCamera;
@@ -74,12 +74,14 @@ pub fn write_shot_cameras(snapshot: &ShootingSnapshot, targets: &[&ShootingShot]
     mutations
 }
 
-/// 🔭️ Config edits that put the scene camera on `camera`, framing the model when `center_model` asks for it.
+/// 🔭️ Config edits that put the scene camera on `camera`, framing the model when `center_model` asks for it. The new
+/// camera alone makes the scene window frame anew: a changed `fit_revision` in the same turn would let the host frame
+/// the previous camera first.
 fn scene_camera_edits(cfg: &ShootingConfig, camera: ShootingCamera, center_model: bool) -> Vec<ShootingConfigMutation> {
     vec![
         ShootingConfigMutation::SetCamera(SetConfigCamera { camera }),
         ShootingConfigMutation::SetCenterModel(SetConfigCenterModel { value: center_model }),
-        ShootingConfigMutation::SetFitRevision(SetFitRevision { value: cfg.fit_revision + 1 }),
+        ShootingConfigMutation::SetFitRevision(SetFitRevision { value: cfg.fit_revision & !CAMERA_POSED }),
     ]
 }
 //#endregion 🔖️StandardViews
@@ -133,8 +135,9 @@ pub mod set_shot_view {
 pub mod use_current_view {
     use super::*;
 
-    /// 📸️ Writes the scene camera to the addressed shots. A perspective view is kept exactly; a parallel view is
-    /// fitted, because its scene zoom counts viewport pixels, not sheet pixels.
+    /// 📸️ Writes the scene camera to the addressed shots. While the scene shows the fit of the model, and for a parallel
+    /// view, whose zoom counts viewport pixels, the shot is fitted by the same rule; a perspective view the user has
+    /// posed is kept exactly.
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "use-current-view")]
     pub struct UseCurrentView {
@@ -144,7 +147,8 @@ pub mod use_current_view {
     pub fn handle(payload: &UseCurrentView, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let targets = target_shots(doc.snapshot, &payload.shot_ids, &cfg.snapshot.selected_shot_ids);
         let scene = &cfg.snapshot.camera;
-        let mutations = write_shot_cameras(doc.snapshot, &targets, scene, |_| (scene.clone(), scene.projection.as_deref() == Some("orthographic")));
+        let fitted = scene_is_framed(cfg.snapshot) || scene.projection.as_deref() == Some("orthographic");
+        let mutations = write_shot_cameras(doc.snapshot, &targets, scene, |_| (scene.clone(), fitted));
         Ok(Emit::mutations(mutations))
     }
 }
@@ -223,9 +227,15 @@ pub mod load_saved_camera {
         pub id: String,
     }
 
-    pub fn handle(payload: &LoadSavedCamera, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+    pub fn handle(payload: &LoadSavedCamera, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         match doc.snapshot.saved_cameras.iter().find(|entry| entry.id == payload.id) {
-            Some(saved) => Ok(Emit::config(vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera: saved.camera.clone() })])),
+            Some(saved) => {
+                let mut edits = vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera: saved.camera.clone() })];
+                if cfg.snapshot.fit_revision & CAMERA_POSED != 0 {
+                    edits.push(ShootingConfigMutation::SetFitRevision(SetFitRevision { value: cfg.snapshot.fit_revision & !CAMERA_POSED }));
+                }
+                Ok(Emit::config(edits))
+            }
             None => Ok(Emit::default()),
         }
     }
@@ -243,12 +253,17 @@ pub mod set_camera {
         pub camera: ShootingCamera,
     }
 
-    /// 🎥️ A viewport gesture carries no projection, so the current one is kept. ONE config edit per dispatch: both World3d hosts dispatch `setCamera` once, when a navigation gesture
+    /// 🎥️ A viewport gesture carries no projection, so the current one is kept, and marks the camera as posed by the
+    /// user. ONE config edit per dispatch: both World3d hosts dispatch `setCamera` once, when a navigation gesture
     /// settles (React debounced at its end, wgpu on camera settle), so a camera orbit is one edit, never one per
     /// pointer move (design §20.1: no amend on any lane).
     pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let camera = ShootingCamera { projection: payload.camera.projection.clone().or_else(|| cfg.snapshot.camera.projection.clone()), ..payload.camera.clone() };
-        Ok(Emit::config(vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera })]))
+        let mut edits = vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera })];
+        if cfg.snapshot.fit_revision & CAMERA_POSED == 0 {
+            edits.push(ShootingConfigMutation::SetFitRevision(SetFitRevision { value: cfg.snapshot.fit_revision | CAMERA_POSED }));
+        }
+        Ok(Emit::config(edits))
     }
 }
 //#endregion 🔖️SetCamera

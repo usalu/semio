@@ -1,0 +1,92 @@
+{
+  "CreatePart": {
+    "part": {
+      "id": "gusset",
+      "outline": {
+        "start": [
+          0.0,
+          0.0
+        ],
+        "segments": [
+          {
+            "Cubic": {
+              "control1": [
+                10.0,
+                0.0
+              ],
+              "control2": [
+                30.0,
+                20.0
+              ],
+              "to": [
+                30.0,
+                30.0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                0.0,
+                30.0
+              ]
+            }
+          }
+        ]
+      },
+      "holes": [
+        {
+          "start": [
+            0.0,
+            0.0
+          ],
+          "segments": [
+            {
+              "Line": {
+                "to": [
+                  5.0,
+                  0.0
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  5.0,
+                  5.0
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  0.0,
+                  5.0
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "quantity": 4,
+      "priority": 0,
+      "value": 0.0,
+      "orientation": {
+        "List": {
+          "degrees": [
+            0.0,
+            180.0
+          ]
+        }
+      },
+      "mirrorable": true,
+      "allowedStockIds": [
+        "sheet"
+      ],
+      "minimumGrade": 2,
+      "group": "frame",
+      "grainDegrees": 0.0,
+      "spacing": 1.0
+    }
+  }
+}

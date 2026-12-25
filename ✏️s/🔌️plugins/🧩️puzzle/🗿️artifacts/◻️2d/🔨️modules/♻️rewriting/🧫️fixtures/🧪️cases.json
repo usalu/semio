@@ -988,10 +988,20 @@
     "right": {
      "nodes": [
       {
-       "var": "a"
+       "var": "a",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
       },
       {
-       "var": "b"
+       "var": "b",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
       }
      ],
      "edges": [
@@ -1152,11 +1162,21 @@
      "nodes": [
       {
        "var": "a",
-       "kind": "Source"
+       "kind": "Source",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
       },
       {
        "var": "b",
-       "kind": "Sink"
+       "kind": "Sink",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
       }
      ],
      "edges": [
@@ -1176,10 +1196,20 @@
     "right": {
      "nodes": [
       {
-       "var": "a"
+       "var": "a",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
       },
       {
-       "var": "b"
+       "var": "b",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
       }
      ],
      "edges": [
@@ -1400,10 +1430,20 @@
     "right": {
      "nodes": [
       {
-       "var": "a"
+       "var": "a",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
       },
       {
-       "var": "b"
+       "var": "b",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
       }
      ],
      "edges": [

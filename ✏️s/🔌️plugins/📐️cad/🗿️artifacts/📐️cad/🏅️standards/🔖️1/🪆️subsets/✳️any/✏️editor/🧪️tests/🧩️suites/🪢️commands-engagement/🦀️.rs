@@ -16,6 +16,8 @@ mod engagement_commit_and_render_probes;
 mod hosted_openings;
 #[path = "../../🔬️unit/🧠️caches-and-faults/🦀️.rs"]
 mod caches_and_faults;
+#[path = "../../🔬️unit/⏱️open-speed/🦀️.rs"]
+mod open_speed;
 #[path = "../../🔬️unit/🧩️component-picks/🦀️.rs"]
 mod component_picks;
 #[path = "../../🔬️unit/🔌️backbone-commits/🦀️.rs"]

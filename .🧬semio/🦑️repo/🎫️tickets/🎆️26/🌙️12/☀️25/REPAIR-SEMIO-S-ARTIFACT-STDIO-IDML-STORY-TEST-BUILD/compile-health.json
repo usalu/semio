@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-stdio-idml-story",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261225T0000",
+ "origin": "g1-m01",
+ "atMs": 1798182892701,
+ "digest": "795cc62213a94109",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_stdio_idml_story",
+  "message": "can't compare `str` with `[u8; 7]`",
+  "file": "📖️story/🧪️tests/🦀️.rs",
+  "line": 27
+ }
+}

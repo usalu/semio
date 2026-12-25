@@ -1,0 +1,32 @@
+{
+  "schema": "semio.remodel.camera-view/v1",
+  "cases": [
+    {
+      "name": "identity camera looks along +z with image up at -y",
+      "center": [0, 0, 0],
+      "rotationWxyz": [1, 0, 0, 0],
+      "halfTangents": [0.6, 0.45],
+      "focus": [0, 0, 5],
+      "nearest": 0.001,
+      "view": { "position": [0, 0, 0], "target": [0, 0, 5], "up": [0, -1, 0], "fovDegrees": 48.455491 }
+    },
+    {
+      "name": "camera turned a quarter about +x looks along -y with image up at -z",
+      "center": [1, 2, 3],
+      "rotationWxyz": [0.7071067811865476, 0.7071067811865476, 0, 0],
+      "halfTangents": [1, 0.75],
+      "focus": [1, -4, 3],
+      "nearest": 0.001,
+      "view": { "position": [1, 2, 3], "target": [1, -4, 3], "up": [0, 0, -1], "fovDegrees": 73.739795 }
+    },
+    {
+      "name": "a camera turned away from the focus keeps the nearest depth",
+      "center": [0, 0, 0],
+      "rotationWxyz": [0, 0, 1, 0],
+      "halfTangents": [0.5, 0.5],
+      "focus": [0, 0, 2],
+      "nearest": 0.25,
+      "view": { "position": [0, 0, 0], "target": [0, 0, -0.25], "up": [0, -1, 0], "fovDegrees": 53.130102 }
+    }
+  ]
+}

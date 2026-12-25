@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-height/schema.json",
+  "title": "ChangeDoorHeight",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newHeightM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeDoorHeight"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Door",
+          "de": "Tür"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "door",
+          "domain": "energyModel",
+          "granularity": "door"
+        }
+      }
+    },
+    "newHeightM": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Height",
+          "de": "Höhe"
+        },
+        "group": "geometry",
+        "order": 60,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 2
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "scalar-row",
+    "row": "StateDoor",
+    "branchType": "ModelGeometryState",
+    "branch": "geometry",
+    "collection": "doors",
+    "field": "height_m",
+    "input": "new_height_m",
+    "key": "id",
+    "labels": {
+      "en": "Change door: Height",
+      "de": "Tür: Höhe ändern"
+    },
+    "semantics": {
+      "verb": "change",
+      "entity": "door",
+      "kind": "change-door-height",
+      "record": "ChangedDoorHeight"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The door violates its authored field bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed door does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The door already carries this value."
+      }
+    }
+  }
+}

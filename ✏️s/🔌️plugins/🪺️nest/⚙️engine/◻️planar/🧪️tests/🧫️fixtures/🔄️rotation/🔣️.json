@@ -1,0 +1,10 @@
+{"description":"Long strips on a narrow sheet: step, list and free rotations fit, fixed does not.","seed":12,
+"parts":[{"outline":{"rectangle":[90,8]},"rotation":{"step":90}},{"outline":{"rectangle":[90,8]},"rotation":{"list":[90,270]}},{"outline":{"rectangle":[90,8]},"rotation":"free"},{"outline":{"rectangle":[90,8]},"rotation":"fixed"}],
+"stock":[{"outline":{"rectangle":[40,100]}}],
+"expect":{"placed":3,"unplaced":1,"placedPerPart":[1,1,1,0]},
+"checks":[
+{"name":"listed angle","layout":[{"part":1,"x":10,"y":0,"angle":90}],"violations":[]},
+{"name":"unlisted angle","layout":[{"part":1,"x":0,"y":0}],"violations":["outside-stock","rotation"]},
+{"name":"any angle","layout":[{"part":2,"x":10,"y":0,"angle":83.3}],"violations":[]},
+{"name":"step missed","layout":[{"part":0,"x":20,"y":0,"angle":85}],"violations":["rotation"]}
+]}

@@ -1,0 +1,5 @@
+{
+  "problem": {"parts": [{"shape": {"box": {"size": [40, 40, 40]}}, "quantity": 8}], "containers": [{"shape": {"box": {"size": [200, 100, 100]}}, "quantity": 1, "obstacles": [{"shape": {"box": {"size": [40, 100, 100]}}, "position": [100, 50, 50], "rotation": [1, 0, 0, 0]}]}], "rules": {"workLimit": 2000}},
+  "layout": [{"part": 0, "copy": 0, "container": 0, "containerCopy": 0, "position": [100, 50, 20], "rotation": [1, 0, 0, 0]}],
+  "expect": {"placed": 8, "violations": ["overlap"]}
+}

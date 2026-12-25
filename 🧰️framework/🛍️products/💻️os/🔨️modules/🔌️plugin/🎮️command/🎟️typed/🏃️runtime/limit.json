@@ -8,5 +8,12 @@
   "invalidMaximumKinds": [
     "zero",
     "usizeMaximum"
-  ]
+  ],
+  "declared": {
+    "maximumBytes": 58785792,
+    "commands": 200,
+    "payloadBytes": 1024,
+    "largePayloadBytes": 41943040,
+    "ledgerSlackBytes": 262144
+  }
 }

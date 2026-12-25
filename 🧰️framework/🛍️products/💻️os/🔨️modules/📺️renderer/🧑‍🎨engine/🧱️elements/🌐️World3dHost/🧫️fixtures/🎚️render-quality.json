@@ -1,0 +1,26 @@
+{
+  "storageKey": "semio.world3d.render-quality",
+  "profiles": [
+    { "level": "low", "tier": "high", "navigating": false, "headroom": false, "dpr": [1, 1], "shadows": false, "edges": false, "ambientOcclusion": false, "shadowMapSize": 1024 },
+    { "level": "medium", "tier": "low", "navigating": true, "headroom": false, "dpr": [1, 1.5], "shadows": true, "edges": true, "ambientOcclusion": false, "shadowMapSize": 1024 },
+    { "level": "high", "tier": "low", "navigating": true, "headroom": false, "dpr": [1, 2], "shadows": true, "edges": true, "ambientOcclusion": true, "shadowMapSize": 2048 },
+    { "level": "auto", "tier": "high", "navigating": false, "headroom": true, "dpr": [1, 2], "shadows": true, "edges": true, "ambientOcclusion": true, "shadowMapSize": 2048 },
+    { "level": "auto", "tier": "high", "navigating": true, "headroom": true, "dpr": 1, "shadows": true, "edges": true, "ambientOcclusion": true, "shadowMapSize": 2048 },
+    { "level": "auto", "tier": "high", "navigating": false, "headroom": false, "dpr": [1, 2], "shadows": true, "edges": true, "ambientOcclusion": false, "shadowMapSize": 2048 },
+    { "level": "auto", "tier": "low", "navigating": true, "headroom": false, "dpr": 0.75, "shadows": false, "edges": false, "ambientOcclusion": false, "shadowMapSize": 1024 }
+  ],
+  "frames": [
+    { "name": "slow frames step down once per window", "runs": [{ "ms": 50, "count": 20 }], "tier": "medium", "headroom": false },
+    { "name": "two slow windows reach low", "runs": [{ "ms": 50, "count": 40 }], "tier": "low", "headroom": false },
+    { "name": "low is the floor", "runs": [{ "ms": 90, "count": 100 }], "tier": "low", "headroom": false },
+    { "name": "idle gaps are not frames", "runs": [{ "ms": 900, "count": 60 }], "tier": "high", "headroom": false },
+    { "name": "a run of fast frames recovers from one slow window", "runs": [{ "ms": 50, "count": 20 }, { "ms": 16.7, "count": 60 }], "tier": "high", "headroom": false },
+    { "name": "a tier that failed after being raised to is not tried again", "runs": [{ "ms": 50, "count": 20 }, { "ms": 16.7, "count": 60 }, { "ms": 50, "count": 20 }, { "ms": 16.7, "count": 200 }], "tier": "medium", "headroom": true },
+    { "name": "frames that only keep up leave no headroom", "runs": [{ "ms": 25, "count": 40 }], "tier": "high", "headroom": false },
+    { "name": "one slow window in a fast run", "runs": [{ "ms": 16.7, "count": 100 }], "tier": "high", "headroom": true }
+  ],
+  "labels": {
+    "en": ["Render quality", "Automatic", "Low", "Medium", "High"],
+    "de": ["Darstellungsqualität", "Automatisch", "Niedrig", "Mittel", "Hoch"]
+  }
+}

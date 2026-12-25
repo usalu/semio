@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 const LIVE = process.env.BOOT_LIVE_ROOT!, STAGE = process.env.SITE_STAGE!, SESSION = process.env.SITE_SESSION!, TARGET = process.env.SITE_TARGET!;
 const PLUGIN = join(LIVE, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin");
-const products = join(LIVE, ".cache/b/p/m"), INSTANCE = join(products, "browser/prototype/instances/boot-live/cad");
+const products = join(LIVE, ".cache/b/p/m"), INSTANCE = process.env.BOOT_INSTANCE ?? join(process.env.HOME!, ".sbc/i/cad");
 const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), CATALOG = join(LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
 const KEPT = new Set([".git", "CNAME", "README.md", ".nojekyll"]);
 const files = (root: string, prefix = ""): string[] => readdirSync(join(root, prefix), { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(root, join(prefix, entry.name)) : [join(prefix, entry.name)]);
@@ -31,17 +31,14 @@ function modules(): void {
     if (!existsSync(root)) continue;
     for (const name of readdirSync(root)) cpSync(join(root, name), join(STAGE, route, name), { recursive: true, filter: source => !/(\.d\.ts|\.semio-artifact\.json|\/interfaces)$/u.test(source) });
   }
-  const fonts = join(products, "infinite/prototype/fonts/🔤️guestslim-typst-fonts.bin");
+  const fonts = join(process.env.HOME!, ".sbc/tools/fonts/🔤️guestslim-typst-fonts.bin");
   if (existsSync(fonts)) cpSync(fonts, join(STAGE, "🔌️plugin-modules/🪞️vendor/🔤️guestslim-typst-fonts.bin"));
   else console.log("fonts: the typst font seed is not published; left out");
 }
 
-const HEAD = `<!--site--><title>semio · CAD — 3D editor in the browser / 3D-Editor im Browser</title>
+const HEAD = `<!--site--><title>semio · CAD</title>
 <meta name="description" content="semio CAD: draw and edit 3D models in your browser. Your documents stay in this browser. — semio CAD: 3D-Modelle im Browser zeichnen und bearbeiten. Ihre Dokumente bleiben in diesem Browser.">
-<style>#semio-boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;padding:1.5rem;text-align:center;font:1rem system-ui,sans-serif;background:#001117;color:#f7f3e3;z-index:2147483000}#semio-boot p{margin:0;max-width:34rem}#semio-boot progress{width:min(20rem,80vw)}[data-slot="panel-tab-frame"]:has(#s-sync-status),[data-slot="navbar-item"]:has(#s-presence-peers),[data-slot="navbar-item"]:has([data-semio-hub-connection="local"]){display:none!important}</style><!--/site-->`;
-
-const BOOT = `<!--site--><div id="semio-boot" role="status" aria-live="polite"><strong>semio CAD</strong><p lang="en">Starting the editor. The first visit downloads about 70 MB; later visits use the copy kept in this browser.</p><p lang="de">Der Editor startet. Der erste Besuch lädt etwa 70 MB; spätere Besuche nutzen die in diesem Browser gespeicherte Kopie.</p><progress aria-label="Loading / Wird geladen"></progress></div>
-<script>(function(){var boot=document.getElementById("semio-boot");var lacking=[["WebAssembly JavaScript Promise Integration",typeof WebAssembly==="object"&&"Suspending" in WebAssembly],["DecompressionStream",typeof DecompressionStream==="function"],["IndexedDB",!!window.indexedDB],["Web Locks",!!(navigator.locks)],["Web Workers",typeof Worker==="function"],["a secure connection (https)",window.isSecureContext]].filter(function(row){return !row[1]}).map(function(row){return row[0]});if(lacking.length){boot.setAttribute("role","alert");boot.innerHTML='<strong>semio CAD</strong><p lang="en">This browser cannot run the editor. Use a current version of Chrome or Edge on a computer.</p><p lang="de">Dieser Browser kann den Editor nicht ausführen. Bitte eine aktuelle Version von Chrome oder Edge auf einem Computer verwenden.</p><p><small>'+lacking.join(", ")+"</small></p>";return}var timer=setInterval(function(){if(document.querySelector("#root canvas")){clearInterval(timer);boot.remove()}},250)})();</script><!--/site-->`;
+<style>#semio-boot~[data-semio="packed-load"],[data-slot="panel-tab-frame"]:has(#s-sync-status),[data-slot="navbar-item"]:has(#s-presence-peers),[data-slot="navbar-item"]:has([data-semio-hub-connection="local"]){display:none!important}</style><!--/site-->`;
 
 /** 🧾️ Names each module's compiled bytes, which the component bridge reads to address its cores by content. */
 function receipts(): void {
@@ -56,20 +53,55 @@ function receipts(): void {
   }
 }
 
-/** 🌿️ Drops the sample pictures, sample kits and tooling of other apps that the shared asset folder carries. */
+/** 📜️ The licence file the font files travel with: the copyright line of every family read from the fonts themselves, the OFL text and the typst font notices. */
+function licences(): void {
+  const lines = new Set<string>();
+  for (const name of files(STAGE)) {
+    if (!/\.(ttf|otf)$/u.test(name)) continue;
+    const bytes = readFileSync(join(STAGE, name));
+    for (let table = 0; table < bytes.readUInt16BE(4); table++) {
+      if (bytes.toString("latin1", 12 + 16 * table, 16 + 16 * table) !== "name") continue;
+      const at = bytes.readUInt32BE(20 + 16 * table), strings = at + bytes.readUInt16BE(at + 4);
+      for (let record = 0; record < bytes.readUInt16BE(at + 2); record++) {
+        const row = at + 6 + 12 * record;
+        if (bytes.readUInt16BE(row) !== 3 || bytes.readUInt16BE(row + 6) !== 0) continue;
+        const start = strings + bytes.readUInt16BE(row + 10), text = Buffer.from(bytes.subarray(start, start + bytes.readUInt16BE(row + 8))).swap16().toString("utf16le").replace(/ ?<[^>]*@[^>]*>|\([^)]*@[^)]*\)/gu, "");
+        lines.add(text);
+      }
+    }
+  }
+  const ofl = readFileSync(join(LIVE, "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/NotoOFL.txt"), "utf8");
+  const typst = join(LIVE, ".cache/b/r/m/cargo/home/registry/src"), crate = existsSync(typst) ? readdirSync(typst).map(name => join(typst, name, "typst-assets-0.14.2")).find(path => existsSync(path)) : undefined;
+  const notices = crate ? ["NOTICE", "LICENSE"].filter(name => existsSync(join(crate, name))).map(name => readFileSync(join(crate, name), "utf8")) : [];
+  writeFileSync(join(STAGE, "font-licenses.txt"), ["Fonts in this site / Schriften dieser Website", "", ...[...lines].sort(), "", ofl.slice(ofl.indexOf("SIL OPEN FONT LICENSE Version")), "", "Typst font seed (typst-assets 0.14.2)", "", ...notices].join("\n"));
+}
+
+/** 🌿️ Keeps only file types the editor requests at run time, and one web format of every font. */
 function prune(): void {
   const assets = join(STAGE, "🖼️assets");
-  for (const name of ["🖼️images", "📦️packages", "🏗️builder", "🌐️published-page", "🏚️abbau-aufbau", "🔍️resolver", "📛️badge"]) rmSync(join(assets, name), { recursive: true, force: true });
-  for (const name of files(STAGE)) if (/\.(3dm|3dmbak|blend|gh|ghx|psd|ai)$/u.test(name)) rmSync(join(STAGE, name));
-  for (const name of files(assets)) if (name.startsWith("🌱️metabolism/") && !name.endsWith("catalog.json") && !name.startsWith("🌱️metabolism/🔣️icons/")) rmSync(join(assets, name));
+  for (const name of ["🖼️images", "📦️packages", "🏗️builder", "🌐️published-page", "🏚️abbau-aufbau", "🔍️resolver", "📛️badge", "🗺️tile-proxy", "🎯️concepts", "👋️introduction"]) rmSync(join(assets, name), { recursive: true, force: true });
+  rmSync(join(STAGE, "cad-assets/📥️samples"), { recursive: true, force: true });
+  if (existsSync(join(assets, "LICENSE.md"))) cpSync(join(assets, "LICENSE.md"), join(assets, "LICENSE.txt"));
+  const entry = files(STAGE).filter(name => name.startsWith("assets/") && /\.m?js$/u.test(name)).map(name => readFileSync(join(STAGE, name), "utf8")).join("\n");
+  const allowed = /\.(m?js|css|html|json|wasm|svg|png|ico|woff2|txt|semio)$/u;
+  const declared = (name: string) => name === ".nojekyll" || name === "🖼️assets/🥽️mesh/🧊️placeholder.glb" || name.endsWith("guestslim-typst-fonts.bin")
+    || /^renderer-modules\/(canvas-fonts|compiler-fonts)\/[^/]+\.(ttf|otf)$/u.test(name) || name === "renderer-modules/emoji-fallback/🔤️outline.ttf"
+    || /^renderer-modules\/package-assets\/.*📚️compiler\/.*\.(otf|ttf)$/u.test(name) || (name.startsWith("assets/") && /\.(ttf|woff)$/u.test(name) && entry.includes(name.slice("assets/".length)));
+  for (const name of files(STAGE)) {
+    if (name.endsWith(".css")) {
+      const path = join(STAGE, name);
+      writeFileSync(path, readFileSync(path, "utf8").replace(/,\s*url\(["']?[^)"']*\.(?:woff|ttf)["']?\)\s*format\(["'][^"']*["']\)/gu, ""));
+    }
+  }
+  for (const name of files(STAGE)) if (!declared(name) && (!allowed.test(name) || (name.startsWith("renderer-modules/emoji-fallback/") && !name.endsWith(".ttf")))) rmSync(join(STAGE, name));
 }
 
 /** 🪧️ Gives the page its title, description, loading view and browser check. */
 function page(): void {
   let html = readFileSync(join(STAGE, "index.html"), "utf8");
   for (const name of readdirSync(STAGE)) if (name.endsWith(".html")) rmSync(join(STAGE, name));
-  html = html.replace(/<!--site-->[\s\S]*?<!--\/site-->\n?/gu, "").replace(/<title>[\s\S]*?<\/title>/u, "").replace("</head>", () => HEAD + "</head>").replace('<div id="root"></div>', () => '<div id="root"></div>\n' + BOOT);
-  if (!html.includes('id="semio-boot"')) throw Error("The page has no root element to place the loading view after");
+  html = html.replace(/<!--site-->[\s\S]*?<!--\/site-->\n?/gu, "").replace(/<title>[\s\S]*?<\/title>/u, "").replace("</head>", () => HEAD + "</head>");
+  if (!/files:\[.*?\],requirements:/u.test(html)) throw Error("The page has no boot progress script");
   writeFileSync(join(STAGE, "index.html"), html);
   writeFileSync(join(STAGE, "404.html"), html);
   writeFileSync(join(STAGE, ".nojekyll"), "");
@@ -96,20 +128,34 @@ async function pack(): Promise<void> {
   await packStaticSite(STAGE, { partBytes: 16 * 1048576, progress: (step: any) => { if (Date.now() - last > 5000) { last = Date.now(); console.log(`packing ${Math.round(100 * step.doneBytes / step.totalBytes)} %`); } } });
 }
 
-/** 🔍️ Refuses a site that leaks local paths, the user name, maps or keys, and reports the remaining hosts. */
-function scan(): void {
-  const user = process.env.USER!, leaks: string[] = [], hosts = new Set<string>(), flags = new Set<string>();
+/** 📶️ Lets the start page count the packed component: its size joins the awaited files and the loader's messages reach the page's channel. */
+async function progress(): Promise<void> {
+  const packed = JSON.parse(readFileSync(join(STAGE, "🧾️packed.json"), "utf8")).files as { path: string; encodedBytes: number }[];
+  const source = JSON.parse(readFileSync(join(PLUGIN, "🌐️browser-bundle/📦️distribution/🗜️packed/🧬️schema/🔣️.json"), "utf8")).$defs.PackedSitePolicyV1.const.channel;
+  const { BOOT_PROGRESS_CHANNEL } = await import(join(LIVE, "🧰️framework/🔨️modules/🚥️boot-progress/🟦️.ts"));
+  const awaited = packed.filter(file => file.path.includes("🔌️plugin-modules")).map(file => [file.path, file.encodedBytes]);
+  if (!awaited.length) throw Error("No packed component to wait for");
+  const relay = `<!--relay--><script>(function(){var from=new BroadcastChannel(${JSON.stringify(source)}),to=new BroadcastChannel(${JSON.stringify(BOOT_PROGRESS_CHANNEL)});from.addEventListener("message",function(event){var load=event.data;if(!load||load.kind!=="load")return;if(load.stage==="ready"){to.postMessage({url:load.file,loaded:load.totalBytes});from.close();to.close()}else to.postMessage(load.stage==="failed"?{url:load.file,failed:true}:{url:load.file,loaded:load.loadedBytes})})})();</script><!--/relay-->`;
+  for (const name of ["index.html", "404.html"]) {
+    const html = readFileSync(join(STAGE, name), "utf8").replace(/<!--relay-->[\s\S]*?<!--\/relay-->/gu, "");
+    const found = /files:(\[.*?\]),requirements:/u.exec(html);
+    if (!found) throw Error("The page has no boot progress script");
+    const files = (JSON.parse(found[1]!) as [string, number][]).filter(([path]) => !packed.some(file => file.path === path));
+    writeFileSync(join(STAGE, name), html.replace(found[0], () => `files:${JSON.stringify([...files, ...awaited])},requirements:`).replace("</head>", () => relay + "</head>"));
+  }
+}
+
+/** 🔍️ Reports the semio hosts the site names and any use of shared memory; leaks are refused by check-site.py. */
+function report(): void {
+  const hosts = new Set<string>(), flags = new Set<string>();
   for (const name of files(STAGE)) {
-    if (name.endsWith(".map")) leaks.push("source map " + name);
-    if (!/\.(m?js|css|html|json|svg|txt|md|semio)$/u.test(name) && !name.endsWith(".wasm")) continue;
+    if (!/\.(m?js|css|html|json|wasm)$/u.test(name)) continue;
     const text = readFileSync(join(STAGE, name)).toString("latin1");
-    for (const [label, pattern] of [["home path", /\/Users\/[A-Za-z0-9._-]+\//u], ["user name", new RegExp(`(?<![A-Za-z])${user}(?![A-Za-z])`, "u")], ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/]{40}/u], ["token", /(?:ghp|github_pat|sk-ant|sk-proj|AKIA)[A-Za-z0-9_-]{20,}/u], ["inline source map", /sourceMappingURL=data:/u]] as const) { const found = pattern.exec(text); if (found) leaks.push(`${label} in ${name}: ${JSON.stringify(text.slice(Math.max(0, found.index - 40), found.index + 60))}`); }
     for (const match of text.matchAll(/[a-z0-9.-]*semio-tech\.(?:com|net|io|org|local)/gu)) hosts.add(match[0]);
     if (/SharedArrayBuffer/u.test(text)) flags.add(name);
   }
   console.log("hosts named: " + ([...hosts].join(", ") || "none"));
   console.log("SharedArrayBuffer mentioned in: " + ([...flags].join(", ") || "none"));
-  if (leaks.length) { console.log(leaks.slice(0, 30).join("\n")); throw Error(`${leaks.length} leaks`); }
 }
 
 /** 🚚️ Replaces the published files, keeping the repository, its name record and its readme. */
@@ -123,6 +169,6 @@ function publish(): void {
 
 const command = process.argv[2];
 if (command === "session") session();
-else if (command === "assemble") { modules(); prune(); page(); scrub(); receipts(); await pack(); scan(); }
+else if (command === "assemble") { modules(); licences(); prune(); page(); scrub(); receipts(); await pack(); await progress(); report(); }
 else if (command === "publish") publish();
 else throw Error("usage: publish-site.ts session|assemble|publish");

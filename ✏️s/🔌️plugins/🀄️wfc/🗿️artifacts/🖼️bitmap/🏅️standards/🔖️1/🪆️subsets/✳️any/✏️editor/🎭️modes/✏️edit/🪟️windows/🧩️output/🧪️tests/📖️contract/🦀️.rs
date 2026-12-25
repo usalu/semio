@@ -161,7 +161,7 @@ fn completed_payload_ignores_trace_pixels_and_discard_markers() {
         let payload = BitmapFillPayload { pixels: encode_base64(&[case["assigned"].as_u64().unwrap() as u8]), decided: encode_base64(&[1]), width: 1, height: 1, contradiction: false, done: case["done"].as_bool().unwrap(), trace: vec![BitmapFillTraceEvent { index: 0, color: case["traced"].as_u64().unwrap() as u32, discarded: case["discarded"].as_bool().unwrap() }], ..Default::default() };
         let layers: serde_json::Value = serde_json::from_str(&layers_from_fill_payload(&document, &payload, &[])).unwrap();
         let layers = layers.as_array().unwrap();
-        let painted = layers.iter().find(|layer| layer["id"] == "out-0-0").unwrap();
+        let painted = layers.iter().find(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("out-color-"))).unwrap();
         let color: Vec<f64> = serde_json::from_value(painted["fill"]["color"].clone()).unwrap();
         assert_eq!(color, document.input.palette[case["expected"].as_u64().unwrap() as usize].to_unit_rgba().to_vec(), "{}", case["id"]);
         assert_eq!(layers.iter().any(|layer| layer["id"] == "out-pin-0-0"), case["showDiscard"].as_bool().unwrap(), "{}", case["id"]);

@@ -7,12 +7,12 @@ mod packet_bytes {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
-enum RowAddress { Frame(usize), Story(usize), Link(usize), Paragraph(usize), Character(usize) }
+enum RowAddress { Frame(usize), Story(usize), Link(usize), Paragraph(usize), Character(usize), Group(usize) }
 
 fn borrowed_row<'a>(source: semio_framework_value::retained_clone::RetainedCloneRef<'a, LayoutSnapshot>, page: usize, row: RowAddress) -> Result<semio_framework_value::retained_clone::RetainedCloneRef<'a, dyn semio_framework_pack_json::ArtifactCanonicalJsonTree>, semio_framework_value::ValueError> {
     use semio_framework_pack_json::ArtifactCanonicalJsonTree;
     use semio_framework_value::{ValueError, ValueRefusalKind};
-    let (tag, index) = match row { RowAddress::Frame(index) => (0, index), RowAddress::Story(index) => (1, index), RowAddress::Link(index) => (2, index), RowAddress::Paragraph(index) => (3, index), RowAddress::Character(index) => (4, index) };
+    let (tag, index) = match row { RowAddress::Frame(index) => (0, index), RowAddress::Story(index) => (1, index), RowAddress::Link(index) => (2, index), RowAddress::Paragraph(index) => (3, index), RowAddress::Character(index) => (4, index), RowAddress::Group(index) => (5, index) };
     let discriminator = index.checked_mul(8).and_then(|value| value.checked_add(tag)).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "Clipboard row identity exceeds capacity"))?;
     source.try_project(discriminator, move |document| -> Result<&dyn ArtifactCanonicalJsonTree, ValueError> {
         match row {
@@ -21,12 +21,13 @@ fn borrowed_row<'a>(source: semio_framework_value::retained_clone::RetainedClone
             RowAddress::Link(index) => document.links.get(index).map(|row| row as &dyn ArtifactCanonicalJsonTree),
             RowAddress::Paragraph(index) => document.paragraph_styles.get(index).map(|row| row as &dyn ArtifactCanonicalJsonTree),
             RowAddress::Character(index) => document.character_styles.get(index).map(|row| row as &dyn ArtifactCanonicalJsonTree),
+            RowAddress::Group(index) => document.pages.get(page).and_then(|page| page.groups.get(index)).map(|row| row as &dyn ArtifactCanonicalJsonTree),
         }.ok_or_else(|| ValueError::invariant("Clipboard original row disappeared"))
     })
 }
 
 #[derive(Clone, Copy, semio_framework_value::RetireOwned)]
-enum PacketDelimiter { Frames, Stories, Links, Paragraphs, Characters, End, Comma }
+enum PacketDelimiter { Frames, Stories, Links, Paragraphs, Characters, Groups, End, Comma }
 
 impl PacketDelimiter {
     fn bytes(self) -> &'static [u8] {
@@ -36,6 +37,7 @@ impl PacketDelimiter {
             Self::Links => br#"],"links":["#,
             Self::Paragraphs => br#"],"paragraphStyles":["#,
             Self::Characters => br#"],"characterStyles":["#,
+            Self::Groups => br#"],"groups":["#,
             Self::End => b"]}",
             Self::Comma => b",",
         }
@@ -53,6 +55,7 @@ struct CopyTraversal {
     comma: bool,
     finished: bool,
     frame_at: usize,
+    group_at: usize,
     pending: Option<RowAddress>,
     content: ContentScan,
     styles: StyleScan,
@@ -64,20 +67,20 @@ impl CopyTraversal {
         if !references.complete { return Err(ValueError::invariant("Clipboard dependencies are not ready")); }
         if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
         let bytes = std::mem::size_of::<Self>() + std::mem::size_of::<Option<CopyItem>>();
-        if self.section == 6 {
+        if self.section == 7 {
             if !admit_scan_turn(cx, "clipboard-packet-complete", bytes)? { return Ok(None); }
-            self.section = 7; return Ok(Some(CopyItem::Complete));
+            self.section = 8; return Ok(Some(CopyItem::Complete));
         }
-        if self.section == 7 { return Err(ValueError::invariant("Clipboard packet traversal already completed")); }
+        if self.section == 8 { return Err(ValueError::invariant("Clipboard packet traversal already completed")); }
         if !self.prefix {
             if !admit_scan_turn(cx, "clipboard-packet-section", bytes)? { return Ok(None); }
             let prefix = match self.section {
                 0 => PacketDelimiter::Frames, 1 => PacketDelimiter::Stories, 2 => PacketDelimiter::Links,
-                3 => PacketDelimiter::Paragraphs, 4 => PacketDelimiter::Characters, 5 => PacketDelimiter::End,
+                3 => PacketDelimiter::Paragraphs, 4 => PacketDelimiter::Characters, 5 => PacketDelimiter::Groups, 6 => PacketDelimiter::End,
                 _ => return Err(ValueError::invariant("Clipboard packet section is invalid")),
             };
             self.prefix = true; self.first = true;
-            if self.section == 5 { self.section = 6; }
+            if self.section == 6 { self.section = 7; }
             return Ok(Some(CopyItem::Bytes(prefix)));
         }
         if let Some(row) = self.pending {
@@ -111,6 +114,16 @@ impl CopyTraversal {
                     Some(ContentStep::Found(at)) => self.pending = Some(if self.section == 3 { RowAddress::Paragraph(at) } else { RowAddress::Character(at) }),
                     Some(ContentStep::Complete) => self.finished = true,
                     _ => {},
+                }
+            },
+            5 => {
+                if !admit_scan_turn(cx, "clipboard-packet-groups", bytes)? { return Ok(None); }
+                match page.groups.get(self.group_at) {
+                    Some(group) => {
+                        if page.frames.iter().enumerate().all(|(at, frame)| selected.contains(&at) || !semio_s_artifact_layout_layout_model::groups::holds_frame(&page.groups, &group.id, frame.id())) { self.pending = Some(RowAddress::Group(self.group_at)); }
+                        self.group_at += 1;
+                    },
+                    None => self.finished = true,
                 }
             },
             _ => return Err(ValueError::invariant("Clipboard packet traversal is invalid")),

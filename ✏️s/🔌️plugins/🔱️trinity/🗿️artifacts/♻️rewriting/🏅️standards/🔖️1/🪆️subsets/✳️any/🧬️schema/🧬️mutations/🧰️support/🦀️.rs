@@ -78,7 +78,7 @@ pub fn remove_assignments(rule: &Rule, variables: &[&str]) -> Option<replication
     (!delta.is_empty()).then_some(delta)
 }
 
-/// 📌️ Whether the condition or an assignment expression refers to `var`.
+/// 📌️ Whether a condition or an assignment expression refers to `var`.
 pub fn mentions(rule: &Rule, var: &str) -> bool {
-    rule.condition.iter().map(String::as_str).chain(rule.assignments.iter().map(|assignment| assignment.expression.as_str())).any(|text| rename_references(text, var, "__mention") != text)
+    rule.condition.iter().map(String::as_str).chain(rule.groups.iter().filter_map(|group| group.condition.as_deref())).chain(rule.assignments.iter().map(|assignment| assignment.expression.as_str())).any(|text| rename_references(text, var, "__mention") != text)
 }

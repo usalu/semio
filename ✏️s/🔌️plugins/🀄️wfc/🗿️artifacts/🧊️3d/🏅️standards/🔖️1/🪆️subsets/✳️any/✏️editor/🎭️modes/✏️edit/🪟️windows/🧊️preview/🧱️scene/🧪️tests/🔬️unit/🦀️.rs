@@ -140,3 +140,13 @@ fn the_catalogue_adds_the_three_editor_meshes() {
         assert!(meshes.iter().any(|mesh| mesh["id"] == id), "{id}");
     }
 }
+
+/// 📌️ A pinned slot whose tile is not drawn, as in a contradiction, never counts the whole catalogue as open.
+#[test]
+fn a_pinned_slot_without_a_tile_counts_one_candidate() {
+    let mut document = crate::examples::two_room_corridor::snapshot();
+    document.slots[0].pinned_tile_id = Some(document.tiles[0].id.clone());
+    let marks = PreviewMarks::default();
+    assert_eq!(marks.open_count(&document.slots[0], document.tiles.len()), 1);
+    assert_eq!(marks.open_count(&document.slots[1], document.tiles.len()), document.tiles.len() as u32);
+}

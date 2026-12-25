@@ -16,8 +16,8 @@ async fn sample_edit(id: &str, actor: Option<&str>) -> semio_os_spr::HistoryEdit
         actor: actor.map(Into::into),
         started_at: format!("2026-07-27T00:00:{id}Z", id = &id[id.len().saturating_sub(2)..]),
         finished_at: None, verb: None,
-        ops: vec![semio_os_spr::OpPayload { text: Some(format!("set {id} = 1")), binary: None }],
-        inverse: Vec::new(),
+        ops: vec![semio_os_spr::OpPayload { text: Some(format!("set {id} = 1")), binary: None }].into(),
+        inverse: Default::default(),
         meta: None,
         lane: None,
     }

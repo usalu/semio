@@ -568,7 +568,7 @@ pub struct ModelGraph<const WANT: u64>;
 
 /// 🗺️ The snapshot collections the graph reads (the tier-1 gate of `infer_field_after_diff`): everything except the project info and material colours' absence of effect, which the dependency hashes decide.
 pub const READS: &[&str] = &[
-    "option_groups", "design_options", "worksets", "element_options", "element_worksets",
+    "project", "option_groups", "design_options", "worksets", "element_options", "element_worksets",
     "supports", "load_cases", "loads",
     "components", "component_overrides", "mep_elements", "space_conditions", "families", "clash_sets", "rules", "family_parameters", "family_solids", "property_templates", "classification_systems", "storeys", "buildings", "sites", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "spaces", "zones", "area_schemes", "groups", "grids", "materials", "properties", "classifications", "schedules", "views", "sheets", "viewports", "sheet_revisions", "dimensions", "tags", "text_notes", "leaders", "annotation_styles",
 ];

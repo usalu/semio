@@ -6,6 +6,7 @@ import { copyBrowserArtifacts } from "@semio-tech/framework-plugin/browser-bundl
 import { COMPONENT_RECEIPT_FILE, readComponentReceiptV1 } from "@semio-tech/framework-plugin/describe/component-receipt";
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-rs/index";
 import { playRuntimeAssetSources } from "../../🧩️runtime/📦️assets/🟦️.ts";
+import { PLAY_SITE } from "../../🧩️runtime/📇️catalog/🟦️.ts";
 import runtimeSchema from "../../🧩️runtime/🧬️schema/🔣️.json" with { type: "json" };
 import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "@semio-tech/plugin-registry/deployment";
 import { publishedPageUrl } from "@semio-tech/assets/published-page";
@@ -17,11 +18,11 @@ export const PLAY_PAGE_BUDGET_BYTES = 1_000_000_000;
 /** 🗺️ Satellite directories published on their own host so the app page stays small. */
 const routeDirectory = (route: string): string => route.startsWith("/") ? route.slice(1) : route;
 
-export const PLAY_PAGE_FAMILIES = [
+export const PLAY_PAGE_FAMILIES: readonly Readonly<{ id: string; directories: readonly string[] }>[] = PLAY_SITE.standalone ? [] : [
   { id: "map", directories: ["osm", "vt", "dem"] },
   { id: "media", directories: ["mesh", "cad-assets", "infinite-assets", SEMIO_ASSET_DIRECTORY] },
   { id: "modules", directories: [routeDirectory(MODULE_PLUGIN_ROUTE), routeDirectory(MODULE_EXTENSION_ROUTE)] },
-] as const;
+];
 
 export type PlayDirectoryEntry = { readonly name: string; readonly bytes: number };
 
@@ -129,7 +130,7 @@ function filesBelow(directory: string, prefix = ""): string[] {
  * then writes the module catalog that binds each module directory to its receipt and to the digest of every file it publishes. The bundle itself never
  * embeds compiled bytes, so it is built before any component links. */
 export async function bindPlayRuntimeAssetsV1(siteDir: string, workspace: string, mode:"prototype"|"release",signal?: AbortSignal): Promise<PlayModuleCatalogV1> {
-  await copyBrowserArtifacts(siteDir, playRuntimeAssetSources(workspace,mode), signal ? { signal } : {});
+  await copyBrowserArtifacts(siteDir, playRuntimeAssetSources(workspace,mode), { gzipComponentCores: PLAY_SITE.standalone, ...(signal ? { signal } : {}) });
   const modules: PlayModuleBindingV1[] = [];
   for (const route of [MODULE_PLUGIN_ROUTE, MODULE_EXTENSION_ROUTE].map(routeDirectory)) {
     const root = join(siteDir, route);
@@ -151,7 +152,7 @@ export async function bindPlayRuntimeAssetsV1(siteDir: string, workspace: string
 /** 🔎️ Every way the published pages disagree with their module catalog: a missing catalog, a missing or changed file, or a module whose receipt is not the
  * one the catalog binds. Empty when every module page file is exactly the one the catalog names. */
 export function playModuleCatalogFindingsV1(pagesDir: string): readonly string[] {
-  const page = join(pagesDir, "modules"), path = join(page, routeDirectory(MODULE_PLUGIN_ROUTE), PLAY_MODULE_CATALOG_FILE);
+  const page = join(pagesDir, PLAY_SITE.standalone ? "play" : "modules"), path = join(page, routeDirectory(MODULE_PLUGIN_ROUTE), PLAY_MODULE_CATALOG_FILE);
   if (!existsSync(path)) return [`Missing module catalog ${relative(pagesDir, path)}`];
   const catalog = JSON.parse(readFileSync(path, "utf8")) as PlayModuleCatalogV1, findings = validateJsonSchemaSubset(runtimeSchema.$defs.PlayModuleCatalogV1, catalog, runtimeSchema);
   for (const module of catalog.modules ?? []) {

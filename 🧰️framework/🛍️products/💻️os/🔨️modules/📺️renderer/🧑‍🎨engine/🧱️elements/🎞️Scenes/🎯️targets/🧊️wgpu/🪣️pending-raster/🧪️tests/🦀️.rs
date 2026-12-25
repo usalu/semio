@@ -2,8 +2,7 @@
 
 use super::*;
 use semio_framework_job::OriginalJobFixtureCaller;
-use semio_framework_value::SharedUtf8;
-use serde_json::Value;
+use semio_framework_value::{serde_json::{self, Value}, SharedUtf8};
 
 #[path = "📚️registry/🦀️.rs"]
 mod registry;

@@ -2,6 +2,8 @@ import {afterAll,expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {readdir} from "node:fs/promises";
+import {remoteCacheHealthTextV1} from "../../../🖥️server/🟦️.ts";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -195,4 +197,33 @@ test("a document signed with a key registered after the last read of a long-live
  expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","two",fresh.signature),"inside the TTL of the cached view").toBe(true);
  expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","one",old.signature),"the superseded key stays refused").toBe(false);
  expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","two",fresh.signature.replace(/^./u,first=>first==="A"?"B":"A")),"a forged signature stays refused").toBe(false);
+});
+
+test("a store that cannot be read withdraws no key; only a readable record does",async()=>{
+ const {cases}=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures","🔑️key-listing.json"),"utf8")) as {cases:{name:string;fault:string;state:string;status:number}[]};
+ for(const row of cases){
+  const store=directory("store"),root=machine(store,"g1-m01");await registration(root,store);
+  let fault="";
+  const list=(path:string):Promise<readonly string[]>=>fault==="throws"?Promise.reject(Object.assign(Error("gone"),{code:"EIO"})):fault==="hangs"?new Promise(()=>{}):fault==="empty"?Promise.resolve([]):readdir(path);
+  const registry=createFleetRegistryV1({storeRoot:store,group:"g1",ttlMilliseconds:0,timeoutMilliseconds:200,list}),check=createFleetVerifierV1({registry,audience:"cache"});
+  const ask=async()=>{const verdict=await check.verify(request(root,"cache-write"));return verdict.ok?200:verdict.status;};
+  expect(await ask(),row.name).toBe(200);
+  const record=join(store,"v1","origins","g1-m01","fleet-auth.json");
+  fault=row.fault;
+  if(row.fault==="record"){rmSync(record);mkdirSync(record);}
+  if(row.fault==="retired")writeFileSync(join(store,"v1","origins","g1-m01","retired.json"),JSON.stringify({retired:true,wallMs:Date.now()}));
+  expect(await ask(),row.name).toBe(row.status);
+  expect(registry.keys().status,row.name).toBe(row.state as "ok");
+  expect(JSON.parse(remoteCacheHealthTextV1(registry.keys())).status,row.name).toBe(row.state);
+ }
+});
+
+test("a registry that never read a key says the store is unreachable and recovers by itself",async()=>{
+ const store=directory("store"),root=machine(store,"g1-m01");await registration(root,store);
+ let down=true;
+ const registry=createFleetRegistryV1({storeRoot:store,group:"g1",ttlMilliseconds:0,list:path=>down?Promise.reject(Object.assign(Error("gone"),{code:"ESTALE"})):readdir(path)});
+ await registry.refresh(true);
+ expect(registry.keys()).toMatchObject({status:"store-unreachable",reason:"key listing failed: ESTALE"});
+ down=false;await registry.refresh(true);
+ expect(registry.keys()).toEqual({status:"ok"});expect(registry.status("g1-m01").status).toBe("ok");
 });

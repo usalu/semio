@@ -1,0 +1,7 @@
+{
+  "originals": [
+    { "name": "one-chunk", "length": 70, "seed": 3, "pages": [[0, 16], [16, 54]] },
+    { "name": "chunk-border", "length": 131073, "seed": 5, "pages": [[65530, 12], [131072, 1], [0, 16384]] },
+    { "name": "photograph", "length": 10485760, "seed": 7, "pages": [[0, 16384], [10469376, 16384]] }
+  ]
+}

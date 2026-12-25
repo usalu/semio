@@ -13,4 +13,5 @@ export default defineConfig({
   testIgnore: ["**/🧰️driver/**", "**/🎚️config/**", "**/🧪️fixtures/**"],
   outputDir: process.env.FORMS_JOURNEY_OUTPUT ?? join(journeys, "../../../dist/reports/forms-journeys"),
   retries: 0,
+  use: { ...e2e.use, actionTimeout: 30_000, screenshot: "only-on-failure" },
 });

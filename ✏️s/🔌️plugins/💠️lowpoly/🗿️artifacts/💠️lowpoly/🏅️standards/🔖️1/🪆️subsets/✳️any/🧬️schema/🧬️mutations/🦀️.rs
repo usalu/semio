@@ -95,6 +95,7 @@ pub enum LowpolyMutation {
     DeleteGroup(semio_s_artifact_lowpoly_lowpoly_mut_objects::delete_group::DeleteGroup),
     RenameGroup(semio_s_artifact_lowpoly_lowpoly_mut_objects::rename_group::RenameGroup),
     ChangeGroupMembers(semio_s_artifact_lowpoly_lowpoly_mut_objects::change_group_members::ChangeGroupMembers),
+    ResizePaintTexture(semio_s_artifact_lowpoly_lowpoly_mut_paint::resize_paint_texture::ResizePaintTexture),
 }
 
 //#region 🏷️Kinds
@@ -132,6 +133,7 @@ pub const KINDS: &[&str] = &[
     "delete-group",
     "rename-group",
     "change-group-members",
+    "resize-paint-texture",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations

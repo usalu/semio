@@ -1,0 +1,2112 @@
+{
+ "models": [
+  {
+   "case": "obj objects are layers and faces may be concave",
+   "name": "house.obj",
+   "text": "# two objects, one quad and one concave hexagon\nmtllib missing.mtl\no Wall\nv 0 0 0\nv 2 0 0\nv 2 3 0\nv 0 3 0\nusemtl Concrete\nf 1 2 3 4\no Floor\nv 0 0 0\nv 0 0 4\nv 1 0 4\nv 1 0 1\nv 2 0 1\nv 2 0 0\nusemtl Wood\nf -6 -5 -4 -3 -2 -1\n",
+   "format": "obj",
+   "triangles": 6,
+   "lines": 0,
+   "layers": [
+    "Wall",
+    "Floor"
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    3,
+    4
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0,
+        1
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0,
+       "name": "Wall"
+      },
+      {
+       "mesh": 1,
+       "name": "Floor"
+      }
+     ],
+     "meshes": [
+      {
+       "name": "Wall",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 1,
+         "mode": 4
+        }
+       ]
+      },
+      {
+       "name": "Floor",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 2
+         },
+         "indices": 3,
+         "material": 2,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      },
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       },
+       "name": "Concrete"
+      },
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       },
+       "name": "Wood"
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 4,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        2.0,
+        3.0,
+        0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 6,
+       "type": "SCALAR",
+       "bufferView": 1
+      },
+      {
+       "componentType": 5126,
+       "count": 6,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        2.0,
+        0.0,
+        4.0
+       ],
+       "bufferView": 2
+      },
+      {
+       "componentType": 5125,
+       "count": 12,
+       "type": "SCALAR",
+       "bufferView": 3
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 48,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 24,
+       "target": 34963
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 72,
+       "byteLength": 72,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 144,
+       "byteLength": 48,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 192
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAQAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAEAAAACAAAAAAAAAAIAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBAAACAPwAAAAAAAIBAAACAPwAAAAAAAIA/AAAAQAAAAAAAAIA/AAAAQAAAAAAAAAAAAAAAAAEAAAACAAAAAAAAAAIAAAADAAAAAAAAAAMAAAAEAAAAAAAAAAQAAAAFAAAA"
+   }
+  },
+  {
+   "case": "obj materials of one object are layers",
+   "name": "box.obj",
+   "text": "o Box\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvn 0 0 1\nusemtl Glass\nf 1//1 2//1 3//1\nusemtl Steel\nf 1//1 3//1 4//1\n",
+   "format": "obj",
+   "triangles": 2,
+   "lines": 0,
+   "layers": [
+    "Glass",
+    "Steel"
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    1,
+    1,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0,
+       "name": "Box"
+      }
+     ],
+     "meshes": [
+      {
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0,
+          "NORMAL": 1
+         },
+         "indices": 2,
+         "material": 1,
+         "mode": 4
+        },
+        {
+         "attributes": {
+          "POSITION": 3,
+          "NORMAL": 4
+         },
+         "indices": 5,
+         "material": 2,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      },
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       },
+       "name": "Glass"
+      },
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       },
+       "name": "Steel"
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        1.0,
+        1.0,
+        0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "bufferView": 1
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 2
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        1.0,
+        1.0,
+        0.0
+       ],
+       "bufferView": 3
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "bufferView": 4
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 5
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 36,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 72,
+       "byteLength": 12,
+       "target": 34963
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 84,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 120,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 156,
+       "byteLength": 12,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 168
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAEAAAACAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAEAAAACAAAA"
+   }
+  },
+  {
+   "case": "obj without materials keeps a line object",
+   "name": "plain.obj",
+   "text": "o Plate\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\no Wire\nl 1\\\n 2\n",
+   "format": "obj",
+   "triangles": 1,
+   "lines": 1,
+   "layers": [
+    "Plate",
+    "Wire"
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    1,
+    1,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0,
+        1
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0,
+       "name": "Plate"
+      },
+      {
+       "mesh": 1,
+       "name": "Wire"
+      }
+     ],
+     "meshes": [
+      {
+       "name": "Plate",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      },
+      {
+       "name": "Wire",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 2
+         },
+         "indices": 3,
+         "material": 0,
+         "mode": 1
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        1.0,
+        1.0,
+        0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 1
+      },
+      {
+       "componentType": 5126,
+       "count": 2,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "bufferView": 2
+      },
+      {
+       "componentType": 5125,
+       "count": 2,
+       "type": "SCALAR",
+       "bufferView": 3
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 36,
+       "byteLength": 12,
+       "target": 34963
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 24,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 72,
+       "byteLength": 8,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 80
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAEAAAACAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAEAAAA="
+   }
+  },
+  {
+   "case": "binary stl is millimetres with z up",
+   "name": "part.stl",
+   "base64": "c29saWQgZXhwb3J0ZWQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB6RAAAAAAAAAAAAAAAAAAA+kQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD6RAAAAAAAAAAAAAAAAACAO0UAAA==",
+   "format": "stl",
+   "triangles": 2,
+   "lines": 0,
+   "layers": [
+    ""
+   ],
+   "min": [
+    0,
+    0,
+    -2
+   ],
+   "max": [
+    1,
+    3,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 4,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -2.0
+       ],
+       "max": [
+        1.0,
+        3.0,
+        -0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 6,
+       "type": "SCALAR",
+       "bufferView": 1
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 48,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 24,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 72
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAACAAACAPwAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAQEAAAACAAAAAAAEAAAACAAAAAAAAAAIAAAADAAAA"
+   }
+  },
+  {
+   "case": "ascii stl solids are layers",
+   "name": "two.stl",
+   "text": "solid Lid\n facet normal 0 0 0\n  outer loop\n   vertex 0 0 0\n   vertex 1000 0 0\n   vertex 0 2000 0\n  endloop\n endfacet\nendsolid Lid\nsolid Base\n facet normal 0 0 0\n  outer loop\n   vertex 0 0 0\n   vertex 0 2000 0\n   vertex 0 0 3000\n  endloop\n endfacet\nendsolid Base\n",
+   "format": "stl",
+   "triangles": 2,
+   "lines": 0,
+   "layers": [
+    "Lid",
+    "Base"
+   ],
+   "min": [
+    0,
+    0,
+    -2
+   ],
+   "max": [
+    1,
+    3,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0,
+        1
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0,
+       "name": "Lid"
+      },
+      {
+       "mesh": 1,
+       "name": "Base"
+      }
+     ],
+     "meshes": [
+      {
+       "name": "Lid",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      },
+      {
+       "name": "Base",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 2
+         },
+         "indices": 3,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -2.0
+       ],
+       "max": [
+        1.0,
+        0.0,
+        -0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 1
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -2.0
+       ],
+       "max": [
+        0.0,
+        3.0,
+        -0.0
+       ],
+       "bufferView": 2
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 3
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 36,
+       "byteLength": 12,
+       "target": 34963
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 84,
+       "byteLength": 12,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 96
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAACAAACAPwAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAEAAAACAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAQEAAAACAAAAAAAEAAAACAAAA"
+   }
+  },
+  {
+   "case": "ascii ply with a quad",
+   "name": "quad.ply",
+   "text": "ply\nformat ascii 1.0\ncomment test\nelement vertex 4\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0 255\n1 0 0 255\n1 2 0 255\n0 2 0 255\n4 0 1 2 3\n",
+   "format": "ply",
+   "triangles": 2,
+   "lines": 0,
+   "layers": [
+    ""
+   ],
+   "min": [
+    0,
+    0,
+    -2
+   ],
+   "max": [
+    1,
+    0,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 4,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -2.0
+       ],
+       "max": [
+        1.0,
+        0.0,
+        -0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 6,
+       "type": "SCALAR",
+       "bufferView": 1
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 48,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 24,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 72
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAACAAACAPwAAAAAAAACAAACAPwAAAAAAAADAAAAAAAAAAAAAAADAAAAAAAEAAAACAAAAAAAAAAIAAAADAAAA"
+   }
+  },
+  {
+   "case": "little endian ply",
+   "name": "le.ply",
+   "base64": "cGx5CmZvcm1hdCBiaW5hcnlfbGl0dGxlX2VuZGlhbiAxLjAKY29tbWVudCB0ZXN0CmVsZW1lbnQgdmVydGV4IDQKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBmbG9hdCB5CnByb3BlcnR5IGZsb2F0IHoKcHJvcGVydHkgdWNoYXIgcmVkCmVsZW1lbnQgZmFjZSAxCnByb3BlcnR5IGxpc3QgdWNoYXIgaW50IHZlcnRleF9pbmRpY2VzCmVuZF9oZWFkZXIKAAAAAAAAAAAAAAAA/wAAgD8AAAAAAAAAAP8AAIA/AAAAQAAAAAD/AAAAAAAAAEAAAAAA/wQAAAAAAQAAAAIAAAADAAAA",
+   "format": "ply",
+   "triangles": 2,
+   "lines": 0,
+   "layers": [
+    ""
+   ],
+   "min": [
+    0,
+    0,
+    -2
+   ],
+   "max": [
+    1,
+    0,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 4,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -2.0
+       ],
+       "max": [
+        1.0,
+        0.0,
+        -0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 6,
+       "type": "SCALAR",
+       "bufferView": 1
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 48,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 24,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 72
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAACAAACAPwAAAAAAAACAAACAPwAAAAAAAADAAAAAAAAAAAAAAADAAAAAAAEAAAACAAAAAAAAAAIAAAADAAAA"
+   }
+  },
+  {
+   "case": "big endian ply",
+   "name": "be.ply",
+   "base64": "cGx5CmZvcm1hdCBiaW5hcnlfYmlnX2VuZGlhbiAxLjAKY29tbWVudCB0ZXN0CmVsZW1lbnQgdmVydGV4IDQKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBmbG9hdCB5CnByb3BlcnR5IGZsb2F0IHoKcHJvcGVydHkgdWNoYXIgcmVkCmVsZW1lbnQgZmFjZSAxCnByb3BlcnR5IGxpc3QgdWNoYXIgaW50IHZlcnRleF9pbmRpY2VzCmVuZF9oZWFkZXIKAAAAAAAAAAAAAAAA/z+AAAAAAAAAAAAAAP8/gAAAQAAAAAAAAAD/AAAAAEAAAAAAAAAA/wQAAAAAAAAAAQAAAAIAAAAD",
+   "format": "ply",
+   "triangles": 2,
+   "lines": 0,
+   "layers": [
+    ""
+   ],
+   "min": [
+    0,
+    0,
+    -2
+   ],
+   "max": [
+    1,
+    0,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 4,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -2.0
+       ],
+       "max": [
+        1.0,
+        0.0,
+        -0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 6,
+       "type": "SCALAR",
+       "bufferView": 1
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 48,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 24,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 72
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAACAAACAPwAAAAAAAACAAACAPwAAAAAAAADAAAAAAAAAAAAAAADAAAAAAAEAAAACAAAAAAAAAAIAAAADAAAA"
+   }
+  },
+  {
+   "case": "gltf with two embedded buffers",
+   "name": "tri.gltf",
+   "text": "{\"asset\": {\"version\": \"2.0\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"name\": \"Tri\", \"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"indices\": 1}]}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}, {\"bufferView\": 1, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\"}], \"bufferViews\": [{\"buffer\": 0, \"byteLength\": 36}, {\"buffer\": 1, \"byteLength\": 6}], \"buffers\": [{\"byteLength\": 36, \"uri\": \"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA\"}, {\"byteLength\": 6, \"uri\": \"data:application/octet-stream;base64,AAABAAIA\"}]}",
+   "format": "gltf",
+   "triangles": 1,
+   "lines": 0,
+   "layers": [
+    "Tri"
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    1,
+    1,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "name": "Tri",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1
+        }
+       ]
+      }
+     ],
+     "accessors": [
+      {
+       "bufferView": 0,
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0,
+        0,
+        0
+       ],
+       "max": [
+        1,
+        1,
+        0
+       ]
+      },
+      {
+       "bufferView": 1,
+       "componentType": 5123,
+       "count": 3,
+       "type": "SCALAR"
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteLength": 36,
+       "byteOffset": 0
+      },
+      {
+       "buffer": 0,
+       "byteLength": 6,
+       "byteOffset": 36
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 42
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAABAAIAAAA="
+   }
+  },
+  {
+   "case": "gltf with an embedded image",
+   "name": "image.gltf",
+   "text": "{\"asset\": {\"version\": \"2.0\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"name\": \"Tri\", \"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"indices\": 1}]}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}, {\"bufferView\": 1, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\"}], \"bufferViews\": [{\"buffer\": 0, \"byteLength\": 36}, {\"buffer\": 0, \"byteOffset\": 36, \"byteLength\": 6}], \"buffers\": [{\"byteLength\": 42, \"uri\": \"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAABAAIA\"}], \"images\": [{\"uri\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpUhwAAAABJRU5ErkJggg==\"}]}",
+   "format": "gltf",
+   "triangles": 1,
+   "lines": 0,
+   "layers": [
+    "Tri"
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    1,
+    1,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "name": "Tri",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1
+        }
+       ]
+      }
+     ],
+     "accessors": [
+      {
+       "bufferView": 0,
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0,
+        0,
+        0
+       ],
+       "max": [
+        1,
+        1,
+        0
+       ]
+      },
+      {
+       "bufferView": 1,
+       "componentType": 5123,
+       "count": 3,
+       "type": "SCALAR"
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteLength": 36,
+       "byteOffset": 0
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 36,
+       "byteLength": 6
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 44,
+       "byteLength": 70
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 114
+      }
+     ],
+     "images": [
+      {
+       "bufferView": 2,
+       "mimeType": "image/png"
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAABAAIAAACJUE5HDQoaCgAAAA1JSERSAAAAAQAAAAEIBgAAAB8VxIkAAAANSURBVHjaY/zPwFAPAASFAYCFalSHAAAAAElFTkSuQmCCAAA="
+   }
+  },
+  {
+   "case": "obj concave face with collinear points",
+   "name": "comb.obj",
+   "text": "v 0 0 0\nv 1 0 0\nv 2 0 0\nv 3 0 0\nv 3 2 0\nv 2.5 0.5 0\nv 2 2 0\nv 1.5 0.5 0\nv 1 2 0\nv 0.5 0.5 0\nv 0 2 0\nv 0 1 0\nf 1 2 3 4 5 6 7 8 9 10 11 12\n",
+   "format": "obj",
+   "triangles": 10,
+   "lines": 0,
+   "layers": [
+    ""
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    3,
+    2,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0
+         },
+         "indices": 1,
+         "material": 0,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 12,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        3.0,
+        2.0,
+        0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5125,
+       "count": 30,
+       "type": "SCALAR",
+       "bufferView": 1
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 144,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 144,
+       "byteLength": 120,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 264
+      }
+     ]
+    },
+    "binary": "AABAQAAAAAAAAAAAAABAQAAAAEAAAAAAAAAgQAAAAD8AAAAAAAAAQAAAAEAAAAAAAADAPwAAAD8AAAAAAACAPwAAAEAAAAAAAAAAPwAAAD8AAAAAAAAAAAAAAEAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAEAAAACAAAAAgAAAAMAAAAEAAAABAAAAAUAAAAGAAAABgAAAAcAAAAIAAAABgAAAAgAAAAJAAAACQAAAAoAAAAGAAAAAAAAAAIAAAAEAAAAAAAAAAQAAAAGAAAACwAAAAAAAAAGAAAACgAAAAsAAAAGAAAA"
+   }
+  },
+  {
+   "case": "obj groups with materials keep the groups as layers",
+   "name": "mixed.obj",
+   "text": "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nv 0 0 1\nvn 0 0 2\nvn 0 3 0\ng left side\nusemtl Red\nf -5//1 -4//1 -3//2\nusemtl Blue\nf 1//1 3//1 4//1\ng right\nf 1 2 5\n",
+   "format": "obj",
+   "triangles": 3,
+   "lines": 0,
+   "layers": [
+    "left side",
+    "right"
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    1,
+    1,
+    1
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0,
+        1
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0,
+       "name": "left side"
+      },
+      {
+       "mesh": 1,
+       "name": "right"
+      }
+     ],
+     "meshes": [
+      {
+       "name": "left side",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0,
+          "NORMAL": 1
+         },
+         "indices": 2,
+         "material": 1,
+         "mode": 4
+        },
+        {
+         "attributes": {
+          "POSITION": 3,
+          "NORMAL": 4
+         },
+         "indices": 5,
+         "material": 2,
+         "mode": 4
+        }
+       ]
+      },
+      {
+       "name": "right",
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 6
+         },
+         "indices": 7,
+         "material": 2,
+         "mode": 4
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      },
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       },
+       "name": "Red"
+      },
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       },
+       "name": "Blue"
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        1.0,
+        1.0,
+        0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "bufferView": 1
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 2
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        1.0,
+        1.0,
+        0.0
+       ],
+       "bufferView": 3
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "bufferView": 4
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 5
+      },
+      {
+       "componentType": 5126,
+       "count": 3,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max": [
+        1.0,
+        0.0,
+        1.0
+       ],
+       "bufferView": 6
+      },
+      {
+       "componentType": 5125,
+       "count": 3,
+       "type": "SCALAR",
+       "bufferView": 7
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 36,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 72,
+       "byteLength": 12,
+       "target": 34963
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 84,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 120,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 156,
+       "byteLength": 12,
+       "target": 34963
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 168,
+       "byteLength": 36,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 204,
+       "byteLength": 12,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 216
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAEAAAACAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAEAAAACAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAEAAAACAAAA"
+   }
+  },
+  {
+   "case": "ply with normals and an edge",
+   "name": "normals.ply",
+   "text": "ply\nformat ascii 1.0\nelement vertex 4\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nelement face 2\nproperty list uchar uint vertex_index\nelement edge 1\nproperty int vertex1\nproperty int vertex2\nend_header\n0 0 0 0 0 2\n1 0 0 0 0 1\n1 1 0 1 1 1\n0 1 0.5 0 0 1\n3 0 1 2\n3 0 2 3\n0 2\n",
+   "format": "ply",
+   "triangles": 2,
+   "lines": 1,
+   "layers": [
+    ""
+   ],
+   "min": [
+    0,
+    0,
+    -1
+   ],
+   "max": [
+    1,
+    0.5,
+    0
+   ],
+   "glb": {
+    "document": {
+     "asset": {
+      "version": "2.0"
+     },
+     "scene": 0,
+     "scenes": [
+      {
+       "nodes": [
+        0
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "mesh": 0
+      }
+     ],
+     "meshes": [
+      {
+       "primitives": [
+        {
+         "attributes": {
+          "POSITION": 0,
+          "NORMAL": 1
+         },
+         "indices": 2,
+         "material": 0,
+         "mode": 4
+        },
+        {
+         "attributes": {
+          "POSITION": 3,
+          "NORMAL": 4
+         },
+         "indices": 5,
+         "material": 0,
+         "mode": 1
+        }
+       ]
+      }
+     ],
+     "materials": [
+      {
+       "doubleSided": true,
+       "pbrMetallicRoughness": {
+        "baseColorFactor": [
+         0.8,
+         0.8,
+         0.8,
+         1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+       }
+      }
+     ],
+     "accessors": [
+      {
+       "componentType": 5126,
+       "count": 4,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       "max": [
+        1.0,
+        0.5,
+        -0.0
+       ],
+       "bufferView": 0
+      },
+      {
+       "componentType": 5126,
+       "count": 4,
+       "type": "VEC3",
+       "bufferView": 1
+      },
+      {
+       "componentType": 5125,
+       "count": 6,
+       "type": "SCALAR",
+       "bufferView": 2
+      },
+      {
+       "componentType": 5126,
+       "count": 2,
+       "type": "VEC3",
+       "min": [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       "max": [
+        1.0,
+        0.0,
+        -0.0
+       ],
+       "bufferView": 3
+      },
+      {
+       "componentType": 5126,
+       "count": 2,
+       "type": "VEC3",
+       "bufferView": 4
+      },
+      {
+       "componentType": 5125,
+       "count": 2,
+       "type": "SCALAR",
+       "bufferView": 5
+      }
+     ],
+     "bufferViews": [
+      {
+       "buffer": 0,
+       "byteOffset": 0,
+       "byteLength": 48,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 48,
+       "byteLength": 48,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 96,
+       "byteLength": 24,
+       "target": 34963
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 120,
+       "byteLength": 24,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 144,
+       "byteLength": 24,
+       "target": 34962
+      },
+      {
+       "buffer": 0,
+       "byteOffset": 168,
+       "byteLength": 8,
+       "target": 34963
+      }
+     ],
+     "buffers": [
+      {
+       "byteLength": 176
+      }
+     ]
+    },
+    "binary": "AAAAAAAAAAAAAACAAACAPwAAAAAAAACAAACAPwAAAAAAAIC/AAAAAAAAAD8AAIC/AAAAAAAAgD8AAACAAAAAAAAAgD8AAACAOs0TPzrNEz86zRO/AAAAAAAAgD8AAACAAAAAAAEAAAACAAAAAAAAAAIAAAADAAAAAAAAAAAAAAAAAACAAACAPwAAAAAAAIC/AAAAAAAAgD8AAACAOs0TPzrNEz86zRO/AAAAAAEAAAA="
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "case": "gltf with an external buffer",
+   "name": "ext.gltf",
+   "text": "{\"asset\": {\"version\": \"2.0\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"name\": \"Tri\", \"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"indices\": 1}]}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}, {\"bufferView\": 1, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\"}], \"bufferViews\": [{\"buffer\": 0, \"byteLength\": 36}, {\"buffer\": 0, \"byteOffset\": 36, \"byteLength\": 6}], \"buffers\": [{\"byteLength\": 42, \"uri\": \"tri.bin\"}]}",
+   "fault": "external",
+   "file": "tri.bin",
+   "statement": "external:tri.bin"
+  },
+  {
+   "case": "gltf with an external image",
+   "name": "ext.gltf",
+   "text": "{\"asset\": {\"version\": \"2.0\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"name\": \"Tri\", \"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"indices\": 1}]}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}, {\"bufferView\": 1, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\"}], \"bufferViews\": [{\"buffer\": 0, \"byteLength\": 36}, {\"buffer\": 0, \"byteOffset\": 36, \"byteLength\": 6}], \"buffers\": [{\"byteLength\": 42, \"uri\": \"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAABAAIA\"}], \"images\": [{\"uri\": \"wood.png\"}]}",
+   "fault": "external",
+   "file": "wood.png",
+   "statement": "external:wood.png"
+  },
+  {
+   "case": "gltf with a short buffer",
+   "name": "short.gltf",
+   "text": "{\"asset\": {\"version\": \"2.0\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"name\": \"Tri\", \"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"indices\": 1}]}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}, {\"bufferView\": 1, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\"}], \"bufferViews\": [{\"buffer\": 0, \"byteLength\": 36}, {\"buffer\": 0, \"byteOffset\": 36, \"byteLength\": 6}], \"buffers\": [{\"byteLength\": 42, \"uri\": \"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA\"}]}",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "gltf view beyond its buffer",
+   "name": "beyond.gltf",
+   "text": "{\"asset\": {\"version\": \"2.0\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"name\": \"Tri\", \"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"indices\": 1}]}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}, {\"bufferView\": 1, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\"}], \"bufferViews\": [{\"buffer\": 0, \"byteLength\": 36}, {\"buffer\": 0, \"byteOffset\": 36, \"byteLength\": 6}], \"buffers\": [{\"byteLength\": 36, \"uri\": \"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA\"}]}",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "gltf cut off",
+   "name": "cut.gltf",
+   "text": "{\"asset\": {\"version\": \"2.0\"}, \"scene\": 0, \"scenes\"",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "gltf without meshes",
+   "name": "none.gltf",
+   "text": "{\"asset\":{\"version\":\"2.0\"}}",
+   "fault": "empty",
+   "statement": "empty"
+  },
+  {
+   "case": "glb cut off",
+   "name": "cut.glb",
+   "base64": "Z2xURgIAAAD/AAAA",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "glb of three zero bytes",
+   "name": "zero.glb",
+   "base64": "AAAA",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "obj face beyond its vertices",
+   "name": "bad.obj",
+   "text": "v 0 0 0\nv 1 0 0\nf 1 2 9\n",
+   "fault": "malformed",
+   "line": 3,
+   "statement": "malformed:3"
+  },
+  {
+   "case": "obj with a word as coordinate",
+   "name": "nan.obj",
+   "text": "v 0 zero 0\n",
+   "fault": "malformed",
+   "line": 1,
+   "statement": "malformed:1"
+  },
+  {
+   "case": "obj with infinite coordinate",
+   "name": "inf.obj",
+   "text": "v 0 1e999 0\n",
+   "fault": "malformed",
+   "line": 1,
+   "statement": "malformed:1"
+  },
+  {
+   "case": "obj without faces",
+   "name": "points.obj",
+   "text": "v 0 0 0\n",
+   "fault": "empty",
+   "statement": "empty"
+  },
+  {
+   "case": "binary stl cut off",
+   "name": "cut.stl",
+   "base64": "c29saWQgZXhwb3J0ZWQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB6RAAAAAAAAAAAAAAAAAAA+kQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD6RAAAAAAAAAAAAAAA",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "ascii stl without endsolid",
+   "name": "open.stl",
+   "text": "solid a\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n",
+   "fault": "malformed",
+   "line": 4,
+   "statement": "malformed:4"
+  },
+  {
+   "case": "stl without facets",
+   "name": "empty.stl",
+   "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "fault": "empty",
+   "statement": "empty"
+  },
+  {
+   "case": "ply cut off",
+   "name": "cut.ply",
+   "base64": "cGx5CmZvcm1hdCBiaW5hcnlfbGl0dGxlX2VuZGlhbiAxLjAKY29tbWVudCB0ZXN0CmVsZW1lbnQgdmVydGV4IDQKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBmbG9hdCB5CnByb3BlcnR5IGZsb2F0IHoKcHJvcGVydHkgdWNoYXIgcmVkCmVsZW1lbnQgZmFjZSAxCnByb3BlcnR5IGxpc3QgdWNoYXIgaW50IHZlcnRleF9pbmRpY2VzCmVuZF9oZWFkZXIKAAAAAAAAAAAAAAAA/wAAgD8AAAAAAAAAAP8AAIA/AAAAQAAAAAD/AAAAAAAAAEAAAAAA/wQAAAAAAQAAAAIAAA==",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "ply with a huge declared count",
+   "name": "huge.ply",
+   "text": "ply\nformat ascii 1.0\nelement vertex 4000000000\nproperty float x\nend_header\n",
+   "fault": "malformed",
+   "statement": "malformed"
+  },
+  {
+   "case": "ply point cloud",
+   "name": "cloud.ply",
+   "text": "ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nend_header\n0 0 0\n",
+   "fault": "empty",
+   "statement": "empty"
+  },
+  {
+   "case": "another format",
+   "name": "scene.fbx",
+   "base64": "S2F5ZGFyYSBGQlggQmluYXJ5ICAAGgA=",
+   "fault": "unsupported",
+   "statement": "unsupported"
+  }
+ ]
+}

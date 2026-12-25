@@ -1,0 +1,15 @@
+{
+  "window": [700, 800],
+  "padding": 24,
+  "node": [220, 58],
+  "gap": [60, 20],
+  "text": { "world": 14, "min": 11, "max": 20 },
+  "minLabelPx": 9,
+  "namesFromZoom": 0.65,
+  "cases": [
+    { "example": "two-room-corridor", "slots": [[2, 0], [0, 0], [4, 0]], "scale": 140 },
+    { "example": "wall-roof-facade-strip", "slots": [[0, 2], [0, 0], [2, 2], [2, 0]], "scale": 140 },
+    { "example": "hex-ring", "slots": [[6.0, 0.0], [3.0, 5.196], [-3.0, 5.196], [-6.0, 0.0], [-3.0, -5.196], [3.0, -5.196]], "scale": 46.666667 },
+    { "example": "terrain-ring", "slots": [[6.0, 0.0], [3.0, 5.196], [-3.0, 5.196], [-6.0, 0.0], [-3.0, -5.196], [3.0, -5.196]], "scale": 46.666667 }
+  ]
+}

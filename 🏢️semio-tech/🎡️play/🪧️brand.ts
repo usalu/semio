@@ -4,7 +4,7 @@
 
 import type { IntroductionDefinition, ShellBrand, ShellLocale, ShellTerminology } from "@semio-tech/framework";
 import type { IconName } from "../../🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🟦️.ts";
-import { PLAY_GROUPS, PLAY_HOST, PLAY_RUNTIME_PANES } from "./🔨️modules/🧩️runtime/📇️catalog/🟦️.ts";
+import { PLAY_GROUPS, PLAY_HOST, PLAY_RUNTIME_PANES, PLAY_SITE } from "./🔨️modules/🧩️runtime/📇️catalog/🟦️.ts";
 export { PLAY_HOST };
 
 //#region 🏷️PlayShared
@@ -106,7 +106,7 @@ export function playPaneBrand(variant: string, label: string, exampleId?: string
     logoSvg: SEMIO_TECH_PLAY_LOGO_SVG,
     locks: { terminology: PLAY_TERMINOLOGY, themeId: "semio" },
     ...(exampleId ? { defaults: { exampleId } } : {}),
-    ephemeral: true,
+    ...(PLAY_SITE.standalone ? {} : { ephemeral: true }),
   };
 }
 

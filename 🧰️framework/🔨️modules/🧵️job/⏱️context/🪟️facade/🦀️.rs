@@ -35,6 +35,8 @@ pub use semio_framework_job_context_step::{
 };
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 pub use semio_framework_job_context_step::install_browser_monotonic_clock;
+/// 🌿️ The original decoder loan lent by the job's native retirement callbacks.
+pub use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 pub use semio_framework_job_context_ledger::{StepLedger,NativeReadinessInterruption,NativeReadinessWitness,OriginalCallerSource,quota::{original_receiving_scope_headroom,original_receiving_service_scope_headroom,original_receiving_step_items,unquoted_receiving_work},NativeEncoderWork,ParkedState,LawHygiene,register_law_reset,retained_items_held_back,release_bytes_held_back,TurnFloor,TurnReserve};
 /// 🎟️ The Source return namespace: the origin types below the step ledger beside the context-bound claim and receiving functions above it.
 pub mod original_return_source{pub use semio_framework_job_context_ledger::origin::*;pub use semio_framework_job_context_step::original_return_source::*;}

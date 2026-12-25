@@ -147,3 +147,37 @@ export async function readByteFile(
   options.signal?.throwIfAborted();
   return whole;
 }
+
+/** 🚿️ Chunks handed to the store at once while a file is written. */
+export const BYTE_WRITE_WINDOW = 64;
+
+/** 📝️ Writes the `byteSize` bytes `read` yields slice by slice as a byte file, one window of blobs in memory at a time, and
+ * answers its reference. `progress` receives the byte count stored so far; `signal` stops between windows. */
+export async function writeByteFile(
+  byteSize: number,
+  read: (from: number, to: number) => Promise<Uint8Array>,
+  store: (blobs: readonly Readonly<{ hash: string; bytes: Uint8Array }>[]) => Promise<void>,
+  options: Readonly<{ signal?: AbortSignal; progress?: (written: number, total: number) => void }> = {},
+): Promise<ByteReference> {
+  if (!isByteSize(byteSize)) throw refusal("blob.reference-invalid", String(byteSize));
+  const blob = (bytes: Uint8Array) => ({ hash: blake3Hex(bytes), bytes });
+  let layer: string[] = [];
+  for (let from = 0; from < byteSize; from += BYTE_WRITE_WINDOW * BYTE_CHUNK_BYTES) {
+    options.signal?.throwIfAborted();
+    const to = Math.min(byteSize, from + BYTE_WRITE_WINDOW * BYTE_CHUNK_BYTES), window = await read(from, to);
+    if (window.length !== to - from) throw refusal("blob.missing", String(from));
+    const chunks = Array.from({ length: Math.ceil(window.length / BYTE_CHUNK_BYTES) }, (_, at) => blob(window.subarray(at * BYTE_CHUNK_BYTES, (at + 1) * BYTE_CHUNK_BYTES)));
+    await store(chunks);
+    layer.push(...chunks.map((chunk) => chunk.hash));
+    options.progress?.(to, byteSize);
+  }
+  while (layer.length > 1) {
+    options.signal?.throwIfAborted();
+    const nodes = Array.from({ length: Math.ceil(layer.length / BYTE_NODE_CHILDREN) }, (_, at) =>
+      blob(Uint8Array.from(layer.slice(at * BYTE_NODE_CHILDREN, (at + 1) * BYTE_NODE_CHILDREN).join("").match(/../g)!, (pair) => Number.parseInt(pair, 16))),
+    );
+    await store(nodes);
+    layer = nodes.map((node) => node.hash);
+  }
+  return { root: layer[0]!, byteSize };
+}

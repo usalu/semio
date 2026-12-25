@@ -1,0 +1,617 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml	2026-12-23 21:38:47
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml	2026-12-23 21:52:26
+@@ -21,6 +21,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧬️families/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust",
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📦️packages/🦀️rust/Cargo.toml	2026-12-16 08:52:42
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:52:26
+@@ -48,6 +48,7 @@
+ semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-authored = { path = "../../../../🧬️schema/📏️authored/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-diff = { path = "../../../../🧬️schema/🔺️diff/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-entities-core = { path = "../../🧱️core/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-formula = { path = "../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-inferences = { path = "../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-modify = { path = "../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust" }
+@@ -145,7 +146,7 @@
+ semio-s-artifact-bim-model-mut-any-158 = { path = "../../../../🧬️schema/🧬️mutations/💨️set-mep-element/📦️packages/🦀️rust" }
+ 
+ [features]
+-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-5/testkit", "semio-s-artifact-bim-model-mut-any-17/testkit", "semio-s-artifact-bim-model-mut-any-26/testkit", "semio-s-artifact-bim-model-mut-any-27/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-35/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-50/testkit", "semio-s-artifact-bim-model-mut-any-51/testkit", "semio-s-artifact-bim-model-mut-any-63/testkit", "semio-s-artifact-bim-model-mut-any-79/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-100/testkit", "semio-s-artifact-bim-model-mut-any-102/testkit", "semio-s-artifact-bim-model-mut-any-108/testkit", "semio-s-artifact-bim-model-mut-any-115/testkit", "semio-s-artifact-bim-model-mut-any-116/testkit", "semio-s-artifact-bim-model-mut-any-117/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-135/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-142/testkit", "semio-s-artifact-bim-model-mut-any-143/testkit", "semio-s-artifact-bim-model-mut-any-145/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-mut-any-147/testkit", "semio-s-artifact-bim-model-mut-any-148/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-150/testkit", "semio-s-artifact-bim-model-mut-any-151/testkit", "semio-s-artifact-bim-model-mut-any-152/testkit", "semio-s-artifact-bim-model-mut-any-153/testkit", "semio-s-artifact-bim-model-mut-any-154/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-mut-any-157/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-mut-any-174/testkit", "semio-s-artifact-bim-model-mut-any-178/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-188/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-viewer/testkit"]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-entities-core/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-5/testkit", "semio-s-artifact-bim-model-mut-any-17/testkit", "semio-s-artifact-bim-model-mut-any-26/testkit", "semio-s-artifact-bim-model-mut-any-27/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-35/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-50/testkit", "semio-s-artifact-bim-model-mut-any-51/testkit", "semio-s-artifact-bim-model-mut-any-63/testkit", "semio-s-artifact-bim-model-mut-any-79/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-100/testkit", "semio-s-artifact-bim-model-mut-any-102/testkit", "semio-s-artifact-bim-model-mut-any-108/testkit", "semio-s-artifact-bim-model-mut-any-115/testkit", "semio-s-artifact-bim-model-mut-any-116/testkit", "semio-s-artifact-bim-model-mut-any-117/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-135/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-142/testkit", "semio-s-artifact-bim-model-mut-any-143/testkit", "semio-s-artifact-bim-model-mut-any-145/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-mut-any-147/testkit", "semio-s-artifact-bim-model-mut-any-148/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-150/testkit", "semio-s-artifact-bim-model-mut-any-151/testkit", "semio-s-artifact-bim-model-mut-any-152/testkit", "semio-s-artifact-bim-model-mut-any-153/testkit", "semio-s-artifact-bim-model-mut-any-154/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-mut-any-157/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-mut-any-174/testkit", "semio-s-artifact-bim-model-mut-any-178/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-188/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-viewer/testkit"]
+ 
+ [dev-dependencies]
+ serde.workspace = true
+@@ -158,6 +159,7 @@
+ semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-authored = { path = "../../../../🧬️schema/📏️authored/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-diff = { path = "../../../../🧬️schema/🔺️diff/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-entities-core = { path = "../../🧱️core/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-formula = { path = "../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-inferences = { path = "../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-modify = { path = "../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🦀️.rs	2026-12-23 19:39:49
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🦀️.rs	2026-12-23 21:52:26
+@@ -10,7 +10,6 @@
+ use semio_plugin::plugin_app_close_prelude::InputKind;
+ use semio_ui_locale::LabelText;
+ 
+-
+ //#region 🔖️Helpers
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Baluster, DoorLeaves, EndJoin, Infill, Layer, LayerFunction, LocationLine, MaterialCategory, Phase, Point2, Profile, Rgb, RiserKind, RoofShape, SpaceBoundary, StairFlight, StairStringer, StringerKind, Swing, Vertex};
+@@ -19,140 +18,17 @@
+ use std::collections::BTreeMap;
+ 
+ 
+-macro_rules! set {
+-    ($module:ident :: $leaf:ident, $id:expr, $field:literal, $value:expr) => {
+-        semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::partial::<$module::$leaf, _>($id, $field, $value).map(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::$leaf)
+-    };
+-}
++pub use semio_s_artifact_bim_model_entities_core::editor::bim::entities::*;
+ 
+-macro_rules! delete {
+-    ($module:ident :: $leaf:ident) => {
+-        Some(|id| semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::$leaf($module::$leaf { id: id.into() }))
+-    };
+-}
+-
+-macro_rules! renaming {
+-    ($module:ident :: $leaf:ident) => {
+-        Some(|_, id, name| set!($module::$leaf, id, "name", &name.to_string()))
+-    };
+-}
+-
+-pub fn rename_element(_: &ModelSnapshot, id: &str, name: &str) -> Option<ModelMutation> {
+-    Some(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::RenameElement(semio_s_artifact_bim_model_mut_any_86::standards::v1::subsets::any::schema::mutations::rename_element::RenameElement { id: id.into(), name: name.into() }))
+-}
+-
+-macro_rules! field {
+-    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: None, choices: None }
+-    };
+-    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, rename) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(crate::editor::bim::entities::rename_element), choices: None }
+-    };
+-    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, $parse:ident => $module:ident :: $leaf:ident) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(|_, id, value| set!($module::$leaf, id, $key, &$parse(value)?)), choices: None }
+-    };
+-    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, |$ws:pat_param, $wid:pat_param, $value:pat_param| $write:expr) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(|$ws, $wid, $value| $write), choices: None }
+-    };
+-    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, choices: $choices:path, $parse:ident => $module:ident :: $leaf:ident) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(|_, id, value| set!($module::$leaf, id, $key, &$parse(value)?)), choices: Some($choices) }
+-    };
+-    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, choices: $choices:path, write: $write:path) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some($write), choices: Some($choices) }
+-    };
+-}
+-
+-macro_rules! inferred {
+-    ($key:literal, $label:ident, |$s:pat_param, $inference:pat_param, $id:pat_param| $read:expr) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::InferredRow { key: $key, label: |labels| labels.$label, read: |$s, $inference, $id| $read }
+-    };
+-}
+-
+-macro_rules! kind {
+-    ($kind:literal, $icon:literal, $library:literal, $label:ident, $group:ident, $coll:ident . $name:ident, parent: |$ps:pat_param, $pid:pat_param| $parent:expr, $($rest:tt)*) => {
+-        kind!(@build $kind, $icon, $library, $label, $group, $coll . $name, |$ps, $pid| $parent, $($rest)*)
+-    };
+-    (@build $kind:literal, $icon:literal, $library:literal, $label:ident, $group:ident, $coll:ident . $name:ident, |$ps:pat_param, $pid:pat_param| $parent:expr, delete: $delete:expr, rename: $rename:expr, create: $create:expr, fields: $fields:expr, inferred: $inferred:expr $(,)?) => {
+-        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind {
+-            kind: $kind,
+-            icon: $icon,
+-            library: $library,
+-            label: |labels| labels.$label,
+-            group: |labels| labels.$group,
+-            ids: |snapshot| semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::keys(&snapshot.$coll),
+-            name: |snapshot, id| snapshot.$coll.get(id).map(|row| row.$name.clone()),
+-            parent: |$ps, $pid| $parent,
+-            delete: $delete,
+-            rename: $rename,
+-            create: $create,
+-            fields: $fields,
+-            inferred: $inferred,
+-        }
+-    };
+-}
++#[macro_use]
++#[path = "🪄️macros/🦀️.rs"]
++mod macros;
+ //#endregion 🔖️Helpers
+ 
+-#[path = "🖼️views/🦀️.rs"]
+-pub mod views;
+-
+-#[path = "📋️schedules/🦀️.rs"]
+-pub mod schedules;
+-
+-#[path = "🏘️zoning/🦀️.rs"]
+-pub mod zoning;
+-
+-#[path = "👪️groups/🦀️.rs"]
+-pub mod groups;
+-
+-#[path = "🪧️notations/🦀️.rs"]
+-pub mod notations;
+-
+-#[path = "📄️sheets/🦀️.rs"]
+-pub mod sheets;
+-
+-#[path = "🤝️coordination/🦀️.rs"]
+-pub mod coordination;
+-
+-#[path = "🔲️ceilings/🦀️.rs"]
+-pub mod ceilings;
+-
+-
+-#[path = "🛝️ramps/🦀️.rs"]
+-pub mod ramps;
+-
+-#[path = "🧷️wall-sweeps/🦀️.rs"]
+-pub mod wall_sweeps;
+-
+-#[path = "🏷️psets/🦀️.rs"]
+-pub mod psets;
+-
+-
+-#[path = "🧬️families/🦀️.rs"]
+-pub mod families;
+-
+-#[path = "🪑️components/🦀️.rs"]
+-pub mod components;
+-
+-#[path = "🌀️mep/🦀️.rs"]
+-pub mod mep;
+-
+-#[path = "🦴️structure/🦀️.rs"]
+-pub mod structure;
+-
+-#[path = "🌡️energy/🦀️.rs"]
+-pub mod energy;
+-
+-#[path = "🧭️options/🦀️.rs"]
+-pub mod options;
+-
+-#[path = "🗐️type-copies/🦀️.rs"]
+-pub mod type_copies;
+-
+ #[path = "🧮️field-tables/🦀️.rs"]
+ pub mod field_tables;
+ pub use field_tables::*;
+ 
+-
+ #[path = "🗂️entity-table/🦀️.rs"]
+ mod entity_table;
+ pub use entity_table::*;
+@@ -160,9 +36,3 @@
+ #[path = "🔎️project-and-lookup/🦀️.rs"]
+ mod project_and_lookup;
+ pub use project_and_lookup::*;
+-
+-#[path = "🧾️properties/🦀️.rs"]
+-pub mod properties;
+-pub use properties::*;
+-
+-
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:52:26
+@@ -0,0 +1,207 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-bim-model-entities-core"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Component crate of semio-s-artifact-bim-model: entities core"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-ui-contract.workspace = true
++semio-framework-job.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"], optional = true }
++quick-xml = { version = "0.39.4", optional = true }
++semio-framework = { path = "../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
++semio-framework-2d = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
++semio-framework-2d-compute = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
++semio-framework-action-bus = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-async = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-composition-admission = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
++semio-framework-dsl = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
++semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
++semio-framework-expression = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust" }
++semio-framework-geometry = { workspace = true }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
++semio-framework-schema = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-schema-composition = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
++semio-framework-schema-registry = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
++semio-framework-schema-state = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust", optional = true }
++semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-authored = { path = "../../../../../🧬️schema/📏️authored/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-formula = { path = "../../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-100 = { path = "../../../../../🧬️schema/🧬️mutations/🗳️set-area-scheme/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-102 = { path = "../../../../../🧬️schema/🧬️mutations/📊️create-schedule/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-108 = { path = "../../../../../🧬️schema/🧬️mutations/🧰️create-property-template/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-115 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️create-option-group/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-116 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️create-design-option/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-117 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️create-workset/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-135 = { path = "../../../../../🧬️schema/🧬️mutations/🏞️create-ceiling/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-136 = { path = "../../../../../🧬️schema/🧬️mutations/🛝️create-ramp/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-137 = { path = "../../../../../🧬️schema/🧬️mutations/📽️create-view/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-138 = { path = "../../../../../🧬️schema/🧬️mutations/↔️create-dimension/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-139 = { path = "../../../../../🧬️schema/🧬️mutations/🔖️create-tag/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-140 = { path = "../../../../../🧬️schema/🧬️mutations/🗒️create-text-note/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-141 = { path = "../../../../../🧬️schema/🧬️mutations/↗️create-leader/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-142 = { path = "../../../../../🧬️schema/🧬️mutations/🗾️create-zone/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-143 = { path = "../../../../../🧬️schema/🧬️mutations/🗃️create-area-scheme/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-145 = { path = "../../../../../🧬️schema/🧬️mutations/📄️create-sheet/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-146 = { path = "../../../../../🧬️schema/🧬️mutations/📓️create-viewport/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-147 = { path = "../../../../../🧬️schema/🧬️mutations/📖️create-sheet-revision/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-148 = { path = "../../../../../🧬️schema/🧬️mutations/📚️create-classification-system/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-149 = { path = "../../../../../🧬️schema/🧬️mutations/🧩️create-family/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-150 = { path = "../../../../../🧬️schema/🧬️mutations/🚨️create-clash-set/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-151 = { path = "../../../../../🧬️schema/🧬️mutations/⚖️create-rule/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-152 = { path = "../../../../../🧬️schema/🧬️mutations/🚩️create-issue/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-153 = { path = "../../../../../🧬️schema/🧬️mutations/💬️create-issue-comment/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-154 = { path = "../../../../../🧬️schema/🧬️mutations/🛏️create-component/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-156 = { path = "../../../../../🧬️schema/🧬️mutations/🚿️set-component-override/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-157 = { path = "../../../../../🧬️schema/🧬️mutations/💧️create-mep-element/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-174 = { path = "../../../../../🧬️schema/🧬️mutations/🔝️set-wall-top/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-186 = { path = "../../../../../🧬️schema/🧬️mutations/🪛️create-wall-sweep/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-188 = { path = "../../../../../🧬️schema/🧬️mutations/🪔️set-wall-base-slab/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-26 = { path = "../../../../../🧬️schema/🧬️mutations/🌇️set-ceiling-boundary/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-27 = { path = "../../../../../🧬️schema/🧬️mutations/🌄️set-ceiling/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-30 = { path = "../../../../../🧬️schema/🧬️mutations/📌️set-dimension/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-35 = { path = "../../../../../🧬️schema/🧬️mutations/📈️set-schedule/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-4 = { path = "../../../../../🧬️schema/🧬️mutations/🪑️set-space/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-41 = { path = "../../../../../🧬️schema/🧬️mutations/🔏️set-classification-system/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-50 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️set-element-option/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-51 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️set-element-workset/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-63 = { path = "../../../../../🧬️schema/🧬️mutations/🔧️set-railing/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-86 = { path = "../../../../../🧬️schema/🧬️mutations/🪪️rename-element/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-89 = { path = "../../../../../🧬️schema/🧬️mutations/🎑️create-ceiling-type/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-94 = { path = "../../../../../🧬️schema/🧬️mutations/🎨️create-annotation-style/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-plan-linework = { path = "../../../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-sheets = { path = "../../../../../🚪️io/📤️export/📄️sheets/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-spaces = { path = "../../../../../🧬️schema/💡️inferences/🏠️spaces/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-tests = { path = "../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-viewer = { path = "../../../../../👁️viewer/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-wall-layout = { path = "../../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-contract = { workspace = true }
++semio-s-artifact-stdio-gltf-model = { workspace = true }
++semio-s-artifact-stdio-json = { workspace = true }
++semio-s-artifact-stdio-svg = { workspace = true }
++semio-s-artifact-stdio-xml = { workspace = true }
++serde_json = { workspace = true, optional = true }
++semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-28 = { path = "../../../../../🧬️schema/🧬️mutations/🔭️set-view/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-tests-2 = { path = "../../../../../🧬️schema/📏️authored/🔗️references/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-34 = { path = "../../../../../🧬️schema/🧬️mutations/🪄️set-zone/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-104 = { path = "../../../../../🧬️schema/🧬️mutations/📒️delete-sheet/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-106 = { path = "../../../../../🧬️schema/🧬️mutations/📘️delete-sheet-revision/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-105 = { path = "../../../../../🧬️schema/🧬️mutations/📕️delete-viewport/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-36 = { path = "../../../../../🧬️schema/🧬️mutations/📑️set-sheet/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-38 = { path = "../../../../../🧬️schema/🧬️mutations/📗️set-sheet-revision/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-37 = { path = "../../../../../🧬️schema/🧬️mutations/📔️set-viewport/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-118 = { path = "../../../../../🧬️schema/🧬️mutations/💢️delete-clash-set/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-120 = { path = "../../../../../🧬️schema/🧬️mutations/📢️delete-issue/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-121 = { path = "../../../../../🧬️schema/🧬️mutations/💭️delete-issue-comment/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-119 = { path = "../../../../../🧬️schema/🧬️mutations/❗️delete-rule/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-52 = { path = "../../../../../🧬️schema/🧬️mutations/🚥️set-clash-set/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-54 = { path = "../../../../../🧬️schema/🧬️mutations/🏁️set-issue/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-55 = { path = "../../../../../🧬️schema/🧬️mutations/🗨️set-issue-comment/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-53 = { path = "../../../../../🧬️schema/🧬️mutations/🚦️set-rule/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-25 = { path = "../../../../../🧬️schema/🧬️mutations/🎐️set-ceiling-type/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-91 = { path = "../../../../../🧬️schema/🧬️mutations/🛹️set-ramp/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-176 = { path = "../../../../../🧬️schema/🧬️mutations/🕹️set-opening/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-187 = { path = "../../../../../🧬️schema/🧬️mutations/🪠️set-wall-sweep/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-40 = { path = "../../../../../🧬️schema/🧬️mutations/🛠️set-property-template/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-42 = { path = "../../../../../🧬️schema/🧬️mutations/🪆️set-family/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-43 = { path = "../../../../../🧬️schema/🧬️mutations/📦️set-family-solid/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-122 = { path = "../../../../../🧬️schema/🧬️mutations/🚽️delete-component/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-155 = { path = "../../../../../🧬️schema/🧬️mutations/🛁️set-component/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-123 = { path = "../../../../../🧬️schema/🧬️mutations/💦️delete-mep-element/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-158 = { path = "../../../../../🧬️schema/🧬️mutations/💨️set-mep-element/📦️packages/🦀️rust" }
++
++[features]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-26/testkit", "semio-s-artifact-bim-model-mut-any-27/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-35/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-50/testkit", "semio-s-artifact-bim-model-mut-any-51/testkit", "semio-s-artifact-bim-model-mut-any-63/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-100/testkit", "semio-s-artifact-bim-model-mut-any-102/testkit", "semio-s-artifact-bim-model-mut-any-108/testkit", "semio-s-artifact-bim-model-mut-any-115/testkit", "semio-s-artifact-bim-model-mut-any-116/testkit", "semio-s-artifact-bim-model-mut-any-117/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-135/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-142/testkit", "semio-s-artifact-bim-model-mut-any-143/testkit", "semio-s-artifact-bim-model-mut-any-145/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-mut-any-147/testkit", "semio-s-artifact-bim-model-mut-any-148/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-150/testkit", "semio-s-artifact-bim-model-mut-any-151/testkit", "semio-s-artifact-bim-model-mut-any-152/testkit", "semio-s-artifact-bim-model-mut-any-153/testkit", "semio-s-artifact-bim-model-mut-any-154/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-mut-any-157/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-mut-any-174/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-188/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-viewer/testkit"]
++
++[dev-dependencies]
++serde.workspace = true
++serde_json.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"] }
++quick-xml = "0.39.4"
++semio-framework-async-macros = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
++semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-authored = { path = "../../../../../🧬️schema/📏️authored/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-formula = { path = "../../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-100 = { path = "../../../../../🧬️schema/🧬️mutations/🗳️set-area-scheme/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-102 = { path = "../../../../../🧬️schema/🧬️mutations/📊️create-schedule/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-108 = { path = "../../../../../🧬️schema/🧬️mutations/🧰️create-property-template/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-115 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️create-option-group/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-116 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️create-design-option/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-117 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️create-workset/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-135 = { path = "../../../../../🧬️schema/🧬️mutations/🏞️create-ceiling/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-136 = { path = "../../../../../🧬️schema/🧬️mutations/🛝️create-ramp/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-137 = { path = "../../../../../🧬️schema/🧬️mutations/📽️create-view/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-138 = { path = "../../../../../🧬️schema/🧬️mutations/↔️create-dimension/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-139 = { path = "../../../../../🧬️schema/🧬️mutations/🔖️create-tag/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-140 = { path = "../../../../../🧬️schema/🧬️mutations/🗒️create-text-note/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-141 = { path = "../../../../../🧬️schema/🧬️mutations/↗️create-leader/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-142 = { path = "../../../../../🧬️schema/🧬️mutations/🗾️create-zone/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-143 = { path = "../../../../../🧬️schema/🧬️mutations/🗃️create-area-scheme/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-145 = { path = "../../../../../🧬️schema/🧬️mutations/📄️create-sheet/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-146 = { path = "../../../../../🧬️schema/🧬️mutations/📓️create-viewport/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-147 = { path = "../../../../../🧬️schema/🧬️mutations/📖️create-sheet-revision/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-148 = { path = "../../../../../🧬️schema/🧬️mutations/📚️create-classification-system/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-149 = { path = "../../../../../🧬️schema/🧬️mutations/🧩️create-family/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-150 = { path = "../../../../../🧬️schema/🧬️mutations/🚨️create-clash-set/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-151 = { path = "../../../../../🧬️schema/🧬️mutations/⚖️create-rule/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-152 = { path = "../../../../../🧬️schema/🧬️mutations/🚩️create-issue/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-153 = { path = "../../../../../🧬️schema/🧬️mutations/💬️create-issue-comment/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-154 = { path = "../../../../../🧬️schema/🧬️mutations/🛏️create-component/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-156 = { path = "../../../../../🧬️schema/🧬️mutations/🚿️set-component-override/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-157 = { path = "../../../../../🧬️schema/🧬️mutations/💧️create-mep-element/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-174 = { path = "../../../../../🧬️schema/🧬️mutations/🔝️set-wall-top/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-186 = { path = "../../../../../🧬️schema/🧬️mutations/🪛️create-wall-sweep/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-188 = { path = "../../../../../🧬️schema/🧬️mutations/🪔️set-wall-base-slab/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-26 = { path = "../../../../../🧬️schema/🧬️mutations/🌇️set-ceiling-boundary/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-27 = { path = "../../../../../🧬️schema/🧬️mutations/🌄️set-ceiling/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-30 = { path = "../../../../../🧬️schema/🧬️mutations/📌️set-dimension/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-35 = { path = "../../../../../🧬️schema/🧬️mutations/📈️set-schedule/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-4 = { path = "../../../../../🧬️schema/🧬️mutations/🪑️set-space/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-41 = { path = "../../../../../🧬️schema/🧬️mutations/🔏️set-classification-system/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-50 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️set-element-option/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-51 = { path = "../../../../../🧬️schema/🧬️mutations/🧭️set-element-workset/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-63 = { path = "../../../../../🧬️schema/🧬️mutations/🔧️set-railing/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-86 = { path = "../../../../../🧬️schema/🧬️mutations/🪪️rename-element/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-89 = { path = "../../../../../🧬️schema/🧬️mutations/🎑️create-ceiling-type/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-94 = { path = "../../../../../🧬️schema/🧬️mutations/🎨️create-annotation-style/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-plan-linework = { path = "../../../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-sheets = { path = "../../../../../🚪️io/📤️export/📄️sheets/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-spaces = { path = "../../../../../🧬️schema/💡️inferences/🏠️spaces/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-tests = { path = "../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-viewer = { path = "../../../../../👁️viewer/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-wall-layout = { path = "../../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust/🦀️.rs	2026-12-23 21:52:26
+@@ -0,0 +1,18 @@
++//! 🧱️ entities core of `semio-s-artifact-bim-model` — a path-preserving carve of the artifact root mounts.
++
++extern crate semio_framework_schema as schema;
++
++
++#[path = "."]
++pub mod editor {
++    #[path = "."]
++    pub mod bim {
++        #[path = "."]
++        pub mod entities {
++            #[path = "../../🦀️.rs"]
++            mod component;
++            pub use component::*;
++        }
++        
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/🦀️.rs	2026-12-23 21:52:26
+@@ -0,0 +1,70 @@
++//! 🧱️ Rows of the BIM entity table: the choices, writes and rows of each domain that the entity table assembles.
++
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
++
++#[macro_use]
++#[path = "../🪄️macros/🦀️.rs"]
++mod macros;
++
++pub fn rename_element(_: &ModelSnapshot, id: &str, name: &str) -> Option<ModelMutation> {
++    Some(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::RenameElement(semio_s_artifact_bim_model_mut_any_86::standards::v1::subsets::any::schema::mutations::rename_element::RenameElement { id: id.into(), name: name.into() }))
++}
++
++#[path = "../🖼️views/🦀️.rs"]
++pub mod views;
++
++#[path = "../📋️schedules/🦀️.rs"]
++pub mod schedules;
++
++#[path = "../🏘️zoning/🦀️.rs"]
++pub mod zoning;
++
++#[path = "../👪️groups/🦀️.rs"]
++pub mod groups;
++
++#[path = "../🪧️notations/🦀️.rs"]
++pub mod notations;
++
++#[path = "../📄️sheets/🦀️.rs"]
++pub mod sheets;
++
++#[path = "../🤝️coordination/🦀️.rs"]
++pub mod coordination;
++
++#[path = "../🔲️ceilings/🦀️.rs"]
++pub mod ceilings;
++
++#[path = "../🛝️ramps/🦀️.rs"]
++pub mod ramps;
++
++#[path = "../🧷️wall-sweeps/🦀️.rs"]
++pub mod wall_sweeps;
++
++#[path = "../🏷️psets/🦀️.rs"]
++pub mod psets;
++
++#[path = "../🧬️families/🦀️.rs"]
++pub mod families;
++
++#[path = "../🪑️components/🦀️.rs"]
++pub mod components;
++
++#[path = "../🌀️mep/🦀️.rs"]
++pub mod mep;
++
++#[path = "../🦴️structure/🦀️.rs"]
++pub mod structure;
++
++#[path = "../🌡️energy/🦀️.rs"]
++pub mod energy;
++
++#[path = "../🧭️options/🦀️.rs"]
++pub mod options;
++
++#[path = "../🗐️type-copies/🦀️.rs"]
++pub mod type_copies;
++
++#[path = "../🧾️properties/🦀️.rs"]
++pub mod properties;
++pub use properties::*;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🪄️macros/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🪄️macros/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🪄️macros/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🪄️macros/🦀️.rs	2026-12-23 21:52:26
+@@ -0,0 +1,69 @@
++//! 🪄️ Row macros of the BIM entity table, textually shared by the crate of the table and the crate of its rows.
++
++macro_rules! set {
++    ($module:ident :: $leaf:ident, $id:expr, $field:literal, $value:expr) => {
++        semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::partial::<$module::$leaf, _>($id, $field, $value).map(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::$leaf)
++    };
++}
++
++macro_rules! delete {
++    ($module:ident :: $leaf:ident) => {
++        Some(|id| semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::$leaf($module::$leaf { id: id.into() }))
++    };
++}
++
++macro_rules! renaming {
++    ($module:ident :: $leaf:ident) => {
++        Some(|_, id, name| set!($module::$leaf, id, "name", &name.to_string()))
++    };
++}
++
++macro_rules! field {
++    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: None, choices: None }
++    };
++    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, rename) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(crate::editor::bim::entities::rename_element), choices: None }
++    };
++    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, $parse:ident => $module:ident :: $leaf:ident) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(|_, id, value| set!($module::$leaf, id, $key, &$parse(value)?)), choices: None }
++    };
++    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, |$ws:pat_param, $wid:pat_param, $value:pat_param| $write:expr) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(|$ws, $wid, $value| $write), choices: None }
++    };
++    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, choices: $choices:path, $parse:ident => $module:ident :: $leaf:ident) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some(|_, id, value| set!($module::$leaf, id, $key, &$parse(value)?)), choices: Some($choices) }
++    };
++    ($key:literal, $label:ident, $input:ident, |$s:pat_param, $id:pat_param| $read:expr, choices: $choices:path, write: $write:path) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow { key: $key, label: |labels| labels.$label, input: semio_plugin::plugin_app_close_prelude::InputKind::$input, read: |$s, $id| $read, write: Some($write), choices: Some($choices) }
++    };
++}
++
++macro_rules! inferred {
++    ($key:literal, $label:ident, |$s:pat_param, $inference:pat_param, $id:pat_param| $read:expr) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::InferredRow { key: $key, label: |labels| labels.$label, read: |$s, $inference, $id| $read }
++    };
++}
++
++macro_rules! kind {
++    ($kind:literal, $icon:literal, $library:literal, $label:ident, $group:ident, $coll:ident . $name:ident, parent: |$ps:pat_param, $pid:pat_param| $parent:expr, $($rest:tt)*) => {
++        kind!(@build $kind, $icon, $library, $label, $group, $coll . $name, |$ps, $pid| $parent, $($rest)*)
++    };
++    (@build $kind:literal, $icon:literal, $library:literal, $label:ident, $group:ident, $coll:ident . $name:ident, |$ps:pat_param, $pid:pat_param| $parent:expr, delete: $delete:expr, rename: $rename:expr, create: $create:expr, fields: $fields:expr, inferred: $inferred:expr $(,)?) => {
++        semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind {
++            kind: $kind,
++            icon: $icon,
++            library: $library,
++            label: |labels| labels.$label,
++            group: |labels| labels.$group,
++            ids: |snapshot| semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::keys(&snapshot.$coll),
++            name: |snapshot, id| snapshot.$coll.get(id).map(|row| row.$name.clone()),
++            parent: |$ps, $pid| $parent,
++            delete: $delete,
++            rename: $rename,
++            create: $create,
++            fields: $fields,
++            inferred: $inferred,
++        }
++    };
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml	2026-12-23 20:15:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:52:26
+@@ -17,7 +17,7 @@
+ 
+ 
+ [features]
+-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-tests-2/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-building-elements/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any/testkit", "semio-s-artifact-bim-model-mut-any-2/testkit", "semio-s-artifact-bim-model-mut-any-3/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-5/testkit", "semio-s-artifact-bim-model-mut-any-6/testkit", "semio-s-artifact-bim-model-mut-any-7/testkit", "semio-s-artifact-bim-model-mut-any-8/testkit", "semio-s-artifact-bim-model-mut-any-9/testkit", "semio-s-artifact-bim-model-mut-any-10/testkit", "semio-s-artifact-bim-model-mut-any-11/testkit", "semio-s-artifact-bim-model-mut-any-12/testkit", "semio-s-artifact-bim-model-mut-any-13/testkit", "semio-s-artifact-bim-model-mut-any-14/testkit", "semio-s-artifact-bim-model-mut-any-15/testkit", "semio-s-artifact-bim-model-mut-any-16/testkit", "semio-s-artifact-bim-model-mut-any-17/testkit", "semio-s-artifact-bim-model-mut-any-18/testkit", "semio-s-artifact-bim-model-mut-any-19/testkit", "semio-s-artifact-bim-model-mut-any-20/testkit", "semio-s-artifact-bim-model-mut-any-21/testkit", "semio-s-artifact-bim-model-mut-any-22/testkit", "semio-s-artifact-bim-model-mut-any-23/testkit", "semio-s-artifact-bim-model-mut-any-24/testkit", "semio-s-artifact-bim-model-mut-any-25/testkit", "semio-s-artifact-bim-model-mut-any-26/testkit", "semio-s-artifact-bim-model-mut-any-27/testkit", "semio-s-artifact-bim-model-mut-any-28/testkit", "semio-s-artifact-bim-model-mut-any-29/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-31/testkit", "semio-s-artifact-bim-model-mut-any-32/testkit", "semio-s-artifact-bim-model-mut-any-33/testkit", "semio-s-artifact-bim-model-mut-any-34/testkit", "semio-s-artifact-bim-model-mut-any-35/testkit", "semio-s-artifact-bim-model-mut-any-36/testkit", "semio-s-artifact-bim-model-mut-any-37/testkit", "semio-s-artifact-bim-model-mut-any-38/testkit", "semio-s-artifact-bim-model-mut-any-39/testkit", "semio-s-artifact-bim-model-mut-any-191/testkit", "semio-s-artifact-bim-model-mut-any-192/testkit", "semio-s-artifact-bim-model-mut-any-40/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-42/testkit", "semio-s-artifact-bim-model-mut-any-43/testkit", "semio-s-artifact-bim-model-mut-any-44/testkit", "semio-s-artifact-bim-model-mut-any-45/testkit", "semio-s-artifact-bim-model-mut-any-46/testkit", "semio-s-artifact-bim-model-mut-any-47/testkit", "semio-s-artifact-bim-model-mut-any-48/testkit", "semio-s-artifact-bim-model-mut-any-49/testkit", "semio-s-artifact-bim-model-mut-any-50/testkit", "semio-s-artifact-bim-model-mut-any-51/testkit", "semio-s-artifact-bim-model-mut-any-52/testkit", "semio-s-artifact-bim-model-mut-any-53/testkit", "semio-s-artifact-bim-model-mut-any-54/testkit", "semio-s-artifact-bim-model-mut-any-55/testkit", "semio-s-artifact-bim-model-mut-any-56/testkit", "semio-s-artifact-bim-model-mut-any-57/testkit", "semio-s-artifact-bim-model-mut-any-58/testkit", "semio-s-artifact-bim-model-mut-any-59/testkit", "semio-s-artifact-bim-model-mut-any-60/testkit", "semio-s-artifact-bim-model-mut-any-61/testkit", "semio-s-artifact-bim-model-mut-any-62/testkit", "semio-s-artifact-bim-model-mut-any-63/testkit", "semio-s-artifact-bim-model-mut-any-64/testkit", "semio-s-artifact-bim-model-mut-any-65/testkit", "semio-s-artifact-bim-model-mut-any-66/testkit", "semio-s-artifact-bim-model-mut-any-67/testkit", "semio-s-artifact-bim-model-mut-any-68/testkit", "semio-s-artifact-bim-model-mut-any-69/testkit", "semio-s-artifact-bim-model-mut-any-70/testkit", "semio-s-artifact-bim-model-mut-any-71/testkit", "semio-s-artifact-bim-model-mut-any-72/testkit", "semio-s-artifact-bim-model-mut-any-73/testkit", "semio-s-artifact-bim-model-mut-any-74/testkit", "semio-s-artifact-bim-model-mut-any-75/testkit", "semio-s-artifact-bim-model-mut-any-76/testkit", "semio-s-artifact-bim-model-mut-any-77/testkit", "semio-s-artifact-bim-model-mut-any-78/testkit", "semio-s-artifact-bim-model-mut-any-79/testkit", "semio-s-artifact-bim-model-mut-any-80/testkit", "semio-s-artifact-bim-model-mut-any-81/testkit", "semio-s-artifact-bim-model-mut-any-82/testkit", "semio-s-artifact-bim-model-mut-any-83/testkit", "semio-s-artifact-bim-model-mut-any-84/testkit", "semio-s-artifact-bim-model-mut-any-85/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-87/testkit", "semio-s-artifact-bim-model-mut-any-88/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-90/testkit", "semio-s-artifact-bim-model-mut-any-91/testkit", "semio-s-artifact-bim-model-mut-any-92/testkit", "semio-s-artifact-bim-model-mut-any-93/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-95/testkit", "semio-s-artifact-bim-model-mut-any-96/testkit", "semio-s-artifact-bim-model-mut-any-97/testkit", "semio-s-artifact-bim-model-mut-any-98/testkit", "semio-s-artifact-bim-model-mut-any-99/testkit", "semio-s-artifact-bim-model-mut-any-100/testkit", "semio-s-artifact-bim-model-mut-any-101/testkit", "semio-s-artifact-bim-model-mut-any-102/testkit", "semio-s-artifact-bim-model-mut-any-103/testkit", "semio-s-artifact-bim-model-mut-any-104/testkit", "semio-s-artifact-bim-model-mut-any-105/testkit", "semio-s-artifact-bim-model-mut-any-106/testkit", "semio-s-artifact-bim-model-mut-any-107/testkit", "semio-s-artifact-bim-model-mut-any-108/testkit", "semio-s-artifact-bim-model-mut-any-109/testkit", "semio-s-artifact-bim-model-mut-any-110/testkit", "semio-s-artifact-bim-model-mut-any-111/testkit", "semio-s-artifact-bim-model-mut-any-112/testkit", "semio-s-artifact-bim-model-mut-any-113/testkit", "semio-s-artifact-bim-model-mut-any-114/testkit", "semio-s-artifact-bim-model-mut-any-115/testkit", "semio-s-artifact-bim-model-mut-any-116/testkit", "semio-s-artifact-bim-model-mut-any-117/testkit", "semio-s-artifact-bim-model-mut-any-118/testkit", "semio-s-artifact-bim-model-mut-any-119/testkit", "semio-s-artifact-bim-model-mut-any-120/testkit", "semio-s-artifact-bim-model-mut-any-121/testkit", "semio-s-artifact-bim-model-mut-any-122/testkit", "semio-s-artifact-bim-model-mut-any-123/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-124/testkit", "semio-s-artifact-bim-model-mut-any-125/testkit", "semio-s-artifact-bim-model-mut-any-126/testkit", "semio-s-artifact-bim-model-mut-any-127/testkit", "semio-s-artifact-bim-model-mut-any-128/testkit", "semio-s-artifact-bim-model-mut-any-129/testkit", "semio-s-artifact-bim-model-mut-any-130/testkit", "semio-s-artifact-bim-model-mut-any-131/testkit", "semio-s-artifact-bim-model-mut-any-132/testkit", "semio-s-artifact-bim-model-mut-any-133/testkit", "semio-s-artifact-bim-model-mut-any-134/testkit", "semio-s-artifact-bim-model-mut-any-135/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-142/testkit", "semio-s-artifact-bim-model-mut-any-143/testkit", "semio-s-artifact-bim-model-mut-any-144/testkit", "semio-s-artifact-bim-model-mut-any-145/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-mut-any-147/testkit", "semio-s-artifact-bim-model-mut-any-148/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-150/testkit", "semio-s-artifact-bim-model-mut-any-151/testkit", "semio-s-artifact-bim-model-mut-any-152/testkit", "semio-s-artifact-bim-model-mut-any-153/testkit", "semio-s-artifact-bim-model-mut-any-154/testkit", "semio-s-artifact-bim-model-mut-any-155/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-mut-any-157/testkit", "semio-s-artifact-bim-model-mut-any-158/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-curtain-walls/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-incremental-tests/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-tests-3/testkit", "semio-s-artifact-bim-model-tests-4/testkit", "semio-s-artifact-bim-model-wall-geometry/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-gbxml/testkit", "semio-s-artifact-bim-model-gbxml-xml/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-159/testkit", "semio-s-artifact-bim-model-mut-any-160/testkit", "semio-s-artifact-bim-model-mut-any-161/testkit", "semio-s-artifact-bim-model-mut-any-162/testkit", "semio-s-artifact-bim-model-mut-any-163/testkit", "semio-s-artifact-bim-model-mut-any-164/testkit", "semio-s-artifact-bim-model-mut-any-165/testkit", "semio-s-artifact-bim-model-mut-any-166/testkit", "semio-s-artifact-bim-model-mut-any-167/testkit", "semio-s-artifact-bim-model-mut-any-168/testkit", "semio-s-artifact-bim-model-mut-any-169/testkit", "semio-s-artifact-bim-model-mut-any-170/testkit", "semio-s-artifact-bim-model-mut-any-171/testkit", "semio-s-artifact-bim-model-mut-any-172/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-mut-any-173/testkit", "semio-s-artifact-bim-model-mut-any-174/testkit", "semio-s-artifact-bim-model-mut-any-175/testkit", "semio-s-artifact-bim-model-mut-any-176/testkit", "semio-s-artifact-bim-model-mut-any-177/testkit", "semio-s-artifact-bim-model-mut-any-178/testkit", "semio-s-artifact-bim-model-mut-any-179/testkit", "semio-s-artifact-bim-model-mut-any-180/testkit", "semio-s-artifact-bim-model-mut-any-181/testkit", "semio-s-artifact-bim-model-mut-any-182/testkit", "semio-s-artifact-bim-model-mut-any-183/testkit", "semio-s-artifact-bim-model-mut-any-184/testkit", "semio-s-artifact-bim-model-mut-any-185/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-187/testkit", "semio-s-artifact-bim-model-mut-any-188/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-189/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-cascade-restore/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-ifc-2/testkit", "semio-s-artifact-bim-model-utilities-tests/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit", "semio-s-artifact-bim-model-v1/testkit", "semio-s-artifact-bim-model-gestures-tests/testkit", "semio-s-artifact-bim-model-families-tests/testkit", "semio-s-artifact-bim-model-coordinate-tests/testkit", "semio-s-artifact-bim-model-geometry-values/testkit", "semio-s-artifact-bim-model-properties-values/testkit", "semio-s-artifact-bim-model-issues-values/testkit", "semio-s-artifact-bim-model-values/testkit", "semio-s-artifact-bim-model-kit-core/testkit", "semio-s-artifact-bim-model-utilities/testkit", "semio-s-artifact-bim-model-window-plan/testkit", "semio-s-artifact-bim-model-window-world/testkit", "semio-s-artifact-bim-model-window-section/testkit", "semio-s-artifact-bim-model-window-schedule/testkit", "semio-s-artifact-bim-model-window-sheet/testkit", "semio-s-artifact-bim-model-entities-tests/testkit", "semio-s-artifact-bim-model-entities-families-tests/testkit"]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-tests-2/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-building-elements/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any/testkit", "semio-s-artifact-bim-model-mut-any-2/testkit", "semio-s-artifact-bim-model-mut-any-3/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-5/testkit", "semio-s-artifact-bim-model-mut-any-6/testkit", "semio-s-artifact-bim-model-mut-any-7/testkit", "semio-s-artifact-bim-model-mut-any-8/testkit", "semio-s-artifact-bim-model-mut-any-9/testkit", "semio-s-artifact-bim-model-mut-any-10/testkit", "semio-s-artifact-bim-model-mut-any-11/testkit", "semio-s-artifact-bim-model-mut-any-12/testkit", "semio-s-artifact-bim-model-mut-any-13/testkit", "semio-s-artifact-bim-model-mut-any-14/testkit", "semio-s-artifact-bim-model-mut-any-15/testkit", "semio-s-artifact-bim-model-mut-any-16/testkit", "semio-s-artifact-bim-model-mut-any-17/testkit", "semio-s-artifact-bim-model-mut-any-18/testkit", "semio-s-artifact-bim-model-mut-any-19/testkit", "semio-s-artifact-bim-model-mut-any-20/testkit", "semio-s-artifact-bim-model-mut-any-21/testkit", "semio-s-artifact-bim-model-mut-any-22/testkit", "semio-s-artifact-bim-model-mut-any-23/testkit", "semio-s-artifact-bim-model-mut-any-24/testkit", "semio-s-artifact-bim-model-mut-any-25/testkit", "semio-s-artifact-bim-model-mut-any-26/testkit", "semio-s-artifact-bim-model-mut-any-27/testkit", "semio-s-artifact-bim-model-mut-any-28/testkit", "semio-s-artifact-bim-model-mut-any-29/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-31/testkit", "semio-s-artifact-bim-model-mut-any-32/testkit", "semio-s-artifact-bim-model-mut-any-33/testkit", "semio-s-artifact-bim-model-mut-any-34/testkit", "semio-s-artifact-bim-model-mut-any-35/testkit", "semio-s-artifact-bim-model-mut-any-36/testkit", "semio-s-artifact-bim-model-mut-any-37/testkit", "semio-s-artifact-bim-model-mut-any-38/testkit", "semio-s-artifact-bim-model-mut-any-39/testkit", "semio-s-artifact-bim-model-mut-any-191/testkit", "semio-s-artifact-bim-model-mut-any-192/testkit", "semio-s-artifact-bim-model-mut-any-40/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-42/testkit", "semio-s-artifact-bim-model-mut-any-43/testkit", "semio-s-artifact-bim-model-mut-any-44/testkit", "semio-s-artifact-bim-model-mut-any-45/testkit", "semio-s-artifact-bim-model-mut-any-46/testkit", "semio-s-artifact-bim-model-mut-any-47/testkit", "semio-s-artifact-bim-model-mut-any-48/testkit", "semio-s-artifact-bim-model-mut-any-49/testkit", "semio-s-artifact-bim-model-mut-any-50/testkit", "semio-s-artifact-bim-model-mut-any-51/testkit", "semio-s-artifact-bim-model-mut-any-52/testkit", "semio-s-artifact-bim-model-mut-any-53/testkit", "semio-s-artifact-bim-model-mut-any-54/testkit", "semio-s-artifact-bim-model-mut-any-55/testkit", "semio-s-artifact-bim-model-mut-any-56/testkit", "semio-s-artifact-bim-model-mut-any-57/testkit", "semio-s-artifact-bim-model-mut-any-58/testkit", "semio-s-artifact-bim-model-mut-any-59/testkit", "semio-s-artifact-bim-model-mut-any-60/testkit", "semio-s-artifact-bim-model-mut-any-61/testkit", "semio-s-artifact-bim-model-mut-any-62/testkit", "semio-s-artifact-bim-model-mut-any-63/testkit", "semio-s-artifact-bim-model-mut-any-64/testkit", "semio-s-artifact-bim-model-mut-any-65/testkit", "semio-s-artifact-bim-model-mut-any-66/testkit", "semio-s-artifact-bim-model-mut-any-67/testkit", "semio-s-artifact-bim-model-mut-any-68/testkit", "semio-s-artifact-bim-model-mut-any-69/testkit", "semio-s-artifact-bim-model-mut-any-70/testkit", "semio-s-artifact-bim-model-mut-any-71/testkit", "semio-s-artifact-bim-model-mut-any-72/testkit", "semio-s-artifact-bim-model-mut-any-73/testkit", "semio-s-artifact-bim-model-mut-any-74/testkit", "semio-s-artifact-bim-model-mut-any-75/testkit", "semio-s-artifact-bim-model-mut-any-76/testkit", "semio-s-artifact-bim-model-mut-any-77/testkit", "semio-s-artifact-bim-model-mut-any-78/testkit", "semio-s-artifact-bim-model-mut-any-79/testkit", "semio-s-artifact-bim-model-mut-any-80/testkit", "semio-s-artifact-bim-model-mut-any-81/testkit", "semio-s-artifact-bim-model-mut-any-82/testkit", "semio-s-artifact-bim-model-mut-any-83/testkit", "semio-s-artifact-bim-model-mut-any-84/testkit", "semio-s-artifact-bim-model-mut-any-85/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-87/testkit", "semio-s-artifact-bim-model-mut-any-88/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-90/testkit", "semio-s-artifact-bim-model-mut-any-91/testkit", "semio-s-artifact-bim-model-mut-any-92/testkit", "semio-s-artifact-bim-model-mut-any-93/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-95/testkit", "semio-s-artifact-bim-model-mut-any-96/testkit", "semio-s-artifact-bim-model-mut-any-97/testkit", "semio-s-artifact-bim-model-mut-any-98/testkit", "semio-s-artifact-bim-model-mut-any-99/testkit", "semio-s-artifact-bim-model-mut-any-100/testkit", "semio-s-artifact-bim-model-mut-any-101/testkit", "semio-s-artifact-bim-model-mut-any-102/testkit", "semio-s-artifact-bim-model-mut-any-103/testkit", "semio-s-artifact-bim-model-mut-any-104/testkit", "semio-s-artifact-bim-model-mut-any-105/testkit", "semio-s-artifact-bim-model-mut-any-106/testkit", "semio-s-artifact-bim-model-mut-any-107/testkit", "semio-s-artifact-bim-model-mut-any-108/testkit", "semio-s-artifact-bim-model-mut-any-109/testkit", "semio-s-artifact-bim-model-mut-any-110/testkit", "semio-s-artifact-bim-model-mut-any-111/testkit", "semio-s-artifact-bim-model-mut-any-112/testkit", "semio-s-artifact-bim-model-mut-any-113/testkit", "semio-s-artifact-bim-model-mut-any-114/testkit", "semio-s-artifact-bim-model-mut-any-115/testkit", "semio-s-artifact-bim-model-mut-any-116/testkit", "semio-s-artifact-bim-model-mut-any-117/testkit", "semio-s-artifact-bim-model-mut-any-118/testkit", "semio-s-artifact-bim-model-mut-any-119/testkit", "semio-s-artifact-bim-model-mut-any-120/testkit", "semio-s-artifact-bim-model-mut-any-121/testkit", "semio-s-artifact-bim-model-mut-any-122/testkit", "semio-s-artifact-bim-model-mut-any-123/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-124/testkit", "semio-s-artifact-bim-model-mut-any-125/testkit", "semio-s-artifact-bim-model-mut-any-126/testkit", "semio-s-artifact-bim-model-mut-any-127/testkit", "semio-s-artifact-bim-model-mut-any-128/testkit", "semio-s-artifact-bim-model-mut-any-129/testkit", "semio-s-artifact-bim-model-mut-any-130/testkit", "semio-s-artifact-bim-model-mut-any-131/testkit", "semio-s-artifact-bim-model-mut-any-132/testkit", "semio-s-artifact-bim-model-mut-any-133/testkit", "semio-s-artifact-bim-model-mut-any-134/testkit", "semio-s-artifact-bim-model-mut-any-135/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-142/testkit", "semio-s-artifact-bim-model-mut-any-143/testkit", "semio-s-artifact-bim-model-mut-any-144/testkit", "semio-s-artifact-bim-model-mut-any-145/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-mut-any-147/testkit", "semio-s-artifact-bim-model-mut-any-148/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-150/testkit", "semio-s-artifact-bim-model-mut-any-151/testkit", "semio-s-artifact-bim-model-mut-any-152/testkit", "semio-s-artifact-bim-model-mut-any-153/testkit", "semio-s-artifact-bim-model-mut-any-154/testkit", "semio-s-artifact-bim-model-mut-any-155/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-mut-any-157/testkit", "semio-s-artifact-bim-model-mut-any-158/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-curtain-walls/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-incremental-tests/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-tests-3/testkit", "semio-s-artifact-bim-model-tests-4/testkit", "semio-s-artifact-bim-model-wall-geometry/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-gbxml/testkit", "semio-s-artifact-bim-model-gbxml-xml/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-159/testkit", "semio-s-artifact-bim-model-mut-any-160/testkit", "semio-s-artifact-bim-model-mut-any-161/testkit", "semio-s-artifact-bim-model-mut-any-162/testkit", "semio-s-artifact-bim-model-mut-any-163/testkit", "semio-s-artifact-bim-model-mut-any-164/testkit", "semio-s-artifact-bim-model-mut-any-165/testkit", "semio-s-artifact-bim-model-mut-any-166/testkit", "semio-s-artifact-bim-model-mut-any-167/testkit", "semio-s-artifact-bim-model-mut-any-168/testkit", "semio-s-artifact-bim-model-mut-any-169/testkit", "semio-s-artifact-bim-model-mut-any-170/testkit", "semio-s-artifact-bim-model-mut-any-171/testkit", "semio-s-artifact-bim-model-mut-any-172/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-mut-any-173/testkit", "semio-s-artifact-bim-model-mut-any-174/testkit", "semio-s-artifact-bim-model-mut-any-175/testkit", "semio-s-artifact-bim-model-mut-any-176/testkit", "semio-s-artifact-bim-model-mut-any-177/testkit", "semio-s-artifact-bim-model-mut-any-178/testkit", "semio-s-artifact-bim-model-mut-any-179/testkit", "semio-s-artifact-bim-model-mut-any-180/testkit", "semio-s-artifact-bim-model-mut-any-181/testkit", "semio-s-artifact-bim-model-mut-any-182/testkit", "semio-s-artifact-bim-model-mut-any-183/testkit", "semio-s-artifact-bim-model-mut-any-184/testkit", "semio-s-artifact-bim-model-mut-any-185/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-187/testkit", "semio-s-artifact-bim-model-mut-any-188/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-189/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-cascade-restore/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-ifc-2/testkit", "semio-s-artifact-bim-model-utilities-tests/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-entities-core/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit", "semio-s-artifact-bim-model-v1/testkit", "semio-s-artifact-bim-model-gestures-tests/testkit", "semio-s-artifact-bim-model-families-tests/testkit", "semio-s-artifact-bim-model-coordinate-tests/testkit", "semio-s-artifact-bim-model-geometry-values/testkit", "semio-s-artifact-bim-model-properties-values/testkit", "semio-s-artifact-bim-model-issues-values/testkit", "semio-s-artifact-bim-model-values/testkit", "semio-s-artifact-bim-model-kit-core/testkit", "semio-s-artifact-bim-model-utilities/testkit", "semio-s-artifact-bim-model-window-plan/testkit", "semio-s-artifact-bim-model-window-world/testkit", "semio-s-artifact-bim-model-window-section/testkit", "semio-s-artifact-bim-model-window-schedule/testkit", "semio-s-artifact-bim-model-window-sheet/testkit", "semio-s-artifact-bim-model-entities-tests/testkit", "semio-s-artifact-bim-model-entities-families-tests/testkit"]
+ 
+ [dependencies]
+ semio-s-artifact-bim-model-geometry-values = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️geometry-values/📦️packages/🦀️rust" }
+@@ -262,6 +262,7 @@
+ semio-s-artifact-bim-model-utilities-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-io = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-entities = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-entities-core = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️core/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-interaction = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-kit = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-dispatch-context = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts	2026-12-23 21:38:47
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts	2026-12-23 21:52:26
+@@ -55,7 +55,7 @@
+   };
+ }
+ 
+-await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-bim-model", { packages: ["semio-s-artifact-bim-model", "semio-s-artifact-bim-model-shell", "semio-s-artifact-bim-model-authored", "semio-s-artifact-bim-model-bim", "semio-s-artifact-bim-model-building-elements", "semio-s-artifact-bim-model-cascade-restore", "semio-s-artifact-bim-model-components", "semio-s-artifact-bim-model-coordinate-tests", "semio-s-artifact-bim-model-coordination", "semio-s-artifact-bim-model-curtain-walls", "semio-s-artifact-bim-model-diff", "semio-s-artifact-bim-model-dispatch-context", "semio-s-artifact-bim-model-entities", "semio-s-artifact-bim-model-entities-families-tests", "semio-s-artifact-bim-model-entities-tests", "semio-s-artifact-bim-model-examples", "semio-s-artifact-bim-model-families-tests", "semio-s-artifact-bim-model-family-tests", "semio-s-artifact-bim-model-formula", "semio-s-artifact-bim-model-gbxml", "semio-s-artifact-bim-model-gbxml-xml", "semio-s-artifact-bim-model-geometry-values", "semio-s-artifact-bim-model-gestures", "semio-s-artifact-bim-model-gestures-tests", "semio-s-artifact-bim-model-gestures-latency-tests", "semio-s-artifact-bim-model-ifc", "semio-s-artifact-bim-model-ifc-2", "semio-s-artifact-bim-model-incremental-tests", "semio-s-artifact-bim-model-inferences", "semio-s-artifact-bim-model-interaction", "semio-s-artifact-bim-model-io", "semio-s-artifact-bim-model-issues-values", "semio-s-artifact-bim-model-kit", "semio-s-artifact-bim-model-kit-core", "semio-s-artifact-bim-model-modify", "semio-s-artifact-bim-model-move-storey", "semio-s-artifact-bim-model-mut-any", "semio-s-artifact-bim-model-mut-any-10", "semio-s-artifact-bim-model-mut-any-100", "semio-s-artifact-bim-model-mut-any-101", "semio-s-artifact-bim-model-mut-any-102", "semio-s-artifact-bim-model-mut-any-103", "semio-s-artifact-bim-model-mut-any-104", "semio-s-artifact-bim-model-mut-any-105", "semio-s-artifact-bim-model-mut-any-106", "semio-s-artifact-bim-model-mut-any-107", "semio-s-artifact-bim-model-mut-any-108", "semio-s-artifact-bim-model-mut-any-109", "semio-s-artifact-bim-model-mut-any-11", "semio-s-artifact-bim-model-mut-any-110", "semio-s-artifact-bim-model-mut-any-111", "semio-s-artifact-bim-model-mut-any-112", "semio-s-artifact-bim-model-mut-any-113", "semio-s-artifact-bim-model-mut-any-114", "semio-s-artifact-bim-model-mut-any-115", "semio-s-artifact-bim-model-mut-any-116", "semio-s-artifact-bim-model-mut-any-117", "semio-s-artifact-bim-model-mut-any-118", "semio-s-artifact-bim-model-mut-any-119", "semio-s-artifact-bim-model-mut-any-12", "semio-s-artifact-bim-model-mut-any-120", "semio-s-artifact-bim-model-mut-any-121", "semio-s-artifact-bim-model-mut-any-122", "semio-s-artifact-bim-model-mut-any-123", "semio-s-artifact-bim-model-mut-any-124", "semio-s-artifact-bim-model-mut-any-125", "semio-s-artifact-bim-model-mut-any-126", "semio-s-artifact-bim-model-mut-any-127", "semio-s-artifact-bim-model-mut-any-128", "semio-s-artifact-bim-model-mut-any-129", "semio-s-artifact-bim-model-mut-any-13", "semio-s-artifact-bim-model-mut-any-130", "semio-s-artifact-bim-model-mut-any-131", "semio-s-artifact-bim-model-mut-any-132", "semio-s-artifact-bim-model-mut-any-133", "semio-s-artifact-bim-model-mut-any-134", "semio-s-artifact-bim-model-mut-any-135", "semio-s-artifact-bim-model-mut-any-136", "semio-s-artifact-bim-model-mut-any-137", "semio-s-artifact-bim-model-mut-any-138", "semio-s-artifact-bim-model-mut-any-139", "semio-s-artifact-bim-model-mut-any-14", "semio-s-artifact-bim-model-mut-any-140", "semio-s-artifact-bim-model-mut-any-141", "semio-s-artifact-bim-model-mut-any-142", "semio-s-artifact-bim-model-mut-any-143", "semio-s-artifact-bim-model-mut-any-144", "semio-s-artifact-bim-model-mut-any-145", "semio-s-artifact-bim-model-mut-any-146", "semio-s-artifact-bim-model-mut-any-147", "semio-s-artifact-bim-model-mut-any-148", "semio-s-artifact-bim-model-mut-any-149", "semio-s-artifact-bim-model-mut-any-15", "semio-s-artifact-bim-model-mut-any-150", "semio-s-artifact-bim-model-mut-any-151", "semio-s-artifact-bim-model-mut-any-152", "semio-s-artifact-bim-model-mut-any-153", "semio-s-artifact-bim-model-mut-any-154", "semio-s-artifact-bim-model-mut-any-155", "semio-s-artifact-bim-model-mut-any-156", "semio-s-artifact-bim-model-mut-any-157", "semio-s-artifact-bim-model-mut-any-158", "semio-s-artifact-bim-model-mut-any-159", "semio-s-artifact-bim-model-mut-any-16", "semio-s-artifact-bim-model-mut-any-160", "semio-s-artifact-bim-model-mut-any-161", "semio-s-artifact-bim-model-mut-any-162", "semio-s-artifact-bim-model-mut-any-163", "semio-s-artifact-bim-model-mut-any-164", "semio-s-artifact-bim-model-mut-any-165", "semio-s-artifact-bim-model-mut-any-166", "semio-s-artifact-bim-model-mut-any-167", "semio-s-artifact-bim-model-mut-any-168", "semio-s-artifact-bim-model-mut-any-169", "semio-s-artifact-bim-model-mut-any-17", "semio-s-artifact-bim-model-mut-any-170", "semio-s-artifact-bim-model-mut-any-171", "semio-s-artifact-bim-model-mut-any-172", "semio-s-artifact-bim-model-mut-any-173", "semio-s-artifact-bim-model-mut-any-174", "semio-s-artifact-bim-model-mut-any-175", "semio-s-artifact-bim-model-mut-any-176", "semio-s-artifact-bim-model-mut-any-177", "semio-s-artifact-bim-model-mut-any-178", "semio-s-artifact-bim-model-mut-any-179", "semio-s-artifact-bim-model-mut-any-18", "semio-s-artifact-bim-model-mut-any-180", "semio-s-artifact-bim-model-mut-any-181", "semio-s-artifact-bim-model-mut-any-182", "semio-s-artifact-bim-model-mut-any-183", "semio-s-artifact-bim-model-mut-any-184", "semio-s-artifact-bim-model-mut-any-185", "semio-s-artifact-bim-model-mut-any-186", "semio-s-artifact-bim-model-mut-any-187", "semio-s-artifact-bim-model-mut-any-188", "semio-s-artifact-bim-model-mut-any-189", "semio-s-artifact-bim-model-mut-any-19", "semio-s-artifact-bim-model-mut-any-190", "semio-s-artifact-bim-model-mut-any-2", "semio-s-artifact-bim-model-mut-any-20", "semio-s-artifact-bim-model-mut-any-21", "semio-s-artifact-bim-model-mut-any-22", "semio-s-artifact-bim-model-mut-any-23", "semio-s-artifact-bim-model-mut-any-24", "semio-s-artifact-bim-model-mut-any-25", "semio-s-artifact-bim-model-mut-any-26", "semio-s-artifact-bim-model-mut-any-27", "semio-s-artifact-bim-model-mut-any-28", "semio-s-artifact-bim-model-mut-any-29", "semio-s-artifact-bim-model-mut-any-3", "semio-s-artifact-bim-model-mut-any-30", "semio-s-artifact-bim-model-mut-any-31", "semio-s-artifact-bim-model-mut-any-32", "semio-s-artifact-bim-model-mut-any-33", "semio-s-artifact-bim-model-mut-any-34", "semio-s-artifact-bim-model-mut-any-35", "semio-s-artifact-bim-model-mut-any-36", "semio-s-artifact-bim-model-mut-any-37", "semio-s-artifact-bim-model-mut-any-38", "semio-s-artifact-bim-model-mut-any-39", "semio-s-artifact-bim-model-mut-any-191", "semio-s-artifact-bim-model-mut-any-192", "semio-s-artifact-bim-model-mut-any-4", "semio-s-artifact-bim-model-mut-any-40", "semio-s-artifact-bim-model-mut-any-41", "semio-s-artifact-bim-model-mut-any-42", "semio-s-artifact-bim-model-mut-any-43", "semio-s-artifact-bim-model-mut-any-44", "semio-s-artifact-bim-model-mut-any-45", "semio-s-artifact-bim-model-mut-any-46", "semio-s-artifact-bim-model-mut-any-47", "semio-s-artifact-bim-model-mut-any-48", "semio-s-artifact-bim-model-mut-any-49", "semio-s-artifact-bim-model-mut-any-5", "semio-s-artifact-bim-model-mut-any-50", "semio-s-artifact-bim-model-mut-any-51", "semio-s-artifact-bim-model-mut-any-52", "semio-s-artifact-bim-model-mut-any-53", "semio-s-artifact-bim-model-mut-any-54", "semio-s-artifact-bim-model-mut-any-55", "semio-s-artifact-bim-model-mut-any-56", "semio-s-artifact-bim-model-mut-any-57", "semio-s-artifact-bim-model-mut-any-58", "semio-s-artifact-bim-model-mut-any-59", "semio-s-artifact-bim-model-mut-any-6", "semio-s-artifact-bim-model-mut-any-60", "semio-s-artifact-bim-model-mut-any-61", "semio-s-artifact-bim-model-mut-any-62", "semio-s-artifact-bim-model-mut-any-63", "semio-s-artifact-bim-model-mut-any-64", "semio-s-artifact-bim-model-mut-any-65", "semio-s-artifact-bim-model-mut-any-66", "semio-s-artifact-bim-model-mut-any-67", "semio-s-artifact-bim-model-mut-any-68", "semio-s-artifact-bim-model-mut-any-69", "semio-s-artifact-bim-model-mut-any-7", "semio-s-artifact-bim-model-mut-any-70", "semio-s-artifact-bim-model-mut-any-71", "semio-s-artifact-bim-model-mut-any-72", "semio-s-artifact-bim-model-mut-any-73", "semio-s-artifact-bim-model-mut-any-74", "semio-s-artifact-bim-model-mut-any-75", "semio-s-artifact-bim-model-mut-any-76", "semio-s-artifact-bim-model-mut-any-77", "semio-s-artifact-bim-model-mut-any-78", "semio-s-artifact-bim-model-mut-any-79", "semio-s-artifact-bim-model-mut-any-8", "semio-s-artifact-bim-model-mut-any-80", "semio-s-artifact-bim-model-mut-any-81", "semio-s-artifact-bim-model-mut-any-82", "semio-s-artifact-bim-model-mut-any-83", "semio-s-artifact-bim-model-mut-any-84", "semio-s-artifact-bim-model-mut-any-85", "semio-s-artifact-bim-model-mut-any-86", "semio-s-artifact-bim-model-mut-any-87", "semio-s-artifact-bim-model-mut-any-88", "semio-s-artifact-bim-model-mut-any-89", "semio-s-artifact-bim-model-mut-any-9", "semio-s-artifact-bim-model-mut-any-90", "semio-s-artifact-bim-model-mut-any-91", "semio-s-artifact-bim-model-mut-any-92", "semio-s-artifact-bim-model-mut-any-93", "semio-s-artifact-bim-model-mut-any-94", "semio-s-artifact-bim-model-mut-any-95", "semio-s-artifact-bim-model-mut-any-96", "semio-s-artifact-bim-model-mut-any-97", "semio-s-artifact-bim-model-mut-any-98", "semio-s-artifact-bim-model-mut-any-99", "semio-s-artifact-bim-model-plan-drawing", "semio-s-artifact-bim-model-plan-linework", "semio-s-artifact-bim-model-properties-values", "semio-s-artifact-bim-model-quantities", "semio-s-artifact-bim-model-ramp-runs", "semio-s-artifact-bim-model-schema", "semio-s-artifact-bim-model-sheets", "semio-s-artifact-bim-model-snapshot", "semio-s-artifact-bim-model-spaces", "semio-s-artifact-bim-model-storey-levels", "semio-s-artifact-bim-model-svg", "semio-s-artifact-bim-model-tests", "semio-s-artifact-bim-model-tests-2", "semio-s-artifact-bim-model-tests-3", "semio-s-artifact-bim-model-tests-4", "semio-s-artifact-bim-model-tests-5", "semio-s-artifact-bim-model-utilities", "semio-s-artifact-bim-model-utilities-tests", "semio-s-artifact-bim-model-v1", "semio-s-artifact-bim-model-values", "semio-s-artifact-bim-model-viewer", "semio-s-artifact-bim-model-wall-geometry", "semio-s-artifact-bim-model-wall-layout", "semio-s-artifact-bim-model-window-plan", "semio-s-artifact-bim-model-window-schedule", "semio-s-artifact-bim-model-window-section", "semio-s-artifact-bim-model-window-sheet", "semio-s-artifact-bim-model-window-world"],
++await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-bim-model", { packages: ["semio-s-artifact-bim-model", "semio-s-artifact-bim-model-shell", "semio-s-artifact-bim-model-authored", "semio-s-artifact-bim-model-bim", "semio-s-artifact-bim-model-building-elements", "semio-s-artifact-bim-model-cascade-restore", "semio-s-artifact-bim-model-components", "semio-s-artifact-bim-model-coordinate-tests", "semio-s-artifact-bim-model-coordination", "semio-s-artifact-bim-model-curtain-walls", "semio-s-artifact-bim-model-diff", "semio-s-artifact-bim-model-dispatch-context", "semio-s-artifact-bim-model-entities", "semio-s-artifact-bim-model-entities-core", "semio-s-artifact-bim-model-entities-families-tests", "semio-s-artifact-bim-model-entities-tests", "semio-s-artifact-bim-model-examples", "semio-s-artifact-bim-model-families-tests", "semio-s-artifact-bim-model-family-tests", "semio-s-artifact-bim-model-formula", "semio-s-artifact-bim-model-gbxml", "semio-s-artifact-bim-model-gbxml-xml", "semio-s-artifact-bim-model-geometry-values", "semio-s-artifact-bim-model-gestures", "semio-s-artifact-bim-model-gestures-tests", "semio-s-artifact-bim-model-gestures-latency-tests", "semio-s-artifact-bim-model-ifc", "semio-s-artifact-bim-model-ifc-2", "semio-s-artifact-bim-model-incremental-tests", "semio-s-artifact-bim-model-inferences", "semio-s-artifact-bim-model-interaction", "semio-s-artifact-bim-model-io", "semio-s-artifact-bim-model-issues-values", "semio-s-artifact-bim-model-kit", "semio-s-artifact-bim-model-kit-core", "semio-s-artifact-bim-model-modify", "semio-s-artifact-bim-model-move-storey", "semio-s-artifact-bim-model-mut-any", "semio-s-artifact-bim-model-mut-any-10", "semio-s-artifact-bim-model-mut-any-100", "semio-s-artifact-bim-model-mut-any-101", "semio-s-artifact-bim-model-mut-any-102", "semio-s-artifact-bim-model-mut-any-103", "semio-s-artifact-bim-model-mut-any-104", "semio-s-artifact-bim-model-mut-any-105", "semio-s-artifact-bim-model-mut-any-106", "semio-s-artifact-bim-model-mut-any-107", "semio-s-artifact-bim-model-mut-any-108", "semio-s-artifact-bim-model-mut-any-109", "semio-s-artifact-bim-model-mut-any-11", "semio-s-artifact-bim-model-mut-any-110", "semio-s-artifact-bim-model-mut-any-111", "semio-s-artifact-bim-model-mut-any-112", "semio-s-artifact-bim-model-mut-any-113", "semio-s-artifact-bim-model-mut-any-114", "semio-s-artifact-bim-model-mut-any-115", "semio-s-artifact-bim-model-mut-any-116", "semio-s-artifact-bim-model-mut-any-117", "semio-s-artifact-bim-model-mut-any-118", "semio-s-artifact-bim-model-mut-any-119", "semio-s-artifact-bim-model-mut-any-12", "semio-s-artifact-bim-model-mut-any-120", "semio-s-artifact-bim-model-mut-any-121", "semio-s-artifact-bim-model-mut-any-122", "semio-s-artifact-bim-model-mut-any-123", "semio-s-artifact-bim-model-mut-any-124", "semio-s-artifact-bim-model-mut-any-125", "semio-s-artifact-bim-model-mut-any-126", "semio-s-artifact-bim-model-mut-any-127", "semio-s-artifact-bim-model-mut-any-128", "semio-s-artifact-bim-model-mut-any-129", "semio-s-artifact-bim-model-mut-any-13", "semio-s-artifact-bim-model-mut-any-130", "semio-s-artifact-bim-model-mut-any-131", "semio-s-artifact-bim-model-mut-any-132", "semio-s-artifact-bim-model-mut-any-133", "semio-s-artifact-bim-model-mut-any-134", "semio-s-artifact-bim-model-mut-any-135", "semio-s-artifact-bim-model-mut-any-136", "semio-s-artifact-bim-model-mut-any-137", "semio-s-artifact-bim-model-mut-any-138", "semio-s-artifact-bim-model-mut-any-139", "semio-s-artifact-bim-model-mut-any-14", "semio-s-artifact-bim-model-mut-any-140", "semio-s-artifact-bim-model-mut-any-141", "semio-s-artifact-bim-model-mut-any-142", "semio-s-artifact-bim-model-mut-any-143", "semio-s-artifact-bim-model-mut-any-144", "semio-s-artifact-bim-model-mut-any-145", "semio-s-artifact-bim-model-mut-any-146", "semio-s-artifact-bim-model-mut-any-147", "semio-s-artifact-bim-model-mut-any-148", "semio-s-artifact-bim-model-mut-any-149", "semio-s-artifact-bim-model-mut-any-15", "semio-s-artifact-bim-model-mut-any-150", "semio-s-artifact-bim-model-mut-any-151", "semio-s-artifact-bim-model-mut-any-152", "semio-s-artifact-bim-model-mut-any-153", "semio-s-artifact-bim-model-mut-any-154", "semio-s-artifact-bim-model-mut-any-155", "semio-s-artifact-bim-model-mut-any-156", "semio-s-artifact-bim-model-mut-any-157", "semio-s-artifact-bim-model-mut-any-158", "semio-s-artifact-bim-model-mut-any-159", "semio-s-artifact-bim-model-mut-any-16", "semio-s-artifact-bim-model-mut-any-160", "semio-s-artifact-bim-model-mut-any-161", "semio-s-artifact-bim-model-mut-any-162", "semio-s-artifact-bim-model-mut-any-163", "semio-s-artifact-bim-model-mut-any-164", "semio-s-artifact-bim-model-mut-any-165", "semio-s-artifact-bim-model-mut-any-166", "semio-s-artifact-bim-model-mut-any-167", "semio-s-artifact-bim-model-mut-any-168", "semio-s-artifact-bim-model-mut-any-169", "semio-s-artifact-bim-model-mut-any-17", "semio-s-artifact-bim-model-mut-any-170", "semio-s-artifact-bim-model-mut-any-171", "semio-s-artifact-bim-model-mut-any-172", "semio-s-artifact-bim-model-mut-any-173", "semio-s-artifact-bim-model-mut-any-174", "semio-s-artifact-bim-model-mut-any-175", "semio-s-artifact-bim-model-mut-any-176", "semio-s-artifact-bim-model-mut-any-177", "semio-s-artifact-bim-model-mut-any-178", "semio-s-artifact-bim-model-mut-any-179", "semio-s-artifact-bim-model-mut-any-18", "semio-s-artifact-bim-model-mut-any-180", "semio-s-artifact-bim-model-mut-any-181", "semio-s-artifact-bim-model-mut-any-182", "semio-s-artifact-bim-model-mut-any-183", "semio-s-artifact-bim-model-mut-any-184", "semio-s-artifact-bim-model-mut-any-185", "semio-s-artifact-bim-model-mut-any-186", "semio-s-artifact-bim-model-mut-any-187", "semio-s-artifact-bim-model-mut-any-188", "semio-s-artifact-bim-model-mut-any-189", "semio-s-artifact-bim-model-mut-any-19", "semio-s-artifact-bim-model-mut-any-190", "semio-s-artifact-bim-model-mut-any-2", "semio-s-artifact-bim-model-mut-any-20", "semio-s-artifact-bim-model-mut-any-21", "semio-s-artifact-bim-model-mut-any-22", "semio-s-artifact-bim-model-mut-any-23", "semio-s-artifact-bim-model-mut-any-24", "semio-s-artifact-bim-model-mut-any-25", "semio-s-artifact-bim-model-mut-any-26", "semio-s-artifact-bim-model-mut-any-27", "semio-s-artifact-bim-model-mut-any-28", "semio-s-artifact-bim-model-mut-any-29", "semio-s-artifact-bim-model-mut-any-3", "semio-s-artifact-bim-model-mut-any-30", "semio-s-artifact-bim-model-mut-any-31", "semio-s-artifact-bim-model-mut-any-32", "semio-s-artifact-bim-model-mut-any-33", "semio-s-artifact-bim-model-mut-any-34", "semio-s-artifact-bim-model-mut-any-35", "semio-s-artifact-bim-model-mut-any-36", "semio-s-artifact-bim-model-mut-any-37", "semio-s-artifact-bim-model-mut-any-38", "semio-s-artifact-bim-model-mut-any-39", "semio-s-artifact-bim-model-mut-any-191", "semio-s-artifact-bim-model-mut-any-192", "semio-s-artifact-bim-model-mut-any-4", "semio-s-artifact-bim-model-mut-any-40", "semio-s-artifact-bim-model-mut-any-41", "semio-s-artifact-bim-model-mut-any-42", "semio-s-artifact-bim-model-mut-any-43", "semio-s-artifact-bim-model-mut-any-44", "semio-s-artifact-bim-model-mut-any-45", "semio-s-artifact-bim-model-mut-any-46", "semio-s-artifact-bim-model-mut-any-47", "semio-s-artifact-bim-model-mut-any-48", "semio-s-artifact-bim-model-mut-any-49", "semio-s-artifact-bim-model-mut-any-5", "semio-s-artifact-bim-model-mut-any-50", "semio-s-artifact-bim-model-mut-any-51", "semio-s-artifact-bim-model-mut-any-52", "semio-s-artifact-bim-model-mut-any-53", "semio-s-artifact-bim-model-mut-any-54", "semio-s-artifact-bim-model-mut-any-55", "semio-s-artifact-bim-model-mut-any-56", "semio-s-artifact-bim-model-mut-any-57", "semio-s-artifact-bim-model-mut-any-58", "semio-s-artifact-bim-model-mut-any-59", "semio-s-artifact-bim-model-mut-any-6", "semio-s-artifact-bim-model-mut-any-60", "semio-s-artifact-bim-model-mut-any-61", "semio-s-artifact-bim-model-mut-any-62", "semio-s-artifact-bim-model-mut-any-63", "semio-s-artifact-bim-model-mut-any-64", "semio-s-artifact-bim-model-mut-any-65", "semio-s-artifact-bim-model-mut-any-66", "semio-s-artifact-bim-model-mut-any-67", "semio-s-artifact-bim-model-mut-any-68", "semio-s-artifact-bim-model-mut-any-69", "semio-s-artifact-bim-model-mut-any-7", "semio-s-artifact-bim-model-mut-any-70", "semio-s-artifact-bim-model-mut-any-71", "semio-s-artifact-bim-model-mut-any-72", "semio-s-artifact-bim-model-mut-any-73", "semio-s-artifact-bim-model-mut-any-74", "semio-s-artifact-bim-model-mut-any-75", "semio-s-artifact-bim-model-mut-any-76", "semio-s-artifact-bim-model-mut-any-77", "semio-s-artifact-bim-model-mut-any-78", "semio-s-artifact-bim-model-mut-any-79", "semio-s-artifact-bim-model-mut-any-8", "semio-s-artifact-bim-model-mut-any-80", "semio-s-artifact-bim-model-mut-any-81", "semio-s-artifact-bim-model-mut-any-82", "semio-s-artifact-bim-model-mut-any-83", "semio-s-artifact-bim-model-mut-any-84", "semio-s-artifact-bim-model-mut-any-85", "semio-s-artifact-bim-model-mut-any-86", "semio-s-artifact-bim-model-mut-any-87", "semio-s-artifact-bim-model-mut-any-88", "semio-s-artifact-bim-model-mut-any-89", "semio-s-artifact-bim-model-mut-any-9", "semio-s-artifact-bim-model-mut-any-90", "semio-s-artifact-bim-model-mut-any-91", "semio-s-artifact-bim-model-mut-any-92", "semio-s-artifact-bim-model-mut-any-93", "semio-s-artifact-bim-model-mut-any-94", "semio-s-artifact-bim-model-mut-any-95", "semio-s-artifact-bim-model-mut-any-96", "semio-s-artifact-bim-model-mut-any-97", "semio-s-artifact-bim-model-mut-any-98", "semio-s-artifact-bim-model-mut-any-99", "semio-s-artifact-bim-model-plan-drawing", "semio-s-artifact-bim-model-plan-linework", "semio-s-artifact-bim-model-properties-values", "semio-s-artifact-bim-model-quantities", "semio-s-artifact-bim-model-ramp-runs", "semio-s-artifact-bim-model-schema", "semio-s-artifact-bim-model-sheets", "semio-s-artifact-bim-model-snapshot", "semio-s-artifact-bim-model-spaces", "semio-s-artifact-bim-model-storey-levels", "semio-s-artifact-bim-model-svg", "semio-s-artifact-bim-model-tests", "semio-s-artifact-bim-model-tests-2", "semio-s-artifact-bim-model-tests-3", "semio-s-artifact-bim-model-tests-4", "semio-s-artifact-bim-model-tests-5", "semio-s-artifact-bim-model-utilities", "semio-s-artifact-bim-model-utilities-tests", "semio-s-artifact-bim-model-v1", "semio-s-artifact-bim-model-values", "semio-s-artifact-bim-model-viewer", "semio-s-artifact-bim-model-wall-geometry", "semio-s-artifact-bim-model-wall-layout", "semio-s-artifact-bim-model-window-plan", "semio-s-artifact-bim-model-window-schedule", "semio-s-artifact-bim-model-window-section", "semio-s-artifact-bim-model-window-sheet", "semio-s-artifact-bim-model-window-world"],
+   commands: new ScriptRouter(import.meta.dir).register("test-complete-sqlite-source",CompleteSqliteSource).register("test-complete-sqlite-native",CompleteSqliteNative).register("verify-snapshot-sqlite",SqliteVerify).register("sqlite-oracle",SqliteOracle).register("test-costs-source",CostTests),
+   snapshotSqliteTests: ["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"],
+   testCommands: new ScriptRouter(import.meta.dir).register("oracle",platformRole("oracle")).register("subject",platformRole("subject")).register("parity",platformRole("parity")),

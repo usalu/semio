@@ -32,7 +32,7 @@ import { playGisMapTileServeMode } from "../../🔨️modules/📦️site/🗺�
 import { playDevStaticDirMounts } from "../../🔨️modules/🧩️runtime/📦️assets/🟦️.ts";
 import { playActivationComponents, playExtensionDirectory, readPlayActivation } from "../../🔨️modules/🧩️runtime/♻️activation/🟦️.ts";
 import { playUnionReceiptVitePlugin } from "../../🔨️modules/🧩️runtime/♻️activation/🌐️vite/🟦️.ts";
-import { PLAY_HOST } from "../../🔨️modules/🧩️runtime/📇️catalog/🟦️.ts";
+import { PLAY_HOST, PLAY_SITE } from "../../🔨️modules/🧩️runtime/📇️catalog/🟦️.ts";
 import { playReplayTargets, playRuntimeModuleLayout, playScopeTargets } from "../../🔨️modules/🧩️runtime/🟦️.ts";
 import { playPageOrigins } from "../../🔨️modules/📦️site/📄pages/🟦️.ts";
 
@@ -74,7 +74,7 @@ export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuild
     publicDir: path.join(playDir, "🌐️public"),
     assetsInclude: ["**/*.wasm"],
     worker: { format: "es" },
-    define: { "import.meta.vitest": "undefined", "import.meta.env.SEMIO_TECH_PLAY_SCOPE": JSON.stringify(paneScope ?? ""), ...(command === "build" ? { "import.meta.env.SEMIO_PLAY_PAGE_ORIGINS": JSON.stringify(JSON.stringify(playPageOrigins(PLAY_HOST))) } : {}) },
+    define: { "import.meta.vitest": "undefined", "import.meta.env.SEMIO_TECH_PLAY_SCOPE": JSON.stringify(paneScope ?? ""), "import.meta.env.SEMIO_PLAY_SITE": JSON.stringify(PLAY_SITE.id ?? ""), ...(command === "build" ? { "import.meta.env.SEMIO_PLAY_PAGE_ORIGINS": JSON.stringify(JSON.stringify(playPageOrigins(PLAY_HOST))) } : {}) },
     resolve: {
       alias: [
         ...playgroundSceneHostResolveAliases(repoRoot),
@@ -105,7 +105,7 @@ export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuild
       managedWasmPackagesVitePluginV1(engineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
       canonicalWasmBuildVitePlugin(repoRoot, readBuildMode(mode)),
       semioServeCloseVitePlugin(),
-      ...semioHostHtmlVitePlugin(repoRoot, { title: "semio · Play", entry: "./🟦️.tsx", bodyClass: "h-screen w-screen overflow-hidden bg-background text-foreground", cnameHost: PLAY_HOST }),
+      ...semioHostHtmlVitePlugin(repoRoot, { title: PLAY_SITE.title, entry: "./🟦️.tsx", bodyClass: "h-screen w-screen overflow-hidden bg-background text-foreground", cnameHost: PLAY_HOST }),
       semioEmojiIndexHtmlVitePlugin(playDir),
       playgroundFlowWasmDevStubPlugin(repoRoot,flowDelivery),
       semioBackboneVitePlugin(),

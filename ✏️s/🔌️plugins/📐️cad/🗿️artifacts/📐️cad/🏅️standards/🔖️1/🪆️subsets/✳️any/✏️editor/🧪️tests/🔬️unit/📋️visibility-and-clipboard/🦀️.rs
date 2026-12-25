@@ -65,7 +65,7 @@ async fn a_cut_takes_only_unlocked_objects_and_a_paste_carries_geometry_into_ano
 
     let mut other = new_app().await;
     let (elsewhere, held) = (other.snapshot().expect("snapshot"), other.test_child_content_view());
-    let pasted = cad_clipboard_paste(&elsewhere, &held, &cut, &PastePlacement::default(), None, "seed").expect("paste into another document");
+    let pasted = cad_clipboard_paste(&elsewhere, &held, &cut, &PastePlacement::default(), None).expect("paste into another document");
     assert_eq!(pasted.ids.len(), 1);
     assert!(!ids.contains(&pasted.ids[0]), "a paste births a fresh id");
 
@@ -79,7 +79,9 @@ async fn a_cut_takes_only_unlocked_objects_and_a_paste_carries_geometry_into_ano
     }
     let mut lost = cut.clone();
     lost.dsl_text = semio_framework_pack_json::to_json_string(&stripped);
-    assert!(matches!(cad_clipboard_paste(&elsewhere, &held, &lost, &PastePlacement::default(), None, "seed"), Err(ClipboardError::Refused(_))), "geometry that did not come along is refused");
+    let rebuilt = cad_clipboard_paste(&elsewhere, &held, &lost, &PastePlacement::default(), None).expect("a wall is rebuilt from its parameters and needs no topology of its own");
+    assert_eq!(rebuilt.ids.len(), 1);
+    drop((held, children));
     close(&mut other);
     close(&mut app);
 }
@@ -125,9 +127,11 @@ async fn an_inspection_edit_is_one_step_none_when_unchanged_and_refused_when_loc
     act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
     let locked = pane_objects(&app, CadPaneId::Building).await;
     let command = command_from_action("patchSelection", Some(&json!({ "objectIds": ids, "field": "origin.z", "value": "4" })));
-    let refused = dispatch_original_fixture_command(&mut app.0, &command, &window_meta(WINDOW, building::WINDOW_KIND_ID), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
-    settle(&mut app).await;
-    assert!(format!("{:?}", refused.err()).contains("cad.object.locked"));
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let dispatched = dispatch_original_fixture_command(&mut app.0, &command, &window_meta(WINDOW, building::WINDOW_KIND_ID), policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let settled = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let answer = format!("{:?} {:?}", dispatched.err(), settled.err());
+    assert!(answer.contains("cad.object.locked"), "a declared refusal, got {answer}");
     assert_eq!(pane_objects(&app, CadPaneId::Building).await, locked, "the unlocked wall stays too: one edit, all or nothing");
     close(&mut app);
 }

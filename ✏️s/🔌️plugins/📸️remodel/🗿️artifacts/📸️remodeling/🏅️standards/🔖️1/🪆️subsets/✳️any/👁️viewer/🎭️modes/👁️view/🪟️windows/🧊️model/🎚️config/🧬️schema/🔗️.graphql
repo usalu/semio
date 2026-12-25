@@ -1,0 +1,19 @@
+type RemodelingViewerShow {
+  mesh: Boolean! @state(class: CONFIG)
+  dense: Boolean! @state(class: CONFIG)
+  sparse: Boolean! @state(class: CONFIG)
+  cameras: Boolean! @state(class: CONFIG)
+  gcps: Boolean! @state(class: CONFIG)
+  display: String! @state(class: CONFIG)
+  selectedCamera: String! @state(class: CONFIG)
+  viewing: Boolean! @state(class: CONFIG)
+  pointColours: String! @state(class: CONFIG)
+  framePicture: String! @state(class: CONFIG)
+  depthView: Int! @state(class: CONFIG)
+  matchPair: Int! @state(class: CONFIG)
+  matchNumber: Int! @state(class: CONFIG)
+}
+
+type RemodelingViewerWindowConfig {
+  show: RemodelingViewerShow! @state(class: CONFIG)
+}

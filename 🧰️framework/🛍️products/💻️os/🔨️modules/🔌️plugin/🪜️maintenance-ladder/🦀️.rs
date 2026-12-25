@@ -50,7 +50,7 @@ use semio_framework_value::{RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 
 use semio_plugin_instance_docs::docs_maintenance_ladder::{idle, item, item_demand, progressed, removed};
-use crate::ladders_plugin_app_impl::{MAINTENANCE_CHILD_MEMBER_STAGE, MAINTENANCE_CHILD_ROOT_STAGE, MAINTENANCE_CONFIG_LANE_DISPLACED_STAGE, MAINTENANCE_DOCUMENT_DISPLACED_STAGE, MAINTENANCE_STAGES};
+use crate::ladders_plugin_app_impl::{MAINTENANCE_CHILD_MEMBER_STAGE, MAINTENANCE_CHILD_ROOT_STAGE, MAINTENANCE_CHILD_SNAPSHOT_RETURN_STAGE, MAINTENANCE_CONFIG_LANE_DISPLACED_STAGE, MAINTENANCE_DOCUMENT_DISPLACED_STAGE, MAINTENANCE_STAGES};
 
 fn mounted_archive_arming_blocked(linked: bool, armed: bool, cancelled: bool, closing: bool) -> bool {
     linked && !armed && !cancelled && !closing
@@ -218,6 +218,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
                 return Ok(removed(final_progress))
         }
         if stage==8{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.ingest.advance_snapshot_read_returns_one(&mut *self.stores,&mut *self.interaction,effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
+        if stage==MAINTENANCE_CHILD_SNAPSHOT_RETURN_STAGE{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.child_composition.advance_child_snapshot_read_return(effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
         if stage==MAINTENANCE_CHILD_ROOT_STAGE{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.child_root_retirement_step(effect).map(RetainedCloneStep::Progress).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(|step|if step.progress()==RetainedCloneProgress::default(){PluginLifecycleStep::AwaitingInput{reason:"child content retirement awaits the original holders of its snapshot leases"}}else{progressed(step)})}
         if stage==MAINTENANCE_CHILD_MEMBER_STAGE{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.child_member_retirement_step(effect).map(RetainedCloneStep::Progress).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
         if stage==MAINTENANCE_DOCUMENT_DISPLACED_STAGE {
@@ -645,7 +646,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let displaced_content = std::mem::replace(&mut *self.child_composition.child_content_root, candidate_content);
         let displaced_content_retirements = std::mem::replace(&mut self.child_composition.child_content_retirements, replacement_content_retirements);
         let displaced_composition = std::mem::replace(&mut self.child_composition.composition, candidate_composition);
-        drop(std::mem::take(&mut self.child_composition.applied_member_events));
+        drop(std::mem::replace(&mut self.child_composition.applied_member_events, self.stores.store.envelope().transitions.iter().map(|transition| transition.mutation_id.0.clone()).collect()));
         let displaced_pins = std::mem::take(&mut self.child_composition.pending_child_pins);
         displaced.revoke_snapshot_read_authority();
         *active.retained_store = Some(displaced);
@@ -819,6 +820,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             && self.media.snapshot_retirements.is_empty()
             && self.child_composition.child_content_retirements.is_empty()
             && self.child_composition.child_member_retirements.is_empty()
+            && self.child_composition.child_snapshot_read_returns_are_empty()
             && self.roster.peer_roster_publications.is_empty()
             && self.roster.peer_presence_retirements.is_empty()
             && self.roster.presence_peer_retirements.is_empty()
@@ -987,6 +989,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             18 if self.tools.tool_cancellations.live_cleanup_awaits_custody() => Some(RetirementDemand::default()),
             18 => {let mut demand=self.tools.tool_cancellations.cancellation_cleanup_demands(self.maintenance.maintenance_cancellation_cursor,body,true)?;demand.copy_bytes=demand.copy_bytes.checked_add(size_of::<usize>()).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original maintenance cancellation cursor quote overflow"))?;Some(demand)},
             19 => (!self.stores.presence_store.local_read_maintenance_is_idle()).then(|| self.stores.presence_store.maintenance_local_reads_demands(body)).transpose()?,
+            MAINTENANCE_CHILD_SNAPSHOT_RETURN_STAGE => (!self.child_composition.child_snapshot_read_returns_are_empty()).then(|| self.child_composition.child_snapshot_read_returns_demands(body)).transpose()?,
             MAINTENANCE_CHILD_MEMBER_STAGE => (!self.child_composition.child_member_retirements.is_empty()).then(|| self.child_member_retirement_demands(body)).transpose()?,
             21 => (!self.stores.retired_window_transient_stores.is_empty()).then(|| self.document_windows_retirement_demands(body, false)).transpose()?,
             22 => Some(self.stores.window_transient_store.maintenance_demands(body)?).filter(|demand| *demand != RetirementDemand::default()),
@@ -1026,8 +1029,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
 
     fn store_replacement_target(&self, closing: bool) -> Option<(usize, u64)> {
         let cursor = if closing { self.close.close_store_replacement_cursor } else { self.maintenance.maintenance_store_replacement_cursor };
-        (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|offset| {
-            let index = (cursor + offset) % ARTIFACT_LIVE_OUTPUT_SLOTS;
+        self.ingest.store_replacement_jobs.occupied_from(cursor).find_map(|index| {
             self.ingest.store_replacement_jobs
                 .entry(index)
                 .filter(|(_, replacement)| {
@@ -1035,7 +1037,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
                     if closing { return true; }
                     if replacement.state == Complete { return false; }
                     if replacement.state != AwaitingMembers || replacement.cancelled() { return true; }
-                    replacement.member_ingress.is_none() && !(0..ARTIFACT_LIVE_OUTPUT_SLOTS).any(|slot| {
+                    replacement.member_ingress.is_none() && !self.ingest.document_archive_loads.occupied_from(0).any(|slot| {
                         self.ingest.document_archive_loads.entry(slot).is_some_and(|(_, archive)| {
                             archive.replacement.is_some_and(|handle| {
                                 handle.operation == replacement.operation && handle.generation == replacement.generation
@@ -1080,7 +1082,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
                 let worker = replacement.session.as_ref().map(|session| session.poll());
                 lines.push(format!("initializer op={operation} job=[{}]", replacement.session.as_ref().and_then(|session| session.checked_out_job()).map_or_else(String::new, |job| job.diagnostic())));
-                lines.push(format!("replacement op={operation} state={:?} wait={:?} window_reset_wait=[{}] refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} member_open={} member_ordinal={} member_detail={:?} worker={worker:?} admission={:?} pending={:?} idle={:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.wait_gate, replacement.wait_gate.map_or_else(String::new, |_| self.tools.document_window_reset_wait(&*self.pending)), replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.member_open_witness(), replacement.member_open_ordinal(), replacement.member_open_detail(), replacement.worker_admission_phase, replacement.session_rejected.as_ref().map(|source| (source.admission_pending(),source.admission_phases())), replacement.worker_idle_since_us, replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
+                lines.push(format!("replacement op={operation} state={:?} wait={:?} window_reset_wait=[{}] refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} member_open={} member_ordinal={} member_detail={:?} worker={worker:?} admission={:?} pending={:?} idle={:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.wait_gate, replacement.wait_gate.map_or_else(String::new, |_| self.tools.document_window_reset_wait(&*self.pending)), replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.member_open_witness(), replacement.member_open_ordinal(), replacement.member_open_detail(), replacement.worker_admission_phase, replacement.session_rejected.as_ref().map(|source| (source.admission_pending(),source.admission_phases())), replacement.worker_idle, replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
             }
         }
         format!("grant={grant:?} archive_target={:?} replacement_target={:?} waits_for_host={} [{}]", self.document_archive_target(false), self.store_replacement_target(false), self.document_archive_waits_for_host(), lines.join("; "))
@@ -1115,8 +1117,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
 
     fn document_archive_target(&self, closing: bool) -> Option<(usize, u64)> {
         let cursor = if closing { self.close.close_document_archive_cursor } else { self.maintenance.maintenance_document_archive_cursor };
-        (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|offset| {
-            let index = (cursor + offset) % ARTIFACT_LIVE_OUTPUT_SLOTS;
+        self.ingest.document_archive_loads.occupied_from(cursor).find_map(|index| {
             self.ingest.document_archive_loads.entry(index).filter(|entry| closing || (!entry.1.terminal() && !entry.1.awaits_merge())).map(|entry| (index, entry.0))
         })
     }

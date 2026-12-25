@@ -1,0 +1,41 @@
+{
+ "operation": "cargo check",
+ "cases": [
+  {
+   "learned": null,
+   "megabytes": 3072
+  },
+  {
+   "learned": 0,
+   "megabytes": 3072
+  },
+  {
+   "learned": 188,
+   "megabytes": 2176
+  },
+  {
+   "learned": 466,
+   "megabytes": 2176
+  },
+  {
+   "learned": 1800,
+   "megabytes": 2176
+  },
+  {
+   "learned": 1893,
+   "megabytes": 2177
+  },
+  {
+   "learned": 3000,
+   "megabytes": 3450
+  },
+  {
+   "learned": 7167,
+   "megabytes": 8243
+  },
+  {
+   "learned": 20000,
+   "megabytes": 16384
+  }
+ ]
+}

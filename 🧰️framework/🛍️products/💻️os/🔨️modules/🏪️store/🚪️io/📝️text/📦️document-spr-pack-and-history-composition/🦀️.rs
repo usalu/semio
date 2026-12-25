@@ -207,7 +207,7 @@ where
         }
     }
 
-    async fn decode_ops<P, Mutation: OpText + OpBinary + super::Mutation<P>>(payloads: &[semio_os_spr::OpPayload]) -> Result<Vec<Mutation>, TextError> {
+    async fn decode_ops<P, Mutation: OpText + OpBinary + super::Mutation<P>>(payloads: &semio_os_spr::HistoryOps) -> Result<Vec<Mutation>, TextError> {
         let mut out = Vec::with_capacity(payloads.len());
         for payload in payloads {
             out.push(decode_op::<P, Mutation>(payload).await?);

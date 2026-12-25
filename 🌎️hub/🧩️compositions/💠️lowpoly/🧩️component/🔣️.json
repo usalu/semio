@@ -12606,11 +12606,11 @@
                 "kind": "mutation",
                 "label": {
                   "native": {
-                    "de": "Füllen malen",
+                    "de": "Mit Farbe füllen",
                     "en": "Paint Fill"
                   },
                   "reuse": {
-                    "de": "Füllen malen",
+                    "de": "Mit Farbe füllen",
                     "en": "Paint Fill"
                   }
                 },
@@ -12660,22 +12660,22 @@
                 "kind": "mutation",
                 "label": {
                   "native": {
-                    "de": "Fülleimer",
+                    "de": "Farbeimer",
                     "en": "Fill Bucket"
                   },
                   "reuse": {
-                    "de": "Fülleimer",
+                    "de": "Farbeimer",
                     "en": "Fill Bucket"
                   }
                 },
                 "semantics": {
                   "description": {
                     "native": {
-                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Füllen malen.",
+                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Mit Farbe füllen.",
                       "en": "Bucket-fills the connected area of the active paint layer at u, v (its centre when omitted) with the brush colour, exactly as Paint Fill does."
                     },
                     "reuse": {
-                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Füllen malen.",
+                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Mit Farbe füllen.",
                       "en": "Bucket-fills the connected area of the active paint layer at u, v (its centre when omitted) with the brush colour, exactly as Paint Fill does."
                     }
                   },
@@ -12973,11 +12973,11 @@
                 "kind": "mutation",
                 "label": {
                   "native": {
-                    "de": "Füllen malen",
+                    "de": "Mit Farbe füllen",
                     "en": "Paint Fill"
                   },
                   "reuse": {
-                    "de": "Füllen malen",
+                    "de": "Mit Farbe füllen",
                     "en": "Paint Fill"
                   }
                 },
@@ -13027,22 +13027,22 @@
                 "kind": "mutation",
                 "label": {
                   "native": {
-                    "de": "Fülleimer",
+                    "de": "Farbeimer",
                     "en": "Fill Bucket"
                   },
                   "reuse": {
-                    "de": "Fülleimer",
+                    "de": "Farbeimer",
                     "en": "Fill Bucket"
                   }
                 },
                 "semantics": {
                   "description": {
                     "native": {
-                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Füllen malen.",
+                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Mit Farbe füllen.",
                       "en": "Bucket-fills the connected area of the active paint layer at u, v (its centre when omitted) with the brush colour, exactly as Paint Fill does."
                     },
                     "reuse": {
-                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Füllen malen.",
+                      "de": "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Mit Farbe füllen.",
                       "en": "Bucket-fills the connected area of the active paint layer at u, v (its centre when omitted) with the brush colour, exactly as Paint Fill does."
                     }
                   },

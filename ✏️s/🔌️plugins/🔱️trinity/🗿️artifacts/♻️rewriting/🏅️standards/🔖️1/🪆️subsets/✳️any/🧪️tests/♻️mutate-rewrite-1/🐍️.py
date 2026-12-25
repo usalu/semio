@@ -158,7 +158,7 @@ def rename_references(text, source, target):
     return "".join(pieces) + text[copied:]
 
 def mentions(rule, var):
-    texts = [rule.get("condition", "")] + [assignment["expression"] for assignment in rule["assignments"]]
+    texts = [rule.get("condition", "")] + [group.get("condition", "") for group in rule.get("groups", [])] + [assignment["expression"] for assignment in rule["assignments"]]
     return any(rename_references(text, var, "") != text for text in texts)
 
 def position(parent, var):
@@ -239,11 +239,23 @@ def edit(parent, child, kind, mutation, replacement):
     elif kind == "rename-rule-variable":
         rename(parent, mutation["from"], mutation["to"])
     elif kind == "edit-condition":
-        if rule.get("condition") == mutation.get("newCondition"):
+        group = mutation.get("group")
+        if condition_of(rule, group) == mutation.get("newCondition"):
             no_op()
-        rule.pop("condition", None)
-        if "newCondition" in mutation:
-            rule["condition"] = mutation["newCondition"]
+        if group is None:
+            rule.pop("condition", None)
+            if "newCondition" in mutation:
+                rule["condition"] = mutation["newCondition"]
+        else:
+            forbidden = {item.get("group", "") for item in rule["nodes"] + rule["edges"] if item["role"] == "forbid"}
+            if "newCondition" in mutation and group not in forbidden:
+                raise Refusal("mutation.target-missing")
+            groups = [item for item in rule.get("groups", []) if item["name"] != group]
+            if "newCondition" in mutation:
+                groups.append({"name": group, "condition": mutation["newCondition"]})
+            rule.pop("groups", None)
+            if groups:
+                rule["groups"] = sorted(groups, key=lambda item: item["name"])
     elif kind == "set-assignment":
         assignment = mutation["assignment"]
         check_property(assignment["property"])
@@ -284,6 +296,11 @@ def edit(parent, child, kind, mutation, replacement):
         place(layout, mutation["points"], mutation["cleared"])
     return child
 
+def condition_of(rule, group):
+    if group is None:
+        return rule.get("condition")
+    return next((item.get("condition") for item in rule.get("groups", []) if item["name"] == group), None)
+
 def rename(parent, source, target):
     rule, layout = parent["rule"], parent["ruleLayout"]
     check_variable(target)
@@ -307,6 +324,9 @@ def rename(parent, source, target):
         assignment["expression"] = rename_references(assignment["expression"], source, target)
     if "condition" in rule:
         rule["condition"] = rename_references(rule["condition"], source, target)
+    for group in rule.get("groups", []):
+        if "condition" in group:
+            group["condition"] = rename_references(group["condition"], source, target)
     for name in ("nodes", "edges", "assignments"):
         rule[name].sort(key=KEYS[name])
     if source in layout:
@@ -387,7 +407,8 @@ def inverse_mutations(owner, mutation):
     if kind == "rename-rule-variable":
         return [step(kind, **{"from": mutation["to"], "to": mutation["from"]})]
     if kind == "edit-condition":
-        return [step(kind, **({"newCondition": rule["condition"]} if "condition" in rule else {}))]
+        group, previous = mutation.get("group"), condition_of(rule, mutation.get("group"))
+        return [step(kind, **({} if group is None else {"group": group}), **({} if previous is None else {"newCondition": previous}))]
     if kind in ("set-assignment", "remove-assignment"):
         target = mutation.get("assignment", mutation)
         old = find(rule, "assignments", target["var"] + "." + target["property"])
@@ -428,6 +449,11 @@ def sparse_diff(before, after):
         delta = map_delta({key(item): item for item in old["rule"][name]}, {key(item): item for item in new["rule"][name]})
         if delta:
             rule[name] = delta
+    groups = [{item["name"]: item for item in owner["rule"].get("groups", [])} for owner in (old, new)]
+    if groups[0] != groups[1]:
+        entries = {name: {"precondition": "any", "operation": {"kind": "set", "value": value}} for name, value in groups[1].items() if groups[0].get(name) != value}
+        entries.update({name: {"precondition": "present", "operation": {"kind": "remove"}} for name in groups[0] if name not in groups[1]})
+        rule["groups"] = {"entries": entries}
     if old["rule"].get("condition") != new["rule"].get("condition"):
         rule["condition"] = new["rule"].get("condition")
     if old["rule"]["strategy"] != new["rule"]["strategy"]:

@@ -4,7 +4,7 @@ use crate::editor::flow::cluster_ports::port_changes;
 use crate::editor::flow::commands::patch_flow_widgets::FUNCTION_MODE_LABELS;
 use crate::editor::flow::editor_vocabulary::{flow_action, ui_value_list, ui_value_map, ui_value_text};
 use crate::editor::flow::internal_actions_and_context_menu::function_widget_mode;
-use crate::editor::flow::modes::edit::windows::main::node_names;
+use crate::editor::flow::modes::edit::windows::main::{node_names, widget_disabled};
 use crate::editor::flow::terminology::FlowPlayLabels;
 use flow::artifact_nodes::{controls, ephemeral, ports};
 use flow::FlowEvalSession;
@@ -79,6 +79,11 @@ pub fn render(source: &dyn FlowSnapshotSource, annotations: &str, session: &Flow
             |(id, label)| semio_plugin::tree_item(&format!("flow-play-inspector.node.{id}"), label.clone()),
             ui_label(labels.no_selection.as_str())?,
         )?;
+    let states: Vec<controls::Row> = widgets.iter().filter_map(|widget| disabled_row(source.widgets(), widget_id_for(widget))).collect();
+    if !states.is_empty() {
+        let title = semio_plugin::surface_name(locale, "State", "Zustand");
+        builder = builder.window_section(windows, "flow-play-inspector.state", Some(ui_label(title)?), true, &states, |row| control_item(row, locale))?;
+    }
     let runs: Vec<controls::Row> = widgets.iter().flat_map(|widget| function_rows(source, widget)).collect();
     if !runs.is_empty() {
         let title = semio_plugin::surface_name(locale, "Run", "Ausführung");
@@ -200,6 +205,13 @@ fn function_rows(source: &dyn FlowSnapshotSource, widget: &Widget) -> Vec<contro
         rows.push(row(format!("{id}.maximum"), "Times or round limit", "Anzahl oder Rundengrenze", "maximum", &rounds, false, Some(rounds.clone())));
     }
     rows
+}
+
+/// 📴️ The row that turns an operator, `call` or cluster node off and on, checked while it is off.
+fn disabled_row(widgets: &[Widget], id: &str) -> Option<controls::Row> {
+    let off = widget_disabled(widgets, id)?;
+    let args = [("widgetIds", DslValue::Array(vec![DslValue::String(id.to_string())])), ("field", DslValue::String("disabled".to_string())), ("value", DslValue::String((!off).to_string()))];
+    Some(controls::Row { key: format!("{id}.disabled"), label: ports::Label { en: "Disabled".to_string(), de: "Deaktiviert".to_string() }, action: "patchFlowWidgets".to_string(), args: DslValue::object(args.into_iter().map(|(name, value)| (name.to_string(), value))), active: off, input: None })
 }
 
 /// ⏳️ The one evaluation action that applies now, with the progress it speaks of.

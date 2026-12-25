@@ -8,6 +8,8 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { shellSteps } from "./📜️shell-steps.mjs";
+import { toolSteps } from "./📜️tools-steps.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ticket = resolve(here, "..");
@@ -201,7 +203,19 @@ async function results(session) {
 async function reconstruct(session, { timeout = 1500, finalize = true, watch = watched } = {}) {
   const { page } = session;
   await session.show("remodeling.run");
-  await page.locator('[id$="framework.toolRun.ready.toolRunStart"]').first().click({ timeout: 60000 });
+  const start = page.locator('[id$="framework.toolRun.ready.toolRunStart"]').first();
+  const detour = !(await start.waitFor({ timeout: 8000 }).then(() => true, () => false));
+  if (detour) {
+    console.log("DEFECT: the Run panel offers no Start; the reconstruction tool is picked in the Tool bar first");
+    await page.locator('[id="framework.category.tool"]').first().click({ timeout: 15000 });
+    const tool = page.locator('[id="tool.reconstruction"]').first();
+    await tool.waitFor({ timeout: 15000 });
+    await page.waitForTimeout(800);
+    if ((await tool.getAttribute("aria-selected")) !== "true") await tool.click({ timeout: 15000 });
+    await page.waitForTimeout(800);
+    await session.show("remodeling.run");
+  }
+  await start.click({ timeout: 60000 });
   for (const panel of watch) await session.panel(panel).click({ timeout: 15000 });
   const started = Date.now(), stages = [];
   let status = "", calm = 0, seen = false;
@@ -221,7 +235,7 @@ async function reconstruct(session, { timeout = 1500, finalize = true, watch = w
   const computeSeconds = (Date.now() - started) / 1000;
   const text = await session.text();
   must(computeSeconds < timeout, `still ${status} after ${timeout} s`);
-  const out_ = { computeSeconds, stages, statusAfter: text.slice(text.indexOf("Results"), text.indexOf("Results") + 500) };
+  const out_ = { startMissingInRunPanel: detour, computeSeconds, stages, statusAfter: text.slice(text.indexOf("Results"), text.indexOf("Results") + 500) };
   if (!finalize) return out_;
   const button = page.locator('[id^="panel:remodeling.run/"][id$=".toolRunFinalize"]').first();
   must(await button.isVisible(), `no Finalize after the run: ${out_.statusAfter}`);
@@ -368,6 +382,25 @@ async function importInto(state, label, files) {
   await session.idle({ timeout: 900, until: text => !/No (media streams|photos or video) imported yet/.test(text) });
   const media = await session.text();
   return { seconds: (Date.now() - started) / 1000, media: media.slice(media.indexOf("STREAMS"), media.indexOf("STREAMS") + 300) };
+}
+
+/** 🚨️ Records every alert notice the shell raises from now on, since a notice dismisses itself. */
+async function watchRefusals(page) {
+  await page.evaluate(() => {
+    const seen = (window.__refusals = []);
+    const collect = () => document.querySelectorAll('[data-semio-transient-notice][role="alert"]').forEach(notice => {
+      const row = `${notice.getAttribute("data-notice-code") ?? ""} ${notice.textContent}`.trim();
+      if (!seen.includes(row)) seen.push(row);
+    });
+    new MutationObserver(collect).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+    collect();
+  });
+}
+
+/** 🛑️ Fails on any refusal recorded since `watchRefusals`. */
+async function mustNotRefuse(page) {
+  const refusals = await page.evaluate(() => window.__refusals ?? []);
+  must(refusals.length === 0, `the shell refused: ${refusals.join(" | ").slice(0, 600)}`);
 }
 
 export const panelTabs = ["framework.panel.artifact", "remodeling.run", "remodeling.media", "remodeling.results", "remodeling.parameters", "remodeling.calibration", "remodeling.tracks", "framework.panel.toolRun", "framework.chat", "framework.category.display", "framework.settings", "framework.panel.history", "os.task-manager", "framework.category.tool", "framework.category.command"];
@@ -559,18 +592,34 @@ export const steps = [
   {
     id: "document",
     needs: "run",
-    title: "Export Document → Import Document keeps the counts",
+    title: "Export Document → Import Document into a fresh page brings the counts there, without a refusal",
     async run(state) {
       const before = await results(state.session);
       const file = await download(state.session, "exportArtifactDocument");
-      const chooser = state.session.page.waitForEvent("filechooser", { timeout: 60000 });
-      await menu(state.session, "file", "importArtifactDocument");
-      await (await chooser).setFiles(file.path);
-      await state.session.page.waitForTimeout(5000);
-      await state.session.idle({ quiet: 8, timeout: 600 });
-      const after = await results(state.session);
-      must(after === before, `after import: ${after} instead of ${before}`);
-      return { file: file.path, bytes: file.bytes.length, results: after };
+      const fresh = await openSession(state.browser);
+      try {
+        const empty = await results(fresh);
+        must(empty !== before, `the fresh page already shows the counts, so an import would prove nothing: ${empty}`);
+        await watchRefusals(fresh.page);
+        const chooser = fresh.page.waitForEvent("filechooser", { timeout: 60000 });
+        await menu(fresh, "file", "importArtifactDocument");
+        await (await chooser).setFiles(file.path);
+        const deadline = Date.now() + 600000;
+        let after = empty;
+        while (after !== before && Date.now() < deadline) {
+          await mustNotRefuse(fresh.page);
+          await fresh.idle({ quiet: 8, timeout: 600 });
+          await mustNotRefuse(fresh.page);
+          after = await results(fresh);
+        }
+        must(after === before, `after import into a fresh page: ${after} instead of ${before}`);
+        await fresh.healthy();
+        await mustNotRefuse(fresh.page);
+        return { file: file.path, bytes: file.bytes.length, results: after };
+      } finally {
+        await fresh.page.screenshot({ path: join(out, "document-imported.png") }).catch(() => {});
+        await fresh.close();
+      }
     },
   },
   {
@@ -671,6 +720,9 @@ export const steps = [
     },
   },
 ];
+
+steps.push(...toolSteps({ openSession, foldPanels, menu, download, results, reconstruct, modelPicture, changedShare, paint, orbitFrames, must, out, repo }));
+steps.push(...shellSteps({ paint, orbitFrames, must, out, repo, base, reconstruct, modelPicture, changedShare }));
 
 /** ▶️ Runs the selected steps (with the steps they continue from) and writes the report. */
 export async function runJourney(selected) {

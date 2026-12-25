@@ -676,3 +676,31 @@ fn port_types_answer_the_item_port_rows_the_evaluator_answers() {
         assert_eq!(BoardEngine::port_value_types_compatible(&types(&row["source"]), &types(&row["target"])), row["compatible"].as_bool().expect("verdict"), "{row}");
     }
 }
+
+#[test]
+fn free_wiring_lets_wires_close_a_loop_and_share_an_input() {
+    use std::f64::consts::FRAC_PI_2;
+    let draw = |shared: bool| {
+        let mut engine = GraphEngine::<Ported, Directed>::new();
+        engine.enforce_acyclic = !shared;
+        engine.shared_inputs = shared;
+        engine.set_camera(0.0, 0.0, 1.0);
+        for node in 1..=3_u64 {
+            engine.create_rect_node(node, node as f64 * 600.0, 0.0, 160.0, 72.0, true);
+            engine.create_handle(node * 10, node, 3.0 * FRAC_PI_2);
+            engine.create_handle(node * 10 + 1, node, FRAC_PI_2);
+            engine.set_handle_role(node * 10, HandleRole::Source);
+            engine.set_handle_role(node * 10 + 1, HandleRole::Target);
+        }
+        let at = |node: u64, side: f64| handle_position_on_rectangle(Point::new(node as f64 * 600.0, 0.0), 160.0, 72.0, side);
+        for (source, target) in [(1, 2), (2, 1), (3, 2)] {
+            let (from, to) = (at(source, 3.0 * FRAC_PI_2), at(target, FRAC_PI_2));
+            engine.pointer_down(from.x, from.y, false);
+            engine.pointer_move(to.x, to.y);
+            engine.pointer_up(to.x, to.y);
+        }
+        engine.edges.values().map(|edge| (Ported::endpoint_as_u64(edge.source), Ported::endpoint_as_u64(edge.target))).collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(draw(true), [(10, 21), (20, 11), (30, 21)].into());
+    assert_eq!(draw(false), [(30, 21)].into(), "a dataflow refuses the loop and gives the input to the newest wire");
+}

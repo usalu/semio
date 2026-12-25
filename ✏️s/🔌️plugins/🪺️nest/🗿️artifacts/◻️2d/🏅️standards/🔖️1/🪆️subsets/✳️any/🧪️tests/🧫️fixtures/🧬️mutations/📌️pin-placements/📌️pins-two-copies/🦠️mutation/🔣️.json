@@ -1,0 +1,14 @@
+{
+  "PinPlacements": {
+    "keys": [
+      {
+        "partId": "bracket",
+        "copy": 0
+      },
+      {
+        "partId": "bracket",
+        "copy": 2
+      }
+    ]
+  }
+}

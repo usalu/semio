@@ -6,8 +6,11 @@ use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::DWG_PREVIEW_END;
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::DWG_SENTINEL_CLASSES_BEGIN;
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::DwgBitReader;
+use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::{dwg_code_page_text, DwgText};
+use crate::standards::v_ac1024::subsets::any::io::import::records::entities::DwgObjectLayout;
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::dwg_crc16;
-use crate::standards::v_ac1024::subsets::any::io::import::records::container::{decode_r2004_sections, r2004_section_data};
+use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::schema::snapshot::DwgSnapshot;
+use crate::standards::v_ac1024::subsets::any::io::import::records::container::{decode_named_sections, locate_r2000_record, r2004_section_data};
 use crate::standards::v_ac1024::subsets::any::io::import::records::fields::{r2010_string_stream};
 
 //#region 🔖️DwgStructuralCodec
@@ -15,10 +18,11 @@ use crate::standards::v_ac1024::subsets::any::io::import::records::fields::{r201
 struct DwgSectionCursor<'a> {
     bytes: &'a [u8],
     position: usize,
+    code_page: Option<u16>,
 }
 impl<'a> DwgSectionCursor<'a> {
     fn new(bytes: &'a [u8]) -> Self {
-        Self { bytes, position: 0 }
+        Self { bytes, position: 0, code_page: None }
     }
 
     fn take(&mut self, length: usize) -> Result<&'a [u8], String> {
@@ -48,7 +52,16 @@ impl<'a> DwgSectionCursor<'a> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
     }
 
+    /// 🔤️ A cursor over a section of a file whose strings are code-page bytes when `code_page` is set.
+    fn text_coded(bytes: &'a [u8], code_page: Option<u16>) -> Self {
+        Self { bytes, position: 0, code_page }
+    }
+
     fn utf16_z(&mut self) -> Result<String, String> {
+        if let Some(code_page) = self.code_page {
+            let count = usize::from(self.u16()?);
+            return Ok(dwg_code_page_text(code_page, self.take(count)?));
+        }
         let count = usize::from(self.u16()?);
         let units = self.take(count.checked_mul(2).ok_or("DWG UTF-16 length overflow")?)?.as_chunks::<2>().0.iter().map(|unit| u16::from_le_bytes([unit[0], unit[1]])).take_while(|unit| *unit != 0).collect::<Vec<_>>();
         String::from_utf16(&units).map_err(|error| format!("invalid DWG UTF-16 string: {error}"))
@@ -56,6 +69,9 @@ impl<'a> DwgSectionCursor<'a> {
 
     fn utf16_bytes(&mut self) -> Result<String, String> {
         let byte_count = self.u32()? as usize;
+        if let Some(code_page) = self.code_page {
+            return Ok(dwg_code_page_text(code_page, self.take(byte_count)?));
+        }
         if !byte_count.is_multiple_of(2) {
             return Err("DWG UTF-16 byte string has an odd length".into());
         }
@@ -86,11 +102,11 @@ fn checksum_text(bytes: &[u8]) -> String {
     bytes.iter().enumerate().map(|(index, byte)| format!("{}{:02x}", if [4, 6, 8, 10].contains(&index) { "-" } else { "" }, byte)).collect::<Vec<_>>().join("")
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_summary_info(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgSummaryInfo, String> {
+fn decode_summary_info(bytes: &[u8], code_page: Option<u16>) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgSummaryInfo, String> {
     use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgCustomProperty;
     use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgJulianDate;
     use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgSummaryInfo;
-    let mut cursor = DwgSectionCursor::new(bytes);
+    let mut cursor = DwgSectionCursor::text_coded(bytes, code_page);
     let title = cursor.utf16_z()?;
     let subject = cursor.utf16_z()?;
     let author = cursor.utf16_z()?;
@@ -103,7 +119,7 @@ fn decode_summary_info(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_snapsh
     let created_at = DwgJulianDate { days: cursor.u32()?, milliseconds: cursor.u32()? };
     let modified_at = DwgJulianDate { days: cursor.u32()?, milliseconds: cursor.u32()? };
     let property_count = usize::from(cursor.u16()?);
-    let mut custom_properties = Vec::with_capacity(property_count);
+    let mut custom_properties = Vec::with_capacity(property_count.min(4096));
     for _ in 0..property_count {
         custom_properties.push(DwgCustomProperty { key: cursor.utf16_z()?, value: cursor.utf16_z()? });
     }
@@ -127,15 +143,15 @@ fn decode_application_info(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_sn
     Ok(semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgApplicationInfo { name, version_checksum, version, comment_checksum, comment, product_checksum, product, application_version })
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_dependencies(bytes: &[u8]) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgDependency>, String> {
-    let mut cursor = DwgSectionCursor::new(bytes);
+fn decode_dependencies(bytes: &[u8], code_page: Option<u16>) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgDependency>, String> {
+    let mut cursor = DwgSectionCursor::text_coded(bytes, code_page);
     let feature_count = cursor.u32()? as usize;
-    let mut features = Vec::with_capacity(feature_count);
+    let mut features = Vec::with_capacity(feature_count.min(4096));
     for _ in 0..feature_count {
         features.push(cursor.utf16_bytes()?);
     }
     let file_count = cursor.u32()? as usize;
-    let mut dependencies = Vec::with_capacity(file_count);
+    let mut dependencies = Vec::with_capacity(file_count.min(4096));
     for _ in 0..file_count {
         let full_path = cursor.utf16_bytes()?;
         let relative_path = cursor.utf16_bytes()?;
@@ -152,8 +168,8 @@ fn decode_dependencies(bytes: &[u8]) -> Result<Vec<semio_s_artifact_stdio_dwg_sn
     Ok(dependencies)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_template(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgTemplate, String> {
-    let mut cursor = DwgSectionCursor::new(bytes);
+fn decode_template(bytes: &[u8], code_page: Option<u16>) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgTemplate, String> {
+    let mut cursor = DwgSectionCursor::text_coded(bytes, code_page);
     let description = cursor.utf16_z()?;
     let measurement = match cursor.u16()? {
         0 => semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgMeasurement::English,
@@ -223,7 +239,7 @@ fn decode_revision_history(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_sn
     let format_major = cursor.u32()?;
     let format_minor = cursor.u32()?;
     let count = cursor.u32()? as usize;
-    let mut revisions = Vec::with_capacity(count);
+    let mut revisions = Vec::with_capacity(count.min(4096));
     for _ in 0..count {
         revisions.push(cursor.u32()?);
     }
@@ -239,12 +255,12 @@ fn decode_indexed_preview(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_sna
     if cursor.take(16)? != DWG_PREVIEW_BEGIN {
         return Err("preview start sentinel changed".into());
     }
-    if cursor.u32()? as usize != bytes.len() - 36 || cursor.u8()? != 2 {
+    if cursor.u32()? as usize != bytes.len().saturating_sub(36) || cursor.u8()? != 2 {
         return Err("preview record envelope changed".into());
     }
     let (code_one, start_one, size_one) = (cursor.u8()?, cursor.u32()?, cursor.u32()?);
     let (code_two, start_two, size_two) = (cursor.u8()?, cursor.u32()?, cursor.u32()?);
-    if (code_one, size_one, code_two) != (1, 80, 2) || start_two != start_one + 80 || size_two as usize != bytes.len().saturating_sub(16 + 4 + 1 + 18 + 80 + 16) {
+    if (code_one, size_one, code_two) != (1, 80, 2) || Some(start_two) != start_one.checked_add(80) || size_two as usize != bytes.len().saturating_sub(16 + 4 + 1 + 18 + 80 + 16) {
         return Err("unsupported preview record table".into());
     }
     if cursor.take(80)?.iter().any(|byte| *byte != 0) {
@@ -261,7 +277,7 @@ fn decode_indexed_preview(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_sna
     let y_resolution = cursor.i32()?;
     let colors = cursor.u32()?;
     let important = cursor.u32()?;
-    if header_size != 40 || width < 0 || height < 0 || planes != 1 || depth != 8 || compression != 0 || x_resolution != 0 || y_resolution != 0 || colors != 256 || important != 0 {
+    if header_size != 40 || (width == 0 && height != 0) || width < 0 || height < 0 || planes != 1 || depth != 8 || compression != 0 || x_resolution != 0 || y_resolution != 0 || colors != 256 || important != 0 {
         return Err("unsupported indexed preview bitmap header".into());
     }
     let mut palette = Vec::with_capacity(256);
@@ -275,10 +291,10 @@ fn decode_indexed_preview(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_sna
     let width = width as usize;
     let height = height as usize;
     let stride = (width + 3) & !3;
-    if image_size as usize != stride * height {
+    if stride.checked_mul(height) != Some(image_size as usize) {
         return Err("preview image size disagrees with dimensions".into());
     }
-    let mut pixel_indices = Vec::with_capacity(width * height);
+    let mut pixel_indices = Vec::with_capacity(width.saturating_mul(height).min(1 << 16));
     let mut background_palette_index = None;
     for _ in 0..height {
         pixel_indices.extend_from_slice(cursor.take(width)?);
@@ -380,63 +396,90 @@ fn decode_application_history(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg
 fn read_header_time(reader: &mut DwgBitReader<'_>) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgJulianDate, String> {
     Ok(semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgJulianDate { days: reader.read_bl()?, milliseconds: reader.read_bl()? })
 }
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn read_header_color(reader: &mut DwgBitReader<'_>, expected_rgb: u32, name: &str) -> Result<u16, String> {
-    let index = reader.read_bs()?;
-    let rgb = reader.read_bl()?;
-    let flags = reader.read_rc()?;
-    if rgb != expected_rgb || flags != 0 {
-        return Err(format!("unsupported AC1024 Header color {name} index={index} rgb={rgb:#x} flags={flags:#x}"));
+/// 🧵️ The streams of a header section: AC1021 and later keep strings and handles apart from the values,
+/// earlier files write everything into one stream in the order of the specification.
+struct DwgHeaderStreams<'a> {
+    layout: DwgObjectLayout,
+    main: DwgBitReader<'a>,
+    handles: Option<DwgBitReader<'a>>,
+    text: DwgText<'a>,
+}
+impl DwgHeaderStreams<'_> {
+    fn relation(&mut self) -> Result<u64, String> {
+        Ok(self.handles.as_mut().unwrap_or(&mut self.main).read_handle()?.1)
     }
-    Ok(index)
-}
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn read_header_space(reader: &mut DwgBitReader<'_>) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderSpaceGeometry, String> {
-    use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderSpaceGeometry;
-    Ok(DwgHeaderSpaceGeometry {
-        insertion_base: reader.read_3bd().map_err(|error| format!("insertion base: {error}"))?.to_vec(),
-        extents_minimum: reader.read_3bd().map_err(|error| format!("extents minimum: {error}"))?.to_vec(),
-        extents_maximum: reader.read_3bd().map_err(|error| format!("extents maximum: {error}"))?.to_vec(),
-        limits_minimum: reader.read_2rd()?.to_vec(),
-        limits_maximum: reader.read_2rd()?.to_vec(),
-        elevation: reader.read_bd().map_err(|error| format!("elevation: {error}"))?,
-        ucs_origin: reader.read_3bd().map_err(|error| format!("UCS origin: {error}"))?.to_vec(),
-        ucs_x_axis: reader.read_3bd().map_err(|error| format!("UCS X axis: {error}"))?.to_vec(),
-        ucs_y_axis: reader.read_3bd().map_err(|error| format!("UCS Y axis: {error}"))?.to_vec(),
-        ucs_orthographic_view: reader.read_bs()?,
-        ucs_origin_top: reader.read_3bd().map_err(|error| format!("UCS top: {error}"))?.to_vec(),
-        ucs_origin_bottom: reader.read_3bd().map_err(|error| format!("UCS bottom: {error}"))?.to_vec(),
-        ucs_origin_left: reader.read_3bd().map_err(|error| format!("UCS left: {error}"))?.to_vec(),
-        ucs_origin_right: reader.read_3bd().map_err(|error| format!("UCS right: {error}"))?.to_vec(),
-        ucs_origin_front: reader.read_3bd().map_err(|error| format!("UCS front: {error}"))?.to_vec(),
-        ucs_origin_back: reader.read_3bd().map_err(|error| format!("UCS back: {error}"))?.to_vec(),
-    })
-}
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn read_header_relation(reader: &mut DwgBitReader<'_>, name: &str) -> Result<u64, String> {
-    let (code, value) = reader.read_handle()?;
-    let expected = match name {
-        "block_control" | "layer_control" | "style_control" | "linetype_control" | "view_control" | "ucs_control" | "viewport_control" | "appid_control" | "dimension_style_control" | "named_objects_dictionary" => 3,
-        _ => 5,
-    };
-    if code != expected {
-        return Err(format!("AC1024 Header relation {name} uses handle code {code}, expected {expected}"));
+
+    fn optional_relation(&mut self) -> Result<Option<u64>, String> {
+        Ok(Some(self.relation()?).filter(|value| *value != 0))
     }
-    Ok(value)
+
+    fn string(&mut self) -> Result<String, String> {
+        self.text.read(&mut self.main)
+    }
+
+    /// 🎨️ The colour index of a header colour: a bare index in AC1015, a CMC colour later.
+    fn color(&mut self) -> Result<u16, String> {
+        let index = self.main.read_bs()?;
+        if self.layout >= DwgObjectLayout::R2004 {
+            self.main.read_bl()?;
+            let flags = self.main.read_rc()?;
+            for bit in [1, 2] {
+                if flags & bit != 0 {
+                    self.string()?;
+                }
+            }
+        }
+        Ok(index)
+    }
+
+    /// 📐️ One space's geometry with its UCS name, orthographic reference and base relations.
+    fn space(&mut self) -> Result<(semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderSpaceGeometry, [Option<u64>; 3]), String> {
+        use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderSpaceGeometry;
+        let insertion_base = self.main.read_3bd()?.to_vec();
+        let extents_minimum = self.main.read_3bd()?.to_vec();
+        let extents_maximum = self.main.read_3bd()?.to_vec();
+        let limits_minimum = self.main.read_2rd()?.to_vec();
+        let limits_maximum = self.main.read_2rd()?.to_vec();
+        let elevation = self.main.read_bd()?;
+        let ucs_origin = self.main.read_3bd()?.to_vec();
+        let ucs_x_axis = self.main.read_3bd()?.to_vec();
+        let ucs_y_axis = self.main.read_3bd()?.to_vec();
+        let name = self.optional_relation()?;
+        let reference = self.optional_relation()?;
+        let ucs_orthographic_view = self.main.read_bs()?;
+        let base = self.optional_relation()?;
+        let geometry = DwgHeaderSpaceGeometry {
+            insertion_base,
+            extents_minimum,
+            extents_maximum,
+            limits_minimum,
+            limits_maximum,
+            elevation,
+            ucs_origin,
+            ucs_x_axis,
+            ucs_y_axis,
+            ucs_orthographic_view,
+            ucs_origin_top: self.main.read_3bd()?.to_vec(),
+            ucs_origin_bottom: self.main.read_3bd()?.to_vec(),
+            ucs_origin_left: self.main.read_3bd()?.to_vec(),
+            ucs_origin_right: self.main.read_3bd()?.to_vec(),
+            ucs_origin_front: self.main.read_3bd()?.to_vec(),
+            ucs_origin_back: self.main.read_3bd()?.to_vec(),
+        };
+        Ok((geometry, [name, reference, base]))
+    }
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn read_optional_header_relation(reader: &mut DwgBitReader<'_>, name: &str) -> Result<Option<u64>, String> {
-    Ok(Some(read_header_relation(reader, name)?).filter(|value| *value != 0))
-}
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_r2010_header_section(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderVariables, String> {
+fn decode_header_section(bytes: &[u8], layout: DwgObjectLayout, code_page: u16, fallback: &semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderVariables) -> Result<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderVariables, String> {
     use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::DwgHeaderVariables;
-    if bytes.len() < 58 || bytes[..16] != DWG_HEADER_BEGIN {
+    let required_versions = layout == DwgObjectLayout::R2013;
+    let split_streams = layout >= DwgObjectLayout::R2007;
+    if bytes.len() < 42 || bytes[..16] != DWG_HEADER_BEGIN {
         return Err("AC1024 Header begin sentinel is missing".into());
     }
     let size = u32::from_le_bytes(bytes[16..20].try_into().unwrap()) as usize;
     let bit_size = u32::from_le_bytes(bytes[20..24].try_into().unwrap()) as usize;
-    let crc_end = size.checked_add(20).filter(|end| *end >= 24 && end + 18 <= bytes.len()).ok_or("AC1024 Header size exceeds its section")?;
+    let crc_end = size.checked_add(20).filter(|end| *end >= 24 && end.checked_add(18).is_some_and(|sentinel| sentinel <= bytes.len())).ok_or("AC1024 Header size exceeds its section")?;
     if bytes[crc_end + 2..crc_end + 18] != DWG_HEADER_END {
         return Err("AC1024 Header end sentinel is missing".into());
     }
@@ -444,283 +487,235 @@ fn decode_r2010_header_section(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dw
     if dwg_crc16(0xc0c1, &bytes[16..crc_end]) != expected_crc {
         return Err("AC1024 Header CRC mismatch".into());
     }
-    let stream = &bytes[24..crc_end];
-    let boundary = bit_size.checked_sub(32).filter(|bits| *bits <= stream.len() * 8).ok_or("AC1024 Header bit size exceeds its stream")?;
-    let mut main = DwgBitReader::new(stream);
-    let mut value = DwgHeaderVariables::default();
+    let (mut streams, strings_start) = if split_streams {
+        let stream = bytes.get(24..crc_end).ok_or("DWG Header is shorter than its bit size")?;
+        let boundary = bit_size.checked_sub(32).filter(|bits| *bits <= stream.len() * 8).ok_or("DWG Header bit size exceeds its stream")?;
+        let (strings, start) = r2010_string_stream(stream, boundary)?;
+        (DwgHeaderStreams { layout, main: DwgBitReader::new(stream), handles: Some(DwgBitReader::at_bit(stream, boundary)?), text: DwgText::Stream(strings) }, Some(start))
+    } else {
+        (DwgHeaderStreams { layout, main: DwgBitReader::new(&bytes[20..crc_end]), handles: None, text: DwgText::Inline(code_page) }, None)
+    };
+    let mut value = if split_streams { DwgHeaderVariables::default() } else { fallback.clone() };
+    value.relations = Default::default();
+    if required_versions {
+        streams.main.read_bll()?;
+    }
     let u = &mut value.units;
-    u.unit1_conversion = main.read_bd()?;
-    u.unit2_conversion = main.read_bd()?;
-    u.unit3_conversion = main.read_bd()?;
-    u.unit4_conversion = main.read_bd()?;
-    if main.read_bl()? != 2_454_805 || main.read_bl()? != 60_784_745 {
-        return Err("unsupported AC1024 Header producer date profile".into());
+    u.unit1_conversion = streams.main.read_bd()?;
+    u.unit2_conversion = streams.main.read_bd()?;
+    u.unit3_conversion = streams.main.read_bd()?;
+    u.unit4_conversion = streams.main.read_bd()?;
+    u.unit1_name = streams.string()?;
+    u.unit2_name = streams.string()?;
+    u.unit3_name = streams.string()?;
+    u.unit4_name = streams.string()?;
+    streams.main.read_bl()?;
+    streams.main.read_bl()?;
+    if layout < DwgObjectLayout::R2004 {
+        streams.relation()?;
     }
     let m = &mut value.modes;
-    m.dimension_associative = main.read_b()?;
-    m.dimension_show = main.read_b()?;
-    m.polyline_generation = main.read_b()?;
-    m.orthographic_mode = main.read_b()?;
-    m.regeneration_mode = main.read_b()?;
-    m.fill_mode = main.read_b()?;
-    m.quick_text_mode = main.read_b()?;
-    m.paper_space_linetype_scale = main.read_b()?;
-    m.limits_check = main.read_b()?;
-    if main.read_b()? {
-        return Err("unsupported AC1024 Header limits feature marker".into());
+    m.dimension_associative = streams.main.read_b()?;
+    m.dimension_show = streams.main.read_b()?;
+    m.polyline_generation = streams.main.read_b()?;
+    m.orthographic_mode = streams.main.read_b()?;
+    m.regeneration_mode = streams.main.read_b()?;
+    m.fill_mode = streams.main.read_b()?;
+    m.quick_text_mode = streams.main.read_b()?;
+    m.paper_space_linetype_scale = streams.main.read_b()?;
+    m.limits_check = streams.main.read_b()?;
+    if layout >= DwgObjectLayout::R2004 {
+        streams.main.read_b()?;
     }
-    m.user_timer = main.read_b()?;
-    m.sketch_polyline = main.read_b()?;
-    m.angle_direction = main.read_b()?;
-    m.spline_frame = main.read_b()?;
-    m.mirror_text = main.read_b()?;
-    m.world_view = main.read_b()?;
-    m.tile_mode = main.read_b()?;
-    m.paper_limits_check = main.read_b()?;
-    m.visual_retain = main.read_b()?;
-    m.display_silhouette = main.read_b()?;
-    m.polyline_ellipse = main.read_b()?;
+    m.user_timer = streams.main.read_b()?;
+    m.sketch_polyline = streams.main.read_b()?;
+    m.angle_direction = streams.main.read_b()?;
+    m.spline_frame = streams.main.read_b()?;
+    m.mirror_text = streams.main.read_b()?;
+    m.world_view = streams.main.read_b()?;
+    m.tile_mode = streams.main.read_b()?;
+    m.paper_limits_check = streams.main.read_b()?;
+    m.visual_retain = streams.main.read_b()?;
+    m.display_silhouette = streams.main.read_b()?;
+    m.polyline_ellipse = streams.main.read_b()?;
     let i = &mut value.integers;
-    i.proxy_graphics = main.read_bs()?;
-    i.tree_depth = main.read_bs()? as i16;
-    i.linear_units = main.read_bs()?;
-    i.linear_precision = main.read_bs()?;
-    i.angular_units = main.read_bs()?;
-    i.angular_precision = main.read_bs()?;
-    i.attribute_mode = main.read_bs()?;
-    i.point_display_mode = main.read_bs()?;
-    if [main.read_bl()?, main.read_bl()?, main.read_bl()?] != [0x30303030, 0x1d050900, 0x4d353930] {
-        return Err("unsupported AC1024 Header producer generation".into());
+    i.proxy_graphics = streams.main.read_bs()?;
+    i.tree_depth = streams.main.read_bs()? as i16;
+    i.linear_units = streams.main.read_bs()?;
+    i.linear_precision = streams.main.read_bs()?;
+    i.angular_units = streams.main.read_bs()?;
+    i.angular_precision = streams.main.read_bs()?;
+    i.attribute_mode = streams.main.read_bs()?;
+    i.point_display_mode = streams.main.read_bs()?;
+    if layout >= DwgObjectLayout::R2004 {
+        for _ in 0..3 {
+            streams.main.read_bl()?;
+        }
     }
-    i.user_integer1 = main.read_bs()? as i16;
-    i.user_integer2 = main.read_bs()? as i16;
-    i.user_integer3 = main.read_bs()? as i16;
-    i.user_integer4 = main.read_bs()? as i16;
-    i.user_integer5 = main.read_bs()? as i16;
-    i.spline_segments = main.read_bs()?;
-    i.surface_u = main.read_bs()?;
-    i.surface_v = main.read_bs()?;
-    i.surface_type = main.read_bs()?;
-    i.surface_tab1 = main.read_bs()?;
-    i.surface_tab2 = main.read_bs()?;
-    i.spline_type = main.read_bs()?;
-    i.shade_edge = main.read_bs()?;
-    i.shade_difference = main.read_bs()?;
-    i.unit_mode = main.read_bs()?;
-    i.maximum_active_viewports = main.read_bs()?;
-    i.isolines = main.read_bs()?;
-    i.multiline_justification = main.read_bs()?;
-    i.text_quality = main.read_bs()?;
+    i.user_integer1 = streams.main.read_bs()? as i16;
+    i.user_integer2 = streams.main.read_bs()? as i16;
+    i.user_integer3 = streams.main.read_bs()? as i16;
+    i.user_integer4 = streams.main.read_bs()? as i16;
+    i.user_integer5 = streams.main.read_bs()? as i16;
+    i.spline_segments = streams.main.read_bs()?;
+    i.surface_u = streams.main.read_bs()?;
+    i.surface_v = streams.main.read_bs()?;
+    i.surface_type = streams.main.read_bs()?;
+    i.surface_tab1 = streams.main.read_bs()?;
+    i.surface_tab2 = streams.main.read_bs()?;
+    i.spline_type = streams.main.read_bs()?;
+    i.shade_edge = streams.main.read_bs()?;
+    i.shade_difference = streams.main.read_bs()?;
+    i.unit_mode = streams.main.read_bs()?;
+    i.maximum_active_viewports = streams.main.read_bs()?;
+    i.isolines = streams.main.read_bs()?;
+    i.multiline_justification = streams.main.read_bs()?;
+    i.text_quality = streams.main.read_bs()?;
     let s = &mut value.scalars;
-    s.linetype_scale = main.read_bd()?;
-    s.text_size = main.read_bd()?;
-    s.trace_width = main.read_bd()?;
-    s.sketch_increment = main.read_bd()?;
-    s.fillet_radius = main.read_bd()?;
-    s.thickness = main.read_bd()?;
-    s.angle_base = main.read_bd()?;
-    s.point_display_size = main.read_bd()?;
-    s.polyline_width = main.read_bd()?;
-    s.user_real1 = main.read_bd()?;
-    s.user_real2 = main.read_bd()?;
-    s.user_real3 = main.read_bd()?;
-    s.user_real4 = main.read_bd()?;
-    s.user_real5 = main.read_bd()?;
-    s.chamfer_a = main.read_bd()?;
-    s.chamfer_b = main.read_bd()?;
-    s.chamfer_c = main.read_bd()?;
-    s.chamfer_d = main.read_bd()?;
-    s.facet_resolution = main.read_bd()?;
-    s.multiline_scale = main.read_bd()?;
-    s.current_entity_linetype_scale = main.read_bd()?;
-    value.time.created_at = read_header_time(&mut main)?;
-    value.time.updated_at = read_header_time(&mut main)?;
-    if [main.read_bl()?, main.read_bl()?, main.read_bl()?] != [0x44443434, 0x140d0102, 0x39343531] {
-        return Err("unsupported AC1024 Header time producer profile".into());
+    s.linetype_scale = streams.main.read_bd()?;
+    s.text_size = streams.main.read_bd()?;
+    s.trace_width = streams.main.read_bd()?;
+    s.sketch_increment = streams.main.read_bd()?;
+    s.fillet_radius = streams.main.read_bd()?;
+    s.thickness = streams.main.read_bd()?;
+    s.angle_base = streams.main.read_bd()?;
+    s.point_display_size = streams.main.read_bd()?;
+    s.polyline_width = streams.main.read_bd()?;
+    s.user_real1 = streams.main.read_bd()?;
+    s.user_real2 = streams.main.read_bd()?;
+    s.user_real3 = streams.main.read_bd()?;
+    s.user_real4 = streams.main.read_bd()?;
+    s.user_real5 = streams.main.read_bd()?;
+    s.chamfer_a = streams.main.read_bd()?;
+    s.chamfer_b = streams.main.read_bd()?;
+    s.chamfer_c = streams.main.read_bd()?;
+    s.chamfer_d = streams.main.read_bd()?;
+    s.facet_resolution = streams.main.read_bd()?;
+    s.multiline_scale = streams.main.read_bd()?;
+    s.current_entity_linetype_scale = streams.main.read_bd()?;
+    value.strings.menu = streams.string()?;
+    value.time.created_at = read_header_time(&mut streams.main)?;
+    value.time.updated_at = read_header_time(&mut streams.main)?;
+    if layout >= DwgObjectLayout::R2004 {
+        for _ in 0..3 {
+            streams.main.read_bl()?;
+        }
     }
-    value.time.editing_duration = read_header_time(&mut main)?;
-    value.time.user_timer_duration = read_header_time(&mut main)?;
-    s.current_entity_color_index = read_header_color(&mut main, 0xc0000000, "CECOLOR")?;
-    let (seed_code, seed) = main.read_handle()?;
-    if seed_code != 0 {
-        return Err(format!("AC1024 HANDSEED code {seed_code} != 0"));
+    value.time.editing_duration = read_header_time(&mut streams.main)?;
+    value.time.user_timer_duration = read_header_time(&mut streams.main)?;
+    s.current_entity_color_index = streams.color()?;
+    value.relations.handle_seed = streams.main.read_handle()?.1;
+    value.relations.current_layer = streams.relation()?;
+    value.relations.text_style = streams.relation()?;
+    value.relations.current_linetype = streams.relation()?;
+    if layout >= DwgObjectLayout::R2007 {
+        value.relations.current_material = streams.relation()?;
     }
-    value.relations.handle_seed = seed;
-    s.paper_space_viewport_scale = main.read_bd()?;
-    value.paper_space = read_header_space(&mut main).map_err(|error| format!("paper-space Header geometry: {error}"))?;
-    value.model_space = read_header_space(&mut main).map_err(|error| format!("model-space Header geometry: {error}"))?;
+    value.relations.dimension_style = streams.relation()?;
+    value.relations.multiline_style = streams.relation()?;
+    s.paper_space_viewport_scale = streams.main.read_bd()?;
+    let (space, [name, reference, base]) = streams.space().map_err(|error| format!("paper-space Header geometry: {error}"))?;
+    value.paper_space = space;
+    value.relations.paper_ucs_name = name;
+    value.relations.paper_ucs_orthographic_reference = reference;
+    value.relations.paper_ucs_base = base;
+    let (space, [name, reference, base]) = streams.space().map_err(|error| format!("model-space Header geometry: {error}"))?;
+    value.model_space = space;
+    value.relations.model_ucs_name = name;
+    value.relations.model_ucs_orthographic_reference = reference;
+    value.relations.model_ucs_base = base;
+    value.strings.dimension_postfix = streams.string()?;
+    value.strings.dimension_alternate_postfix = streams.string()?;
     let d = &mut value.dimensions;
-    d.scale = main.read_bd()?;
-    d.arrow_size = main.read_bd()?;
-    d.extension_offset = main.read_bd()?;
-    d.line_increment = main.read_bd()?;
-    d.extension = main.read_bd()?;
-    d.rounding = main.read_bd()?;
-    d.line_extension = main.read_bd()?;
-    d.tolerance_plus = main.read_bd()?;
-    d.tolerance_minus = main.read_bd()?;
-    d.fixed_extension_length = main.read_bd()?;
-    d.jog_angle = main.read_bd()?;
-    d.text_fill = main.read_bs()?;
-    d.text_fill_color_index = read_header_color(&mut main, 0xc1000000, "DIMTFILLCLR")?;
-    d.tolerance = main.read_b()?;
-    d.limits = main.read_b()?;
-    d.text_inside_horizontal = main.read_b()?;
-    d.text_outside_horizontal = main.read_b()?;
-    d.suppress_extension1 = main.read_b()?;
-    d.suppress_extension2 = main.read_b()?;
-    d.text_above = main.read_bs()?;
-    d.zero_suppression = main.read_bs()?;
-    d.angular_zero_suppression = main.read_bs()?;
-    d.arc_symbol = main.read_bs()?;
-    d.text_height = main.read_bd()?;
-    d.center_mark = main.read_bd()?;
-    d.tick_size = main.read_bd()?;
-    d.alternate_scale = main.read_bd()?;
-    d.linear_factor = main.read_bd()?;
-    d.text_vertical_position = main.read_bd()?;
-    d.text_factor = main.read_bd()?;
-    d.gap = main.read_bd()?;
-    d.alternate_rounding = main.read_bd()?;
-    d.alternate_units = main.read_b()?;
-    d.alternate_decimal_places = main.read_bs()?;
-    d.text_outside_force_line = main.read_b()?;
-    d.separate_arrows = main.read_b()?;
-    d.text_inside = main.read_b()?;
-    d.suppress_outside = main.read_b()?;
-    d.line_color_index = read_header_color(&mut main, 0xc1000000, "DIMCLRD")?;
-    d.extension_color_index = read_header_color(&mut main, 0xc1000000, "DIMCLRE")?;
-    d.text_color_index = read_header_color(&mut main, 0xc1000000, "DIMCLRT")?;
-    d.angular_decimal_places = main.read_bs()?;
-    d.decimal_places = main.read_bs()?;
-    d.tolerance_decimal_places = main.read_bs()?;
-    d.alternate_units_format = main.read_bs()?;
-    d.alternate_tolerance_decimal_places = main.read_bs()?;
-    d.angular_unit_format = main.read_bs()?;
-    d.fractional_format = main.read_bs()?;
-    d.linear_unit_format = main.read_bs()?;
-    d.decimal_separator = main.read_bs()?;
-    d.text_movement = main.read_bs()?;
-    d.justification = main.read_bs()?;
-    d.suppress_dimension1 = main.read_b()?;
-    d.suppress_dimension2 = main.read_b()?;
-    d.tolerance_justification = main.read_bs()?;
-    d.tolerance_zero_suppression = main.read_bs()?;
-    d.alternate_zero_suppression = main.read_bs()?;
-    d.alternate_tolerance_zero_suppression = main.read_bs()?;
-    d.user_positioned_text = main.read_b()?;
-    d.fit = main.read_bs()?;
-    d.fixed_extension_enabled = main.read_b()?;
-    d.text_direction = main.read_b()?;
-    d.alternate_measurement_scale = main.read_bd()?;
-    d.measurement_scale = main.read_bd()?;
-    d.dimension_line_weight = main.read_bs()? as i16;
-    d.extension_line_weight = main.read_bs()? as i16;
-    let p = &mut value.policy;
-    p.text_stack_alignment = main.read_bs()?;
-    p.text_stack_size = main.read_bs()?;
-    if main.read_bl()? != 0x2a1d {
-        return Err("unsupported AC1024 Header packed drawing policy".into());
+    d.scale = streams.main.read_bd()?;
+    d.arrow_size = streams.main.read_bd()?;
+    d.extension_offset = streams.main.read_bd()?;
+    d.line_increment = streams.main.read_bd()?;
+    d.extension = streams.main.read_bd()?;
+    d.rounding = streams.main.read_bd()?;
+    d.line_extension = streams.main.read_bd()?;
+    d.tolerance_plus = streams.main.read_bd()?;
+    d.tolerance_minus = streams.main.read_bd()?;
+    if layout >= DwgObjectLayout::R2007 {
+        d.fixed_extension_length = streams.main.read_bd()?;
+        d.jog_angle = streams.main.read_bd()?;
+        d.text_fill = streams.main.read_bs()?;
+        d.text_fill_color_index = streams.color()?;
     }
-    p.current_entity_lineweight = -1;
-    p.end_caps = 0;
-    p.join_style = 0;
-    p.lineweight_display = false;
-    p.external_reference_editing = true;
-    p.extended_names = true;
-    p.plot_style_mode = true;
-    p.ole_startup = false;
-    p.insertion_units = main.read_bs()?;
-    p.current_plot_style_type = main.read_bs()?;
-    p.sort_entities = main.read_rc()?;
-    p.index_control = main.read_rc()?;
-    p.hide_text = main.read_rc()?;
-    p.xclip_frame = main.read_rc()?;
-    p.dimension_association = main.read_rc()?;
-    p.halo_gap = main.read_rc()?;
-    p.obscured_color = main.read_bs()?;
-    p.intersection_color = main.read_bs()?;
-    p.obscured_linetype = main.read_rc()?;
-    p.intersection_display = main.read_rc()?;
-    p.camera_display = main.read_b()?;
-    if [main.read_bl()?, main.read_bl()?] != [0, 10] || main.read_bd()? != 1.0 {
-        return Err("unsupported AC1024 Header render profile".into());
+    d.tolerance = streams.main.read_b()?;
+    d.limits = streams.main.read_b()?;
+    d.text_inside_horizontal = streams.main.read_b()?;
+    d.text_outside_horizontal = streams.main.read_b()?;
+    d.suppress_extension1 = streams.main.read_b()?;
+    d.suppress_extension2 = streams.main.read_b()?;
+    d.text_above = streams.main.read_bs()?;
+    d.zero_suppression = streams.main.read_bs()?;
+    d.angular_zero_suppression = streams.main.read_bs()?;
+    if layout >= DwgObjectLayout::R2007 {
+        d.arc_symbol = streams.main.read_bs()?;
     }
-    p.steps_per_second = main.read_bd()?;
-    p.step_size = main.read_bd()?;
-    p.dwf_3d_precision = main.read_bd()?;
-    p.lens_length = main.read_bd()?;
-    p.camera_height = main.read_bd()?;
-    p.solid_history = main.read_rc()?;
-    p.show_history = main.read_rc()?;
-    p.polysolid_width = main.read_bd()?;
-    p.polysolid_height = main.read_bd()?;
-    p.loft_angle1 = main.read_bd()?;
-    p.loft_angle2 = main.read_bd()?;
-    p.loft_magnitude1 = main.read_bd()?;
-    p.loft_magnitude2 = main.read_bd()?;
-    p.loft_parameter = main.read_bs()?;
-    p.loft_normals = main.read_rc()?;
-    p.latitude = main.read_bd()?;
-    p.longitude = main.read_bd()?;
-    p.north_direction = main.read_bd()?;
-    p.timezone = main.read_bl()? as i32;
-    p.light_glyph_display = main.read_rc()?;
-    p.tile_mode_light_sync = main.read_rc()?;
-    p.dwf_frame = main.read_rc()?;
-    p.dgn_frame = main.read_rc()?;
-    p.real_world_scale = main.read_b()?;
-    if read_header_color(&mut main, 0xc3000001, "INTERFERECOLOR")? != 0 {
-        return Err("unsupported AC1024 INTERFERECOLOR index".into());
+    d.text_height = streams.main.read_bd()?;
+    d.center_mark = streams.main.read_bd()?;
+    d.tick_size = streams.main.read_bd()?;
+    d.alternate_scale = streams.main.read_bd()?;
+    d.linear_factor = streams.main.read_bd()?;
+    d.text_vertical_position = streams.main.read_bd()?;
+    d.text_factor = streams.main.read_bd()?;
+    d.gap = streams.main.read_bd()?;
+    d.alternate_rounding = streams.main.read_bd()?;
+    d.alternate_units = streams.main.read_b()?;
+    d.alternate_decimal_places = streams.main.read_bs()?;
+    d.text_outside_force_line = streams.main.read_b()?;
+    d.separate_arrows = streams.main.read_b()?;
+    d.text_inside = streams.main.read_b()?;
+    d.suppress_outside = streams.main.read_b()?;
+    d.line_color_index = streams.color()?;
+    d.extension_color_index = streams.color()?;
+    d.text_color_index = streams.color()?;
+    d.angular_decimal_places = streams.main.read_bs()?;
+    d.decimal_places = streams.main.read_bs()?;
+    d.tolerance_decimal_places = streams.main.read_bs()?;
+    d.alternate_units_format = streams.main.read_bs()?;
+    d.alternate_tolerance_decimal_places = streams.main.read_bs()?;
+    d.angular_unit_format = streams.main.read_bs()?;
+    d.fractional_format = streams.main.read_bs()?;
+    d.linear_unit_format = streams.main.read_bs()?;
+    d.decimal_separator = streams.main.read_bs()?;
+    d.text_movement = streams.main.read_bs()?;
+    d.justification = streams.main.read_bs()?;
+    d.suppress_dimension1 = streams.main.read_b()?;
+    d.suppress_dimension2 = streams.main.read_b()?;
+    d.tolerance_justification = streams.main.read_bs()?;
+    d.tolerance_zero_suppression = streams.main.read_bs()?;
+    d.alternate_zero_suppression = streams.main.read_bs()?;
+    d.alternate_tolerance_zero_suppression = streams.main.read_bs()?;
+    d.user_positioned_text = streams.main.read_b()?;
+    d.fit = streams.main.read_bs()?;
+    if layout >= DwgObjectLayout::R2007 {
+        d.fixed_extension_enabled = streams.main.read_b()?;
     }
-    p.interfere_color_index = 256;
-    p.shadow_mode = main.read_rc()?;
-    p.shadow_plane_location = main.read_bd()?;
-    let strings_start = main.bit_position();
-    let mut strings = DwgBitReader::at_bit(stream, strings_start)?;
-    u.unit1_name = strings.read_tu()?;
-    u.unit2_name = strings.read_tu()?;
-    u.unit3_name = strings.read_tu()?;
-    u.unit4_name = strings.read_tu()?;
-    value.strings.menu = strings.read_tu()?;
-    value.strings.dimension_postfix = strings.read_tu()?;
-    value.strings.dimension_alternate_postfix = strings.read_tu()?;
-    value.strings.dimension_alternate_measurement_zero_suffix = strings.read_tu()?;
-    value.strings.dimension_measurement_zero_suffix = strings.read_tu()?;
-    value.strings.hyperlink_base = strings.read_tu()?;
-    value.strings.stylesheet = strings.read_tu()?;
-    value.strings.fingerprint_guid = strings.read_tu()?;
-    value.strings.version_guid = strings.read_tu()?;
-    value.strings.project_name = strings.read_tu()?;
-    let string_bits = strings.bit_position() - strings_start;
-    if usize::from(strings.read_rs()?) != string_bits || !strings.read_b()? || strings.bit_position() != boundary {
-        return Err(format!("AC1024 Header string footer does not close the {string_bits}-bit string stream at bit {boundary}"));
+    if layout >= DwgObjectLayout::R2010 {
+        d.text_direction = streams.main.read_b()?;
+        d.alternate_measurement_scale = streams.main.read_bd()?;
+        value.strings.dimension_alternate_measurement_zero_suffix = streams.string()?;
+        d.measurement_scale = streams.main.read_bd()?;
+        value.strings.dimension_measurement_zero_suffix = streams.string()?;
     }
-    let mut handles = DwgBitReader::at_bit(stream, boundary)?;
-    let r = &mut value.relations;
-    r.current_layer = read_header_relation(&mut handles, "CLAYER")?;
-    r.text_style = read_header_relation(&mut handles, "TEXTSTYLE")?;
-    r.current_linetype = read_header_relation(&mut handles, "CELTYPE")?;
-    r.current_material = read_header_relation(&mut handles, "CMATERIAL")?;
-    r.dimension_style = read_header_relation(&mut handles, "DIMSTYLE")?;
-    r.multiline_style = read_header_relation(&mut handles, "CMLSTYLE")?;
-    r.paper_ucs_name = read_optional_header_relation(&mut handles, "PUCSNAME")?;
-    r.paper_ucs_orthographic_reference = read_optional_header_relation(&mut handles, "PUCSORTHOREF")?;
-    r.paper_ucs_base = read_optional_header_relation(&mut handles, "PUCSBASE")?;
-    r.model_ucs_name = read_optional_header_relation(&mut handles, "UCSNAME")?;
-    r.model_ucs_orthographic_reference = read_optional_header_relation(&mut handles, "UCSORTHOREF")?;
-    r.model_ucs_base = read_optional_header_relation(&mut handles, "UCSBASE")?;
-    r.dimension_text_style = read_header_relation(&mut handles, "DIMTXSTY")?;
-    r.dimension_leader_block = read_optional_header_relation(&mut handles, "DIMLDRBLK")?;
-    r.dimension_block = read_optional_header_relation(&mut handles, "DIMBLK")?;
-    r.dimension_block1 = read_optional_header_relation(&mut handles, "DIMBLK1")?;
-    r.dimension_block2 = read_optional_header_relation(&mut handles, "DIMBLK2")?;
-    r.dimension_linetype = read_optional_header_relation(&mut handles, "DIMLTYPE")?;
-    r.dimension_extension_linetype1 = read_optional_header_relation(&mut handles, "DIMLTEX1")?;
-    r.dimension_extension_linetype2 = read_optional_header_relation(&mut handles, "DIMLTEX2")?;
+    value.relations.dimension_text_style = streams.relation()?;
+    value.relations.dimension_leader_block = streams.optional_relation()?;
+    value.relations.dimension_block = streams.optional_relation()?;
+    value.relations.dimension_block1 = streams.optional_relation()?;
+    value.relations.dimension_block2 = streams.optional_relation()?;
+    if layout >= DwgObjectLayout::R2007 {
+        value.relations.dimension_linetype = streams.optional_relation()?;
+        value.relations.dimension_extension_linetype1 = streams.optional_relation()?;
+        value.relations.dimension_extension_linetype2 = streams.optional_relation()?;
+    }
+    d.dimension_line_weight = streams.main.read_bs()? as i16;
+    d.extension_line_weight = streams.main.read_bs()? as i16;
     macro_rules! relation {
         ($field:ident) => {
-            r.$field = read_header_relation(&mut handles, stringify!($field))?;
+            value.relations.$field = streams.relation().map_err(|error| format!("{}: {error}", stringify!($field)))?;
         };
     }
     relation!(block_control);
@@ -732,31 +727,103 @@ fn decode_r2010_header_section(bytes: &[u8]) -> Result<semio_s_artifact_stdio_dw
     relation!(viewport_control);
     relation!(appid_control);
     relation!(dimension_style_control);
+    if layout == DwgObjectLayout::R2000 {
+        streams.relation()?;
+    }
     relation!(group_dictionary);
     relation!(multiline_style_dictionary);
     relation!(named_objects_dictionary);
+    value.policy.text_stack_alignment = streams.main.read_bs()?;
+    value.policy.text_stack_size = streams.main.read_bs()?;
+    value.strings.hyperlink_base = streams.string()?;
+    value.strings.stylesheet = streams.string()?;
     relation!(layout_dictionary);
     relation!(plot_settings_dictionary);
     relation!(plot_style_name_dictionary);
-    relation!(material_dictionary);
-    relation!(color_dictionary);
-    relation!(visual_style_dictionary);
+    if layout >= DwgObjectLayout::R2004 {
+        relation!(material_dictionary);
+        relation!(color_dictionary);
+    }
+    if layout >= DwgObjectLayout::R2007 {
+        relation!(visual_style_dictionary);
+    }
+    if required_versions {
+        streams.relation()?;
+    }
+    streams.main.read_bl()?;
+    let p = &mut value.policy;
+    p.current_entity_lineweight = -1;
+    p.end_caps = 0;
+    p.join_style = 0;
+    p.lineweight_display = false;
+    p.external_reference_editing = true;
+    p.extended_names = true;
+    p.plot_style_mode = true;
+    p.ole_startup = false;
+    p.insertion_units = streams.main.read_bs()?;
+    p.current_plot_style_type = streams.main.read_bs()?;
+    if p.current_plot_style_type == 3 && layout < DwgObjectLayout::R2010 {
+        streams.relation()?;
+    }
+    value.strings.fingerprint_guid = streams.string()?;
+    value.strings.version_guid = streams.string()?;
+    if layout >= DwgObjectLayout::R2004 {
+        p.sort_entities = streams.main.read_rc()?;
+    p.index_control = streams.main.read_rc()?;
+    p.hide_text = streams.main.read_rc()?;
+    p.xclip_frame = streams.main.read_rc()?;
+    p.dimension_association = streams.main.read_rc()?;
+    p.halo_gap = streams.main.read_rc()?;
+    p.obscured_color = streams.main.read_bs()?;
+    p.intersection_color = streams.main.read_bs()?;
+    p.obscured_linetype = streams.main.read_rc()?;
+    p.intersection_display = streams.main.read_rc()?;
+    value.strings.project_name = streams.string()?;
+    }
     relation!(paper_space_block_record);
     relation!(model_space_block_record);
     relation!(by_layer_linetype);
     relation!(by_block_linetype);
     relation!(continuous_linetype);
-    r.interfere_object_visual_style = read_optional_header_relation(&mut handles, "INTERFEREOBJVS")?;
-    r.interfere_viewport_visual_style = read_optional_header_relation(&mut handles, "INTERFEREVPVS")?;
-    r.drag_visual_style = read_optional_header_relation(&mut handles, "DRAGVS")?;
-    for expected in [0xbfc4, 0x122d, 0xa23e, 0xb717] {
-        let actual = handles.read_bs()?;
-        if actual != expected {
-            return Err(format!("unsupported AC1024 Header producer compatibility value {actual:#x}"));
-        }
+    if layout >= DwgObjectLayout::R2007 {
+    p.camera_display = streams.main.read_b()?;
+    streams.main.read_bl()?;
+    streams.main.read_bl()?;
+    streams.main.read_bd()?;
+    p.steps_per_second = streams.main.read_bd()?;
+    p.step_size = streams.main.read_bd()?;
+    p.dwf_3d_precision = streams.main.read_bd()?;
+    p.lens_length = streams.main.read_bd()?;
+    p.camera_height = streams.main.read_bd()?;
+    p.solid_history = streams.main.read_rc()?;
+    p.show_history = streams.main.read_rc()?;
+    p.polysolid_width = streams.main.read_bd()?;
+    p.polysolid_height = streams.main.read_bd()?;
+    p.loft_angle1 = streams.main.read_bd()?;
+    p.loft_angle2 = streams.main.read_bd()?;
+    p.loft_magnitude1 = streams.main.read_bd()?;
+    p.loft_magnitude2 = streams.main.read_bd()?;
+    p.loft_parameter = streams.main.read_bs()?;
+    p.loft_normals = streams.main.read_rc()?;
+    p.latitude = streams.main.read_bd()?;
+    p.longitude = streams.main.read_bd()?;
+    p.north_direction = streams.main.read_bd()?;
+    p.timezone = streams.main.read_bl()? as i32;
+    p.light_glyph_display = streams.main.read_rc()?;
+    p.tile_mode_light_sync = streams.main.read_rc()?;
+    p.dwf_frame = streams.main.read_rc()?;
+    p.dgn_frame = streams.main.read_rc()?;
+    p.real_world_scale = streams.main.read_b()?;
+    streams.color()?;
+    p.interfere_color_index = 256;
+    value.relations.interfere_object_visual_style = streams.optional_relation()?;
+    value.relations.interfere_viewport_visual_style = streams.optional_relation()?;
+    value.relations.drag_visual_style = streams.optional_relation()?;
+    p.shadow_mode = streams.main.read_rc()?;
+    p.shadow_plane_location = streams.main.read_bd()?;
     }
-    if handles.read_bl()? != 0 || handles.read_bl()? != 0 || !handles.read_b()? || !(handles.read_b()? && handles.read_b()? && handles.read_b()?) || handles.bit_position() != stream.len() * 8 {
-        return Err("unsupported AC1024 Header terminal framing".into());
+    if strings_start.is_some_and(|start| streams.main.bit_position() != start) {
+        return Err(format!("DWG Header values do not close their stream at bit {}", streams.main.bit_position()));
     }
     Ok(value)
 }
@@ -773,24 +840,61 @@ pub struct DwgDocumentSections {
     pub application_history: semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgApplicationHistory,
 }
 /// 📑️ Decodes the R2004 document sections (summary, preview, application history) that the round-trip laws read back.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_r2004_document_sections(bytes: &[u8]) -> Result<DwgDocumentSections, String> {
-    let sections = decode_r2004_sections(bytes)?;
-    let data = |name: &str| -> Result<Vec<u8>, String> {
-        let section = sections.iter().find(|section| section.name == name).ok_or_else(|| format!("R2004 {name} section missing"))?;
-        r2004_section_data(section)
+    let fallback = DwgSnapshot::default();
+    let (sections, faults) = read_document_sections(bytes, fallback)?;
+    match faults.into_iter().next() {
+        Some((section, fault)) => Err(format!("{section}: {fault}")),
+        None => Ok(sections),
+    }
+}
+/// 🛟️ The document sections of `bytes`, each unreadable one replaced by its value in `fallback` and
+/// reported by name.
+pub fn read_document_sections(bytes: &[u8], fallback: DwgSnapshot) -> Result<(DwgDocumentSections, Vec<(&'static str, String)>), String> {
+    let layout = DwgObjectLayout::of(&String::from_utf8_lossy(bytes.get(0..6).ok_or("DWG file is shorter than its version sentinel")?))?;
+    let code_page = bytes.get(0x13..0x15).map_or(30, |value| u16::from_le_bytes([value[0], value[1]]));
+    let coded = (layout < DwgObjectLayout::R2007).then_some(code_page);
+    let sections = if layout == DwgObjectLayout::R2000 { Vec::new() } else { decode_named_sections(bytes)? };
+    let data = |name: &str| -> Result<Option<Vec<u8>>, String> {
+        if layout == DwgObjectLayout::R2000 {
+            let number = match name {
+                "AcDb:Header" => Some(0),
+                "AcDb:Template" => Some(4),
+                _ => None,
+            };
+            return Ok(number.and_then(|number| locate_r2000_record(bytes, number)).filter(|record| !record.is_empty()).map(<[u8]>::to_vec));
+        }
+        match sections.iter().find(|section| section.name == name) {
+            Some(section) => r2004_section_data(section).map(Some),
+            None if layout >= DwgObjectLayout::R2010 || name == "AcDb:Header" => Err(format!("DWG {name} section missing")),
+            None => Ok(None),
+        }
     };
-    Ok(DwgDocumentSections {
-        header: decode_r2010_header_section(&data("AcDb:Header")?).map_err(|error| format!("AcDb:Header: {error}"))?,
-        dependencies: decode_dependencies(&data("AcDb:FileDepList")?).map_err(|error| format!("AcDb:FileDepList: {error}"))?,
-        summary: decode_summary_info(&data("AcDb:SummaryInfo")?).map_err(|error| format!("AcDb:SummaryInfo: {error}"))?,
-        application: decode_application_info(&data("AcDb:AppInfo")?).map_err(|error| format!("AcDb:AppInfo: {error}"))?,
-        template: decode_template(&data("AcDb:Template")?).map_err(|error| format!("AcDb:Template: {error}"))?,
-        auxiliary_header: decode_auxiliary_header(&data("AcDb:AuxHeader")?).map_err(|error| format!("AcDb:AuxHeader: {error}"))?,
-        revision_history: decode_revision_history(&data("AcDb:RevHistory")?).map_err(|error| format!("AcDb:RevHistory: {error}"))?,
-        preview: decode_indexed_preview(&data("AcDb:Preview")?).map_err(|error| format!("AcDb:Preview: {error}"))?,
-        application_history: decode_application_history(&data("AcDb:AppInfoHistory")?).map_err(|error| format!("AcDb:AppInfoHistory: {error}"))?,
-    })
+    let mut faults = Vec::new();
+    macro_rules! section {
+        ($name:literal, $decode:expr, $fallback:expr) => {
+            match data($name).and_then(|bytes| bytes.map($decode).transpose()) {
+                Ok(Some(value)) => value,
+                Ok(None) => $fallback,
+                Err(fault) => {
+                    faults.push(($name, fault));
+                    $fallback
+                }
+            }
+        };
+    }
+    let decoded = DwgDocumentSections {
+        header: section!("AcDb:Header", |bytes: Vec<u8>| decode_header_section(&bytes, layout, code_page, &fallback.header), fallback.header.clone()),
+        dependencies: section!("AcDb:FileDepList", |bytes: Vec<u8>| decode_dependencies(&bytes, coded), fallback.dependencies),
+        summary: section!("AcDb:SummaryInfo", |bytes: Vec<u8>| decode_summary_info(&bytes, coded), fallback.summary),
+        application: section!("AcDb:AppInfo", |bytes: Vec<u8>| decode_application_info(&bytes), fallback.application),
+        template: section!("AcDb:Template", |bytes: Vec<u8>| decode_template(&bytes, coded), fallback.template),
+        auxiliary_header: section!("AcDb:AuxHeader", |bytes: Vec<u8>| decode_auxiliary_header(&bytes), fallback.auxiliary_header),
+        revision_history: section!("AcDb:RevHistory", |bytes: Vec<u8>| decode_revision_history(&bytes), fallback.revision_history),
+        preview: section!("AcDb:Preview", |bytes: Vec<u8>| decode_indexed_preview(&bytes), fallback.preview),
+        application_history: section!("AcDb:AppInfoHistory", |bytes: Vec<u8>| decode_application_history(&bytes), fallback.application_history),
+    };
+    Ok((decoded, faults))
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_r2010_classes_section(bytes: &[u8]) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass>, String> {
@@ -806,7 +910,7 @@ pub fn decode_r2010_classes_section(bytes: &[u8]) -> Result<Vec<semio_s_artifact
         return Err("R2010 classes section standard marker is unset".into());
     }
     let expected = maximum_class.saturating_sub(499) as usize;
-    let mut classes = Vec::with_capacity(expected);
+    let mut classes = Vec::with_capacity(expected.min(4096));
     while classes.len() < expected && data.bit_position() < data_end_bit {
         let number = data.read_bs()?;
         let proxy_flags = u32::from(data.read_bs()?);
@@ -825,9 +929,51 @@ pub fn decode_r2010_classes_section(bytes: &[u8]) -> Result<Vec<semio_s_artifact
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_r2004_classes(bytes: &[u8]) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass>, String> {
-    let sections = decode_r2004_sections(bytes)?;
-    let classes = sections.iter().find(|section| section.name == "AcDb:Classes").ok_or("R2004 Classes section missing")?;
-    decode_r2010_classes_section(&r2004_section_data(classes)?)
+    let layout = DwgObjectLayout::of(&String::from_utf8_lossy(bytes.get(0..6).ok_or("DWG file is shorter than its version sentinel")?))?;
+    let code_page = bytes.get(0x13..0x15).map_or(30, |value| u16::from_le_bytes([value[0], value[1]]));
+    if layout == DwgObjectLayout::R2000 {
+        return decode_inline_classes_section(locate_r2000_record(bytes, 1).ok_or("AC1015 classes are not located")?, layout, code_page);
+    }
+    let sections = decode_named_sections(bytes)?;
+    let classes = sections.iter().find(|section| section.name == "AcDb:Classes").ok_or("DWG Classes section missing")?;
+    let classes = r2004_section_data(classes)?;
+    if layout == DwgObjectLayout::R2004 {
+        decode_inline_classes_section(&classes, layout, code_page)
+    } else {
+        decode_r2010_classes_section(&classes)
+    }
+}
+/// 🏷️ The classes of an AC1015 or AC1018 file, whose names are inline code-page strings. ODA §10.
+fn decode_inline_classes_section(bytes: &[u8], layout: DwgObjectLayout, code_page: u16) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass>, String> {
+    if bytes.len() < 20 || bytes[..16] != DWG_SENTINEL_CLASSES_BEGIN {
+        return Err("DWG classes section sentinel is missing".into());
+    }
+    let size = u32::from_le_bytes(bytes[16..20].try_into().unwrap()) as usize;
+    let data = bytes.get(20..).and_then(|rest| rest.get(..size)).ok_or("DWG classes section is truncated")?;
+    let mut data = DwgBitReader::new(data);
+    if layout >= DwgObjectLayout::R2004 {
+        data.read_bs()?;
+        data.read_rc()?;
+        data.read_rc()?;
+        data.read_b()?;
+    }
+    let mut classes = Vec::new();
+    while data.bytes.len() * 8 - data.bit_position() >= 8 {
+        let number = data.read_bs()?;
+        let proxy_flags = u32::from(data.read_bs()?);
+        let application_name = data.read_text(code_page)?;
+        let cpp_class_name = data.read_text(code_page)?;
+        let dxf_name = data.read_text(code_page)?;
+        let was_zombie = data.read_b()?;
+        let item_class_id = data.read_bs()?;
+        let (object_count, dwg_version, maintenance_version, reserved_values) = if layout >= DwgObjectLayout::R2004 {
+            (data.read_bl()?, data.read_bl()?, data.read_bl()?, vec![data.read_bl()?, data.read_bl()?])
+        } else {
+            (0, 0, 0, vec![0, 0])
+        };
+        classes.push(semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass { number, proxy_flags, application_name, cpp_class_name, dxf_name, was_zombie, item_class_id, object_count, dwg_version, maintenance_version, reserved_values });
+    }
+    Ok(classes)
 }
 //#endregion DwgRead
 //#endregion 🔖️DwgStructuralCodec

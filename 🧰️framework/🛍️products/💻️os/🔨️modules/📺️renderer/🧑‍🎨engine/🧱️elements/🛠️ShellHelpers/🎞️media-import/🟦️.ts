@@ -32,7 +32,7 @@ import { type EffectDispatchOne } from "../🔩️plumbing/🚀️effect-dispatc
  * concurrent fan-out would cost the whole file. `progress(completed, total)` counts chunks over every picked file; an
  * aborted `signal` stops before the next chunk and the guest's unfinished run gives its slot to the next pick. */
 export async function dispatchOpenedFiles(
-  opened: readonly { readonly contents: string; readonly name: string }[],
+  opened: readonly { readonly contents: string; readonly name: string; readonly args?: Readonly<Record<string, unknown>> }[],
   importAction: string,
   multiple: boolean,
   dispatchOne: EffectDispatchOne,
@@ -48,7 +48,7 @@ export async function dispatchOpenedFiles(
     const file = opened[index]!;
     for (const page of pages[index]!) {
       signal?.throwIfAborted();
-      await dispatchOne(importAction, { ...retainedArgs, ...importChunkArguments(file.name, page, multiple ? { index, total } : undefined) });
+      await dispatchOne(importAction, { ...retainedArgs, ...file.args, ...importChunkArguments(file.name, page, multiple ? { index, total } : undefined) });
       completed += 1;
       progress?.(completed, chunks);
     }
@@ -65,7 +65,7 @@ export const IMPORT_ABORT_ACTION_ID = "importAbort";
  * failure rethrows. */
 export async function importOpenedFilesV1(
   app: Pick<AppDefinition, "actions">,
-  opened: readonly { readonly contents: string; readonly name: string }[],
+  opened: readonly { readonly contents: string; readonly name: string; readonly args?: Readonly<Record<string, unknown>> }[],
   importAction: string,
   multiple: boolean,
   dispatchOne: EffectDispatchOne,

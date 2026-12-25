@@ -10,7 +10,7 @@ where
     Op: From<super::CreateThermalEnclosure> + From<crate::DeleteThermalEnclosure>,
 {
     Ok((|| {
-    if base.model.thermal_enclosures.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.thermal_enclosures.len() || payload.zone_ids.iter().any(|candidate| !base.model.zones.iter().any(|row| row.id == *candidate)) {
+    if payload.name.trim().is_empty() || base.model.thermal_enclosures.iter().any(|item| item.name == payload.name) || payload.zone_ids.iter().enumerate().any(|(index, member)| payload.zone_ids[..index].contains(member)) || base.model.thermal_enclosures.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.thermal_enclosures.len() || payload.zone_ids.iter().any(|candidate| !base.model.zones.iter().any(|row| row.id == *candidate)) {
         return Vec::new();
     }
     vec![vocabulary::delete_thermal_enclosure(payload.id)]

@@ -3,15 +3,15 @@
 
 pub trait ArtifactApps:
     semio_plugin::PluginApp
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::rewriting::TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>>
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::rewriting::TrinityRewritingViewer>, semio_s_artifact_stdio_semio::SemioMembers>>
+    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::rewriting::TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>>
+    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::rewriting::TrinityRewritingViewer>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>>
 {
 }
 
 impl<PA> ArtifactApps for PA where
     PA: semio_plugin::PluginApp
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::rewriting::TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>>
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::rewriting::TrinityRewritingViewer>, semio_s_artifact_stdio_semio::SemioMembers>>
+        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::rewriting::TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>>
+        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::rewriting::TrinityRewritingViewer>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>>
 {
 }
 

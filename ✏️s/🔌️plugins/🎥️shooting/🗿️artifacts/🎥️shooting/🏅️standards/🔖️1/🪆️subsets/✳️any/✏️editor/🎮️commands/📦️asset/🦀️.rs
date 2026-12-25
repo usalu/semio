@@ -1,8 +1,8 @@
-//! 📦️ Shooting play app commands — asset activation, bulk field patches, creation, GLB import, replacement and removal.
+//! 📦️ Shooting play app commands — asset activation, bulk field patches, creation, model import, replacement and removal.
 
 use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
-use crate::editor::shooting::terminology::shooting_play_labels;
-use crate::editor::shooting::ui_helpers_and_io::ShootingDispatchCtx;
+use crate::editor::shooting::terminology::{shooting_play_labels, ShootingLabels};
+use crate::editor::shooting::ui_helpers_and_io::{drop_asset_picks, frame_active_model, next_fit_revision, ShootingDispatchCtx};
 use crate::mutations::change_asset_url::ChangeAssetUrl;
 use crate::mutations::create_asset::CreateAsset;
 use crate::mutations::delete_asset::DeleteAsset as DeleteAssetMutation;
@@ -10,27 +10,78 @@ use crate::mutations::rename_asset::RenameAsset;
 use crate::mutations::set_active_asset::SetActiveAsset as SetActiveAssetMutation;
 use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
 use crate::next_shooting_id;
+use crate::editor::shooting::commands::shot::fresh_id;
 use crate::{ShootingAsset, ShootingSnapshot};
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::Value;
-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
-/// 📦️ The largest model file the asset picker reads; its data URL stays below [`semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES`].
-pub const SHOOTING_ASSET_FILE_BYTES: u32 = 2 * 1_024 * 1_024;
+#[path = "🚚️interchange/🦀️.rs"]
+pub mod interchange;
+use interchange::{import_model, model_stem, ModelFault, ModelFormat};
+
+/// 📦️ The largest model file the asset picker takes: one node of a byte file addresses it.
+pub const SHOOTING_ASSET_FILE_BYTES: u32 = 128 * 1_024 * 1_024;
+
+/// 🧵️ The largest model file that travels in the document as a data URL, the largest one an operation still syncs. The browser
+/// keeps a larger file beside the document and names it by a `semio-blob:` URL.
+pub const SHOOTING_ASSET_INLINE_BYTES: u32 = ((store::os_store::one_item::ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES - SHOOTING_ASSET_URL_PREFIX.len()) / 4 * 3) as u32;
+
+/// 🏷️ What the data URL of a model starts with.
+const SHOOTING_ASSET_URL_PREFIX: &str = "data:model/gltf-binary;base64,";
+
+/// 🫙️ Whether `url` names a model file kept in this browser instead of holding it.
+pub fn model_is_kept_beside(url: &str) -> bool {
+    url.starts_with("semio-blob:")
+}
 
 /// 🧊️ What the picker offers and a drop onto a Shooting window takes.
-pub const SHOOTING_ASSET_FILE_TYPES: [&str; 2] = [".glb", "model/gltf-binary"];
+pub const SHOOTING_ASSET_FILE_TYPES: [&str; 10] = [".glb", "model/gltf-binary", ".gltf", "model/gltf+json", ".obj", "model/obj", ".stl", "model/stl", ".ply", "model/ply"];
 
 /// 📡️ Whether an edit that writes `url` over `previous` still syncs: an operation carries both, the old one for undo.
 pub fn model_reaches_peers(previous: &str, url: &str) -> bool {
-    previous.len() + url.len() <= store::os_store::one_item::ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES
+    !model_is_kept_beside(url) && previous.len() + url.len() <= store::os_store::one_item::ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES
 }
 
 /// 📣️ Says that a stored model stays on this device, silent when it syncs.
 fn unsynced_model_notice(previous: &str, url: &str, name: &str, ctx: &ShootingDispatchCtx) -> Vec<Effect> {
     let view = ctx.view.as_deref().filter(|_| !model_reaches_peers(previous, url));
-    view.map(|view| Effect::Notify { message: shooting_play_labels(view).model_too_large_to_sync.fill(&[("name", name)]).into_string() }).into_iter().collect()
+    view.map(|view| {
+        let labels = shooting_play_labels(view);
+        let notice = if model_is_kept_beside(url) { &labels.model_kept_in_browser } else { &labels.model_too_large_to_sync };
+        Effect::Notify { message: notice.fill(&[("name", name)]).into_string() }
+    })
+    .into_iter()
+    .collect()
+}
+
+/// 🚫️ Says why a model file is not stored and changes nothing; a headless batch gets a fault.
+fn refused_model(fault: &ModelFault, name: &str, ctx: &ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+    let Some(view) = ctx.view.as_deref() else {
+        return Err(Fault::new(FaultOrigin::App, FaultCode::new("shooting.asset.model-refused"), format!("{name}: {fault:?}")));
+    };
+    Ok(Emit::effect(Effect::Notify { message: model_refusal(shooting_play_labels(view), fault, name) }))
+}
+
+/// 🗣️ The words of one refused model file.
+pub fn model_refusal(labels: &ShootingLabels, fault: &ModelFault, name: &str) -> String {
+    let named = [("name", name)];
+    match fault {
+        ModelFault::Unsupported => labels.model_unsupported.fill(&named),
+        ModelFault::Malformed(None) => labels.model_damaged.fill(&named),
+        ModelFault::Malformed(Some(line)) => labels.model_damaged_at_line.fill(&[("name", name), ("line", &line.to_string())]),
+        ModelFault::External(file) => labels.model_needs_file.fill(&[("name", name), ("file", file)]),
+        ModelFault::Empty => labels.model_without_geometry.fill(&named),
+        ModelFault::TooLarge => labels.model_too_large_to_store.fill(&[("name", name), ("limit", &(SHOOTING_ASSET_FILE_BYTES / (1_024 * 1_024)).to_string())]),
+    }
+    .into_string()
+}
+
+/// 📏️ STL states no unit or up axis, so the reading is said.
+fn assumed_units_notice(format: Option<ModelFormat>, name: &str, ctx: &ShootingDispatchCtx) -> Option<Effect> {
+    let view = ctx.view.as_deref().filter(|_| format == Some(ModelFormat::Stl));
+    view.map(|view| Effect::Notify { message: shooting_play_labels(view).model_read_as_millimetres.fill(&[("name", name)]).into_string() })
 }
 
 /// 🩹️ Builds the single-field `ShootingMutation` for a `patchAsset`/`patchAssets` field write,
@@ -58,15 +109,16 @@ pub mod set_active_asset {
         pub asset_id: Option<String>,
     }
 
-    pub fn handle(payload: &SetActiveAsset, _doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
-        match payload.asset_id.as_deref().filter(|id| !id.is_empty()) {
-            Some(id) => Ok(Emit {
-                artifact_mutations: vec![ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(id.into()) })],
-                config_mutations: vec![ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: cfg.snapshot.fit_revision + 1 })],
-                ..Default::default()
-            }),
-            None => Ok(Emit::default()),
-        }
+    /// 👆️ Makes an asset the one drawn and framed, and drops the picks. Choosing the active one again records no edit.
+    pub fn handle(payload: &SetActiveAsset, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let Some(id) = payload.asset_id.as_deref().filter(|id| !id.is_empty()) else { return Ok(Emit::default()) };
+        let inactive = crate::active_asset(doc.snapshot).is_none_or(|asset| asset.id != id);
+        Ok(Emit {
+            artifact_mutations: inactive.then(|| ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(id.into()) })).into_iter().collect(),
+            config_mutations: frame_active_model(cfg.snapshot),
+            effects: (!ctx.selected_asset_ids.is_empty()).then(drop_asset_picks).into_iter().collect(),
+            ..Default::default()
+        })
     }
 }
 //#endregion 🔖️SetActiveAsset
@@ -112,13 +164,13 @@ pub mod add_asset {
     /// itself here — the `"assets"` domain's selection is framework-owned `InteractionState` now, only
     /// ever mutated by the framework's own injected `interactionSelect` handling, never by an app
     /// command's `Emit::config_mutations` (matches `raster`'s `add-layer` precedent).
-    pub fn handle(payload: &AddAsset, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+    pub fn handle(payload: &AddAsset, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let snapshot = doc.snapshot;
         let id = next_shooting_id("asset");
         let format = &payload.format;
         let asset =
             ShootingAsset { id: id.clone(), name: format!("Asset {}", snapshot.assets.len() + 1), url: format!("/mesh/placeholder.{format}"), format: format.clone(), origin: [0.0, 0.0, 0.0], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None };
-        Ok(Emit { artifact_mutations: vec![ShootingMutation::CreateAsset(CreateAsset { asset, index: Some(snapshot.assets.len()) }), ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(id) })], ..Default::default() })
+        Ok(Emit { artifact_mutations: vec![ShootingMutation::CreateAsset(CreateAsset { asset, index: Some(snapshot.assets.len()) }), ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(id) })], effects: (!ctx.selected_asset_ids.is_empty()).then(drop_asset_picks).into_iter().collect(), ..Default::default() })
     }
 }
 //#endregion 🔖️AddAsset
@@ -139,12 +191,19 @@ pub mod import_asset {
     pub fn handle(payload: &ImportAsset, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let snapshot = doc.snapshot;
         let id = next_shooting_id("asset");
-        let resolved_name = payload.name.as_deref().map(|name| name.trim_end_matches(".glb").to_string()).filter(|name| !name.is_empty()).unwrap_or_else(|| format!("Asset {}", snapshot.assets.len() + 1));
-        let effects = unsynced_model_notice("", &payload.payload, &resolved_name, ctx);
-        let asset = ShootingAsset { id: id.clone(), name: resolved_name, url: payload.payload.clone(), format: "glb".into(), origin: [0.0, 0.0, 0.0], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None };
+        let file_name = payload.name.as_deref().unwrap_or_default();
+        let resolved_name = Some(model_stem(file_name)).filter(|name| !name.is_empty()).map(str::to_string).unwrap_or_else(|| format!("Asset {}", snapshot.assets.len() + 1));
+        let imported = match import_model(file_name, &payload.payload, SHOOTING_ASSET_FILE_BYTES as usize) {
+            Ok(imported) => imported,
+            Err(fault) => return refused_model(&fault, if file_name.is_empty() { &resolved_name } else { file_name }, ctx),
+        };
+        let mut effects = unsynced_model_notice("", &imported.url, &resolved_name, ctx);
+        effects.extend(assumed_units_notice(imported.format, &resolved_name, ctx));
+        effects.extend((!ctx.selected_asset_ids.is_empty()).then(drop_asset_picks));
+        let asset = ShootingAsset { id: id.clone(), name: resolved_name, url: imported.url, format: "glb".into(), origin: [0.0, 0.0, 0.0], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None };
         Ok(Emit {
             artifact_mutations: vec![ShootingMutation::CreateAsset(CreateAsset { asset, index: Some(snapshot.assets.len()) }), ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(id) })],
-            config_mutations: vec![ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: cfg.snapshot.fit_revision + 1 })],
+            config_mutations: frame_active_model(cfg.snapshot),
             effects,
             ..Default::default()
         })
@@ -200,10 +259,17 @@ pub mod replace_asset {
 
     pub fn handle(payload: &ReplaceAsset, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let Some(asset) = doc.snapshot.assets.iter().find(|asset| asset.id == payload.asset_id) else { return Ok(Emit::default()) };
+        let name = payload.name.as_deref().unwrap_or(&asset.name);
+        let imported = match import_model(payload.name.as_deref().unwrap_or_default(), &payload.payload, SHOOTING_ASSET_FILE_BYTES as usize) {
+            Ok(imported) => imported,
+            Err(fault) => return refused_model(&fault, name, ctx),
+        };
+        let mut effects = unsynced_model_notice(&asset.url, &imported.url, name, ctx);
+        effects.extend(assumed_units_notice(imported.format, name, ctx));
         Ok(Emit {
-            artifact_mutations: vec![ShootingMutation::ChangeAssetUrl(ChangeAssetUrl { id: payload.asset_id.clone(), new_url: payload.payload.clone() })],
-            config_mutations: vec![ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: cfg.snapshot.fit_revision + 1 })],
-            effects: unsynced_model_notice(&asset.url, &payload.payload, payload.name.as_deref().unwrap_or(&asset.name), ctx),
+            artifact_mutations: vec![ShootingMutation::ChangeAssetUrl(ChangeAssetUrl { id: payload.asset_id.clone(), new_url: imported.url })],
+            config_mutations: frame_active_model(cfg.snapshot),
+            effects,
             ..Default::default()
         })
     }
@@ -223,17 +289,44 @@ pub mod delete_asset {
     }
 
     pub fn handle(payload: &DeleteAsset, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
-        let snapshot = doc.snapshot;
-        let Some(id) = addressed_asset(snapshot, &payload.asset_id).map(|asset| asset.id.clone()) else { return Ok(Emit::default()) };
-        let mut artifact_mutations = Vec::new();
-        if snapshot.active_asset_id == id {
-            let position = snapshot.assets.iter().position(|asset| asset.id == id).unwrap_or(0);
-            let neighbour = snapshot.assets.get(position + 1).or_else(|| position.checked_sub(1).and_then(|previous| snapshot.assets.get(previous)));
-            artifact_mutations.push(ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: neighbour.map(|asset| asset.id.clone()) }));
-        }
-        artifact_mutations.push(ShootingMutation::DeleteAsset(DeleteAssetMutation { id }));
-        Ok(Emit { artifact_mutations, config_mutations: vec![ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: cfg.snapshot.fit_revision + 1 })], ..Default::default() })
+        let ids: Vec<String> = addressed_asset(doc.snapshot, &payload.asset_id).map(|asset| asset.id.clone()).into_iter().collect();
+        Ok(remove_assets(doc.snapshot, &ids, cfg.snapshot.fit_revision))
     }
+}
+
+/// 🚮️ Removes assets; when the active one goes, its next surviving neighbour becomes active first.
+pub fn remove_assets(snapshot: &ShootingSnapshot, ids: &[String], fit_revision: u32) -> Emit<ShootingMutation, ShootingConfigMutation> {
+    let doomed: Vec<&str> = snapshot.assets.iter().map(|asset| asset.id.as_str()).filter(|id| ids.iter().any(|doomed| doomed == id)).collect();
+    if doomed.is_empty() {
+        return Emit::default();
+    }
+    let mut artifact_mutations = Vec::new();
+    if doomed.contains(&snapshot.active_asset_id.as_str()) {
+        let position = snapshot.assets.iter().position(|asset| asset.id == snapshot.active_asset_id).unwrap_or(0);
+        let survives = |asset: &&ShootingAsset| !doomed.contains(&asset.id.as_str());
+        let neighbour = snapshot.assets[position..].iter().find(survives).or_else(|| snapshot.assets[..position].iter().rev().find(survives));
+        artifact_mutations.push(ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: neighbour.map(|asset| asset.id.clone()) }));
+    }
+    artifact_mutations.extend(doomed.into_iter().map(|id| ShootingMutation::DeleteAsset(DeleteAssetMutation { id: id.to_owned() })));
+    Emit { artifact_mutations, config_mutations: vec![ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: next_fit_revision(fit_revision) })], ..Default::default() }
+}
+
+/// 📑️ Copies assets to the end of the list under new names; the first copy becomes active.
+pub fn duplicate_assets(snapshot: &ShootingSnapshot, ids: &[String]) -> Emit<ShootingMutation, ShootingConfigMutation> {
+    let mut names: Vec<String> = snapshot.assets.iter().map(|asset| asset.name.clone()).collect();
+    let mut copies: Vec<String> = Vec::new();
+    let mut mutations = Vec::new();
+    for source in snapshot.assets.iter().filter(|asset| ids.contains(&asset.id)) {
+        let name = (2u32..).map(|count| format!("{} ({count})", source.name)).find(|name| !names.contains(name)).unwrap_or_else(|| source.name.clone());
+        names.push(name.clone());
+        let id = fresh_id("asset", snapshot.assets.iter().map(|asset| asset.id.as_str()).chain(copies.iter().map(String::as_str)));
+        mutations.push(ShootingMutation::CreateAsset(CreateAsset { asset: ShootingAsset { id: id.clone(), name, ..source.clone() }, index: Some(snapshot.assets.len() + copies.len()) }));
+        copies.push(id);
+    }
+    if let Some(first) = copies.first() {
+        mutations.push(ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(first.clone()) }));
+    }
+    Emit::mutations(mutations)
 }
 //#endregion 🔖️DeleteAsset
 

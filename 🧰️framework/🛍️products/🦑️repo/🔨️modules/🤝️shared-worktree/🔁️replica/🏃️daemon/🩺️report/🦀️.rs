@@ -47,8 +47,8 @@ impl ManifestDigest {
 /// 🩺️ The state the health record reports.
 pub struct Vitals { pub wall: u64, pub code: String, pub store_ok: bool, pub store_since: u64, pub failures: Vec<(String, u64, u64)>, pub findings: Vec<Value>, pub trust: Value, pub sidecars: Vec<Value> }
 
-/// ✍️ Writes the health record, validated against the resilience schema.
-pub fn write_health(paths: &Paths, vitals: &Vitals) -> std::io::Result<()> {
+/// ✍️ Writes the health record, validated against the resilience schema; answers the findings it had to drop.
+pub fn write_health(paths: &Paths, vitals: &Vitals) -> std::io::Result<Vec<String>> {
     let failures: Vec<Value> = vitals.failures.iter().take(8).map(|(kind, count, last)| json!({"kind": kind, "count": count, "lastMs": last})).collect();
     let mut record = json!({"version": 1, "wallMs": vitals.wall, "pid": std::process::id(), "code": vitals.code, "store": if vitals.store_ok { "ok" } else { "unreachable" }, "storeSinceMs": vitals.store_since, "pending": null, "failures": failures,
         "trust": vitals.trust, "sidecars": vitals.sidecars});

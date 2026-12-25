@@ -1,6 +1,6 @@
 //! 📝️ Generation3d play app — the generation input-form window (generate mode).
 
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 use semio_s_artifact_procedural_3d_terminology::Generation3dLabels;
 use semio_s_artifact_procedural_3d_model::GENERATION_3D_PLAY_APP_ID;
 use semio_framework_artifact_flow_flow::FlowHostSnapshot;

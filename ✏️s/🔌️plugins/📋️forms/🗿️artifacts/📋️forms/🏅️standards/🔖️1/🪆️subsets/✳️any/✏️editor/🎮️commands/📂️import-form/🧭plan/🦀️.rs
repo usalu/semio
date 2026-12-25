@@ -8,9 +8,9 @@ use crate::op::FormMutation;
 use crate::schema::definition::{FormsDefinition, FormsSettings};
 use crate::schema::response::FormsResponse;
 use crate::{FormStep, FormsSnapshot};
+use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::import_file;
 use semio_framework::io_schema::{IoPayload, CARRIER_TEXT};
 use semio_framework_value::{DslValue, FromValue, NativeDecodeControl, NativeEncodeControl, ToValue};
-use semio_framework_value_derive::{FromValue, ToValue};
 use semio_os_kernel::io::io_mechanism::IoRunControl;
 
 pub const IMPORT_FILE_MAXIMUM_BYTES: usize = 8 * 1024 * 1024;
@@ -233,9 +233,10 @@ impl ImportReader {
                 route("s.stdio.zip", IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&archive))).ok_or_else(|| ImportProblem::new("archive"))?
             }
             "csv" => {
-                use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any::questions_from_csv;
-                let table = semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::decode_csv_with(utf8(&bytes)?, true);
-                questions_from_csv(&table).map_err(|error| ImportProblem { code: error.code.to_string(), line: error.line, column: 0, path: error.column.to_string() })?;
+                let text = utf8(&bytes)?;
+                let merged = import_file(&FormsSnapshot::default(), "questions.csv", text.as_bytes()).map_err(|_| ImportProblem::new("field"))?;
+                if merged.steps.iter().all(|step| step.blocks.is_empty()) && merged.responses.is_empty() { return Err(ImportProblem::at("field", 1, 1)); }
+                let table = semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::decode_csv_with(text, false);
                 route("s.stdio.csv", IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&table))).ok_or_else(|| ImportProblem::new("field"))?
             }
             "forms" => {
@@ -324,17 +325,20 @@ fn design_after(current: &FormsSnapshot, incoming: &ImportedForm) -> (Option<Str
     (current.title.clone(), definition)
 }
 
-fn settings(definition: &FormsDefinition) -> [FormSetting; 8] {
+fn settings(definition: &FormsDefinition) -> [FormSetting; 11] {
     let settings = definition.settings.clone().unwrap_or_else(FormsSettings::default);
     [
         FormSetting::Description(definition.description.clone()),
         FormSetting::Welcome(definition.welcome.clone()),
         FormSetting::Thanks(definition.thanks.clone()),
+        FormSetting::Theme(definition.theme.clone()),
         FormSetting::SubmitLabel(settings.submit_label),
         FormSetting::ShowProgress(settings.show_progress),
         FormSetting::Review(settings.review),
         FormSetting::Closed(settings.closed),
         FormSetting::ResponseLimit(settings.response_limit),
+        FormSetting::ShowAnswers(settings.show_answers),
+        FormSetting::Results(definition.results.clone()),
     ]
 }
 

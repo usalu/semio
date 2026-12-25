@@ -29,6 +29,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/tiles/{id}/weight" },
         "widget": "stepper",
         "role": "value",
         "label": {

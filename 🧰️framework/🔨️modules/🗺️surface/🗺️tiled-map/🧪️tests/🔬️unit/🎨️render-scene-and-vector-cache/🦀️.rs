@@ -18,7 +18,7 @@ fn basemap_layer_order_preserves_raster_under_vector_features() {
     let fixture: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🖼️basemap-layer-order/🔣️.json")).expect("layer order fixture");
     let mut descriptor = super::MapPolicyDescriptor::neutral();
     descriptor.bands[0].land_wash = true;
-    descriptor.layers.push(super::MapSourceLayer { name: "landcover".into(), role: Some(super::MapLayerRole::LandCover), draw_rank: 0, label_rank: None });
+    descriptor.layers.push(super::MapSourceLayer { name: "landcover".into(), role: Some(super::MapLayerRole::WaterArea), draw_rank: 0, label_rank: None });
     let extension = super::Arc::new(super::DefaultMapExtension::with_policy(super::DescribedMapPolicy::new(descriptor)));
     let raster = test_png_1x1();
     let oracle = image::load_from_memory(&raster).expect("oracle PNG").to_rgba8();
@@ -42,6 +42,39 @@ fn basemap_layer_order_preserves_raster_under_vector_features() {
         for command in commands.iter().filter(|command| command[0] == "i") {
             assert_eq!(command[3], fixture["rasterEncoding"]);
         }
+    }
+}
+
+/// 🛰️ The raster already paints land, woods and ice, so combined mode never covers them with flat vector areas.
+#[test]
+fn combined_mode_leaves_land_cover_to_the_raster() {
+    use super::canvas::draw_list::{DrawListOptions, scene_draw_list_json};
+
+    let mut descriptor = super::MapPolicyDescriptor::neutral();
+    descriptor.bands[0].land_wash = true;
+    descriptor.layers.push(super::MapSourceLayer { name: "landcover".into(), role: Some(super::MapLayerRole::LandCover), draw_rank: 0, label_rank: None });
+    let extension = super::Arc::new(super::DefaultMapExtension::with_policy(super::DescribedMapPolicy::new(descriptor)));
+    let raster = test_png_1x1();
+    let mut host = super::MapHost::with_extension(extension.clone());
+    host.set_size(800, 600, 1.0);
+    host.fit_world_camera();
+    host.set_render_mode("combined");
+    host.upload_tile(0, 0, 0, &raster).expect("raster tile");
+    host.tiles.vector_tiles.insert("0/0/0".into(), super::vector_tiles::VectorTile::default());
+    let without = scene_draw_list_json(&host.build_vector_scene(), DrawListOptions::default());
+    host.tiles.vector_tiles.insert("0/0/0".into(), synthetic_land_tile());
+    assert_eq!(scene_draw_list_json(&host.build_vector_scene(), DrawListOptions::default()), without);
+}
+
+/// 🖋️ Picture tiles are light in every theme, so captions over them stay dark on light; the vector map follows the theme.
+#[test]
+fn captions_over_pictures_are_dark_on_light_in_every_theme() {
+    let (dark, light) = (super::Color::from_rgba8(0, 17, 23, 255), super::Color::from_rgba8(247, 243, 227, 255));
+    let mut host = super::MapHost::with_extension(land_cover_extension());
+    for (mode, dark_theme) in [("image", (dark, light)), ("combined", (dark, light)), ("vector", (light, dark))] {
+        host.set_render_mode(mode);
+        assert_eq!(host.caption_colors(light, dark), dark_theme, "{mode}, dark theme");
+        assert_eq!(host.caption_colors(dark, light), (dark, light), "{mode}, light theme");
     }
 }
 

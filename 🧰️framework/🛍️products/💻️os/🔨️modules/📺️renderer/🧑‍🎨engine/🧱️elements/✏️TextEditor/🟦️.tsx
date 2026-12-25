@@ -6,13 +6,13 @@ import { Surface } from "@semio-tech/ui-react";
  * (grammar highlighting, hover tokens, F2 rename with multi-span preview, alt-click completions),
  * its context menu and keyboard-editing wiring, and the SSR-safe `Textarea`-based fallback. */
 // #region 🔌️Adapters
-import { useCallback, useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 import { COMMAND_INGRESS_CAPACITY_FAULT } from "../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { Button, ContextMenuController, ContextMenuTriggerButton, Input, SharedBorderRow, SharedBorderRowCell, Textarea, useLabel, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { DRAFT_SPLICES_ARGUMENT, textEditorActions, type ActionDescriptor, type ActionDispatchLifecycleV1, type ComponentSceneHostProps, type ContextMenuItemSpec, type PluginContextMenuRequest, type TextEditorScene } from "@semio-tech/framework";
-import { useLocalDocumentOwnerV1, useLocalDocumentWindowV1 } from "../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+import { localDocumentAttachedV1, useLocalDocumentOwnerV1, useLocalDocumentWindowV1, type LocalDocumentOwnerV1 } from "../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { useClient } from "@semio-tech/framework-os-node-graph-rs/index";
 import { openSurfaceContextMenu, mapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { parseSceneJsonField } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
@@ -28,6 +28,7 @@ import { parseJsonOr } from "./📤️outbox-and-scene-packets/🟦️.ts";
 import { acceptTextEditorExplicitDraftCancellation, beginTextEditorExplicitDraft, changeTextEditorExplicitDraft, createTextEditorExplicitDraft, parseTextEditorExplicitDraftSettings, reconcileTextEditorExplicitDraft, refuseTextEditorExplicitDraftCancellation, requestTextEditorExplicitDraftCancellation, settleTextEditorExplicitDraft, startTextEditorExplicitDraftOperation, textEditorExplicitDraftAction, textEditorExplicitDraftFailureV1 } from "./✍️explicit-draft-state/🟦️.ts";
 import { useEditorSurfaceState } from "./🧰️surface-state-and-delivery/🟦️.ts";
 import { useEditorSessionPresence } from "./👥️session-presence-and-caret/🟦️.ts";
+import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 import { useEditorCompletionsRenameAndMenu, type EditorCore3 } from "./🔤️completions-rename-and-menu/🟦️.ts";
 import { admitTextEditorSourceDraftV1, changeTextEditorSourceDraftV1, parseTextEditorValueSourceV1, textEditorValueSourceActionV1, textEditorValueSourceEditIdentityV1, type TextEditorSourceDraftV1 } from "./📄️value-source/🟦️.ts";
 // #endregion 🔌️Adapters
@@ -48,6 +49,9 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
   Object.assign(core, useEditorSessionPresence(core));
   Object.assign(core, useEditorCompletionsRenameAndMenu(core));
   const { surfaceId } = props;
+  const popupId = useId();
+  const surfaceName = useSurfaceNameV1(core.editorLabel);
+  const editorName = props.label ?? surfaceName;
   const selectWordRef = useRef<(x: number, y: number) => void>(() => undefined);
   const touchSelection = useMemo(() => createTouchSelectionV1({
     now: () => Date.now(),
@@ -57,7 +61,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
   const tabTrapRef = useRef<TabTrapStateV1>({ armed: false, leaveMode: false });
   const [tabAnnouncement, setTabAnnouncement] = useState("");
   const editorLocale = typeof document === "undefined" ? "" : document.documentElement.lang;
-  const { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, descriptionId, dismissContextMenu, dispatch, editorLabel, editorReady, emitSelection, invalid, lastHoverRangeRef, moveExplicitHistory, newlineGates, onSessionReady, openCompletions, presenceFrame, presenceWindowId, projectPeerCaret, publishCaretPresence, readOnly, readOnlyRef, renameDraft, renameInfo, renamePosition, requestContextMenu, scene, sessionEpoch, sessionFactory, sessionRef, setCompletionIndex, setCompletionsOpen, setContextMenu, setPresenceFrame, shellContextMenuFallback, sinkRef, startRename, surfaceRef, textEditorMenuKeysByActionId, updateRenamePreview , presenceRuntimeKey } = core;
+  const { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, descriptionId, dismissContextMenu, dispatch, editorLabel, editorReady, emitSelection, invalid, lastHoverRangeRef, moveExplicitHistory, newlineGates, onSessionReady, openCompletions, suggestWhileTyping, presenceFrame, presenceWindowId, projectPeerCaret, publishCaretPresence, readOnly, readOnlyRef, renameDraft, renameInfo, renamePosition, requestContextMenu, scene, sessionEpoch, sessionFactory, sessionRef, setCompletionIndex, setCompletionsOpen, setContextMenu, setPresenceFrame, shellContextMenuFallback, sinkRef, startRename, surfaceRef, textEditorMenuKeysByActionId, updateRenamePreview , presenceRuntimeKey } = core;
   selectWordRef.current = (x, y) => {
     const session = sessionRef.current;
     if (!session) return;
@@ -258,12 +262,16 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
               const session = sessionRef.current;
               const position = session ? caretScreenPosition(session) : null;
               return (
-                <SharedBorderRow orientation="vertical" className="pointer-events-auto absolute z-50 max-h-48 min-w-40 overflow-auto p-1" overlay="menu" style={position ? { left: position.x, top: position.y + 18 } : { left: 12, top: 12 }}>
+                <SharedBorderRow role="listbox" id={`${popupId}-completions`} aria-label={editorName} orientation="vertical" className="pointer-events-auto absolute z-50 max-h-48 min-w-40 overflow-auto p-1" overlay="menu" style={position ? { left: position.x, top: position.y + 18 } : { left: 12, top: 12 }}>
                   {completions.map((item, index) => (
                     <button {...sharedBorderlessBoxProps}
                       key={`${item.label}-${index}`}
                       type="button"
-                      className={`block w-full px-2 py-1 text-left font-mono text-[0.6875rem] ${index === completionIndex ? "bg-accent text-accent-foreground" : "hover:bg-active-base"}`}
+                      role="option"
+                      id={`${popupId}-completion-${index}`}
+                      aria-selected={index === completionIndex}
+                      tabIndex={-1}
+                      className={`block w-full shrink-0 whitespace-nowrap px-2 py-1 text-left font-mono text-[0.6875rem] ${index === completionIndex ? "bg-accent text-accent-foreground" : "hover:bg-active-base"}`}
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={() => applyCompletion(item)}
                     >
@@ -338,6 +346,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
           const session = sessionRef.current;
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
+            suggestWhileTyping("");
             dispatch("submit", {});
             return;
           }
@@ -442,12 +451,14 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
           if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
             event.preventDefault();
             session.insertText(event.key);
+            suggestWhileTyping(event.key);
             emitSelection();
             return;
           }
           if (event.key === "Backspace") {
             event.preventDefault();
             session.backspace();
+            suggestWhileTyping("");
             emitSelection();
             return;
           }
@@ -462,7 +473,10 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
         readOnly={readOnly}
         disabled={!editorReady}
         data-read-only={readOnly ? "" : undefined}
-        aria-label={editorLabel}
+        aria-label={editorName}
+        aria-autocomplete="list"
+        aria-controls={completionsOpen ? `${popupId}-completions` : undefined}
+        aria-activedescendant={completionsOpen && completions.length > 0 ? `${popupId}-completion-${completionIndex}` : undefined}
         aria-describedby={descriptionId}
         aria-invalid={invalid || undefined}
         onBlur={() => { tabTrapRef.current = { armed: false, leaveMode: tabTrapRef.current.leaveMode }; }}
@@ -548,13 +562,18 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   publicationRef.current = publication;
   const mountedRef = useRef(true);
   const retainsExplicitDraft = explicitDraft !== null && localDocumentOwner?.active === true;
+  const heldDraftRef = useRef<{ owner: LocalDocumentOwnerV1; scope: string; state: TextEditorExplicitDraftState } | null>(null);
   const retainedDraft = useMemo(() => retainsExplicitDraft && localDocumentOwner
-    ? acquireRetainedTextEditorDraftV1(localDocumentOwner, retainedTextEditorDraftKeyV1(localDocumentWindow, draftScope), createTextEditorExplicitDraft(draftScope, publication.buffer, publication.revision, publishesSplices))
+    ? acquireRetainedTextEditorDraftV1(localDocumentOwner, retainedTextEditorDraftKeyV1(localDocumentWindow, draftScope), heldDraftRef.current?.scope === draftScope && localDocumentAttachedV1(heldDraftRef.current.owner.identity, localDocumentOwner.identity)
+      ? heldDraftRef.current.state
+      : createTextEditorExplicitDraft(draftScope, publication.buffer, publication.revision, publishesSplices))
     : null, [draftScope, localDocumentOwner, localDocumentWindow, retainsExplicitDraft, publishesSplices]);
   const [draftState, setDraftState] = useState<TextEditorExplicitDraftState>(() => retainedDraft?.state ?? createTextEditorExplicitDraft(draftScope, publication.buffer, publication.revision, publishesSplices));
   const draftStateRef = useRef(draftState);
+  heldDraftRef.current = localDocumentOwner && retainedDraft ? { owner: localDocumentOwner, scope: draftScope, state: retainedDraft.state } : null;
   const updateDraft = (next: TextEditorExplicitDraftState) => {
     draftStateRef.current = next;
+    if (heldDraftRef.current) heldDraftRef.current = { ...heldDraftRef.current, state: next };
     if (retainedDraft) publishRetainedTextEditorDraftV1(retainedDraft, next);
     if (mountedRef.current) setDraftState(next);
   };

@@ -224,6 +224,18 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "ResizePaintTexture"
+      ],
+      "properties": {
+        "ResizePaintTexture": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/resize-paint-texture/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
         "DuplicatePaintLayer"
       ],
       "properties": {

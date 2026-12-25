@@ -337,7 +337,7 @@ tools: Array<ToolRef>, layoutId?: string,
  */
 commands: Array<CommandDefinition>, };"####,
         },
-        SchemaMetadata { name: "NamedLayout", version: 1, typescript: r####"export type NamedLayout = { id: string, label: string, iconId?: IconName, layout: WindowLayout, origin: string, groupPath?: Array<string>, };"#### },
+        SchemaMetadata { name: "NamedLayout", version: 1, typescript: r####"export type NamedLayout = { id: string, label: LocalizedLabel, iconId?: IconName, layout: WindowLayout, origin: string, groupPath?: Array<string>, };"#### },
         SchemaMetadata {
             name: "OsDefinition",
             version: 1,
@@ -506,7 +506,7 @@ export type ProgramContributionEntry = { pluginId: string, topicContribution: To
  * min-down). A plugin can sit inside its `memory_bytes` limit and still exhaust the host through
  * timers/UI nodes/requests/GPU allocations, which is why the schema is this wide.
  */
-export type QuotaSchema = { memoryBytes?: bigint, fuelPerTurn?: bigint, turnDeadlineMs?: bigint, tables?: bigint, mailboxLen?: bigint, messageBytes?: bigint, outstandingRequests?: bigint, timers?: bigint, storageBytes?: bigint, networkBytesPerMin?: bigint, uiNodes?: bigint, patchBytes?: bigint, patchHz?: bigint, blobResidentBytes?: bigint, gpuMsPerFrame?: bigint, backgroundMsPerMin?: bigint, logBytesPerMin?: bigint, };"####,
+export type QuotaSchema = { memoryBytes?: bigint, minimumMemoryBytes?: bigint, fuelPerTurn?: bigint, turnDeadlineMs?: bigint, tables?: bigint, mailboxLen?: bigint, messageBytes?: bigint, outstandingRequests?: bigint, timers?: bigint, storageBytes?: bigint, networkBytesPerMin?: bigint, uiNodes?: bigint, patchBytes?: bigint, patchHz?: bigint, blobResidentBytes?: bigint, gpuMsPerFrame?: bigint, backgroundMsPerMin?: bigint, logBytesPerMin?: bigint, };"####,
         },
         SchemaMetadata {
             name: "ResourceSelector",

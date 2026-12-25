@@ -128,6 +128,9 @@ fn a_live_preview_cannot_cross_run_or_document_revisions() {
     let shown = |run: &semio_plugin::ToolRunView, revision: &[u8;32]| run.payload.as_deref().and_then(|bytes| select_fill_payload(&run.tool_id,run.state,&run.identity.base_revision,std::io::Cursor::new(bytes),Some(revision))).map_or(0, |payload| payload.states().len());
     assert_eq!(shown(&run,&[7;32]),1);
     assert_eq!(shown(&run,&[8;32]),0);
+    run.state=ToolRunState::Finalized;
+    assert_eq!(shown(&run,&[7;32]),1,"finalize keeps what is shown");
+    run.state=ToolRunState::Running;
     run.identity.base_revision=[8;32];
     assert_eq!(shown(&run,&[7;32]),0);
     run.identity=identity;

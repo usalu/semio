@@ -2,16 +2,16 @@ import { expect, it, vi } from "vitest";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "./🔣️.json";
 
-it("paints the current scene and caches only its parsed snapshot", async () => {
+it("paints the current scene and parses each published snapshot once", async () => {
   const first = JSON.stringify(fixture.first), second = JSON.stringify(fixture.second), nonArray = JSON.stringify(fixture.nonArray);
   let scene = first;
-  const methods = new Map<string, ReturnType<typeof vi.fn>>();
+  const methods = new Map<string, ReturnType<typeof vi.fn>>([["getTransform", vi.fn(() => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }))]]);
   const ctx = new Proxy({}, { get: (_target, key) => {
     if (typeof key !== "string") return undefined;
     if (!methods.has(key)) methods.set(key, vi.fn());
     return methods.get(key);
   }, set: () => true }) as CanvasRenderingContext2D;
-  const canvas = { width: 100, height: 100, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  const canvas = { width: 100, height: 100, ownerDocument: document, getContext: () => ctx } as unknown as HTMLCanvasElement;
   const parse = vi.spyOn(JSON, "parse");
   const session = new JsonLayersCanvasSession(() => scene, { x: 0, y: 0, zoom: 1 }, () => {});
   const sceneParses = () => parse.mock.calls.filter(([value]) => value === first || value === second || value === nonArray).map(([value]) => value);
@@ -26,7 +26,7 @@ it("paints the current scene and caches only its parsed snapshot", async () => {
     scene = nonArray; expect(() => session.renderFrame()).not.toThrow(); session.renderFrame();
     expect(sceneParses()).toEqual([first, second, nonArray]);
     scene = first; session.renderFrame();
-    expect(sceneParses()).toEqual([first, second, nonArray, first]);
+    expect(sceneParses()).toEqual([first, second, nonArray]);
     expect(methods.get("moveTo")!.mock.calls.filter(([x, y]) => x === 11 && y === 12)).toHaveLength(3);
-  } finally { session.disposeOriginals(); parse.mockRestore(); }
+  } finally { session.detachGpu(); parse.mockRestore(); }
 });

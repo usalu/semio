@@ -46,7 +46,8 @@
           "copyBlocks",
           "cutBlocks",
           "pasteBlocks",
-          "addBlockAt"
+          "addBlockAt",
+          "clipboard"
         ]
       }
     },

@@ -1,6 +1,6 @@
 /** 🔣️ JSON transport of the page-condition and form-setting events: literal constants become intrinsic values. */
 import { parseSchemaRecord } from "@semio-tech/framework/schema/record";
-import { parseSettings, parseThanks, parseWelcome } from "../../../../🧬️schema/📝️definition/🟦️.ts";
+import { parseSettings, parseThanks, parseTheme, parseResults, parseWelcome } from "../../../../🧬️schema/📝️definition/🟦️.ts";
 import type { ChangeFormSetting, FormSetting } from "../../../../🧬️schema/🧬️mutations/🔧change-form-setting/🦠️mutation/🟦️.ts";
 import type { ChangeStepCondition } from "../../../../🧬️schema/🧬️mutations/🚦change-step-condition/🦠️mutation/🟦️.ts";
 import { formsConditionJson, parseFormsJsonCondition } from "../../📸️snapshot/🔣️json/🟦️.ts";
@@ -19,7 +19,7 @@ export function formsChangeStepConditionJson(value: ChangeStepCondition): unknow
   return { mutation: "changeStepCondition", id: value.id, newCondition: condition(value.newCondition), ...(value.expected == null ? {} : { expected: { value: condition(value.expected.value) } }) };
 }
 
-const settings: readonly string[] = ["description", "welcome", "thanks", "submitLabel", "showProgress", "review", "closed", "responseLimit"];
+const settings: readonly string[] = ["description", "welcome", "thanks", "submitLabel", "showProgress", "review", "closed", "responseLimit", "showAnswers", "results", "theme"];
 
 function formSetting(setting: unknown, value: unknown): FormSetting {
   if (typeof setting !== "string" || !settings.includes(setting) || value === undefined) throw new Error("unknown form setting");
@@ -27,6 +27,8 @@ function formSetting(setting: unknown, value: unknown): FormSetting {
     case "description": if (typeof value !== "string") throw new Error("invalid form text"); break;
     case "welcome": parseWelcome(value); break;
     case "thanks": parseThanks(value); break;
+    case "results": parseResults(value); break;
+    case "theme": parseTheme(value); break;
     default: parseSettings({ [setting]: value });
   }
   return { setting, value } as FormSetting;

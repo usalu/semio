@@ -192,6 +192,28 @@ pub struct ViewSessionIdentity {
 }
 
 impl ViewModel {
+    /// 🧮️ The values and owned heap bytes a native copy of this view allocates; ordered maps share their pages.
+    pub fn copy_extent(&self) -> (usize, usize) {
+        let Self { active_mode_id, active_tool_id, active_utility_by_window_id: _, active_utility_id, active_window_kind_id, extension_input_json, focused_window_id, locale: _, panel_json, session_identity, terminology: _, tool_run_trace_cursor_by_window_id: _, tree_viewport_rows: _, tree_windows, window_id, window_instances } = self;
+        let texts = [active_mode_id, active_tool_id, active_utility_id, active_window_kind_id, extension_input_json, focused_window_id, panel_json, window_id];
+        let mut values = 16;
+        let mut bytes: usize = texts.into_iter().flatten().map(String::len).sum();
+        if let Some(ViewSessionIdentity { user_id, display_name }) = session_identity {
+            values += 2;
+            bytes += user_id.len() + display_name.len();
+        }
+        bytes += std::mem::size_of_val(tree_windows.as_slice()) + std::mem::size_of_val(window_instances.as_slice());
+        for TreeWindowRequest { body_key, node_key, open: _, offset: _, rows: _ } in tree_windows {
+            values += 5;
+            bytes += body_key.len() + node_key.len();
+        }
+        for ViewWindowInstance { id, window_kind_id } in window_instances {
+            values += 2;
+            bytes += id.len() + window_kind_id.len();
+        }
+        (values, bytes)
+    }
+
     /// 🌐️ Creates empty host context with the caller's explicit language and terminology.
     pub fn new(locale: Locale, terminology: Terminology) -> Self {
         Self {
@@ -580,6 +602,10 @@ mod view_context_capacity_tests;
 #[cfg(test)]
 #[path = "../🧪️tests/🔢️integer-carriers/🦀️.rs"]
 mod view_context_integer_carrier_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️view-copy-extent/🦀️.rs"]
+mod view_copy_extent_tests;
 
 //#endregion 📏️ViewContextCapacity
 //#region 🔖️UiRefreshSection

@@ -5,9 +5,11 @@ import { inputRefusalNoticeTextV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { programHistoryKeyV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { ButtonGroup, ButtonGroupItem, cn, ariaKeyshortcutsText, type IconName, interactiveActiveFillClass, NavbarExampleSelect } from "@semio-tech/ui-react";
+import { offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
+import { MobileModeMenu } from "../../📱️mobile-mode-menu/🟦️.tsx";
 import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
-import { buildActiveExampleAction, appOffersRegisteredExamples } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { buildActiveExampleAction, appOffersRegisteredExamples, examplesForLanguageV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { commandAddressKey, commandCategories, resolveCommands } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { resolveAppLabel, resolveManifestLabel, surfaceRoleGroupText, appModeGroupText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isMutationKindDefinition } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
@@ -29,9 +31,9 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
     toolMeasuresByToolIdRef, startTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialRecordingRef,
     tutorialRecorderRef, expandedCommandIdRef, commandStagedArgsByCommandIdRef, injectActiveUtility,
     directBrowserActorForSession, dispatchDirectBrowserActorCommand, applyHostEffects, onAction, noteShellCommand,
-    onActionStable, applyModeChange, switchToSessionRole, showTransientNotice, isViewerReadOnlyFault,
+    onActionStable, applyModeChange, switchToSessionRole, showTransientNotice, holdTransientNotice, isViewerReadOnlyFault,
     isMutationRejectedFault, showMutationRejectedNotice, controlKeybindings, osCommands, commitUiPreference,
-    selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, activateOnDemand
+    selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, activateOnDemand, localDataDir
   } = core;
   const activeModeId = session?.viewState.activeModeId ?? session?.app.modes[0]?.id ?? session?.app.id ?? "";
 
@@ -40,7 +42,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
     const app = focusedApp;
     const examples = app ? examplesForApp(focusedPluginManifest?.examples ?? [], app) : [];
     if (!app || !appOffersRegisteredExamples(app, examples.length)) return [];
-    return examples.map((example) => ({
+    return examplesForLanguageV1(examples, uiLocale).map((example) => ({
       id: example.id,
       label: resolveAppLabel(appLabelsOverlay, "example", example.id, resolveManifestLabel(example.label, uiTerminology, uiLocale)),
       icon: "file" as IconName,
@@ -62,8 +64,9 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
         handoff: async () => {
           const example = exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? exampleId;
           const code = `example.${exampleId}`;
-          if (exampleId !== "") showTransientNotice(documentActivationLabel("openingExample", uiLocale, { example }), "info", code);
-          const failed = (reason: string) => showTransientNotice(documentActivationLabel("exampleRefused", uiLocale, { example, reason }), "error", code);
+          const release = exampleId === "" ? undefined : holdTransientNotice(documentActivationLabel("openingExample", uiLocale, { example }), code);
+          if (release !== undefined) activation.signal.addEventListener("abort", release, { once: true });
+          const failed = (reason: string) => { if (!activation.signal.aborted) showTransientNotice(documentActivationLabel("exampleRefused", uiLocale, { example, reason }), "error", code); };
           try {
             const outcome = await onAction(buildActiveExampleAction(focusedApp.controllerId, exampleId));
             if (outcome.kind === "refused") failed(outcome.diagnostic === undefined ? inputRefusalNoticeTextV1(outcome.reason, uiLocale) : settledFaultNoticeV1(outcome.diagnostic, focusedApp, uiTerminology).text);
@@ -71,11 +74,13 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
           } catch (error) {
             failed(error instanceof Error ? error.message : String(error));
             throw error;
+          } finally {
+            release?.();
           }
         },
       });
     },
-    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, showTransientNotice, exampleOptionsRef],
+    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, showTransientNotice, holdTransientNotice, exampleOptionsRef],
   );
 
   const committedExample = core.committedExamplesByProgramRef.current.get(programHistoryKeyV1(focusedProgram));
@@ -90,11 +95,11 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
         value={activeExampleId}
         commitSequence={commitSequence}
         options={exampleOptions}
-        includeNoExample
+        includeNoExample={activeExampleId !== "" || !localDataDir || !offersNewDocumentV1(focusedApp)}
         onValueChange={(exampleId) => { void dispatchActiveExample(exampleId)?.catch(() => undefined); }}
       />
     );
-  }, [session, focusedApp, exampleOptions, locks.exampleId, hostMode, landingAppId, activeExampleId, commitSequence, dispatchActiveExample]);
+  }, [session, focusedApp, exampleOptions, locks.exampleId, hostMode, landingAppId, activeExampleId, commitSequence, dispatchActiveExample, localDataDir]);
 
   /** 🧮️ Shared by the desktop navbar center cluster and the mobile panel's synthetic "App" tab (see `mobilePanelTabs`).
    * `aria-keyshortcuts` republishes the two framework mode-cycling chords on the GROUP, which is where
@@ -121,6 +126,14 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
         })}
       </ButtonGroup>
     );
+  }, [session, activeModeId, applyModeChange, appLabelsOverlay, controlKeybindings, uiTerminology, uiLocale]);
+
+  /** 📱️ {@link modeSwitcherElement} as one menu, for the phone navbar. */
+  const mobileModeMenuElement = useMemo(() => {
+    if (!session || session.app.modes.length <= 1) return null;
+    const modes = session.app.modes.map((mode) => ({ id: mode.id, iconId: mode.iconId, text: resolveAppLabel(appLabelsOverlay, "mode", mode.id, resolveManifestLabel(mode.label as LocalizedLabel | string, uiTerminology, uiLocale)) }));
+    const stepShortcuts = ariaKeyshortcutsText([controlKeybindings.get(MODE_STEP_CONTROL_IDS.next), controlKeybindings.get(MODE_STEP_CONTROL_IDS.previous)].filter(Boolean).join(","));
+    return <MobileModeMenu key="modes" label={appModeGroupText(uiLocale)} modes={modes} activeModeId={activeModeId} keyshortcuts={stepShortcuts} onModeChange={applyModeChange} />;
   }, [session, activeModeId, applyModeChange, appLabelsOverlay, controlKeybindings, uiTerminology, uiLocale]);
 
   /** 👁️✏️ The plugin's editor/viewer pair for the OPEN document's dialect, or `null` when it declares
@@ -156,7 +169,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
               key={role}
               id={SURFACE_ROLE_CONTROL_IDS[role]}
               className={cn(isActive && interactiveActiveFillClass, mobile && "px-0 [&_[data-slot=inline-label]]:hidden")}
-              style={mobile ? { minInlineSize: 32 } : undefined}
+              style={mobile ? { minInlineSize: "2.75rem" } : undefined}
               data-state={isActive ? "on" : undefined}
               data-role={role}
               data-app-id={isActive ? focusedApp.id : undefined}
@@ -217,5 +230,5 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
   }, [actionPaneStagedArgsByKey, commandStagedArgsByCommandId, extraWindowInstances, loadedPlugins, panel?.spawnedApps, resolvedCommands, selectedSpaceArtifactCreationCatalog?.choiceRevision, session]);
 
   const commandCategoryList = useMemo(() => commandCategories(resolvedCommands), [resolvedCommands, uiLocale]);
-  return { resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, roleSwitcherElement };
+  return { resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, mobileModeMenuElement, roleSwitcherElement };
 }

@@ -77,11 +77,14 @@ export function answerDrift(seen: FormsDefinition, current: FormsDefinition, val
   const before = answerable(seen), after = answerable(current);
   const shown = new Set(current.steps.flatMap(step => visibleQuestions(step, effective)).map(question => question.id));
   const now = new Map(after.map(question => [question.id, question])), known = new Set(before.map(question => question.id));
+  const answeredOn = effectiveValues(seen.steps, values);
+  const wasShown = new Set(seen.steps.flatMap(step => visibleQuestions(step, answeredOn)).map(question => question.id));
   const drift = (question: FormQuestion, change: FormsAnswerDrift["change"]): FormsAnswerDrift => ({ questionId: question.id, label: question.label, change });
   const drifts = before.flatMap(question => {
     if (!Object.hasOwn(values, question.id) || isUnanswered(question, values[question.id]!)) return [];
     const next = now.get(question.id);
-    if (next === undefined || !shown.has(question.id)) return [drift(question, "removed")];
+    if (next === undefined || (!shown.has(question.id) && wasShown.has(question.id))) return [drift(question, "removed")];
+    if (!shown.has(question.id)) return [];
     return asks(question) === asks(next) ? [] : [drift(next, "changed")];
   });
   return [...drifts, ...after.filter(question => !known.has(question.id) && shown.has(question.id)).map(question => drift(question, "added"))];

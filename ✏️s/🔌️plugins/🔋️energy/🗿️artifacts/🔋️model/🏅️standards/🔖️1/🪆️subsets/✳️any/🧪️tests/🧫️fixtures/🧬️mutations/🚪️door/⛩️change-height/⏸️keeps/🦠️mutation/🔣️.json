@@ -1,0 +1,5 @@
+{
+  "mutation": "changeDoorHeight",
+  "id": 7,
+  "newHeightM": 2.1
+}

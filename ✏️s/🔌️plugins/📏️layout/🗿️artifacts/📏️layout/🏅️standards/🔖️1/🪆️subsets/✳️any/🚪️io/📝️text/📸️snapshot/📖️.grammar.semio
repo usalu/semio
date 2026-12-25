@@ -25,7 +25,7 @@ doc-field = {"schema" "=" TEXT} | {"name" "=" TEXT} | {"grid" "=" grid-field+}
 
 grid-field = {"baseline-grid" "=" NUMBER} | {"baseline-offset" "=" NUMBER} | {"snap-to-baseline" "=" BOOL}
 paragraph-style = paragraph-style-field+
-paragraph-style-field = {"id" "=" TEXT} | {"name" "=" TEXT} | {"font-family" "=" TEXT} | {"font-size" "=" NUMBER} | {"font-weight" "=" UINT} | {"leading" "=" NUMBER} | {"tracking" "=" NUMBER} | {"alignment" "=" TEXT}
+paragraph-style-field = {"id" "=" TEXT} | {"name" "=" TEXT} | {"font-family" "=" TEXT} | {"font-size" "=" NUMBER} | {"font-weight" "=" UINT} | {"leading" "=" NUMBER} | {"tracking" "=" NUMBER} | {"alignment" "=" TEXT} | {"space-before" "=" NUMBER} | {"space-after" "=" NUMBER} | {"first-line-indent" "=" NUMBER} | {"left-indent" "=" NUMBER} | {"right-indent" "=" NUMBER} | {"list-kind" "=" TEXT} | {"list-marker" "=" TEXT}
 character-style = character-style-field+
 character-style-field = {"id" "=" TEXT} | {"name" "=" TEXT} | {"font-family" "=" TEXT} | {"font-size" "=" NUMBER} | {"font-weight" "=" UINT} | {"italic" "=" BOOL} | {"color" "=" rgba} | {"tracking" "=" NUMBER}
 story = story-field+
@@ -40,7 +40,7 @@ spread = spread-field+
 spread-field = {"id" "=" TEXT} | {"name" "=" TEXT} | {"page-ids" "=" "[" TEXT* "]"}
 page = page-field+
 page-field = {"id" "=" TEXT} | {"name" "=" TEXT} | {"spread-id" "=" TEXT} | {"parent-page-id" "=" TEXT} | {"width" "=" NUMBER} | {"height" "=" NUMBER}
-  | {"margins" "{" margin-field* "}"} | {"columns" "{" column-field* "}"} | guides | {"layer-ids" "=" "[" TEXT* "]"} | layers | frames | overrides
+  | {"margins" "{" margin-field* "}"} | {"columns" "{" column-field* "}"} | guides | {"layer-ids" "=" "[" TEXT* "]"} | layers | frames | overrides | groups
 margin-field = {"top" "=" NUMBER} | {"right" "=" NUMBER} | {"bottom" "=" NUMBER} | {"left" "=" NUMBER}
 column-field = {"count" "=" UINT} | {"gutter" "=" NUMBER}
 guides = "guides" "[" "x:NUM" "y:NUM" "width:NUM" "height:NUM" "]" "{" guide* "}"
@@ -49,6 +49,8 @@ layers = "layers" "[" "id:TEXT" "name:TEXT" "visible:BOOL" "locked:BOOL" "object
 layer = TEXT TEXT BOOL BOOL "[" TEXT* "]"
 overrides = "overrides" "[" "object-id:REF" "bounds:BLOCK" "visible:BOOL" "locked:BOOL" "]" "{" override* "}"
 override = TEXT {"{" bounds-field* "}"}? BOOL? BOOL?
+groups = "groups" "[" "id:TEXT" "name:TEXT" "parent-id:TEXT" "frame-ids:LIST" "]" "{" group* "}"
+group = TEXT TEXT TEXT "[" TEXT* "]"
 frames = "frames" "{" frame* "}"
 frame = card-frame | image-frame | rect-frame | text-frame
 card-frame = "card" frame-field* card-field*
@@ -57,7 +59,7 @@ rect-frame = "rect" frame-field* rect-field*
 text-frame = "text" frame-field* text-field*
 frame-field = {"id" "=" TEXT} | {"layer-id" "=" TEXT} | {"bounds" "{" bounds-field* "}"} | {"locked" "=" BOOL} | {"visible" "=" BOOL}
 rect-field = {"fill" "=" rgba} | {"stroke" "=" rgba}
-text-field = {"story-id" "=" TEXT} | {"thread-next" "=" TEXT} | {"columns" "=" UINT} | {"inset" "{" inset-field* "}"} | {"wrap-mode" "=" TEXT}
+text-field = {"story-id" "=" TEXT} | {"thread-next" "=" TEXT} | {"columns" "=" UINT} | {"inset" "{" inset-field* "}"} | {"wrap-mode" "=" TEXT} | {"vertical-align" "=" TEXT}
 card-field = {"card-kind" "=" TEXT} | {"content" "=" TEXT} | {"link-id" "=" TEXT}
 bounds-field = {"x" "=" NUMBER} | {"y" "=" NUMBER} | {"width" "=" NUMBER} | {"height" "=" NUMBER} | {"rotation" "=" NUMBER}
 inset-field = {"x" "=" NUMBER} | {"y" "=" NUMBER} | {"width" "=" NUMBER} | {"height" "=" NUMBER}

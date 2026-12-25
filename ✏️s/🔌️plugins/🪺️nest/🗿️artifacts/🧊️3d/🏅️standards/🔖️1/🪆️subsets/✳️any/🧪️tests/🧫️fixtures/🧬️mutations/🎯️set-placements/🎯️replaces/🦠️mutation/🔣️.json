@@ -1,0 +1,1 @@
+{"mutation":"setPlacements","placements":[{"partId":"b","copy":0,"containerId":"c","containerCopy":1,"pose":{"x":7.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false},{"partId":"a","copy":1,"containerId":"c","containerCopy":0,"pose":{"x":8.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}]}

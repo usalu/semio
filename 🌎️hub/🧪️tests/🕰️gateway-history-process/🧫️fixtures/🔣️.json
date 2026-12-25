@@ -1,0 +1,12 @@
+{
+  "edit": { "command": "renameFeature", "input": { "collection": "regions", "label": "Gateway" }, "locale": "en" },
+  "steps": [
+    { "name": "the author reads the approval and the own edit", "actor": "a", "tool": "history_get", "arguments": {}, "expect": { "listsApproval": true, "listsEdit": true } },
+    { "name": "the peer reads the same two edits", "actor": "b", "tool": "history_get", "arguments": {}, "expect": { "listsApproval": true, "listsEdit": true } },
+    { "name": "the peer has no conflict to decide", "actor": "b", "tool": "artifact_state", "arguments": { "facets": ["conflicts"] }, "expect": { "openConflicts": 0 } },
+    { "name": "the peer cannot withdraw the author's edit", "actor": "b", "tool": "history_apply", "arguments": { "verb": "undo" }, "expect": { "changed": false, "reason": "foreign-author" } },
+    { "name": "the author withdraws it", "actor": "a", "tool": "history_apply", "arguments": { "verb": "undo" }, "expect": { "changed": true } },
+    { "name": "the author restores it", "actor": "a", "tool": "history_apply", "arguments": { "verb": "redo" }, "expect": { "changed": true } },
+    { "name": "the peer still lists the approval", "actor": "b", "tool": "history_get", "arguments": {}, "expect": { "listsApproval": true } }
+  ]
+}

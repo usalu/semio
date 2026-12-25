@@ -82,7 +82,10 @@ export async function routeMediaFilesV1(ports: readonly MediaPortV1[], files: re
   const typed = (index: number): File => routes[index]!.mimeType === files[index]!.type ? files[index]! : new File([files[index]!], files[index]!.name, { type: routes[index]!.mimeType });
   return {
     groups: sorted.groups.map((group) => ({ port: group.port, files: group.files.map(typed) })),
-    refused: sorted.refused.map((index) => ({ file: files[index]!, maximumBytes: (routes[index] as { port: MediaPortV1 }).port.maximumBytes })),
+    refused: sorted.refused.map((index) => {
+      const { port, mimeType } = routes[index] as { port: MediaPortV1; mimeType: string };
+      return { file: files[index]!, maximumBytes: (mimeType.startsWith("image/") ? port.pictureMaximumBytes : undefined) ?? port.maximumBytes };
+    }),
     unrouted: sorted.unrouted.map((index) => files[index]!),
   };
 }

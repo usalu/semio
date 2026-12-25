@@ -1,0 +1,5 @@
+{"description":"Strip packing: ten squares, two per column.","seed":14,
+"parts":[{"outline":{"rectangle":[20,20]},"quantity":10,"rotation":{"step":90}}],
+"stock":[{"outline":{"rectangle":[500,50]}}],
+"rules":{"objective":"minimise-extent"},
+"expect":{"placed":10,"unplaced":0,"maxUsedLength":101}}

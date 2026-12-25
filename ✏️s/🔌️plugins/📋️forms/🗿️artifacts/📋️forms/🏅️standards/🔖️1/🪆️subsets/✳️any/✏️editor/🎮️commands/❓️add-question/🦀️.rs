@@ -36,3 +36,21 @@ pub fn plan(payload: &AddQuestion, spec: &FormsSnapshot, selected: &[String]) ->
     }
     Ok(Emit { artifact_mutations: vec![mutation], ..Default::default() })
 }
+
+/// 🌍️ Puts what `addStep`, `addBlock` and `dropQuestionKind` seeded into the author's language before it is stored.
+pub fn localize_seeds(mutations: &mut [FormMutation], german: bool) {
+    use crate::editor::forms::questions::{localize_seed_question, localized_seed};
+    for mutation in mutations {
+        match mutation {
+            FormMutation::CreateBlock(create) => localize_seed_question(&mut create.block, german),
+            FormMutation::CreateStep(create) => {
+                create.step.title = match create.step.title.strip_prefix("Step ") {
+                    Some(number) if german => format!("Schritt {number}"),
+                    _ => localized_seed(&create.step.title, german),
+                };
+                for block in &mut create.step.blocks { localize_seed_question(block, german); }
+            }
+            _ => {}
+        }
+    }
+}

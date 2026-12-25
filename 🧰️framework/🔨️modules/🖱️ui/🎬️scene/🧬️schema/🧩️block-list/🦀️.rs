@@ -72,7 +72,7 @@ impl FromValue for BlockListSelectionTarget {
 /// 🎛️ The domain-neutral controls a block preview can draw.
 pub const BLOCK_LIST_PREVIEW_CONTROLS:[&str;16]=["line","paragraph","number","choice","choices","menu","toggle","slider","date","time","color","file","scale","media","signature","grid"];
 /// 🎮️ The optional host events a plugin may declare it maps.
-pub const BLOCK_LIST_COMMANDS:[&str;10]=["renameBlock","renameStep","removeBlocks","moveBlocks","duplicateBlocks","duplicateStep","copyBlocks","cutBlocks","pasteBlocks","addBlockAt"];
+pub const BLOCK_LIST_COMMANDS:[&str;11]=["renameBlock","renameStep","removeBlocks","moveBlocks","duplicateBlocks","duplicateStep","copyBlocks","cutBlocks","pasteBlocks","addBlockAt","clipboard"];
 
 /// 🪟️ Rows a plugin delivers before the host has asked for a range.
 pub const BLOCK_LIST_WINDOW_ROWS:u32=60;

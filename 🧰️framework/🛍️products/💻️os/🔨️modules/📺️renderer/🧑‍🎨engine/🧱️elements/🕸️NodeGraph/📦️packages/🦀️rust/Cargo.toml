@@ -19,8 +19,8 @@ path = "🦀️.rs"
 [dependencies]
 semio-os-infinite-directed-presentation = { path = "../../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
-semio-framework-surface = { path = "../../../../../../../../../🔨️modules/🗺️surface/📦️packages/🦀️rust" }
-semio-os-infinite = { path = "../../../../../../♾️infinite/📦️packages/🦀️rust" }
+semio-framework-surface-node-graph = { path = "../../../../../../../../../🔨️modules/🗺️surface/🕸️node-graph/📦️packages/🦀️rust" }
+semio-os-infinite-board = { path = "../../../../../../♾️infinite/🎲️board/📦️packages/🦀️rust" }
 semio-os-infinite-board-dag-graph = { path = "../../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🕸️graph/📦️packages/🦀️rust" }
 semio-os-infinite-board-dag-host = { path = "../../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }

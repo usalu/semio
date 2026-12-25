@@ -1,5 +1,5 @@
 //! 🧪️ The shared answering fixtures run against the Rust core.
-use super::{acknowledged, apply_answer, draft_changes, drafts_from, navigate, pages, phase, render, Draft, DraftReason, AnswerState, Change, Command, Edit, Navigation, Phase};
+use super::{apply_answer, navigate, pages, phase, render, AnswerState, Change, Command, Edit, Navigation, Phase};
 use crate::playbook::PlaybookValues;
 use crate::schema::definition::{FormsDefinition, FormsSettings};
 use crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl;
@@ -105,39 +105,35 @@ fn messages() {
     }
 }
 
-fn draft(value: &Value) -> Draft {
-    Draft { question_id: text(value, "questionId").expect("questionId").to_string(), label: text(value, "label").expect("label").to_string(), kind: text(value, "kind").expect("kind").to_string(), value: member(value, "value").cloned().unwrap_or(Value::Null) }
-}
-
-fn entries(value: &Value) -> Vec<(String, Value)> {
-    member(value, "values").and_then(Value::as_object).expect("values").iter().map(|(key, value)| (key.to_string(), value.clone())).collect()
-}
-
-#[test]
-fn drafts_keep_what_the_respondent_saw_and_report_what_changed_since() {
-    let definition = definition();
-    for entry in list(&fixture(), "drafts") {
-        let drafts = drafts_from(&definition, list(entry, "before").iter().map(draft).collect(), &entries(entry));
-        assert_eq!(drafts, list(entry, "expect").iter().map(draft).collect::<Vec<_>>(), "{:?}", text(entry, "name"));
-        let changes: Vec<(String, DraftReason)> = draft_changes(&definition, &drafts).into_iter().map(|change| (change.question_id, change.reason)).collect();
-        let expected: Vec<(String, DraftReason)> = list(entry, "changes").iter().map(|change| (text(change, "questionId").expect("questionId").to_string(), if text(change, "reason") == Some("removed") { DraftReason::Removed } else { DraftReason::Changed })).collect();
-        assert_eq!(changes, expected, "{:?}", text(entry, "name"));
-        assert!(draft_changes(&definition, &acknowledged(&definition, drafts)).is_empty());
-    }
-}
-
-#[test]
-fn a_file_draft_never_carries_the_files_content() {
-    let fixture = fixture();
-    let case = member(&fixture, "fileDraft").expect("fileDraft");
-    let definition: FormsDefinition = typed(member(case, "definition").expect("definition"));
-    assert_eq!(drafts_from(&definition, Vec::new(), &entries(case)), list(case, "expect").iter().map(draft).collect::<Vec<_>>());
-}
-
 #[test]
 fn a_committed_text_input_value_is_read_from_either_transport() {
     for entry in list(&fixture(), "committed") {
         let joined = super::committed_text(&value_to_dsl(member(entry, "value").expect("value")));
         assert_eq!(joined.as_deref(), text(entry, "expect"), "{:?}", text(entry, "name"));
+    }
+}
+
+#[test]
+fn the_people_on_a_form_are_named_by_label_or_actor() {
+    let peer = |label: Option<&str>| semio_plugin::app::PeerPresence { color: None, surface: None, interaction: None, label: label.map(str::to_string), presence_pack: None };
+    let (ada, unnamed) = (peer(Some("Ada")), peer(None));
+    let peers = || [("actor-1", &ada), ("actor-2", &unnamed)].into_iter();
+    assert_eq!(super::also_here(peers(), false).as_deref(), Some("Also here: Ada, actor-2"));
+    assert_eq!(super::also_here(peers(), true).as_deref(), Some("Auch hier: Ada, actor-2"));
+    assert_eq!(super::also_here(std::iter::empty(), false), None);
+    assert!(super::selected_by(peers(), "fields").is_empty());
+}
+
+#[test]
+fn an_extension_the_host_cannot_offer_never_blocks() {
+    let fixture: semio_framework_pack_json::Value = semio_framework_pack_json::parse(include_str!("../../🧪️tests/🧫️fixtures/✅️validation/🔣️availability.json"), JsonMemberPolicy::Reject).unwrap();
+    let steps: Vec<crate::FormStep> = member(&fixture, "steps").and_then(Value::as_array).unwrap().iter().map(typed).collect();
+    for case in member(&fixture, "cases").and_then(Value::as_array).unwrap() {
+        let offered: Vec<String> = member(case, "offered").and_then(Value::as_array).unwrap().iter().filter_map(Value::as_str).map(str::to_string).collect();
+        let answers = values(case);
+        let found: Vec<(String, String)> = super::failures(&steps[0], &answers, &offered).into_iter().map(|failure| (failure.question_id, failure.code)).collect();
+        let expected: Vec<(String, String)> = member(case, "errors").and_then(Value::as_array).unwrap().iter().map(|error| (member(error, "questionId").and_then(Value::as_str).unwrap().to_string(), member(error, "code").and_then(Value::as_str).unwrap().to_string())).collect();
+        assert_eq!(found, expected);
+        answers.retire_cold();
     }
 }

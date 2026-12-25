@@ -59,12 +59,13 @@ The four failing `document-load-effects` tests were right: production code was m
 - `subscribeOperationTerminals` is new on the plugin handle. The runtime already saw the page on which an operation ends and told nobody.
 - Only programs running in this browser get this. The signed (hub) route still shows no task for the operation.
 
-## Failures left, not from this work
+## TypeScript rerun (2026-12-24)
 
-- `typed-result/fault-notices.test.ts`, 4 tests: they expect a fault page to end the operation waiting for it in more cases than the production code does. They fail the same way without my lines.
-- `host-effects/🎛️view-state-effects/🧪️tests/tool-notify.test.ts` cannot load: `notifyProgramToolChange` is not exported.
-- `plugin-runtime-suite`, 2 tests: "forwards an exact Wgpu bridge cancellation to the archive signal", "rejects narrowed, exhausted or malformed request identities".
-- `wgpu-typed-operation-reply`, 1 test: "splits one interactive job's reply into decodable frames and owed acknowledgements".
+The earlier "failures left" are resolved. Run the renderer files with `python3 T/run-renderer-suites.py` (`repo test-file`); the catch-all `T/installed-chrome-vitest.config.ts` also picks up `bun:test` files and helper modules and is not a usable whole-suite gate.
+
+- Product: a stale fault page now ends the waiting operation when it is accepted; an owned fault is thrown after the whole turn is read.
+- Product: the WGPU browser host sends the drop point as `at` again (a stale publish had replaced it with `x`/`y`, which the shell ignores).
+- Tests: `command-funnel` and `wgpu-typed-operation-reply` followed the current product contracts; `catalogue-drop` is now declared in the React Vitest config.
 
 ## Overwritten once
 

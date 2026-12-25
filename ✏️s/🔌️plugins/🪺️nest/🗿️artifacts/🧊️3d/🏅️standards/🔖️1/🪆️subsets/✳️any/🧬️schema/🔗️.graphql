@@ -1,0 +1,5 @@
+# 🧬️ nest3d artifact schema: the persisted packing problem and its placements are the artifact.
+
+type Nest3dArtifact {
+  snapshot: Nest3dSnapshot! @state(class: ARTIFACT)
+}

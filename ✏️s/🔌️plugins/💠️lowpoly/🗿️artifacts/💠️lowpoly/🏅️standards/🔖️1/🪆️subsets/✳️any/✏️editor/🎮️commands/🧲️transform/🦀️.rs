@@ -109,7 +109,11 @@ pub fn lowpoly_gumball_leaves(projection: &LowpolySnapshot, config: &LowpolyConf
     let pivot_kind = LowpolyPivot::read(config);
     if !matches!(doc.selection().mode.as_str(), "vertex" | "edge" | "face") {
         let named: Vec<&LowpolyObject> = projection.objects.iter().filter(|object| ctx.selected_object_ids().contains(&object.id)).collect();
-        let objects = if named.is_empty() { projection.objects.iter().filter(|object| object.id == doc.active_object_id()).collect() } else { named };
+        let chosen: Vec<&LowpolyObject> = if named.is_empty() { projection.objects.iter().filter(|object| object.id == doc.active_object_id()).collect() } else { named };
+        let objects: Vec<&LowpolyObject> = chosen.iter().copied().filter(|object| crate::object::unlocked(config, std::slice::from_ref(&object.id)).is_ok()).collect();
+        if let Some(held) = chosen.first().filter(|_| objects.is_empty()) {
+            crate::object::unlocked(config, std::slice::from_ref(&held.id))?;
+        }
         let last = ctx.selected_object_ids().last().and_then(|id| projection.objects.iter().find(|object| &object.id == id)).map(|object| object.transform.position.map(f64::from));
         return Ok(object_leaves(&objects, pivot_kind, last, motion));
     }
@@ -118,6 +122,7 @@ pub fn lowpoly_gumball_leaves(projection: &LowpolySnapshot, config: &LowpolyConf
         return Err(LowpolyFaultKind::SelectionEmpty.fault("the gumball needs selected vertices"));
     }
     let object_id = doc.active_object_id().to_string();
+    crate::object::unlocked(config, std::slice::from_ref(&object_id))?;
     let Some(mesh) = doc.object_index(&object_id).ok().and_then(|index| doc.mesh_at(index)) else { return Err(LowpolyFaultKind::MeshMissing.fault(object_id)) };
     let points: Vec<[f64; 3]> = vertex_ids.iter().filter_map(|&vertex| mesh.vertex_position(VertexId(vertex)).ok()).map(|position| position.0.map(f64::from)).collect();
     let last = doc.selection().ids.last().and_then(|id| {

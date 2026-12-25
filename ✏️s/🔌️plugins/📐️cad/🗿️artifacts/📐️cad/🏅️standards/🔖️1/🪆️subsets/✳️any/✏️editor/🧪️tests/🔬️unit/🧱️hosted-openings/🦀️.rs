@@ -13,8 +13,57 @@ use semio_s_artifact_stdio_semio_model::schema::snapshot::{ElementClass, ModelRe
 use store::snapshot::ArtifactPack;
 
 const WINDOW: &str = "cad-window-building";
-const DOOR_OPENING: f64 = 1.01 * 2.135 * 0.2;
+/// 🚪️ The door tool's own definition: its preset size and its standard opening widths.
+const PLACE_DOOR: &str = include_str!("../../../../📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🕹️interactions/🚪️placeDoor.json");
 const WINDOW_OPENING: f64 = 1.2 * 1.25 * 0.2;
+
+/// 🔎️ Every value of `key` and its object anywhere in `value`.
+fn visit(value: &serde_json::Value, each: &mut dyn FnMut(&serde_json::Map<String, serde_json::Value>)) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            each(fields);
+            fields.values().for_each(|inner| visit(inner, each));
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|inner| visit(inner, each)),
+        _ => {}
+    }
+}
+
+/// 🎚️ The constant the door tool assigns to the context field `field` when it starts.
+fn preset(field: &str) -> f64 {
+    let mut found = None;
+    visit(&serde_json::from_str(PLACE_DOOR).expect("placeDoor is JSON"), &mut |fields| {
+        if fields.get("mutation").and_then(serde_json::Value::as_str) == Some("assign") && fields.get("target").and_then(|target| target["segments"][0]["name"].as_str()) == Some(field) && fields.get("value").is_some_and(|value| value["kind"] == "const") {
+            found = found.or(fields["value"]["value"].as_f64());
+        }
+    });
+    found.unwrap_or_else(|| panic!("placeDoor presets {field}"))
+}
+
+/// 📏️ The standard opening widths the door tool steps through.
+fn listed_widths() -> Vec<f64> {
+    let mut widths: Vec<f64> = Vec::new();
+    visit(&serde_json::from_str(PLACE_DOOR).expect("placeDoor is JSON"), &mut |fields| {
+        if fields.get("function").and_then(serde_json::Value::as_str) != Some("item") {
+            return;
+        }
+        if let Some(listed) = fields.get("args").and_then(|args| args[0]["value"].as_array()) {
+            let listed: Vec<f64> = listed.iter().filter_map(serde_json::Value::as_f64).collect();
+            if widths.is_empty() && listed.contains(&preset("width")) {
+                widths = listed;
+            }
+        }
+    });
+    widths.sort_by(f64::total_cmp);
+    widths.dedup();
+    assert!(widths.len() > 1, "placeDoor lists its standard widths");
+    widths
+}
+
+/// 🧱️ The volume the preset door takes out of a 0.2 m wall.
+fn door_opening() -> f64 {
+    preset("width") * preset("height") * 0.2
+}
 
 async fn act(app: &mut CadFixtureApp, action: &str, args: Value) {
     let command = command_from_action(action, Some(&args));
@@ -103,7 +152,7 @@ async fn a_door_cuts_its_wall_in_place_as_one_undoable_edit() {
     assert_eq!(cut.elements[index].class, uncut.elements[index].class);
     assert_ne!(cut.elements[index].geometry, uncut.elements[index].geometry);
     assert!(cut.elements.len() > uncut.elements.len(), "the door parts arrive with the cut");
-    close_to(solid_volume(&app, &wall_id), uncut_volume - DOOR_OPENING);
+    close_to(solid_volume(&app, &wall_id), uncut_volume - door_opening());
 
     history(&mut app, "undo").await;
     assert_eq!(model(&app).await, uncut, "one undo restores the uncut wall and removes the parts");
@@ -112,7 +161,7 @@ async fn a_door_cuts_its_wall_in_place_as_one_undoable_edit() {
     history(&mut app, "redo").await;
     assert_eq!(model(&app).await, cut);
     assert_eq!(app.snapshot().expect("snapshot"), parent_cut);
-    close_to(solid_volume(&app, &wall_id), uncut_volume - DOOR_OPENING);
+    close_to(solid_volume(&app, &wall_id), uncut_volume - door_opening());
     close(&mut app);
 }
 
@@ -133,14 +182,14 @@ async fn a_cut_wall_keeps_its_opening_through_a_reload_and_a_step_round_trip() {
         let member = app.child_store("breps", &child_id).await.expect("topology member");
         SemioBrepSnapshot::decode_pack(&member.document_pack_bytes().await.expect("topology pack")).expect("topology reloads")
     };
-    close_to(topology_volume(&topology), uncut_volume - DOOR_OPENING);
+    close_to(topology_volume(&topology), uncut_volume - door_opening());
 
     let scene = cad_commit_scene(&parent, &app.test_child_content_view(), CadPaneId::Building);
     let mut kernel = Brep::new();
     let solids = scene.solids(&mut kernel, &wall_id);
     let export = export_solids_as(&mut kernel, &solids, "step", "wall").expect("step export");
     let imported = semio_s_artifact_cad_cad_io::import::deserializers::artifacts::step::v_ap214::any::deserialize_objects(export.data.as_str().expect("step text")).expect("step import").remove(0);
-    close_to(topology_volume(&imported.geometry), uncut_volume - DOOR_OPENING);
+    close_to(topology_volume(&imported.geometry), uncut_volume - door_opening());
     close(&mut app);
 }
 
@@ -177,7 +226,7 @@ async fn a_window_cuts_an_already_cut_wall() {
     door(&mut app, 101.0, 0.0).await;
     window(&mut app, 103.0, 0.0).await;
     assert_eq!(model(&app).await.elements.iter().filter(|element| element.id == wall_id).count(), 1);
-    close_to(solid_volume(&app, &wall_id), uncut_volume - DOOR_OPENING - WINDOW_OPENING);
+    close_to(solid_volume(&app, &wall_id), uncut_volume - door_opening() - WINDOW_OPENING);
     close(&mut app);
 }
 
@@ -187,7 +236,7 @@ async fn a_rotated_wall_and_a_scaled_wall_are_cut_by_the_same_opening() {
     let rotated = wall(&mut app, [100.0, 10.0], [104.0, 14.0]).await;
     let before = solid_volume(&app, &rotated);
     door(&mut app, 102.0, 12.0).await;
-    close_to(solid_volume(&app, &rotated), before - DOOR_OPENING);
+    close_to(solid_volume(&app, &rotated), before - door_opening());
 
     let scaled = wall(&mut app, [100.0, 20.0], [104.0, 20.0]).await;
     let command = CadCommand::ScaleSelection(scale_selection::ScaleSelection { object_ids: vec![scaled.clone()], sx: 1.5, sy: 1.0, sz: 1.0 });
@@ -195,7 +244,7 @@ async fn a_rotated_wall_and_a_scaled_wall_are_cut_by_the_same_opening() {
     settle(&mut app).await;
     let before = solid_volume(&app, &scaled);
     door(&mut app, 103.0, 20.0).await;
-    close_to(solid_volume(&app, &scaled), before - DOOR_OPENING);
+    close_to(solid_volume(&app, &scaled), before - door_opening());
     close(&mut app);
 }
 
@@ -275,7 +324,7 @@ async fn a_refused_opening_leaves_the_document_unchanged_and_the_tool_keeps_its_
     act(&mut app, "engagementSubmit", json!({})).await;
     click_at(&mut app, 102.0, 0.0).await;
     click_at(&mut app, 102.0, 0.0).await;
-    close_to(solid_volume(&app, &wall_id), 4.0 * 0.2 * 2.7 - DOOR_OPENING);
+    close_to(solid_volume(&app, &wall_id), 4.0 * 0.2 * 2.7 - door_opening());
     close(&mut app);
 }
 
@@ -298,4 +347,23 @@ async fn a_view_draws_the_new_edges_of_a_picked_wall_edge() {
     let runtime = CadPlayRuntime { engagement_session: Some(session), ..Default::default() };
     let view = CadPlayView::of(&snapshot, &children, runtime, CadInteractionSnapshot::default());
     assert!(drawn(view.runtime.engagement_session.as_ref().expect("session")) >= 4, "both borders and both ends of the fillet are drawn");
+    drop((view, children));
+    close(&mut app);
+}
+
+/// ⚖️ LAW: a door of each standard width takes exactly its own opening out of the wall.
+#[semio_framework_async_macros::async_test]
+async fn a_door_of_each_listed_width_cuts_its_own_opening() {
+    for width in listed_widths() {
+        let mut app = new_app().await;
+        let wall_id = wall(&mut app, [100.0, 0.0], [104.0, 0.0]).await;
+        let uncut = solid_volume(&app, &wall_id);
+        choose(&mut app, "building.building.placeDoor").await;
+        act(&mut app, "engagementInput", json!({ "value": format!("SetWidth{width}") })).await;
+        act(&mut app, "engagementSubmit", json!({})).await;
+        click_at(&mut app, 102.0, 0.0).await;
+        click_at(&mut app, 102.0, 0.0).await;
+        close_to(solid_volume(&app, &wall_id), uncut - width * preset("height") * 0.2);
+        close(&mut app);
+    }
 }

@@ -1,6 +1,7 @@
 #!/bin/zsh
 # 🔁️ Brings the serving copy `serve2` up to date: the wfc plugin and the site's web pieces from the live tree, the rest from the test copy `tree2`. Nothing is deleted.
-# Usage: site-sync.sh [--dry-run] [--web <path relative to the checkout>]…
+# Usage: site-sync.sh [--dry-run] [--tree2] [--web <path relative to the checkout>]…
+# `tree2` is copied only with --tree2: the framework of the serving copy is ported by hand, hunk by hunk, so by default its changes are only counted.
 # The wfc plugin from live, by content, without Cargo.lock files: live is the truth, `tree2` is synced editor by editor by the test runs.
 # Other Rust from `tree2`, by content: every *.rs, *.toml and *.wit, and a Cargo.lock that `tree2` changed since it was
 # last taken (site-release.sh may repair a lock of the copy). Other files only where `tree2` changed them since `serve-sync.sh` took them.
@@ -11,9 +12,10 @@ python3 -I - "$HOME/.cache/semio-wfc" /Users/ueli/Documents/semio "$@" <<'PY'
 import ctypes, hashlib, json, os, sys
 base, live, *options = sys.argv[1:]
 source, copy = f"{base}/tree2", f"{base}/serve2"
-dry, extra, rest = False, [], iter(options)
+dry, tree2, extra, rest = False, False, [], iter(options)
 for option in rest:
     if option == "--dry-run": dry = True
+    elif option == "--tree2": tree2 = True
     elif option == "--web": extra.append(next(rest))
     else: sys.exit("usage: site-sync.sh [--dry-run] [--web <path>]…")
 if not os.path.isdir(source) or not os.path.isdir(copy) or os.path.realpath(copy) != copy:
@@ -22,14 +24,25 @@ os_ = "🧰️framework/🛍️products/💻️os/🔨️modules"
 plugin = "✏️s/🔌️plugins/🀄️wfc/"
 web = ["✏️s/🧑‍💻dev/🎭️variants/🀄️wfc", f"{os_}/🧑‍💻dev/🌐️site", f"{os_}/🧑‍💻dev/⚙️engine", f"{os_}/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed",
        f"{os_}/🏪️store/👷️worker/📁️folder", f"{os_}/📺️renderer/🧑‍🎨engine/🧱️elements/🗃️browser-documents"] + extra
-# Half-published in `tree2`: its tiled map calls functions that only the live folder has.
-web.append("🧰️framework/🔨️modules/🗺️surface/🗺️tiled-map")
-web += ["🧰️framework/🔨️modules/🗺️surface/🧪️tests/🧫️fixtures/✏️map-editing", "🧰️framework/🔨️modules/🗺️surface/🧪️tests/🧫️fixtures/📏️map-measures",
-        f"{os_}/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost/🧪️tests/🧫️fixtures/🧾️attribution"]
 web.append(plugin.rstrip("/"))
 # Repaired live on 24 December (no `world` facade on wasip2); `tree2` is older.
 web.append(f"{os_}/♾️infinite/📦️packages/🦀️rust/🦀️.rs")
+# The shell imports tool-run symbols the older copy lacks.
+web.append("🧰️framework/📦️packages/🟦️typescript/⏯️tool-run")
+# The tiled map stays as built into the surface engine: `tree2` holds it half-published, and live is being extended further.
+frozen = "🧰️framework/🔨️modules/🗺️surface/🗺️tiled-map/"
 held = {"🌎️hub/Cargo.toml", "🌎️hub/Cargo.lock"}
+# The command fairness fix: ported into `serve2` by hand and held, so that later work on these files in `tree2` does not follow unasked.
+held |= {f"{os_}/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs", f"{os_}/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧱️components/🦀️.rs"}
+# Ported for the second link (closing cause 1, form values, toolbar): held until the sources they came from are the test copy's.
+held |= {"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/📤️ephemeral-one-item-publication/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🫧️transient/🧵️publication/🧬️native/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/📐️description/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🪧️panel-groups/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/📦️packages/🦀️rust/Cargo.toml", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🫧️transient/🧱️owner/📦️packages/🦀️rust/Cargo.toml"}
+# Ported for the second link (command after refusal, run headline): held, live has other changes in these files.
+held |= {"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📣️host-events/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📣️host-events/background.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🪧️panel-groups/🦀️.rs", "🧰️framework/🔨️modules/⏯️tool-run/🏷️actions-labels/🦀️.rs", "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs"}
+# Ported for the second link (reload of large documents, batch 1).
+held |= {"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🧍️idle-watch/🦀️.rs", "🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust/🦀️.rs"}
+# Ported for the second link (grant refusal text).
+held |= {"🧰️framework/🔨️modules/🧵️job/🛬️receiving/🪙️budget/🦀️.rs", "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🪙️budget/🧪️tests/🔣️.json", "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🪙️budget/🧪️tests/📐️.json", "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🪙️budget/🧪️tests/🟦️.ts"}
+held.add("🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧪️tests/🦀️.rs")
 scene = "🧊️preview/🧱️scene/🦀️.rs"
 skip = {".cache", "target", "node_modules", ".git", "dist", "📤️dist"}
 
@@ -56,9 +69,11 @@ def load(path):
 taken, locks = load(f"{base}/serve2-sync.json"), load(f"{base}/serve2-site-locks.json")
 if not taken:
     sys.exit("refused: serve2-sync.json is missing")
-plan, kept, stamps = [], [], {}
+plan, kept, stamps, adapt = [], [], {}, {}
 for path in files(source):
     name = os.path.relpath(path, source)
+    if name.startswith(frozen):
+        continue
     if name in held:
         state = os.lstat(path)
         if taken.get(name) not in (None, [state.st_size, state.st_mtime_ns]):
@@ -80,7 +95,15 @@ for path in files(source):
 for root in web:
     for path in files(f"{live}/{root}"):
         name = os.path.relpath(path, live)
-        if name.startswith(plugin) and (name.endswith("Cargo.lock") or ("/🧊️3d/" in name and name.endswith(scene))):
+        if name.startswith(plugin) and name.endswith("Cargo.lock"):
+            continue
+        if name.startswith(plugin) and "/🧊️3d/" in name and name.endswith(scene):
+            text = read(path)
+            if text.count(b"tone, color: None })))") != 2:
+                sys.exit(f"refused: {name} has {text.count(b'tone, color: None })))')} places of `tone, color: None` where 2 are expected")
+            adapted = text.replace(b"tone, color: None })))", b"tone })))")
+            if not os.path.isfile(f"{copy}/{name}") or read(f"{copy}/{name}") != adapted:
+                adapt[name] = adapted
             continue
         if not same(path, f"{copy}/{name}"):
             plan.append((path, name, "live"))
@@ -89,6 +112,11 @@ for root in web:
         if not os.path.exists(f"{live}/{name}"):
             kept.append(f"only in serve2, kept: {name}")
 
+if not tree2:
+    left = sum(origin == "tree2" for _, _, origin in plan)
+    plan = [row for row in plan if row[2] != "tree2"]
+    stamps = locks
+    kept.insert(0, f"{left} files of tree2 differ and are not taken (--tree2 takes them)")
 libc = ctypes.CDLL(None, use_errno=True)
 for path, name, origin in plan:
     target = f"{copy}/{name}"
@@ -106,6 +134,11 @@ for path, name, origin in plan:
     if origin == "tree2":
         state = os.lstat(path)
         taken[name] = [state.st_size, state.st_mtime_ns]
+for name, text in adapt.items():
+    print(("would adapt " if dry else "adapt ") + f"[live] {name}")
+    if not dry:
+        with open(f"{copy}/{name}", "wb") as handle:
+            handle.write(text)
 for line in kept[:20]:
     print(line)
 if not dry:

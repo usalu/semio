@@ -5,7 +5,7 @@ use crate::editor::gis3d::modes::view as view_mode;
 use crate::editor::gis3d::modes::view::windows::terrain;
 use crate::editor::gis3d::{artifact_panel, terrain_data};
 use crate::standards::v1::subsets::any::schema::mutations::GisTerrainMutation;
-use crate::standards::v1::subsets::any::io::text::snapshot::default_terrain_document;
+use crate::standards::v1::subsets::any::io::text::snapshot::{default_terrain_document, refit_terrain_camera_json};
 use crate::{GisTerrainSnapshot, GIS_3D_TERRAIN_SCHEMA};
 use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory, ToolJobFactoryError};
 use semio_plugin::app::InteractionView;
@@ -294,7 +294,7 @@ fn gis3d_window_mutation(command: &Gis3dCommand, snapshot: &GisTerrainSnapshot, 
     use terrain::config::{GisTerrainWindowConfigMutation, SetCamera, SetTerrainBrush, SetTerrainDisplay};
     let view = || view.ok_or_else(terrain::config::missing_window);
     let mutation = match command {
-        Gis3dCommand::SetCamera(payload) => terrain::config::addressed_camera(view()?, snapshot, &payload.camera_json)?,
+        Gis3dCommand::SetCamera(payload) => terrain::config::addressed_camera(view()?, snapshot, &payload.camera_json, &terrain::config::current(config).camera_json)?,
         Gis3dCommand::ConfigureTerrainBrush(payload) => {
             terrain::config::addressed(view()?, GisTerrainWindowConfigMutation::SetTerrainBrush(SetTerrainBrush { brush: Some(payload.settings()?) }))?
         }
@@ -302,7 +302,10 @@ fn gis3d_window_mutation(command: &Gis3dCommand, snapshot: &GisTerrainSnapshot, 
             let display = payload.apply(terrain::config::current(config).display.unwrap_or_default())?;
             terrain::config::addressed(view()?, GisTerrainWindowConfigMutation::SetTerrainDisplay(SetTerrainDisplay { display: Some(display) }))?
         }
-        Gis3dCommand::FitTerrainView(_) => terrain::config::addressed(view()?, GisTerrainWindowConfigMutation::SetCamera(SetCamera { camera_json: String::new() }))?,
+        Gis3dCommand::FitTerrainView(_) => {
+            let camera_json = refit_terrain_camera_json(&terrain::config::current(config).camera_json);
+            terrain::config::addressed(view()?, GisTerrainWindowConfigMutation::SetCamera(SetCamera { camera_json }))?
+        }
         _ => return Ok(None),
     };
     Ok(Some(mutation))
@@ -313,7 +316,7 @@ pub struct Gis3dCommandJobFactory {
 }
 
 impl Gis3dCommandJobFactory {
-    pub(crate) fn new(controller_id: &str) -> Self {
+    pub fn new(controller_id: &str) -> Self {
         Self { keys: GIS3D_RETAINED_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
     }
 
@@ -740,33 +743,33 @@ pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
         })
         .window_kind_interactions(terrain::GIS3D_PLAY_WINDOW_MAIN, vec![InteractionRef::new("features")])
         .action_with(ActionDefinition::new("setCamera", label("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
-        .action_with(ActionDefinition::new("configureTerrainBrush", label("Configure Terrain Brush", "Geländepinsel einstellen"), ActionKind::View, "configure-terrain-brush"))
+        .action_with(ActionDefinition::new("configureTerrainBrush", label("Configure Terrain Brush", "Geländepinsel einstellen"), ActionKind::View, "paintbrush"))
         .action_args("configureTerrainBrush", configure_terrain_brush::action_arguments())
-        .action_with(ActionDefinition::new("configureTerrainDisplay", label("Terrain Display", "Geländedarstellung"), ActionKind::View, "configure-terrain-display"))
+        .action_with(ActionDefinition::new("configureTerrainDisplay", label("Terrain Display", "Geländedarstellung"), ActionKind::View, "palette"))
         .action_args("configureTerrainDisplay", configure_terrain_display::action_arguments())
-        .action_with(ActionDefinition::new("fitTerrainView", label("Fit Terrain View", "Gelände einpassen"), ActionKind::View, "fit-terrain-view"))
-        .app_command("setExaggeration", label("Set Exaggeration", "Überhöhung festlegen"), "document", ActionKind::Mutation)
-        .app_command("clearElevationSource", label("Clear Elevation Source", "Höhenquelle entfernen"), "document", ActionKind::Mutation)
-        .app_command("createElevationGrid", label("Create Flat Grid", "Flaches Höhenraster erstellen"), "document", ActionKind::Mutation)
+        .action_with(ActionDefinition::new("fitTerrainView", label("Fit Terrain View", "Gelände einpassen"), ActionKind::View, "focus"))
+        .command(CommandDefinition::new("setExaggeration", label("Set Exaggeration", "Überhöhung festlegen"), "document", "scaling", ActionKind::Mutation))
+        .command(CommandDefinition::new("clearElevationSource", label("Clear Elevation Source", "Höhenquelle entfernen"), "document", "trash-2", ActionKind::Mutation))
+        .command(CommandDefinition::new("createElevationGrid", label("Create Flat Grid", "Flaches Höhenraster erstellen"), "document", "grid-3x3", ActionKind::Mutation))
         .command_args("createElevationGrid", create_elevation_grid::action_arguments())
-        .app_command("gradeTerrainRegion", label("Grade Region", "Region nivellieren"), "document", ActionKind::Mutation)
+        .command(CommandDefinition::new("gradeTerrainRegion", label("Grade Region", "Region nivellieren"), "document", "square-dashed", ActionKind::Mutation))
         .command_args("gradeTerrainRegion", grade_region::action_arguments())
-        .app_command("generateTerrainContours", label("Generate Terrain Contours", "Geländehöhenlinien erzeugen"), "document", ActionKind::Mutation)
+        .command(CommandDefinition::new("generateTerrainContours", label("Generate Terrain Contours", "Geländehöhenlinien erzeugen"), "document", "waypoints", ActionKind::Mutation))
         .command_args("generateTerrainContours", contours::action_arguments())
-        .app_command("addOverlayPosition", label("Add Position", "Position hinzufügen"), "document", ActionKind::Mutation)
-        .app_command("removeOverlayFeature", label("Remove Map Feature", "Kartenobjekt entfernen"), "document", ActionKind::Mutation)
-        .app_command("clearOverlays", label("Clear Map Features", "Kartenobjekte entfernen"), "document", ActionKind::Mutation)
-        .app_command("editOverlayShape", label("Edit Route or Region", "Route oder Fläche bearbeiten"), "document", ActionKind::Mutation)
-        .app_command("moveOverlayPosition", label("Move Position", "Position verschieben"), "document", ActionKind::Mutation)
-        .app_command("editElevation", label("Edit Elevation", "Höhe bearbeiten"), "document", ActionKind::Mutation)
-        .app_command(import_elevation::REQUEST_ACTION, label("Import Elevation Grid…", "Höhenraster importieren…"), "transfer", ActionKind::Shell)
-        .app_command(export_elevation_grid::ACTION, label("Export Elevation Grid…", "Höhenraster exportieren…"), "transfer", ActionKind::Shell)
-        .app_command(geojson::REQUEST_ACTION, label("Import GeoJSON Overlays…", "GeoJSON-Overlays importieren…"), "transfer", ActionKind::Shell)
-        .app_command(export_geojson::ACTION, label("Export GeoJSON Overlays…", "GeoJSON-Overlays exportieren…"), "transfer", ActionKind::Shell)
+        .command(CommandDefinition::new("addOverlayPosition", label("Add Position", "Position hinzufügen"), "document", "map-pin", ActionKind::Mutation))
+        .command(CommandDefinition::new("removeOverlayFeature", label("Remove Map Feature", "Kartenobjekt entfernen"), "document", "trash-2", ActionKind::Mutation))
+        .command(CommandDefinition::new("clearOverlays", label("Clear Map Features", "Kartenobjekte entfernen"), "document", "eraser", ActionKind::Mutation))
+        .command(CommandDefinition::new("editOverlayShape", label("Edit Route or Region", "Route oder Fläche bearbeiten"), "document", "pen-tool", ActionKind::Mutation))
+        .command(CommandDefinition::new("moveOverlayPosition", label("Move Position", "Position verschieben"), "document", "move", ActionKind::Mutation))
+        .command(CommandDefinition::new("editElevation", label("Edit Elevation", "Höhe bearbeiten"), "document", "terrain-3d", ActionKind::Mutation))
+        .command(CommandDefinition::new(import_elevation::REQUEST_ACTION, label("Import Elevation Grid…", "Höhenraster importieren…"), "transfer", "import", ActionKind::Shell))
+        .command(CommandDefinition::new(export_elevation_grid::ACTION, label("Export Elevation Grid…", "Höhenraster exportieren…"), "transfer", "export", ActionKind::Shell))
+        .command(CommandDefinition::new(geojson::REQUEST_ACTION, label("Import GeoJSON Overlays…", "GeoJSON-Overlays importieren…"), "transfer", "import", ActionKind::Shell))
+        .command(CommandDefinition::new(export_geojson::ACTION, label("Export GeoJSON Overlays…", "GeoJSON-Overlays exportieren…"), "transfer", "export", ActionKind::Shell))
         .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(geojson::FILE_ACTION, label("Load GeoJSON Overlays", "GeoJSON-Overlays laden"), "transfer", ActionKind::Mutation) })
         .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(import_elevation::FILE_ACTION, label("Load Elevation Grid", "Höhenraster laden"), "transfer", ActionKind::Mutation) })
-        .app_command(media::REQUEST_ACTION, label("Import Terrain File…", "Geländedatei importieren…"), "transfer", ActionKind::Shell)
-        .app_command(media::EXPORT_ACTION, label("Export Terrain File…", "Geländedatei exportieren…"), "transfer", ActionKind::Shell)
+        .command(CommandDefinition::new(media::REQUEST_ACTION, label("Import Terrain File…", "Geländedatei importieren…"), "transfer", "import", ActionKind::Shell))
+        .command(CommandDefinition::new(media::EXPORT_ACTION, label("Export Terrain File…", "Geländedatei exportieren…"), "transfer", "export", ActionKind::Shell))
         .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(media::FILE_ACTION, label("Load Terrain File", "Geländedatei laden"), "transfer", ActionKind::Mutation) })
         .command_args(media::EXPORT_ACTION, media::format_args())
         .command_args("editElevation", edit_elevation::action_arguments())

@@ -22,6 +22,7 @@ pub struct TerrainTileCounts {
     pub retrying: usize,
     pub stopped: bool,
     pub pick: bool,
+    pub stroke_limited: bool,
 }
 
 /// 🚥️ The terrain layer's current condition.
@@ -64,7 +65,7 @@ fn progress(status: TerrainLoadStatus, language: &str) -> String {
     let german = language == "de";
     let number = |value: usize| terrain_number(value as f64, 0, 0, language);
     match status {
-        TerrainLoadStatus::Engine => if german { "Gelände-Modul wird geladen…" } else { "Loading terrain engine…" }.to_owned(),
+        TerrainLoadStatus::Engine => if german { "Geländeansicht wird geladen…" } else { "Loading terrain view…" }.to_owned(),
         TerrainLoadStatus::Failed(_) => String::new(),
         TerrainLoadStatus::Tiles(TerrainTileCounts { total, loaded, failed, retrying, stopped, .. }) => {
             if loaded + failed >= total {
@@ -79,8 +80,8 @@ fn progress(status: TerrainLoadStatus, language: &str) -> String {
                 let count = number(retrying);
                 text.push(' ');
                 text.push_str(&match (german, retrying == 1) {
-                    (true, true) => format!("{count} Kachel wird erneut angefragt."),
-                    (true, false) => format!("{count} Kacheln werden erneut angefragt."),
+                    (true, true) => format!("{count} Kachel wird erneut geladen."),
+                    (true, false) => format!("{count} Kacheln werden erneut geladen."),
                     (false, true) => format!("Retrying {count} tile."),
                     (false, false) => format!("Retrying {count} tiles."),
                 });
@@ -97,25 +98,28 @@ fn alert(status: TerrainLoadStatus, language: &str) -> String {
         TerrainLoadStatus::Engine => String::new(),
         TerrainLoadStatus::Failed(failure) => {
             let (english, deutsch) = match failure {
-                TerrainLoadFailure::Data => ("The terrain description could not be read.", "Die Geländebeschreibung konnte nicht gelesen werden."),
-                TerrainLoadFailure::Engine => ("The terrain engine could not be started.", "Das Gelände-Modul konnte nicht gestartet werden."),
+                TerrainLoadFailure::Data => ("The terrain description could not be read. Reopen the terrain.", "Die Geländebeschreibung konnte nicht gelesen werden. Das Gelände erneut öffnen."),
+                TerrainLoadFailure::Engine => ("The terrain view could not be started. Try again.", "Die Geländeansicht konnte nicht gestartet werden. Erneut versuchen."),
                 TerrainLoadFailure::Grid => ("The elevation grid was rejected. Check its size and values.", "Das Höhenraster wurde abgelehnt. Größe und Werte prüfen."),
-                TerrainLoadFailure::Source => ("No elevation source is configured.", "Keine Höhenquelle ist konfiguriert."),
+                TerrainLoadFailure::Source => ("No elevation source is configured. Create or import an elevation grid.", "Keine Höhenquelle ist konfiguriert. Ein Höhenraster erstellen oder importieren."),
             };
             if german { deutsch } else { english }.to_owned()
         }
-        TerrainLoadStatus::Tiles(TerrainTileCounts { total, failed, pick, .. }) => {
+        TerrainLoadStatus::Tiles(TerrainTileCounts { total, failed, pick, stroke_limited, .. }) => {
             let mut parts = Vec::new();
             if failed > 0 {
                 let (count, total) = (number(failed), number(total));
                 parts.push(if german {
-                    format!("{count} von {total} Geländekacheln {} nicht geladen werden.", if failed == 1 { "konnte" } else { "konnten" })
+                    format!("{count} von {total} Geländekacheln {} nicht geladen werden. Zum Nachladen erneut versuchen.", if failed == 1 { "konnte" } else { "konnten" })
                 } else {
-                    format!("{count} of {total} terrain tiles could not be loaded.")
+                    format!("{count} of {total} terrain tiles could not be loaded. Retry to load them.")
                 });
             }
             if pick {
-                parts.push(if german { "Der Punkt unter dem Zeiger konnte nicht gelesen werden." } else { "The point under the pointer could not be read." }.to_owned());
+                parts.push(if german { "Der Punkt unter dem Zeiger konnte nicht gelesen werden. Den Zeiger bewegen und erneut versuchen." } else { "The point under the pointer could not be read. Move the pointer and try again." }.to_owned());
+            }
+            if stroke_limited {
+                parts.push(if german { "Der Pinselstrich ist zu groß. Verwende einen kleineren Radius oder einen kürzeren Strich." } else { "The brush stroke is too large. Use a smaller radius or a shorter stroke." }.to_owned());
             }
             parts.join(" ")
         }

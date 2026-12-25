@@ -32,8 +32,8 @@ pub const FIT_VIEW_ACTION_ID: &str = "fitTerrainView";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-fn view_action(id: &str, label: LocalizedLabel, description: LocalizedLabel, args: Vec<ActionArgDef>) -> ActionDefinition {
-    let mut action = ActionDefinition::bounded_catalog(id, label, ActionKind::View).describe(description).with_args(args);
+fn view_action(id: &str, icon: &str, label: LocalizedLabel, description: LocalizedLabel, args: Vec<ActionArgDef>) -> ActionDefinition {
+    let mut action = ActionDefinition::new(id, label, ActionKind::View, icon).describe(description).with_args(args);
     action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
     action
 }
@@ -47,12 +47,14 @@ pub fn actions() -> Vec<ActionDefinition> {
     vec![
         view_action(
             SET_CAMERA_ACTION_ID,
+            "camera",
             LocalizedLabel::native("Set Camera", "Kamera festlegen"),
             LocalizedLabel::native("Sets the terrain window camera.", "Legt die Kamera des Geländefensters fest."),
             vec![ActionArgDef::text("camera", LocalizedLabel::native("Camera", "Kamera")).required()],
         ),
         view_action(
             CONFIGURE_DISPLAY_ACTION_ID,
+            "palette",
             LocalizedLabel::native("Terrain Display", "Geländedarstellung"),
             LocalizedLabel::native("Chooses elevation, slope, aspect or hillshade colouring, the colour ramp and the hillshade sun for this terrain window.", "Wählt für dieses Geländefenster die Färbung nach Höhe, Hangneigung, Exposition oder Schummerung, den Farbverlauf und den Sonnenstand der Schummerung."),
             vec![
@@ -64,6 +66,7 @@ pub fn actions() -> Vec<ActionDefinition> {
         ),
         view_action(
             FIT_VIEW_ACTION_ID,
+            "focus",
             LocalizedLabel::native("Fit Terrain View", "Gelände einpassen"),
             LocalizedLabel::native("Resets this window's camera to frame the whole terrain.", "Setzt die Kamera dieses Fensters zurück, sodass das gesamte Gelände sichtbar ist."),
             Vec::new(),

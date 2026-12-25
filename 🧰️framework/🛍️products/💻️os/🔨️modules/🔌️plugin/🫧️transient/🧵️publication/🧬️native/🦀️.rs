@@ -122,6 +122,12 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> Preparation<P,M>{
   })();Exit::settle(effect,result)}
 }
 impl<P:Send+Sync+'static,M:Send+Sync+'static> store::ArtifactEphemeralOneItemPreparation<P,M> for Preparation<P,M>{
+ fn has_pending_receiving_recovery(&self)->bool{self.native.as_ref().is_some_and(ArtifactDerivedOperation::pending_receiving_recovery)}
+ fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.native.as_ref().and_then(ArtifactDerivedOperation::pending_receiving_demand)}
+ fn finish_receiving_recovery(&mut self,body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+  let Some(owner)=self.native.as_mut()else{return semio_framework_value::RetainedWorkOutcome{result:Err(invalid("ephemeral native preparation has no pending receiving recovery").into()),work:0}};
+  let turn=owner.recover_receiving(body,control);semio_framework_value::RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work}
+ }
  fn advance(&mut self,grant:store::os_store::one_item::ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value::NativeDecodeControl<'_>)->Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep,ValueError>{
   use store::os_store::one_item::ArtifactStoreOneItemPreparationStep as Step;
   if self.closing||!grant.permits_one(){return Ok(Step::Blocked);}

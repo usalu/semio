@@ -85,10 +85,8 @@ const UV_WELD: f64 = 1e-12;
 /// 📏 Curvature-adaptive point count for one coedge's boundary contribution: with `coarse_pcurves` a
 /// straight UV p-curve needs a point per `π/4` of `u` (so periodic unwrapping never jumps a seam) and no
 /// more; exact 2 for a straight 3D `Line`, chordal-deviation-derived for `Circle`/`Ellipse` (their own radius, or the
-/// major radius as a conservative upper bound for an ellipse's tighter minor-axis curvature), a
-/// generously fine fixed count for `Nurbs` (no cheap closed-form curvature here; this file's
-/// quadrature is not performance-critical enough to warrant the recursive bisection tessellation's
-/// `sample_curve_adaptive` uses).
+/// major radius as a conservative upper bound for an ellipse's tighter minor-axis curvature),
+/// [`spline_segment_count`] for `Nurbs`, never more than twice its control points.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn coedge_sample_count(body: &Body, co: &semio_framework_3d_brep_representation::topology::Coedge, chord_tol: f64, coarse_pcurves: bool) -> usize {
     if let (true, Some(semio_framework_3d_brep_curve::Curve2::Line { dir, .. })) = (coarse_pcurves, co.pcurve.and_then(|id| body.curves2.get(id))) {
@@ -103,9 +101,24 @@ pub fn coedge_sample_count(body: &Body, co: &semio_framework_3d_brep_representat
         Curve3::Line { .. } => return 2,
         Curve3::Circle { radius, .. } => *radius,
         Curve3::Ellipse { major_radius, .. } => *major_radius,
-        Curve3::Nurbs { controls, .. } => return (controls.len() * 2).clamp(32, 8192),
+        Curve3::Nurbs { controls, .. } => return (spline_segment_count(curve, edge.range, chord_tol) + 1).min((controls.len() * 2).clamp(32, 8192)).max(32),
     };
     segments_for_chord_deviation(radius, arc_range, chord_tol) + 1
+}
+
+/// 📏 Probes along a spline from which its length and total turn are read.
+const SPLINE_PROBES: usize = 256;
+
+/// 📏 Segment count that keeps the chords of a spline within `deflection` of it: an arc of length `L` turning by `θ` in
+/// `n` chords sags `Lθ / (8n²)`, so a marched intersection curve with thousands of control points is sampled by its bend,
+/// not by its control count (the area triangulation costs the square of the point count).
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn spline_segment_count(curve: &Curve3, (t0, t1): (f64, f64), deflection: f64) -> usize {
+    let points: Vec<Pnt3> = (0..=SPLINE_PROBES).map(|i| curve.eval(t0 + (t1 - t0) * i as f64 / SPLINE_PROBES as f64)).collect();
+    let chords: Vec<Vec3> = points.windows(2).map(|pair| pair[1] - pair[0]).collect();
+    let length: f64 = chords.iter().map(|chord| chord.norm()).sum();
+    let turn: f64 = chords.windows(2).map(|pair| pair[0].cross(pair[1]).norm().atan2(pair[0].dot(pair[1]))).sum();
+    ((length * turn / (8.0 * deflection.max(1e-12))).sqrt().ceil() as usize).max(1)
 }
 
 /// 📏 Exact segment count for a circular arc of `radius` spanning `arc_range` radians so the chord

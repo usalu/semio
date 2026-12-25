@@ -115,13 +115,13 @@ export async function runSignedLayoutOriginalJourneyV1({ appOrigin, session, spa
     writeFileSync(join(outDir, "issuing.png"), png);
     record("signed-original-painted", { frameId, issuePage, otherPage, paint, windowId });
     stage = "svg";
-    const svgDownload = await awaitLayoutDownload(page, "exportSvg", () => command("exportSvg", "Export Svg"));
+    const svgDownload = await awaitLayoutDownload(page, "exportSvg", () => command("exportSvg", "Export SVG"));
     assert.equal(await svgDownload.failure(), null); assert.ok(svgDownload.suggestedFilename().endsWith(".svg"));
     const svgPath = join(outDir, "original.svg"); await svgDownload.saveAs(svgPath);
     const svgBytes = readFileSync(svgPath);
     const svg = await validateMedia("svg", svgBytes, 1, { original: { bytes: original, mime: fixture.mime } });
     record("signed-original-svg", { frameId, ...svg, sha256: createHash("sha256").update(svgBytes).digest("hex") });
-    for (const [format, action, label] of [["png", "exportPng", "Export Png"], ["pdf", "exportPdf", "Export Pdf"]]) {
+    for (const [format, action, label] of [["png", "exportPng", "Export PNG"], ["pdf", "exportPdf", "Export PDF"]]) {
       stage = format;
       const exported = await awaitLayoutDownload(page, action, () => command(action, label));
       assert.equal(await exported.failure(), null); assert.ok(exported.suggestedFilename().endsWith("." + format));

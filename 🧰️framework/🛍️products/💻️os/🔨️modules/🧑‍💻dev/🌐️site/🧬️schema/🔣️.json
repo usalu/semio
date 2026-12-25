@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/os/dev/site/schema.json",
   "title": "PlaygroundSiteV1",
-  "description": "A plugin's static site: one build of its playground serves a start page and one address per editor.",
+  "description": "A plugin's static site: one build of its playground serves a start page and one address per editor; a site with one editor serves it at the root.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "title", "purpose", "icon", "budgetBytes", "editors"],
@@ -26,7 +26,7 @@
           "name": { "$ref": "#/$defs/SiteTextsV1" },
           "purpose": { "$ref": "#/$defs/SiteTextsV1" },
           "picture": { "$ref": "#/$defs/SitePictureV1" },
-          "example": { "type": "string", "description": "The example the picture shows; its card opens it.", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+          "example": { "type": "string", "description": "The example the picture shows; its card and its editor page open it.", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
         }
       }
     }

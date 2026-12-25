@@ -1,0 +1,12 @@
+{
+  "model": {
+    "pv_systems": {
+      "modified": [
+        {
+          "id": 300,
+          "faiman_heat_loss_constant_w_m2k": 29.0
+        }
+      ]
+    }
+  }
+}

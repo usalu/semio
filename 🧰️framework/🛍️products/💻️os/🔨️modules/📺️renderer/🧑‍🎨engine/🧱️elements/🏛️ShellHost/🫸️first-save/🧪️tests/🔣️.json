@@ -1,0 +1,45 @@
+{
+  "inputs": [
+    {
+      "name": "drawing",
+      "kind": "mutation",
+      "file": false,
+      "waits": true
+    },
+    {
+      "name": "pasting",
+      "kind": "clipboard",
+      "file": false,
+      "waits": true
+    },
+    {
+      "name": "undoing",
+      "kind": "history",
+      "file": false,
+      "waits": true
+    },
+    {
+      "name": "dropping a file",
+      "kind": null,
+      "file": true,
+      "waits": true
+    },
+    {
+      "name": "moving the view",
+      "kind": "view",
+      "file": false,
+      "waits": false
+    },
+    {
+      "name": "cancelling an operation",
+      "kind": null,
+      "file": false,
+      "waits": false
+    }
+  ],
+  "order": [
+    "running work ended",
+    "attached",
+    "held change ran"
+  ]
+}

@@ -1,5 +1,9 @@
 {
  "budgetSeconds": 30,
+ "named": [
+  {"on": "g1-m10", "queueMilliseconds": [30000]},
+  {"on": "any", "queueMilliseconds": [null]}
+ ],
  "reasons": {
   "decline": "No compatible worker can accept this action (15 workers, 3 compatible (pinned to g1-m11), 7 with headroom, 0 eligible; g1-m11 excluded by not-serving)",
   "refused": {
@@ -17,6 +21,11 @@
    "bare": "kein Worker konnte die Operation übernehmen: kein Worker hatte innerhalb von 30 s Platz"
   }
  },
+ "load": [
+  {"name": "candidates that are all absent leave none", "candidates": ["g1-m03", "g1-m13"], "states": {"g1-m03": "absent", "g1-m13": "absent"}, "ageSeconds": 1},
+  {"name": "an absent mark in an old row is believed", "candidates": ["g1-m10", "g1-m11"], "states": {"g1-m10": "absent", "g1-m11": "idle"}, "ageSeconds": 99},
+  {"name": "a machine without a row stays", "candidates": ["g1-m05", "g1-m11"], "states": {"g1-m11": "idle"}, "ageSeconds": 1}
+ ],
  "scenarios": [
   {
    "name": "every refusal momentary: waits in the scheduler queue",
@@ -60,10 +69,7 @@
   },
   {
    "name": "only permanent exclusions fail at once",
-   "declines": [
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)",
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)"
-   ],
+   "declines": ["No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by platform)", "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)"],
    "queued": false,
    "en": null,
    "de": null
@@ -97,6 +103,8 @@
    "en": null,
    "de": null
   },
+  {"name": "an absent candidate beside a permanent exclusion does not prevent asking any worker", "queued": true, "declines": ["No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)", "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)"], "en": null, "de": null},
+{"name": "the only candidate is absent: any worker is still asked", "queued": true, "declines": ["No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m13), 3 with headroom, 0 eligible; g1-m13 excluded by absent)"], "en": null, "de": null},
   {
    "name": "a refusal after acceptance carries the worker's own message to the requester, who prints it in full",
    "declines": [

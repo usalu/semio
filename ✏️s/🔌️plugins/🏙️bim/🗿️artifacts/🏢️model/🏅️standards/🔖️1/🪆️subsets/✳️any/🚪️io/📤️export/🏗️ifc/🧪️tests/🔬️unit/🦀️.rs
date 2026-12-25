@@ -316,3 +316,13 @@ fn a_model_of_new_work_writes_no_phase_row() {
     let document = document(&model);
     assert!(rows(&document, "IFCPROPERTYSINGLEVALUE").iter().all(|(_, args)| string(args, 0).as_deref() != Some("Phase")));
 }
+
+#[test]
+fn a_wall_sweep_of_a_family_profile_is_written_with_its_body_and_keeps_naming_the_family() {
+    let model: ModelSnapshot = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the trim decodes");
+    let (bytes, notes) = export_ifc2x3(&model).expect("the trim exports");
+    assert!(!format!("{notes:?}").contains("sweep-rhs"), "{notes:?}");
+    let document = codec::decode_document(&bytes).expect("IFC parse");
+    assert!(rows(&document, "IFCMEMBER").into_iter().any(|(_, args)| args.get(2).and_then(Part21Value::as_str).is_some_and(|name| name.contains("Rail"))), "the sweep is a member");
+    assert!(String::from_utf8_lossy(&bytes).contains("fam-rhs"), "the profile property names the family");
+}

@@ -1,0 +1,192 @@
+{
+ "grantMegabytes": 3072,
+ "floorMegabytes": 3276,
+ "runs": [
+  {
+   "name": "within the grant on a short machine",
+   "samples": [
+    {
+     "usedMegabytes": 3000,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3000,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3000,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3000,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3000,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    }
+   ],
+   "stoppedAt": null
+  },
+  {
+   "name": "inside the tolerance",
+   "samples": [
+    {
+     "usedMegabytes": 3379,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3379,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3379,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3379,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 3379,
+     "availableMegabytes": 1500,
+     "pressure": "normal"
+    }
+   ],
+   "stoppedAt": null
+  },
+  {
+   "name": "above the grant on a roomy machine",
+   "samples": [
+    {
+     "usedMegabytes": 9000,
+     "availableMegabytes": 9000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 9000,
+     "availableMegabytes": 9000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 9000,
+     "availableMegabytes": 9000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 9000,
+     "availableMegabytes": 9000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 9000,
+     "availableMegabytes": 9000,
+     "pressure": "normal"
+    }
+   ],
+   "stoppedAt": null
+  },
+  {
+   "name": "above the grant, the floor eaten",
+   "samples": [
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    }
+   ],
+   "stoppedAt": 2
+  },
+  {
+   "name": "above the grant under critical pressure",
+   "samples": [
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 5000,
+     "pressure": "critical"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 5000,
+     "pressure": "critical"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 5000,
+     "pressure": "critical"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 5000,
+     "pressure": "critical"
+    }
+   ],
+   "stoppedAt": 2
+  },
+  {
+   "name": "one calm sample starts over",
+   "samples": [
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 2000,
+     "availableMegabytes": 6000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    },
+    {
+     "usedMegabytes": 4000,
+     "availableMegabytes": 2000,
+     "pressure": "normal"
+    }
+   ],
+   "stoppedAt": 5
+  }
+ ]
+}

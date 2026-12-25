@@ -15,9 +15,14 @@ pub enum LayoutExternalDrawingFormat{Svg,Dxf,Dwg}
 pub enum LayoutImportSourcePlan{Document{document:LayoutSnapshot,drawing_sources:Vec<PendingDrawingSource>},External{format:LayoutExternalDrawingFormat,source:Vec<u8>,name:String}}
 
 
+/// 📥️ The largest file an import reads.
 pub const MAX_INTERCHANGE_BYTES: usize = 8 << 20;
-pub const MAX_INTERCHANGE_PAGES: usize = 64;
-pub const MAX_INTERCHANGE_ITEMS: usize = 16_384;
+/// 📚️ The content a document may carry through interchange: story text, previews and card content together.
+pub const MAX_INTERCHANGE_CONTENT_BYTES: usize = 1 << 30;
+/// 📤️ The largest file an export writes.
+pub const MAX_INTERCHANGE_OUTPUT_BYTES: usize = 256 << 20;
+pub const MAX_INTERCHANGE_PAGES: usize = 512;
+pub const MAX_INTERCHANGE_ITEMS: usize = 524_288;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InterchangeDiagnostic { pub code: String, pub message: String, pub subject: Option<String> }
 #[derive(Clone, Debug, PartialEq)]
@@ -39,7 +44,7 @@ fn document(name: &str) -> LayoutSnapshot {
 }
 fn page(id: String, width: f64, height: f64) -> Page {
     let layer_id = format!("layer-{id}");
-    Page { background_drawing:None,name: id.clone(), id, spread_id: "spread-1".into(), parent_page_id: None, width, height, margins: PageMargins { top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 }, columns: PageColumns { count: 1, gutter: 0.0 }, guides: Vec::new(), layer_ids: vec![layer_id.clone()], layers: vec![Layer { id: layer_id, name: "Content".into(), visible: true, locked: false, object_ids: Vec::new() }], frames: Vec::new(), overrides: Vec::new() }
+    Page { groups: Vec::new(), background_drawing:None,name: id.clone(), id, spread_id: "spread-1".into(), parent_page_id: None, width, height, margins: PageMargins { top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 }, columns: PageColumns { count: 1, gutter: 0.0 }, guides: Vec::new(), layer_ids: vec![layer_id.clone()], layers: vec![Layer { id: layer_id, name: "Content".into(), visible: true, locked: false, object_ids: Vec::new() }], frames: Vec::new(), overrides: Vec::new() }
 }
 fn finish_document(doc: &mut LayoutSnapshot) {
     doc.spreads = vec![Spread { id: "spread-1".into(), name: "Spread 1".into(), page_ids: doc.pages.iter().map(|page| page.id.clone()).collect() }];
@@ -50,12 +55,12 @@ fn text_frame(doc: &mut LayoutSnapshot, page: &mut Page, content: String) {
     let frame_id = format!("text-{}", page.id);
     doc.stories.push(TextStory { id: story_id.clone(), content, style_runs: Vec::new() });
     page.layers[0].object_ids.push(frame_id.clone());
-    page.frames.push(Frame::Text { id: frame_id, layer_id: page.layer_ids[0].clone(), bounds: LayoutBounds { x: 0.0, y: 0.0, width: page.width, height: page.height, rotation: 0.0 }, story_id, thread_next: None, columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, wrap_mode: "none".into(), locked: None, visible: None });
+    page.frames.push(Frame::Text { id: frame_id, layer_id: page.layer_ids[0].clone(), bounds: LayoutBounds { x: 0.0, y: 0.0, width: page.width, height: page.height, rotation: 0.0 }, story_id, thread_next: None, columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, wrap_mode: "none".into(), locked: None, visible: None, vertical_align: None });
 }
 fn admit_document(doc: &LayoutSnapshot) -> Result<(), String> {
     if doc.pages.len() > MAX_INTERCHANGE_PAGES || doc.pages.iter().map(|page| page.frames.len()).sum::<usize>() > MAX_INTERCHANGE_ITEMS { return Err("layout.interchange.item-limit".into()); }
     let bytes=doc.stories.iter().map(|story|story.content.len()).chain(doc.links.iter().map(|link|link.proxy_data_url.as_ref().map_or(0,String::len))).try_fold(0usize,|total,length|total.checked_add(length)).ok_or("layout.interchange.byte-limit")?;
-    if bytes>MAX_INTERCHANGE_BYTES{return Err("layout.interchange.byte-limit".into());}
+    if bytes>MAX_INTERCHANGE_CONTENT_BYTES{return Err("layout.interchange.byte-limit".into());}
     for page in &doc.pages { check_dimensions(page.width, page.height)?; }
     Ok(())
 }
@@ -94,6 +99,9 @@ pub fn export_losses(doc: &LayoutSnapshot, format: &str) -> Vec<InterchangeDiagn
     if matches!(format, "svg" | "png" | "dxf" | "dwg") {
         losses.extend(doc.pages.iter().filter(|page| page.layers.len() > 1).map(|page| loss("layout.export.layers-flattened", Some(&page.id))));
     }
+    if format == "idml" {
+        losses.extend(doc.pages.iter().filter(|page| page.groups.iter().any(|group| !idml::expressible(page, &group.id))).map(|page| loss("layout.export.groups-labelled", Some(&page.id))));
+    }
     if matches!(format, "dxf" | "dwg" | "step" | "stp") {
         let shown = |id: &str| doc.parent_pages.iter().flat_map(|parent| &parent.frames).chain(doc.pages.iter().flat_map(|page| &page.frames)).any(|frame| matches!(frame, semio_s_artifact_layout_layout_model::Frame::Image { link_id, .. } if link_id == id));
         losses.extend(doc.links.iter().filter(|link| linked_picture(Some(link)).is_some() && shown(&link.id)).map(|link| loss("layout.export.image-dropped", Some(&link.id))));
@@ -116,7 +124,7 @@ pub fn export_document(format: &str, doc: &LayoutSnapshot, control: &mut Interch
         _ => Err(format!("layout.interchange.unknown-format:{format}")),
     }?;
     result.diagnostics.extend(export_losses(doc, format));
-    if result.value.len() > MAX_INTERCHANGE_BYTES { return Err("layout.interchange.byte-limit".into()); }
+    if result.value.len() > MAX_INTERCHANGE_OUTPUT_BYTES { return Err("layout.interchange.byte-limit".into()); }
     checkpoint(control, doc.pages.len(), doc.pages.len())?;
     Ok(result)
 }

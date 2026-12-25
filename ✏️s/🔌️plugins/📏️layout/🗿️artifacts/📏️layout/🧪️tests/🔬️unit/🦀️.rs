@@ -9,6 +9,21 @@ fn layout_declaration_registers_schema_children() {
     assert!(declaration.child_slots.iter().any(|slot| slot.name == "backgroundDrawing"));
 }
 
+/// 🛂️ The plugin refuses to assemble when a registered conversion of this artifact has no declared route.
+#[test]
+fn every_registered_conversion_is_declared() {
+    let definition = crate::definition().expect("Layout definition");
+    let declared: Vec<&str> = definition.capabilities().flat_map(|capability| capability.claims()).map(|claim| claim.value()).collect();
+    for entry in semio_s_artifact_layout_layout_io::io_registry::entries() {
+        for source in entry.reads.iter().filter(|source| source.artifact_kind == "s.layout.layout" && entry.writes.artifact_kind != "s.layout.layout") {
+            let dialect = |dialect: &semio_framework_artifact_reference::Dialect| format!("{}@{}/{}", dialect.artifact_kind, dialect.standard.0, dialect.subset.0);
+            let (from, into) = (dialect(source), dialect(&entry.writes));
+            let route = format!("{}:{from}{}:{into}", from.len(), into.len());
+            assert!(declared.contains(&route.as_str()), "undeclared conversion {route}");
+        }
+    }
+}
+
 #[test]
 fn page_edge_reads_only_the_paid_original_member() {
     use semio_s_artifact_layout_layout_model::drawing_member::source::page_drawing_edge_at;
@@ -52,6 +67,7 @@ async fn frame_helpers_report_id_bounds_kind_and_visibility() {
         columns: 1,
         inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
         wrap_mode: "box".into(),
+        vertical_align: None,
     };
     assert_eq!(text.kind_str(), "text");
 

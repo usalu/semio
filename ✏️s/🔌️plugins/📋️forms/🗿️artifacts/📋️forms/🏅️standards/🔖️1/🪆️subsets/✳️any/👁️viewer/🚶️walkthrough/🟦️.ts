@@ -1,4 +1,5 @@
 /** 🚶️ The read-only walk through a form: its screens, the chunks of long questions, the position and the conditions in words. Twin of `🦀️.rs`. */
+import { formatFormula } from "../../🧬️schema/📝️definition/🧮️formula/🟦️.ts";
 import type { DslValue, FormExpr, FormQuestion } from "../../🧬️schema/🧱️form-model/🟦️.ts";
 import type { FormsDefinition } from "../../🧬️schema/📝️definition/🟦️.ts";
 
@@ -69,6 +70,7 @@ export function describeCondition(definition: FormsDefinition, expr: FormExpr, g
     case "contains": return compare(expr.left, expr.right, "contains", (a, b) => `${a} ${b} enthält`);
     case "and": return expr.items.length === 0 ? truth(true) : expr.items.map(nested).join(german ? " und " : " and ");
     case "or": return expr.items.length === 0 ? truth(false) : expr.items.map(nested).join(german ? " oder " : " or ");
+    case "add": case "subtract": case "multiply": case "divide": case "concat": return formatFormula(expr) ?? "";
     case "not":
       if (expr.expr.kind === "eq") return compare(expr.expr.left, expr.expr.right, "is not", (a, b) => `${a} nicht ${b} ist`);
       if (expr.expr.kind === "truthy") return answered(expr.expr.expr, true);

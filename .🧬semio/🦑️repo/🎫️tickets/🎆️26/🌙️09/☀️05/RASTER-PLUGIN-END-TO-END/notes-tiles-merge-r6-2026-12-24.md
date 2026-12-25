@@ -199,3 +199,7 @@ restore on landing: the lopdf dev-dependency, its tests and lock entry stay as i
 ## Landing note from content (2026-12-24)
 
 Live got the real mounts at 15:42/15:46 (ShellHost, core, shell-uri-documents). `lost-mounts-on-l3.patch` is only a stopgap: at landing take live's versions of those files and merge l3's changes into them; never overwrite them with l3's.
+
+## l3 site delete (coordinator, 2026-12-24)
+
+With l3's site (not version 2): restore DELETE in `site/routes.js` as a real removal of document, images and meta row; no tombstone, no 410 (one tab at a time, fixed ids stay reusable). Then l3's catalogue may call it instead of removing the rows itself.

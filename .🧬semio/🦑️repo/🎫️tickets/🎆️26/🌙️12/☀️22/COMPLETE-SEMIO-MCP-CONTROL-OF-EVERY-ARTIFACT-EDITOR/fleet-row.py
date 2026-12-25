@@ -3,7 +3,7 @@
 The row moves to batch-fleet.json while it runs and returns to its place in batch-3.json when no worker started it within FLEET_MINUTES. Log, closing line and the line in night-checks.txt are those of batch-tests.py.
 The complete test output comes from the returned cargo.log; the stream of a worker shortens it. Several filters are several runs.
 Test builds of the crates of HEAVY ask for 4,000 MB and run two compilers at most. A test run without a single test is written as NO TEST RAN. Copies of live-next are marked in report-live-tree.md. Each clone has a first worker of its own and others of the same line after it (HOME): a build folder reused for another source has mixed crates of both (g1-m07, 24 December).
-A worker takes one name filter and neither --nocapture nor --no-fail-fast; what is left out is named in the log. A source folder is sent again only when something in it changed since its copy; digest and time stand in fleet-sources.json.
+A worker takes one name filter and neither --nocapture nor --no-fail-fast; what is left out is named in the log. A source folder is sent again only when something in it changed since its copy; digest and time stand in fleet-sources.json. Rows of the merged tree always use the copy its last round was checked from (gateway.digest).
 """
 import fcntl, json, os, re, subprocess, sys, threading, time
 
@@ -13,12 +13,14 @@ OPEN, TAKEN, SOURCES, PLACES = (f"{G}/editors/{name}.json" for name in ("batch-3
 
 HOME = {"retire-src": "g1-m16 g1-m21 g1-m11", "retire-bt": "g1-m16 g1-m21 g1-m11", "gateway-src": "g1-m16 g1-m21 g1-m11", "gateway-rev": "g1-m16 g1-m21 g1-m11", "digest": "g1-m16 g1-m21 g1-m11", "final-src": "g1-m16 g1-m21 g1-m11", "gw-window": "g1-m16 g1-m21 g1-m11", "turn-src": "g1-m21 g1-m16 g1-m11", "store-b": "g1-m21 g1-m16 g1-m11", "store-b3": "g1-m21 g1-m16 g1-m11", "store-b2": "g1-m21 g1-m16 g1-m11", "store-gw": "g1-m21 g1-m16 g1-m11", "base-b": "g1-m21 g1-m16 g1-m11"}
 LATER = ["digest", "final-src", "gw-window", "store-b2", "store-gw", "base-b"]
-HEAVY = re.compile(r"semio-os-mcp|semio-plugin-interpreter|semio-plugin-document-media|semio-plugin-instance-ladders")
-NEXT = ("live-next", "preview-src", "design-b-dry")
+HEAVY = re.compile(r"semio-os-mcp(?!-wire)|semio-plugin-interpreter|semio-plugin-document-media|semio-plugin-instance-ladders")
+VIEW = "g1-m13 g1-m17 g1-m20 g1-m22 g1-m15 g1-m18 g1-m07 g1-m11"
+FOLDERS = {"view": ".cache/live-tree/view"}
+NEXT = ("live-next", "preview-src", "design-b-dry", "design-b-guest", "design-b-base", "guard-red-compaction", "guard-red-save", "replay-stall-probe")
 
 
 def home(clone):
-    return "g1-m18 g1-m02 g1-m07" if clone in NEXT else HOME.get(clone, "g1-m16 g1-m21 g1-m11")
+    return os.environ.get("FLEET_HOME") or (VIEW if clone in FOLDERS else "g1-m18 g1-m15 g1-m16 g1-m02 g1-m07" if clone in NEXT else HOME.get(clone, "g1-m16 g1-m21 g1-m11"))
 
 
 def read(path, empty):
@@ -83,14 +85,18 @@ def mark(state, condition):
 
 def freed(log, start):
     end = time.time() + 900
-    while time.time() < end and b"source: sent" not in open(log, "rb").read()[start:]:
+    def read_whole(text):
+        packs = re.findall(rb"source: pack (\d+) of (\d+) sent", text)
+        return b"source: sent" in text or bool(packs) and packs[-1][0] == packs[-1][1]
+
+    while time.time() < end and not read_whole(open(log, "rb").read()[start:]):
         time.sleep(2)
     mark("free: the fleet session has its copy", "fleet session copies")
 
 
 def run(name, row, arguments, left):
-    log, folder = f"{G}/{row[1]}", f".cache/native-mcp/{row[2]}"
-    source, began, result = copied(row[2], folder), time.time(), f".cache/f/remote-operations/day/{name}-{time.strftime('%H%M%S')}"
+    log, folder = f"{G}/{row[1]}", FOLDERS.get(row[2], f".cache/native-mcp/{row[2]}")
+    source, began, result = open(f"{G}/fleet/gateway.digest").read().strip() if row[2] == "view" else copied(row[2], folder), time.time(), f".cache/f/remote-operations/day/{name}-{time.strftime('%H%M%S')}"
     os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, "ab") as output:
         output.write(f"\n=== fleet run {time.strftime('%T')} from {row[2]}, left out: {' '.join(left) or '-'} ===\n".encode())

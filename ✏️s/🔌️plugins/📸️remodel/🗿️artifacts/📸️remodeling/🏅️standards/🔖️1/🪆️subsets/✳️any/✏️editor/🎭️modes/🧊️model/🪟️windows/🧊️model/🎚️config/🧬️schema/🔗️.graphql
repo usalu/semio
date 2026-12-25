@@ -1,13 +1,32 @@
 type RemodelingLayerVisibility {
   mesh: Boolean! @state(class: CONFIG)
-  dense: Boolean! @state(class: CONFIG)
-  sparse: Boolean! @state(class: CONFIG)
-  cameras: Boolean! @state(class: CONFIG)
+  dense: Boolean @state(class: CONFIG)
+  sparse: Boolean @state(class: CONFIG)
+  cameras: Boolean @state(class: CONFIG)
   gcps: Boolean! @state(class: CONFIG)
   motion: Boolean! @state(class: CONFIG)
+}
+
+type RemodelingMeshEditSettings {
+  operation: String! @state(class: CONFIG)
+  targetTriangles: Int! @state(class: CONFIG)
+  iterations: Int! @state(class: CONFIG)
+  lambda: Float! @state(class: CONFIG)
+  mu: Float! @state(class: CONFIG)
+  maxRimVertices: Int! @state(class: CONFIG)
+  minTriangles: Int! @state(class: CONFIG)
+  faces: String! @state(class: CONFIG)
+  faceMesh: String! @state(class: CONFIG)
+}
+
+type RemodelingModelView {
+  display: String! @state(class: CONFIG)
+  viewing: Boolean! @state(class: CONFIG)
 }
 
 type RemodelingModelWindowConfig {
   camera: Viewport3dOrbit! @state(class: CONFIG)
   layers: RemodelingLayerVisibility! @state(class: CONFIG)
+  meshEdit: RemodelingMeshEditSettings! @state(class: CONFIG)
+  view: RemodelingModelView! @state(class: CONFIG)
 }

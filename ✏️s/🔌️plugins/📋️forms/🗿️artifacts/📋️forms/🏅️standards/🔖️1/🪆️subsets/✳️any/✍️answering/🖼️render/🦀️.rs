@@ -147,6 +147,44 @@ pub fn stack(key: &str, axis: ui::Axis, children: Vec<ui::BuiltNode>) -> UiAssem
     Ok(node)
 }
 
+/// 🎨️ The theme scope of a themed form: the host styles the form it sits in and shows the cover picture and logo.
+pub fn theme_scope(key: &str, theme: Option<&crate::schema::definition::FormsTheme>) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
+    let Some(theme) = theme else { return Ok(Vec::new()) };
+    let mut entries: Vec<(&str, ui::UiValue)> = Vec::new();
+    for (name, value) in [("accent", &theme.accent), ("corners", &theme.corners), ("font", &theme.font), ("scheme", &theme.scheme)] {
+        if let Some(value) = value { entries.push((name, value_text(value)?)); }
+    }
+    for (name, alt, picture) in [("cover", "coverAlt", &theme.cover), ("logo", "logoAlt", &theme.logo)] {
+        let Some(picture) = picture else { continue };
+        entries.push((name, admit(ui::UiValue::try_text_chunks(&picture.src, crate::schema::definition::FORMS_PICTURE_MAXIMUM_BYTES))?));
+        entries.push((alt, value_text(&picture.alt)?));
+    }
+    entries.sort_by(|left, right| left.0.cmp(right.0));
+    let mut map = admit(semio_plugin::UiMapBuilder::try_new().ok_or(()))?;
+    for (name, value) in entries { admit(map.push(name.to_string(), value))?; }
+    let node = admit(admit(ui::extension(ui_text("ui.theme-scope")?).props(ui::UiValue::Map(map.finish())).try_id(key))?.try_build())?;
+    Ok(vec![node])
+}
+
+/// 📱️ A stack that says what it is, so a host lays it out for phones: the form as one column, its actions as a bottom row.
+fn role_stack(key: &str, axis: ui::Axis, role: ui::ContainerRole, name: &str, children: Vec<ui::BuiltNode>) -> UiAssemblyResult<ui::BuiltNode> {
+    let mut node = stack(key, axis, children)?;
+    if let ui::Component::Container(props) = &mut node.component {
+        props.role = role;
+        props.label = Some(label(name)?);
+    }
+    Ok(node)
+}
+
+pub fn form_stack(key: &str, name: &str, children: Vec<ui::BuiltNode>) -> UiAssemblyResult<ui::BuiltNode> {
+    role_stack(key, ui::Axis::Vertical, ui::ContainerRole::Form, name, children)
+}
+
+/// 🧭️ The navigation row; inside a form stack it stays in view while the page scrolls.
+pub fn action_row(key: &str, german: bool, children: Vec<ui::BuiltNode>) -> UiAssemblyResult<ui::BuiltNode> {
+    role_stack(key, ui::Axis::Horizontal, ui::ContainerRole::Toolbar, if german { "Navigation im Formular" } else { "Form navigation" }, children)
+}
+
 fn bound(form: &Form<'_>, mut node: ui::BuiltNode, key: &str, accessible: &str, trigger: ui::Trigger, command: &str, args: Vec<(&'static str, ui::UiValue)>) -> UiAssemblyResult<ui::BuiltNode> {
     node.key = ui_text(key)?;
     node.accessibility.label = Some(label(accessible)?);
@@ -233,6 +271,7 @@ fn image_source(source: &str) -> String {
 }
 
 fn picture(key: &str, source: &str, alt: &str) -> UiAssemblyResult<ui::BuiltNode> {
+    if source.trim().is_empty() { return text_node(key, alt, false); }
     admit(admit(ui::image(ui_text(&image_source(source))?).alt(label(alt)?).try_id(key))?.try_build())
 }
 
@@ -496,6 +535,7 @@ pub fn node_cost(question: &FormQuestion) -> usize {
         "matrix" => 6 + rows.min(SHOWN_ROWS) * 2,
         "vector" => 2 + question.fields.as_ref().map_or(0, Vec::len) * 2,
         "longText" => 4,
+        "calculated" => 2,
         "file" => 6,
         "scale" => 5,
         "slider" | "boolean" | "rating" | "signature" => 5,
@@ -504,13 +544,41 @@ pub fn node_cost(question: &FormQuestion) -> usize {
     }
 }
 
+/// 🧮️ A computed value as people read it; a dash while its inputs are missing.
+pub fn calculated_text(value: &Value, unit: Option<&str>) -> String {
+    let text = match value {
+        Value::String(text) => text.clone(),
+        other => other.as_f64().map(crate::playbook::playbook_number_text).unwrap_or_default(),
+    };
+    match unit.filter(|unit| !unit.is_empty()) {
+        _ if text.is_empty() => "—".to_string(),
+        Some(unit) => format!("{text} {unit}"),
+        None => text,
+    }
+}
+
+/// 🧩️ The extension kinds the contributions of this host offer.
+pub fn offered_kinds(contributions: &[ProgramContributionEntry]) -> Vec<String> {
+    crate::question_extensions::question_kind_registry(contributions).kinds.into_iter().map(|row| row.contribution.question_kind).collect()
+}
+
+/// 🚫️ What a respondent reads in place of a question this host cannot ask.
+pub fn skipped_text(german: bool) -> &'static str {
+    if german { "Diese Frage kann hier nicht beantwortet werden und wird übersprungen." } else { "This question cannot be answered here and is skipped." }
+}
+
 pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
     let id = format!("{}.{}", form.prefix, question.id);
+    if !crate::schema::validation::is_askable(&question.kind, &offered_kinds(form.contributions)) {
+        let skipped = vec![text_node(&format!("{id}.label"), &question.label, true)?, text_node(&format!("{id}.skipped"), skipped_text(form.german), false)?];
+        return stack(&id, ui::Axis::Vertical, skipped);
+    }
     let control = match question.kind.as_str() {
         "note" => return stack(&format!("{id}.note"), ui::Axis::Vertical, paragraphs(&format!("{id}.note"), question.text.as_deref().unwrap_or(&question.label))?),
         "image" => return picture(&format!("{id}.image"), question.src.as_deref().unwrap_or(""), question.alt.as_deref().unwrap_or(&question.label)),
         "longText" | "text" | "number" | "date" | "color" | "email" | "url" | "phone" | "time" | "dateTime" => typed_input(form, question, answer)?,
         "file" => file_control(form, question, answer)?,
+        "calculated" => text_node(&format!("{id}.value"), &calculated_text(answer.value, question.unit.as_deref()), false)?,
         "single" | "multi" => choice_control(form, question, answer)?,
         "boolean" => segmented(form, question, answer, vec![("true".into(), say(form, "Yes", "Ja").into()), ("false".into(), say(form, "No", "Nein").into())])?,
         "rating" => {
@@ -541,9 +609,8 @@ pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer
     let mut field = admit(ui::field(label(&question.label)?).try_id(id))?.required(question.required == Some(true));
     let mut description = question.description.clone().unwrap_or_default();
     if question.kind == "file" {
-        let kilobytes = file_bytes() / 1024;
-        let bound = if form.german { format!("Höchstens {kilobytes} KB. Die Datei bleibt beim Neuladen der Seite nicht erhalten.") } else { format!("At most {kilobytes} KB. The file is not kept when the page is reloaded.") };
-        description = if description.is_empty() { bound } else { format!("{description} {bound}") };
+        let kept = say(form, "The file is not kept when the page is reloaded.", "Die Datei bleibt beim Neuladen der Seite nicht erhalten.");
+        description = if description.is_empty() { kept.to_string() } else { format!("{description} {kept}") };
     }
     if !description.is_empty() { field = field.description(ui_text(&description)?); }
     if let Some(error) = answer.error { field = field.error(ui_text(error)?); }

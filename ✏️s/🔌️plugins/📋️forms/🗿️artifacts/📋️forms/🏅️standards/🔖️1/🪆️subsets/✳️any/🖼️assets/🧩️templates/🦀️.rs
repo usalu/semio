@@ -6,7 +6,7 @@ use semio_ui_locale::Locale;
 use std::sync::OnceLock;
 
 /// 🗂️ Every template id with its bilingual source, in the order they are offered.
-pub const TEMPLATE_SOURCES: [(&str, &str); 7] = [
+pub const TEMPLATE_SOURCES: [(&str, &str); 8] = [
     ("contact", include_str!("📇️contact/🔣️.json")),
     ("event-registration", include_str!("🎟️event-registration/🔣️.json")),
     ("customer-feedback", include_str!("⭐️customer-feedback/🔣️.json")),
@@ -14,6 +14,7 @@ pub const TEMPLATE_SOURCES: [(&str, &str); 7] = [
     ("quiz", include_str!("❓️quiz/🔣️.json")),
     ("consent", include_str!("✍️consent/🔣️.json")),
     ("custom-box", include_str!("📦️custom-box/🔣️.json")),
+    ("workshop", include_str!("🎓️workshop/🔣️.json")),
 ];
 
 /// 🧩️ One template in one language: the form title and its design.
@@ -49,7 +50,7 @@ fn load(id: &'static str, source: &str, locale: Locale) -> FormsTemplate {
 
 /// 📄️ The template `id` in the language of `locale`, decoded once.
 pub fn forms_template(id: &str, locale: Locale) -> Option<&'static FormsTemplate> {
-    static LOADED: [[OnceLock<FormsTemplate>; 2]; 7] = [const { [OnceLock::new(), OnceLock::new()] }; 7];
+    static LOADED: [[OnceLock<FormsTemplate>; 2]; 8] = [const { [OnceLock::new(), OnceLock::new()] }; 8];
     let index = TEMPLATE_SOURCES.iter().position(|(candidate, _)| *candidate == id)?;
     let (id, source) = TEMPLATE_SOURCES[index];
     let language = match locale {

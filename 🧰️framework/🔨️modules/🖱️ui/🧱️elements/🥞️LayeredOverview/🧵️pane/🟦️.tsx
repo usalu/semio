@@ -135,7 +135,7 @@ function LayeredPanePlaceholder({ icon, busy, label }: { readonly icon?: IconNam
   return (
     <div role="status" aria-busy={busy} aria-label={label} className={cn("flex h-full w-full flex-col items-center justify-center gap-double p-double", loadingBorderClass)}>
       {icon ? <Icon icon={icon} size="large" className="text-foreground opacity-40" /> : null}
-      <div aria-hidden className="min-h-0 w-full max-w-4xl flex-1 animate-pulse bg-muted-foreground/10 motion-reduce:animate-none" />
+      <div aria-hidden className="min-h-0 w-full max-w-4xl flex-1 motion-safe:animate-pulse bg-muted-foreground/10 motion-reduce:animate-none" />
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * @see ../../🟦️.tsx */
 import { describe, expect, it } from "bun:test";
 import corpus from "./🔣️.json" with { type: "json" };
-import { localFolderAutoPersistenceV1, localFolderBootRestoresV1, localFolderProgramIdentityV1, localFolderSupersededBindingsV1 } from "../../🟦️.tsx";
+import { localFolderAutoPersistenceV1, localFolderBootRestoresV1, localFolderIdentityReadableV1, localFolderProgramIdentityV1, localFolderSupersededBindingsV1 } from "../../🟦️.tsx";
 import type { LocalFolderBinding } from "@semio-tech/framework/config/mutations";
 
 describe("the autosave decision of a program document", () => {
@@ -10,7 +10,7 @@ describe("the autosave decision of a program document", () => {
     it(row.name, () => {
       const bindings = { bindings: row.bindings.map((index) => corpus.bindings[index] as LocalFolderBinding) };
       const identity = row.identity === null ? null : { documentId: row.identity, ...corpus.program };
-      const decision = localFolderAutoPersistenceV1(row.dataDir ?? undefined, bindings, identity, new Set(row.attached), "holdsDocument" in row && row.holdsDocument === true);
+      const decision = localFolderAutoPersistenceV1(row.dataDir ?? undefined, bindings, identity, new Set(row.attached), "holdsDocument" in row && row.holdsDocument === true, "last" in row ? row.last : null);
       const shape = decision === null ? null : decision.kind === "reconnect" ? { kind: decision.kind, documentId: decision.binding.documentId } : decision;
       expect<unknown>(shape).toEqual(row.decision);
     });
@@ -22,6 +22,14 @@ describe("the identity of the focused program", () => {
     it(row.name, () => {
       const identity = { documentId: "01-old", ...corpus.program };
       expect(localFolderProgramIdentityV1({ program: row.readOf, identity }, row.program)).toEqual(row.used ? identity : null);
+    });
+  }
+});
+
+describe("a stored copy against a boot example still loading", () => {
+  for (const row of corpus.bootAttachments) {
+    it(row.name, () => {
+      expect(localFolderIdentityReadableV1(row.pluginId, row.instanceId, row.exampleLoading)).toBe(row.readable);
     });
   }
 });

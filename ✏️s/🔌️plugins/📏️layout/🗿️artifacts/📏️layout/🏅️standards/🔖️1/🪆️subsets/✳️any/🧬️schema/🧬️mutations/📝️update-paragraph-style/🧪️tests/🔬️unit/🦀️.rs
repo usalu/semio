@@ -18,6 +18,7 @@ fn update_paragraph_style_changes_size_and_inverse_restores_it() {
         leading: 19.2,
         tracking: style.tracking,
         alignment: "center".into(),
+        ..Default::default()
     });
     let next = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("style applies");
     let updated = next.paragraph_styles.iter().find(|style| style.id == "paragraph.body").unwrap();

@@ -126,6 +126,7 @@ function edited(question: Pick<FormQuestion, "kind" | "allowOther" | "options">,
 }
 
 export function applyAnswer(question: Pick<FormQuestion, "kind" | "allowOther" | "options">, current: Json, change: Change): Edit {
+  if (question.kind === "calculated") return { value: null };
   const result = edited(question, current, change);
   return "value" in result && new TextEncoder().encode(JSON.stringify(result.value)).length > MAX_ANSWER_BYTES ? { bound: "answerBytes" } : result;
 }
@@ -168,40 +169,3 @@ export function errorText(locale: Locale, code: string, kind: string, bound?: st
   return bound !== undefined && bounded ? bounded[locale].replace("{bound}", bound) : plain[locale];
 }
 
-/** 🗒️ One persisted unfinished answer with the question as the respondent saw it. */
-export interface Draft { questionId: string; label: string; kind: string; value: Json }
-export interface DraftChange { questionId: string; label: string; reason: "removed" | "changed" }
-
-const questionsOf = (definition: FormsDefinition) => new Map(definition.steps.flatMap((step: FormStep) => step.blocks.map((question) => [question.id, question] as const)));
-const byQuestion = (left: { questionId: string }, right: { questionId: string }) => (left.questionId < right.questionId ? -1 : left.questionId > right.questionId ? 1 : 0);
-
-/** 💾️ Merges the current answers into the drafts; file contents are never kept. */
-export function draftsFrom(definition: FormsDefinition, before: Draft[], values: Record<string, Json>): Draft[] {
-  const questions = questionsOf(definition), drafts = new Map(before.map((draft) => [draft.questionId, draft]));
-  for (const [key, value] of Object.entries(values)) {
-    const question = questions.get(key), seen = drafts.get(key);
-    if (!question) continue;
-    const kept = question.kind === "file" && value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).filter(([name]) => name !== "content")) : value;
-    drafts.set(key, { questionId: key, label: seen?.label ?? question.label, kind: seen?.kind ?? question.kind, value: kept });
-  }
-  return [...drafts.values()].sort(byQuestion);
-}
-
-/** 🔔️ The answered questions that were deleted or reworded since the respondent saw them. */
-export function draftChanges(definition: FormsDefinition, drafts: Draft[]): DraftChange[] {
-  const questions = questionsOf(definition);
-  return drafts.flatMap(({ questionId, label, kind }) => {
-    const question = questions.get(questionId);
-    if (!question) return [{ questionId, label, reason: "removed" as const }];
-    return question.label !== label || question.kind !== kind ? [{ questionId, label, reason: "changed" as const }] : [];
-  });
-}
-
-/** 👌️ Forgets removed answers and takes the current wording as seen. */
-export function acknowledged(definition: FormsDefinition, drafts: Draft[]): Draft[] {
-  const questions = questionsOf(definition);
-  return drafts.flatMap((draft) => {
-    const question = questions.get(draft.questionId);
-    return question ? [{ ...draft, label: question.label, kind: question.kind }] : [];
-  });
-}

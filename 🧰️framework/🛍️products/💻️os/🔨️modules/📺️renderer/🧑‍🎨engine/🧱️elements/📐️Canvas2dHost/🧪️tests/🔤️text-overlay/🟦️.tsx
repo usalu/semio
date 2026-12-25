@@ -15,7 +15,8 @@ const anta = () => {
   return opentype.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 };
 
-const layers = (textEdit: unknown) => JSON.stringify([{ id: "meta:utility", role: "meta", textEdit }]);
+/** 🗂️ As a canvas publishes it: its tool's meta layer first, the edit on a meta layer of its own behind the picture. */
+const layers = (textEdit: unknown) => JSON.stringify([{ id: "meta:utility", role: "meta", utility: "select" }, { id: "frame", kind: "path" }, { id: "meta:text-edit", role: "meta", textEdit }]);
 const mount = (textEdit: unknown) => {
   const onDispatch = vi.fn();
   const surface = { current: null as HTMLElement | null };
@@ -52,6 +53,19 @@ it("reports composed text as typed, keeps Escape for the input method and ignore
   expect(field()).toBe(textarea);
   expect(textarea.value).toBe("Hin");
   expect(onDispatch.mock.calls).toEqual([["textEditInput", { id: "a", value: "Hin" }]]);
+});
+
+it("sends a known formatting chord with value and selection and keeps the field, its caret and selection", () => {
+  const chords = [{ key: "b", action: "toggleBold" }];
+  const { field, onDispatch } = mount({ ...corpus.overlay, live: true, actions: { ...corpus.overlay.actions, chords } });
+  const textarea = field()!;
+  textarea.setSelectionRange(0, 2);
+  fireEvent.select(textarea);
+  expect(fireEvent.keyDown(textarea, { key: "b", metaKey: true })).toBe(false);
+  expect(fireEvent.keyDown(textarea, { key: "u", metaKey: true })).toBe(true);
+  expect(onDispatch.mock.calls).toEqual([["toggleBold", { id: "a", value: "Hi", selection: [0, 2] }]]);
+  expect(field()).toBe(textarea);
+  expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([0, 2]);
 });
 
 it("commits on a press outside and when the edit is closed by the application", () => {

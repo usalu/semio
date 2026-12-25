@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { backboneKindFromUri, decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
-import { appendArchive, eventLogPath, readLatestArchive } from "./📜️event-log/🟦️.ts";
+import { appendArchive, eventLogPath, readArchiveChangedAtMs, readLatestArchive } from "./📜️event-log/🟦️.ts";
 import { backboneDatabaseCtorLazy, type BackboneSqliteHandle } from "../🗃️sqlite-constructor/🟦️.ts";
+import { isKeptDocumentIdV1 } from "../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🏷️name/🟦️.ts";
 
 //#region BackboneVitePlugin
 export function canonicalBootstrapMirrorError(code: "invalid" | "conflict" | "too-large"): Error {
@@ -40,6 +41,10 @@ export async function backboneDbHandleFor(dbPath: string): Promise<BackboneSqlit
  * pass one — app documents (per `OsDocumentRef`) always pass their own id explicitly. */
 const SPACE_FOLDER_DOCUMENT_ID = "studio";
 
+export function readBackboneChangedAtMs(uri: string, documentId: string | null): number | null {
+  return backboneKindFromUri(uri) === "folder" && documentId !== null ? readArchiveChangedAtMs(eventLogPath(uri.slice("folder://".length)), documentId) : null;
+}
+
 export async function readBackbonePayload(uri: string, documentId: string | null): Promise<Uint8Array | null> {
   const kind = backboneKindFromUri(uri);
   if (kind === "file") {
@@ -64,16 +69,14 @@ export async function readBackbonePayload(uri: string, documentId: string | null
       if (canonical.stagedAggregate !== canonical.expectedAggregate || createHash("sha256").update(pack).update(spr).digest("hex") !== canonical.expectedAggregate) return null;
       return bytes;
     }
-    const bytes = readLatestArchive(eventLogPath(folder), id);
-    if (bytes !== null) decodeDocumentArchiveBytes(bytes);
-    return bytes;
+    return readLatestArchive(eventLogPath(folder), id);
   }
   return null;
 }
 
 export async function writeBackbonePayload(uri: string, documentId: string | null, schema: string | null, payload: Uint8Array): Promise<void> {
   const kind = backboneKindFromUri(uri);
-  decodeDocumentArchiveBytes(payload);
+  if (kind !== "folder" || documentId === null || !isKeptDocumentIdV1(documentId)) decodeDocumentArchiveBytes(payload);
   if (kind === "file") {
     const path = uri.slice("file://".length);
     mkdirSync(dirname(path), { recursive: true });

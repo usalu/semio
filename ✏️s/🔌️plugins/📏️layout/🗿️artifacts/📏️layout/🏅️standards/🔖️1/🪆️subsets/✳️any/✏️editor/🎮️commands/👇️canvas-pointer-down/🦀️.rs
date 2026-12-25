@@ -97,7 +97,10 @@ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, LayoutSnapshot
     }
     let hit = hit_test_at(doc.snapshot, &current(cfg), payload.x, payload.y, payload.width, payload.height);
     let effect = match hit {
-        Some(id) => crate::layout_select_effect(std::slice::from_ref(&id), if payload.extend { "invertive" } else { "replace" }),
+        Some(id) => {
+            let unit = doc.snapshot.pages.iter().find(|page| page.frames.iter().any(|frame| frame.id() == id)).map_or_else(|| vec![id.clone()], |page| crate::selection_scope::unit_of(page, &id, None));
+            crate::layout_select_effect(&unit, if payload.extend { "invertive" } else { "replace" })
+        }
         None => crate::layout_clear_selection_effect(),
     };
     Ok(Emit::effect(effect))

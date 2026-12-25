@@ -8,7 +8,7 @@ use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_dense::replace_dense;
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_mesh_result::replace_mesh_result;
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_sparse::replace_sparse;
-use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::exchange::{import_file, ExchangeError, Imported, ImportedKind};
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::exchange::{import_file, model_size, ExchangeError, Imported, ImportedKind, REMODELING_MODEL_FILE_MAXIMUM_BYTES, REMODELING_MODEL_MAXIMUM_ELEMENTS};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_asset, remodeling_mesh_content_handle_parts, RemodelingContentKind};
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, FaultCode, FaultOrigin, NoConfig, NoConfigMutation, ViewModel};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
@@ -33,12 +33,18 @@ pub fn exchange_fault(error: &ExchangeError, name: &str, view: Option<&ViewModel
         ExchangeError::Format(_) => "remodeling.exchange.format",
         ExchangeError::Empty(_) => "remodeling.exchange.empty",
         ExchangeError::Codec(_) => "remodeling.exchange.codec",
+        ExchangeError::NoGeometry => "remodeling.exchange.no-geometry",
+        ExchangeError::TooLarge => "remodeling.exchange.too-large",
+        ExchangeError::TooMany => "remodeling.exchange.too-many",
     };
     let message = match view.map(remodeling_labels) {
         Some(labels) => match error {
             ExchangeError::Format(_) => labels.exchange_unsupported.fill(&[("name", name)]).into_string(),
             ExchangeError::Empty(reason) => labels.exchange_empty.fill(&[("reason", reason)]).into_string(),
             ExchangeError::Codec(reason) => labels.exchange_unreadable.fill(&[("name", name), ("reason", reason)]).into_string(),
+            ExchangeError::NoGeometry => labels.model_empty.fill(&[("name", name)]).into_string(),
+            ExchangeError::TooLarge => labels.model_too_large.fill(&[("name", name), ("limit", &(REMODELING_MODEL_FILE_MAXIMUM_BYTES >> 20).to_string())]).into_string(),
+            ExchangeError::TooMany => labels.model_too_many.fill(&[("name", name), ("limit", &REMODELING_MODEL_MAXIMUM_ELEMENTS.to_string())]).into_string(),
         },
         None => error.to_string(),
     };
@@ -84,6 +90,9 @@ pub fn handle_viewed(payload: &ImportModelFile, doc: &ArtifactView<'_, Remodelin
             ImportedKind::Points => labels.import_points_done,
         };
         emit.effects.push(notify(label.fill(&[("name", &payload.name)]).into_string()));
+        if imported.kind == ImportedKind::Surface {
+            emit.effects.push(notify(labels.model_size_notice.fill(&[("name", &payload.name), ("size", &model_size(&imported.scene))]).into_string()));
+        }
         if !imported.skipped.is_empty() {
             let entities = imported.skipped.iter().map(|(kind, count)| format!("{count} {kind}")).collect::<Vec<_>>().join(", ");
             emit.effects.push(notify(labels.import_skipped_entities.fill(&[("name", &payload.name), ("entities", &entities)]).into_string()));

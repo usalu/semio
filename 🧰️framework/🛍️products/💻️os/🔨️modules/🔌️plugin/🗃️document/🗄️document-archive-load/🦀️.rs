@@ -46,24 +46,12 @@ pub enum ActiveDocumentArchiveLoadPhase {
     Terminal,
 }
 
-const DOCUMENT_ARCHIVE_HISTORY_BYTES: u32 = protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u32;
 
-/// 📏️ The smallest SPR frame: a one-byte body length, kind, flags, checksum and back length around no payload.
-const HISTORY_MINIMUM_FRAME_BYTES: u32 = 11;
 
 /// 📜️ The History read policy of a whole-document archive: one parent SPR within the archive ceiling, one member envelope page directory per record.
-const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits {
-    file_bytes: DOCUMENT_ARCHIVE_HISTORY_BYTES,
-    frame_body_bytes: DOCUMENT_ARCHIVE_HISTORY_BYTES,
-    records: DOCUMENT_ARCHIVE_HISTORY_BYTES / HISTORY_MINIMUM_FRAME_BYTES,
-    maximum_fields: 128,
-    maximum_text_bytes: 1_048_576,
-    maximum_binary_bytes: DOCUMENT_ARCHIVE_HISTORY_BYTES,
-    maximum_json_bytes: 1_048_576,
-    maximum_json_allocation_bytes: 8_388_608,
-    maximum_json_items: 65_536,
-    maximum_json_depth: 64,
-};
+#[cfg(test)]
+use protocol::codec::HISTORY_MINIMUM_FRAME_BYTES;
+const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits::DOCUMENT;
 
 /// 🧮️ The cumulative native allocation ceiling of one archive parent History decode.
 const DOCUMENT_ARCHIVE_HISTORY_ALLOCATION_BYTES: usize = 2 * protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
@@ -292,14 +280,18 @@ where
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
 pub struct StallWait<W> {
-    clocked: Option<(u64, W)>,
-    ticked: Option<(u64, W)>,
+    clocked: Option<(u64, u64, W)>,
+    ticked: Option<(u64, u64, W)>,
     ticks: u64,
 }
 
 /// ⏳️ The wait one observation counts for while no clock is available.
 #[doc(hidden)]
 pub const STALL_WAIT_TICK_US: u64 = 1_000;
+
+/// 💳️ The most wall time one observation of a stalled whole-document wait counts for, so that a suspended host is no stall.
+#[doc(hidden)]
+pub const STALL_WAIT_CREDIT_US: u64 = 5_000_000;
 
 impl<W> Default for StallWait<W> {
     fn default() -> Self {
@@ -309,14 +301,13 @@ impl<W> Default for StallWait<W> {
 
 impl<W: Copy + PartialEq> StallWait<W> {
     pub fn observe(&mut self, now_us: Option<u64>, witness: W) -> u64 {
-        fn step<W: Copy + PartialEq>(slot: &mut Option<(u64, W)>, now_us: u64, witness: W) -> u64 {
-            match *slot {
-                Some((since_us, seen)) if seen == witness => now_us.saturating_sub(since_us),
-                _ => {
-                    *slot = Some((now_us, witness));
-                    0
-                }
-            }
+        fn step<W: Copy + PartialEq>(slot: &mut Option<(u64, u64, W)>, now_us: u64, witness: W) -> u64 {
+            let waited = match *slot {
+                Some((last_us, waited_us, seen)) if seen == witness => waited_us.saturating_add(now_us.saturating_sub(last_us).min(STALL_WAIT_CREDIT_US)),
+                _ => 0,
+            };
+            *slot = Some((now_us, waited, witness));
+            waited
         }
         match now_us {
             Some(now_us) => step(&mut self.clocked, now_us, witness),
@@ -675,7 +666,7 @@ impl OriginalDocumentArchiveAdmission{
   if !archive_admission_charge(cx,std::mem::size_of::<Self>())?{return Ok(false)}
   if self.source.is_none(){if members.len()>protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_MANY_MEMBERS_CODE,"archive member count exceeds its declared bound").with_param("count",members.len().to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS.to_string()).into())}if spr_len == 0{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_INCOMPLETE_CODE,"archive parent pair must hold its content and its history").into())}self.source=Some(identity);self.donor=donor;self.operation=operation;self.members=members.len();self.payload=pack_len.checked_add(spr_len).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.phase=1;return Ok(false)}
   match self.phase{
-   1=>{if self.row<self.members{let(ordinal,bytes)=(members[self.row].ordinal,members[self.row].envelope_pack.len());if bytes>store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_TOO_LARGE_CODE,"archive member envelope exceeds the store's member envelope bound").with_param("ordinal",(u64::from(ordinal)+1).to_string()).with_param("bytes",bytes.to_string()).with_param("maximum",store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES.to_string()).into())}self.payload=self.payload.checked_add(members[self.row].envelope_pack.len()).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.row+=1;}else{if self.payload>protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE,"archive exceeds its declared byte bound").with_param("bytes",self.payload.to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.to_string()).into())}self.row=0;self.search=0;self.phase=2;}},
+   1=>{if self.row<self.members{let(ordinal,bytes)=(members[self.row].ordinal,members[self.row].envelope_pack.len());if bytes>store::os_store::owned_schema_decode::DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_TOO_LARGE_CODE,"archive member envelope exceeds the store's member envelope bound").with_param("ordinal",(u64::from(ordinal)+1).to_string()).with_param("bytes",bytes.to_string()).with_param("maximum",store::os_store::owned_schema_decode::DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES.to_string()).into())}self.payload=self.payload.checked_add(members[self.row].envelope_pack.len()).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.row+=1;}else{if self.payload>protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE,"archive exceeds its declared byte bound").with_param("bytes",self.payload.to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.to_string()).into())}self.row=0;self.search=0;self.phase=2;}},
    2=>{if self.row==self.members{self.row=0;self.field=0;self.offset=0;self.phase=3;}else if self.search==self.members{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member ordinals must be unique and contiguous").with_param("ordinal",(self.row+1).to_string()).into())}else if members[self.search].ordinal as usize==self.row{let bytes=std::mem::size_of::<protocol::OwnedDocumentMemberPackEntry>()*2;if !archive_admission_charge(cx,bytes)?{return Ok(false)}members.swap(self.row,self.search);self.row+=1;self.search=self.row;}else{self.search+=1;}},
    3=>{if self.row==self.members{self.row=0;self.phase=4;}else{let entry=&members[self.row];if entry.envelope_pack.is_empty(){return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member envelope must be present").with_param("ordinal",(self.row+1).to_string()).into())}let fields=[entry.reference.artifact_id.as_str(),entry.reference.artifact_kind.as_str(),entry.reference.standard.as_str(),entry.reference.subset.as_str(),entry.owner.parent.artifact_id.as_str(),entry.owner.parent.artifact_kind.as_str(),entry.owner.parent.standard.as_str(),entry.owner.parent.subset.as_str(),entry.owner.slot.as_str(),entry.owner.child_id.as_str()];let field=fields[self.field];if field.is_empty()||field.len()>store::MEMBER_OPEN_IDENTITY_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member identity exceeds its declared bounds").with_param("ordinal",(self.row+1).to_string()).into())}while self.offset<field.len()&&!cx.should_yield(){let character=field[self.offset..].chars().next().ok_or_else(||archive_admission_fault("archive member identity lost its character frontier"))?;cx.consume_fuel(1);if character.is_control(){return Err(archive_admission_fault("archive member identity contains a control character").into())}self.offset+=character.len_utf8();}if self.offset==field.len(){self.offset=0;self.field+=1;if self.field==fields.len(){self.field=0;self.row+=1;}}}},
    4=>{if self.row<self.members/2{if !archive_admission_charge(cx,std::mem::size_of::<protocol::OwnedDocumentMemberPackEntry>()*2)?{return Ok(false)}members.swap(self.row,self.members-1-self.row);self.row+=1;}else{self.phase=5;self.ready=true;}},
@@ -719,18 +710,21 @@ pub const DOCUMENT_LOAD_IDLE_CEILING_US: u64 = 30_000_000;
 /// 🧍️ Watches a load phase's cursor: only a moved cursor is progress; fuel and time spent are not.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LoadIdleWatch {
-    mark: Option<[u64; 9]>,
-    since_us: u64,
+    mark: Option<[u64; 10]>,
+    last_us: u64,
+    waited_us: u64,
 }
 
 impl LoadIdleWatch {
     /// 🧍️ Observes the cursor after a turn at `now_us` and answers whether it has stood still for the ceiling.
-    pub fn observe(&mut self, mark: [u64; 9], now_us: u64) -> bool {
+    pub fn observe(&mut self, mark: [u64; 10], now_us: u64) -> bool {
         if self.mark != Some(mark) {
-            *self = Self { mark: Some(mark), since_us: now_us };
+            *self = Self { mark: Some(mark), last_us: now_us, waited_us: 0 };
             return false;
         }
-        now_us.saturating_sub(self.since_us) >= DOCUMENT_LOAD_IDLE_CEILING_US
+        self.waited_us = self.waited_us.saturating_add(now_us.saturating_sub(self.last_us).min(STALL_WAIT_CREDIT_US));
+        self.last_us = now_us;
+        self.waited_us >= DOCUMENT_LOAD_IDLE_CEILING_US
     }
 }
 

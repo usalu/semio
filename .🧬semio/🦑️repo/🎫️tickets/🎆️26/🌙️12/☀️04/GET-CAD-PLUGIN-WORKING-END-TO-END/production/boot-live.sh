@@ -15,6 +15,7 @@ JOBS="${JOBS:-3}"; FREE_MB="${FREE_MB:-1500}"; FREE_GIB="${FREE_GIB:-12}"; PORT=
 LOGS="$TICKET/🗑️generated/boot-live"
 TOOLCHAIN="$HOME/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin"
 BUN="$(find "$LIVE/.cache/b/t/m/bun" -type f -name bun -perm +111 2>/dev/null | head -1)"
+LIVE="${SITE_TREE:-$LIVE}"
 ALL=(cad cad-extension-aec-building cad-extension-aec-building-energy cad-extension-aec-building-structure cad-extension-spatial-shape)
 WHAT="${1:-all}"; [ $# -gt 0 ] && shift
 [ $# -gt 0 ] && PICK=("$@") || PICK=(${COMPONENTS:-cad})

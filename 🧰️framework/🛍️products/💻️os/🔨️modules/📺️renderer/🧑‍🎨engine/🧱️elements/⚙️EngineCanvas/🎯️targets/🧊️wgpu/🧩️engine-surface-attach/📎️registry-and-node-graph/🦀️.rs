@@ -262,6 +262,7 @@ fn node_graph_apply_hover(engine: &mut NodeGraphEngine, ports: &FlowPortAddresse
 
 /// 🏷️ Installs a flow scene's marks, port targets translated to the engine's channel codes, and its opted-in rows.
 fn node_graph_apply_declarations(dag: &mut flow::dag::DagHost, ports: &FlowPortAddresses, graph: &semio_ui_declaration::ui::NodeGraphScene) -> bool {
+    dag.graph.set_free_wiring(free_wiring(graph.capabilities_json.as_deref()));
     dag.pointer.drop_rows = if graph.editable != Some(false) { drop_rows(graph.capabilities_json.as_deref()) } else { Default::default() };
     let engine_target = |target: &str| {
         let (widget, port) = target.split_once('@')?;

@@ -1,9 +1,9 @@
 //! 🕸️ OS DAG render-session composition over neutral General scene records.
-use semio_framework_surface::node_graph::{GraphPortRecord,GraphNodeRecord,GraphEdgeRecord,NodeGraphScenePayload,SelectionGather};
+use semio_framework_surface_node_graph::{GraphPortRecord,GraphNodeRecord,GraphEdgeRecord,NodeGraphScenePayload,SelectionGather};
 pub use canvas;
 #[path = "🏷️marks/🦀️.rs"]
 mod marks;
-pub use marks::drop_rows;
+pub use marks::{drop_rows, free_wiring};
 #[path = "⏳️evaluation/🦀️.rs"]
 mod evaluation;
 pub use evaluation::{graph_evaluation, GraphEvaluation, GraphEvaluationPhase};
@@ -16,7 +16,7 @@ mod annotations;
 mod displays;
 pub use displays::{catalogue_displays, display_places, display_values, DisplayContent, DisplayDeclaration, DisplayPlace};
 pub use annotations::{annotation_create_row, annotation_follow_rows, annotation_hue, annotation_key_intent, annotation_look, annotation_members, annotation_move_row, annotation_press, annotation_scope, AnnotationIntent, annotation_rows, clamp_annotation_size, parse_annotations, AnnotationBoxIndex, AnnotationLevel, AnnotationLook, AnnotationPart, AnnotationRect, CanvasAnnotation, ANNOTATION_TINT};
-pub use semio_os_infinite::board::ports::directed_dag as dag;
+pub use semio_os_infinite_board::board::ports::directed_dag as dag;
 
 use dag::{dag_screen_to_world, fit_node_size, DagHost};
 use semio_os_infinite_directed_presentation::{DagCamera, DagHostSnapshot, DagHostSnapshotEdge};
@@ -139,6 +139,8 @@ fn node_record_to_spec(record: &GraphNodeRecord) -> DagNodeSpec {
         return node;
     }
     let mut node = DagNodeSpec::computation(record.id.clone(), &name, &abbreviation, icon, inputs, outputs, false, false, x, y, width, height);
+    node.name = name;
+    node.abbreviation = abbreviation;
     fit_node_size(&mut node);
     node
 }
@@ -307,17 +309,23 @@ impl GraphHost {
     pub fn sync_from_payload(&mut self, payload: &NodeGraphScenePayload) -> Result<(), NodeGraphError> {
         let signature = Self::payload_signature(payload);
         if self.last_payload_signature != Some(signature) {
-            let viewport = self.last_payload_signature.map(|_| self.viewport()).or(payload.viewport);
+            let shown = &self.dag.graph.host_snapshot.nodes;
+            let arrives = shown.is_empty() && payload.nodes.len() > 1;
+            let replaced = !shown.is_empty() && !payload.nodes.is_empty() && !payload.nodes.iter().any(|node| shown.iter().any(|old| old.id == node.id));
+            let viewport = if self.last_payload_signature.is_none() || arrives || replaced { payload.viewport } else { Some(self.viewport()) };
             let fixture = fixture_from_node_graph_records(&payload.nodes, &payload.edges, viewport.as_ref());
             let marks = std::mem::take(&mut self.dag.paint.marks);
             let declared = std::mem::take(&mut self.dag.pointer.drop_rows);
+            let selected = self.dag.graph.selection_domains();
             self.dag = DagHost::from_host_snapshot_without_layout(fixture);
+            self.dag.graph.set_selection_domains(&selected);
             self.dag.set_marks(marks);
             self.dag.pointer.drop_rows = declared;
             let (width, height, dpr) = self.viewport_size;
             self.dag.viewport.set_viewport(width, height, dpr);
             self.last_payload_signature = Some(signature);
         }
+        self.dag.graph.set_free_wiring(free_wiring(payload.capabilities_json.as_deref()));
         if let Some(preview_off_json) = &payload.preview_off_json {
             if let Ok(ids) = serde_json::from_str::<Vec<String>>(preview_off_json) {
                 set_dimmed(&mut self.dag.graph, &mut self.dag.paint, &ids);
@@ -351,7 +359,7 @@ impl GraphHost {
         if let Some(status_json) = &payload.status_json {
             let mut observe=|progress:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|progress.total<=64*1024;
             let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(256*1024,&mut observe);
-            if let Ok(statuses)=semio_os_infinite::board::io::text::dag_input::decode_dag_node_statuses_json(status_json,&mut control){set_node_statuses(&mut self.dag.graph, &mut self.dag.paint, &statuses);}
+            if let Ok(statuses)=semio_os_infinite_board::board::io::text::dag_input::decode_dag_node_statuses_json(status_json,&mut control){set_node_statuses(&mut self.dag.graph, &mut self.dag.paint, &statuses); statuses.retire_cold();}
         } else if let Some(computing_json) = &payload.computing_json {
             if let Ok(value) = serde_json::from_str::<Value>(computing_json) {
                 let active = value.get("active").and_then(|v| v.as_str()).map(str::to_string);
@@ -411,7 +419,7 @@ impl GraphHost {
     }
 
     /// 🖱️ Projects channel hover and live wire refusal facts.
-    pub fn hover_facts(&self)->semio_os_infinite::board::schema::dag_input::DagHoverFacts{self.dag.graph.hover_facts()}
+    pub fn hover_facts(&self)->semio_os_infinite_board::board::schema::dag_input::DagHoverFacts{self.dag.graph.hover_facts()}
 
     pub fn label_overlay_paint_state_json(&self) -> Result<String, NodeGraphError> {
         Ok(self.dag.label_overlay_paint_state_json()?)
@@ -767,7 +775,7 @@ mod wasm_session {
         pub fn set_canvas_theme_json(&mut self, json: &str) {
             let mut accepted = |_| true;
             let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024, &mut accepted);
-            if let Ok(overlay) = semio_os_infinite::board::io::text::palette::decode_board_palette_overlay_json(json, &mut control) {
+            if let Ok(overlay) = semio_os_infinite_board::board::io::text::palette::decode_board_palette_overlay_json(json, &mut control) {
                 match &mut self.mutate().host.dag { __host => dag_set_canvas_palette(&mut __host.viewport, &mut __host.paint, &overlay) };
             }
         }
@@ -847,7 +855,7 @@ mod wasm_session {
         pub fn selected_node_ids_json(&self) -> Result<String,JsValue> {
             let mut observe=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|progress.owned_bytes<=256*1024;
             let mut control=semio_framework_value::NativeEncodeControl::new(256*1024,&mut observe);
-            semio_os_infinite::board::io::text::dag_input::encode_dag_node_ids_json(&self.state.borrow().host.selected_node_ids(),&mut control).map_err(|error|JsValue::from_str(&error.to_string()))
+            semio_os_infinite_board::board::io::text::dag_input::encode_dag_node_ids_json(&self.state.borrow().host.selected_node_ids(),&mut control).map_err(|error|JsValue::from_str(&error.to_string()))
         }
 
         #[wasm_bindgen(js_name = hoveredNodeId)]
@@ -859,7 +867,7 @@ mod wasm_session {
         pub fn hovered_channel_json(&self) -> Result<String,JsValue> {
             let mut observe=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|progress.owned_bytes<=256*1024;
             let mut control=semio_framework_value::NativeEncodeControl::new(256*1024,&mut observe);
-            semio_os_infinite::board::io::text::dag_input::encode_dag_hover_json(&self.state.borrow().host.hover_facts(),&mut control).map_err(|error|JsValue::from_str(&error.to_string()))
+            semio_os_infinite_board::board::io::text::dag_input::encode_dag_hover_json(&self.state.borrow().host.hover_facts(),&mut control).map_err(|error|JsValue::from_str(&error.to_string()))
         }
 
         #[wasm_bindgen(js_name = viewport)]
@@ -992,8 +1000,8 @@ mod wasm_session {
         pub fn reorganize(&self,options_json:&str,maximum_bytes:u32,maximum_work:u32,progress:js_sys::Function)->Result<(),JsValue>{
             let report=|phase:&str,completed:u64|progress.call2(&JsValue::NULL,&JsValue::from_str(phase),&JsValue::from_f64(completed as f64)).map(|v|v.as_bool().unwrap_or(false)).unwrap_or(false);
             let mut decoding=|p:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|report("decode",p.completed as u64);let mut decode=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(maximum_bytes as usize,&mut decoding);
-            let opts=semio_os_infinite::board::io::text::layout::decode_dag_options_json(options_json,&mut decode).map_err(|e|JsValue::from_str(&e.to_string()))?;
-            let mut working=|p:semio_os_infinite::board::schema::layout::LayoutProgress|report("layout",p.completed);let mut work=semio_os_infinite::board::schema::layout::LayoutControl::new(maximum_work as u64,&mut working);
+            let opts=semio_os_infinite_board::board::io::text::layout::decode_dag_options_json(options_json,&mut decode).map_err(|e|JsValue::from_str(&e.to_string()))?;
+            let mut working=|p:semio_os_infinite_board::board::schema::layout::LayoutProgress|report("layout",p.completed);let mut work=semio_os_infinite_board::board::schema::layout::LayoutControl::new(maximum_work as u64,&mut working);
             self.mutate().host.dag.graph.reorganize(&opts,&mut work).map_err(|e|JsValue::from_str(&e.to_string()))
         }
     }

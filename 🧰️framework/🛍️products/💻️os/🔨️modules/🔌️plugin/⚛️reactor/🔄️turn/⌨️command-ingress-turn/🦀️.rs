@@ -9,7 +9,7 @@ use semio_framework::kernel::{CommandIngressStatus, CommandPageCursor, CommandPa
 
 /// 🍽️ The consecutive turns a retained generic command stays unapplied before the live cleanup repeats its step inside every turn: what the command waits for may only be freed by maintenance, and a maintenance step is a whole job session of about 46 turns.
 const COMMAND_MAINTENANCE_WAIT_TURNS:u32=8;
-const COMMAND_COMMIT_WITNESS_NEGOTIATED:bool=semio_framework::GUEST_COMMIT_WITNESS_VERSION.is_some();
+const COMMAND_COMMIT_WITNESS_NEGOTIATED:bool=false;
 const COMMAND_WINDOW_SELECTION_NEGOTIATED:bool=false;
 const COMMAND_PICKER_CUSTODY_NEGOTIATED:bool=false;
 
@@ -84,7 +84,7 @@ pub(super) async fn drive_command_ingress<PA: PluginApp>(runtime: &PluginRuntime
     close_instance_command_origin(runtime,cx)?;
     let mut turn=CommandIngressTurn{status:CommandIngressStatus::Idle,state,loan:state.checkout(COMMAND_INGRESS_LIVE_SLOT)?,close_instances};
     let resumed=turn.resume(runtime,command_page.is_some(),cx)?;
-    if !resumed{let status=command_page.as_ref().map_or(CommandIngressStatus::Idle,|(cursor,_)|CommandIngressStatus::Backpressure(cursor.clone()));return Ok(command_ingress_while_owned(status,turn.loan.lane.slot.peek().and_then(|entry|entry.state.as_ref()).map(command_ingress_owner_cursor)))}
+    if !resumed{let status=command_page.as_ref().map_or(CommandIngressStatus::Idle,|(cursor,_)|CommandIngressStatus::Backpressure(cursor.clone()));return Ok(match command_ingress_while_owned(status,turn.loan.lane.slot.peek().and_then(|entry|entry.state.as_ref()).map(command_ingress_owner_cursor)){CommandIngressStatus::CommandPending(cursor) if cx.retained_grant().maximum_items==0&&command_stalled(note_command_turn(cursor.instance,cursor.seq,true))=>CommandIngressStatus::Fault{cursor,fault:COMMAND_STALLED_FAULT_CODE.as_bytes().to_vec()},status=>status})}
     turn.cancel_for_close(cx)?;
     turn.readmit_pending_presence(runtime);
     turn.exchange_presence(runtime, effects, identity, cx).await?;
@@ -130,10 +130,10 @@ fn settled_document_revision_refusal(failure: &semio_framework_job::OriginalTurn
         })
 }
 
-/// 🧯️ The ingress bytes of a failure that refuses only its own command once that command's owners are retired: the revision conflict or a plain fault ({@link semio_framework_job::OriginalTurnFailure::plain_refusal}). Every other failure fails the turn.
+/// 🧯️ The ingress bytes of a failure that refuses only its own command once that command's owners are retired: the revision conflict or a contained fault ({@link semio_framework_job::contained_fault}). Every other failure fails the turn.
 fn scoped_command_refusal(failure:&semio_framework_job::OriginalTurnFailure)->Option<Vec<u8>>{
     if settled_document_revision_refusal(failure){return Some(b"staging.document-revision".to_vec())}
-    failure.plain_refusal().map(semio_framework_diagnostic::encode_fault_bytes)
+    semio_framework_job::contained_fault(failure).map(|fault|semio_framework_diagnostic::encode_fault_bytes(&fault))
 }
 
 fn presence_readmission_allowed(status:&CommandIngressStatus)->bool{matches!(status,CommandIngressStatus::Idle)}
@@ -357,7 +357,7 @@ impl CommandIngressTurn<'_> {
 }
 
 #[cfg(test)]
-#[path = "🧪️tests/🧰️maintenance-wait/🦀️.rs"]
+#[path = "🧪️tests/⏳️maintenance-wait/🦀️.rs"]
 mod maintenance_wait_tests;
 
 #[cfg(test)]

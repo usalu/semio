@@ -84,7 +84,7 @@ type ChangeStepCondition {
   expected: FormsOptionalExpr
 }
 
-"setting is description, welcome, thanks, submitLabel, showProgress, review, closed or responseLimit; a null value clears it."
+"setting is description, welcome, thanks, submitLabel, showProgress, review, closed, responseLimit, showAnswers or results; a null value clears it."
 type ChangeFormSetting {
   setting: String!
   value: DslValue

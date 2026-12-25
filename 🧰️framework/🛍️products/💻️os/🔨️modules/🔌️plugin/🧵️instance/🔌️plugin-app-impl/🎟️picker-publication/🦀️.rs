@@ -31,13 +31,17 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
     }
 
     /// 🎞️ Advances the exact typed picker request and keeps its source until the terminal result is returned.
-    pub(super) async fn advance_picker_publication(&mut self, picker: &mut RawMediaPicker, cx: &mut StepContext<'_>)
+    /// 🌐️ The pick keeps the view it was admitted under, so what the chosen file's reader says is in that view's language.
+    pub(super) async fn advance_picker_publication(&mut self, picker: &mut RawMediaPicker, view: Option<&ViewModel>, cx: &mut StepContext<'_>)
         -> Result<(), OriginalTurnFailure>
     {
         self.observe_picker_commit(picker, cx)?;
         if self.media.original_picker.is_none() {
             if picker.format_input().is_none() { return Ok(()); }
             self.media.original_picker = PickerPublication::admit(picker, &self.stores.store.local_actor_id().0, cx)?;
+            if let Some(meta) = self.media.original_picker.as_mut().and_then(|owner| owner.meta.as_mut()) {
+                meta.view_state = view.cloned().map(std::sync::Arc::new);
+            }
             return Ok(());
         }
         let mut owner = self.media.original_picker.take();

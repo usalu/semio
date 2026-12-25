@@ -55,7 +55,7 @@ fn collect_routes_fixed_port_by_key() {
     let mut outputs = HistoryFoldIndex::new();
     outputs.insert("slider".into(), channel_output("number", number_dictionary(2.0)));
     outputs.insert("note".into(), channel_output("number", number_dictionary(3.0)));
-    let Ok(input) = collect_neuron_input(&tree, &outputs, "add", None) else { panic!("fixed ports collect") };
+    let Ok(input) = collect_neuron_input(&tree, &outputs, "add", None, &|_| false) else { panic!("fixed ports collect") };
     assert_eq!(input.get("a").and_then(|v| v.as_dictionary()).and_then(|d| d.schema()), Some("number"));
     assert_eq!(input.get("b").and_then(|v| v.as_dictionary()).and_then(|d| d.schema()), Some("number"));
     input.retire_cold();
@@ -87,7 +87,7 @@ fn collect_routes_variadic_slots_in_order() {
     let mut outputs = HistoryFoldIndex::new();
     outputs.insert("a".into(), channel_output("dictionary", Dictionary::with_schema("dictionary")));
     outputs.insert("b".into(), channel_output("dictionary", Dictionary::with_schema("dictionary")));
-    let Ok(input) = collect_neuron_input(&tree, &outputs, "merge", Some(&operator)) else { panic!("variadic slots collect") };
+    let Ok(input) = collect_neuron_input(&tree, &outputs, "merge", Some(&operator), &|_| false) else { panic!("variadic slots collect") };
     let items = input.get("items").and_then(|v| v.as_dictionary()).expect("items");
     assert!(items.get("0").is_some());
     assert!(items.get("1").is_some());

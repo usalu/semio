@@ -58,7 +58,7 @@ type PageLayerRelocation { id: String! from: Int! to: Int! }
 type PageLayersModification { id: String! patch: LayerPatch! }
 type PageLayersDelta { removed: [PageLayerRemoval!]! inserted: [PageLayerInsertion!]! moved: [PageLayerRelocation!]! modified: [PageLayersModification!]! }
 type LayerPatch { name: String visible: Boolean locked: Boolean }
-type PagePatch { spread_id: String name: String width: Float height: Float margin_top: Float margin_right: Float margin_bottom: Float margin_left: Float columns_count: Int columns_gutter: Float parent_page_id: String background_drawing: LayoutDrawingMember guides: PageGuidesDelta overrides: PageOverridesDelta! frames: PageFramesDelta! layers: PageLayersDelta! }
+type PagePatch { spread_id: String name: String width: Float height: Float margin_top: Float margin_right: Float margin_bottom: Float margin_left: Float columns_count: Int columns_gutter: Float parent_page_id: String background_drawing: LayoutDrawingMember guides: PageGuidesDelta groups: [FrameGroup!] overrides: PageOverridesDelta! frames: PageFramesDelta! layers: PageLayersDelta! }
 type TextStyleRunRow { index: Int! run: TextStyleRun! }
 type TextStyleRunsDelta { len: Int rows: [TextStyleRunRow!]! }
 type PageGuideRow { index: Int! guide: LayoutRect! }
@@ -100,7 +100,7 @@ type LayoutArtifact {
 }
 
 type GridSettings { baselineGrid: Float! baselineOffset: Float! snapToBaseline: Boolean! }
-type ParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Int! leading: Float! tracking: Float! alignment: String! }
+type ParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Int! leading: Float! tracking: Float! alignment: String! spaceBefore: Float spaceAfter: Float firstLineIndent: Float leftIndent: Float rightIndent: Float listKind: String listMarker: String }
 type CharacterStyle { id: String! name: String fontFamily: String fontSize: Float fontWeight: Int italic: Boolean color: [Float!] tracking: Float }
 type TextStyleRun { start: Int! end: Int! paragraphStyleId: String characterStyleId: String }
 type TextStory { id: String! content: String! styleRuns: [TextStyleRun!]! }
@@ -112,21 +112,23 @@ type PageColumns { count: Int! gutter: Float! }
 type Layer { id: String! name: String! visible: Boolean! locked: Boolean! objectIds: [String!]! }
 union Frame = FrameRect | FrameText | FrameImage | FrameCard
 type FrameRect { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean fill: [Float!] stroke: [Float!] }
-type FrameText { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean storyId: String! threadNext: String columns: Int! inset: LayoutRect! wrapMode: String! }
+type FrameText { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean storyId: String! threadNext: String columns: Int! inset: LayoutRect! wrapMode: String! verticalAlign: String }
 type FrameImage { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean linkId: String! }
 type FrameCard { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean cardKind: String! content: String! linkId: String }
 type PageOverride { objectId: String! bounds: LayoutBounds visible: Boolean locked: Boolean }
 type ParentPage { id: String! name: String! width: Float! height: Float! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! }
-type Page { id: String! name: String! spreadId: String! parentPageId: String width: Float! height: Float! margins: PageMargins! columns: PageColumns! guides: [LayoutRect!]! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! overrides: [PageOverride!]! }
+type FrameGroup { id: String! name: String! parentId: String frameIds: [String!]! }
+
+type Page { id: String! name: String! spreadId: String! parentPageId: String width: Float! height: Float! margins: PageMargins! columns: PageColumns! guides: [LayoutRect!]! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! overrides: [PageOverride!]! groups: [FrameGroup!] }
 type Spread { id: String! name: String! pageIds: [String!]! }
 type LayoutDrawingMember { handle: ArtifactChild! }
 
-type ParagraphStylePatch { name: String fontFamily: String fontSize: Float fontWeight: Int leading: Float tracking: Float alignment: String }
+type ParagraphStylePatch { name: String fontFamily: String fontSize: Float fontWeight: Int leading: Float tracking: Float alignment: String spaceBefore: Float spaceAfter: Float firstLineIndent: Float leftIndent: Float rightIndent: Float listKind: String listMarker: String }
 type CharacterStylePatch { name: String fontFamily: String fontSize: Float fontWeight: Int italic: Boolean color: [Float!] tracking: Float }
 type ParentPagePatch { name: String width: Float height: Float }
 type SpreadPatch { name: String pageIds: [String!] }
 type TextStoryPatch { content: String style_runs: TextStyleRunsDelta }
 type NullableStringSetter { value: String }
 type ImageLinkPatch { path: String width: Int height: Int dpi: Int color_profile: NullableStringSetter }
-type FramePatch { x: Float y: Float width: Float height: Float rotation: Float fill: [Float!] stroke: [Float!] wrap_mode: String columns: Int locked: Boolean visible: Boolean story_id: String thread_next: String inset_x: Float inset_y: Float inset_width: Float inset_height: Float layer_id: String content: String link_id: String }
+type FramePatch { x: Float y: Float width: Float height: Float rotation: Float fill: [Float!] stroke: [Float!] wrap_mode: String columns: Int locked: Boolean visible: Boolean story_id: String thread_next: String inset_x: Float inset_y: Float inset_width: Float inset_height: Float vertical_align: String layer_id: String content: String link_id: String }
 

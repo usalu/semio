@@ -40,10 +40,14 @@ fn published_notices_round_trip_through_serde_and_value_codecs() {
 #[test]
 fn a_notice_fills_only_named_params_and_is_never_half_filled() {
     let params = semio_framework_diagnostic::FaultParams(vec![("kind".into(), "brep.mesh.translate".into())]);
-    assert_eq!(fill_fault_notice("Die Widget-Art {kind} fehlt.", Some(&params)).as_deref(), Some("Die Widget-Art brep.mesh.translate fehlt."));
-    assert_eq!(fill_fault_notice("Plain text.", None).as_deref(), Some("Plain text."));
-    assert_eq!(fill_fault_notice("Needs {kind}.", None), None);
-    assert_eq!(fill_fault_notice("Needs {count}.", Some(&params)), None);
+    assert_eq!(fill_fault_notice("Die Widget-Art {kind} fehlt.", Some(&params), Locale::De).as_deref(), Some("Die Widget-Art brep.mesh.translate fehlt."));
+    assert_eq!(fill_fault_notice("Plain text.", None, Locale::En).as_deref(), Some("Plain text."));
+    assert_eq!(fill_fault_notice("Needs {kind}.", None, Locale::En), None);
+    assert_eq!(fill_fault_notice("Needs {count}.", Some(&params), Locale::De), None);
+    let worded = semio_framework_diagnostic::FaultParams(vec![("objects.en".into(), "skipped".into()), ("objects.de".into(), "übersprungen".into())]);
+    for (locale, told) in [(Locale::En, "skipped"), (Locale::De, "übersprungen")] {
+        assert_eq!(fill_fault_notice("{objects}", Some(&worded), locale).as_deref(), Some(told));
+    }
     assert_eq!(fault_notice_placeholders("{a} and {b} and {a}").map(|names| names.into_iter().collect::<Vec<_>>()), Some(vec!["a", "b"]));
     assert_eq!(fault_notice_placeholders("{a"), None);
     assert!(is_fault_notice_code("generation3d.gumball.mesh-missing") && !is_fault_notice_code("history.full") && !is_fault_notice_code("app.command.Rejected"));

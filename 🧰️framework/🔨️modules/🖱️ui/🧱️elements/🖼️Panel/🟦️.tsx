@@ -223,6 +223,8 @@ export interface PanelProps {
   tabBarHost?: "panel" | "chrome";
   /** 🫧️ A strip-style popover rather than a pinned workbench: while visible it folds through `onVisibleChange(false)` on Escape and on a press outside the panel. */
   transient?: boolean;
+  /** 📝️ A transient panel with a form in progress stays open on a press outside, so the person can act elsewhere and come back; Escape and its tab still fold it. */
+  holdsInput?: boolean;
 }
 
 /** 🌳️ Leaf-tab tree body shared by {@link Panel} and Layout's private mobile panel — one section per unit (sorted by order); skipped when the active tab has no units. Under a {@link PanelDockProvider}, labeled (or multi-unit) headers become native-DnD handles draggable to another leaf tab's unit list (see {@link PANEL_TREE_UNIT_MIME}). Unlabeled single-unit tabs omit the unit header so trees are not topped by a lonely grip. */
@@ -402,6 +404,7 @@ const Panel: React.FC<PanelProps> = ({
   className = "",
   tabBarHost = "panel",
   transient = false,
+  holdsInput = false,
   status,
 }) => {
   const dock = usePanelDockContext();
@@ -465,7 +468,7 @@ const Panel: React.FC<PanelProps> = ({
     };
     const onPointer = (event: PointerEvent) => {
       const root = panelRootRef.current;
-      if (root && event.target instanceof Element && !root.contains(event.target) && event.target.closest(ESCAPE_OWNING_POPUPS_V1) === null) dismiss();
+      if (!holdsInput && root && event.target instanceof Element && !root.contains(event.target) && event.target.closest(ESCAPE_OWNING_POPUPS_V1) === null) dismiss();
     };
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("pointerdown", onPointer, true);
@@ -473,7 +476,7 @@ const Panel: React.FC<PanelProps> = ({
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("pointerdown", onPointer, true);
     };
-  }, [dismissible, onVisibleChange]);
+  }, [dismissible, holdsInput, onVisibleChange]);
 
   const positionStyle = {
     ...(isChromeHosted && visible ? chromeHostedOpenPanelPositionStyle(anchor) : anchorPositionStyle(anchor)),
@@ -536,7 +539,7 @@ const Panel: React.FC<PanelProps> = ({
                 bodyClassName="flex min-h-0 flex-1 flex-col"
                 bodySlot="panel-content"
                 bodyRef={panelContentRef}
-                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} showActiveColor={visible} />}
+                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} showActiveColor={visible} wrap />}
                 body={
                   <div data-slot="panel-body-stack" className={cn("relative flex min-h-0 min-w-0 w-full flex-1", isBottom ? "flex-col-reverse" : "flex-col")}>
                     <Scrollable className="relative flex-1 min-h-0" viewportClassName={isBottom ? "flex min-h-full flex-col justify-end" : undefined}>

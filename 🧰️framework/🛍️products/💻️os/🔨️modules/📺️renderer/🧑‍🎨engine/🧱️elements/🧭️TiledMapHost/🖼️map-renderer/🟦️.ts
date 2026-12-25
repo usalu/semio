@@ -399,7 +399,7 @@ export class MapRenderer {
   private syncMapThemeFromDocument(): void {
     if (typeof document === "undefined") return;
     try {
-      const json = serializeMapCanvasThemeJson();
+      const json = serializeMapCanvasThemeJson(this.canvasEl);
       if (json !== this.lastMapThemeJson) {
         this.lastMapThemeJson = json;
         this.session.setMapThemeJson(json);

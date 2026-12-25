@@ -137,6 +137,13 @@ message UpdateParagraphStyle {
   double leading = 6;
   double tracking = 7;
   string alignment = 8;
+  optional double space_before = 9;
+  optional double space_after = 10;
+  optional double first_line_indent = 11;
+  optional double left_indent = 12;
+  optional double right_indent = 13;
+  optional string list_kind = 14;
+  optional string list_marker = 15;
 }
 message UpdateCardFrame {
   string page_id = 1;
@@ -153,6 +160,7 @@ message UpdateTextFrame {
   double inset_y = 6;
   double inset_width = 7;
   double inset_height = 8;
+  optional string vertical_align = 9;
 }
 message UpdateLayer {
   string page_id = 1;
@@ -296,6 +304,37 @@ message DeleteLayer {
   string page_id = 1;
   string id = 2;
 }
+message FrameGroup {
+  string id = 1;
+  string name = 2;
+  optional string parent_id = 3;
+  repeated string frame_ids = 4;
+}
+message GroupFrames {
+  string page_id = 1;
+  string id = 2;
+  string name = 3;
+  optional string parent_id = 4;
+  repeated string targets = 5;
+}
+message UngroupFrames {
+  string page_id = 1;
+  string id = 2;
+}
+message RenameGroup {
+  string page_id = 1;
+  string id = 2;
+  string name = 3;
+}
+message AddGroupFrames {
+  string page_id = 1;
+  string id = 2;
+  repeated string targets = 3;
+}
+message SetPageGroups {
+  string page_id = 1;
+  repeated FrameGroup groups = 2;
+}
 
 message LayoutMutation {
   oneof kind {
@@ -359,5 +398,10 @@ message LayoutMutation {
     SetPageBackgroundDrawing set_page_background_drawing = 59;
     UpdateCardFrame update_card_frame = 60;
     DeleteLayer delete_layer = 61;
+    GroupFrames group_frames = 62;
+    UngroupFrames ungroup_frames = 63;
+    RenameGroup rename_group = 64;
+    SetPageGroups set_page_groups = 65;
+    AddGroupFrames add_group_frames = 66;
   }
 }

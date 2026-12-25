@@ -28,7 +28,7 @@ pub fn handle(payload: &PatchStep, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: 
     if let Some(edit) = payload.field.strip_prefix("condition.") {
         let (action, path) = edit.split_once(':').unwrap_or((edit, ""));
         let condition = patch_condition(&forms_steps(spec), ConditionTarget::Step(&payload.step_id), path, action, &Value::from(payload.value.as_str())).map_err(|error| forms_fault(format!("forms.patch.{error}")))?;
-        return Ok(Emit::mutations(vec![FormMutation::ChangeStepCondition(crate::mutations::change_step_condition::mutation::ChangeStepCondition { id: payload.step_id.clone(), new_condition: condition })]));
+        return Ok(Emit::mutations(vec![FormMutation::ChangeStepCondition(crate::mutations::change_step_condition::mutation::ChangeStepCondition { id: payload.step_id.clone(), new_condition: condition, expected: None })]));
     }
     let mutation = match payload.field.as_str() {
         "title" => FormMutation::RenameStep(crate::mutations::rename_step::mutation::RenameStep { id: payload.step_id.clone(), new_title: payload.value.clone(), expected: None }),

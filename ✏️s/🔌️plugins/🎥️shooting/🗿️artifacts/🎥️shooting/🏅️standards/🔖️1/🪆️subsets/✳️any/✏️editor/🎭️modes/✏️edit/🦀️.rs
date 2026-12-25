@@ -16,9 +16,10 @@ pub fn definition() -> ModeDefinition {
 }
 
 /// 🪟️ The app's default window layout — this mode is the app's `default_mode_id`, so its layout IS the
-/// app-level `default_layout`.
+/// app-level `default_layout`. The preview spans the full width below the scene, so the side panels, which lie over
+/// the left and right edges, never hide its centred drawing.
 pub fn layout() -> WindowLayout {
-    create_default_layout(&[scene::SHOOTING_PLAY_WINDOW_SCENE.into(), icon::SHOOTING_PLAY_WINDOW_ICON.into()], Axis::Horizontal, Some(&[0.68, 0.32]), Some(&["Model".into(), "Icon".into()]))
+    create_default_layout(&[scene::SHOOTING_PLAY_WINDOW_SCENE.into(), icon::SHOOTING_PLAY_WINDOW_ICON.into()], Axis::Vertical, Some(&[0.55, 0.45]), Some(&["Model".into(), "Icon".into()]))
 }
 //#endregion 🔖️Definition
 

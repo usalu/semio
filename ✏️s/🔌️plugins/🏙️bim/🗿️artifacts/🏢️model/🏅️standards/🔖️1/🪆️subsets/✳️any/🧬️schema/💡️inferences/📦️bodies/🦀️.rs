@@ -7,7 +7,7 @@
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH;
 use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::ceilings;
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::element_solids::columns::footprint;
-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged, depth_of, extents_of, placed};
+use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged, extents_of, placed};
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::{point, segment_of};
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::stair_runs::StairRun;
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::{target_of, vertical_of, StoreyLevel};
@@ -219,7 +219,7 @@ pub fn wall_body(id: &str, wall: &Wall, layout: &WallLayout) -> Option<Body> {
 
 /// 🪟️ The body of a curtain wall: its axis thickened by the interior mullion depth of its type (a default depth while the type is missing).
 pub fn curtain_body(snapshot: &ModelSnapshot, id: &str, curtain: &CurtainWall, own: &StoreyLevel, target: Option<&StoreyLevel>) -> Option<Body> {
-    let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| depth_of(&kind.interior_mullion));
+    let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1);
     let (base, top) = vertical_of(curtain.base_offset, &curtain.top, own, target);
     let rows = semio_framework_geometry::bulge::band_loop(&segment_of(&curtain.axis), depth / 2.0, depth / 2.0, None, None)?;
     let outline: Vec<Corner> = rows.iter().map(|(p, b)| Corner::new(*p, *b)).collect();

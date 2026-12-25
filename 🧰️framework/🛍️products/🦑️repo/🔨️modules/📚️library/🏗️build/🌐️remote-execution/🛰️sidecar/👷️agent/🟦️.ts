@@ -36,6 +36,8 @@ import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../.
 import { resolveLanguageV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
 import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {agentRoleSwitchedOffV1,agentRolesFileV1,agentRolesStoreV1,createAgentRoleStateV1,type AgentRoleRecorderV1} from "./🎭️roles/🟦️.ts";
+import {sidecarExitV1} from "../🟦️.ts";
+import {changeGuardV1} from "../🛡️guard/🟦️.ts";
 
 /** 🪵️ How much of the end of a readiness child's error output the supervisor keeps to name why the child ended. */
 const READY_STDERR_TAIL_BYTES_V1=16_384;
@@ -53,7 +55,7 @@ function hostPressureV1(nowMs:number):boolean{
 
 /** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. Every decision on the role (`off` with its switch, `started` at each spawn, `failed` when the spawn throws or the child ends with a status that is neither 0 nor 75) goes to the role-state record of the agent (`options.roles`).
  * @see ./🎭️roles/🧬️schema/🔣️.json */
-export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;fallbackProbeMilliseconds?:number;pressure?:()=>boolean;roles?:AgentRoleRecorderV1}>={}):Readonly<{stop():Promise<void>}>{
+export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;fallbackProbeMilliseconds?:number;restMilliseconds?:number;pressure?:()=>boolean;roles?:AgentRoleRecorderV1}>={}):Readonly<{stop():Promise<void>}>{
  const grace=options.graceMilliseconds??5000;
  const ended=new AbortController(),signal=AbortSignal.any([context.signal,ended.signal]);
  let child:ReturnType<typeof Bun.spawn>|undefined;
@@ -121,6 +123,8 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
    lastEnded=role==="ready"&&!switching&&code!==75?{crashes:startupCrashes,ranMilliseconds:ran,exit:code}:null;
    if(switching){switching=false;startupCrashes=0;await sleep(500,signal);continue;}
    if(code===75){delay=1000;await sleep(500,signal);continue;}
+   const exit=sidecarExitV1(role,code);
+   if(exit.kind==="rest"){delay=1000;await sleep(options.restMilliseconds??exit.waitMilliseconds,signal);continue;}
    if(Date.now()-started>=60_000)delay=1000;
    context.write(`${role} ended with status ${code}, starting again in ${delay/1000} s`);
    if(code!==0)options.roles?.decide(role,{state:"failed",exit:unstarted===undefined?code:null,reason:unstarted??(stderrTail.trim()===""?`ended with status ${code}`:readyFallbackReasonV1(stderrTail,code)),atMs:Date.now()});
@@ -140,6 +144,7 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
 export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const policy=readRemoteExecutionPolicyV1(),environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,code=remoteExecutionSidecarWatchV1("agent").baseline.slice(0,16);
  void keepFsmonitorBoundV1({worktree:context.root,signal:context.signal,write:say});
+ void changeGuardV1(context);
  const roles=createAgentRoleStateV1({file:agentRolesFileV1(context.root),store:agentRolesStoreV1(context.environment),pid:process.pid,agentVersion:code,report:say});
  const graph=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"graph",{roles}),pool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"pool",{roles}),spool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"spool",{roles});
  const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready",{roles});

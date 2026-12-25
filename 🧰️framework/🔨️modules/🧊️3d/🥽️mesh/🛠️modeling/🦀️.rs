@@ -5,6 +5,7 @@ use semio_framework_3d_mesh_reconstruction::{MeshSourceSnapshot as Snapshot,Mesh
 
 use semio_framework_3d_mesh_contract::{MeshPolygonSoup as Soup,MeshSourceVertex as SourceVertex,MeshRankedEdge as Ranked};
 use semio_framework_3d_mesh_clipping::MeshClipJob;
+use semio_framework_3d_mesh_modeling_shells::{BoundaryExtrude,Bridge,FillHoles,Inflate,Orient};
 use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
 use semio_framework_3d_brep_vector::{Pnt3, Vec3 as GeometryVector};
 use semio_framework_3d_brep_vector::matrix::{Affine3, Mat3};
@@ -36,16 +37,7 @@ pub use modeling_operations::MeshModelingOps;
 mod transform_and_knife;
 use transform_and_knife::{Knife, PositionPolicy, Transform, TransformSelection};
 
-#[path = "🎈️inflate-orient-and-fill-holes/🦀️.rs"]
-mod inflate_orient_and_fill_holes;
-use inflate_orient_and_fill_holes::{FillHoles, Inflate, Orient};
 
-#[path="🌉️bridge/🦀️.rs"]
-mod bridge;
-use bridge::Bridge;
-#[path="📏️boundary-extrude/🦀️.rs"]
-mod boundary_extrude;
-use boundary_extrude::BoundaryExtrude;
 
 #[path = "🪢️loop-cut-mirror-and-subdivide/🦀️.rs"]
 mod loop_cut_mirror_and_subdivide;
@@ -71,21 +63,6 @@ impl semio_framework_value::retirement::RetireOwned for Knife {
     fn controlled_retirement_supported()->bool {true}
 }
 
-impl semio_framework_value::retirement::RetireOwned for Inflate {
-    type RetirementCursor=semio_framework_value::retirement_fields_type!(Snapshot,Vec<FaceId>,HistoryFoldSet<u32>,HistoryFoldIndex<u32,Vec3>,HistoryFoldIndex<(u32,u32),(u32,u32,usize,u32)>,HistoryFoldSet<(u32,u32)>,HistoryFoldIndex<u32,u32>,Soup,Vec<Vec<u32>>,Vec<u32>,Vec<u32>,Option<Build>,Vec<SourceVertex>,Vec<u32>,Vec<u32>,Option<SourceAttributeRemap>);
-    fn retirement_seed(self)->Self::RetirementCursor {semio_framework_value::retirement_fields_seed!(self.snapshot,self.input,self.selected,self.normals,self.boundary,self.edges,self.displaced,self.soup,self.borders,self.inner,self.corners,self.build,self.vertex_sources,self.source_faces,self.border_faces,self.attributes)}
-    fn controlled_retirement_supported()->bool {true}
-}
-impl semio_framework_value::retirement::RetireOwned for Orient {
-    type RetirementCursor=semio_framework_value::retirement_fields_type!(Option<Vec<FaceId>>,Snapshot,Option<SourceAttributeRemap>,HistoryFoldIndex<(u32,u32),Vec<(usize,bool)>>,Vec<(u32,u32)>,Vec<Vec<(usize,bool)>>,Vec<usize>,Vec<bool>,Vec<bool>,Vec<u8>,Vec<usize>,Option<Build>);
-    fn retirement_seed(self)->Self::RetirementCursor {semio_framework_value::retirement_fields_seed!(self.input,self.snapshot,self.attributes,self.edges,self.keys,self.adjacency,self.component,self.outward_flip,self.flipped,self.flip_incidence,self.stack,self.build)}
-    fn controlled_retirement_supported()->bool {true}
-}
-impl semio_framework_value::retirement::RetireOwned for FillHoles {
-    type RetirementCursor=semio_framework_value::retirement_fields_type!(Snapshot,HistoryFoldSet<u32>,Vec<u32>,Vec<u32>,Vec<u32>,Vec<u32>,Vec<Option<u32>>,Vec<Option<u32>>,Vec<Vec<u32>>,Option<SourceAttributeRemap>,Option<Build>);
-    fn retirement_seed(self)->Self::RetirementCursor {semio_framework_value::retirement_fields_seed!(self.snapshot,self.visited,self.vertices,self.boundary_edges,self.cap,self.cap_faces,self.corner_sources,self.edge_sources,self.face_sources,self.attributes,self.build)}
-    fn controlled_retirement_supported()->bool {true}
-}
 impl semio_framework_value::retirement::RetireOwned for LoopCut {
     type RetirementCursor=semio_framework_value::retirement_fields_type!(Snapshot,Vec<EdgeId>,HistoryFoldIndex<(u32,u32),Vec<(usize,usize)>>,HistoryFoldSet<(u32,u32)>,Vec<(u32,u32)>,HistoryFoldIndex<(u32,u32),Vec<u32>>,Vec<u32>,Soup,Vec<u32>,Vec<u32>,Option<Build>,Vec<SourceVertex>,Vec<u32>,Option<SourceAttributeRemap>);
     fn retirement_seed(self)->Self::RetirementCursor {semio_framework_value::retirement_fields_seed!(self.snapshot,self.edges,self.incidence,self.marked,self.pending,self.cut_vertices,self.cut_ids,self.soup,self.boundary,self.grid,self.build,self.vertex_sources,self.source_faces,self.attributes)}

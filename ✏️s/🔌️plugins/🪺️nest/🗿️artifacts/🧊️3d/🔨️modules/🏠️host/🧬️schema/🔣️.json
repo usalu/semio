@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/inference.result.json",
+  "title": "Nest3dSolveResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "placements",
+    "unplaced",
+    "metrics",
+    "violations"
+  ],
+  "properties": {
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy",
+          "containerId",
+          "containerCopy",
+          "pose",
+          "pinned"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "containerCopy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pose": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z",
+              "qx",
+              "qy",
+              "qz",
+              "qw"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              },
+              "qx": {
+                "type": "number"
+              },
+              "qy": {
+                "type": "number"
+              },
+              "qz": {
+                "type": "number"
+              },
+              "qw": {
+                "type": "number"
+              }
+            }
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "unplaced": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "utilisation",
+        "usedContainerCount",
+        "height",
+        "placedCount",
+        "unplacedCount"
+      ],
+      "properties": {
+        "utilisation": {
+          "type": "number"
+        },
+        "usedContainerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number"
+        },
+        "placedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unplacedCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "instances"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "instances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "partId",
+                "copy"
+              ],
+              "properties": {
+                "partId": {
+                  "type": "string"
+                },
+                "copy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "containerCopy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "solved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "checkpoint": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

@@ -27,7 +27,7 @@ pub const UTILITIES: [(&str, &str, &str, &str, &str); 7] = [
     ("select", "Select", "Auswählen", "mouse-pointer", "v"),
     ("selectLasso", "Lasso Select", "Lassoauswahl", "lasso", "a"),
     ("drawPoint", "Draw Point", "Punkt zeichnen", "map-pin", "o"),
-    ("drawLine", "Draw Line", "Linie zeichnen", "route", "l"),
+    ("drawLine", "Draw Line", "Linie zeichnen", "waypoints", "l"),
     ("drawPolygon", "Draw Polygon", "Polygon zeichnen", "hexagon", "g"),
     ("editVertices", "Edit Vertices", "Stützpunkte bearbeiten", "move", "e"),
     ("measure", "Measure", "Messen", "ruler", "m"),

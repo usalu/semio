@@ -1,9 +1,9 @@
 {
   "title": "Repair Semio Plugin Ownership Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-plugin-ownership` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: E0004 non-exhaustive patterns: `\u0026original_failure::PluginLifecyclePrimary::Original(_)` not covered (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/../⚠️failure/🧪️tests/🦀️.rs:11). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-plugin-plugin-program -p semio-plugin-app-builder -p semio-plugin-ownership -p semio-plugin-peer -p semio-plugin-job-child-vcs -p semio-plugin-job -p semio-plugin-host-configuration -p semio-plugin-job-receiving -p semio-plugin-commit-witness -p semio-os-plugin-registry-schema -p semio-plugin-decl-media -p semio-plugin-decl-staged-form -p semio-plugin-decl-views -p semio-plugin-decl-tool-contract -p semio-plugin-decl-reserved-work -p semio-plugin-decl-original-read -p semio-plugin-decl-projection -p semio-plugin-original-job-ownership -p semio-plugin-decl-tool-records -p semio-plugin-decl-clipboard-staging -p semio-plugin-decl-registry -p semio-plugin-decl-emission -p semio-plugin-decl-app -p semio-plugin-decl-natural-file-media`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
-  "summary": "`semio-plugin-ownership` compiles its tests check again at revision stage-agent-mesh-20261224T044746-973aaa (fleet compile health).",
+  "summary": "`semio-plugin-ownership` compiles its tests check again at revision tree-20261225T0000 (fleet compile health).",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2866"
   },
@@ -40,6 +40,20 @@
       "client": "claude-code",
       "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
       "prompt": "`semio-plugin-ownership` broke its tests check again at revision tree-20261224T1200: couldn't read `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/../🧪️tests/🧫️fixtures/lifecycle-batch.json`: No such file or directory (os error 2) (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/../🦀️.rs:705). The first errors are in first-errors.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-25 04:26:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-plugin-ownership` compiles its tests check again at revision tree-20261225T0000 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/REPAIR-SEMIO-PLUGIN-OWNERSHIP-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

@@ -627,7 +627,7 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({ columns, rowCount 
             {columns.map((column) => (
               <td key={column.id} className={`h-medium px-single ${tableSeamPadClass} align-middle text-sm [&_svg:not([class*='size-'])]:size-small [&_img]:size-small ${column.className || ""}`}>
                 <div className="flex items-center h-full min-w-0">
-                  <div className="h-small bg-muted-foreground/20 animate-pulse w-full" />
+                  <div className="h-small bg-muted-foreground/20 motion-safe:animate-pulse w-full" />
                 </div>
               </td>
             ))}

@@ -6629,3 +6629,125 @@ fn a_self_correction_chain_of_one_origin_within_seconds_becomes_the_head_whateve
         assert_eq!(read(&sb), "good", "split {split}");
     }
 }
+
+/// 🪃️ A replica `b` that applied `two` over `one` and whose file holds `one` again, with a restore of `two` pending from the drift audit.
+fn pending_restore(store: &Path, time: &Rc<std::cell::Cell<u64>>) -> (Replica, Replica) {
+    let (sa, sb) = (timed("a", store, time), timed("b", store, time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds - 100);
+    let (mut a, mut b) = (Replica::open(sa.clone()).unwrap(), Replica::open(sb).unwrap());
+    a.publish_all().unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    time.set(time.get() + 1_000);
+    put(&sa.worktree, "v.txt", "two", seconds + 1);
+    settle(&mut [&mut a, &mut b], 2);
+    put(&b.settings.worktree, "v.txt", "one", seconds - 100);
+    time.set(time.get() + 200_000);
+    assert_eq!(b.drift_step(&|_| false, &|| false).restored, 1);
+    (a, b)
+}
+
+fn assert_no_stale_put(store: &Path, a: &mut Replica, b: &mut Replica) {
+    stamp(&b.settings.worktree.join("v.txt"), (b.settings.now)() / 1_000 + 1);
+    assert_eq!(b.publish_paths(&["v.txt".to_owned()]).unwrap().published, 0, "a file with a pending restore is not published");
+    b.follow_once().unwrap();
+    settle(&mut [a, b], 2);
+    assert_eq!(sent_of(store, "b", "v.txt"), Vec::<Option<String>>::new());
+    for worktree in [&a.settings.worktree, &b.settings.worktree] { assert_eq!(fs::read_to_string(worktree.join("v.txt")).unwrap(), "two"); }
+}
+
+#[test]
+fn a_file_with_a_pending_restore_is_never_published_on_the_head_it_does_not_hold() {
+    let (store, time) = faulty_world();
+    let (mut a, mut b) = pending_restore(&store, &time);
+    assert_no_stale_put(&store, &mut a, &mut b);
+}
+
+#[test]
+fn a_pending_restore_survives_a_restart() {
+    let (store, time) = faulty_world();
+    let (mut a, mut b) = pending_restore(&store, &time);
+    b.save_state(&|| false).unwrap();
+    let settings = b.settings.clone();
+    drop(b);
+    time.set(time.get() + 1_000);
+    let mut b = Replica::open(settings).unwrap();
+    assert_no_stale_put(&store, &mut a, &mut b);
+}
+
+#[test]
+fn a_pending_restore_survives_a_queue_computed_again() {
+    let (store, time) = faulty_world();
+    let (mut a, mut b) = pending_restore(&store, &time);
+    b.requeue();
+    assert_no_stale_put(&store, &mut a, &mut b);
+}
+
+#[test]
+fn an_edit_written_while_a_restore_is_pending_is_kept_under_lost_when_the_head_replaces_it() {
+    let (store, time) = faulty_world();
+    let (_a, mut b) = pending_restore(&store, &time);
+    put(&b.settings.worktree, "v.txt", "three", time.get() / 1_000);
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(b.settings.worktree.join("v.txt")).unwrap(), "two");
+    assert!(lost_texts(&b.settings.worktree, "v.txt").contains(&"three".to_owned()));
+}
+
+#[test]
+fn a_write_of_the_replaced_content_that_is_held_stays_unpublished_after_a_restart() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    let seconds = time.get() / 1_000;
+    put(&sb.worktree, "v.txt", "one", seconds);
+    let (mut a, mut b) = (Replica::open(sa.clone()).unwrap(), Replica::open(sb.clone()).unwrap());
+    b.publish_all().unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    time.set(time.get() + 1_000);
+    put(&sa.worktree, "v.txt", "two", seconds + 1);
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sb.worktree, "v.txt", "one", seconds);
+    time.set(time.get() + 1_000);
+    assert_eq!(b.publish_paths(&["v.txt".to_owned()]).unwrap().echo.len(), 1);
+    b.save_state(&|| false).unwrap();
+    drop(b);
+    time.set(time.get() + 1_000);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    assert_eq!(b.publish_paths(&["v.txt".to_owned()]).unwrap().published, 0);
+    b.follow_once().unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("two".to_owned(), "two".to_owned()));
+    assert_eq!(sent_of(&store, "b", "v.txt").len(), 1);
+}
+
+#[test]
+fn an_edit_on_the_applied_head_that_a_running_replica_could_see_goes_out_after_a_resume_and_a_restart_although_the_path_held_it_before() {
+    for restart in [false, true] {
+        let (store, time) = faulty_world();
+        let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+        let seconds = time.get() / 1_000;
+        put(&sa.worktree, "v.txt", "one", seconds);
+        let (mut a, mut b) = (Replica::open(sa.clone()).unwrap(), Replica::open(sb.clone()).unwrap());
+        a.publish_all().unwrap();
+        settle(&mut [&mut a, &mut b], 2);
+        time.set(time.get() + 1_000);
+        put(&sa.worktree, "v.txt", "two", seconds + 1);
+        settle(&mut [&mut a, &mut b], 2);
+        time.set(time.get() + 3_600_000);
+        put(&sb.worktree, "v.txt", "one", time.get() / 1_000);
+        time.set(time.get() + 60_000);
+        b.follow_once().unwrap();
+        if restart {
+            b.save_state(&|| false).unwrap();
+            drop(b);
+            time.set(time.get() + 60_000);
+            b = Replica::open(sb.clone()).unwrap();
+        }
+        time.set(time.get() + 60_000);
+        b.mark_resumed();
+        let sent = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+        assert_eq!((sent.published, sent.stale.len()), (1, 0), "restart {restart}");
+        settle(&mut [&mut a, &mut b], 2);
+        assert_eq!(fs::read_to_string(sa.worktree.join("v.txt")).unwrap(), "one");
+    }
+}

@@ -67,9 +67,9 @@ where
     pub fold_completed: u64,
     pub progress_high_water: std::cell::Cell<u64>,
     pub(super) source_edits: ManuallyDrop<Option<semio_os_store_retirement::resident_backing::PagedSourceIterator<semio_os_spr::HistoryEdit>>>,
-    pub(super) source_forwards: ManuallyDrop<Option<semio_os_store_retirement::resident_backing::SourceIterator<semio_os_spr::OpPayload>>>,
-    pub(super) source_inverse: ManuallyDrop<Option<semio_os_store_retirement::resident_backing::SourceIterator<semio_os_spr::OpPayload>>>,
-    pub(super) source_metadata: ManuallyDrop<Option<semio_os_store_retirement::resident_backing::SourceIterator<semio_os_spr::HistoryOpMeta>>>,
+    pub(super) source_forwards: ManuallyDrop<Option<semio_os_store_retirement::resident_backing::PagedSourceIterator<semio_os_spr::OpPayload>>>,
+    pub(super) source_inverse: ManuallyDrop<Option<semio_os_store_retirement::resident_backing::PagedSourceIterator<semio_os_spr::OpPayload>>>,
+    pub(super) source_metadata: ManuallyDrop<Option<semio_os_store_retirement::resident_backing::PagedSourceIterator<semio_os_spr::HistoryOpMeta>>>,
     pub(super) pending_source_lane: ManuallyDrop<Option<String>>,
     pub(super) pending_snapshot: ManuallyDrop<Option<P>>,
     pub(super) pending_source_edit: ManuallyDrop<Option<semio_os_spr::HistoryEdit>>,
@@ -183,7 +183,7 @@ where
         }
     }
 
-    pub(super) fn vacant_history_edit()->semio_os_spr::HistoryEdit{semio_os_spr::HistoryEdit{id:String::new(),actor:None,started_at:String::new(),finished_at:None,verb:None,line:None,ops:Vec::new(),inverse:Vec::new(),meta:None,lane:None}}
+    pub(super) fn vacant_history_edit()->semio_os_spr::HistoryEdit{semio_os_spr::HistoryEdit{id:String::new(),actor:None,started_at:String::new(),finished_at:None,verb:None,line:None,ops:Default::default(),inverse:Default::default(),meta:None,lane:None}}
 
     pub fn reject(&mut self, diagnostic: ConfigStoreHydrationDiagnostic) -> ConfigStoreHydrationStep<P, M> {
         self.diagnostic.get_or_insert(diagnostic);

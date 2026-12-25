@@ -2,6 +2,7 @@
   "maximumTextBytes": 8192,
   "rejectedAdditionalBytes": 1,
   "expectedWorkItems": 1,
+  "expectedWorkUnitsPerStep": 2720642,
   "toolIds": [
     "setExaggeration",
     "setCamera",

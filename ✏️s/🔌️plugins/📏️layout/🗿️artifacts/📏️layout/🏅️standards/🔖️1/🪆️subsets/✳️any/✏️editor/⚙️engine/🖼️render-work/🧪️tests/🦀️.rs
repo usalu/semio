@@ -249,3 +249,37 @@ fn a_render_with_slow_cards_publishes_after_its_turn_budget_and_finishes_over_re
     }
     assert!(renders > 1, "the card is slower than one render");
 }
+
+#[test]
+fn the_overset_mark_sits_in_the_turned_lower_right_corner_at_screen_size() {
+    let corpus: Value = serde_json::from_str(include_str!("overset.json")).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let bounds = std::array::from_fn(|at| case["bounds"][at].as_f64().unwrap());
+        let mark: Value = serde_json::from_str(&overset_mark("frame", bounds, case["zoom"].as_f64().unwrap()).unwrap()).unwrap();
+        let points: Vec<[f64; 2]> = mark["segments"].as_array().unwrap().iter().filter_map(|segment| Some([segment["to"][0].as_f64()?, segment["to"][1].as_f64()?])).collect();
+        for (at, point) in points.iter().take(4).enumerate() {
+            let wanted = &case["square"][at];
+            assert!((point[0] - wanted[0].as_f64().unwrap()).abs() < 1e-6 && (point[1] - wanted[1].as_f64().unwrap()).abs() < 1e-6, "{}: {point:?}", case["name"]);
+        }
+        let turns = |ring: &[[f64; 2]]| (0..ring.len()).map(|at| ring[at][0] * ring[(at + 1) % ring.len()][1] - ring[(at + 1) % ring.len()][0] * ring[at][1]).sum::<f64>();
+        assert!(turns(&points[..4]) * turns(&points[4..]) < 0.0, "the plus is cut out of the square");
+    }
+}
+
+#[test]
+fn only_the_blueprint_marks_the_last_frame_of_an_overset_story() {
+    let mut fitting = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    fitting.stories[0].content = "AB".into();
+    fitting.stories[0].style_runs.clear();
+    let mut overset = fitting.clone();
+    overset.stories[0].content = "Sphinx of black quartz judge my vow. ".repeat(200);
+    for (document, blueprint, marked) in [(&fitting, true, false), (&overset, true, true), (&overset, false, false)] {
+        let mut work = LayoutRenderWork::new();
+        work.prepare(document, CanvasRenderInput { blueprint, ..CanvasRenderInput::preview("", [0.0, 0.0, 1.0]) }).unwrap();
+        drive(&mut work, document);
+        let layers: Vec<Value> = serde_json::from_str(&work.owners.output).unwrap();
+        let marks: Vec<&str> = layers.iter().filter_map(|layer| layer["id"].as_str()).filter(|id| id.ends_with(".overset")).collect();
+        assert_eq!(marks, if marked { vec!["frame-text-1.overset"] } else { Vec::new() });
+        retire(work);
+    }
+}

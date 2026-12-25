@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "limits": {
+    "fileBytes": 100000000,
+    "siteBytes": 1000000000
+  },
+  "foreignHosts": [
+    "play.semio-tech.com",
+    "map.assets.semio-tech.com",
+    "media.assets.semio-tech.com",
+    "modules.assets.semio-tech.com",
+    "assets.semio-tech.com/",
+    "hub.semio-tech.com"
+  ],
+  "selections": {
+    "energy": {
+      "variant": "energy",
+      "defaultExample": "demo",
+      "host": "bem.semio-tech.com",
+      "titles": {
+        "en": "Building energy",
+        "de": "Gebäudeenergie"
+      },
+      "descriptions": {
+        "en": "Model buildings and simulate their annual energy use in the browser. Your documents stay on this device.",
+        "de": "Gebäude modellieren und ihren Jahresenergiebedarf im Browser simulieren. Ihre Dokumente bleiben auf diesem Gerät."
+      },
+      "loading": {
+        "en": "Loading the building energy editor",
+        "de": "Der Gebäudeenergie-Editor wird geladen"
+      },
+      "requiredActions": [
+        "add-window",
+        "create-entity",
+        "delete-entity",
+        "discard-results-runs",
+        "draw-zone",
+        "export-model",
+        "export-results",
+        "export-surface-results",
+        "gesture-cancel",
+        "gesture-commit",
+        "gesture-point",
+        "insert-library-item",
+        "keep-results-run",
+        "match-zones",
+        "move-corner",
+        "move-selection",
+        "set-draw-height",
+        "set-entity-field",
+        "set-results-view",
+        "set-window-ratio",
+        "worldPointerDown",
+        "worldPointerMove",
+        "worldPointerUp"
+      ]
+    }
+  }
+}

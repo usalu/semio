@@ -4,7 +4,8 @@
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_kit::gumball;
 use semio_s_artifact_lowpoly_lowpoly_kit::lowpoly_window_action;
-use semio_s_artifact_lowpoly_lowpoly_kit::operation::{LowpolyOperation, OperationKind, LAST_OPERATION_PARAM, OPERATION_PARAM};
+use semio_s_artifact_lowpoly_lowpoly_kit::operation::{LowpolyOperation, MirrorOrigin, OperationKind, LAST_OPERATION_PARAM, MIRROR_OFFSET_RANGE, OPERATION_PARAM};
+use semio_s_artifact_lowpoly_lowpoly_kit::running;
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::terminology::LowpolyLabels, utility_param_bool, utility_params_value};
 use semio_plugin::{WindowEngagement, WindowEngagementControl, WindowEngagementOption, WindowEngagementPossible, WindowEngagementStatus};
 use semio_framework_value::DslValue;
@@ -80,8 +81,39 @@ pub fn applied(mut engagement: WindowEngagement, config: &LowpolyConfig, labels:
             }
             engagement.options = Some(options);
         }
+        if operation.kind == OperationKind::Mirror {
+            engagement.controls.get_or_insert_with(Vec::new).push(WindowEngagementControl::Slider {
+                id: Some("lowpoly-mirror-offset".into()),
+                label: Some(labels.mirror_offset.as_str().to_string()),
+                value: operation.mirror.offset,
+                min: MIRROR_OFFSET_RANGE.minimum,
+                max: MIRROR_OFFSET_RANGE.maximum,
+                step: Some(MIRROR_OFFSET_RANGE.step),
+                unit: None,
+                disabled: None,
+                on_change: Some(lowpoly_window_action("updateOperation", Some(text("field", "offset")))),
+                on_commit: None,
+            });
+            let mut options = engagement.options.take().unwrap_or_default();
+            for (origin, label) in MirrorOrigin::ALL.into_iter().zip([labels.mirror_object_origin, labels.mirror_selection_centre, labels.mirror_world_origin]) {
+                options.push(WindowEngagementOption {
+                    id: format!("lowpoly.opt.mirror-{}", origin.id()),
+                    label: Some(label.into()),
+                    icon_id: Some("crosshair".into()),
+                    pressed: Some(operation.mirror.origin == origin),
+                    disabled: None,
+                    action: Some(lowpoly_window_action("updateOperation", Some(text("origin", origin.id())))),
+                });
+            }
+            engagement.options = Some(options);
+        }
         rows = vec![possible("confirm", labels.confirm, "enter", "confirmOperation", None), possible("cancel", labels.cancel, "escape", "canvasEscape", None)];
     } else {
+        if let Some((operation_id, generation)) = running::newest() {
+            engagement.session_active = Some(true);
+            let target = DslValue::object([("operationId".to_string(), DslValue::String(format!("{operation_id:016x}"))), ("generation".to_string(), DslValue::String(format!("{generation:016x}")))]);
+            rows.push(possible("cancel-job", labels.cancel, "escape", "cancelTypedOperation", Some(target)));
+        }
         for kind in OperationKind::ALL {
             rows.push(possible(kind.id(), name(kind, labels), shortcut(kind), "startOperation", Some(text("kind", kind.id()))));
         }

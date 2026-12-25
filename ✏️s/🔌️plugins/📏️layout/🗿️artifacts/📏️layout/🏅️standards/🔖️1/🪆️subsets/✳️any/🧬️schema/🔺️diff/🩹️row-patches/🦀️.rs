@@ -17,6 +17,27 @@ pub struct ParagraphStylePatch {
     pub leading: Option<f64>,
     pub tracking: Option<f64>,
     pub alignment: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub space_before: Option<Option<f64>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub space_after: Option<Option<f64>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub first_line_indent: Option<Option<f64>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub left_indent: Option<Option<f64>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub right_indent: Option<Option<f64>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub list_kind: Option<Option<String>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub list_marker: Option<Option<String>>,
 }
 
 /// 🩹 Sparse patch for a {@link CharacterStyle}.
@@ -88,6 +109,8 @@ pub struct PagePatch {
     #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
     pub background_drawing: Option<Option<LayoutDrawingMember>>,
     pub guides: Option<PageGuidesDelta>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub groups: Option<Vec<FrameGroup>>,
     pub overrides: PageOverridesDelta,
     pub frames: PageFramesDelta,
     pub layers: PageLayersDelta,
@@ -127,6 +150,13 @@ impl ParagraphStylePatch {
             leading: self.leading.or(earlier.leading),
             tracking: self.tracking.or(earlier.tracking),
             alignment: self.alignment.or(earlier.alignment),
+            space_before: self.space_before.or(earlier.space_before),
+            space_after: self.space_after.or(earlier.space_after),
+            first_line_indent: self.first_line_indent.or(earlier.first_line_indent),
+            left_indent: self.left_indent.or(earlier.left_indent),
+            right_indent: self.right_indent.or(earlier.right_indent),
+            list_kind: self.list_kind.or(earlier.list_kind),
+            list_marker: self.list_marker.or(earlier.list_marker),
         }
     }
 }
@@ -171,6 +201,13 @@ field_row_patch!(ParagraphStylePatch, ParagraphStyle, |patch, base| ParagraphSty
     leading: patch.leading.map(|_| base.leading),
     tracking: patch.tracking.map(|_| base.tracking),
     alignment: patch.alignment.as_ref().map(|_| base.alignment.clone()),
+    space_before: patch.space_before.map(|_| base.space_before),
+    space_after: patch.space_after.map(|_| base.space_after),
+    first_line_indent: patch.first_line_indent.map(|_| base.first_line_indent),
+    left_indent: patch.left_indent.map(|_| base.left_indent),
+    right_indent: patch.right_indent.map(|_| base.right_indent),
+    list_kind: patch.list_kind.as_ref().map(|_| base.list_kind.clone()),
+    list_marker: patch.list_marker.as_ref().map(|_| base.list_marker.clone()),
 });
 
 field_row_patch!(CharacterStylePatch, CharacterStyle, |patch, base| CharacterStylePatch {
@@ -241,6 +278,7 @@ impl FramePatch {
             inset_y: self.inset_y.or(earlier.inset_y),
             inset_width: self.inset_width.or(earlier.inset_width),
             inset_height: self.inset_height.or(earlier.inset_height),
+            vertical_align: self.vertical_align.or(earlier.vertical_align),
             layer_id: self.layer_id.or(earlier.layer_id),
             content: self.content.or(earlier.content),
             link_id: self.link_id.or(earlier.link_id),
@@ -255,7 +293,7 @@ impl FramePatch {
             _ => (None, None),
         };
         let text = match frame {
-            Frame::Text { wrap_mode, columns, story_id, thread_next, inset, .. } => Some((wrap_mode, *columns, story_id, thread_next, inset)),
+            Frame::Text { wrap_mode, columns, story_id, thread_next, inset, vertical_align, .. } => Some((wrap_mode, *columns, story_id, thread_next, inset, vertical_align)),
             _ => None,
         };
         let card = match frame {
@@ -280,6 +318,7 @@ impl FramePatch {
             inset_y: self.inset_y.and(text.map(|text| text.4.y)),
             inset_width: self.inset_width.and(text.map(|text| text.4.width)),
             inset_height: self.inset_height.and(text.map(|text| text.4.height)),
+            vertical_align: self.vertical_align.as_ref().and(text.map(|text| text.5.clone())),
             layer_id: self.layer_id.as_ref().map(|_| frame.layer_id().to_string()),
             content: self.content.as_ref().and(card.map(|card| card.0.clone())),
             link_id: self.link_id.as_ref().and(card.map(|card| card.1.clone())),
@@ -338,6 +377,7 @@ impl RowPatch<Page> for PagePatch {
             row.parent_page_id = parent.clone();
         }
         if let Some(child) = &self.background_drawing { row.background_drawing = child.clone(); }
+        if let Some(groups) = &self.groups { row.groups = groups.clone(); }
         if let Some(delta) = &self.guides {
             row.guides = apply_positional(&row.guides, delta).map_err(|error| error.under(["guides"]))?;
         }
@@ -365,6 +405,7 @@ impl RowPatch<Page> for PagePatch {
             (first, None) => first,
             (None, second) => second,
         };
+        self.groups = later.groups.or_else(|| self.groups.take());
         self.overrides.absorb(later.overrides);
         self.frames.absorb(later.frames);
         self.layers.absorb(later.layers);
@@ -384,6 +425,7 @@ impl RowPatch<Page> for PagePatch {
             parent_page_id: self.parent_page_id.as_ref().map(|_| row.parent_page_id.clone()),
             background_drawing: self.background_drawing.as_ref().map(|_| row.background_drawing.clone()),
             guides: self.guides.as_ref().map(|delta| inverse_positional(delta, &row.guides)),
+            groups: self.groups.as_ref().map(|_| row.groups.clone()),
             overrides: self.overrides.inverse(&row.overrides),
             frames: self.frames.inverse(&row.frames),
             layers: self.layers.inverse(&row.layers),
@@ -403,6 +445,7 @@ impl RowPatch<Page> for PagePatch {
             && self.parent_page_id.is_none()
             && self.background_drawing.is_none()
             && self.guides.as_ref().is_none_or(is_empty_positional)
+            && self.groups.is_none()
             && self.overrides.is_empty()
             && self.frames.is_empty()
             && self.layers.is_empty()
@@ -437,6 +480,13 @@ impl PartialEq for ParagraphStylePatch {
             && self.leading.map(f64::to_bits) == other.leading.map(f64::to_bits)
             && self.tracking.map(f64::to_bits) == other.tracking.map(f64::to_bits)
             && self.alignment == other.alignment
+            && self.space_before.map(|value| value.map(f64::to_bits)) == other.space_before.map(|value| value.map(f64::to_bits))
+            && self.space_after.map(|value| value.map(f64::to_bits)) == other.space_after.map(|value| value.map(f64::to_bits))
+            && self.first_line_indent.map(|value| value.map(f64::to_bits)) == other.first_line_indent.map(|value| value.map(f64::to_bits))
+            && self.left_indent.map(|value| value.map(f64::to_bits)) == other.left_indent.map(|value| value.map(f64::to_bits))
+            && self.right_indent.map(|value| value.map(f64::to_bits)) == other.right_indent.map(|value| value.map(f64::to_bits))
+            && self.list_kind == other.list_kind
+            && self.list_marker == other.list_marker
     }
 }
 
@@ -475,6 +525,7 @@ impl PartialEq for PagePatch {
             && self.parent_page_id == other.parent_page_id
             && self.background_drawing == other.background_drawing
             && self.guides == other.guides
+            && self.groups == other.groups
             && self.overrides == other.overrides
             && self.frames == other.frames
             && self.layers == other.layers

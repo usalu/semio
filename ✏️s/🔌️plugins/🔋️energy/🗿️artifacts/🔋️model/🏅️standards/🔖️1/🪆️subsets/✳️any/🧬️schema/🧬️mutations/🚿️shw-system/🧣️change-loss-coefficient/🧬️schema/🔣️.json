@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-shw-system-loss-coefficient/schema.json",
+  "title": "ChangeShwSystemLossCoefficient",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newUaWPerK"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeShwSystemLossCoefficient"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Hot water system",
+          "de": "Warmwassersystem"
+        },
+        "ref": {
+          "kind": "serviceHotWaterSystem"
+        },
+        "order": 10
+      }
+    },
+    "newUaWPerK": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Tank heat loss coefficient UA",
+          "de": "Wärmeverlustkoeffizient UA"
+        },
+        "unit": "W/K",
+        "order": 20
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "scalar-row",
+    "row": "StateShwSystemConfig",
+    "branchType": "ModelGenerationState",
+    "branch": "generation",
+    "collection": "shw_systems",
+    "field": "ua_w_per_k",
+    "input": "new_ua_w_per_k",
+    "key": "id",
+    "labels": {
+      "en": "Change tank heat loss coefficient",
+      "de": "Wärmeverlustkoeffizienten des Speichers ändern"
+    },
+    "semantics": {
+      "verb": "change",
+      "entity": "service-hot-water-system",
+      "kind": "change-shw-system-loss-coefficient",
+      "record": "ChangedShwSystemLossCoefficient"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

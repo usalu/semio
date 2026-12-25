@@ -1,0 +1,48 @@
+[
+  { "name": "a drag commits on release and swallows the click", "steps": [
+    [{ "kind": "dab", "origin": "press", "objectId": "a", "u": 0.1, "v": 0.5 }, { "objectId": "a", "u": 0.1, "v": 0.5, "phase": "stream" }],
+    [{ "kind": "press" }, null],
+    [{ "kind": "settled" }, null],
+    [{ "kind": "dab", "origin": "drag", "objectId": "a", "u": 0.2, "v": 0.5 }, { "objectId": "a", "u": 0.2, "v": 0.5, "phase": "stream" }],
+    [{ "kind": "settled" }, null],
+    [{ "kind": "release" }, { "phase": "commit" }],
+    [{ "kind": "dab", "origin": "click", "objectId": "a", "u": 0.2, "v": 0.5 }, null],
+    [{ "kind": "settled" }, null]
+  ], "idle": true },
+  { "name": "dabs that arrive while one is in flight leave together, before the commit", "steps": [
+    [{ "kind": "dab", "origin": "press", "objectId": "a", "u": 0.1, "v": 0.5 }, { "objectId": "a", "u": 0.1, "v": 0.5, "phase": "stream" }],
+    [{ "kind": "dab", "origin": "drag", "objectId": "a", "u": 0.2, "v": 0.5 }, null],
+    [{ "kind": "dab", "origin": "drag", "objectId": "a", "u": 0.3, "v": 0.6 }, null],
+    [{ "kind": "release" }, null],
+    [{ "kind": "settled" }, { "objectId": "a", "samples": [[0.2, 0.5], [0.3, 0.6]], "phase": "stream" }],
+    [{ "kind": "settled" }, { "phase": "commit" }],
+    [{ "kind": "settled" }, null]
+  ], "idle": false },
+  { "name": "a second stroke waits for the commit of the first", "steps": [
+    [{ "kind": "dab", "origin": "press", "objectId": "a", "u": 0.1, "v": 0.5 }, { "objectId": "a", "u": 0.1, "v": 0.5, "phase": "stream" }],
+    [{ "kind": "release" }, null],
+    [{ "kind": "dab", "origin": "click", "objectId": "a", "u": 0.1, "v": 0.5 }, null],
+    [{ "kind": "dab", "origin": "press", "objectId": "b", "u": 0.7, "v": 0.7 }, null],
+    [{ "kind": "settled" }, { "phase": "commit" }],
+    [{ "kind": "dab", "origin": "drag", "objectId": "b", "u": 0.8, "v": 0.7 }, null],
+    [{ "kind": "settled" }, { "objectId": "b", "samples": [[0.7, 0.7], [0.8, 0.7]], "phase": "stream" }],
+    [{ "kind": "cancel", "reason": "blur" }, null],
+    [{ "kind": "settled" }, { "phase": "abort", "reason": "blur" }],
+    [{ "kind": "settled" }, null]
+  ], "idle": true },
+  { "name": "a cancelled stroke that never left leaves no trace", "steps": [
+    [{ "kind": "dab", "origin": "click", "objectId": "a", "u": 0.4, "v": 0.5 }, { "objectId": "a", "u": 0.4, "v": 0.5 }],
+    [{ "kind": "dab", "origin": "press", "objectId": "a", "u": 0.1, "v": 0.5 }, null],
+    [{ "kind": "cancel", "reason": "captureLost" }, null],
+    [{ "kind": "settled" }, null]
+  ], "idle": true },
+  { "name": "a stroke stays on its object and begins on the model", "steps": [
+    [{ "kind": "dab", "origin": "drag", "objectId": "a", "u": 0.3, "v": 0.5 }, null],
+    [{ "kind": "release" }, null],
+    [{ "kind": "dab", "origin": "press", "objectId": "a", "u": 0.1, "v": 0.5 }, { "objectId": "a", "u": 0.1, "v": 0.5, "phase": "stream" }],
+    [{ "kind": "settled" }, null],
+    [{ "kind": "dab", "origin": "drag", "objectId": "b", "u": 0.9, "v": 0.5 }, null],
+    [{ "kind": "cancel", "reason": "blur" }, { "phase": "abort", "reason": "blur" }],
+    [{ "kind": "settled" }, null]
+  ], "idle": true }
+]

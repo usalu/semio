@@ -1,0 +1,1 @@
+{"mutation":"changeContainer","container":{"id":"c","shape":{"kind":"box","width":500.0,"depth":400.0,"height":300.0},"obstacles":[{"id":"o","x":450.0,"y":0.0,"z":0.0,"width":50.0,"depth":50.0,"height":300.0}],"quantity":1,"cost":10.0,"maxMass":100.0,"wallClearance":2.0,"loadingSide":"PlusX"}}

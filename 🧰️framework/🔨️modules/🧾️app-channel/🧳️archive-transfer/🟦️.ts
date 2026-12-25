@@ -95,11 +95,12 @@ export class ArchiveTransfer {
       const answer: DocumentArchiveLoadAnswer = frame ? host.answer(seq, frame) : { kind: "unanswered" };
       if (answer.kind === "refused") throw new DocumentArchiveFaultError(`${label}: ${faultDisplayMessage(answer.fault, decodePackValue)}`, decodeFaultFromWire(answer.fault, decodePackValue));
       if (answer.kind === "unanswered") throw new Error(`${label}: no answer to seq ${seq} of operation ${host.operation}`);
+      const advanced = answer.status !== null && answer.status !== undefined && answer.status.completed > completed;
       if (answer.status) {
         completed = answer.status.completed;
         progress?.(answer.status);
       }
-      if (answer.status ? answer.status.state === "pending" || answer.status.state === "running" : frame !== undefined && "Error" in frame) await nextArchivePollTurnV1();
+      if (answer.status ? answer.status.state === "pending" || answer.status.state === "running" : frame !== undefined && "Error" in frame) await nextArchivePollTurnV1(advanced);
     }
   }
 

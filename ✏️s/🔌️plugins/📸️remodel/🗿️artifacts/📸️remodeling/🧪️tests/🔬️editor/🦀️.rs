@@ -151,6 +151,12 @@ pub mod editor {
                 mod tests;
             }
             #[path = "."]
+            pub mod mesh {
+                #[cfg(test)]
+                #[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✂️mesh/🧪️tests/🔬️unit/🦀️.rs"]
+                mod tests;
+            }
+            #[path = "."]
             pub mod parameters {
                 #[cfg(test)]
                 #[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/⚙️parameters/🧪️tests/🔬️unit/🦀️.rs"]

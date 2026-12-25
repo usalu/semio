@@ -45,7 +45,7 @@ pub fn widget_field_leaf(node: &FlowNode, field: &str, raw: &str) -> Option<Semi
 /// 🔤️ The field names `patchFlowWidgets` accepts: a widget's own fields, a cluster port change
 /// `port:<add|rename|type|move|remove>:<input|output>[:<channel>]` and a typed value `param:<type>:<name>`.
 /// @see `🧪️tests/🧫️fixtures/🔤️field-pattern/🔣️.json`
-pub const FIELD_PATTERN: &str = r"^(value|label|min|max|step|text|color|src|name|schema|format|action|mode|maximum|function|port:(add|rename|type|move|remove):(input|output)(:.+)?|param:[^:]+:.+)$";
+pub const FIELD_PATTERN: &str = r"^(value|label|min|max|step|text|color|src|name|schema|format|action|mode|maximum|disabled|function|port:(add|rename|type|move|remove):(input|output)(:.+)?|param:[^:]+:.+)$";
 
 const SLIDER_DEFAULTS: (f64, f64) = (0.0, 10.0);
 
@@ -145,6 +145,24 @@ pub fn apply_function_field(edit: &mut ContentEdit, id: &str, field: &str, raw: 
     }
 }
 
+/// 📴️ Turns the operator, `call` or cluster node `id` off (`raw` = `true`) or on again (`false`) in `edit`. Any other value,
+/// a node without parameters of its own and the held state change nothing.
+pub fn apply_disabled_field(edit: &mut ContentEdit, id: &str, raw: &str) {
+    let off = match raw {
+        "true" => true,
+        "false" => false,
+        _ => return,
+    };
+    let Some(node) = edit.content.nodes.iter().find(|node| node.id == id && matches!(node.kind.as_str(), "neuron" | "cluster")) else { return };
+    let params = neural::ColdOwner::new(param_text(node, "params").and_then(|text| semio_framework_pack_json::from_json_str::<neural::Dictionary>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).unwrap_or_default());
+    if neural::disables(&params) == off {
+        return;
+    }
+    let kept = (*params).iter().filter(|(key, _)| key.as_str() != neural::DISABLED_KEY).fold(neural::Dictionary::new(), |kept, (key, value)| kept.insert(key.clone(), value.clone()));
+    let next = neural::ColdOwner::new(if off { kept.insert(neural::DISABLED_KEY, neural::Value::Atom(neural::Atom::Boolean(true))) } else { kept });
+    edit.set_param(id, "params", &semio_framework_pack_json::to_json_string(&*next));
+}
+
 /// 📜️ The leaves [`apply_function_field`] makes on `content`.
 pub fn function_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &str, raw: &str) -> Vec<SemioFlowMutation> {
     let mut edit = ContentEdit::new(content.clone());
@@ -160,6 +178,13 @@ pub fn patch_flow_widgets_leaves(content: &SemioFlowSnapshot, payload: &PatchFlo
         let changed = payload.widget_ids.iter().filter(|id| content.nodes.iter().any(|node| node.id == **id && calls::called_function(node).is_some())).try_for_each(|id| calls::set_function(&mut edit, &library, id, &payload.value));
         calls::retire_library(library);
         changed.map_err(|reason| Fault::from(format!("patchFlowWidgets refusal: {reason}")))?;
+        return Ok(edit.leaves);
+    }
+    if payload.field == "disabled" {
+        let mut edit = ContentEdit::new(content.clone());
+        for id in &payload.widget_ids {
+            apply_disabled_field(&mut edit, id, &payload.value);
+        }
         return Ok(edit.leaves);
     }
     if is_cluster_field(&payload.field) {

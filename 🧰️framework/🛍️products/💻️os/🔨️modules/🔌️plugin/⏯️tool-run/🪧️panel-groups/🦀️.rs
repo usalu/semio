@@ -32,7 +32,7 @@ pub(super) fn tool_run_panel_ready_group(tool_id: &str, controller_id: &str, loc
         .map_err(|_| error("tool-run-panel.button"))?;
     let mut buttons = BuiltChildren::default();
     buttons.try_push(start).map_err(|_| error("tool-run-panel.buttons"))?;
-    let toolbar = row().try_id(format!("{scope}.actions")).map_err(|_| error("tool-run-panel.actions-id"))?.try_children(buttons).map_err(|_| error("tool-run-panel.actions"))?.try_build().map_err(|_| error("tool-run-panel.actions-build"))?;
+    let toolbar = row().wrap(true).try_id(format!("{scope}.actions")).map_err(|_| error("tool-run-panel.actions-id"))?.try_children(buttons).map_err(|_| error("tool-run-panel.actions"))?.try_build().map_err(|_| error("tool-run-panel.actions-build"))?;
     let mut children = BuiltChildren::default();
     for child in [status, toolbar] {
         children.try_push(child).map_err(|_| error("tool-run-panel.children"))?;
@@ -95,7 +95,21 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
     let stage_number = usize::from(run_progress.stage) + 1;
     let stage_label = entry.definition.stage(run_progress.stage).map_or_else(String::new, |stage| stage.label.resolve(Terminology::Native, locale).to_string());
     let aborted = state == ToolRunState::Aborted;
-    let status = if aborted { tool_run_state_label(state).text(locale).to_string() } else { format!("{} · {stage_label} ({stage_number}/{stage_count})", tool_run_state_label(state).text(locale)) };
+    let ended = matches!(state, ToolRunState::Complete | ToolRunState::Finalized).then(|| {
+        let native_view = entry.native.borrowed_view(entry.identity, state);
+        let ending = panel_step_rows(native_view.as_ref().map(|view| &view.progress.steps), &entry.steps).into_iter().rev().find_map(|(_, step)| {
+            let verdict = ToolRunLabel::for_reason(step.reason).is_none().then(|| entry.definition.reason(step.reason)).flatten()?.verdict;
+            Some((verdict, tool_run_step_text(&entry.definition, step, locale)))
+        });
+        let rows = panel_counter_rows(&entry.definition.counters, &run_progress.counters, locale);
+        let count = |id: &str| rows.iter().find(|(_, counter, _, _)| *counter == id).map(|(_, _, _, value)| *value);
+        tool_run_end_headline(ending.as_ref().map(|(verdict, reason)| (*verdict, reason.as_str())), count("decided").zip(count("total")), locale)
+    }).flatten();
+    let status = match &ended {
+        Some((headline, _)) => headline.clone(),
+        None if aborted => tool_run_state_label(state).text(locale).to_string(),
+        None => format!("{} · {stage_label} ({stage_number}/{stage_count})", tool_run_state_label(state).text(locale)),
+    };
     let now_ms = semio_framework_job::default_now_ms().unwrap_or(0);
     let announce = match entry.announced.as_ref() {
         Some((announced_state, at, announced)) => *announced_state != state || (*announced != status && now_ms.saturating_sub(*at) >= TOOL_RUN_STATUS_ANNOUNCE_INTERVAL_MS),
@@ -111,7 +125,7 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
     } else {
         Liveness::Polite
     };
-    let status_node = text(Label(UiText::clipped(&status))).live(live).try_id(format!("{scope}.status")).map_err(|_| error("tool-run-panel.status-id"))?.try_build().map_err(|_| error("tool-run-panel.status"))?;
+    let status_node = text(Label(UiText::clipped(&status))).live(live).tone(ended.as_ref().map_or(Tone::Neutral, |(_, verdict)| tool_run_verdict_tone(*verdict))).try_id(format!("{scope}.status")).map_err(|_| error("tool-run-panel.status-id"))?.try_build().map_err(|_| error("tool-run-panel.status"))?;
     let unit = entry.definition.unit.resolve(Terminology::Native, locale).to_string();
     let saving_percent = entry.saving_bytes().map(|(completed, total)| (u128::from(completed) * 100 / u128::from(total)).to_string());
     let counted = tool_run_counted_unit(&unit);
@@ -171,7 +185,7 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
         let node = builder.try_on_with(Trigger::Activate, action_id, UiValue::Map(arguments.finish())).map_err(|_| error("tool-run-panel.button-binding"))?.try_build().map_err(|_| error("tool-run-panel.button"))?;
         buttons.try_push(node).map_err(|_| error("tool-run-panel.buttons"))?;
     }
-    let toolbar = row().try_id(format!("{scope}.actions")).map_err(|_| error("tool-run-panel.actions-id"))?.try_children(buttons).map_err(|_| error("tool-run-panel.actions"))?.try_build().map_err(|_| error("tool-run-panel.actions-build"))?;
+    let toolbar = row().wrap(true).try_id(format!("{scope}.actions")).map_err(|_| error("tool-run-panel.actions-id"))?.try_children(buttons).map_err(|_| error("tool-run-panel.actions"))?.try_build().map_err(|_| error("tool-run-panel.actions-build"))?;
     let mut step_rows = BuiltChildren::default();
     let native_view = entry.native.borrowed_view(entry.identity, entry.slot.state);
     let newest_steps = panel_step_rows(native_view.as_ref().map(|view| &view.progress.steps), &entry.steps);
@@ -196,7 +210,7 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
         .map_err(|_| error("tool-run-panel.steps-build"))?;
     let mut trace_rows = BuiltChildren::default();
     for key in entry.recent_trace.iter().rev() {
-        let Some(record) = entry.trace.record(*key) else { continue };
+        let Some(record) = entry.trace.record(*key).or_else(|| entry.kept_trace.iter().find(|(kept, _)| kept == key).map(|(_, record)| record)) else { continue };
         let reason = ToolRunStep { sequence: 0, kind: ToolRunStepKind::Info, stage: run_progress.stage, reason: record.reason, subject: Some(*key), repeat: 1, args: Vec::new() };
         let item = tree_item(Label(UiText::clipped(&tool_run_step_text(&entry.definition, &reason, locale))))
             .tone(tool_run_verdict_tone(record.verdict))

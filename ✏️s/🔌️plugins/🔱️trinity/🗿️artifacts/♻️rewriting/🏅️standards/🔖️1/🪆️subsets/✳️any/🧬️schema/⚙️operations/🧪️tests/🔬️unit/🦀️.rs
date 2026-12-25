@@ -21,13 +21,6 @@ use protocol::os_spr::protocol_laws::{assert_mutation_diff_absorb_law, assert_mu
 use semio_framework_graph_manifest::PropertyValue;
 
 
-macro_rules! test_identity {
-    ($identity:ident) => {
-        let mut observer_function = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
-        let observer: &mut store::os_vcs::io::binary::entity_identity::control::Observer<'_> = &mut observer_function;
-        let mut $identity = store::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1 << 20, observer).expect("finite test identity admission");
-    };
-}
 
 fn sample_rule_state() -> RewritingSnapshot {
     let mut state = crate::standards::v1::subsets::any::schema::test_support::fixture_rule_state();
@@ -39,7 +32,7 @@ fn sample_rule_state() -> RewritingSnapshot {
 
 #[semio_framework_async_macros::async_test]
 async fn op_text_round_trip_edit_condition() {
-    assert_op_line_round_trip(&edit_condition::<RewriteRuleMutation>(None));
+    assert_op_line_round_trip(&edit_condition::<RewriteRuleMutation>(None, None));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -55,9 +48,9 @@ async fn op_text_round_trip_remove_rule_layout_point() {
 #[semio_framework_async_macros::async_test]
 async fn document_text_round_trip_rewrite_rule_store() {
     let base = sample_rule_state();
-    test_identity!(identity);
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
     let mut store = new_rewrite_rule_store(create_rewrite_rule_envelope("test", base.clone()), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("valid artifact store");
-    dispatch_rewrite_rule_mutations(&mut store, vec![edit_condition::<RewriteRuleMutation>(None)], &mut identity).await.unwrap();
+    dispatch_rewrite_rule_mutations(&mut store, vec![edit_condition::<RewriteRuleMutation>(None, None)], &mut identity).await.unwrap();
     assert_document_text_round_trip(&store).await;
     assert_document_pack_round_trip(&store).await;
 }
@@ -75,19 +68,62 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
     use protocol::{ArtifactId, Edit, SchemaId};
 
     let base = sample_rule_state();
-    test_identity!(identity);
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
     let mut store = new_rewrite_rule_store(create_rewrite_rule_envelope("test", base.clone()), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("valid artifact store");
-    dispatch_rewrite_rule_mutations(&mut store, vec![edit_condition::<RewriteRuleMutation>(None)], &mut identity).await.unwrap();
+    dispatch_rewrite_rule_mutations(&mut store, vec![edit_condition::<RewriteRuleMutation>(None, None)], &mut identity).await.unwrap();
     let edit: &Edit<RewriteRuleMutation> = store.envelope().vcs.edits.last().expect("dispatch must have recorded an edit");
     ::semio_os_store_test_support::assert_command_envelope_round_trip::<RewritingSnapshot, RewriteRuleMutation>(edit, &ArtifactId(store.envelope().id.clone()), &SchemaId(store.envelope().schema.clone())).await;
 }
 
 //#region 🔖️MutationLaws
+#[derive(value_derive::FromValue)]
+struct GroupConditions {
+    mutations: Vec<GroupCondition>,
+}
+
+#[derive(value_derive::FromValue)]
+struct GroupCondition {
+    name: String,
+    rule: crate::standards::v1::subsets::any::schema::rule::Rule,
+    mutation: GroupEdit,
+    #[value(default)]
+    after: Option<crate::standards::v1::subsets::any::schema::rule::Rule>,
+    #[value(default)]
+    refused: Option<String>,
+}
+
+#[derive(value_derive::FromValue)]
+#[value(rename_all = "camelCase")]
+struct GroupEdit {
+    group: String,
+    #[value(default)]
+    new_condition: Option<String>,
+}
+
+#[semio_framework_async_macros::async_test]
+async fn group_condition_edits_follow_their_vectors_and_invert() {
+    let vectors: GroupConditions = semio_framework_pack_json::from_json_str(include_str!("../../../🧪️tests/🌊️second-wave/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for case in vectors.mutations {
+        let base = RewritingSnapshot { rule: case.rule, ..sample_rule_state() };
+        let operation = edit_condition::<RewriteRuleMutation>(Some(case.mutation.group), case.mutation.new_condition);
+        let outcome = protocol::ColdMutation::diff(&operation, &base);
+        let codes: Vec<String> = outcome.messages().iter().map(|message| message.code.0.to_string()).collect();
+        match case.after {
+            Some(after) => {
+                assert!(codes.is_empty(), "{}: {codes:?}", case.name);
+                assert_eq!(protocol::apply_diff_cold(outcome.diff(), &base).unwrap().rule, after, "{}", case.name);
+                assert_mutation_inverse_law(&base, &operation).await;
+            }
+            None => assert_eq!(codes, case.refused.into_iter().collect::<Vec<_>>(), "{}", case.name),
+        }
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn edit_mutations_inverse_law() {
     let base = sample_rule_state();
     assert_mutation_inverse_law(&base, &edit_working_graph::<RewriteRuleMutation>({ let mut graph = base.working_graph.clone(); graph.name = "replacement 世界".into(); graph })).await;
-    assert_mutation_inverse_law(&base, &edit_condition::<RewriteRuleMutation>(None)).await;
+    assert_mutation_inverse_law(&base, &edit_condition::<RewriteRuleMutation>(None, None)).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -111,9 +147,9 @@ async fn rule_layout_point_mutations_inverse_law() {
 #[semio_framework_async_macros::async_test]
 async fn edit_condition_diff_absorb_law() {
     let base = sample_rule_state();
-    let d1 = protocol::ColdMutation::diff(&edit_condition::<RewriteRuleMutation>(Some("a.name = 'one'".into())), &base).diff().clone();
+    let d1 = protocol::ColdMutation::diff(&edit_condition::<RewriteRuleMutation>(None, Some("a.name = 'one'".into())), &base).diff().clone();
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = protocol::ColdMutation::diff(&edit_condition::<RewriteRuleMutation>(Some("a.name = 'two'".into())), &mid).diff().clone();
+    let d2 = protocol::ColdMutation::diff(&edit_condition::<RewriteRuleMutation>(None, Some("a.name = 'two'".into())), &mid).diff().clone();
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
@@ -131,7 +167,7 @@ async fn dispatch_registers_semantic_descriptors() {
 #[semio_framework_async_macros::async_test]
 async fn edit_condition_outcome_obeys_the_policy_matrix() {
     let base = sample_rule_state();
-    assert_outcome_policy_matrix(&base, &edit_condition::<RewriteRuleMutation>(Some("a.name = 'one'".into()))).await;
+    assert_outcome_policy_matrix(&base, &edit_condition::<RewriteRuleMutation>(None, Some("a.name = 'one'".into()))).await;
 }
 
 #[semio_framework_async_macros::async_test]

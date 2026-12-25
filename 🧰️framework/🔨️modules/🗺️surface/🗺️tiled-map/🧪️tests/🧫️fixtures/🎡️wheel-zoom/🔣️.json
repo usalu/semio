@@ -1,0 +1,17 @@
+{
+  "_comment": "🎡️ Language-agnostic vectors of the wheel zoom. `events`: a DOM wheel event and the travel in CSS px a host hands the engine. `zoom`: that travel and the zoom levels the engine moves.",
+  "events": [
+    { "deltaY": 100, "deltaMode": 0, "ctrlKey": false, "px": 100 },
+    { "deltaY": -3, "deltaMode": 1, "ctrlKey": false, "px": -120 },
+    { "deltaY": 1, "deltaMode": 2, "ctrlKey": false, "px": 400 },
+    { "deltaY": 2.5, "deltaMode": 0, "ctrlKey": false, "px": 2.5 },
+    { "deltaY": -5, "deltaMode": 0, "ctrlKey": true, "px": -20 }
+  ],
+  "zoom": [
+    { "px": -110, "levels": 0.5 },
+    { "px": 110, "levels": -0.5 },
+    { "px": -22, "levels": 0.1 },
+    { "px": 0, "levels": 0 },
+    { "px": -5000, "levels": 1.5 }
+  ]
+}

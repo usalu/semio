@@ -134,6 +134,7 @@ impl<'a> StepContext<'a> {
     pub fn should_yield(&self)->bool{self.ledger.should_yield()}
     pub fn retirement_should_yield(&self)->bool{self.ledger.retirement_should_yield()}
     pub fn retained_grant(&self)->RetainedCloneGrant{self.ledger.retained_grant()}
+    #[track_caller]
     pub fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{self.ledger.consume_retained(progress)}
     pub fn consume_fuel(&mut self,units:u64){self.ledger.consume_fuel(units)}
     pub fn operation(&self)->OperationId{self.ledger.operation()}

@@ -1,5 +1,7 @@
 # 🎥️ Shooting drawing editor: result
 
+> Status as of 2026-12-25: see `production-readiness.md`; claims below may be outdated.
+
 State 2026-12-23 10:00; live replays still to come. Binding spec: [clean-drawing-contract.md](clean-drawing-contract.md).
 
 ## What it does

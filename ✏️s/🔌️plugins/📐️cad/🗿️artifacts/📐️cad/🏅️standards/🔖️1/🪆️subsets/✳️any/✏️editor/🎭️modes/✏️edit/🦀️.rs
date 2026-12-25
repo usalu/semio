@@ -38,7 +38,7 @@ pub mod windows {
 //#endregion 🧩️Modules
 
 use semio_s_artifact_cad_cad_config::CadDislocateOptions;
-use semio_s_artifact_cad_cad_interaction::{accepts_selection, computing_text, ignored_hint, line, keyed_transitions, list_interactions_for_model_definition, offered_values, preview_to_world, preview_viewport, readout_rows, state_prompt, takes_release, tool_pick, Mark, PreviewAnnotation, Tone};
+use semio_s_artifact_cad_cad_interaction::{accepts_selection, computing_text, ignored_hint, line, keyed_transitions, list_interactions_for_model_definition, offered_values, preview_to_world, preview_viewport, operand_groups, readout_rows, state_prompt, takes_release, tool_pick, Mark, PreviewAnnotation, Tone};
 use semio_s_artifact_cad_cad_picking as picking;
 use semio_s_artifact_cad_cad_typology::{presented_model_definition_ids, resolve_typology_style};
 use crate::{windows::building, windows::energy, windows::shape, windows::structure_classic};
@@ -50,6 +50,7 @@ use semio_s_artifact_cad_cad_model::{geometry::CadGeometry, geometry::CadObject}
 use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CadWorkingScene};
 use semio_framework_value::DslValue;
 use semio_plugin::scene_surface;
+use semio_plugin::{prepare_scene_pages_with_content, scene_surface_from_pages, SceneContent, WindowResourceRequests};
 use semio_plugin::world3d_environment_json;
 use semio_plugin::world3d_fit_json;
 use semio_plugin::world3d_selection_json;
@@ -108,6 +109,25 @@ pub fn instance_is_component_hovered(view: &CadPlayView, object_id: &str) -> boo
     view.interaction.is_hovered(object_id)
 }
 
+/// 🎨️ The paint of each operand group of a boolean tool with its name in English and German: a blue and an orange that stay
+/// apart under every common colour vision deficiency; the prompt names the objects of each group beside the colour.
+pub const CAD_OPERAND_GROUP_PAINTS: [(&str, &str, &str); 2] = [("#0072b2", "blue", "blau"), ("#d55e00", "orange", "orange")];
+
+/// 🗂️ `engagement` with one row per filled operand group of the running boolean tool: what the group is for, its colour and
+/// the names of its objects.
+pub fn with_group_rows(mut engagement: WindowEngagement, runtime: &CadPlayRuntime, objects: &[CadObject], pane: CadPaneId, terminology: Terminology, locale: Locale) -> WindowEngagement {
+    let Some(session) = runtime.engagement_session.as_ref().filter(|session| session.pane == pane) else { return engagement };
+    let Some(groups) = operand_groups(session) else { return engagement };
+    let roles = if session.interaction_id == "solid.booleanDifference" { [("Keep", "Behalten"), ("Subtract", "Abziehen")] } else { [("Group 1", "Gruppe 1"), ("Group 2", "Gruppe 2")] };
+    let text = |english, german| semio_ui_locale::LocalizedLabel::native(english, german).resolve(terminology, locale).to_string();
+    let rows = groups.iter().zip(roles).zip(CAD_OPERAND_GROUP_PAINTS).enumerate().filter_map(|(at, ((ids, (role_en, role_de)), (_, paint_en, paint_de)))| {
+        let names: Vec<String> = ids.iter().filter_map(|id| objects.iter().find(|object| &object.id == id)).map(|object| object_name(object, Some((terminology, locale)))).collect();
+        (!names.is_empty()).then(|| WindowEngagementStatus { id: format!("cad-group-{}", at + 1), text: format!("{} ({}): {}", text(role_en, role_de), text(paint_en, paint_de), names.join(", ")) })
+    });
+    engagement.status.get_or_insert_with(Vec::new).extend(rows);
+    engagement
+}
+
 /// 🌉️ `f64_array_value` — small local helper turning a fixed-size point/vector array into a
 /// `DslValue::Array` of floats (mirrors `vec3_json` in `⚙️engine/🕹️interaction/🦀️.rs`).
 fn f64_array_value(values: &[f64]) -> DslValue {
@@ -121,7 +141,9 @@ pub const CAD_FIT_PADDING: f64 = 1.25;
 pub const CAD_WORLD_PICK_GRANULARITY: &str = "object";
 
 pub fn world_instances_json(objects: &[CadObject], geometry: Option<&CadGeometry>, view: &CadPlayView) -> String {
-    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, geometry, |object| object_name(object, view.axes), |object| object.styling.color.clone().unwrap_or_else(|| resolve_typology_style(&object.typology).color), |object| view.interaction.is_selected(&object.id), |object| instance_is_component_hovered(view, &object.id), |object| view.runtime.engagement_session.as_ref().is_some_and(|session| session.result.consumed().contains(&object.id)), picking::WORLD_LOCKED_OPACITY_SCALE)
+    let groups = view.runtime.engagement_session.as_ref().and_then(operand_groups);
+    let group_paint = |object: &CadObject| groups.as_ref()?.iter().position(|group| group.contains(&object.id)).map(|at| CAD_OPERAND_GROUP_PAINTS[at].0.to_string());
+    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, geometry, |object| object_name(object, view.axes), |object| object.styling.color.clone().unwrap_or_else(|| resolve_typology_style(&object.typology).color), |_| false, |_| false, |object| view.runtime.engagement_session.as_ref().is_some_and(|session| session.result.consumed().contains(&object.id)), group_paint, picking::WORLD_LOCKED_OPACITY_SCALE)
 }
 
 /// 🥽️ The pane's mesh roster: one `{ id, url }` reference per URL-backed asset and one inline
@@ -140,7 +162,8 @@ pub fn world_meshes_json(objects: &[CadObject], geometry: Option<&CadGeometry>) 
 struct MeshRow {
     digest: u64,
     owned: Option<semio_framework_value::retirement::arc_custody::ArcLease<semio_plugin::MeshData>>,
-    json: std::rc::Rc<str>,
+    text: std::sync::Arc<str>,
+    key: String,
 }
 
 impl MeshRow {
@@ -158,7 +181,13 @@ struct MeshLaneCacheEntry {
     stamp: u64,
     objects_digest: u64,
     rows: std::collections::HashMap<String, MeshRow>,
-    json: String,
+    lane: std::rc::Rc<MeshLane>,
+}
+
+/// 🧊️ One pane's mesh lane, naming every mesh an object renders itself by its content key.
+pub struct MeshLane {
+    pub entries: String,
+    pub content: SceneContent,
 }
 
 /// 🗄️ Four panes, each with the object set it shows plus the one it just left (an edit changes the digest and the old
@@ -194,11 +223,11 @@ fn owned_mesh<'a>(object: &CadObject, geometry: Option<&'a CadGeometry>) -> Opti
     object.solid_handle.as_ref().and_then(|handle| geometry?.owned_meshes.get(handle))
 }
 
-/// 🗄️ `world_meshes_json` behind the cache, for the pane composed over `genesis` whose edited topology `stamp` names. A pane
-/// with no objects renders the fallback roster directly (it is one built-in mesh and never worth an entry).
-pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>, stamp: u64) -> String {
+/// 🗄️ The mesh lane of the pane composed over `genesis` whose edited topology `stamp` names, from the cache: only the mesh of
+/// an object that changed is tessellated and hashed again, and equal meshes are held once.
+pub fn world_mesh_lane(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>, stamp: u64) -> UiAssemblyResult<std::rc::Rc<MeshLane>> {
     if objects.is_empty() {
-        return world_meshes_json(objects, geometry);
+        return Ok(std::rc::Rc::new(MeshLane { entries: world_meshes_json(objects, geometry), content: SceneContent::default() }));
     }
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     let digests: Vec<u64> = objects.iter().map(mesh_row_digest).collect();
@@ -213,32 +242,66 @@ pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc
     };
     MESH_LANE_CACHE.with_borrow_mut(|cache| {
         if let Some(entry) = cache.iter().find(|entry| entry.pane == pane && entry.stamp == stamp && entry.objects_digest == objects_digest && same_genesis(entry)) {
-            return entry.json.clone();
+            return Ok(entry.lane.clone());
         }
         let previous = cache.iter().rev().find(|entry| entry.pane == pane && same_genesis(entry));
         let mut rows = std::collections::HashMap::with_capacity(objects.len());
         let mut host = semio_s_artifact_cad_cad_model::geometry::CadHostImport::default();
         let positions: std::collections::HashMap<&str, usize> = objects.iter().enumerate().map(|(at, object)| (object.id.as_str(), at)).collect();
-        let json = semio_s_artifact_cad_cad_kit::world_scene::mesh_roster(objects, CAD_FALLBACK_MESH_KIND, |object| {
+        let mut content = SceneContent::default();
+        let mut refused = None;
+        let entries = semio_s_artifact_cad_cad_kit::world_scene::mesh_roster(objects, CAD_FALLBACK_MESH_KIND, |object| {
             let owned = owned_mesh(object, geometry);
             let mut digest = positions.get(object.id.as_str()).map_or_else(|| mesh_row_digest(object), |at| digests[*at]);
             if owned.is_none() && !object.primitives.is_empty() {
                 digest ^= stamp;
             }
-            let row = previous.and_then(|entry| entry.rows.get(&object.id)).filter(|row| row.holds(digest, owned)).cloned().unwrap_or_else(|| {
-                MESH_ROWS_BUILT.set(MESH_ROWS_BUILT.get() + 1);
-                MeshRow { digest, owned: owned.cloned(), json: semio_s_artifact_cad_cad_kit::world_scene::mesh_row(object, geometry, &mut host).into() }
-            });
-            let json = row.json.clone();
-            rows.insert(object.id.clone(), row);
-            json
+            let held = previous.and_then(|entry| entry.rows.get(&object.id)).filter(|row| row.holds(digest, owned)).cloned();
+            let admitted = match held {
+                Some(row) => content.insert_keyed(row.key.clone(), row.text.clone()).map(|()| row),
+                None => {
+                    MESH_ROWS_BUILT.set(MESH_ROWS_BUILT.get() + 1);
+                    let text: std::sync::Arc<str> = semio_s_artifact_cad_cad_kit::world_scene::mesh_text(object, geometry, &mut host).into();
+                    content.insert(text.clone()).map(|key| MeshRow { digest, owned: owned.cloned(), text, key })
+                }
+            };
+            match admitted {
+                Ok(row) => {
+                    let entry = semio_s_artifact_cad_cad_kit::world_scene::mesh_entry(&object.id, "content", &format!("\"{}\"", row.key));
+                    rows.insert(object.id.clone(), row);
+                    entry
+                }
+                Err(error) => {
+                    refused = Some(error);
+                    String::new()
+                }
+            }
         });
+        if let Some(error) = refused {
+            return Err(error);
+        }
+        let lane = std::rc::Rc::new(MeshLane { entries, content });
         cache.retain(|entry| entry.pane != pane || entry.genesis.as_ref().is_none_or(|scene| scene.strong_count() > 0));
         if cache.len() >= MESH_LANE_CACHE_CAPACITY {
             cache.remove(0);
         }
-        cache.push(MeshLaneCacheEntry { pane, genesis: genesis.map(std::sync::Arc::downgrade), stamp, objects_digest, rows, json: json.clone() });
-        json
+        cache.push(MeshLaneCacheEntry { pane, genesis: genesis.map(std::sync::Arc::downgrade), stamp, objects_digest, rows, lane: lane.clone() });
+        Ok(lane)
+    })
+}
+
+/// 🫳️ [`world_mesh_lane`] with every mesh inline, for a receiver that asks for no content.
+pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>, stamp: u64) -> String {
+    let Ok(lane) = world_mesh_lane(pane, genesis, objects, geometry, stamp) else { return world_meshes_json(objects, geometry) };
+    if objects.is_empty() {
+        return lane.entries.clone();
+    }
+    MESH_LANE_CACHE.with_borrow(|cache| {
+        let rows = cache.iter().rev().find(|entry| std::rc::Rc::ptr_eq(&entry.lane, &lane)).map(|entry| &entry.rows);
+        semio_s_artifact_cad_cad_kit::world_scene::mesh_roster(objects, CAD_FALLBACK_MESH_KIND, |object| match rows.and_then(|rows| rows.get(&object.id)) {
+            Some(row) => semio_s_artifact_cad_cad_kit::world_scene::mesh_entry(&object.id, "data", &row.text),
+            None => String::new(),
+        })
     })
 }
 //#endregion 🔖️MeshLaneCache
@@ -433,8 +496,9 @@ struct SceneLanes {
     hovered: Vec<String>,
     isolated: Vec<String>,
     consumed: Vec<String>,
+    groups: Option<[Vec<String>; 2]>,
     axes: Option<(Terminology, Locale)>,
-    meshes: String,
+    meshes: std::rc::Rc<MeshLane>,
     instances: String,
     fit: u32,
     pick_targets: std::cell::OnceCell<String>,
@@ -453,29 +517,34 @@ pub fn cad_scene_lanes_built() -> usize {
     SCENE_LANES_BUILT.get()
 }
 
-fn scene_lanes(view: &CadPlayView, pane: CadPaneId) -> std::rc::Rc<SceneLanes> {
+fn scene_lanes(view: &CadPlayView, pane: CadPaneId) -> UiAssemblyResult<std::rc::Rc<SceneLanes>> {
     let composed = view.panes.shared(pane);
     let consumed = view.runtime.engagement_session.as_ref().map_or(&[][..], |session| session.result.consumed());
-    let hit = SCENE_LANES.with_borrow(|cache| cache.iter().find(|lanes| lanes.pane == pane && std::sync::Arc::ptr_eq(&lanes.composed, composed) && lanes.layers == view.document.layers && lanes.selected == view.interaction.ids && lanes.hovered == view.interaction.hovered_ids && lanes.isolated == view.runtime.view.isolation_hidden_ids && lanes.consumed == consumed && lanes.axes == view.axes).cloned());
+    let groups = view.runtime.engagement_session.as_ref().and_then(operand_groups);
+    let picks = view.runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane && accepts_selection(session));
+    let (selected, hovered) = if picks { (view.interaction.ids.clone(), view.interaction.hovered_ids.clone()) } else { Default::default() };
+    let hit = SCENE_LANES.with_borrow(|cache| cache.iter().find(|lanes| lanes.pane == pane && std::sync::Arc::ptr_eq(&lanes.composed, composed) && lanes.layers == view.document.layers && lanes.selected == selected && lanes.hovered == hovered && lanes.isolated == view.runtime.view.isolation_hidden_ids && lanes.consumed == consumed && lanes.groups == groups && lanes.axes == view.axes).cloned());
     if let Some(lanes) = hit {
-        return lanes;
+        return Ok(lanes);
     }
     SCENE_LANES_BUILT.set(SCENE_LANES_BUILT.get() + 1);
     let mut shown = cad_presented_objects(&composed.objects, &view.document.layers);
     let fit = world_fit_revision(&view.document, pane);
     shown.retain(|object| view.runtime.view.shows(&object.id));
     let (objects, geometry) = (shown.as_slice(), composed.geometry(pane));
+    let meshes = world_mesh_lane(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp())?;
     let mut lanes = SceneLanes {
         pane,
         composed: composed.clone(),
         layers: view.document.layers.clone(),
         shown: Vec::new(),
-        selected: view.interaction.ids.clone(),
-        hovered: view.interaction.hovered_ids.clone(),
+        selected,
+        hovered,
         isolated: view.runtime.view.isolation_hidden_ids.clone(),
         consumed: consumed.to_vec(),
+        groups,
         axes: view.axes,
-        meshes: world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp()),
+        meshes,
         instances: world_instances_json(objects, geometry, view),
         fit,
         pick_targets: std::cell::OnceCell::new(),
@@ -488,7 +557,7 @@ fn scene_lanes(view: &CadPlayView, pane: CadPaneId) -> std::rc::Rc<SceneLanes> {
         }
         cache.push(lanes.clone());
     });
-    lanes
+    Ok(lanes)
 }
 //#endregion 🔖️SceneLaneCache
 
@@ -506,8 +575,59 @@ fn preserving_camera(camera: &str) -> String {
 /// raw geometry of the genesis scene its stable child id names (`envelope.panes`, design §20.15) — a pane without a
 /// handle renders empty, never a fabricated one.
 pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let (scene, _, handled) = world_scene_for_pane(envelope, pane, active_utility, options, terminology, true)?;
+    let surface = scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, world_surface_name(pane, locale), None)?;
+    bound_surface(surface, handled, pane)
+}
+
+/// 🚚️ [`build_world_scene_for_pane`] through the window's scene resources: the lanes leave the surface in pages the renderer
+/// asks for, and every mesh is named by content, so the number of objects a window shows is not bounded by its UI tree and
+/// an unchanged mesh is sent once.
+#[allow(clippy::too_many_arguments)]
+pub fn publish_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    let (scene, content, handled) = world_scene_for_pane(envelope, pane, active_utility, options, terminology, false)?;
+    let asked = requests.with_content_pushed(surface_id, newly_named(requests.window_id, surface_id, &content).iter().map(String::as_str));
+    let pushed = WindowResourceRequests { window_id: requests.window_id, body_key: requests.body_key, requests: &asked };
+    let pages = prepare_scene_pages_with_content(surface_id, scene, content, requests.window_id)?;
+    let surface = scene_surface_from_pages(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &pages, world_surface_name(pane, locale), None, &pushed)?;
+    bound_surface(surface, handled, pane)
+}
+
+thread_local! {
+    static NAMED_CONTENT: std::cell::RefCell<std::collections::HashMap<(String, String), std::collections::HashSet<String>>> = Default::default();
+}
+
+/// 🆕️ The content of `content` that the previous publication of this surface in `window` did not name; a first publication
+/// and every new mesh arrive with the scene that names them, without a second turn.
+fn newly_named(window: &str, surface: &str, content: &SceneContent) -> Vec<String> {
+    let named: std::collections::HashSet<String> = content.references().map(str::to_string).collect();
+    NAMED_CONTENT.with_borrow_mut(|held| {
+        let previous = held.insert((window.to_string(), surface.to_string()), named.clone()).unwrap_or_default();
+        named.difference(&previous).cloned().collect()
+    })
+}
+
+fn world_surface_name(pane: CadPaneId, locale: Locale) -> &'static str {
+    match pane {
+        CadPaneId::Shape => semio_plugin::surface_name(locale, "Shape view", "Formansicht"),
+        CadPaneId::Building => semio_plugin::surface_name(locale, "Building view", "Gebäudeansicht"),
+        CadPaneId::Energy => semio_plugin::surface_name(locale, "Energy view", "Energieansicht"),
+        CadPaneId::StructureClassic => semio_plugin::surface_name(locale, "Structure view", "Tragwerkansicht"),
+    }
+}
+
+fn bound_surface(surface: BuiltNode, handled: bool, pane: CadPaneId) -> UiAssemblyResult<BuiltNode> {
+    if handled {
+        annotations::bind_handles(surface, pane)
+    } else {
+        Ok(surface)
+    }
+}
+
+/// 🌍️ The scene of `pane` with the mesh content it names (none when `inline`) and whether its annotations have handles.
+fn world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, inline: bool) -> UiAssemblyResult<(World3dScene, SceneContent, bool)> {
     let composed = envelope.panes.pane(pane);
-    let lanes = scene_lanes(envelope, pane);
+    let lanes = scene_lanes(envelope, pane)?;
     let (objects, geometry) = (lanes.shown.as_slice(), composed.geometry(pane));
     let camera = camera_json(cad_pane_camera_runtime(&envelope.runtime, pane));
     let window = &envelope.runtime.view;
@@ -517,7 +637,7 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
             Some(_) => preserving_camera(&camera),
             None => camera,
         },
-        lanes.meshes.clone(),
+        if inline { world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp()) } else { lanes.meshes.entries.clone() },
         lanes.instances.clone(),
         world_selection_json(envelope, pane, objects, active_utility, options),
     );
@@ -550,18 +670,8 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
     scene.modelling_options = (section.is_some() || pick_filter.is_some()).then(|| World3dModellingOptions { pick_filter, section, highlight: None });
     scene.domain_id = Some(CAD_INTERACTION_DOMAIN.into());
     scene.domain_granularity_id = Some(window.pick_component().unwrap_or(CAD_WORLD_PICK_GRANULARITY).into());
-    let name = match pane {
-        CadPaneId::Shape => semio_plugin::surface_name(locale, "Shape view", "Formansicht"),
-        CadPaneId::Building => semio_plugin::surface_name(locale, "Building view", "Gebäudeansicht"),
-        CadPaneId::Energy => semio_plugin::surface_name(locale, "Energy view", "Energieansicht"),
-        CadPaneId::StructureClassic => semio_plugin::surface_name(locale, "Structure view", "Tragwerkansicht"),
-    };
-    let surface = scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, name, None)?;
-    if handled {
-        annotations::bind_handles(surface, pane)
-    } else {
-        Ok(surface)
-    }
+    let content = if inline { SceneContent::default() } else { lanes.meshes.content.clone() };
+    Ok((scene, content, handled))
 }
 /// 🔤️ How far a text label stands off its anchor on screen, pixels.
 const CAD_LABEL_OFFSET_PX: [f64; 2] = [16.0, -16.0];
@@ -666,13 +776,7 @@ pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pa
     let response = words.map(|words| WindowEngagementStatus { id: if complaint.is_some() { "engagement-result" } else { "cad-response" }.into(), text: complaint.clone().unwrap_or(words) });
     let picked = pane_session.and_then(tool_pick).map(|(_, picked)| WindowEngagementStatus { id: "cad-picked".into(), text: format!("{}: {}", labels.picked.as_str(), picked.len()) });
     let key_hints = pane_session.map(|_| WindowEngagementStatus { id: "cad-keys".into(), text: possible_engagements.iter().filter_map(|possible| Some(format!("{} {}", line::key_caps(possible.detail.as_deref()?), possible.label))).collect::<Vec<_>>().join(" · ") }).filter(|hint| !hint.text.is_empty());
-    let step_text = pane_session.map_or_else(
-        || CadStep::parse(&runtime.engagement_step).unwrap_or(CadStep::Idle).words(labels, terminology, locale),
-        |session| {
-            let prompt = state_prompt(session, terminology, locale);
-            complaint.as_ref().map_or_else(|| prompt.clone(), |complaint| format!("{complaint} · {prompt}"))
-        },
-    );
+    let step_text = pane_session.map_or_else(|| CadStep::parse(&runtime.engagement_step).unwrap_or(CadStep::Idle).words(labels, terminology, locale), |session| state_prompt(session, terminology, locale));
     WindowEngagement {
         session_active: Some(session_active),
         options: (!value_rows.is_empty()).then_some(value_rows),

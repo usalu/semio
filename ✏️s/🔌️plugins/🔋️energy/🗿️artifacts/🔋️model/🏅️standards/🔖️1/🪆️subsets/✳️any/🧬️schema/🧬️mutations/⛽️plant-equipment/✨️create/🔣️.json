@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⛽️plant-equipment/✨️create",
+  "semanticKind": "create-plant-equipment",
+  "displayName": "Create Plant Equipment",
+  "emoji": "✨️",
+  "aggregateVariant": "CreatePlantEquipment",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "create-plant-equipment",
+  "binaryTag": 341,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

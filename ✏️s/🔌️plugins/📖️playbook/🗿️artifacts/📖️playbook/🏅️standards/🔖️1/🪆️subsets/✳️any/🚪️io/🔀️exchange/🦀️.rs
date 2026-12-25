@@ -2,14 +2,14 @@
 //! is a heading per playbook, step and block, each followed by a list of its attributes and then its prose (a step's
 //! description, a block's text). Json is the whole composed playbook. What a file cannot hold comes back as a [`PlaybookNotice`].
 
-use crate::{PlaybookBlock, PlaybookBlockOption, PlaybookExpr, PlaybookSpec, PlaybookStep, PlaybookVectorField, PLAYBOOK_DOCUMENT_SCHEMA};
+use crate::{PlaybookBlock, PlaybookBlockOption, PlaybookBlockRules, PlaybookBlockScore, PlaybookExpr, PlaybookSpec, PlaybookStep, PlaybookVectorField, PLAYBOOK_DOCUMENT_SCHEMA};
 use semio_framework_value::DslValue;
 use semio_s_artifact_stdio_exchange_document::{export_document, import_document, DocBlock, DocListItem, DocRun, DocumentFormat, Language, Loss, LossKind, Losses, SemioDocumentSnapshot};
 use std::collections::BTreeSet;
 
 const PREAMBLE_KEYS: &[&str] = &["id", "version", "schema", "title"];
-const STEP_KEYS: &[&str] = &["id", "title", "description"];
-const BLOCK_KEYS: &[&str] = &["id", "kind", "label", "description", "required", "placeholder", "default", "min", "max", "step", "unit", "text", "options", "fields", "schema", "src", "accept", "exampleId", "params", "condition"];
+const STEP_KEYS: &[&str] = &["id", "title", "description", "condition"];
+const BLOCK_KEYS: &[&str] = &["id", "kind", "label", "description", "required", "placeholder", "default", "min", "max", "step", "unit", "text", "options", "fields", "schema", "src", "accept", "exampleId", "params", "condition", "rules", "appearance", "allowOther", "rows", "alt", "expression", "score"];
 const EMPTY_HEADING: &str = "\u{2014}";
 
 /// 🩺️ One thing a file could not hold, in both languages.
@@ -270,7 +270,7 @@ fn write_block(block: &PlaybookBlock, out: &mut Vec<DocBlock>) {
     attributes.optional("unit", block.unit.as_deref().map(scalar));
     let text = prose(&mut attributes, "text", block.text.as_deref());
     if let Some(options) = &block.options {
-        attributes.nested("options", options.iter().map(|option| record(&[("value", Some(part(&option.value))), ("label", Some(part(&option.label)))])).collect());
+        attributes.nested("options", options.iter().map(|option| record(&[("value", Some(part(&option.value))), ("label", Some(part(&option.label))), ("src", option.src.as_deref().map(part))])).collect());
     }
     if let Some(fields) = &block.fields {
         attributes.nested("fields", fields.iter().map(|field| record(&[("key", Some(part(&field.key))), ("label", field.label.as_deref().map(part)), ("value", field.value.map(|value| value.to_string()))])).collect());
@@ -281,6 +281,15 @@ fn write_block(block: &PlaybookBlock, out: &mut Vec<DocBlock>) {
     attributes.optional("exampleId", block.example_id.as_deref().map(scalar));
     attributes.optional("params", block.params.as_ref().map(json_of));
     attributes.optional("condition", block.condition.as_ref().map(json_of));
+    attributes.optional("rules", block.rules.as_ref().map(json_of));
+    attributes.optional("appearance", block.appearance.as_deref().map(scalar));
+    attributes.optional("allowOther", block.allow_other.map(|value| value.to_string()));
+    if let Some(rows) = &block.rows {
+        attributes.nested("rows", rows.iter().map(|row| record(&[("value", Some(part(&row.value))), ("label", Some(part(&row.label))), ("src", row.src.as_deref().map(part))])).collect());
+    }
+    attributes.optional("alt", block.alt.as_deref().map(scalar));
+    attributes.optional("expression", block.expression.as_ref().map(json_of));
+    attributes.optional("score", block.score.as_ref().map(json_of));
     out.push(title);
     out.push(list(attributes.0));
     out.extend(text);
@@ -306,6 +315,7 @@ pub fn playbook_document(spec: &PlaybookSpec) -> SemioDocumentSnapshot {
         let mut attributes = Attributes::default();
         attributes.add("id", scalar(&step.id));
         attributes.optional("title", override_title);
+        attributes.optional("condition", step.condition.as_ref().map(json_of));
         let description = prose(&mut attributes, "description", step.description.as_deref());
         blocks.push(title);
         blocks.push(list(attributes.0));
@@ -484,12 +494,13 @@ fn read_block(mut section: Section, taken: &mut BTreeSet<String>, losses: &mut L
     let label = section.text("label", losses, &place).unwrap_or(heading);
     let id = section.text("id", losses, &place);
     let text = section.text("text", losses, &place);
-    let options = section.take("options").map(|_| {
-        section.rows_of("options").into_iter().map(|row| {
-            let of = |key: &str| row.iter().find(|(name, _)| name == key).map(|(_, value)| value.clone()).unwrap_or_default();
-            PlaybookBlockOption { value: of("value"), label: of("label") }
+    let mut choices = |key: &str| section.take(key).map(|_| {
+        section.rows_of(key).into_iter().map(|row| {
+            let of = |key: &str| row.iter().find(|(name, _)| name == key).map(|(_, value)| value.clone());
+            PlaybookBlockOption { value: of("value").unwrap_or_default(), label: of("label").unwrap_or_default(), src: of("src") }
         }).collect::<Vec<_>>()
     });
+    let (options, rows) = (choices("options"), choices("rows"));
     let fields = section.take("fields").map(|_| {
         section.rows_of("fields").into_iter().map(|row| {
             let of = |key: &str| row.iter().find(|(name, _)| name == key).map(|(_, value)| value.clone());
@@ -517,12 +528,19 @@ fn read_block(mut section: Section, taken: &mut BTreeSet<String>, losses: &mut L
         example_id: section.text("exampleId", losses, &place),
         params: section.parsed("params", losses, &place, json_value::<DslValue>),
         condition: section.parsed("condition", losses, &place, json_value::<PlaybookExpr>),
+        rules: section.parsed("rules", losses, &place, json_value::<PlaybookBlockRules>),
+        appearance: section.text("appearance", losses, &place),
+        allow_other: section.parsed("allowOther", losses, &place, |raw| raw.parse::<bool>().ok()),
+        rows,
+        alt: section.text("alt", losses, &place),
+        expression: section.parsed("expression", losses, &place, json_value::<PlaybookExpr>),
+        score: section.parsed("score", losses, &place, json_value::<PlaybookBlockScore>),
         label,
     }
 }
 
 fn default_step(taken: &mut BTreeSet<String>, losses: &mut Losses) -> PlaybookStep {
-    PlaybookStep { id: mint(None, "steps", taken, losses), title: "Steps".into(), description: None, blocks: Vec::new() }
+    PlaybookStep { id: mint(None, "steps", taken, losses), title: "Steps".into(), description: None, blocks: Vec::new(), condition: None }
 }
 
 /// 🌱️ The playbook of an exchange document.
@@ -576,7 +594,8 @@ pub fn playbook_from_document(document: &SemioDocumentSnapshot) -> (PlaybookSpec
             let title = section.text("title", &mut losses, &place).unwrap_or_else(|| place.clone());
             let id = section.text("id", &mut losses, &place);
             let description = section.text("description", &mut losses, &place);
-            spec.steps.push(PlaybookStep { id: mint(id, &title, &mut step_ids, &mut losses), title, description: joined(description, &section.prose), blocks: Vec::new() });
+            let condition = section.parsed("condition", &mut losses, &place, json_value::<PlaybookExpr>);
+            spec.steps.push(PlaybookStep { id: mint(id, &title, &mut step_ids, &mut losses), title, description: joined(description, &section.prose), blocks: Vec::new(), condition });
         }
     }
     (spec, losses.into_vec())

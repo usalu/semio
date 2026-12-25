@@ -29,13 +29,21 @@ export function localDocumentOwnerIdV1(identity: LocalDocumentOwnerIdentityV1): 
   return [identity.pluginId, identity.appId, String(identity.sessionInstanceId), identity.runtimeKey, identity.clientInstanceId].map(ownerPart).join("");
 }
 
+const UNATTACHED_SESSION = "shell.primary-session";
+
+/** 🔗️ Whether `next` is the document `previous` was before its session was attached to a storage: the same document under
+ * its first real identity, so what the person is typing into it goes on. */
+export function localDocumentAttachedV1(previous: LocalDocumentOwnerIdentityV1, next: LocalDocumentOwnerIdentityV1): boolean {
+  return previous.runtimeKey === UNATTACHED_SESSION && next.runtimeKey !== UNATTACHED_SESSION && previous.pluginId === next.pluginId && previous.appId === next.appId && previous.sessionInstanceId === next.sessionInstanceId;
+}
+
 /** 🐣️ Gives a native/demo session a real transient owner before it is attached to a catalog document, then resolves the
  * exact document authority once attachment supplies its runtime and client identities. */
 export function localDocumentOwnerIdentityForSessionV1(session: LocalDocumentSessionIdentityV1, attachment?: LocalDocumentAttachmentIdentityV1): LocalDocumentOwnerIdentityV1 {
   return {
     ...session,
-    runtimeKey: attachment?.runtimeKey ?? "shell.primary-session",
-    clientInstanceId: attachment?.clientInstanceId ?? "shell.primary-session",
+    runtimeKey: attachment?.runtimeKey ?? UNATTACHED_SESSION,
+    clientInstanceId: attachment?.clientInstanceId ?? UNATTACHED_SESSION,
   };
 }
 

@@ -1,6 +1,7 @@
 //! 🔩️ Object-record field readers: handles, extended entity data, xrecord values, colors, block elements, constraint nodes, cell styles and string streams.
 
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::DwgBitReader;
+use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::dwg_code_page_text;
 
 /// 🔗 Decoded common object relation handles.
 pub type DwgObjectRelations = (Option<u64>, Vec<u64>, Option<u64>);
@@ -93,7 +94,12 @@ pub fn decode_r2004_handle_map(bytes: &[u8]) -> Result<Vec<(u64, usize)>, String
     HandleMapRows::new(bytes).collect()
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn decode_r2010_eed(reader: &mut DwgBitReader<'_>, _base: u64) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgExtendedEntityData>, String> {
+pub fn decode_r2010_eed(reader: &mut DwgBitReader<'_>, base: u64) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgExtendedEntityData>, String> {
+    decode_eed(reader, base, None)
+}
+/// 🏷️ Extended entity data of any version: `code_page` is set for the files before AC1021, whose
+/// strings are single-byte.
+pub fn decode_eed(reader: &mut DwgBitReader<'_>, _base: u64, code_page: Option<u16>) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgExtendedEntityData>, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgExtendedEntityData;
     use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgXRecordValue;
     let mut records = Vec::new();
@@ -115,6 +121,12 @@ pub fn decode_r2010_eed(reader: &mut DwgBitReader<'_>, _base: u64) -> Result<Vec
         while reader.bit_position() < end_bit {
             let code = reader.read_rc()?;
             let value = match code {
+                0 if code_page.is_some() => {
+                    let length = reader.read_rc()? as usize;
+                    reader.read_rs()?;
+                    let bytes = (0..length).map(|_| reader.read_rc()).collect::<Result<Vec<_>, _>>()?;
+                    DwgXRecordValue::String { group_code: 1000, value: dwg_code_page_text(code_page.unwrap_or_default(), &bytes) }
+                }
                 0 => {
                     let length = reader.read_rs()? as usize;
                     let units = (0..length).map(|_| reader.read_rs()).collect::<Result<Vec<_>, _>>()?;
@@ -301,7 +313,7 @@ fn xrecord_value_kind(group_code: i16) -> Option<XRecordStorageKind> {
     })
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn decode_xrecord_values(data: &mut DwgBitReader<'_>, byte_count: usize, main_end_bit: usize) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgXRecordValue>, String> {
+pub fn decode_xrecord_values(data: &mut DwgBitReader<'_>, byte_count: usize, main_end_bit: usize, code_page: Option<u16>) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgXRecordValue>, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgXRecordValue;
     let end_bit = data.bit_position().checked_add(byte_count.checked_mul(8).ok_or("XRECORD value size overflow")?).ok_or("XRECORD value boundary overflow")?;
     if end_bit > main_end_bit {
@@ -315,6 +327,15 @@ pub fn decode_xrecord_values(data: &mut DwgBitReader<'_>, byte_count: usize, mai
         let group_code = data.read_rs()? as i16;
         let kind = xrecord_value_kind(group_code).ok_or_else(|| format!("unsupported XRECORD group code {group_code}"))?;
         let value = match kind {
+            XRecordStorageKind::String if code_page.is_some() => {
+                let length = data.read_rs()? as usize;
+                data.read_rc()?;
+                if length > end_bit.saturating_sub(data.bit_position()) / 8 {
+                    return Err(format!("XRECORD string for group {group_code} exceeds value boundary"));
+                }
+                let bytes = (0..length).map(|_| data.read_rc()).collect::<Result<Vec<_>, _>>()?;
+                DwgXRecordValue::String { group_code, value: dwg_code_page_text(code_page.unwrap_or_default(), &bytes) }
+            }
             XRecordStorageKind::String => {
                 let length = data.read_rs()? as usize;
                 if length > end_bit.saturating_sub(data.bit_position()) / 16 {
@@ -459,7 +480,7 @@ pub fn decode_object_common_relations(data: &mut DwgBitReader<'_>, handles: &mut
     let reactor_count = data.read_bl()? as usize;
     let extension_dictionary_missing = data.read_b()?;
     let owner = read_object_handle(handles, base)?;
-    let reactors = (0..reactor_count).map(|_| read_object_handle(handles, base).map(|handle| handle.unwrap_or_default())).collect::<Result<Vec<_>, _>>()?.into_iter().filter(|handle| *handle != 0).collect();
+    let reactors = (0..reactor_count).map(|_| read_object_handle(handles, base).map(|handle| handle.unwrap_or_default())).collect::<Result<Vec<_>, _>>()?;
     let extension_dictionary = if extension_dictionary_missing { None } else { read_object_handle(handles, base)? };
     Ok((owner, reactors, extension_dictionary))
 }

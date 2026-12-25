@@ -84,11 +84,12 @@ pub fn catalogue_kinds(contributions: &[ProgramContributionEntry], view: &semio_
                 "phone" => (labels.kind_phone.as_str(), "smartphone"),
                 "time" => (labels.kind_time.as_str(), "clock"),
                 "dateTime" => (labels.kind_date_time.as_str(), "calendar-days"),
-                "rating" => (labels.kind_rating.as_str(), "gauge"),
+                "rating" => (labels.kind_rating.as_str(), "sparkles"),
                 "scale" => (labels.kind_scale.as_str(), "ruler"),
                 "ranking" => (labels.kind_ranking.as_str(), "list-ordered"),
                 "matrix" => (labels.kind_matrix.as_str(), "grid-3x3"),
                 "signature" => (labels.kind_signature.as_str(), "pen-tool"),
+                "calculated" => (labels.kind_calculated.as_str(), "ruler"),
                 other => (other, "help-circle"),
             };
             (kind.to_string(), label.into(), icon.into())
@@ -105,7 +106,7 @@ pub fn kind_group(kind: &str) -> usize {
     match kind {
         "text" | "longText" | "email" | "url" | "phone" => 0,
         "single" | "multi" | "boolean" | "ranking" | "matrix" => 1,
-        "number" | "slider" | "rating" | "scale" | "vector" => 2,
+        "number" | "slider" | "rating" | "scale" | "vector" | "calculated" => 2,
         "date" | "time" | "dateTime" => 3,
         "image" | "file" | "color" | "signature" => 4,
         "note" => 5,

@@ -1,0 +1,32 @@
+{
+  "SetPlacements": {
+    "placements": [
+      {
+        "partId": "washer",
+        "copy": 1,
+        "stockId": "sheet",
+        "stockCopy": 0,
+        "pose": {
+          "x": 20.0,
+          "y": 20.0,
+          "angle": 0.0,
+          "mirrored": false
+        },
+        "pinned": false
+      },
+      {
+        "partId": "bracket",
+        "copy": 0,
+        "stockId": "sheet",
+        "stockCopy": 0,
+        "pose": {
+          "x": 60.0,
+          "y": 20.0,
+          "angle": 0.0,
+          "mirrored": false
+        },
+        "pinned": false
+      }
+    ]
+  }
+}

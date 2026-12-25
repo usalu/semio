@@ -1,0 +1,74 @@
+[
+ {
+  "name": "a pinned generation becomes the public directory",
+  "platform": "darwin",
+  "home": "/home/u",
+  "environment": {},
+  "present": [
+   "/home/u/.local/bin/repo"
+  ],
+  "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "search": "/opt/bun:/home/u/.local/share/semio/repo/g/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:/usr/bin",
+  "expected": "/opt/bun:/home/u/.local/bin:/usr/bin"
+ },
+ {
+  "name": "duplicates of the public directory are dropped",
+  "platform": "linux",
+  "home": "/home/u",
+  "environment": {},
+  "present": [
+   "/home/u/.local/bin/repo"
+  ],
+  "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "search": "/home/u/.local/share/semio/repo/g/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:/home/u/.local/bin:/home/u/.local/share/semio/repo/g/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/:/bin",
+  "expected": "/home/u/.local/bin:/bin"
+ },
+ {
+  "name": "without a launcher the current generation",
+  "platform": "linux",
+  "home": "/home/u",
+  "environment": {},
+  "present": [
+   "/home/u/.local/share/semio/repo/g/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/repo"
+  ],
+  "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "search": "/home/u/.local/share/semio/repo/g/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:/bin",
+  "expected": "/home/u/.local/share/semio/repo/g/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:/bin"
+ },
+ {
+  "name": "with neither the path stays",
+  "platform": "linux",
+  "home": "/home/u",
+  "environment": {},
+  "present": [],
+  "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "search": "/home/u/.local/share/semio/repo/g/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:/bin",
+  "expected": "/home/u/.local/share/semio/repo/g/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:/bin"
+ },
+ {
+  "name": "other entries stay",
+  "platform": "linux",
+  "home": "/home/u",
+  "environment": {},
+  "present": [
+   "/home/u/.local/bin/repo"
+  ],
+  "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "search": "/home/u/.local/share/semio/repo/g/short:/home/u/.local/share/semio/repo/front:/bin:/bin",
+  "expected": "/home/u/.local/share/semio/repo/g/short:/home/u/.local/share/semio/repo/front:/bin:/bin"
+ },
+ {
+  "name": "windows",
+  "platform": "win32",
+  "home": "C:\\Users\\u",
+  "environment": {
+   "LOCALAPPDATA": "C:\\Users\\u\\AppData\\Local"
+  },
+  "present": [
+   "C:\\Users\\u\\AppData\\Local\\Semio\\repo\\bin\\repo.exe"
+  ],
+  "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "search": "C:\\Users\\u\\AppData\\Local\\Semio\\repo\\g\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;C:\\Windows",
+  "expected": "C:\\Users\\u\\AppData\\Local\\Semio\\repo\\bin;C:\\Windows"
+ }
+]

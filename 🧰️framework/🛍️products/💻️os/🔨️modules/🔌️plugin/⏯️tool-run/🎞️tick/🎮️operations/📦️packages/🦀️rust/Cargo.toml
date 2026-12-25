@@ -35,3 +35,6 @@ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱
 
 [features]
 artifact-app-testing = []
+
+[dev-dependencies]
+serde_json = { workspace = true }

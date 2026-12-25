@@ -6,6 +6,7 @@
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
+use semio_framework_artifact_playbook_playbook as playbook;
 
 #[cfg(test)]
 #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
@@ -20,7 +21,7 @@ pub use crate::schema::mutations::FormMutation;
 pub use crate::schema::snapshot::FormsSnapshot;
 //#endregion 🔖️SchemaExports
 
-pub use semio_s_artifact_forms_forms_snapshot::{FormsResultsChild, FormsStructureChild, as_playbook_spec, block_from_semio_value, dsl_from_semio_value, expr_from_semio_value, forms_children_from_steps, forms_genesis_child_pack, forms_results_child, forms_results_from_responses, forms_scene_id, forms_snapshot_with_state, forms_steps, forms_steps_from_structure, forms_structure_from_steps, replace_forms_steps, semio_bool, semio_f64, semio_str, semio_value_from_block, semio_value_from_dsl, semio_value_from_expr, semio_value_from_step, semio_value_map_get, step_from_semio_value};
+pub use semio_s_artifact_forms_forms_snapshot::{FormsMembers, FormsMembersOpen, FormsResultsChild, FormsStructureChild, as_playbook_spec, block_from_semio_value, dsl_from_semio_value, expr_from_semio_value, forms_children_from_steps, forms_genesis_child_pack, forms_results_child, forms_results_from_responses, forms_snapshot_with_state, forms_steps, forms_steps_from_structure, forms_structure_from_steps, replace_forms_steps, semio_bool, semio_f64, semio_str, semio_value_from_block, semio_value_from_dsl, semio_value_from_expr, semio_value_from_step, semio_value_map_get, step_from_semio_value};
 
 pub use semio_s_artifact_forms_forms_forms::{artifact_kind};
 
@@ -194,8 +195,6 @@ pub mod editor {
     #[path = "."]
     pub mod forms {
         pub use semio_s_artifact_forms_forms_forms::editor::forms::*;
-pub use semio_s_artifact_forms_forms_definition::editor::forms::demo_session;
-
         pub use semio_s_artifact_forms_forms_definition::editor::forms::presence;
 
 

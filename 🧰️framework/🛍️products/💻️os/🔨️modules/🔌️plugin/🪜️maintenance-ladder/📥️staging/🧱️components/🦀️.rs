@@ -31,6 +31,8 @@ pub struct MaintenanceCursors {
     pub maintenance_envelope_decode_cursor: usize,
     pub maintenance_store_replacement_cursor: usize,
     pub mounted_genesis_turn: bool,
+    /// 🤝️ Whether an extension (a live tool run) took the last publication unit, so a waiting command takes the next one.
+    pub extension_turn: bool,
     pub maintenance_document_archive_cursor: usize,
     pub maintenance_envelope_field_decoder_cursor: usize,
     pub maintenance_envelope_completed_record_cursor: usize,
@@ -61,6 +63,7 @@ impl MaintenanceCursors {
             maintenance_envelope_decode_cursor: 0,
             maintenance_store_replacement_cursor: 0,
             mounted_genesis_turn: false,
+            extension_turn: false,
             maintenance_document_archive_cursor: 0,
             maintenance_envelope_field_decoder_cursor: 0,
             maintenance_envelope_completed_record_cursor: 0,

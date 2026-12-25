@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<style>:root{color:#001117}@media (prefers-color-scheme:dark){:root{color:#f7f3e3}}</style>
+<g stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+<polygon points="32,6 56,19 32,32 8,19" fill="#ff344f"/><polygon points="8,19 32,32 32,58 8,45" fill="#34d1bf"/><polygon points="56,19 32,32 32,58 56,45" fill="none"/>
+</g>
+</svg>

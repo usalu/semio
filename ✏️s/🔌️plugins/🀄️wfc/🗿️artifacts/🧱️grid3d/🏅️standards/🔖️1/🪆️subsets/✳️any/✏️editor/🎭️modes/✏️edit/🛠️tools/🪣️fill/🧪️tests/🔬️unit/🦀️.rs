@@ -99,8 +99,11 @@ fn stepping_publishes_growing_partials_before_the_finish() {
     for _ in 0..500_000 {
         let Some(payload) = tick_payload(drive_once(&mut job, &mut driver, 1)) else { continue };
         marked |= payload.active.is_some() || !payload.wave.is_empty();
+        let masked: Vec<u32> = snapshot.masked.iter().map(|cell| crate::schema::scene_internals::volume::cell_index(&snapshot, cell.x, cell.y, cell.z) as u32).collect();
+        assert!(payload.active.iter().chain(&payload.wave).chain(&payload.undone).all(|index| !masked.contains(index)), "a masked cell is never searched");
         if payload.done {
             assert!(!payload.contradiction);
+            assert_eq!((payload.active, payload.wave.len(), payload.undone.len()), (None, 0, 0), "a finished run searches nowhere");
             assert_eq!(sorted(payload.decided_assignments(&snapshot)), sorted(oracle.assignments.clone()));
             assert!(partials.iter().any(|&count| count > 0 && count < finished), "need a decided count strictly between 0 and finished: {partials:?}");
             assert!(partials.windows(2).any(|pair| pair[1] > pair[0]), "two partial ticks must grow the decided count: {partials:?}");
@@ -209,7 +212,7 @@ fn assert_final_payload_matches_solve(snapshot: Arc<crate::schema::snapshot::Gri
                 }
                 if blocks { assert_eq!(vertical_pairs, 31); }
                 assert_eq!(payload.contradiction, !oracle.satisfiable);
-                assert!(port.has_effects(), "completion dispatches the instance-local transient commit");
+                assert!((0..4096).any(|_| { drive_once(&mut job, &mut driver, 1); port.has_effects() }), "completion dispatches the instance-local transient commit");
                 assert_eq!(payload.source_revision, identity().base_revision);
                 driver.close(&mut job);
                 return;
@@ -368,4 +371,27 @@ fn a_large_result_is_split_into_equal_runs_and_joined_only_when_complete() {
     let joined = Grid3dFillPayload::decode(joined_payload(&held, &text(part(2, 8, 1))).as_bytes()).expect("complete");
     assert_eq!((joined.first, joined.count, joined.part, joined.parts, joined.cells), (0, 9, 0, 0, pack_codes(codes, code_width(tiles.len()))));
     assert!(joined_payload(&text(part(0, 0, 4)), &text(part(2, 8, 1))).is_empty(), "a gap drops everything held");
+}
+
+#[test]
+fn a_tick_gathers_at_most_the_burst_of_the_grid() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎞️bursts.json")).expect("fixture parses");
+    for case in cases.as_array().expect("cases") {
+        assert_eq!(tick_burst(case["openCells"].as_u64().expect("cells")), case["burst"].as_u64().expect("burst"));
+    }
+    let snapshot = Arc::new(crate::examples::blocks::snapshot());
+    let mut job = Grid3dFillRunJob::new(identity(), snapshot, semio_plugin::ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut completed = 0;
+    for _ in 0..10_000 {
+        let Stepped::Tick(bytes) = drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL) else { continue };
+        let tick = ToolRunTick::decode(&bytes).expect("tick decodes");
+        let next = tick.progress.expect("progress").completed;
+        assert!(next - completed <= tick_burst(47), "{completed} to {next}");
+        completed = next;
+        if tick.payload.as_ref().and_then(|bytes| Grid3dFillPayload::decode(bytes)).is_some_and(|payload| payload.done) {
+            break;
+        }
+    }
+    driver.close(&mut job);
 }

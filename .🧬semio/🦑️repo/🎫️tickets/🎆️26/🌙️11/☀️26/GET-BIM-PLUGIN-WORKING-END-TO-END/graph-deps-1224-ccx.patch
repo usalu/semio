@@ -1,0 +1,280 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🪢️declared-reads/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🪢️declared-reads/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🪢️declared-reads/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🪢️declared-reads/🔣️.json	2026-12-24 13:41:37
+@@ -0,0 +1,14 @@
++{
++  "cases": [
++    {"name": "S1 an element override", "seed": [], "edits": [{"at": ["element_overrides", "v-plan-st-ground.w-free"], "to": {"view": "v-plan-st-ground", "element": "w-free", "graphic": {"hidden": true}}}], "changes": true},
++    {"name": "S1 a spot", "seed": [], "edits": [{"at": ["spots", "p-law"], "to": {"on": {"Storey": {"storey": "st-ground"}}, "kind": "Elevation", "position": {"x": 2, "y": 2}, "offset": {"x": 0.5, "y": 0.5}, "slope_format": "Percent", "style": "as-law", "name": "Level"}}], "changes": false},
++    {"name": "S2 a revision cloud on a sheet", "seed": [{"at": ["sheets", "sh-law"], "to": {"number": "A-101", "name": "Plans", "paper": {"Iso": {"size": "A0"}}, "orientation": "Landscape", "project": "", "drawn_by": "", "checked_by": "", "date": "", "revision": "", "scale_label": ""}}], "edits": [{"at": ["revision_clouds", "rc-law"], "to": {"on": {"Sheet": {"sheet": "sh-law"}}, "revision": "rv-law", "boundary": [{"x": 10, "y": 10}, {"x": 50, "y": 10}, {"x": 50, "y": 34}, {"x": 10, "y": 34}], "arc": 8, "name": ""}}], "changes": true},
++    {"name": "S3 the density of the glass of a railing", "seed": [{"at": ["materials", "m-law-glass"], "to": {"name": "Glass", "category": "Glass", "color": {"r": 0.6, "g": 0.8, "b": 0.9}, "density": 2500, "conductivity": 1, "specific_heat": 840}}, {"at": ["railings", "rl-1", "infill"], "to": {"Glass": {"thickness": 0.02}}}], "edits": [{"at": ["materials", "m-law-glass", "density"], "to": 1250}], "changes": true},
++    {"name": "S4 the name of a type a tag reads", "seed": [{"at": ["tags", "t-law"], "to": {"on": {"Storey": {"storey": "st-first"}}, "element": "cw-1", "category": "Type", "offset": {"x": 1, "y": 1}, "style": "as-law"}}], "edits": [{"at": ["curtain_wall_types", "cwt-1", "name"], "to": "Renamed"}], "changes": true},
++    {"name": "S5 the storey of a wall with an unknown classification code", "seed": [{"at": ["classifications", "w-free"], "to": {"cs-uniclass-2015": "XX_00"}}], "edits": [{"at": ["walls", "w-free", "storey"], "to": "st-first"}], "changes": true},
++    {"name": "S5 the storey of a wall that lacks a required property", "seed": [{"at": ["property_templates", "pt-law"], "to": {"name": "Pset_Law", "applies_to": ["Wall"], "properties": [{"name": "Code", "kind": "Text", "required": true}]}}], "edits": [{"at": ["walls", "w-free", "storey"], "to": "st-first"}], "changes": true},
++    {"name": "S7 the material a ramp dangles on", "seed": [{"at": ["ramps", "rp-law"], "to": {"storey": "st-ground", "path": [{"point": {"x": 9, "y": -5}, "bulge": 0}, {"point": {"x": 3, "y": -5}, "bulge": 0}], "width": 1.2, "landing_start": 1.5, "landing_end": 1.5, "landing_turn": 1.5, "max_slope": 0.0833, "thickness": 0.2, "material": "m-law", "base_offset": -0.5, "top": {"Unconnected": {"height": 0.5}}, "railing_left": false, "railing_right": false, "name": "Ramp"}}], "edits": [{"at": ["materials", "m-law"], "to": {"name": "Glass", "category": "Glass", "color": {"r": 0.6, "g": 0.8, "b": 0.9}, "density": 2500, "conductivity": 1, "specific_heat": 840}}], "changes": true},
++    {"name": "S6 an override of a wall sweep", "seed": [{"at": ["wall_sweeps", "ws-law"], "to": {"host": "w-south", "side": "Right", "profile": {"Rectangle": {"width": 0.02, "depth": 0.1}}, "height": 0, "inset": 0, "material": "m-wood", "name": "Baseboard"}}], "edits": [{"at": ["element_overrides", "v-elevation-south.ws-law"], "to": {"view": "v-elevation-south", "element": "ws-law", "graphic": {"halftone": true}}}, {"at": ["element_overrides", "v-elevation-south.ws-law", "graphic"], "to": {"hidden": true}}], "changes": false},
++    {"name": "S7 the profile family a sweep dangles on", "seed": [{"at": ["wall_sweeps", "ws-law"], "to": {"host": "w-south", "side": "Right", "profile": {"Family": {"family": "fam-law"}}, "height": 0, "inset": 0, "material": "m-wood", "name": "Baseboard"}}], "edits": [{"at": ["families", "fam-law"], "to": {"name": "Law", "category": "Profile"}}], "changes": true}
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs	2026-12-24 13:39:01
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs	2026-12-24 13:41:37
+@@ -29,6 +29,8 @@
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::WallLayout;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_framework_value::DslValue;
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::findings::profile_holders;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::FamilyCategory;
+ use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+@@ -344,7 +346,7 @@
+ //#region 🔖️Dependency
+ /// 📖️ The snapshot collections the diagnostics read: all of them.
+ pub const READS: &[&str] = &[
+-    "project", "materials", "wall_types", "slab_types", "ceiling_types", "ceilings", "roof_types", "column_types", "beam_types", "window_types", "door_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "wall_sweeps", "stairs", "railings", "ramps", "spaces", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "sheets", "viewports", "sheet_revisions", "views", "properties", "classifications", "property_templates", "classification_systems", "terrains", "building_pads",
++    "project", "materials", "wall_types", "slab_types", "ceiling_types", "ceilings", "roof_types", "column_types", "beam_types", "window_types", "door_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "wall_sweeps", "stairs", "railings", "ramps", "spaces", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "sheets", "viewports", "sheet_revisions", "views", "properties", "classifications", "property_templates", "classification_systems", "terrains", "building_pads", "families",
+ ];
+ 
+ /// 🔑️ What the findings of `storey` read of the snapshot besides the values of their parents (levels, wall layouts, opening frames, stair runs, rooms, solids; wall and opening records are inside those):
+@@ -373,6 +375,8 @@
+         ("roof_types", dep_types(roofs().map(|(_, row)| &row.roof_type), &snapshot.roof_types)),
+         ("railings", dep_records(snapshot.railings.iter().filter(|(_, row)| row.storey == storey))),
+         ("ramps", dep_records(snapshot.ramps.iter().filter(|(_, row)| row.storey == storey))),
++        ("ramp_materials", DslValue::object(snapshot.ramps.iter().filter(|(_, row)| row.storey == storey).map(|(id, row)| (id.clone(), DslValue::Bool(snapshot.materials.contains_key(&row.material)))))),
++        ("profile_families", profile_families(snapshot, storey)),
+         ("railing_hosts", references::host_dependency(snapshot, storey)),
+         ("ignored_stringers", DslValue::object(snapshot.stairs.iter().filter(|(_, row)| row.storey == storey && stringer_ignored(row)).map(|(id, _)| (id.clone(), DslValue::Bool(true))))),
+         ("wall_depth", wall_depth::dependency(snapshot, storey)),
+@@ -381,6 +385,26 @@
+         ("terrain_intervals", DslValue::object(snapshot.terrains.iter().map(|(id, row)| (id.clone(), dep_value(&row.contour_interval))))),
+         ("refused_pads", dep_records(snapshot.building_pads.iter().filter(|(_, row)| !pad_cuts(row)))),
+     ])
++}
++
++/// 🔑️ For every element of `storey` or type of one that names a profile family: whether each family it names is a profile family (null while it does not exist).
++fn profile_families(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
++    let holders = profile_holders(snapshot);
++    let named = snapshot
++        .columns
++        .values()
++        .filter(|row| row.storey == storey)
++        .map(|row| &row.column_type)
++        .chain(snapshot.beams.values().filter(|row| row.storey == storey).map(|row| &row.beam_type))
++        .chain(snapshot.curtain_walls.values().filter(|row| row.storey == storey).map(|row| &row.curtain_wall_type))
++        .chain(snapshot.wall_sweeps.iter().filter(|(_, row)| snapshot.walls.get(&row.host).is_some_and(|wall| wall.storey == storey)).map(|(id, _)| id))
++        .chain(snapshot.railings.iter().filter(|(_, row)| row.storey == storey).map(|(id, _)| id))
++        .collect::<BTreeSet<&String>>();
++    DslValue::object(named.into_iter().filter_map(|id| {
++        let families = holders.get(id)?;
++        let found = DslValue::object(families.iter().map(|family| (family.clone(), dep_value(&snapshot.families.get(family).map(|row| row.category == FamilyCategory::Profile)))));
++        Some((id.clone(), found))
++    }))
+ }
+ 
+ /// 🔑️ What the findings of `building` read besides the values of their parents (the levels of all its storeys, their wall layouts and stair runs): the levels and numbers it checks, and the curtain walls, columns, beams and slabs that become bodies.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏷️effective-properties/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏷️effective-properties/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏷️effective-properties/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏷️effective-properties/🦀️.rs	2026-12-24 13:41:37
+@@ -353,9 +353,15 @@
+     found
+ }
+ 
+-/// 🔑️ What the findings of the data read besides the effective properties: the classifications of the model and the tables of the systems.
+-pub fn findings_dependency(snapshot: &ModelSnapshot) -> DslValue {
+-    dep_object([("classifications", dep_value(&snapshot.classifications)), ("systems", dep_value(&snapshot.classification_systems))])
++/// 🔑️ What the findings of the data read besides the effective properties: the classifications of the model, the tables of the systems, and for every holder a finding can name whether it exists and the storey it stands on.
++pub fn findings_dependency(snapshot: &ModelSnapshot, storey_of: &dyn Fn(&str) -> Option<String>) -> DslValue {
++    let mut ids: BTreeSet<String> = holders(snapshot).into_iter().map(|(id, _)| id).collect();
++    ids.extend(snapshot.classifications.keys().cloned());
++    let placed = DslValue::object(ids.into_iter().map(|id| {
++        let row = dep_object([("holds", dep_value(&holds(snapshot, &id))), ("storey", dep_value(&storey_of(&id)))]);
++        (id, row)
++    }));
++    dep_object([("classifications", dep_value(&snapshot.classifications)), ("systems", dep_value(&snapshot.classification_systems)), ("holders", placed)])
+ }
+ //#endregion 🔖️Findings
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs	2026-12-24 13:41:37
+@@ -156,7 +156,7 @@
+         ModelNode::Family(id) => regions.row("families", id) || regions.collection("family_parameters") || regions.collection("family_solids") || regions.collection("materials"),
+         ModelNode::Totals(_) | ModelNode::DiagnosticIndex => false,
+         ModelNode::Probe(solid_key) => solid(&regions, snapshot, solid_key),
+-        ModelNode::Sheet(id) => regions.traced() || regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("views") || regions.collection("schedules") || regions.collection("project"),
++        ModelNode::Sheet(id) => regions.traced() || regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("revision_clouds") || regions.collection("views") || regions.collection("schedules") || regions.collection("project"),
+         _ => true,
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:39:32
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:41:37
+@@ -244,7 +244,7 @@
+     "supports", "load_cases", "loads",
+     "components", "component_overrides", "mep_elements", "space_conditions", "families", "clash_sets", "rules", "family_parameters", "family_solids", "property_templates", "classification_systems", "storeys", "buildings", "sites", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "spaces", "zones", "area_schemes", "groups", "grids", "materials", "properties", "classifications", "schedules", "views", "sheets", "viewports", "sheet_revisions", "dimensions", "tags", "text_notes", "leaders", "annotation_styles",
+     "underlays", "underlay_files",
+-    "category_overrides", "keynotes", "keynote_assignments", "foundation_types", "foundations", "terrains", "building_pads",
++    "category_overrides", "filter_overrides", "element_overrides", "line_styles", "object_styles", "view_templates", "view_filters", "details", "spots", "scope_boxes", "revision_clouds", "keynotes", "keynote_assignments", "foundation_types", "foundations", "terrains", "building_pads",
+ ];
+ 
+ impl<const WANT: u64> protocol::InferredField<ModelSnapshot> for ModelGraph<WANT> {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-24 13:39:32
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-24 13:41:37
+@@ -1199,3 +1199,70 @@
+         }
+     }
+ }
++
++mod declared {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++    use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
++    use protocol::Inference;
++
++    static FULL: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json"));
++    static LAW: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🪢️declared-reads/🔣️.json"));
++
++    fn apply(document: &mut serde_json::Value, edit: &serde_json::Value) {
++        let (last, path) = edit["at"].as_array().expect("a path").split_last().expect("a key");
++        let mut at = document;
++        for key in path {
++            at = &mut at[key.as_str().expect("a name")];
++        }
++        at[last.as_str().expect("a name")] = edit["to"].clone();
++    }
++
++    fn decoded(document: &serde_json::Value) -> ModelSnapshot {
++        from_json_str(&document.to_string(), JsonMemberPolicy::Reject).expect("the model decodes")
++    }
++
++    /// 🪢️ LAW: after one edit of anything a node reads, and after its undo, the incremental inference equals the cold one.
++    #[test]
++    fn an_edit_of_anything_a_node_reads_ends_at_the_cold_inference() {
++        let law: serde_json::Value = serde_json::from_str(*LAW).expect("the law decodes");
++        for case in law["cases"].as_array().expect("cases") {
++            let name = case["name"].as_str().expect("a name");
++            let mut document: serde_json::Value = serde_json::from_str(*FULL).expect("the house is json");
++            for edit in case["seed"].as_array().expect("a seed") {
++                apply(&mut document, edit);
++            }
++            let start = decoded(&document);
++            let mut history = vec![(ModelInference::infer(&start).expect("infers"), start)];
++            let mut session = ModelInferenceSession::new();
++            session.sync(&history[0].1);
++            assert_eq!(session.inference(), &history[0].0, "{name}: the first run");
++            for edit in case["edits"].as_array().expect("edits") {
++                apply(&mut document, edit);
++                let snapshot = decoded(&document);
++                let cold = ModelInference::infer(&snapshot).expect("infers");
++                if case["changes"].as_bool().expect("a flag") {
++                    assert!(cold != history[history.len() - 1].0, "{name}: the edit changes nothing");
++                }
++                session.sync(&snapshot);
++                assert_eq!(session.inference(), &cold, "{name}: the edit");
++                history.push((cold, snapshot));
++            }
++            for (cold, snapshot) in history.iter().rev().skip(1) {
++                session.sync(snapshot);
++                assert_eq!(session.inference(), cold, "{name}: the undo");
++            }
++        }
++    }
++
++    /// 🚪️ LAW: the graph reads every collection any field of the inference reads, so no edit a field answers is gated away.
++    #[test]
++    fn the_graph_reads_what_every_field_reads() {
++        for field in <ModelInference as protocol::InferenceSpec<ModelSnapshot>>::fields() {
++            for read in field.reads {
++                assert!(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::READS.contains(read), "{}: {read}", field.id);
++            }
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:39:32
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:41:37
+@@ -275,7 +275,7 @@
+         ModelNode::Diagnostics(DiagnosticScope::Storey(id)) => semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::storey_dependency(snapshot, id),
+         ModelNode::Diagnostics(DiagnosticScope::Building(id)) => semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::building_dependency(snapshot, id),
+         ModelNode::Diagnostics(DiagnosticScope::Model) => dep_object([("model", semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::model_dependency(snapshot)), ("profiles", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::findings::reference_dependency(snapshot))]),
+-        ModelNode::Diagnostics(DiagnosticScope::Data) => semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::findings_dependency(snapshot),
++        ModelNode::Diagnostics(DiagnosticScope::Data) => semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::findings_dependency(snapshot, &|id| element_storey(snapshot, id)),
+         ModelNode::Diagnostics(DiagnosticScope::Energy) => DslValue::Null,
+         ModelNode::Properties(id) => semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::dependency(snapshot, id),
+         ModelNode::Family(id) => semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::dependency(snapshot, id),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖌️graphics/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖌️graphics/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖌️graphics/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖌️graphics/🦀️.rs	2026-12-24 13:41:37
+@@ -193,7 +193,7 @@
+     macro_rules! collect {
+         ($($collection:ident),+) => { $( ids.extend(snapshot.$collection.keys().map(String::as_str)); )+ };
+     }
+-    collect!(walls, curtain_walls, openings, columns, beams, slabs, ceilings, roofs, stairs, railings, ramps, components, mep_elements, spaces, grids, foundations, terrains, building_pads, details);
++    collect!(walls, wall_sweeps, curtain_walls, openings, columns, beams, slabs, ceilings, roofs, stairs, railings, ramps, components, mep_elements, spaces, grids, foundations, terrains, building_pads, details);
+     let hidden: Vec<String> = ids.iter().filter(|id| hidden(snapshot, view, id, category_of_element(snapshot, id))).map(|id| id.to_string()).collect();
+     DslValue::object([
+         ("pens".to_string(), semio_framework_value::ToValue::to_value(&pens(snapshot, view, ids.iter().copied()))),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs	2026-12-24 13:39:32
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs	2026-12-24 13:41:37
+@@ -176,7 +176,7 @@
+ }
+ 
+ /// 📖️ The snapshot collections the drawing of a view reads.
+-pub const READS: &[&str] = &["views", "materials", "wall_types", "slab_types", "column_types", "foundation_types", "view_templates", "view_filters", "category_overrides", "filter_overrides", "element_overrides", "line_styles", "object_styles", "project", "properties", "storeys", "buildings", "sites", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "spaces", "openings", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "grids", "viewports", "sheets", "details", "spots", "sites", "terrains", "building_pads", "scope_boxes", "revision_clouds"];
++pub const READS: &[&str] = &["views", "materials", "wall_types", "slab_types", "column_types", "foundation_types", "view_templates", "view_filters", "category_overrides", "filter_overrides", "element_overrides", "line_styles", "object_styles", "project", "properties", "storeys", "buildings", "sites", "walls", "wall_sweeps", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "spaces", "openings", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "grids", "viewports", "sheets", "details", "spots", "sites", "terrains", "building_pads", "scope_boxes", "revision_clouds"];
+ //#endregion 🔖️Dependency
+ 
+ //#region 🔖️Metrics
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs	2026-12-23 22:22:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs	2026-12-24 13:41:37
+@@ -25,7 +25,7 @@
+ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::mep::MepValue;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::element_solids::columns::profile_loop;
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::segment_of;
+-use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::railings::baluster_count;
++use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::railings::{baluster_count, glass_material};
+ use semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::{curtain_walls, wall_sweeps};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value, ElementSolid};
+ use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::walls;
+@@ -721,7 +721,8 @@
+     } else if let Some(stair) = snapshot.stairs.get(id) {
+         (dep_object([("storey", dep_value(&stair.storey)), ("phase", dep_value(&stair.phase))]), DslValue::Null, BTreeSet::new())
+     } else if let Some(railing) = snapshot.railings.get(id) {
+-        (dep_object([("railing", dep_value(&Railing { name: String::new(), ..railing.clone() })), ("host", semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::rail_hosts::dependency(snapshot, railing))]), DslValue::Null, BTreeSet::from([railing.material.clone()]))
++        let glass = matches!(railing.infill, Infill::Glass { .. }).then(|| glass_material(snapshot)).flatten().map(str::to_string);
++        (dep_object([("railing", dep_value(&Railing { name: String::new(), ..railing.clone() })), ("host", semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::rail_hosts::dependency(snapshot, railing))]), DslValue::Null, std::iter::once(railing.material.clone()).chain(glass).collect())
+     } else if let Some(ramp) = snapshot.ramps.get(id) {
+         (dep_value(&Ramp { name: String::new(), ..ramp.clone() }), DslValue::Null, BTreeSet::from([ramp.material.clone()]))
+     } else if snapshot.components.contains_key(id) {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs	2026-12-23 22:22:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs	2026-12-24 13:41:37
+@@ -9,7 +9,6 @@
+ //!
+ //! Related: <https://en.wikipedia.org/wiki/Technical_drawing#Dimensioning>.
+ 
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TagCategory;
+ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::{Diagnostic, DiagnosticCode};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value};
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::WallLayout;
+@@ -350,13 +349,13 @@
+         ("leaders", DslValue::object(leaders.into_iter().map(|(id, row)| (id.clone(), dep_value(row))))),
+         ("styles", DslValue::object(styles.into_iter().map(|id| (id.clone(), dep_value(&snapshot.annotation_styles.get(id).cloned()))))),
+         ("elements", DslValue::object(elements.into_iter().map(|id| (id.to_string(), element_input(snapshot, id))))),
+-        ("keynotes", DslValue::object(snapshot.tags.iter().filter(|(_, row)| row.on == *host && row.category == TagCategory::Keynote).map(|(id, row)| (id.clone(), dep_value(&semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::keynote_of(snapshot, &row.element).map(|(_, keynote)| keynote.code.clone())))))),
++        ("texts", DslValue::object(snapshot.tags.iter().filter(|(_, row)| row.on == *host).map(|(id, row)| (id.clone(), dep_value(&texts::tag_text(snapshot, row, &marks_of(snapshot, &row.style, 1))))))),
+     ])
+ }
+ 
+ /// 📖️ The snapshot collections the annotations read.
+ pub const READS: &[&str] = &[
+-    "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "keynotes", "keynote_assignments", "ceilings", "ceiling_types", "foundations", "foundation_types", "walls", "wall_types", "curtain_walls", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "roofs", "roof_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "grids",
++    "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "keynotes", "keynote_assignments", "ceilings", "ceiling_types", "foundations", "foundation_types", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "ramps", "wall_sweeps", "components", "families", "mep_elements", "project", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "roofs", "roof_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "grids",
+ ];
+ //#endregion 🔖️Dependency
+ 

@@ -65,6 +65,7 @@ type FrameText {
   columns: Int!
   inset: LayoutRect!
   wrapMode: String!
+  verticalAlign: String
 }
 
 type FrameImage {
@@ -300,6 +301,13 @@ type UpdateParagraphStyle {
   leading: Float!
   tracking: Float!
   alignment: String!
+  spaceBefore: Float
+  spaceAfter: Float
+  firstLineIndent: Float
+  leftIndent: Float
+  rightIndent: Float
+  listKind: String
+  listMarker: String
 }
 
 type UpdateCardFrame {
@@ -318,6 +326,7 @@ type UpdateTextFrame {
   insetY: Float!
   insetWidth: Float!
   insetHeight: Float!
+  verticalAlign: String
 }
 
 type UpdateLayer {
@@ -433,7 +442,7 @@ type ScaleFrames {
   sy: Float!
 }
 
-type ParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Int! leading: Float! tracking: Float! alignment: String! }
+type ParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Int! leading: Float! tracking: Float! alignment: String! spaceBefore: Float spaceAfter: Float firstLineIndent: Float leftIndent: Float rightIndent: Float listKind: String listMarker: String }
 type ParentPage { id: String! name: String! width: Float! height: Float! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! }
 type Spread { id: String! name: String! pageIds: [String!]! }
 type CreateParagraphStyle { style: ParagraphStyle! index: Int }
@@ -453,6 +462,43 @@ type SetPageBackgroundDrawing { pageId: String! drawing: LayoutDrawingMember }
 type DeleteLayer {
   pageId: String!
   id: String!
+}
+
+type FrameGroup {
+  id: String!
+  name: String!
+  parentId: String
+  frameIds: [String!]!
+}
+
+type GroupFrames {
+  pageId: String!
+  id: String!
+  name: String!
+  parentId: String
+  targets: [String!]!
+}
+
+type UngroupFrames {
+  pageId: String!
+  id: String!
+}
+
+type RenameGroup {
+  pageId: String!
+  id: String!
+  name: String!
+}
+
+type AddGroupFrames {
+  pageId: String!
+  id: String!
+  targets: [String!]!
+}
+
+type SetPageGroups {
+  pageId: String!
+  groups: [FrameGroup!]!
 }
 
 union LayoutMutation =
@@ -517,3 +563,8 @@ union LayoutMutation =
   | ReplaceDocument
   | SetPageBackgroundDrawing
   | DeleteLayer
+  | GroupFrames
+  | UngroupFrames
+  | RenameGroup
+  | SetPageGroups
+  | AddGroupFrames

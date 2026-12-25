@@ -157,18 +157,6 @@ pub fn reconcile_remote_jobs(owner: usize, live: &[LiveJob], cancel: impl Fn(u64
     reconcile_with(owner, &format!("p{owner:x}:"), live, |actor, job| { let cancel = cancel.clone(); Arc::new(move || cancel(actor, job)) });
 }
 
-/// 🛰️ Mirrors the jobs a child-process shard reported into this process's ledger (called on every receive and after a kill): the newest snapshot replaces the child's rows (owned by its pid), and a dead or killed child ends them all.
-pub async fn mirror_child_jobs(transport: &semio_plugin_host_process_transport::ProcessTransport) {
-    let Some(owner) = transport.child_id().await.map(|pid| pid as usize) else { return };
-    if !transport.is_child_alive().await {
-        return reconcile_remote_jobs(owner, &[], |_, _| {});
-    }
-    if let Some(live) = transport.take_jobs_snapshot().and_then(|bytes| decode_live_jobs(&bytes)) {
-        let cancel = Arc::new(transport.job_cancel_sender());
-        reconcile_remote_jobs(owner, &live, move |actor, job| cancel(actor, job));
-    }
-}
-
 /// 📸️ The live jobs of this process's own ledger as a shard would state them, what a child process tells its parent.
 pub fn local_live_jobs() -> Vec<LiveJob> {
     spawned_jobs_snapshot().into_iter().filter_map(|row| Some(LiveJob { actor: row.job.actor_id.parse().ok()?, job: row.job.job, kind: row.job.kind, steps: row.steps, reports_progress: row.reports_progress })).collect()

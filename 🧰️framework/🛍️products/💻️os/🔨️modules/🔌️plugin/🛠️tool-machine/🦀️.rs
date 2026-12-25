@@ -56,7 +56,7 @@ use semio_plugin_window_config::WindowConfigMutation;
 use semio_plugin_window_config::WindowConfigOwner;
 use semio_ui_contract::*;
 use semio_framework_value_original_aliases::OriginalAliasBatch as ToolOriginalAliasBatch;
-use semio_framework_tool_machine::{GestureHostEvent, GestureLedger, ScrubLedger, ScrubPhase, ToolAbortReason, ToolStep, TypingLedger};
+use semio_framework_tool_machine::{GestureHostEvent, GestureLedger, OriginalToolLedgerSource, ScrubLedger, ScrubPhase, ToolAbortReason, ToolStep, TypingLedger};
 use std::sync::Arc;
 #[path="🖐️gesture/🎟️issuer/🦀️.rs"]
 pub mod gesture_issuer;
@@ -338,12 +338,6 @@ impl<P, M: RetireOwned + protocol::StoreMutationFor<P>, C, CM: Mutation<C> + Col
         self.presses.provisional().filter_map(PressLeaf::member).chain(self.gestures.provisional()).chain(typing).map(semio_framework_value::ToValue::to_value).chain(children).collect()
     }
 
-    /// 🔢️ Bumped whenever the overlay is refolded or dropped (a tick, a release, a host abort, a moved base), so a derived
-    /// view knows its provisional input changed even when no edit landed.
-    pub fn provisional_generation(&self) -> u64 {
-        self.provisional_generation
-    }
-
     /// ⏰️ The clock of one typing input: the wall clock with a logical tick unique to this instance, so two runs opened in
     /// the same millisecond never mint the same transaction id.
     pub fn clock(&mut self) -> HybridLogicalTimestamp {
@@ -433,7 +427,29 @@ pub use original_press_settlement::{OriginalPressSettlement,PressWait,unit_settl
 mod original_tool_tag;
 pub use original_tool_tag::{OriginalToolTagCapture,OriginalToolTagSource,OriginalToolTagKind,OriginalToolWindow};
 
+impl<P,M:RetireOwned+Send+Sync+'static,C,CM:Send+Sync+'static> ToolMachineRuntime<P,M,C,CM>{
+    /// ✊️ The document leaves of every open press, gesture and run in the overlay's fold order: what the user holds and
+    /// has not committed.
+    pub fn provisional_mutations(&self) -> impl Iterator<Item = &M> {
+        let gestures = self.gestures.windows().filter_map(|window| self.gestures.open(window)).flat_map(|gesture| gesture.entries.iter().map(|(_, mutation)| mutation));
+        let typing = self.typing.windows().filter_map(|window| self.typing.open(window)).flat_map(|state| state.net.iter());
+        self.presses.provisional().filter_map(PressLeaf::member).chain(gestures).chain(typing)
+    }
+
+    /// 🧮️ The source revisions of the presses, gestures and typing runs: they move with every change of what the user
+    /// holds, before the overlay is refolded.
+    pub fn provisional_revisions(&self) -> [u64; 3] {
+        [self.presses.original_revision(), self.gestures.original_revision(), self.typing.original_revision()]
+    }
+}
+
 impl<P,M:RetireOwned+Send+'static,C,CM> ToolMachineRuntime<P,M,C,CM>{
+    /// 🔢️ Bumped whenever the overlay is refolded or dropped (a tick, a release, a host abort, a moved base), so a derived
+    /// view knows its provisional input changed even when no edit landed.
+    pub fn provisional_generation(&self) -> u64 {
+        self.provisional_generation
+    }
+
     pub fn operation_tag(&self,operation:u64)->Option<&ToolTag>{self.operations.iter().find(|(owner,_)|*owner==operation).map(|(_,tag)|tag)}
 
     pub fn take_operation(&mut self, operation: u64) -> Option<ToolTag> {

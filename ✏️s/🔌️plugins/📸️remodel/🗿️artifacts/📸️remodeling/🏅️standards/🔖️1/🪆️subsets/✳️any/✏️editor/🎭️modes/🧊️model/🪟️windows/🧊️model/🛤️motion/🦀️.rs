@@ -41,6 +41,7 @@ pub fn point_layers(scene: &RemodelingSnapshot, stream_id: Option<&str>, frame_i
     let stride = trails.len().div_ceil(DOTS_MAX).max(1);
     let trails: Vec<[f32; 3]> = trails.into_iter().step_by(stride).collect();
     let camera: Vec<[f32; 3]> = frame_camera(scene, stream_id, frame_index).map(|pose| pose.translation).into_iter().collect();
+    let [trails, current, camera] = [trails, current, camera].map(|points| points.into_iter().map(|point| scene.placement.world(point.map(f64::from)).map(|value| value as f32)).collect::<Vec<[f32; 3]>>());
     [layer("remodeling-motion-paths", &trails, TRACK_RGB, 3.0), layer("remodeling-motion-positions", &current, TRACK_RGB, 9.0), layer("remodeling-current-camera", &camera, CAMERA_RGB, 14.0)].into_iter().flatten().collect()
 }
 

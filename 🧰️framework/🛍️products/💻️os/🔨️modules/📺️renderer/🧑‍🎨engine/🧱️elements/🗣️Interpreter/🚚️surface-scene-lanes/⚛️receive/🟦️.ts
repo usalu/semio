@@ -30,6 +30,7 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
   const setFormPage = useTreeWindowContext()?.setFormPage;
   const cursor = useRef<Cursor | undefined>(undefined);
   const owner = useRef({ store, windowId, key: record.key });
+  const segments = useRef(new Map<string, Map<string, string>>());
   const [collected, setCollected] = useState<ReadonlyMap<string, CollectedLane>>(() => new Map());
   const [received, setReceived] = useState({ identity: "", bytes: 0 });
   const plans = windowId && setFormPage ? findSceneLaneResources(record, store.getState(), declared, lanes, windowId) : [];
@@ -42,6 +43,7 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
   useEffect(() => {
     if (owner.current.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) {
       owner.current = { store, windowId, key: record.key };
+      segments.current.clear();
       setCollected(new Map());
       setReceived({ identity: "", bytes: 0 });
       return;
@@ -79,10 +81,22 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
       && !verifiedInlineLane(record, store, retained)) return;
     if (active?.identity !== identity) {
       active?.clear?.();
-      active = plan && identity ? { identity, bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan) } : undefined;
+      if (plan && identity) {
+        const held = segments.current.get(plan.bodyKey) ?? new Map<string, string>();
+        segments.current.set(plan.bodyKey, held);
+        active = { identity, bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan, held) };
+      } else active = undefined;
       cursor.current = active;
     }
     if (!active || !plan) return;
+    if (!active.reader.request) {
+      const { identity, reader } = active;
+      active.clear?.();
+      cursor.current = undefined;
+      if (reader.text === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
+      setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text: reader.text }));
+      return;
+    }
     const current = active.reader.request;
     const segment = current && plan.segments.find(({ page }) => page.resource.key === current.resource.key && page.index === current.index);
     if (current && segment?.carrier.children?.length) {

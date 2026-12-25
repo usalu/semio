@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use crate::viewer::rewriting::messages::Message;
 use crate::standards::v1::subsets::any::schema::layout::RuleLayout;
 use crate::standards::v1::subsets::any::schema::model::LayoutPoint;
-use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleNode, RulePortDirection, RuleRole};
-use semio_plugin::{NodeGraphEdgeRecord, NodeGraphMark, NodeGraphMarkTone, NodeGraphNodeRecord, NodeGraphPortRecord};
+use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleNode, RulePort, RulePortDirection, RulePortRole, RuleRole};
+use semio_ui_scene::{NodeGraphMark, NodeGraphMarkTone};
+use semio_plugin::{NodeGraphEdgeRecord, NodeGraphNodeRecord, NodeGraphPortRecord};
 use semio_ui_locale::Locale;
 
 /// 🔌️ The port id of an endpoint that names no port, on the incoming side.
@@ -61,17 +62,57 @@ fn port_record(node: &str, id: &str, label: String) -> NodeGraphPortRecord {
     NodeGraphPortRecord { id: format!("{node}@{id}"), label: Some(label), ..Default::default() }
 }
 
-fn node_record(node: &RuleNode, point: LayoutPoint, locale: Locale) -> NodeGraphNodeRecord {
-    let side = |incoming: bool| {
-        let mut ports: Vec<NodeGraphPortRecord> = node.ports.iter().filter(|port| (port.direction == Some(RulePortDirection::In)) == incoming).map(|port| port_record(&node.var, &port.id, port.kind.as_ref().map_or_else(|| port.id.clone(), |kind| format!("{}: {kind}", port.id)))).collect();
+/// 🔌️ Whether the canvas of `side` draws this port: a removed port is only found, an added one only built.
+pub fn draws_port(node: &RuleNode, port: &RulePort, side: RuleSide) -> bool {
+    let role = port.role.filter(|_| node.role == RuleRole::Preserve);
+    match side {
+        RuleSide::Left => role != Some(RulePortRole::Create),
+        RuleSide::Right => role != Some(RulePortRole::Delete),
+    }
+}
+
+fn kind_change(before: Option<&str>, after: Option<&str>, locale: Locale) -> String {
+    let before = before.unwrap_or(Message::AnyKind.text(locale));
+    match after.filter(|after| *after != before) {
+        Some(after) => format!("{before} → {after}"),
+        None => before.to_owned(),
+    }
+}
+
+fn port_label(node: &RuleNode, port: &RulePort, side: RuleSide, locale: Locale) -> String {
+    let after = port.new_kind.as_deref().filter(|_| side == RuleSide::Right && node.role == RuleRole::Preserve && port.role.is_none());
+    let mut label = match (port.kind.as_deref(), after) {
+        (None, None) => port.id.clone(),
+        (kind, after) => format!("{}: {}", port.id, kind_change(kind, after, locale)),
+    };
+    if node.role == RuleRole::Preserve {
+        match port.role {
+            Some(RulePortRole::Delete) => label = format!("− {label}"),
+            Some(RulePortRole::Create) => label = format!("+ {label}"),
+            None => {}
+        }
+    }
+    if side == RuleSide::Left {
+        let marks: Vec<&str> = [(port.is_any(), Message::AnyShort), (port.is_free(), Message::FreeShort)].into_iter().filter(|(set, _)| *set).map(|(_, message)| message.text(locale)).collect();
+        if !marks.is_empty() {
+            label = format!("{label} ({})", marks.join(", "));
+        }
+    }
+    label
+}
+
+fn node_record(node: &RuleNode, point: LayoutPoint, side: RuleSide, locale: Locale) -> NodeGraphNodeRecord {
+    let column = |incoming: bool| {
+        let mut ports: Vec<NodeGraphPortRecord> = node.ports.iter().filter(|port| draws_port(node, port, side) && (port.direction == Some(RulePortDirection::In)) == incoming).map(|port| port_record(&node.var, &port.id, port_label(node, port, side, locale))).collect();
         ports.push(port_record(&node.var, if incoming { ANY_INPUT } else { ANY_OUTPUT }, String::new()));
         ports
     };
-    let (inputs, outputs) = (side(true), side(false));
+    let (inputs, outputs) = (column(true), column(false));
     let rows = inputs.len().max(outputs.len());
+    let kind = kind_change(node.kind.as_deref(), node.kind_after().filter(|_| side == RuleSide::Right), locale);
     NodeGraphNodeRecord {
         id: node.var.clone(),
-        label: Some(format!("{}: {}", node.var, node.kind.as_deref().unwrap_or(Message::AnyKind.text(locale)))),
+        label: Some(format!("{}: {kind}", node.var)),
         x: point.x,
         y: point.y,
         width: 160.0,
@@ -89,24 +130,31 @@ pub fn rule_view(rule: &Rule, layout: &RuleLayout, side: RuleSide, locale: Local
     let mut mark = |marks: &mut Vec<NodeGraphMark>, target: &str, role: RuleRole, group: Option<&str>| {
         let (tone, message) = role_mark(role);
         let words = message.text(locale);
-        let label = group.map_or_else(|| words.to_owned(), |group| format!("{words} ({group})"));
+        let label = group.map_or_else(|| words.to_owned(), |group| match rule.group_condition(group) {
+            Some(condition) => format!("{words} ({group}, {})", Message::OnlyIf.fill(locale, &[condition])),
+            None => format!("{words} ({group})"),
+        });
         marks.push(NodeGraphMark { target: target.to_owned(), tone, label: Some(label) });
     };
     for node in rule.nodes.iter().filter(|node| side.draws(node.role)) {
-        view.nodes.push(node_record(node, positions[&node.var], locale));
+        view.nodes.push(node_record(node, positions[&node.var], side, locale));
         mark(&mut view.marks, &node.var, node.role, node.group.as_deref().filter(|_| node.role == RuleRole::Forbid));
     }
     for edge in rule.edges.iter().filter(|edge| side.draws(edge.role)) {
         if ![&edge.source.node, &edge.target.node].into_iter().all(|end| rule.node(end).is_some_and(|node| side.draws(node.role))) {
             continue;
         }
+        let drawn_port = |node: &str, port: &Option<String>| port.clone().filter(|id| rule.node(node).is_some_and(|node| node.ports.iter().any(|port| &port.id == id && draws_port(node, port, side))));
         view.edges.push(NodeGraphEdgeRecord {
             id: edge.var.clone(),
             source_node_id: edge.source.node.clone(),
-            source_port_id: edge.source.port.clone().unwrap_or_else(|| ANY_OUTPUT.into()),
+            source_port_id: drawn_port(&edge.source.node, &edge.source.port).unwrap_or_else(|| ANY_OUTPUT.into()),
             target_node_id: edge.target.node.clone(),
-            target_port_id: edge.target.port.clone().unwrap_or_else(|| ANY_INPUT.into()),
-            label: Some(edge.kind.as_ref().map_or_else(|| edge.var.clone(), |kind| format!("{}: {kind}", edge.var))),
+            target_port_id: drawn_port(&edge.target.node, &edge.target.port).unwrap_or_else(|| ANY_INPUT.into()),
+            label: Some(match (edge.kind.as_deref(), edge.kind_after().filter(|_| side == RuleSide::Right)) {
+                (None, None) => edge.var.clone(),
+                (kind, after) => format!("{}: {}", edge.var, kind_change(kind, after, locale)),
+            }),
         });
         mark(&mut view.marks, &edge.var, edge.role, edge.group.as_deref().filter(|_| edge.role == RuleRole::Forbid));
     }

@@ -30,7 +30,7 @@
     "key": {
       "type": "string",
       "x-semio-ui": {
-        "role": "key",
+        "role": "value",
         "label": {
           "en": "Property",
           "de": "Eigenschaft"

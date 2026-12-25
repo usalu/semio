@@ -508,6 +508,53 @@ fn r2004_data_payload(data: &[u8], file_address: u64, max_decomp_size: u32) -> R
     Ok((payload, max_decomp_size.max(header.page_size).max(1) as usize))
 }
 //#endregion 🧱️R2004DirectoryDecode
+//#region 🔖️R2000Container
+/// 🗄️ The handle map of an AC1015 file, found through its section locator, and the whole file, which
+/// the map's object addresses index. ODA §3.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn locate_r2000_sections(file: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
+    let word = |at: usize| file.get(at..).and_then(|rest| rest.first_chunk::<4>()).map(|bytes| u32::from_le_bytes(*bytes) as usize).ok_or("AC1015 section locator is truncated");
+    for record in 0..word(0x15)?.min(16) {
+        let at = 0x19 + record * 9;
+        if file.get(at) == Some(&2) {
+            let start = word(at + 1)?;
+            let handles = start.checked_add(word(at + 5)?).and_then(|end| file.get(start..end)).ok_or("AC1015 object map is out of bounds")?;
+            return Ok((handles.to_vec(), file.to_vec()));
+        }
+    }
+    Err("AC1015 object map is not located".into())
+}
+/// 📍️ The bytes of the AC1015 section locator record `number` (0 header, 1 classes, 2 object map,
+/// 4 measurement), or `None` where the file has no such record. ODA §3.2.6.
+pub fn locate_r2000_record(file: &[u8], number: u8) -> Option<&[u8]> {
+    let word = |at: usize| file.get(at..).and_then(|rest| rest.first_chunk::<4>()).map(|bytes| u32::from_le_bytes(*bytes) as usize);
+    for record in 0..word(0x15)?.min(16) {
+        let at = 0x19 + record * 9;
+        if file.get(at) == Some(&number) {
+            let start = word(at + 1)?;
+            return start.checked_add(word(at + 5)?).and_then(|end| file.get(start..end));
+        }
+    }
+    None
+}
+/// 🗂️ The named sections of an AC1018 or later file, through the container its version uses.
+pub fn decode_named_sections(bytes: &[u8]) -> Result<Vec<DwgRawSection>, String> {
+    if bytes.starts_with(b"AC1021") {
+        decode_r2007_sections(bytes)
+    } else {
+        decode_r2004_sections(bytes)
+    }
+}
+/// 🧾️ The handle map and the bytes its object addresses index, of any version this codec reads.
+pub fn decode_object_sections(bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
+    if bytes.starts_with(b"AC1015") {
+        return locate_r2000_sections(bytes);
+    }
+    let sections = decode_named_sections(bytes)?;
+    let data = |name: &str| sections.iter().find(|section| section.name == name).ok_or_else(|| format!("DWG {name} section missing")).and_then(r2004_section_data);
+    Ok((data("AcDb:Handles")?, data("AcDb:AcDbObjects")?))
+}
+//#endregion 🔖️R2000Container
 //#region 🔖️R2007Container
 /// 📜️ Byte offset of an R2007 (AC1021) file's data pages: the 0x80-byte preamble plus the 0x400-byte
 /// Reed–Solomon block holding the compressed file header.
@@ -803,7 +850,7 @@ struct R2007PageReader {
 impl R2007PageReader {
     fn new(address: usize, compressed: usize, size: usize, correction: usize, block_size: usize) -> Result<Self, String> {
         let aligned = compressed.checked_next_multiple_of(8).ok_or("R2007 compressed size overflows")?;
-        let total = aligned.checked_mul(correction).filter(|total| *total > 0 && *total < 1 << 28).ok_or("R2007 page size is invalid")?;
+        let total = aligned.checked_mul(correction).filter(|total| *total > 0 && *total < 1 << 28 && size < 1 << 28).ok_or("R2007 page size is invalid")?;
         if block_size == 0 { return Err("R2007 page block size is invalid".into()); }
         let factor = total.div_ceil(block_size);
         let encoded_length = factor.checked_mul(255).ok_or("R2007 encoded page size overflows")?;
@@ -1048,7 +1095,10 @@ impl R2007Directory {
 //#region DwgRead
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn r2004_section_data(section: &DwgRawSection) -> Result<Vec<u8>, String> {
-    let mut data = vec![0; section.declared_size as usize];
+    let length = usize::try_from(section.declared_size).ok().filter(|length| *length <= 1 << 30).ok_or_else(|| format!("section {} declares {} bytes", section.name, section.declared_size))?;
+    let mut data = Vec::new();
+    data.try_reserve_exact(length).map_err(|_| "DWG section allocation failed")?;
+    data.resize(length, 0);
     for page in &section.pages {
         if let Some(error) = &page.error {
             return Err(format!("section {} page {}: {error}", section.name, page.page_number));
@@ -1208,7 +1258,7 @@ impl<Bytes: AsRef<[u8]>> DwgDrawingSections<Bytes> {
         }
         while let Some(section) = self.sections.get(self.section) {
             let output = &mut self.output[self.section];
-            let declared = usize::try_from(section.declared_size).map_err(|_| "DWG section size exceeds the address space")?;
+            let declared = usize::try_from(section.declared_size).ok().filter(|declared| *declared <= 1 << 30).ok_or("DWG section declares more than 1 GiB")?;
             let page = section.pages.get(self.page);
             let start = page.map_or(declared, |page| page.start_offset.min(section.declared_size) as usize);
             if start > output.len() {

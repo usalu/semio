@@ -2,7 +2,7 @@
 
 use crate::schema::mutations::change_block_field::mutation::BlockField;
 use crate::schema::response::FormsResponse;
-use crate::schema::definition::{FormsSettings, FormsThanks, FormsWelcome};
+use crate::schema::definition::{FormsSettings, FormsThanks, FormsTheme, FormsWelcome};
 use crate::{FormExpr, FormQuestion, FormStep, FormsSnapshot};
 use framework_schema::ArtifactSchema;
 use protocol::MutationDiff;
@@ -45,6 +45,12 @@ pub struct FormsDiff {
     #[state(artifact)]
     #[value(skip_serializing_if = "Option::is_none")]
     pub settings: Option<FormsOptionalSettings>,
+    #[state(artifact)]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub results: Option<FormsOptionalResults>,
+    #[state(artifact)]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub theme: Option<FormsOptionalTheme>,
 }
 
 impl semio_framework_value::FromValue for FormsDiff {
@@ -63,6 +69,8 @@ impl semio_framework_value::FromValue for FormsDiff {
                 "welcome" => 128,
                 "thanks" => 256,
                 "settings" => 512,
+                "results" => 1024,
+                "theme" => 2048,
                 _ => return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("unknown Forms diff field {key}"))),
             };
             if seen & bit != 0 {
@@ -80,6 +88,8 @@ impl semio_framework_value::FromValue for FormsDiff {
                 "welcome" => result.welcome = Some(semio_framework_value::FromValue::from_value(value)?),
                 "thanks" => result.thanks = Some(semio_framework_value::FromValue::from_value(value)?),
                 "settings" => result.settings = Some(semio_framework_value::FromValue::from_value(value)?),
+                "results" => result.results = Some(semio_framework_value::FromValue::from_value(value)?),
+                "theme" => result.theme = Some(semio_framework_value::FromValue::from_value(value)?),
                 _ => unreachable!(),
             }
         }
@@ -126,6 +136,13 @@ pub struct FormsOptionalWelcome {
 #[value(rename_all = "camelCase", default)]
 pub struct FormsOptionalThanks {
     pub value: Option<FormsThanks>,
+}
+
+/// 🎨️ A present theme slot.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", default)]
+pub struct FormsOptionalTheme {
+    pub value: Option<FormsTheme>,
 }
 
 /// ⚙️ A present settings slot.
@@ -268,6 +285,13 @@ impl protocol::list_delta::RowPatch<FormStep> for FormsStepPatch {
 
 
 
+/// 🏆️ A present result-ranges slot.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", default)]
+pub struct FormsOptionalResults {
+    pub value: Option<Vec<crate::schema::definition::FormsResultRange>>,
+}
+
 //#region 🔖️Apply
 impl MutationDiff<FormsSnapshot> for FormsDiff {}
 
@@ -288,6 +312,8 @@ impl protocol::ColdMutationDiff<FormsSnapshot> for FormsDiff {
         take!(welcome);
         take!(thanks);
         take!(settings);
+        take!(results);
+        take!(theme);
         self.steps = match (self.steps.take(), other.steps) {
             (Some(mut first), Some(later)) => {
                 first.absorb(later);
@@ -312,7 +338,7 @@ impl protocol::ColdMutationDiff<FormsSnapshot> for FormsDiff {
             None => None,
         };
         let structure = steps.as_ref().map(|steps| self.structure_after(unpublished, steps));
-        let defined = steps.is_some() || self.description.is_some() || self.welcome.is_some() || self.thanks.is_some() || self.settings.is_some();
+        let defined = steps.is_some() || self.description.is_some() || self.welcome.is_some() || self.thanks.is_some() || self.settings.is_some() || self.results.is_some() || self.theme.is_some();
         let definition = defined.then(|| {
             let base = &unpublished.definition;
             crate::schema::definition::FormsDefinition {
@@ -321,6 +347,8 @@ impl protocol::ColdMutationDiff<FormsSnapshot> for FormsDiff {
                 welcome: self.welcome.as_ref().map_or_else(|| base.welcome.clone(), |slot| slot.value.clone()),
                 thanks: self.thanks.as_ref().map_or_else(|| base.thanks.clone(), |slot| slot.value.clone()),
                 settings: self.settings.as_ref().map_or_else(|| base.settings.clone(), |slot| slot.value.clone()),
+                results: self.results.as_ref().map_or_else(|| base.results.clone(), |slot| slot.value.clone()),
+                theme: self.theme.as_ref().map_or_else(|| base.theme.clone(), |slot| slot.value.clone()),
             }
         });
         if let (Some(definition), Some(delta)) = (&definition, &self.steps) {
@@ -371,7 +399,7 @@ impl FormsDiff {
 
 impl protocol::DiffAlgebra<FormsSnapshot> for FormsDiff {
     fn is_empty(&self) -> bool {
-        self.schema.is_none() && self.id.is_none() && self.version.is_none() && self.title.is_none() && self.steps.as_ref().is_none_or(FormsStepsDelta::is_empty) && self.responses.as_ref().is_none_or(FormsResponsesDelta::is_empty) && self.description.is_none() && self.welcome.is_none() && self.thanks.is_none() && self.settings.is_none()
+        self.schema.is_none() && self.id.is_none() && self.version.is_none() && self.title.is_none() && self.steps.as_ref().is_none_or(FormsStepsDelta::is_empty) && self.responses.as_ref().is_none_or(FormsResponsesDelta::is_empty) && self.description.is_none() && self.welcome.is_none() && self.thanks.is_none() && self.settings.is_none() && self.results.is_none() && self.theme.is_none()
     }
 }
 
@@ -388,6 +416,8 @@ impl protocol::ColdDiffAlgebra<FormsSnapshot> for FormsDiff {
             welcome: self.welcome.as_ref().map(|_| FormsOptionalWelcome { value: base.definition.welcome.clone() }),
             thanks: self.thanks.as_ref().map(|_| FormsOptionalThanks { value: base.definition.thanks.clone() }),
             settings: self.settings.as_ref().map(|_| FormsOptionalSettings { value: base.definition.settings.clone() }),
+            results: self.results.as_ref().map(|_| FormsOptionalResults { value: base.definition.results.clone() }),
+            theme: self.theme.as_ref().map(|_| FormsOptionalTheme { value: base.definition.theme.clone() }),
         }
     }
 }

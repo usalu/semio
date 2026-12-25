@@ -59,8 +59,11 @@ export function cancelIconExport(taskId: string): boolean {
 const labels = {
   started:{en:"Rendering images — progress and cancel in Task Manager.",de:"Bilder werden gerendert — Fortschritt und Abbruch im Task-Manager."},
   done:{en:"Images exported.",de:"Bilder exportiert."},
+  delivered:{en:"Exported “{file}”.",de:"„{file}“ exportiert."},
   cancelled:{en:"Image export cancelled.",de:"Bildexport abgebrochen."},
   failed:{en:"Image export failed",de:"Bildexport fehlgeschlagen"},
+  copied:{en:"Drawing copied to the clipboard.",de:"Zeichnung in die Zwischenablage kopiert."},
+  copyFailed:{en:"Copying the drawing failed",de:"Kopieren der Zeichnung fehlgeschlagen"},
 } as const;
 /** 🌐️ Resolves image export notices in the shell's explicit language. */
 export function iconExportText(kind:keyof typeof labels,locale:string):string {
@@ -86,7 +89,9 @@ export async function runIconExportBatch<Request, Result>(
   const cancelled=()=>ledger.snapshot().find(row=>row.job===job)?.cancelling===true;
   const finish=(outcome:IconExportOutcome,reason?:string)=>{
     record({kind:"finished",job,outcome});
-    announce(iconExportText(outcome,locale)+(reason?": "+reason:""),outcome);
+    const [only]=items;
+    const text=outcome==="done"&&items.length===1&&only?iconExportText("delivered",locale).replace("{file}",()=>only.filename):iconExportText(outcome,locale);
+    announce(text+(reason?": "+reason:""),outcome);
     return {outcome,completed,...(reason?{reason}:{})};
   };
   try {

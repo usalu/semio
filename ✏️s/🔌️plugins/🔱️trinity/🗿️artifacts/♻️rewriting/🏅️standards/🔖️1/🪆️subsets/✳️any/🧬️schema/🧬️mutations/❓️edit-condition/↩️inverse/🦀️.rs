@@ -10,6 +10,10 @@ where
     if protocol::DiffAlgebra::<RewritingSnapshot>::is_empty(super::diff::diff(payload, base).diff()) {
         return Ok(Vec::new());
     }
-    Ok(vec![edit_condition(base.rule.condition.clone())])
+    let previous = match &payload.group {
+        None => base.rule.condition.clone(),
+        Some(group) => base.rule.group_condition(group).map(str::to_owned),
+    };
+    Ok(vec![edit_condition(payload.group.clone(), previous)])
 }
 //#endregion 🔖️Inverse

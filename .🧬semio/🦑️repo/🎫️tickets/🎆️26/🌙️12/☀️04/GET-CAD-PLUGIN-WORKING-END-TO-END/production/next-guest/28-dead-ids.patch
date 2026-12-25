@@ -1,0 +1,263 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -612,6 +612,11 @@
+     fn interaction_closed_groups(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str) -> std::collections::BTreeMap<String, String> {
+         Default::default()
+     }
++    /// 🪦️ Those of `ids` the document of one domain still holds, asked after every document change so that what a step removed
++    /// leaves the selection. `None`: the app cannot tell, every id is kept.
++    fn interaction_live_ids(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str, _ids: &[String]) -> Option<Vec<String>> {
++        None
++    }
+     /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+     /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+     fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -330,6 +330,9 @@
+     fn interaction_closed_groups(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str) -> std::collections::BTreeMap<String, String> {
+         E::interaction_closed_groups(doc, domain_id)
+     }
++    fn interaction_live_ids(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
++        E::interaction_live_ids(doc, domain_id, ids)
++    }
+     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
+     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
+         E::snapshot_interaction_topology()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -453,6 +453,11 @@
+     fn interaction_closed_groups(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str) -> std::collections::BTreeMap<String, String> {
+         Default::default()
+     }
++    /// 🪦️ Those of `ids` the document of one domain still holds, asked after every document change so that what a step removed
++    /// leaves the selection. `None`: the app cannot tell, every id is kept.
++    fn interaction_live_ids(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str, _ids: &[String]) -> Option<Vec<String>> {
++        None
++    }
+     /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+     /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+     fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
+@@ -230,6 +230,16 @@
+         let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
+         let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
+         Ok(A::interaction_closed_groups(&doc, domain_id))
++    }
++
++    /// 🪦️ `A::interaction_live_ids` for the live document.
++    async fn app_live_ids(&mut self, domain_id: &str, ids: &[String]) -> Result<Option<Vec<String>>, Fault> {
++        self.refresh_cache().await?;
++        let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
++        let parent_document_id = self.stores.store.envelope().id.clone();
++        let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
++        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
++        Ok(A::interaction_live_ids(&doc, domain_id, ids))
+     }
+ 
+     /// 🧹 Builds the `InteractionTopology` `validate_state`'s PRUNING (existence-check) use needs —
+@@ -296,6 +306,14 @@
+             }
+         }
+         let original_selection = combined.selection.clone();
++        if origin == InteractionRevalidateOrigin::DocumentChange {
++            for (domain, selection) in combined.selection.iter_mut().filter(|(domain, selection)| declared_ids.contains(domain) && !selection.ids.is_empty()) {
++                if let Some(live) = self.app_live_ids(domain, &selection.ids).await? {
++                    selection.anchor_id = selection.anchor_id.take().filter(|anchor| live.contains(anchor));
++                    selection.ids = live;
++                }
++            }
++        }
+         let topology = self.build_full_interaction_topology(&combined, origin).await?;
+         let validated = protocol::validate_state(&outlines, &topology, &combined).await;
+         if origin == InteractionRevalidateOrigin::DocumentChange {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
+@@ -189,7 +189,7 @@
+ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
+     /// 🧭️ Revalidates a published document through the same owned completion or original caller loan.
+     async fn revalidate_mounted_publication(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+-        if !mounted.published_artifact||mounted.interaction_revalidated{return Ok(())}
++        if !(mounted.published_artifact||mounted.owned_child_committed&&!mounted.owned_child_result_pending)||mounted.interaction_revalidated{return Ok(())}
+         if cx.is_cancelled()||mounted.cancellation_lease.as_ref().is_some_and(|lease|lease.publication_is_cancelled()){return Ok(())}
+         let borrowed=mounted.borrows_original_emission_authority();
+         if borrowed{mounted.validate_original_emission_authoring(cx)?;}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -294,7 +294,7 @@
+                     let outcome=self.commit_framework_history_route(&action,commit.args.as_ref(),commit.meta.get(),&commit.permit,!pins.is_empty(),identity).await;
+                     let outcome=match outcome{Ok(route)=>self.stores.follow_document_edits(identity).await.map(|()|route),refused=>refused};
+                     let result=match outcome{Ok(FrameworkHistoryRouteOutcome::Complete(result))=>result,Ok(FrameworkHistoryRouteOutcome::Pins{changed})=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed,closing:!changed};return Ok(None)},Err(error)=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed:false,closing:true};return Err(error.into())}};
+-                    if matches!(action.as_str(), "undo" | "redo") && self.stores.store.generation() != generation {
++                    if matches!(action.as_str(), "undo" | "redo") && (self.stores.store.generation() != generation || result.ui_scope != UiDirtyScope::None) {
+                         commit.stage = FrameworkReservedCommitStage::RevalidateHistory { result };
+                         commit.total = commit.total.saturating_add(1);
+                         return Ok(None)
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -544,6 +544,25 @@
+         set.properties.extend(node.map(|node| Property { key: "node".into(), value: PsetValue::Text { value: node.into() } }));
+     }
+ }
++/// 🪦️ Those of `ids` that name an object of a pane or a component of one; `None` while no pane composes a model.
++pub fn cad_live_ids(models: &CadPaneModels, ids: &[String]) -> Option<Vec<String>> {
++    if models.0.is_empty() {
++        return None;
++    }
++    let held: std::collections::HashSet<&str> = models.0.iter().flat_map(|(_, _, model)| &model.elements).map(|element| element.id.as_str()).collect();
++    Some(ids.iter().filter(|id| held.contains(id.as_str()) || id.match_indices('.').any(|(at, _)| held.contains(&id[..at]))).cloned().collect())
++}
++
++/// 🎯️ The named objects, or else the selected ones, that the document holds; with none there is nothing selected to act on.
++pub fn cad_targets(models: &CadPaneModels, named: &[String], selection: &[String]) -> Result<Vec<String>, Fault> {
++    let ids = ids_or_selection(named, selection);
++    let ids = cad_live_ids(models, &ids).unwrap_or(ids);
++    if ids.is_empty() {
++        return Err(Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("cad.edit.nothing-selected"), "no object is named or selected"));
++    }
++    Ok(ids)
++}
++
+ /// 👥️ The shown members of every group of the model tree (object id → node id), across all panes; hidden objects and those
+ /// on a hidden layer are left out, locked ones stay.
+ pub fn cad_group_members(snapshot: &CadSnapshot, models: &CadPaneModels) -> std::collections::BTreeMap<String, String> {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+@@ -4,6 +4,7 @@
+ use semio_framework_2d_compute::EngineHandles;
+ use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
+ use semio_s_artifact_cad_cad_kit::cad_group_members;
++use semio_s_artifact_cad_cad_kit::cad_live_ids;
+ use semio_s_artifact_cad_cad_kit::cad_io;
+ use semio_s_artifact_cad_cad_kit::reset_document_effect;
+ use semio_s_artifact_cad_cad_kit::export_solid_modelspace;
+@@ -431,6 +432,10 @@
+         cad_group_members(doc.snapshot, &cad_pane_models(doc.snapshot, &doc.children))
+     }
+ 
++    fn interaction_live_ids(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
++        cad_live_ids(&cad_pane_models(doc.snapshot, &doc.children), ids).filter(|_| domain_id == CAD_INTERACTION_DOMAIN)
++    }
++
+     /// ✂️ The fragment of exactly what [`Self::cut_emit`] removes; it refuses before anything is removed.
+     fn cut_fragment(doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+         cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, true)
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_cad_cad_inferences::next_cad_id;
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+ use semio_s_artifact_cad_cad_interaction::{parameters, reshape_parameter};
+-use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, ids_or_selection, make_object_for_typology, patch_objects_leaves};
++use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, cad_live_ids, cad_targets, make_object_for_typology, patch_objects_leaves};
+ use semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view;
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+ use semio_s_artifact_cad_cad_mut_nodes::{create_node::CreateNode, delete_node::DeleteNode};
+@@ -230,10 +230,7 @@
+     }
+ 
+     pub fn handle(payload: &PatchSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
+-        if ids.is_empty() {
+-            return Err(refusal("cad.edit.nothing-selected", "no object is named or selected"));
+-        }
++        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+         if let Some(emit) = origin_delta_emit(doc, "patchSelection", ids.clone(), &payload.field, payload.value.as_ref(), payload.delta) {
+             return Ok(emit);
+         }
+@@ -259,14 +256,18 @@
+     /// dimension or note.
+     pub fn handle(payload: &DeleteObject, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let models = cad_pane_models(doc.snapshot, &doc.children);
+-        let targets = object_targets(&payload.object_id, &ctx.interaction.ids);
+-        if targets.is_empty() {
++        let named = object_targets(&payload.object_id, &ctx.interaction.ids);
++        let targets = cad_live_ids(&models, &named).unwrap_or(named);
++        if targets.is_empty() && payload.object_id.is_empty() {
+             let emit = crate::annotation::delete_annotation::handle(&crate::annotation::delete_annotation::DeleteAnnotation { annotation_id: String::new() }, doc, cfg, ctx)?;
+             if emit.artifact_mutations.is_empty() {
+                 return Err(refusal("cad.edit.nothing-selected", "no object, dimension or note is selected"));
+             }
+             return Ok(emit);
+         }
++        if targets.is_empty() {
++            return Err(refusal("cad.edit.nothing-selected", "no object is named or selected"));
++        }
+         let leaves: Vec<_> = targets.iter().flat_map(|id| delete_object_leaves(&models, id)).collect();
+         if leaves.is_empty() && targets.iter().any(|id| models.pane_of(id).is_some()) {
+             return Err(refusal("cad.object.locked", "every object to delete is locked"));
+@@ -301,7 +302,7 @@
+ 
+     /// 🫂️ One new node of the model tree holding the named or selected objects, as one step.
+     pub fn handle(payload: &GroupSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
++        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+         let id = next_cad_id("node");
+         let mut emit = patch_emit(doc, &ids, "node", Some(&id), None);
+         if emit.child_preparations.is_empty() {
+@@ -324,7 +325,7 @@
+     /// 🔓️ Dissolves every node the named or selected objects hang on: all their members leave it and the node goes, as one step.
+     pub fn handle(payload: &UngroupSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let models = cad_pane_models(doc.snapshot, &doc.children);
+-        let nodes = nodes_of(&models, &ids_or_selection(&payload.object_ids, &ctx.interaction.ids));
++        let nodes = nodes_of(&models, &cad_targets(&models, &payload.object_ids, &ctx.interaction.ids)?);
+         if nodes.is_empty() {
+             return Err(refusal("cad.group.not-grouped", "no selected object belongs to a group"));
+         }
+@@ -348,7 +349,7 @@
+ 
+     pub fn handle(payload: &DuplicateObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let models = cad_pane_models(doc.snapshot, &doc.children);
+-        let targets = object_targets(&payload.object_id, &ctx.interaction.ids);
++        let targets = cad_targets(&models, &object_targets(&payload.object_id, &[]), &ctx.interaction.ids)?;
+         let groups: Vec<(String, CadNode)> = cad_whole_groups(&doc.snapshot.nodes, &models, &targets).into_iter().map(|node| (node.id.clone(), CadNode { id: next_cad_id("node"), ..node })).collect();
+         let mut entries: Vec<CadToolEntry> = targets.iter().flat_map(|id| duplicate_object_entries(&models, id)).collect();
+         for entry in &mut entries {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_cad_cad_model::geometry::cad_object_from_model_element;
+ use semio_framework::kernel::Effect;
+ use semio_ui_locale::LocalizedLabel;
+-use semio_s_artifact_cad_cad_kit::{apply_transformation_entries, ids_or_selection};
++use semio_s_artifact_cad_cad_kit::{apply_transformation_entries, cad_targets};
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+ use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
+@@ -51,10 +51,7 @@
+     }
+ 
+     pub fn handle(payload: &TranslateSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
+-        if ids.is_empty() {
+-            return Ok(Emit::default());
+-        }
++        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+         moved(doc, ctx, "translateSelection", ids, |ids| CadTransformRecord::drag(ids, [payload.dx, payload.dy, payload.dz]))
+     }
+ }
+@@ -75,10 +72,7 @@
+     }
+ 
+     pub fn handle(payload: &RotateSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
+-        if ids.is_empty() {
+-            return Ok(Emit::default());
+-        }
++        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+         moved(doc, ctx, "rotateSelection", ids, |ids| CadTransformRecord::rotate(ids, [payload.ax, payload.ay, payload.az], payload.angle))
+     }
+ }
+@@ -98,10 +92,7 @@
+     }
+ 
+     pub fn handle(payload: &ScaleSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
+-        if ids.is_empty() {
+-            return Ok(Emit::default());
+-        }
++        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+         moved(doc, ctx, "scaleSelection", ids, |ids| CadTransformRecord::scale(ids, [payload.sx, payload.sy, payload.sz]))
+     }
+ }

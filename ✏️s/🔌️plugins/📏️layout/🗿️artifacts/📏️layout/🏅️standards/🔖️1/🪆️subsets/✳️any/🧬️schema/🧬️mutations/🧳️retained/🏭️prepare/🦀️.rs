@@ -44,7 +44,7 @@ fn polled_close(
 pub struct RetainedLayoutMutation{flight:Flight,batch:super::frame::batch_prepare::BatchPreparation,batch_selected:bool,document_decision:super::document::decision::DocumentDecision,parent_admission:LayoutValidationCursor,parent_refusal:Option<&'static str>,override_decision:super::overrides::decision::OverrideDecision,story_decision:StorySplicePlan,story_output:StoryOutput,story_inverse:StoryInverse,parent_content:ParentContentPlan,parent_output:ParentContentOutput,parent_inverse:ParentContentInverse<LayoutMutation>,data_decision:super::data::decision::DataFieldsDecision,frame_decision:FrameDecision,page_deletion:DeletePagePlan,decision:SimpleDecision,payload:RetainedFieldPreparation<LayoutMutation>,output:SimpleDiffOutput,inverse:SimpleInverse,payload_rows:ManuallyDrop<Option<Vec<LayoutMutation>>>,inverse_rows:ManuallyDrop<Option<Vec<LayoutMutation>>>,mutation_retirement:Option<FactoryVectorRetirement<LayoutMutation>>,diff:ManuallyDrop<Option<LayoutDiff>>,retirement:RetainedCloneClose,diagnostic:RetainedDiagnosticPreparation<0>,messages:ManuallyDrop<Option<Vec<MutationMessage>>>,ledger:ManuallyDrop<Option<MutationMessageLedgerRetirement>>,phase:u8,inverse_phase:u8,error:Option<&'static str>,unchanged:bool,decision_ready:bool,inverse_ready:bool,closing:bool}
 impl protocol::RetainedMutation<LayoutSnapshot> for LayoutMutation{type Preparation=RetainedLayoutMutation;}
 impl RetainedLayoutMutation{
- fn settled_phase(&self,m:&LayoutMutation)->u8{if self.error.is_some(){100}else if self.unchanged{8}else if matches!(m,LayoutMutation::EditStory(_)|LayoutMutation::SetParentPageContent(_)){5}else{1}}
+ fn settled_phase(&self,m:&LayoutMutation)->u8{if self.error.is_some(){100}else if self.unchanged{8}else if super::groups::change(m).is_some(){11}else if matches!(m,LayoutMutation::EditStory(_)|LayoutMutation::SetParentPageContent(_)){5}else{1}}
 }
 impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayoutMutation{
  fn new()->Self{Self{flight:Default::default(),batch:Default::default(),batch_selected:false,document_decision:Default::default(),parent_admission:Default::default(),parent_refusal:None,override_decision:Default::default(),story_decision:Default::default(),story_output:Default::default(),story_inverse:Default::default(),parent_content:Default::default(),parent_output:Default::default(),parent_inverse:Default::default(),data_decision:Default::default(),frame_decision:Default::default(),page_deletion:Default::default(),decision:Default::default(),payload:Default::default(),output:Default::default(),inverse:Default::default(),payload_rows:ManuallyDrop::new(None),inverse_rows:ManuallyDrop::new(None),mutation_retirement:None,diff:ManuallyDrop::new(None),retirement:Default::default(),diagnostic:Default::default(),messages:ManuallyDrop::new(None),ledger:ManuallyDrop::new(None),phase:0,inverse_phase:0,error:None,unchanged:false,decision_ready:false,inverse_ready:false,closing:false}}
@@ -62,7 +62,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   child.into_iter().try_fold(1u64,|work,next|work.checked_add(next).ok_or_else(fault))
  }
  fn decision_demand(&self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,body:usize,max:u64)->Result<RetirementDemand,ValueError>{if super::frame::batch_prepare::selected(m.get()){return self.batch.decision_demand(m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested)}if self.closing||self.decision_ready{return Err(fault())}Ok(match self.phase{
-  9=>nested(self.parent_admission.parent_demand(m,b,self.parent_content.parent().unwrap_or(0),proposed_parent)?),0=>if matches!(m.get(),LayoutMutation::DeletePage(_)){nested(self.page_deletion.demand(delete_page(m),b)?)}else if matches!(m.get(),LayoutMutation::ReplaceDocument(_)){nested(self.document_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_decision.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_content.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetPageOverrides(_)){nested(self.override_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::ChangeDataFields(_)){nested(self.data_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::CreateFrame(_)|LayoutMutation::DeleteFrame(_)){nested(self.frame_decision.demand(m,b,body.saturating_sub(256))?)}else{nested(self.decision.demand())},1=>if self.payload.value().is_some(){fixed()}else{nested(self.payload.demand(m,body.saturating_sub(256),max.saturating_sub(1))?)},2=>RetirementDemand{capacity_bytes:size_of::<LayoutMutation>(),..nested(RetirementDemand{copy_bytes:size_of::<Vec<LayoutMutation>>()*2,depth:1,..Default::default()})},3=>{let mut d=nested(self.payload.exchange_demand()?);d.copy_bytes+=size_of::<LayoutMutation>()*2;d},4=>nested(SimpleDiffOutput::setup_demand(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,m.get())),5=>if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_output.demand(&self.story_decision,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_output.demand(&self.parent_content,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else{nested(self.output.build_demand(m,b,body.saturating_sub(256),max.saturating_sub(1))?)},6=>{let mut d=nested(if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_output.take_demand()}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_output.take_demand()}else{self.output.take_demand()});d.copy_bytes+=size_of::<LayoutDiff>()*2;d},7=>fixed(),8=>RetirementDemand{copy_bytes:size_of::<LayoutDiff>()*2+256,depth:1,..Default::default()},100=>nested(RetainedDiagnosticPreparation::<0>::start_demand()),101=>nested(self.diagnostic.demand([],body.saturating_sub(256),max.saturating_sub(1))?),102=>RetirementDemand{copy_bytes:size_of::<Vec<MutationMessage>>()*3+256,depth:2,..Default::default()},_=>return Err(fault())})}
+  9=>nested(self.parent_admission.parent_demand(m,b,self.parent_content.parent().unwrap_or(0),proposed_parent)?),10=>RetirementDemand{capacity_bytes:super::groups::grouped_delete(m.get(),b.get()).map_or(0,|(page,frame)|super::groups::delete_bytes(page,frame)),..fixed()},11=>RetirementDemand{capacity_bytes:super::groups::diff_bytes(m.get(),b.get()),..fixed()},0=>if super::groups::change(m.get()).is_some(){fixed()}else if matches!(m.get(),LayoutMutation::DeletePage(_)){nested(self.page_deletion.demand(delete_page(m),b)?)}else if matches!(m.get(),LayoutMutation::ReplaceDocument(_)){nested(self.document_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_decision.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_content.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetPageOverrides(_)){nested(self.override_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::ChangeDataFields(_)){nested(self.data_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::CreateFrame(_)|LayoutMutation::DeleteFrame(_)){nested(self.frame_decision.demand(m,b,body.saturating_sub(256))?)}else{nested(self.decision.demand())},1=>if self.payload.value().is_some(){fixed()}else{nested(self.payload.demand(m,body.saturating_sub(256),max.saturating_sub(1))?)},2=>RetirementDemand{capacity_bytes:size_of::<LayoutMutation>(),..nested(RetirementDemand{copy_bytes:size_of::<Vec<LayoutMutation>>()*2,depth:1,..Default::default()})},3=>{let mut d=nested(self.payload.exchange_demand()?);d.copy_bytes+=size_of::<LayoutMutation>()*2;d},4=>nested(SimpleDiffOutput::setup_demand(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,m.get())),5=>if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_output.demand(&self.story_decision,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_output.demand(&self.parent_content,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else{nested(self.output.build_demand(m,b,body.saturating_sub(256),max.saturating_sub(1))?)},6=>{let mut d=nested(if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_output.take_demand()}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_output.take_demand()}else{self.output.take_demand()});d.copy_bytes+=size_of::<LayoutDiff>()*2;d},7=>fixed(),8=>RetirementDemand{copy_bytes:size_of::<LayoutDiff>()*2+256,depth:1,..Default::default()},100=>nested(RetainedDiagnosticPreparation::<0>::start_demand()),101=>nested(self.diagnostic.demand([],body.saturating_sub(256),max.saturating_sub(1))?),102=>RetirementDemand{copy_bytes:size_of::<Vec<MutationMessage>>()*3+256,depth:2,..Default::default()},_=>return Err(fault())})}
  fn decision_work_demand(&self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,body:usize,max:u64)->Result<u64,ValueError>{
   self.decision_demand(m,b,body,max)?;
   let inner=body.saturating_sub(256);let ceiling=max.saturating_sub(1);
@@ -114,6 +114,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
     0=>{
      let before=effect.performed_work();
      let step=match m.get(){
+      LayoutMutation::GroupFrames(_)|LayoutMutation::UngroupFrames(_)|LayoutMutation::RenameGroup(_)|LayoutMutation::SetPageGroups(_)|LayoutMutation::AddGroupFrames(_)=>{let verdict=super::groups::verdict(m.get(),b.get());Ok(super::simple::SimpleAdvance{progress:RetainedCloneProgress{copied_items:1,..Default::default()},done:true,unchanged:verdict==Ok(true),error:verdict.err()})},
       LayoutMutation::DeletePage(_)=>self.page_deletion.advance(delete_page(m),b,&mut effect.nested(child(g))).map(|step|{
        let result=self.page_deletion.result();
        if let Some(Ok(at))=result{self.decision.at=[at.page,at.spread];}
@@ -186,7 +187,26 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
      p=receipt(step.progress());
      if matches!(step,RetainedCloneStep::Complete(_)){self.phase=6}
     },
-    6=>{let grant=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes-256-size_of::<LayoutDiff>()*2,maximum_depth:g.maximum_depth-1,..g};let(value,paid)=if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_output.take(grant)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_output.take(grant)}else{self.output.take(grant)}.map_err(refused)?;p=receipt(paid);p.copied_bytes+=size_of::<LayoutDiff>()*2;*self.diff=value;self.phase=7},
+    11=>{
+     if effect.actual().is_some(){return Err(fault().into())}
+     *effect.actual()=Some(0);
+     *self.diff=super::groups::diff(m.get(),b.get());
+     p.retained_capacity_bytes=demand.capacity_bytes;
+     *effect.actual()=Some(p.retained_capacity_bytes);
+     if self.diff.is_none()||p.retained_capacity_bytes>g.maximum_capacity_bytes{return Err(fault().with_retained_progress(p).into())}
+     self.phase=7
+    },
+    10=>{
+     if effect.actual().is_some(){return Err(fault().into())}
+     let(page,frame)=super::groups::grouped_delete(m.get(),b.get()).ok_or_else(fault)?;
+     *effect.actual()=Some(0);
+     let added=self.diff.as_mut().and_then(|diff|super::groups::ungroup_deleted(diff,page,frame));
+     p.retained_capacity_bytes=demand.capacity_bytes;
+     *effect.actual()=Some(p.retained_capacity_bytes);
+     if added.is_none()||p.retained_capacity_bytes>g.maximum_capacity_bytes{return Err(fault().with_retained_progress(p).into())}
+     self.phase=7
+    },
+    6=>{let grant=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes-256-size_of::<LayoutDiff>()*2,maximum_depth:g.maximum_depth-1,..g};let(value,paid)=if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_output.take(grant)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_output.take(grant)}else{self.output.take(grant)}.map_err(refused)?;p=receipt(paid);p.copied_bytes+=size_of::<LayoutDiff>()*2;*self.diff=value;self.phase=if super::groups::grouped_delete(m.get(),b.get()).is_some(){10}else{7}},
     7=>{self.decision_ready=true;return Ok(RetainedCloneStep::Complete(p))},
     8=>{*self.diff=Some(LayoutDiff::default());self.phase=100},
     100=>{
@@ -213,11 +233,11 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   conclude(effect,start,result,work,|step|step.progress(),reply)
  }
  fn take_decision(&mut self)->RetainedMutationDecision<LayoutDiff>{if self.batch_selected{return self.batch.take_decision()}assert!(self.decision_ready&&!self.closing);let messages=self.messages.take().unwrap_or_default();if self.error.is_some(){RetainedMutationDecision::Refused(messages)}else{RetainedMutationDecision::Admitted(self.diff.take().expect("original typed Layout diff"),messages)}}
- fn inverse_demand(&self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,_:RetainedCloneRef<'_,LayoutDiff>,body:usize,max:u64)->Result<RetirementDemand,ValueError>{if super::frame::batch_prepare::selected(m.get()){return self.batch.inverse_demand(m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested)}if self.closing||!self.decision_ready||self.error.is_some()||self.inverse_ready{return Err(fault())}if self.unchanged{return Ok(RetirementDemand{copy_bytes:size_of::<Vec<LayoutMutation>>()*2+256,depth:1,..Default::default()})}match self.inverse_phase{0 if matches!(m.get(),LayoutMutation::EditStory(_))=>self.story_inverse.demand(&self.story_decision,m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested),0 if matches!(m.get(),LayoutMutation::SetParentPageContent(_))=>self.parent_inverse.demand(&self.parent_content,m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested),0=>self.inverse.demand(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,self.decision.at,self.page_deletion.result().and_then(Result::ok).and_then(|at|at.member),m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested),1=>{let mut d=nested(if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_inverse.take_demand()}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_inverse.take_demand()}else{self.inverse.take_demand()});d.copy_bytes+=size_of::<Vec<LayoutMutation>>()*2;Ok(d)},_=>Err(fault())}}
+ fn inverse_demand(&self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,_:RetainedCloneRef<'_,LayoutDiff>,body:usize,max:u64)->Result<RetirementDemand,ValueError>{if super::frame::batch_prepare::selected(m.get()){return self.batch.inverse_demand(m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested)}if self.closing||!self.decision_ready||self.error.is_some()||self.inverse_ready{return Err(fault())}if self.unchanged{return Ok(RetirementDemand{copy_bytes:size_of::<Vec<LayoutMutation>>()*2+256,depth:1,..Default::default()})}if super::groups::change(m.get()).is_some(){return Ok(RetirementDemand{capacity_bytes:super::groups::inverse_bytes(m.get(),b.get()),copy_bytes:size_of::<Vec<LayoutMutation>>()*2+256,depth:1,..Default::default()})}match self.inverse_phase{2=>Ok(RetirementDemand{capacity_bytes:super::groups::grouped_delete(m.get(),b.get()).map_or(0,|(page,_)|super::groups::restore_bytes(page)),copy_bytes:size_of::<Vec<LayoutMutation>>()*2+256,depth:1,..Default::default()}),0 if matches!(m.get(),LayoutMutation::EditStory(_))=>self.story_inverse.demand(&self.story_decision,m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested),0 if matches!(m.get(),LayoutMutation::SetParentPageContent(_))=>self.parent_inverse.demand(&self.parent_content,m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested),0=>self.inverse.demand(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,self.decision.at,self.page_deletion.result().and_then(Result::ok).and_then(|at|at.member),m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested),1=>{let mut d=nested(if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_inverse.take_demand()}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_inverse.take_demand()}else{self.inverse.take_demand()});d.copy_bytes+=size_of::<Vec<LayoutMutation>>()*2;Ok(d)},_=>Err(fault())}}
  fn inverse_work_demand(&self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,d:RetainedCloneRef<'_,LayoutDiff>,body:usize,max:u64)->Result<u64,ValueError>{
   self.inverse_demand(m,b,d,body,max)?;
   let inner=body.saturating_sub(256);let ceiling=max.saturating_sub(1);
-  let work=if super::frame::batch_prepare::selected(m.get()){self.batch.inverse_work_demand(m,b,inner,ceiling)?}else if !self.unchanged&&self.inverse_phase==0{
+  let work=if super::frame::batch_prepare::selected(m.get()){self.batch.inverse_work_demand(m,b,inner,ceiling)?}else if !self.unchanged&&self.inverse_phase==0&&super::groups::change(m.get()).is_none(){
    if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_inverse.work_demand(&self.story_decision,m,b,inner,ceiling)?}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_inverse.work_demand(&self.parent_content,m,b,inner,ceiling)?}else{self.inverse.work_demand(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,self.decision.at,self.page_deletion.result().and_then(Result::ok).and_then(|at|at.member),m,b,inner,ceiling)?}
   }else{0};
   let work=work.checked_add(1).ok_or_else(fault)?;
@@ -241,6 +261,29 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
     return match step?{RetainedCloneStep::Progress(p)=>Ok(RetainedCloneStep::Progress(receipt(p))),RetainedCloneStep::Complete(p)=>Ok(RetainedCloneStep::Complete(receipt(p)))}
    }
    if self.unchanged{*self.inverse_rows=Some(Vec::new());self.inverse_ready=true;return Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}
+   if super::groups::change(m.get()).is_some(){
+    if effect.actual().is_some(){return Err(fault().into())}
+    let mut p=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
+    *effect.actual()=Some(0);
+    let rows=super::groups::inverse(m.get(),b.get());
+    p.retained_capacity_bytes=demand.capacity_bytes;
+    *effect.actual()=Some(p.retained_capacity_bytes);
+    if rows.is_none()||p.retained_capacity_bytes>g.maximum_capacity_bytes{return Err(fault().with_retained_progress(p).into())}
+    *self.inverse_rows=rows;self.inverse_ready=true;
+    return Ok(RetainedCloneStep::Complete(p))
+   }
+   if self.inverse_phase==2{
+    if effect.actual().is_some(){return Err(fault().into())}
+    let mut p=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
+    let(page,_)=super::groups::grouped_delete(m.get(),b.get()).ok_or_else(fault)?;
+    *effect.actual()=Some(0);
+    super::groups::restore_groups(self.inverse_rows.as_mut().ok_or_else(fault)?,page);
+    p.retained_capacity_bytes=demand.capacity_bytes;
+    *effect.actual()=Some(p.retained_capacity_bytes);
+    if p.retained_capacity_bytes>g.maximum_capacity_bytes{return Err(fault().with_retained_progress(p).into())}
+    self.inverse_ready=true;
+    return Ok(RetainedCloneStep::Complete(p))
+   }
    if self.inverse_phase==0{
     let before=effect.performed_work();
     let step=if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_inverse.advance(&self.story_decision,m,b,inner,ceiling,&mut effect.nested(child(g)),recover)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_inverse.advance(&self.parent_content,m,b,inner,ceiling,&mut effect.nested(child(g)),recover)}else{self.inverse.advance(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,self.decision.at,self.page_deletion.result().and_then(Result::ok).and_then(|at|at.member),m,b,inner,ceiling,&mut effect.nested(child(g)),recover)};
@@ -251,7 +294,9 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
    }
    let grant=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes-256-size_of::<Vec<LayoutMutation>>()*2,maximum_depth:g.maximum_depth-1,..g};
    let(rows,paid)=if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_inverse.take(grant)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_inverse.take(grant)}else{self.inverse.take(grant)}.map_err(refused)?;
-   let mut p=receipt(paid);p.copied_bytes+=size_of::<Vec<LayoutMutation>>()*2;*self.inverse_rows=rows;self.inverse_ready=true;
+   let mut p=receipt(paid);p.copied_bytes+=size_of::<Vec<LayoutMutation>>()*2;*self.inverse_rows=rows;
+   if super::groups::grouped_delete(m.get(),b.get()).is_some(){self.inverse_phase=2;return Ok(RetainedCloneStep::Progress(p))}
+   self.inverse_ready=true;
    Ok(RetainedCloneStep::Complete(p))
   })();
   let work=work.max(effect.performed_work().saturating_sub(start));

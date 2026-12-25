@@ -1,0 +1,538 @@
+{
+ "item": 5,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "walls": {
+   "w1": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Line": {
+      "start": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "end": {
+       "x": 4.0,
+       "y": 0.0
+      }
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Wall"
+   },
+   "w2": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Line": {
+      "start": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "end": {
+       "x": 0.0,
+       "y": 3.0
+      }
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Wall"
+   },
+   "w3": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Arc": {
+      "start": {
+       "x": 10.0,
+       "y": 0.0
+      },
+      "end": {
+       "x": 14.0,
+       "y": 0.0
+      },
+      "bulge": 0.5
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Wall"
+   }
+  },
+  "annotation_styles": {
+   "std": {
+    "name": "Standard",
+    "text_height": 2.5,
+    "terminator": "Arrow",
+    "unit": "Metre",
+    "precision": 2,
+    "mark_size": 1.5,
+    "gap": 1.0,
+    "overshoot": 2.0
+   }
+  },
+  "slabs": {
+   "f1": {
+    "storey": "s0",
+    "slab_type": "st1",
+    "boundary": [
+     {
+      "point": {
+       "x": 0,
+       "y": 0
+      },
+      "bulge": 0.0
+     },
+     {
+      "point": {
+       "x": 8,
+       "y": 0
+      },
+      "bulge": 0.0
+     },
+     {
+      "point": {
+       "x": 8,
+       "y": 6
+      },
+      "bulge": 0.0
+     },
+     {
+      "point": {
+       "x": 0,
+       "y": 6
+      },
+      "bulge": 0.0
+     }
+    ],
+    "holes": [],
+    "offset": -0.05,
+    "phase": "New",
+    "name": "Floor"
+   }
+  },
+  "terrains": {
+   "t1": {
+    "site": "site",
+    "name": "Ground",
+    "points": [
+     {
+      "x": 20.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "x": 30.0,
+      "y": 0.0,
+      "z": 1.0
+     },
+     {
+      "x": 30.0,
+      "y": 10.0,
+      "z": 1.0
+     },
+     {
+      "x": 20.0,
+      "y": 10.0,
+      "z": 0.0
+     }
+    ],
+    "boundary": [],
+    "material": "soil",
+    "contour_interval": 0.5
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createDimension",
+    "id": "d1",
+    "dimension": {
+     "on": {
+      "Storey": {
+       "storey": "s0"
+      }
+     },
+     "kind": "Angular",
+     "anchors": [
+      {
+       "WallAxis": {
+        "wall": "w1"
+       }
+      },
+      {
+       "WallAxis": {
+        "wall": "w2"
+       }
+      }
+     ],
+     "angle": 0.785398163,
+     "offset": 1.5,
+     "style": "std",
+     "name": "A"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "dimensions": {
+     "d1": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "Storey": {
+         "storey": "s0"
+        }
+       },
+       "kind": "Angular",
+       "anchors": [
+        {
+         "WallAxis": {
+          "wall": "w1"
+         }
+        },
+        {
+         "WallAxis": {
+          "wall": "w2"
+         }
+        }
+       ],
+       "angle": 0.785398163,
+       "offset": 1.5,
+       "style": "std",
+       "name": "A"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteDimension",
+     "id": "d1"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createDimension",
+    "id": "d2",
+    "dimension": {
+     "on": {
+      "Storey": {
+       "storey": "s0"
+      }
+     },
+     "kind": "Radial",
+     "anchors": [
+      {
+       "WallAxis": {
+        "wall": "w3"
+       }
+      }
+     ],
+     "angle": -1.570796327,
+     "offset": 0.4,
+     "style": "std",
+     "name": "R"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "dimensions": {
+     "d2": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "Storey": {
+         "storey": "s0"
+        }
+       },
+       "kind": "Radial",
+       "anchors": [
+        {
+         "WallAxis": {
+          "wall": "w3"
+         }
+        }
+       ],
+       "angle": -1.570796327,
+       "offset": 0.4,
+       "style": "std",
+       "name": "R"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteDimension",
+     "id": "d2"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createDimension",
+    "id": "d3",
+    "dimension": {
+     "on": {
+      "Storey": {
+       "storey": "s0"
+      }
+     },
+     "kind": "Diameter",
+     "anchors": [
+      {
+       "WallAxis": {
+        "wall": "w3"
+       }
+      }
+     ],
+     "angle": -1.570796327,
+     "offset": 0.4,
+     "style": "std",
+     "name": "D"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "dimensions": {
+     "d3": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "Storey": {
+         "storey": "s0"
+        }
+       },
+       "kind": "Diameter",
+       "anchors": [
+        {
+         "WallAxis": {
+          "wall": "w3"
+         }
+        }
+       ],
+       "angle": -1.570796327,
+       "offset": 0.4,
+       "style": "std",
+       "name": "D"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteDimension",
+     "id": "d3"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createSpot",
+    "id": "p1",
+    "spot": {
+     "on": {
+      "Storey": {
+       "storey": "s0"
+      }
+     },
+     "kind": "Elevation",
+     "position": {
+      "x": 2.0,
+      "y": 2.0
+     },
+     "element": "f1",
+     "offset": {
+      "x": 0.5,
+      "y": 0.5
+     },
+     "slope_format": "Percent",
+     "style": "std",
+     "name": "Elevation"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "spots": {
+     "p1": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "Storey": {
+         "storey": "s0"
+        }
+       },
+       "kind": "Elevation",
+       "position": {
+        "x": 2.0,
+        "y": 2.0
+       },
+       "element": "f1",
+       "offset": {
+        "x": 0.5,
+        "y": 0.5
+       },
+       "slope_format": "Percent",
+       "style": "std",
+       "name": "Elevation"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteSpot",
+     "id": "p1"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createSpot",
+    "id": "p2",
+    "spot": {
+     "on": {
+      "Storey": {
+       "storey": "s0"
+      }
+     },
+     "kind": "Slope",
+     "position": {
+      "x": 25.0,
+      "y": 5.0
+     },
+     "element": "t1",
+     "offset": {
+      "x": 0.5,
+      "y": 0.5
+     },
+     "slope_format": "Percent",
+     "style": "std",
+     "name": "Slope"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "spots": {
+     "p2": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "Storey": {
+         "storey": "s0"
+        }
+       },
+       "kind": "Slope",
+       "position": {
+        "x": 25.0,
+        "y": 5.0
+       },
+       "element": "t1",
+       "offset": {
+        "x": 0.5,
+        "y": 0.5
+       },
+       "slope_format": "Percent",
+       "style": "std",
+       "name": "Slope"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteSpot",
+     "id": "p2"
+    }
+   ]
+  }
+ ],
+ "inference": {
+  "d1": {
+   "centre": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "value_radians": 1.570796327,
+   "text": "90.00°",
+   "arc_radius": 1.5
+  },
+  "d2": {
+   "centre": {
+    "x": 12.0,
+    "y": 1.5
+   },
+   "value": 2.5,
+   "text": "R 2.50"
+  },
+  "d3": {
+   "centre": {
+    "x": 12.0,
+    "y": 1.5
+   },
+   "value": 5.0,
+   "text": "Ø 5.00"
+  },
+  "p1": {
+   "value": -0.05,
+   "text": "-0.05"
+  },
+  "p2": {
+   "slope": 0.1,
+   "text": "10.00 %",
+   "downhill_radians": 3.141592654
+  }
+ }
+}

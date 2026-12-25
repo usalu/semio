@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/config/mutation/change-settings/schema.json",
+  "title": "ChangeSettings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pinOnDrop",
+    "snapping",
+    "showLabels",
+    "activeTool"
+  ],
+  "properties": {
+    "pinOnDrop": {
+      "type": "boolean"
+    },
+    "snapping": {
+      "type": "boolean"
+    },
+    "showLabels": {
+      "type": "boolean"
+    },
+    "activeTool": {
+      "type": "string"
+    }
+  }
+}

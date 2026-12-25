@@ -169,7 +169,7 @@ fn an_edit_of_a_family_nothing_uses_recomputes_that_family_and_no_solid() {
 }
 
 #[test]
-fn a_diff_the_graph_does_not_read_is_gated_and_computes_no_family() {
+fn a_rename_of_the_project_computes_no_family_and_no_solid() {
     let snapshot = frame();
     let mut session = ModelInferenceSession::new();
     settle(&mut session, &snapshot);
@@ -177,7 +177,7 @@ fn a_diff_the_graph_does_not_read_is_gated_and_computes_no_family() {
     let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
     let after = protocol::apply_diff_cold(&renamed, &snapshot).expect("applies");
     let served = session.update(&after, &renamed).clone();
-    assert!(session.report().gated && session.report().computed == 0 && session.report().computed_by_kind.get("family").is_none(), "{:?}", session.report());
+    assert!(session.report().computed_by_kind.get("family").is_none() && session.report().computed_by_kind.get("solid").is_none(), "{:?}", session.report());
     assert_eq!(served, before);
 }
 
@@ -262,4 +262,135 @@ fn the_text_projection_of_the_families_is_the_oracle_table() {
     assert_eq!(parsed["fam-table"]["solids"]["s-shelf"]["visible"], false);
     let projected = semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::text::projection::encode_inference_projection_json(&table(), "families").expect("the families projection exists");
     assert_eq!(projected, text);
+}
+
+static TRIM: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json"));
+static TRIM_EXPECTED: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/💯️expected/🔣️.json"));
+
+fn trim() -> ModelSnapshot {
+    from_json_str((*TRIM), JsonMemberPolicy::Reject).expect("the trim decodes")
+}
+
+static TRIM_INFERRED: std::sync::LazyLock<ModelInference> = std::sync::LazyLock::new(|| ModelInference::infer(&trim()).expect("infers"));
+
+#[test]
+fn a_family_profile_gives_curtain_mullions_and_a_wall_sweep_their_bodies_and_take_off() {
+    let inference = &*TRIM_INFERRED;
+    let expected: serde_json::Value = serde_json::from_str((*TRIM_EXPECTED)).expect("JSON");
+    let number = |group: &str, key: &str| expected[group][key].as_f64().expect("number");
+    let curtain = &inference.quantities.elements["cw-rhs"];
+    for kind in ["interior", "border"] {
+        let row = curtain.mullions.iter().find(|row| row.kind == kind).expect("mullions of the kind");
+        assert_eq!(u64::from(row.count), expected["curtain"][kind]["count"].as_u64().expect("count"), "{kind}");
+        close(row.length, expected["curtain"][kind]["length"].as_f64().expect("length"));
+    }
+    let steel = curtain.layers.iter().find(|row| row.material == "m-steel").expect("the mullion material");
+    close(steel.volume, number("curtain", "volume"));
+    close(steel.mass, number("curtain", "mass"));
+    let sweep = &inference.quantities.elements["sweep-rhs"];
+    close(volume(inference, "sweep-rhs"), number("sweep", "volume"));
+    close(sweep.net_volume, number("sweep", "volume"));
+    close(sweep.gross_area, expected["section_area"].as_f64().expect("area"));
+    close(sweep.length, number("sweep", "length"));
+    close(sweep.width, number("sweep", "width"));
+    close(sweep.height, number("sweep", "height"));
+    close(sweep.perimeter, number("sweep", "visible_outline"));
+    close(sweep.mass, number("sweep", "mass"));
+}
+
+#[test]
+fn an_edit_of_the_family_of_mullions_and_a_sweep_reaches_their_take_off() {
+    let snapshot = trim();
+    let mut session = ModelInferenceSession::new();
+    settle(&mut session, &snapshot);
+    let edit = ModelDiff::family_parameters("fam-rhs.depth", Entry::Patched(FamilyParameterPatch { value: Some("120 mm".into()), ..Default::default() }));
+    let after = protocol::apply_diff_cold(&edit, &snapshot).expect("applies");
+    let incremental = session.update(&after, &edit).clone();
+    close(volume(&incremental, "sweep-rhs"), 2.0 * volume(&TRIM_INFERRED, "sweep-rhs"));
+    close(incremental.quantities.elements["sweep-rhs"].height, 0.12);
+    assert_eq!(incremental, ModelInference::infer(&after).expect("infers"));
+}
+
+#[test]
+fn a_missing_or_bodiless_family_of_mullions_and_a_sweep_is_a_finding_and_no_empty_take_off() {
+    let mut missing = trim();
+    missing.families.cold_remove("fam-rhs");
+    missing.family_parameters.cold_retain(|_, row| row.family != "fam-rhs");
+    missing.family_solids.cold_retain(|_, row| row.family != "fam-rhs");
+    let mut bodiless = trim();
+    bodiless.family_solids.get_mut("s-rhs").expect("solid").visible = "false".into();
+    let missing = ModelInference::infer(&missing).expect("infers");
+    for holder in ["cwt-rhs", "sweep-rhs"] {
+        assert!(missing.diagnostics.iter().any(|found| found.code.slug() == "reference.profile-family" && found.elements == [holder] && found.missing == ["fam-rhs"]), "{holder}: {:?}", missing.diagnostics);
+    }
+    let bodiless = ModelInference::infer(&bodiless).expect("infers");
+    for inference in [&missing, &bodiless] {
+        for id in ["cw-rhs", "sweep-rhs"] {
+            assert!(!inference.quantities.elements.contains_key(id), "{id} has no take-off");
+            assert!(inference.diagnostics.iter().any(|found| found.elements.iter().any(|element| element == id)), "{id}: {:?}", inference.diagnostics);
+        }
+    }
+}
+
+#[test]
+fn a_sweep_of_a_family_profile_that_reaches_above_its_wall_is_a_finding() {
+    let mut snapshot = trim();
+    snapshot.wall_sweeps.get_mut("sweep-rhs").expect("sweep").height = 2.97;
+    let inference = ModelInference::infer(&snapshot).expect("infers");
+    assert!(inference.diagnostics.iter().any(|found| found.code == semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::DiagnosticCode::WallSweepAboveWall), "{:?}", inference.diagnostics);
+}
+
+#[test]
+fn renaming_the_project_alone_reaches_the_title_block_lines_left_empty() {
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Sheet;
+    let mut snapshot = frame();
+    snapshot.project.author = "UG".into();
+    snapshot.sheets.cold_insert("sh-empty".into(), Sheet::standard("A-101", "Plans"));
+    snapshot.sheets.cold_insert("sh-own".into(), Sheet { project: "Own line".into(), drawn_by: "MK".into(), ..Sheet::standard("A-102", "Own") });
+    let lines = |inference: &ModelInference, id: &str| -> Vec<String> {
+        let cells = &inference.sheet_layouts[id].title_block.cells;
+        ["project", "drawn-by", "checked-by"].iter().map(|slug| cells.iter().find(|cell| cell.field.slug() == *slug).expect("cell").value.clone()).collect()
+    };
+    let mut session = ModelInferenceSession::new();
+    settle(&mut session, &snapshot);
+    assert_eq!(lines(session.inference(), "sh-empty"), ["Model", "UG", ""]);
+    assert_eq!(lines(session.inference(), "sh-own"), ["Own line", "MK", ""]);
+    let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), author: Some("XY".into()), ..Default::default() }), ..Default::default() };
+    let after = protocol::apply_diff_cold(&renamed, &snapshot).expect("applies");
+    let served = session.update(&after, &renamed).clone();
+    assert_eq!(lines(&served, "sh-empty"), ["Renamed", "XY", ""]);
+    assert_eq!(lines(&served, "sh-own"), ["Own line", "MK", ""]);
+    assert_eq!(served, ModelInference::infer(&after).expect("infers"));
+}
+
+#[test]
+fn the_family_of_a_mullion_gives_hosted_openings_rooms_and_the_plan_its_depth() {
+    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanKind;
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, OpeningKind, Phase, Point2, SpaceBoundary};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Opening, Space};
+    let mut snapshot = trim();
+    snapshot.openings.cold_insert("o-facade".into(), Opening { host: "cw-rhs".into(), kind: OpeningKind::Void { width: 0.5, height: 1.0 }, offset: 3.0, sill_override: None, width: None, height: None, flip_hand: false, flip_facing: false, name: "Hatch".into(), reveal_depth: None, reveal_material: None });
+    for (id, from, to) in [("cw-south", (20.0, 0.0), (26.0, 0.0)), ("cw-east", (26.0, 0.0), (26.0, 4.0)), ("cw-north", (26.0, 4.0), (20.0, 4.0)), ("cw-west", (20.0, 4.0), (20.0, 0.0))] {
+        let mut side = snapshot.curtain_walls["cw-rhs"].clone();
+        side.axis = Axis::Line { start: Point2 { x: from.0, y: from.1 }, end: Point2 { x: to.0, y: to.1 } };
+        snapshot.curtain_walls.cold_insert(id.into(), side);
+    }
+    snapshot.spaces.cold_insert("sp-atrium".into(), Space { storey: "st-first".into(), number: "1".into(), name: "Atrium".into(), boundary: SpaceBoundary::Bounded { seed: Point2 { x: 23.0, y: 2.0 } }, usage: String::new(), phase: Phase::New, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None });
+    let holds = |inference: &ModelInference, depth: f64| {
+        let frame = &inference.opening_frames["o-facade"];
+        close(frame.face_front, depth / 2.0);
+        close(frame.face_back, depth / 2.0);
+        close(inference.spaces["sp-atrium"].area, (6.0 - depth) * (4.0 - depth));
+        let drawn: Vec<f64> = inference.plan_linework["st-first"].regions.iter().filter(|region| region.element == "cw-rhs" && region.kind == PlanKind::CurtainMullion).map(|region| region.outer.iter().map(|vertex| vertex.y).fold(f64::NEG_INFINITY, f64::max) - region.outer.iter().map(|vertex| vertex.y).fold(f64::INFINITY, f64::min)).collect();
+        assert_eq!(drawn.len(), 4, "one section per grid line");
+        drawn.into_iter().for_each(|through| close(through, depth));
+    };
+    let mut session = ModelInferenceSession::new();
+    settle(&mut session, &snapshot);
+    holds(session.inference(), 0.06);
+    let edit = ModelDiff::family_parameters("fam-rhs.depth", Entry::Patched(FamilyParameterPatch { value: Some("120 mm".into()), ..Default::default() }));
+    let after = protocol::apply_diff_cold(&edit, &snapshot).expect("applies");
+    let incremental = session.update(&after, &edit).clone();
+    holds(&incremental, 0.12);
+    assert_eq!(incremental, ModelInference::infer(&after).expect("infers"));
 }

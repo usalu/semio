@@ -157,7 +157,13 @@ impl<'a> StepLedger<'a> {
     }
     /// 🎯️ Absolute completed-unit ceiling for a tool's current single step.
     pub fn semantic_step_limit(&self) -> Option<u64> { self.semantic_step_limit }
+    #[track_caller]
     pub fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{
+        #[cfg(debug_assertions)]
+        {
+            let site=std::panic::Location::caller();
+            RETAINED_BYTE_SITES.with(|sites|{let mut sites=sites.borrow_mut();let total=sites.entry((site.file(),site.line())).or_insert(0u64);*total=total.saturating_add(progress.copied_bytes as u64);});
+        }
         let admitted=self.retained_recipient_is_admitted()&&progress.fits(self.retained_grant());
         self.post_retained(progress,admitted)
     }
@@ -491,4 +497,23 @@ impl<'a> StepLedger<'a> {
         Ok(result)
     }
     pub fn borrowed_original_caller_source(&self)->Result<OriginalCallerSource<'a>,ValueError>{let ledger=match &self.payload_ledger{JobPayloadLedgerReference::Borrowed(authority)=>authority.original().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"original caller ledger has already closed"))?,JobPayloadLedgerReference::Owned(_)=>return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"caller capture requires its admitted borrowed original ledger"))};Ok(OriginalCallerSource{ledger,cancel:self.borrowed_original_cancel_token()?,operation:self.operation,generation:self.generation,clock:self.now_us,deadline:self.deadline_us})}
+}
+
+#[cfg(debug_assertions)]
+thread_local! {
+    static RETAINED_BYTE_SITES: std::cell::RefCell<std::collections::BTreeMap<(&'static str, u32), u64>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
+}
+
+impl StepLedger<'_> {
+    /// 📊️ Debug builds only: the copied bytes this thread posted per consuming call site, largest first, one per line.
+    pub fn retained_byte_sites_text() -> String {
+        #[cfg(debug_assertions)]
+        {
+            let mut rows: Vec<(u64, &'static str, u32)> = RETAINED_BYTE_SITES.with(|sites| sites.borrow().iter().map(|((file, line), bytes)| (*bytes, *file, *line)).collect());
+            rows.sort_unstable_by(|left, right| right.0.cmp(&left.0));
+            return rows.into_iter().take(30).map(|(bytes, file, line)| format!("{bytes} {file}:{line}")).collect::<Vec<_>>().join("\n");
+        }
+        #[cfg(not(debug_assertions))]
+        String::new()
+    }
 }

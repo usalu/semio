@@ -1,0 +1,78 @@
+{
+ "bindings": [
+  {
+   "keys": "arrowleft",
+   "action": {
+    "action": "select-left"
+   }
+  },
+  {
+   "keys": "shift+arrowup",
+   "action": {
+    "action": "extend-up"
+   }
+  },
+  {
+   "keys": "alt+arrowdown, pagedown",
+   "action": {
+    "action": "layer-down"
+   }
+  },
+  {
+   "keys": "delete,backspace",
+   "action": {
+    "action": "release"
+   }
+  }
+ ],
+ "cases": [
+  {
+   "case": "a bound arrow is the editor's",
+   "key": "ArrowLeft",
+   "overrides": {},
+   "bound": true
+  },
+  {
+   "case": "an unbound arrow stays with the view",
+   "key": "ArrowRight",
+   "overrides": {},
+   "bound": false
+  },
+  {
+   "case": "shift counts",
+   "key": "ArrowUp",
+   "shift": true,
+   "overrides": {},
+   "bound": true
+  },
+  {
+   "case": "the same arrow without shift is free",
+   "key": "ArrowUp",
+   "overrides": {},
+   "bound": false
+  },
+  {
+   "case": "alt with a list of chords",
+   "key": "ArrowDown",
+   "alt": true,
+   "overrides": {},
+   "bound": true
+  },
+  {
+   "case": "a rebound action leaves its old key",
+   "key": "ArrowLeft",
+   "overrides": {
+    "select-left": "j"
+   },
+   "bound": false
+  },
+  {
+   "case": "and takes its new one",
+   "key": "ArrowRight",
+   "overrides": {
+    "select-left": "arrowright"
+   },
+   "bound": true
+  }
+ ]
+}

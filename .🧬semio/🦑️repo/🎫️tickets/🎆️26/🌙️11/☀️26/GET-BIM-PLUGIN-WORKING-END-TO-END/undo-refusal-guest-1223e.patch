@@ -1,0 +1,50 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -450,6 +450,7 @@
+                 }
+                 Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), vec![history_changed_event().await], UiDirtyScope::Full).await))
+             }
++            Err(vcs::VcsError::NothingToUndo) | Err(vcs::VcsError::ForeignEdit(_)) if action == "undo" && !defer_receipt && self.stores.store.applied_edit_ids().iter().any(|id| !self.stores.store.edit_is_local(id)) => Err(Fault::new(FaultOrigin::Framework, FaultCode::new("history.nothing-of-yours"), "undo takes back only the edits of its own author".to_string())),
+             Err(vcs::VcsError::NothingToUndo) | Err(vcs::VcsError::NothingToRedo) | Err(vcs::VcsError::ForeignEdit(_)) => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await))},
+             Err(vcs::VcsError::ValidationFailed(ref message)) if message.as_str() == vcs::os_store::document_materialize::EMPTY_CHECKPOINT_MESSAGE => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Err(Fault::new(FaultOrigin::Framework, FaultCode::new("history.nothing-to-commit"), "commitCheckpoint has nothing to commit: make an edit first".to_string()))},
+             Err(error) => Err(error.into_fault()),
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -397,7 +397,7 @@
+ }
+ 
+ /// 📢️ Framework-owned EN/DE notices of the store and runtime refusals a dispatch answers outside a history-edit session [Design notes](README.md#source-notes-406).
+-pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 14] = [
++pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 15] = [
+     ("toolTransaction.open", "A tool is still recording — finish or cancel it first.", "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen."),
+     ("toolTransaction.unknown", "The tool's recording has already ended.", "Die Aufzeichnung des Werkzeugs ist bereits beendet."),
+     ("history.full", "This document's history is full ({n} edits).", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."),
+@@ -412,6 +412,7 @@
+     ("history.checkout-waits-for-writer", "Checkout waits for the running analysis to finish — try again in a moment.", "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen."),
+     ("history.checkout-unchanged", "The document already shows this checkpoint — there is nothing to check out.", "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken."),
+     ("history.nothing-to-commit", "There is nothing to commit — make an edit first.", "Es gibt nichts festzuschreiben — zuerst etwas ändern."),
++    ("history.nothing-of-yours", "There is no change of yours to undo.", "Es gibt keine eigene Änderung zum Rückgängigmachen."),
+ ];
+ 
+ /// 🔔️ The `(en, de)` notice of a history-lane refusal `code` ([`HISTORY_NOTICE_LABELS`]); `None` for any other code.
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -25,6 +25,7 @@
+   { code: "history.checkout-waits-for-writer", en: "Checkout waits for the running analysis to finish — try again in a moment.", de: "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen." },
+   { code: "history.checkout-unchanged", en: "The document already shows this checkpoint — there is nothing to check out.", de: "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken." },
+   { code: "history.nothing-to-commit", en: "There is nothing to commit — make an edit first.", de: "Es gibt nichts festzuschreiben — zuerst etwas ändern." },
++  { code: "history.nothing-of-yours", en: "There is no change of yours to undo.", de: "Es gibt keine eigene Änderung zum Rückgängigmachen." },
+ ] as const;
+ 
+ /** 🔔️ The `{en, de}` notice of a history-lane refusal `code`; `undefined` for any other code. */
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json
+@@ -70,6 +70,7 @@
+       "code": "history.nothing-to-commit",
+       "en": "There is nothing to commit — make an edit first.",
+       "de": "Es gibt nichts festzuschreiben — zuerst etwas ändern."
+-    }
++    },
++    { "code": "history.nothing-of-yours", "en": "There is no change of yours to undo.", "de": "Es gibt keine eigene Änderung zum Rückgängigmachen." }
+   ]
+ }

@@ -69,6 +69,8 @@ export function registerRendersWorld3dEmptyTests(): void {
     expect(world3dViewportCameraSeedKey(sceneCamera, 1)).toBe("viewport:1");
     expect(world3dViewportCameraSeedKey(sceneCamera, 2)).toBe("viewport:2");
     expect(world3dViewportCameraSeedKey(sceneCamera, 0)).not.toBe(world3dViewportCameraSeedKey(sceneCamera, 1));
+    expect(world3dViewportCameraSeedKey(sceneCamera, 0, 1)).not.toBe(world3dViewportCameraSeedKey(sceneCamera, 0, 0));
+    expect(world3dViewportCameraSeedKey(sceneCamera, 0, 2)).not.toBe(world3dViewportCameraSeedKey(sceneCamera, 0, 1));
     expect(shouldReattachWorldViewportCamera(sceneCamera, sceneCamera)).toBe(false);
     expect(shouldReattachWorldViewportCamera(sceneCamera, '{"position":[9,9,9],"target":[0,0,0],"zoom":1}')).toBe(true);
     const merged = mergeWorldViewportCamera(

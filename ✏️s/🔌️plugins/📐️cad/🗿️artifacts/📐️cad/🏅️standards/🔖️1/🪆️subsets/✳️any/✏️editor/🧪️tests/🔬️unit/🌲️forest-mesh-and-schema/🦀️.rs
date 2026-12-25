@@ -126,7 +126,7 @@ async fn a_selecting_tool_draws_no_pick_candidates() {
     let mut runtime = CadPlayRuntime::default();
     runtime.engagement_session = Some(session);
     let selecting = published(runtime);
-    assert_eq!(selecting.engagement_preview_json.as_deref(), Some(own.as_str()), "only the tool's own preview is drawn");
+    assert_eq!(selecting.engagement_preview_json.as_deref().unwrap_or("[]"), own.as_str(), "only the tool's own preview is drawn");
     let rows: Vec<serde_json::Value> = serde_json::from_str(&selecting.pick_targets_json.expect("pick targets")).expect("pick target rows");
     assert!(!rows.is_empty() && rows.len() <= edit::CAD_PICK_TARGET_LANE_BUDGET, "{} pick targets", rows.len());
 }
@@ -154,10 +154,11 @@ async fn quad_panes_each_populate_distinct_objects() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn initial_snapshot_is_cut_concrete_forest_not_placeholder_box() {
+async fn the_birth_snapshot_is_the_house_and_the_forest_example_is_cut_concrete() {
     let scene = CadPlayApp::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births");
-    assert_eq!(scene.id, CAD_EXAMPLE_FOREST_LEFT);
-    assert_eq!(scene.nodes.first().map(|node| node.label.as_str()), Some("Concrete Forest Left"), "must not be the placeholder 'Model' node");
+    assert_eq!(scene.id, semio_s_artifact_cad_cad_examples::house::ID);
+    assert_eq!(scene.nodes.first().map(|node| node.label.as_str()), Some("House"), "must not be the placeholder 'Model' node");
+    assert_eq!(forest_play_scene().id, CAD_EXAMPLE_FOREST_LEFT);
     let working = forest_working_scene();
     assert_ne!(working.objects.first().map(|object| object.id.as_str()), Some("object-box-1"));
     assert!(!working.building_objects.is_empty(), "building pane must not be the empty default placeholder");

@@ -71,7 +71,7 @@ where
         let mut forwards = Vec::new();
         let mut inverse = Vec::new();
         let mut mutation_meta = Vec::new();
-        if forwards.try_reserve_exact(source.ops.len()).is_err() || inverse.try_reserve_exact(source.inverse.len()).is_err() || mutation_meta.try_reserve_exact(source.meta.as_ref().map_or(0, Vec::len)).is_err() {
+        if forwards.try_reserve_exact(source.ops.len()).is_err() || inverse.try_reserve_exact(source.inverse.len()).is_err() || mutation_meta.try_reserve_exact(source.meta.as_ref().map_or(0, |meta| meta.len())).is_err() {
             return self.reject(MemberOpenDiagnostic::Capacity);
         }
         let edit = Edit {
@@ -122,7 +122,7 @@ where
         let mut work=semio_framework_value_persistent::work::RetainedWorkLedger::new(cx.retained_grant());
         let result=(||->Result<bool,&'static str>{
             if !work.reserve_vec(&mut edit.forwards,source.ops.len(),&mut None)?{return Ok(false)}
-            if !work.reserve_vec(&mut edit.mutation_meta,source.meta.as_ref().map_or(0,Vec::len),&mut None)?{return Ok(false)}
+            if !work.reserve_vec(&mut edit.mutation_meta,source.meta.as_ref().map_or(0,|meta|meta.len()),&mut None)?{return Ok(false)}
             if !work.reserve_string(&mut messages.edit_id,edit.id.len(),&mut None)?{return Ok(false)}
             if messages.edit_id.len()<edit.id.len(){
                 let start=messages.edit_id.len();let available=work.remaining().maximum_copy_bytes.min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));let mut end=start.saturating_add(available).min(edit.id.len());while end>start&&!edit.id.is_char_boundary(end){end-=1}if end==start{return Ok(false)}
@@ -297,6 +297,6 @@ mod original_edit_donor_laws{
  #[test]
  fn typed_edit_moves_the_actual_strings_and_preserves_the_operation_donor(){
   let law:serde_json::Value=serde_json::from_str(include_str!("donor.json")).unwrap();
-  for row in law["cases"].as_array().unwrap(){let optional=|name:&str|row[name].as_str().map(str::to_owned);let mut source=semio_os_spr::HistoryEdit{id:row["id"].as_str().unwrap().into(),actor:Some("author".into()),started_at:row["startedAt"].as_str().unwrap().into(),line:optional("line"),verb:optional("verb"),finished_at:optional("finishedAt"),ops:vec![semio_os_spr::OpPayload{binary:Some(vec![7]),text:None}],inverse:Vec::new(),meta:None,lane:None};let id=source.id.as_ptr();let started=source.started_at.as_ptr();let operations=source.ops.as_ptr();let actor=source.actor.as_deref().unwrap().as_ptr();let edit:Edit<()>=take_envelope_edit(&mut source,row["sequence"].as_i64().unwrap()as i32);assert_eq!(edit.id,row["id"].as_str().unwrap());assert_eq!(edit.id.as_ptr(),id);assert_eq!(edit.started_at.as_ptr(),started);assert_eq!(edit.actor.as_deref().unwrap().as_ptr(),actor);assert!(source.id.is_empty()&&source.started_at.is_empty()&&source.actor.is_none()&&source.line.is_none()&&source.verb.is_none()&&source.finished_at.is_none());assert_eq!(source.ops.as_ptr(),operations);assert_eq!(source.ops[0].binary.as_deref(),Some([7].as_slice()));assert!(edit.forwards.is_empty()&&edit.inverse.is_empty()&&edit.mutation_meta.is_empty());}
+  for row in law["cases"].as_array().unwrap(){let optional=|name:&str|row[name].as_str().map(str::to_owned);let mut source=semio_os_spr::HistoryEdit{id:row["id"].as_str().unwrap().into(),actor:Some("author".into()),started_at:row["startedAt"].as_str().unwrap().into(),line:optional("line"),verb:optional("verb"),finished_at:optional("finishedAt"),ops:std::iter::once(semio_os_spr::OpPayload{binary:Some(vec![7]),text:None}).collect(),inverse:Default::default(),meta:None,lane:None};let id=source.id.as_ptr();let started=source.started_at.as_ptr();let operations=source.ops.backing_ptr(0);let actor=source.actor.as_deref().unwrap().as_ptr();let edit:Edit<()>=take_envelope_edit(&mut source,row["sequence"].as_i64().unwrap()as i32);assert_eq!(edit.id,row["id"].as_str().unwrap());assert_eq!(edit.id.as_ptr(),id);assert_eq!(edit.started_at.as_ptr(),started);assert_eq!(edit.actor.as_deref().unwrap().as_ptr(),actor);assert!(source.id.is_empty()&&source.started_at.is_empty()&&source.actor.is_none()&&source.line.is_none()&&source.verb.is_none()&&source.finished_at.is_none());assert_eq!(source.ops.backing_ptr(0),operations);assert_eq!(source.ops[0].binary.as_deref(),Some([7].as_slice()));assert!(edit.forwards.is_empty()&&edit.inverse.is_empty()&&edit.mutation_meta.is_empty());}
  }
 }

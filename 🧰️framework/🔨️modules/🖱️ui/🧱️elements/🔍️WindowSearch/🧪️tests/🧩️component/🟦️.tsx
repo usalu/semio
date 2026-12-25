@@ -38,6 +38,18 @@ describe("window search line", () => {
     expect(taken.submit).toHaveBeenCalledWith("2.5");
   });
 
+  it("lets Enter act on the text as it stands, not on what the list was computed from", () => {
+    const chosen: string[] = [];
+    const submit = vi.fn();
+    const view = render(<Search active input={{ id: "search-input", onSubmit: submit }} possibles={["Surface", "Sphere"].map((label) => ({ id: label.toLowerCase(), label, onSelect: () => chosen.push(label) }))} />);
+    const field = view.container.querySelector("input")!;
+    fireEvent.change(field, { target: { value: "s" } });
+    field.value = "sphere";
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(chosen).toEqual(["Sphere"]);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it("empties the line when Escape ends the tool from outside it", () => {
     line("box");
     const sent: string[] = [];

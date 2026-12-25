@@ -1,0 +1,117 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs	2026-12-25 04:27:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs	2026-12-25 04:27:35
+@@ -710,20 +710,24 @@
+     }
+ 
+     /// 🌁️ The slot at `position` of the visible order, walking forward from the remembered seek when it lies at or
+-    /// before `position`, else from the front; remembers where it landed.
++    /// before `position`, or backwards from it when it is nearer than the front, else from the front; remembers where it landed.
+     fn seek_slot(&self, position: usize) -> Option<u32> {
+         let (front, _, remaining) = self.visible_bounds();
+         if position >= remaining {
+             return None;
+         }
+         let (mut at, mut index) = match self.remembered_seek() {
+-            Some((known, index)) if known <= position => (known, index),
++            Some((known, index)) if known <= position || known - position < position => (known, index),
+             _ => (0, front?),
+         };
+         while at < position {
+             index = self.slot(index).next?;
+             at += 1;
+         }
++        while at > position {
++            index = self.slot(index).previous?;
++            at -= 1;
++        }
+         self.remember_seek(position, index);
+         Some(index)
+     }
+@@ -1084,4 +1088,30 @@
+    assert!(ledger.terminal_is_empty());
+   }
+  }
++}
++
++#[cfg(test)]
++mod positional_read_laws {
++    use super::ArtifactHistoryLedger;
++
++    /// ⚖️ LAW: a positional read answers the entry at that position whatever was read before it: forwards, one step back,
++    /// far back and at random, after a removal too.
++    #[test]
++    fn a_positional_read_answers_the_same_entry_from_either_direction() {
++        let mut ledger = ArtifactHistoryLedger::<i32>::new();
++        for value in 0..600 {
++            ledger.try_push(value).unwrap();
++        }
++        let _ = ledger.pop();
++        let order: Vec<i32> = ledger.iter().copied().collect();
++        for position in 1..order.len() {
++            assert_eq!(ledger.get(position), Some(&order[position]));
++            assert_eq!(ledger.get(position - 1), Some(&order[position - 1]));
++        }
++        for position in [order.len() - 1, 0, 300, 299, 17, 598, 2] {
++            assert_eq!(ledger.get(position), Some(&order[position]));
++        }
++        assert_eq!(ledger.get(order.len()), None);
++        std::mem::forget(ledger);
++    }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🦀️.rs	2026-12-25 04:27:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🦀️.rs	2026-12-25 04:27:19
+@@ -375,6 +375,20 @@
+         self.occupied & (1u64 << index) != 0
+     }
+ 
++    /// 🔭️ The occupied slot indices in ring order from `cursor`, without looking at the empty ones: the maintenance ladder
++    /// asks for its next owner several times a turn.
++    pub fn occupied_from(&self, cursor: usize) -> impl Iterator<Item = usize> {
++        let start = (cursor % 64) as u32;
++        let mut rest = self.occupied.rotate_right(start);
++        std::iter::from_fn(move || {
++            (rest != 0).then(|| {
++                let offset = rest.trailing_zeros();
++                rest &= rest - 1;
++                ((start + offset) % 64) as usize
++            })
++        })
++    }
++
+     /// 🧿️ SAFETY: the occupied bit is set only after `write` and cleared before `assume_init_read`.
+     pub fn entry(&self, index: usize) -> Option<&(u64, T)> {
+         if !self.occupied(index) {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs	2026-12-25 04:27:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs	2026-12-25 04:27:19
+@@ -1026,8 +1026,7 @@
+ 
+     fn store_replacement_target(&self, closing: bool) -> Option<(usize, u64)> {
+         let cursor = if closing { self.close.close_store_replacement_cursor } else { self.maintenance.maintenance_store_replacement_cursor };
+-        (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|offset| {
+-            let index = (cursor + offset) % ARTIFACT_LIVE_OUTPUT_SLOTS;
++        self.ingest.store_replacement_jobs.occupied_from(cursor).find_map(|index| {
+             self.ingest.store_replacement_jobs
+                 .entry(index)
+                 .filter(|(_, replacement)| {
+@@ -1035,7 +1034,7 @@
+                     if closing { return true; }
+                     if replacement.state == Complete { return false; }
+                     if replacement.state != AwaitingMembers || replacement.cancelled() { return true; }
+-                    replacement.member_ingress.is_none() && !(0..ARTIFACT_LIVE_OUTPUT_SLOTS).any(|slot| {
++                    replacement.member_ingress.is_none() && !self.ingest.document_archive_loads.occupied_from(0).any(|slot| {
+                         self.ingest.document_archive_loads.entry(slot).is_some_and(|(_, archive)| {
+                             archive.replacement.is_some_and(|handle| {
+                                 handle.operation == replacement.operation && handle.generation == replacement.generation
+@@ -1115,8 +1114,7 @@
+ 
+     fn document_archive_target(&self, closing: bool) -> Option<(usize, u64)> {
+         let cursor = if closing { self.close.close_document_archive_cursor } else { self.maintenance.maintenance_document_archive_cursor };
+-        (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|offset| {
+-            let index = (cursor + offset) % ARTIFACT_LIVE_OUTPUT_SLOTS;
++        self.ingest.document_archive_loads.occupied_from(cursor).find_map(|index| {
+             self.ingest.document_archive_loads.entry(index).filter(|entry| closing || (!entry.1.terminal() && !entry.1.awaits_merge())).map(|entry| (index, entry.0))
+         })
+     }

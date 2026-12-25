@@ -18,7 +18,7 @@
         "role": "target",
         "label": {
           "en": "Parent page",
-          "de": "Mustervorlage"
+          "de": "Musterseite"
         },
         "ref": {
           "kind": "parentPage"

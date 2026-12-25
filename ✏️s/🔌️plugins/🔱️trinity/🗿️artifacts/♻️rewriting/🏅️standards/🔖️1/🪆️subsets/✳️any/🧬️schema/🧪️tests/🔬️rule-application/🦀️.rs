@@ -50,6 +50,65 @@ fn unfinished_text_is_a_diagnostic_on_its_element() {
     assert_eq!(findings.iter().map(|finding| finding.element.as_deref()).collect::<Vec<_>>(), [None, Some("a")]);
 }
 
+#[derive(value_derive::FromValue)]
+struct SecondWave {
+    cases: Vec<SecondWaveCase>,
+}
+
+#[derive(value_derive::FromValue)]
+struct SecondWaveCase {
+    name: String,
+    rule: Rule,
+    compiled: engine::Rule,
+    graph: engine::PortGraph,
+}
+
+fn projection(outcome: engine::Outcome, steps: usize, graph: &engine::PortGraph) -> serde_json::Value {
+    let text = |value: &dyn std::fmt::Display| value.to_string();
+    let end = |end: &engine::Endpoint| match &end.port {
+        Some(port) => serde_json::json!({"node": end.node, "port": port}),
+        None => serde_json::json!({"node": end.node}),
+    };
+    let mut nodes: Vec<_> = graph.nodes().collect();
+    nodes.sort_by(|a, b| a.id.cmp(&b.id));
+    let nodes: Vec<_> = nodes
+        .into_iter()
+        .map(|node| {
+            let mut out = serde_json::json!({"id": node.id, "kind": node.kind, "ports": node.ports.iter().map(|port| serde_json::json!({"id": port.id, "kind": port.kind})).collect::<Vec<_>>()});
+            if let Some(PropertyValue::Number(tier)) = node.properties.get("tier") {
+                out["tier"] = serde_json::json!(*tier as i64);
+            }
+            out
+        })
+        .collect();
+    let mut edges: Vec<_> = graph.edges().map(|edge| serde_json::json!({"kind": edge.kind, "source": end(&edge.source), "target": end(&edge.target)})).collect();
+    edges.sort_by_key(|edge| text(edge));
+    let outcome = match outcome {
+        engine::Outcome::Converged => "converged",
+        engine::Outcome::Completed => "completed",
+        other => panic!("{other:?}"),
+    };
+    serde_json::json!({"outcome": outcome, "steps": steps, "nodes": nodes, "edges": edges})
+}
+
+#[test]
+fn second_wave_records_compile_and_run_as_their_vectors_say() {
+    let source = include_str!("../🌊️second-wave/🧫️fixtures/🔣️.json");
+    let vectors: SecondWave = semio_framework_pack_json::from_json_str(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let neutral: serde_json::Value = serde_json::from_str(source).unwrap();
+    for (case, expected) in vectors.cases.into_iter().zip(neutral["cases"].as_array().unwrap()) {
+        let compiled = compile_rule(&case.rule).unwrap();
+        assert_eq!(compiled, case.compiled, "{}", case.name);
+        let mut rewrite = engine::Rewrite::new(case.graph, compiled, PropertyBag::new(), None).unwrap();
+        let outcome = loop {
+            if let engine::Progress::Done(outcome) = rewrite.advance(64) {
+                break outcome;
+            }
+        };
+        assert_eq!(projection(outcome, rewrite.steps().len(), rewrite.graph()), expected["expected"], "{}", case.name);
+    }
+}
+
 #[test]
 fn bindings_override_parameter_defaults() {
     let rule = fixture_rule();

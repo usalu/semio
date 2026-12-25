@@ -35,11 +35,18 @@ impl<P> ArtifactStoreInitializationRuntime<P> {
         let receipt=turn.result.map_err(|failure|failure.into_value_error())?.progress();
         Ok(output.map(|owner|{*self.close_active=Some(owner);receipt}))
     }
-    /// 🎟️ Keeps both actual roots unchanged when the original replacement frame is unfunded.
-    pub fn adopt_native_next(&mut self,next:&mut Option<Arc<P>>,factory:&Arc<dyn ArtifactOwnedValueRetirementFactory<P>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError> where P:Send+Sync+'static {
+    /// 🎟️ Keeps both actual roots unchanged when the original replacement frame is unfunded. A displaced projection nothing
+    /// else holds was never published, so it leaves in one piece like the apply that cloned it; walking each through the
+    /// stepped retirement made a replay cost its mutations times its document. A shared one keeps its retirement frame.
+    pub fn adopt_native_next<M:Mutation<P>>(&mut self,next:&mut Option<Arc<P>>,factory:&Arc<dyn ArtifactOwnedValueRetirementFactory<P>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError> where P:Send+Sync+'static {
         let demand=Self::adopt_native_next_demand();
         if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return Ok(Default::default());}
         if self.close_phase!=0||self.close_active.is_some()||self.current.is_none()||next.is_none(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native initialization adoption requires its settled original roots"));}
+        if self.current.as_ref().is_some_and(|current|Arc::strong_count(current)==1){
+            if !effect.performed(1)?{return Ok(Default::default());}
+            if let Some(projection)=std::mem::replace(&mut *self.current,next.take()).and_then(Arc::into_inner){<M::Diff as semio_os_spr::MutationDiff<P>>::retire_projection(projection);}
+            return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()});
+        }
         match self.retire_current(factory,effect)?{
             Some(mut receipt)=>{*self.current=next.take();receipt.copied_bytes+=demand.copy_bytes;Ok(receipt)}
             None=>Ok(Default::default()),

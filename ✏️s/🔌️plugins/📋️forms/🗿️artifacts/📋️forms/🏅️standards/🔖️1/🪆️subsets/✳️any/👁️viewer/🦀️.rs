@@ -56,7 +56,7 @@ pub struct FormsViewer;
 
 impl ArtifactViewer for FormsViewer {
     type Snapshot = FormsSnapshot;
-    type Members = semio_s_artifact_stdio_semio::SemioMembers;
+    type Members = crate::FormsMembers;
     type Mutation = FormMutation;
     type Config = FormsConfig;
     type ConfigMutation = FormsConfigMutation;
@@ -131,6 +131,28 @@ impl ArtifactViewer for FormsViewer {
             try_wizard::BODY_KEY => Ok(semio_plugin::built_to_component_tree(try_wizard::render(doc.snapshot, cfg.snapshot, view_state)?)),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        let others = crate::answering::also_here(interaction.peers.iter(), view_state.locale == semio_ui_locale::Locale::De);
+        let rendered: semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> = match others {
+            Some(others) if body_key == try_wizard::BODY_KEY => (|| {
+                let line = crate::answering::render::text_node("forms-view.presence", &others, false)?;
+                let body = try_wizard::render(doc.snapshot, cfg.snapshot, view_state)?;
+                Ok(semio_plugin::built_to_component_tree(crate::answering::render::stack("forms-view.shared", semio_ui_contract::Axis::Vertical, vec![line, body])?))
+            })(),
+            _ => Self::render(body_key, doc, cfg, view_state),
+        };
+        rendered.map(Some).map_err(Into::into)
     }
 }
 //#endregion 🔖️Viewer

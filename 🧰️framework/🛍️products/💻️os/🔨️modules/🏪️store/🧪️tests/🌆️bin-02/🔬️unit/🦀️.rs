@@ -183,14 +183,14 @@ fn member_open_partial_parse_and_initialization_owners_retire_exactly() {
                     started_at: "started".into(),
                     finished_at: Some("finished".into()),
                     verb: None,
-                    ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(vec![0xff; 129]) }],
-                    inverse: Vec::new().into(),
+                    ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(vec![0xff; 129]) }].into(),
+                    inverse: Default::default(),
                     meta: Some(vec![semio_os_spr::HistoryOpMeta {
                         dependencies: vec!["dependency".into()],
                         payload_hash: Some([3; 32]),
                         origin: semio_os_spr::MutationOrigin::Transaction { initiator: semio_os_spr::ForeignTarget { artifact_id: "initiator".into(), artifact_kind: "s.test.member".into(), dialect: Some("1/*".into()) } },
                         ..Default::default()
-                    }]),
+                    }].into()),
                     lane: None,
                 }].into_iter().collect(),
                 composition: Some(semio_os_spr::HistoryComposition { owner: Some(("parent".into(), "slot".into(), "member-retained".into())), dialect: Some(("s.test.member".into(), "1".into(), "*".into())) }),

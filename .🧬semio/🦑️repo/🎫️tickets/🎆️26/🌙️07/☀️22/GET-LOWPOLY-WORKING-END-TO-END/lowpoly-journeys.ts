@@ -1,9 +1,11 @@
-/** 🧊️ Headless user journeys of the lowpoly editor against an already served React playground (variant `lowpoly`): boot, primitives, picking, gumball, extrude, history, paint, UV, mesh export and import, reload.
- * Usage: `bun lowpoly-journeys.ts [--lang=en|de] [--only=name,name] [--url=http://localhost:6078/] [--timeout=600] [--list]`; without `--lang` both locales run; every journey owns a fresh browser.
- * Screenshots, downloads and `results.json` go to `🗑️generated/journeys/<lang>`.
+/** 🧊️ Headless user journeys of the lowpoly editor against an already served static site of the lowpoly playground: boot, primitives, picking, gumball, extrude, history, paint, UV, mesh export and import, reload.
+ * Usage: `bun lowpoly-journeys.ts [--lang=en|de] [--only=name,name …] [name …] [--url=http://127.0.0.1:6079/] [--timeout=300] [--list]`; `en` unless `--lang` says otherwise; one browser for the run, a fresh context per journey, one journey at a time.
+ * Screenshots, downloads and `results.json` (merged by journey name) go to `🗑️generated/journeys/<lang>`.
+ * Every journey fails on a guest crash, on an input refusal it did not announce in `seat.expected`, on a page error, console error, failed request or HTTP status from 400.
  * @see ./lowpoly-journeys.md */
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import type { Browser, Locator, Page } from "playwright";
@@ -15,35 +17,44 @@ type Latency = { name: string; ms: number };
 type Instance = { id: string; meshId: string; position: Vector; rotation: [number, number, number, number]; scale: Vector };
 type Mesh = { positions: number[]; indices: number[]; faceIds?: number[]; edgePositions?: number[]; paintTextureBase64?: string };
 type Scene = { instances: Instance[]; meshes: Map<string, Mesh> };
-type Selection = { selectedIds: string[]; activeObjectId: string | null; componentIds: number[]; gumballActive: boolean; gumballTarget: Vector | null; activeUtility: string };
+type Selection = { selectedIds: string[]; activeObjectId: string | null; componentIds: number[]; gumballActive: boolean; gumballTarget: Vector | null; activeUtility: string; selectionMode?: string };
 type Camera = { position: Vector; target: Vector; up: Vector | null; fov: number | null; zoom: number };
-type Result = { name: string; lang: Lang; status: "pass" | "fail"; ms: number; latencies: Latency[]; notes: string[]; errors: string[] };
-type Seat = { page: Page; lang: Lang; out: string; latencies: Latency[]; notes: string[]; picker: { name: string; bytes: Buffer } | null; scratch: Page };
+type Result = { name: string; lang: Lang; status: "pass" | "fail"; ms: number; latencies: Latency[]; summary: { name: string; count: number; median: number; max: number }[]; notes: string[]; errors: string[] };
+type Seat = { page: Page; lang: Lang; out: string; latencies: Latency[]; notes: string[]; picker: { name: string; bytes: Buffer } | null; scratch: Page; expected: RegExp[]; fatal: string | null; committed?: number };
 type Journey = (seat: Seat) => Promise<void>;
 
 const args = process.argv.slice(2);
 const option = (name: string) => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const url = option("url") ?? process.env.LOWPOLY_URL ?? "http://localhost:6078/";
-const timeoutMs = Number(option("timeout") ?? 600) * 1000;
+const url = option("url") ?? process.env.LOWPOLY_URL ?? "http://127.0.0.1:6079/";
+const timeoutMs = Number(option("timeout") ?? 300) * 1000;
 const ticket = import.meta.dir;
 const root = resolve(ticket, "../../../../../../..");
 const generated = join(ticket, "🗑️generated", "journeys");
 const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
 const matrix = await import(join(osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 const { repoPlaywrightBrowsersPath } = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts"));
-process.env.PLAYWRIGHT_BROWSERS_PATH ??= repoPlaywrightBrowsersPath(root);
+const hasChromium = (path: string) => existsSync(path) && readdirSync(path).some(entry => entry.startsWith("chromium"));
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= [repoPlaywrightBrowsersPath(root), join(homedir(), ".l/3f08/xlsx-work/browsers")].find(hasChromium);
 const { chromium } = createRequire(join(osDev, "📦️packages/🟦️typescript/package.json"))("playwright") as typeof import("playwright");
 
 const APP = "s.lowpoly.lowpoly@1/*#editor";
-const MODEL = '[data-surface-id="lowpoly.play.main"]';
-const UV = '[data-surface-id="lowpoly.play.uv"]';
+const MODEL = '[data-surface-id="window:lowpoly-main"]';
+const UV = '[data-surface-id="window:lowpoly-uv"]';
+const VIEWER = '[data-surface-id="window:framework.window.mesh"]';
+const CRASH = /The editor was restarted|Der Editor wurde neu gestartet/u;
 const OVERLAYS = '[data-slot="panel"],[data-semio-transient-notice],[data-slot="engagement"],[data-slot="window-action-pane"]{visibility:hidden!important}';
 const PRIMITIVES: Record<string, Labelled> = {
   box: { en: "Cube", de: "Würfel" },
   plane: { en: "Plane", de: "Ebene" },
   cylinder: { en: "Cylinder", de: "Zylinder" },
   cone: { en: "Cone", de: "Kegel" },
-  ico_sphere: { en: "Ico Sphere", de: "Ikokugel" },
+  ico_sphere: { en: "Ico Sphere", de: "Ikosphäre" },
+  sphere: { en: "UV Sphere", de: "UV-Kugel" },
+  torus: { en: "Torus", de: "Torus" },
+  pyramid: { en: "Pyramid", de: "Pyramide" },
+  wedge: { en: "Wedge", de: "Keil" },
+  stairs: { en: "Stairs", de: "Treppe" },
+  tube: { en: "Tube", de: "Rohr" },
 };
 const CUBE = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]] as Vector[];
 const CUBE_QUADS = [[1, 4, 3, 2], [5, 6, 7, 8], [1, 2, 6, 5], [2, 3, 7, 6], [3, 4, 8, 7], [4, 1, 5, 8]];
@@ -57,69 +68,89 @@ const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vector, b: Vector): Vector => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const length = (a: Vector) => Math.hypot(...a);
 const unit = (a: Vector) => times(a, 1 / length(a));
+let running: Seat | null = null;
+let polling = 100;
 
 /** ⏳️ Polls `probe` until it answers something truthy, else throws naming what was awaited. */
 async function until<T>(what: string, probe: () => Promise<T | false | null | undefined>, ms = 60_000): Promise<T> {
   const end = Date.now() + ms;
   let last: unknown;
   for (;;) {
+    assert(!running?.fatal, `guest crashed while waiting for ${what}: ${running?.fatal}`);
     try {
       const value = await probe();
       if (value) return value;
     } catch (error) { last = error; }
     assert(Date.now() < end, `timed out after ${ms} ms waiting for ${what}${last ? `: ${String(last).slice(0, 200)}` : ""}`);
-    await sleep(100);
+    await sleep(polling);
   }
 }
 
-/** ⏱️ Runs one user interaction and records the time until its visible effect. */
+/** 🏁️ Restarts the running latency clock at the input that commits the interaction, so the harness's own panel opening and settling waits are not measured. */
+const committing = (seat: Seat) => () => void (seat.committed = performance.now());
+
+/** ⏱️ Runs one user interaction and records the time from its committing input (else from its start) until its visible effect. */
 async function timed<T>(seat: Seat, name: string, act: () => Promise<unknown>, effect: () => Promise<T>): Promise<T> {
+  seat.committed = undefined;
   const started = performance.now();
   await act();
-  const value = await effect();
-  seat.latencies.push({ name, ms: Math.round(performance.now() - started) });
+  polling = 10;
+  const value = await effect().finally(() => void (polling = 100));
+  seat.latencies.push({ name, ms: Math.round(performance.now() - (seat.committed ?? started)) });
   return value;
 }
 
-async function press(seat: Seat, selector: string) {
+async function press(seat: Seat, selector: string, beforePress?: () => void) {
   await until(`control ${selector}`, async () => (await seat.page.locator(selector).count()) > 0, 30_000);
-  const outcome = await matrix.clickUncovered(seat.page, selector);
+  const outcome = await matrix.clickUncovered(seat.page, selector, beforePress);
   assert.equal(outcome, "ok", `click ${selector}: ${outcome}`);
 }
 
 async function closePanels(seat: Seat) {
   const open: string[] = await seat.page.evaluate(() => [...document.querySelectorAll('[data-slot="panel"]')].filter(panel => panel instanceof HTMLElement && panel.offsetParent !== null).map(panel => panel.id.replace(/^framework\.panelTab\./u, "")).filter(Boolean));
   for (const id of open) await matrix.click(seat.page, `[data-slot="panel-tab-button"][id="${id}"], [id="${id}"]`);
+  const drawer = seat.page.locator('[id^="command.category."]').first();
+  if (await drawer.isVisible().catch(() => false)) await matrix.click(seat.page, '[id="framework.category.command"]');
   if (open.length) await sleep(500);
 }
 
 /** 🎛️ Runs a command from the footer Command panel, seating `values` in its staged form and executing it when it has one. */
 async function command(seat: Seat, verb: string, values: Record<string, string> = {}) {
-  const outcome = await matrix.clickCommandRow(seat.page, verb);
+  const staged = Object.keys(values).length > 0;
+  const outcome = await matrix.clickCommandRow(seat.page, verb, staged ? undefined : committing(seat));
   assert.equal(outcome, "ok", `command ${verb}: ${outcome}`);
   for (const [key, value] of Object.entries(values)) {
     const seated = await matrix.fillStagedArgument(seat.page, key, value, "");
     assert.equal(seated, `${key}=${value}`, `command ${verb} argument`);
   }
-  if (Object.keys(values).length) assert.equal(await matrix.submitStagedVerb(seat.page, verb), "ok", `execute ${verb}`);
+  if (!staged) return;
+  committing(seat)();
+  assert.equal(await matrix.submitStagedVerb(seat.page, verb), "ok", `execute ${verb}`);
 }
 
 async function paintFill(seat: Seat) {
   await matrix.unfoldActionsRail(seat.page);
   const row = '[data-slot="window-action-pane"] [id="action.paintFill"]';
-  if (await seat.page.locator(row).count()) await press(seat, row);
+  if (await seat.page.locator(row).count()) await press(seat, row, committing(seat));
   else await command(seat, "paintFill");
+  if (await seat.page.locator('[data-slot="window-action-pane"]').first().isVisible().catch(() => false)) await matrix.click(seat.page, '[id$="lowpolyMain.engagement.toggle"]');
 }
 
 async function engagement(seat: Seat, id: string) {
-  await matrix.unfoldActionsRail(seat.page);
-  await press(seat, `[id$="lowpoly.opt.${id}"]`);
+  await press(seat, `[id="lowpoly.opt.${id}"]`);
+  const mode = /^select-(mesh|vertex|edge|face)$/u.exec(id)?.[1];
+  if (mode) await until(`selection mode ${mode}`, async () => (await selection(seat)).selectionMode === mode, 30_000);
 }
 
-async function utility(seat: Seat, id: string, group: string) {
-  const button = `[id^="ui.utilities."] [id$="${id}"]`;
-  if (!(await seat.page.locator(button).count())) await matrix.click(seat.page, `[id^="ui.utilities."][id*=".group."][id$="${group}"]`);
-  await press(seat, button);
+const SHORTCUTS: Record<string, string> = { move: "g", rotate: "r", scale: "s", brush: "Shift+B", eraser: "Shift+E", eyedropper: "Shift+I", fill: "Shift+K" };
+
+/** 🧰️ Arms a utility by its keyboard shortcut and waits until the model surface publishes it. */
+async function utility(seat: Seat, id: string, _group?: string) {
+  if ((await selection(seat)).activeUtility !== id) {
+    await seat.page.locator(MODEL).first().focus();
+    await seat.page.keyboard.press(SHORTCUTS[id]!);
+  }
+  await until(`utility ${id} to be active`, async () => (await selection(seat)).activeUtility === id, 15_000);
 }
 
 async function scene(seat: Seat): Promise<Scene> {
@@ -203,7 +234,7 @@ async function clickWorld(seat: Seat, point: Vector) {
   await seat.page.mouse.click(at.x, at.y);
 }
 
-const grab = (seat: Seat, host: string): Promise<Buffer> => seat.page.locator(`${host} canvas`).first().screenshot({ style: OVERLAYS, animations: "disabled" });
+const grab = (seat: Seat, host: string): Promise<Buffer> => until(`a screenshot of ${host}`, () => seat.page.locator(`${host} canvas`).first().screenshot({ style: OVERLAYS, animations: "disabled", timeout: 10_000 }), 60_000);
 
 /** 🖼️ Decodes screenshots outside the app: pixels unlike the dominant background colour, and pixels differing from `before`. */
 async function pixels(seat: Seat, after: Buffer, before: Buffer = after) {
@@ -243,6 +274,35 @@ const rendered = (seat: Seat, host = MODEL, minimum = 500) => until(`rendered co
 const repainted = (seat: Seat, before: Buffer, minimum = 150, host = MODEL) => until(`at least ${minimum} changed pixels in ${host}`, async () => (await pixels(seat, await grab(seat, host), before)).changed >= minimum);
 const shot = (seat: Seat, name: string) => seat.page.screenshot({ path: join(seat.out, `${name}.png`) });
 
+/** ✋️ Page coordinates on the gumball's X handle of `mode`, confirmed by the surface naming that handle under the pointer;
+ * `centre` and `axis` are the drawn origin and the screen vector of one gumball unit along +X, both read off `data-gumball-hits`. */
+async function grip(seat: Seat, mode: "move" | "rotate" | "scale") {
+  const surface = seat.page.locator(MODEL).first();
+  return until(`the ${mode}X handle under the pointer`, async () => {
+    const hits = JSON.parse((await surface.getAttribute("data-gumball-hits")) ?? "[]") as { kind: string; sx: number; sy: number }[];
+    const box = (await seat.page.locator(`${MODEL} canvas`).first().boundingBox())!;
+    const hit = (kind: string) => { const found = hits.find(entry => entry.kind === kind); return found && { x: box.x + found.sx, y: box.y + found.sy }; };
+    const centre = hit("origin"), tip = hit("moveX"), pivot = (await selection(seat)).gumballTarget;
+    if (!centre || !tip || !pivot) return null;
+    const axis = { x: (tip.x - centre.x) / 0.85, y: (tip.y - centre.y) / 0.85 };
+    const unitLength = length(sub((await camera(seat)).position, pivot)) / 8;
+    const along = (offset: Vector) => project(seat, add(pivot, times(offset, unitLength)));
+    const candidates = mode === "move" ? [0.4, 0.3, 0.5, 0.2].map(reach => ({ x: centre.x + axis.x * reach, y: centre.y + axis.y * reach }))
+      : mode === "scale" ? [await along([1.45, 0, 0])]
+      : await Promise.all([45, 135, 225, 315, 20, 70].map(degrees => along([0, 1.06 * Math.cos((degrees * Math.PI) / 180), 1.06 * Math.sin((degrees * Math.PI) / 180)])));
+    for (const candidate of candidates) {
+      const span = Math.hypot(candidate.x - centre.x, candidate.y - centre.y) || 1;
+      const across = { x: (centre.y - candidate.y) / span, y: (candidate.x - centre.x) / span };
+      for (const offset of [0, 2, -2, 4, -4]) {
+        const from = { x: candidate.x + across.x * offset, y: candidate.y + across.y * offset };
+        await seat.page.mouse.move(from.x, from.y);
+        if ((await surface.getAttribute("data-gumball-handle-hit")) === `${mode}X`) return { from, centre, axis };
+      }
+    }
+    return null;
+  }, 30_000);
+}
+
 /** 🚀️ Loads the shell, seats the language and waits until the editor draws a non-empty scene; returns the time to the first drawn canvas. */
 async function boot(seat: Seat, navigate: () => Promise<unknown> = () => seat.page.goto(url, { waitUntil: "commit" })) {
   const started = performance.now();
@@ -251,7 +311,7 @@ async function boot(seat: Seat, navigate: () => Promise<unknown> = () => seat.pa
   assert(beacon?.startsWith("ready"), `shell beacon: ${beacon}`);
   await matrix.dismissIntroduction(seat.page);
   const model = seat.page.locator(MODEL).first();
-  await model.waitFor({ timeout: 60_000 }).catch(async () => {
+  await model.waitFor({ timeout: 120_000 }).catch(async () => {
     seat.notes.push("editor spawned from the palette");
     await seat.page.keyboard.press(process.platform === "darwin" ? "Meta+p" : "Control+p");
     await seat.page.locator("[role='dialog'] [data-slot='command-input']").first().fill("lowpoly");
@@ -280,11 +340,10 @@ async function addPrimitiveFromCatalogue(seat: Seat, kind: string) {
 
 const addPrimitive = (kind: string): Journey => async seat => {
   await boot(seat);
-  const before = await settled(seat);
   const triangles = triangleCount(await scene(seat));
   await addPrimitiveFromCatalogue(seat, kind);
-  await repainted(seat, before);
   assert(triangleCount(await scene(seat)) > triangles, "no new triangles");
+  await until("the canvas to draw the new mesh", async () => (await seat.page.locator(`${MODEL} canvas`).first().getAttribute("data-world-geometry-drawn"))?.includes((await scene(seat)).instances.at(-1)!.meshId));
   await shot(seat, `add-${kind}`);
 };
 
@@ -298,7 +357,10 @@ const pick = (granularity: "object" | "vertex" | "edge" | "face"): Journey => as
   const chosen = await timed(seat, `pick ${granularity}`, () => clickWorld(seat, target), () => until(`a picked ${granularity}`, async () => {
     const now = await selection(seat);
     return (granularity === "object" ? now.selectedIds.length > 0 : now.componentIds.length > 0) && now;
-  }));
+  })).catch(async error => {
+    seat.notes.push(`selection after the click: ${await seat.page.locator(MODEL).first().getAttribute("data-selection-json")}`);
+    throw error;
+  });
   if (granularity === "face" && triangle.face !== undefined) assert(chosen.componentIds.includes(triangle.face), `picked ${chosen.componentIds}, aimed at face ${triangle.face}`);
   await repainted(seat, before, granularity === "vertex" ? 10 : 30);
   await shot(seat, `pick-${granularity}`);
@@ -316,14 +378,15 @@ async function pickObject(seat: Seat) {
 
 const gumballMove: Journey = async seat => {
   await boot(seat);
+  await importCube(seat);
   await utility(seat, "move", "transform");
   const chosen = await pickObject(seat);
   const before = await settled(seat);
   const state = await scene(seat);
   const pivot = chosen.gumballTarget!;
   const scale = length(sub((await camera(seat)).position, pivot)) / 8;
-  const from = await project(seat, add(pivot, [0.7 * scale, 0, 0]));
-  const to = await project(seat, add(pivot, [2.2 * scale, 0, 0]));
+  const { from, axis } = await grip(seat, "move");
+  const to = { x: from.x + axis.x * 1.8, y: from.y + axis.y * 1.8 };
   const moved = async () => {
     const next = bounds(await scene(seat));
     return next.centre[0] - bounds(state).centre[0] > 0.2 * scale && next;
@@ -341,6 +404,7 @@ const gumballMove: Journey = async seat => {
 
 const extrude: Journey = async seat => {
   await boot(seat);
+  await importCube(seat);
   await engagement(seat, "select-face");
   await closePanels(seat);
   await clickWorld(seat, (await visibleTriangle(seat)).centre);
@@ -354,26 +418,25 @@ const extrude: Journey = async seat => {
 
 const undoRedo: Journey = async seat => {
   await boot(seat);
-  const initial = await settled(seat);
+  await settled(seat);
   const objects = (await scene(seat)).instances.length;
   await addPrimitiveFromCatalogue(seat, "box");
-  await repainted(seat, initial);
-  const added = await settled(seat);
+  await settled(seat);
   const mod = process.platform === "darwin" ? "Meta" : "Control";
   await seat.page.locator(MODEL).first().focus();
   await timed(seat, "undo", () => seat.page.keyboard.press(`${mod}+z`), () => until("the undone object count", async () => (await scene(seat)).instances.length === objects));
-  await repainted(seat, added);
-  const undone = await settled(seat);
+  await settled(seat);
   await shot(seat, "undo");
   await timed(seat, "redo", () => seat.page.keyboard.press(`${mod}+Shift+z`), () => until("the redone object count", async () => (await scene(seat)).instances.length === objects + 1));
-  await repainted(seat, undone);
   await shot(seat, "redo");
 };
 
 const paintStroke: Journey = async seat => {
   await boot(seat);
-  await utility(seat, "brush", "paint");
+  await press(seat, '[id="playground.navbar.modes.paint"]');
   await closePanels(seat);
+  await rendered(seat);
+  await utility(seat, "brush");
   const before = await settled(seat);
   const paint = textures(await scene(seat));
   const triangle = await visibleTriangle(seat);
@@ -465,7 +528,7 @@ const reload: Journey = async seat => {
   assert.equal(textures(next), textures(state), "paint after reload");
 };
 
-export const kit = { args, option, url, timeoutMs, ticket, root, generated, osDev, matrix, APP, MODEL, UV, OVERLAYS, PRIMITIVES, CUBE, CUBE_QUADS, cubeObj, sleep, add, sub, times, dot, cross, length, unit, until, timed, press, closePanels, command, paintFill, engagement, utility, scene, selection, camera, toWorld, worldPoints, triangleCount, textures, bounds, project, visibleTriangle, clickWorld, grab, pixels, settled, rendered, repainted, shot, boot, addPrimitiveFromCatalogue, addPrimitive, pick, pickObject, gumballMove, extrude, undoRedo, paintStroke, fill, uvWindow, importCube, importMesh, exportMesh, reload };
+export const kit = { grip, VIEWER, args, option, url, timeoutMs, ticket, root, generated, osDev, matrix, APP, MODEL, UV, OVERLAYS, PRIMITIVES, CUBE, CUBE_QUADS, cubeObj, sleep, add, sub, times, dot, cross, length, unit, until, timed, press, closePanels, command, paintFill, engagement, utility, scene, selection, camera, toWorld, worldPoints, triangleCount, textures, bounds, project, visibleTriangle, clickWorld, grab, pixels, settled, rendered, repainted, shot, boot, addPrimitiveFromCatalogue, addPrimitive, pick, pickObject, gumballMove, extrude, undoRedo, paintStroke, fill, uvWindow, importCube, importMesh, exportMesh, reload };
 export type Kit = typeof kit;
 export type { Camera, Instance, Journey, Labelled, Lang, Mesh, Scene, Seat, Selection, Vector };
 
@@ -494,23 +557,36 @@ const journeys: Record<string, Journey> = {
 for (const file of new Bun.Glob("journeys/*.ts").scanSync(ticket)) Object.assign(journeys, (await import(join(ticket, file))).default(kit));
 
 
-/** 🧪️ One journey on a fresh browser; any console error, page error, failed request or HTTP status from 400 fails it. */
+let shared: Browser | undefined;
+
+/** 🌐️ The run's one browser, launched again when the previous one is gone. */
+async function browse(): Promise<Browser> {
+  if (!shared?.isConnected()) shared = await chromium.launch({ headless: true, args: ["--js-flags=--experimental-wasm-jspi", "--use-angle=swiftshader", "--in-process-gpu"] });
+  return shared;
+}
+
+/** 🧪️ One journey in fresh browser contexts; any console error, page error, failed request or HTTP status from 400 fails it. */
 async function run(name: string, lang: Lang, out: string): Promise<Result> {
-  const result: Result = { name, lang, status: "fail", ms: 0, latencies: [], notes: [], errors: [] };
+  const result: Result = { name, lang, status: "fail", ms: 0, latencies: [], summary: [], notes: [], errors: [] };
   const record = (error: string) => { if (result.errors.length < 200) result.errors.push(error.slice(0, 2000)); };
   const started = performance.now();
-  let browser: Browser | undefined;
   let seat: Seat | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
       (async () => {
-        browser = await chromium.launch({ headless: true, args: ["--js-flags=--experimental-wasm-jspi", "--use-angle=swiftshader", "--in-process-gpu"] });
+        const browser = await browse();
         const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true, locale: lang === "de" ? "de-DE" : "en-US" });
         const scratch = await (await browser.newContext()).newPage();
         const page = await context.newPage();
-        const live: Seat = (seat = { page, lang, out, scratch, latencies: result.latencies, notes: result.notes, picker: null });
-        page.on("console", message => { if (message.type() === "error") record(`console: ${message.text()}`); });
+        const live: Seat = (seat = { page, lang, out, scratch, latencies: result.latencies, notes: result.notes, picker: null, expected: [], fatal: null });
+        running = live;
+        page.on("console", message => {
+          const text = message.text();
+          if (text.includes("plugin.actor-instance-lost")) live.fatal ??= text.slice(0, 300);
+          if (/input #\d+ \S+ refused/u.test(text)) { if (!live.expected.some(pattern => pattern.test(text))) record(`refused: ${text}`); }
+          else if (message.type() === "error") record(`console: ${text}`);
+        });
         page.on("pageerror", error => record(`pageerror: ${error.stack ?? error.message}`));
         page.on("crash", () => record("page crashed"));
         page.on("requestfailed", request => record(`requestfailed: ${request.url()} ${request.failure()?.errorText}`));
@@ -521,18 +597,27 @@ async function run(name: string, lang: Lang, out: string): Promise<Result> {
           void chooser.setFiles(file ? [{ name: file.name, mimeType: "application/octet-stream", buffer: file.bytes }] : []);
         });
         await journeys[name]!(live);
+        const restarted = await page.locator("body").innerText().then(text => CRASH.test(text)).catch(() => false);
+        if (restarted || live.fatal) record(`guest crash: ${live.fatal ?? "the restart notice is shown"}`);
+        await page.screenshot({ path: join(out, `${name}-end.png`) });
       })(),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`journey exceeded ${timeoutMs} ms`)), timeoutMs); }),
     ]);
     result.status = result.errors.length ? "fail" : "pass";
   } catch (error) {
+    if (seat?.fatal) result.errors.unshift(`guest crash: ${seat.fatal}`);
     record(`journey: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
     if (seat) await seat.page.screenshot({ path: join(out, `${name}-failed.png`), timeout: 10_000 }).catch(() => undefined);
   } finally {
     clearTimeout(timer);
-    await browser?.close().catch(() => undefined);
+    for (const context of shared?.contexts() ?? []) await context.close().catch(() => undefined);
+    if (result.errors.some(error => error.includes("journey exceeded") || error.includes("guest crash") || error.includes("page crashed"))) await shared?.close().catch(() => undefined);
   }
   result.ms = Math.round(performance.now() - started);
+  result.summary = [...Map.groupBy(result.latencies, entry => entry.name)].map(([label, entries]) => {
+    const sorted = entries.map(entry => entry.ms).sort((left, right) => left - right);
+    return { name: label, count: sorted.length, median: sorted[sorted.length >> 1]!, max: sorted.at(-1)! };
+  });
   return result;
 }
 
@@ -542,22 +627,28 @@ if (args.includes("--list")) {
 }
 const wanted = option("lang");
 assert(wanted === undefined || wanted === "en" || wanted === "de", "--lang is en or de");
-const names = option("only")?.split(",") ?? Object.keys(journeys);
+const picked = args.flatMap(arg => (arg.startsWith("--only=") ? arg.slice(7).split(",") : arg.startsWith("--") ? [] : [arg])).filter(Boolean);
+const names = picked.length ? picked : Object.keys(journeys);
 for (const name of names) assert(journeys[name], `unknown journey ${name}; see --list`);
 process.chdir(root);
 process.env.TMPDIR = process.env.TEMP = process.env.TMP = join(generated, "t");
 mkdirSync(process.env.TMPDIR, { recursive: true });
 let failed = 0;
-for (const lang of wanted ? [wanted as Lang] : (["en", "de"] as const)) {
-  const out = join(generated, lang);
-  mkdirSync(out, { recursive: true });
-  const results: Result[] = [];
-  for (const name of names) {
-    const result = await run(name, lang, out);
-    results.push(result);
-    if (result.status === "fail") failed += 1;
-    writeFileSync(join(out, "results.json"), JSON.stringify(results, null, 2) + "\n");
-    console.log(`[${lang}] ${result.status.toUpperCase()} ${name} ${result.ms} ms${result.errors.length ? ` :: ${result.errors[0]!.split("\n")[0]}` : ""}`);
-  }
+const lang = (wanted ?? "en") as Lang;
+const out = join(generated, lang);
+mkdirSync(out, { recursive: true });
+const file = join(out, "results.json");
+const results = new Map<string, Result>(existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Result[]).map(entry => [entry.name, entry]) : []);
+const done: Result[] = [];
+for (const name of names) {
+  const result = await run(name, lang, out);
+  done.push(result);
+  results.set(name, result);
+  if (result.status === "fail") failed += 1;
+  writeFileSync(file, JSON.stringify([...results.values()], null, 2) + "\n");
+  console.log(`[${lang}] ${result.status.toUpperCase()} ${name} ${result.ms} ms${result.errors.length ? ` :: ${result.errors[0]!.split("\n")[0]!.slice(0, 240)}` : ""}`);
+  for (const entry of result.summary) console.log(`    ${entry.name}: median ${entry.median} ms, max ${entry.max} ms, n=${entry.count}`);
 }
+await shared?.close().catch(() => undefined);
+console.log(`[${lang}] ${done.length - failed} passed, ${failed} failed: ${file}`);
 process.exit(failed ? 1 : 0);

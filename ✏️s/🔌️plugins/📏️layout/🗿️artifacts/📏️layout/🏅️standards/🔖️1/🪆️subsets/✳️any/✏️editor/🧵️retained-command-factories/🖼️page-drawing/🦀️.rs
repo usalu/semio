@@ -24,10 +24,10 @@ fn add_demand(a:RetirementDemand,b:RetirementDemand)->Result<RetirementDemand,Va
 pub(super) type PageCommandSource=RetainedCloneSource<PatchPage>;
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-pub(super) struct PageDrawingOwners{pub output:Option<Emit<LayoutMutation,LayoutConfigMutation>>,pub preparation:Option<ChildEmitPreparation>,pub mutation:Option<DrawingMutation>,pub authority:Option<OriginalChildEditorCommandAuthority>,pub qualifier:Option<OriginalChildEditorCommandCursor>,pub lookup:Option<OriginalChildMemberLookup>,pub drawing:Option<OriginalPageDrawingSource>,pub command:Option<PageCommandSource>,pub staged:Option<StagedSourceAdmission<PatchPage,PatchPage>>}
+pub(super) struct PageDrawingOwners{pub output:Option<Emit<LayoutMutation,LayoutConfigMutation>>,pub preparation:Option<ChildEmitPreparation>,pub mutation:Option<DrawingMutation>,pub authority:Option<OriginalChildEditorCommandAuthority>,pub qualifier:Option<OriginalChildEditorCommandCursor>,pub lookup:Option<OriginalChildMemberLookup>,pub drawing:Option<OriginalPageDrawingSource>,pub command:Option<PageCommandSource>,pub staged:Option<StagedSourceAdmission<PatchPage,PatchPage>>,pub holding:Option<semio_s_artifact_layout_layout_engine::frame_holding::FrameHoldingWork>}
 pub(super) struct PageDrawingWork{pub owners:ControlledRetirement<PageDrawingOwners>,pub closing:bool,pub qualified:bool}
 impl PageDrawingWork{
- pub fn new()->Self{Self{owners:ControlledRetirement::retain(PageDrawingOwners{output:None,preparation:None,mutation:None,authority:None,qualifier:None,lookup:None,drawing:None,command:None,staged:None}),closing:false,qualified:false}}
+ pub fn new()->Self{Self{owners:ControlledRetirement::retain(PageDrawingOwners{output:None,preparation:None,mutation:None,authority:None,qualifier:None,lookup:None,drawing:None,command:None,staged:None,holding:None}),closing:false,qualified:false}}
  pub fn active(&self)->bool{self.owners.original().is_some_and(|owners|owners.command.is_some())}
  pub fn receive(&mut self,command:&mut LayoutCommand,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
   let LayoutCommand::PatchPage(payload)=command else{return Ok(true)};

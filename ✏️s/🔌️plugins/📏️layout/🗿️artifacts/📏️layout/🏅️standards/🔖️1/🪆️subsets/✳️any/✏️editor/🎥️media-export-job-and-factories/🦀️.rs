@@ -231,5 +231,6 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutExportJobFactory {
         ArtifactToolPublicationContract { tool_id: "exportIdml", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "exportDxf", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "exportDwg", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "exportJson", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
     ];
 }

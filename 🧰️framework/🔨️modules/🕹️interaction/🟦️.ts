@@ -188,6 +188,27 @@ export type SelectionInput = {
 
 const dedupPreservingOrder = (ids: readonly string[]): string[] => [...new Set(ids)];
 
+/** 🙋️ The granularity a pick names to reach one member of a closed group instead of the whole group. */
+export const MEMBER_GRANULARITY = "member";
+
+/**
+ * 🫂️ The targets of a pick over closed groups (`groups`: id → group key; an id that is not listed stands alone) — the TS
+ * twin of Rust's `closed_group_targets`: a picked member stands for its whole group, the picked id last so it stays the
+ * anchor. Range and member picks are taken as they are. An inverting pick turns a group as one.
+ */
+export const closedGroupTargets = (groups: Readonly<Record<string, string>>, current: readonly string[], input: SelectionInput): readonly InteractionTarget[] => {
+  if (input.merge === "range") return input.targets;
+  const selected = new Set(current);
+  return input.targets.flatMap((target) => {
+    const key = target.granularity === MEMBER_GRANULARITY ? undefined : groups[target.id];
+    const members = key === undefined ? [] : Object.keys(groups)
+      .filter((id) => groups[id] === key && id !== target.id && (input.merge !== "invertive" || selected.has(id) === selected.has(target.id)))
+      .sort()
+      .map((id) => ({ granularity: target.granularity, id }));
+    return [...members, target];
+  });
+};
+
 /**
  * ➡️ Computes the next `DomainSelection` for one domain — the TS twin of Rust's `next_selection`,
  * itself the generalization of Tree's `getTreeNextSelectionState`

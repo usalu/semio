@@ -10,6 +10,9 @@ type Walk = { outputs: Map<string, Dict>; inputs: Map<string, Dict>; parked: Set
 
 class Refused extends Error {}
 
+/** 💤️ The answers that are quiet because a node is disabled: passed on as they are, never caught and never an item failure. */
+const quiet = new WeakSet<object>();
+
 const isDict = (value: Value): value is Dict => typeof value === "object" && value !== null && !Array.isArray(value);
 const scalar = (value: Value): Value => (isDict(value) ? value["value"] : value);
 const failure = (output: Dict): string | undefined => {
@@ -94,11 +97,17 @@ class Interpreter {
     const wires = tree.edges.filter((edge) => edge[1] === node.id);
     let input: Dict = {};
     let refused: Dict | undefined;
+    if (node.params["$disabled"] === true) {
+      const output = { error: `node \`${node.id}\` is disabled`, source: node.id };
+      quiet.add(output);
+      walk.inputs.set(node.id, {});
+      return void walk.outputs.set(node.id, output);
+    }
     for (const [from, , fromPort = "", toPort = ""] of wires) {
       if (walk.parked.has(from!)) return void walk.parked.add(node.id);
       const source = walk.outputs.get(from!)!;
       const message = failure(source);
-      if (message !== undefined && catching[node.kind] === toPort) {
+      if (message !== undefined && !quiet.has(source) && catching[node.kind] === toPort) {
         input[toPort] = caught(from!, source, message);
         continue;
       }
@@ -216,14 +225,14 @@ class Interpreter {
           if (nested) {
             if (level >= 8) return `${inner}lists are mapped at most 8 levels deep`;
             const answer = map(body, level + 1, inner);
-            if (typeof answer === "string") return answer;
+            if (typeof answer === "string" || quiet.has(answer)) return answer;
             for (const result of results) columns[result]![row] = answer[result];
             continue;
           }
           runs += 1;
           const answer = run(body);
           if (answer === "parked") parked = true;
-          else if ("failed" in answer) return `${inner}${answer.message}`;
+          else if ("failed" in answer) return quiet.has(answer.failed) ? answer.failed : `${inner}${answer.message}`;
           else for (const result of results) columns[result]![row] = answer.values[result];
         }
         return columns;

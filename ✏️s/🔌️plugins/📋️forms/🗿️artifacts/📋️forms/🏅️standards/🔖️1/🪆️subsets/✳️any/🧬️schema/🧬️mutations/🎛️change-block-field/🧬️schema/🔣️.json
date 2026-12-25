@@ -3561,6 +3561,332 @@
           "de": "Alternativtext"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "blockId",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeBlockField"
+        },
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Question",
+              "de": "Frage"
+            },
+            "description": {
+              "en": "The question whose field this mutation sets.",
+              "de": "Die Frage, deren Feld diese Mutation setzt."
+            },
+            "ref": {
+              "kind": "question",
+              "domain": "fields",
+              "granularity": "field"
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "field": {
+          "const": "expression",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Field",
+              "de": "Feld"
+            },
+            "description": {
+              "en": "The question field this mutation sets.",
+              "de": "Das Fragenfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Expression"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Formula",
+              "de": "Formel"
+            },
+            "group": "condition",
+            "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "expression",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Expression"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Formula",
+          "de": "Formel"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "blockId",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeBlockField"
+        },
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Question",
+              "de": "Frage"
+            },
+            "description": {
+              "en": "The question whose field this mutation sets.",
+              "de": "Die Frage, deren Feld diese Mutation setzt."
+            },
+            "ref": {
+              "kind": "question",
+              "domain": "fields",
+              "granularity": "field"
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "field": {
+          "const": "score",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Field",
+              "de": "Feld"
+            },
+            "description": {
+              "en": "The question field this mutation sets.",
+              "de": "Das Fragenfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "points",
+                "correct"
+              ],
+              "properties": {
+                "points": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "x-semio-ui": {
+                    "widget": "stepper",
+                    "role": "value",
+                    "label": {
+                      "en": "Points",
+                      "de": "Punkte"
+                    },
+                    "group": "behavior",
+                    "order": 10
+                  }
+                },
+                "correct": {
+                  "x-semio-ui": {
+                    "role": "value",
+                    "label": {
+                      "en": "Correct answer",
+                      "de": "Richtige Antwort"
+                    },
+                    "group": "behavior",
+                    "order": 20
+                  }
+                }
+              }
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Quiz score",
+              "de": "Quizwertung"
+            },
+            "group": "condition",
+            "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "score",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "points",
+                    "correct"
+                  ],
+                  "properties": {
+                    "points": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000,
+                      "x-semio-ui": {
+                        "widget": "stepper",
+                        "role": "value",
+                        "label": {
+                          "en": "Points",
+                          "de": "Punkte"
+                        },
+                        "group": "behavior",
+                        "order": 10
+                      }
+                    },
+                    "correct": {
+                      "x-semio-ui": {
+                        "role": "value",
+                        "label": {
+                          "en": "Correct answer",
+                          "de": "Richtige Antwort"
+                        },
+                        "group": "behavior",
+                        "order": 20
+                      }
+                    }
+                  }
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Quiz score",
+          "de": "Quizwertung"
+        }
+      }
     }
   ],
   "$defs": {
@@ -4015,6 +4341,256 @@
             "label": {
               "en": "Contains",
               "de": "Enthält"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "add",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Add",
+              "de": "Addieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "subtract",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Subtract",
+              "de": "Subtrahieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "multiply",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Multiply",
+              "de": "Multiplizieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "divide",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Divide",
+              "de": "Dividieren"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "items"
+          ],
+          "properties": {
+            "kind": {
+              "const": "concat",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Expression"
+              },
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Conditions",
+                  "de": "Bedingungen"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Join text",
+              "de": "Text verbinden"
             }
           }
         }

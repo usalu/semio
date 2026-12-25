@@ -4,7 +4,7 @@ name = "semio-s-artifact-layout-card-image"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Layout card kind: PNG, JPEG and GIF pictures with fit, crop, flip, corners, opacity and grayscale"
+description = "Layout card kind: PNG, JPEG, GIF and WebP pictures with fit, crop, flip, corners, opacity and grayscale"
 
 [package.metadata.semio]
 role = "library"
@@ -23,4 +23,6 @@ semio-framework-pixels-image = { path = "../../../../../../../../../../../🧰�
 semio-framework-pixels-jpeg = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📦️packages/🦀️rust" }
 semio-framework-pixels-png = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📷️png/📦️packages/🦀️rust" }
 semio-framework-pixels-raster = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust" }
+semio-framework-pixels-decode-turn = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🎟️decode-turn/📦️packages/🦀️rust" }
+semio-framework-pixels-webp = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🕸️webp/📥️decode/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }

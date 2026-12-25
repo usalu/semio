@@ -360,12 +360,24 @@ fn refusal(question: &FormQuestion, value: &DslValue) -> Refusal {
 
 /// ❓️ The first refusal of `value` as the answer to `question`.
 pub fn answer_error(question: &FormQuestion, value: &DslValue) -> Option<FormsAnswerError> {
+    if question.kind == "calculated" { return None; }
     refusal(question, value).map(|(code, bound)| FormsAnswerError { question_id: question.id.clone(), code: code.into(), bound })
+}
+
+/// 🧩️ Whether a host that offers the extension kinds `offered` can ask a question of `kind`; every built-in kind can be asked.
+pub fn is_askable(kind: &str, offered: &[String]) -> bool {
+    !crate::playbook::is_extension_block_kind(kind) || offered.iter().any(|offered| offered == kind)
 }
 
 /// 📄️ The refusals of the shown questions of one page; `values` are the effective answers.
 pub fn step_errors(step: &FormStep, values: &PlaybookValues) -> Vec<FormsAnswerError> {
     crate::playbook::visible_blocks(step, values).into_iter().filter_map(|question| answer_error(question, values.get(&question.id).unwrap_or(&DslValue::Null))).collect()
+}
+
+/// 🧩️ [`step_errors`] of a host that offers `offered`: a question it cannot ask never refuses anything. Availability is a property of
+/// the answering host and never of stored data, so committing a response does not consult it.
+pub fn step_errors_offered(step: &FormStep, values: &PlaybookValues, offered: &[String]) -> Vec<FormsAnswerError> {
+    crate::playbook::visible_blocks(step, values).into_iter().filter(|question| is_askable(&question.kind, offered)).filter_map(|question| answer_error(question, values.get(&question.id).unwrap_or(&DslValue::Null))).collect()
 }
 
 /// ➡️ Whether the page may be left forwards.

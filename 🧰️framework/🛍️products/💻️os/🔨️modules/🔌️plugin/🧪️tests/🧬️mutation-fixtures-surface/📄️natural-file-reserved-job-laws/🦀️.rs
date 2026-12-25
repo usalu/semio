@@ -34,6 +34,7 @@ fn surface_reserved_request(
         history: history.clone(),
         children: ChildContentView::EMPTY,
         raw_wire: Vec::new(),
+        extent: None,
         input: Some(ArtifactReservedToolInput::Media {
             port: NATURAL_FILE_PORT.into(),
             media: Media {

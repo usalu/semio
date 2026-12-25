@@ -14,7 +14,7 @@ use semio_plugin::{Emit, Fault, FaultCode, FaultOrigin, NoConfigMutation};
 
 /// 🚫️ The refusal of a gesture, with the sentence that explains it.
 pub fn refused(reason: Message) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("trinity.rewriting.gesture-refused"), reason.text(semio_ui_locale::Locale::En))
+    Fault::new(FaultOrigin::App, FaultCode::new(reason.refusal_code()), reason.text(semio_ui_locale::Locale::En))
 }
 
 /// 🎭️ A role by its wire name.
@@ -41,9 +41,11 @@ pub fn parameter_value(kind: ParameterKind, text: &str) -> Option<PropertyValue>
     }
 }
 
-/// ♟️ The strategy with one named field replaced; `None` for an unknown field or value.
-pub fn strategy_with(current: &RuleStrategy, field: &str, value: &str) -> Option<RuleStrategy> {
+/// ♟️ The strategy with one named field replaced; the refusal of an unknown field or value. A limit and the repetitions are
+/// whole numbers greater than zero, empty repetitions mean no bound.
+pub fn strategy_with(current: &RuleStrategy, field: &str, value: &str) -> Result<RuleStrategy, Message> {
     let mut next = current.clone();
+    let whole = || value.trim().parse::<u32>().ok().filter(|number| *number > 0).ok_or(Message::WholeNumber);
     match (field, value) {
         ("mode", "once") => next.mode = RuleMode::Once,
         ("mode", "all") => next.mode = RuleMode::All,
@@ -52,16 +54,23 @@ pub fn strategy_with(current: &RuleStrategy, field: &str, value: &str) -> Option
         ("dangling", "refuse") => next.dangling = RuleDangling::Refuse,
         ("injective", "true") => next.injective = true,
         ("injective", "false") => next.injective = false,
-        ("steps", number) => next.limits.steps = number.trim().parse().ok().filter(|limit| *limit > 0)?,
-        ("elements", number) => next.limits.elements = number.trim().parse().ok().filter(|limit| *limit > 0)?,
-        ("matches", number) => next.limits.matches = number.trim().parse().ok().filter(|limit| *limit > 0)?,
-        _ => return None,
+        ("steps", _) => next.limits.steps = whole()?,
+        ("elements", _) => next.limits.elements = whole()?,
+        ("matches", _) => next.limits.matches = whole()?,
+        ("times", _) if value.trim().is_empty() => next.times = None,
+        ("times", _) => next.times = Some(whole()?),
+        _ => return Err(Message::Unsupported),
     }
-    Some(next)
+    Ok(next)
 }
 
 fn targets<'a>(ids: &'a [String], selection: &'a [String]) -> &'a [String] {
     if ids.is_empty() { selection } else { ids }
+}
+
+/// 🎯️ The addressed elements, refused when there is none.
+fn some_targets<'a>(ids: &'a [String], selection: &'a [String]) -> Result<&'a [String], Message> {
+    Some(targets(ids, selection)).filter(|targets| !targets.is_empty()).ok_or(Message::SelectionEmpty)
 }
 
 fn role_parameters(state: &RewritingSnapshot, name: &str, kind: &str) -> Gesture {
@@ -82,49 +91,60 @@ fn role_parameters(state: &RewritingSnapshot, name: &str, kind: &str) -> Gesture
     Ok(vec![set_parameter_spec::set_parameter_spec::<RewriteRuleMutation>(ParameterSpec { name: name.to_owned(), kind, default })])
 }
 
+/// ↔️ The rule side an argument names; everything but `right` is the left one.
+fn side_of(side: &str) -> RuleSide {
+    if side == "right" { RuleSide::Right } else { RuleSide::Left }
+}
+
 /// 🌿️ A neighbour of `anchor` on the drawn side, placed to its right.
-fn connected(state: &RewritingSnapshot, anchor: &str, kind: &str) -> Gesture {
+fn connected(state: &RewritingSnapshot, side: RuleSide, anchor: &str, kind: &str) -> Gesture {
     let point = rule_positions(&state.rule, &state.rule_layout).get(anchor).copied().ok_or(Message::Unsupported)?;
-    rule_gestures::insert_connected(&state.rule, (anchor, ""), true, Some(kind), point.x + 220.0, point.y)
+    rule_gestures::insert_connected(&state.rule, side, (anchor, ""), true, Some(kind), point.x + 220.0, point.y)
 }
 
 /// 🧮️ The mutations of a rule verb over `state`; `selection` is the rule selection.
 pub fn rule_edit(state: &RewritingSnapshot, command: &Command, selection: &[String]) -> Gesture {
     let rule = &state.rule;
+    let one = |var: &'_ String| targets(if var.is_empty() { &[] } else { std::slice::from_ref(var) }, selection).first().cloned().ok_or(Message::SelectionEmpty);
     Ok(match command {
-        Command::AddRuleNode { kind } => {
+        Command::AddRuleNode { kind, side } => {
             let count = rule.nodes.len();
-            rule_gestures::insert_node(rule, Some(kind), (count % 4) as f64 * 220.0, (count / 4) as f64 * 160.0)
+            rule_gestures::insert_node(rule, side_of(side), Some(kind), (count % 4) as f64 * 220.0, (count / 4) as f64 * 160.0)
         }
-        Command::AddConnected { kind, ids } => connected(state, targets(ids, selection).iter().find(|id| rule.node(id).is_some()).ok_or(Message::Unsupported)?, kind)?,
-        Command::ConnectSelected { ids } => {
+        Command::AddConnected { kind, side, ids } => connected(state, side_of(side), some_targets(ids, selection)?.iter().find(|id| rule.node(id).is_some()).ok_or(Message::Unsupported)?, kind)?,
+        Command::ConnectSelected { side, ids } => {
             let nodes: Vec<&String> = targets(ids, selection).iter().filter(|id| rule.node(id).is_some()).collect();
             let [source, target] = nodes[..] else { return Err(Message::EdgeImpossible) };
-            rule_gestures::connect(rule, (source, ""), (target, ""))?
+            rule_gestures::connect(rule, side_of(side), (source, ""), (target, ""))?
         }
-        Command::SetRole { role, ids } => rule_gestures::set_role(rule, targets(ids, selection), role_of(role).ok_or(Message::Unsupported)?)?,
+        Command::SetRole { role, ids } => rule_gestures::set_role(rule, some_targets(ids, selection)?, role_of(role).ok_or(Message::Unsupported)?)?,
         Command::DeleteElements { side, ids } => {
-            let side = if side == "right" { RuleSide::Right } else { RuleSide::Left };
-            let (nodes, edges): (Vec<String>, Vec<String>) = targets(ids, selection).iter().cloned().partition(|id| rule.node(id).is_some());
+            let side = side_of(side);
+            let (nodes, edges): (Vec<String>, Vec<String>) = some_targets(ids, selection)?.iter().cloned().partition(|id| rule.node(id).is_some());
             rule_gestures::delete(rule, side, &nodes, &edges)?
         }
-        Command::RenameVariable { var, name } => rule_gestures::rename(rule, targets(std::slice::from_ref(var), selection).first().map_or("", String::as_str), name)?,
-        Command::ChangeKind { kind, ids } => rule_gestures::change_kind(rule, targets(ids, selection), kind),
-        Command::ToggleDirected { var } => rule_gestures::toggle_directed(rule, var)?,
-        Command::ToggleEnsure { var } => rule_gestures::toggle_ensure(rule, var)?,
-        Command::AddPort { var, name, direction } => rule_gestures::add_port(rule, var, name, match direction.as_str() {
+        Command::RenameVariable { var, name } => rule_gestures::rename(rule, &one(var)?, name)?,
+        Command::ChangeKind { kind, ids, after } => {
+            let change = if *after { rule_gestures::change_new_kind } else { rule_gestures::change_kind };
+            change(rule, some_targets(ids, selection)?, kind)
+        }
+        Command::ToggleDirected { var } => rule_gestures::toggle_directed(rule, &one(var)?)?,
+        Command::ToggleEnsure { var } => rule_gestures::toggle_ensure(rule, &one(var)?)?,
+        Command::AddPort { var, name, direction } => rule_gestures::add_port(rule, &one(var)?, name, match direction.as_str() {
             "in" => RulePortDirection::In,
             "out" => RulePortDirection::Out,
             _ => RulePortDirection::Undirected,
         })?,
-        Command::RemovePort { var, port } => rule_gestures::remove_port(rule, var, port)?,
+        Command::RemovePort { var, port } => rule_gestures::remove_port(rule, &one(var)?, port)?,
+        Command::SetPort { var, port, field, value } => rule_gestures::set_port(rule, &one(var)?, port, field, value)?,
         Command::SetAssignment { var, value } => {
             let (property, expression) = value.split_once('=').ok_or(Message::Unsupported)?;
-            rule_gestures::assign(rule, var, property, expression)?
+            rule_gestures::assign(rule, &one(var)?, property, expression)?
         }
-        Command::RemoveAssignment { var, property } => rule_gestures::assign(rule, var, property, "")?,
-        Command::SetCondition { value } => rule_gestures::set_condition(rule, value),
-        Command::SetStrategy { field, value } => rule_gestures::set_strategy(rule, strategy_with(&rule.strategy, field, value).ok_or(Message::Unsupported)?),
+        Command::RemoveAssignment { var, property } => rule_gestures::assign(rule, &one(var)?, property, "")?,
+        Command::SetCondition { group: None, value } => rule_gestures::set_condition(rule, value),
+        Command::SetCondition { group: Some(group), value } => rule_gestures::set_group_condition(rule, group, value)?,
+        Command::SetStrategy { field, value } => rule_gestures::set_strategy(rule, strategy_with(&rule.strategy, field, value)?),
         Command::SetParameter { name, value, .. } => {
             let Some(parameter) = rule.parameters.iter().find(|parameter| &parameter.name == name) else { return Ok(Vec::new()) };
             parameter_value(parameter.kind, value).filter(|parsed| state.parameter_bindings.get(name) != Some(parsed)).map(|parsed| change_parameter_binding::change_parameter_binding::<RewriteRuleMutation>(name.clone(), parsed)).into_iter().collect()

@@ -75,9 +75,7 @@ async fn multi_selection_inspector_titles_the_count() {
     let ids: Vec<&str> = working.building_objects.iter().take(3).map(|object| object.id.as_str()).collect();
     let json = forest_object_panel(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &ids);
     assert!(json.contains("3 Objects"), "{json}");
-    for id in ids {
-        assert!(json.contains(id));
-    }
+    assert!(json.contains(IDS_SECTION), "the ids are a section of their own, closed until it is opened: {json}");
 }
 
 #[semio_framework_async_macros::async_test]

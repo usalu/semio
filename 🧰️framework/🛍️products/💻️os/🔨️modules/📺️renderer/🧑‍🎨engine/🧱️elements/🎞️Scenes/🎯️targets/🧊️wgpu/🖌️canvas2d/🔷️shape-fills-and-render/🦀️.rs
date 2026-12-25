@@ -241,7 +241,7 @@ pub fn apply_canvas_framing(scene: &UiComponentSceneNode, bounds: Rect) -> bool 
 
 /// 🔤️ Hands the published edit to the canvas text field, which owns keyboard and pointer while it is open.
 fn sync_text_overlay(controller_id: &str, surface_id: &str, layers: &[CanvasLayer], viewport: &Viewport, inner: Rect, ctx: &mut FrameworkWidgetContext<'_>) {
-    let published = layers.iter().find(|layer| layer.role.as_deref() == Some("meta")).and_then(|layer| layer.text_edit.as_ref());
+    let published = layers.iter().filter(|layer| layer.role.as_deref() == Some("meta")).find_map(|layer| layer.text_edit.as_ref());
     let camera = [f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)];
     semio_renderer_wgpu_scene_state::canvas_text_sync(controller_id, surface_id, published, camera, [inner.x, inner.y, inner.w, inner.h].map(f64::from), ctx.input);
 }

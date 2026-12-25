@@ -1,0 +1,155 @@
+{
+ "item": 2,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "walls": {
+   "w1": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Line": {
+      "start": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "end": {
+       "x": 4.0,
+       "y": 0.0
+      }
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Wall"
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "pinElements",
+    "ids": [
+     "w1"
+    ],
+    "reason": "surveyed"
+   },
+   "outcome": "applied",
+   "diff": {
+    "pins": {
+     "w1": {
+      "entry": "Created",
+      "value": {
+       "reason": "surveyed"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "unpinElements",
+     "ids": [
+      "w1"
+     ]
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "moveElements",
+    "ids": [
+     "w1"
+    ],
+    "vector": {
+     "x": 1.0,
+     "y": 0.0
+    }
+   },
+   "outcome": "rejected",
+   "code": "Invariant"
+  },
+  {
+   "mutation": {
+    "mutation": "deleteElements",
+    "ids": [
+     "w1"
+    ]
+   },
+   "outcome": "rejected",
+   "code": "Invariant"
+  },
+  {
+   "mutation": {
+    "mutation": "pinElements",
+    "ids": [
+     "w1"
+    ],
+    "reason": "surveyed"
+   },
+   "outcome": "no-op",
+   "code": "NoOp"
+  },
+  {
+   "mutation": {
+    "mutation": "unpinElements",
+    "ids": [
+     "w1"
+    ]
+   },
+   "outcome": "applied",
+   "diff": {
+    "pins": {
+     "w1": {
+      "entry": "Deleted"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "pinElements",
+     "ids": [
+      "w1"
+     ],
+     "reason": "surveyed"
+    }
+   ]
+  }
+ ],
+ "inference": {
+  "pinned_after": []
+ }
+}

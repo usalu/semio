@@ -4,6 +4,7 @@ use super::*;
 use crate::editor::flow::editor_vocabulary::FLOW_LEVEL_SEPARATOR;
 use crate::editor::flow::cluster_ports::port_changes;
 use crate::editor::flow::commands::patch_flow_widgets::FUNCTION_MODE_LABELS;
+use crate::editor::flow::modes::edit::windows::main::widget_disabled;
 use semio_framework_artifact_flow_flow::function_mode;
 
 #[path = "📞️functions/🦀️.rs"]
@@ -25,6 +26,14 @@ pub fn function_widget_mode<'a>(source: &'a dyn semio_framework_artifact_flow_fl
         Widget::Neuron { id: found, neuron_kind, params, .. } if found.as_str() == id && neuron_kind.as_str() == semio_framework_artifact_flow_flow::neural::CALL_KIND => Some(function_mode(params)),
         _ => None,
     })
+}
+
+/// 📴️ The row that turns the nodes of `states` (id and whether it is off) off, or all of them on again.
+fn disable_item(view_state: &semio_plugin::ViewModel, states: &[(&str, bool)], action: &str, args: impl Fn(&[&str], &str) -> semio_framework_value::DslValue) -> ContextMenuItemSpec {
+    let all_off = states.iter().all(|(_, off)| *off);
+    let ids: Vec<&str> = states.iter().map(|(id, _)| *id).collect();
+    let (english, german) = if all_off { ("Enable", "Aktivieren") } else { ("Disable", "Deaktivieren") };
+    ContextMenuItemSpec { id: "toggle-disabled".into(), label: Some(semio_plugin::surface_name(view_state.locale, english, german).into()), checked: Some(all_off), action: Some(action.into()), args: Some(args(&ids, if all_off { "false" } else { "true" })), ..Default::default() }
 }
 
 /// 🪜️ The tree of the cluster `path` leads to; `None` for the document's own graph and for a path that names no cluster.
@@ -150,6 +159,11 @@ fn level_context_menu_items(registry: &AppActionRegistry, widgets: &[Widget], co
         let all_off = !ids.is_empty() && ids.iter().all(|id| config.preview_off_node_ids.contains(id));
         menu = menu.action("focusSelection").action("clearSelection").group("view", |group| group.item(preview_item(labels, &ids, all_off)));
     }
+    let states: Vec<(&str, bool)> = nodes.iter().filter_map(|id| tree.neurons.iter().find(|neuron| neuron.id == *id && neuron.kind != flow::neural::INPUT_KIND && neuron.kind != flow::neural::OUTPUT_KIND)).map(|neuron| (neuron.id.as_str(), flow::neural::disables(&neuron.params))).collect();
+    if !states.is_empty() {
+        let item = disable_item(view_state, &states, "nodeGraphEdit", |ids, value| semio_plugin::dsl_value!({ "path": path.to_vec(), "operations": ids.iter().map(|id| semio_plugin::dsl_value!({ "operation": "setNodeParam", "nodeId": id.to_string(), "key": "disabled", "value": value })).collect::<Vec<_>>() }));
+        menu = menu.group("actions", |group| group.item(item));
+    }
     menu.item(node_graph_delete_selection_spec(labels.delete_selection.as_str(), view_state, nodes, edges, NodeGraphDeleteDispatch::Direct)).build()
 }
 
@@ -218,6 +232,11 @@ pub fn flow_context_menu_items(registry: &AppActionRegistry, source: &dyn semio_
         menu = function_rows(menu, view_state, source.widgets(), &[], hit, hits.is_empty(), (config.camera.x, config.camera.y));
         if has_selection {
             menu = menu.action("focusSelection").action("clearSelection").group("view", |m| m.item(preview_item(labels, &nodes, all_preview_off)));
+        }
+        let states: Vec<(&str, bool)> = nodes.iter().filter_map(|id| widget_disabled(source.widgets(), id).map(|off| (id.as_str(), off))).collect();
+        if !states.is_empty() {
+            let item = disable_item(view_state, &states, "patchFlowWidgets", |ids, value| semio_plugin::dsl_value!({ "widgetIds": ids.iter().map(|id| id.to_string()).collect::<Vec<_>>(), "field": "disabled", "value": value }));
+            menu = menu.group("actions", |m| m.item(item));
         }
         menu.item(node_graph_delete_selection_spec(labels.delete_selection.as_str(), view_state, &nodes, &edges, NodeGraphDeleteDispatch::Direct)).build()
     }

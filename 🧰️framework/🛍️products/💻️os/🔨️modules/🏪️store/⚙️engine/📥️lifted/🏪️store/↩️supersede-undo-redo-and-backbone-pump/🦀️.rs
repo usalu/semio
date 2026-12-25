@@ -244,9 +244,9 @@ where
         self.commit_transition(transition, dependencies).await
     }
 
-    /// 🏁️ Commits a baseline checkpoint over the current head when no edit is pending, so a document without any checkpoint still has a history position to branch from.
-    pub(super) async fn commit_baseline_checkpoint(&mut self, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
-        let (transition, dependencies, _) = self.log.baseline_checkpoint_transition(identity)?;
+    /// 🏁️ Commits a baseline checkpoint over the current head when no edit is pending, so an unchanged document still has a history position to branch from or to be pinned at.
+    pub(super) async fn commit_baseline_checkpoint(&mut self, message: Option<String>, authors: Vec<Author>, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
+        let (transition, dependencies, _) = self.log.baseline_checkpoint_transition(message, authors, identity)?;
         self.commit_transition(transition, dependencies).await
     }
 

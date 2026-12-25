@@ -2,13 +2,13 @@
 //! model view shares, the box and lasso of an open drag, and the utilities that select, move, rotate and scale islands or paint.
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
-use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_window_action, utility_param_slider};
+use semio_s_artifact_lowpoly_lowpoly_kit::{framing::{UV_CAMERA_PARAM, UV_FIT_PARAM}, lowpoly_window_action, utility_param_slider};
+use semio_s_artifact_lowpoly_lowpoly_options::{self as options, select::SelectState};
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
-use semio_s_artifact_lowpoly_lowpoly_view::{utility_param_bool, utility_params_value};
-use crate::lowpoly_window_measures;
+use semio_s_artifact_lowpoly_lowpoly_view::{utility_param_bool, utility_params_value, MESH_INTERACTION_DOMAIN};
 use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_UV_CANVAS_EXTENT;
 use semio_framework_3d::mesh::{EdgeId, FaceId, HalfedgeMesh};
-use semio_plugin::{scene_surface, Canvas2dScene, PluginAssemblyError, SurfaceKind, UtilityRef, WindowEngagementSlot, WindowKindDefinition, WindowMeasure, WindowOptions};
+use semio_plugin::{scene_surface, Canvas2dScene, PluginAssemblyError, SurfaceKind, UtilityRef, WindowEngagement, WindowEngagementOption, WindowEngagementSlot, WindowKindDefinition, WindowMeasure, WindowOptions};
 use semio_ui_locale::LabelText;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -44,7 +44,7 @@ pub fn definition() -> WindowKindDefinition {
     }
 }
 
-/// 🎚️ The live chrome measures of this window: its own texture options and the set it shares with the Model window.
+/// 🎚️ The live chrome measures of this window: what acts on texture coordinates and the settings of the paint utilities.
 pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usize) -> Vec<WindowMeasure> {
     let params = utility_params_value(config);
     let toggle = |id: &str, icon: &str, label: LabelText, key: &str, default: bool| {
@@ -77,6 +77,7 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usi
             toggle("uv-stretch", "scaling", labels.uv_stretch, "uvStretch", false),
             toggle("uv-pixel-snap", "magnet", labels.uv_pixel_snap, "uvPixelSnap", false),
             toggle("uv-select-island", "box", labels.uv_select_island, "uvSelectIsland", false),
+            button("uv-fit", "maximize-2", labels.uv_fit, "cameraView", Some(("view", "fitUv"))),
         ]),
         group("uv-islands", labels.uv_islands, vec![
             button("uv-unwrap", "layout-grid", labels.uv_unwrap, "unwrapActive", None),
@@ -116,10 +117,48 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usi
             button("uv-distribute-v", "minus", labels.uv_distribute_v, "distributeUv", Some(("axis", "v"))),
         ]),
     ];
-    measures.extend(lowpoly_window_measures(config, labels, &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::default()));
+    measures.extend([options::paint_params_brush::measure(config, labels), options::paint_params_eraser::measure(config, labels), options::paint_params_fill::measure(config, labels)]);
     measures
 }
 //#endregion 🔖️Definition
+
+//#region 🔖️Engagement
+/// 🎛️ `shared`, the Model window's engagement, cut down to what acts on texture coordinates: the component granularity, islands,
+/// checker, pixel snap and fitting the view; its status line and the rows that end a running operation or job stay.
+pub fn engagement(shared: WindowEngagement, config: &LowpolyConfig, labels: &LowpolyLabels, select: &SelectState) -> WindowEngagement {
+    let params = utility_params_value(config);
+    let text = |key: &str, value: &str| (key.to_string(), semio_framework_value::DslValue::String(value.to_string()));
+    let option = |id: &str, icon: &str, label: LabelText, pressed: Option<bool>, action: &str, args: semio_framework_value::DslValue| WindowEngagementOption {
+        id: format!("lowpoly.opt.{id}"),
+        label: Some(label.into()),
+        icon_id: Some(icon.into()),
+        pressed,
+        disabled: None,
+        action: Some(lowpoly_window_action(action, Some(args))),
+    };
+    let granularity = |id: &str, icon: &str, label: LabelText| option(&format!("select-{id}"), icon, label, Some(select.granularity == id), "setInteractionGranularity", semio_framework_value::DslValue::object([text("domainId", MESH_INTERACTION_DOMAIN), text("granularityId", id)]));
+    let toggle = |id: &str, icon: &str, label: LabelText, key: &str| {
+        let pressed = utility_param_bool(&params, key, false);
+        option(id, icon, label, Some(pressed), "setUtilityParam", semio_framework_value::DslValue::object([text("key", key), ("value".to_string(), semio_framework_value::DslValue::Bool(!pressed))]))
+    };
+    WindowEngagement {
+        options: Some(vec![
+            granularity("vertex", "circle", labels.vertex),
+            granularity("edge", "minus", labels.edge),
+            granularity("face", "square", labels.face),
+            toggle("uv-island", "box", labels.uv_select_island, "uvSelectIsland"),
+            toggle("uv-checker", "grid-3x3", labels.uv_checker, "uvChecker"),
+            toggle("uv-pixel-snap", "magnet", labels.uv_pixel_snap, "uvPixelSnap"),
+            option("uv-fit", "maximize-2", labels.uv_fit, None, "cameraView", semio_framework_value::DslValue::object([text("view", "fitUv")])),
+        ]),
+        input: None,
+        control: None,
+        controls: None,
+        possible_engagements: shared.possible_engagements.map(|rows| rows.into_iter().filter(|row| row.shortcut.as_deref() == Some("escape")).collect()),
+        ..shared
+    }
+}
+//#endregion 🔖️Engagement
 
 //#region 🔖️Scene
 /// 🗺️ What the window shows: the active object's mesh (an open drag or typed transform already applied), the shared selection,
@@ -258,13 +297,24 @@ fn net(layers: &mut Vec<Value>, mesh: &HalfedgeMesh, window: &UvWindow<'_>, stre
     layers.extend(filled("uv-selected-vertices", held_dots, [0.98, 0.75, 0.14, 1.0]));
 }
 
+/// 🎥️ This user's pan and zoom of the view as `[x, y, zoom]`, `None` until the view was first moved.
+pub fn stored_camera(config: &LowpolyConfig) -> Option<[f64; 3]> {
+    let params = utility_params_value(config);
+    let values = params.get(UV_CAMERA_PARAM)?.as_array()?;
+    let mut numbers = values.iter().filter_map(Value::as_f64);
+    Some([numbers.next()?, numbers.next()?, numbers.next()?])
+}
+
 pub fn render(window: &UvWindow<'_>, labels: &LowpolyLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     if window.mesh.is_none() {
         return semio_plugin::built_text_node(labels.failed_uv.into()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "lowpoly uv window failed-load text admission failed"));
     }
     let half = f64::from(LOWPOLY_UV_CANVAS_EXTENT) * 0.5;
-    let framing = Some(semio_plugin::Canvas2dFraming { revision: 1, bounds: [-half, -half, half, half], padding: 16.0 });
-    scene_surface(LOWPOLY_PLAY_SURFACE_UV, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: Value::Array(layers(window)).to_string(), snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() }, labels.surface_uv.as_str(), None)
+    let camera = stored_camera(window.config);
+    let fitted = utility_params_value(window.config).get(UV_FIT_PARAM).and_then(Value::as_u64).unwrap_or(0) as u32;
+    let framing = camera.is_none().then_some(semio_plugin::Canvas2dFraming { revision: fitted.wrapping_add(1), bounds: [-half, -half, half, half], padding: 16.0 });
+    let [camera_x, camera_y, zoom] = camera.unwrap_or([0.0, 0.0, 1.0]);
+    scene_surface(LOWPOLY_PLAY_SURFACE_UV, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing, camera_x, camera_y, zoom, layers_json: Value::Array(layers(window)).to_string(), snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() }, labels.surface_uv.as_str(), None)
 }
 //#endregion 🔖️Scene
 

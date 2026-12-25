@@ -55,3 +55,16 @@ async fn a_started_tool_is_never_dormant_and_a_resting_one_is() {
     assert!(is_transition_event("cancel"));
     assert!(!is_transition_event("edit.fillet"), "a tool id is no transition");
 }
+
+/// 🎨️ An object still selected from the first group when the second one is taken does not join the second group.
+#[test]
+fn the_second_operand_group_never_holds_an_object_of_the_first() {
+    let records = |ids: &[&str]| DslValue::Array(ids.iter().map(|id| DslValue::object([("id".to_string(), DslValue::String((*id).to_string()))])).collect());
+    for (tool, [first, second]) in [("solid.booleanDifference", ["baseObjects", "cutterObjects"]), ("solid.booleanIntersection", ["firstSet", "secondSet"])] {
+        let mut session = start_session(tool, CadPaneId::Shape).expect("session");
+        session.context.0.insert(first.to_string(), records(&["box"]));
+        session.context.0.insert(second.to_string(), records(&["box", "ball"]));
+        assert_eq!(operand_groups(&session), Some([vec!["box".to_string()], vec!["ball".to_string()]]), "{tool}");
+    }
+    assert_eq!(operand_groups(&start_session("solid.booleanUnion", CadPaneId::Shape).expect("session")), None);
+}

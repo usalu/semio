@@ -1,0 +1,507 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts
+@@ -288,6 +288,7 @@
+  * folder's archive lacks: after a batch the program published, when the bind's first read found the folder empty, after
+  * batches another transport delivered were folded (once, when the folds in flight drain: N batches are one write) and
+  * after a read-back merge that left this replica ahead — never because a merge taught it only what the folder already held.
++ * A folder binding is suspended from the attach on, until the version on disk is known.
+  * Writes are single-flight with one trailing write, so the folder ends on the newest state. While the program does not
+  * hold the folder's document completely ({@link FolderArchivePersistenceV1.suspend}) nothing is written; a write asked for
+  * meanwhile is owed until {@link FolderArchivePersistenceV1.resume}. Corpus
+@@ -298,6 +299,7 @@
+   #folded = false;
+   #writable = true;
+   #owed = false;
++  #edited = false;
+ 
+   /** 💾️ `write` saves the program's current archive as the folder's content. */
+   constructor(write: () => Promise<void>) {
+@@ -315,7 +317,12 @@
+     return this.#writable;
+   }
+ 
+-  /** 🚫️ The program is about to take the folder's document, or failed to. */
++  /** ✏️ Whether the program changed its document while no write was allowed. */
++  get edited(): boolean {
++    return this.#edited;
++  }
++
++  /** 🚫️ The folder's version is not known yet, the program is about to take it, or failed to. */
+   suspend(): void {
+     this.#writable = false;
+   }
+@@ -328,13 +335,16 @@
+     return this.#save();
+   }
+ 
+-  /** 📤️ The program published a batch. */
+-  published(): Promise<void> {
++  /** 📤️ The program published a batch; `edit` says whether it changed the document. */
++  published(edit = true): Promise<void> {
++    this.#edited ||= edit && !this.#writable;
+     return this.#save();
+   }
+ 
+-  /** 🫙️ The bind's first folder read found no archive. */
++  /** 🫙️ The bind's first folder read found no archive: what the program holds becomes the folder's document. */
+   absent(): Promise<void> {
++    this.#writable = true;
++    this.#owed = false;
+     return this.#save();
+   }
+ 
+@@ -444,7 +454,8 @@
+  * ({@link FolderArchivePersistenceV1.merged}). One read-back is driven at a time and only the newest one waits: a folder
+  * holds one archive, so a read-back a newer one replaced before it was driven is skipped, and the writer rule brings its
+  * events back. A program that already holds the document's content when it attaches (`holdsDocument`: an imported archive)
+- * MERGES from the first read-back on and is never loaded over: a first archive it cannot merge detaches the folder. Corpus `🧫️fixtures/🧫️folder-read-back/🔣️.json`. */
++ * MERGES from the first read-back on and is never loaded over: a first archive it cannot merge detaches the folder. So does a
++ * program that was edited before the first read-back arrived ({@link FolderArchivePersistenceV1.edited}). Corpus `🧫️fixtures/🧫️folder-read-back/🔣️.json`. */
+ export class FolderReadBackRouteV1<Archive> {
+   readonly #persistence: FolderArchivePersistenceV1;
+   readonly #readBacks = new LatestDocumentReplacementV1<Archive>();
+@@ -483,6 +494,7 @@
+   async #drive(archive: Archive, current: () => boolean, ports: FolderReadBackPortsV1<Archive>): Promise<FolderReadBackOutcomeV1> {
+     if (this.#detached) return "superseded";
+     this.#persistence.suspend();
++    if (!this.#adopted && this.#persistence.edited) this.#adopted = this.#unread = true;
+     if (this.#adopted) {
+       let merge: FolderReadBackMergeV1;
+       try {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
+@@ -78,6 +78,7 @@
+         const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes } });
+         worker.postMessage({ wire }, [wire.buffer]);
+       });
++      if (persistToFolder) persistence.suspend();
+       const entry: OpenDocumentSession = { openingReference: { ...ref }, persistenceBindings: [...resolvedBindings], session: targetSession, plugin, documentId: ref.documentId, clientInstanceId, ...(scope === undefined ? {} : { scope }), port: null, pending: [], pendingBytes: 0, replacements: new LatestDocumentReplacementV1(), persistence, readBack: new FolderReadBackRouteV1<DocumentArchivePack>(persistence, target?.programHoldsDocument === true), creationMount, ready, resolveReady, rejectReady };
+       const parked = parkDocumentOpeningReplacementV1({ runtimeKey, plugin, instanceId: targetSession.instanceId, background: target?.background === true, predecessorClientInstanceId: target?.predecessorClientInstanceId }, openDocumentSessionsRef.current, entry);
+       if (parked === null) return null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+@@ -200,9 +200,10 @@
+       send: message => {
+         if (!current() || backboneWorkerRef.current !== worker) return;
+         if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
+-        if (entry.scope === undefined && ["mutations", "retract"].includes(decodeBackboneMessage(message).kind)) (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message);
++        const kind = entry.scope === undefined || !entry.persistence.writable ? decodeBackboneMessage(message).kind : undefined;
++        if (entry.scope === undefined && (kind === "mutations" || kind === "retract")) (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message);
+         worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message } }) });
+-        void entry.persistence.published().catch(error => failDocumentBackbone(runtimeKey, entry, error));
++        void entry.persistence.published(kind === "mutations" || kind === "retract" || kind === "member").catch(error => failDocumentBackbone(runtimeKey, entry, error));
+       },
+       merge: (conflicts, report) => { if (current()) applyRemoteMergeRef.current(conflicts, report); },
+       prepared: port => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -133,6 +133,16 @@
+       refresh: (plugin, instanceId) => core.localSourceRefreshRef.current(plugin, instanceId),
+     }, { pluginId: entry.session.pluginId, appId: entry.session.app.id, sessionInstanceId: entry.session.instanceId, runtimeKey, clientInstanceId: entry.clientInstanceId }, entry.plugin);
+     const archiveBytes = event.archive;
++    const file = resolveManifestLabel(entry.session.app.label, uiTerminologyRef.current, uiLocaleRef.current) || entry.session.app.id;
++    const tellUnsaved = (cancelled: boolean): void => {
++      const read = entry.plugin.readAppDocumentArchive;
++      const folders = folderPathsV1(entry.persistenceBindings);
++      unloadedDocumentsV1.mark({
++        documentId: entry.documentId, folders, name: folders.length === 0 ? file : `${file} (${folders.join(", ")})`, cancelled,
++        ...(read ? { copy: () => void read(entry.session.instanceId).then(value => downloadMediaExportBytes(documentArchiveFileNameV1(entry.session.app.id, new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, encodeDocumentArchiveBytes(value))).catch(error => console.error("[os-shell] a copy of an unsaved document could not be saved", error)) } : {}),
++        reload: () => void core.openDocumentRef.current(entry.openingReference, entry.persistenceBindings, { plugin: entry.plugin, session: entry.session }),
++      });
++    };
+     void (async () => {
+       try {
+         const archive = decodeDocumentArchiveBytes(archiveBytes);
+@@ -141,7 +151,6 @@
+           if (!entry.plugin.mergeAppDocumentArchive) throw new Error("document-backbone.archive-merger-unavailable");
+           return entry.plugin.mergeAppDocumentArchive(entry.session.instanceId, value);
+         };
+-        const file = resolveManifestLabel(entry.session.app.label, uiTerminologyRef.current, uiLocaleRef.current) || entry.session.app.id;
+         const detach = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
+           if (!held()) return;
+           if (failure !== null) {
+@@ -157,15 +166,6 @@
+             dispatch({ type: "SET_SYNC_CARD_KIND", value: null });
+           }
+         };
+-        const tellUnsaved = (cancelled: boolean): void => {
+-          const read = entry.plugin.readAppDocumentArchive;
+-          const folders = folderPathsV1(entry.persistenceBindings);
+-          unloadedDocumentsV1.mark({
+-            documentId: entry.documentId, folders, name: folders.length === 0 ? file : `${file} (${folders.join(", ")})`, cancelled,
+-            ...(read ? { copy: () => void read(entry.session.instanceId).then(value => downloadMediaExportBytes(documentArchiveFileNameV1(entry.session.app.id, new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, encodeDocumentArchiveBytes(value))).catch(error => console.error("[os-shell] a copy of an unsaved document could not be saved", error)) } : {}),
+-            reload: () => void core.openDocumentRef.current(entry.openingReference, entry.persistenceBindings, { plugin: entry.plugin, session: entry.session }),
+-          });
+-        };
+         const refuse = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
+           if (held()) tellUnsaved(failure === null);
+           await detach(failure);
+@@ -186,6 +186,7 @@
+       } catch (replacementError) {
+         if (openDocumentSessionsRef.current.get(runtimeKey)?.clientInstanceId !== message.clientInstanceId) return;
+         console.error("[os-shell] a folder read-back could not be restored", message.documentId, replacementError instanceof Error ? replacementError.message : String(replacementError));
++        if (!entry.persistence.writable) tellUnsaved(false);
+         if (entry.creationMount !== null) {
+           failDocumentBackbone(runtimeKey, entry, replacementError);
+           return;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts
+@@ -68,7 +68,8 @@
+  * ({@link ArtifactState.docAbort}, finding 3); an abort is a clean shutdown, not a failure, so it
+  * is swallowed without logging. The first answered read of an open that finds no archive, with none read or written
+  * before, announces `documentArchiveAbsent` once; a later empty answer only forgets the archive the folder held. Any answer
+- * is ignored if a write landed while that read was in flight. */
++ * is ignored if a write landed while that read was in flight. The first archive read is announced even when edits are already
++ * pending: nothing was read before them, so nothing diverged, and the program has to merge it before anything is written. */
+ export async function pollFolderOnce(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<void> {
+   try {
+     const held = state.folderArchive;
+@@ -93,7 +94,7 @@
+     if (state.folderArchive !== held) return;
+     decodeDocumentArchiveBytes(archive);
+     const echo = state.folderArchive !== null && equalByteArrays(state.folderArchive, archive);
+-    if (!echo && state.facetBacklog.length === 0 && folderWorkUnacknowledged(state)) {
++    if (!echo && state.folderBootstrapped && state.facetBacklog.length === 0 && folderWorkUnacknowledged(state)) {
+       setStatus(state, { writeFailure: { code: "external-divergence" } });
+       return;
+     }
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts
+@@ -257,3 +257,38 @@
+   const ports = { merge: async (): Promise<FolderReadBackMergeV1> => ({ kind: "unmergeable" }), load: async () => true, cancelled, detach: async () => { throw new Error("a re-read that fails detaches nothing"); }, history: async () => { throw cancel(); }, refresh: async () => {} };
+   await expect(route.archive("archive", () => true, ports)).rejects.toThrow("the person cancelled the load");
+ });
++
++type WindowStep = "edit" | "announce" | { readonly archive: Answers } | "absent";
++type WindowCase = { readonly id: string; readonly steps: readonly WindowStep[]; readonly calls: readonly string[]; readonly writable: boolean };
++const windowCorpus = JSON.parse(readFileSync(new URL("../🧫️folder-open-window/🔣️.json", fixtures), "utf8")) as { readonly cases: readonly WindowCase[] };
++
++test("nothing is saved between a folder attach and its first read-back, and nothing edited there is dropped", async () => {
++  for (const testCase of windowCorpus.cases) {
++    const calls: string[] = [];
++    const persistence = new FolderArchivePersistenceV1(async () => { calls.push("write"); });
++    persistence.suspend();
++    const route = new FolderReadBackRouteV1<Answers>(persistence);
++    for (const step of testCase.steps) {
++      if (step === "edit") await persistence.published();
++      else if (step === "announce") await persistence.published(false);
++      else if (step === "absent") await route.absent();
++      else await route.archive(step.archive, () => true, {
++        merge: async (): Promise<FolderReadBackMergeV1> => {
++          calls.push("merge");
++          if (step.archive.merge === "failed") throw new Error("refused");
++          return step.archive.merge === undefined || step.archive.merge === "unmergeable" ? { kind: "unmergeable" } : { kind: "merged", ...step.archive.merge };
++        },
++        load: async () => {
++          calls.push("load");
++          if (step.archive.load === "cancelled") throw cancel();
++          return true;
++        },
++        cancelled,
++        detach: async (failure) => { calls.push(failure === null ? "detach cancelled" : "detach failed"); },
++        history: async () => {},
++        refresh: async () => {},
++      });
++    }
++    expect([testCase.id, calls, persistence.writable]).toEqual([testCase.id, [...testCase.calls], testCase.writable]);
++  }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts
+@@ -94,14 +94,16 @@
+ //#endregion ⏱️Watch
+ 
+ //#region 🥀️NoProgress
+-/** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. */
+-export function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs): { observe(observable: boolean): number | undefined } {
+-  let since = now();
++/** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. Only awake time counts, by the maintenance ladder's `StallWait` rule: one observation adds at most `noProgressCreditMs`, so a suspended machine or a frozen tab is not a stall. @see ./🧪️tests/🟦️.ts */
++export function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs, creditMs: number = contract.noProgressCreditMs): { observe(observable: boolean): number | undefined } {
++  let last = now();
++  let quiet = 0;
+   return Object.freeze({
+     observe(observable: boolean): number | undefined {
+       const at = now();
+-      if (observable) since = at;
+-      return at - since >= boundMs ? at - since : undefined;
++      quiet = observable ? 0 : quiet + Math.min(at - last, creditMs);
++      last = at;
++      return quiet >= boundMs ? quiet : undefined;
+     },
+   });
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🔣️.json
+@@ -4,6 +4,7 @@
+   "cancelledFault": "plugin.command-cancelled",
+   "stalledFaultCode": "plugin.command-stalled",
+   "noProgressBoundMs": 300000,
++  "noProgressCreditMs": 5000,
+   "noProgressFaultCode": "plugin.command-no-progress",
+   "labels": {
+     "band": { "en": "{program} has not answered “{command}” for {seconds} s — later input waits for it.", "de": "{program} antwortet seit {seconds} s nicht auf „{command}“ — spätere Eingaben warten darauf." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🧪️tests/🟦️.ts
+@@ -1,5 +1,6 @@
+ import { expect, test } from "bun:test";
+-import { commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
++import stallPolicy from "../../../../../../🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🔣️.json" with { type: "json" };
++import { COMMAND_STALL_CONTRACT_V1, commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
+ 
+ const clock = () => {
+   const timers: Array<() => void> = [];
+@@ -49,3 +50,44 @@
+   expect(commandStalledTextV1("stdio-pdf", "media-in", "de-DE")).toContain("keinen Fortschritt");
+   expect(isCommandStalledFaultV1("plugin.command-page-invalid")).toBe(false);
+ });
++
++test("a guest that answers more work without visible progress is stopped at the bound, naming the step in both languages", () => {
++  let at = 0;
++  const noProgress = createNoProgressWatchV1(() => at, 1_000);
++  expect([400, 900].map((now) => ((at = now), noProgress.observe(false)))).toEqual([undefined, undefined]);
++  at = 950;
++  expect(noProgress.observe(true)).toBeUndefined();
++  at = 1_949;
++  expect(noProgress.observe(false)).toBeUndefined();
++  at = 1_950;
++  expect(noProgress.observe(false)).toBe(1_000);
++  const message = commandNoProgressMessageV1("remodel", "importFrames", "continuation 7/64", 1_000);
++  expect(message).toContain("plugin.command-no-progress");
++  expect(message).toContain("without any visible progress and was stopped at: continuation 7/64");
++  expect(message).toContain("ohne sichtbaren Fortschritt");
++});
++
++test("a ten minute sleep between two turns is not a stall", () => {
++  let at = 0;
++  const noProgress = createNoProgressWatchV1(() => at);
++  for (at = 1_000; at <= 60_000; at += 1_000) expect(noProgress.observe(false)).toBeUndefined();
++  at += 600_000;
++  expect(noProgress.observe(false)).toBeUndefined();
++});
++
++test("a guest that really hangs while the machine is awake is stopped at the bound, a sleep in between or not", () => {
++  expect(COMMAND_STALL_CONTRACT_V1.noProgressCreditMs * 1_000).toBe(stallPolicy.ceilings.creditUs);
++  for (const slept of [0, 600_000]) {
++    let at = 0;
++    let turns = 0;
++    let quiet: number | undefined;
++    const noProgress = createNoProgressWatchV1(() => at);
++    while (quiet === undefined && turns < 1_000) {
++      turns += 1;
++      at += turns === 100 && slept > 0 ? slept : 1_000;
++      quiet = noProgress.observe(false);
++    }
++    expect(quiet).toBeGreaterThanOrEqual(COMMAND_STALL_CONTRACT_V1.noProgressBoundMs);
++    expect(turns).toBe(slept > 0 ? 296 : 300);
++  }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -522,6 +522,7 @@
+             command: events[commandIndex]!,
+           });
+           const crossingStartedMs = performance.now();
++        const pageWall = createNoProgressWatchV1(() => performance.now(), COMMAND_INGRESS_IDLE_WALL_MS);
+           const observedStatuses = new Set<string>();
+           let collected = results.length;
+           const foldIngress = (): string | undefined => {
+@@ -540,7 +541,7 @@
+           let offeredStatus = "";
+           for (let pageIndex = 0; pageIndex < pages.length;) {
+             if (importSignal?.aborted) await cancelImportAtBoundary();
+-            if (performance.now() - crossingStartedMs >= COMMAND_INGRESS_IDLE_WALL_MS) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-stalled: page ${pageIndex}/${pages.length} stayed refused (action=${inspected.actionId ?? "none"})`);
++            if (pageWall.observe(false) !== undefined) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-stalled: page ${pageIndex}/${pages.length} stayed refused (action=${inspected.actionId ?? "none"})`);
+             stage = `offering ingress page ${pageIndex + 1}/${pages.length}${offeredStatus}`;
+             const offered = await submitTurn(actorId, acknowledgements, { commandPage: pages[pageIndex]!, activation });
+             await acceptTurn(offered);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -13,7 +13,9 @@
+ import { historyRefreshNeededV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import { HISTORY_VERB_CHORDS_V1 } from "../../../⌨️window-scope/🟦️.ts";
+ import { dispatchFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+-import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { EMPTY_SHELL_HISTORY_PROJECTION_V1, type ShellHistoryProjectionV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { localizedLabelTextV1 } from "../../../📣️replay-refusal/🟦️.ts";
++import historyLabels from "./🔣️.json" with { type: "json" };
+ import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+@@ -150,11 +152,19 @@
+ const STALE_RETRY_LIMIT = 8;
+ const staleLanes = new Map<string, Promise<void>>();
+ 
+-/** ⏪️ Whether a stale fault is the trace of a history verb's own traversal: undo and redo move the document root before their operation publishes, so the fault reports an applied traversal and a rerun would traverse a second step. */
+-function staleByOwnTraversalV1(action: ShellInputActionV1, code: string | undefined): boolean {
+-  return code === STALE_FAULT_CODE && Object.hasOwn(HISTORY_VERB_CHORDS_V1, action.commandAddress?.commandId ?? action.action);
++type HistoryVerbV1 = keyof typeof HISTORY_VERB_CHORDS_V1;
++
++/** ⏪️ The history verb a stale fault answers: undo and redo move the document root before their operation publishes, so the fault alone does not say whether the step happened, and a rerun could traverse a second one. */
++function staleHistoryVerbV1(action: ShellInputActionV1, code: string | undefined): HistoryVerbV1 | null {
++  const verb = action.commandAddress?.commandId ?? action.action;
++  return code === STALE_FAULT_CODE && Object.hasOwn(HISTORY_VERB_CHORDS_V1, verb) ? (verb as HistoryVerbV1) : null;
+ }
+ 
++/** 🧭️ Whether the history shows the step: after an undo a row that was live is undone, after a redo an undone row is live again. @see ./🧪️tests/🟦️.ts */
++export function historyTraversedV1(verb: HistoryVerbV1, before: ShellHistoryProjectionV1["entries"], after: ShellHistoryProjectionV1["entries"]): boolean {
++  return Object.entries(after).some(([key, row]) => before[key] !== undefined && (before[key].applied !== false) === (verb === "undo") && (row.applied !== false) === (verb === "redo"));
++}
++
+ /** 🛤️ Reruns of stale commands of one program instance take turns, each against the latest root, so concurrent stale commands cannot keep refusing one another. */
+ async function enterStaleLane(session: ActiveSession): Promise<() => void> {
+   const key = `${session.pluginId}#${session.instanceId}`;
+@@ -197,6 +207,13 @@
+       void writeSystemClipboardText(fragment, (notice) => core.showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, core.uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)));
+       return true;
+     }) : undefined;
++  const historyRows = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries;
++  const settleStaleTraversal = async (verb: HistoryVerbV1, before: ShellHistoryProjectionV1["entries"], commit?: InputCommitReceiptV1): Promise<InputOutcomeV1> => {
++    await refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
++    if (historyTraversedV1(verb, before, historyRows())) return applied(commit);
++    if (inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(localizedLabelTextV1(historyLabels.notTraversed[verb], uiLocale), "warning", historyLabels.code);
++    return refuse("not-applied", historyLabels.code, true);
++  };
+   try {
+     for (let attempt = 0; ; attempt += 1) {
+       const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
+@@ -208,14 +225,13 @@
+         current: () => isCurrentEffectOwner(actionOwner),
+         subscribe: listener => plugin.subscribeOperationCompletions(targetSession.instanceId, listener),
+       });
++      const rowsBefore = historyRows();
+       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
+       try {
+         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
+       } catch (invokeError) {
+-        if (invokeError instanceof SemioFaultError && staleByOwnTraversalV1(action, invokeError.fault.code)) {
+-          refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+-          return applied();
+-        }
++        const verb = invokeError instanceof SemioFaultError ? staleHistoryVerbV1(action, invokeError.fault.code) : null;
++        if (verb !== null) return await settleStaleTraversal(verb, rowsBefore);
+         if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
+         throw invokeError;
+       }
+@@ -244,13 +260,14 @@
+       task?.settle(completion);
+       if (startedOperation !== undefined && completion !== null) settleShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, completion.fault !== undefined);
+       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+-      const traversed = staleByOwnTraversalV1(action, completion?.fault?.fault.code);
+-      if (!traversed && completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
++      const staleVerb = staleHistoryVerbV1(action, completion?.fault?.fault.code);
++      if (staleVerb !== null && completion !== null) return programInputResultV1(await settleStaleTraversal(staleVerb, rowsBefore, inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
++      if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
+         releaseSourceWork?.finish();
+         releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
+         continue;
+       }
+-      if (!traversed && completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
++      if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
+       if (startedOperation !== undefined && completion === null) return programInputResultV1(refuse("completion-unconfirmed"), settledProgramOutputV1(response.output, true, null));
+       if (!ownsEffects) return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
+       const loadRefusal = documentLoadRefusalDetailV1(actionOwner);
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/👀️folder-watch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/👀️folder-watch/🟦️.ts
+@@ -260,6 +260,31 @@
+       }
+     });
+ 
++    it("announces the first archive read while edits are already pending, and calls a later change under them a divergence", async () => {
++      const originalFetch = globalThis.fetch;
++      installStreamMuxEndpoint(null);
++      let stored = encodeDocumentArchiveBytes({ parent_pack: [1], parent_spr: [1], members: [] });
++      let release!: () => void;
++      const gate = new Promise<void>((resolve) => { release = resolve; });
++      (globalThis as unknown as { fetch: unknown }).fetch = async () => { await gate; return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => stored.slice().buffer }; };
++      try {
++        openArtifact(folderOnlyConfig("doc-edited-before-read"));
++        const state = artifactState("doc-edited-before-read")!;
++        await flushMicrotasks();
++        state.pendingMutations.push({} as (typeof state.pendingMutations)[number]);
++        release();
++        await flushMicrotasks();
++        expect(state.status.writeFailure).toBeUndefined();
++        expect([...state.folderArchive!]).toEqual([...stored]);
++        stored = encodeDocumentArchiveBytes({ parent_pack: [2], parent_spr: [2], members: [] });
++        await state.revalidateFolder();
++        expect(state.status.writeFailure?.code).toBe("external-divergence");
++      } finally {
++        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
++        closeArtifact("doc-edited-before-read");
++      }
++    });
++
+     it("abort on close cancels an in-flight folder fetch", async () => {
+       let capturedSignal: AbortSignal | undefined;
+       const originalFetch = globalThis.fetch;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "schema": "semio.os.shell-history-traversal/v1",
++  "code": "history.step-not-traversed",
++  "notTraversed": {
++    "undo": { "en": "That change was not undone: the document changed meanwhile. Undo again.", "de": "Die Änderung wurde nicht rückgängig gemacht: Das Dokument hat sich inzwischen geändert. Mache sie erneut rückgängig." },
++    "redo": { "en": "That change was not redone: the document changed meanwhile. Redo again.", "de": "Die Änderung wurde nicht wiederhergestellt: Das Dokument hat sich inzwischen geändert. Stelle sie erneut wieder her." }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/🟦️.ts
+@@ -0,0 +1,43 @@
++import { expect, test } from "bun:test";
++import { SemioFaultError } from "@semio-tech/framework";
++import labels from "../🔣️.json" with { type: "json" };
++import { dispatchProgramAction } from "../🟦️.ts";
++
++type Row = Readonly<{ applied?: boolean }>;
++type Entries = Record<string, Row>;
++
++async function press(verb: "undo" | "redo", locale: "en" | "de", before: Entries, after: Entries) {
++  let entries = before;
++  let runs = 0;
++  const notices: string[] = [];
++  const stale = new SemioFaultError({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "superseded", scope: {}, retryable: false });
++  const outcome = await dispatchProgramAction({
++    sessionWorkRef: { current: { begin: () => () => {} } },
++    core: { localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text) },
++    historyStore: { get: () => ({ "p#1": { entries } }) },
++    refreshHistorySnapshot: async () => { entries = after; },
++    plugin: { handleAction: async () => { runs += 1; throw stale; } },
++    targetSession: { pluginId: "p", instanceId: 1, app: { id: "a", commands: [], modes: [], windowKinds: [] }, viewState: {} },
++    action: { action: verb },
++    entry: { provenance: { origin: "user", inputSeq: 1 } },
++    dispatchExtraInstances: [],
++    dispatchViewState: {},
++    uiLocale: locale,
++    observeLocalInteraction: () => {},
++    applied: () => ({ kind: "applied" }),
++    refuse: (reason: string) => ({ kind: "refused", reason }),
++  } as unknown as Parameters<typeof dispatchProgramAction>[0]);
++  return { kind: (outcome as { kind: string }).kind, runs, notices };
++}
++
++test("a stale undo or redo counts as applied when the history moved, and is never rerun", async () => {
++  expect(await press("undo", "en", { "edit:1": {} }, { "edit:1": { applied: false } })).toEqual({ kind: "applied", runs: 1, notices: [] });
++  expect(await press("redo", "en", { "edit:1": { applied: false } }, { "edit:1": { applied: true } })).toEqual({ kind: "applied", runs: 1, notices: [] });
++});
++
++test("a stale undo or redo that left the history as it was is told as not done, in the person's language", async () => {
++  for (const locale of ["en", "de"] as const) {
++    expect(await press("undo", locale, { "edit:1": {} }, { "edit:1": {}, "edit:2": {} })).toEqual({ kind: "refused", runs: 1, notices: [labels.notTraversed.undo[locale]] });
++    expect(await press("redo", locale, { "edit:1": { applied: false } }, { "edit:1": { applied: false } })).toEqual({ kind: "refused", runs: 1, notices: [labels.notTraversed.redo[locale]] });
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🧪️tests/🧫️fixtures/🧫️folder-open-window/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "cases": [
++    { "id": "edits-wait-for-an-empty-folder-then-are-written-once", "steps": ["edit", "edit", "absent"], "calls": ["write"], "writable": true },
++    { "id": "edits-wait-and-are-merged-with-the-stored-document", "steps": ["edit", { "archive": { "merge": { "merged": 2, "ahead": 1 }, "load": "loaded" } }], "calls": ["merge", "write", "write"], "writable": true },
++    { "id": "an-edited-program-is-never-loaded-over", "steps": ["edit", { "archive": { "merge": "unmergeable", "load": "loaded" } }, "edit"], "calls": ["merge", "detach failed"], "writable": false },
++    { "id": "a-failed-merge-of-an-edited-program-writes-nothing", "steps": ["edit", { "archive": { "merge": "failed" } }, "edit"], "calls": ["merge", "detach failed"], "writable": false },
++    { "id": "an-unedited-program-loads-the-stored-document", "steps": [{ "archive": { "load": "loaded" } }], "calls": ["load"], "writable": true },
++    { "id": "a-message-that-changes-nothing-does-not-keep-the-program", "steps": ["announce", { "archive": { "load": "loaded" } }], "calls": ["load", "write"], "writable": true },
++    { "id": "a-cancelled-first-load-writes-nothing-and-is-told", "steps": [{ "archive": { "load": "cancelled" } }, "edit"], "calls": ["load", "detach cancelled"], "writable": false }
++  ]
++}

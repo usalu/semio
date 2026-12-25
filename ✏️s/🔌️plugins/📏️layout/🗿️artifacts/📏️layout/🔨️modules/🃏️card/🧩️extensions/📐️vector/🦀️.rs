@@ -32,10 +32,10 @@ static FIELDS: &[CardField] = &[
     CardField { key: "source", label: label("SVG source", "SVG-Quelltext"), kind: CardFieldKind::Text { multiline: true, maximum_bytes: MAXIMUM_SOURCE_BYTES }, default: "\"\"" },
     CardField {
         key: "fit",
-        label: label("Fit", "Einpassen"),
+        label: label("Fit", "Einpassung"),
         kind: CardFieldKind::Choice {
             options: &[
-                CardChoice { value: "contain", label: label("Contain", "Vollständig") },
+                CardChoice { value: "contain", label: label("Contain", "Einpassen") },
                 CardChoice { value: "cover", label: label("Cover", "Ausfüllen") },
                 CardChoice { value: "stretch", label: label("Stretch", "Strecken") },
             ],

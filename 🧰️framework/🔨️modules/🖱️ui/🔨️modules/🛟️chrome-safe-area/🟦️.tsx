@@ -71,8 +71,13 @@ export function windowChromeInsets(content: SafeAreaBox, chips: readonly WindowC
 
 /** 📏️ Live {@link windowChromeInsets} of `element` (a window's content, e.g. its canvas) against the chip rows of its nearest `window-body`: the Actions, Search and Window Options pills at the top and the Utilities pill at the bottom. Open panes count only through their own chip row, not their body, so framing never shrinks for an open panel. */
 export function measureWindowChromeInsets(element: Element | null | undefined): WindowChromeInsets {
-  const body = element?.closest('[data-slot="window-body"]');
-  if (!element || !body) return NO_WINDOW_CHROME_INSETS;
+  return element ? windowChromeInsets(safeAreaBoxFromRect(element.getBoundingClientRect()), windowChromeChips(element)) : NO_WINDOW_CHROME_INSETS;
+}
+
+/** 🏷️ The chips of the chrome rows over `element`'s window. */
+function windowChromeChips(element: Element): readonly WindowChromeChip[] {
+  const body = element.closest('[data-slot="window-body"]');
+  if (!body) return [];
   const overlaySelector = '[data-slot$="-overlay"]';
   const chips: WindowChromeChip[] = [];
   for (const chip of body.querySelectorAll<HTMLElement>("[data-window-frame-chip]")) {
@@ -84,7 +89,39 @@ export function measureWindowChromeInsets(element: Element | null | undefined): 
     if (frames === 1) chips.push({ box: safeAreaBoxFromRect(chip.getBoundingClientRect()), dock });
   }
   for (const quick of body.querySelectorAll<HTMLElement>('[data-slot="window-engagement-quick-actions"]')) chips.push({ box: safeAreaBoxFromRect(quick.getBoundingClientRect()), dock: "top" });
-  return windowChromeInsets(safeAreaBoxFromRect(element.getBoundingClientRect()), chips);
+  return chips;
+}
+
+/** 📌️ Keeps `--window-chrome-{top,bottom}-{start,end}` of `ref` at the live insets of the chip rows, the top ones per half and the bottom ones of the whole footer row, so overlays docked to a window's corners stay clear of them without rendering again and a panel on one side moves only that side; `mounted` turns true with the render that attaches `ref`. */
+export function useWindowChromeInsetVariables(ref: { readonly current: HTMLElement | null }, mounted = true): void {
+  reactHostPort.useEffect(() => {
+    const element = ref.current, body = element?.closest('[data-slot="window-body"]');
+    if (!element || !body) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const box = safeAreaBoxFromRect(element.getBoundingClientRect()), chips = windowChromeChips(element), middle = (box.left + box.right) / 2, { bottom } = windowChromeInsets(box, chips);
+      for (const [side, half] of [["start", { ...box, right: middle }], ["end", { ...box, left: middle }]] as const) {
+        const insets = { top: windowChromeInsets(half, chips).top, bottom };
+        for (const edge of ["top", "bottom"] as const) {
+          const name = `--window-chrome-${edge}-${side}`, value = `${insets[edge]}px`;
+          if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+        }
+      }
+    };
+    const schedule = () => { frame ||= requestAnimationFrame(measure); };
+    const resized = new ResizeObserver(schedule), changed = new MutationObserver((records) => { if (records.some((record) => !element.contains(record.target))) schedule(); });
+    resized.observe(element);
+    changed.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "data-dock"] });
+    body.addEventListener("transitionend", schedule);
+    measure();
+    return () => {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      changed.disconnect();
+      body.removeEventListener("transitionend", schedule);
+    };
+  }, [ref, mounted]);
 }
 
 /** 🎛️ One open anchored chrome {@link Panel}'s occupied viewport box, with the anchor it grew from. */

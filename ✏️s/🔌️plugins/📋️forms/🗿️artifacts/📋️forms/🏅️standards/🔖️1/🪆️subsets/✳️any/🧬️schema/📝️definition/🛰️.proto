@@ -18,8 +18,15 @@ message FormExpr {
     FormExprPair greater = 8;
     FormExprPair less = 9;
     FormExprPair contains = 10;
+    FormExprPair add = 11;
+    FormExprPair subtract = 12;
+    FormExprPair multiply = 13;
+    FormExprPair divide = 14;
+    FormExprGroup concat = 15;
   }
 }
+message FormQuestionScore { uint32 points = 1; semio.framework.value.DslValue correct = 2; }
+message FormsResultRange { uint32 min = 1; uint32 max = 2; string text = 3; }
 message FormQuestion {
   string id = 1;
   string label = 2;
@@ -46,9 +53,13 @@ message FormQuestion {
   optional bool allow_other = 23;
   repeated FormQuestionOption rows = 24;
   optional string alt = 25;
+  FormExpr expression = 26;
+  FormQuestionScore score = 27;
 }
 message FormStep { string id = 1; string title = 2; optional string description = 3; repeated FormQuestion blocks = 4; FormExpr condition = 5; }
 message FormsWelcome { optional string title = 1; optional string text = 2; optional string button = 3; }
 message FormsThanks { optional string title = 1; optional string text = 2; }
-message FormsSettings { optional string submit_label = 1; optional bool show_progress = 2; optional bool review = 3; optional bool closed = 4; optional uint32 response_limit = 5; }
-message FormsDefinition { repeated FormStep steps = 1; optional string description = 2; FormsWelcome welcome = 3; FormsThanks thanks = 4; FormsSettings settings = 5; }
+message FormsSettings { optional string submit_label = 1; optional bool show_progress = 2; optional bool review = 3; optional bool closed = 4; optional uint32 response_limit = 5; optional bool show_answers = 6; }
+message FormsPicture { string src = 1; string alt = 2; }
+message FormsTheme { optional string accent = 1; optional string scheme = 2; optional string font = 3; optional string corners = 4; FormsPicture cover = 5; FormsPicture logo = 6; }
+message FormsDefinition { repeated FormStep steps = 1; optional string description = 2; FormsWelcome welcome = 3; FormsThanks thanks = 4; FormsSettings settings = 5; repeated FormsResultRange results = 6; FormsTheme theme = 7; }

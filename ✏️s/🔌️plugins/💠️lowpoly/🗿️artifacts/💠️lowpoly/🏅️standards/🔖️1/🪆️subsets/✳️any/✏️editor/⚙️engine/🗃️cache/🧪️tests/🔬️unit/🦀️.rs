@@ -84,6 +84,45 @@ fn an_incremental_stroke_equals_the_whole_stroke_painted_at_once() {
         let mut pixels = layers[0].materialized_pixels(256).unwrap();
         semio_s_artifact_lowpoly_lowpoly_model::paint_texture::paint_brush_stroke(&mut pixels, 256usize, &stroke);
         layers[0].pixels = pixels;
-        assert!(live.composite == semio_s_artifact_lowpoly_lowpoly_model::composite_layer_pixels(&layers, 256).unwrap(), "after {} points", points.len());
+        let whole = semio_s_artifact_lowpoly_lowpoly_model::composite_layer_pixels(&layers, 256).unwrap();
+        assert!(CACHE.with(|cache| cache.borrow().strokes["window"].composite == whole), "after {} points", points.len());
+        let png = base64_codec::base64_standard_decode(live.png_base64().unwrap().as_bytes()).unwrap();
+        assert!(semio_framework_pixels::decode_png(&png).unwrap().pixels == whole, "PNG after {} points", points.len());
     }
+}
+
+/// 📊️ A later tick of one dab checksums and encodes bytes by the brush, whatever the stroke already holds.
+#[test]
+fn a_later_tick_encodes_only_around_the_brush() {
+    let snapshot = scene(&[serde_json::json!("box")]);
+    let object = &snapshot.objects[0];
+    let spent = |held: usize| {
+        clear_render_cache();
+        let mut points: Vec<[f32; 2]> = (0..held).map(|index| [0.1 + 0.3 * index as f32 / held as f32, 0.5]).collect();
+        let stroke = |points: &[[f32; 2]]| {
+            let brush = BrushStroke { color: [200, 30, 30], radius: 4.0, hardness: 1.0, opacity: 1.0, spacing: 0.1, square: false, eraser: false, points, chart: None };
+            stroke_texture("window", object, 0, &brush).unwrap()
+        };
+        stroke(&points);
+        points.push([0.4, 0.5]);
+        let before = render_cache_stats().png_bytes;
+        stroke(&points);
+        render_cache_stats().png_bytes - before
+    };
+    let (short, long) = (spent(4), spent(400));
+    assert!(short < 16 * 1024 && long < 16 * 1024, "{short} {long}");
+}
+
+/// 📊️ A render's read session over a warm cache builds no mesh and copies no geometry.
+#[test]
+fn a_view_session_copies_no_geometry() {
+    let snapshot = scene(&[serde_json::json!("box"), serde_json::json!("cone")]);
+    clear_render_cache();
+    render(&snapshot);
+    let before = render_cache_stats();
+    let view = LowpolyDocument::view(&snapshot, snapshot.objects[0].id.clone(), Default::default()).unwrap();
+    render(&snapshot);
+    let after = render_cache_stats();
+    assert_eq!((after.mesh_builds, after.tessellations, after.mesh_encodes, after.png_bytes), (before.mesh_builds, before.tessellations, before.mesh_encodes, before.png_bytes));
+    assert!(view.snapshot().objects.iter().all(|object| object.mesh_state.is_none()));
 }

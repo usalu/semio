@@ -1,0 +1,72 @@
+[
+ {
+  "name": "png with its own type",
+  "payload": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+  "mime": "image/png"
+ },
+ {
+  "name": "png with an unspecified type",
+  "payload": "data:application/octet-stream;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+  "mime": "image/png"
+ },
+ {
+  "name": "png with an empty type",
+  "payload": "data:;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+  "mime": "image/png"
+ },
+ {
+  "name": "png with the wrong type",
+  "payload": "data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+  "mime": "image/png"
+ },
+ {
+  "name": "png with an application alias",
+  "payload": "data:application/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+  "mime": "image/png"
+ },
+ {
+  "name": "jpeg with its own type",
+  "payload": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==",
+  "mime": "image/jpeg"
+ },
+ {
+  "name": "jpeg with an unspecified type",
+  "payload": "data:application/octet-stream;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==",
+  "mime": "image/jpeg"
+ },
+ {
+  "name": "jpeg with an empty type",
+  "payload": "data:;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==",
+  "mime": "image/jpeg"
+ },
+ {
+  "name": "jpeg with the wrong type",
+  "payload": "data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==",
+  "mime": "image/jpeg"
+ },
+ {
+  "name": "jpeg with an application alias",
+  "payload": "data:application/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==",
+  "mime": "image/jpeg"
+ },
+ {
+  "name": "a gif labelled png",
+  "payload": "data:image/png;base64,R0lGODlhAQABAAAAADs=",
+  "mime": null
+ },
+ {
+  "name": "text labelled png",
+  "payload": "data:image/png;base64,bm90IGFuIGltYWdl",
+  "mime": null
+ },
+ {
+  "name": "no data url",
+  "payload": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+  "mime": null
+ },
+ {
+  "name": "empty body",
+  "payload": "data:image/png;base64,",
+  "mime": null
+ }
+]

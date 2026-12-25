@@ -95,12 +95,21 @@ export const labels = (context: Context, prefix: string): Promise<{id: string; t
 /** 🌳️ Clicks tree rows whose label matches the pattern until the inspector shows a form of the wanted kind; a row the click folded is unfolded again. */
 export async function select(context: Context, kind: string, pattern: RegExp): Promise<string | null> {
   await panel(context, "artifact");
-  for (const candidate of (await labels(context, ARTIFACT)).filter(row => pattern.test(row.text)).slice(0, 12)) {
+  const matching = async () => (await labels(context, ARTIFACT)).filter(row => pattern.test(row.text));
+  const started = performance.now(), found = await until(async () => {const rows = await matching(); return rows.length ? rows : null;}, 30_000, 200);
+  if (found && performance.now() - started > 500) context.measure(`rows of the ${kind} after ready`, performance.now() - started);
+  for (const candidate of (found?.value ?? []).slice(0, 12)) {
     if (!await click(context, candidate.id)) continue;
     const row = context.page.locator(`[id="${candidate.id}"]`).first();
     if (await row.getAttribute("aria-expanded").catch(() => null) === "false") await row.locator("button[aria-expanded]").first().click({timeout: 3000}).catch(() => {});
     await panel(context, "inspection");
-    if (await until(async () => await context.page.locator(`[id$="${INSPECTOR}.${kind}.id"]`).count(), 5000, 200)) return candidate.text;
+    const form = () => until(async () => await context.page.locator(`[id*="/${INSPECTOR}.${kind}."]`).count(), 5000, 200);
+    if (await form()) return candidate.text;
+    console.log("[select]", candidate.text, "no form after one click; selected:", await row.getAttribute("aria-selected"), "inspector rows:", (await rows(context, INSPECTION)).slice(0, 4).map(entry => entry.id.split("/").pop()).join());
+    await panel(context, "artifact");
+    await click(context, candidate.id);
+    await panel(context, "inspection");
+    if (await form()) {context.pending(`a click on a ${kind} row selects it`, false, "only the second click showed its form"); return candidate.text;}
   }
   return null;
 }
@@ -173,11 +182,13 @@ export async function weather(context: Context): Promise<boolean> {
 /** ▶️ Binds a weather source and starts the energy simulation run with its keyboard chord. */
 export async function start(context: Context): Promise<void> {
   await weather(context);
+  await context.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await context.page.keyboard.press(MOD + "+Enter");
 }
 
-export const COMPLETE = /final result is ready to finalize|Endergebnis ist bereit/iu;
-export const ABORTED = /No result was accepted|Kein Ergebnis wurde übernommen/iu;
+export const COMPLETE = /Finalized|Abgeschlossen/u;
+export const ABORTED = /Aborted, nothing was changed|Abgebrochen, nichts wurde geändert/u;
+export const RUNNING = /(Running|Läuft|Wird ausgeführt) · |Run timesteps: [1-9]|Finalized|Abgeschlossen/u;
 
 /** 🧠️ Resident memory of the browser processes and the page's script heap, in MiB. */
 export async function memory(context: Context, label: string): Promise<void> {

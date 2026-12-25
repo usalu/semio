@@ -15011,7 +15011,11 @@
           "file": "🔣️.json",
           "facet": "schema"
         },
-        "DevPrototypeComponentV1": {
+        "DevVariantComponentsV1": {
+          "file": "🔣️.json",
+          "facet": "schema"
+        },
+        "DevVariantPluginV1": {
           "file": "🔣️.json",
           "facet": "schema"
         }

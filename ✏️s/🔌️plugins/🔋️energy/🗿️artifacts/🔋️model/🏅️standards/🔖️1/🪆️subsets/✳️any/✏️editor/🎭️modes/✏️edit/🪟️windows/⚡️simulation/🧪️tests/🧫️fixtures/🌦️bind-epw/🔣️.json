@@ -1,0 +1,137 @@
+{
+  "importTreeItem": {
+    "action": "openArtifactFile",
+    "args": {
+      "bindAction": "select-weather-file",
+      "extensions": ".epw"
+    }
+  },
+  "cases": [
+    {
+      "name": "linked",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": "doc-01J9ZQ!s.stdio.epw@energyplus/*"
+        }
+      },
+      "expected": {
+        "refusal": null,
+        "link": {
+          "target": {
+            "artifactId": "doc-01J9ZQ",
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          },
+          "pin": "head",
+          "role": "weather"
+        }
+      }
+    },
+    {
+      "name": "other-document",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": "weather/denver!s.stdio.epw@energyplus/*"
+        }
+      },
+      "expected": {
+        "refusal": null,
+        "link": {
+          "target": {
+            "artifactId": "weather/denver",
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          },
+          "pin": "head",
+          "role": "weather"
+        }
+      }
+    },
+    {
+      "name": "wrong-kind",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": "doc-01J9ZQ!s.stdio.csv@rfc4180/*"
+        }
+      },
+      "expected": {
+        "refusal": "energy.epw.dialect",
+        "link": null
+      }
+    },
+    {
+      "name": "wrong-standard",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": "doc-01J9ZQ!s.stdio.epw@tmy3/*"
+        }
+      },
+      "expected": {
+        "refusal": "energy.epw.dialect",
+        "link": null
+      }
+    },
+    {
+      "name": "wrong-subset",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": "doc-01J9ZQ!s.stdio.epw@energyplus/design-day"
+        }
+      },
+      "expected": {
+        "refusal": "energy.epw.dialect",
+        "link": null
+      }
+    },
+    {
+      "name": "no-separator",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": "doc-01J9ZQ"
+        }
+      },
+      "expected": {
+        "refusal": "energy.epw.address",
+        "link": null
+      }
+    },
+    {
+      "name": "empty-id",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": "!s.stdio.epw@energyplus/*"
+        }
+      },
+      "expected": {
+        "refusal": "energy.epw.address",
+        "link": null
+      }
+    },
+    {
+      "name": "empty",
+      "command": {
+        "action": "select-weather-file",
+        "args": {
+          "value": ""
+        }
+      },
+      "expected": {
+        "refusal": "energy.epw.address",
+        "link": null
+      }
+    }
+  ]
+}

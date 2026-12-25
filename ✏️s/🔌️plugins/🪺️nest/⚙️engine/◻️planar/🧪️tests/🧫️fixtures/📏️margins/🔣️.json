@@ -1,0 +1,9 @@
+{"description":"Ten millimetre margins leave room for four of five squares.","seed":9,
+"parts":[{"outline":{"rectangle":[39,39]},"quantity":5}],
+"stock":[{"outline":{"rectangle":[100,100]},"margins":{"left":10,"right":10,"bottom":10,"top":10}}],
+"expect":{"placed":4,"unplaced":1,"usedStock":1},
+"checks":[
+{"name":"inside","layout":[{"part":0,"x":10,"y":10}],"violations":[]},
+{"name":"in the left margin","layout":[{"part":0,"x":5,"y":10}],"violations":["outside-stock"]},
+{"name":"in the top margin","layout":[{"part":0,"x":10,"y":55}],"violations":["outside-stock"]}
+]}

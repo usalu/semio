@@ -43,8 +43,8 @@ pub fn portable_rgba_proxy_rotation_and_source_over_preserve_pixels() {
     for row in corpus()["images"].as_array().unwrap() {
         let f = &row["frame"]; let image = &row["image"];
         let rgba: Vec<u8> = image["rgba"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
-        let item = PdfItem::Image {card:None,link:None,affine:None, x: f["x"].as_f64().unwrap(), y: f["y"].as_f64().unwrap(), width: f["width"].as_f64().unwrap(), height: f["height"].as_f64().unwrap(), rotation: f["rotation"].as_f64().unwrap(), placeholder: false, mark: String::new(), proxy: None, raster: Some(PdfRaster { width: image["width"].as_u64().unwrap() as u32, height: image["height"].as_u64().unwrap() as u32, resource: None, rgba: RasterStorage::Contiguous(rgba) }) };
-        for probe in row["probes"].as_array().unwrap() { let mut pixel = [255; 4]; source_over(&mut pixel, faithful_primitives::image_sample(&item, probe["x"].as_u64().unwrap() as u32, probe["y"].as_u64().unwrap() as u32)); for channel in 0..4 { assert!(pixel[channel].abs_diff(probe["rgba"][channel].as_u64().unwrap() as u8) <= probe["tolerance"].as_u64().unwrap() as u8); } }
+        let item = PdfItem::Image {card:None,link:None,affine:None, x: f["x"].as_f64().unwrap(), y: f["y"].as_f64().unwrap(), width: f["width"].as_f64().unwrap(), height: f["height"].as_f64().unwrap(), rotation: f["rotation"].as_f64().unwrap(), placeholder: false, mark: String::new(), proxy: None, raster: Some(PdfRaster { reduced: false, width: image["width"].as_u64().unwrap() as u32, height: image["height"].as_u64().unwrap() as u32, resource: None, rgba: RasterStorage::Contiguous(rgba) }) };
+        for probe in row["probes"].as_array().unwrap() { let mut pixel = [255; 4]; source_over(&mut pixel, faithful_primitives::image_sample(&item, 1.0, probe["x"].as_u64().unwrap() as u32, probe["y"].as_u64().unwrap() as u32)); for channel in 0..4 { assert!(pixel[channel].abs_diff(probe["rgba"][channel].as_u64().unwrap() as u8) <= probe["tolerance"].as_u64().unwrap() as u8); } }
     }
 }
 

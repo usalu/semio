@@ -1,15 +1,29 @@
 # 🩹 First Errors of `semio-os-mcp-shell-channel` (tests)
 
-Workspace `Cargo.toml`, revision `tree-20261219T0000`, checked on g1-m10 at 2026-12-19T04:48:06Z.
+Workspace `Cargo.toml`, revision `stage-resume-gap-20261225T034240-990aab`, checked on g1-m17 at 2026-12-25T05:50:22Z.
 
-Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-mcp-process-arena -p semio-os-mcp-shell-channel -p semio-os-mcp-server -p semio-os-mcp-compiled-components -p semio-os-mcp-frame-projection -p semio-os-mcp-schema -p semio-os-mcp-catalog -p semio-os-mcp-warm-ingress -p semio-os-mcp-wire -p semio-os-mcp -p semio-os-mcp-http-transport -p semio-os-mcp-port -p semio-os-mcp-hub-pair -p semio-os-mcp-probe-document -p semio-os-mcp-tools-inference -p semio-os-mcp-consent -p semio-os-mcp-capabilities -p semio-os-mcp-foundation -p semio-os-mcp-routing -p semio-os-mcp-tools-gateway -p semio-os-mcp-bridge-codec -p semio-os-mcp-dispatch -p semio-os-mcp-workspace -p semio-os-mcp-bridge`
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-os-infinite-world-interaction -p semio-os-infinite-board-engine -p semio-os-infinite-board -p semio-os-infinite-board-normal-focus -p semio-os-infinite-board-normal-gestures -p semio-os-infinite-board-normal-scene -p semio-os-infinite-board-normal-model -p semio-os-infinite-board-normal-host -p semio-os-infinite-board-normal-fill -p semio-os-infinite-board-dag-graph -p semio-os-infinite-board-dag-model -p semio-os-infinite-board-dag-host -p semio-os-infinite-directed-presentation -p semio-os-infinite-board-schema -p semio-os-infinite -p semio-framework-artifact-infinite-dag-vcs -p semio-framework-artifact-infinite-dag -p semio-os-mcp-plugin-runtime -p semio-os-mcp-hub-remote -p semio-os-mcp-inference-hub -p semio-os-mcp-process-arena -p semio-os-mcp-shell-channel -p semio-os-mcp-server -p semio-os-mcp-folder-pair`
 
-## Error 1 (🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/../🐚️channel/🧪️tests/🔬️quick/🦀️.rs:6)
+## Landings That Probably Broke It
+
+- agent: stage-compute-3 (`stage-compute-3-20261225T021331-97f256`, 2026-12-25T02:13:31Z)
+
+## Error 1 (🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/../🐚️channel/🦀️.rs:236)
 
 ```text
-error[E0432]: unresolved import `crate::shell_channel::encode_addressed_app_command`
- --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/../🐚️channel/🧪️tests/🔬️quick/🦀️.rs:6:170
-  |
-6 | ...64, encode_app_command, encode_addressed_app_command};
-  |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `encode_addressed_app_command` in `shell_channel`
+error[E0063]: missing field `line` in initializer of `RevisionStamp`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/../🐚️channel/🦀️.rs:236:59
+    |
+236 | ...   "historySnapshot" => Ok(AppFrame::HistorySnapshot(RevisionStamp { artifact_id: field_str(value, "artifactId")?, head_edit_id:...
+    |                                                         ^^^^^^^^^^^^^ missing `line`
+```
+
+## Error 2 (🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/../🐚️channel/🦀️.rs:236)
+
+```text
+error[E0063]: missing field `line` in initializer of `RevisionStamp`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/../🐚️channel/🦀️.rs:236:59
+    |
+236 | ...   "historySnapshot" => Ok(AppFrame::HistorySnapshot(RevisionStamp { artifact_id: field_str(value, "artifactId")?, head_edit_id:...
+    |                                                         ^^^^^^^^^^^^^ missing `line`
 ```

@@ -12,7 +12,7 @@ message CreateRuleEdge { semio.s.trinity.rewriting.artifact.RuleEdge edge = 1; }
 message ChangeRuleEdge { semio.s.trinity.rewriting.artifact.RuleEdge edge = 1; }
 message DeleteRuleEdge { string var = 1; }
 message RenameRuleVariable { string from = 1; string to = 2; }
-message EditCondition { optional string new_condition = 1; }
+message EditCondition { optional string new_condition = 1; optional string group = 2; }
 message SetAssignment { semio.s.trinity.rewriting.artifact.RuleAssignment assignment = 1; }
 message RemoveAssignment { string var = 1; string property = 2; }
 message SetParameterSpec { semio.s.trinity.rewriting.artifact.ParameterSpec parameter = 1; }

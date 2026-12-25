@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "✏️s/Cargo.toml",
  "status": "broken",
- "revision": "stage-agent-mesh-20261224T044746-973aaa",
- "origin": "g1-server",
- "atMs": 1798113799543,
- "digest": "8987bf6ba120409f",
+ "revision": "stage-receive-only-20261225T080302-9670c0",
+ "origin": "g1-m17",
+ "atMs": 1798196432610,
+ "digest": "d7f78f3e7d4b9959",
  "firstError": {
-  "code": "E0425",
+  "code": "E0061",
   "target": "lib:semio_s_fem_analyses",
-  "message": "cannot find type `Tri6Lst` in this scope",
-  "file": "🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/🔺️quadratic-triangle/🦀️.rs",
-  "line": 20
+  "message": "this function takes 3 arguments but 2 arguments were supplied",
+  "file": "🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/🔬️unit/🥓️static-solve-and-rejection-laws/🦀️.rs",
+  "line": 105
  }
 }

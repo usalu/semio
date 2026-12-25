@@ -1,9 +1,10 @@
 """Folder storage never drops history on a conditional save, and compaction keeps a log whose history was shortened. apply.py live | apply.py copy (copy only between builds)."""
 import os,sys
-ROOT='/Users/ueli/Documents/semio'; BASE=ROOT if sys.argv[1]=='live' else ROOT+'/.cache/native-mcp/src'
+ROOT='/Users/ueli/Documents/semio'; BASE=os.environ.get('APPLY_ROOT') or (ROOT if sys.argv[1]=='live' else ROOT+'/.cache/native-mcp/src')
 P='🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/'
 def edit(path,old,new):
     p=os.path.join(BASE,path); s=open(p,encoding='utf8').read()
+    if path.endswith('compaction.rs') and 'fn shortened_document' in s and 'shortened_document(&mut file)?' in s: print('already (a newer form)',path); return
     if new in s: print('already',path); return
     assert s.count(old)==1, (p,old[:80],s.count(old))
     open(p,'w',encoding='utf8').write(s.replace(old,new)); print('edited',path)

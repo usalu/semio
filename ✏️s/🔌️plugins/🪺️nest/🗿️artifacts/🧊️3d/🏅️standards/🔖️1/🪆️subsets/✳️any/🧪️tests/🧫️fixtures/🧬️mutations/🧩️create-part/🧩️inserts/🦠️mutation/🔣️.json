@@ -1,0 +1,1 @@
+{"mutation":"createPart","part":{"id":"ab","shape":{"kind":"box","width":5.0,"depth":5.0,"height":5.0},"quantity":2,"priority":0,"value":0.0,"mass":0.0,"orientation":"Free","stackable":true,"fragile":false}}

@@ -77,7 +77,7 @@ fn borrowed_poll_limits_are_request_data_without_authenticated_scalar_identity()
 
 #[test]
 fn mounted_intent_and_picker_custody_match_serde_without_projection_allocations(){
- use semio_framework_kernel::{MountedUiActionOrigin,PickerCustodyIdentity,PluginInstanceId};
+ use semio_framework_kernel::{MountedUiActionOrigin,PickerCustodyIdentity};use semio_framework_kernel_identity::PluginInstanceId;
  let origin=MountedUiActionOrigin{activation_generation:12,action_sequence:7};
  let intent=Event::UiIntent{instance:PluginInstanceId("4".into()),intent:vec![1,2],origin:Some(origin)};
  let loan=OriginalMediaWireLoan{operation_id:"0000000000000001".into(),generation:"0000000000000002".into(),instance_id:4,document_id:"doc".into(),base_revision:"0".repeat(64)};

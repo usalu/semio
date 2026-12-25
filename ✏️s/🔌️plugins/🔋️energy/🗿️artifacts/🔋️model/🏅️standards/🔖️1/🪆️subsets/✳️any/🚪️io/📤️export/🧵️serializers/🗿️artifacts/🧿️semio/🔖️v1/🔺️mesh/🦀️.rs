@@ -22,6 +22,13 @@ pub fn plane_axes(normal: [f64; 3]) -> ([f64; 3], [f64; 3]) {
     (u, cross(normal, u))
 }
 
+/// 📏️ Whether triangles of `covered` area fill the outline minus its cuts.
+fn covers(covered: f64, outline: &[Point], cuts: &[Vec<Point>]) -> bool {
+    let area = |ring: &[Point]| ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| (a.x - ring[0].x) * (b.y - ring[0].y) - (b.x - ring[0].x) * (a.y - ring[0].y)).sum::<f64>().abs() / 2.0;
+    let whole = area(outline);
+    (covered - (whole - cuts.iter().map(|cut| area(cut)).sum::<f64>())).abs() <= 1e-6 * whole.max(1.0)
+}
+
 fn primitive(id: String, tag: &str, outer: &[[f64; 3]], holes: &[Vec<[f64; 3]>], diagnostics: &mut Vec<Diagnostic>) -> Option<SemioPrimitive> {
     let Some(normal) = newell(outer) else {
         diagnostics.push(loss("energy.hub.degenerate-surface", format!("{id:?} encloses no area and is left out")));
@@ -29,9 +36,10 @@ fn primitive(id: String, tag: &str, outer: &[[f64; 3]], holes: &[Vec<[f64; 3]>],
     };
     let (u, v) = plane_axes(normal);
     let flat = |ring: &[[f64; 3]]| ring.iter().map(|p| Point::new(p[0] * u[0] + p[1] * u[1] + p[2] * u[2], p[0] * v[0] + p[1] * v[1] + p[2] * v[2])).collect::<Vec<_>>();
-    let triangulation = triangulate(&flat(outer), &holes.iter().map(|hole| flat(hole)).collect::<Vec<_>>());
-    if let Some(refusal) = triangulation.refusal {
-        diagnostics.push(loss("energy.hub.untriangulable-surface", format!("{id:?}: {refusal}")));
+    let (outline, cuts) = (flat(outer), holes.iter().map(|hole| flat(hole)).collect::<Vec<_>>());
+    let triangulation = triangulate(&outline, &cuts);
+    if !covers(triangulation.area(), &outline, &cuts) || triangulation.triangles.is_empty() {
+        diagnostics.push(loss("energy.hub.untriangulable-surface", format!("{id:?} cannot be split into triangles that cover it exactly and is left out")));
         return None;
     }
     let positions = outer.iter().chain(holes.iter().flatten()).map(|[x, y, z]| SemioPoint3 { x: *x, y: *z, z: -*y }).collect();

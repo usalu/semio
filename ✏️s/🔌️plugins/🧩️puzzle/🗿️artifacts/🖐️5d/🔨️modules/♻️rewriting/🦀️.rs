@@ -268,7 +268,7 @@ fn complete_rule(mut rule: engine::Rule, snapshot: &Puzzle5dSnapshot, catalog: &
             while !taken.insert(id.clone()) {
                 id.push('-');
             }
-            node.ports.push(PatternPort { id, kind: Some(port_kind(&templates[index])), direction: Some(PortDirection::Undirected) });
+            node.ports.push(PatternPort { id, kind: Some(port_kind(&templates[index])), direction: Some(PortDirection::Undirected), any: false, free: false });
         }
     }
     rule
@@ -642,7 +642,7 @@ fn refused_rule(diagnostics: Vec<engine::Diagnostic>) -> Puzzle5dRewriteError {
 
 fn refuse_outcome(outcome: &Outcome) -> Result<(), Puzzle5dRewriteError> {
     Err(match outcome {
-        Outcome::Converged => return Ok(()),
+        Outcome::Converged | Outcome::Completed => return Ok(()),
         Outcome::StepLimit => refuse("step-limit", "The rule did not finish within its step limit.", "Die Regel wurde nicht innerhalb ihrer Schrittgrenze fertig."),
         Outcome::SizeLimit => refuse("size-limit", "The rule grows the puzzle beyond its size limit.", "Die Regel vergrößert das Puzzle über seine Größengrenze hinaus."),
         Outcome::MatchLimit => refuse("match-limit", "The rule has more matches than its limit.", "Die Regel hat mehr Treffer als ihre Grenze."),

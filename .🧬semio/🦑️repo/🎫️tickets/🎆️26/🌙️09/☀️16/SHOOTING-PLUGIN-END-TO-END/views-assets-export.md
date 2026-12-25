@@ -1,5 +1,7 @@
 # Views, assets, export, keys
 
+> Status as of 2026-12-25: see `production-readiness.md`; claims below may be outdated.
+
 ## Views
 - World is Z-up (GLB mounted with +π/2 about X). Vectors: `✏️editor/🧪️tests/🧫️fixtures/🧫️standard-views`.
 - Commands: `setStandardView{view}` (scene camera, incl. `perspective`), `setShotView{shotIds,view}`, `useCurrentView{shotIds}`, `viewThroughShot{shotId?}`. Controls: measure group "Camera views" of the scene window.

@@ -120,6 +120,23 @@ pub struct PlaybookBlock {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub alt: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[dsl(statements, block)]
+    pub expression: Option<PlaybookExpr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub score: Option<PlaybookBlockScore>,
+}
+
+/// 💯️ What one question is worth and the answer that earns it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub struct PlaybookBlockScore {
+    pub points: u32,
+    pub correct: DslValue,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -239,6 +256,34 @@ pub enum PlaybookExpr {
         #[dsl(statements, block)]
         right: Box<PlaybookExpr>,
     },
+    Add {
+        #[dsl(statements, block)]
+        left: Box<PlaybookExpr>,
+        #[dsl(statements, block)]
+        right: Box<PlaybookExpr>,
+    },
+    Subtract {
+        #[dsl(statements, block)]
+        left: Box<PlaybookExpr>,
+        #[dsl(statements, block)]
+        right: Box<PlaybookExpr>,
+    },
+    Multiply {
+        #[dsl(statements, block)]
+        left: Box<PlaybookExpr>,
+        #[dsl(statements, block)]
+        right: Box<PlaybookExpr>,
+    },
+    Divide {
+        #[dsl(statements, block)]
+        left: Box<PlaybookExpr>,
+        #[dsl(statements, block)]
+        right: Box<PlaybookExpr>,
+    },
+    Concat {
+        #[dsl(statements, block)]
+        items: Vec<PlaybookExpr>,
+    },
 }
 
 /// ♻️ Retires detached expression trees and intrinsic constants without recursive drops.
@@ -248,8 +293,8 @@ pub fn retire_playbook_expr(value: PlaybookExpr) {
         match value {
             PlaybookExpr::Const { value } => <DslValue as FromValue>::retire_decoded(value),
             PlaybookExpr::Var { .. } => {},
-            PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } => { pending.push(*left); pending.push(*right); },
-            PlaybookExpr::And { items } | PlaybookExpr::Or { items } => pending.extend(items),
+            PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } | PlaybookExpr::Add { left, right } | PlaybookExpr::Subtract { left, right } | PlaybookExpr::Multiply { left, right } | PlaybookExpr::Divide { left, right } => { pending.push(*left); pending.push(*right); },
+            PlaybookExpr::And { items } | PlaybookExpr::Or { items } | PlaybookExpr::Concat { items } => pending.extend(items),
             PlaybookExpr::Truthy { expr } | PlaybookExpr::Not { expr } => pending.push(*expr),
         }
     }
@@ -263,7 +308,7 @@ pub struct PlaybookValidationError {
     pub message: String,
 }
 
-pub const PLAYBOOK_BUILTIN_KINDS: &[&str] = &["text", "longText", "number", "slider", "boolean", "single", "multi", "date", "color", "vector", "note", "image", "file", "email", "url", "phone", "time", "dateTime", "rating", "scale", "ranking", "matrix", "signature"];
+pub const PLAYBOOK_BUILTIN_KINDS: &[&str] = &["text", "longText", "number", "slider", "boolean", "single", "multi", "date", "color", "vector", "note", "image", "file", "email", "url", "phone", "time", "dateTime", "rating", "scale", "ranking", "matrix", "signature", "calculated"];
 
 pub fn is_extension_block_kind(kind: &str) -> bool {
     !PLAYBOOK_BUILTIN_KINDS.contains(&kind)
@@ -326,7 +371,97 @@ pub fn eval_playbook_expr(expr: &PlaybookExpr, values: &PlaybookValues) -> DslVa
         PlaybookExpr::Greater { left, right } => DslValue::Bool(compare_playbook_values(&eval_playbook_expr(left, values), &eval_playbook_expr(right, values)) == Some(std::cmp::Ordering::Greater)),
         PlaybookExpr::Less { left, right } => DslValue::Bool(compare_playbook_values(&eval_playbook_expr(left, values), &eval_playbook_expr(right, values)) == Some(std::cmp::Ordering::Less)),
         PlaybookExpr::Contains { left, right } => DslValue::Bool(playbook_value_contains(&eval_playbook_expr(left, values), &eval_playbook_expr(right, values))),
+        PlaybookExpr::Add { left, right } => playbook_arithmetic(eval_playbook_expr(left, values), eval_playbook_expr(right, values), |left, right| left + right),
+        PlaybookExpr::Subtract { left, right } => playbook_arithmetic(eval_playbook_expr(left, values), eval_playbook_expr(right, values), |left, right| left - right),
+        PlaybookExpr::Multiply { left, right } => playbook_arithmetic(eval_playbook_expr(left, values), eval_playbook_expr(right, values), |left, right| left * right),
+        PlaybookExpr::Divide { left, right } => playbook_arithmetic(eval_playbook_expr(left, values), eval_playbook_expr(right, values), |left, right| left / right),
+        PlaybookExpr::Concat { items } => playbook_concat(items.iter().map(|item| playbook_text(&eval_playbook_expr(item, values), None))),
     }
+}
+
+/// 🔢️ Largest magnitude a calculation may reach.
+pub const PLAYBOOK_NUMBER_LIMIT: f64 = 1.0e15;
+
+/// ➗️ A missing or non-numeric operand, a division by zero and an overflow all give no value.
+fn playbook_arithmetic(left: DslValue, right: DslValue, operation: impl Fn(f64, f64) -> f64) -> DslValue {
+    let number = |value: &DslValue| matches!(value, DslValue::Number(_)).then(|| value.as_f64()).flatten();
+    let result = number(&left).zip(number(&right)).map(|(left, right)| operation(left, right)).filter(|result| result.is_finite() && result.abs() < PLAYBOOK_NUMBER_LIMIT);
+    match result {
+        None => DslValue::Null,
+        Some(result) if result.fract() == 0.0 => DslValue::Number(semio_framework_value::Number::Int(result as i64)),
+        Some(result) => DslValue::float(result),
+    }
+}
+
+/// 🔤️ A number as people read it: at most six decimals, no trailing zeros.
+pub fn playbook_number_text(number: f64) -> String {
+    let fixed = format!("{number:.6}");
+    let trimmed = fixed.trim_end_matches('0').trim_end_matches('.');
+    if trimmed == "-0" { "0".into() } else { trimmed.into() }
+}
+
+/// 🔤️ What one value contributes to joined text; a choice reads as its label, an unknown shape as nothing.
+fn playbook_text(value: &DslValue, options: Option<&[PlaybookBlockOption]>) -> String {
+    match value {
+        DslValue::String(text) => options.into_iter().flatten().find(|option| &option.value == text).map_or_else(|| text.clone(), |option| option.label.clone()),
+        DslValue::Number(_) => value.as_f64().map(playbook_number_text).unwrap_or_default(),
+        DslValue::Array(items) => items.iter().map(|item| playbook_text(item, options)).filter(|text| !text.is_empty()).collect::<Vec<_>>().join(", "),
+        DslValue::Object(members) => members.iter().find(|(name, _)| name == "other").and_then(|(_, other)| other.as_str()).unwrap_or_default().to_string(),
+        _ => String::new(),
+    }
+}
+
+fn playbook_concat(parts: impl Iterator<Item = String>) -> DslValue {
+    let text: String = parts.collect();
+    if text.is_empty() { DslValue::Null } else { DslValue::String(text) }
+}
+
+/// 🔎️ The blocks an expression reads, in the order it names them.
+pub fn playbook_expr_references<'a>(expr: &'a PlaybookExpr, names: &mut Vec<&'a str>) {
+    let mut pending = vec![expr];
+    while let Some(expr) = pending.pop() {
+        match expr {
+            PlaybookExpr::Const { .. } => {}
+            PlaybookExpr::Var { name } => names.push(name.as_str()),
+            PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } | PlaybookExpr::Add { left, right } | PlaybookExpr::Subtract { left, right } | PlaybookExpr::Multiply { left, right } | PlaybookExpr::Divide { left, right } => pending.extend([right.as_ref(), left.as_ref()]),
+            PlaybookExpr::And { items } | PlaybookExpr::Or { items } | PlaybookExpr::Concat { items } => pending.extend(items.iter().rev()),
+            PlaybookExpr::Truthy { expr } | PlaybookExpr::Not { expr } => pending.push(expr),
+        }
+    }
+}
+
+/// 🧮️ The value of the calculated block `target`. It reads only blocks before it, so neither a later nor a not yet settled hidden
+/// answer can contribute.
+fn playbook_calculation(steps: &[PlaybookStep], target: &str, expr: &PlaybookExpr, values: &PlaybookValues) -> DslValue {
+    let mut names = Vec::new();
+    playbook_expr_references(expr, &mut names);
+    let mut earlier = PlaybookValues::new();
+    for block in steps.iter().flat_map(|step| &step.blocks).take_while(|block| block.id != target) {
+        if !names.contains(&block.id.as_str()) { continue; }
+        if let Some(value) = values.get(&block.id) { retire_displaced_playbook_value(earlier.insert(block.id.clone(), value.clone())); }
+    }
+    let result = playbook_joined_or_evaluated(steps, expr, &earlier);
+    earlier.retire_cold();
+    result
+}
+
+/// 🔤️ Joined answers of choice questions read as their labels.
+fn playbook_joined_or_evaluated(steps: &[PlaybookStep], expr: &PlaybookExpr, values: &PlaybookValues) -> DslValue {
+    let PlaybookExpr::Concat { items } = expr else { return eval_playbook_expr(expr, values) };
+    let mut answered = false;
+    let parts: Vec<String> = items
+        .iter()
+        .map(|item| {
+            let options = match item {
+                PlaybookExpr::Var { name } => steps.iter().flat_map(|step| &step.blocks).find(|block| &block.id == name).and_then(|block| block.options.as_deref()),
+                _ => None,
+            };
+            let text = playbook_text(&eval_playbook_expr(item, values), options);
+            answered |= !text.is_empty() && !matches!(item, PlaybookExpr::Const { .. });
+            text
+        })
+        .collect();
+    if answered || items.iter().all(|item| matches!(item, PlaybookExpr::Const { .. })) { playbook_concat(parts.into_iter()) } else { DslValue::Null }
 }
 
 /// ⚖️ Numbers order as numbers and ISO text as text; every other pairing has no order.
@@ -398,18 +533,35 @@ impl Drop for PlaybookEffectiveValues {
     fn drop(&mut self) { std::mem::take(&mut self.0).retire_cold(); }
 }
 
-/// 🫥️ In document order, drops the answer of every hidden block before later conditions read it.
+/// 🫥️ In document order, drops the answer of every hidden block before later conditions read it, and gives every shown
+/// calculated block its value.
 pub fn effective_values(steps: &[PlaybookStep], values: &PlaybookValues) -> PlaybookEffectiveValues {
+    effective_values_where(steps, values, &|_| true)
+}
+
+/// 🧮️ [`effective_values`] that calculates only the calculated blocks `needed` names, so a caller pays for its dependencies only.
+pub fn effective_values_where(steps: &[PlaybookStep], values: &PlaybookValues, needed: &dyn Fn(&str) -> bool) -> PlaybookEffectiveValues {
     let mut effective = PlaybookEffectiveValues(values.clone());
     for step in steps {
-        let shown = is_step_visible(step, &effective);
-        for block in &step.blocks {
-            if (!shown || !is_block_visible(block, &effective)) && effective.contains_key(&block.id) {
-                if let Some(value) = effective.0.remove(&block.id).and_then(semio_framework_value_ordered::ordered::Removal::into_owned) { FromValue::retire_decoded(value); }
-            }
-        }
+        settle_step(steps, step, &mut effective.0, needed);
     }
     effective
+}
+
+/// 👣️ Settles the answers of one page in place: hidden blocks lose theirs, calculated blocks get theirs.
+pub fn settle_step(steps: &[PlaybookStep], step: &PlaybookStep, values: &mut PlaybookValues, needed: &dyn Fn(&str) -> bool) {
+    let shown = is_step_visible(step, values);
+    for block in &step.blocks {
+        let visible = shown && is_block_visible(block, values);
+        let calculated = block.kind == "calculated";
+        if (!visible || calculated) && values.contains_key(&block.id) {
+            if let Some(value) = values.remove(&block.id).and_then(semio_framework_value_ordered::ordered::Removal::into_owned) { FromValue::retire_decoded(value); }
+        }
+        if !visible || !calculated || !needed(&block.id) { continue; }
+        let Some(expr) = &block.expression else { continue };
+        let value = playbook_calculation(steps, &block.id, expr, values);
+        if value != DslValue::Null { retire_displaced_playbook_value(values.insert(block.id.clone(), value)); }
+    }
 }
 
 pub fn step_errors(step: &PlaybookStep, values: &PlaybookValues) -> Vec<PlaybookValidationError> {
@@ -1010,6 +1162,3 @@ mod package_tests;
 
 #[path = "🚪️io/🦀️.rs"]
 pub mod io;
-
-#[path="🧩️extensions/🌊️flow/🦀️.rs"]
-pub mod flow_forms;

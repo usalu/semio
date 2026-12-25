@@ -8,10 +8,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { BufferAttribute, BufferGeometry, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MeshStandardMaterial, sceneHostPort } from "@semio-tech/ui-react";
 import { createTerrainSession } from "../🪪️WasmSessionLoader/🟦️.tsx";
 import type { TerrainStatusStore } from "./🚦️load-status/🟦️.ts";
-import { TerrainMeasurePress, type TerrainMeasureStore } from "./📏️measure/🟦️.ts";
+import { parseTerrainMeasureGrid, TerrainMeasurePress, type TerrainMeasureStore } from "./📏️measure/🟦️.ts";
+import { TerrainMeasureScene } from "./📏️measure/🧭️scene/🟦️.tsx";
 import { terrainPointerHovers, terrainPointerInterrupts } from "./👆️pointer/🟦️.ts";
 import { TerrainTileRenderer } from "./🧵️tile-stream/🟦️.ts";
-import { parseTerrainOverlayDescriptor, TerrainContourDeclutter, TerrainMapFeatures, type TerrainOverlayTile } from "./🗺️overlays/🟦️.tsx";
+import { parseTerrainOverlayDescriptor, TerrainContourDeclutter, TerrainMapFeatures, type TerrainOverlayTile, type TerrainRegionSource } from "./🗺️overlays/🟦️.tsx";
 import { TerrainBrushStroke, type TerrainBrushSample, type TerrainStrokeRelease } from "./🖌️brush/👆️stroke.ts";
 import { terrainBrushOutline, terrainBrushOutlineLift } from "./🖌️brush/⭕️outline.ts";
 import { TerrainStrokeView } from "./🖌️brush/👁️preview.ts";
@@ -89,7 +90,7 @@ function geometryFromTerrainMesh(mesh: TerrainTileMeshPayload): BufferGeometry {
 //#region WorldTerrainLayer
 /** ⛰️ Renders GIS 3D terrain as chunked DEM-tile meshes inside the shared `World3d` viewport —
  * mounted alongside `WorldInstancesLayer` when `scene.terrainJson` is present. */
-export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, onFeatureHover, onOriginElevation, brush, onElevationStroke, movePosition, onPositionMoved, statusStore, measure }: {
+export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, onFeatureHover, onOriginElevation, brush, onElevationStroke, movePosition, onPositionMoved, statusStore, measure, selectedIds }: {
   readonly terrainJson: string | undefined;
   readonly cameraPosition: readonly [number, number, number];
   readonly cameraTarget: readonly [number, number, number];
@@ -101,9 +102,13 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
   readonly onPositionMoved?: (move: TerrainPositionMove) => void;
   readonly statusStore?: TerrainStatusStore;
   readonly measure?: TerrainMeasureStore;
+  readonly selectedIds?: readonly string[];
 }) {
   const style = useMemo(() => parseWorldTerrainStyle(terrainJson), [terrainJson]);
   const overlaysJson = useMemo(() => JSON.stringify(parseTerrainOverlayDescriptor(terrainJson).overlays), [terrainJson]);
+  const grid = useMemo(() => parseTerrainMeasureGrid(terrainJson), [terrainJson]);
+  const regionSource = useMemo((): TerrainRegionSource | undefined => grid ? { bounds: grid.bounds, regions: parseTerrainOverlayDescriptor(terrainJson).overlays?.regions ?? [] } : undefined, [grid, terrainJson]);
+  const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const rendererRef = useRef<TerrainTileRenderer<BufferGeometry, TerrainTileMeshPayload> | null>(null);
   const stroke = useMemo(() => new TerrainBrushStroke(), []);
   const positionDrag = useMemo(() => new TerrainPositionDrag(), []);
@@ -267,8 +272,9 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
   return (
     <group>
       {[...geometries.entries()].map(([key, geometry]) => (
-        <TerrainTileVisual key={key} tileKey={key} geometry={geometry} material={material} renderer={rendererRef.current} overlaysJson={overlaysJson} onFeatureHover={onFeatureHover} stroke={stroke} radius={brushRadius} onBrushHover={hoverBrush} onElevationStroke={onElevationStroke} previewStroke={previewStroke} positionDrag={positionDrag} onPositionMoved={style.elevationGridJson && movePosition ? onPositionMoved : undefined} measurePress={measurePress} measure={style.elevationGridJson ? measure : undefined} />
+        <TerrainTileVisual key={key} tileKey={key} geometry={geometry} material={material} renderer={rendererRef.current} overlaysJson={overlaysJson} regionSource={regionSource} selectedIds={selected} onFeatureHover={onFeatureHover} stroke={stroke} radius={brushRadius} onBrushHover={hoverBrush} onElevationStroke={onElevationStroke} previewStroke={previewStroke} positionDrag={positionDrag} onPositionMoved={style.elevationGridJson && movePosition ? onPositionMoved : undefined} measurePress={measurePress} measure={style.elevationGridJson ? measure : undefined} />
       ))}
+      {measure && grid ? [...geometries.entries()].map(([key, geometry]) => <TerrainMeasureScene key={key} store={measure} grid={grid} geometry={geometry} exaggeration={style.exaggeration} />) : null}
       <TerrainContourDeclutter revision={geometries} pick={(origin, direction) => rendererRef.current?.pickElevationGrid(origin, direction)?.position} />
       {brushRadius !== undefined && brushAt && gridDimensions ? [...geometries.entries()].map(([key, geometry]) => (
         <TerrainBrushRing key={key} geometry={geometry} dimensions={gridDimensions} sample={brushAt} radius={brushRadius} />
@@ -302,12 +308,14 @@ function TerrainBrushRing({ geometry, dimensions, sample, radius }: { readonly g
   return <lineSegments geometry={ring} material={material} raycast={ignoreRaycast} />;
 }
 
-function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson, onFeatureHover, stroke, radius, onBrushHover, onElevationStroke, previewStroke, positionDrag, onPositionMoved, measurePress, measure }: {
+function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson, regionSource, selectedIds, onFeatureHover, stroke, radius, onBrushHover, onElevationStroke, previewStroke, positionDrag, onPositionMoved, measurePress, measure }: {
   readonly tileKey: string;
   readonly geometry: BufferGeometry;
   readonly material: MeshStandardMaterial | MeshBasicMaterial;
   readonly renderer: TerrainTileRenderer<BufferGeometry, TerrainTileMeshPayload> | null;
   readonly overlaysJson: string | undefined;
+  readonly regionSource?: TerrainRegionSource;
+  readonly selectedIds?: ReadonlySet<string>;
   readonly onFeatureHover?: (name: string | null) => void;
   readonly stroke: TerrainBrushStroke;
   readonly radius: number | undefined;
@@ -390,6 +398,9 @@ function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson
       {overlays && width > 0 ? <TerrainMapFeatures
         tile={overlays}
         tileWidth={width}
+        geometry={geometry}
+        regionSource={regionSource}
+        selectedIds={selectedIds}
         onFeatureHover={hoverFeature}
         onPositionDown={onPositionMoved && ((id, event) => {
           if (event.button !== 0 || event.isPrimary === false) return;

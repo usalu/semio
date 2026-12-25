@@ -2,7 +2,8 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
-import { browserBackupIsLiveV1, browserDocumentStateV1, BROWSER_DOCUMENT_LABELS_V1, BROWSER_DOCUMENT_STATE_TEXT_V1, watchFirstDocumentEditV1, browserOnlyShellV1, browserWouldLoseV1, type BrowserDocumentStateV1 } from "../🟦️.ts";
+import { browserBackupIsLiveV1, browserDocumentStateV1, BROWSER_DOCUMENT_LABELS_V1, BROWSER_DOCUMENT_STATE_TEXT_V1, documentChangeCountV1, watchFirstDocumentEditV1, whenTransfersEndV1, browserOnlyShellV1, browserShownStateV1, browserWouldLoseV1, type BrowserDocumentStateV1 } from "../🟦️.ts";
+import { FolderArchivePersistenceV1, FolderReadBackRouteV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import cases from "./🧫️states.json";
 
 const statusOf = (status: (typeof cases.cases)[number]["status"]): ArtifactSyncStatus | null =>
@@ -11,7 +12,7 @@ const statusOf = (status: (typeof cases.cases)[number]["status"]): ArtifactSyncS
 describe("browser document state", () => {
   test("every case", () => {
     for (const row of cases.cases) {
-      const state = browserDocumentStateV1({ available: row.available, attached: row.attached, status: statusOf(row.status), writer: row.writer, unopened: row.unopened });
+      const state = browserDocumentStateV1({ available: row.available, attached: row.attached, status: statusOf(row.status), writer: row.writer, unopened: row.unopened, opening: row.opening === true });
       expect([row, state, browserBackupIsLiveV1(state)]).toEqual([row, row.state as typeof state, row.live]);
     }
   });
@@ -20,10 +21,10 @@ describe("browser document state", () => {
     const database = new Database(":memory:");
     for (const row of cases.cases) {
       const ranked = database
-        .query(`with i(status, persisted, pending, code, writer, unopened, attached, available) as (values (?, ?, ?, ?, ?, ?, ?, ?))
-          select case when not available then 'unavailable' when not attached then 'fresh' when code = 'folder-unreadable' then 'unreadable' when unopened then 'unopened' when code = 'quota-exceeded' then 'full' when code = 'open-elsewhere' then 'elsewhere'
+        .query(`with i(status, persisted, pending, code, writer, unopened, opening, attached, available) as (values (?, ?, ?, ?, ?, ?, ?, ?, ?))
+          select case when not available then 'unavailable' when not attached then 'fresh' when code = 'folder-unreadable' then 'unreadable' when unopened then 'unopened' when opening then 'opening' when code = 'quota-exceeded' then 'full' when code = 'document-too-large' then 'large' when code = 'open-elsewhere' then 'elsewhere'
             when code = 'external-divergence' then 'diverged' when code is not null then 'failed' when not status then 'starting' when writer = 0 then 'follower' when persisted and pending = 0 then 'saved' else 'saving' end as state from i`)
-        .get(row.status !== null, row.status?.persisted ?? null, row.status?.pendingMutations ?? null, row.status && "code" in row.status ? row.status.code! : null, row.writer, row.unopened, row.attached, row.available) as { state: string };
+        .get(row.status !== null, row.status?.persisted ?? null, row.status?.pendingMutations ?? null, row.status && "code" in row.status ? row.status.code! : null, row.writer, row.unopened, row.opening === true, row.attached, row.available) as { state: string };
       expect(ranked.state).toBe(row.state);
     }
   });
@@ -34,7 +35,7 @@ describe("browser document state", () => {
       const state = row.state as BrowserDocumentStateV1;
       expect([row, browserWouldLoseV1(state, false), browserWouldLoseV1(state, true)]).toEqual([row, row.loses[0]!, row.loses[1]!]);
       for (const edited of [false, true]) {
-        const ranked = database.query(`select case when ?1 in ('saved', 'follower') then 0 when ?1 in ('saving', 'full', 'failed', 'elsewhere', 'diverged') then 1 else ?2 end as lost`).get(state, edited) as { lost: number };
+        const ranked = database.query(`select case when ?1 in ('saved', 'follower', 'opening') then 0 when ?1 in ('saving', 'full', 'large', 'failed', 'elsewhere', 'diverged') then 1 else ?2 end as lost`).get(state, edited) as { lost: number };
         expect(ranked.lost === 1).toBe(row.loses[edited ? 1 : 0]!);
       }
     }
@@ -48,7 +49,7 @@ describe("browser document state", () => {
     for (const row of cases.edits) {
       const input = new EventTarget();
       let count = 0, edited = 0, notify = () => {};
-      const stop = watchFirstDocumentEditV1({ input, editCount: () => count, subscribe: (listener) => ((notify = listener), () => {}), edited: () => edited++ });
+      const stop = watchFirstDocumentEditV1({ input, changeCount: () => count, subscribe: (listener) => ((notify = listener), () => {}), edited: () => edited++ });
       for (const step of row.steps) {
         if (step === "touch") input.dispatchEvent(new Event("pointerdown"));
         else {
@@ -61,10 +62,56 @@ describe("browser document state", () => {
     }
   });
 
+  test("changes in an embedded document count like its own", () => {
+    const database = new Database(":memory:");
+    for (const row of cases.changes) {
+      const counted = database.query("select ?1 ->> 'editCount' + (select count(*) from json_each(?1, '$.entries') entry, json_each(entry.value, '$.mutations') mutation where mutation.value ->> 'store' is not null) as count").get(JSON.stringify(row.history)) as { count: number };
+      expect([row.name, documentChangeCountV1(row.history), counted.count]).toEqual([row.name, row.count, row.count]);
+    }
+  });
+
+  test("a document is attached only after the running imports end", () => {
+    const running = new Set(["a", "b"]), listeners = new Set<() => void>();
+    let ended = 0;
+    whenTransfersEndV1({ current: running }, { current: listeners }, () => ended++);
+    for (const id of ["a", "b"]) {
+      expect(ended).toBe(0);
+      running.delete(id);
+      for (const listener of [...listeners]) listener();
+    }
+    expect([ended, listeners.size]).toEqual([1, 0]);
+  });
+
+  test("a remembered copy that is not attached is one that could not be opened", () => {
+    expect([browserShownStateV1("fresh", true, false), browserShownStateV1("fresh", false, false), browserShownStateV1("unavailable", true, true), browserShownStateV1("saved", true, false), browserShownStateV1("fresh", true, true)]).toEqual(["unopened", "fresh", "unavailable", "saved", "diverged"]);
+  });
+
   test("every text exists in English and German", () => {
     for (const copy of [...Object.values(BROWSER_DOCUMENT_STATE_TEXT_V1), ...Object.values(BROWSER_DOCUMENT_LABELS_V1)]) {
       expect(copy.en.length).toBeGreaterThan(0);
       expect(copy.de.length).toBeGreaterThan(0);
     }
   });
+});
+
+describe("a saved document that is being opened", () => {
+  for (const [name, error] of [["cancelled", new DOMException("cancelled", "AbortError")], ["failed", new Error("load timed out")]] as const) {
+    test(`is never written over when its load is ${name}`, async () => {
+      let written = 0, detached = 0;
+      const persistence = new FolderArchivePersistenceV1(async () => void written++);
+      const route = new FolderReadBackRouteV1<string>(persistence);
+      persistence.suspend();
+      await persistence.published(false);
+      const outcome = await route.archive("saved", () => true, {
+        merge: async () => ({ kind: "unmergeable" }),
+        load: async () => { await persistence.published(false); throw error; },
+        cancelled: (thrown) => thrown instanceof DOMException && thrown.name === "AbortError",
+        detach: async () => void detached++,
+        history: async () => {},
+        refresh: async () => {},
+      });
+      await persistence.published();
+      expect([outcome, detached, written, persistence.writable]).toEqual(["detached", 1, 0, false]);
+    });
+  }
 });

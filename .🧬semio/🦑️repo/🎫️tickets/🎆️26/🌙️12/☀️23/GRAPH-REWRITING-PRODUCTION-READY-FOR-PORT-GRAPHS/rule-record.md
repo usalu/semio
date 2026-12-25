@@ -15,13 +15,13 @@ An element drawn on either canvas starts as `preserve`. The editor changes roles
 
 `workingGraph` (unchanged child), `rule`, `parameterBindings`, `ruleLayout` (one position per variable).
 
-- `rule`: `nodes`, `edges`, `condition?`, `assignments`, `parameters`, `strategy`
-- node: `var`, `kind?`, `role`, `group?`, `ensure`, `ports[]` of `id`, `kind?`, `direction?` (`in`, `out`, `undirected`)
-- edge: `var`, `kind?`, `role`, `group?`, `ensure`, `directed`, `source` and `target` of `node`, `port?`
+- `rule`: `nodes`, `edges`, `condition?`, `groups?` (`name`, `condition?` of a forbidden group), `assignments`, `parameters`, `strategy`
+- node: `var`, `kind?`, `newKind?`, `role`, `group?`, `ensure`, `ports[]` of `id`, `kind?`, `direction?` (`in`, `out`, `undirected`), `newKind?`, `role?` (`delete`, `create`; absent keeps), `any?`, `free?`
+- edge: `var`, `kind?`, `newKind?`, `role`, `group?`, `ensure`, `directed`, `source` and `target` of `node`, `port?`
 - `condition` and assignment `expression` are text in the rule expression language (see `expression-language.md`). `$name` reads a parameter.
 - assignment: `var`, `property`, `expression`
 - parameter: `name`, `kind`, `default`
-- `strategy`: `mode` (`once`, `all`, `exhaustive`), `dangling` (`delete`, `refuse`), `injective`, `limits` of `steps`, `elements`, `matches`
+- `strategy`: `mode` (`once`, `all`, `exhaustive`), `dangling` (`delete`, `refuse`), `injective`, `limits` of `steps`, `elements`, `matches`, `times?`
 
 Defaults: mode `once`, dangling `delete`, injective, limits 1,000 steps, 16,384 elements, 4,096 matches.
 
@@ -32,7 +32,7 @@ Keyed by variable, so concurrent edits of different elements merge.
 - `create-rule-node`, `change-rule-node`, `delete-rule-node` (also removes its edges, assignments and position, with an exact inverse)
 - `create-rule-edge`, `change-rule-edge`, `delete-rule-edge`
 - `rename-rule-variable` (graph, condition, assignments and position in one leaf)
-- `edit-condition`
+- `edit-condition` (with `group?` the condition of that forbidden group)
 - `set-assignment`, `remove-assignment` (keyed by variable and property)
 - `set-parameter-spec`, `remove-parameter-spec`
 - `change-strategy`

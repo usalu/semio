@@ -18,6 +18,6 @@ pub fn render(state: &RewritingSnapshot, side: RuleSide, locale: Locale) -> UiAs
         RuleSide::Left => (BODY_LEFT, semio_plugin::surface_name(locale, "Rule left side", "Regel linke Seite")),
         RuleSide::Right => (BODY_RIGHT, semio_plugin::surface_name(locale, "Rule right side", "Regel rechte Seite")),
     };
-    let scene = NodeGraphScene { marks: view.marks, ..NodeGraphScene::base(view.nodes, view.edges, Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 }) };
+    let scene = NodeGraphScene { marks: view.marks, capabilities_json: Some(r#"{"wiring":"free"}"#.into()), ..NodeGraphScene::base(view.nodes, view.edges, Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 }) };
     semio_plugin::scene_surface(surface, SemanticSurfaceKind::NodeGraph, &scene, name, None)
 }

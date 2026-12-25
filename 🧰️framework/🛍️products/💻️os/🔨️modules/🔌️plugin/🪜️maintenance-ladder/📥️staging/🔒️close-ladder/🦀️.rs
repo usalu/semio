@@ -347,6 +347,7 @@ pub enum CloseRung {
     ToolOverlay,
     LocalQuery,
     SnapshotReturns,
+    ChildSnapshotReturns,
     PresenceLocalReads,
     MountedJobs,
     CancellationSlots,
@@ -630,6 +631,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
         if self.render_ref().tool_overlay_retirement_pending() { return CloseRung::ToolOverlay; }
         if self.interaction.local_interaction_query.is_some() { return CloseRung::LocalQuery; }
         if self.ingest.next_snapshot_read_return_stage(&*self.stores, &*self.interaction).is_some() { return CloseRung::SnapshotReturns; }
+        if !self.child_composition.child_snapshot_read_returns_are_empty() { return CloseRung::ChildSnapshotReturns; }
         if !self.stores.presence_store.retirement_started() && !self.stores.presence_store.local_read_maintenance_is_idle() { return CloseRung::PresenceLocalReads; }
         if self.tools.live_runtime_instance_id.is_some_and(|instance_id| !A::mounted_jobs_terminal_is_empty(instance_id)) { return CloseRung::MountedJobs; }
         if !self.tools.latest_wins_keys.terminal_is_empty() { return CloseRung::LatestWinsKeys; }

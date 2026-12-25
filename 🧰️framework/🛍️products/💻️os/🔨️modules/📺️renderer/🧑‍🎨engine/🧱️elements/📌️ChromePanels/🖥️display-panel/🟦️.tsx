@@ -8,11 +8,14 @@ import { FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, FRAMEWORK_DISPLAY_WINDOWS_TAB_ID } fro
 
 //#region 🔖️os-chrome-panels
 //#region DisplayPanel
+/** 🔤️ A catalogue layout with its name already resolved for the active terminology and locale. */
+export type ResolvedNamedLayout = NamedLayout & { readonly label: string };
+
 export type DisplayHostApi = {
   readonly windowKinds: readonly { readonly id: string; readonly label: string; readonly iconId: IconName; readonly surfaceKind?: string }[];
   readonly windowTemplateOwnerKey?: string;
-  readonly namedLayouts: readonly NamedLayout[];
-  readonly userLayouts: readonly NamedLayout[];
+  readonly namedLayouts: readonly ResolvedNamedLayout[];
+  readonly userLayouts: readonly ResolvedNamedLayout[];
   readonly saveCurrentLayout: (label: string) => void;
   readonly applyNamedLayout: (layoutId: string) => void;
   readonly deleteUserLayout: (layoutId: string) => void;
@@ -20,10 +23,10 @@ export type DisplayHostApi = {
   readonly setLayoutSaveLabel: (value: string) => void;
 };
 
-function groupNamedLayoutsToTreeItems(layouts: readonly NamedLayout[], onApply: (layoutId: string) => void, onDeleteUser?: (layoutId: string) => void): TreeDataItem[] {
+function groupNamedLayoutsToTreeItems(layouts: readonly ResolvedNamedLayout[], onApply: (layoutId: string) => void, onDeleteUser?: (layoutId: string) => void): TreeDataItem[] {
   const root: TreeDataItem[] = [];
   const folderByKey = new Map<string, TreeDataItem>();
-  const layoutLeaf = (entry: NamedLayout): TreeDataItem => ({
+  const layoutLeaf = (entry: ResolvedNamedLayout): TreeDataItem => ({
     id: `framework.display.layout.${entry.id}`,
     label: entry.label,
     onClick: () => onApply(entry.id),

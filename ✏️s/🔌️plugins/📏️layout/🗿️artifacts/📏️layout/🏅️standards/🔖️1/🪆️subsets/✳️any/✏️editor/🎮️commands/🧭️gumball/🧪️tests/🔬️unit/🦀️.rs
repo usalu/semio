@@ -14,7 +14,7 @@ fn views() -> (LayoutSnapshot, LayoutConfig) {
 }
 
 fn translate(ids: &[&str], dx: f64, dy: f64) -> TranslateSelection {
-    TranslateSelection { ids: ids.iter().map(|id| id.to_string()).collect(), dx, dy, phase: None, reason: None }
+    TranslateSelection { ids: ids.iter().map(|id| id.to_string()).collect(), dx, dy, phase: None, reason: None, free: false }
 }
 
 fn centre(document: &LayoutSnapshot, id: &str) -> (f64, f64) {
@@ -75,7 +75,7 @@ fn an_unparsed_phase_is_a_coded_fault() {
     assert_eq!(handle(&hover, &doc, &cfg).err().expect("hover is no phase").code.as_str(), "layout.transform.phase-invalid");
     let payload = TranslateSelection { phase: Some("stream".into()), ..translate(&["frame-1"], 3.0, 0.0) };
     let streamed = command_verb(payload.verb());
-    assert_eq!(transform(streamed, &doc, &[], None, None).err().expect("a stream is no app command").code.as_str(), "layout.transform.phase-invalid");
+    assert_eq!(transform(streamed, &doc, &[], None, None, None).err().expect("a stream is no app command").code.as_str(), "layout.transform.phase-invalid");
 }
 
 /// 📄️ The page comes from the frames, never from a window: frames on another page than the first, or than the window's active page, are moved on their own page.
@@ -90,7 +90,7 @@ fn the_page_is_derived_from_the_frames_not_from_a_window() {
     let cfg = ConfigView { snapshot: &config, window: None };
     let emit = handle(&translate(&[moved_id.as_str(), "frame-text-1"], 4.0, 0.0), &doc, &cfg).expect("translate");
     assert_eq!(emit.artifact_mutations, vec![LayoutMutation::DragFrames(DragFrames { page_id: "page-2".into(), targets: vec![moved_id.clone()], dx: 4.0, dy: 0.0 })], "the first frame names the page; frames of other pages stay put");
-    let selected = transform(translate(&[], 1.0, 0.0).verb(), &doc, &[moved_id.clone()], None, None).expect("selection").emit;
+    let selected = transform(translate(&[], 1.0, 0.0).verb(), &doc, &[moved_id.clone()], None, None, None).expect("selection").emit;
     assert!(matches!(&selected.artifact_mutations[..], [LayoutMutation::DragFrames(drag)] if drag.page_id == "page-2"), "the selection names the page");
 }
 
@@ -122,4 +122,40 @@ fn a_locked_frame_and_a_locked_layer_stay_put() {
     }
     let doc = ArtifactView::new(&document, &history);
     assert!(handle(&translate(&["frame-text-1"], 3.0, 0.0), &doc, &cfg).unwrap().artifact_mutations.is_empty());
+}
+
+/// 🧲️ A streamed and a committed gumball drag snap to the page as a Select-tool drag does; a one-shot move stays exact and
+/// an axis the handle does not move stays still.
+#[test]
+fn gumball_drags_snap_like_select_drags() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️snap.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let number = |value: &serde_json::Value| value.as_f64().unwrap();
+        let (mut document, _) = views();
+        document.pages.truncate(1);
+        let page = &mut document.pages[0];
+        (page.width, page.height, page.parent_page_id) = (600.0, 800.0, None);
+        (page.margins.top, page.margins.right, page.margins.bottom, page.margins.left, page.columns.count) = (0.0, 0.0, 0.0, 0.0, 1);
+        page.guides.clear();
+        page.layers.clear();
+        page.frames = vec![semio_s_artifact_layout_layout_model::Frame::Rect { id: "a".into(), layer_id: "layer".into(), bounds: semio_s_artifact_layout_layout_model::LayoutBounds { x: 100.0, y: 100.0, width: 60.0, height: 40.0, rotation: 0.0 }, locked: None, visible: None, fill: None, stroke: None }];
+        document.grid.snap_to_baseline = false;
+        let history = HistoryView::empty();
+        let doc = ArtifactView::new(&document, &history);
+        let phase = case["phase"].as_str().map(str::to_string);
+        let payload = TranslateSelection { phase: phase.clone(), ..translate(&["a"], number(&case["delta"][0]), number(&case["delta"][1])) };
+        let zoom = case["snapping"].as_bool().unwrap().then_some(1.0);
+        let dispatch = transform(payload.verb(), &doc, &[], None, zoom, None).expect("drag");
+        let moved = match phase.as_deref() {
+            Some("stream") => {
+                let state = dispatch.tool.flatten().expect("open gesture");
+                semio_s_artifact_layout_layout_editor_commands::modes::edit::tools::transform::layout_transform_tool_drag(&state).expect("drag leaf")
+            }
+            _ => match &dispatch.emit.artifact_mutations[..] {
+                [LayoutMutation::DragFrames(leaf)] => leaf.clone(),
+                other => panic!("{other:?}"),
+            },
+        };
+        assert_eq!([moved.dx, moved.dy], [number(&case["expected"][0]), number(&case["expected"][1])], "{case}");
+    }
 }

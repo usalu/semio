@@ -50,7 +50,7 @@ pub struct ToolRunLedger<A: ArtifactApp> {
     pub entries: Vec<Box<ToolRunEntry<A>>>,
     pub selected: Option<usize>,
     pub driver: ToolRunDriver,
-    pub retired_jobs: Vec<ToolRunJobSlot<A::Config>>,
+    pub retired_jobs: Vec<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>,
     pub retired_publications: Vec<store::os_store::one_item_publication::ArtifactStoreBatchPublication<A::Snapshot, A::Mutation>>,
     /// ♻️ Snapshot aliases owed to the store's alias retirement, and the one being retired now.
     pub retired_snapshots: Vec<Arc<A::Snapshot>>,
@@ -65,6 +65,8 @@ pub struct ToolRunLedger<A: ArtifactApp> {
     pub ui_dirty: bool,
     pub document_dirty: bool,
     pub original_receipt: Option<(RetainedCloneGrant,RetainedCloneProgress)>,
+    /// 🫗️ Previews no window draws any more, released a portion a turn beside whatever the runs do.
+    pub released_traces: [Option<semio_framework_tool_run::ToolRunTraceStore>; TOOL_RUN_RELEASING_TRACES],
 }
 
 /// 🪟️ One scene window the trace lane was delivered to: its body key and what its renderer last echoed.
@@ -97,6 +99,7 @@ impl<A: ArtifactApp> Default for ToolRunLedger<A> {
             ui_dirty: false,
             document_dirty: false,
             original_receipt: None,
+            released_traces: Default::default(),
         }
     }
 }
@@ -127,6 +130,42 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         if progress==RetainedCloneProgress::default(){return Ok(());}
         self.original_receipt=Some(cover_receipt(self.original_receipt,grant,progress)?);Ok(())
     }
+    /// 🫗️ Moves the preview of every published run out of its entry, keeping the records its panel lists. A run whose
+    /// preview finds no free place keeps it until one is free.
+    pub fn detach_released_traces(&mut self) {
+        for entry in self.entries.iter_mut() {
+            if !(entry.definition.mutating && entry.slot.state == ToolRunState::Finalized) || entry.trace.is_empty() {
+                continue;
+            }
+            let Some(place) = self.released_traces.iter_mut().find(|place| place.is_none()) else { return };
+            entry.kept_trace = entry.recent_trace.iter().filter_map(|key| entry.trace.record(*key).map(|record| (*key, *record))).collect();
+            *place = Some(std::mem::replace(&mut entry.trace, semio_framework_tool_run::ToolRunTraceStore::new(entry.identity)));
+        }
+    }
+
+    /// 🫗️ One portion of one detached preview: as much as the turn's grant and [`TOOL_RUN_TRACE_RELEASE_WALL_US`] allow,
+    /// paid as one receipt. `None` when nothing is detached.
+    pub fn release_trace_portion(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<RetainedCloneStep>, semio_framework_job::OriginalTurnFailure> {
+        let Some(place) = self.released_traces.iter_mut().find(|place| place.is_some()) else { return Ok(None) };
+        let grant = cx.retained_grant();
+        if cx.should_yield() || grant.maximum_items == 0 {
+            return Ok(Some(RetainedCloneStep::Progress(Default::default())));
+        }
+        let until = cx.now_us().map(|now| now.saturating_add(TOOL_RUN_TRACE_RELEASE_WALL_US));
+        let trace = place.as_mut().expect("the found place holds a preview");
+        let Some((portion, performed)) = cx.with_original_effect(grant, |cx, effect| trace.release_portion(effect, &mut || until.is_some_and(|until| cx.now_us().is_some_and(|now| now < until))))? else {
+            return Ok(Some(RetainedCloneStep::Progress(Default::default())));
+        };
+        let mut progress = portion?;
+        if trace.release_demand()? == RetirementDemand::default() {
+            *place = None;
+            progress.copied_items = 1;
+        }
+        cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX).max(progress.copied_items as u64));
+        cx.consume_retained(progress)?;
+        Ok(Some(RetainedCloneStep::Progress(progress)))
+    }
+
     /// 👑️ The primary run: the non-terminal mutating run, else the most recent run.
     fn primary_index(&self) -> Option<usize> {
         self.entries.iter().position(|entry| entry.definition.mutating && !entry.slot.state.is_terminal()).or_else(|| self.entries.iter().enumerate().max_by_key(|(_, entry)| entry.slot.run).map(|(index, _)| index))
@@ -288,7 +327,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
     /// 🏃️ Whether a driver turn has work: any run's stepping job, refold, close, finalize or port effects, or cold
     /// retirement. A job waiting on its port is not work.
     pub fn has_pending_work(&self) -> bool {
-        self.retiring_entries.is_some()||self.entry_retirement.is_some()||self.entries.iter().any(|entry|entry.native.close_requested())||!self.retired_jobs.is_empty()
+        self.released_traces.iter().any(Option::is_some)||self.entries.iter().any(|entry|entry.definition.mutating&&entry.slot.state==ToolRunState::Finalized&&!entry.trace.is_empty())||self.retiring_entries.is_some()||self.entry_retirement.is_some()||self.entries.iter().any(|entry|entry.native.close_requested())||!self.retired_jobs.is_empty()
             || !self.retired_publications.is_empty()
             || !self.retired_snapshots.is_empty()
             || self.snapshot_retirement.is_some()
@@ -329,6 +368,16 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         })
     }
 
+    /// 👻️ What a window holding `cursor` receives of `entry`'s trace: the pages after it, or one clear once the run's published
+    /// result shows in its place ([`semio_framework_tool_run::tool_run_shows_trace`]). The records stay for the panel until
+    /// the run is dismissed.
+    fn entry_trace_delta(entry: &ToolRunEntry<A>, cursor: Option<ToolRunTraceCursor>, byte_budget: usize) -> Option<ToolRunTraceDelta> {
+        if semio_framework_tool_run::tool_run_shows_trace(entry.slot.state, entry.definition.mutating, entry.finalize.as_ref().is_some_and(|finalize| finalize.published)) {
+            return Some(entry.trace.delta_after(cursor, byte_budget));
+        }
+        cursor.is_none_or(|cursor| cursor.page > 0).then(|| ToolRunTraceDelta { identity: entry.identity, clear: true, next: 0, pages: Vec::new() })
+    }
+
     /// 📼️ Base64url (unpadded) `ToolRunTraceDelta` after `cursor`, for the scene lane `toolRunTrace` (§3.2).
     ///
     /// - A cursor of another run or generation, or none, gets `clear` plus the resend of the live log.
@@ -338,7 +387,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
     pub fn trace_delta(&self, cursor: Option<ToolRunTraceCursor>, byte_budget: usize) -> Option<String> {
         let index = cursor.and_then(|cursor| self.entries.iter().position(|entry| entry.slot.run == cursor.run)).or_else(|| self.primary_index());
         let delta = match index.map(|index| &self.entries[index]) {
-            Some(entry) => entry.trace.delta_after(cursor, byte_budget),
+            Some(entry) => Self::entry_trace_delta(entry, cursor, byte_budget)?,
             None => {
                 let cursor = cursor.filter(|cursor| cursor.page > 0)?;
                 ToolRunTraceDelta { identity: ToolRunIdentity { id: ToolRunId { app_instance_id: 0, run: cursor.run }, generation: cursor.generation, base_revision: [0; 32] }, clear: true, next: 0, pages: Vec::new() }
@@ -355,8 +404,8 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
             self.trace_windows.remove(window_id);
             return self.trace_delta(cursor, byte_budget);
         };
-        let delta = entry.trace.delta_after(cursor, byte_budget);
-        let backlog = delta.next < entry.trace.next_page();
+        let delta = Self::entry_trace_delta(entry, cursor, byte_budget);
+        let backlog = delta.as_ref().is_some_and(|delta| delta.next < entry.trace.next_page() && !(delta.clear && delta.pages.is_empty()));
         let window = self.trace_windows.entry(window_id.to_string()).or_insert_with(|| ToolRunTraceWindow { body_key: body_key.to_string(), echoed: None, answered: false, stalls: 0 });
         if window.body_key != body_key {
             window.body_key = body_key.to_string();
@@ -367,7 +416,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         if backlog && window.stalls < TOOL_RUN_TRACE_STALL_REFRESHES {
             self.ui_dirty = true;
         }
-        tool_run_trace_lane_text(&delta)
+        tool_run_trace_lane_text(&delta?)
     }
 
     /// 🧹️ Forgets scene windows that closed or stopped hosting a scene surface.
@@ -415,7 +464,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
     /// ♻️ Links the same original entry frames without allocating a separate retirement queue.
     pub fn retire_entry(&mut self,mut entry:Box<ToolRunEntry<A>>){entry.retired_next=self.retiring_entries.take();self.retiring_entries=Some(entry);}
 
-    pub fn retire_owners(&mut self, job: Option<ToolRunJobSlot<A::Config>>, mut provisional: Vec<A::Mutation>, finalize: Option<ToolRunFinalize<A>>) {
+    pub fn retire_owners(&mut self, job: Option<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>, mut provisional: Vec<A::Mutation>, finalize: Option<ToolRunFinalize<A>>) {
         assert!(finalize.as_ref().is_none_or(|finalize|finalize.ingress.terminal_is_empty()),"original ToolRun ingress remains in its entry until granted closure");
         if let Some(mut job) = job {
             job.begin_close();
@@ -439,14 +488,27 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
 
     /// 🎯️ Hands the current job the entry's identity through `retarget`; a job that is not retargetable, or
     /// declines, is closed so the driver rebuilds it from its checkpoint.
-    pub fn retarget_current_job(&mut self, retarget: impl FnOnce(&mut dyn ToolRunRetargetableJob<A::Config>, ToolRunIdentity) -> bool) {
+    pub fn retarget_current_job(&mut self, retarget: impl FnOnce(&mut dyn ToolRunRetargetableJob<A::Config, A::Snapshot, A::Mutation>, ToolRunIdentity) -> bool) {
         let Some(entry) = selected_entry_mut!(self) else { return };
         let identity = entry.identity;
         let Some(slot) = entry.job.as_mut() else { return };
         if slot.retargetable().is_some_and(|job| retarget(job, identity)) {
             slot.generation = semio_framework_job::Generation(u64::from(identity.generation));
+            entry.port.wake();
         } else {
             self.close_current_job();
+        }
+    }
+
+    /// 🪢️ Hands a resident job the current identity and base; any other job is closed and rebuilt.
+    pub fn rebind_current_job(&mut self) {
+        let Some(base) = selected_entry!(self).map(|entry| Arc::clone(&entry.base)) else { return };
+        self.retarget_current_job(|job, identity| {
+            job.rebind(identity, base);
+            true
+        });
+        if let Some(entry) = selected_entry_mut!(self) {
+            entry.note_restatement();
         }
     }
 
@@ -485,11 +547,12 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
 
     /// 🧹️ Advances the owners that outlived their slot by one bounded unit; `None` when nothing is retiring.
     pub fn retirement_demands(&self,store:&ArtifactStore<A::Snapshot,A::Mutation>,body:usize)->Result<RetirementDemand,ValueError>{
+        if self.closing{if let Some(trace)=self.released_traces.iter().flatten().next(){let demand=trace.release_demand()?;return Ok(if demand==RetirementDemand::default(){RetirementDemand{copy_bytes:size_of::<Option<semio_framework_tool_run::ToolRunTraceStore>>(),depth:1,..Default::default()}}else{demand});}}
         if let Some(entry)=self.entry_retirement.as_ref(){return if entry.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<Box<ToolRunEntryRetirement<A>>>>(),release_bytes:size_of::<ToolRunEntryRetirement<A>>(),depth:1,..Default::default()})}else{entry.demand(store,body)}}
         if self.retiring_entries.is_some()||self.closing&&!self.entries.is_empty(){return Ok(ToolRunEntryRetirement::<A>::capture_demand())}
         if let Some(entry)=self.entries.iter().find(|entry|entry.native.close_requested()){return entry.native.next_close_demands(body)}
         if let Some(job)=self.retired_jobs.last(){
-            if job.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<ToolRunJobSlot<A::Config>>(),release_bytes:job.scaffold_release_bytes(),depth:1,..Default::default()});}
+            if job.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>(),release_bytes:job.scaffold_release_bytes(),depth:1,..Default::default()});}
             return job.next_demands(body);
         }
         if let Some(publication)=self.retired_publications.last(){
@@ -510,6 +573,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
     pub fn retire_step(&mut self,store:&mut ArtifactStore<A::Snapshot,A::Mutation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<RetainedCloneStep>,semio_framework_job::OriginalTurnFailure>{
         let grant=cx.retained_grant();if cx.should_yield(){return Ok(Some(RetainedCloneStep::Progress(Default::default())))}
         if self.has_original_receipt(){return Ok(Some(RetainedCloneStep::Progress(Default::default())));}
+        if self.closing{if let Some(step)=self.release_trace_portion(cx)?{return Ok(Some(step));}}
         if grant.maximum_items==0{return Ok(Some(RetainedCloneStep::Progress(Default::default())));}
         let demand=self.retirement_demands(store,grant.maximum_copy_bytes)?;if demand==RetirementDemand::default(){return Ok(None)}
         if let semio_framework_job::TurnVerdict::Failed(refusal)=semio_framework_job::turn_verdict(demand,cx.original_turn_ceiling().0,0){
@@ -524,6 +588,8 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         if self.retiring_entries.is_some()||self.closing&&!self.entries.is_empty(){
             let step=retired(cx,demand,|_|->Result<RetainedCloneStep,ValueError>{
                 let original=if let Some(mut entry)=self.retiring_entries.take(){self.retiring_entries=entry.retired_next.take();entry}else{self.entries.pop().unwrap()};
+                let mut original=original;
+                if !original.trace.is_empty(){if let Some(place)=self.released_traces.iter_mut().find(|place|place.is_none()){*place=Some(std::mem::replace(&mut original.trace,semio_framework_tool_run::ToolRunTraceStore::new(original.identity)));}}
                 self.entry_retirement=Some(ToolRunEntryRetirement::capture(original));
                 Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,released_bytes:demand.release_bytes,..Default::default()}))
             })?;return Ok(Some(RetainedCloneStep::Progress(step.progress())))
@@ -575,7 +641,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.retiring_entries.is_none()&&self.entry_retirement.is_none()&&ledger_backing_is_empty(&self.entries)&&ledger_backing_is_empty(&self.retired_jobs)&&ledger_backing_is_empty(&self.retired_publications)&&ledger_backing_is_empty(&self.retired_snapshots)&&ledger_backing_is_empty(&self.discarded)&&ledger_backing_is_empty(&self.retired_members)&&self.snapshot_retirement.is_none()&&self.pending_snapshot_alias.is_none()&&self.pending_discarded.is_none()&&self.trace_windows.is_empty()&&!self.has_original_receipt()
+        self.released_traces.iter().all(Option::is_none)&&self.retiring_entries.is_none()&&self.entry_retirement.is_none()&&ledger_backing_is_empty(&self.entries)&&ledger_backing_is_empty(&self.retired_jobs)&&ledger_backing_is_empty(&self.retired_publications)&&ledger_backing_is_empty(&self.retired_snapshots)&&ledger_backing_is_empty(&self.discarded)&&ledger_backing_is_empty(&self.retired_members)&&self.snapshot_retirement.is_none()&&self.pending_snapshot_alias.is_none()&&self.pending_discarded.is_none()&&self.trace_windows.is_empty()&&!self.has_original_receipt()
     }
 }
 //#endregion 🔖️Ledger

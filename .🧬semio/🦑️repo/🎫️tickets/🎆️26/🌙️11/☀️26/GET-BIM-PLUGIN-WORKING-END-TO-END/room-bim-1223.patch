@@ -1,0 +1,832 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml
+@@ -14,6 +14,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️core/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🤝️coordinate/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🐚️shell/📦️packages/🦀️rust",
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml
+@@ -66,6 +66,7 @@
+ semio-s-artifact-bim-model-move-storey = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-commands = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-underlay-commands = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-export-commands = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-shell = { path = "../../🪆️subsets/✳️any/✏️editor/🐚️shell/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-179 = { path = "../../🪆️subsets/✳️any/🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-180 = { path = "../../🪆️subsets/✳️any/🧬️schema/🧬️mutations/💠️array-elements/📦️packages/🦀️rust" }
+@@ -86,7 +87,7 @@
+ serde_json = { workspace = true, optional = true }
+ 
+ [features]
+-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-179/testkit", "semio-s-artifact-bim-model-mut-any-180/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-commands-core/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-underlay-commands/testkit", "semio-s-artifact-bim-model-shell/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit"]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-179/testkit", "semio-s-artifact-bim-model-mut-any-180/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-commands-core/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-underlay-commands/testkit", "semio-s-artifact-bim-model-export-commands/testkit", "semio-s-artifact-bim-model-shell/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit"]
+ 
+ [dev-dependencies]
+ semio-os-store-test-support = { path = "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+@@ -118,6 +119,7 @@
+ semio-s-artifact-bim-model-move-storey = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-commands = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-underlay-commands = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-export-commands = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-shell = { path = "../../🪆️subsets/✳️any/✏️editor/🐚️shell/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-179 = { path = "../../🪆️subsets/✳️any/🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-180 = { path = "../../🪆️subsets/✳️any/🧬️schema/🧬️mutations/💠️array-elements/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🦀️.rs
+@@ -10,7 +10,7 @@
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::title_labels;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+-use crate::editor::bim::{BimCommand, BimModelApp};
++use crate::editor::bim::{ExportCommands, ExportHost};
+ use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets;
+ use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::pdf::{Decoding, SheetsPdf};
+ use semio_s_artifact_bim_model_underlay_commands::editor::bim::commands::underlays::pictures::{self, Pictures};
+@@ -211,19 +211,20 @@
+ 
+ //#region 🔖️Work
+ /// 🧵️ The retained-command shell of a [`SheetsJob`]: one step per call, the framework yields between steps and tells the work when the user cancelled.
+-pub struct SheetsExportWork {
++pub struct SheetsExportWork<A> {
+     tool_id: &'static str,
+     owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+     access: MountedAnalysisAccess,
+     writer: Option<ControlledRetirement<SheetPages>>,
+     picture: Option<Decoding>,
+     complete: bool,
++    host: std::marker::PhantomData<fn() -> A>,
+ }
+ 
+-impl SheetsExportWork {
++impl<A: ExportHost> SheetsExportWork<A> {
+     /// 🏗️ The work of tool `tool_id`.
+     pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { tool_id, owner, access: Default::default(), writer: None, picture: None, complete: false }
++        Self { tool_id, owner, access: Default::default(), writer: None, picture: None, complete: false, host: Default::default() }
+     }
+     fn close_demand(&self, bytes: usize) -> Result<RetirementDemand, ValueError> {
+         self.writer.as_ref().map_or_else(|| Ok(RetirementDemand::default()), |writer| writer.selected_demand(bytes))
+@@ -238,7 +239,7 @@
+     }
+ }
+ 
+-impl ArtifactCommandWork<EditorApp<BimModelApp>> for SheetsExportWork {
++impl<A: ExportHost> ArtifactCommandWork<EditorApp<A>> for SheetsExportWork<A> {
+     fn terminal_frame_release_bytes(&self) -> Option<usize> {
+         self.terminal_is_empty().then_some(std::mem::size_of::<Self>())
+     }
+@@ -251,12 +252,12 @@
+         self.writer.is_none() && self.picture.is_none() && self.access.terminal_is_empty()
+     }
+ 
+-    fn extent(&self, command: &BimCommand, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<BimModelApp>>>) -> Option<usize> {
+-        (!self.complete && command.command_id() == self.tool_id).then_some(1)
++    fn extent(&self, command: &A::Command, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
++        (!self.complete && command.command_tool_id() == self.tool_id).then_some(1)
+     }
+ 
+-    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<BimModelApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<BimModelApp>>, OriginalTurnFailure> {
+-        let BimCommand::ExportSheets(payload) = input.command else {
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, OriginalTurnFailure> {
++        let Some(payload) = input.command.export_sheets() else {
+             return Err(ValueError::invariant("sheet export command changed").into());
+         };
+         if self.complete { return Err(ValueError::invariant("sheet export already completed").into()); }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🧵️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🧵️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🧵️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📊️export-schedule-csv/🧵️.rs
+@@ -1,6 +1,6 @@
+ //! 🧵️ Projects the addressed schedule into original segmented download ownership.
+ use super::MIME_TYPE;
+-use crate::editor::bim::{BimCommand, BimModelApp};
++use crate::editor::bim::{ExportCommands, ExportHost};
+ use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind, retirement::controlled::ControlledRetirement};
+ use semio_plugin::{
+@@ -13,7 +13,6 @@
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::BimScheduleWindowConfigOwner;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ 
+-type App = EditorApp<BimModelApp>;
+ const PAGE_BYTES: usize = ArtifactOutputChunks::CHUNK_BYTES;
+ const CURSOR_BATCH: usize = 64;
+ const NAME_BYTES: usize = semio_plugin::plugin_app_close_prelude::semio_plugin_decl_media::ARTIFACT_OUTPUT_METADATA_BYTES - ".csv".len();
+@@ -75,7 +74,7 @@
+ }
+ 
+ /// 📊️ Retains only the authenticated projection cursor and bounded output pages.
+-pub struct ScheduleCsvWork {
++pub struct ScheduleCsvWork<A> {
+     tool_id: &'static str,
+     owners: ControlledRetirement<Owners>,
+     name: Name,
+@@ -84,15 +83,16 @@
+     projected: bool,
+     sealed: bool,
+     closing: bool,
++    host: std::marker::PhantomData<fn() -> A>,
+ }
+ 
+-impl ScheduleCsvWork {
++impl<A: ExportHost> ScheduleCsvWork<A> {
+     pub fn new(tool_id: &'static str, instance: ArtifactInstanceOperationOwnerHandle) -> Self {
+         let owners = Owners { instance: Some(instance), access: Default::default(), chunks: None, page: None, filename: String::new(), mime: String::new() };
+-        Self { tool_id, owners: ControlledRetirement::new(owners).unwrap_or_else(|_| unreachable!()), name: Name::new(), cursor: Default::default(), named: false, projected: false, sealed: false, closing: false }
++        Self { tool_id, owners: ControlledRetirement::new(owners).unwrap_or_else(|_| unreachable!()), name: Name::new(), cursor: Default::default(), named: false, projected: false, sealed: false, closing: false, host: Default::default() }
+     }
+ 
+-    fn progress(stage: &'static str, before: u64, cx: &mut StepContext<'_>) -> ArtifactCommandWorkStep<App> {
++    fn progress(stage: &'static str, before: u64, cx: &mut StepContext<'_>) -> ArtifactCommandWorkStep<EditorApp<A>> {
+         let preview = if stage == PROJECTION { PROJECTION_PREVIEW } else { ENCODING_PREVIEW };
+         if cx.fuel_remaining() == before {
+             ArtifactCommandWorkStep::Pending { stage, preview }
+@@ -136,7 +136,7 @@
+         RetirementDemand { copy_bytes: extent + size_of::<ArtifactDownloadOutput>(), capacity_bytes: extent, depth: 1, ..Default::default() }
+     }
+ 
+-    fn publish(&mut self, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
++    fn publish(&mut self, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, OriginalTurnFailure> {
+         let before = cx.fuel_remaining();
+         let demand = self.metadata_demand();
+         if !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() {
+@@ -166,7 +166,7 @@
+     }
+ }
+ 
+-impl ArtifactCommandWork<App> for ScheduleCsvWork {
++impl<A: ExportHost> ArtifactCommandWork<EditorApp<A>> for ScheduleCsvWork<A> {
+     fn tool_id(&self) -> &'static str {
+         self.tool_id
+     }
+@@ -187,11 +187,11 @@
+         Ok(true)
+     }
+ 
+-    fn extent(&self, command: &BimCommand, _: &ModelSnapshot, _: &protocol::InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
+-        matches!(command, BimCommand::ExportScheduleCsv(_)).then_some(1)
++    fn extent(&self, command: &A::Command, _: &ModelSnapshot, _: &protocol::InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
++        command.export_schedule_csv().is_some().then_some(1)
+     }
+ 
+-    fn work_demands(&self, _: &ArtifactCommandInputs<'_, App>, _: usize) -> Result<RetirementDemand, ValueError> {
++    fn work_demands(&self, _: &ArtifactCommandInputs<'_, EditorApp<A>>, _: usize) -> Result<RetirementDemand, ValueError> {
+         let Some(owners) = self.owners.original() else {
+             return Ok(Default::default());
+         };
+@@ -216,13 +216,13 @@
+         owners.instance.as_ref().expect("original instance").inference_admission_demands(&owners.access)
+     }
+ 
+-    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, OriginalTurnFailure> {
+         cx.original_source_parent()?;
+         let before = cx.fuel_remaining();
+         if cx.is_cancelled() {
+             return Err(ValueError::literal(ValueRefusalKind::Canceled, "BIM schedule export was cancelled").into());
+         }
+-        let BimCommand::ExportScheduleCsv(command) = input.command else {
++        let Some(command) = input.command.export_schedule_csv() else {
+             return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "BIM schedule export command changed").into());
+         };
+         if self.sealed {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🌿️gbxml/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🌿️gbxml/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🌿️gbxml/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🌿️gbxml/🦀️.rs
+@@ -5,7 +5,6 @@
+ use semio_plugin::{ArtifactInstanceOperationOwnerHandle, InteractionState, app::{ArtifactDownloadOutput, ArtifactOutputChunks, ARTIFACT_OUTPUT_METADATA_BYTES}};
+ use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::{GbxmlNoteScan, OriginalGbxml};
+ 
+-type App = EditorApp<BimModelApp>;
+ const MIME: &str = "application/xml";
+ const SUFFIX: &str = ".gbxml";
+ const NAME_BYTES: usize = semio_plugin::plugin_app_close_prelude::semio_plugin_decl_media::ARTIFACT_OUTPUT_METADATA_BYTES - SUFFIX.len();
+@@ -54,7 +53,7 @@
+ }
+ 
+ /// 📤️ The registered mounted gbXML producer and its original retirement cursor.
+-pub struct GbxmlExportWork {
++pub struct GbxmlExportWork<A> {
+     tool_id: &'static str,
+     owners: ControlledRetirement<Owners>,
+     access: MountedAnalysisAccess,
+@@ -64,15 +63,17 @@
+     sealed: bool,
+     complete: bool,
+     closing: bool,
++    host: std::marker::PhantomData<fn() -> A>,
+ }
+ 
+-impl GbxmlExportWork {
++impl<A: ExportHost> GbxmlExportWork<A> {
+     /// 🏗️ Sets up the fixed-size work frame for the admitted document instance.
+     pub fn new(tool_id: &'static str, instance: ArtifactInstanceOperationOwnerHandle) -> Self {
+         Self {
+             tool_id, owners: ControlledRetirement::retain(Owners { instance, filename: String::new(), mime: String::new(), scan: Default::default() }), access: Default::default(),
+             original: Default::default(), filename: Filename { bytes: [0; NAME_BYTES], len: 0, source: 0, separator: false },
+             named: false, sealed: false, complete: false, closing: false,
++            host: Default::default(),
+         }
+     }
+ 
+@@ -81,7 +82,7 @@
+         RetirementDemand { copy_bytes: bytes + size_of::<ArtifactDownloadOutput>(), capacity_bytes: bytes, depth: 1, ..Default::default() }
+     }
+ 
+-    fn progress(stage: &'static str, fuel: u64, cx: &mut StepContext<'_>) -> ArtifactCommandWorkStep<App> {
++    fn progress(stage: &'static str, fuel: u64, cx: &mut StepContext<'_>) -> ArtifactCommandWorkStep<EditorApp<A>> {
+         let preview = if stage == "bim-export-encode" { ENCODE_PREVIEW } else { INFER_PREVIEW };
+         if fuel == cx.fuel_remaining() { ArtifactCommandWorkStep::Pending { stage, preview } }
+         else { ArtifactCommandWorkStep::Progress { stage, preview } }
+@@ -136,18 +137,18 @@
+     kept.join("\n")
+ }
+ 
+-impl ArtifactCommandWork<App> for GbxmlExportWork {
++impl<A: ExportHost> ArtifactCommandWork<EditorApp<A>> for GbxmlExportWork<A> {
+     fn tool_id(&self) -> &'static str { self.tool_id }
+ 
+-    fn extent(&self, command: &BimCommand, _: &ModelSnapshot, _: &InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
+-        (!self.complete && matches!(command, BimCommand::ExportModel(command) if command.format == "gbxml")).then_some(1)
++    fn extent(&self, command: &A::Command, _: &ModelSnapshot, _: &InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
++        (!self.complete && command.export_model().is_some_and(|command| command.format == "gbxml")).then_some(1)
+     }
+ 
+     fn receive_original_output_chunks(&mut self, chunks: &mut Option<ArtifactOutputChunks>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+         self.original.receive(chunks, cx)
+     }
+ 
+-    fn work_demands(&self, _: &ArtifactCommandInputs<'_, App>, _: usize) -> Result<RetirementDemand, ValueError> {
++    fn work_demands(&self, _: &ArtifactCommandInputs<'_, EditorApp<A>>, _: usize) -> Result<RetirementDemand, ValueError> {
+         if !self.named { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+         let owners = self.owners.original().ok_or_else(|| ValueError::invariant("gbXML metadata is retiring"))?;
+         let inference = owners.instance.inference_admission_demands(&self.access)?;
+@@ -161,10 +162,10 @@
+         }))
+     }
+ 
+-    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, OriginalTurnFailure> {
+         cx.original_source_parent()?;
+         if cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "BIM gbXML export was cancelled").into()); }
+-        if self.complete || !matches!(input.command, BimCommand::ExportModel(command) if command.format == "gbxml") {
++        if self.complete || !input.command.export_model().is_some_and(|command| command.format == "gbxml") {
+             return Err(ValueError::invariant("BIM gbXML export command changed or completed").into());
+         }
+         let fuel = cx.fuel_remaining();
+@@ -182,7 +183,7 @@
+                 false
+             }).map_err(super::outdated)?;
+             if scanned == Some(true) {
+-                let BimCommand::ExportModel(command) = input.command else { return Err(ValueError::invariant("BIM gbXML export command changed").into()); };
++                let Some(command) = input.command.export_model() else { return Err(ValueError::invariant("BIM gbXML export command changed").into()); };
+                 if let Some(download) = self.publish(command.locale.as_deref(), cx)? {
+                     return Ok(ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() });
+                 }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🎯️host/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🎯️host/🦀️.rs
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🎯️host/🦀️.rs
+@@ -0,0 +1,29 @@
++//! 🎯️ What the export commands need of the editor that runs them.
++
++use crate::editor::bim::commands::analyse_model::AnalyseModel;
++use crate::editor::bim::commands::export_model::ExportModel;
++use crate::editor::bim::commands::export_schedule_csv::ExportScheduleCsv;
++use crate::editor::bim::commands::export_sheets::ExportSheets;
++use semio_plugin::{ArtifactEditor, NoDraft, NoDraftMutation};
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
++
++/// 🎯️ The command of an editor that offers the export commands.
++pub trait ExportCommands {
++    /// 🪪️ The tool this command belongs to.
++    fn command_tool_id(&self) -> &'static str;
++    /// 📤️ The payload of `exportModel`.
++    fn export_model(&self) -> Option<&ExportModel>;
++    /// 📄️ The payload of `exportSheets`.
++    fn export_sheets(&self) -> Option<&ExportSheets>;
++    /// 📊️ The payload of `exportScheduleCsv`.
++    fn export_schedule_csv(&self) -> Option<&ExportScheduleCsv>;
++    /// 🔎️ The payload of `analyseModel`.
++    fn analyse_model(&self) -> Option<&AnalyseModel>;
++}
++
++/// 🧰️ An editor of building models whose commands include the export commands.
++pub trait ExportHost: ArtifactEditor<Snapshot = ModelSnapshot, Mutation = ModelMutation, Config = BimConfig, ConfigMutation = BimConfigMutation, Draft = NoDraft, DraftMutation = NoDraftMutation, Command: ExportCommands> {}
++
++impl<A> ExportHost for A where A: ArtifactEditor<Snapshot = ModelSnapshot, Mutation = ModelMutation, Config = BimConfig, ConfigMutation = BimConfigMutation, Draft = NoDraft, DraftMutation = NoDraftMutation, Command: ExportCommands> {}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📡️scope/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📡️scope/🦀️.rs
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📡️scope/🦀️.rs
+@@ -0,0 +1,29 @@
++//! 📡️ The refresh scopes the export commands answer with; the editor's `refresh_scope` offers them too.
++
++use semio_framework::kernel::UiDirtyScope;
++use semio_plugin::{Effect, Emit};
++use semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner as outliner_panel;
++use semio_s_artifact_bim_model_gestures::editor::bim::panels::{families, properties};
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule};
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
++use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
++
++/// 🧮️ What finished background checks can change: the plan, which shows the stand-ins of elements without a body once the solids are there (its layer is kept when none changed), the schedules, the panels that list findings or derived values, and the status line. Every other body asks for what it shows while it renders, the 3D window for the solids and stand-ins too.
++pub fn checked() -> UiDirtyScope {
++    UiDirtyScope::Partial {
++        window_bodies: [plan::BODY_KEY, schedule::BODY_KEY].map(String::from).to_vec(),
++        panel_bodies: [outliner_panel::BODY_KEY, diagnostics::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, properties::BODY_KEY, families::BODY_KEY].map(String::from).to_vec(),
++        utilities: false,
++        tools: false,
++        engagements: true,
++        measures: false,
++        labels: false,
++    }
++}
++
++/// 📥️ A download changes nothing the guest renders.
++pub fn download(effect: Effect) -> Emit<ModelMutation, BimConfigMutation> {
++    Emit { ui_scope: UiDirtyScope::None, ..Emit::effect(effect) }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/Cargo.toml
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,54 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-bim-model-export-commands"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Component crate of semio-s-artifact-bim-model: export-commands"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-framework-job.workspace = true
++semio-framework = { path = "../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
++semio-framework-async = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
++semio-framework-schema = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-framework-value-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-authored = { path = "../../../../../🧬️schema/📏️authored/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-coordination = { path = "../../../../📌️panels/🤝️coordination/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📮️dispatch-context/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-examples = { path = "../../../../../📚️examples/🏡️house/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-family-tests = { path = "../../../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-gestures = { path = "../../../../🧵️gestures/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ifc = { path = "../../../../../🚪️io/📤️export/🏗️ifc/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-incremental-tests = { path = "../../../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-io = { path = "../../../../../🚪️io/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-kit = { path = "../../../../🧰️kit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-sheets = { path = "../../../../../🚪️io/📤️export/📄️sheets/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-svg = { path = "../../../../../🚪️io/📤️export/🎨️svg/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-tests = { path = "../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-tests-5 = { path = "../../../../../🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-underlay-commands = { path = "../../../../🎮️commands/🖇️underlays/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-contract = { workspace = true }
++
++[features]
++testkit = ["semio-plugin/artifact-app-testing", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-incremental-tests/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-underlay-commands/testkit"]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/🦀️.rs
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/🦀️.rs
+@@ -0,0 +1,11 @@
++//! 📤️ export-commands of `semio-s-artifact-bim-model`: analysis, import and the exports of the BIM editor.
++
++extern crate semio_os_kernel as dsl;
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++extern crate semio_framework_schema as schema;
++extern crate semio_framework_value_derive as value_derive;
++
++#[path = "🪞️mirror/🦀️.rs"]
++mod mirror;
++pub use mirror::*;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -0,0 +1,50 @@
++//! 🪞️ The mirrored module nest of this crate, kept out of the lib root so the root stays pure wiring.
++
++#[path = "."]
++pub mod editor {
++    #[path = "."]
++    pub mod bim {
++        #[path = "../../../🎯️host/🦀️.rs"]
++        mod host;
++        pub use host::*;
++        #[path = "."]
++        pub mod refresh_scope {
++            #[path = "../../../📡️scope/🦀️.rs"]
++            mod component;
++            pub use component::*;
++        }
++        #[path = "."]
++        pub mod commands {
++            #[path = "."]
++            pub mod export_model {
++                #[path = "../../../🦀️.rs"]
++                mod component;
++                pub use component::*;
++            }
++            #[path = "."]
++            pub mod export_sheets {
++                #[path = "../../../../📄️export-sheets/🦀️.rs"]
++                mod component;
++                pub use component::*;
++            }
++            #[path = "."]
++            pub mod export_schedule_csv {
++                #[path = "../../../../📊️export-schedule-csv/🦀️.rs"]
++                mod component;
++                pub use component::*;
++            }
++            #[path = "."]
++            pub mod analyse_model {
++                #[path = "../../../../🔎️analyse-model/🦀️.rs"]
++                mod component;
++                pub use component::*;
++            }
++            #[path = "."]
++            pub mod import_model {
++                #[path = "../../../../📥️import-model/🦀️.rs"]
++                mod component;
++                pub use component::*;
++            }
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+ use crate::editor::bim::commands::export_sheets::labels_of;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+-use crate::editor::bim::{BimCommand, BimModelApp};
++use crate::editor::bim::{ExportCommands, ExportHost};
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
+ use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::{StagedExport, can_emit_cold_column};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{Analysis, MountedAnalysisAccess, PROJECTION_UNAVAILABLE};
+@@ -308,7 +308,7 @@
+ pub(crate) use close_export_writer;
+ 
+ /// 🧵️ The mounted model export. Each IFC family is one cancellable boundary. Other codecs write one file per turn.
+-pub struct ModelExportWork {
++pub struct ModelExportWork<A> {
+     tool_id: &'static str,
+     owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+     access: MountedAnalysisAccess,
+@@ -317,12 +317,13 @@
+     analysed_column: bool,
+     writer: Option<ControlledRetirement<StagedExport>>,
+     complete: bool,
++    host: std::marker::PhantomData<fn() -> A>,
+ }
+ 
+-impl ModelExportWork {
++impl<A: ExportHost> ModelExportWork<A> {
+     /// 🏗️ The work of tool `tool_id`.
+     pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { tool_id, owner, access: Default::default(), original_storeys: Default::default(), next_cold_column: 0, analysed_column: false, writer: None, complete: false }
++        Self { tool_id, owner, access: Default::default(), original_storeys: Default::default(), next_cold_column: 0, analysed_column: false, writer: None, complete: false, host: Default::default() }
+     }
+ 
+     fn close_demand(&self, bytes: usize) -> Result<RetirementDemand, ValueError> {
+@@ -336,7 +337,7 @@
+         schema: Schema,
+         snapshot: &ModelSnapshot,
+         cx: &mut StepContext<'_>,
+-    ) -> Result<ArtifactCommandWorkStep<EditorApp<BimModelApp>>, OriginalTurnFailure> {
++    ) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, OriginalTurnFailure> {
+         let fuel = cx.fuel_remaining();
+         if !self.original_storeys.step(snapshot, cx).map_err(original_failure)? {
+             let stage = "bim-export-storey-levels";
+@@ -393,7 +394,7 @@
+     failure
+ }
+ 
+-impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
++impl<A: ExportHost> ArtifactCommandWork<EditorApp<A>> for ModelExportWork<A> {
+     fn terminal_frame_release_bytes(&self) -> Option<usize> {
+         self.terminal_is_empty().then_some(std::mem::size_of::<Self>())
+     }
+@@ -406,12 +407,12 @@
+         self.writer.is_none() && self.access.terminal_is_empty() && self.original_storeys.terminal_is_empty()
+     }
+ 
+-    fn extent(&self, command: &BimCommand, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<BimModelApp>>>) -> Option<usize> {
+-        (!self.complete && command.command_id() == self.tool_id).then_some(1)
++    fn extent(&self, command: &A::Command, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
++        (!self.complete && command.command_tool_id() == self.tool_id).then_some(1)
+     }
+ 
+-    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<BimModelApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<BimModelApp>>, OriginalTurnFailure> {
+-        let BimCommand::ExportModel(payload) = input.command else {
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, OriginalTurnFailure> {
++        let Some(payload) = input.command.export_model() else {
+             return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original BIM model export command changed").into());
+         };
+         if self.complete {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+-use crate::editor::bim::{BimCommand, BimModelApp};
++use crate::editor::bim::{ExportCommands, ExportHost};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{Analysis, AnalysisPhase};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -30,21 +30,22 @@
+ }
+ 
+ /// 🧵️ The mounted analysis command borrows the current rendered revision under its own operation.
+-pub struct AnalyseWork {
++pub struct AnalyseWork<A> {
+     tool_id: &'static str,
+     analysis: Option<Analysis>,
+     owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+     complete: bool,
++    host: std::marker::PhantomData<fn() -> A>,
+ }
+ 
+-impl AnalyseWork {
++impl<A: ExportHost> AnalyseWork<A> {
+     /// 🏗️ The work of tool `tool_id`.
+     pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { tool_id, analysis: None, owner, complete: false }
++        Self { tool_id, analysis: None, owner, complete: false, host: Default::default() }
+     }
+ }
+ 
+-impl ArtifactCommandWork<EditorApp<BimModelApp>> for AnalyseWork {
++impl<A: ExportHost> ArtifactCommandWork<EditorApp<A>> for AnalyseWork<A> {
+     fn terminal_frame_release_bytes(&self) -> Option<usize> {
+         self.terminal_is_empty().then_some(::core::mem::size_of::<Self>())
+     }
+@@ -57,12 +58,12 @@
+         self.analysis.as_ref().is_none_or(Analysis::terminal_is_empty)
+     }
+ 
+-    fn extent(&self, command: &BimCommand, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<BimModelApp>>>) -> Option<usize> {
+-        (!self.complete && command.command_id() == self.tool_id).then_some(1)
++    fn extent(&self, command: &A::Command, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
++        (!self.complete && command.command_tool_id() == self.tool_id).then_some(1)
+     }
+ 
+-    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<BimModelApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<BimModelApp>>, semio_framework_job::OriginalTurnFailure> {
+-        if self.complete || !matches!(input.command, BimCommand::AnalyseModel(_)) {
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
++        if self.complete || input.command.analyse_model().is_none() {
+             return Err(semio_framework_value::ValueError::invariant("original BIM analysis command changed or completed").into());
+         }
+         if cx.is_cancelled() {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -65,6 +65,7 @@
+ semio-s-artifact-bim-model-move-storey = { path = "../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-commands = { path = "../../🎮️commands/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-underlay-commands = { path = "../../🎮️commands/🖇️underlays/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-export-commands = { path = "../../🎮️commands/📤️export-model/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-190 = { path = "../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-plan-linework = { path = "../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
+@@ -84,7 +85,7 @@
+ semio-s-artifact-bim-model-fixture = { path = "../../🧪️tests/🧰️fixture/📦️packages/🦀️rust", optional = true }
+ 
+ [features]
+-testkit = ["semio-s-artifact-bim-model-tests-5/testkit", "dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-commands-core/testkit", "dep:semio-s-artifact-bim-model-fixture", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-underlay-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-shell/testkit"]
++testkit = ["semio-s-artifact-bim-model-tests-5/testkit", "dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-commands-core/testkit", "dep:semio-s-artifact-bim-model-fixture", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-underlay-commands/testkit", "semio-s-artifact-bim-model-export-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-shell/testkit"]
+ 
+ [dev-dependencies]
+ semio-s-artifact-bim-model-shell = { path = "../../🐚️shell/📦️packages/🦀️rust", features = ["testkit"] }
+@@ -113,6 +114,7 @@
+ semio-s-artifact-bim-model-move-storey = { path = "../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-commands = { path = "../../🎮️commands/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-underlay-commands = { path = "../../🎮️commands/🖇️underlays/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-export-commands = { path = "../../🎮️commands/📤️export-model/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-190 = { path = "../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-plan-linework = { path = "../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -13,35 +13,28 @@
+         #[path = "."]
+         pub mod commands {
+             pub use semio_s_artifact_bim_model_shell::editor::bim::commands::{canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up};
+-            #[path = "."]
+-            pub mod export_schedule_csv {
+-                #[path = "../../../🎮️commands/📊️export-schedule-csv/🦀️.rs"]
+-                mod component;
+-                pub use component::*;
+-            }
+-            #[path = "."]
++            pub use semio_s_artifact_bim_model_export_commands::editor::bim::commands::import_model;
+             pub mod analyse_model {
+-                #[path = "../../../🎮️commands/🔎️analyse-model/🦀️.rs"]
+-                mod component;
+-                pub use component::*;
++                pub use semio_s_artifact_bim_model_export_commands::editor::bim::commands::analyse_model::*;
++                /// 🧵️ [`AnalyseWork`] as this editor runs it.
++                pub type AnalyseWork = semio_s_artifact_bim_model_export_commands::editor::bim::commands::analyse_model::AnalyseWork<crate::editor::bim::BimModelApp>;
+             }
+-            #[path = "."]
+-            pub mod import_model {
+-                #[path = "../../../🎮️commands/📥️import-model/🦀️.rs"]
+-                mod component;
+-                pub use component::*;
+-            }
+-            #[path = "."]
+             pub mod export_model {
+-                #[path = "../../../🎮️commands/📤️export-model/🦀️.rs"]
+-                mod component;
+-                pub use component::*;
++                pub use semio_s_artifact_bim_model_export_commands::editor::bim::commands::export_model::*;
++                /// 🧵️ [`ModelExportWork`] as this editor runs it.
++                pub type ModelExportWork = semio_s_artifact_bim_model_export_commands::editor::bim::commands::export_model::ModelExportWork<crate::editor::bim::BimModelApp>;
++                /// 🧵️ [`GbxmlExportWork`] as this editor runs it.
++                pub type GbxmlExportWork = semio_s_artifact_bim_model_export_commands::editor::bim::commands::export_model::GbxmlExportWork<crate::editor::bim::BimModelApp>;
+             }
+-            #[path = "."]
++            pub mod export_schedule_csv {
++                pub use semio_s_artifact_bim_model_export_commands::editor::bim::commands::export_schedule_csv::*;
++                /// 🧵️ [`ScheduleCsvWork`] as this editor runs it.
++                pub type ScheduleCsvWork = semio_s_artifact_bim_model_export_commands::editor::bim::commands::export_schedule_csv::ScheduleCsvWork<crate::editor::bim::BimModelApp>;
++            }
+             pub mod export_sheets {
+-                #[path = "../../../🎮️commands/📄️export-sheets/🦀️.rs"]
+-                mod component;
+-                pub use component::*;
++                pub use semio_s_artifact_bim_model_export_commands::editor::bim::commands::export_sheets::*;
++                /// 🧵️ [`SheetsExportWork`] as this editor runs it.
++                pub type SheetsExportWork = semio_s_artifact_bim_model_export_commands::editor::bim::commands::export_sheets::SheetsExportWork<crate::editor::bim::BimModelApp>;
+             }
+         }
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
+@@ -40,18 +40,7 @@
+     [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY, sheet::BODY_KEY].map(String::from).to_vec()
+ }
+ 
+-/// 🧮️ What finished background checks can change: the plan, which shows the stand-ins of elements without a body once the solids are there (its layer is kept when none changed), the schedules, the panels that list findings or derived values, and the status line. Every other body asks for what it shows while it renders, the 3D window for the solids and stand-ins too.
+-pub fn checked() -> UiDirtyScope {
+-    UiDirtyScope::Partial {
+-        window_bodies: [plan::BODY_KEY, schedule::BODY_KEY].map(String::from).to_vec(),
+-        panel_bodies: [outliner_panel::BODY_KEY, diagnostics::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, properties::BODY_KEY, families::BODY_KEY].map(String::from).to_vec(),
+-        utilities: false,
+-        tools: false,
+-        engagements: true,
+-        measures: false,
+-        labels: false,
+-    }
+-}
++pub use semio_s_artifact_bim_model_export_commands::editor::bim::refresh_scope::{checked, download};
+ 
+ /// 🧮️ The sections a change dirties, collected before they become a [`UiDirtyScope`].
+ #[derive(Default)]
+@@ -178,11 +167,6 @@
+     emit
+ }
+ 
+-/// 📥️ A download changes nothing the guest renders.
+-pub fn download(effect: Effect) -> Emit<ModelMutation, BimConfigMutation> {
+-    Emit { ui_scope: UiDirtyScope::None, ..Emit::effect(effect) }
+-}
+-
+ /// 🕹️ A changed selection redraws the panels that show or mark it, the engagement count, the measures and the highlight of the family windows for a library selection, of every window otherwise; hover and mode verbs keep the framework's scope.
+ pub fn interaction_scope(verb: InteractionVerb, domains: &[&str]) -> Option<UiDirtyScope> {
+     let library = !domains.is_empty() && domains.iter().all(|domain| *domain == BIM_LIBRARY_DOMAIN);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! node, every window render in `🎭️modes/✏️edit/🪟️windows/*`, every panel in `📌️panels/*`, derived values in `model_graph::instance`, what an entity kind is in `🧩️entities`. A command only
+ //! emits mutations (or window config, presence and effects); nothing here applies a diff.
+ 
++use semio_s_artifact_bim_model_export_commands::editor::bim::ExportCommands;
+ use semio_s_artifact_bim_model_commands::editor::bim::commands::{clipboard_actions, tag_untagged, groups, flip_openings, view_actions, wall_joins, browse_families, set_override, apply_template, conditions, edit_classification, edit_template, search_classification, place_elements, place_grid_columns, remove_classification, remove_property, select_findings, coordinate, import_issues, set_classification, set_property, split_wall};
+ use semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey;
+ use semio_s_artifact_bim_model_underlay_commands::editor::bim::commands::underlays;
+@@ -268,7 +269,41 @@
+ 
+ bim_command_table!(command_enum);
+ bim_command_table!(tool_roster);
++
++impl ExportCommands for BimCommand {
++    fn command_tool_id(&self) -> &'static str {
++        self.command_id()
++    }
+ 
++    fn export_model(&self) -> Option<&export_model::ExportModel> {
++        match self {
++            Self::ExportModel(payload) => Some(payload),
++            _ => None,
++        }
++    }
++
++    fn export_sheets(&self) -> Option<&export_sheets::ExportSheets> {
++        match self {
++            Self::ExportSheets(payload) => Some(payload),
++            _ => None,
++        }
++    }
++
++    fn export_schedule_csv(&self) -> Option<&export_schedule_csv::ExportScheduleCsv> {
++        match self {
++            Self::ExportScheduleCsv(payload) => Some(payload),
++            _ => None,
++        }
++    }
++
++    fn analyse_model(&self) -> Option<&analyse_model::AnalyseModel> {
++        match self {
++            Self::AnalyseModel(payload) => Some(payload),
++            _ => None,
++        }
++    }
++}
++
+ /// 👪️ What a command or the clipboard acts on, which is what the window highlights: the selection read through its groups, without what the window does not show when the model changes.
+ pub fn resolve_selection(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot, entered: &str, edits: bool) {
+     ctx.selected = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(snapshot, &ctx.selected, entered);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+@@ -12895,6 +12895,12 @@
+       "implementation": "rust",
+       "package": "semio-s-artifact-bim-model-move-storey",
+       "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust",
++      "rationale": "🧱️ The subject half of the cases of this subset drives the production code this crate owns."
++    },
++    {
++      "implementation": "rust",
++      "package": "semio-s-artifact-bim-model-export-commands",
++      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust",
+       "rationale": "🧱️ The subject half of the cases of this subset drives the production code this crate owns."
+     },
+     {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml
+@@ -17,7 +17,7 @@
+ 
+ 
+ [features]
+-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-tests-2/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-building-elements/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any/testkit", "semio-s-artifact-bim-model-mut-any-2/testkit", "semio-s-artifact-bim-model-mut-any-3/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-5/testkit", "semio-s-artifact-bim-model-mut-any-6/testkit", "semio-s-artifact-bim-model-mut-any-7/testkit", "semio-s-artifact-bim-model-mut-any-8/testkit", "semio-s-artifact-bim-model-mut-any-9/testkit", "semio-s-artifact-bim-model-mut-any-10/testkit", "semio-s-artifact-bim-model-mut-any-11/testkit", "semio-s-artifact-bim-model-mut-any-12/testkit", "semio-s-artifact-bim-model-mut-any-13/testkit", "semio-s-artifact-bim-model-mut-any-14/testkit", "semio-s-artifact-bim-model-mut-any-15/testkit", "semio-s-artifact-bim-model-mut-any-16/testkit", "semio-s-artifact-bim-model-mut-any-17/testkit", "semio-s-artifact-bim-model-mut-any-18/testkit", "semio-s-artifact-bim-model-mut-any-19/testkit", "semio-s-artifact-bim-model-mut-any-20/testkit", "semio-s-artifact-bim-model-mut-any-21/testkit", "semio-s-artifact-bim-model-mut-any-22/testkit", "semio-s-artifact-bim-model-mut-any-23/testkit", "semio-s-artifact-bim-model-mut-any-24/testkit", "semio-s-artifact-bim-model-mut-any-25/testkit", "semio-s-artifact-bim-model-mut-any-26/testkit", "semio-s-artifact-bim-model-mut-any-27/testkit", "semio-s-artifact-bim-model-mut-any-28/testkit", "semio-s-artifact-bim-model-mut-any-29/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-31/testkit", "semio-s-artifact-bim-model-mut-any-32/testkit", "semio-s-artifact-bim-model-mut-any-33/testkit", "semio-s-artifact-bim-model-mut-any-34/testkit", "semio-s-artifact-bim-model-mut-any-35/testkit", "semio-s-artifact-bim-model-mut-any-36/testkit", "semio-s-artifact-bim-model-mut-any-37/testkit", "semio-s-artifact-bim-model-mut-any-38/testkit", "semio-s-artifact-bim-model-mut-any-39/testkit", "semio-s-artifact-bim-model-mut-any-191/testkit", "semio-s-artifact-bim-model-mut-any-192/testkit", "semio-s-artifact-bim-model-mut-any-40/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-42/testkit", "semio-s-artifact-bim-model-mut-any-43/testkit", "semio-s-artifact-bim-model-mut-any-44/testkit", "semio-s-artifact-bim-model-mut-any-45/testkit", "semio-s-artifact-bim-model-mut-any-46/testkit", "semio-s-artifact-bim-model-mut-any-47/testkit", "semio-s-artifact-bim-model-mut-any-48/testkit", "semio-s-artifact-bim-model-mut-any-49/testkit", "semio-s-artifact-bim-model-mut-any-50/testkit", "semio-s-artifact-bim-model-mut-any-51/testkit", "semio-s-artifact-bim-model-mut-any-52/testkit", "semio-s-artifact-bim-model-mut-any-53/testkit", "semio-s-artifact-bim-model-mut-any-54/testkit", "semio-s-artifact-bim-model-mut-any-55/testkit", "semio-s-artifact-bim-model-mut-any-56/testkit", "semio-s-artifact-bim-model-mut-any-57/testkit", "semio-s-artifact-bim-model-mut-any-58/testkit", "semio-s-artifact-bim-model-mut-any-59/testkit", "semio-s-artifact-bim-model-mut-any-60/testkit", "semio-s-artifact-bim-model-mut-any-61/testkit", "semio-s-artifact-bim-model-mut-any-62/testkit", "semio-s-artifact-bim-model-mut-any-63/testkit", "semio-s-artifact-bim-model-mut-any-64/testkit", "semio-s-artifact-bim-model-mut-any-65/testkit", "semio-s-artifact-bim-model-mut-any-66/testkit", "semio-s-artifact-bim-model-mut-any-67/testkit", "semio-s-artifact-bim-model-mut-any-68/testkit", "semio-s-artifact-bim-model-mut-any-69/testkit", "semio-s-artifact-bim-model-mut-any-70/testkit", "semio-s-artifact-bim-model-mut-any-71/testkit", "semio-s-artifact-bim-model-mut-any-72/testkit", "semio-s-artifact-bim-model-mut-any-73/testkit", "semio-s-artifact-bim-model-mut-any-74/testkit", "semio-s-artifact-bim-model-mut-any-75/testkit", "semio-s-artifact-bim-model-mut-any-76/testkit", "semio-s-artifact-bim-model-mut-any-77/testkit", "semio-s-artifact-bim-model-mut-any-78/testkit", "semio-s-artifact-bim-model-mut-any-79/testkit", "semio-s-artifact-bim-model-mut-any-80/testkit", "semio-s-artifact-bim-model-mut-any-81/testkit", "semio-s-artifact-bim-model-mut-any-82/testkit", "semio-s-artifact-bim-model-mut-any-83/testkit", "semio-s-artifact-bim-model-mut-any-84/testkit", "semio-s-artifact-bim-model-mut-any-85/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-87/testkit", "semio-s-artifact-bim-model-mut-any-88/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-90/testkit", "semio-s-artifact-bim-model-mut-any-91/testkit", "semio-s-artifact-bim-model-mut-any-92/testkit", "semio-s-artifact-bim-model-mut-any-93/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-95/testkit", "semio-s-artifact-bim-model-mut-any-96/testkit", "semio-s-artifact-bim-model-mut-any-97/testkit", "semio-s-artifact-bim-model-mut-any-98/testkit", "semio-s-artifact-bim-model-mut-any-99/testkit", "semio-s-artifact-bim-model-mut-any-100/testkit", "semio-s-artifact-bim-model-mut-any-101/testkit", "semio-s-artifact-bim-model-mut-any-102/testkit", "semio-s-artifact-bim-model-mut-any-103/testkit", "semio-s-artifact-bim-model-mut-any-104/testkit", "semio-s-artifact-bim-model-mut-any-105/testkit", "semio-s-artifact-bim-model-mut-any-106/testkit", "semio-s-artifact-bim-model-mut-any-107/testkit", "semio-s-artifact-bim-model-mut-any-108/testkit", "semio-s-artifact-bim-model-mut-any-109/testkit", "semio-s-artifact-bim-model-mut-any-110/testkit", "semio-s-artifact-bim-model-mut-any-111/testkit", "semio-s-artifact-bim-model-mut-any-112/testkit", "semio-s-artifact-bim-model-mut-any-113/testkit", "semio-s-artifact-bim-model-mut-any-114/testkit", "semio-s-artifact-bim-model-mut-any-115/testkit", "semio-s-artifact-bim-model-mut-any-116/testkit", "semio-s-artifact-bim-model-mut-any-117/testkit", "semio-s-artifact-bim-model-mut-any-118/testkit", "semio-s-artifact-bim-model-mut-any-119/testkit", "semio-s-artifact-bim-model-mut-any-120/testkit", "semio-s-artifact-bim-model-mut-any-121/testkit", "semio-s-artifact-bim-model-mut-any-122/testkit", "semio-s-artifact-bim-model-mut-any-123/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-124/testkit", "semio-s-artifact-bim-model-mut-any-125/testkit", "semio-s-artifact-bim-model-mut-any-126/testkit", "semio-s-artifact-bim-model-mut-any-127/testkit", "semio-s-artifact-bim-model-mut-any-128/testkit", "semio-s-artifact-bim-model-mut-any-129/testkit", "semio-s-artifact-bim-model-mut-any-130/testkit", "semio-s-artifact-bim-model-mut-any-131/testkit", "semio-s-artifact-bim-model-mut-any-132/testkit", "semio-s-artifact-bim-model-mut-any-133/testkit", "semio-s-artifact-bim-model-mut-any-134/testkit", "semio-s-artifact-bim-model-mut-any-135/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-142/testkit", "semio-s-artifact-bim-model-mut-any-143/testkit", "semio-s-artifact-bim-model-mut-any-144/testkit", "semio-s-artifact-bim-model-mut-any-145/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-mut-any-147/testkit", "semio-s-artifact-bim-model-mut-any-148/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-150/testkit", "semio-s-artifact-bim-model-mut-any-151/testkit", "semio-s-artifact-bim-model-mut-any-152/testkit", "semio-s-artifact-bim-model-mut-any-153/testkit", "semio-s-artifact-bim-model-mut-any-154/testkit", "semio-s-artifact-bim-model-mut-any-155/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-mut-any-157/testkit", "semio-s-artifact-bim-model-mut-any-158/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-curtain-walls/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-incremental-tests/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-tests-3/testkit", "semio-s-artifact-bim-model-tests-4/testkit", "semio-s-artifact-bim-model-wall-geometry/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-gbxml/testkit", "semio-s-artifact-bim-model-gbxml-xml/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-159/testkit", "semio-s-artifact-bim-model-mut-any-160/testkit", "semio-s-artifact-bim-model-mut-any-161/testkit", "semio-s-artifact-bim-model-mut-any-162/testkit", "semio-s-artifact-bim-model-mut-any-163/testkit", "semio-s-artifact-bim-model-mut-any-164/testkit", "semio-s-artifact-bim-model-mut-any-165/testkit", "semio-s-artifact-bim-model-mut-any-166/testkit", "semio-s-artifact-bim-model-mut-any-167/testkit", "semio-s-artifact-bim-model-mut-any-168/testkit", "semio-s-artifact-bim-model-mut-any-169/testkit", "semio-s-artifact-bim-model-mut-any-170/testkit", "semio-s-artifact-bim-model-mut-any-171/testkit", "semio-s-artifact-bim-model-mut-any-172/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-mut-any-173/testkit", "semio-s-artifact-bim-model-mut-any-174/testkit", "semio-s-artifact-bim-model-mut-any-175/testkit", "semio-s-artifact-bim-model-mut-any-176/testkit", "semio-s-artifact-bim-model-mut-any-177/testkit", "semio-s-artifact-bim-model-mut-any-178/testkit", "semio-s-artifact-bim-model-mut-any-179/testkit", "semio-s-artifact-bim-model-mut-any-180/testkit", "semio-s-artifact-bim-model-mut-any-181/testkit", "semio-s-artifact-bim-model-mut-any-182/testkit", "semio-s-artifact-bim-model-mut-any-183/testkit", "semio-s-artifact-bim-model-mut-any-184/testkit", "semio-s-artifact-bim-model-mut-any-185/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-187/testkit", "semio-s-artifact-bim-model-mut-any-188/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-189/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-cascade-restore/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-ifc-2/testkit", "semio-s-artifact-bim-model-utilities-tests/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-entities-core/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-commands-core/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit", "semio-s-artifact-bim-model-v1/testkit", "semio-s-artifact-bim-model-gestures-tests/testkit", "semio-s-artifact-bim-model-families-tests/testkit", "semio-s-artifact-bim-model-coordinate-tests/testkit", "semio-s-artifact-bim-model-geometry-values/testkit", "semio-s-artifact-bim-model-properties-values/testkit", "semio-s-artifact-bim-model-issues-values/testkit", "semio-s-artifact-bim-model-values/testkit", "semio-s-artifact-bim-model-kit-core/testkit", "semio-s-artifact-bim-model-utilities/testkit", "semio-s-artifact-bim-model-window-plan/testkit", "semio-s-artifact-bim-model-window-world/testkit", "semio-s-artifact-bim-model-window-section/testkit", "semio-s-artifact-bim-model-window-schedule/testkit", "semio-s-artifact-bim-model-window-sheet/testkit", "semio-s-artifact-bim-model-entities-tests/testkit", "semio-s-artifact-bim-model-entities-families-tests/testkit", "semio-s-artifact-bim-model-mut-any-193/testkit"]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-tests-2/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-building-elements/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any/testkit", "semio-s-artifact-bim-model-mut-any-2/testkit", "semio-s-artifact-bim-model-mut-any-3/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-5/testkit", "semio-s-artifact-bim-model-mut-any-6/testkit", "semio-s-artifact-bim-model-mut-any-7/testkit", "semio-s-artifact-bim-model-mut-any-8/testkit", "semio-s-artifact-bim-model-mut-any-9/testkit", "semio-s-artifact-bim-model-mut-any-10/testkit", "semio-s-artifact-bim-model-mut-any-11/testkit", "semio-s-artifact-bim-model-mut-any-12/testkit", "semio-s-artifact-bim-model-mut-any-13/testkit", "semio-s-artifact-bim-model-mut-any-14/testkit", "semio-s-artifact-bim-model-mut-any-15/testkit", "semio-s-artifact-bim-model-mut-any-16/testkit", "semio-s-artifact-bim-model-mut-any-17/testkit", "semio-s-artifact-bim-model-mut-any-18/testkit", "semio-s-artifact-bim-model-mut-any-19/testkit", "semio-s-artifact-bim-model-mut-any-20/testkit", "semio-s-artifact-bim-model-mut-any-21/testkit", "semio-s-artifact-bim-model-mut-any-22/testkit", "semio-s-artifact-bim-model-mut-any-23/testkit", "semio-s-artifact-bim-model-mut-any-24/testkit", "semio-s-artifact-bim-model-mut-any-25/testkit", "semio-s-artifact-bim-model-mut-any-26/testkit", "semio-s-artifact-bim-model-mut-any-27/testkit", "semio-s-artifact-bim-model-mut-any-28/testkit", "semio-s-artifact-bim-model-mut-any-29/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-31/testkit", "semio-s-artifact-bim-model-mut-any-32/testkit", "semio-s-artifact-bim-model-mut-any-33/testkit", "semio-s-artifact-bim-model-mut-any-34/testkit", "semio-s-artifact-bim-model-mut-any-35/testkit", "semio-s-artifact-bim-model-mut-any-36/testkit", "semio-s-artifact-bim-model-mut-any-37/testkit", "semio-s-artifact-bim-model-mut-any-38/testkit", "semio-s-artifact-bim-model-mut-any-39/testkit", "semio-s-artifact-bim-model-mut-any-191/testkit", "semio-s-artifact-bim-model-mut-any-192/testkit", "semio-s-artifact-bim-model-mut-any-40/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-42/testkit", "semio-s-artifact-bim-model-mut-any-43/testkit", "semio-s-artifact-bim-model-mut-any-44/testkit", "semio-s-artifact-bim-model-mut-any-45/testkit", "semio-s-artifact-bim-model-mut-any-46/testkit", "semio-s-artifact-bim-model-mut-any-47/testkit", "semio-s-artifact-bim-model-mut-any-48/testkit", "semio-s-artifact-bim-model-mut-any-49/testkit", "semio-s-artifact-bim-model-mut-any-50/testkit", "semio-s-artifact-bim-model-mut-any-51/testkit", "semio-s-artifact-bim-model-mut-any-52/testkit", "semio-s-artifact-bim-model-mut-any-53/testkit", "semio-s-artifact-bim-model-mut-any-54/testkit", "semio-s-artifact-bim-model-mut-any-55/testkit", "semio-s-artifact-bim-model-mut-any-56/testkit", "semio-s-artifact-bim-model-mut-any-57/testkit", "semio-s-artifact-bim-model-mut-any-58/testkit", "semio-s-artifact-bim-model-mut-any-59/testkit", "semio-s-artifact-bim-model-mut-any-60/testkit", "semio-s-artifact-bim-model-mut-any-61/testkit", "semio-s-artifact-bim-model-mut-any-62/testkit", "semio-s-artifact-bim-model-mut-any-63/testkit", "semio-s-artifact-bim-model-mut-any-64/testkit", "semio-s-artifact-bim-model-mut-any-65/testkit", "semio-s-artifact-bim-model-mut-any-66/testkit", "semio-s-artifact-bim-model-mut-any-67/testkit", "semio-s-artifact-bim-model-mut-any-68/testkit", "semio-s-artifact-bim-model-mut-any-69/testkit", "semio-s-artifact-bim-model-mut-any-70/testkit", "semio-s-artifact-bim-model-mut-any-71/testkit", "semio-s-artifact-bim-model-mut-any-72/testkit", "semio-s-artifact-bim-model-mut-any-73/testkit", "semio-s-artifact-bim-model-mut-any-74/testkit", "semio-s-artifact-bim-model-mut-any-75/testkit", "semio-s-artifact-bim-model-mut-any-76/testkit", "semio-s-artifact-bim-model-mut-any-77/testkit", "semio-s-artifact-bim-model-mut-any-78/testkit", "semio-s-artifact-bim-model-mut-any-79/testkit", "semio-s-artifact-bim-model-mut-any-80/testkit", "semio-s-artifact-bim-model-mut-any-81/testkit", "semio-s-artifact-bim-model-mut-any-82/testkit", "semio-s-artifact-bim-model-mut-any-83/testkit", "semio-s-artifact-bim-model-mut-any-84/testkit", "semio-s-artifact-bim-model-mut-any-85/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-87/testkit", "semio-s-artifact-bim-model-mut-any-88/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-90/testkit", "semio-s-artifact-bim-model-mut-any-91/testkit", "semio-s-artifact-bim-model-mut-any-92/testkit", "semio-s-artifact-bim-model-mut-any-93/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-95/testkit", "semio-s-artifact-bim-model-mut-any-96/testkit", "semio-s-artifact-bim-model-mut-any-97/testkit", "semio-s-artifact-bim-model-mut-any-98/testkit", "semio-s-artifact-bim-model-mut-any-99/testkit", "semio-s-artifact-bim-model-mut-any-100/testkit", "semio-s-artifact-bim-model-mut-any-101/testkit", "semio-s-artifact-bim-model-mut-any-102/testkit", "semio-s-artifact-bim-model-mut-any-103/testkit", "semio-s-artifact-bim-model-mut-any-104/testkit", "semio-s-artifact-bim-model-mut-any-105/testkit", "semio-s-artifact-bim-model-mut-any-106/testkit", "semio-s-artifact-bim-model-mut-any-107/testkit", "semio-s-artifact-bim-model-mut-any-108/testkit", "semio-s-artifact-bim-model-mut-any-109/testkit", "semio-s-artifact-bim-model-mut-any-110/testkit", "semio-s-artifact-bim-model-mut-any-111/testkit", "semio-s-artifact-bim-model-mut-any-112/testkit", "semio-s-artifact-bim-model-mut-any-113/testkit", "semio-s-artifact-bim-model-mut-any-114/testkit", "semio-s-artifact-bim-model-mut-any-115/testkit", "semio-s-artifact-bim-model-mut-any-116/testkit", "semio-s-artifact-bim-model-mut-any-117/testkit", "semio-s-artifact-bim-model-mut-any-118/testkit", "semio-s-artifact-bim-model-mut-any-119/testkit", "semio-s-artifact-bim-model-mut-any-120/testkit", "semio-s-artifact-bim-model-mut-any-121/testkit", "semio-s-artifact-bim-model-mut-any-122/testkit", "semio-s-artifact-bim-model-mut-any-123/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-124/testkit", "semio-s-artifact-bim-model-mut-any-125/testkit", "semio-s-artifact-bim-model-mut-any-126/testkit", "semio-s-artifact-bim-model-mut-any-127/testkit", "semio-s-artifact-bim-model-mut-any-128/testkit", "semio-s-artifact-bim-model-mut-any-129/testkit", "semio-s-artifact-bim-model-mut-any-130/testkit", "semio-s-artifact-bim-model-mut-any-131/testkit", "semio-s-artifact-bim-model-mut-any-132/testkit", "semio-s-artifact-bim-model-mut-any-133/testkit", "semio-s-artifact-bim-model-mut-any-134/testkit", "semio-s-artifact-bim-model-mut-any-135/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-142/testkit", "semio-s-artifact-bim-model-mut-any-143/testkit", "semio-s-artifact-bim-model-mut-any-144/testkit", "semio-s-artifact-bim-model-mut-any-145/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-mut-any-147/testkit", "semio-s-artifact-bim-model-mut-any-148/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-150/testkit", "semio-s-artifact-bim-model-mut-any-151/testkit", "semio-s-artifact-bim-model-mut-any-152/testkit", "semio-s-artifact-bim-model-mut-any-153/testkit", "semio-s-artifact-bim-model-mut-any-154/testkit", "semio-s-artifact-bim-model-mut-any-155/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-mut-any-157/testkit", "semio-s-artifact-bim-model-mut-any-158/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-curtain-walls/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-incremental-tests/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-tests-3/testkit", "semio-s-artifact-bim-model-tests-4/testkit", "semio-s-artifact-bim-model-wall-geometry/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-gbxml/testkit", "semio-s-artifact-bim-model-gbxml-xml/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-159/testkit", "semio-s-artifact-bim-model-mut-any-160/testkit", "semio-s-artifact-bim-model-mut-any-161/testkit", "semio-s-artifact-bim-model-mut-any-162/testkit", "semio-s-artifact-bim-model-mut-any-163/testkit", "semio-s-artifact-bim-model-mut-any-164/testkit", "semio-s-artifact-bim-model-mut-any-165/testkit", "semio-s-artifact-bim-model-mut-any-166/testkit", "semio-s-artifact-bim-model-mut-any-167/testkit", "semio-s-artifact-bim-model-mut-any-168/testkit", "semio-s-artifact-bim-model-mut-any-169/testkit", "semio-s-artifact-bim-model-mut-any-170/testkit", "semio-s-artifact-bim-model-mut-any-171/testkit", "semio-s-artifact-bim-model-mut-any-172/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-mut-any-173/testkit", "semio-s-artifact-bim-model-mut-any-174/testkit", "semio-s-artifact-bim-model-mut-any-175/testkit", "semio-s-artifact-bim-model-mut-any-176/testkit", "semio-s-artifact-bim-model-mut-any-177/testkit", "semio-s-artifact-bim-model-mut-any-178/testkit", "semio-s-artifact-bim-model-mut-any-179/testkit", "semio-s-artifact-bim-model-mut-any-180/testkit", "semio-s-artifact-bim-model-mut-any-181/testkit", "semio-s-artifact-bim-model-mut-any-182/testkit", "semio-s-artifact-bim-model-mut-any-183/testkit", "semio-s-artifact-bim-model-mut-any-184/testkit", "semio-s-artifact-bim-model-mut-any-185/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-187/testkit", "semio-s-artifact-bim-model-mut-any-188/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-189/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-cascade-restore/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-ifc-2/testkit", "semio-s-artifact-bim-model-utilities-tests/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-entities-core/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-commands-core/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-export-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit", "semio-s-artifact-bim-model-v1/testkit", "semio-s-artifact-bim-model-gestures-tests/testkit", "semio-s-artifact-bim-model-families-tests/testkit", "semio-s-artifact-bim-model-coordinate-tests/testkit", "semio-s-artifact-bim-model-geometry-values/testkit", "semio-s-artifact-bim-model-properties-values/testkit", "semio-s-artifact-bim-model-issues-values/testkit", "semio-s-artifact-bim-model-values/testkit", "semio-s-artifact-bim-model-kit-core/testkit", "semio-s-artifact-bim-model-utilities/testkit", "semio-s-artifact-bim-model-window-plan/testkit", "semio-s-artifact-bim-model-window-world/testkit", "semio-s-artifact-bim-model-window-section/testkit", "semio-s-artifact-bim-model-window-schedule/testkit", "semio-s-artifact-bim-model-window-sheet/testkit", "semio-s-artifact-bim-model-entities-tests/testkit", "semio-s-artifact-bim-model-entities-families-tests/testkit", "semio-s-artifact-bim-model-mut-any-193/testkit"]
+ 
+ [dependencies]
+ semio-s-artifact-bim-model-geometry-values = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️geometry-values/📦️packages/🦀️rust" }
+@@ -271,6 +271,7 @@
+ semio-s-artifact-bim-model-coordination = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-move-storey = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-commands = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-export-commands = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-gestures = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-bim = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-v1 = { path = "../../🏅️standards/🔖️1/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts
+@@ -55,7 +55,7 @@
+   };
+ }
+ 
+-await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-bim-model", { packages: ["semio-s-artifact-bim-model", "semio-s-artifact-bim-model-shell", "semio-s-artifact-bim-model-authored", "semio-s-artifact-bim-model-bim", "semio-s-artifact-bim-model-building-elements", "semio-s-artifact-bim-model-cascade-restore", "semio-s-artifact-bim-model-components", "semio-s-artifact-bim-model-coordinate-tests", "semio-s-artifact-bim-model-coordination", "semio-s-artifact-bim-model-commands-core", "semio-s-artifact-bim-model-curtain-walls", "semio-s-artifact-bim-model-diff", "semio-s-artifact-bim-model-dispatch-context", "semio-s-artifact-bim-model-entities", "semio-s-artifact-bim-model-entities-core", "semio-s-artifact-bim-model-entities-families-tests", "semio-s-artifact-bim-model-entities-tests", "semio-s-artifact-bim-model-examples", "semio-s-artifact-bim-model-families-tests", "semio-s-artifact-bim-model-family-tests", "semio-s-artifact-bim-model-formula", "semio-s-artifact-bim-model-gbxml", "semio-s-artifact-bim-model-gbxml-xml", "semio-s-artifact-bim-model-geometry-values", "semio-s-artifact-bim-model-gestures", "semio-s-artifact-bim-model-gestures-tests", "semio-s-artifact-bim-model-gestures-latency-tests", "semio-s-artifact-bim-model-ifc", "semio-s-artifact-bim-model-ifc-2", "semio-s-artifact-bim-model-incremental-tests", "semio-s-artifact-bim-model-inferences", "semio-s-artifact-bim-model-interaction", "semio-s-artifact-bim-model-layout-tests", "semio-s-artifact-bim-model-io", "semio-s-artifact-bim-model-issues-values", "semio-s-artifact-bim-model-kit", "semio-s-artifact-bim-model-kit-core", "semio-s-artifact-bim-model-modify", "semio-s-artifact-bim-model-move-storey", "semio-s-artifact-bim-model-mut-any", "semio-s-artifact-bim-model-mut-any-10", "semio-s-artifact-bim-model-mut-any-100", "semio-s-artifact-bim-model-mut-any-101", "semio-s-artifact-bim-model-mut-any-102", "semio-s-artifact-bim-model-mut-any-103", "semio-s-artifact-bim-model-mut-any-104", "semio-s-artifact-bim-model-mut-any-105", "semio-s-artifact-bim-model-mut-any-106", "semio-s-artifact-bim-model-mut-any-107", "semio-s-artifact-bim-model-mut-any-108", "semio-s-artifact-bim-model-mut-any-109", "semio-s-artifact-bim-model-mut-any-11", "semio-s-artifact-bim-model-mut-any-110", "semio-s-artifact-bim-model-mut-any-111", "semio-s-artifact-bim-model-mut-any-112", "semio-s-artifact-bim-model-mut-any-113", "semio-s-artifact-bim-model-mut-any-114", "semio-s-artifact-bim-model-mut-any-115", "semio-s-artifact-bim-model-mut-any-116", "semio-s-artifact-bim-model-mut-any-117", "semio-s-artifact-bim-model-mut-any-118", "semio-s-artifact-bim-model-mut-any-119", "semio-s-artifact-bim-model-mut-any-12", "semio-s-artifact-bim-model-mut-any-120", "semio-s-artifact-bim-model-mut-any-121", "semio-s-artifact-bim-model-mut-any-122", "semio-s-artifact-bim-model-mut-any-123", "semio-s-artifact-bim-model-mut-any-124", "semio-s-artifact-bim-model-mut-any-125", "semio-s-artifact-bim-model-mut-any-126", "semio-s-artifact-bim-model-mut-any-127", "semio-s-artifact-bim-model-mut-any-128", "semio-s-artifact-bim-model-mut-any-129", "semio-s-artifact-bim-model-mut-any-13", "semio-s-artifact-bim-model-mut-any-130", "semio-s-artifact-bim-model-mut-any-131", "semio-s-artifact-bim-model-mut-any-132", "semio-s-artifact-bim-model-mut-any-133", "semio-s-artifact-bim-model-mut-any-134", "semio-s-artifact-bim-model-mut-any-135", "semio-s-artifact-bim-model-mut-any-136", "semio-s-artifact-bim-model-mut-any-137", "semio-s-artifact-bim-model-mut-any-138", "semio-s-artifact-bim-model-mut-any-139", "semio-s-artifact-bim-model-mut-any-14", "semio-s-artifact-bim-model-mut-any-140", "semio-s-artifact-bim-model-mut-any-141", "semio-s-artifact-bim-model-mut-any-142", "semio-s-artifact-bim-model-mut-any-143", "semio-s-artifact-bim-model-mut-any-144", "semio-s-artifact-bim-model-mut-any-145", "semio-s-artifact-bim-model-mut-any-146", "semio-s-artifact-bim-model-mut-any-147", "semio-s-artifact-bim-model-mut-any-148", "semio-s-artifact-bim-model-mut-any-149", "semio-s-artifact-bim-model-mut-any-15", "semio-s-artifact-bim-model-mut-any-150", "semio-s-artifact-bim-model-mut-any-151", "semio-s-artifact-bim-model-mut-any-152", "semio-s-artifact-bim-model-mut-any-153", "semio-s-artifact-bim-model-mut-any-154", "semio-s-artifact-bim-model-mut-any-155", "semio-s-artifact-bim-model-mut-any-156", "semio-s-artifact-bim-model-mut-any-157", "semio-s-artifact-bim-model-mut-any-158", "semio-s-artifact-bim-model-mut-any-159", "semio-s-artifact-bim-model-mut-any-16", "semio-s-artifact-bim-model-mut-any-160", "semio-s-artifact-bim-model-mut-any-161", "semio-s-artifact-bim-model-mut-any-162", "semio-s-artifact-bim-model-mut-any-163", "semio-s-artifact-bim-model-mut-any-164", "semio-s-artifact-bim-model-mut-any-165", "semio-s-artifact-bim-model-mut-any-166", "semio-s-artifact-bim-model-mut-any-167", "semio-s-artifact-bim-model-mut-any-168", "semio-s-artifact-bim-model-mut-any-169", "semio-s-artifact-bim-model-mut-any-17", "semio-s-artifact-bim-model-mut-any-170", "semio-s-artifact-bim-model-mut-any-171", "semio-s-artifact-bim-model-mut-any-172", "semio-s-artifact-bim-model-mut-any-173", "semio-s-artifact-bim-model-mut-any-174", "semio-s-artifact-bim-model-mut-any-175", "semio-s-artifact-bim-model-mut-any-176", "semio-s-artifact-bim-model-mut-any-177", "semio-s-artifact-bim-model-mut-any-178", "semio-s-artifact-bim-model-mut-any-179", "semio-s-artifact-bim-model-mut-any-18", "semio-s-artifact-bim-model-mut-any-180", "semio-s-artifact-bim-model-mut-any-181", "semio-s-artifact-bim-model-mut-any-182", "semio-s-artifact-bim-model-mut-any-183", "semio-s-artifact-bim-model-mut-any-184", "semio-s-artifact-bim-model-mut-any-185", "semio-s-artifact-bim-model-mut-any-186", "semio-s-artifact-bim-model-mut-any-187", "semio-s-artifact-bim-model-mut-any-188", "semio-s-artifact-bim-model-mut-any-189", "semio-s-artifact-bim-model-mut-any-19", "semio-s-artifact-bim-model-mut-any-190", "semio-s-artifact-bim-model-mut-any-2", "semio-s-artifact-bim-model-mut-any-20", "semio-s-artifact-bim-model-mut-any-21", "semio-s-artifact-bim-model-mut-any-22", "semio-s-artifact-bim-model-mut-any-23", "semio-s-artifact-bim-model-mut-any-24", "semio-s-artifact-bim-model-mut-any-25", "semio-s-artifact-bim-model-mut-any-26", "semio-s-artifact-bim-model-mut-any-27", "semio-s-artifact-bim-model-mut-any-28", "semio-s-artifact-bim-model-mut-any-29", "semio-s-artifact-bim-model-mut-any-3", "semio-s-artifact-bim-model-mut-any-30", "semio-s-artifact-bim-model-mut-any-31", "semio-s-artifact-bim-model-mut-any-32", "semio-s-artifact-bim-model-mut-any-33", "semio-s-artifact-bim-model-mut-any-34", "semio-s-artifact-bim-model-mut-any-35", "semio-s-artifact-bim-model-mut-any-36", "semio-s-artifact-bim-model-mut-any-37", "semio-s-artifact-bim-model-mut-any-38", "semio-s-artifact-bim-model-mut-any-39", "semio-s-artifact-bim-model-mut-any-191", "semio-s-artifact-bim-model-mut-any-192", "semio-s-artifact-bim-model-mut-any-193", "semio-s-artifact-bim-model-mut-any-4", "semio-s-artifact-bim-model-mut-any-40", "semio-s-artifact-bim-model-mut-any-41", "semio-s-artifact-bim-model-mut-any-42", "semio-s-artifact-bim-model-mut-any-43", "semio-s-artifact-bim-model-mut-any-44", "semio-s-artifact-bim-model-mut-any-45", "semio-s-artifact-bim-model-mut-any-46", "semio-s-artifact-bim-model-mut-any-47", "semio-s-artifact-bim-model-mut-any-48", "semio-s-artifact-bim-model-mut-any-49", "semio-s-artifact-bim-model-mut-any-5", "semio-s-artifact-bim-model-mut-any-50", "semio-s-artifact-bim-model-mut-any-51", "semio-s-artifact-bim-model-mut-any-52", "semio-s-artifact-bim-model-mut-any-53", "semio-s-artifact-bim-model-mut-any-54", "semio-s-artifact-bim-model-mut-any-55", "semio-s-artifact-bim-model-mut-any-56", "semio-s-artifact-bim-model-mut-any-57", "semio-s-artifact-bim-model-mut-any-58", "semio-s-artifact-bim-model-mut-any-59", "semio-s-artifact-bim-model-mut-any-6", "semio-s-artifact-bim-model-mut-any-60", "semio-s-artifact-bim-model-mut-any-61", "semio-s-artifact-bim-model-mut-any-62", "semio-s-artifact-bim-model-mut-any-63", "semio-s-artifact-bim-model-mut-any-64", "semio-s-artifact-bim-model-mut-any-65", "semio-s-artifact-bim-model-mut-any-66", "semio-s-artifact-bim-model-mut-any-67", "semio-s-artifact-bim-model-mut-any-68", "semio-s-artifact-bim-model-mut-any-69", "semio-s-artifact-bim-model-mut-any-7", "semio-s-artifact-bim-model-mut-any-70", "semio-s-artifact-bim-model-mut-any-71", "semio-s-artifact-bim-model-mut-any-72", "semio-s-artifact-bim-model-mut-any-73", "semio-s-artifact-bim-model-mut-any-74", "semio-s-artifact-bim-model-mut-any-75", "semio-s-artifact-bim-model-mut-any-76", "semio-s-artifact-bim-model-mut-any-77", "semio-s-artifact-bim-model-mut-any-78", "semio-s-artifact-bim-model-mut-any-79", "semio-s-artifact-bim-model-mut-any-8", "semio-s-artifact-bim-model-mut-any-80", "semio-s-artifact-bim-model-mut-any-81", "semio-s-artifact-bim-model-mut-any-82", "semio-s-artifact-bim-model-mut-any-83", "semio-s-artifact-bim-model-mut-any-84", "semio-s-artifact-bim-model-mut-any-85", "semio-s-artifact-bim-model-mut-any-86", "semio-s-artifact-bim-model-mut-any-87", "semio-s-artifact-bim-model-mut-any-88", "semio-s-artifact-bim-model-mut-any-89", "semio-s-artifact-bim-model-mut-any-9", "semio-s-artifact-bim-model-mut-any-90", "semio-s-artifact-bim-model-mut-any-91", "semio-s-artifact-bim-model-mut-any-92", "semio-s-artifact-bim-model-mut-any-93", "semio-s-artifact-bim-model-mut-any-94", "semio-s-artifact-bim-model-mut-any-95", "semio-s-artifact-bim-model-mut-any-96", "semio-s-artifact-bim-model-mut-any-97", "semio-s-artifact-bim-model-mut-any-98", "semio-s-artifact-bim-model-mut-any-99", "semio-s-artifact-bim-model-plan-drawing", "semio-s-artifact-bim-model-plan-linework", "semio-s-artifact-bim-model-properties-values", "semio-s-artifact-bim-model-quantities", "semio-s-artifact-bim-model-ramp-runs", "semio-s-artifact-bim-model-schema", "semio-s-artifact-bim-model-sheets", "semio-s-artifact-bim-model-snapshot", "semio-s-artifact-bim-model-spaces", "semio-s-artifact-bim-model-storey-levels", "semio-s-artifact-bim-model-svg", "semio-s-artifact-bim-model-tests", "semio-s-artifact-bim-model-tests-2", "semio-s-artifact-bim-model-tests-3", "semio-s-artifact-bim-model-tests-4", "semio-s-artifact-bim-model-tests-5", "semio-s-artifact-bim-model-underlay-commands", "semio-s-artifact-bim-model-underlay-kit", "semio-s-artifact-bim-model-utilities", "semio-s-artifact-bim-model-utilities-tests", "semio-s-artifact-bim-model-v1", "semio-s-artifact-bim-model-values", "semio-s-artifact-bim-model-viewer", "semio-s-artifact-bim-model-wall-geometry", "semio-s-artifact-bim-model-wall-layout", "semio-s-artifact-bim-model-window-plan", "semio-s-artifact-bim-model-window-schedule", "semio-s-artifact-bim-model-window-section", "semio-s-artifact-bim-model-window-sheet", "semio-s-artifact-bim-model-window-world", "semio-s-artifact-bim-model-graph-plan"],
++await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-bim-model", { packages: ["semio-s-artifact-bim-model", "semio-s-artifact-bim-model-shell", "semio-s-artifact-bim-model-export-commands", "semio-s-artifact-bim-model-authored", "semio-s-artifact-bim-model-bim", "semio-s-artifact-bim-model-building-elements", "semio-s-artifact-bim-model-cascade-restore", "semio-s-artifact-bim-model-components", "semio-s-artifact-bim-model-coordinate-tests", "semio-s-artifact-bim-model-coordination", "semio-s-artifact-bim-model-commands-core", "semio-s-artifact-bim-model-curtain-walls", "semio-s-artifact-bim-model-diff", "semio-s-artifact-bim-model-dispatch-context", "semio-s-artifact-bim-model-entities", "semio-s-artifact-bim-model-entities-core", "semio-s-artifact-bim-model-entities-families-tests", "semio-s-artifact-bim-model-entities-tests", "semio-s-artifact-bim-model-examples", "semio-s-artifact-bim-model-families-tests", "semio-s-artifact-bim-model-family-tests", "semio-s-artifact-bim-model-formula", "semio-s-artifact-bim-model-gbxml", "semio-s-artifact-bim-model-gbxml-xml", "semio-s-artifact-bim-model-geometry-values", "semio-s-artifact-bim-model-gestures", "semio-s-artifact-bim-model-gestures-tests", "semio-s-artifact-bim-model-gestures-latency-tests", "semio-s-artifact-bim-model-ifc", "semio-s-artifact-bim-model-ifc-2", "semio-s-artifact-bim-model-incremental-tests", "semio-s-artifact-bim-model-inferences", "semio-s-artifact-bim-model-interaction", "semio-s-artifact-bim-model-layout-tests", "semio-s-artifact-bim-model-io", "semio-s-artifact-bim-model-issues-values", "semio-s-artifact-bim-model-kit", "semio-s-artifact-bim-model-kit-core", "semio-s-artifact-bim-model-modify", "semio-s-artifact-bim-model-move-storey", "semio-s-artifact-bim-model-mut-any", "semio-s-artifact-bim-model-mut-any-10", "semio-s-artifact-bim-model-mut-any-100", "semio-s-artifact-bim-model-mut-any-101", "semio-s-artifact-bim-model-mut-any-102", "semio-s-artifact-bim-model-mut-any-103", "semio-s-artifact-bim-model-mut-any-104", "semio-s-artifact-bim-model-mut-any-105", "semio-s-artifact-bim-model-mut-any-106", "semio-s-artifact-bim-model-mut-any-107", "semio-s-artifact-bim-model-mut-any-108", "semio-s-artifact-bim-model-mut-any-109", "semio-s-artifact-bim-model-mut-any-11", "semio-s-artifact-bim-model-mut-any-110", "semio-s-artifact-bim-model-mut-any-111", "semio-s-artifact-bim-model-mut-any-112", "semio-s-artifact-bim-model-mut-any-113", "semio-s-artifact-bim-model-mut-any-114", "semio-s-artifact-bim-model-mut-any-115", "semio-s-artifact-bim-model-mut-any-116", "semio-s-artifact-bim-model-mut-any-117", "semio-s-artifact-bim-model-mut-any-118", "semio-s-artifact-bim-model-mut-any-119", "semio-s-artifact-bim-model-mut-any-12", "semio-s-artifact-bim-model-mut-any-120", "semio-s-artifact-bim-model-mut-any-121", "semio-s-artifact-bim-model-mut-any-122", "semio-s-artifact-bim-model-mut-any-123", "semio-s-artifact-bim-model-mut-any-124", "semio-s-artifact-bim-model-mut-any-125", "semio-s-artifact-bim-model-mut-any-126", "semio-s-artifact-bim-model-mut-any-127", "semio-s-artifact-bim-model-mut-any-128", "semio-s-artifact-bim-model-mut-any-129", "semio-s-artifact-bim-model-mut-any-13", "semio-s-artifact-bim-model-mut-any-130", "semio-s-artifact-bim-model-mut-any-131", "semio-s-artifact-bim-model-mut-any-132", "semio-s-artifact-bim-model-mut-any-133", "semio-s-artifact-bim-model-mut-any-134", "semio-s-artifact-bim-model-mut-any-135", "semio-s-artifact-bim-model-mut-any-136", "semio-s-artifact-bim-model-mut-any-137", "semio-s-artifact-bim-model-mut-any-138", "semio-s-artifact-bim-model-mut-any-139", "semio-s-artifact-bim-model-mut-any-14", "semio-s-artifact-bim-model-mut-any-140", "semio-s-artifact-bim-model-mut-any-141", "semio-s-artifact-bim-model-mut-any-142", "semio-s-artifact-bim-model-mut-any-143", "semio-s-artifact-bim-model-mut-any-144", "semio-s-artifact-bim-model-mut-any-145", "semio-s-artifact-bim-model-mut-any-146", "semio-s-artifact-bim-model-mut-any-147", "semio-s-artifact-bim-model-mut-any-148", "semio-s-artifact-bim-model-mut-any-149", "semio-s-artifact-bim-model-mut-any-15", "semio-s-artifact-bim-model-mut-any-150", "semio-s-artifact-bim-model-mut-any-151", "semio-s-artifact-bim-model-mut-any-152", "semio-s-artifact-bim-model-mut-any-153", "semio-s-artifact-bim-model-mut-any-154", "semio-s-artifact-bim-model-mut-any-155", "semio-s-artifact-bim-model-mut-any-156", "semio-s-artifact-bim-model-mut-any-157", "semio-s-artifact-bim-model-mut-any-158", "semio-s-artifact-bim-model-mut-any-159", "semio-s-artifact-bim-model-mut-any-16", "semio-s-artifact-bim-model-mut-any-160", "semio-s-artifact-bim-model-mut-any-161", "semio-s-artifact-bim-model-mut-any-162", "semio-s-artifact-bim-model-mut-any-163", "semio-s-artifact-bim-model-mut-any-164", "semio-s-artifact-bim-model-mut-any-165", "semio-s-artifact-bim-model-mut-any-166", "semio-s-artifact-bim-model-mut-any-167", "semio-s-artifact-bim-model-mut-any-168", "semio-s-artifact-bim-model-mut-any-169", "semio-s-artifact-bim-model-mut-any-17", "semio-s-artifact-bim-model-mut-any-170", "semio-s-artifact-bim-model-mut-any-171", "semio-s-artifact-bim-model-mut-any-172", "semio-s-artifact-bim-model-mut-any-173", "semio-s-artifact-bim-model-mut-any-174", "semio-s-artifact-bim-model-mut-any-175", "semio-s-artifact-bim-model-mut-any-176", "semio-s-artifact-bim-model-mut-any-177", "semio-s-artifact-bim-model-mut-any-178", "semio-s-artifact-bim-model-mut-any-179", "semio-s-artifact-bim-model-mut-any-18", "semio-s-artifact-bim-model-mut-any-180", "semio-s-artifact-bim-model-mut-any-181", "semio-s-artifact-bim-model-mut-any-182", "semio-s-artifact-bim-model-mut-any-183", "semio-s-artifact-bim-model-mut-any-184", "semio-s-artifact-bim-model-mut-any-185", "semio-s-artifact-bim-model-mut-any-186", "semio-s-artifact-bim-model-mut-any-187", "semio-s-artifact-bim-model-mut-any-188", "semio-s-artifact-bim-model-mut-any-189", "semio-s-artifact-bim-model-mut-any-19", "semio-s-artifact-bim-model-mut-any-190", "semio-s-artifact-bim-model-mut-any-2", "semio-s-artifact-bim-model-mut-any-20", "semio-s-artifact-bim-model-mut-any-21", "semio-s-artifact-bim-model-mut-any-22", "semio-s-artifact-bim-model-mut-any-23", "semio-s-artifact-bim-model-mut-any-24", "semio-s-artifact-bim-model-mut-any-25", "semio-s-artifact-bim-model-mut-any-26", "semio-s-artifact-bim-model-mut-any-27", "semio-s-artifact-bim-model-mut-any-28", "semio-s-artifact-bim-model-mut-any-29", "semio-s-artifact-bim-model-mut-any-3", "semio-s-artifact-bim-model-mut-any-30", "semio-s-artifact-bim-model-mut-any-31", "semio-s-artifact-bim-model-mut-any-32", "semio-s-artifact-bim-model-mut-any-33", "semio-s-artifact-bim-model-mut-any-34", "semio-s-artifact-bim-model-mut-any-35", "semio-s-artifact-bim-model-mut-any-36", "semio-s-artifact-bim-model-mut-any-37", "semio-s-artifact-bim-model-mut-any-38", "semio-s-artifact-bim-model-mut-any-39", "semio-s-artifact-bim-model-mut-any-191", "semio-s-artifact-bim-model-mut-any-192", "semio-s-artifact-bim-model-mut-any-193", "semio-s-artifact-bim-model-mut-any-4", "semio-s-artifact-bim-model-mut-any-40", "semio-s-artifact-bim-model-mut-any-41", "semio-s-artifact-bim-model-mut-any-42", "semio-s-artifact-bim-model-mut-any-43", "semio-s-artifact-bim-model-mut-any-44", "semio-s-artifact-bim-model-mut-any-45", "semio-s-artifact-bim-model-mut-any-46", "semio-s-artifact-bim-model-mut-any-47", "semio-s-artifact-bim-model-mut-any-48", "semio-s-artifact-bim-model-mut-any-49", "semio-s-artifact-bim-model-mut-any-5", "semio-s-artifact-bim-model-mut-any-50", "semio-s-artifact-bim-model-mut-any-51", "semio-s-artifact-bim-model-mut-any-52", "semio-s-artifact-bim-model-mut-any-53", "semio-s-artifact-bim-model-mut-any-54", "semio-s-artifact-bim-model-mut-any-55", "semio-s-artifact-bim-model-mut-any-56", "semio-s-artifact-bim-model-mut-any-57", "semio-s-artifact-bim-model-mut-any-58", "semio-s-artifact-bim-model-mut-any-59", "semio-s-artifact-bim-model-mut-any-6", "semio-s-artifact-bim-model-mut-any-60", "semio-s-artifact-bim-model-mut-any-61", "semio-s-artifact-bim-model-mut-any-62", "semio-s-artifact-bim-model-mut-any-63", "semio-s-artifact-bim-model-mut-any-64", "semio-s-artifact-bim-model-mut-any-65", "semio-s-artifact-bim-model-mut-any-66", "semio-s-artifact-bim-model-mut-any-67", "semio-s-artifact-bim-model-mut-any-68", "semio-s-artifact-bim-model-mut-any-69", "semio-s-artifact-bim-model-mut-any-7", "semio-s-artifact-bim-model-mut-any-70", "semio-s-artifact-bim-model-mut-any-71", "semio-s-artifact-bim-model-mut-any-72", "semio-s-artifact-bim-model-mut-any-73", "semio-s-artifact-bim-model-mut-any-74", "semio-s-artifact-bim-model-mut-any-75", "semio-s-artifact-bim-model-mut-any-76", "semio-s-artifact-bim-model-mut-any-77", "semio-s-artifact-bim-model-mut-any-78", "semio-s-artifact-bim-model-mut-any-79", "semio-s-artifact-bim-model-mut-any-8", "semio-s-artifact-bim-model-mut-any-80", "semio-s-artifact-bim-model-mut-any-81", "semio-s-artifact-bim-model-mut-any-82", "semio-s-artifact-bim-model-mut-any-83", "semio-s-artifact-bim-model-mut-any-84", "semio-s-artifact-bim-model-mut-any-85", "semio-s-artifact-bim-model-mut-any-86", "semio-s-artifact-bim-model-mut-any-87", "semio-s-artifact-bim-model-mut-any-88", "semio-s-artifact-bim-model-mut-any-89", "semio-s-artifact-bim-model-mut-any-9", "semio-s-artifact-bim-model-mut-any-90", "semio-s-artifact-bim-model-mut-any-91", "semio-s-artifact-bim-model-mut-any-92", "semio-s-artifact-bim-model-mut-any-93", "semio-s-artifact-bim-model-mut-any-94", "semio-s-artifact-bim-model-mut-any-95", "semio-s-artifact-bim-model-mut-any-96", "semio-s-artifact-bim-model-mut-any-97", "semio-s-artifact-bim-model-mut-any-98", "semio-s-artifact-bim-model-mut-any-99", "semio-s-artifact-bim-model-plan-drawing", "semio-s-artifact-bim-model-plan-linework", "semio-s-artifact-bim-model-properties-values", "semio-s-artifact-bim-model-quantities", "semio-s-artifact-bim-model-ramp-runs", "semio-s-artifact-bim-model-schema", "semio-s-artifact-bim-model-sheets", "semio-s-artifact-bim-model-snapshot", "semio-s-artifact-bim-model-spaces", "semio-s-artifact-bim-model-storey-levels", "semio-s-artifact-bim-model-svg", "semio-s-artifact-bim-model-tests", "semio-s-artifact-bim-model-tests-2", "semio-s-artifact-bim-model-tests-3", "semio-s-artifact-bim-model-tests-4", "semio-s-artifact-bim-model-tests-5", "semio-s-artifact-bim-model-underlay-commands", "semio-s-artifact-bim-model-underlay-kit", "semio-s-artifact-bim-model-utilities", "semio-s-artifact-bim-model-utilities-tests", "semio-s-artifact-bim-model-v1", "semio-s-artifact-bim-model-values", "semio-s-artifact-bim-model-viewer", "semio-s-artifact-bim-model-wall-geometry", "semio-s-artifact-bim-model-wall-layout", "semio-s-artifact-bim-model-window-plan", "semio-s-artifact-bim-model-window-schedule", "semio-s-artifact-bim-model-window-section", "semio-s-artifact-bim-model-window-sheet", "semio-s-artifact-bim-model-window-world", "semio-s-artifact-bim-model-graph-plan"],
+   commands: new ScriptRouter(import.meta.dir).register("test-complete-sqlite-source",CompleteSqliteSource).register("test-complete-sqlite-native",CompleteSqliteNative).register("verify-snapshot-sqlite",SqliteVerify).register("sqlite-oracle",SqliteOracle).register("test-costs-source",CostTests),
+   snapshotSqliteTests: ["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"],
+   testCommands: new ScriptRouter(import.meta.dir).register("oracle",platformRole("oracle")).register("subject",platformRole("subject")).register("parity",platformRole("parity")),

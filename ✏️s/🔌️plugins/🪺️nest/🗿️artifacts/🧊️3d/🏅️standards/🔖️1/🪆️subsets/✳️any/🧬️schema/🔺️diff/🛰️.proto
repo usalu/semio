@@ -1,0 +1,34 @@
+syntax = "proto3";
+package semio.s.nest.nest3d.v1;
+
+import "../📸️snapshot/🛰️.proto";
+
+// The sparse delta of one s.nest.nest3d mutation. Placement ids are partId#copy.
+
+message Nest3dPartPatch { optional Part3d row = 1; }
+message Nest3dPartsRemoval { string id = 1; uint64 index = 2; }
+message Nest3dPartsInsertion { uint64 index = 1; Part3d row = 2; }
+message Nest3dPartsRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
+message Nest3dPartsModification { string id = 1; Nest3dPartPatch patch = 2; }
+message Nest3dPartsDelta { repeated Nest3dPartsRemoval removed = 1; repeated Nest3dPartsInsertion inserted = 2; repeated Nest3dPartsRelocation moved = 3; repeated Nest3dPartsModification modified = 4; }
+
+message Nest3dContainerPatch { optional Container3d row = 1; }
+message Nest3dContainersRemoval { string id = 1; uint64 index = 2; }
+message Nest3dContainersInsertion { uint64 index = 1; Container3d row = 2; }
+message Nest3dContainersRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
+message Nest3dContainersModification { string id = 1; Nest3dContainerPatch patch = 2; }
+message Nest3dContainersDelta { repeated Nest3dContainersRemoval removed = 1; repeated Nest3dContainersInsertion inserted = 2; repeated Nest3dContainersRelocation moved = 3; repeated Nest3dContainersModification modified = 4; }
+
+message Nest3dPlacementPatch { optional Placement3d row = 1; }
+message Nest3dPlacementsRemoval { string id = 1; uint64 index = 2; }
+message Nest3dPlacementsInsertion { uint64 index = 1; Placement3d row = 2; }
+message Nest3dPlacementsRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
+message Nest3dPlacementsModification { string id = 1; Nest3dPlacementPatch patch = 2; }
+message Nest3dPlacementsDelta { repeated Nest3dPlacementsRemoval removed = 1; repeated Nest3dPlacementsInsertion inserted = 2; repeated Nest3dPlacementsRelocation moved = 3; repeated Nest3dPlacementsModification modified = 4; }
+
+message Nest3dDiff {
+  optional Rules3d rules = 1;
+  Nest3dPartsDelta parts = 2;
+  Nest3dContainersDelta containers = 3;
+  Nest3dPlacementsDelta placements = 4;
+}

@@ -64,8 +64,8 @@ export function testRemodelWindowOwnershipOracle(): void {
     assert(validateMutation[row.owner](row.mutation), JSON.stringify(validateMutation[row.owner].errors));
     const base = structuredClone(actual[row.windowId] ?? fixture.base[row.owner]);
     actual[row.windowId] = apply(row.owner, base, row.mutation);
-    const patch = row.mutation.kind === "set-camera" ? { path: "/camera", value: row.mutation.camera } : row.mutation.kind === "set-layers" ? { path: "/layers", value: row.mutation.layers } : row.mutation.kind === "set-frame-cursor" ? { path: "/frameCursor", value: row.mutation.frame_cursor } : { path: "/reportTable", value: row.mutation.report_table };
-    oracle[row.windowId] = applyPatch(structuredClone(oracle[row.windowId] ?? fixture.base[row.owner]), [{ op: "replace", ...patch }], false, false).newDocument;
+    const patch = row.mutation.kind === "set-camera" ? { path: "/camera", value: row.mutation.camera } : row.mutation.kind === "set-layers" ? { path: "/layers", value: row.mutation.layers } : row.mutation.kind === "set-view" ? { path: "/view", value: row.mutation.view } : row.mutation.kind === "set-frame-cursor" ? { path: "/frameCursor", value: row.mutation.frame_cursor } : { path: "/reportTable", value: row.mutation.report_table };
+    oracle[row.windowId] = applyPatch(structuredClone(oracle[row.windowId] ?? fixture.base[row.owner]), [{ op: "add", ...patch }], false, false).newDocument;
     assert(validate[row.owner](actual[row.windowId]), JSON.stringify(validate[row.owner].errors));
     if (row.owner === "model") assert.deepEqual(parseRemodelingModelWindowConfig(actual[row.windowId]), actual[row.windowId]);
   }

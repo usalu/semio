@@ -144,5 +144,5 @@ impl GuestRuntimes {
 }
 
 #[cfg(test)]
-#[path = "🧪️tests/🪶️snapshot/🦀️.rs"]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

@@ -26,21 +26,29 @@ pub const TOOL_RUN_TRACE_DELTA_BYTES: usize = semio_framework_tool_run::TOOL_RUN
 /// a renderer that never echoes therefore costs a bounded number of refreshes, never a refresh loop.
 pub const TOOL_RUN_TRACE_STALL_REFRESHES: u8 = 4;
 
+/// 🫗️ How many detached previews can be on their way out at once.
+pub const TOOL_RUN_RELEASING_TRACES: usize = 4;
+
+/// ⏱️ The wall time one portion of a detached preview may take of a turn.
+pub const TOOL_RUN_TRACE_RELEASE_WALL_US: u64 = 4_000;
+
 #[doc(hidden)]
 pub const TOOL_RUN_JOB_SITE: &str = "tool-run.step";
+/// ⌛️ Driver turns an accept waits for a pending edit and for the restating job before it is refused.
+pub const TOOL_RUN_ACCEPT_WAIT_TURNS_MAX: u32 = 1 << 14;
 //#endregion 🔖️Limits
 
 //#region 🔖️Job
 #[doc(hidden)]
-pub enum ToolRunJobHandle<C> {
+pub enum ToolRunJobHandle<C, S, M> {
     Plain(ToolRunJob),
-    Retargetable(Box<dyn ToolRunRetargetableJob<C>>),
+    Retargetable(Box<dyn ToolRunRetargetableJob<C, S, M>>),
 }
 
 #[doc(hidden)]
-pub struct ToolRunJobSlot<C> {
+pub struct ToolRunJobSlot<C, S, M> {
     pub receiving: semio_framework_tool_run::ToolRunReceivingLimits,
-    pub job: ToolRunJobHandle<C>,
+    pub job: ToolRunJobHandle<C, S, M>,
     pub purpose: ToolRunJobPurpose,
     pub operation: semio_framework_job::OperationId,
     pub generation: semio_framework_job::Generation,
@@ -57,8 +65,8 @@ pub struct ToolRunJobSlot<C> {
     pub closing: bool,
 }
 
-impl<C> ToolRunJobSlot<C> {
-    pub fn new(job: ToolRunJobHandle<C>, purpose: ToolRunJobPurpose, generation: u32, receiving: semio_framework_tool_run::ToolRunReceivingLimits) -> Self {
+impl<C, S, M> ToolRunJobSlot<C, S, M> {
+    pub fn new(job: ToolRunJobHandle<C, S, M>, purpose: ToolRunJobPurpose, generation: u32, receiving: semio_framework_tool_run::ToolRunReceivingLimits) -> Self {
         Self { receiving, job, purpose, operation: semio_framework_job::allocate_operation_id(), generation: semio_framework_job::Generation(u64::from(generation)), cancel: None, cancel_retirement: None, preview_sequence: 0, authority: None, origin: semio_framework_job::OriginalJobReturnOrigin::empty(), returned: None, continuation: None, outcome_received:false, original_failure:std::mem::ManuallyDrop::new(None), failure_retirement:None, closing: false }
     }
 
@@ -88,7 +96,21 @@ impl<C> ToolRunJobSlot<C> {
         }
     }
 
-    pub fn retargetable(&mut self) -> Option<&mut dyn ToolRunRetargetableJob<C>> {
+    /// 🛑️ Whether no outcome of the job is in flight: only then may a resident job be retargeted.
+    pub fn at_tick_boundary(&self) -> bool {
+        self.outcome().is_none() && self.returned.is_none() && self.continuation.is_none()
+    }
+
+    pub fn is_retargetable(&self) -> bool {
+        !self.closing && matches!(self.job, ToolRunJobHandle::Retargetable(_))
+    }
+
+    /// 🔄️ Whether the live resident job answers that it still owes a restatement.
+    pub fn restating(&self) -> bool {
+        !self.closing && matches!(&self.job, ToolRunJobHandle::Retargetable(job) if job.restating())
+    }
+
+    pub fn retargetable(&mut self) -> Option<&mut dyn ToolRunRetargetableJob<C, S, M>> {
         let live = !self.closing && self.outcome().is_none();
         match &mut self.job {
             ToolRunJobHandle::Retargetable(job) if live => Some(job.as_mut()),

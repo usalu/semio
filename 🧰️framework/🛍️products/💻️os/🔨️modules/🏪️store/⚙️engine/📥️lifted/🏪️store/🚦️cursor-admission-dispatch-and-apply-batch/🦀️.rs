@@ -95,6 +95,26 @@ where
         Ok(CommandReceipt { edit_ids, generation: self.generation(), messages, worst })
     }
 
+    /// 🧷️ Commits this document's share of a composed checkpoint: its pending edits, or a baseline over the current head when only other documents of the composition changed, so every document has a position to go back to.
+    pub async fn dispatch_composed_checkpoint(&mut self, message: Option<String>, authors: Vec<Author>, identity: &mut EntityIdentityAuthority<'_>) -> Result<CommandReceipt, VcsError>
+    where
+        P:  Clone + Sync,
+     Mutation: ColdMutation<P> ,
+    {
+        let pending = semio_os_store_engine_core::lifted_document_materialize::uncommitted_edit_ids(&self.log.envelope, &*self.log.applied_edit_ids).await;
+        if !pending.is_empty() || self.log.envelope.open_transaction.is_some() || self.local_step_pending() {
+            return self.dispatch(ArtifactCommand::CommitCheckpoint { message, authors }, identity).await;
+        }
+        self.ensure_durable_group_idle()?;
+        self.pump().await?;
+        self.begin_command_report().await?;
+        self.commit_baseline_checkpoint(message, authors, identity).await?;
+        self.cursor.last_projection_cause = Some(ArtifactProjectionCause::Checkpoint);
+        let _queued = self.flush_outbound().await;
+        let (edit_ids, messages, worst) = self.replay.pending_report.take_receipt(Vec::new);
+        Ok(CommandReceipt { edit_ids, generation: self.generation(), messages, worst })
+    }
+
     pub async fn dispatch_apply_exact(&mut self, mutations: Vec<Mutation>, identity: &mut EntityIdentityAuthority<'_>) -> Result<CommandReceipt, VcsError>
     where
         P:  Clone + Sync,
@@ -198,6 +218,15 @@ where
     /// in the event log, and materializes the projection through the same fold remote transitions
     /// take. The caller's dispatch announces it outbound with every other new event.
     pub(super) async fn commit_transition(&mut self, transition: semio_os_spr::HistoryTransition, dependencies: Vec<MutationId>) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
+        let listed = match &transition {
+            semio_os_spr::HistoryTransition::Revert { mutation_ids } | semio_os_spr::HistoryTransition::Reinstate { mutation_ids } => mutation_ids.len(),
+            semio_os_spr::HistoryTransition::Commit(checkpoint) => checkpoint.mutation_ids.len(),
+            semio_os_spr::HistoryTransition::Supersede(supersede) => supersede.inputs.len(),
+            _ => 0,
+        };
+        if listed.max(dependencies.len()) > semio_os_spr::ProtocolLimits::default().max_op_count_per_edit as usize {
+            return Err(VcsError::ValidationFailed("EN This history step names more changes than a saved document can hold. Nothing was changed. / DE Dieser Verlaufsschritt nennt mehr Änderungen, als ein gespeichertes Dokument aufnehmen kann. Nichts wurde geändert.".to_string()));
+        }
         let mut timestamp = self.log.clock;
         timestamp.tick(now_ms());
         let envelope = self.transition_envelope(&transition, dependencies, Vec::new(), timestamp);
@@ -352,7 +381,7 @@ where
             ArtifactCommand::CreateAlternative { name } => {
                 if self.log.envelope.vcs.checkpoints.is_empty() {
                     if semio_os_store_engine_core::lifted_document_materialize::uncommitted_edit_ids(&self.log.envelope, &*self.log.applied_edit_ids).await.is_empty() {
-                        self.commit_baseline_checkpoint(identity).await?;
+                        self.commit_baseline_checkpoint(None, Vec::new(), identity).await?;
                     } else {
                         self.commit_pending_checkpoint(None, Vec::new(), identity).await?;
                     }

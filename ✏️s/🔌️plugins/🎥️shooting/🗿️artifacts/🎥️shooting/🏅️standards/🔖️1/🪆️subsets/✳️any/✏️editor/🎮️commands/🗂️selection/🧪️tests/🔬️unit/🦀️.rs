@@ -34,3 +34,13 @@ async fn center_model_toggle_bumps_fit_revision_only_on_the_off_to_on_edge() {
     let result = dispatch(&mut app, ShootingCommand::SetCenterModel(set_center_model::SetCenterModel { pressed: None })).await;
     assert!(!result.edited_document(), "center-model is config-only");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn remove_and_duplicate_act_on_the_active_shot_without_a_focused_scene() {
+    let mut app = shooting_app().await;
+    let count = app.snapshot().expect("snapshot").shots.len();
+    dispatch(&mut app, ShootingCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {})).await;
+    assert_eq!(app.snapshot().expect("snapshot").shots.len(), count + 1);
+    dispatch(&mut app, ShootingCommand::RemoveSelection(remove_selection::RemoveSelection {})).await;
+    assert_eq!(app.snapshot().expect("snapshot").shots.len(), count);
+}

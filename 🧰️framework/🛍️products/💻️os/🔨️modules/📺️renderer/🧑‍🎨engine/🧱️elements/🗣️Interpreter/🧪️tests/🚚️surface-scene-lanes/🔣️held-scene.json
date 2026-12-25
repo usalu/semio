@@ -1,37 +1,110 @@
 {
   "cases": [
     {
-      "name": "an inline successor swaps in place",
+      "name": "keeps the last complete scene while its paged successor arrives and swaps in one step",
       "steps": [
-        { "publish": "inline", "scene": "first", "shows": "first", "busy": false },
-        { "publish": "inline", "scene": "second", "shows": "second", "busy": false }
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 1,
+          "page": 1,
+          "shows": "paged",
+          "busy": false
+        }
       ]
     },
     {
-      "name": "a paged successor keeps the complete scene until its last page",
+      "name": "shows only progress until a first paged scene is complete",
       "steps": [
-        { "publish": "inline", "scene": "first", "shows": "first", "busy": false },
-        { "publish": "markers", "scene": "paged", "shows": "first", "busy": true },
-        { "publish": "page", "scene": "paged", "segment": 0, "page": 1, "shows": "first", "busy": true },
-        { "publish": "page", "scene": "paged", "segment": 0, "page": 2, "shows": "first", "busy": true },
-        { "publish": "page", "scene": "paged", "segment": 1, "page": 1, "shows": "paged", "busy": false }
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": null,
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": null,
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "shows": null,
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 1,
+          "page": 1,
+          "shows": "paged",
+          "busy": false
+        }
       ]
     },
     {
-      "name": "a newer revision drops the outdated load",
+      "name": "drops a half received successor for a newer complete scene",
       "steps": [
-        { "publish": "inline", "scene": "first", "shows": "first", "busy": false },
-        { "publish": "page", "scene": "paged", "segment": 0, "page": 1, "shows": "first", "busy": true },
-        { "publish": "inline", "scene": "second", "shows": "second", "busy": false }
-      ]
-    },
-    {
-      "name": "the first load shows only progress",
-      "steps": [
-        { "publish": "markers", "scene": "paged", "shows": null, "busy": true },
-        { "publish": "page", "scene": "paged", "segment": 0, "page": 1, "shows": null, "busy": true },
-        { "publish": "page", "scene": "paged", "segment": 0, "page": 2, "shows": null, "busy": true },
-        { "publish": "page", "scene": "paged", "segment": 1, "page": 1, "shows": "paged", "busy": false }
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "second",
+          "publish": "inline",
+          "shows": "second",
+          "busy": false
+        }
       ]
     }
   ]

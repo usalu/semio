@@ -249,3 +249,26 @@ Freeze the source first (a set's `src`), then:
 - Each worker that took a request keeps the lane `.cache/f/w/0` (g1-m15, g1-m13), mostly clones of its checkout.
 - My agent's search over the fleet store (14:31 to 14:35) slowed the store; I ended it.
 - `.cache/fleet-carried`, my work folder with the returned `cargo.log`, disappeared before 18:25; I did not delete it, probably the clean-up of undeclared cache folders did. The record of the proven run is kept: `🗑️generated/fleet/wire-run-output.log`. Results of a wave therefore go below `.cache/f/remote-operations`.
+
+## State 24 December 16:16
+
+- Round 9 (copy of live-next 16:01, g1-m02, 7 minutes): ten more plugins green, 43 of 50 by `plugin-state.py`: dag demonstrator gis playbook procedural process remodel sequence space wfc.
+- Red: puzzle and trinity (`trinity-rewriting-layout`), bim (`model-hubs`, `model-io`, `model-move-storey`), forms (`forms-tests-3`), architect (`program`), energy (`model-editor`), playbook-procedural. Full error text: `report-plugins-errors-9.txt`, table `fleet/r9.tsv`.
+- Lock file of the workspace en1990 accepted with --locked (one crate checked, 16:13).
+- Round 10 (copy of 16:15) covers all forms packages, playbook-procedural, the three hub server crates and the locks of stdio semio and energy.
+- draw component not built: the largest offers were 4,234 of 4,300 MB and 3,842 of 4,150 MB, both g1-m02. No link peak measured.
+- g1-server cannot be reached by an ordinary request: it has no readiness record. No rule against builds found.
+- Heavy test rows (mcp and interpreter crates) ask for 4,000 MB and two compilers (`fleet-row.py`, HEAVY).
+- `fleet-lock-gaps.ts` compares manifests and lock file of a workspace before a copy.
+
+## State 24 December 21:56
+
+- 46 of 50 plugins compile. New since 16:16: energy (17:48), architect (21:47, g1-m02), bim (21:55, g1-m16, all crates checked in the run). wfc, cad, stdio-cad and norm confirmed again (18:28, copy of 18:05).
+- Red: forms (`forms-forms-forms`, 11 errors), trinity (`rewriting-operations`, one line). Text: `report-plugins-errors-13.txt`. Not checked since their corrections: puzzle, playbook-procedural.
+- Gateway, semio-plugin, instance and interpreter crates green at 18:47 (copy of 18:41, before 13b).
+- Tests passed: window-law-design-b 2/2 (18:33), projection-twice-green 3/3 (17:33; its red clone 3 failures as expected), folder-writers 13/13 (16:49).
+- `semio-os-mcp-plugin-runtime` as a native build is cancelled by the memory guard at 9,875 MB even with two compilers; the limit on g1-m16 is 9,830 MB whatever the request.
+- Workers failed to take over new repo versions from 19:17: changed files were published before the new files they import (blocker g1-m14-667).
+- Correction: hub check and root test rows share a build folder on a worker; the workspace does not separate them.
+- draw component: still no build, no link peak.
+

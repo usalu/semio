@@ -8,7 +8,9 @@
 
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value, SolidBounds};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{FamilyCategory, ParameterKind, Profile, Vertex};
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing, WallSweep};
+use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::extents_of;
+use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH;
 use semio_framework_value::DslValue;
 use std::borrow::Cow;
 use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
@@ -163,6 +165,19 @@ impl<'a> FamilyProfiles<'a> {
         self.outlines.get(id).copied().unwrap_or(&[])
     }
 
+    /// 🧩️ The outlines of the given family values.
+    pub fn of(families: impl IntoIterator<Item = (&'a str, &'a FamilyValue)>) -> Self {
+        families.into_iter().fold(Self::new(), |profiles, (id, family)| profiles.with(id, &family.outline))
+    }
+
+    /// 🧷️ The sweep with its family profile replaced by the outline of that family; the sweep itself when it names no family.
+    pub fn resolve_sweep<'s>(&self, sweep: &'s WallSweep) -> Cow<'s, WallSweep> {
+        match self.resolve(&sweep.profile) {
+            Cow::Borrowed(_) => Cow::Borrowed(sweep),
+            Cow::Owned(profile) => Cow::Owned(WallSweep { profile, ..sweep.clone() }),
+        }
+    }
+
     /// 🛤️ The railing with every family profile (rail, post, baluster) replaced by its outline; the railing itself when it names no family.
     pub fn resolve_railing<'r>(&self, railing: &'r Railing) -> Cow<'r, Railing> {
         let names = |profile: &Profile| family_of_profile(profile).is_some();
@@ -185,6 +200,28 @@ impl<'a> FamilyProfiles<'a> {
             other => Cow::Borrowed(other),
         }
     }
+}
+
+/// 🪞️ The size `(across, through)` of a mullion section in its own axes: the bounding box of the profile, a family profile evaluated from the snapshot. An extent a family leaves empty (missing or without a body) is the default mullion depth.
+pub fn mullion_size(snapshot: &ModelSnapshot, profile: &Profile) -> (f64, f64) {
+    let Some(family) = family_of_profile(profile) else { return extents_of(profile) };
+    let (across, through) = extents_of(&Profile::Custom { outline: family_of(snapshot, family, &BTreeMap::new()).outline });
+    let or_default = |extent: f64| if extent > 0.0 { extent } else { DEFAULT_MULLION_DEPTH };
+    (or_default(across), or_default(through))
+}
+
+/// 🔑️ What `mullion_size` reads of the snapshot for `profile`: the profile itself and, for a family profile, the inputs of its family. No family is evaluated for it.
+pub fn mullion_input(snapshot: &ModelSnapshot, profile: &Profile) -> DslValue {
+    dep_object([("profile", dep_value(profile)), ("family", family_of_profile(profile).map_or(DslValue::Null, |family| dependency(snapshot, family)))])
+}
+
+/// 🔑️ The inputs of the interior and the border mullion of the curtain wall types named.
+pub fn mullion_dependency<'a>(snapshot: &ModelSnapshot, types: impl IntoIterator<Item = &'a String>) -> DslValue {
+    let types: std::collections::BTreeSet<&String> = types.into_iter().collect();
+    DslValue::object(types.into_iter().filter_map(|id| {
+        let kind = snapshot.curtain_wall_types.get(id)?;
+        Some((id.clone(), dep_object([("interior", mullion_input(snapshot, &kind.interior_mullion)), ("border", mullion_input(snapshot, &kind.border_mullion))])))
+    }))
 }
 
 /// 🔗️ The family a profile stands for, if it is a family profile.

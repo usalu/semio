@@ -1,21 +1,28 @@
 #!/bin/zsh
 # 🚀️ Builds the wfc static site in release into a scratch folder: sync, locks, the two browser engines, the component core, the web half.
-# Usage: site-release.sh [--dry-run] [--force] [--fetch-bindgen] [--prepare]
+# Usage: site-release.sh [--dry-run] [--force] [--fetch-bindgen] [--prepare] [--stage=core-dependencies|link|graph]
+# --stage=graph checks and builds the node graph engine only.
+# --stage=link syncs, builds the core (linked), checks the release lane, records the digests of the linked sources and stops.
+# An engine is skipped while the sources cargo listed for its artifact are unchanged (site-engine-stale.py).
+# --stage=core-dependencies builds the core's dependencies first and only then an engine whose sources changed. It links no core.
 # --prepare only builds what can run ahead: both engines and the core's dependencies that no wfc crate is below. It links no core.
 # It runs `cargo check` before each engine build and for the whole core, so compile errors show before the last window.
 # Stops at the first error and below SITE_FLOOR_GB (6) free. A finished stage is skipped while its inputs are unchanged.
 # --fetch-bindgen downloads the official wasm-bindgen release of the version in Cargo.lock (8 MB) when none is found.
-# Environment, all optional: SITE_FLOOR_GB, SITE_JOBS (cargo jobs), SITE_BUSY=allow (beside another cargo run), SEMIO_TOOL_WASM_BINDGEN.
+# Environment, all optional: SITE_STORE=live (units in the live store instead), SITE_FLOOR_GB, SITE_JOBS (cargo jobs), SITE_SYNC=off (leave serve2 as it is), SITE_ENGINES=off (no engine rebuild after the dependencies), SITE_BUSY=allow (beside another cargo run), SEMIO_TOOL_WASM_BINDGEN,
+# SITE_HOLD="<crate>…" (--prepare leaves these and everything above them out).
+# The build store is the serving copy's own (`repo --repo=serve2`, its Cargo home and lanes), so housekeeping of the live store cannot take its units.
 # Result: ~/.cache/semio-wfc/site-release/site. Nothing is written into the site repository, committed or pushed.
 export LC_ALL=en_US.UTF-8
 here=${0:A:h}; live=/Users/ueli/Documents/semio; base=$HOME/.cache/semio-wfc; copy=$base/serve2; work=$base/site-release
 logs="$here/🗑️generated/site-release"
 die() { print -u2 -- "stopped: $1"; exit 1 }
-dry=off; force=off; fetch=off; prepare=off
+dry=off; force=off; fetch=off; prepare=off; only=all
 for option in "$@"; do
-  case $option in --dry-run) dry=on ;; --force) force=on ;; --fetch-bindgen) fetch=on ;; --prepare) prepare=on ;; *) die "usage: site-release.sh [--dry-run] [--force] [--fetch-bindgen] [--prepare]" ;; esac
+  case $option in --dry-run) dry=on ;; --force) force=on ;; --fetch-bindgen) fetch=on ;; --prepare) prepare=on ;; --stage=core-dependencies) prepare=on; only=deps ;; --stage=link) only=link ;; --stage=graph) only=graph ;; *) die "usage: site-release.sh [--dry-run] [--force] [--fetch-bindgen] [--prepare]" ;; esac
 done
 floor=${SITE_FLOOR_GB:-6}; parallel=(); [ -z "$SITE_JOBS" ] || parallel=(--jobs $SITE_JOBS)
+store_mode=${SITE_STORE:-own}
 named_bindgen=${SEMIO_TOOL_WASM_BINDGEN:-}; busy_mode=${SITE_BUSY:-refuse}
 for variable in ${(k)parameters[(I)(SEMIO|NX|CARGO|VITE|S)_*]}; do unset $variable; done
 unset REPO_ROOT
@@ -28,10 +35,12 @@ typeset -A manifest package triple need
 manifest=(surface "$surface_dir/Cargo.toml" graph "$graph_dir/Cargo.toml" core "$copy/🌎️hub/Cargo.toml")
 package=(surface semio-framework-surface-component graph semio-os-node-graph-component core semio-hub-wfc-component)
 triple=(surface wasm32-unknown-unknown graph wasm32-unknown-unknown core wasm32-wasip2)
-need=(surface 3 graph 3 deps 8 core 10 site 2)
+need=(surface 3 graph 3 deps 1 core 2 site 2)
 engines=(surface graph); builds=(surface graph core)
-home="$live/.cache/b/r/m/cargo/home"
-cargo=(repo cargo --store=shared --configuration=release --)
+home="$copy/.cache/b/r/m/cargo/home"
+cargo=(repo --repo="$copy" cargo --store=shared --configuration=release --)
+lanes="$copy/.cache/b/r/m/u/l"
+[ $store_mode != live ] || { home="$live/.cache/b/r/m/cargo/home"; cargo=(repo cargo --store=shared --configuration=release --); lanes="$live/.cache/b/r/m/u/l" }
 
 free_gb() { echo $(( $(df -k /System/Volumes/Data | awk 'NR==2{print $4}') * 1024 / 1000000000 )) }
 stage_line() { print -r -- "$(date +%H:%M:%S) $1 | free $(free_gb) GB" }
@@ -39,7 +48,7 @@ room() {
   local wanted=$(( floor + $2 ))
   [ $(free_gb) -ge $wanted ] && return 0
   [ $dry = on ] && { print -r -- "  would stop: $1 needs $wanted GB free, $(free_gb) GB are"; return 0 }
-  die "$1 needs $wanted GB free, $(free_gb) GB are. Can go: $live/.cache/b/r/m/u/l/*/*/build of finished runs, $base/tree, $base/serve-seed (after a successful build)"
+  die "$1 needs $wanted GB free, $(free_gb) GB are. Can go: $live/.cache/b/r/m/u/l/*/*/build of finished runs, $copy/.cache/b/r/m/u/l/*"
 }
 
 watched() {
@@ -155,7 +164,7 @@ if [ -z "$bindgen" ]; then
     [ "$(awk '{print $1}' "$tool/$archive.sha256sum")" = "$(shasum -a 256 "$tool/$archive" | awk '{print $1}')" ] || die "checksum of $archive differs"
     tar -xzf "$tool/$archive" -C "$tool" || die "cannot unpack $archive"
     bindgen="$tool/wasm-bindgen-$version-aarch64-apple-darwin/wasm-bindgen"
-  elif [ $dry = on ] || [ $prepare = on ]; then
+  elif [ $dry = on ] || [ $prepare = on ] || [ $only != all ]; then
     print -r -- "  the site stage would stop: no wasm-bindgen $version (--fetch-bindgen downloads $release/$archive)"
   else
     die "no wasm-bindgen $version: run with --fetch-bindgen ($release/$archive, 8 MB) or set SEMIO_TOOL_WASM_BINDGEN"
@@ -167,10 +176,13 @@ print -r -- "  wasm-opt ${wasm_opt:-missing, engines stay unshrunk}"
 [ $dry = on ] || mkdir -p "$work/stamps" "$work/artifacts" "$work/site" "$logs" || die "cannot create $work"
 
 stage_line "sync tree2 -> serve2"
-if [ $dry = on ]; then "$here/site-sync.sh" --dry-run | sed 's/^/  /' | tail -15; else "$here/site-sync.sh" > "$logs/sync.log" || die "sync failed, see $logs/sync.log"; print -r -- "  $(tail -1 "$logs/sync.log")"; fi
+if [ "$SITE_SYNC" = off ]; then print -r -- "  off: serve2 stays as it is"
+elif [ $dry = on ]; then "$here/site-sync.sh" --dry-run | sed 's/^/  /' | tail -15; else "$here/site-sync.sh" > "$logs/sync.log" || die "sync failed, see $logs/sync.log"; print -r -- "  $(tail -1 "$logs/sync.log")"; fi
 
 stage_line "locks and registry crates"
 resolve() { $cargo metadata --locked --offline --format-version=1 --filter-platform $triple[$1] --manifest-path "$manifest[$1]" > /dev/null 2> "$2" }
+[ $only = all ] || builds=(core)
+[ $only = graph ] && { builds=(graph); engines=(graph) }
 for name in $builds; do
   report=$(mktemp) || die "no temporary file"
   if ! resolve $name $report; then
@@ -181,8 +193,7 @@ for name in $builds; do
         print -r -- "  $name: repairing the lock offline"
         $cargo update --workspace --offline --manifest-path "$manifest[$name]" > /dev/null 2> $report || die "$name lock: $(grep -a -A3 '^error' $report | head -5)"
       else
-        print -r -- "  $name: adding missing crates from the seed"
-        cp -cRn "$base/serve-seed/cargo-home/registry/." "$home/registry/" 2>/dev/null
+        die "$name: crates are missing in $home/registry (repo cargo fetch): $(grep -a -A5 '^error' $report | head -8)"
       fi
       resolve $name $report || die "$name does not resolve (a missing crate needs repo cargo fetch): $(grep -a -A5 '^error' $report | head -8)"
     fi
@@ -191,10 +202,19 @@ for name in $builds; do
   print -r -- "  $name checked"
 done
 
-stage_line "fingerprints"
-prints=(${(f)"$(fingerprints)"}) || die "cannot fingerprint the sources"
 typeset -A print_of
-print_of=(surface $prints[1] graph $prints[1] core $prints[2])
+if [ $only != deps ]; then
+  stage_line "fingerprints"
+  prints=(${(f)"$(fingerprints)"}) || die "cannot fingerprint the sources"
+  print_of=(surface $prints[1] graph $prints[1] core $prints[2])
+fi
+
+changed() {
+  local from="$work/stamps/$1.from" info=""
+  [ -f "$from" ] && info="${$(<$from)%.wasm}.d"
+  python3 -I "$here/site-engine-stale.py" "${info:-none}" "$work/artifacts/$1.wasm" "$work/stamps/$1.sources" "$copy"
+}
+unchanged() { [ $1 != core ] && [ $force = off ] && [ -z "$(changed $1)" ] }
 
 prune() {
   local lane=${1%%/u/l/*} rest=${1#*/u/l/}
@@ -206,7 +226,7 @@ prune() {
 build() {
   local name=$1 artifact="$work/artifacts/$1.wasm"
   command=($cargo build --offline --manifest-path "$manifest[$name]" -p $package[$name] --target $triple[$name] --profile release --message-format=json-render-diagnostics $parallel)
-  if done_already $name $print_of[$name] "$artifact"; then stage_line "$name: skipped, inputs unchanged"; return; fi
+  if unchanged $name || { [ $name = core ] && done_already $name $print_of[$name] "$artifact" }; then stage_line "$name: skipped, inputs unchanged"; return; fi
   stage_line "$name: build"
   room $name $need[$name]
   if [ $dry = on ]; then print -r -- "  would run: ${(q-)command}"; return; fi
@@ -226,12 +246,13 @@ PY
   [ -f "$produced" ] || die "$name: cargo reported no wasm, see $logs/$name.jsonl"
   cp -c "$produced" "$artifact" 2>/dev/null || cp "$produced" "$artifact" || die "$name: cannot keep $produced"
   print -r -- "$produced" > "$work/stamps/$name.from"; print -r -- "$print_of[$name]" > "$work/stamps/$name"
+  [ $name = core ] || { rm -f "$work/stamps/$name.sources"; changed $name > /dev/null }
   stage_line "$name: done, $(( $(stat -f %z "$artifact") / 1000000 )) MB"
 }
 
 check() {
-  command=($cargo check --keep-going --offline --manifest-path "$manifest[$1]" -p $package[$1] --target $triple[$1] --profile release $parallel)
-  if done_already check-$1 $print_of[$1] "$work/stamps/check-$1"; then stage_line "$1: check skipped, inputs unchanged"; return; fi
+  command=($cargo check --keep-going --offline --manifest-path "$manifest[$1]" -p $package[$1] --target $triple[$1] --profile release --message-format=json-render-diagnostics $parallel)
+  if unchanged $1 || done_already check-$1 $print_of[$1] "$work/stamps/check-$1"; then stage_line "$1: check skipped, inputs unchanged"; return; fi
   stage_line "$1: check"
   room "$1 check" 2
   if [ $dry = on ]; then print -r -- "  would run: ${(q-)command}"; return; fi
@@ -239,23 +260,59 @@ check() {
   print -r -- "$print_of[$1]" > "$work/stamps/check-$1"
 }
 
-for name in $engines; do [ $prepare = off ] || check $name; build $name; done
+if [ $only = all ]; then
+  for name in $engines; do [ $prepare = off ] || check $name; build $name; done
+fi
 if [ $prepare = on ]; then
-  check core
+  if [ $only != deps ] || ! grep -qs compiler-artifact "$logs/core.check.log"; then rm -f "$work/stamps/check-core"; check core; fi
   stage_line "deps: the core's dependencies that no wfc crate is below"
-  if [ $(free_gb) -lt $(( floor + need[deps] )) ]; then stage_line "deps: skipped, $(( floor + need[deps] )) GB free needed"; exit 0; fi
-  front=(${(f)"$($cargo metadata --locked --offline --format-version=1 --filter-platform $triple[core] --manifest-path "$manifest[core]" 2>/dev/null | python3 -I "$here/site-stable-crates.py")"})
+  if [ $(free_gb) -lt $(( floor + need[deps] )) ]; then stage_line "deps: skipped, $(( floor + need[deps] )) GB free needed"; [ $dry = on ] || exit 1; fi
+  front=(${(f)"$($cargo metadata --locked --offline --format-version=1 --filter-platform $triple[core] --manifest-path "$manifest[core]" 2>/dev/null | python3 -I "$here/site-stable-crates.py" ${=SITE_HOLD} --built="$logs/core.check.log")"})
   [ $#front -gt 0 ] || die "no dependency to build ahead"
   command=($cargo build --offline --manifest-path "$manifest[core]" -p${^front} --target $triple[core] --profile release $parallel)
   if [ $dry = on ]; then print -r -- "  would run: ${(q-)command}"
   else watched "$logs/deps.log" "$logs/deps.err" $command || die "deps failed ($?):\n$(grep -a -A8 '^error' "$logs/deps.err" | head -40)\nsee $logs/deps.err"; fi
+  if [ $only = deps ] && [ "$SITE_ENGINES" != off ]; then
+    for name in $engines; do
+      stale=$(changed $name)
+      [ -z "$stale" ] && { stage_line "$name: unchanged, kept"; continue }
+      print -r -- "  $name sources changed:"; print -r -- "$stale" | head -20 | sed 's/^/    /'
+      print_of[$name]=rebuilt; build $name
+    done
+  fi
   stage_line "prepared; the core is not linked"
   exit 0
 fi
-if [ $dry = off ] && [ $(free_gb) -lt $(( floor + need[core] )) ]; then
+if [ $only = all ] && [ $dry = off ] && [ $(free_gb) -lt $(( floor + need[core] )) ]; then
   for name in $engines; do [ -f "$work/stamps/$name.from" ] && prune "$(<$work/stamps/$name.from)" wasm32-unknown-unknown; done
 fi
+clean_lane() {
+  [ $dry = on ] && return 0
+  local from="$work/stamps/$1.from"
+  [ -f "$from" ] || die "no built $1 to name the release lane"
+  local lane=${${"$(<$from)"#*/u/l/}%%/*}
+  LANES="$lanes" python3 "$here/lane-roots.py" | python3 -I -c 'import ast, sys
+lane = sys.argv[1]
+rows = [line for line in sys.stdin if line.startswith(lane + " ")]
+foreign = [line.strip() for line in rows if set(ast.literal_eval(line[line.index("{"):])) - {"serve2", "relative-only"}]
+sys.exit("no units found" if not rows else "\n".join(foreign) if foreign else 0)' $lane || die "build lane $lane holds units compiled from another source root than serve2 (LANES=$copy/.cache/b/r/m/u/l python3 $here/lane-roots.py $lane): they would be linked as fresh"
+  stage_line "lane $lane: only serve2 and relative-only units"
+}
+
+if [ $only = graph ]; then
+  build graph; clean_lane graph; stage_line "graph engine done"; exit 0
+fi
+if [ $only = link ]; then
+  for name in $engines; do stale=$(changed $name); [ -z "$stale" ] || print -r -- "  $name sources changed since it was built:\n$stale" | head -20; done
+fi
+clean_lane surface
 build core
+clean_lane core
+if [ $dry = off ]; then
+  info="${$(<$work/stamps/core.from)%.wasm}.d"
+  python3 -I "$here/site-source-digest.py" "$info" "$copy" "$here/site-release-core-sources.sha256" | sed 's/^/  /' || die "cannot record the linked sources"
+fi
+[ $only = link ] && { stage_line "linked"; exit 0 }
 if [ $dry = off ] && [ $(free_gb) -lt $(( floor + need[site] )) ]; then prune "$(<$work/stamps/core.from)" wasm32-wasip2; fi
 
 web=$(web_fingerprint) || die "cannot fingerprint the web half"

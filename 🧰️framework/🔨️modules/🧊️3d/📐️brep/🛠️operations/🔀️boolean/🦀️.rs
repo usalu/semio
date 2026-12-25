@@ -221,3 +221,7 @@ pub mod testkit {
         super::find_coincident_face_pairs(body, faces_a, faces_b, tol)
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️ground-pairs/🦀️.rs"]
+mod ground_pairs;

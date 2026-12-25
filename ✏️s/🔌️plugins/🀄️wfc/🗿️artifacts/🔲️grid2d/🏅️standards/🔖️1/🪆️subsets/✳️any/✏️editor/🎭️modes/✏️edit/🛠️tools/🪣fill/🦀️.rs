@@ -317,6 +317,16 @@ pub fn start_effect(window_id: &str) -> semio_framework::kernel::Effect {
 /// 🔔️ The latest collapse asked of a live run, keyed by app instance and run. Ephemeral local-only.
 static REQUESTS: std::sync::Mutex<BTreeMap<(u32, u64), (u64, Option<Vec<u32>>)>> = std::sync::Mutex::new(BTreeMap::new());
 
+/// 🗓️ What the next run of an app instance collapses, until that run's job takes it. Ephemeral local-only.
+static PLANNED: std::sync::Mutex<BTreeMap<u32, Option<Vec<u32>>>> = std::sync::Mutex::new(BTreeMap::new());
+
+/// 📅️ Names what the run about to start collapses; `None` is the whole grid.
+pub fn plan(instance: u32, scope: Option<Vec<u32>>) {
+    if let Ok(mut planned) = PLANNED.lock() {
+        planned.insert(instance, scope);
+    }
+}
+
 /// 🙋️ Asks the live run `run` of an app instance to collapse `scope` instead; `None` is the whole grid.
 pub fn request(instance: u32, run: u64, scope: Option<Vec<u32>>) {
     if let Ok(mut requests) = REQUESTS.lock() {
@@ -508,9 +518,9 @@ impl FillReason {
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::Cancelled | Self::BacktrackBudget | Self::Attempts | Self::KeptContradiction => ToolRunVerdict::Warning,
-            Self::Fault => ToolRunVerdict::Danger,
+            Self::Collapsed => ToolRunVerdict::Success,
+            Self::Cancelled | Self::BacktrackBudget | Self::Attempts => ToolRunVerdict::Warning,
+            Self::Contradiction | Self::KeptContradiction | Self::Fault => ToolRunVerdict::Danger,
         }
     }
 
@@ -609,6 +619,9 @@ impl Grid2dFillRunJob {
         let none = wfc::bitset::PatternSet::new_empty(snapshot.tiles.len());
         for index in inside {
             records.set(index, &none);
+        }
+        if let Some(planned) = PLANNED.lock().ok().and_then(|mut planned| planned.remove(&identity.id.app_instance_id)) {
+            self::request(identity.id.app_instance_id, identity.id.run, planned);
         }
         let (request, asked) = requested(identity.id.app_instance_id, identity.id.run);
         let scope = if request > 0 { asked } else { scope };
@@ -886,11 +899,11 @@ impl Grid2dFillRunJob {
         self.publish_tick(ToolRunState::Faulted, Some((FillReason::Fault, &[])), Some(FillSettled::Fault(notice.as_bytes().to_vec())))
     }
 
-    /// 🧪️ Settles the run with a final payload and reports whether it completed and committed; a test-law hook, not part of the tool surface.
+    /// 🧪️ Settles the run with a final payload and reports whether it completed; a test-law hook, not part of the tool surface.
     #[doc(hidden)]
-    pub fn settle_for_laws(&mut self, contradiction: bool, payload: Option<Grid2dFillPayload>) -> (bool, bool) {
+    pub fn settle_for_laws(&mut self, contradiction: bool, payload: Option<Grid2dFillPayload>) -> bool {
         let _ = self.finish_success(contradiction, payload);
-        (matches!(self.settled, Some(FillSettled::Complete)), self.committed)
+        matches!(self.settled, Some(FillSettled::Complete))
     }
 
     fn finish_success(&mut self, contradiction: bool, payload: Option<Grid2dFillPayload>) -> FillRun {
@@ -911,15 +924,19 @@ impl Grid2dFillRunJob {
         if let Some(stopped) = self.stopped {
             let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), stopped.code(), None, &[]);
         }
-        let run = self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
-        if matches!(self.settled, Some(FillSettled::Complete)) && !self.committed {
-            self.port.dispatch(commit_effect(&self.snapshot, &self.last_payload.as_commit(), self.identity.base_revision));
-            self.committed = true;
-            if let Ok(mut requests) = REQUESTS.lock() {
-                requests.remove(&(self.identity.id.app_instance_id, self.identity.id.run));
-            }
+        self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete))
+    }
+
+    /// 📮️ Stores the finished collapse in the editor once per run, after its final tick is delivered.
+    fn store_result(&mut self) {
+        if self.committed {
+            return;
         }
-        run
+        self.port.dispatch(commit_effect(&self.snapshot, &self.last_payload.as_commit(), self.identity.base_revision));
+        self.committed = true;
+        if let Ok(mut requests) = REQUESTS.lock() {
+            requests.remove(&(self.identity.id.app_instance_id, self.identity.id.run));
+        }
     }
 
     fn advance_prep(&mut self, operation: Operation) -> Result<(), String> {
@@ -1068,6 +1085,7 @@ impl Grid2dFillRunJob {
         if self.publication.is_none() {
             match self.settled.take() {
                 Some(FillSettled::Complete) => {
+                    self.store_result();
                     let result = JobOutcomeBorrow::admit_complete(context, None, None)?;
                     if result.is_none() {
                         self.settled = Some(FillSettled::Complete);

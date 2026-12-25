@@ -38,7 +38,7 @@ pub fn set_node_statuses(graph: &mut DagGraphState, paint: &mut DagPaintState,st
             DagNodeEvaluationStatus::Queued{}=>{paint.computing_stale.insert(nid);DagNodeEvalStatusKind::Queued},
             DagNodeEvaluationStatus::Error{..}=>DagNodeEvalStatusKind::Error,
             DagNodeEvaluationStatus::Blocked{ports}=>{for port in ports{if let Some(node)=graph.node_id_map.get(&nid).and_then(|&idx|graph.host_snapshot.nodes.get(idx)){for(index,input)in node.inputs().iter().enumerate(){if input.id==*port{paint.unresolved_input_ports.insert((nid,index));}}}}DagNodeEvalStatusKind::Blocked},
-            DagNodeEvaluationStatus::Ok{}=>DagNodeEvalStatusKind::Ok,
+            DagNodeEvaluationStatus::Ok{}|DagNodeEvaluationStatus::Disabled{}=>DagNodeEvalStatusKind::Ok,
         };
         paint.node_eval_status.insert(nid,kind);
     }

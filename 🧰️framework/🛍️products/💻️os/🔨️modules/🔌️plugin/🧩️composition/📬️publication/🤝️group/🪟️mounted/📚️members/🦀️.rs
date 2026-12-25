@@ -18,9 +18,10 @@ use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind};
 #[cfg(test)]
 use crate::mounted_child_group_receipt_group::member::{member_receipt_fixture, member_receipt_source};
 use semio_plugin_ownership::bounded_ownership::plugin_grant_funds;
+use semio_plugin_composition_publication::group::private_publication_group::owner::PRIVATE_CHILD_GROUP_MAXIMUM_CHILDREN;
 
 struct MountedMemberReceiptRows {
-    pub rows: [Option<Box<MountedMemberReceipt>>; 65],
+    pub rows: [Option<Box<MountedMemberReceipt>>; PRIVATE_CHILD_GROUP_MAXIMUM_CHILDREN + 1],
     pub child_count: usize,
 }
 impl MountedGroupPreparedChildEdits for MountedMemberReceiptRows {
@@ -53,7 +54,7 @@ impl MountedGroupMemberReceipts {
     pub fn refusal(message: &str) -> ValueError { ValueError::new(ValueRefusalKind::InvariantViolated,message) }
     pub fn identity(group: &str, actor: &str) -> [(usize,usize);2] { [(group.as_ptr() as usize,group.len()),(actor.as_ptr() as usize,actor.len())] }
     pub fn from_original(group: &str, actor: &str, parent: ArtifactHandle, parent_touched: bool, children: usize) -> Result<Self,ValueError> {
-        if children > 64 { return Err(Self::refusal("mounted receipt rows exceed original admitted child count")); }
+        if children > PRIVATE_CHILD_GROUP_MAXIMUM_CHILDREN { return Err(Self::refusal("mounted receipt rows exceed original admitted child count")); }
         Ok(Self { rows: MountedMemberReceiptRows { rows: std::array::from_fn(|_|None), child_count: children }, identity: Self::identity(group,actor), parent_handle: parent, parent_touched, receipt_cursor: usize::from(!parent_touched), issuer: MountedArtifactHandleIssuer::new(), issued_document: None, operation_count: 0, final_receipt: None, final_phase: 0, final_cursor: usize::from(!parent_touched), pending_triple: None, pending_close_field: 0, close_cursor: 0, closing: false, transferred: false, issuer_closed: false })
     }
     /// 📦️ Seals actual parent handle, original group/actor borrows and fixed member cardinality without allocation.

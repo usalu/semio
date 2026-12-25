@@ -22,7 +22,7 @@ import { parseDevContribution } from "../../🧩️contribution/🧬️schema/�
 import { renderEditorPageV1, renderStartPageV1, type PlaygroundSiteV1 } from "../📄️pages/🟦️.ts";
 import { firstDownloadBytesV1, listBuildOutputV1, parseSitePublishArgsV1, publishSiteV1, SITE_MANIFEST } from "../📤️publication/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
-import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteNavigationV1, type EmbeddedSiteV1 } from "../🟦️.ts";
+import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavigationV1, type EmbeddedSiteV1 } from "../🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 
 const site = fixture.site as PlaygroundSiteV1;
@@ -101,7 +101,7 @@ test("a publication writes the site, keeps foreign files and removes only its ow
 
   const smaller = { ...site, editors: site.editors.slice(0, 1) };
   const second = await publish(smaller);
-  assert.deepEqual(second.removed, ["beta-2d/index.html", "site/beta-2d.svg"]);
+  assert.deepEqual(second.removed, ["alpha/index.html", "beta-2d/index.html", "site/beta-2d.svg"]);
   assert.deepEqual(await present(), fixture.published.filter((path) => !second.removed.includes(path)));
   assert.deepEqual(await foreign(), Object.values(fixture.destination));
   await assert.rejects(readFile(join(destination, "beta-2d/index.html")), { code: "ENOENT" });
@@ -323,3 +323,35 @@ test("the start page says above the cards what this browser cannot do, in both l
     window.close();
   }
 });
+
+test("a site with one editor is that editor at its root", () => studio(async ({ build, data, destination }) => {
+  const single = { ...site, editors: site.editors.slice(0, 1) };
+  const report = await publishSiteV1({ buildOutput: build, siteRoot: data, site: single, destination });
+  assert.deepEqual(report.files.map((file) => file.path), fixture.single.published);
+  const { document } = new JSDOM(await readFile(join(destination, "index.html"), "utf8")).window;
+  const embedded = readEmbeddedSiteV1(document)!;
+  assert.equal(siteExampleV1(embedded), fixture.single.example);
+  assert.deepEqual(siteNavigationV1(embedded).editors.map((link) => link.href), [fixture.single.address]);
+  assert.equal(document.title, `${site.title.en} · ${site.title.de}`);
+  assert.ok(document.querySelector("#root [data-site-loading]"));
+  assert.equal(document.querySelector("#root [data-site-loading] a"), null);
+  const missing = await readFile(join(destination, "404.html"), "utf8");
+  assert.deepEqual([...new JSDOM(missing).window.document.querySelectorAll("main a")].map((link) => link.getAttribute("href")), fixture.single.cards);
+  const { window } = new JSDOM(missing, { url: "https://studio.example/gone?plugin=alpha", runScripts: "dangerously", beforeParse: (window) => { window.matchMedia = ((media: string) => ({ matches: false, media, addEventListener() {} })) as unknown as typeof window.matchMedia; } });
+  assert.equal(window.location.pathname, "/gone");
+  window.close();
+}));
+
+test("a publication ships the files its plugins declare and refuses other bytes", () => studio(async ({ build, data, destination }) => {
+  const name = "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/a/🔤️outline.ttf", assets = join(data, "workspace"), body = "font bytes";
+  const sha256 = execFileSync("openssl", ["dgst", "-sha256", "-r"], { input: body }).toString().split(" ")[0]!;
+  const declare = (digest: string) => tree(build, { "🔌️plugin-modules/a/🔣️.json": JSON.stringify({ assets: [{ name, sizeBytes: body.length, sha256: digest }, { name: "example body", sizeBytes: 1, sha256: digest }] }) });
+  const publish = () => publishSiteV1({ buildOutput: build, siteRoot: data, site, destination, assetRoot: assets });
+  await declare(sha256);
+  await assert.rejects(publish, /Missing package asset/u);
+  await tree(assets, { [name]: body });
+  await publish();
+  assert.equal(await readFile(join(destination, "renderer-modules/package-assets", name), "utf8"), body);
+  await declare("0".repeat(64));
+  await assert.rejects(publish, /differs from its declaration/u);
+}));

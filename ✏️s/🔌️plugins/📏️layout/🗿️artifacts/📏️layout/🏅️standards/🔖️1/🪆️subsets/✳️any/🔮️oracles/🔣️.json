@@ -931,7 +931,12 @@
         "set-parent-page-content",
         "replace-document",
         "set-page-background-drawing",
-        "delete-layer"
+        "delete-layer",
+        "group-frames",
+        "ungroup-frames",
+        "rename-group",
+        "set-page-groups",
+        "add-group-frames"
       ]
     }
   ],
@@ -1845,6 +1850,106 @@
             "operation": "delete-layer",
             "bridgeVersion": 1,
             "variant": "DeleteLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "group-frames",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "group-frames",
+            "bridgeVersion": 1,
+            "variant": "GroupFrames"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "ungroup-frames",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "ungroup-frames",
+            "bridgeVersion": 1,
+            "variant": "UngroupFrames"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "rename-group",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "rename-group",
+            "bridgeVersion": 1,
+            "variant": "RenameGroup"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-page-groups",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-page-groups",
+            "bridgeVersion": 1,
+            "variant": "SetPageGroups"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "add-group-frames",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "add-group-frames",
+            "bridgeVersion": 1,
+            "variant": "AddGroupFrames"
           },
           "oracleRequirements": [
             {

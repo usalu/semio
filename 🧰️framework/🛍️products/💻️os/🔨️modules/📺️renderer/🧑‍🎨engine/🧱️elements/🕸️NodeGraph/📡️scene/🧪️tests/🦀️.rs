@@ -1,7 +1,7 @@
 //! 🧪️ Retained receiving input grants preserve the original source across finite upload, decode and close.
 use super::{SceneInputCursor,SceneInputGrant};
 use pack::intrinsic::IntrinsicFormat;
-use semio_framework_surface::node_graph::SceneDecodeLimits;
+use semio_framework_surface_node_graph::SceneDecodeLimits;
 use semio_framework_value::{ValueRefusalKind,retained_clone::RetainedCloneGrant};
 use serde_json::Value;
 

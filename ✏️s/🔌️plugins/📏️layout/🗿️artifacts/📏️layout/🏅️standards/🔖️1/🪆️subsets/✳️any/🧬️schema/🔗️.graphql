@@ -18,7 +18,7 @@ type LayoutArtifact {
 }
 
 type GridSettings { baselineGrid: Float! baselineOffset: Float! snapToBaseline: Boolean! }
-type ParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Int! leading: Float! tracking: Float! alignment: String! }
+type ParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Int! leading: Float! tracking: Float! alignment: String! spaceBefore: Float spaceAfter: Float firstLineIndent: Float leftIndent: Float rightIndent: Float listKind: String listMarker: String }
 type CharacterStyle { id: String! name: String fontFamily: String fontSize: Float fontWeight: Int italic: Boolean color: [Float!] tracking: Float }
 type TextStyleRun { start: Int! end: Int! paragraphStyleId: String characterStyleId: String }
 type TextStory { id: String! content: String! styleRuns: [TextStyleRun!]! }
@@ -30,11 +30,13 @@ type PageColumns { count: Int! gutter: Float! }
 type Layer { id: String! name: String! visible: Boolean! locked: Boolean! objectIds: [String!]! }
 union Frame = FrameRect | FrameText | FrameImage | FrameCard
 type FrameRect { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean fill: [Float!] stroke: [Float!] }
-type FrameText { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean storyId: String! threadNext: String columns: Int! inset: LayoutRect! wrapMode: String! }
+type FrameText { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean storyId: String! threadNext: String columns: Int! inset: LayoutRect! wrapMode: String! verticalAlign: String }
 type FrameImage { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean linkId: String! }
 type FrameCard { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean cardKind: String! content: String! linkId: String }
 type PageOverride { objectId: String! bounds: LayoutBounds visible: Boolean locked: Boolean }
 type ParentPage { id: String! name: String! width: Float! height: Float! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! }
-type Page { id: String! name: String! spreadId: String! parentPageId: String width: Float! height: Float! margins: PageMargins! columns: PageColumns! guides: [LayoutRect!]! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! overrides: [PageOverride!]! backgroundDrawing: LayoutDrawingMember @child(kind: "s.draw.drawing") }
+type FrameGroup { id: String! name: String! parentId: String frameIds: [String!]! }
+
+type Page { id: String! name: String! spreadId: String! parentPageId: String width: Float! height: Float! margins: PageMargins! columns: PageColumns! guides: [LayoutRect!]! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! overrides: [PageOverride!]! groups: [FrameGroup!] backgroundDrawing: LayoutDrawingMember @child(kind: "s.draw.drawing") }
 type Spread { id: String! name: String! pageIds: [String!]! }
 type LayoutDrawingMember { handle: ArtifactChild! }

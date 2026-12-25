@@ -1,0 +1,296 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs	2026-12-24 13:16:52
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs	2026-12-24 13:18:25
+@@ -1,11 +1,12 @@
+ //! 🎯️ Refresh scopes of the BIM editor, derived from what a command really changed: the document, the app config (tool preferences, shown by the measures and engagements only), a window's config, a window's transient (preview, typed input), or the host's active utility.
++//! A document edit leaves out the bodies that read none of the rows it writes ([`unread`]).
+ //! Selection and hover changes travel as interaction effects and are scoped by [`interaction_scope`]. The language-neutral table of command classes is the editor's `🧪️tests/🎯️refresh-scope`.
+ 
+ use crate::editor::bim::BimCommand;
+ use semio_framework::kernel::UiDirtyScope;
+ use semio_framework::InteractionVerb;
+-use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_LIBRARY_DOMAIN;
+-use semio_plugin::{Effect, Emit};
++use semio_s_artifact_bim_model_interaction::editor::bim::interaction::{BIM_ELEMENT_DOMAIN, BIM_LIBRARY_DOMAIN};
++use semio_plugin::{Effect, Emit, FRAMEWORK_HISTORY_BODY_KEY, FRAMEWORK_TOOL_RUN_BODY_KEY};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family;
+ use semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination;
+@@ -17,6 +18,7 @@
+ use semio_s_artifact_bim_model_gestures::editor::bim::panels::{classification, families, properties};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, sheet, world};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ 
+ /// 🪟️ The bodies a window kind renders.
+ fn bodies_of(window_kind: &str) -> Option<&'static [&'static str]> {
+@@ -42,14 +44,46 @@
+ 
+ pub use semio_s_artifact_bim_model_export_commands::editor::bim::refresh_scope::{checked, download};
+ 
++/// 🗄️ The collections whose rows the library panel lists.
++pub const LIBRARY_COLLECTIONS: &[&str] = &["materials", "wall_types", "slab_types", "ceiling_types", "roof_types", "column_types", "beam_types", "curtain_wall_types", "window_types", "door_types", "foundation_types", "families", "schedules", "property_templates", "classification_systems", "annotation_styles", "load_cases", "keynotes"];
++
++/// 🧩️ The collections the family browser and the family windows read, directly and through the `families` inference.
++const FAMILY_COLLECTIONS: &[&str] = &["families", "family_parameters", "family_solids", "materials"];
++
++/// 🙉️ The bodies a document edit cannot change: nothing they read lies in the written regions `paths` (`collection/id[/field]`). `selected` are the selected elements, whose existence the classification browser reads;
++/// `snapshot` is the model before the edit, whose issues and worksets decide what the issues and options panels read.
++pub fn unread(paths: &[String], selected: &[String], snapshot: &ModelSnapshot) -> Vec<&'static str> {
++    let wrote = |collections: &[&str]| paths.iter().any(|path| collections.contains(&path.split('/').next().unwrap_or_default()));
++    let reselected = paths.iter().any(|path| path.split_once('/').is_some_and(|(_, id)| selected.iter().any(|held| held == id)));
++    let families_unwritten = !wrote(FAMILY_COLLECTIONS);
++    [
++        (library_panel::BODY_KEY, !wrote(LIBRARY_COLLECTIONS)),
++        (classification::BODY_KEY, !wrote(&["classification_systems", "classifications"]) && !reselected),
++        (families::BODY_KEY, families_unwritten),
++        (family::BODY_KEY, families_unwritten),
++        (family::VIEW_BODY_KEY, families_unwritten),
++        (coordination::ISSUES_KEY, snapshot.issues.is_empty() && !wrote(&["issues"])),
++        (options::BODY_KEY, snapshot.worksets.is_empty() && !wrote(&["option_groups", "design_options", "worksets"])),
++    ]
++    .into_iter()
++    .filter_map(|(body, unread)| unread.then_some(body))
++    .collect()
++}
++
++fn all_panel_bodies() -> [&'static str; 12] {
++    [outliner_panel::BODY_KEY, properties::BODY_KEY, library_panel::BODY_KEY, families::BODY_KEY, classification::BODY_KEY, diagnostics::BODY_KEY, options::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, coordination::ISSUES_KEY, FRAMEWORK_HISTORY_BODY_KEY, FRAMEWORK_TOOL_RUN_BODY_KEY]
++}
++
+ /// 🧮️ The sections a change dirties, collected before they become a [`UiDirtyScope`].
+ #[derive(Default)]
+ struct Dirty {
+     window_bodies: Vec<String>,
++    panel_bodies: Vec<String>,
+     utilities: bool,
+     tools: bool,
+     engagements: bool,
+     measures: bool,
++    labels: bool,
+ }
+ 
+ impl Dirty {
+@@ -67,11 +101,11 @@
+     }
+ 
+     fn scope(self) -> UiDirtyScope {
+-        let Self { window_bodies, utilities, tools, engagements, measures } = self;
+-        if window_bodies.is_empty() && !utilities && !tools && !engagements && !measures {
++        let Self { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } = self;
++        if window_bodies.is_empty() && panel_bodies.is_empty() && !utilities && !tools && !engagements && !measures && !labels {
+             return UiDirtyScope::None;
+         }
+-        UiDirtyScope::Partial { window_bodies, panel_bodies: Vec::new(), utilities, tools, engagements, measures, labels: false }
++        UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels }
+     }
+ }
+ 
+@@ -90,12 +124,45 @@
+         || !emit.tasks.is_empty()
+ }
+ 
+-/// 🚦️ The host's sections a command dirties; `None` when only a full refresh is safe.
+-fn dirty(command: &BimCommand, window_kind: &str, before: &BimWindowTransient, after: Option<&BimWindowTransient>, emit: &Emit<ModelMutation, BimConfigMutation>) -> Option<Dirty> {
+-    if changes_document(emit) {
++/// ✂️ The regions the mutations of `emit` write on `snapshot`, each diff read against the state the ones before it leave; `None` when the emit does more than edit rows and UI state, or a diff cannot be told.
++fn written(snapshot: &ModelSnapshot, emit: &Emit<ModelMutation, BimConfigMutation>) -> Option<Vec<String>> {
++    let rows_only = !emit.artifact_mutations.is_empty()
++        && emit.artifact_mutation_pages.is_none()
++        && emit.transaction.is_none()
++        && emit.draft_mutations.is_empty()
++        && emit.child_emits.is_empty()
++        && emit.owned_child_emits.is_empty()
++        && emit.child_preparations.is_empty()
++        && emit.interaction_writes.is_empty()
++        && emit.ephemeral_writes.is_empty()
++        && emit.extension_invocations.is_empty()
++        && emit.events.is_empty()
++        && emit.tasks.is_empty();
++    if !rows_only {
+         return None;
+     }
++    let mut state: Option<ModelSnapshot> = None;
++    let mut paths = Vec::new();
++    for (index, mutation) in emit.artifact_mutations.iter().enumerate() {
++        let (diff, _) = protocol::ColdMutation::diff(mutation, state.as_ref().unwrap_or(snapshot)).into_parts();
++        let touched = protocol::DiffRegions::touches(&diff).paths;
++        if touched.is_empty() || (index + 1 < emit.artifact_mutations.len() && protocol::apply_diff_cold_into(&diff, state.get_or_insert_with(|| snapshot.clone())).is_err()) {
++            return None;
++        }
++        paths.extend(touched);
++    }
++    Some(paths)
++}
++
++/// 🚦️ The host's sections a command dirties; `None` when only a full refresh is safe.
++fn dirty(command: &BimCommand, window_kind: &str, before: &BimWindowTransient, after: Option<&BimWindowTransient>, snapshot: &ModelSnapshot, selected: &[String], emit: &Emit<ModelMutation, BimConfigMutation>) -> Option<Dirty> {
+     let mut dirty = Dirty::default();
++    if changes_document(emit) {
++        let skipped = unread(&written(snapshot, emit)?, selected, snapshot);
++        dirty.windows(all_window_bodies().into_iter().filter(|body| !skipped.contains(&body.as_str())));
++        dirty.panel_bodies = all_panel_bodies().into_iter().filter(|body| !skipped.contains(body)).map(String::from).collect();
++        (dirty.utilities, dirty.tools, dirty.engagements, dirty.measures, dirty.labels) = (true, true, true, true, true);
++    }
+     if !emit.config_mutations.is_empty() {
+         (dirty.engagements, dirty.measures) = (true, true);
+     }
+@@ -156,23 +223,26 @@
+     }
+ }
+ 
+-/// 🎯️ `emit` with the narrowest scope its changes allow. `window_kind` is the addressed window's, `before` its transient and `after` the replacement the command wrote, if any.
+-pub fn scoped(command: &BimCommand, window_kind: &str, before: &BimWindowTransient, after: Option<&BimWindowTransient>, mut emit: Emit<ModelMutation, BimConfigMutation>) -> Emit<ModelMutation, BimConfigMutation> {
++/// 🎯️ `emit` with the narrowest scope its changes allow. `window_kind` is the addressed window's, `before` its transient and `after` the replacement the command wrote, if any; `snapshot` and `selected` are the
++/// model and the selected elements the command acted on.
++pub fn scoped(command: &BimCommand, window_kind: &str, before: &BimWindowTransient, after: Option<&BimWindowTransient>, snapshot: &ModelSnapshot, selected: &[String], mut emit: Emit<ModelMutation, BimConfigMutation>) -> Emit<ModelMutation, BimConfigMutation> {
+     let entered = after.is_some_and(|after| after.entered_group != before.entered_group);
+     emit.ui_scope = match command {
+         BimCommand::AnalyseModel(_) => checked(),
+         _ if only_adds_to_the_library(&emit) => library_grown(),
+-        _ => dirty(command, window_kind, before, after, &emit).filter(|_| !entered).map_or(UiDirtyScope::Full, Dirty::scope),
++        _ => dirty(command, window_kind, before, after, snapshot, selected, &emit).filter(|_| !entered).map_or(UiDirtyScope::Full, Dirty::scope),
+     };
+     emit
+ }
+ 
+-/// 🕹️ A changed selection redraws the panels that show or mark it, the engagement count, the measures and the highlight of the family windows for a library selection, of every window otherwise; hover and mode verbs keep the framework's scope.
++/// 🕹️ A changed selection redraws the panels that show or mark it, the engagement count, the measures and the highlight of the family windows for a library selection, of every window otherwise; the library and family
++/// browsers read no element selection. Hover and mode verbs keep the framework's scope.
+ pub fn interaction_scope(verb: InteractionVerb, domains: &[&str]) -> Option<UiDirtyScope> {
+     let library = !domains.is_empty() && domains.iter().all(|domain| *domain == BIM_LIBRARY_DOMAIN);
++    let elements = !domains.is_empty() && domains.iter().all(|domain| *domain == BIM_ELEMENT_DOMAIN);
+     matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll).then(|| UiDirtyScope::Partial {
+         window_bodies: if library { [family::BODY_KEY, family::VIEW_BODY_KEY].map(String::from).to_vec() } else { all_window_bodies() },
+-        panel_bodies: [outliner_panel::BODY_KEY, properties::BODY_KEY, library_panel::BODY_KEY, families::BODY_KEY, classification::BODY_KEY].map(String::from).to_vec(),
++        panel_bodies: [outliner_panel::BODY_KEY, properties::BODY_KEY, library_panel::BODY_KEY, families::BODY_KEY, classification::BODY_KEY].into_iter().filter(|body| !elements || ![library_panel::BODY_KEY, families::BODY_KEY].contains(body)).map(String::from).collect(),
+         utilities: false,
+         tools: false,
+         engagements: true,
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:16:52
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:17:45
+@@ -563,7 +563,7 @@
+     ) -> Result<Emit<ModelMutation, BimConfigMutation, Self::DraftMutation>, Fault> {
+         let mut ctx = BimDispatchCtx::new(selection_ids(interaction, semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN), selection_ids(interaction, semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_LIBRARY_DOMAIN), view_state, cfg.window, None).configured(cfg.snapshot);
+         let emit = crate::editor::bim::dispatch_on_shown(command, doc, cfg, &mut ctx)?;
+-        Ok(refresh_scope::scoped(command, &ctx.window_kind, &ctx.window_transient, ctx.transient_out.as_ref(), emit))
++        Ok(refresh_scope::scoped(command, &ctx.window_kind, &ctx.window_transient, ctx.transient_out.as_ref(), doc.snapshot, &selection_ids(interaction, semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN), emit))
+     }
+ 
+     fn interaction_scope(verb: semio_framework::InteractionVerb, domains: &[&str]) -> Option<semio_framework::kernel::UiDirtyScope> {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs	2026-12-24 13:16:52
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs	2026-12-24 13:17:45
+@@ -93,7 +93,7 @@
+         ctx.window_transient.entered_group.clone_from(&input.config.entered_group);
+         let before = ctx.window_transient.clone();
+         let emit = crate::editor::bim::dispatch_on_shown(input.command, &doc, &cfg, &mut ctx)?;
+-        let emit = crate::editor::bim::refresh_scope::scoped(input.command, &ctx.window_kind, &before, ctx.transient_out.as_ref(), emit);
++        let emit = crate::editor::bim::refresh_scope::scoped(input.command, &ctx.window_kind, &before, ctx.transient_out.as_ref(), input.snapshot, &selection(semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN), emit);
+         semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::record_mutations(Some(&self.owner), input.snapshot, &emit.artifact_mutations);
+         self.completed = true;
+         if ctx.ghosts_dropped {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json	2026-12-24 13:16:52
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json	2026-12-24 13:17:45
+@@ -4,6 +4,30 @@
+     { "command": "armWall", "windows": ["plan", "world", "section", "sheet"], "panels": [] },
+     { "command": "analyseModel", "windows": ["plan", "schedule"], "panels": ["outliner", "properties", "families", "diagnostics", "clashes", "rules"] }
+   ],
++  "written": [
++    {"paths": ["walls/w-south/name"], "selected": [], "skips": ["library", "classification", "families", "family", "familyView", "issues", "options"]},
++    {"paths": ["walls/w-south/name"], "selected": ["w-south"], "skips": ["library", "classification", "families", "family", "familyView", "issues", "options"]},
++    {"paths": ["walls/w-new"], "selected": ["w-south"], "skips": ["library", "classification", "families", "family", "familyView", "issues", "options"]},
++    {"paths": ["walls/w-south"], "selected": ["w-south"], "skips": ["library", "families", "family", "familyView", "issues", "options"]},
++    {"paths": ["openings/o-1/flip_hand", "storeys/st-ground/height"], "selected": [], "skips": ["library", "classification", "families", "family", "familyView", "issues", "options"]},
++    {"paths": ["wall_types/wt-300/name"], "selected": [], "skips": ["classification", "families", "family", "familyView", "issues", "options"]},
++    {"paths": ["materials/m-brick/color"], "selected": [], "skips": ["classification", "issues", "options"]},
++    {"paths": ["families/f-1"], "selected": [], "skips": ["classification", "issues", "options"]},
++    {"paths": ["family_solids/s-1/name"], "selected": [], "skips": ["library", "classification", "issues", "options"]},
++    {"paths": ["classifications/w-south"], "selected": [], "skips": ["library", "families", "family", "familyView", "issues", "options"]},
++    {"paths": ["issues/i-1"], "selected": [], "skips": ["library", "classification", "families", "family", "familyView", "options"]},
++    {"paths": ["design_options/d-1"], "selected": [], "skips": ["library", "classification", "families", "family", "familyView", "issues"]}
++  ],
++  "edits": [
++    {"command": "renameEntity", "args": {"id": "w-south", "name": "Garden"}, "unrendered": ["library", "classification", "families", "family", "familyView", "issues", "options"]},
++    {"command": "flipWalls", "args": {"ids": ["w-south"]}, "unrendered": ["library", "classification"]},
++    {"command": "renameEntity", "args": {"id": "st-ground", "name": "Entry"}, "unrendered": ["library", "classification"]},
++    {"command": "renameEntity", "args": {"id": "wt-300", "name": "Brick 360"}, "unrendered": ["families", "family", "familyView"]},
++    {"command": "createEntity", "args": {"kind": "door-type", "parent": "", "name": "Entry door"}, "unrendered": []},
++    {"command": "createEntity", "args": {"kind": "opening", "parent": "w-south", "name": "Door"}, "unrendered": []},
++    {"command": "flipOpenings", "args": {"ids": [], "axis": "hand"}, "unrendered": ["library", "classification"]},
++    {"command": "deleteSelection", "args": {"ids": ["w-east"]}, "unrendered": ["library"]}
++  ],
+   "commands": [
+     {"command": "setToolOption", "class": "preference", "window": "plan", "args": {"tool": "wall", "option": "location", "value": "exterior"}},
+     {"command": "setView", "class": "view", "window": "world", "args": {"field": "projection", "value": "orthographic"}},
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🦀️.rs	2026-12-24 13:16:52
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🦀️.rs	2026-12-24 13:17:45
+@@ -5,10 +5,13 @@
+ use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
+ use semio_plugin::{ArtifactEditor, DslValue, PluginApp as _};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{BimApp, bim_app_with_demo, bim_app_with_text, dispatch_scoped, render_text, view};
++use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::demo;
++use semio_s_artifact_bim_model_bim::editor::bim::refresh_scope::{LIBRARY_COLLECTIONS, unread};
+ use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimModelApp};
+ use semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::{diagnostics, library, options, outliner};
++use semio_s_artifact_bim_model_entities::editor::bim::entities::ENTITIES;
+ use semio_s_artifact_bim_model_gestures::editor::bim::panels::{classification, families, properties};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, sheet, world};
+ use semio_ui_locale::Locale;
+@@ -157,6 +160,51 @@
+     let scope = scopes.into_iter().fold(UiDirtyScope::None, UiDirtyScope::merged_with);
+     assert_ne!(before, render_text(&mut app, plan::BODY_KEY, &window).await, "the stand-ins appear");
+     assert!(!edited && scope.wants_window_body(plan::BODY_KEY), "{scope:?}");
++}
++
++const SKIPPABLE: [(&str, &str); 7] = [("library", library::BODY_KEY), ("classification", classification::BODY_KEY), ("families", families::BODY_KEY), ("family", family::BODY_KEY), ("familyView", family::VIEW_BODY_KEY), ("issues", coordination::ISSUES_KEY), ("options", options::BODY_KEY)];
++
++fn names(value: &serde_json::Value) -> Vec<&str> {
++    value.as_array().expect("a list").iter().map(|name| name.as_str().expect("a name")).collect()
++}
++
++#[test]
++fn the_written_regions_decide_which_bodies_are_left_out() {
++    let table = serde_json::from_str::<serde_json::Value>(TABLE).expect("the table parses");
++    let snapshot = demo();
++    for row in table["written"].as_array().expect("written") {
++        let owned = |key: &str| names(&row[key]).into_iter().map(String::from).collect::<Vec<_>>();
++        let skipped = unread(&owned("paths"), &owned("selected"), &snapshot);
++        let expected: Vec<&str> = SKIPPABLE.iter().filter(|(name, _)| names(&row["skips"]).contains(name)).map(|(_, body)| *body).collect();
++        assert_eq!(skipped, expected, "{row}");
++    }
++}
++
++#[test]
++fn every_library_kind_has_its_collection_among_those_the_library_panel_reads() {
++    let listed: Vec<String> = ENTITIES.iter().filter(|row| row.library).map(|row| if row.kind == "family" { "families".to_string() } else { format!("{}s", row.kind.replace('-', "_")) }).collect();
++    assert!(listed.iter().all(|collection| LIBRARY_COLLECTIONS.contains(&collection.as_str())), "{listed:?}");
++    assert_eq!(listed.len(), LIBRARY_COLLECTIONS.len(), "{listed:?}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn an_edit_of_walls_doors_storeys_and_types_leaves_every_skipped_body_as_a_forced_render_draws_it() {
++    let table = serde_json::from_str::<serde_json::Value>(TABLE).expect("the table parses");
++    let mut app = bim_app_with_demo().await;
++    let mut before = shown(&mut app).await;
++    for row in table["edits"].as_array().expect("edits") {
++        let command_id = text(row, "command");
++        let command = BimModelApp::command_from_action(command_id, &mut Some(from_json_str(&row["args"].to_string(), JsonMemberPolicy::Reject).expect("args decode")), &mut None).expect("the command builds");
++        let (scopes, edited) = dispatch_scoped(&mut app, command, &view(Locale::En, &WINDOWS, Some("plan"))).await.unwrap_or_else(|refusal| panic!("{command_id}: {refusal}"));
++        let scope = scopes.into_iter().fold(UiDirtyScope::None, UiDirtyScope::merged_with);
++        let after = shown(&mut app).await;
++        assert!(edited, "{row}");
++        assert_eq!(stale(&before, &after, &scope), Vec::<String>::new(), "{row}: {scope:?}");
++        for (name, body) in SKIPPABLE {
++            assert!(!names(&row["unrendered"]).contains(&name) || !(scope.wants_window_body(body) || scope.wants_panel_body(body)), "{row}: {name} is rendered: {scope:?}");
++        }
++        before = after;
++    }
+ }
+ 
+ #[test]

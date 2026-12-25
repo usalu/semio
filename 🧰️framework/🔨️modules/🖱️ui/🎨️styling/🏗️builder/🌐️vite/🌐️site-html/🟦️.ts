@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { SEMIO_FAVICON_HEAD_HTML, faviconVitePlugins, semioFaviconVitePlugin } from "../🔖️favicon/🟦️.ts";
 import { PLAYGROUND_PLAY_BOOT_REVEAL_SCRIPT, semioHostBootHeadTags } from "../🚀️boot-html/🟦️.ts";
+import { bootProgressVitePlugin } from "../🚥️boot-progress/🟦️.ts";
 
 /** 🏷️ The host-chrome surface of a shell brand (structural subset of `framework/core/js`'s `ShellBrand`, so this styling layer never imports framework types). */
 export type ShellBrandHostChrome = {
@@ -152,6 +153,8 @@ export type SemioHostHtmlSpec = {
   /** 🌍️ Custom domain this app's static build deploys to (e.g. GitHub Pages) — written verbatim into a
    * `CNAME` file at the build root, alongside the always-written `.nojekyll` marker. */
   readonly cnameHost?: string;
+  /** 🚥️ Shows the boot progress until `ready` matches and names the `requirements` the browser lacks. */
+  readonly boot?: Parameters<typeof bootProgressVitePlugin>[0];
 };
 
 const SEMIO_HOST_TEXT_SEPARATOR = " · ";
@@ -227,6 +230,7 @@ export function semioHostHtmlVitePlugin(repoRoot: string, spec: SemioHostHtmlSpe
   return [
     ...semioFaviconVitePlugin(repoRoot),
     ...staticDeployMarkerVitePlugins(spec.cnameHost),
+    ...(spec.boot ? [bootProgressVitePlugin(spec.boot)] : []),
     {
       name: "semio-host-html",
       transformIndexHtml: {

@@ -123,7 +123,7 @@ try {
     const download = await awaitLayoutDownload(page, "exportSvg", async () => {
       await page.keyboard.press(process.platform === "darwin" ? "Meta+p" : "Control+p");
       const input = page.locator("[role=dialog] [data-slot=command-input]:visible");
-      await input.fill("Export Svg");
+      await input.fill("Export SVG");
       const key = "command.app.layout.s.layout.layout@1/*#editor.exportSvg";
       await page.locator("[role=dialog] [data-command-item-id=" + JSON.stringify(key) + "]:visible").click();
     });

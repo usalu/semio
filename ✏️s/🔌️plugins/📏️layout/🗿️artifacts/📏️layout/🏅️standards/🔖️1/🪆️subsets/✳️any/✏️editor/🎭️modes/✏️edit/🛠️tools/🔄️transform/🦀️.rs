@@ -443,6 +443,15 @@ pub fn layout_transform_dispatch(verb: &str, phase: LayoutTransformPhase, record
     LayoutTransformDispatch { emit, tool }
 }
 
+/// ✋️ The drag leaf an open gesture has staged, `None` for a turn or scaling.
+pub fn layout_transform_tool_drag(state: &LayoutTransformToolState) -> Option<DragFrames> {
+    let staged = state.entries.iter().find(|entry| entry.key == LAYOUT_TRANSFORM_TOOL_LEAF_KEY)?;
+    match semio_framework_value::FromValue::from_value(staged.mutation.clone()).ok()? {
+        LayoutMutation::DragFrames(leaf) => Some(leaf),
+        _ => None,
+    }
+}
+
 /// 👁️ Resolves the single staged gesture leaf into changes of the live page's frame bounds.
 pub fn layout_transform_tool_preview(document: &LayoutSnapshot, state: &LayoutTransformToolState) -> Option<semio_s_artifact_layout_layout_model::FrameBoundsPreview> {
     use semio_s_artifact_layout_layout_model::FrameBoundsPreview;

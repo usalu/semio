@@ -25,6 +25,23 @@ fn original_command_receiving_operation_original_record_and_owned_fields_resume_
  });
 }
 
+/// ⚖️ LAW: a turn that offers Work receives a long text in runs: the same operation as turn by turn, in a fraction of the turns.
+#[test]
+fn a_batched_turn_receives_a_long_text_as_the_single_steps_do() {
+ let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🧺️batched.json")).unwrap();
+ let expected = OriginalMutation::Rename { text: fixture["unit"].as_str().unwrap().repeat(fixture["repeats"].as_u64().unwrap() as usize), items: Vec::new() };
+ let source = expected.encode_op().unwrap();
+ assert_eq!(OriginalMutation::decode_op(&source).unwrap(), expected);
+ let quantum = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 16, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 16 };
+ let stock = ReceivingStock { stock: RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, ..quantum }, quantum, fuel: 1 << 26 };
+ let (single, single_turns) = receive_in_turns::<OriginalMutation>(&source, (0, source.len()), stock, 0, &mut |_| true).unwrap();
+ let (batched, batched_turns) = receive_in_turns::<OriginalMutation>(&source, (0, source.len()), stock, fixture["work"].as_u64().unwrap(), &mut |_| true).unwrap();
+ assert_eq!(single, expected);
+ assert_eq!(batched, expected);
+ let ratio = fixture["minimumTurnRatio"].as_u64().unwrap() as usize;
+ assert!(batched_turns * ratio <= single_turns, "{batched_turns} batched turns against {single_turns} single turns");
+}
+
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned)]
 enum CloseWorkMutation { Clear {} }
 

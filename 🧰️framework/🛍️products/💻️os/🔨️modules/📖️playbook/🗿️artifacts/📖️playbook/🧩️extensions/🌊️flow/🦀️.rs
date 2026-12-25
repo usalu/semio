@@ -1,5 +1,5 @@
 //! 📖️ Actual Playbook document construction from original Flow field loans.
-use crate::{PlaybookBlock,PlaybookVectorField,PlaybookSpec,PlaybookStep,PLAYBOOK_DOCUMENT_SCHEMA};
+use semio_framework_artifact_playbook_playbook::{PlaybookBlock,PlaybookSpec,PlaybookStep,PlaybookVectorField,PLAYBOOK_DOCUMENT_SCHEMA};
 use semio_framework_value::DslValue;
 use semio_os_flow::forms::{FlowFormProducer, FlowVariableAnswerSchema};
     fn humanize_widget_label(id: &str) -> String {
@@ -60,6 +60,8 @@ PlaybookBlock {
                 allow_other: None,
                 rows: None,
                 alt: None,
+                expression: None,
+                score: None,
             }
 }
 fn note(&self,id:&str,text:&str)->Self::Field {
@@ -89,6 +91,8 @@ PlaybookBlock {
                 allow_other: None,
                 rows: None,
                 alt: None,
+                expression: None,
+                score: None,
             }
 }
 fn image(&self,id:&str,src:&str)->Self::Field {
@@ -118,6 +122,8 @@ PlaybookBlock {
                 allow_other: None,
                 rows: None,
                 alt: None,
+                expression: None,
+                score: None,
             }
 }
     fn variable(&self, id: &str, name: &str, schema: &str) -> Option<Self::Field> {
@@ -161,6 +167,8 @@ PlaybookBlock {
             allow_other: None,
             rows: None,
             alt: None,
+            expression: None,
+            score: None,
         })
     }
  fn finish(&self,blocks:Vec<Self::Field>)->Self::Form {

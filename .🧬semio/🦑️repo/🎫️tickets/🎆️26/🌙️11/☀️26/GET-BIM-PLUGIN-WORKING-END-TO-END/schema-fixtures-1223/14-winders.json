@@ -1,0 +1,117 @@
+{
+ "item": 14,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "stairs": {
+   "st": {
+    "storey": "s0",
+    "start": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "direction": 0.0,
+    "width": 1.0,
+    "flight": {
+     "LTurn": {
+      "split": 0.5,
+      "turn": "Left"
+     }
+    },
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "max_riser": 0.18,
+    "min_tread": 0.25,
+    "stringer": {
+     "kind": "Closed",
+     "width": 0.05,
+     "depth": 0.25
+    },
+    "nosing": 0.0,
+    "tread_thickness": 0.05,
+    "riser": "Closed",
+    "landing_depth": 1.0,
+    "winders": 0,
+    "phase": "New",
+    "name": ""
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "setStair",
+    "id": "st",
+    "winders": 3
+   },
+   "outcome": "applied",
+   "diff": {
+    "stairs": {
+     "st": {
+      "entry": "Patched",
+      "value": {
+       "winders": 3
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setStair",
+     "id": "st",
+     "winders": 0
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setStair",
+    "id": "st",
+    "winders": 9
+   },
+   "outcome": "rejected",
+   "code": "Invariant"
+  }
+ ],
+ "inference": {
+  "st": {
+   "risers": 17,
+   "riser_height": 0.176470588,
+   "treads": 16,
+   "winder_treads": 3,
+   "straight_treads": 13,
+   "winder_angle_radians": 0.523598776
+  }
+ }
+}

@@ -32,7 +32,7 @@ export async function captureErrors(run: () => Promise<void>): Promise<string[]>
 
 /** 🏭 Creates the shared tree window test kit of one registration from the injected dependencies. */
 export async function createTreeWindowsTestKit(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: any, source: TestSource) {
-  const { TreeWindowContext, UiDocumentStore, UiNodeView, treeItemToTreeData, treePickIntentInputV1, treePickTargetsV1, treeWindowBodyRequestsV1, treeWindowContainersUnder, treeWindowRowHeightPx, treeWindowScrollViewport, treeWindowServedRequestsV1, treeWindowViewportMetrics } = dependencies;
+  const { TreeWindowContext, UiDocumentStore, UiNodeView, createTreeRevealV1, treeItemToTreeData, treePickIntentInputV1, treePickTargetsV1, treeWindowBodyRequestsV1, treeWindowContainersUnder, treeWindowGrowthRequestsV1, treeWindowRowHeightPx, treeWindowScrollViewport, treeWindowServedRequestsV1, treeWindowViewportMetrics } = dependencies;
   const { describe, expect, it, afterEach } = vitest;
   const { cleanup, fireEvent, render } = await import("@semio-tech/ui-react/test");
   const { Scrollable, TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_PATH_SEPARATOR } = await import("@semio-tech/ui-react");
@@ -106,6 +106,6 @@ export async function createTreeWindowsTestKit(vitest: NonNullable<ImportMeta["v
   const { readFileSync } = await import("node:fs");
   const { dirname, join } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
-  return { SURFACE, Scrollable, TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_PATH_SEPARATOR, UiDocumentStore, afterEach, cleanup, createElement, describe, dirname, expect, fileURLToPath, fireEvent, frame, it, join, mount, mountScrollable, nestedNodes, node, nodeCost, readFileSync, renderWindowedTree, rowHeightPx, scrollTo, selectBinding, source, stubRect, stubRows, treeItem, treeItemToTreeData, treePickIntentInputV1, treePickTargetsV1, treeWindowBodyRequestsV1, treeWindowContainersUnder, treeWindowScrollViewport, treeWindowServedRequestsV1, treeWindowViewportMetrics, windowedByKey };
+  return { createTreeRevealV1, SURFACE, Scrollable, TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_PATH_SEPARATOR, UiDocumentStore, afterEach, cleanup, createElement, describe, dirname, expect, fileURLToPath, fireEvent, frame, it, join, mount, mountScrollable, nestedNodes, node, nodeCost, readFileSync, renderWindowedTree, rowHeightPx, scrollTo, selectBinding, source, stubRect, stubRows, treeItem, treeItemToTreeData, treePickIntentInputV1, treePickTargetsV1, treeWindowBodyRequestsV1, treeWindowContainersUnder, treeWindowGrowthRequestsV1, treeWindowScrollViewport, treeWindowServedRequestsV1, treeWindowViewportMetrics, windowedByKey };
 }
 export type TreeWindowsTestKit = Awaited<ReturnType<typeof createTreeWindowsTestKit>>;

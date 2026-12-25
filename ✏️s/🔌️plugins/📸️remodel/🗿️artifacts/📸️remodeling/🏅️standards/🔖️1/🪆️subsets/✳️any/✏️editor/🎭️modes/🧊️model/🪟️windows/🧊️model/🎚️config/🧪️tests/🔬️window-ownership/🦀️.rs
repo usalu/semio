@@ -77,9 +77,9 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
         .stack_size(64 * 1024 * 1024)
         .spawn(|| block_on_remodel_windows(async {
             use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload;
-            use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_camera;
+            use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::set_camera;
             use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_frame_cursor;
-            use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_layer_visibility;
+            use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::set_layer_visibility;
             use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_report_table;
             use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::analyze;
             use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture;
@@ -147,7 +147,7 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
                     + dispatch(&mut app, RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: "gcps".into() }), &report_right, scope.cx()).await?;
                 if publications != 6 { return Err(format!("Remodel exact-window lane count changed: {publications}")); }
                 let measures = serde_json::to_value(app.window_measures(&view).await).map_err(|error| format!("{error:?}"))?;
-                if measures["remodel-frames-left"][1]["value"] != 0.0 || measures["remodel-frames-right"][1]["value"] != 9.0 || measures["remodel-report-left"][0]["value"] != "cameras" || measures["remodel-report-right"][0]["value"] != "gcps" { return Err(format!("Remodel window measures did not retain distinct instance configs: {measures}")); }
+                if measures["remodel-frames-left"][1]["value"] != 0.0 || measures["remodel-frames-right"][1]["value"] != 0.0 || measures["remodel-frames-right"][0]["value"] != measures["remodel-frames-left"][0]["value"] || measures["remodel-report-left"][0]["value"] != "cameras" || measures["remodel-report-right"][0]["value"] != "gcps" { return Err(format!("Remodel window measures did not retain distinct instance configs: {measures}")); }
                 let document_after = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
                 if document_before.pack != document_after.pack || document_before.spr != document_after.spr { return Err("Remodel window commands changed document bytes".into()); }
                 let stored_model_left = artifact_app_laws::capture_fixture_window_config::<RemodelingModelWindowConfigOwner, _, _>(&mut *app, &model_left)
@@ -165,6 +165,17 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
                 if stored_model_right.camera != RemodelingModelWindowConfig::default().camera || stored_model_right.layers.mesh {
                     return Err(format!("Remodel right Model store did not retain its isolated camera/layers: {stored_model_right:?}"));
                 }
+                let stored_frames_left = artifact_app_laws::capture_fixture_window_config::<RemodelingFramesWindowConfigOwner, _, _>(&mut *app, &frames_left)
+                    .await
+                    .map_err(|error| format!("{error:?}"))?
+                    .ok_or_else(|| "Remodel left Frames config disappeared before render".to_string())?;
+                let stored_frames_right = artifact_app_laws::capture_fixture_window_config::<RemodelingFramesWindowConfigOwner, _, _>(&mut *app, &frames_right)
+                    .await
+                    .map_err(|error| format!("{error:?}"))?
+                    .ok_or_else(|| "Remodel right Frames config disappeared before render".to_string())?;
+                if stored_frames_left.frame_cursor.frame_index != 0 || stored_frames_right.frame_cursor.frame_index != 9 || stored_frames_right.frame_cursor.stream_id.as_deref() != Some("missing-stream") {
+                    return Err(format!("Remodel Frames stores did not retain their isolated cursors: {stored_frames_left:?} {stored_frames_right:?}"));
+                }
                 let left_model = model_scene(&mut app, &model_left, scope.cx()).await?;
                 let right_model = model_scene(&mut app, &model_right, scope.cx()).await?;
                 let left_frames = frames_scene(&mut app, &frames_left, scope.cx()).await?;
@@ -177,7 +188,7 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
                     return Err(format!("Remodel Model rendered the wrong left camera: {left_camera:?}"));
                 }
                 if right_model.instances_json != "[]" { return Err(format!("Remodel Model rendered a mesh instance hidden by the right config: {}", right_model.instances_json)); }
-                if !left_frames.layers_json.contains("data:image/png;base64") || right_frames.layers_json != "[]" { return Err("Remodel Frames render did not consume isolated cursors".into()); }
+                if !left_frames.layers_json.contains("data:image/png;base64") || right_frames != left_frames { return Err("Remodel Frames windows did not show the picture selected anywhere".into()); }
                 if !left_report.columns_json.contains("RMS (px)") || !right_report.columns_json.contains("Observations") { return Err("Remodel Report render did not consume isolated table selection".into()); }
                 let packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
                 if packs.len() != 6 { return Err(format!("Remodel persisted {} exact window packs instead of six", packs.len())); }
@@ -200,7 +211,7 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
                     Ok(_) => panic!("Remodel reopened app original caller paid close failed: {close_failure:?}"),
                 });
                 let (reopened_model_left, reopened_model_right, reopened_frames_left, reopened_frames_right, reopened_report_left, reopened_report_right) = reopened_outcome?;
-                if reopened_model_left != left_model || reopened_model_right != right_model || reopened_frames_left != left_frames || reopened_frames_right != right_frames || reopened_report_left != left_report || reopened_report_right != right_report {
+                if reopened_model_left != left_model || reopened_model_right != right_model || reopened_frames_left != left_frames || reopened_frames_right.layers_json != "[]" || reopened_report_left != left_report || reopened_report_right != right_report {
                     return Err("Remodel exact window configuration changed during reopen".into());
                 }
                 let stale = ViewModel { window_id: Some("remodel-missing".into()), window_instances: view.window_instances.clone(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };

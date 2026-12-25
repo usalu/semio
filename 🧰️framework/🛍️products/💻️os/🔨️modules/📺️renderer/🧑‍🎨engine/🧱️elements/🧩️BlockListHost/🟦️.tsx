@@ -25,7 +25,7 @@ import {
   sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { openSurfaceContextMenu, useShellContextMenuFallback, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { blockListCountV1, blockListKeyIntentV1, blockListMoveEventsV1, blockListMoveTargetV1, blockListOrderV1, blockListPickV1, blockListPositionsV1, blockListSpaceV1, blockListWindowV1, type BlockListIntentV1, type BlockListEventV1, type BlockListPlaceV1 } from "./🧭️model/🟦️.ts";
+import { blockListCountV1, blockListKeyIntentV1, blockListMoveEventsV1, blockListMoveTargetV1, blockListNamesStepV1, blockListStepKeyV1, blockListStepSelectedV1, blockListOrderV1, blockListPickV1, blockListPositionsV1, blockListSpaceV1, blockListWindowV1, type BlockListIntentV1, type BlockListEventV1, type BlockListPlaceV1 } from "./🧭️model/🟦️.ts";
 import { blockListInsertionAtV1, useBlockListDragV1, type BlockListDragSubjectV1, type BlockListInsertionV1 } from "./🖐️drag/🟦️.ts";
 import { BlockPreview, blockListPreviewHeightV1 } from "./🖼️preview/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -145,7 +145,7 @@ function onRowContextMenu(api: RowApi) {
   };
 }
 
-function BlockCard({ block, api }: { readonly block: BlockListBlock; readonly api: RowApi }) {
+function BlockCard({ block, kindName, api }: { readonly block: BlockListBlock; readonly kindName: string; readonly api: RowApi }) {
   const requiredLabel = useLabel("ui.blockList.required");
   const marksId = useId();
   const marked = block.required || (block.badges?.length ?? 0) > 0;
@@ -156,7 +156,8 @@ function BlockCard({ block, api }: { readonly block: BlockListBlock; readonly ap
           <Grip api={api} />
           <TitleControl rowKey={`block:${block.id}`} api={api} label={api.title} describedBy={marked ? marksId : undefined}>
             <span className="block truncate text-xs font-medium">{api.title}</span>
-            <span aria-hidden="true" className="block truncate text-xs text-muted-foreground">{block.kind}</span>
+{" "}
+            <span aria-hidden="true" data-bl-kind="" className="block truncate text-xs text-muted-foreground">{kindName}</span>
           </TitleControl>
           {marked ? (
             <span id={marksId} className="flex shrink-0 items-center gap-1 text-xs">
@@ -344,7 +345,7 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
   if (held.from !== publishedKey) {
     const listed = scene?.selectedIds !== undefined || scene?.selectedCount !== undefined;
     if (windowed && listed) {
-      const beyond = (scene?.selectedCount ?? 0) > published.length ? held.selected.filter((id) => !rowIndex.has(`block:${id}`) && !rowIndex.has(`step:${id}`)) : [];
+      const beyond = (scene?.selectedCount ?? 0) > published.length ? held.selected.filter((id) => !rowIndex.has(`block:${id}`) && !blockListNamesStepV1(id, steps)) : [];
       setHeld({ selected: [...beyond, ...published], anchor: held.anchor ?? published[0], from: publishedKey });
     } else {
       const keeps = scene?.selectedIds === undefined && scene?.selectedId !== undefined && held.selected.includes(scene.selectedId);
@@ -354,12 +355,12 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
   const selected = held.selected;
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const loadedSelected = useMemo(() => order.filter((id) => selectedSet.has(id)), [order, selectedSet]);
-  const beyondWindow = windowed && ((scene?.selectedCount ?? 0) > loadedSelected.length || selected.some((id) => !rowIndex.has(`block:${id}`) && !rowIndex.has(`step:${id}`)));
-  const selectedTotal = Math.max(loadedSelected.length, scene?.selectedCount ?? 0, selected.filter((id) => !rowIndex.has(`step:${id}`)).length);
+  const beyondWindow = windowed && ((scene?.selectedCount ?? 0) > loadedSelected.length || selected.some((id) => !rowIndex.has(`block:${id}`) && !blockListNamesStepV1(id, steps)));
+  const selectedTotal = Math.max(loadedSelected.length, scene?.selectedCount ?? 0, selected.filter((id) => !blockListNamesStepV1(id, steps)).length);
   const anchorAt = useRef(0);
   anchorAt.current = rowIndex.get(`block:${held.anchor}`)?.at ?? anchorAt.current;
   const domainId = scene?.domainId;
-  const targetOf = useCallback((id: string) => steps.find((step) => step.id === id)?.target ?? steps.flatMap((step) => step.blocks).find((block) => block.id === id)?.target, [steps]);
+  const targetOf = useCallback((id: string) => steps.find((step) => blockListStepKeyV1(step.id) === id)?.target ?? steps.flatMap((step) => step.blocks).find((block) => block.id === id)?.target ?? steps.find((step) => step.id === id)?.target, [steps]);
   const select = useCallback(
     (next: Selection, merge: "replace" | "invertive", targets: readonly string[]) => {
       setHeld((current) => ({ ...next, from: current.from }));
@@ -382,11 +383,11 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
       setHeld((current) => ({ selected: between, anchor, from: current.from }));
       return send("selectRange", { fromId: anchor, toId: id });
     }
-    const result = blockListPickV1(selected.filter((entry) => !rowIndex.has(`step:${entry}`)), anchor, order, id, modifiers);
+    const result = blockListPickV1(selected.filter((entry) => !blockListNamesStepV1(entry, steps)), anchor, order, id, modifiers);
     select(result, result.merge, result.targets);
   };
   const pickStep = (id: string, toggle: boolean) => {
-    const result = blockListPickV1(selected, undefined, [], id, { toggle });
+    const result = blockListPickV1(selected, undefined, [], blockListStepKeyV1(id), { toggle });
     select({ selected: result.selected, anchor: undefined }, result.merge, result.targets);
   };
   const selectAll = () => {
@@ -643,6 +644,8 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
     announce(command === "copyBlocks" ? "ui.blockList.copied" : "ui.blockList.cutDone", { number: sizeOf(scope) });
     return true;
   };
+  /** 📋️ A plugin that maps no block clipboard commands but names `clipboard` gets the framework's verbs over the selection. */
+  const frameworkClip = (verb: "copy" | "cut" | "paste") => send(verb, windowInstanceId ? { windowId: windowInstanceId } : {});
   const pasteAt = (row: Row) => {
     if (!can("pasteBlocks")) return false;
     send("pasteBlocks", { stepId: row.step.id, index: row.kind === "block" ? row.blockIndex + 1 : blockListCountV1(row.step) });
@@ -660,9 +663,9 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
     const items: ContextMenuItem[] = [
       ...entry("block-list.rename", renameItem, "pencil", () => startRename(row), canRename(row)),
       ...entry("block-list.duplicate", duplicateItem, "copy", () => duplicateRow(row), can(row.kind === "step" ? "duplicateStep" : "duplicateBlocks")),
-      ...entry("block-list.copy", copyItem, "clipboard", () => clipRow(row, "copyBlocks"), row.kind === "block" && can("copyBlocks")),
-      ...entry("block-list.cut", cutItem, "scissors", () => clipRow(row, "cutBlocks"), row.kind === "block" && can("cutBlocks")),
-      ...entry("block-list.paste", pasteItem, "clipboard-check", () => pasteAt(row), can("pasteBlocks")),
+      ...entry("block-list.copy", copyItem, "clipboard", () => (can("copyBlocks") ? clipRow(row, "copyBlocks") : frameworkClip("copy")), row.kind === "block" && (can("copyBlocks") || can("clipboard"))),
+      ...entry("block-list.cut", cutItem, "scissors", () => (can("cutBlocks") ? clipRow(row, "cutBlocks") : frameworkClip("cut")), row.kind === "block" && (can("cutBlocks") || can("clipboard"))),
+      ...entry("block-list.paste", pasteItem, "clipboard-check", () => (can("pasteBlocks") ? pasteAt(row) : frameworkClip("paste")), can("pasteBlocks") || can("clipboard")),
       ...entry("block-list.move-up", moveUpItem, "arrow-up", () => moveRow(row, "up")),
       ...entry("block-list.move-down", moveDownItem, "arrow-down", () => moveRow(row, "down")),
       ...entry("block-list.move-previous", movePreviousItem, "arrow-up", () => moveRow(row, "previousStep"), row.kind === "block"),
@@ -745,8 +748,11 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
         handled = pasteAt(row);
         break;
       case "clear":
-        handled = selected.length > 0;
-        if (handled) setHeld((current) => ({ selected: [], anchor: undefined, from: current.from }));
+        handled = selected.length > 0 || (scene?.selectedCount ?? 0) > 0;
+        if (handled) {
+          setHeld((current) => ({ selected: [], anchor: undefined, from: current.from }));
+          if (domainId) send("clearSelection", {});
+        }
         break;
       case "menu": {
         const rect = event.currentTarget.getBoundingClientRect();
@@ -791,7 +797,7 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
 
   const api = (row: Row): RowApi => ({
     active: row.key === activeKey,
-    selected: selectedSet.has(row.kind === "block" ? row.block.id : row.step.id),
+    selected: row.kind === "block" ? selectedSet.has(row.block.id) : blockListStepSelectedV1(selectedSet, row.step.id, steps),
     editing: editing?.key === row.key ? editing.value : undefined,
     title: titleOf(row),
     helpId,
@@ -839,14 +845,14 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
       cursor = row.at + 1;
       blocks.push(
         <li key={row.key} aria-setsize={blockListCountV1(step)} aria-posinset={row.blockIndex + 1} data-shared-border-cell="" data-bl-row="block" data-bl-step-id={step.id} data-bl-index={row.blockIndex} data-bl-measure={row.key} style={{ opacity: drag.insertion?.subject.ids.includes(block.id) ? 0.5 : 1 }}>
-          <BlockCard block={block} api={api(row)} />
+          <BlockCard block={block} kindName={palette.find((entry) => entry.blockKind === block.kind)?.label ?? block.kind} api={api(row)} />
         </li>,
       );
     });
     if (end > cursor) blocks.push(spacer(`tail:${step.id}`, cursor, end));
     list.push(
       <li key={step.id} aria-setsize={steps.length} aria-posinset={stepIndex + 1} data-shared-border-cell="" data-bl-step={step.id} data-bl-step-index={stepIndex} style={{ opacity: drag.insertion?.subject.ids.includes(step.id) ? 0.5 : 1 }}>
-        <SharedBorderRow orientation="vertical" framed={false} className={cn("semio-step-card bg-transparent", selectedSet.has(step.id) && "bg-accent/10")} data-step-id={step.id}>
+        <SharedBorderRow orientation="vertical" framed={false} className={cn("semio-step-card bg-transparent", blockListStepSelectedV1(selectedSet, step.id, steps) && "bg-accent/10")} data-step-id={step.id}>
           <div data-shared-border-cell="" data-bl-row="step" data-bl-step-id={step.id} data-bl-index={stepIndex} data-bl-measure={header.key}>
             <StepHeader step={step} api={api(header)} />
             {step.description ? <SharedBorderRowCell className="p-single text-xs text-muted-foreground">{step.description}</SharedBorderRowCell> : null}

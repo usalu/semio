@@ -7,7 +7,7 @@ import {INODE_PRESSURE_V1,parseInodePressureV1} from "../🔢️inode-pressure/�
 import {readFile,stat} from "node:fs/promises";
 import {repositoryCacheBudgetV1,RepositoryCacheImageAbsentErrorV1,type RepositoryCachePartitionIdV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
 import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
@@ -28,6 +28,12 @@ import {nativeFreeSpaceSyncV1,nativeImageRootV1,nativeStorageBackendOfDirectoryV
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+
+/** 📦️ The dependency store the cache collector works on: the mount `m` of the dependency partition where this machine keeps it, so a declared machine state directory is collected instead of the untouched one of the checkout.
+ * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts */
+function dependencyStoreDirectoryV1(root:string,partitionDirectory:string):string{
+ return machinePathV1(root,...partitionDirectory.split("/"),"m");
+}
 
 /** ⏱️ One bounded collection (`--within=<seconds>`): the areas best first, each its own collection with its own time share and signal, so what an area frees is gone before the next one starts and the run ends once the reclaim target is met or the time is spent; what is left waits for the next run. The merged result reads like the one of an unbounded collection.
  * @see ../🏃️runner/⏱️within/🟦️.ts */
@@ -358,7 +364,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  const verify=async(control:import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts").MemberScanControlV1)=>{const scan=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts"),image=await partitions.openRepositoryCachePartitionV1(root,"graph",phaseControl,"existing").catch(error=>{if(error instanceof RepositoryCacheImageAbsentErrorV1)return undefined;throw error;});if(image===undefined)return Object.freeze({groups:0,verified:0,bytes:0,mismatched:[],mismatches:0,stale:0,unindexed:0,vanished:0,closures:0,closureMismatched:[],closureMismatches:0,cancelled:false});try{return await scan.verifyBuildGraphMembersDeepV1(image.root,control,invocation.control.signal);}finally{await image.close();}};
  const wholeGc=args[0]==="gc"&&!args.some(arg=>arg==="--area"||arg.startsWith("--area="));
  const dependencyArea=args.some(arg=>arg.startsWith("--area=")&&arg.slice(7).split(",").includes("dependencies")),purgeBunCache=async(dryRun:boolean):Promise<void>=>{
-  const{concurrentLeaseResourceV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts"),{purgeJavascriptDependencyBunCacheV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{concurrentStoreIdentityV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts"),store=join(root,...budgetPolicy.partitions.dependencies.directory.split("/"),"m");
+  const{concurrentLeaseResourceV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts"),{purgeJavascriptDependencyBunCacheV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{concurrentStoreIdentityV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts"),store=dependencyStoreDirectoryV1(root,budgetPolicy.partitions.dependencies.directory);
   if(!existsSync(join(store,"bun-cache")))return;
   let lease:{release():void|Promise<void>}|null=null;
   try{lease=await leases.acquireResourceLease({directory,resource:concurrentLeaseResourceV1("build",concurrentStoreIdentityV1(store)),mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs:0});}
@@ -374,10 +380,10 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  collectDependencies=async(dryRun:boolean,bounded:boolean):Promise<void>=>{
   const{DISK_RECOVERY_POLICY_V1:recoveryPolicy}=await import("../../🌡️host-capacity/🧹️disk-recovery/🟦️.ts");
   if(process.env[recoveryPolicy.environmentBunCache]==="1")return purgeBunCache(dryRun);
-  const{collectUnpinnedDependencyGenerationsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts"),{concurrentPinResourceV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts"),{concurrentStoreIdentityV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts"),store=join(root,...budgetPolicy.partitions.dependencies.directory.split("/"),"m");
+  const{collectUnpinnedDependencyGenerationsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts"),{concurrentPinResourceV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts"),{concurrentStoreIdentityV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts"),store=dependencyStoreDirectoryV1(root,budgetPolicy.partitions.dependencies.directory);
   if(!existsSync(store))return;
   try{
-   const result=await withNativeDirectorySharedReadV1({leaseDirectory:directory,imageDirectory:join(root,...budgetPolicy.partitions.dependencies.directory.split("/")),signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>collectUnpinnedDependencyGenerationsV1(store,{dryRun,signal:invocation.control.signal,...bounded?{maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds}:{},progress:row=>routing.advanceScriptInvocation(invocation,"cache:dependencies-"+row.phase+"-"+row.done+"-"+row.total+"-"+row.entries,"running"),acquire:async key=>{try{return await leases.acquireResourceLease({directory,resource:concurrentPinResourceV1(concurrentStoreIdentityV1(store),key),mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs:0});}catch(error){if(/timed out/iu.test(String((error as Error).message)))return null;throw error;}}}));
+   const result=await withNativeDirectorySharedReadV1({leaseDirectory:directory,imageDirectory:dirname(store),signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>collectUnpinnedDependencyGenerationsV1(store,{dryRun,signal:invocation.control.signal,...bounded?{maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds}:{},progress:row=>routing.advanceScriptInvocation(invocation,"cache:dependencies-"+row.phase+"-"+row.done+"-"+row.total+"-"+row.entries,"running"),acquire:async key=>{try{return await leases.acquireResourceLease({directory,resource:concurrentPinResourceV1(concurrentStoreIdentityV1(store),key),mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs:0});}catch(error){if(/timed out/iu.test(String((error as Error).message)))return null;throw error;}}}));
    if(result.refused!==undefined)writeResultLineV1("Dependency generations kept: "+result.refused+" / Abhängigkeits-Generationen behalten: "+result.refused);
    else if(result.retired.length>0||result.finished.length>0){const finished=result.finished.length>0?" and "+(dryRun?"would finish ":"finished ")+result.finished.length+" interrupted removal(s)":"",fertig=result.finished.length>0?" und "+result.finished.length+" unterbrochene Entfernung(en) "+(dryRun?"würden beendet":"beendet"):"";writeResultLineV1((dryRun?"Would retire ":"Retired ")+result.retired.length+" dependency generation(s)"+finished+(result.pressure?" (image under pressure)":"")+" / "+result.retired.length+" Abhängigkeits-Generation(en) "+(dryRun?"würden entfernt":"entfernt")+fertig+(result.pressure?" (Image unter Druck)":""));}
    if(result.more)writeResultLineV1("More dependency generations follow in the next pass / Weitere Abhängigkeits-Generationen folgen im nächsten Durchgang");

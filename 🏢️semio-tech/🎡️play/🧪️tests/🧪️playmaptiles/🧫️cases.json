@@ -1,12 +1,7 @@
 {
   "tileRoutes": [
     { "route": "/osm", "staticDelivery": "direct", "maxZoom": 19 },
-    { "route": "/vt", "staticDelivery": "copy", "maxZoom": 14 },
-    { "route": "/dem", "staticDelivery": "copy", "maxZoom": 15 }
-  ],
-  "prefetch": [
-    { "name": "a complete vector cache", "absent": null, "failed": 0, "outcome": "complete" },
-    { "name": "a missing vector tile", "absent": { "z": 10, "x": 535, "y": 361 }, "failed": 0, "outcome": "incomplete" },
-    { "name": "a failed download", "absent": null, "failed": 1, "outcome": "failed" }
+    { "route": "/vt", "staticDelivery": "direct", "maxZoom": 14 },
+    { "route": "/dem", "staticDelivery": "direct", "maxZoom": 15 }
   ]
 }

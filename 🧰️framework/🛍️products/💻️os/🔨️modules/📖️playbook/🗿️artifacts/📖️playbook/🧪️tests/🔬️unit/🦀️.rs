@@ -53,6 +53,8 @@ fn conditional_visibility_filters_blocks() {
                 allow_other: None,
                 rows: None,
                 alt: None,
+                expression: None,
+                score: None,
             },
             PlaybookBlock {
                 id: "team-size".into(),
@@ -80,6 +82,8 @@ fn conditional_visibility_filters_blocks() {
                 allow_other: None,
                 rows: None,
                 alt: None,
+                expression: None,
+                score: None,
             },
         ],
         condition: None,
@@ -120,6 +124,8 @@ fn minimal_block(id: &str, kind: &str) -> PlaybookBlock {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     }
 }
 
@@ -161,6 +167,8 @@ fn fully_populated_block() -> PlaybookBlock {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     }
 }
 

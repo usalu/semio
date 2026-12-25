@@ -16,4 +16,17 @@ go toggle import-toggle
 go run run,results,model-window,undo-redo,export-mesh,document --panels tasks,tool-runs
 go video video
 go rest sizes,unusable,viewer,german
+go tools-run tools-run --shared "$out"
+go tools-export tool-export-formats,tool-export-options,tool-export-cancel --shared "$out"
+go tools-edit tool-edit-simplify,tool-edit-smooth,tool-edit-fill-holes,tool-edit-remove-small --shared "$out"
+go tools-faces tool-edit-keep-largest,tool-edit-flip-normals,tool-face-delete,tool-face-verbs --shared "$out"
+go tools-view tool-display-modes,tool-camera-view,tool-camera-pick,tool-inspection,tool-match-zoom --shared "$out"
+go tools-align tool-align-scale,tool-ground-points,tool-origin-point,tool-ground-auto --shared "$out"
+go tools-region tool-region-crop,tool-region-handles --shared "$out"
+go tools-viewer tool-viewer-display,tool-viewer-previews --shared "$out"
+go tools-words tool-presets,tool-guidance,tool-german-panels,tool-accessibility --shared "$out"
+go tools-shell tool-empty-state,tool-reload-notice --shared "$out"
+go tools-retake tool-retake-advice --shared "$out"
+go shell shell-sample,shell-autosave,shell-documents,shell-storage-full,shell-storage-refused,shell-two-tabs,shell-download-500,shell-download-cut,shell-width-768,shell-width-375
+go proof shell-reopen-finished,shell-dismiss-finished,shell-dismiss-aborted,shell-empty-window,shell-reopen-photos,shell-reopen-glb,shell-reopen-hidden
 sort "$out/server.log" | uniq -c | sort -rn | head -10

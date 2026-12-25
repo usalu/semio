@@ -3,6 +3,9 @@
 use crate::standards::v_ac1024::subsets::any::io::export::records::bits::{DwgBitWriter};
 use crate::standards::v_ac1024::subsets::any::io::export::records::fields::{append_r2010_string_stream, encode_complex_color_value, encode_r2010_eed, finish_r2010_object_frame, logical_point2, logical_point3};
 
+#[path = "➕️extended/🦀️.rs"]
+pub mod extended;
+
 //#region 🔖️DwgStructuralCodec
 //#region DwgRead
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -36,9 +39,18 @@ fn encode_r2010_entity_common_main(data: &mut DwgBitWriter, object: &semio_s_art
         DwgEntityColorKind::ByLayer => 256,
         DwgEntityColorKind::ByBlock => 0,
         DwgEntityColorKind::Index => common.color.index,
-        DwgEntityColorKind::TrueColor => return Err("R2010 true-color entity writing requires the complete typed ENC string stream".into()),
-    };
+        DwgEntityColorKind::TrueColor => {
+            common.color.index
+                | if common.color.color_handle.is_some() { 0x4000 } else { 0x8000 }
+        }
+    } | if common.color.transparency.is_some() { 0x2000 } else { 0 };
     data.write_bs(encoded_color);
+    if let Some(transparency) = common.color.transparency {
+        data.write_bl(transparency);
+    }
+    if encoded_color & 0xc000 == 0x8000 {
+        data.write_bl(common.color.rgb);
+    }
     data.write_bd(common.linetype_scale);
     data.write_bb(entity_reference_bits(common.linetype));
     data.write_bb(entity_reference_bits(common.plot_style));
@@ -57,15 +69,20 @@ fn encode_r2010_entity_common_handles(handles: &mut DwgBitWriter, object: &semio
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityMode;
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityReferenceMode;
     if common.color.kind == DwgEntityColorKind::TrueColor {
-        handles.write_handle(5, common.color.color_handle.unwrap_or_default());
+        if let Some(color_handle) = common.color.color_handle {
+            handles.write_handle(5, color_handle);
+        }
     }
     if common.mode == DwgEntityMode::ExplicitOwner {
-        let owner = object.owner_handle.ok_or_else(|| format!("entity {:#x} explicit-owner mode has no owner", object.handle))?;
-        if owner.saturating_add(1) == object.handle {
+        let owner = object.owner_handle.unwrap_or_default();
+        if owner == 0 {
+            handles.write_handle(4, 0);
+        } else if owner.saturating_add(1) == object.handle {
             handles.write_handle(8, 0);
-        } else {
-            let delta = object.handle.checked_sub(owner).ok_or_else(|| format!("entity {:#x} owner {owner:#x} is not lower", object.handle))?;
+        } else if let Some(delta) = object.handle.checked_sub(owner) {
             handles.write_handle(12, delta);
+        } else {
+            handles.write_handle(4, owner);
         }
     } else if object.owner_handle.is_some() {
         return Err(format!("entity {:#x} non-owner mode has an owner handle", object.handle));
@@ -159,9 +176,9 @@ pub fn encode_r2010_insert_frame(object: &semio_s_artifact_stdio_dwg_snapshot_ob
     if scale.contains(&0.0) || !insert.rotation.is_finite() || extrusion == [0.0; 3] || insert.block_header_handle == 0 {
         return Err(format!("INSERT {:#x} transform or block-header relationship is invalid", object.handle));
     }
-    let has_attributes = !insert.attribute_handles.is_empty();
-    if has_attributes != insert.sequence_end_handle.is_some() {
-        return Err(format!("INSERT {:#x} attributes and SEQEND must be present together", object.handle));
+    let has_attributes = insert.sequence_end_handle.is_some();
+    if !has_attributes && !insert.attribute_handles.is_empty() {
+        return Err(format!("INSERT {:#x} has attributes without a SEQEND", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
@@ -200,65 +217,6 @@ pub fn encode_r2010_insert_frame(object: &semio_s_artifact_stdio_dwg_snapshot_ob
     if let Some(sequence_end) = insert.sequence_end_handle {
         handles.write_handle(3, sequence_end);
     }
-    finish_r2010_object_frame(&data, handles)
-}
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn encode_r2010_dimension_linear_frame(object: &semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<Vec<u8>, String> {
-    let Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::Entity(semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityBody::DimensionLinear(linear))) = object.body.as_ref() else {
-        return Err(format!("DIMENSION_LINEAR {:#x} typed body missing", object.handle));
-    };
-    let dimension = &linear.dimension;
-    let extrusion = logical_point3(&dimension.extrusion, "dimension extrusion")?;
-    let text_midpoint = logical_point2(&dimension.text_midpoint, "dimension text midpoint")?;
-    let insertion_scale = logical_point3(&dimension.insertion_scale, "dimension insertion scale")?;
-    let clone_point = logical_point2(&dimension.clone_insertion_point, "dimension clone insertion point")?;
-    let extension_line_1 = logical_point3(&linear.extension_line_1, "dimension extension line 1")?;
-    let extension_line_2 = logical_point3(&linear.extension_line_2, "dimension extension line 2")?;
-    let definition_point = logical_point3(&linear.definition_point, "dimension definition point")?;
-    if dimension.dimension_style_handle == 0
-        || dimension.line_spacing_factor <= 0.0
-        || insertion_scale.contains(&0.0)
-        || [dimension.elevation, dimension.text_rotation, dimension.horizontal_direction, dimension.insertion_rotation, dimension.line_spacing_factor, dimension.actual_measurement, linear.oblique_angle, linear.dimension_rotation]
-            .iter()
-            .any(|value| !value.is_finite())
-    {
-        return Err(format!("DIMENSION_LINEAR {:#x} contains invalid semantic values", object.handle));
-    }
-    let flag = 0x08 | (if dimension.status.block_reference_is_exclusive { 0x20 | 0x02 } else { 0 }) | (if dimension.status.user_positioned_text { 0x80 } else { 0x01 });
-    let mut data = DwgBitWriter::new();
-    data.write_bot(object.type_code);
-    data.write_handle(0, object.handle);
-    encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    encode_r2010_entity_common_main(&mut data, object, &dimension.common)?;
-    data.write_rc(0);
-    data.write_3bd(extrusion);
-    data.write_2rd(text_midpoint);
-    data.write_bd(dimension.elevation);
-    data.write_rc(flag);
-    data.write_bd(dimension.text_rotation);
-    data.write_bd(dimension.horizontal_direction);
-    data.write_3bd(insertion_scale);
-    data.write_bd(dimension.insertion_rotation);
-    data.write_bs(dimension_attachment_wire(dimension.attachment));
-    data.write_bs(dimension_spacing_wire(dimension.line_spacing_style));
-    data.write_bd(dimension.line_spacing_factor);
-    data.write_bd(dimension.actual_measurement);
-    data.write_b(false);
-    data.write_b(dimension.flip_arrow_1);
-    data.write_b(dimension.flip_arrow_2);
-    data.write_2rd(clone_point);
-    data.write_3bd(extension_line_1);
-    data.write_3bd(extension_line_2);
-    data.write_3bd(definition_point);
-    data.write_bd(linear.oblique_angle);
-    data.write_bd(linear.dimension_rotation);
-    let mut strings = DwgBitWriter::new();
-    strings.write_tu(&dimension.user_text);
-    append_r2010_string_stream(&mut data, &strings, "DIMENSION_LINEAR", object.handle)?;
-    let mut handles = DwgBitWriter::new();
-    encode_r2010_entity_common_handles(&mut handles, object, &dimension.common)?;
-    handles.write_handle(5, dimension.dimension_style_handle);
-    handles.write_handle(5, dimension.dimension_block_handle.unwrap_or_default());
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

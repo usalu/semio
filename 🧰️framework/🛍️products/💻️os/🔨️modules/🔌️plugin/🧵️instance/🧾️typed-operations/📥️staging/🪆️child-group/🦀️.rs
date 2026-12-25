@@ -67,6 +67,11 @@ impl<'ctx, A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static, X: Instan
         let step=(||->Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let operation=mounted.operation.operation.0;
         let kind=self.tools.declared_dispatch_kind(&*self.host_events, &mounted.verb).unwrap_or(ActionKind::Mutation);
+        let publishing=self.child_composition.private_child_groups.get(operation).and_then(|owner|owner.publication.as_ref()).is_some_and(|group|group.openings_ready()&&!group.publications_ready());
+        if publishing{
+            let before=cx.retained_progress();
+            if !self.child_composition.reclaim_child_snapshot_read_returns(cx)?||cx.retained_progress()!=before{return Ok(RetainedCloneStep::Progress(Default::default()));}
+        }
         let owner=self.child_composition.private_child_groups.get_mut(operation).ok_or_else(||plugin_sdk_fault("mounted publication lost its original admitted group frame"))?;
         if owner.closing{return Err(plugin_sdk_fault("mounted private publication requires bounded retirement after cancellation").into());}
         if owner.phase>=9{return Ok(RetainedCloneStep::Complete(Default::default()));}

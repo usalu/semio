@@ -1,0 +1,381 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:28:14
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:28:14
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::{BIM_MODEL_DIALECT, BIM_MODEL_DOCUMENT_SCHEMA};
+ use semio_framework_artifact_reference::Dialect;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::{self, Language};
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, findings, prefer_panel, shown_model, with_view_deferred, with_view_demand};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, findings, prefer_panel, shown_model, trace_render, with_view_deferred, with_view_demand};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelNode};
+ use semio_plugin::app::InteractionView;
+ use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandInputs, ArtifactRetainedCommandPayload};
+@@ -164,6 +164,7 @@
+ #[allow(clippy::too_many_arguments)]
+ /// 🖼️ The body `body_key` of a window or panel for one selection, reading of the inference only what that body shows.
+ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, body_key: &str, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel, elements: &[String], library: &[String], hover: &[String], preview: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
++    trace_render(body_key);
+     let labels = bim_labels(view_state);
+     let read = shown_model(instance, doc.committed_render_operation().map(|operation| operation.canonical_base_revision), doc.snapshot, Language::of(labels.locale().as_str()));
+     let snapshot: &ModelSnapshot = read.as_deref().unwrap_or(doc.snapshot);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-24 13:28:14
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-24 13:28:14
+@@ -8,7 +8,7 @@
+ //! [`ModelInferenceSession::open_progress`] answers how far it is, so counts read "checking…" instead of an old number; [`ModelInferenceSession::step_background`] finishes it in bounded slices under a job, and every
+ //! full run ([`try_sync`](ModelInferenceSession::try_sync), an [`Analysis`](super::instance::Analysis), an export) finishes it before it answers.
+ 
+-use crate::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_computed;
++use crate::standards::v1::subsets::any::schema::inferences::model_graph::compute::{take_compute_us, take_computed};
+ use crate::standards::v1::subsets::any::schema::inferences::model_graph::projection::{apply, project, rebuild_diagnostics, retract};
+ use crate::standards::v1::subsets::any::schema::inferences::model_graph::terrain::{Lent, TerrainStore, UNITS_PER_NODE};
+ use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelGraph, ModelNode, ModelValue, NodeKind, READS};
+@@ -191,11 +191,12 @@
+     demand: Option<Demand>,
+     preparing: Option<f32>,
+     prepared: bool,
++    trace: Option<Box<RunTrace>>,
+ }
+ 
+ impl SessionRun {
+     fn new(gated: bool, touches: TouchedPaths, epoch: u64) -> Self {
+-        Self { instance_access:Default::default(),touches: Touches(touches), update: None, cancelled: false, gated, fault: None,failed:false, computed_by_kind: BTreeMap::new(), epoch, stamp: None, held: false, changed: true, compared: 0, demand: None, preparing: None, prepared: false }
++        Self { instance_access:Default::default(),touches: Touches(touches), update: None, cancelled: false, gated, fault: None,failed:false, computed_by_kind: BTreeMap::new(), epoch, stamp: None, held: false, changed: true, compared: 0, demand: None, preparing: None, prepared: false, trace: None }
+     }
+ 
+     fn spent(epoch: u64) -> Self {
+@@ -238,6 +239,91 @@
+     }
+ }
+ 
++//#region 🩺️RunTrace
++thread_local! {
++    static RENDERS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
++}
++
++/// 🖼️ Counts one body render and prints it while the runtime diagnostics are on, so the runs after it can be told apart by UI refresh.
++pub fn trace_render(body: &str) {
++    if semio_framework_job::runtime_diagnostics_enabled() {
++        let render = RENDERS.with(|renders| {
++            renders.set(renders.get() + 1);
++            renders.get()
++        });
++        eprintln!("[TRACE] bim-render render={render} body={body}");
++    }
++}
++
++fn trace_now() -> u64 {
++    semio_framework_job::default_now_us().unwrap_or(0)
++}
++
++fn trace_stamp(stamp: Option<SnapshotStamp>) -> String {
++    stamp.map_or_else(|| "none".into(), |SnapshotStamp(bytes)| bytes[..4].iter().map(|byte| format!("{byte:02x}")).collect())
++}
++
++/// 🧾️ The counts and timings of one run, held only while the runtime diagnostics are on; a run dropped unfinished prints itself as dropped. Holds no document content.
++#[derive(Default)]
++struct RunTrace {
++    session: &'static str,
++    stale: bool,
++    foreign: usize,
++    diff_us: u64,
++    prepare_us: u64,
++    plan_us: u64,
++    step_us: u64,
++    compute_us: u64,
++    steps: usize,
++    fuel: usize,
++    stamp: Option<SnapshotStamp>,
++    gated: bool,
++    held: bool,
++    changed: bool,
++    compared: usize,
++    demand: Option<(u64, BTreeMap<&'static str, usize>)>,
++    computed: BTreeMap<&'static str, usize>,
++    printed: bool,
++}
++
++impl RunTrace {
++    fn start(session: &'static str, stale: bool, foreign: &BTreeMap<&'static str, usize>) -> Option<Box<Self>> {
++        semio_framework_job::runtime_diagnostics_enabled().then(|| {
++            take_compute_us();
++            Box::new(Self { session, stale, foreign: foreign.values().sum(), ..Self::default() })
++        })
++    }
++
++    fn observe(&mut self, run_stamp: Option<SnapshotStamp>, gated: bool, held: bool, changed: bool, compared: usize, demand: Option<&Demand>) {
++        (self.stamp, self.gated, self.held, self.changed, self.compared) = (run_stamp, gated, held, changed, compared);
++        self.demand = demand.map(|demand| {
++            let mut nodes = BTreeMap::new();
++            for node in &demand.nodes {
++                *nodes.entry(node.kind().name()).or_insert(0) += 1;
++            }
++            (demand.kinds, nodes)
++        });
++    }
++
++    fn print(&mut self, outcome: &str, tail: std::fmt::Arguments<'_>) {
++        self.printed = true;
++        let demand = self.demand.as_ref().map_or_else(|| "unnamed".into(), |(kinds, nodes)| format!("{kinds:#x}+{nodes:?}"));
++        eprintln!(
++            "[TRACE] bim-run render={} session={} outcome={outcome} stamp={} demand={demand} fuel={} steps={} gated={} held={} changed={} stale={} compared={} computed_by_kind={:?} foreign={} diff_us={} prepare_us={} plan_us={} step_us={} compute_us={} {tail}",
++            RENDERS.with(std::cell::Cell::get), self.session, trace_stamp(self.stamp), self.fuel, self.steps, self.gated, self.held, self.changed, self.stale, self.compared, self.computed, self.foreign, self.diff_us, self.prepare_us, self.plan_us, self.step_us, self.compute_us
++        );
++    }
++}
++
++impl Drop for RunTrace {
++    fn drop(&mut self) {
++        if !self.printed {
++            self.print("dropped", format_args!(""));
++        }
++    }
++}
++//#endregion 🩺️RunTrace
++
+ /// ⛰️ The revision whose terrains are being brought up to date before its graph run starts, and how far that is.
+ #[derive(Clone, Copy, Debug, semio_framework_value::RetireOwned)]
+ struct Preparing {
+@@ -284,6 +370,7 @@
+     terrains: TerrainStore,
+     preparing: Option<Preparing>,
+     shown: Vec<ShownModel>,
++    pub(super) label: &'static str,
+ }
+ 
+ impl Default for ModelInferenceSession {
+@@ -310,7 +397,7 @@
+     pub fn with_cache_budget(bytes: usize) -> Self {
+         let cache = ::semio_framework_async::poll::resolve_ready(InferenceCache::new(InferenceCacheConfig { enabled: true, budget_bytes: bytes, ..InferenceCacheConfig::default() }));
+         let engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
+-        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default(), panels: Demand::default(), unanswered: None, computed_total: 0, terrains: TerrainStore::default(), preparing: None, shown: Vec::new() }
++        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default(), panels: Demand::default(), unanswered: None, computed_total: 0, terrains: TerrainStore::default(), preparing: None, shown: Vec::new(), label: "throwaway" }
+     }
+ 
+     /// 🏷️ [`named`] of the committed `snapshot` of `stamp`, formed once per revision and language: a camera or pointer move never walks the model. `None`: `snapshot` reads as it is.
+@@ -507,9 +594,11 @@
+ 
+     /// 🚪️ Opens a run whose diff is `diff`: a diff that touches none of the graph's reads on a settled session is gated, the stored result stands and the plan is not walked.
+     pub fn begin(&self, diff: &impl DiffRegions) -> SessionRun {
+-        take_computed();
++        let foreign = take_computed();
+         let touches = diff.touches();
+-        SessionRun::new(!self.stale && self.open.is_none() && self.nodes > 0 && !touches.intersects_any(READS), touches, self.epoch)
++        let mut run = SessionRun::new(!self.stale && self.open.is_none() && self.nodes > 0 && !touches.intersects_any(READS), touches, self.epoch);
++        run.trace = RunTrace::start(self.label, self.stale, &foreign);
++        run
+     }
+ 
+     /// 🚪️ Opens a run that always walks the plan, so it is correct without any diff (the cache keeps it incremental).
+@@ -533,6 +622,7 @@
+             return run;
+         }
+         self.forget_lost_values();
++        let started = semio_framework_job::runtime_diagnostics_enabled().then(trace_now);
+         let pending = self.pending.as_ref();
+         let (mut run, compared, held, changed) = match self.previous.as_ref() {
+             Some(previous) if !self.stale && previous == snapshot => {
+@@ -550,6 +640,9 @@
+         run.compared = compared;
+         run.held = held;
+         run.changed = changed;
++        if let (Some(trace), Some(started)) = (run.trace.as_mut(), started) {
++            trace.diff_us = trace_now().saturating_sub(started);
++        }
+         run
+     }
+ 
+@@ -591,11 +684,20 @@
+         if run.cancelled || run.epoch != self.epoch {
+             return Err(InferenceError::Cancelled);
+         }
++        if let Some(trace) = run.trace.as_mut() {
++            trace.steps += 1;
++            trace.fuel = fuel;
++            trace.observe(run.stamp, run.gated, run.held, run.changed, run.compared, run.demand.as_ref());
++        }
+         if run.gated {
+             return Ok(run.progress());
+         }
+         if run.update.is_none() {
++            let started = run.trace.is_some().then(trace_now);
+             let ready = !run.demand.as_ref().is_none_or(Demand::needs_terrain) || self.terrains.prepare(snapshot, fuel.saturating_mul(UNITS_PER_NODE));
++            if let (Some(trace), Some(started)) = (run.trace.as_mut(), started) {
++                trace.prepare_us += trace_now().saturating_sub(started);
++            }
+             run.preparing = (!ready).then(|| self.terrains.progress() as f32);
+             run.prepared |= !ready;
+             self.preparing = run.preparing.map(|fraction| Preparing { stamp: run.stamp, fraction });
+@@ -609,6 +711,7 @@
+             run.touches = Touches(TouchedPaths::new(paths));
+             run.changed = true;
+         }
++        let started = run.trace.is_some().then(trace_now);
+         let update = run.update.get_or_insert_with(|| {
+             let mut update = self.engine.begin_update::<ModelSnapshot, ModelGraph<{ kinds::ALL }>, _>(&run.touches, self.cache.enabled());
+             if let Some(demand) = &run.demand {
+@@ -616,12 +719,19 @@
+             }
+             update
+         });
++        let planned = run.trace.is_some().then(trace_now);
+         let lent = Lent::new(&mut self.terrains);
+         let outcome = step_field_cold::<ModelSnapshot, ModelGraph<{ kinds::ALL }>>(snapshot, &mut self.cache, update, fuel);
+         drop(lent);
+         for (kind, count) in take_computed() {
+             *run.computed_by_kind.entry(kind).or_insert(0) += count;
+         }
++        if let (Some(trace), Some(started), Some(planned)) = (run.trace.as_mut(), started, planned) {
++            trace.plan_us += planned.saturating_sub(started);
++            trace.step_us += trace_now().saturating_sub(planned);
++            trace.compute_us += take_compute_us();
++            trace.computed.clone_from(&run.computed_by_kind);
++        }
+         match outcome {
+             Ok(_) => Ok(run.progress()),
+             Err(InferenceWorkFailure::Driver(error)) => {
+@@ -641,7 +751,25 @@
+     }
+ 
+     /// 🏁️ Publishes a completed reference run while retaining the last complete inference on cancellation.
+-    pub fn finish_cold(&mut self, run: SessionRun, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
++    pub fn finish_cold(&mut self, mut run: SessionRun, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
++        let Some(mut trace) = run.trace.take() else { return self.publish(run, snapshot) };
++        trace.observe(run.stamp, run.gated, run.held, run.changed, run.compared, run.demand.as_ref());
++        trace.computed.clone_from(&run.computed_by_kind);
++        let superseded = run.epoch != self.epoch;
++        let preparing = run.preparing.is_some() && run.demand.is_some() && !run.cancelled;
++        let cancelled = run.cancelled;
++        let settled = self.settled;
++        let started = trace_now();
++        let result = self.publish(run, snapshot).map(|_| ());
++        let finish_us = trace_now().saturating_sub(started);
++        let outcome = if superseded { "superseded" } else if preparing { "preparing" } else if cancelled { "cancelled" } else if result.is_err() { "failed" } else if self.open.is_some() { "open" } else { "done" };
++        let (carried, confirmed) = if superseded || preparing { (0, 0) } else { (self.report.carried, self.report.confirmed) };
++        let (completed, total) = self.open.map_or((self.nodes, self.nodes), |open| (open.completed, open.total));
++        trace.print(outcome, format_args!("finish_us={finish_us} carried={carried} confirmed={confirmed} completed={completed} total={total} epoch={} settled_before={} snapshot={:p}", self.epoch, trace_stamp(settled), snapshot));
++        result.map(|()| &self.inference)
++    }
++
++    fn publish(&mut self, run: SessionRun, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
+         let SessionRun { update, cancelled, gated, fault, computed_by_kind, epoch, stamp, held, changed, compared, demand, preparing, .. } = run;
+         let computed: usize = computed_by_kind.values().sum();
+         self.computed_total += computed;
+@@ -749,7 +877,15 @@
+ 
+     /// 🔭️ The kinds `WANT` selects of a model that is not the document (a probe), over this session's cache; the held state is untouched.
+     pub fn probe<const WANT: u64>(&mut self, snapshot: &ModelSnapshot) -> Result<ModelInference, InferenceError> {
+-        protocol::try_infer_field::<ModelSnapshot, ModelGraph<WANT>>(snapshot, Some(&mut self.cache)).map(project)
++        let foreign = semio_framework_job::runtime_diagnostics_enabled().then(take_computed);
++        let trace = foreign.and_then(|foreign| RunTrace::start(self.label, self.stale, &foreign));
++        let started = trace.is_some().then(trace_now);
++        let values = protocol::try_infer_field::<ModelSnapshot, ModelGraph<WANT>>(snapshot, Some(&mut self.cache));
++        if let (Some(mut trace), Some(started)) = (trace, started) {
++            (trace.step_us, trace.compute_us, trace.computed) = (trace_now().saturating_sub(started), take_compute_us(), take_computed());
++            trace.print("probe", format_args!("snapshot={snapshot:p}"));
++        }
++        values.map(project)
+     }
+ 
+     /// 🎛️ Lets the original IO caller inspect cancellation between slices of a selective reference probe.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:28:14
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:28:14
+@@ -265,7 +265,7 @@
+     }
+ 
+     fn compute(snapshot: &ModelSnapshot, key: &Self::Key, parents: &[Self::Value]) -> Self::Value {
+-        compute::value(snapshot, key, parents)
++        compute::timed(|| compute::value(snapshot, key, parents))
+     }
+ 
+     fn value_bytes(value: &Self::Value) -> usize {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:28:14
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:28:14
+@@ -72,6 +72,27 @@
+ pub fn take_hashed() -> usize {
+     HASHED.with(|counter| counter.replace(0))
+ }
++
++thread_local! {
++    static COMPUTE_US: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
++}
++
++/// ⏱️ Runs one node computation, adding its duration to this thread's total while the runtime diagnostics are on.
++pub fn timed<T>(compute: impl FnOnce() -> T) -> T {
++    if !semio_framework_job::runtime_diagnostics_enabled() {
++        return compute();
++    }
++    let started = semio_framework_job::default_now_us().unwrap_or(0);
++    let value = compute();
++    let spent = semio_framework_job::default_now_us().unwrap_or(0).saturating_sub(started);
++    COMPUTE_US.with(|total| total.set(total.get() + spent));
++    value
++}
++
++/// ⌛️ The microseconds [`timed`] added on this thread since they were last taken.
++pub fn take_compute_us() -> u64 {
++    COMPUTE_US.with(|total| total.replace(0))
++}
+ //#endregion 🔖️Counter
+ 
+ //#region 🔖️Index
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs	2026-12-24 13:28:14
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs	2026-12-24 13:28:14
+@@ -13,6 +13,7 @@
+ use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::SpaceRoom;
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+ use crate::standards::v1::subsets::any::schema::inferences::ModelInference;
++pub use crate::standards::v1::subsets::any::schema::inferences::model_graph::session::trace_render;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use protocol::{ColdMutation, ColdMutationDiff, InferenceError, InferenceWorkFailure};
+ use semio_plugin::ArtifactInstanceOperationOwnerHandle;
+@@ -35,7 +36,10 @@
+ /// 🧠️ Lends the session `name` of `handle` to `act`, creating it on first use. An instance whose close ladder already dropped its sessions serves `act` a throwaway session instead.
+ pub fn lend_handle<R>(handle: &ArtifactInstanceOperationOwnerHandle, name: &'static str, act: impl FnOnce(&mut ModelInferenceSession) -> R) -> R {
+     let mut act = Some(act);
+-    match handle.with_inference_session_cold(name, ModelInferenceSession::default, |session| Ok(act.take().map(|act| act(session)))) {
++    match handle.with_inference_session_cold(name, ModelInferenceSession::default, |session| {
++        session.label = name;
++        Ok(act.take().map(|act| act(session)))
++    }) {
+         Ok(Some(out)) => out,
+         _ => act.take().map_or_else(|| unreachable!("the session closure ran without producing a value"), |act| act(&mut ModelInferenceSession::default())),
+     }
+@@ -238,7 +242,7 @@
+ /// ⏩️ Spends at most `fuel` node computes of `run`; the progress it answers never decreases.
+ pub fn step(instance:&ArtifactInstanceOperationOwnerHandle,run:&mut SessionRun,snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<RunProgress,InferenceWorkFailure>{
+     let mut access=std::mem::take(&mut run.instance_access);
+-    let result=instance.with_inference_session(DOCUMENT,&mut access,cx,ModelInferenceSession::new_funded,|session,cx|session.step(run,snapshot,cx));
++    let result=instance.with_inference_session(DOCUMENT,&mut access,cx,ModelInferenceSession::new_funded,|session,cx|{session.label=DOCUMENT;session.step(run,snapshot,cx)});
+     run.instance_access=access;
+     result.map_err(InferenceWorkFailure::from)?.unwrap_or_else(||Ok(run.progress()))
+ }
+@@ -246,7 +250,7 @@
+ /// 🏁️ Ends `run`: a finished run settles the instance's session at `snapshot`, a cancelled or failed one leaves it as it was with every finished node cached.
+ pub fn finish(instance:&ArtifactInstanceOperationOwnerHandle,run:&mut SessionRun,snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,InferenceWorkFailure>{
+     let mut access=std::mem::take(&mut run.instance_access);
+-    let result=instance.with_inference_session(DOCUMENT,&mut access,cx,ModelInferenceSession::new_funded,|session,cx|session.finish(run,snapshot,cx).map(|_|()));
++    let result=instance.with_inference_session(DOCUMENT,&mut access,cx,ModelInferenceSession::new_funded,|session,cx|{session.label=DOCUMENT;session.finish(run,snapshot,cx).map(|_|())});
+     run.instance_access=access;
+     result.map_err(InferenceWorkFailure::from)?.transpose()
+ }
+@@ -324,6 +328,7 @@
+         use semio_framework_value::{ValueError, ValueRefusalKind};
+         let unavailable = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, PROJECTION_UNAVAILABLE);
+         instance.with_inference_session(DOCUMENT, access, cx, |_| Err(unavailable().into()), |session, cx| -> Result<Option<R>, semio_framework_job::OriginalTurnFailure> {
++            session.label = DOCUMENT;
+             if !session.has_rendered_revision(revision) {
+                 return Err(unavailable().into());
+             }
+@@ -347,7 +352,7 @@
+     fn session<R>(&mut self,cx:&mut semio_framework_job::StepContext<'_>,act:impl FnOnce(&mut ModelInferenceSession,&mut Option<SessionRun>,&mut semio_framework_job::StepContext<'_>)->R)->Result<Option<R>,InferenceWorkFailure> {
+         let Self { access,instance, local, run, .. } = self;
+         match instance {
+-            Some(handle)=>handle.with_inference_session(DOCUMENT,access,cx,ModelInferenceSession::new_funded,|session,cx|act(session,run,cx)).map_err(InferenceWorkFailure::from),
++            Some(handle)=>handle.with_inference_session(DOCUMENT,access,cx,ModelInferenceSession::new_funded,|session,cx|{session.label=DOCUMENT;act(session,run,cx)}).map_err(InferenceWorkFailure::from),
+             None=>{if local.is_none(){*local=ModelInferenceSession::new_funded(cx)?;return Ok(None)}Ok(Some(act(local.as_mut().unwrap(),run,cx)))},
+         }
+     }

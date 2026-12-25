@@ -1,7 +1,8 @@
-/** 📦️ Turns a finished release distribution into the folder a static host serves: `repo <this file> <dist> <output> --license <file> --modules <node_modules> --packages <name,…> [--notice-file <file>]… [--title <text>] [--host <name>]`. */
+/** 📦️ Turns a finished release distribution into the folder a static host serves: `repo <this file> <dist> <output> --license <file> --modules <node_modules> --packages <name,…> [--notice-file <file>]… [--source <source-offer.json>] [--title <text>] [--host <name>]`. */
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { limits, limitsPage, visitorNotes } from "./limits.ts";
 import { gzipSync } from "node:zlib";
 
 const PART_BYTES = 20 * 1024 * 1024;
@@ -59,7 +60,11 @@ for (const name of readdirSync(output).filter((file) => file.endsWith(".html")))
 }
 if (entries.length === 0) throw new Error("No module entry script found in the distribution pages");
 
-const site = { files: split, entries };
+const sourceFile = option("--source", "");
+if (!sourceFile) throw new Error("A published site needs --source");
+const offer = JSON.parse(readFileSync(resolve(sourceFile), "utf8")) as { url: string; licence: string };
+const notes = visitorNotes(limits(dirname(resolve(option("--license", "")))));
+const site = { files: split, entries, source: offer.url };
 const here = decodeURIComponent(dirname(new URL(import.meta.url).pathname));
 const version = createHash("sha256").update(JSON.stringify(site)).digest("hex").slice(0, 16);
 const template = (name: string): string => readFileSync(join(here, name), "utf8").replace("/*SITE*/null", () => JSON.stringify(site));
@@ -69,6 +74,7 @@ writeFileSync(join(output, "semio-routes.js"), routes);
 writeFileSync(join(output, "semio-boot.js"), `${routes}${template("boot.js")}`);
 writeFileSync(join(output, "semio-site.json"), `${JSON.stringify(site)}\n`);
 writeFileSync(join(output, ".nojekyll"), "");
+writeFileSync(join(output, "limits.html"), limitsPage(notes, title));
 writeFileSync(join(output, "semio-icon.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4" shape-rendering="crispEdges"><path fill="#1f2933" d="M0 0h4v4H0z"/><path fill="#f5b700" d="M1 1h1v1H1z"/><path fill="#00a6a6" d="M2 1h1v1H2z"/><path fill="#d7263d" d="M1 2h1v1H1z"/><path fill="#fff" d="M2 2h1v1H2z"/></svg>\n');
 writeFileSync(join(output, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /semio-parts/\n");
 const options = (name: string): string[] => process.argv.flatMap((value, at) => (value === name ? [process.argv[at + 1]!] : []));
@@ -96,6 +102,12 @@ writeFileSync(join(output, "README.md"), `# semio raster, static website
 
 A pixel editor that runs entirely in the browser. There is no server: documents and images are kept in this browser's storage, and "Export Document" or "Export PNG" save copies as files.
 
+## Source code · Quellcode
+
+Source code (${offer.licence}): <${offer.url}>
+
+Quellcode (${offer.licence}): <${offer.url}>
+
 ## Deploy
 
 1. Commit every file of this folder, including \`.nojekyll\` and \`CNAME\`, to the branch that GitHub Pages serves.
@@ -104,11 +116,15 @@ A pixel editor that runs entirely in the browser. There is no server: documents 
 
 ## How it was made
 
-A release build of the raster playground, packed for static hosting: program files above 20 MB are gzip-compressed and split into \`semio-parts/\`, and \`semio-worker.js\` puts them together in the browser, keeps documents in IndexedDB and caches the program for the next visit. Do not edit the files by hand; make a new build instead.
+A release build of the editor, packed for static hosting: program files above 20 MB are gzip-compressed and split into \`semio-parts/\`, which the page puts together again in the browser. Do not edit the files by hand; make a new build instead. Licences: \`LICENSE.md\` and \`NOTICE.txt\`.
 
-## Limits
+## What visitors should know
 
-Needs Chrome or Edge 137, Firefox 153, Safari 27 or newer, on a computer with several GB of free memory. No sharing or collaboration (that needs a hub). Clearing the browser's site data deletes the documents. Private browsing modes may not allow storing documents. Licences: \`LICENSE.md\` and \`NOTICE.txt\`.
+${notes.en.map((line) => `- ${line}`).join("\n")}
+
+## Was Besucher wissen sollten
+
+${notes.de.map((line) => `- ${line}`).join("\n")}
 `);
 const host = option("--host", "");
 if (host) writeFileSync(join(output, "CNAME"), `${host}\n`);

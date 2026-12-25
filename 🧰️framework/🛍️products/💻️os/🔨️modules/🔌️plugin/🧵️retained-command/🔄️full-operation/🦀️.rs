@@ -512,6 +512,9 @@ fn return_session_cancel_alias(session: &semio_framework_job_worker::MountedWork
     })
 }
 
+/// 📏️ The smallest batch that shows its own progress while it saves.
+const BATCH_PROGRESS_MINIMUM_MUTATIONS: u64 = 64;
+
 impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
     /// 🚨️ The retained refusal of an owner that has no retirement path or broke an invariant: neither a preparation that was refused at birth nor a refused fault close can ever succeed on retry, so the operation would otherwise stay pending without a word.
     pub fn retained_structural_refusal(&self) -> Option<String> {
@@ -540,8 +543,20 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         let op=self.operation.operation.0;cx.with_retained_loan(grant,|same|{if same.should_yield()||same.is_cancelled(){note_publication_wait(op,"the actor capture yielded or was cancelled (fuel, cancelled, retained items)",[same.fuel_remaining(),u64::from(same.is_cancelled()),same.retained_grant().maximum_items as u64]);return Ok(true)}let turn=self.actor_capture_pending.advance(&self.meta.actor,&mut self.actor_capture,same.retained_grant());semio_framework_job::receive_original_retained_work(same,turn)?;Ok(true)})
     }
 
+    /// 📶️ Folded and admitted mutations of the batched document publication this operation is saving; `None` once it
+    /// published and for a gesture small enough to save at once.
+    pub fn batch_progress(&self) -> Option<(u64, u64)> {
+        let Some(PendingArtifactStorePublication::Artifact(publication)) = self.pending_artifact_publication.as_ref().filter(|_| !self.published_artifact) else { return None };
+        let total = publication.admitted_items() as u64;
+        (total >= BATCH_PROGRESS_MINIMUM_MUTATIONS).then(|| (u64::from(publication.progress().cursor).min(total), total))
+    }
+
     /// 🧮️ Records an advanced Store checkpoint or an accepted physical preparation receipt.
     pub fn note_publication_progress(&mut self, checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint, ownership: RetainedCloneProgress) {
+        if let Some((_, total)) = self.batch_progress() {
+            let step = |cursor: u32| u64::from(cursor) * 20 / total;
+            self.progress_pending |= self.publication_checkpoint.is_none_or(|previous| step(previous.cursor) != step(checkpoint.cursor));
+        }
         if self.publication_checkpoint != Some(checkpoint) || ownership != RetainedCloneProgress::default() {
             self.publication_checkpoint = Some(checkpoint);
             self.publication_progress = self.publication_progress.saturating_add(1);
@@ -796,7 +811,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
     pub(crate) fn result_page_retirement_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,Fault>{
         let grant=effect.grant();
         if !self.result_page_retirement_pending(){return Ok(Default::default());}
-        let demand=self.result_page_retirement_demands(grant.maximum_copy_bytes).map_err(plugin_retirement_fault)?;if !plugin_turn_admitted(demand,grant)?{return Ok(Default::default());}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<Option<TypedOperationResultPage>>()-size_of::<bool>(),..grant};let page=self.result_page.as_mut().unwrap();let mut progress=page.close_step(&mut effect.nested(child)).map_err(plugin_retirement_fault)?.progress();
+        let demand=self.result_page_retirement_demands(grant.maximum_copy_bytes).map_err(plugin_retirement_fault)?;if !plugin_turn_admitted(demand,grant)?{return Ok(Default::default());}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<Option<TypedOperationResultPage>>()-size_of::<bool>(),..grant};let page=self.result_page.as_mut().unwrap();if page.lane==TypedOperationResultLane::Fault{self.terminal_fault.get_or_insert_with(||ArtifactBoundedToolFault::from_fault(&semio_plugin_decl_tool_records::decode_typed_operation_fault_page(page.bytes())));}let mut progress=page.close_step(&mut effect.nested(child)).map_err(plugin_retirement_fault)?.progress();
         if page.terminal_is_empty(){self.result_page=None;self.result_page_presented=false;progress.copied_bytes+=size_of::<Option<TypedOperationResultPage>>()+size_of::<bool>();}
         Ok(progress)
     }

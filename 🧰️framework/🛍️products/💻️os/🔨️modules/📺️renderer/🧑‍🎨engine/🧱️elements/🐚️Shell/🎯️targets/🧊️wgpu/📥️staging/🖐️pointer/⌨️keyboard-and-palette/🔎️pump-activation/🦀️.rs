@@ -319,6 +319,9 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(session) = self.docs.session.clone() else {
             return Ok(false);
         };
+        if let Some(find) = semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()) {
+            return Ok(self.as_session().open_app_find(&find));
+        }
         let mounted: Vec<WindowScopeInstanceV1> = self.dock.dock.window_instances().into_iter().map(|(id, window_kind_id)| WindowScopeInstanceV1 { id, window_kind_id }).collect();
         let focused = self.windows.active_window_id.clone().or_else(|| session.view_state.active_window_kind_id.clone());
         if descriptor.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID {

@@ -136,3 +136,40 @@ fn a_file_that_is_no_table_is_refused_or_reported() {
     assert!(import_file(&document(), "form.pdf", b"x").is_err());
     assert_eq!(import_file(&document(), "x.csv", b"a,b\r\n1,2\r\n").expect("merge").issues.len(), 1);
 }
+
+#[test]
+fn a_cell_that_would_run_as_a_formula_is_written_neutralised_and_reads_back() {
+    let cases: Vec<(String, String)> = serde_json::from_value(fixture()["formulas"].clone()).expect("formulas");
+    for (plain, written) in &cases {
+        assert_eq!(&guard_cell(plain.clone()), written, "{plain:?}");
+        assert_eq!(unguard_cell(written), plain, "{written:?}");
+    }
+    let mut snapshot = document();
+    snapshot.definition.steps[0].title = "=HYPERLINK(\"x\")".into();
+    snapshot.responses[0].answers[0].value = DslValue::String("@SUM(1)".into());
+    for (table, row, column, expected) in [("definition", 1, 1, "'=HYPERLINK(\"x\")"), ("responses", 1, 3, "'@SUM(1)")] {
+        let (file, _) = export_file(&snapshot, "csv", Some(table)).expect("csv");
+        assert_eq!(oracle_grid(&file.bytes, b',')[row][column], expected);
+    }
+    let (file, _) = export_file(&snapshot, "xlsx", None).expect("xlsx");
+    let merged = import_file(&empty(), &file.name, &file.bytes).expect("merge");
+    assert_eq!(merged.steps, snapshot.definition.steps);
+    assert_eq!(merged.responses, snapshot.responses);
+}
+
+#[test]
+fn answer_files_merge_as_the_shared_fixtures_say() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🔗️sharing/🧫️fixtures/🔣️answers.json")).expect("fixtures");
+    for case in cases.as_array().expect("cases") {
+        let mut base = empty();
+        base.responses = typed(&case["held"]);
+        let file = case["file"].as_str().expect("file");
+        if case["refused"].as_bool() == Some(true) {
+            assert!(answer_file(file).is_none_or(|read| read.is_err()), "{}", case["name"]);
+            continue;
+        }
+        let merged = import_file(&base, "answers.json", file.as_bytes()).expect("merged");
+        assert_eq!(serde_json::json!(merged.responses.iter().map(|response| &response.id).collect::<Vec<_>>()), case["added"], "{}", case["name"]);
+        assert_eq!(merged.issues.len(), case["conflicting"].as_array().expect("conflicting").len(), "{}", case["name"]);
+    }
+}

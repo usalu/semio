@@ -113,6 +113,17 @@
     "9007199254740993",
     "18446744073709551615"
   ],
+  "percentages": [
+    { "completed": "0", "total": "100", "percent": 0 },
+    { "completed": "1", "total": "100", "percent": 1 },
+    { "completed": "99", "total": "100", "percent": 99 },
+    { "completed": "100", "total": "100", "percent": 100 },
+    { "completed": "101", "total": "100", "percent": 100 },
+    { "completed": "1", "total": "3", "percent": 33 },
+    { "completed": "2", "total": "3", "percent": 66 },
+    { "completed": "18446744073709551614", "total": "18446744073709551615", "percent": 99 },
+    { "completed": "7", "total": "0", "percent": null }
+  ],
   "cancellationOutcomes": [
     {
       "userRequested": false,

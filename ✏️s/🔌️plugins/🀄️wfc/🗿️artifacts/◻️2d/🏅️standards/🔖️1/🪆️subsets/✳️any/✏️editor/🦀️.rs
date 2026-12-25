@@ -91,7 +91,7 @@ use command_enum_and_retained_routes::{wfc2d_retained_extent, Wfc2dCommandWork, 
 mod graph_view_args_and_gestures;
 pub use graph_view_args_and_gestures::{
     wfc2d_example_document, wfc2d_node_graph_edit, Wfc2dEditor, Wfc2dGraphGesture, Wfc2dGraphView,
-    WFC_2D_GRAPH_VIEW_SCALE, wfc2d_graph_overlay,
+    wfc2d_graph_overlay, wfc2d_graph_scale,
 };
 use graph_view_args_and_gestures::{
     arg, arg_bool, arg_f64, arg_list, arg_optional_string, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
@@ -100,7 +100,7 @@ use graph_view_args_and_gestures::{
 
 #[path = "🧭️dispatch-and-artifact-editor/🦀️.rs"]
 mod dispatch_and_artifact_editor;
-pub use dispatch_and_artifact_editor::{dispatch, dispatch_selected, wfc2d_targets, wfc2d_run_window, render_body, render_body_selected, render_body_with_payload, render_with_selection, render_with_transient, wfc2d_selection};
+pub use dispatch_and_artifact_editor::{wfc2d_command_wire_maximum, dispatch, dispatch_selected, wfc2d_targets, wfc2d_run_window, render_body, render_body_selected, render_body_with_payload, render_with_selection, render_with_transient, wfc2d_selection};
 
 #[path = "🚀️editor-assembly/🦀️.rs"]
 mod editor_assembly;

@@ -214,3 +214,15 @@ fn original_sqlite_physical_allocation_port_precedes_stage_reservations_and_matc
  let mut child=Command::new("bun").args(["-e","import{Database}from'bun:sqlite';const db=Database.deserialize(new Uint8Array(await Bun.stdin.arrayBuffer()));await Bun.write(Bun.stdout,JSON.stringify(db.query('SELECT id,value FROM entry').values()));db.close();"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(&file).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));assert_eq!(serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap(),law["expectedRows"]);
  for kind in [ValueRefusalKind::OwnershipLimit,ValueRefusalKind::Canceled]{let refused=AtomicUsize::new(0);let port=|event:NativeAllocationEvent|{assert!(matches!(event,NativeAllocationEvent::Admit(_)));refused.fetch_add(1,Ordering::Relaxed);Err(ValueError::literal(kind,"original SQL receiving authority refused").into())};crate::with_allocation_port(port,|allocation|{let mut progress=|_|true;let mut control=SqliteSnapshotControl::new_forwarded(&mut progress,limits,allocation);assert_eq!(export_sqlite_database_controlled(&database,&mut control).unwrap_err().kind,kind);assert_eq!(control.allocation_remaining_bytes(),maximum);});assert_eq!(refused.load(Ordering::Relaxed),1);assert_eq!(source,database.tables[0].rows[0].text(1).unwrap().as_ptr());}
 }
+
+#[test]
+fn one_schema_storage_validates_many_tables_in_turn() {
+    let sql = "CREATE TABLE part (id INTEGER PRIMARY KEY, value TEXT NOT NULL)";
+    let database = SqliteDatabase::from_schema(sql).unwrap();
+    let mut callback = |_| true;
+    let mut control = SqliteSnapshotControl::new(&mut callback, SqliteDatabaseLimits::default());
+    let mut storage = crate::component::transfer::SchemaValidationStorage::empty();
+    for turn in 0..400 {
+        crate::component::transfer::validate_table_into(&mut storage, &database.tables[0], sql, SqliteSnapshotPhase::ProjectSnapshot, &mut control).unwrap_or_else(|error| panic!("turn {turn}: {error:?}"));
+    }
+}

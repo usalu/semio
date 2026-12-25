@@ -197,17 +197,20 @@ export type BrowserFrameHostAppearance = { readonly kind: "host-appearance"; rea
  * (`hidden`, design §13.2 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING) so the keystrokes of its last idle bound are never lost. */
 export type BrowserFrameHostPageHidden = { readonly kind: "host-page-hidden"; readonly lifecycle: number };
 
-/** 🫥️ The page's `window` lost the system focus (the person switched applications or windows): the Worker ends every open
- * text-editor typing run (`blur`) and blurs the focused pane for its program (`hostEvent{kind: blur}`), React's pane `onBlur`. */
-/** 🛬️ One OS file the page took from a drop or a pick, held by the page under `token`; the Worker reads its bytes through the host-io range door; a dropped one carries its drop point in canvas pixels. */
-export type BrowserFramePickedFile = { readonly token: number; readonly name: string; readonly size: number; readonly mime: string; readonly x?: number; readonly y?: number };
+/** 🛬️ One OS file the page took from a drop or a pick, held by the page under `token`; the Worker reads its bytes through the host-io range door. */
+export type BrowserFramePickedFile = { readonly token: number; readonly name: string; readonly size: number; readonly mime: string };
 
-/** 🛬️ OS files dropped onto the page: the shell opens each like Open File, one after the other. */
-export type BrowserFrameHostFileDrop = { readonly kind: "host-file-drop"; readonly lifecycle: number; readonly files: readonly BrowserFramePickedFile[] };
+/** 🎯️ One held file a drop brought, with the point of the drop in the canvas's CSS pixels. */
+export type BrowserFrameDroppedFile = BrowserFramePickedFile & { readonly at: readonly [number, number] };
+
+/** 🛬️ OS files dropped onto the page: the window under the point imports each, or the shell opens it like Open File, one after the other. */
+export type BrowserFrameHostFileDrop = { readonly kind: "host-file-drop"; readonly lifecycle: number; readonly files: readonly BrowserFrameDroppedFile[] };
 
 /** 🗂️ The device's local document catalog (`os.config.local-catalog`) as the page's facet client last saw it, JSON of the catalog snapshot; the Worker lists it and re-posts nothing. */
 export type BrowserFrameHostLocalCatalog = { readonly kind: "host-local-catalog"; readonly lifecycle: number; readonly catalogJson: string };
 
+/** 🫥️ The page's `window` lost the system focus (the person switched applications or windows): the Worker ends every open
+ * text-editor typing run (`blur`) and blurs the focused pane for its program (`hostEvent{kind: blur}`), React's pane `onBlur`. */
 export type BrowserFrameHostWindowBlur = { readonly kind: "host-window-blur"; readonly lifecycle: number };
 
 /** 🛰️ The local supervisor's agent-bridge offer as the page last read it (`🔗️AgentBridge/🛰️offer`), `null` once no

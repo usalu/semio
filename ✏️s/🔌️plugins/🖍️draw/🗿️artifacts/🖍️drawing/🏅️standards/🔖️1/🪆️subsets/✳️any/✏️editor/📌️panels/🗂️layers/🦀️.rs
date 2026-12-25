@@ -150,9 +150,9 @@ fn layer_tree_item(windows: &TreeWindows<'_>, doc: &DrawingSnapshot, labels: &Dr
     let mut drag_data = semio_plugin::UiFixedMap::default();
     let drag_key = ui_key(DRAWING_LAYER_REORDER_MIME, "fixed drag key admission failed")?;
     let drag_value = ui_key(&layer_reorder_payload(&base.id), "fixed drag value admission failed")?;
-    drag_data.try_push(drag_key, drag_value).map_err(|_| PluginAssemblyError::new("ui.layer.drag-data", "fixed drag-data admission failed"))?;
+    drag_data.try_insert(drag_key, drag_value).map_err(|_| PluginAssemblyError::new("ui.layer.drag-data", "fixed drag-data admission failed"))?;
     if matches!(layer, DrawingLayerNode::Group(_)) {
-        drag_data.try_push(ui_key(semio_ui_contract::TREE_ROW_NEST_MIME, "fixed drag key admission failed")?, ui_key("", "fixed drag value admission failed")?).map_err(|_| PluginAssemblyError::new("ui.layer.drag-data", "fixed drag-data admission failed"))?;
+        drag_data.try_insert(ui_key(semio_ui_contract::TREE_ROW_NEST_MIME, "fixed drag key admission failed")?, ui_key("", "fixed drag value admission failed")?).map_err(|_| PluginAssemblyError::new("ui.layer.drag-data", "fixed drag-data admission failed"))?;
     }
     let label = semio_ui_contract::Label(ui_key(&layer_display_name(layer, labels), "fixed layer label admission failed")?);
     let item = semio_ui_contract::tree_item(label)

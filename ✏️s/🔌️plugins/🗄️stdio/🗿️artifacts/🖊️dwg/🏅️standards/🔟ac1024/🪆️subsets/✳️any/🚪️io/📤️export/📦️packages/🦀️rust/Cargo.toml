@@ -26,6 +26,11 @@ semio-s-artifact-stdio-dwg-write-objects = { workspace = true }
 semio-s-artifact-stdio-dwg-write-records = { workspace = true }
 
 [dev-dependencies]
+semio-framework-pack-json = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects-xrecord = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects-tables = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects-entities = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects = { workspace = true }
 acadrust = { version = "0.5.5", default-features = false }
 semio-framework-async-macros = { workspace = true }
 semio-framework-dsl = { workspace = true }
@@ -37,6 +42,7 @@ semio-s-artifact-stdio-dwg-diff = { workspace = true }
 semio-s-artifact-stdio-dwg-inferences = { workspace = true }
 semio-s-artifact-stdio-dwg-mutations = { workspace = true }
 semio-s-artifact-stdio-dwg-read = { workspace = true }
+semio-s-artifact-stdio-dwg-read-objects = { workspace = true }
 semio-s-artifact-stdio-dwg-read-records = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }

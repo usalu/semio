@@ -83,7 +83,9 @@
             16,
             32,
             64,
-            128
+            128,
+            512,
+            1024
           ]
         },
         "smoothShading": {
@@ -221,6 +223,16 @@
               "minLength": 349528,
               "maxLength": 349528,
               "pattern": "^[A-Za-z0-9+/]{349525}[AQgw]==$"
+            },
+            {
+              "minLength": 1398104,
+              "maxLength": 1398104,
+              "pattern": "^[A-Za-z0-9+/]*[AQgw]==$"
+            },
+            {
+              "minLength": 5592408,
+              "maxLength": 5592408,
+              "pattern": "^[A-Za-z0-9+/]*[AQgw]==$"
             }
           ]
         }

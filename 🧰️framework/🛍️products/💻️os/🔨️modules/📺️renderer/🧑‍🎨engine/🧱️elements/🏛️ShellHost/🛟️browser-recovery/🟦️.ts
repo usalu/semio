@@ -1,0 +1,147 @@
+/** 🛟️ What a shell without a server does when its program stops: which document was open, whether that document stops the program again and again, the last copy that worked, and the en + de copy. */
+
+export type RecoveryDocumentV1 = Readonly<{ key: string; path: string; documentId: string }>;
+/** 💥️ One stop of the program: when, and how long after the page had started. */
+export type RecoveryStopV1 = Readonly<{ atMs: number; pageMs: number }>;
+export type RecoveryStorageV1 = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+/** 🧺️ The last copy of each document that was open and healthy. */
+export type RecoveryCopiesV1 = Readonly<{
+  read(key: string): Promise<Uint8Array | undefined>;
+  write(key: string, archive: Uint8Array): Promise<void>;
+}>;
+
+const DOCUMENT_KEY = "semio.recovery.document";
+const STOPS_KEY = "semio.recovery.stops";
+const RESTORE_KEY = "semio.recovery.restore";
+
+/** ⏱️ A stop this soon after the page started is the document's doing: opening it was enough. */
+export const RECOVERY_EARLY_STOP_MS = 60_000;
+/** 🕰️ Early stops older than this no longer count. */
+export const RECOVERY_WINDOW_MS = 600_000;
+/** 🌿️ How long the program has to go on after a saved state for its copy to count as one that works; copies are taken at this pace. */
+export const RECOVERY_HEALTHY_MS = 20_000;
+
+const read = <T>(storage: RecoveryStorageV1, key: string): T | null => {
+  try {
+    const text = storage.getItem(key);
+    return text === null ? null : (JSON.parse(text) as T);
+  } catch {
+    return null;
+  }
+};
+
+export const rememberRecoveryDocumentV1 = (storage: RecoveryStorageV1, document: RecoveryDocumentV1): void => storage.setItem(DOCUMENT_KEY, JSON.stringify(document));
+export const recoveryDocumentV1 = (storage: RecoveryStorageV1): RecoveryDocumentV1 | null => read<RecoveryDocumentV1>(storage, DOCUMENT_KEY);
+export const noteRecoveryStopV1 = (storage: RecoveryStorageV1, stop: RecoveryStopV1): void => storage.setItem(STOPS_KEY, JSON.stringify([...(read<RecoveryStopV1[]>(storage, STOPS_KEY) ?? []), stop].slice(-8)));
+export const forgetRecoveryStopsV1 = (storage: RecoveryStorageV1): void => storage.removeItem(STOPS_KEY);
+export const askRecoveryRestoreV1 = (storage: RecoveryStorageV1, key: string): void => storage.setItem(RESTORE_KEY, JSON.stringify(key));
+export const recoveryRestoreV1 = (storage: RecoveryStorageV1): string | null => read<string>(storage, RESTORE_KEY);
+export const settleRecoveryRestoreV1 = (storage: RecoveryStorageV1): void => storage.removeItem(RESTORE_KEY);
+
+/** 🔁️ Whether opening the document stops the program again and again: two early stops in a row, both recent. */
+export function recoveryRepeatsV1(storage: RecoveryStorageV1, nowMs: number): boolean {
+  const last = (read<RecoveryStopV1[]>(storage, STOPS_KEY) ?? []).slice(-2);
+  return last.length === 2 && last.every((stop) => stop.pageMs <= RECOVERY_EARLY_STOP_MS && nowMs - stop.atMs <= RECOVERY_WINDOW_MS);
+}
+
+export const BROWSER_RECOVERY_TEXT_V1 = {
+  title: { en: "The editor stopped", de: "Der Editor wurde beendet" },
+  once: { en: "Everything that was reported as saved is kept in this browser. Restart to open it again.", de: "Alles, was als gespeichert gemeldet wurde, ist in diesem Browser erhalten. Starten Sie neu, um es wieder zu öffnen." },
+  repeats: { en: "Opening this document stops the editor again and again. Your saved document stays unchanged. Download it, start a new document, or open the last state that worked.", de: "Beim Öffnen dieses Dokuments wird der Editor immer wieder beendet. Ihr gespeichertes Dokument bleibt unverändert. Laden Sie es herunter, beginnen Sie ein neues Dokument oder öffnen Sie den letzten funktionierenden Stand." },
+  restart: { en: "Restart", de: "Neu starten" },
+  restore: { en: "Open last working state", de: "Letzten funktionierenden Stand öffnen" },
+  backup: { en: "Download backup", de: "Sicherung herunterladen" },
+  create: { en: "New document", de: "Neues Dokument" },
+} as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
+
+/** 🧭️ What opening is busy with: reading the saved records, rebuilding the model from them, or drawing it. */
+export type OpeningPhaseV1 = "reading" | "rebuilding" | "drawing";
+
+/** ⏳️ A document on its way in, with the program's own counters and when they last moved. */
+export type OpeningProgressV1 = Readonly<{ kind: "loading"; documentId: string; phase: OpeningPhaseV1; completed: number; total: number; startedAtMs: number; movedAtMs: number; original: Uint8Array | null; steps: number | null }>;
+
+/** 📖️ What the screen may show of a saved document: nothing until its load has ended whole, and the choices when it did not. */
+export type DocumentOpeningV1 = OpeningProgressV1 | Readonly<{ kind: "failed"; documentId: string; original: Uint8Array }> | null;
+
+/** ⌛️ Without any movement of the counters for this long, the person is asked. */
+export const OPENING_STALL_MS = 60_000;
+
+type Members = Readonly<{ members: readonly object[] }>;
+
+/** 🪪️ A member's names without its bytes. */
+const memberNameV1 = (member: object): string => JSON.stringify(Object.entries(member).filter(([, value]) => typeof value === "string").sort(([left], [right]) => left.localeCompare(right)));
+
+/** 🧮️ Whether the program holds every member the saved archive names. */
+export function documentLoadedWholeV1(saved: Members, held: Members | null): boolean {
+  if (held === null) return false;
+  const present = new Set(held.members.map(memberNameV1));
+  return saved.members.every((member) => present.has(memberNameV1(member)));
+}
+
+/** 🚪️ The state of the one saved document this page is opening; a failed one stays failed until the page is loaded again. */
+export function createDocumentOpeningV1(now: () => number = Date.now) {
+  let state: DocumentOpeningV1 = null;
+  const listeners = new Set<() => void>();
+  const publish = (next: DocumentOpeningV1): void => {
+    state = next;
+    for (const listener of [...listeners]) listener();
+  };
+  const step = (documentId: string, change: Partial<Pick<OpeningProgressV1, "phase" | "completed" | "total" | "original" | "steps">>): void => {
+    if (state?.kind === "failed") return;
+    const at = now();
+    const before: OpeningProgressV1 = state?.documentId === documentId ? state : { kind: "loading", documentId, phase: "reading", completed: 0, total: 0, startedAtMs: at, movedAtMs: at, original: null, steps: null };
+    const next = { ...before, ...change };
+    const moved = next.phase !== before.phase || next.completed !== before.completed || next.total !== before.total;
+    publish(moved ? { ...next, movedAtMs: at } : next);
+  };
+  return {
+    get: (): DocumentOpeningV1 => state,
+    subscribe: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    /** ✋️ Whether nothing may be written to this document: it is loading or it did not load whole. */
+    held: (documentId: string): boolean => state !== null && state.documentId === documentId,
+    /** 📖️ The document is being opened; `saved` names what is known of the saved bytes. */
+    loading: (documentId: string, saved: Partial<Pick<OpeningProgressV1, "original" | "steps">> = {}): void => step(documentId, saved),
+    /** 🔢️ The program's own counters; once all records are read it rebuilds the model from them. */
+    counted: (documentId: string, completed: number, total: number): void => step(documentId, { completed, total, phase: total > 0 && completed >= total ? "rebuilding" : "reading" }),
+    drawing: (documentId: string): void => step(documentId, { phase: "drawing" }),
+    keepWaiting: (): void => {
+      if (state?.kind === "loading") publish({ ...state, movedAtMs: now() });
+    },
+    failed: (documentId: string, original: Uint8Array): void => publish({ kind: "failed", documentId, original }),
+    opened: (documentId: string): void => {
+      if (state?.kind === "loading" && state.documentId === documentId) publish(null);
+    },
+  };
+}
+
+export const documentOpeningV1 = createDocumentOpeningV1();
+
+export const DOCUMENT_OPENING_TEXT_V1 = {
+  reading: { en: "Reading your document", de: "Ihr Dokument wird gelesen" },
+  records: { en: "Reading records: {done} so far", de: "Datensätze werden gelesen: bisher {done}" },
+  rebuilding: { en: "Rebuilding the model", de: "Das Modell wird neu aufgebaut" },
+  drawing: { en: "Drawing", de: "Wird gezeichnet" },
+  seconds: { en: "{seconds} s", de: "{seconds} s" },
+  steps: { en: "{steps} steps", de: "{steps} Schritte" },
+  slow: { en: "This takes unusually long.", de: "Das dauert ungewöhnlich lange." },
+  keep: { en: "Keep waiting", de: "Weiter warten" },
+  title: { en: "This document could not be opened completely", de: "Dieses Dokument konnte nicht vollständig geöffnet werden" },
+  body: { en: "Your saved document stays unchanged in this browser. Download it, try again, or start a new document.", de: "Ihr gespeichertes Dokument bleibt unverändert in diesem Browser. Laden Sie es herunter, versuchen Sie es erneut oder beginnen Sie ein neues Dokument." },
+  again: { en: "Try again", de: "Erneut versuchen" },
+} as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
+
+/** 🗣️ The phase in plain words, with the record counters while they run. */
+export function openingPhaseTextV1(state: OpeningProgressV1, locale: string): string {
+  const part = state.phase !== "reading" ? state.phase : state.total > 0 ? "records" : "reading";
+  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
+  return DOCUMENT_OPENING_TEXT_V1[part][language].replace("{done}", new Intl.NumberFormat(language).format(state.completed));
+}
+
+const STEPS_KEY = "semio.recovery.steps.";
+
+/** 🔢️ Remembers how many steps a saved document holds, so that opening it can say so. */
+export const rememberDocumentStepsV1 = (storage: RecoveryStorageV1, documentId: string, steps: number): void => storage.setItem(STEPS_KEY + documentId, String(steps));
+export const documentStepsV1 = (storage: RecoveryStorageV1, documentId: string): number | null => Number(storage.getItem(STEPS_KEY + documentId)) || null;

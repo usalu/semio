@@ -49,7 +49,7 @@ fn every_out_of_range_factor_is_refused_with_a_localized_notice_and_no_edit() {
     let cfg = ConfigView { snapshot: &NoConfig::default(), window: None };
     for case in fixture["outOfRange"].as_array().unwrap() {
         let command = Gis3dPlayApp::command_from_action("setExaggeration", &mut action(case), &mut None).unwrap();
-        let fault = command.dispatch(&doc, &cfg).expect_err("out of range");
+        let Err(fault) = command.dispatch(&doc, &cfg) else { panic!("out of range: {case}") };
         assert!(Gis3dPlayApp::fault_notices().iter().any(|(code, _)| *code == fault.code.0), "{case}");
         let mutation = GisTerrainMutation::ChangeExaggeration(crate::mutations::change_exaggeration::ChangeExaggeration { new_exaggeration: case["value"].as_f64().unwrap() });
         assert_eq!(mutation.diff(&before).messages().len(), 1, "{case}");

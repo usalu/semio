@@ -585,8 +585,13 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                     }
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      if (shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, filteredPossibles.length) && activatePossible()) return;
-                      input!.onSubmit?.(draft.trim());
+                      const text = event.currentTarget.value;
+                      const matches = text === draft ? filteredPossibles : filterSearchPossibles(text, possibles ?? []);
+                      if (shouldActivateSearchPossibleOnConfirm(text, showPossiblesList, matches.length)) {
+                        selectPossible(matches[text === draft ? activePossibleIndex : 0] ?? matches[0]!);
+                        return;
+                      }
+                      input!.onSubmit?.(text.trim());
                       releaseDraft();
                     }
                   }}

@@ -1,0 +1,98 @@
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs	2026-12-25 05:05:29
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs	2026-12-25 05:05:29
+@@ -7,7 +7,8 @@
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 34] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 35] = [
++    ("app.command.rejected", "This change was refused, and nothing was changed.", "Diese Änderung wurde abgelehnt, und nichts wurde geändert."),
+     ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
+     ("cad.object.not-a-number", "Enter a number.", "Gib eine Zahl ein."),
+     ("cad.document.too-many-objects", "This step creates {created} solids and the document would hold {total}; one step creates at most {step} and a document holds at most {document}. Nothing was changed.", "Dieser Schritt erzeugt {created} Körper und das Dokument enthielte {total}; ein Schritt erzeugt höchstens {step} und ein Dokument enthält höchstens {document}. Nichts wurde geändert."),
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs	2026-12-25 05:05:29
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs	2026-12-25 05:05:29
+@@ -125,9 +125,9 @@
+             .app_command("setLayerLocked", LocalizedLabel::native("Set Layer Locked", "Ebene gesperrt festlegen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("moveLayer", LocalizedLabel::native("Move Layer", "Ebene verschieben"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("deleteLayer", LocalizedLabel::native("Delete Layer", "Ebene löschen"), "document", semio_plugin::ActionKind::Mutation)
+-            .app_command("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), "document", semio_plugin::ActionKind::Mutation)
+-            .app_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "document", semio_plugin::ActionKind::Mutation)
+-            .app_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "document", semio_plugin::ActionKind::Mutation)
++            .action_with(ActionDefinition::new("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), ActionKind::Mutation, "move"))
++            .action_with(ActionDefinition::new("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), ActionKind::Mutation, "rotate-cw"))
++            .action_with(ActionDefinition::new("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), ActionKind::Mutation, "scaling"))
+             .command(CommandDefinition::bounded_catalog("applyTransformation", LocalizedLabel::native("Apply Transformation", "Transformation anwenden"), "document", ActionKind::Mutation).with_in_palette(false))
+             .command(CommandDefinition::new("startTool", LocalizedLabel::native("Start Tool", "Werkzeug starten"), "create", "box", ActionKind::View).with_args([ActionArgDef::select("tool", LocalizedLabel::native("Tool", "Werkzeug"), semio_s_artifact_cad_cad_kit::cad_tools().into_iter().map(|tool| ActionArgOption::new(tool.id.as_str(), tool.label.clone())).collect()).required()]))
+             .action_describe("startTool", LocalizedLabel::native("Starts a drawing or editing tool in the focused view: box, line, polyline, circle, arc, wall, slab, column, beam and the other tools.", "Startet ein Zeichen- oder Bearbeitungswerkzeug in der fokussierten Ansicht: Quader, Linie, Polylinie, Kreis, Bogen, Wand, Platte, Stütze, Träger und die weiteren Werkzeuge."))
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs	2026-12-25 05:05:29
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs	2026-12-25 05:05:29
+@@ -499,9 +499,19 @@
+ pub fn cad_admit_emit<M, C, D>(snapshot: &CadSnapshot, children: &ChildContentView, emit: semio_plugin::Emit<M, C, D>) -> Result<semio_plugin::Emit<M, C, D>, Fault> {
+     let guarded = !emit.child_preparations.is_empty() || !emit.child_emits.is_empty() || emit.effects.iter().any(|effect| matches!(effect, Effect::DownloadMediaExport { .. } | Effect::IconRenderExport { .. }));
+     match guarded.then(|| cad_unreadable_child(snapshot, children)).flatten() {
+-        Some(fault) => Err(cad_unreadable_fault(&fault)),
++        Some(fault) => {
++            cad_release_emit(emit);
++            Err(cad_unreadable_fault(&fault))
++        }
+         None => Ok(emit),
+     }
++}
++
++/// ♻️ Retires the child preparations of an emit that is not published: dropping one that still owns its edits asserts.
++fn cad_release_emit<M, C, D>(mut emit: semio_plugin::Emit<M, C, D>) {
++    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
++    let mut wallet = semio_framework_value::AuthoringWallet::self_funded();
++    while wallet.run(grant, u64::MAX, |effect| emit.close_child_original(effect)).ok().flatten().is_some_and(|run| matches!(run.output, Ok(Some(_)))) {}
+ }
+ //#endregion 🔖️Runtime
+ //#region 🔖️Helpers
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 05:05:29
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 05:05:29
+@@ -524,9 +524,9 @@
+     fn context_menu(_request: &ContextMenuRequest, _doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
+         let words = |english: &str, german: &str| LocalizedLabel::native(english, german).resolve(view_state.terminology, view_state.locale).to_string();
+         Menu::of(registry, view_state)
+-            .command("translateSelection")
+-            .command("rotateSelection")
+-            .command("scaleSelection")
++            .action("translateSelection")
++            .action("rotateSelection")
++            .action("scaleSelection")
+             .command("duplicateObject")
+             .submenu("cad-clipboard", words("Clipboard", "Zwischenablage"), "clipboard", |menu| menu.command("copy").command("cut").command("paste"))
+             .submenu("cad-visibility", words("Visibility and lock", "Sichtbarkeit und Sperre"), "eye", |menu| {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/🦀️.rs	2026-12-25 05:05:29
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/🦀️.rs	2026-12-25 05:05:29
+@@ -45,6 +45,9 @@
+             semio_os_store_engine_bundle::BatchCommitMetadataStep::Blocked=>Ok(ArtifactStoreOneItemPreparationStep::Blocked),
+             semio_os_store_engine_bundle::BatchCommitMetadataStep::Progress(ownership)=>Ok(ArtifactStoreOneItemPreparationStep::Progress(checkpoint,ownership)),
+             semio_os_store_engine_bundle::BatchCommitMetadataStep::Ready=>{
++                if stage.diagnostics.worst_level().is_some()&&semio_os_store_one_item_publication::diagnostics::policy_rejection(self.log.merge_policy,stage.diagnostics.original_messages()).is_some(){
++                    return Err(format!("app.command.rejected: {}",stage.diagnostics.original_messages().iter().map(|message|message.message.to_string()).collect::<Vec<_>>().join("; ")));
++                }
+                 let capacity=size_of::<semio_os_store_durable_group_wire::lifted_durable_group::StagedRootRetirement<P,Mu>>();let release=size_of::<Edit<Mu>>();publication.group_preparation.as_mut().unwrap().metadata.demand=capacity;
+                 if grant.maximum_capacity_bytes<capacity||grant.maximum_release_bytes<release{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)}
+                 let ownership=semio_os_store_engine_stage::lifted_durable_group::stage_prebuilt_batch_root(self,publication,grant)?;let metadata=&mut publication.group_preparation.as_mut().unwrap().metadata;metadata.phase=12;metadata.completed=metadata.completed.saturating_add(1);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/📦️owner/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/📦️owner/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/📦️owner/🦀️.rs	2026-12-25 05:05:29
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/📦️owner/🦀️.rs	2026-12-25 05:05:29
+@@ -30,7 +30,11 @@
+ 
+ /// 🚫️ The typed refusal of a member publication; the shell words it by its code.
+ fn publication_refused(message: impl Into<String>) -> Fault {
+-    Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.publication.refused"), message)
++    let message = message.into();
++    match message.split_once("app.command.rejected: ") {
++        Some((_, reasons)) => Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("app.command.rejected"), reasons.to_string()),
++        None => Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.publication.refused"), message),
++    }
+ }
+ 
+ #[doc(hidden)]

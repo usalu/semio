@@ -1,6 +1,7 @@
 /** 🖋️ Draws a three.js shot, sectioned or whole, as layered SVG: merged fills and cut faces below cleaned line chains. */
 import * as THREE from "three";
 import type { IconRenderLights, IconRenderRequest } from "@semio-tech/ui-styling";
+import { ICON_RENDER_DEFAULT_LIGHTS } from "@semio-tech/ui-styling";
 import { FacetPainter, sunPositionFromAzimuthElevation, type Paint } from "./🎨️paint/🟦️.ts";
 import { LayerTable } from "./🗂️layers/🟦️.ts";
 import { bakeModel, collectPrimitives, type DrawingModel } from "./🧊️model/🟦️.ts";
@@ -77,7 +78,8 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
     const layers = new LayerTable(primitives.map((primitive) => primitive.layer), drawing.layerMappings, lineScale);
     for (const edge of brep?.payload.edges ?? []) layers.place(edge.layer ?? "");
     const textures = (filled || section) && !drawing.fillColor ? await textureMeans(primitives, slices) : [];
-    const view: View = { model, primitives, layers, textures, camera, width, height, drawing, painter: new FacetPainter(request.lights, sunDirection(request.lights), drawing), brep, section, slices };
+    const lights = request.lights ?? ICON_RENDER_DEFAULT_LIGHTS;
+    const view: View = { model, primitives, layers, textures, camera, width, height, drawing, painter: new FacetPainter(lights, sunDirection(lights), drawing), brep, section, slices };
     const faces = await viewFaces(view);
     const outlined = drawing.outlineLines === true;
     const blank = drawing.background !== false ? (background(request.background)?.color ?? "#ffffff") : "#ffffff";

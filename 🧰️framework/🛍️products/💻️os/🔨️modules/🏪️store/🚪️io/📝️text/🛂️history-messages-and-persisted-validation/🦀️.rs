@@ -356,8 +356,8 @@ where
 /// 🎯️ Encodes the binary payloads of one edit's forward operations. The `.spr` `crate::os_spr::HistoryLog` is the
 /// AUTHORITATIVE persisted form: explicit meta, cursor and these payloads. Inverses are derived by replaying the
 /// forwards and are never persisted.
-pub async fn history_op_payloads<'a, Mutation: OpBinary + 'a>(mutations: impl IntoIterator<Item = &'a Mutation>) -> Result<Vec<semio_os_spr::OpPayload>, VcsError> {
-    let mut payloads = Vec::new();
+pub async fn history_op_payloads<'a, Mutation: OpBinary + 'a>(mutations: impl IntoIterator<Item = &'a Mutation>) -> Result<semio_os_spr::HistoryOps, VcsError> {
+    let mut payloads = semio_os_spr::HistoryOps::new();
     for op in mutations {
         let binary = op.encode_op().map_err(|error| VcsError::Serialize(error.to_string()))?;
         payloads.push(semio_os_spr::OpPayload { text: None, binary: Some(binary) });
@@ -382,7 +382,7 @@ pub async fn history_edit_from_edit<Mutation: OpBinary>(edit: &Edit<Mutation>, m
         verb: edit.verb.clone(),
         line: edit.line.clone(),
         ops: history_op_payloads(&edit.forwards).await?,
-        inverse: Vec::new(),
+        inverse: Default::default(),
         meta: if edit.mutation_meta.is_empty() {
             if messages.is_empty() {
                 None

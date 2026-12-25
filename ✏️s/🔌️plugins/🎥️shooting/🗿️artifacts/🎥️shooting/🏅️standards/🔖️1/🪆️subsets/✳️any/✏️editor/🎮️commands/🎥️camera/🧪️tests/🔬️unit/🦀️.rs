@@ -85,3 +85,35 @@ async fn a_viewport_gesture_keeps_the_chosen_projection() {
     let camera = &snapshot.saved_cameras.iter().find(|entry| Some(&entry.id) == shot.camera_id.as_ref()).unwrap().camera;
     assert_eq!((camera.position, camera.projection.as_deref()), ([1.0, 2.0, 3.0], Some("orthographic")));
 }
+
+/// 📸️ LAW: a view the scene frames itself is taken as a fitted shot, a perspective view the user posed is taken exactly.
+#[semio_framework_async_macros::async_test]
+async fn use_current_view_follows_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️current-view/🔣️.json")).unwrap();
+    for case in fixture["rules"].as_array().unwrap() {
+        let mut app = shooting_app().await;
+        dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: case["view"].as_str().unwrap().into() })).await;
+        if case["posed"].as_bool().unwrap() {
+            dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() } })).await;
+        }
+        dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
+        let snapshot = app.snapshot().expect("snapshot");
+        assert_eq!(crate::active_shot(&snapshot).unwrap().auto_fit, case["autoFit"].as_bool(), "{case}");
+    }
+}
+
+/// 🧭️ LAW: a standard view changes the camera and leaves the fit revision, so the host frames the new camera and never
+/// the previous one.
+#[semio_framework_async_macros::async_test]
+async fn a_standard_view_reframes_through_the_camera_alone() {
+    use crate::editor::shooting::unit_tests::context::world_scene;
+    let mut app = shooting_app().await;
+    let mut seen = Vec::new();
+    for view in ["top", "bottom", "front", "back", "left", "right", "isometric", "perspective"] {
+        dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: view.into() })).await;
+        let scene = world_scene(&mut app).await;
+        let fit: serde_json::Value = serde_json::from_str(scene.fit_json.as_deref().expect("fit")).expect("fit json");
+        seen.push((scene.camera_json.clone(), fit["revision"].clone()));
+    }
+    assert!(seen.windows(2).all(|pair| pair[0].0 != pair[1].0 && pair[0].1 == pair[1].1), "{seen:?}");
+}

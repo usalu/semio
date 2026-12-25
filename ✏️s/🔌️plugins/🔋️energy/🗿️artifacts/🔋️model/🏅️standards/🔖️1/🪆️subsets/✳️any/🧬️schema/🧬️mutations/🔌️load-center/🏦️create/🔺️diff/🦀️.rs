@@ -19,6 +19,11 @@ pub fn diff(payload: &super::CreateElectricalLoadCenter, base: &EnergyModelSnaps
     if let Some(missing) = payload.battery_ids.iter().find(|candidate| !base.model.battery_storage.iter().any(|row| row.id == **candidate)) {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Battery {} does not exist.", missing.0), [missing.0.to_string()]);
     }
+    if payload.generator_ids.iter().enumerate().any(|(rank, id)| payload.generator_ids[..rank].contains(id))
+        || payload.pv_ids.iter().enumerate().any(|(rank, id)| payload.pv_ids[..rank].contains(id))
+        || payload.battery_ids.iter().enumerate().any(|(rank, id)| payload.battery_ids[..rank].contains(id)) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Electrical load center {}: a member must not be listed twice.", payload.id.0), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { electrical_load_centers: Rows::inserting(payload.index as usize, crate::model::ElectricalLoadCenter { id: payload.id, name: payload.name.clone(), generator_ids: payload.generator_ids.clone(), pv_ids: payload.pv_ids.clone(), battery_ids: payload.battery_ids.clone() }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

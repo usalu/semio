@@ -1,9 +1,9 @@
 {
   "title": "Repair Semio Os Store Durable Group Tests Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-os-store-durable-group-tests` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0050 method `close_step` has 2 parameters but the declaration in trait `semio_os_store_testing_prelude::ErasedSnapshotRetirement::close_step` has 3 (🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/📦️packages/🦀️rust/../../../🔬️unit/📔️fake-journal-and-map-assembly-fixtures/🦀️.rs:101). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-store-durable-group-commit -p semio-os-store-durable-group-testing -p semio-os-store-durable-group-tests -p semio-os-store-member-open-store -p semio-os-store-member-open -p semio-os-store-member-open-tests -p semio-os-store-testing-doubles -p semio-os-store-testing-fixtures -p semio-os-store-testing-prelude -p semio-os-store-tests-05 -p semio-os-store-tests-02 -p semio-os-store-tests-03 -p semio-os-store-tests-04 -p semio-os-store-tests-07 -p semio-os-store-tests-06 -p semio-os-store-tests-08 -p semio-os-store-tests-09 -p semio-os-store-tests-10 -p semio-os-store-tests-01 -p semio-os-store-original-batch-abort-tests -p semio-os-store-space-schema -p semio-os-store-snapshot-clone -p semio-os-store-cursor -p semio-os-store-test-support`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
-  "summary": "`semio-os-store-durable-group-tests` compiles its tests check again at revision tree-20261213T1200 (fleet compile health).",
+  "summary": "`semio-os-store-durable-group-tests` compiles its tests check again at revision health-rest-stage-20261225T080302-32d3a9 (fleet compile health).",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2827"
   },
@@ -63,6 +63,20 @@
       "client": "claude-code",
       "checkpoint": "fc3819f4fcdd1faa4973d001ba5c1bd93b6db80f",
       "prompt": "`semio-os-store-durable-group-tests` broke its tests check again at revision tree-20261223T0000: couldn't find file `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/../🔬️unit/🔁️recovery-over-history-laws/🦀️.rs` (🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/../🔬️unit/🦀️.rs:39). The first errors are in first-errors.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-25 11:59:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-os-store-durable-group-tests` compiles its tests check again at revision health-rest-stage-20261225T080302-32d3a9 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-DURABLE-GROUP-TESTS-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

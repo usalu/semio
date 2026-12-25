@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "a created row that arrives with a later paint", "steps": [{ "selected": [], "painted": [] }, { "selected": ["new"], "painted": [] }, { "painted": ["new"] }, { "painted": ["new"] }], "scrolled": ["new"] },
+    { "name": "a row mounted again by scrolling stays where the reader is", "steps": [{ "selected": ["a"], "painted": ["a"] }, { "painted": [] }, { "painted": ["a"] }, { "selected": ["a"], "painted": ["a"] }], "scrolled": ["a"] },
+    { "name": "the reader moving first keeps the view", "steps": [{ "selected": ["a"], "painted": [] }, { "cancel": true, "painted": ["a"] }], "scrolled": [] },
+    { "name": "an undone selection reveals nothing", "steps": [{ "selected": ["a"], "painted": [] }, { "selected": [], "painted": [] }, { "painted": ["b"] }], "scrolled": [] }
+  ]
+}

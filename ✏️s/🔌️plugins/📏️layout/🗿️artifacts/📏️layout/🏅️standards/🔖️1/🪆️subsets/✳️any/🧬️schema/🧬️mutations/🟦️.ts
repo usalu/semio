@@ -1,6 +1,6 @@
 /** 🧬️ Canonical externally tagged semantic commands over the owned Layout model. */
 import type { Binary64, Binary32 } from "@semio-tech/framework/value/ieee754";
-import type { LayoutBounds, LayoutRect, PageMargins, PageColumns, Layer, Frame, FrameRect, FrameText, FrameImage, PageOverride, Page, TextStyleRun, TextStory, ImageLink } from "../🟦️.ts";
+import type { LayoutBounds, LayoutRect, PageMargins, PageColumns, Layer, Frame, FrameRect, FrameText, FrameImage, PageOverride, Page, FrameGroup, TextStyleRun, TextStory, ImageLink } from "../🟦️.ts";
 export type { LayoutBounds, LayoutRect, PageMargins, PageColumns, Layer, Frame, FrameRect, FrameText, FrameImage, PageOverride, Page, TextStyleRun, TextStory, ImageLink };
 
 //#region 🔖️Leaves
@@ -167,6 +167,13 @@ export interface UpdateParagraphStyle {
   leading: Binary64;
   tracking: Binary64;
   alignment: string;
+  spaceBefore?: Binary64;
+  spaceAfter?: Binary64;
+  firstLineIndent?: Binary64;
+  leftIndent?: Binary64;
+  rightIndent?: Binary64;
+  listKind?: string;
+  listMarker?: string;
 }
 
 export interface UpdateCardFrame {
@@ -185,6 +192,7 @@ export interface UpdateTextFrame {
   insetY: Binary64;
   insetWidth: Binary64;
   insetHeight: Binary64;
+  verticalAlign?: string;
 }
 
 export interface UpdateLayer {
@@ -262,6 +270,17 @@ export interface CreateLayer {
   name: string;
   index: number | null;
 }
+
+/** 🧺️ `group-frames`: encloses frames of one page in a new group inside `parentId`. */
+export interface GroupFrames { pageId: string; id: string; name: string; parentId: string | null; targets: string[] }
+/** 🪓️ `ungroup-frames`: dissolves one group into its enclosing group. */
+export interface UngroupFrames { pageId: string; id: string }
+/** 🔖️ `rename-group`: names one group. */
+export interface RenameGroup { pageId: string; id: string; name: string }
+/** 🧷️ `add-group-frames`: adds ungrouped frames to one group. */
+export interface AddGroupFrames { pageId: string; id: string; targets: string[] }
+/** 🧱️ `set-page-groups`: replaces the groups of one page, authored only as an inverse. */
+export interface SetPageGroups { pageId: string; groups: FrameGroup[] }
 
 /** 🗑️ `delete-layer`: removes one empty layer of a page. */
 export interface DeleteLayer {
@@ -357,6 +376,11 @@ export type LayoutMutation =
   | { UpdateTextFrame: UpdateTextFrame }
   | { UpdateCardFrame: UpdateCardFrame }
   | { DeleteLayer: DeleteLayer }
+  | { GroupFrames: GroupFrames }
+  | { UngroupFrames: UngroupFrames }
+  | { RenameGroup: RenameGroup }
+  | { SetPageGroups: SetPageGroups }
+  | { AddGroupFrames: AddGroupFrames }
   | { UpdateLayer: UpdateLayer }
   | { CreateCharacterStyle: CreateCharacterStyle }
   | { DeleteCharacterStyle: DeleteCharacterStyle }

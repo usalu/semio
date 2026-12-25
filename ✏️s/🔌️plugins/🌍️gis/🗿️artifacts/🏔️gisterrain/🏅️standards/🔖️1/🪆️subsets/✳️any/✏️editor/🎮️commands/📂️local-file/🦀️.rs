@@ -16,6 +16,7 @@ pub(crate) const FILE_ACTIONS: [&str; 2] = [import_elevation::FILE_ACTION, geojs
 pub(crate) fn command_wire_maximum(command: &Gis3dCommand) -> usize {
     match command {
         Gis3dCommand::ImportElevationGridFile(_) | Gis3dCommand::ImportGeoJsonFile(_) => MAX_WIRE_BYTES,
+        Gis3dCommand::ImportTerrainFile(_) => super::media::MAX_WIRE_BYTES,
         _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
     }
 }

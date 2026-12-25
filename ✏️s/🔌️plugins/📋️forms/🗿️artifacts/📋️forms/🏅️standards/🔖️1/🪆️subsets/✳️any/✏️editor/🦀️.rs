@@ -5,14 +5,15 @@
 pub use semio_s_artifact_forms_forms_questions::editor::forms::questions;
 
 use crate::editor::forms::commands::{
-    add_question, add_question_option, add_step, add_vector_field, drop_question_kind, export_snapshot, move_question, move_step, patch_question_options, patch_questions, patch_step, patch_vector_field, remove_question,
+    add_question, add_question_option, add_step, add_vector_field, drop_question_kind, export_snapshot, open_shared_link, move_question, move_step, patch_question_options, patch_questions, patch_step, patch_vector_field, remove_question,
     remove_question_option, remove_step, remove_vector_field, set_active_example, set_contributions, set_spec_json, update_form,
 };
+use crate::editor::forms::commands::{clipboard, duplicate_blocks, duplicate_step, move_blocks, patch_form, remove_blocks, rename_block, rename_step_title, search_outline, select_all_blocks, select_range, show_rows};
 use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_step, previous_step, reset_try, set_try_value, set_try_value_step, set_try_values, submit};
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
 use crate::editor::forms::modes::{blueprint, fill, responses};
-use crate::editor::forms::commands::{export_responses, discard_response};
-use crate::editor::forms::commands::{export_table, import_table_file, import_table_request};
+use crate::editor::forms::commands::{export_responses, discard_response, show_responses, import_form, apply_import, cancel_import};
+use crate::editor::forms::commands::{export_table, import_table_file, import_table_request, open_fill};
 use crate::editor::forms::modes::blueprint::windows::{builder, try_wizard as try_window};
 use crate::editor::forms::panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel};
 use crate::editor::forms::terminology::{forms_play_labels, FormsLabels};
@@ -87,8 +88,8 @@ fn forms_fields_topology(spec: &FormsSnapshot) -> DomainTopology {
     for step in forms_steps(spec) {
         let step_id = crate::schema::forms_play_step_tree_id(&step.id);
         ordered.push(TopologyNode { id: step_id.clone(), granularity: FORMS_INTERACTION_GRANULARITY_SECTION.into(), parent: None });
-        for question in step.blocks {
-            ordered.push(TopologyNode { id: question.id, granularity: FORMS_INTERACTION_GRANULARITY_FIELD.into(), parent: Some(step_id.clone()) });
+        for question in &step.blocks {
+            ordered.push(TopologyNode { id: question.id.clone(), granularity: FORMS_INTERACTION_GRANULARITY_FIELD.into(), parent: Some(step_id.clone()) });
         }
     }
     DomainTopology { ordered }
@@ -119,8 +120,8 @@ semio_plugin::app_commands! {
     /// appending is safe, reordering is a wire-format break.**
     pub enum FormsCommand for FormsSnapshot, FormMutation, FormsConfig, FormsConfigMutation {
         "setTryValue" as "try-value" => set_try_value::SetTryValue,
-        "setTryValues" as "try-values" => set_try_values::SetTryValues,
-        "resetTry" as "reset-try" => reset_try::ResetTry,
+        "setTryValues" as "try-values" => @retained set_try_values::SetTryValues,
+        "resetTry" as "reset-try" => @retained reset_try::ResetTry,
         "previousStep" as "previous-step" => previous_step::PreviousStep,
         "nextStep" as "next-step" => next_step::NextStep,
         "submit" as "submit" => submit::Submit,
@@ -149,7 +150,24 @@ semio_plugin::app_commands! {
         "discardResponse" as "discard-response" => discard_response::DiscardResponse,
         "exportTable" as "export-table" => export_table::ExportTable,
         "importTableRequest" as "import-table-request" => import_table_request::ImportTableRequest,
+        "openFill" as "open-fill" => open_fill::OpenFill,
         "importTableFile" as "import-table-file" => import_table_file::ImportTableFile,
+        "openSharedLink" as "open-shared-link" => open_shared_link::OpenSharedLink,
+        "showResponses" as "show-responses" => show_responses::ShowResponses,
+        "importForm" as "import-form" => import_form::ImportForm,
+        "applyImport" as "apply-import" => apply_import::ApplyImport,
+        "cancelImport" as "cancel-import" => cancel_import::CancelImport,
+        "patchForm" as "patch-form" => patch_form::PatchForm,
+        "renameBlock" as "rename-block" => rename_block::RenameBlock,
+        "renameStep" as "rename-step" => rename_step_title::RenameStepTitle,
+        "removeBlocks" as "remove-blocks" => remove_blocks::RemoveBlocks,
+        "moveBlocks" as "move-blocks" => move_blocks::MoveBlocks,
+        "duplicateBlocks" as "duplicate-blocks" => duplicate_blocks::DuplicateBlocks,
+        "duplicateStep" as "duplicate-step" => duplicate_step::DuplicateStep,
+        "showRows" as "show-rows" => show_rows::ShowRows,
+        "selectRange" as "select-range" => select_range::SelectRange,
+        "selectAllBlocks" as "select-all-blocks" => select_all_blocks::SelectAllBlocks,
+        "searchOutline" as "search-outline" => search_outline::SearchOutline,
     }
 }
 

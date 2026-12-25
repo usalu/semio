@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/transient/mutation/set-gesture/schema.json",
+  "title": "SetGesture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "held",
+    "measure"
+  ],
+  "properties": {
+    "held": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "measure": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

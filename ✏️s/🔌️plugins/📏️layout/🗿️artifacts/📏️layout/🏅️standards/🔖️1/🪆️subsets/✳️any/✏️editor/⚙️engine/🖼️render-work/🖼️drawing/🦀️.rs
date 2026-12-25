@@ -102,7 +102,7 @@ impl LayoutRenderWork{
  }
  fn drawing_fragment(&self)->Result<Option<canvas::CanvasFragment>,ValueError>{let piece=self.drawing_piece.ok_or_else(invalid)?;match self.phase{
   12=>{let affine=match piece{LiveDrawingPiece::Path{index}=>self.owners.drawing.path(index).map_err(|_|invalid())?.info.affine,LiveDrawingPiece::Glyph{affine,..}=>affine,_=>return Err(invalid())};canvas::path_start(self.drawing_id,affine).map(Some).map_err(|_|invalid())},
-  13=>{let segment=match piece{LiveDrawingPiece::Path{index}=>self.owners.drawing.path(index).map_err(|_|invalid())?.segments.get(self.drawing_segment),LiveDrawingPiece::Glyph{label,glyph,..}=>self.owners.drawing.segment(label,glyph,self.drawing_segment).map_err(|_|invalid())?,_=>return Err(invalid())};segment.map(|value|canvas::segment(value,self.drawing_segment>0).map_err(|_|invalid())).transpose()},
+  13=>{let segment=match piece{LiveDrawingPiece::Path{index}=>self.owners.drawing.path(index).map_err(|_|invalid())?.segments.get(self.drawing_segment).cloned(),LiveDrawingPiece::Glyph{label,glyph,..}=>self.owners.drawing.segment(label,glyph,self.drawing_segment).map_err(|_|invalid())?,_=>return Err(invalid())};segment.map(|value|canvas::segment(&value,self.drawing_segment>0).map_err(|_|invalid())).transpose()},
   14=>{let paint=match piece{LiveDrawingPiece::Path{index}=>self.owners.drawing.path(index).map_err(|_|invalid())?.info.paint,LiveDrawingPiece::Glyph{paint,..}=>paint,_=>return Err(invalid())};canvas::path_end(paint).map(Some).map_err(|_|invalid())},
   15=>{let LiveDrawingPiece::Image{rect,affine}=piece else{return Err(invalid());};canvas::image_start(self.drawing_id,affine,rect).map(Some).map_err(|_|invalid())},
   _=>Err(invalid())}}

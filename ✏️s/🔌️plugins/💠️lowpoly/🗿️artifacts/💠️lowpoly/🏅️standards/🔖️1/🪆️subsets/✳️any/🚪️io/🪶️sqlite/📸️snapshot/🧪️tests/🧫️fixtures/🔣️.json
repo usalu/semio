@@ -45,6 +45,21 @@
   "pixels": "AAF/gP8=",
   "editedText": "independent SQL edit 世界",
   "longOctets": 1024,
+  "groups": [
+    {
+      "id": "group 世界",
+      "name": "🧱 Gruppe",
+      "members": [
+        "same",
+        ""
+      ]
+    },
+    {
+      "id": "",
+      "name": "",
+      "members": []
+    }
+  ],
   "controlledNative": {
     "text": "世界 🧱",
     "repeat": 40000,

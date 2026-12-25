@@ -35,6 +35,11 @@ type TextOverlayActions {
   input: String!
   commit: String!
   cancel: String!
+  chords: [TextOverlayChord!]
+}
+type TextOverlayChord {
+  key: String!
+  action: String!
 }
 type TextOverlayEvent {
   action: String!

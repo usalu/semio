@@ -59,15 +59,20 @@ export function requireCell(cells: Readonly<Record<string, LayeredCell>>, id: st
   return cell;
 }
 
+/** 🔗️ The first part of a location hash; `&` parts after it, such as a launch link, belong to others. */
+export function hashAnchor(): string {
+  return window.location.hash.replace(/^#/, "").split("&")[0]!;
+}
+
 /** 🔗️ The pane a location hash names, if any. */
 export function hashPaneId(ids: readonly string[]): string | null {
-  const raw = window.location.hash.replace(/^#/, "");
+  const raw = hashAnchor();
   return ids.includes(raw) ? raw : null;
 }
 
 /** 🪞️ Mirrors the opened pane into the hash with `replaceState` (no history entries); a hash naming no pane, such as a skip link, is left alone. */
 export function syncHash(opened: string | null, ids: readonly string[]): void {
-  const current = window.location.hash.replace(/^#/, "");
+  const current = hashAnchor();
   if (opened === null ? !ids.includes(current) : current === opened) return;
   window.history.replaceState(window.history.state, "", opened === null ? window.location.pathname + window.location.search : `#${opened}`);
 }

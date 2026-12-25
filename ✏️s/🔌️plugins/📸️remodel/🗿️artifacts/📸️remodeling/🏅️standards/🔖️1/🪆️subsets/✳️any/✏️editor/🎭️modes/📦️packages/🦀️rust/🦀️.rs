@@ -33,6 +33,12 @@ pub mod editor {
                         pub mod config;
                         #[path = "."]
                         pub mod options {
+                            #[path = "../../🧊️model/🪟️windows/🧊️model/☑️options/📷️cameras/🦀️.rs"]
+                            pub mod cameras;
+                            #[path = "../../🧊️model/🪟️windows/🧊️model/☑️options/🎯️point-colours/🦀️.rs"]
+                            pub mod point_colours;
+                            #[path = "../../🧊️model/🪟️windows/🧊️model/☑️options/🎨️display/🦀️.rs"]
+                            pub mod display;
                             #[path = "../../🧊️model/🪟️windows/🧊️model/☑️options/👁️layers/🦀️.rs"]
                             pub mod layers;
                         }
@@ -42,6 +48,8 @@ pub mod editor {
                 pub mod tools {
                     #[path = "../../🧊️model/🛠️tools/🏗️reconstruction/🦀️.rs"]
                     pub mod reconstruction;
+                    #[path = "../../🧊️model/🛠️tools/✂️mesh-edit/🦀️.rs"]
+                    pub mod mesh_edit;
                 }
             }
             #[path = "."]
@@ -56,6 +64,8 @@ pub mod editor {
                         #[path = "../../📷️capture/🪟️windows/🖼️frames/🦀️.rs"]
                         mod component;
                         pub use component::*;
+                        #[path = "../../📷️capture/🪟️windows/🖼️frames/🔎️inspection/🦀️.rs"]
+                        pub mod inspection;
                         #[path = "../../📷️capture/🪟️windows/🖼️frames/🎚️config/🦀️.rs"]
                         pub mod config;
                     }

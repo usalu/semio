@@ -7,6 +7,9 @@ use semio_s_trinity_port_graph_rewriting::{Diagnostic, DiagnosticCode, Explanati
 
 /// 🩺️ One diagnostic as a sentence about its element.
 pub fn diagnostic_words(diagnostic: &Diagnostic, locale: Locale) -> String {
+    if let (DiagnosticCode::UnboundParameter, Some(name)) = (diagnostic.code, &diagnostic.element) {
+        return Message::DiagnosticParameter.fill(locale, &[name]);
+    }
     let message = match diagnostic.code {
         DiagnosticCode::DuplicateId | DiagnosticCode::DuplicateVariable | DiagnosticCode::DuplicatePort => Message::DiagnosticDuplicate,
         DiagnosticCode::UnknownElement | DiagnosticCode::UnknownNode | DiagnosticCode::UnknownPort => Message::DiagnosticUnknown,
@@ -43,7 +46,10 @@ pub fn miss_words(explanation: &Explanation, locale: Locale) -> String {
 /// 🏁️ The outcome of a finished run.
 pub fn outcome_words(result: &PreviewResult, outcome: &Outcome, limits: (u32, u32, u32), locale: Locale) -> String {
     let steps = result.steps.len().to_string();
+    let once = result.steps.len() == 1;
     match outcome {
+        Outcome::Converged if once => Message::ConvergedOnce.text(locale).to_owned(),
+        Outcome::Completed if once => Message::CompletedOnce.text(locale).to_owned(),
         Outcome::Converged => Message::Converged.fill(locale, &[&steps]),
         Outcome::Completed => Message::Completed.fill(locale, &[&steps]),
         Outcome::StepLimit => Message::StepLimit.fill(locale, &[&limits.0.to_string()]),
@@ -86,6 +92,7 @@ pub fn match_words(preview: &PreviewStore, locale: Locale) -> String {
         _ if count == 0 && !shown.settled() => Message::Searching.text(locale).to_owned(),
         _ if count == 0 => shown.explanation.as_ref().map_or_else(|| Message::NoMatch.text(locale).to_owned(), |explanation| miss_words(explanation, locale)),
         Some(index) => Message::MatchCount.fill(locale, &[&(index + 1).to_string(), &count.to_string()]),
+        None if count == 1 => Message::OneMatch.text(locale).to_owned(),
         None => Message::AllMatches.fill(locale, &[&count.to_string()]),
     }
 }

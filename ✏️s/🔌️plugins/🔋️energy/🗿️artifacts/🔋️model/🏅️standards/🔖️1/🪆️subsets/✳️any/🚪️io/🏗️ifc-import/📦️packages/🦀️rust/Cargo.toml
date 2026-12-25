@@ -17,6 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 pack = { workspace = true }
+semio-s-artifact-bim-model-examples = { workspace = true }
 semio-s-artifact-bim-model-ifc-2 = { workspace = true }
 semio-s-artifact-bim-model-tests-5 = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }

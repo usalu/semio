@@ -115,3 +115,39 @@ async fn missing_position_attribute_is_a_hard_error() {
     let err = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&gltf)).expect_err("missing POSITION must error");
     assert!(format!("{err:?}").contains("POSITION"), "got {err:?}");
 }
+
+/// 🔢️ The numbers after the tag of one fixture line.
+fn numbers<T: std::str::FromStr>(line: &str) -> Vec<T> {
+    line.split_whitespace().skip(1).filter_map(|word| word.parse().ok()).collect()
+}
+
+fn scene_graph() -> GltfSnapshot {
+    semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(include_bytes!("../🧩️fixtures/🌳️scene-graph/🧊️.gltf")).expect("fixture")
+}
+
+#[semio_framework_async_macros::async_test]
+async fn scene_graph_places_instances_like_the_shared_fixture() {
+    let semio = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&scene_graph())).expect("deserialize");
+    let expected = include_str!("../🧩️fixtures/🌳️scene-graph/🗽️.obj");
+    let lines = |tag: &'static str| expected.lines().filter(move |line| line.split_whitespace().next() == Some(tag));
+    let primitives: Vec<_> = semio.meshes.iter().flat_map(|mesh| &mesh.primitives).collect();
+    assert_eq!(semio.meshes.len(), lines("o").count());
+    assert_eq!(semio.meshes.iter().map(|mesh| mesh.id.as_str()).collect::<std::collections::BTreeSet<_>>().len(), semio.meshes.len());
+    for (tag, points) in [("v", primitives.iter().flat_map(|primitive| &primitive.positions).collect::<Vec<_>>()), ("vn", primitives.iter().flat_map(|primitive| &primitive.normals).collect::<Vec<_>>())] {
+        assert_eq!(points.len(), lines(tag).count());
+        for (point, line) in points.iter().zip(lines(tag)) {
+            let want = numbers::<f64>(line);
+            assert!([point.x, point.y, point.z].iter().zip(&want).all(|(a, b)| (a - b).abs() < 1e-5), "{tag} {point:?} != {want:?}");
+        }
+    }
+    let faces: Vec<u32> = primitives.iter().enumerate().flat_map(|(part, primitive)| primitive.indices.iter().map(move |index| index + 3 * part as u32 + 1)).collect();
+    assert_eq!(faces, lines("f").flat_map(numbers::<u32>).collect::<Vec<_>>());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_node_cycle_is_refused() {
+    let mut gltf = scene_graph();
+    gltf.document.nodes[1].children = vec![0];
+    let err = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&gltf)).expect_err("a cycle must error");
+    assert!(format!("{err:?}").contains("cycle"), "got {err:?}");
+}

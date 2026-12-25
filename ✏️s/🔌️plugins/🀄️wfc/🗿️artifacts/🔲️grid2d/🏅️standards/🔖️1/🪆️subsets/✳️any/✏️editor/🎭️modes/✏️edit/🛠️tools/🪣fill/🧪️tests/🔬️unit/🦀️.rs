@@ -348,9 +348,9 @@ fn only_an_admitted_completion_tick_can_publish_a_cached_solve() {
         let port = ToolRunJobPort::default();
         let mut job = Grid2dFillRunJob::new(identity(), "preview-1", Arc::new(pipes::document()), None, port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
-        let (settled, committed) = job.settle_for_laws(false, Some(payload));
-        assert_eq!(settled, expected);
-        assert_eq!(committed, expected);
+        assert_eq!(job.settle_for_laws(false, Some(payload)), expected);
+        assert!(!port.has_effects(), "nothing is stored before the final tick is delivered");
+        assert_eq!(expected && (0..4096).any(|_| { drive_once(&mut job, &mut driver, 64); port.has_effects() }), expected);
         assert_eq!(port.has_effects(), expected, "a failed tick must not enqueue a completed cache");
         close(&mut job, &mut driver);
     }
@@ -378,6 +378,7 @@ fn completed_source_identity_survives_the_effect_bridge_and_current_revision_fen
         let mut job = Grid2dFillRunJob::new(original, "preview-1", document.clone(), None, port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
         job.settle_for_laws(false, Some(payload.clone()));
+        assert!((0..4096).any(|_| { drive_once(&mut job, &mut driver, 64); port.has_effects() }));
         let Some(semio_framework::kernel::Effect::DispatchAction { action, mut args, .. }) = port.pop_effect() else { panic!("completion dispatches its cache") };
         assert!(!port.has_effects(), "one completion publishes one effect");
         let command = <Grid2dEditor as ArtifactEditor>::command_from_action(&action, &mut args, &mut None).expect("owned effect bridges");
@@ -536,12 +537,12 @@ fn a_run_out_of_backtracks_keeps_its_partial_result() {
             tick.payload.as_deref().and_then(Grid2dFillPayload::decode).filter(|payload| payload.done)
         })
         .expect("the run finishes");
-    close(&mut job, &mut driver);
     assert_eq!(danger.len(), 1, "one danger step names why");
     assert!(!last.contradiction, "a search that gave up is no contradiction");
     let kept: Vec<(u32, u32, String)> = (0..3).map(|x| (x, 2, "c".to_string())).collect();
     assert!(kept.iter().all(|cell| last.assignments().contains(cell)), "{:?}", last.assignments());
-    assert!(port.has_effects(), "the partial result is stored");
+    assert!((0..4096).any(|_| { drive_once(&mut job, &mut driver, 64); port.has_effects() }), "the partial result is stored");
+    close(&mut job, &mut driver);
     let situation = crate::editor::grid2d::hand::Situation { run: Some(last), revision: Some([7; 32]), ..Default::default() };
     let emit = crate::editor::grid2d::hand::keep(&snapshot, &situation, "seed").expect("Keep Preview takes the partial result");
     assert!(emit.transaction.is_some(), "one undo step");

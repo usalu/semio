@@ -124,7 +124,8 @@ pub fn rule_from_selection(rule: &Rule, graph: &SemioGraphSnapshot, selected: &[
         return Vec::new();
     }
     let mut work: Vec<RewriteRuleMutation> = rule.parameters.iter().map(|parameter| remove_parameter_spec::remove_parameter_spec::<RewriteRuleMutation>(parameter.name.clone())).collect();
-    work.extend(rule.condition.is_some().then(|| edit_condition::edit_condition::<RewriteRuleMutation>(None)));
+    work.extend(rule.condition.is_some().then(|| edit_condition::edit_condition::<RewriteRuleMutation>(None, None)));
+    work.extend(rule.groups.iter().map(|group| edit_condition::edit_condition::<RewriteRuleMutation>(Some(group.name.clone()), None)));
     work.extend(rule.nodes.iter().map(|node| delete_rule_node::delete_rule_node::<RewriteRuleMutation>(node.var.clone())));
     let origin = picked.iter().fold((f64::INFINITY, f64::INFINITY), |(x, y), node| (x.min(node.position.x), y.min(node.position.y)));
     let mut next = Rule::default();
@@ -139,8 +140,9 @@ pub fn rule_from_selection(rule: &Rule, graph: &SemioGraphSnapshot, selected: &[
                 SemioGraphPortKind::Out => RulePortDirection::Out,
                 SemioGraphPortKind::InOut => RulePortDirection::Undirected,
             }),
+            ..RulePort::default()
         });
-        let drawn = RuleNode { var: var.clone(), kind: (!node.kind.is_empty()).then(|| node.kind.clone()), role: RuleRole::Preserve, group: None, ensure: false, ports: ports.collect() };
+        let drawn = RuleNode { var: var.clone(), kind: (!node.kind.is_empty()).then(|| node.kind.clone()), new_kind: None, role: RuleRole::Preserve, group: None, ensure: false, ports: ports.collect() };
         crate::standards::v1::subsets::any::schema::rule::put_keyed(&mut next.nodes, drawn.clone());
         work.push(create_rule_node::create_rule_node::<RewriteRuleMutation>(drawn));
         work.push(change_rule_layout_point::change_rule_layout_point::<RewriteRuleMutation>(var.clone(), LayoutPoint { x: node.position.x - origin.0, y: node.position.y - origin.1 }));
@@ -149,7 +151,7 @@ pub fn rule_from_selection(rule: &Rule, graph: &SemioGraphSnapshot, selected: &[
     for edge in &graph.edges {
         let (Some(source), Some(target)) = (variables.get(edge.source.value.as_str()), variables.get(edge.target.value.as_str())) else { continue };
         let var = fresh_variable(&next, "e");
-        let drawn = RuleEdge { var, kind: (!edge.kind.is_empty()).then(|| edge.kind.clone()), role: RuleRole::Preserve, group: None, ensure: false, directed: true, source: RuleEndpoint { node: source.clone(), port: edge.source_port.clone() }, target: RuleEndpoint { node: target.clone(), port: edge.target_port.clone() } };
+        let drawn = RuleEdge { var, kind: (!edge.kind.is_empty()).then(|| edge.kind.clone()), new_kind: None, role: RuleRole::Preserve, group: None, ensure: false, directed: true, source: RuleEndpoint { node: source.clone(), port: edge.source_port.clone() }, target: RuleEndpoint { node: target.clone(), port: edge.target_port.clone() } };
         crate::standards::v1::subsets::any::schema::rule::put_keyed(&mut next.edges, drawn.clone());
         work.push(create_rule_edge::create_rule_edge::<RewriteRuleMutation>(drawn));
     }

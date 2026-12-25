@@ -2,8 +2,15 @@
 //! bridges; a format that cannot hold part of the document names what it leaves out.
 
 use super::*;
+use std::borrow::Cow;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
 use semio_s_artifact_remodel_remodeling_schema::standards::v1::subsets::any::schema::{REMODELING_EXPORT_STDIO_KINDS, REMODELING_IMPORT_STDIO_KINDS};
 use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
+
+/// 📏️ Largest model file read; its data URL stays inside one retained import.
+pub const REMODELING_MODEL_FILE_MAXIMUM_BYTES: usize = 40 << 20;
+/// 🔺️ Largest vertex count and triangle count of an imported mesh.
+pub const REMODELING_MODEL_MAXIMUM_ELEMENTS: usize = if REMODELING_IMPORT_MESH_VERTICES < REMODELING_IMPORT_MESH_TRIANGLES { REMODELING_IMPORT_MESH_VERTICES } else { REMODELING_IMPORT_MESH_TRIANGLES };
 
 /// 🧰️ How a format carries the document.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +101,9 @@ pub enum ExchangeError {
     Format(String),
     Empty(String),
     Codec(String),
+    NoGeometry,
+    TooLarge,
+    TooMany,
 }
 
 impl std::fmt::Display for ExchangeError {
@@ -102,6 +112,9 @@ impl std::fmt::Display for ExchangeError {
             Self::Format(detail) => write!(formatter, "unsupported format: {detail}"),
             Self::Empty(detail) => write!(formatter, "nothing to exchange: {detail}"),
             Self::Codec(detail) => formatter.write_str(detail),
+            Self::NoGeometry => formatter.write_str("the file holds no triangles or points"),
+            Self::TooLarge => write!(formatter, "the file is larger than {} MiB", REMODELING_MODEL_FILE_MAXIMUM_BYTES >> 20),
+            Self::TooMany => write!(formatter, "the model has more than {REMODELING_MODEL_MAXIMUM_ELEMENTS} vertices or triangles"),
         }
     }
 }
@@ -208,6 +221,265 @@ pub struct Imported {
     pub skipped: Vec<(String, usize)>,
 }
 
+fn codec(reason: &str) -> ExchangeError {
+    ExchangeError::Codec(reason.to_string())
+}
+
+/// 🔺️ The bytes of an STL file as its decoder reads them: ASCII text made readable, or the binary records alone.
+fn plain_stl(bytes: &[u8]) -> Result<Cow<'_, [u8]>, ExchangeError> {
+    let declared = bytes.get(80..84).and_then(|count| <[u8; 4]>::try_from(count).ok()).map(|count| u32::from_le_bytes(count) as usize);
+    let exact = declared.and_then(|count| count.checked_mul(50)?.checked_add(84));
+    if bytes.trim_ascii_start().starts_with(b"solid") && !bytes.contains(&0) && exact != Some(bytes.len()) {
+        let text = String::from_utf8_lossy(bytes.trim_ascii_start()).into_owned();
+        if !text.contains("endsolid") {
+            return Err(codec("the STL file is truncated"));
+        }
+        return Ok(Cow::Owned(text.into_bytes()));
+    }
+    let (Some(count), Some(length)) = (declared, exact) else { return Err(codec("the STL file is truncated")) };
+    if count > REMODELING_MODEL_MAXIMUM_ELEMENTS {
+        return Err(ExchangeError::TooMany);
+    }
+    bytes.get(..length).map(Cow::Borrowed).ok_or_else(|| codec("the STL file declares more triangles than it holds"))
+}
+
+/// 🗽️ OBJ text without object and group lines, which the merged surface does not keep: faces outside a named
+/// object would be lost and many group names multiply memory. Names in other encodings become replacement marks.
+fn plain_obj(bytes: &[u8]) -> Result<Cow<'_, [u8]>, ExchangeError> {
+    let source = String::from_utf8_lossy(bytes);
+    let mut text = String::with_capacity(source.len());
+    let mut triangles = 0usize;
+    for line in source.lines() {
+        match line.split_whitespace().next() {
+            Some("o" | "g") => continue,
+            Some("f") => triangles = triangles.saturating_add(line.split_whitespace().count().saturating_sub(3)),
+            _ => {}
+        }
+        if triangles > REMODELING_MODEL_MAXIMUM_ELEMENTS / 3 {
+            return Err(ExchangeError::TooMany);
+        }
+        text.push_str(line);
+        text.push('\n');
+    }
+    Ok(Cow::Owned(text.into_bytes()))
+}
+
+/// 📏️ Width, height and depth of the mesh result in the units of the file it came from.
+pub fn model_size(scene: &RemodelingSnapshot) -> String {
+    let positions = scene_mesh_data(scene).map(|mesh| mesh.positions).unwrap_or_default();
+    let (mut low, mut high) = ([f32::MAX; 3], [f32::MIN; 3]);
+    for point in positions.chunks_exact(3) {
+        for axis in 0..3 {
+            low[axis] = low[axis].min(point[axis]);
+            high[axis] = high[axis].max(point[axis]);
+        }
+    }
+    let [x, y, z]: [f32; 3] = std::array::from_fn(|axis| (high[axis] - low[axis]).max(0.0));
+    format!("{x:.3} × {y:.3} × {z:.3}")
+}
+
+fn ply_width(kind: &str) -> Option<usize> {
+    match kind {
+        "char" | "int8" | "uchar" | "uint8" => Some(1),
+        "short" | "int16" | "ushort" | "uint16" => Some(2),
+        "int" | "int32" | "uint" | "uint32" | "float" | "float32" => Some(4),
+        "double" | "float64" => Some(8),
+        _ => None,
+    }
+}
+
+/// 🧱️ One declared PLY property: the width of its list count when it is a list, and the width of one value.
+struct PlyColumn {
+    count: Option<(usize, bool)>,
+    width: usize,
+}
+
+fn guard_ply(bytes: &[u8]) -> Result<(), ExchangeError> {
+    let truncated = || codec("the PLY file declares more data than it holds");
+    let marker = b"end_header";
+    let at = bytes.windows(marker.len()).position(|window| window == marker).ok_or_else(|| codec("the PLY header does not end"))?;
+    let body_start = at + bytes[at..].iter().position(|&byte| byte == b'\n').ok_or_else(truncated)? + 1;
+    let header = std::str::from_utf8(&bytes[..body_start]).map_err(|_| codec("the PLY header is not text"))?;
+    let body = &bytes[body_start..];
+    let (mut ascii, mut big) = (false, false);
+    let mut elements: Vec<(usize, Vec<PlyColumn>)> = Vec::new();
+    let mut faces = 0usize;
+    for line in header.lines().map(str::trim) {
+        if let Some(rest) = line.strip_prefix("format ") {
+            ascii = rest.trim_start().starts_with("ascii");
+            big = rest.trim_start().starts_with("binary_big_endian");
+        } else if let Some(rest) = line.strip_prefix("element ") {
+            let count = rest.split_whitespace().nth(1).and_then(|count| count.parse::<usize>().ok()).ok_or_else(|| codec("a PLY element has no count"))?;
+            if rest.split_whitespace().next() == Some("face") {
+                faces = count;
+            }
+            if count > body.len() || elements.len() == 8 {
+                return Err(truncated());
+            }
+            elements.push((count, Vec::new()));
+        } else if let Some(rest) = line.strip_prefix("property ") {
+            let words: Vec<&str> = rest.split_whitespace().collect();
+            let column = match words.as_slice() {
+                ["list", count, value, ..] => PlyColumn { count: Some((ply_width(count).filter(|_| !count.starts_with("float") && *count != "double").ok_or_else(|| codec("a PLY list count is not an integer"))?, !count.starts_with('u'))), width: ply_width(value).ok_or_else(|| codec("unknown PLY property type"))? },
+                [kind, ..] => PlyColumn { count: None, width: ply_width(kind).ok_or_else(|| codec("unknown PLY property type"))? },
+                [] => return Err(codec("an empty PLY property")),
+            };
+            let (_, columns) = elements.last_mut().ok_or_else(|| codec("a PLY property precedes its element"))?;
+            if columns.len() == 32 {
+                return Err(codec("a PLY element has too many properties"));
+            }
+            columns.push(column);
+        }
+    }
+    if faces > 0 && elements.iter().any(|(count, _)| *count > REMODELING_MODEL_MAXIMUM_ELEMENTS) {
+        return Err(ExchangeError::TooMany);
+    }
+    let mut tokens = if ascii { std::str::from_utf8(body).map_err(|_| codec("the PLY body is not text"))?.split_whitespace() } else { "".split_whitespace() };
+    let mut offset = 0usize;
+    for (count, columns) in &elements {
+        if columns.is_empty() && *count > 0 {
+            return Err(codec("a PLY element has no properties"));
+        }
+        for _ in 0..*count {
+            for column in columns {
+                if ascii {
+                    let token = tokens.next().ok_or_else(truncated)?;
+                    if column.count.is_some() {
+                        let items = token.parse::<usize>().ok().filter(|items| *items <= body.len()).ok_or_else(truncated)?;
+                        for _ in 0..items {
+                            tokens.next().ok_or_else(truncated)?;
+                        }
+                    }
+                    continue;
+                }
+                let items = match column.count {
+                    Some((width, signed)) => {
+                        let raw = body.get(offset..offset + width).ok_or_else(truncated)?;
+                        offset += width;
+                        let value = (0..width).fold(0u64, |value, index| (value << 8) | u64::from(raw[if big { index } else { width - 1 - index }]));
+                        if signed && value >> (8 * width - 1) != 0 {
+                            return Err(codec("a PLY list count is negative"));
+                        }
+                        value as usize
+                    }
+                    None => 1,
+                };
+                offset = items.checked_mul(column.width).and_then(|length| offset.checked_add(length)).filter(|end| *end <= body.len()).ok_or_else(truncated)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn guard_gltf(bytes: &[u8]) -> Result<(), ExchangeError> {
+    let gltf = if bytes.starts_with(b"glTF") { decode_glb(bytes) } else { parse_gltf_document(bytes) }.map_err(ExchangeError::Codec)?;
+    let document = &gltf.document;
+    if document.images.len() > 64 {
+        return Err(codec("the glTF file has more than 64 images"));
+    }
+    if document.extensions_required.iter().any(|name| name.contains("draco") || name.contains("meshopt")) {
+        return Err(codec("the glTF geometry is compressed (Draco or meshopt); export it without compression"));
+    }
+    let far = |offset: usize| offset > REMODELING_MODEL_FILE_MAXIMUM_BYTES;
+    if document.buffer_views.iter().any(|view| far(view.byte_offset) || view.byte_stride.is_some_and(|stride| stride > 252)) || document.accessors.iter().any(|accessor| far(accessor.byte_offset) || accessor.sparse.as_ref().is_some_and(|sparse| far(sparse.indices.byte_offset) || far(sparse.values.byte_offset))) {
+        return Err(codec("a glTF accessor points outside its buffer"));
+    }
+    let limit = 3 * REMODELING_MODEL_MAXIMUM_ELEMENTS;
+    let (mut vertices, mut corners, mut primitives) = (0usize, 0usize, 0usize);
+    for primitive in document.meshes.iter().flat_map(|mesh| &mesh.primitives) {
+        primitives += 1;
+        let position = primitive.attributes.iter().find(|(name, _)| name == "POSITION").map(|(_, index)| *index);
+        for index in primitive.attributes.iter().map(|(_, index)| *index).chain(primitive.indices) {
+            let accessor = document.accessors.get(index).ok_or_else(|| codec("a glTF accessor is missing"))?;
+            if accessor.count > limit || accessor.sparse.as_ref().is_some_and(|sparse| sparse.count > limit) {
+                return Err(ExchangeError::TooMany);
+            }
+            if Some(index) == position {
+                vertices = vertices.saturating_add(accessor.count);
+            }
+            if Some(index) == primitive.indices {
+                corners = corners.saturating_add(accessor.count);
+            }
+        }
+        if vertices > REMODELING_MODEL_MAXIMUM_ELEMENTS || corners > limit || primitives > 4_096 {
+            return Err(ExchangeError::TooMany);
+        }
+    }
+    Ok(())
+}
+
+/// 🛡️ Decodes a model file after checking its size and the counts it declares: the mesh, whether it is a surface,
+/// and the entities of the file that have none.
+fn read_mesh(bytes: &[u8], format: SemioMeshFormat) -> Result<(SemioMeshSnapshot, bool, Vec<(String, usize)>), ExchangeError> {
+    if bytes.len() > REMODELING_MODEL_FILE_MAXIMUM_BYTES {
+        return Err(ExchangeError::TooLarge);
+    }
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let plain = match format {
+        SemioMeshFormat::Stl => plain_stl(bytes)?,
+        SemioMeshFormat::Obj => plain_obj(bytes)?,
+        SemioMeshFormat::Ply => {
+            guard_ply(bytes)?;
+            Cow::Borrowed(bytes)
+        }
+        SemioMeshFormat::Gltf => {
+            guard_gltf(bytes)?;
+            Cow::Borrowed(bytes)
+        }
+        _ => Cow::Borrowed(bytes),
+    };
+    let mut semio = semio_s_artifact_stdio_semio_mesh_import::decode_mesh(&plain, format).map_err(ExchangeError::Codec)?;
+    let skipped = match format {
+        SemioMeshFormat::Dxf => {
+            let text = std::str::from_utf8(&plain).map_err(|error| ExchangeError::Codec(error.to_string()))?;
+            semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::dxf::v_r12::any::dxf_skipped_entities(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text).map_err(ExchangeError::Codec)?)
+        }
+        _ => Vec::new(),
+    };
+    for primitive in semio.meshes.iter_mut().flat_map(|mesh| &mut mesh.primitives) {
+        if primitive.positions.iter().any(|point| [point.x, point.y, point.z].iter().any(|value| !(*value as f32).is_finite())) {
+            return Err(codec("the model has coordinates that are not finite numbers"));
+        }
+        if primitive.normals.iter().any(|normal| {
+            let length = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+            !length.is_finite() || length <= 1e-24
+        }) {
+            primitive.normals.clear();
+        }
+        if format == SemioMeshFormat::Ply && primitive.topology == SemioTopology::Triangles && primitive.indices.is_empty() {
+            primitive.topology = SemioTopology::Points;
+        }
+    }
+    let triangular = |topology: &SemioTopology| !matches!(topology, SemioTopology::Points | SemioTopology::Lines | SemioTopology::LineStrip);
+    let surface = semio.meshes.iter().flat_map(|mesh| &mesh.primitives).any(|primitive| triangular(&primitive.topology) && !primitive.positions.is_empty());
+    if !surface {
+        return match semio.meshes.iter().flat_map(|mesh| &mesh.primitives).all(|primitive| primitive.positions.is_empty()) {
+            true => Err(ExchangeError::NoGeometry),
+            false => Ok((semio, false, skipped)),
+        };
+    }
+    for mesh in &mut semio.meshes {
+        mesh.primitives.retain(|primitive| triangular(&primitive.topology));
+    }
+    let (mut vertices, mut triangles) = (0usize, 0usize);
+    for primitive in semio.meshes.iter().flat_map(|mesh| &mesh.primitives) {
+        let corners = if primitive.indices.is_empty() { primitive.positions.len() } else { primitive.indices.len() };
+        vertices = vertices.saturating_add(primitive.positions.len());
+        triangles = triangles.saturating_add(match primitive.topology {
+            SemioTopology::Triangles => corners / 3,
+            SemioTopology::TriangleStrip | SemioTopology::TriangleFan => corners.saturating_sub(2),
+            SemioTopology::Points | SemioTopology::Lines | SemioTopology::LineStrip => 0,
+        });
+    }
+    if triangles == 0 {
+        return Err(ExchangeError::NoGeometry);
+    }
+    if vertices > REMODELING_MODEL_MAXIMUM_ELEMENTS || triangles > REMODELING_MODEL_MAXIMUM_ELEMENTS {
+        return Err(ExchangeError::TooMany);
+    }
+    Ok((semio, true, skipped))
+}
+
 /// 📥️ Reads a picked or dropped file; the name states the format.
 pub fn import_file(name: &str, bytes: &[u8]) -> Result<Imported, ExchangeError> {
     let format = exchange_import_format(name).ok_or_else(|| ExchangeError::Format(name.to_string()))?;
@@ -223,12 +495,7 @@ pub fn import_file(name: &str, bytes: &[u8]) -> Result<Imported, ExchangeError> 
             Ok(document(semio_os_kernel::io::io_mechanism::deserialize_dsl_txt::<RemodelingSnapshot>(&payload).map_err(|error| ExchangeError::Codec(error.cause.message().to_string()))?.value))
         }
         ExchangeCodec::Mesh(codec) => {
-            let semio = semio_s_artifact_stdio_semio_mesh_import::decode_mesh(bytes, codec).map_err(ExchangeError::Codec)?;
-            let surface = semio.meshes.iter().flat_map(|mesh| &mesh.primitives).any(|primitive| !matches!(primitive.topology, SemioTopology::Points | SemioTopology::Lines | SemioTopology::LineStrip) && !primitive.positions.is_empty());
-            let skipped = match codec {
-                SemioMeshFormat::Dxf => semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::dxf::v_r12::any::dxf_skipped_entities(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text()?).map_err(ExchangeError::Codec)?),
-                _ => Vec::new(),
-            };
+            let (semio, surface, skipped) = read_mesh(bytes, codec)?;
             let (kind, scene) = match surface {
                 true => (ImportedKind::Surface, scene_from_semio_mesh(&semio)),
                 false => (ImportedKind::Points, scene_from_semio_cloud(&semio)),

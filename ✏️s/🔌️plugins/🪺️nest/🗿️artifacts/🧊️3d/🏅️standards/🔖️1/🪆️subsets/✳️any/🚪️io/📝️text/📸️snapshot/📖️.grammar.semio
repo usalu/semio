@@ -1,0 +1,10 @@
+dialect grammar
+grammar nest3d.snapshot
+extension nest3d
+start document
+
+document = header *line
+header = "semio" SP "nest.nest3d" OCTET+ NL
+line = keyword SP json NL
+keyword = "rules" / "part" / "container" / "placement"
+json = OCTET+

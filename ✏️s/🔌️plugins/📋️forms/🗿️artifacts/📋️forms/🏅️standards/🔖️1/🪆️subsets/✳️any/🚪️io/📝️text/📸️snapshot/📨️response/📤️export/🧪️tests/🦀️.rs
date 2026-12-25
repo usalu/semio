@@ -20,8 +20,10 @@ fn exports_match_shared_vectors_and_independent_csv() {
         let mut reader = csv::ReaderBuilder::new().has_headers(false).from_reader(body.as_bytes());
         let parsed: Vec<Vec<String>> = reader.records().map(|row| row.unwrap().iter().map(str::to_owned).collect()).collect();
         assert_eq!(parsed, expected, "{}", test["name"]);
+        let mut records = test["responses"].clone();
+        for (record, score) in records.as_array_mut().unwrap().iter_mut().zip(test["scores"].as_array().into_iter().flatten()) { record["score"] = score.clone(); }
         let json: serde_json::Value = serde_json::from_str(&export_responses_json(&definition, &responses)).unwrap();
-        assert_eq!(json, test["responses"], "{}", test["name"]);
+        assert_eq!(json, records, "{}", test["name"]);
         for format in ["json", "csv"] {
             let mut work = ResponseExport::new(format, &definition).unwrap();
             let mut turns = 0;
@@ -32,7 +34,7 @@ fn exports_match_shared_vectors_and_independent_csv() {
             };
             assert!(turns > responses.len(), "work yields between individual responses");
             if format == "csv" { assert_eq!(result, test["csv"].as_str().unwrap()); }
-            else { assert_eq!(serde_json::from_str::<serde_json::Value>(&result).unwrap(), test["responses"]); }
+            else { assert_eq!(serde_json::from_str::<serde_json::Value>(&result).unwrap(), records); }
             assert!(work.is_empty());
             let mut cancelled = ResponseExport::new(format, &definition).unwrap();
             cancelled.advance(&responses);

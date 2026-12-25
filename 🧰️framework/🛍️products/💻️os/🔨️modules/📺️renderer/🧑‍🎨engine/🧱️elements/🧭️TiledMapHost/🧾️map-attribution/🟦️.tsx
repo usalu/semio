@@ -34,7 +34,7 @@ function CreditLink({ credit }: { credit: MapCredit }) {
 export function MapAttribution({ renderMode }: { renderMode: MapRenderMode }) {
   const label = useLabel("ui.map.attribution");
   return (
-    <Surface overlay level="menu" fill="glass" data-glass-chip="" role="group" aria-label={label} className={`absolute right-1 bottom-1 z-10 flex max-w-[calc(100%-0.5rem)] flex-wrap justify-end gap-x-2 px-1.5 py-0.5 text-[0.625rem] text-muted-foreground select-text contrast-more:text-foreground [[data-contrast=more]_&]:text-foreground ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <Surface overlay level="menu" fill="glass" data-glass-chip="" role="group" aria-label={label} className={`absolute right-1 bottom-[calc(var(--window-chrome-bottom-end,0px)+0.25rem)] z-10 flex max-w-[calc(100%-0.5rem)] flex-wrap justify-end gap-x-2 px-1.5 py-0.5 text-[0.625rem] text-muted-foreground select-text contrast-more:text-foreground [[data-contrast=more]_&]:text-foreground ${MAP_CHIP_CONTRAST_CLASS}`}>
       {mapCredits(renderMode).map((credit) => <CreditLink key={"name" in credit ? credit.name : credit.labelKey} credit={credit} />)}
     </Surface>
   );

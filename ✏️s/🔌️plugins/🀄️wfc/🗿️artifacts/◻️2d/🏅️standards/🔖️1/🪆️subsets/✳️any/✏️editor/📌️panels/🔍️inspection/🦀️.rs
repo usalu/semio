@@ -239,7 +239,7 @@ fn pick_slot(slot_id: &str) -> UiAssemblyResult<(ActionId, Option<UiValue>)> {
     ActionFactory::new(WFC_2D_CONTROLLER_ID).action(INTERACTION_SELECT_ACTION_ID, Some(args(entries)?))
 }
 
-fn slot_actions(locale: Locale, ids: &[String]) -> UiAssemblyResult<Vec<BuiltNode>> {
+fn slot_actions(locale: Locale, ids: &[String], shown: bool) -> UiAssemblyResult<Vec<BuiltNode>> {
     [
         ("release", word(locale, "Release", "Freigeben"), "release-slots"),
         ("keep", word(locale, "Keep shown result", "Angezeigtes übernehmen"), "keep-preview"),
@@ -248,6 +248,7 @@ fn slot_actions(locale: Locale, ids: &[String]) -> UiAssemblyResult<Vec<BuiltNod
         ("connected", word(locale, "Select connected", "Verbundene auswählen"), "select-connected"),
     ]
     .into_iter()
+    .filter(|(id, _, _)| shown || *id != "keep")
     .map(|(id, caption, action)| button(&format!("actions.{id}"), caption, action, vec![("ids", list(ids)?)]))
     .collect()
 }
@@ -255,10 +256,17 @@ fn slot_actions(locale: Locale, ids: &[String]) -> UiAssemblyResult<Vec<BuiltNod
 /// 🀄️ One tile as a choice for the selected slots: its weight and look, pin it, let it in or out.
 fn choice(document: &Wfc2dSnapshot, locale: Locale, ids: &[String], tile: &Wfc2dTile, possible: Option<bool>) -> UiAssemblyResult<BuiltNode> {
     let (allowed, next) = toggled_restriction(document, ids, &tile.id);
+    let barring = document.slots.iter().filter(|slot| ids.contains(&slot.id) && slot.excludes(&tile.id)).count();
+    let (sign, meaning) = match (barring, possible) {
+        (0, Some(true)) => ("●", word(locale, "still possible", "noch möglich")),
+        (0, Some(false)) => ("○", word(locale, "ruled out", "ausgeschieden")),
+        (0, None) => ("◌", word(locale, "not listed", "nicht gelistet")),
+        _ => ("✕", word(locale, "excluded", "ausgeschlossen")),
+    };
     let mut children = vec![
+        fact(&format!("tile.{}.standing", tile.id), word(locale, "Standing", "Stand"), format!("{sign} {meaning}"))?,
         fact(&format!("tile.{}.weight", tile.id), word(locale, "Weight", "Gewicht"), format!("{} · {}", tile.weight, crate::editor::wfc2d::panels::artifact::media_text(locale, &tile.media)))?,
     ];
-    let barring = document.slots.iter().filter(|slot| ids.contains(&slot.id) && slot.excludes(&tile.id)).count();
     if barring == 0 {
         children.push(button(&format!("tile.{}.pin", tile.id), word(locale, "Pin to this tile", "An diese Kachel anheften"), "pin-slots", vec![("ids", list(ids)?), ("tileId", text(&tile.id)?)])?);
     } else {
@@ -268,12 +276,6 @@ fn choice(document: &Wfc2dSnapshot, locale: Locale, ids: &[String], tile: &Wfc2d
         let caption = if allowed { word(locale, "Exclude", "Ausschließen") } else { word(locale, "Allow", "Zulassen") };
         children.push(button(&format!("tile.{}.toggle", tile.id), caption, "restrict-slots", vec![("ids", list(ids)?), ("tileIds", list(&next)?)])?);
     }
-    let sign = match (barring, possible) {
-        (0, Some(true)) => "●",
-        (0, Some(false)) => "○",
-        (0, None) => "◌",
-        _ => "✕",
-    };
     group(&format!("tile.{}", tile.id), &format!("{sign} {}", tile_name(document, &tile.id)), children)
 }
 
@@ -326,8 +328,8 @@ fn slots_panel(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, run: Option<&
         }
         panel = panel.section(format!("{ROOT}.slots"), Some(label(format!("{} {}", states.len(), word(locale, "slots", "Slots")))?), true, fixed(rows)?)?;
     }
-    panel = panel.section(format!("{ROOT}.actions"), Some(label(word(locale, "Actions", "Aktionen"))?), true, fixed(slot_actions(locale, ids)?)?)?;
-    panel = panel.window_section(windows, &format!("{ROOT}.tiles"), Some(label(word(locale, "Tiles (● still possible, ○ ruled out, ◌ not listed, ✕ excluded)", "Kacheln (● noch möglich, ○ ausgeschieden, ◌ nicht gelistet, ✕ ausgeschlossen)"))?), true, &document.tiles, |tile| choice(document, locale, ids, tile, if possible.contains(tile.id.as_str()) { Some(true) } else { whole.then_some(false) }))?;
+    panel = panel.section(format!("{ROOT}.actions"), Some(label(word(locale, "Actions", "Aktionen"))?), true, fixed(slot_actions(locale, ids, states.iter().any(|state| state.state == Wfc2dSlotState::Collapsed))?)?)?;
+    panel = panel.window_section(windows, &format!("{ROOT}.tiles"), Some(label(word(locale, "Tiles", "Kacheln"))?), true, &document.tiles, |tile| choice(document, locale, ids, tile, if possible.contains(tile.id.as_str()) { Some(true) } else { whole.then_some(false) }))?;
     if let [state] = states[..] {
         let slot = document.slots.iter().find(|slot| slot.id == state.id).ok_or_else(full)?;
         let mine = if state.candidates.is_empty() { authored_candidates(document, slot) } else { remaining(document, run, state).0 };
@@ -437,12 +439,14 @@ fn summary_panel(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, run: Option
         fact("restricted", word(locale, "Restricted", "Eingeschränkt"), restricted.to_string())?,
         field("seed", word(locale, "Seed", "Startwert"), ui::InputKind::Number, document.seed.to_string(), "change-seed", Vec::new(), "seed")?,
     ];
-    let result = vec![
+    let mut result = vec![
         fact("status", word(locale, "Status", "Status"), status)?,
         fact("decided", word(locale, "Decided", "Festgelegt"), format!("{decided}/{}", document.slots.len()))?,
         button("solve", word(locale, "Solve", "Lösen"), "solve", Vec::new())?,
-        button("keep-all", word(locale, "Keep shown result", "Angezeigtes übernehmen"), "keep-preview", Vec::new())?,
     ];
+    if view.slots.iter().any(|slot| slot.state == Wfc2dSlotState::Collapsed) {
+        result.push(button("keep-all", word(locale, "Keep shown result", "Angezeigtes übernehmen"), "keep-preview", Vec::new())?);
+    }
     PanelTreeBuilder::new(ROOT)?
         .section(format!("{ROOT}.problem"), Some(label(word(locale, "Problem", "Problem"))?), true, fixed(problem)?)?
         .section(format!("{ROOT}.run"), Some(label(word(locale, "Run", "Lauf"))?), true, fixed(result)?)?

@@ -24,7 +24,8 @@
         "set-auxiliary-header",
         "set-revision-history",
         "set-preview",
-        "set-application-history"
+        "set-application-history",
+    "edit-objects"
       ]
     }
   ],
@@ -269,6 +270,26 @@
             "operation": "set-application-history",
             "bridgeVersion": 1,
             "variant": "SetApplicationHistory"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "dwg-ac1018-mutate",
+              "qualifyingKind": "third-party-cli",
+              "oracle": "libredwg-dwg-preamble-cli"
+            }
+          ]
+        },
+    {
+          "id": "edit-objects",
+          "capability": "dwg-ac1018-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "edit-objects",
+            "bridgeVersion": 1,
+            "variant": "EditObjects"
           },
           "oracleRequirements": [
             {

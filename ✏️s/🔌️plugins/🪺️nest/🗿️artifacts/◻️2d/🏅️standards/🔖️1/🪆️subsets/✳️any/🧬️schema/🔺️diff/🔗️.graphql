@@ -1,0 +1,163 @@
+"""The sparse delta of mutations."""
+type Nest2dDiff {
+  rules: Nest2dRules
+  parts: Nest2dPartsDelta!
+  stock: Nest2dStockDelta!
+  placements: Nest2dPlacementsDelta!
+}
+
+"""Row delta over the parts."""
+type Nest2dPartsDelta {
+  removed: [Nest2dPartsRemoval!]!
+  inserted: [Nest2dPartsInsertion!]!
+  moved: [Nest2dPartsRelocation!]!
+  modified: [Nest2dPartsModification!]!
+}
+
+"""Removal of a part row."""
+type Nest2dPartsRemoval {
+  id: String!
+  index: Int!
+}
+
+"""Insertion of a part row."""
+type Nest2dPartsInsertion {
+  index: Int!
+  row: Nest2dPart!
+}
+
+"""Relocation of a part row."""
+type Nest2dPartsRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+
+"""Modification of a part row."""
+type Nest2dPartsModification {
+  id: String!
+  patch: Nest2dPartPatch!
+}
+
+"""Field patch over one part."""
+type Nest2dPartPatch {
+  outline: Nest2dContour
+  holes: [Nest2dContour!]
+  quantity: Int
+  priority: Int
+  value: Float
+  orientation: Nest2dOrientation
+  mirrorable: Boolean
+  allowedStockIds: [String!]
+  label: Nest2dOptionalText
+  grainDegrees: Nest2dOptionalNumber
+  material: Nest2dOptionalText
+  thickness: Nest2dOptionalNumber
+  spacing: Nest2dOptionalNumber
+  group: Nest2dOptionalText
+  minimumGrade: Nest2dOptionalGrade
+}
+
+"""An optional value set or cleared."""
+type Nest2dOptionalText {
+  value: String
+}
+
+"""An optional value set or cleared."""
+type Nest2dOptionalNumber {
+  value: Float
+}
+
+"""An optional value set or cleared."""
+type Nest2dOptionalGrade {
+  value: Int
+}
+
+"""Row delta over the stock."""
+type Nest2dStockDelta {
+  removed: [Nest2dStockRemoval!]!
+  inserted: [Nest2dStockInsertion!]!
+  moved: [Nest2dStockRelocation!]!
+  modified: [Nest2dStockModification!]!
+}
+
+"""Removal of a stock row."""
+type Nest2dStockRemoval {
+  id: String!
+  index: Int!
+}
+
+"""Insertion of a stock row."""
+type Nest2dStockInsertion {
+  index: Int!
+  row: Nest2dStock!
+}
+
+"""Relocation of a stock row."""
+type Nest2dStockRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+
+"""Modification of a stock row."""
+type Nest2dStockModification {
+  id: String!
+  patch: Nest2dStockPatch!
+}
+
+"""Field patch over one stock."""
+type Nest2dStockPatch {
+  outline: Nest2dStockOutline
+  holes: [Nest2dContour!]
+  zones: [Nest2dZone!]
+  quantity: Int
+  cost: Float
+  remnant: Boolean
+  margin: Nest2dMargin
+  label: Nest2dOptionalText
+  material: Nest2dOptionalText
+  thickness: Nest2dOptionalNumber
+  grainDegrees: Nest2dOptionalNumber
+}
+
+"""Row delta over the placements."""
+type Nest2dPlacementsDelta {
+  removed: [Nest2dPlacementsRemoval!]!
+  inserted: [Nest2dPlacementsInsertion!]!
+  moved: [Nest2dPlacementsRelocation!]!
+  modified: [Nest2dPlacementsModification!]!
+}
+
+"""Removal of a placement row."""
+type Nest2dPlacementsRemoval {
+  id: String!
+  index: Int!
+}
+
+"""Insertion of a placement row."""
+type Nest2dPlacementsInsertion {
+  index: Int!
+  row: Nest2dPlacement!
+}
+
+"""Relocation of a placement row."""
+type Nest2dPlacementsRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+
+"""Modification of a placement row."""
+type Nest2dPlacementsModification {
+  id: String!
+  patch: Nest2dPlacementPatch!
+}
+
+"""Field patch over one placement."""
+type Nest2dPlacementPatch {
+  stockId: String
+  stockCopy: Int
+  pose: Nest2dPose
+  pinned: Boolean
+}

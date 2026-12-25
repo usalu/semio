@@ -189,6 +189,9 @@ impl IconExportBatch {
         self.cancel = group.cancel.clone();
         self.cancelled = false;
         self.filename = item.filename;
+        if self.filename.ends_with(".pdf") || item.request.get("delivery").and_then(|delivery| delivery.as_str()) == Some("clipboard") {
+            return self.fail("PDF sheets and clipboard copies need the browser app");
+        }
         let input = match semio_renderer_wgpu_icon_host::icon_export::IconExportAssetInput::from_request(std::sync::Arc::new(super::dsl_value_as_json(&item.request).to_string())) {
             Ok(input) => input,
             Err(fault) => return self.fail(fault),

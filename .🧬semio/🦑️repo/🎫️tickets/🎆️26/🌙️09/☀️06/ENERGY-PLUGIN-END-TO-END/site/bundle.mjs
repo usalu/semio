@@ -1,0 +1,39 @@
+/** 🚢️ The production bundle of the energy editor from a private copy of one sealed source snapshot with its staged component (after BIM's site/build.mjs).
+ * usage: bun bundle.mjs <copy of the snapshot> <output folder>; export the result with play/🔨️modules/🌐️static-site. */
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { snapshotPin } from "../../../../🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/media-route-1222/pin-snapshot.mjs";
+
+const [root, out] = process.argv.slice(2);
+if (!root || !out) throw new Error("usage: bun build.mjs <copy of the snapshot> <output folder>");
+const port = "6106", react = "production";
+Object.assign(process.env, { SEMIO_PLUGIN: "energy", VITE_SEMIO_DEFAULT_EXAMPLE: "demo", SEMIO_RENDERER: "react", SEMIO_VITE_HMR: "0", SEMIO_BUILD_MODE: "prototype", S_OS_PORT: port, NODE_ENV: react, SEMIO_VITE_CACHE_DIRECTORY: join(root, react === "production" ? ".cache/b/p/m/vite-production" : ".cache/b/p/m/vite"), S_DATA_DIR: join(dirname(root), "data") });
+/** 📌️ The dependency links of the copy lead into the live tree, also for what Bun itself loads to read the Vite config; those files are read from the copy, so a half arrived change in the live tree cannot stop the start. */
+const live = decodeURIComponent(new URL("../", import.meta.url).pathname).split("/.🧬semio/")[0];
+Bun.plugin({ name: "snapshot-pin-native", setup(build) {
+  build.onLoad({ filter: /\.tsx?$/ }, ({ path }) => {
+    const inside = path.startsWith(`${live}/`) ? path.slice(live.length + 1) : "";
+    const kept = inside && !/^\.|^node_modules\//u.test(inside) ? join(root, inside) : path;
+    return { contents: readFileSync(existsSync(kept) ? kept : path, "utf8"), loader: path.endsWith("x") ? "tsx" : "ts" };
+  });
+} });
+mkdirSync(process.env.S_DATA_DIR, { recursive: true });
+const require = createRequire(join(root, "package.json"));
+const { build } = await import(pathToFileURL(join(dirname(require.resolve("vite/package.json")), "dist/node/index.js")).href);
+const config = await (await import(pathToFileURL(join(root, "✏️s/🧑‍💻dev/🎭️variants/🔋️energy/🏗️builder/🌐️vite/🟦️.ts")).href)).default({ command: "build", mode: "prototype" });
+/** 🏷️ The owned layout names every file of the repository; files of linked dependencies lie outside the copy and get a hashed name in the same folder. */
+const folder = config.build.assetsDir, owned = (name, other) => (info) => { try { return name(info); } catch { return `${folder}/${other}`; } };
+const named = (output) => ({ ...output, entryFileNames: owned(output.entryFileNames, "[name]-[hash].js"), chunkFileNames: owned(output.chunkFileNames, "[name]-[hash].js"), assetFileNames: owned(output.assetFileNames, "[name]-[hash][extname]") });
+const output = named(config.build.rollupOptions.output);
+/** 🕳️ Engines of other plugins that were never built for this copy: a stand-in that refuses with a clear message, listed at the end. */
+const absent = new Set(), absentEngines = { name: "semio-local:absent-engines", enforce: "pre", load(id) {
+  const file = id.split("?")[0];
+  if (!file.startsWith(join(root, ".cache/b/p/m/browser")) || existsSync(file) || !/\.(?:js|wasm)$/u.test(file)) return null;
+  absent.add(file.slice(root.length + 1));
+  return `const refuse = () => { throw new Error(${JSON.stringify(`This site does not contain the engine ${file.split("/").pop()}`)}); };\nexport default refuse;\n`;
+} };
+await build({ ...config, configFile: false, mode: "prototype", plugins: [absentEngines, snapshotPin(root), ...config.plugins], worker: { ...config.worker, rollupOptions: { output }, plugins: () => [absentEngines, snapshotPin(root), ...config.worker.plugins()] }, build: { ...config.build, rollupOptions: { ...config.build.rollupOptions, output }, outDir: out, emptyOutDir: true, sourcemap: false, minify: "esbuild", reportCompressedSize: false } });
+for (const name of absent) console.log(`[site] stand-in for ${name}`);
+console.log(`[site] built ${out}`);

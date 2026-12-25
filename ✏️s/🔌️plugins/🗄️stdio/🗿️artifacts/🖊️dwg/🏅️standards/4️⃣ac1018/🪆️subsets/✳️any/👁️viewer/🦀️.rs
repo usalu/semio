@@ -1,38 +1,17 @@
-//! 👁️ DWG AC1018 viewer — the read-only counterpart of `✏️editor` for this subset (ticket
-//! 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §2.2). `DwgAc1018Viewer`
-//! implements `ArtifactViewer`, never `ArtifactEditor`/`ArtifactApp` — `ViewerApp<DwgAc1018Viewer>`
-//! (framework SDK) is the sole runtime adapter, so this file can never structurally emit an artifact
-//! or draft mutation. MUST NOT reference the sibling editor module.
+//! 👁️ DWG AC1018 viewer — the AC1024 read-only canvas under the AC1018 dialect. MUST NOT reference the sibling editor module.
 
+use semio_framework_2d_compute::EngineHandles;
+use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
+use semio_plugin::app::InteractionView;
+use semio_plugin::{ArtifactView, ArtifactViewer, ConfigView, Fault, NoConfig, NoConfigMutation, NoPresence, NoPresenceMutation, NoTransient, NoTransientMutation, ViewEmit, Viewer};
+use semio_s_artifact_stdio_dwg_editor::viewer::dwg_ac1024::{self as base, modes::view::windows::main};
 use semio_s_artifact_stdio_dwg_model::standards::v_ac1018::subsets::any::schema::mutations::DwgMutation;
 use semio_s_artifact_stdio_dwg_model::standards::v_ac1018::subsets::any::schema::snapshot::DwgSnapshot;
-use crate::viewer::dwg_ac1018::modes::view;
-use crate::viewer::dwg_ac1018::modes::view::windows::main;
-use semio_plugin::app::InteractionView;
-use semio_plugin::ArtifactView;
-use semio_plugin::ArtifactViewer;
-use semio_plugin::ConfigView;
-use {semio_framework_artifact_reference::Dialect};
-use semio_plugin::Fault;
-use semio_ui_locale::Label;
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
-use semio_plugin::NoPresence;
-use semio_plugin::NoPresenceMutation;
-use semio_plugin::NoTransient;
-use semio_plugin::NoTransientMutation;
-use {semio_framework_artifact_reference::StandardId};
-use {semio_framework_artifact_reference::SubsetId};
-use semio_plugin::ViewEmit;
-use semio_plugin::Viewer;
-use semio_framework_2d_compute::EngineHandles;
 
 //#region 🔖️Dialect
-/// 🪪️ Verified against this artifact's own `📸️snapshot/🦀️.rs`
-/// `impl ArtifactAnalysis for …AnalyzerAnalysis { const DIALECT }` row (read, not guessed) — see
-/// the packet report for the exact grep evidence per subset.
 pub const DWG_AC1018_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1018"), subset: SubsetId::ANY };
 pub const DWG_AC1018_DOCUMENT_SCHEMA: &str = "stdio.dwg";
+const CONTROLLER_ID: &str = "s.stdio.dwg@ac1018/*#viewer";
 //#endregion 🔖️Dialect
 
 //#region 🔖️Command
@@ -71,27 +50,35 @@ impl ArtifactViewer for DwgAc1018Viewer {
     const DIALECT: Dialect = DWG_AC1018_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = DWG_AC1018_DOCUMENT_SCHEMA;
 
-    fn reference_birth()->Option<fn()->Result<DwgSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(DwgSnapshot::default())
-    })}
+    fn reference_birth() -> Option<fn() -> Result<DwgSnapshot, Fault>> {
+        Some(|| Ok(DwgSnapshot::default()))
+    }
+
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(base::topology(doc.snapshot))
+    }
 
     /// 👁️ Structurally read-only: the sole `Noop` variant never carries a config change.
-    fn handle(
-        _command: &Self::Command,
-        _doc: &ArtifactView<'_, Self::Snapshot>,
-        _cfg: &ConfigView<'_, Self::Config>,
-        _interaction: &InteractionView<'_>,
-        _view_state: Option<&semio_plugin::ViewModel>,
-        _engines: &EngineHandles,
-    ) -> Result<ViewEmit<Self::ConfigMutation>, Fault> {
+    fn handle(_command: &Self::Command, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, _view_state: Option<&semio_plugin::ViewModel>, _engines: &EngineHandles) -> Result<ViewEmit<Self::ConfigMutation>, Fault> {
         Ok(ViewEmit::default())
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        match body_key {
-            main::BODY_KEY => main::render(doc.snapshot).map(semio_plugin::built_to_component_tree),
-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
-        }
+        base::render_body(CONTROLLER_ID, body_key, doc.snapshot, 0, &[], &[], &[], view_state)
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        _cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        let handles = |domain: &str| interaction.selection(domain).ids.iter().filter_map(|id| id.parse().ok()).collect::<Vec<u64>>();
+        base::render_body(CONTROLLER_ID, body_key, doc.snapshot, handles(main::SPACE_DOMAIN).first().copied().unwrap_or(0), &handles(main::OBJECT_DOMAIN), &handles(main::HIDDEN_DOMAIN), &base::canvas::peer_selections(interaction, main::OBJECT_DOMAIN), view_state).map(Some).map_err(Into::into)
     }
 }
 //#endregion 🔖️Viewer
@@ -99,7 +86,7 @@ impl ArtifactViewer for DwgAc1018Viewer {
 //#region 🔖️Manifest
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn create_dwg_ac1018_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(DWG_AC1018_DIALECT).document(["stdio", "dwgac1018"]).icon_id("box").mode_def(view::definition()).default_mode_id(view::DWG_AC1018_VIEW_MODE_ID).window_kind_def(main::definition()).default_layout(view::layout()).build_definition()
+    base::viewer_definition(Viewer::builder(DWG_AC1018_DIALECT).document(["stdio", "dwgac1018"]))
 }
 //#endregion 🔖️Manifest
 

@@ -46,6 +46,7 @@ fn overlay_extension() -> super::Arc<dyn super::MapExtension> {
         fill: MapPaletteSlot::PositionFill,
         stroke: MapPaletteSlot::PositionStroke,
         style_fills: vec![MapOverlayStyleFill { style: "accent".into(), fill: MapPaletteSlot::RouteStroke }],
+        cluster: true,
     };
     let toggle = |key: &str, target: MapLayerTarget| MapLayerToggle { key: key.into(), targets: vec![target] };
     let descriptor = super::MapPolicyDescriptor {

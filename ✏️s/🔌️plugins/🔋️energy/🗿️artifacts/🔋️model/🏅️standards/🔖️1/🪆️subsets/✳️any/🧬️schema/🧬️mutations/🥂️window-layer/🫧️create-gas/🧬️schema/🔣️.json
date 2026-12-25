@@ -1,0 +1,189 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/create-gas-material/schema.json",
+  "title": "CreateGasMaterial",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "index",
+    "id",
+    "name",
+    "thicknessM",
+    "gas"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "createGasMaterial"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "group": "order",
+        "order": 5
+      }
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "ID",
+          "de": "ID"
+        },
+        "group": "identity",
+        "order": 10
+      }
+    },
+    "name": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "identity",
+        "order": 15
+      }
+    },
+    "thicknessM": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Thickness",
+          "de": "Dicke"
+        },
+        "group": "thermal",
+        "order": 20,
+        "unit": "m"
+      }
+    },
+    "gas": {
+      "enum": [
+        "Air",
+        "Argon",
+        "Krypton",
+        "Xenon"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Fill gas",
+          "de": "Füllgas"
+        },
+        "group": "thermal",
+        "order": 30,
+        "options": {
+          "Air": {
+            "en": "Air",
+            "de": "Luft"
+          },
+          "Argon": {
+            "en": "Argon",
+            "de": "Argon"
+          },
+          "Krypton": {
+            "en": "Krypton",
+            "de": "Krypton"
+          },
+          "Xenon": {
+            "en": "Xenon",
+            "de": "Xenon"
+          }
+        }
+      }
+    }
+  },
+  "x-semio-energy-row-birth": {
+    "row": "StateGasMaterial",
+    "fields": [
+      {
+        "field": "id",
+        "input": "id",
+        "storage": "fixed"
+      },
+      {
+        "field": "name",
+        "input": "name",
+        "storage": "sealed"
+      },
+      {
+        "field": "thickness_m",
+        "input": "thickness_m",
+        "storage": "fixed"
+      },
+      {
+        "field": "gas",
+        "input": "gas",
+        "storage": "sealed-copy"
+      }
+    ],
+    "recreation": "exact"
+  },
+  "x-semio-energy-operation": {
+    "category": "create-row",
+    "row": "StateGasMaterial",
+    "branchType": "ModelMaterialState",
+    "branch": "materials",
+    "collection": "gas_materials",
+    "key": "id",
+    "inverse": "DeleteGasMaterial",
+    "labels": {
+      "en": "Create gas gap",
+      "de": "Gasfüllung erstellen"
+    },
+    "semantics": {
+      "verb": "create",
+      "entity": "gas-material",
+      "kind": "create-gas-material",
+      "record": "CreatedGasMaterial"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored row violates its declared field bounds."
+      },
+      "duplicate": {
+        "level": "fatal",
+        "code": "mutation.duplicate-id",
+        "message": "An object with this identity already exists."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The authored insertion rank is past the end of the collection."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The creation makes no change."
+      },
+      "reference": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The original referenced entity does not exist."
+      }
+    },
+    "validationBeforeRank": false,
+    "defaultRank": "explicit",
+    "name": "name",
+    "nameValidation": "verbatim",
+    "unique": false
+  }
+}

@@ -116,10 +116,11 @@ impl<P,M> Clone for SemioMemberStoreProducer<P,M> {fn clone(&self)->Self{*self}}
 impl<P,M> SemioMemberStoreProducer<P,M> {pub const fn new()->Self{Self(::std::marker::PhantomData)}}
 
 /// 📏️ The history read limits every semio member declares: one authority for the member groups that expand [`space_members!`](semio_os_kernel::space_members).
-pub const SEMIO_MEMBER_HISTORY_LIMITS: semio_os_kernel::os_store::HistoryReadLimits = semio_os_kernel::os_store::HistoryReadLimits { file_bytes: 67108864, frame_body_bytes: 1048576, records: 8192, maximum_fields: 128, maximum_text_bytes: 1048576, maximum_binary_bytes: 1048576, maximum_json_bytes: 1048576, maximum_json_allocation_bytes: 8388608, maximum_json_items: 65536, maximum_json_depth: 64 };
+/// Every byte and record ceiling is the document archive's, so whatever an edit can be saved as is also read back.
+pub const SEMIO_MEMBER_HISTORY_LIMITS: semio_os_kernel::os_store::HistoryReadLimits = semio_os_kernel::os_store::HistoryReadLimits::DOCUMENT;
 
 /// 📏️ The history allocation ceiling every semio member declares next to [`SEMIO_MEMBER_HISTORY_LIMITS`].
-pub const SEMIO_MEMBER_HISTORY_ALLOCATION_BYTES: usize = 8388608;
+pub const SEMIO_MEMBER_HISTORY_ALLOCATION_BYTES: usize = 2 * semio_os_kernel::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
 
 /// 🌱️ Implements the native default of snapshot types whose omitted field receives their `Default` value; it copies no bytes
 /// beyond the value itself. The crate that owns each type invokes it.
@@ -225,15 +226,13 @@ macro_rules! semio_member_owner {
 }
 
 
-/// 🧩️ Like [`semio_member_owner!`] for a member that is EDITED as a composed child (cad model, brep, document): its store owns the cold mutation-apply preparation, so one-item publication of a child leaf finds its exact retained typed preparation next to the retirement factories, the way the graph and drawing members do.
+/// 🧩️ Like [`semio_member_owner!`] for a member that is EDITED as a composed child (cad model, brep, document): its store owns the cold mutation-apply preparation, so one-item publication of a child leaf finds its exact retained typed preparation next to the retirement factories, the way the graph and drawing members do. Its wire writes the operations as their codec reads them, so an edited past operation verifies.
 #[macro_export]
 macro_rules! semio_prepared_member_owner {
-    (@wire $wire:expr, $mutation:ty) => { $wire };
-    (@wire $wire:expr, $mutation:ty, persisted) => { <$mutation as ::semio_os_kernel::os_store::ArtifactPersistedOperation>::install_persisted_receiving($wire) };
-    ($snapshot:ty, $mutation:ty $(, $persisted:ident)?) => {
-        $crate::semio_prepared_member_owner!($snapshot, $mutation, open = ::semio_os_kernel::os_store::OriginalRecordMemberSnapshotOpen<$snapshot> $(, $persisted)?);
+    ($snapshot:ty, $mutation:ty) => {
+        $crate::semio_prepared_member_owner!($snapshot, $mutation, open = ::semio_os_kernel::os_store::OriginalRecordMemberSnapshotOpen<$snapshot>);
     };
-    ($snapshot:ty, $mutation:ty, open = $open:ty $(, $persisted:ident)?) => {
+    ($snapshot:ty, $mutation:ty, open = $open:ty) => {
         impl ::semio_os_kernel::os_store::document_store_owners::MemberStoreProducer<$snapshot,$mutation> for $crate::SemioMemberStoreProducer<$snapshot,$mutation> {
             type SnapshotOpen = $open;
 
@@ -255,7 +254,7 @@ macro_rules! semio_prepared_member_owner {
                     wire.original_message_birth = canonical.original_message_birth;
                     wire.original_message_admission = canonical.original_message_admission;
                     wire.original_target = canonical.original_target;
-                    owners.operation_wire = $crate::semio_prepared_member_owner!(@wire wire, $mutation $(, $persisted)?);
+                    owners.operation_wire = <$mutation as ::semio_os_kernel::os_store::ArtifactPersistedOperation>::install_persisted_receiving(wire);
                     (owners, progress)
                 })
             }

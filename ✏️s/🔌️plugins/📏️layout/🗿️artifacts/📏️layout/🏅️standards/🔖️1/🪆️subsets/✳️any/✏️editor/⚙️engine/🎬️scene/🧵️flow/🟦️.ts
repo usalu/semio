@@ -4,7 +4,56 @@ export interface FlowRect {x:number;y:number;width:number;height:number}
 export interface FlowBounds extends FlowRect {rotation:number}
 export interface FlowFrame {pageIndex:number;frameIndex:number;parent:boolean;storyIndex:number;next:number|null;columns:number;gutter:number;bounds:FlowBounds;inset:FlowRect}
 /** 📚️ Immutable scalar rows stay with the original paged metadata owner. Length admits all u32 ordinals. */
-export interface FlowFrameSource {readonly length:number;get(index:number):FlowFrame|undefined}
+export interface FlowFrameSource {readonly length:number;get(index:number):FlowFrame|undefined;lineHeight?():number;obstacleCount?(index:number):number;obstacle?(index:number,at:number):FlowObstacle|undefined}
+/** 🚧️ The four corners of a frame text flows around, in the unturned layout space of the text frame. */
+export type FlowObstacle=readonly (readonly [number,number])[];
+export interface WrapPosition {readonly line:number;readonly x:number}
+/** 📏️ The narrowest gap beside an obstacle that takes text, in line heights. */
+const NARROWEST_GAP=3;
+/** ↔️ The horizontal extent of a convex obstacle within the lines from `top` to `bottom`, if it reaches into them. */
+function obstacleSpan(quad:FlowObstacle,top:number,bottom:number):[number,number]|undefined{
+  const low=top+1e-6,high=bottom-1e-6,xs:number[]=[];
+  for(let at=0;at<4;at++){
+    const a=quad[at]!,b=quad[(at+1)%4]!;
+    if(a[1]>low&&a[1]<high)xs.push(a[0]);
+    for(const edge of [low,high])if((a[1]-edge)*(b[1]-edge)<0)xs.push(a[0]+(b[0]-a[0])*(edge-a[1])/(b[1]-a[1]));
+  }
+  const from=Math.min(...xs),to=Math.max(...xs);
+  return from<to?[from,to]:undefined;
+}
+/** 🧩️ The next rectangle of `column` free of obstacles at or after `from`, in reading order; lines nothing reaches into are joined. */
+export function wrapSlot(column:FlowRect,line:number,count:number,obstacle:(at:number)=>FlowObstacle|undefined,from:WrapPosition={line:0,x:0}):{rect:FlowRect;after:WrapPosition}|undefined{
+  const lines=Math.floor(column.height/line+1e-9),left=column.x,right=column.x+column.width;
+  const span=(row:number,at:number)=>{const quad=obstacle(at),found=quad&&obstacleSpan(quad,column.y+row*line,column.y+(row+1)*line);return found&&found[1]>left&&found[0]<right?found:undefined;};
+  const spans=(row:number)=>Array.from({length:count},(_,at)=>span(row,at)).filter((found):found is [number,number]=>found!==undefined);
+  let position=from;
+  while(position.line<lines){
+    const row=position.line,y=column.y+row*line,taken=spans(row);
+    if(!taken.length){
+      let end=row+1;
+      while(end<lines&&!spans(end).length)end++;
+      return{rect:{x:left,y,width:column.width,height:(end-row)*line},after:{line:end,x:left}};
+    }
+    let start=Math.max(position.x,left);
+    while(start<right){
+      const blocked=taken.filter(([a,b])=>a<=start&&b>start).map(([,b])=>b);
+      if(blocked.length){start=Math.max(...blocked);continue;}
+      const end=Math.min(right,...taken.filter(([a])=>a>start).map(([a])=>a));
+      if(end-start>=line*NARROWEST_GAP)return{rect:{x:start,y,width:end-start,height:line},after:{line:row,x:end}};
+      start=end;
+    }
+    position={line:row+1,x:left};
+  }
+  return undefined;
+}
+/** 🧭️ The corners of `obstacle` as the text frame `text` sees them: its turned outline, or for a box wrap the upright box around it, both turned back into the text frame's own space. */
+export function obstacleQuad(obstacle:FlowBounds,contour:boolean,text:FlowBounds):FlowObstacle{
+  const turn=([x,y]:readonly[number,number],cx:number,cy:number,angle:number):[number,number]=>{const sin=Math.sin(angle),cos=Math.cos(angle);return[cx+(x-cx)*cos-(y-cy)*sin,cy+(x-cx)*sin+(y-cy)*cos];};
+  const b=obstacle,corners:[number,number][]=[[b.x,b.y],[b.x+b.width,b.y],[b.x+b.width,b.y+b.height],[b.x,b.y+b.height]];
+  let quad=corners.map(point=>turn(point,b.x+b.width*0.5,b.y+b.height*0.5,b.rotation));
+  if(!contour){const xs=quad.map(([x])=>x),ys=quad.map(([,y])=>y),left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);quad=[[left,top],[right,top],[right,bottom],[left,bottom]];}
+  return quad.map(point=>turn(point,text.x+text.width*0.5,text.y+text.height*0.5,-text.rotation));
+}
 export interface FlowRegion {readonly frame:number;readonly pageIndex:number;readonly frameIndex:number;readonly parent:boolean;readonly storyIndex:number;readonly column:number;readonly start:number;readonly end:number;readonly rect:Readonly<FlowRect>;readonly rotation:number;readonly center:readonly[number,number]}
 export type FlowStep={kind:'progress'|'done'|'overset'|'cancelled'}|{kind:'region';region:FlowRegion};
 export type FlowFrameContext=Pick<FlowFrame,'pageIndex'|'frameIndex'|'parent'|'storyIndex'|'next'|'gutter'>;
@@ -23,10 +72,11 @@ export function flowFrameFromModel(frame:Frame,context:FlowFrameContext):FlowFra
 export class TextFlowCursor {
   private frame:number;private column=0;private columns=0;private nextFrame:number|null=null;private start:number;private entered=false;private visits=0;private story:number|null=null;
   private source:Uint8Array|null=null;private pending:FlowRegion|null=null;private terminal:'done'|'overset'|'cancelled'|null=null;
+  private wrap:WrapPosition={line:0,x:0};private wrapped:WrapPosition|null=null;
   constructor(head:number,start=0){if(!index(head)||!index(start))throw Error('layout.flow.address');this.frame=head;this.start=start;}
   private finish(kind:'done'|'overset'|'cancelled'):FlowStep{this.terminal=kind;this.source=null;this.pending=null;return{kind};}
   private next(next:number|null):FlowStep{
-    this.column=0;this.entered=false;
+    this.column=0;this.wrap={line:0,x:0};this.entered=false;
     if(next===null)return this.finish('overset');
     this.frame=next;return{kind:'progress'};
   }
@@ -47,8 +97,16 @@ export class TextFlowCursor {
     const width=(right-left-frame.gutter*(frame.columns-1))/frame.columns,height=bottom-top;
     if(!Number.isFinite(width)||!Number.isFinite(height))throw Error('layout.flow.geometry');
     if(width<=0||height<=0)return this.next(frame.next);
-    const rect={x:frame.bounds.x+left+this.column*(width+frame.gutter),y:frame.bounds.y+top,width,height},center:[number,number]=[frame.bounds.x+frame.bounds.width*0.5,frame.bounds.y+frame.bounds.height*0.5];
+    let rect:FlowRect={x:frame.bounds.x+left+this.column*(width+frame.gutter),y:frame.bounds.y+top,width,height},center:[number,number]=[frame.bounds.x+frame.bounds.width*0.5,frame.bounds.y+frame.bounds.height*0.5];
     if(![rect.x,rect.y,...center].every(Number.isFinite))throw Error('layout.flow.geometry');
+    const count=frames.obstacleCount?.(this.frame)??0,line=frames.lineHeight?.()??0,obstacle=(at:number)=>frames.obstacle?.(this.frame,at);
+    const column=rect,reaches=line>0&&Array.from({length:count},(_,at)=>obstacle(at)).some(quad=>{const span=quad&&obstacleSpan(quad,column.y,column.y+column.height);return span!==undefined&&span[1]>column.x&&span[0]<column.x+column.width;});
+    this.wrapped=null;
+    if(reaches){
+      const slot=wrapSlot(column,line,count,obstacle,this.wrap);
+      if(!slot){this.columnDone();return{kind:this.terminal??'progress'};}
+      rect=slot.rect;this.wrapped=slot.after;
+    }
     this.pending=Object.freeze({frame:this.frame,pageIndex:frame.pageIndex,frameIndex:frame.frameIndex,parent:frame.parent,storyIndex:frame.storyIndex,column:this.column,start:this.start,end:text.length,rect:Object.freeze(rect),rotation:frame.bounds.rotation,center:Object.freeze(center)});
     return{kind:'region',region:this.pending};
   }
@@ -56,9 +114,9 @@ export class TextFlowCursor {
     if(!this.pending||this.source!==text||!boundary(text,end)||end<this.pending.start||end>this.pending.end)throw Error('layout.flow.feedback');
     const region=this.pending;this.pending=null;this.start=end;
     if(end===text.length){this.finish('done');return;}
-    this.column=region.column+1;
-    if(this.column>=this.columns)this.next(this.nextFrame);
+    if(this.wrapped){this.wrap=this.wrapped;this.wrapped=null;}else this.columnDone();
   }
+  private columnDone():void{this.column+=1;this.wrap={line:0,x:0};if(this.column>=this.columns)this.next(this.nextFrame);}
   cancel():void{if(!this.terminal)this.finish('cancelled');}
   terminalIsEmpty():boolean{return this.terminal!==null&&this.source===null&&this.pending===null;}
 }

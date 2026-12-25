@@ -160,7 +160,7 @@ fn read_only_row(suffix: &str, label: &str, value: impl std::fmt::Display) -> Ui
 
 fn number_row(suffix: &str, label: &str, value: f64, step: f64, action: &str, field_name: &str, id: &str) -> UiAssemblyResult<BuiltNode> {
     let row_id = format!("{ROOT}.{suffix}");
-    let control = ui_id(ui::input(InputKind::Number).value(ui_text(format!("{value}"))?).step(step), format!("{row_id}.input"))?;
+    let control = ui_id(ui::input(InputKind::Number).value(ui_text(format!("{}", (value * 1e6).round() / 1e6))?).step(step), format!("{row_id}.input"))?;
     control_row(&row_id, label, ui_build(bind(control, action, field_name, id)?)?)
 }
 

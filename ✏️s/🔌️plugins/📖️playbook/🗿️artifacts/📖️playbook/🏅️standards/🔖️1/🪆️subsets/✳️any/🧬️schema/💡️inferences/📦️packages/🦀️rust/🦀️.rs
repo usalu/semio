@@ -18,6 +18,8 @@ use semio_framework_artifact_playbook_playbook as playbook;
 pub use crate::playbook::PlaybookBlock;
 pub use crate::playbook::PlaybookBlockOption;
 pub use crate::playbook::PlaybookVectorField;
+pub use crate::playbook::PlaybookBlockRules;
+pub use crate::playbook::PlaybookBlockScore;
 pub use crate::schema::diff::PlaybookStringList;
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;

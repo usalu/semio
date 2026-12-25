@@ -88,11 +88,20 @@ pub(super) fn decode<T: semio_framework_value::FromValue>(action: &str, value: s
     T::from_value(value).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-args"), format!("forms action '{action}' arguments do not decode: {error}")))
 }
 
+/// ⌨️ A long text commit becomes the `text` argument, since a JSON value argument is bounded to one command chunk.
+fn committed(args: Option<&semio_framework_value::DslValue>) -> Option<semio_framework_value::DslValue> {
+    let Some(semio_framework_value::DslValue::Object(entries)) = args else { return None };
+    let text = entries.iter().find(|(key, _)| key == "value").and_then(|(_, value)| crate::answering::committed_text(value))?;
+    let mut entries: Vec<_> = entries.iter().filter(|(key, _)| key != "value").cloned().collect();
+    entries.push(("text".to_string(), semio_framework_value::DslValue::String(text)));
+    Some(semio_framework_value::DslValue::Object(entries))
+}
+
 pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<FormsCommand, Fault> {
     const VALUE_JSON: &[(&str, &str)] = &[("value", "value_json")];
     let plain = || fold(args, &[], &[]);
     Ok(match action {
-        "setTryValue" => FormsCommand::SetTryValue(decode(action, fold(args, &[], VALUE_JSON))?),
+        "setTryValue" => FormsCommand::SetTryValue(decode(action, fold(committed(args).as_ref().or(args), &[], VALUE_JSON))?),
         set_try_value::SET_TRY_VALUE_STEP_ACTION_ID => FormsCommand::SetTryValueStep(decode(action, fold(args, &[], VALUE_JSON))?),
         "setTryValues" => FormsCommand::SetTryValues(decode(action, fold(args, &[], &[("values", "values_json"), ("value", "values_json")]))?),
         "resetTry" => FormsCommand::ResetTry(decode(action, plain())?),
@@ -101,7 +110,18 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "submit" => FormsCommand::Submit(decode(action, plain())?),
         "setContributions" => FormsCommand::SetContributions(decode(action, plain())?),
         "addStep" => FormsCommand::AddStep(decode(action, plain())?),
-        "patchStep" => FormsCommand::PatchStep(decode(action, plain())?),
+        "patchForm" => FormsCommand::PatchForm(decode(action, patch_step::text_value(plain()))?),
+        "renameBlock" => FormsCommand::RenameBlock(decode(action, plain())?),
+        "renameStep" => FormsCommand::RenameStepTitle(decode(action, plain())?),
+        "removeBlocks" => FormsCommand::RemoveBlocks(decode(action, plain())?),
+        "moveBlocks" => FormsCommand::MoveBlocks(decode(action, plain())?),
+        "duplicateBlocks" => FormsCommand::DuplicateBlocks(decode(action, plain())?),
+        "duplicateStep" => FormsCommand::DuplicateStep(decode(action, plain())?),
+        "showRows" => FormsCommand::ShowRows(decode(action, plain())?),
+        "selectRange" => FormsCommand::SelectRange(decode(action, plain())?),
+        "selectAllBlocks" => FormsCommand::SelectAllBlocks(decode(action, plain())?),
+        "searchOutline" => FormsCommand::SearchOutline(decode(action, patch_step::text_value(plain()))?),
+        "patchStep" => FormsCommand::PatchStep(decode(action, patch_step::text_value(plain()))?),
         "removeStep" => FormsCommand::RemoveStep(decode(action, plain())?),
         "moveStep" => FormsCommand::MoveStep(decode(action, plain())?),
         "updateForm" => FormsCommand::UpdateForm(decode(action, fold(args, &[("value", "title")], &[]))?),
@@ -128,10 +148,29 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "setActiveExample" => FormsCommand::SetActiveExample(decode(action, fold(args, &[("id", "example_id"), ("value", "example_id")], &[]))?),
         "exportSnapshot" => FormsCommand::ExportSnapshot(decode(action, plain())?),
         "exportResponses" => FormsCommand::ExportResponses(decode(action, plain())?),
+        "openSharedLink" => FormsCommand::OpenSharedLink(decode(action, plain())?),
         "discardResponse" => FormsCommand::DiscardResponse(decode(action, plain())?),
         "exportTable" => FormsCommand::ExportTable(decode(action, plain())?),
         "importTableRequest" => FormsCommand::ImportTableRequest(decode(action, plain())?),
+        "openFill" => FormsCommand::OpenFill(decode(action, plain())?),
         "importTableFile" => FormsCommand::ImportTableFile(decode(action, fold(args, &[("filename", "name"), ("contents", "payload")], &[]))?),
+        "importForm" => FormsCommand::ImportForm(decode(action, plain())?),
+        "applyImport" => FormsCommand::ApplyImport(decode(action, plain())?),
+        "cancelImport" => FormsCommand::CancelImport(decode(action, plain())?),
+        "showResponses" => {
+            let mut folded = plain();
+            if let semio_framework_value::DslValue::Object(entries) = &mut folded {
+                for (_, value) in entries.iter_mut().filter(|(key, _)| key == "value") {
+                    let scalar = match value {
+                        semio_framework_value::DslValue::Bool(flag) => Some(flag.to_string()),
+                        semio_framework_value::DslValue::Number(number) => number.as_u64().map(|number| number.to_string()),
+                        _ => None,
+                    };
+                    if let Some(scalar) = scalar { *value = semio_framework_value::DslValue::String(scalar); }
+                }
+            }
+            FormsCommand::ShowResponses(decode(action, folded)?)
+        }
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the forms editor has no command for action '{action}'"))),
     })
 }

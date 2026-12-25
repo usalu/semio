@@ -1,0 +1,20 @@
+{
+  "events": [
+    { "action": "addStep", "args": {} },
+    { "action": "removeStep", "args": { "stepId": "one" } },
+    { "action": "moveStep", "args": { "stepId": "one", "index": 1 } },
+    { "action": "addBlock", "args": { "stepId": "one", "kind": "text", "index": 2 } },
+    { "action": "removeBlock", "args": { "stepId": "one", "blockId": "b" } },
+    { "action": "removeBlocks", "args": { "blockIds": ["b", "d"] } },
+    { "action": "removeBlocks", "args": { "selection": true } },
+    { "action": "duplicateBlocks", "args": { "blockIds": ["b"] } },
+    { "action": "duplicateStep", "args": { "stepId": "one" } },
+    { "action": "moveBlocks", "args": { "blockIds": ["b"], "toStepId": "two", "index": 0 } },
+    { "action": "moveBlocks", "args": { "selection": true, "direction": "up" } },
+    { "action": "renameBlock", "args": { "stepId": "one", "blockId": "b", "title": "Better" } },
+    { "action": "renameStep", "args": { "stepId": "one", "title": "About you" } },
+    { "action": "showRows", "args": { "first": 60, "count": 30 } },
+    { "action": "selectRange", "args": { "fromId": "b", "toId": "d" } },
+    { "action": "selectAllBlocks", "args": {} }
+  ]
+}

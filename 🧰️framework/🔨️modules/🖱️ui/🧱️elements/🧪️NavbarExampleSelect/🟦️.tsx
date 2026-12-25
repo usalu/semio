@@ -61,7 +61,7 @@ function NavbarExampleSelect({ id, label, value, commitSequence, options, onValu
     return [{ id: NAVBAR_NO_EXAMPLE_ID, label: noExampleLabel, icon: "eye-off" as IconName }, ...withoutSentinels];
   }, [includeNoExample, options, noExampleLabel]);
   if (resolvedOptions.length === 0) return null;
-  const resolvedValue = !value || value === NAVBAR_NO_EXAMPLE_ID ? NAVBAR_NO_EXAMPLE_ID : value;
+  const resolvedValue = !value || value === NAVBAR_NO_EXAMPLE_ID ? (includeNoExample ? NAVBAR_NO_EXAMPLE_ID : "") : value;
   const selectedOption = resolvedOptions.find((row) => row.id === resolvedValue);
   return (
     <Select id={`${id}.select`} value={resolvedValue} onValueChange={(next) => onValueChange(normalizePlaygroundExampleId(next))}>

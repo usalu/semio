@@ -161,6 +161,22 @@ export function keybindingUnownedTextV1(locale: string, chord: string, label: st
 }
 //#endregion 🗣️UnownedHint
 
+//#region ▶️ToolRunStart
+/** ▶️ The framework's reserved action that starts a tool run; its tool is a required argument. */
+export const TOOL_RUN_START_ACTION_ID_V1 = "toolRunStart";
+
+/** ▶️ The arguments with which a chord starts a tool run: the bound tool, else the active tool, else the mode's only tool that runs.
+ * `null` for every other action, and when the choice between several tools is the user's. */
+export function toolRunStartArgsV1(query: { readonly actionId: string; readonly args: unknown; readonly tools: readonly { readonly id: string; readonly run?: unknown }[]; readonly activeToolId: string | null }): Readonly<Record<string, unknown>> | null {
+  if (query.actionId !== TOOL_RUN_START_ACTION_ID_V1) return null;
+  const args = typeof query.args === "object" && query.args !== null ? (query.args as Record<string, unknown>) : {};
+  if (typeof args.toolId === "string") return args;
+  const runs = query.tools.filter((tool) => tool.run != null);
+  const tool = runs.find((entry) => entry.id === query.activeToolId) ?? (runs.length === 1 ? runs[0] : undefined);
+  return tool ? { ...args, toolId: tool.id } : null;
+}
+//#endregion ▶️ToolRunStart
+
 //#region ⏪️HistoryChords
 /** ⏪️ The chords of the two history verbs when an app declares none of its own (`mod` is ctrl or meta, as everywhere). */
 export const HISTORY_VERB_CHORDS_V1 = { undo: "mod+z", redo: "mod+shift+z,mod+y" } as const;

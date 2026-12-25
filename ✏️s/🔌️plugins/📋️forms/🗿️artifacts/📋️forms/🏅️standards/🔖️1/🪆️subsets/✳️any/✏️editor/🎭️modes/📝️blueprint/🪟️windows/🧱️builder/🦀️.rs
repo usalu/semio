@@ -40,7 +40,7 @@ pub fn definition() -> WindowKindDefinition {
 
 //#region 🔖️Render
 const PREVIEW_OPTIONS: usize = 6;
-const COMMANDS: [&str; 7] = ["renameBlock", "renameStep", "removeBlocks", "moveBlocks", "duplicateBlocks", "duplicateStep", "addBlockAt"];
+const COMMANDS: [&str; 8] = ["renameBlock", "renameStep", "removeBlocks", "moveBlocks", "duplicateBlocks", "duplicateStep", "addBlockAt", "clipboard"];
 
 /// 🖼️ What a question card draws for its answer control.
 fn preview(question: &crate::FormQuestion) -> semio_plugin::BlockListPreview {
@@ -55,6 +55,12 @@ fn preview(question: &crate::FormQuestion) -> semio_plugin::BlockListPreview {
 
 /// 🕹️ Projects the framework-owned selection and the requested rows into the block list; only those rows are built.
 pub fn render(spec: &FormsSnapshot, config: &FormsConfig, view: &semio_plugin::ViewModel, selected: &[String], window: &transient::FormsBuilderWindowTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    render_with_peers(spec, config, view, selected, window, &semio_plugin::app::PeerPresenceRoot::EMPTY)
+}
+
+/// 👥️ [`render`] with a badge on every question another person has selected.
+pub fn render_with_peers(spec: &FormsSnapshot, config: &FormsConfig, view: &semio_plugin::ViewModel, selected: &[String], window: &transient::FormsBuilderWindowTransient, peers: &semio_plugin::app::PeerPresenceRoot) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let watched = crate::answering::selected_by(peers.iter(), crate::editor::forms::support::FORMS_INTERACTION_FIELDS);
     let labels = crate::editor::forms::terminology::forms_play_labels(view);
     let contributions = crate::editor::forms::contributions::parse_contributions(config);
     let palette = crate::editor::forms::contributions::grouped_catalogue(&contributions, view).into_iter()
@@ -68,14 +74,16 @@ pub fn render(spec: &FormsSnapshot, config: &FormsConfig, view: &semio_plugin::V
     let mut steps = Vec::with_capacity(counts.len());
     for (step, (offset, length)) in spec.definition.steps.iter().zip(slices) {
         let step_id = crate::schema::forms_play_step_tree_id(&step.id);
-        if chosen.contains(step_id.as_str()) { selected_ids.push(step.id.clone()); }
+        if chosen.contains(step_id.as_str()) { selected_ids.push(step_id.clone()); }
         if !chosen.is_empty() { selected_count += step.blocks.iter().filter(|question| chosen.contains(question.id.as_str())).count() as u32; }
         let blocks = step.blocks.iter().skip(offset).take(length).map(|question| {
             if chosen.contains(question.id.as_str()) { selected_ids.push(question.id.clone()); }
             semio_plugin::BlockListBlock {
                 id: question.id.clone(), label: question.label.clone(), kind: question.kind.clone(), description: question.description.clone(),
                 required: (question.required == Some(true)).then_some(true),
-                badges: question.condition.is_some().then(|| vec![semio_plugin::BlockListBadge { id: "condition".into(), label: labels.badge_conditional.as_str().to_owned(), icon_id: None }]),
+                badges: Some(question.condition.is_some().then(|| semio_plugin::BlockListBadge { id: "condition".into(), label: labels.badge_conditional.as_str().to_owned(), icon_id: None }).into_iter()
+                    .chain(watched.get(question.id.as_str()).into_iter().flatten().map(|(actor, name)| semio_plugin::BlockListBadge { id: format!("peer:{actor}"), label: (*name).to_owned(), icon_id: Some("user".into()) }))
+                    .collect::<Vec<_>>()).filter(|badges| !badges.is_empty()),
                 preview: Some(preview(question)),
                 target: Some(semio_plugin::BlockListSelectionTarget { granularity: crate::editor::forms::support::FORMS_INTERACTION_GRANULARITY_FIELD.into(), id: question.id.clone() }),
             }
@@ -88,7 +96,7 @@ pub fn render(spec: &FormsSnapshot, config: &FormsConfig, view: &semio_plugin::V
     }
     let scene = semio_plugin::BlockListScene {
         steps, palette,
-        selected_id: selected.first().map(|id| id.strip_prefix("step:").unwrap_or(id).into()),
+        selected_id: selected.first().map(|id| id.as_str().into()),
         dragging_id: None,
         selected_ids: (!selected_ids.is_empty()).then_some(selected_ids),
         commands: Some(COMMANDS.iter().map(|command| (*command).to_owned()).collect()),

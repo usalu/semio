@@ -14,7 +14,7 @@ pub use framing::{Canvas2dFrameCamera, Canvas2dFrameInsets, Canvas2dFraming};
 
 #[path = "../../🔤️text-overlay/🦀️.rs"]
 mod text_overlay;
-pub use text_overlay::{TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayEvent, TextOverlaySession, TextOverlayStyle};
+pub use text_overlay::{TextOverlay, TextOverlayActions, TextOverlayChord, TextOverlayAlign, TextOverlayEscape, TextOverlayEvent, TextOverlaySession, TextOverlayStyle};
 pub use text_overlay::{TextOverlayCaret, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlayStop, text_overlay_caret, text_overlay_line, text_overlay_line_bounds, text_overlay_offset_at, text_overlay_selection, text_overlay_vertical, text_overlay_caret_segment, text_overlay_distance, text_overlay_selection_pieces, text_overlay_carry, text_overlay_lines, TextOverlayCluster};
 #[path = "../../🖼️canvas2d-snapshot/🦀️.rs"]
 mod canvas2d_snapshot;

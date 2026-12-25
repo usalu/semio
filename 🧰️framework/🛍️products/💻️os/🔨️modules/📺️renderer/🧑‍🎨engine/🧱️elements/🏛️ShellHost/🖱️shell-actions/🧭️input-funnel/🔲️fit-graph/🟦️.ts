@@ -1,6 +1,7 @@
 /** 🔲️ The shell-intercepted `fitGraph` action of the input funnel: fits the whole node graph the target window presents and persists the camera through the mounted canvas (the same `nodeGraphViewport` a wheel zoom publishes); a window with no live graph is refused with a polite localized notice.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | the input funnel}; the camera law is `dagFitCamera`, pinned by the language-agnostic `node-graph-fit-action` fixture. */
+import { localizedLabelTextV1 } from "../../../📣️replay-refusal/🟦️.ts";
 import { type ShellLocale } from "@semio-tech/framework";
 import { runNodeGraphFitV1 } from "../../../../🕸️NodeGraph/🎯️fit-graph/🟦️.ts";
 import { type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
@@ -20,7 +21,7 @@ export function surfaceIdsInWindowV1(windowId: string, root: Document | undefine
 
 /** 🗣️ The refusal notice in the interface language, no default language. */
 export function fitGraphNoticeV1(locale: ShellLocale): { readonly text: string; readonly severity: "warning"; readonly code: string } {
-  return { text: locale === "de" ? "In diesem Fenster gibt es keinen Knotengraphen zum Einpassen" : "No node graph to fit in this window", severity: "warning", code: NODE_GRAPH_FIT_REFUSED_CODE_V1 };
+  return { text: localizedLabelTextV1({ en: "No node graph to fit in this window", de: "In diesem Fenster gibt es keinen Knotengraphen zum Einpassen" }, locale), severity: "warning", code: NODE_GRAPH_FIT_REFUSED_CODE_V1 };
 }
 
 /** 🚀️ Fits the first graph surface of the action's window (else the active window) that a mounted canvas answers for. */

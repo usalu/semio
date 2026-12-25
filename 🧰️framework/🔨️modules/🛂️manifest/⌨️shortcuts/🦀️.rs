@@ -11,6 +11,36 @@ use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 
 use super::AppDefinition;
 
+/// 🔎️ The action of an app's own find: an app declares it as a keybinding with the panel tab that holds its search and the
+/// key of the field to focus. A shell that runs it reveals the tab and focuses the field.
+pub const APP_FIND_ACTION_ID: &str = "openAppFind";
+/// 🪪️ The shell's own find control.
+pub const SHELL_FIND_CONTROL_ID: &str = "ui.find.toggle";
+/// ⌨️ The chord the shell's own find moves to while an app declares a find.
+pub const SHELL_FIND_YIELD_KEYS: &str = "mod+shift+f";
+
+/// 🔎️ An app's declared find: its panel tab and the node key of its query field.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppFind {
+    pub panel_tab_id: String,
+    pub field_key: String,
+}
+
+/// 🔎️ The find `binding` declares, `None` for every other binding.
+pub fn app_find(action: &str, args: Option<&DslValue>) -> Option<AppFind> {
+    let text = |name: &str| args?.get(name)?.as_str().map(str::to_owned);
+    (action == APP_FIND_ACTION_ID).then_some(())?;
+    Some(AppFind { panel_tab_id: text("panelTabId")?, field_key: text("fieldKey")? })
+}
+
+/// 🤝️ The user's shell overrides, with the shell's find moved aside while the app declares its own; a user override wins.
+pub fn shell_overrides_for_app(mut overrides: BTreeMap<String, String>, declares_find: bool) -> BTreeMap<String, String> {
+    if declares_find {
+        overrides.entry(SHELL_FIND_CONTROL_ID.to_string()).or_insert_with(|| SHELL_FIND_YIELD_KEYS.to_string());
+    }
+    overrides
+}
+
 /// 🗂️ The heading one row is listed under.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ShortcutTopic {

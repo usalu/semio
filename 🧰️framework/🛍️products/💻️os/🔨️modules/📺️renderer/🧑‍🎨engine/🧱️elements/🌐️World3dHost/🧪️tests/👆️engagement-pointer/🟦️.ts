@@ -1,10 +1,12 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { OrthographicCamera, PerspectiveCamera, Raycaster, Vector2 } from "three";
+import { OrthographicCamera, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
 import Ajv from "ajv";
 import { afterEach, expect, it, vi } from "vitest";
 import schema from "../../🧬️schema/🧭️engagement/🔣️.json";
 import { useActiveUtilityState } from "../../👆️pointer-and-drop/🔶️active-utility/🟦️.ts";
 import { world3dPointerRay } from "../../📐️working-plane/🟦️.ts";
+import { trackWorld3dCameraTarget, type world3dPointerCamera } from "../../🎯️marquee-and-bridges/🟦️.tsx";
+import cameras from "../🧫️fixtures/🎥️engagement-camera.json";
 import gestures from "../🧫️fixtures/engagement-gesture.json";
 import fixture from "../🧫️fixtures/engagement-pointer-order.json";
 
@@ -168,6 +170,72 @@ for (const row of [
     hook.result.current.releaseEngagement(pointer(75));
   });
   expect(events).toEqual(["worldPointerDown", "worldPointerMove", "worldPointerUp"].map((action, at) => [action, row.positions[at], 7, 0.02]));
+});
+
+for (const row of cameras) it(`every pointer event carries the live camera, also after it moved without a setCamera: ${row.id}`, async () => {
+  const sent: [string, { position: number[]; camera: ReturnType<typeof world3dPointerCamera> }][] = [];
+  const camera = row.camera.projection === "orthographic" ? new OrthographicCamera(-1, 1, 1, -1, 0.1, 100) : new PerspectiveCamera(45, 1, 0.1, 100);
+  const controls = { target: new Vector3() };
+  const aim = (pose: typeof row.camera) => {
+    camera.position.fromArray(pose.position);
+    camera.up.fromArray(pose.up);
+    controls.target.fromArray(pose.target);
+    camera.lookAt(controls.target);
+    camera.updateMatrixWorld(true);
+  };
+  const before = { position: [0, 0, 9], target: [0, 0, 0], up: [0, 1, 0], projection: row.camera.projection };
+  aim(before);
+  trackWorld3dCameraTarget(camera, controls);
+  const idle = () => false;
+  const pass = () => ({ kind: "single" });
+  const record = (action: string, args: (typeof sent)[number][1]) => {
+    expect(pointerMessage(args), JSON.stringify(args)).toBe(true);
+    sent.push([action, args]);
+  };
+  const core = {
+    activeUtility: "cut",
+    interaction: { activeUtility: "cut" },
+    cameraRef: { current: camera },
+    cameraState: { position: [7, 7, 7], target: [7, 7, 0] },
+    hostRef: { current: { getBoundingClientRect: () => new DOMRect(0, 0, 100, 100) } },
+    node: { surfaceId: "cad/top" },
+    selection: { engagementSessionActive: true, engagementDrag: true },
+    marqueeStartRef: { current: null },
+    wasMarqueeDragRef: { current: false },
+    instancesRef: { current: [] },
+    meshesRef: { current: [] },
+    gestureRecognizer: { down: pass, move: pass },
+    beginHandleDrag: idle,
+    beginRelocateDrag: idle,
+    updateHandleDrag: idle,
+    updateRelocateDrag: idle,
+    publishWorldPresenceView: idle,
+    dispatch: record,
+    dispatchSettled: (action: string, args: (typeof sent)[number][1]) => {
+      record(action, args);
+      return Promise.resolve();
+    },
+  };
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  const hook = renderHook(() => useActiveUtilityState({ core: core as unknown as Parameters<typeof useActiveUtilityState>[0]["core"] }));
+  const pointer = { pointerId: 1, type: "pointerup", currentTarget: {}, clientX: 50, clientY: 50, button: 0 } as unknown as Parameters<typeof hook.result.current.handlePointerMove>[0];
+  await act(async () => {
+    hook.result.current.handlePointerDown(pointer);
+    aim(row.camera);
+    hook.result.current.handlePointerMove(pointer);
+    hook.result.current.releaseEngagement(pointer);
+  });
+  expect(sent.map(([action, args]) => [action, args.camera])).toEqual([["worldPointerDown", before], ["worldPointerMove", row.camera], ["worldPointerUp", row.camera]]);
+  for (const [action, args] of sent) {
+    const oracle = args.camera.projection === "orthographic" ? new OrthographicCamera(-1, 1, 1, -1, 0.1, 100) : new PerspectiveCamera(45, 1, 0.1, 100);
+    oracle.position.fromArray(args.camera.position);
+    oracle.up.fromArray(args.camera.up);
+    oracle.lookAt(new Vector3().fromArray(args.camera.target));
+    oracle.updateMatrixWorld(true);
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(0, 0), oracle);
+    expect(ray.ray.intersectPlane(new Plane(new Vector3(0, 0, 1), 0), new Vector3())!.distanceTo(new Vector3().fromArray(args.position)), action).toBeLessThan(1e-6);
+  }
 });
 
 it("a press a tool pick claims reaches no gesture", async () => {

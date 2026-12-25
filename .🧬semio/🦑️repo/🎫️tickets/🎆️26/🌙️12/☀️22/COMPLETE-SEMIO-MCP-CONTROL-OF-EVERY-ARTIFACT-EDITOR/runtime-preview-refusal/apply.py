@@ -1,6 +1,6 @@
 """A refused preview is a normal answer: typed error frame, the refused preview retired, the instance kept. apply.py live | apply.py copy."""
 import os,sys,re,subprocess
-ROOT='/Users/ueli/Documents/semio'; BASE=ROOT if sys.argv[1]=='live' else ROOT+'/.cache/native-mcp/src'
+ROOT='/Users/ueli/Documents/semio'; BASE=os.environ.get('APPLY_ROOT') or (ROOT if sys.argv[1]=='live' else ROOT+'/.cache/native-mcp/src')
 P='🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/'; R=P+'⚛️reactor/🏃️runtime/'
 T=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def edit(path,mark,old,new):

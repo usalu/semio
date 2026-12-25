@@ -1,0 +1,109 @@
+{
+  "geometry": {
+    "layers": [{ "handle": 10, "name": "0", "color": 7 }],
+    "modelSpace": 1,
+    "blocks": [
+      { "handle": 1, "name": "*Model_Space", "entities": [100, 101, 102, 103, 104, 105, 106] },
+      { "handle": 2, "name": "LEAF", "base": [1, 1], "entities": [200, 201] },
+      { "handle": 3, "name": "NEST", "base": [0, 0], "entities": [300] }
+    ],
+    "entities": [
+      { "handle": 100, "type": "line", "from": [0, 0], "to": [10, 0] },
+      { "handle": 101, "type": "circle", "center": [20, 5], "radius": 3 },
+      { "handle": 102, "type": "arc", "center": [30, 0], "radius": 4, "start": 0.5235987755982988, "end": 4.1887902047863905 },
+      { "handle": 103, "type": "lwpolyline", "closed": true, "vertices": [[40, 0], [46, 0], [46, 4], [40, 4]], "bulges": [0, 1, 0, -0.5] },
+      { "handle": 104, "type": "ellipse", "center": [60, 2], "major": [4, 3], "ratio": 0.4 },
+      { "handle": 105, "type": "spline", "degree": 3, "knots": [0, 0, 0, 0, 1, 2, 2, 2, 2], "controls": [[70, 0], [72, 6], [76, -3], [79, 5], [82, 0]] },
+      { "handle": 106, "type": "insert", "block": 3, "at": [100, 10], "scale": [2, 2], "rotation": 0.6 },
+      { "handle": 200, "type": "line", "owner": 2, "from": [1, 1], "to": [5, 1] },
+      { "handle": 201, "type": "circle", "owner": 2, "center": [5, 3], "radius": 1 },
+      { "handle": 300, "type": "insert", "owner": 3, "block": 2, "at": [3, 4], "scale": [1.5, 0.5], "rotation": 1.2 }
+    ]
+  },
+  "queries": {
+    "pick": [
+      { "point": [5, 0.2], "tolerance": 0.5, "handle": 100 },
+      { "point": [23.1, 5], "tolerance": 0.3, "handle": 101 },
+      { "point": [20, 5], "tolerance": 0.3, "handle": null },
+      { "point": [26, 0], "tolerance": 0.3, "handle": 102 },
+      { "point": [34, 0], "tolerance": 0.3, "handle": null },
+      { "point": [48, 2], "tolerance": 0.3, "handle": 103 }
+    ],
+    "region": [
+      { "rect": [-1, -1, 11, 1], "crossing": false, "handles": [100] },
+      { "rect": [5, -1, 18, 6], "crossing": false, "handles": [] },
+      { "rect": [5, -1, 18, 6], "crossing": true, "handles": [100, 101] },
+      { "rect": [-10, -10, 90, 20], "crossing": false, "handles": [100, 101, 102, 103, 104, 105] }
+    ],
+    "snap": [
+      { "point": [0.1, 0.1], "tolerance": 0.5, "kinds": ["endpoint", "midpoint", "nearest"], "kind": "endpoint", "at": [0, 0] },
+      { "point": [5.1, 0.1], "tolerance": 0.5, "kinds": ["endpoint", "midpoint", "nearest"], "kind": "midpoint", "at": [5, 0] },
+      { "point": [3, 0.1], "tolerance": 0.5, "kinds": ["endpoint", "nearest"], "kind": "nearest", "at": [3, 0] },
+      { "point": [23.1, 5.1], "tolerance": 0.5, "kinds": ["center", "quadrant"], "kind": "center", "at": [20, 5] },
+      { "point": [23.1, 5.1], "tolerance": 0.5, "kinds": ["quadrant"], "kind": "quadrant", "at": [23, 5] },
+      { "point": [3.1, 0.1], "tolerance": 0.5, "kinds": ["perpendicular"], "from": [3, 7], "kind": "perpendicular", "at": [3, 0] },
+      { "point": [22.2, 7.0], "tolerance": 0.5, "kinds": ["tangent"], "from": [20, 10], "kind": "tangent", "at": [22.4, 6.8] },
+      { "point": [7.2, 3.9], "tolerance": 0.5, "kinds": [], "grid": 2, "kind": "grid", "at": [8, 4] }
+    ]
+  },
+  "styles": {
+    "linetypeScale": 2,
+    "layers": [
+      { "handle": 10, "name": "0", "color": 7 },
+      { "handle": 11, "name": "red", "color": 1, "lineweight": 9, "linetype": 20 },
+      { "handle": 12, "name": "green", "color": 3 },
+      { "handle": 13, "name": "off", "color": 5, "off": true },
+      { "handle": 14, "name": "frozen", "color": 5, "frozen": true },
+      { "handle": 15, "name": "locked", "color": 6, "locked": true, "plottable": false }
+    ],
+    "linetypes": [{ "handle": 20, "dashes": [0.5, -0.25, 0, -0.25] }],
+    "modelSpace": 1,
+    "blocks": [
+      { "handle": 1, "name": "*Model_Space", "entities": [100, 101, 102, 103, 104, 105, 106] },
+      { "handle": 2, "name": "B", "entities": [200, 201, 202, 203] }
+    ],
+    "entities": [
+      { "handle": 100, "type": "line", "layer": 11, "from": [0, 0], "to": [1, 0] },
+      { "handle": 101, "type": "line", "layer": 11, "color": 4, "lineweight": 5, "linetype": "continuous", "from": [0, 1], "to": [1, 1] },
+      { "handle": 102, "type": "line", "layer": 13, "from": [0, 2], "to": [1, 2] },
+      { "handle": 103, "type": "line", "layer": 14, "from": [0, 3], "to": [1, 3] },
+      { "handle": 104, "type": "line", "layer": 15, "color": { "rgb": 1193046 }, "from": [0, 4], "to": [1, 4] },
+      { "handle": 105, "type": "insert", "layer": 12, "color": 2, "lineweight": 10, "block": 2, "at": [10, 0] },
+      { "handle": 106, "type": "insert", "layer": 14, "block": 2, "at": [20, 0] },
+      { "handle": 200, "type": "line", "owner": 2, "layer": 10, "from": [0, 0], "to": [1, 0] },
+      { "handle": 201, "type": "line", "owner": 2, "layer": 10, "color": "byBlock", "lineweight": "byBlock", "from": [0, 1], "to": [1, 1] },
+      { "handle": 202, "type": "line", "owner": 2, "layer": 11, "from": [0, 2], "to": [1, 2] },
+      { "handle": 203, "type": "insert", "owner": 2, "layer": 10, "block": 2, "at": [0, 0] }
+    ],
+    "expected": [
+      { "handle": 100, "source": 100, "layer": 11, "color": [255, 0, 0], "width": 0.35, "dashes": [1, 0.5, 0, 0.5] },
+      { "handle": 101, "source": 101, "layer": 11, "color": [0, 255, 255], "width": 0.18, "dashes": [] },
+      { "handle": 104, "source": 104, "layer": 15, "color": [18, 52, 86], "width": 0.25, "dashes": [], "locked": true, "plottable": false },
+      { "handle": 105, "source": 200, "layer": 12, "color": [0, 255, 0], "width": 0.25, "dashes": [] },
+      { "handle": 105, "source": 201, "layer": 12, "color": [255, 255, 0], "width": 0.4, "dashes": [] },
+      { "handle": 105, "source": 202, "layer": 11, "color": [255, 0, 0], "width": 0.35, "dashes": [1, 0.5, 0, 0.5] }
+    ]
+  },
+  "text": [
+    { "value": "%%c12 %%p0.1 45%%d 100%%%", "plain": "Ø12 ±0.1 45° 100%" },
+    { "value": "a\\U+00B2b", "plain": "a²b" }
+  ],
+  "mtext": [
+    { "value": "{\\fArial|b1|i0;Plan}\\PScale 1:\\H2x;50", "lines": [["Plan"], ["Scale 1:", "50"]] },
+    { "value": "\\A1;\\S1^2; \\L under\\l done\\~x \\{y\\}", "lines": [["1/2 ", " under", " done\u00a0x {y}"]] }
+  ],
+  "hatch": [
+    { "rings": [[[0, 0], [10, 0], [10, 10], [0, 10]]], "angle": 0, "base": [0, 0.5], "offset": [0, 1], "dashes": [], "pieces": 10, "length": 100 },
+    { "rings": [[[0, 0], [10, 0], [10, 10], [0, 10]], [[2, 2], [8, 2], [8, 8], [2, 8]]], "angle": 0, "base": [0, 0.5], "offset": [0, 1], "dashes": [], "pieces": 16, "length": 64 },
+    { "rings": [[[0, 0], [10, 0], [10, 10], [0, 10]]], "angle": 0.7853981633974483, "base": [0, 0], "offset": [-0.7071067811865476, 0.7071067811865476], "dashes": [], "pieces": 15, "length": 100.13203435596427 },
+    { "rings": [[[0, 0], [10, 0], [10, 10], [0, 10]]], "angle": 0, "base": [0, 0.5], "offset": [0, 1], "dashes": [1.5, -0.5], "pieces": 50, "length": 75 }
+  ],
+  "dimensions": [
+    { "type": "linear", "first": [0, 0], "second": [8, 3], "on": [8, 6], "angle": 0, "text": "8.0000" },
+    { "type": "aligned", "first": [0, 0], "second": [3, 4], "on": [-1, 7], "text": "5.0000" },
+    { "type": "angular", "vertex": [0, 0], "first": [5, 0], "second": [0, 5], "arc": [2, 2], "text": "90°" },
+    { "type": "radius", "center": [0, 0], "chord": [3, 4], "text": "R5.0000" },
+    { "type": "diameter", "first": [-3, -4], "second": [3, 4], "text": "Ø10.0000" },
+    { "type": "ordinate", "origin": [1, 1], "feature": [6, 4], "end": [6, 9], "alongX": true, "text": "5.0000" }
+  ]
+}

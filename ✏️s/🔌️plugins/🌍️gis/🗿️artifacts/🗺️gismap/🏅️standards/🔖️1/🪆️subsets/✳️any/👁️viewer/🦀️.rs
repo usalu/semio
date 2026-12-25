@@ -24,7 +24,7 @@ pub mod inspection_panel;
 //#region 🏷️ActionIds
 /// 🏷️ Every dispatchable verb of this VIEWER, exactly once. All of them write ONE window instance's own retained view and nothing else:
 /// a viewer's publication contracts may never name `ArtifactToolPublicationLane::Artifact`.
-pub const GIS_MAP_VIEW_TOOL_IDS: &[&str] = &[map::SET_CAMERA_ACTION_ID, map::FIT_WORLD_ACTION_ID, map::FOCUS_FEATURE_ACTION_ID, map::TOGGLE_LAYER_VISIBILITY_ACTION_ID, map::SET_RENDER_MODE_ACTION_ID, map::SET_VECTOR_STYLE_ACTION_ID, map::SET_LOD_MODE_ACTION_ID];
+pub const GIS_MAP_VIEW_TOOL_IDS: &[&str] = &[map::SET_CAMERA_ACTION_ID, map::FIT_WORLD_ACTION_ID, map::FOCUS_FEATURE_ACTION_ID, map::TOGGLE_LAYER_VISIBILITY_ACTION_ID, map::SET_RENDER_MODE_ACTION_ID, map::SET_VECTOR_STYLE_ACTION_ID, map::SET_LOD_MODE_ACTION_ID, map::MOVE_LAYER_ACTION_ID];
 const GIS_MAP_VIEW_PAYLOAD_SCHEMA: &str = "gis.map.view-command.v1";
 /// 🎒️ Bound of one viewer gesture's wire payload: a camera or one id.
 const GIS_MAP_VIEW_RAW_BYTES: usize = 8_192;
@@ -257,6 +257,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for GisMapViewCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: map::SET_RENDER_MODE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: map::SET_VECTOR_STYLE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: map::SET_LOD_MODE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: map::MOVE_LAYER_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ];
 }
 //#endregion 🧵️RetainedCommands

@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/rename-plant-equipment/schema.json",
+  "title": "RenamePlantEquipment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newName"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "renamePlantEquipment"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Plant equipment",
+          "de": "Erzeuger"
+        },
+        "ref": {
+          "kind": "plantComponent"
+        },
+        "order": 10
+      }
+    },
+    "newName": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "order": 20
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "name-row",
+    "row": "StatePlantEquipment",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "plant_equipment",
+    "labels": {
+      "en": "Rename plant equipment",
+      "de": "Erzeuger umbenennen"
+    },
+    "semantics": {
+      "verb": "rename",
+      "entity": "plant-equipment",
+      "kind": "rename-plant-equipment",
+      "record": "RenamedPlantEquipment"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

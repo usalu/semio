@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/energy/model/config/display-units/schema.json",
+  "title": "EnergyDisplayUnits",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["definitions", "units", "conversions", "display", "typed", "lists", "electric"],
+  "properties": {
+    "definitions": { "type": "object", "additionalProperties": { "type": "string" } },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "si", "ip", "siPerIp", "siPerIpF64", "ipZero"],
+        "properties": {
+          "id": { "type": "string" },
+          "si": { "type": "string" },
+          "ip": { "type": "string" },
+          "siPerIp": { "type": "string", "pattern": "^[0-9]+/[0-9]+$" },
+          "siPerIpF64": { "type": "number", "exclusiveMinimum": 0 },
+          "ipZero": { "type": "number" }
+        }
+      }
+    },
+    "conversions": { "type": "array", "items": { "type": "object", "required": ["id", "si", "ip", "back"] } },
+    "display": { "type": "array", "items": { "type": "object", "required": ["id", "si", "shown"] } },
+    "typed": { "type": "array", "items": { "type": "object", "required": ["id", "typed", "held", "si"] } },
+    "lists": { "type": "array", "items": { "type": "object", "required": ["id", "typed", "si"] } },
+    "electric": { "type": "array", "items": { "type": "string" } }
+  }
+}

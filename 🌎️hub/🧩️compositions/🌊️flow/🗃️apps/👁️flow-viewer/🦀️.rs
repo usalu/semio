@@ -6,6 +6,6 @@ use semio_plugin::plugin_app_close_prelude::*;
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The one-app fleet of the flow viewer surface, routed by the composition's own fleet enum.
     pub enum FlowViewerApps: PluginApp {
-        FlowViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_flow_flow::viewer::flow::FlowViewer>, semio_s_artifact_stdio_semio::SemioMembers>),
+        FlowViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_flow_flow::viewer::flow::FlowViewer>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>),
     }
 }

@@ -156,9 +156,25 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
  return{ok:true,row:funded,argv:[...row.prefix,...flags,...paths?["--"]:[],...positional],words:positional};
 }
 
+/** 🧱️ How an operation is budgeted by the learned peak of the workspace it names, `undefined` for every other operation.
+ * @see ../🧬️schema/🔣️.json */
+export function remoteWorkspaceMeasuredV1(id:string):Readonly<{argument:string;unmeasuredMegabytes:number;minimumMegabytes:number}>|undefined{
+ const rows:Readonly<Record<string,Readonly<{argument:string;unmeasuredMegabytes:number;minimumMegabytes:number}>>>=REMOTE_OPERATION_POLICY_V1.workspaceMeasured;
+ return Object.hasOwn(rows,id)?rows[id]:undefined;
+}
+
+/** 🏗️ The memory one workspace asks for: its learned peak with the margin of the measured checkout tests between the minimum of the operation and their maximum, else the megabytes of a workspace nobody measured; `undefined` for an operation not measured by its workspace. Pure.
+ * @see ../🧪️tests/🧱️workspace-peak/🐍️.py */
+export function remoteWorkspaceMemoryMegabytesV1(id:string,learned:number|undefined):number|undefined{
+ const rule=remoteWorkspaceMeasuredV1(id);
+ if(rule===undefined)return undefined;
+ const need=checkoutTestNeedV1(undefined,learned);
+ return need===undefined?rule.unmeasuredMegabytes:Math.max(rule.minimumMegabytes,need);
+}
+
 /** 🔻️ The memory an operation is budgeted with at least: its declared default, or for an operation measured by its paths the lower bound of a measured need (a measurement may be smaller than the default, never smaller than that). */
 export function remoteMemoryFloorMegabytesV1(row:RemoteOperationRowV1):number{
- const execution=row.spec.measuredBy===undefined?row.spec.memoryMegabytes:Math.min(row.spec.memoryMegabytes,CHECKOUT_TEST_POLICY_V1.measured.minimumMegabytes);
+ const workspace=remoteWorkspaceMeasuredV1(row.id),execution=workspace!==undefined?workspace.minimumMegabytes:row.spec.measuredBy===undefined?row.spec.memoryMegabytes:Math.min(row.spec.memoryMegabytes,CHECKOUT_TEST_POLICY_V1.measured.minimumMegabytes);
  return snapshotPreparationRemoteOperationV1(row.id)?Math.max(execution,snapshotPreparationMegabytesV1):execution;
 }
 

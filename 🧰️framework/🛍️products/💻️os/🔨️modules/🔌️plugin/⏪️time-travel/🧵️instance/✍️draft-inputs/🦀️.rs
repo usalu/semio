@@ -70,7 +70,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
             None => {
                 let Some((input, element)) = time_travel_input_at(&editor.inputs, &editor.value, path) else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
-                let Some(coerced) = value.as_ref().and_then(|value| time_travel_coerce(&input, element, value)) else {
+                let Some(coerced) = value.as_ref().and_then(|value| time_travel_coerce(&input, element, value)).and_then(|coerced| time_travel_keep_kind(&input, time_travel_pointer_get(&editor.value, path), coerced)) else {
                     let outcome = refuse(editor, path, format!("{path} does not take this value"));
                     self.time_travel.ui_dirty = true;
                     return Ok(outcome);

@@ -512,6 +512,9 @@ pub struct AppActionRegistry {
     /// ⏯️ Every tool and utility that declares a `ToolRunDefinition`, with its label, keyed by id —
     /// the manifest is the run's source of record (tool run contract §2.4).
     tool_runs: BTreeMap<String, (LocalizedLabel, semio_framework_tool_run::ToolRunDefinition)>,
+    /// 🗂️ The orders a run tool is offered in: the run-declaring ids in declaration order under the empty id, then each mode's
+    /// tool list under its mode id. A registry over a native definition reads them there.
+    run_orders: Vec<(String, Vec<String>)>,
     /// 🪟️ Every declared window kind's body key — how a run's declared `windows` resolve to the bodies a tick dirties.
     window_body_keys: BTreeMap<String, String>,
     /// 🎯️ Whether each declared window kind has selection (`semio_framework::window_kind_has_selection`) — the schema-first input of `window_has_selection`.
@@ -591,6 +594,8 @@ impl AppActionRegistry {
             .filter_map(|tool| tool.run.clone().map(|run| (tool.id.clone(), (tool.label.clone(), run))))
             .chain(definition.utilities.iter().filter_map(|utility| utility.run.clone().map(|run| (utility.id.clone(), (utility.label.clone(), run)))))
             .collect();
+        let declared_runs = definition.tools.iter().filter(|tool| tool.run.is_some()).map(|tool| tool.id.clone()).chain(definition.utilities.iter().filter(|utility| utility.run.is_some()).map(|utility| utility.id.clone())).collect();
+        let run_orders = std::iter::once((String::new(), declared_runs)).chain(definition.modes.iter().map(|mode| (mode.id.clone(), mode.tools.iter().map(|tool| tool.as_str().to_string()).collect()))).collect();
         let window_body_keys = definition.window_kinds.iter().map(|window| (window.id.clone(), window.body_key.clone())).collect();
         let window_selection = definition.window_kinds.iter().map(|window| (window.id.clone(), semio_framework::window_kind_has_selection(window))).collect();
         let interaction_window_bodies = semio_framework::interaction_window_bodies_by_domain(definition);
@@ -604,6 +609,7 @@ impl AppActionRegistry {
             controller_id: definition.controller_id.clone(),
             interactions: definition.interactions.iter().map(|interaction| (interaction.id.clone(), interaction.clone())).collect(),
             tool_runs,
+            run_orders,
             window_body_keys,
             window_selection,
             interaction_window_bodies,
@@ -674,6 +680,9 @@ impl AppActionRegistry {
         if let Some(key) = first(&mut self.tool_runs) {
             return vec![key];
         }
+        if let Some((mode, tools)) = self.run_orders.pop() {
+            return std::iter::once(mode).chain(tools).collect();
+        }
         if let Some(key) = first(&mut self.interactions) {
             return vec![key];
         }
@@ -705,6 +714,7 @@ impl AppActionRegistry {
             && self.controller_id.is_empty()
             && self.interactions.is_empty()
             && self.tool_runs.is_empty()
+            && self.run_orders.is_empty()
             && self.window_body_keys.is_empty()
             && self.window_selection.is_empty()
             && self.interaction_window_bodies.is_empty()
@@ -735,6 +745,14 @@ impl AppActionRegistry {
         semio_framework::interaction_declared_refresh_scope(verb, domains, &self.interaction_window_bodies, &self.panel_body_keys)
     }
 
+    /// 🛠️ The tool list of mode `mode_id`, in its declared order; empty for no or an unknown mode.
+    #[doc(hidden)]
+    pub fn mode_tool_ids(&self, mode_id: Option<&str>) -> Vec<&str> {
+        let Some(mode_id) = mode_id else { return Vec::new() };
+        if let Some(native)=self.native.as_ref(){return native.definition().modes.iter().find(|mode|mode.id==mode_id).map_or_else(Vec::new,|mode|mode.tools.iter().map(|tool|tool.as_str()).collect())}
+        self.run_orders.iter().find(|(id, _)| id == mode_id).map_or_else(Vec::new, |(_, tools)| tools.iter().map(String::as_str).collect())
+    }
+
     /// ⏯️ The declared label and `ToolRunDefinition` of one tool or utility.
     #[doc(hidden)]
     pub fn tool_run(&self, id: &str) -> Option<(&LocalizedLabel, &semio_framework_tool_run::ToolRunDefinition)> {
@@ -742,7 +760,7 @@ impl AppActionRegistry {
         self.tool_runs.get(id).map(|(label,run)|(label,run))
     }
 
-    /// ⏯️ The ids of every tool and utility that declares a run.
+    /// 🆔️ The ids of every tool and utility that declares a run, in declaration order.
     #[doc(hidden)]
     pub fn tool_run_ids(&self) -> Vec<&str> {
         if let Some(native) = self.native.as_ref() {
@@ -750,7 +768,7 @@ impl AppActionRegistry {
             let tools = definition.tools.iter().filter(|tool| tool.run.is_some()).map(|tool| tool.id.as_str());
             return tools.chain(definition.utilities.iter().filter(|utility| utility.run.is_some()).map(|utility| utility.id.as_str())).collect();
         }
-        self.tool_runs.keys().map(|id| id.as_str()).collect()
+        self.run_orders.iter().find(|(id, _)| id.is_empty()).map_or_else(Vec::new, |(_, tools)| tools.iter().map(String::as_str).collect())
     }
 
     /// 📜️ The declared app definition this registry mirrors; `None` for a registry built without one.

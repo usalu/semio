@@ -456,6 +456,86 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
+name = "semio-font-anta-latin-ext-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-anta-latin-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-anta-math-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-anta-symbols-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-kelly-slab-cyrillic-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-kelly-slab-latin-ext-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-kelly-slab-latin-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-activities-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-faces-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-flags-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-food-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-joined-forms-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-nature-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-objects-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-people-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-regions-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-supplement-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-symbols-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-travel-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-share-tech-mono-latin-regular"
+version = "0.1.0"
+
+[[package]]
 name = "semio-framework"
 version = "0.1.0"
 dependencies = [
@@ -579,6 +659,77 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-engine",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-catalog"
+version = "0.1.0"
+dependencies = [
+ "semio-font-anta-latin-ext-regular",
+ "semio-font-anta-latin-regular",
+ "semio-font-anta-math-regular",
+ "semio-font-anta-symbols-regular",
+ "semio-font-kelly-slab-cyrillic-regular",
+ "semio-font-kelly-slab-latin-ext-regular",
+ "semio-font-kelly-slab-latin-regular",
+ "semio-font-noto-emoji-activities-regular",
+ "semio-font-noto-emoji-faces-regular",
+ "semio-font-noto-emoji-flags-regular",
+ "semio-font-noto-emoji-food-regular",
+ "semio-font-noto-emoji-joined-forms-regular",
+ "semio-font-noto-emoji-nature-regular",
+ "semio-font-noto-emoji-objects-regular",
+ "semio-font-noto-emoji-people-regular",
+ "semio-font-noto-emoji-regions-regular",
+ "semio-font-noto-emoji-supplement-regular",
+ "semio-font-noto-emoji-symbols-regular",
+ "semio-font-noto-emoji-travel-regular",
+ "semio-font-share-tech-mono-latin-regular",
+ "semio-framework-2d-text-font",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-run"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-engine",
+ "semio-framework-2d-text-font",
+ "semio-framework-2d-text-font-shape",
+ "semio-framework-2d-text-font-shape-unicode",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-shape"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-text-font",
+ "semio-framework-2d-text-font-shape-unicode",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-shape-unicode"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-text-font",
+ "semio-framework-unicode-mappings",
+ "semio-framework-unicode-properties",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -1007,6 +1158,14 @@ dependencies = [
 [[package]]
 name = "semio-framework-io-base64"
 version = "0.1.0"
+
+[[package]]
+name = "semio-framework-io-binary-source"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-io-base64",
+ "semio-framework-value",
+]
 
 [[package]]
 name = "semio-framework-io-control"
@@ -2093,6 +2252,93 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-pixels"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d",
+ "semio-framework-pixels-adjust",
+ "semio-framework-pixels-codecs",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-adjust"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-tiles",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-codecs"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-retire",
+ "semio-framework-pixels-image",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+]
+
+[[package]]
+name = "semio-framework-pixels-gif"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-image"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-retire",
+ "semio-framework-io-binary-source",
+ "semio-framework-pixels-gif",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-jpeg"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-png"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-io-binary-source",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-raster"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-tiles"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-hash",
+]
+
+[[package]]
 name = "semio-framework-process-routing-workspace"
 version = "0.1.0"
 
@@ -2623,6 +2869,14 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-trace",
 ]
+
+[[package]]
+name = "semio-framework-unicode-mappings"
+version = "0.1.0"
+
+[[package]]
+name = "semio-framework-unicode-properties"
+version = "0.1.0"
 
 [[package]]
 name = "semio-framework-value"
@@ -9151,6 +9405,8 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
 ]
 
 [[package]]
@@ -9158,27 +9414,39 @@ name = "semio-s-artifact-stdio-dwg-editor"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d-compute",
+ "semio-framework-2d-engine",
+ "semio-framework-2d-text-font",
+ "semio-framework-2d-text-font-catalog",
+ "semio-framework-2d-text-font-run",
+ "semio-framework-2d-text-font-shape-unicode",
  "semio-framework-action-bus",
  "semio-framework-artifact-reference",
  "semio-framework-async-macros",
+ "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-pixels",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-dwg-edits",
  "semio-s-artifact-stdio-dwg-examples",
+ "semio-s-artifact-stdio-dwg-geometry",
  "semio-s-artifact-stdio-dwg-model",
  "semio-s-artifact-stdio-dwg-mutations",
  "semio-s-artifact-stdio-dwg-read",
+ "semio-s-artifact-stdio-dwg-scene",
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
  "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-write",
  "semio-ui-locale",
+ "ttf-parser",
 ]
 
 [[package]]
@@ -9198,6 +9466,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-dwg-editor",
  "semio-s-artifact-stdio-dwg-examples",
  "semio-s-artifact-stdio-dwg-model",
  "semio-s-artifact-stdio-dwg-read",
@@ -9205,6 +9474,31 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
  "semio-s-artifact-stdio-dwg-write",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-dwg-edits"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async-macros",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-stdio-dwg-diff",
+ "semio-s-artifact-stdio-dwg-geometry",
+ "semio-s-artifact-stdio-dwg-mutations",
+ "semio-s-artifact-stdio-dwg-read",
+ "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-document",
+ "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
+ "semio-s-artifact-stdio-dwg-write",
+ "semio-ui-locale",
+ "serde_json",
 ]
 
 [[package]]
@@ -9220,6 +9514,7 @@ dependencies = [
  "semio-s-artifact-stdio-binary",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-dwg-diff",
+ "semio-s-artifact-stdio-dwg-geometry",
  "semio-s-artifact-stdio-dwg-model",
  "semio-s-artifact-stdio-dwg-mutations",
  "semio-s-artifact-stdio-dwg-read",
@@ -9337,6 +9632,7 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
  "semio-ui-locale",
 ]
 
@@ -9352,8 +9648,10 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-read-objects",
  "semio-s-artifact-stdio-dwg-read-records",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
  "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
 ]
@@ -9408,6 +9706,20 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-objects-styles",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-dwg-scene"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-stdio-dwg-geometry",
+ "semio-s-artifact-stdio-dwg-read",
+ "semio-s-artifact-stdio-dwg-snapshot-document",
+ "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
+ "serde_json",
 ]
 
 [[package]]
@@ -9693,6 +10005,7 @@ dependencies = [
  "semio-framework-dsl",
  "semio-framework-mesh-engine",
  "semio-framework-pack",
+ "semio-framework-pack-json",
  "semio-framework-test-fixtures",
  "semio-framework-value",
  "semio-os-kernel",
@@ -9704,8 +10017,13 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-model",
  "semio-s-artifact-stdio-dwg-mutations",
  "semio-s-artifact-stdio-dwg-read",
+ "semio-s-artifact-stdio-dwg-read-objects",
  "semio-s-artifact-stdio-dwg-read-records",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
  "semio-s-artifact-stdio-dwg-write-objects",
  "semio-s-artifact-stdio-dwg-write-records",
  "serde_json",
@@ -10302,6 +10620,12 @@ dependencies = [
  "quote",
  "syn",
 ]
+
+[[package]]
+name = "ttf-parser"
+version = "0.25.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "unicode-ident"

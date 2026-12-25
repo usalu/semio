@@ -1,6 +1,9 @@
 //! 🖌️ Style object decoders: materials, multiline, multileader, table and visual styles.
 
-use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::DwgBitReader;
+use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::{DwgBitReader, DwgText};
+use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DwgObjectLayout;
+use super::tables::read_record_color;
+use super::text_consumed;
 use semio_s_artifact_stdio_dwg_snapshot_drawing::standards::v_ac1024::subsets::any::schema::snapshot::drawing::DwgLogicalDrawing;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::validate_entity_terminal_fill;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::decode_r2010_cell_style;
@@ -282,27 +285,29 @@ pub fn decode_material_object(handle: u64, payload: &[u8], payload_size: usize, 
     Ok(())
 }
 /// 🧩️ Decodes one multiline style object body from its main, string and handle streams.
-pub fn decode_mline_style_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, strings: &mut Option<DwgBitReader<'_>>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
+pub fn decode_mline_style_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, layout: DwgObjectLayout, text: &mut DwgText<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
     use semio_s_artifact_stdio_dwg_snapshot_objects_styles::DwgMlineCaps;
     use semio_s_artifact_stdio_dwg_snapshot_objects_styles::DwgMlineLinetype;
     use semio_s_artifact_stdio_dwg_snapshot_objects_styles::DwgMlineStyle;
     use semio_s_artifact_stdio_dwg_snapshot_objects_styles::DwgMlineStyleElement;
+    let name = text.read(data)?;
+    let description = text.read(data)?;
     let flags = data.read_bs()?;
     if flags & !0x0773 != 0 {
         return Err(format!("MLINESTYLE {handle:#x} flags {flags:#x} contain unknown concepts"));
     }
-    let fill_color = read_table_style_color(data, handle)?;
+    let fill_color = read_unnamed_color(data, text, layout, handle)?;
     let start_angle = data.read_bd()?;
     let end_angle = data.read_bd()?;
     let count = data.read_rc()? as usize;
     if count == 0 {
         return Err(format!("MLINESTYLE {handle:#x} has no elements"));
     }
-    let mut elements = Vec::with_capacity(count);
+    let mut elements = Vec::with_capacity(count.min(4096));
     for _ in 0..count {
         let offset = data.read_bd()?;
-        let color = read_table_style_color(data, handle)?;
+        let color = read_unnamed_color(data, text, layout, handle)?;
         let linetype = match data.read_bs()? {
             32767 => DwgMlineLinetype::ByLayer,
             32766 => DwgMlineLinetype::ByBlock,
@@ -314,10 +319,7 @@ pub fn decode_mline_style_object(handle: u64, payload: &[u8], payload_size: usiz
     if elements.windows(2).any(|pair| pair[0].offset <= pair[1].offset) || data.bit_position() != main_end_bit {
         return Err(format!("MLINESTYLE {handle:#x} main stream or element ordering is invalid"));
     }
-    let strings = strings.as_mut().ok_or_else(|| format!("MLINESTYLE {handle:#x} string stream missing"))?;
-    let name = strings.read_tu()?;
-    let description = strings.read_tu()?;
-    if strings.bit_position() != r2010_string_content_end_bit(payload, data_end_bit)? {
+    if !text_consumed(text, payload, data_end_bit)? {
         return Err(format!("MLINESTYLE {handle:#x} string stream is not exactly consumed"));
     }
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "MLINESTYLE")?;
@@ -509,9 +511,6 @@ pub fn decode_table_style_object(handle: u64, payload: &[u8], payload_size: usiz
     if data.bit_position() != main_end_bit || strings.bit_position() != r2010_string_content_end_bit(payload, data_end_bit)? {
         return Err(format!("TABLESTYLE {handle:#x} main or string stream is not exactly consumed"));
     }
-    if object.owner_handle.is_none() || object.reactor_handles.len() != 1 || object.extension_dictionary_handle.is_none() || !object.extended_data.is_empty() {
-        return Err(format!("TABLESTYLE {handle:#x} common state is invalid"));
-    }
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "TABLESTYLE")?;
     let mut overrides = overrides.into_iter();
     object.body = Some(DwgLogicalObjectBody::TableStyle(Box::new(DwgTableStyle { description, bit_flags, template_style_handle, table, title: overrides.next().unwrap(), header: overrides.next().unwrap(), data: overrides.next().unwrap() })));
@@ -636,3 +635,11 @@ pub fn decode_visual_style_object(handle: u64, payload: &[u8], payload_size: usi
 }
 //#endregion DwgRead
 //#endregion 🔖️DwgStructuralCodec
+/// 🎨️ A multiline-style colour, which the model holds without book names.
+fn read_unnamed_color(data: &mut DwgBitReader<'_>, text: &mut DwgText<'_>, layout: DwgObjectLayout, handle: u64) -> Result<semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgComplexColor, String> {
+    let color = read_record_color(data, text, layout)?;
+    if color.name.is_some() || color.book_name.is_some() {
+        return Err(format!("MLINESTYLE {handle:#x} named colors are unsupported"));
+    }
+    Ok(color)
+}

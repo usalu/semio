@@ -48,7 +48,7 @@ pub fn render(labels: &ShootingLabels, windows: &TreeWindows<'_>) -> semio_plugi
         ShotPreset { id: "svg-ellipse", label: labels.svg_ellipse, format: "svg", shape: "ellipse" },
         ShotPreset { id: "png-ellipse", label: labels.png_ellipse, format: "png", shape: "ellipse" },
     ];
-    let assets = [labels.glb_asset];
+    let assets = [labels.model_asset];
     PanelTreeBuilder::new("shooting-play-catalogue")?
         .window_section(windows, "shooting-play-catalogue.shots", Some(crate::editor::shooting::ui_helpers_and_io::ui_label(labels.add_shot.as_str())?), true, &presets, catalog_shot_item)?
         .window_section(windows, "shooting-play-catalogue.assets", Some(crate::editor::shooting::ui_helpers_and_io::ui_label(labels.add_asset.as_str())?), true, &assets, |label| {

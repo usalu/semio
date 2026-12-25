@@ -1,0 +1,460 @@
+{
+ "item": 6,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createView",
+    "id": "v1",
+    "view": {
+     "building": "b1",
+     "name": "Sill detail",
+     "kind": "Drafting",
+     "depth": 100.0,
+     "scale": 5,
+     "detail": "Fine"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "views": {
+     "v1": {
+      "entry": "Created",
+      "value": {
+       "building": "b1",
+       "name": "Sill detail",
+       "kind": "Drafting",
+       "depth": 100.0,
+       "scale": 5,
+       "detail": "Fine"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteView",
+     "id": "v1"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createDetail",
+    "id": "k1",
+    "detail": {
+     "on": {
+      "View": {
+       "view": "v1"
+      }
+     },
+     "shape": {
+      "Region": {
+       "boundary": [
+        {
+         "point": {
+          "x": 0,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 0.5,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 0.5,
+          "y": 0.3
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 0,
+          "y": 0.3
+         },
+         "bulge": 0.0
+        }
+       ],
+       "holes": [
+        [
+         {
+          "point": {
+           "x": 0.1,
+           "y": 0.1
+          },
+          "bulge": 0.0
+         },
+         {
+          "point": {
+           "x": 0.2,
+           "y": 0.1
+          },
+          "bulge": 0.0
+         },
+         {
+          "point": {
+           "x": 0.2,
+           "y": 0.2
+          },
+          "bulge": 0.0
+         },
+         {
+          "point": {
+           "x": 0.1,
+           "y": 0.2
+          },
+          "bulge": 0.0
+         }
+        ]
+       ],
+       "pattern": "concrete"
+      }
+     },
+     "order": 0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "details": {
+     "k1": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "View": {
+         "view": "v1"
+        }
+       },
+       "shape": {
+        "Region": {
+         "boundary": [
+          {
+           "point": {
+            "x": 0,
+            "y": 0
+           },
+           "bulge": 0.0
+          },
+          {
+           "point": {
+            "x": 0.5,
+            "y": 0
+           },
+           "bulge": 0.0
+          },
+          {
+           "point": {
+            "x": 0.5,
+            "y": 0.3
+           },
+           "bulge": 0.0
+          },
+          {
+           "point": {
+            "x": 0,
+            "y": 0.3
+           },
+           "bulge": 0.0
+          }
+         ],
+         "holes": [
+          [
+           {
+            "point": {
+             "x": 0.1,
+             "y": 0.1
+            },
+            "bulge": 0.0
+           },
+           {
+            "point": {
+             "x": 0.2,
+             "y": 0.1
+            },
+            "bulge": 0.0
+           },
+           {
+            "point": {
+             "x": 0.2,
+             "y": 0.2
+            },
+            "bulge": 0.0
+           },
+           {
+            "point": {
+             "x": 0.1,
+             "y": 0.2
+            },
+            "bulge": 0.0
+           }
+          ]
+         ],
+         "pattern": "concrete"
+        }
+       },
+       "order": 0
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteDetail",
+     "id": "k1"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createDetail",
+    "id": "k2",
+    "detail": {
+     "on": {
+      "View": {
+       "view": "v1"
+      }
+     },
+     "shape": {
+      "Insulation": {
+       "start": {
+        "x": 0.0,
+        "y": 0.0
+       },
+       "end": {
+        "x": 1.0,
+        "y": 0.0
+       },
+       "width": 0.16
+      }
+     },
+     "order": 0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "details": {
+     "k2": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "View": {
+         "view": "v1"
+        }
+       },
+       "shape": {
+        "Insulation": {
+         "start": {
+          "x": 0.0,
+          "y": 0.0
+         },
+         "end": {
+          "x": 1.0,
+          "y": 0.0
+         },
+         "width": 0.16
+        }
+       },
+       "order": 0
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteDetail",
+     "id": "k2"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createDetail",
+    "id": "k3",
+    "detail": {
+     "on": {
+      "View": {
+       "view": "v1"
+      }
+     },
+     "shape": {
+      "Break": {
+       "start": {
+        "x": 0.0,
+        "y": 1.0
+       },
+       "end": {
+        "x": 1.0,
+        "y": 1.0
+       },
+       "size": 0.1
+      }
+     },
+     "order": 0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "details": {
+     "k3": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "View": {
+         "view": "v1"
+        }
+       },
+       "shape": {
+        "Break": {
+         "start": {
+          "x": 0.0,
+          "y": 1.0
+         },
+         "end": {
+          "x": 1.0,
+          "y": 1.0
+         },
+         "size": 0.1
+        }
+       },
+       "order": 0
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteDetail",
+     "id": "k3"
+    }
+   ]
+  }
+ ],
+ "inference": {
+  "k1": {
+   "net_area": 0.14
+  },
+  "k2": {
+   "path": [
+    {
+     "x": 0.0,
+     "y": -0.08
+    },
+    {
+     "x": 0.076923077,
+     "y": 0.08
+    },
+    {
+     "x": 0.153846154,
+     "y": -0.08
+    },
+    {
+     "x": 0.230769231,
+     "y": 0.08
+    },
+    {
+     "x": 0.307692308,
+     "y": -0.08
+    },
+    {
+     "x": 0.384615385,
+     "y": 0.08
+    },
+    {
+     "x": 0.461538462,
+     "y": -0.08
+    },
+    {
+     "x": 0.538461538,
+     "y": 0.08
+    },
+    {
+     "x": 0.615384615,
+     "y": -0.08
+    },
+    {
+     "x": 0.692307692,
+     "y": 0.08
+    },
+    {
+     "x": 0.769230769,
+     "y": -0.08
+    },
+    {
+     "x": 0.846153846,
+     "y": 0.08
+    },
+    {
+     "x": 0.923076923,
+     "y": -0.08
+    },
+    {
+     "x": 1.0,
+     "y": 0.08
+    }
+   ]
+  },
+  "k3": {
+   "path": [
+    {
+     "x": 0.0,
+     "y": 1.0
+    },
+    {
+     "x": 0.475,
+     "y": 1.0
+    },
+    {
+     "x": 0.4875,
+     "y": 1.05
+    },
+    {
+     "x": 0.5125,
+     "y": 0.95
+    },
+    {
+     "x": 0.525,
+     "y": 1.0
+    },
+    {
+     "x": 1.0,
+     "y": 1.0
+    }
+   ]
+  }
+ }
+}

@@ -37,7 +37,7 @@ impl FlowHost {
                 let Some(channels)=value.get("channels").and_then(|row|row.as_object())else{return Ok(false)};
                 let valid=channels.iter().all(|(_,row)|{
                     let Some(object)=row.as_object()else{return false};
-                    if object.len()<2||object.len()>3||object.iter().any(|(key,_)|key!="in"&&key!="out"&&key!="error")||object.get("error").is_some_and(|error|error.as_str().is_none()){return false}
+                    if object.len()<2||object.len()>3||object.iter().any(|(key,_)|key!="in"&&key!="out"&&key!="error"&&key!="disabled")||object.get("error").is_some_and(|error|error.as_str().is_none())||object.get("disabled").is_some_and(|disabled|disabled.as_bool()!=Some(true)){return false}
                     ["in","out"].iter().all(|key|object.get(*key).and_then(|ports|ports.as_object()).is_some_and(|ports|ports.iter().all(|(_,value)|{
                         match <NeuralValue as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(value)){Ok(value)=>{value.retire_cold();true},Err(_)=>false}
                     })))

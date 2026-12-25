@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/nest/2d/config/schema.json",
+  "title": "Nest2dConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cameraX",
+    "cameraY",
+    "cameraZoom",
+    "pinOnDrop",
+    "snapping",
+    "showLabels",
+    "activeTool"
+  ],
+  "properties": {
+    "cameraX": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "cameraY": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "cameraZoom": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "pinOnDrop": {
+      "type": "boolean",
+      "x-semio-state": "config"
+    },
+    "snapping": {
+      "type": "boolean",
+      "x-semio-state": "config"
+    },
+    "showLabels": {
+      "type": "boolean",
+      "x-semio-state": "config"
+    },
+    "activeTool": {
+      "type": "string",
+      "x-semio-state": "config"
+    }
+  }
+}

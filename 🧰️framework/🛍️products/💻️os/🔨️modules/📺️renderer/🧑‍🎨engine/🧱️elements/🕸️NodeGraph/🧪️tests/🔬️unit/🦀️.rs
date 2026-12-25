@@ -1,5 +1,5 @@
 use super::*;
-use semio_os_infinite::dag_draw_lod_label;
+use semio_os_infinite_board::dag_draw_lod_label;
 use semio_os_infinite_board_dag_host::dimmed_node_ids;
 #[test]
 fn fixture_from_workflow_json() {
@@ -8,6 +8,28 @@ fn fixture_from_workflow_json() {
     let fixture = fixture_from_node_graph_records(&nodes, &[], Some(&Viewport2d::default()));
     assert_eq!(fixture.nodes.len(), 1);
     assert_eq!(fixture.nodes[0].id, "a");
+}
+
+#[test]
+fn a_graph_that_arrives_or_replaces_the_shown_one_takes_the_scene_camera_and_an_edit_keeps_the_own_one() {
+    let scene = |ids: &[&str], x: f64| NodeGraphScenePayload { nodes: ids.iter().map(|id| GraphNodeRecord { id: (*id).into(), ..Default::default() }).collect(), edges: Vec::new(), viewport: Some(Viewport2d { x, y: 0.0, zoom: 1.0 }), ..payload_with_node("seed") };
+    let mut host = GraphHost::default();
+    let mut shown = |ids: &[&str], x: f64| {
+        host.sync_from_payload(&scene(ids, x)).expect("sync");
+        host.viewport().x
+    };
+    assert_eq!(shown(&[], 1.0), 1.0);
+    assert_eq!(shown(&["a", "b"], 2.0), 2.0);
+    assert_eq!(shown(&["a", "b", "c"], 3.0), 2.0);
+    assert_eq!(shown(&["d", "e"], 4.0), 4.0);
+}
+
+#[test]
+fn scene_labels_are_node_titles_exactly_as_given() {
+    let nodes = r#"[{"id":"a","label":"a: Piece"},{"id":"b","label":"b"},{"id":"xY_z"}]"#;
+    let nodes: Vec<GraphNodeRecord> = serde_json::from_str(nodes).expect("independent JSON oracle");
+    let fixture = fixture_from_node_graph_records(&nodes, &[], None);
+    assert_eq!(fixture.nodes.iter().map(|node| node.name.as_str()).collect::<Vec<_>>(), ["a: Piece", "b", "xY_z"]);
 }
 
 #[test]
@@ -23,6 +45,16 @@ fn graph_host_syncs_selection_from_framework_interaction_state() {
     let selection = DomainSelection { granularity: "node".into(), ids: vec!["a".into()], anchor_id: None };
     host.sync_interaction(Some(&selection), None);
     assert_eq!(host.dag.graph.selected_node_ids(), vec!["a"]);
+}
+
+#[test]
+fn graph_host_keeps_the_selection_of_what_is_left_when_the_graph_changes() {
+    let mut host = GraphHost::default();
+    let node = |id: &str| payload_with_node(id).nodes.remove(0);
+    host.sync_from_payload(&NodeGraphScenePayload { nodes: vec![node("a"), node("b")], ..payload_with_node("a") }).expect("sync");
+    host.dag.graph.set_selection(&["a".into(), "b".into()]);
+    host.sync_from_payload(&NodeGraphScenePayload { nodes: vec![node("b"), node("c")], ..payload_with_node("a") }).expect("sync");
+    assert_eq!(host.dag.graph.selected_node_ids(), vec!["b"]);
 }
 
 #[test]
@@ -316,7 +348,7 @@ fn graph_host_sync_interaction_sets_hover_node_only() {
     let hover = DomainHover { channel: "pointer".into(), ids: vec!["a".into()] };
     host.sync_interaction(None, Some(&hover));
     assert_eq!(host.hovered_node_id().as_deref(), Some("a"));
-    assert_eq!(host.hover_facts(),semio_os_infinite::board::schema::dag_input::DagHoverFacts::default());
+    assert_eq!(host.hover_facts(),semio_os_infinite_board::board::schema::dag_input::DagHoverFacts::default());
 }
 
 #[test]

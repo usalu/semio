@@ -23,8 +23,8 @@ mod tests {
             actor: Some("actor-1".into()),
             started_at: "2026-07-27T00:00:00Z".to_string(),
             finished_at: Some("2026-07-27T00:00:01Z".to_string()), verb: None,
-            ops: vec![crate::history::OpPayload { text: Some("set x 1".to_string()), binary: None }],
-            inverse: Vec::new(),
+            ops: vec![crate::history::OpPayload { text: Some("set x 1".to_string()), binary: None }].into(),
+            inverse: Default::default(),
             meta: None,
             lane: None,
         }

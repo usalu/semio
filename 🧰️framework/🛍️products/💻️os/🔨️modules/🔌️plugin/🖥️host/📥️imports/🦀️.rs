@@ -451,6 +451,17 @@ async fn wit_effect_to_kernel(effect: wit_effects::Effect) -> Result<semio_frame
         E::ArtifactRead(inner) => K::DocumentRead { req: semio_framework::kernel::RequestId(inner.req), doc: inner.params.doc.parse::<semio_framework::kernel::ArtifactHandle>().map_err(|error|error.to_string())?, lane: inner.params.lane },
         E::ArtifactWrite(inner) => K::DocumentWrite { req: semio_framework::kernel::RequestId(inner.req), doc: inner.params.doc.parse::<semio_framework::kernel::ArtifactHandle>().map_err(|error|error.to_string())?, lane: inner.params.lane, ops: inner.params.ops },
         E::LinkResolve(inner) => K::LinkResolve { req: semio_framework::kernel::RequestId(inner.req), link: String::from_utf8_lossy(&inner.link).into_owned() },
+        E::HostRequestCompletionAck(inner) => K::HostRequestCompletionAck { req: semio_framework::kernel::HostRequestCompletionId(inner.req), accepted: inner.accepted },
+        E::DocumentOriginalOpen(inner) => K::DocumentOriginalOpen { req: semio_framework::kernel::RequestId(inner.req), document_id: inner.document_id, link: inner.link, expected_hash: inner.expected_hash },
+        E::DocumentOriginalPoll(inner) => K::DocumentOriginalPoll { req: semio_framework::kernel::RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalRead(inner) => K::DocumentOriginalRead { req: semio_framework::kernel::RequestId(inner.req), owner: inner.owner, offset: inner.offset, length: inner.length },
+        E::DocumentOriginalClose(inner) => K::DocumentOriginalClose { req: semio_framework::kernel::RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalAbandon(inner) => K::DocumentOriginalAbandon { req: semio_framework::kernel::HostRequestCompletionId(inner.req), open_req: semio_framework::kernel::HostRequestCompletionId(inner.open_req) },
+        E::DocumentOriginalUploadOpen(inner) => K::DocumentOriginalUploadOpen { req: semio_framework::kernel::RequestId(inner.req), document_id: inner.document_id, length: inner.length, media_type: inner.media_type },
+        E::DocumentOriginalUploadPoll(inner) => K::DocumentOriginalUploadPoll { req: semio_framework::kernel::RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalUploadPage(inner) => K::DocumentOriginalUploadPage { req: semio_framework::kernel::RequestId(inner.req), owner: inner.owner, offset: inner.offset, bytes: inner.bytes },
+        E::DocumentOriginalUploadCommit(inner) => K::DocumentOriginalUploadCommit { req: semio_framework::kernel::RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalUploadCancel(inner) => K::DocumentOriginalUploadCancel { req: semio_framework::kernel::RequestId(inner.req), owner: inner.owner },
         E::RegistryQuery(inner) => K::RegistryQuery { req: semio_framework::kernel::RequestId(inner.req), kind: inner.params.kind, filter: decode_dsl(&inner.params.filter).await },
         E::IoCompose(inner) => K::IoCompose { req: semio_framework::kernel::RequestId(inner.req), key: String::from_utf8_lossy(&inner.params.key).into_owned(), sources: decode_json(&inner.params.sources).await.unwrap_or_default() },
         E::IoRun(inner) => K::IoRun { req: semio_framework::kernel::RequestId(inner.req), source: inner.params.source, target: inner.params.target, payload: inner.params.payload },
@@ -962,6 +973,8 @@ impl wit_host_async::HostWithStore<AsyncActorHostState> for HasSelf<AsyncActorHo
 
 /// 🛂️ Generated concurrent imports forward the real inline admission slot to the original caller pump.
 impl host_async_bindings::semio::framework::pure::HostWithStore<AsyncActorHostState> for HasSelf<AsyncActorHostState> {
+ async fn original_query_actor(_accessor:&Accessor<AsyncActorHostState,Self>,_index:u32)->i32{-1}
+ async fn post_apply_edge_context(_accessor:&Accessor<AsyncActorHostState,Self>,_index:u32)->i32{-1}
  async fn operation_begin(accessor:&Accessor<AsyncActorHostState,Self>)->Result<u64,u32>{match semio_plugin_host_operation::request(accessor,semio_plugin_host_operation::OperationRequest::Begin).await{semio_plugin_host_operation::OperationReply::Begin(value)=>value,_=>Err(4)}}
  async fn operation_progress(accessor:&Accessor<AsyncActorHostState,Self>,completed:u64,total:u64,owned:u64)->u32{match semio_plugin_host_operation::request(accessor,semio_plugin_host_operation::OperationRequest::Progress{completed,total,owned}).await{semio_plugin_host_operation::OperationReply::Code(value)=>value,_=>4}}
  async fn operation_allocation(accessor:&Accessor<AsyncActorHostState,Self>,bytes:u64,owned:u64,next:u64,maximum:u64)->u32{match semio_plugin_host_operation::request(accessor,semio_plugin_host_operation::OperationRequest::Allocation{bytes,owned,next,maximum}).await{semio_plugin_host_operation::OperationReply::Code(value)=>value,_=>4}}

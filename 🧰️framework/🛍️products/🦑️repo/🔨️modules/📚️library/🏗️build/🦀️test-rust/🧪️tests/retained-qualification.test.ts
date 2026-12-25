@@ -10,7 +10,7 @@ import fixture from "./retained-receipt.json" with {type:"json"};
 test("retained Rust qualification requires the exact fresh native installation and passing canary",async()=>{
  const sql=new Database(":memory:"),worker=generateKeyPairSync("ed25519"),other=generateKeyPairSync("ed25519"),now=1_000_000;
  const invocation=fixture.invocation as RetainedRustExecutionInvocationV1;
- const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),key:(name,role)=>
+ const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),keys:()=>({status:"ok"}),key:(name,role)=>
   name===invocation.worker&&role==="worker"?worker.publicKey:undefined};
  const signed=(label:string,text:string,wrong=false)=>sign(null,Buffer.from(["semio-fleet-v1-document",label,text].join("\n")),(wrong?other:worker).privateKey).toString("base64url");
  const policy=RETAINED_RUST_QUALIFICATION_POLICY_V1;

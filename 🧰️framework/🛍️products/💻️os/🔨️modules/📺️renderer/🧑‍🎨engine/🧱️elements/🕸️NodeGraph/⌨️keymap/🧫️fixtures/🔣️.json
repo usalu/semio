@@ -12,12 +12,15 @@
     { "press": { "key": "Backspace" }, "intent": { "kind": "delete" } },
     { "press": { "key": "a", "ctrlKey": true }, "intent": { "kind": "selectAll" } },
     { "press": { "key": "d", "metaKey": true }, "intent": { "kind": "duplicate" } },
+    { "press": { "key": "e", "metaKey": true }, "intent": { "kind": "disable" } },
+    { "press": { "key": "E", "ctrlKey": true }, "intent": { "kind": "disable" } },
     { "press": { "key": "g", "ctrlKey": true }, "intent": { "kind": "group" } },
     { "press": { "key": "G", "metaKey": true, "shiftKey": true }, "intent": { "kind": "ungroup" } },
     { "press": { "key": "F2" }, "intent": { "kind": "rename" } },
     { "press": { "key": "L", "shiftKey": true }, "intent": { "kind": "tidy" } },
     { "press": { "key": "p" }, "intent": { "kind": "preview" } },
     { "press": { "key": "g" }, "intent": null },
+    { "press": { "key": "?", "shiftKey": true }, "intent": { "kind": "help" } },
     { "press": { "key": "f" }, "intent": { "kind": "search" } },
     { "press": { "key": "/" }, "intent": { "kind": "search" } },
     { "press": { "key": "ContextMenu" }, "intent": { "kind": "menu" } },
@@ -32,6 +35,11 @@
     { "press": { "key": "x", "metaKey": true }, "intent": null },
     { "press": { "key": "f", "ctrlKey": true }, "intent": null },
     { "press": { "key": "0", "ctrlKey": true }, "intent": null }
+  ],
+  "disableToggles": [
+    { "widgets": [{ "id": "a", "kind": "neuron", "neuronKind": "math.add", "params": {} }, { "id": "b", "kind": "neuron", "neuronKind": "math.add", "params": { "$disabled": true } }], "targets": ["a", "b"], "value": "true", "nodes": ["a", "b"] },
+    { "widgets": [{ "id": "a", "kind": "cluster", "params": { "$disabled": true } }, { "id": "s", "kind": "inputSlider" }], "targets": ["a", "s"], "value": "false", "nodes": ["a"] },
+    { "widgets": [{ "id": "s", "kind": "inputSlider" }, { "id": "i", "kind": "neuron", "neuronKind": "input", "params": {} }], "targets": ["s", "i"], "value": "true", "nodes": [] }
   ],
   "previewToggles": [
     { "name": "a shown node goes off", "off": [], "targets": ["box"], "value": true },

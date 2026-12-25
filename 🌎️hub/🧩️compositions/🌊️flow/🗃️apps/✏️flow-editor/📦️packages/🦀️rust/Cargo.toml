@@ -24,4 +24,4 @@ semio-framework-tool-run = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true, features = ["canvas-runtime-assets"] }
 semio-s-artifact-flow-flow = { workspace = true }
-semio-s-artifact-stdio-semio = { workspace = true }
+semio-s-artifact-stdio-semio-flow-member = { workspace = true }

@@ -47,6 +47,29 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
             next.appearance = appearance;
         }
         "alt" => next.alt = optional_text()?.filter(|alt| !alt.is_empty()),
+        "expression" => {
+            if next.kind != "calculated" { return Err("invalid-value".into()); }
+            let formula = optional_text()?.unwrap_or_default();
+            next.expression = if formula.trim().is_empty() { None } else { Some(crate::schema::definition::formula::parse(&formula).ok_or("invalid-value")?) };
+        }
+        "score.points" => {
+            if !crate::schema::definition::is_scorable(&next.kind) { return Err("invalid-value".into()); }
+            let points = match value.as_str().map(str::trim) {
+                Some("") => 0.0,
+                Some(text) => text.parse::<f64>().map_err(|_| "invalid-value")?,
+                None if value.is_null() => 0.0,
+                None => value.as_f64().ok_or("invalid-value")?,
+            };
+            if points.fract() != 0.0 || !(0.0..=f64::from(crate::schema::definition::FORMS_MAX_POINTS)).contains(&points) { return Err("invalid-value".into()); }
+            let correct = next.score.take().map_or(semio_framework_value::DslValue::Null, |score| score.correct);
+            next.score = (points > 0.0).then(|| crate::playbook::PlaybookBlockScore { points: points as u32, correct });
+        }
+        "score.correct" => {
+            if !crate::schema::definition::is_scorable(&next.kind) { return Err("invalid-value".into()); }
+            let correct = crate::schema::definition::parse_correct(&next, value.as_str().ok_or("invalid-value")?).ok_or("invalid-value")?;
+            let points = next.score.take().map_or(1, |score| score.points);
+            next.score = Some(crate::playbook::PlaybookBlockScore { points, correct });
+        }
         "optionLines" => {
             if !matches!(next.kind.as_str(), "single" | "multi" | "ranking" | "matrix" | "scale") { return Err("invalid-value".into()); }
             let options = placement::edits::bulk_options(next.options.as_deref().unwrap_or_default(), value.as_str().ok_or("invalid-value")?).map_err(option_line_error)?;
@@ -88,6 +111,17 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
 
 
 fn option_line_error(code: String) -> String { code.rsplit('.').next().unwrap_or("invalid-value").to_owned() }
+
+/// 💯️ Keeps the correct answer of a scored question on a renamed choice; a removed choice is no longer correct.
+fn rename_correct(question: &mut FormQuestion, old: &str, new: Option<&str>) {
+    use semio_framework_value::DslValue;
+    let Some(score) = &mut question.score else { return };
+    match &mut score.correct {
+        DslValue::String(value) if value == old => score.correct = new.map_or(DslValue::Null, |new| DslValue::String(new.into())),
+        DslValue::Array(items) => *items = items.iter().filter_map(|item| match item { DslValue::String(value) if value == old => new.map(|new| DslValue::String(new.into())), item => Some(item.clone()) }).collect(),
+        _ => {}
+    }
+}
 
 /// 🧹️ Drops selected defaults that no longer name a choice.
 fn retain_default(question: &mut FormQuestion, options: &[crate::FormQuestionOption]) {
@@ -157,6 +191,26 @@ pub fn question_shell(id: String, label: String, kind: String) -> FormQuestion {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
+    }
+}
+
+const GERMAN_SEEDS: &[(&str, &str)] = &[("Enter text", "Text eingeben"), ("Long Text", "Langtext"), ("Enter long text", "Längeren Text eingeben"), ("Email", "E-Mail"), ("Web Address", "Webadresse"), ("Phone", "Telefon"), ("Number", "Zahl"), ("Slider", "Schieberegler"), ("Yes or No", "Ja oder Nein"), ("Single Select", "Einzelauswahl"), ("Multi Select", "Mehrfachauswahl"), ("Ranking", "Rangfolge"), ("Rating", "Bewertung"), ("Scale", "Skala"), ("Calculated", "Berechnet"), ("Note", "Notiz"), ("Informational note", "Hinweistext"), ("Date", "Datum"), ("Time", "Uhrzeit"), ("Date and Time", "Datum und Uhrzeit"), ("Signature", "Unterschrift"), ("Color", "Farbe"), ("Image", "Bild"), ("File", "Datei"), ("Vector", "Vektor"), ("Low", "Niedrig"), ("High", "Hoch"), ("Row A", "Zeile A"), ("Row B", "Zeile B"), ("Inputs", "Angaben")];
+
+/// 🗣️ A seeded text in German; anything the seeds do not contain stays as it is.
+pub fn localized_seed(text: &str, german: bool) -> String {
+    GERMAN_SEEDS.iter().find(|(english, _)| german && *english == text).map_or(text, |(_, localized)| localized).to_owned()
+}
+
+/// 🌍️ Puts the label, placeholder, note text, choices and rows of a freshly seeded question into the author's language.
+pub fn localize_seed_question(question: &mut FormQuestion, german: bool) {
+    question.label = localized_seed(&question.label, german);
+    for text in [&mut question.placeholder, &mut question.text] {
+        if let Some(text) = text { *text = localized_seed(text, german); }
+    }
+    for option in question.options.iter_mut().flatten().chain(question.rows.iter_mut().flatten()) {
+        option.label = localized_seed(&option.label, german);
     }
 }
 
@@ -208,6 +262,7 @@ pub fn default_question_for_kind(kind: &str, id: String) -> FormQuestion {
             question.options = choices(&["Low", "High"]);
             question
         }
+        "calculated" => shell("Calculated"),
         "note" => {
             let mut question = shell("Note");
             question.text = Some("Informational note".into());
@@ -272,6 +327,7 @@ pub fn patch_choice(question: &FormQuestion, option_value: &str, field: &str, va
         }
         _ => return Err("unknown-field".into()),
     };
+    rename_correct(&mut next, option_value, replacement);
     match (&next.kind[..], &mut next.default) {
         ("single", Some(semio_framework_value::DslValue::String(selected))) if selected == option_value => next.default = replacement.map(|value| semio_framework_value::DslValue::String(value.into())),
         ("multi", Some(semio_framework_value::DslValue::Array(selected))) => {

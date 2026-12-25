@@ -1,5 +1,3 @@
-//! 🚫️ A rejected original fold birth returns every owner within its grants.
-
 use super::*;
 use semio_framework_value_native_owned::native_decoding::{OriginalWorkAuthority,OriginalWorkRecipient,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalSourceTurnIdentity,OriginalConstructionAuthority,OriginalConstructionRecipient,OriginalConstructionGrant,OriginalConstructionGrantComplete,OriginalConstructionAccept,OriginalConstructionAcceptComplete};
 struct Physical{left:RetainedCloneGrant,submitted:RetainedCloneProgress}

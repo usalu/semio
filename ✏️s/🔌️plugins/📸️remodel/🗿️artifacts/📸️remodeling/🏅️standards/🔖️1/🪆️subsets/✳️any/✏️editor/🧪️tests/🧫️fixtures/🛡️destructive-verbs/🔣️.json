@@ -2,11 +2,11 @@
   "version": 1,
   "destructive": [
     "clearResult",
-    "removeStream"
+    "removeStream",
+    "importArtifactDocument"
   ],
   "harmless": [
     "exportQcReport",
-    "exportArtifactDocument",
-    "importArtifactDocument"
+    "exportArtifactDocument"
   ]
 }

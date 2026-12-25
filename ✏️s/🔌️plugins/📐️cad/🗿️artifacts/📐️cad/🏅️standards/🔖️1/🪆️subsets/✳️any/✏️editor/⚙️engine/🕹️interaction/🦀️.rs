@@ -917,6 +917,19 @@ fn tool_picks(session: &CadEngagementScratch) -> Vec<String> {
     held.get("ids").and_then(|ids| ids.as_array()).into_iter().flatten().filter_map(|id| id.as_str().map(str::to_string)).collect()
 }
 
+/// 🎨️ The two operand groups of a running boolean tool that takes them one after the other, as object ids; the second never
+/// holds an object of the first, as the commit reads them.
+pub fn operand_groups(session: &CadEngagementScratch) -> Option<[Vec<String>; 2]> {
+    let fields = match session.interaction_id.as_str() {
+        "solid.booleanDifference" => ["baseObjects", "cutterObjects"],
+        "solid.booleanIntersection" => ["firstSet", "secondSet"],
+        _ => return None,
+    };
+    let [first, mut second] = fields.map(|field| session.context.0.get(field).and_then(DslValue::as_array).into_iter().flatten().filter_map(target_id).collect::<Vec<_>>());
+    second.retain(|id| !first.contains(id));
+    Some([first, second])
+}
+
 /// 🖐️ Whether the session has been given operands by picking; the document selection then no longer feeds it.
 pub fn picks_operands(session: &CadEngagementScratch) -> bool {
     session.context.0.contains_key(TOOL_PICKS)

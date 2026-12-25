@@ -20,7 +20,8 @@
       "maxInFlightPages": 1
     },
     "fileImport": {
-      "maxFileBytes": 2097152,
+      "maxFileBytes": 134217728,
+      "maxInlineFileBytes": 193512,
       "maxRawBytes": 4198400,
       "maxDecodedItems": 64,
       "maxWorkUnitsPerStep": 1,
@@ -44,7 +45,9 @@
     {
       "toolId": "setActiveShot",
       "lanes": [
-        "Artifact"
+        "Artifact",
+        "Config",
+        "Presence"
       ]
     },
     {
@@ -348,6 +351,46 @@
     },
     {
       "toolId": "clearShotSection",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "exportActiveShotPdf",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
+      "toolId": "exportAllShotsPdf",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
+      "toolId": "copyActiveShot",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
+      "toolId": "removeSelection",
+      "lanes": [
+        "Artifact",
+        "Config",
+        "Presence"
+      ]
+    },
+    {
+      "toolId": "duplicateSelection",
+      "lanes": [
+        "Artifact",
+        "Config",
+        "Presence"
+      ]
+    },
+    {
+      "toolId": "dropShots",
       "lanes": [
         "Artifact"
       ]
@@ -665,6 +708,42 @@
       "execution": "bounded",
       "admission": "Migrated",
       "feature": "draw the addressed shots uncut again"
+    },
+    {
+      "id": "exportActiveShotPdf",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "advance a persistent sheet export cursor for one shot"
+    },
+    {
+      "id": "exportAllShotsPdf",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "advance a persistent sheet export cursor over every shot"
+    },
+    {
+      "id": "copyActiveShot",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "render the active shot for the clipboard"
+    },
+    {
+      "id": "removeSelection",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "remove the picked assets or the addressed shots"
+    },
+    {
+      "id": "duplicateSelection",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "copy the picked assets or the addressed shots"
+    },
+    {
+      "id": "dropShots",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "move dragged shots beside the row they are dropped on"
     }
   ],
   "oracle": {
@@ -673,10 +752,10 @@
     "ownedInterface": "ShootingRetainedCatalogOracle",
     "runtimeDependency": false,
     "expected": {
-      "routes": 52,
-      "bounded": 48,
+      "routes": 58,
+      "bounded": 54,
       "resumable": 1,
-      "migrated": 51,
+      "migrated": 57,
       "failClosed": 1,
       "unique": true,
       "fileImport": 3

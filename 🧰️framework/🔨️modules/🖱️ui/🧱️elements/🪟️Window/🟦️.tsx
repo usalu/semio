@@ -140,7 +140,7 @@ export function isToolValueOption(option: { readonly icon: EngagementOption["ico
 }
 
 /** 🪜️ The running tool's next step, its values and its keys at the bottom centre of its window, whether or not a panel is open. The step is announced by the window's live region, so it is not read twice. */
-export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec }> = ({ engagement }) => {
+export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec; readonly result?: React.ReactNode }> = ({ engagement, result }) => {
   const step = engagement.status?.find((row) => row.id === "engagement-step");
   if (!engagement.sessionActive || !step) return null;
   const values = engagement.options?.filter(isToolValueOption) ?? [];
@@ -148,6 +148,11 @@ export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec }>
   return (
     <div data-slot="window-tool-step" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height))" }}>
       <div className="flex max-w-full flex-col items-center gap-half border border-active-base bg-background px-single py-half text-center text-xs text-foreground">
+        {result ? (
+          <span data-slot="window-tool-step-result" aria-hidden="true" className="max-w-full break-words">
+            {result}
+          </span>
+        ) : null}
         <span data-slot="window-tool-step-text" aria-hidden="true" className="font-medium break-words">
           {step.content}
         </span>
@@ -628,8 +633,8 @@ const Window: React.FC<WindowProps> = ({
           >
             {utilityBar}
           </Pane>
-          {engagement && !engagementExpanded ? <WindowToolPrompt engagement={engagement} /> : null}
-          {checkResult && !engagementExpanded ? (
+          {engagement && !engagementExpanded ? <WindowToolPrompt engagement={engagement} result={checkResult?.content} /> : null}
+          {checkResult && !toolStep && !engagementExpanded ? (
             <div data-slot="window-tool-result" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex px-single", utilityExpanded ? "justify-end" : "justify-center", getLevelZClass("pane"))} style={utilityExpanded ? { top: "calc(var(--chip-row-height) + 1.25rem)" } : { bottom: paneBlockEndReserve }}>
               <span className="max-w-full truncate bg-background px-single text-xs text-foreground">{checkResult.content}</span>
             </div>

@@ -226,7 +226,7 @@ fn measure_body(observed: &mut Observed, object: &CadObject, geometry: Option<&S
         _ => ([0.0; 3], [width, depth, height], width * depth * height),
     };
     grow(&mut observed.built, (0..8).map(|at: usize| place(std::array::from_fn(|axis| if at >> axis & 1 == 1 { high[axis] } else { low[axis] }))));
-    observed.built_volume += volume;
+    observed.built_volume += volume * stretch.iter().product::<f64>().abs();
 }
 
 /// ⚖️ The law of every preview of a result: the previewed parts equal the bodies the commit builds, moves or copies in
@@ -237,7 +237,7 @@ fn preview_matches_body(id: &str, observed: &Observed) {
         assert!(distance(line[0], start) <= 1e-4, "{id}: the previewed line starts at {:?}, the curve at {start:?}", line[0]);
         if !run_closed(curve) {
             assert!(distance(line[line.len() - 1], end) <= 1e-4, "{id}: the previewed line ends at {:?}, the curve at {end:?}", line[line.len() - 1]);
-            if degree_of(&curve[0]) == 1 {
+            if curve.iter().all(|piece| degree_of(piece) == 1) {
                 close(run_length(curve), line.windows(2).map(|pair| distance(pair[0], pair[1])).sum(), 1e-4, "curve length against previewed", id);
             }
         }

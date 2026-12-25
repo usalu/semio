@@ -1,0 +1,184 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/mutation/change-rules/schema.json",
+  "title": "ChangeRules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rules"
+  ],
+  "properties": {
+    "rules": {
+      "$ref": "#/definitions/Rules3d",
+      "x-semio-ui": {
+        "label": {
+          "en": "Rules",
+          "de": "Regeln"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Rules3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clearance",
+        "objective",
+        "minSupportRatio",
+        "gravity",
+        "lifoUnload",
+        "noInterlocking",
+        "cavityNesting",
+        "seed"
+      ],
+      "properties": {
+        "clearance": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Clearance",
+              "de": "Abstand"
+            }
+          }
+        },
+        "objective": {
+          "enum": [
+            "MinimiseExtent",
+            "MinimiseCount",
+            "MinimiseCost",
+            "MaximiseValue"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Objective",
+              "de": "Ziel"
+            },
+            "options": {
+              "MinimiseExtent": {
+                "en": "Smallest height",
+                "de": "Kleinste Höhe"
+              },
+              "MinimiseCount": {
+                "en": "Fewest containers",
+                "de": "Wenigste Behälter"
+              },
+              "MinimiseCost": {
+                "en": "Lowest cost",
+                "de": "Geringste Kosten"
+              },
+              "MaximiseValue": {
+                "en": "Greatest value",
+                "de": "Größter Wert"
+              }
+            }
+          }
+        },
+        "minSupportRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Smallest supported share",
+              "de": "Kleinster gestützter Anteil"
+            }
+          }
+        },
+        "gravity": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Gravity",
+              "de": "Schwerkraft"
+            }
+          }
+        },
+        "balance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxOffsetX",
+            "maxOffsetY"
+          ],
+          "properties": {
+            "maxOffsetX": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Largest offset in x",
+                  "de": "Größter Versatz in x"
+                }
+              }
+            },
+            "maxOffsetY": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Largest offset in y",
+                  "de": "Größter Versatz in y"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Balance",
+              "de": "Lastverteilung"
+            }
+          }
+        },
+        "lifoUnload": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Last loaded, first unloaded",
+              "de": "Zuletzt geladen, zuerst entladen"
+            }
+          }
+        },
+        "noInterlocking": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "No interlocking",
+              "de": "Kein Verhaken"
+            }
+          }
+        },
+        "cavityNesting": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Nest into cavities",
+              "de": "In Hohlräume schachteln"
+            }
+          }
+        },
+        "workLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Work limit",
+              "de": "Arbeitsgrenze"
+            }
+          }
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Seed",
+              "de": "Startwert"
+            }
+          }
+        }
+      }
+    }
+  }
+}

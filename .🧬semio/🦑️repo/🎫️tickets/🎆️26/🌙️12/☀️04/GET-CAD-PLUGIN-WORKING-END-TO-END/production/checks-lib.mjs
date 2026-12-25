@@ -1,0 +1,83 @@
+/** 🧰️ What the browser checks share: one installed headless Chrome, a fresh store per case, the drawn document, what was said, and whether the editor still answers. */
+import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
+
+export const sleep = ms => new Promise(done => setTimeout(done, ms));
+export const shape = "#cad-play-shape .semio-world-3d-host";
+export const text = JSON.stringify;
+let browser;
+export const close = async () => browser?.isConnected() && browser.close();
+
+/** A new context in the one browser, or with `kept` a new page in that context: the site's files stay cached and only the stored documents
+ * are removed, which makes a case several times faster. A browser that died with the last case is started again. */
+export async function session(url, kept) {
+  if (!browser?.isConnected()) browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+  const context = kept ?? await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+  if (!kept) await context.addInitScript(() => {
+    window.__toasts = [];
+    new MutationObserver(() => {
+      for (const node of document.querySelectorAll("[role=alert],[role=status]")) {
+        const said = (node.textContent ?? "").replace(/…+/g, "").replace(/Close$/, "").trim();
+        if (said && !/^(local only|Saved in this browser\.|Undo|Redo)$/.test(said) && !window.__toasts.includes(said)) window.__toasts.push(said.slice(0, 200));
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const page = await context.newPage();
+  if (kept) {
+    await page.goto(new URL("favicon.svg", url).href);
+    await page.evaluate(async () => { for (const db of await indexedDB.databases()) indexedDB.deleteDatabase(db.name); localStorage.clear(); sessionStorage.clear(); });
+  }
+  const logs = [];
+  page.on("console", m => { if ((m.type() === "warning" || m.type() === "error") && !/^\s+at |^IO /.test(m.text())) logs.push(m.text().slice(0, 300)); });
+  page.on("pageerror", e => logs.push("pageerror " + e.message));
+  page.on("crash", () => logs.push("page crashed"));
+  const s = { url, context, page, logs };
+  s.load = async () => { await page.waitForSelector(`${shape}[data-instances-json]`, { timeout: 200000 }); await sleep(kept ? 2000 : 5000); };
+  s.open = async () => { await page.goto(url); await s.load(); };
+  s.reload = async () => { await sleep(3000); await page.reload(); await s.load(); };
+  s.close = async () => (kept ? page : context).close().catch(() => {});
+  /** Every object as the window draws it: placement, name, colour and the content hash of its geometry. */
+  s.snap = (of = shape) => page.evaluate(sel => {
+    const host = document.querySelector(sel);
+    const meshes = new Map(JSON.parse(host.dataset.meshesJson ?? "[]").map(m => [m.id, m.content ?? null]));
+    const round = v => Math.round(v * 1000) / 1000;
+    return JSON.parse(host.dataset.instancesJson ?? "[]").map(i => ({ id: i.id, position: i.position.map(round), rotation: i.rotation.map(round), scale: i.scale.map(round), label: i.label, color: i.color, disabled: i.disabled, geometry: meshes.get(i.meshId) ?? null })).sort((a, b) => a.id.localeCompare(b.id));
+  }, of);
+  s.count = async () => (await s.snap()).length;
+  s.selected = () => page.evaluate(sel => JSON.parse(document.querySelector(sel).dataset.selectionJson ?? "{}").selectedIds ?? [], shape);
+  s.until = async (ok, ms = 8000, of) => { const start = Date.now(); for (;;) { const state = await s.snap(of); if (ok(state)) return state; if (Date.now() - start > ms) return null; await sleep(100); } };
+  s.said = () => page.evaluate(() => window.__toasts.splice(0).join(" | ").slice(0, 300)).catch(() => "");
+  /** Why the editor no longer answers, or null. */
+  s.stopped = async () => {
+    const trap = logs.find(line => /guest-panic|actor-trapped|page crashed|memory access out of bounds/.test(line));
+    if (trap) return (/plugin\.[a-z-]+: [^(]{0,300}(\([^)]{0,200}\))?/.exec(logs.join(" \n "))?.[0] ?? trap).slice(0, 420);
+    if (page.isClosed()) return "the page closed";
+    return await Promise.race([page.evaluate(sel => document.body.innerText.includes("The editor stopped") ? "The editor stopped" : /has not answered/.test(document.body.innerText) ? "a command has not answered" : document.querySelector(sel) ? null : "the Shape window is gone", shape).catch(e => e.message.slice(0, 120)), sleep(10000).then(() => "the page does not answer")]);
+  };
+  s.click = async (x, y, options) => { await page.mouse.click(x, y, options); await sleep(500); };
+  s.settle = async () => { for (let k = 0; k < 3; k++) { await page.keyboard.press("Escape"); await sleep(150); } };
+  s.search = async words => { await page.locator("#cad-play-shape").getByText("Search", { exact: true }).click(); await sleep(600); await page.keyboard.type(words, { delay: 90 }); await sleep(900); await page.keyboard.press("Enter"); await sleep(1200); };
+  s.box = async (x, y) => { await page.keyboard.press("Shift+B"); await sleep(500); for (const [a, b] of [[x, y], [x + 55, y + 22], [x + 55, y - 40]]) await s.click(a, b); await sleep(800); };
+  s.newDocument = async () => { await page.getByText("New document", { exact: true }).click(); await sleep(5000); await s.load(); };
+  s.step = () => page.evaluate(() => document.querySelector("#cad-play-shape [data-slot='window-tool-step-text']")?.innerText ?? "-");
+  s.inspect = async () => { for (let k = 0; k < 3 && !await page.locator("input[id*=inspector]").count(); k++) { await page.locator("[data-slot=panel-tab-button]").filter({ hasText: "Inspection" }).click(); await sleep(1000); } };
+  return s;
+}
+
+/** Runs one named case on its own store; a stopped editor is reported as CRASH and the next case goes on. */
+export async function check(url, name, body, kept) {
+  const only = process.env.ONLY?.split(","), skip = process.env.SKIP?.split(",") ?? [];
+  if ((only && !only.includes(name)) || skip.includes(name)) return;
+  let result, s;
+  try {
+    s = await session(url, typeof kept === "function" ? await kept() : kept);
+    result = await body(s);
+    const stopped = await s.stopped();
+    if (stopped) result = `CRASH: ${stopped} (the case said: ${result})`;
+  } catch (error) {
+    const stopped = await s?.stopped().catch(() => null);
+    result = stopped ? `CRASH: ${stopped}` : `NOT POSSIBLE: ${error.message.split("\n")[0].slice(0, 160)}; ${[...new Set(s?.logs ?? [])].slice(-2).join(" ; ")}`;
+  }
+  if (process.env.SHOT && !String(result).startsWith("ok")) await s?.page.screenshot({ path: `${process.env.SHOT}-${name.replace(/\W+/g, "-")}.png` }).catch(() => {});
+  await s?.close();
+  console.log(`${name}: ${result}`);
+}

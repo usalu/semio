@@ -157,7 +157,7 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
 }
 
 /// 📖️ The snapshot collections the drawing of a view reads.
-pub const READS: &[&str] = &["views", "storeys", "buildings", "sites", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "spaces", "openings", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "grids", "viewports", "sheets"];
+pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "views", "storeys", "buildings", "sites", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "spaces", "openings", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "grids", "viewports", "sheets"];
 //#endregion 🔖️Dependency
 
 //#region 🔖️Metrics

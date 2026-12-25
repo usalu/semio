@@ -1,6 +1,6 @@
 //! ✅️ Layout export JSON validation: the bounded, resumable JSON validation cursor (see [`JsonValidationCursor`]) that checks the package fragments of the export job.
 
-use super::{MAX_LAYOUT_EXPORT_JSON_NODES, MAX_LAYOUT_EXPORT_PACKAGE_FRAGMENT_BYTES, MAX_LAYOUT_EXPORT_STRING_BYTES};
+use super::{MAX_LAYOUT_EXPORT_JSON_NODES, MAX_LAYOUT_EXPORT_PACKAGE_FRAGMENT_BYTES, MAX_LAYOUT_EXPORT_CONTENT_BYTES};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 pub(super) const JSON_INPUT_BYTES_PER_UNIT: usize = 2_048;
@@ -151,7 +151,7 @@ impl JsonValidationCursor {
 
     fn add_string_bytes(decoded_bytes: &mut usize, bytes: usize) -> Result<(), String> {
         *decoded_bytes = decoded_bytes.checked_add(bytes).ok_or("layout-export-json-string-limit")?;
-        if *decoded_bytes > MAX_LAYOUT_EXPORT_STRING_BYTES {
+        if *decoded_bytes > MAX_LAYOUT_EXPORT_CONTENT_BYTES {
             return Err("layout-export-json-string-limit".into());
         }
         Ok(())

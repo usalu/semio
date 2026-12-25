@@ -244,6 +244,7 @@ pub mod plugin_app_close_prelude {
     pub use semio_plugin_decl_app;
     pub use semio_plugin_decl_media;
     pub use semio_plugin_decl_media::original_media::{RawMediaPicker, runtime::RawLiveDocument};
+    pub use semio_plugin_decl_media::ARTIFACT_OUTPUT_METADATA_BYTES;
     pub use semio_plugin_decl_views;
     pub use semio_plugin_document_media;
     pub use semio_plugin_retained_command_operation;
@@ -423,11 +424,13 @@ pub use app::{
     SnapshotBuilder,
     ArtifactCapability,
     NaturalFileCodec,
+    declare_natural_open_extensions,
     admit_buffered_natural_decode,
     build_buffered_natural_decode,
     admit_streamed_natural_decode,
     build_streamed_natural_decode,
     NaturalFileStream,
+    DocumentExtent,
     NaturalFileNotice,
     FileActionSpec,
     NaturalFileDecodeCursor,
@@ -706,7 +709,7 @@ pub use semio_ui_declaration::ui::{
 };
 /// 🎬️ The scene records plugins publish through this crate (the world3d family is re-exported by `world3d_host` above),
 /// from their owner `semio-ui-scene`.
-pub use semio_plugin_operation::ArtifactOperationProgress;
+pub use semio_plugin_operation::{ArtifactOperationProgress, CANCEL_TYPED_OPERATION_ACTION_ID};
 pub use semio_ui_scene::{
     BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, BlockListBadge, BlockListPreview, block_list_window_slices, BLOCK_LIST_WINDOW_ROWS, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, Canvas2dSceneLane, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene, InkSignature, InkSignatureCommit, InkSignatureValue, INK_SIGNATURE_MAX_BYTES,
     NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dPaintTools, Paint2dGradientStop, Paint2dImageGrid, Paint2dViewAids, TableScene, TextEditorScene, TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayStyle, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,

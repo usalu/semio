@@ -1,0 +1,8 @@
+[
+  { "search": "", "kept": "" },
+  { "search": "?plugin=forms", "kept": "?plugin=forms" },
+  { "search": "?token=secret&plugin=forms&utm_source=mail&example=demo", "kept": "?plugin=forms" },
+  { "search": "?role=viewer&plugin=forms", "kept": "?plugin=forms&role=viewer" },
+  { "search": "?plugin=forms%20x%26token%3Dsecret&role=admin", "kept": "" },
+  { "search": "?session=abc", "kept": "" }
+]

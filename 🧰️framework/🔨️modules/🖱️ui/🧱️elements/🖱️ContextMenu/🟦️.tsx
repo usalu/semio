@@ -212,6 +212,12 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
       const root = itemsRef.current;
       const path = activePathRef.current;
       const direction = contextMenuNavigationFromKey(event.key);
+      if (event.key === "Tab") {
+        event.preventDefault();
+        event.stopPropagation();
+        onOpenChange(false);
+        return;
+      }
       if (direction === "escape") {
         event.preventDefault();
         event.stopPropagation();

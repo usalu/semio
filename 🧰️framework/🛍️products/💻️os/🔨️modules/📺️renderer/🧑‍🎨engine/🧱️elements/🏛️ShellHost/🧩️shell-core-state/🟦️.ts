@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useShellCoreState` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import { presentValueFormsV1, useSeededStagedArgsV1 } from "../📸️present-values/🟦️.ts";
 import type { TransientNotice } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { type DocumentCheckInStatusV1 } from "@semio-tech/framework/document/check-in";
@@ -175,6 +176,7 @@ export type ShellForwardSlots = {
   isMutationRejectedFault: (error: unknown) => boolean;
   showTransientNotice: (message: string, kind?: Severity, code?: string, action?: TransientNotice["action"], details?: TransientNotice["details"]) => void;
   showMutationRejectedNotice: (fault: Fault) => void;
+  holdTransientNotice: (message: string, code: string) => () => void;
 };
 
 export type FrameworkOsShellInnerProps = {
@@ -424,8 +426,21 @@ export function useShellCoreState({
   }, [applyHistoryPatch, session?.pluginId, session?.instanceId]);
   const { windowUiByWindowId, windowEngagementsByWindowId, windowMeasuresByWindowId, toolMeasuresByToolId, panelBodyStoreByKey, appLabelsOverlay, appCatalogue } = shellState.windowUi;
   const { spawnedWindowActivityByWindowId, spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures } = shellState.spawnedWindow;
-  const { foldedByWindowId: actionPaneFoldedByWindowId, expandedByWindowId: actionPaneExpandedByWindowId, stagedArgsByKey: actionPaneStagedArgsByKey, activeUtilityByWindowId, activeToolId } = shellState.actionPane;
-  const { expandedCommandId, stagedArgsByCommandId: commandStagedArgsByCommandId } = shellState.commandPanel;
+  const { foldedByWindowId: actionPaneFoldedByWindowId, expandedByWindowId: actionPaneExpandedByWindowId, stagedArgsByKey: typedActionPaneArgsByKey, activeUtilityByWindowId, activeToolId } = shellState.actionPane;
+  const { expandedCommandId, stagedArgsByCommandId: typedCommandArgsByCommandId } = shellState.commandPanel;
+  const presentValueSource = useMemo(() => {
+    const handle = session ? loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle : undefined;
+    const kind = session?.app.dialect?.artifactKind;
+    if (!session || !handle || kind === undefined) return null;
+    return {
+      owner: `${session.pluginId}:${session.app.id}:${session.instanceId}`,
+      describe: () => handle.readDecodedState(session.instanceId, { part: "schema", kind }),
+      read: () => handle.readDecodedState(session.instanceId, { part: "document" }),
+    };
+  }, [loadedPlugins, session?.pluginId, session?.app, session?.instanceId]);
+  const presentValueForms = presentValueFormsV1(scope);
+  const actionPaneStagedArgsByKey = useSeededStagedArgsV1("pane", typedActionPaneArgsByKey, presentValueForms, presentValueSource);
+  const commandStagedArgsByCommandId = useSeededStagedArgsV1("command", typedCommandArgsByCommandId, presentValueForms, presentValueSource);
   const { panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId, shellLayout, activeExampleId, mobilePanelPath, mobilePanelVisible, extraWindowInstances, windowTitlesById, windowIconsById } = shellState.layout;
   const world3dWindowViewRegistry = useMemo(() => new World3dWindowViewRegistryV1(), []);
   const primaryWorld3dOwner = session ? `${session.pluginId}:${session.app.id}:${session.instanceId}` : null;

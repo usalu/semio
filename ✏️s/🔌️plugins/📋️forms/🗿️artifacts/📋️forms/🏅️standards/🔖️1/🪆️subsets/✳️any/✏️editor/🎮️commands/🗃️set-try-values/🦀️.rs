@@ -1,10 +1,8 @@
 //! 🗃️ Bounded bulk Try-value input for one exact Forms Try window lease.
 
 use crate::editor::forms::commands::set_try_value::{stage_command_input, start_bulk_window, ChunkAddressableJson, TryWindowCommandOutput};
-use crate::forms_config::{FormsConfig, FormsConfigMutation};
 use crate::editor::forms::modes::blueprint::windows::try_wizard::transient::{FormsTryWindowLease, FormsTryWindowTransient};
-use crate::{op::FormMutation, FormsSnapshot};
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
+use semio_plugin::{Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -37,8 +35,4 @@ pub fn start_window(
         return Ok(TryWindowCommandOutput { emit: Emit::default(), transient: None });
     };
     start_bulk_window(input.source, &input.operation, transient, lease)
-}
-
-pub fn handle(_payload: &SetTryValues, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    Err(Fault::from("forms-try-values-window-context-required"))
 }

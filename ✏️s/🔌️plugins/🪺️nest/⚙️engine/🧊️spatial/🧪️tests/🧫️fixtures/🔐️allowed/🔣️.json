@@ -1,0 +1,7 @@
+{
+  "problem": {"parts": [{"shape": {"box": {"size": [40, 40, 40]}}, "quantity": 1, "orientations": "fixed", "containers": [1]}], "containers": [{"shape": {"box": {"size": [100, 100, 50]}}, "quantity": 1}, {"shape": {"box": {"size": [100, 100, 50]}}, "quantity": 1}], "rules": {"workLimit": 2000}},
+  "layout": [{"part": 0, "copy": 0, "container": 0, "containerCopy": 0, "position": [20, 20, 20], "rotation": [1, 0, 0, 0]}],
+  "expect": {"placed": 1, "containerKinds": [1], "violations": ["stock-not-allowed"]},
+  "relax": {"/parts/0/containers": []},
+  "relaxedExpect": {"violations": []}
+}

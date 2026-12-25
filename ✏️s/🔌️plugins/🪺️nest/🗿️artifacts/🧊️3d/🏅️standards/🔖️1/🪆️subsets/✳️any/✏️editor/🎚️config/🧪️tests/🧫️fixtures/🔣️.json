@@ -1,0 +1,128 @@
+{
+  "cases": [
+    {
+      "id": "change-camera",
+      "before": {
+        "orbitTargetX": 0,
+        "orbitTargetY": 0,
+        "orbitTargetZ": 0,
+        "orbitYaw": 0,
+        "orbitPitch": 0,
+        "orbitDistance": 0,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform",
+        "sectionAxis": "none",
+        "sectionFraction": 0.5,
+        "loadStep": 0
+      },
+      "mutation": {
+        "ChangeCamera": {
+          "orbitTargetX": 600,
+          "orbitTargetY": 400,
+          "orbitTargetZ": 250,
+          "orbitYaw": 0.5,
+          "orbitPitch": 0.25,
+          "orbitDistance": 3000
+        }
+      },
+      "after": {
+        "orbitTargetX": 600,
+        "orbitTargetY": 400,
+        "orbitTargetZ": 250,
+        "orbitYaw": 0.5,
+        "orbitPitch": 0.25,
+        "orbitDistance": 3000,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform",
+        "sectionAxis": "none",
+        "sectionFraction": 0.5,
+        "loadStep": 0
+      }
+    },
+    {
+      "id": "change-settings",
+      "before": {
+        "orbitTargetX": 0,
+        "orbitTargetY": 0,
+        "orbitTargetZ": 0,
+        "orbitYaw": 0,
+        "orbitPitch": 0,
+        "orbitDistance": 0,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform",
+        "sectionAxis": "none",
+        "sectionFraction": 0.5,
+        "loadStep": 0
+      },
+      "mutation": {
+        "ChangeSettings": {
+          "pinOnDrop": false,
+          "snapping": true,
+          "showLabels": false,
+          "activeTool": "measure"
+        }
+      },
+      "after": {
+        "orbitTargetX": 0,
+        "orbitTargetY": 0,
+        "orbitTargetZ": 0,
+        "orbitYaw": 0,
+        "orbitPitch": 0,
+        "orbitDistance": 0,
+        "pinOnDrop": false,
+        "snapping": true,
+        "showLabels": false,
+        "activeTool": "measure",
+        "sectionAxis": "none",
+        "sectionFraction": 0.5,
+        "loadStep": 0
+      }
+    },
+    {
+      "id": "change-view",
+      "before": {
+        "orbitTargetX": 0,
+        "orbitTargetY": 0,
+        "orbitTargetZ": 0,
+        "orbitYaw": 0,
+        "orbitPitch": 0,
+        "orbitDistance": 0,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform",
+        "sectionAxis": "none",
+        "sectionFraction": 0.5,
+        "loadStep": 0
+      },
+      "mutation": {
+        "ChangeView": {
+          "sectionAxis": "z",
+          "sectionFraction": 0.25,
+          "loadStep": 3
+        }
+      },
+      "after": {
+        "orbitTargetX": 0,
+        "orbitTargetY": 0,
+        "orbitTargetZ": 0,
+        "orbitYaw": 0,
+        "orbitPitch": 0,
+        "orbitDistance": 0,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform",
+        "sectionAxis": "z",
+        "sectionFraction": 0.25,
+        "loadStep": 3
+      }
+    }
+  ]
+}

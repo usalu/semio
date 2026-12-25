@@ -117,7 +117,8 @@
               "de": "Ebene"
             },
             "group": "content",
-            "order": 80
+            "order": 80,
+            "ref": {"kind": "layer"}
           }
         }
       },

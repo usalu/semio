@@ -5,6 +5,7 @@ use crate::faults::SELECTION_REQUIRED;
 use semio_framework::kernel::Effect;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
+use semio_s_artifact_layout_layout_model::groups::{holds_frame, outer_group};
 use semio_s_artifact_layout_layout_model::{frame_edits_blocked, Frame, Page};
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 
@@ -54,6 +55,70 @@ pub fn selected_by_page<'a>(document: &'a LayoutSnapshot, selected: &[String]) -
         return Err(SELECTION_REQUIRED.fault());
     }
     Ok(pages)
+}
+
+/// 👥️ The frames of the group, nested groups included, in paint order.
+pub fn group_members(page: &Page, group_id: &str) -> Vec<String> {
+    page.frames.iter().filter(|frame| holds_frame(&page.groups, group_id, frame.id())).map(|frame| frame.id().to_string()).collect()
+}
+
+/// 🚪️ The group the selection has entered: the smallest one holding every selected frame without being wholly selected.
+pub fn entered_group<'a>(page: &'a Page, selected: &[String]) -> Option<&'a str> {
+    if selected.is_empty() {
+        return None;
+    }
+    page.groups
+        .iter()
+        .filter(|group| selected.iter().all(|id| holds_frame(&page.groups, &group.id, id)))
+        .map(|group| (group_members(page, &group.id), group.id.as_str()))
+        .filter(|(members, _)| members.iter().any(|member| !selected.contains(member)))
+        .min_by_key(|(members, _)| members.len())
+        .map(|(_, id)| id)
+}
+
+/// 🧱️ What the frame stands for inside `container`: the frames of its outermost group there, or the frame itself.
+pub fn unit_of(page: &Page, frame_id: &str, container: Option<&str>) -> Vec<String> {
+    match outer_group(&page.groups, frame_id, container) {
+        Some(group_id) => group_members(page, group_id),
+        None => vec![frame_id.to_string()],
+    }
+}
+
+/// 🧺️ The hit frames widened to whole groups inside `container`, each frame once.
+pub fn whole_units(page: &Page, hits: &[String], container: Option<&str>) -> Vec<String> {
+    let mut selected: Vec<String> = Vec::new();
+    for hit in hits {
+        if !selected.contains(hit) {
+            selected.extend(unit_of(page, hit, container));
+        }
+    }
+    selected
+}
+
+/// 🎯️ What a click on `hit` selects: its unit inside the entered group, or its outermost group once the click leaves it.
+pub fn clicked_unit(page: &Page, hit: &str, selected: &[String]) -> Vec<String> {
+    let container = entered_group(page, selected).filter(|group_id| holds_frame(&page.groups, group_id, hit));
+    unit_of(page, hit, container)
+}
+
+/// 🚪️ What a double click selects: one level into the wholly selected group under it. `None` when there is no level left.
+pub fn entering(page: &Page, hit: &str, selected: &[String]) -> Option<Vec<String>> {
+    if !selected.iter().any(|id| id == hit) {
+        return None;
+    }
+    let mut container = entered_group(page, selected);
+    while let Some(group_id) = outer_group(&page.groups, hit, container) {
+        let members = group_members(page, group_id);
+        if members.len() != selected.len() || !members.iter().all(|member| selected.contains(member)) {
+            return None;
+        }
+        container = Some(group_id);
+        let inner = unit_of(page, hit, container);
+        if inner.len() < selected.len() {
+            return Some(inner);
+        }
+    }
+    None
 }
 
 /// 🕹️ The dispatch of a selection command that reached no selection.

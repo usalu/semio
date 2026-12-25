@@ -1,0 +1,1297 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/artifact.json",
+  "title": "Nest3dArtifact",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot"
+  ],
+  "properties": {
+    "snapshot": {
+      "$ref": "#/definitions/Nest3dSnapshot",
+      "x-semio-state": "artifact",
+      "x-semio-ui": {
+        "label": {
+          "en": "Document",
+          "de": "Dokument"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "MeshChild": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "childId",
+        "target"
+      ],
+      "properties": {
+        "childId": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Child",
+              "de": "Teilartefakt"
+            }
+          }
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artifactId",
+            "dialect"
+          ],
+          "properties": {
+            "artifactId": {
+              "type": "string",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Artifact",
+                  "de": "Artefakt"
+                }
+              }
+            },
+            "dialect": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "artifactKind",
+                "standard",
+                "subset"
+              ],
+              "properties": {
+                "artifactKind": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "label": {
+                      "en": "Artifact kind",
+                      "de": "Artefaktart"
+                    }
+                  }
+                },
+                "standard": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "label": {
+                      "en": "Standard",
+                      "de": "Standard"
+                    }
+                  }
+                },
+                "subset": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "label": {
+                      "en": "Subset",
+                      "de": "Teilmenge"
+                    }
+                  }
+                }
+              },
+              "x-semio-ui": {
+                "label": {
+                  "en": "Format",
+                  "de": "Format"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Target",
+              "de": "Ziel"
+            }
+          }
+        }
+      }
+    },
+    "Shape3d": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "width",
+            "depth",
+            "height"
+          ],
+          "properties": {
+            "kind": {
+              "const": "box"
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Width",
+                  "de": "Breite"
+                }
+              }
+            },
+            "depth": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Depth",
+                  "de": "Tiefe"
+                }
+              }
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Height",
+                  "de": "Höhe"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Box",
+              "de": "Quader"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "positions",
+            "indices"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mesh"
+            },
+            "positions": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "x-semio-ui": {
+                "label": {
+                  "en": "Vertex coordinates",
+                  "de": "Eckpunktkoordinaten"
+                }
+              }
+            },
+            "indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "x-semio-ui": {
+                "label": {
+                  "en": "Triangles",
+                  "de": "Dreiecke"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Mesh",
+              "de": "Netz"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "child"
+          ],
+          "properties": {
+            "kind": {
+              "const": "meshChild"
+            },
+            "child": {
+              "$ref": "#/definitions/MeshChild",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Linked mesh",
+                  "de": "Verknüpftes Netz"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Linked mesh",
+              "de": "Verknüpftes Netz"
+            }
+          }
+        }
+      ]
+    },
+    "ContainerShape3d": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "width",
+            "depth",
+            "height"
+          ],
+          "properties": {
+            "kind": {
+              "const": "box"
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Width",
+                  "de": "Breite"
+                }
+              }
+            },
+            "depth": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Depth",
+                  "de": "Tiefe"
+                }
+              }
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Height",
+                  "de": "Höhe"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Box",
+              "de": "Quader"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "radius",
+            "height"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cylinder"
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Radius",
+                  "de": "Radius"
+                }
+              }
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Height",
+                  "de": "Höhe"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Cylinder",
+              "de": "Zylinder"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "positions",
+            "indices"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mesh"
+            },
+            "positions": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "x-semio-ui": {
+                "label": {
+                  "en": "Vertex coordinates",
+                  "de": "Eckpunktkoordinaten"
+                }
+              }
+            },
+            "indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "x-semio-ui": {
+                "label": {
+                  "en": "Triangles",
+                  "de": "Dreiecke"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Mesh",
+              "de": "Netz"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "child"
+          ],
+          "properties": {
+            "kind": {
+              "const": "meshChild"
+            },
+            "child": {
+              "$ref": "#/definitions/MeshChild",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Linked mesh",
+                  "de": "Verknüpftes Netz"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Linked mesh",
+              "de": "Verknüpftes Netz"
+            }
+          }
+        }
+      ]
+    },
+    "Orientation3d": {
+      "oneOf": [
+        {
+          "enum": [
+            "Fixed",
+            "Upright",
+            "Quarter",
+            "Free"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "List"
+          ],
+          "properties": {
+            "List": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quaternions"
+              ],
+              "properties": {
+                "quaternions": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 4,
+                    "maxItems": 4
+                  },
+                  "minItems": 1,
+                  "x-semio-ui": {
+                    "label": {
+                      "en": "Rotations",
+                      "de": "Drehungen"
+                    }
+                  }
+                }
+              },
+              "x-semio-ui": {
+                "label": {
+                  "en": "Listed rotations",
+                  "de": "Aufgelistete Drehungen"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Color": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "r",
+        "g",
+        "b",
+        "a"
+      ],
+      "properties": {
+        "r": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "x-semio-ui": {
+            "label": {
+              "en": "Red",
+              "de": "Rot"
+            }
+          }
+        },
+        "g": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "x-semio-ui": {
+            "label": {
+              "en": "Green",
+              "de": "Grün"
+            }
+          }
+        },
+        "b": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "x-semio-ui": {
+            "label": {
+              "en": "Blue",
+              "de": "Blau"
+            }
+          }
+        },
+        "a": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "x-semio-ui": {
+            "label": {
+              "en": "Opacity",
+              "de": "Deckkraft"
+            }
+          }
+        }
+      }
+    },
+    "Part3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "shape",
+        "quantity"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Identifier",
+              "de": "Kennung"
+            }
+          }
+        },
+        "label": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            }
+          }
+        },
+        "shape": {
+          "$ref": "#/definitions/Shape3d",
+          "x-semio-ui": {
+            "label": {
+              "en": "Shape",
+              "de": "Form"
+            }
+          }
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Quantity",
+              "de": "Anzahl"
+            }
+          }
+        },
+        "priority": {
+          "type": "integer",
+          "x-semio-ui": {
+            "label": {
+              "en": "Priority",
+              "de": "Priorität"
+            }
+          }
+        },
+        "value": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Value",
+              "de": "Wert"
+            }
+          }
+        },
+        "mass": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Mass",
+              "de": "Masse"
+            }
+          }
+        },
+        "centreOfMass": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "label": {
+              "en": "Centre of mass",
+              "de": "Schwerpunkt"
+            }
+          }
+        },
+        "orientation": {
+          "$ref": "#/definitions/Orientation3d",
+          "x-semio-ui": {
+            "label": {
+              "en": "Orientation",
+              "de": "Ausrichtung"
+            }
+          }
+        },
+        "stackable": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Stackable",
+              "de": "Stapelbar"
+            }
+          }
+        },
+        "maxLoad": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Largest load",
+              "de": "Größte Auflast"
+            }
+          }
+        },
+        "fragile": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Fragile",
+              "de": "Zerbrechlich"
+            }
+          }
+        },
+        "group": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Group",
+              "de": "Gruppe"
+            }
+          }
+        },
+        "unloadOrder": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Unloading order",
+              "de": "Entladereihenfolge"
+            }
+          }
+        },
+        "clearance": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Clearance",
+              "de": "Abstand"
+            }
+          }
+        },
+        "allowedContainerIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Allowed containers",
+              "de": "Erlaubte Behälter"
+            }
+          }
+        },
+        "material": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Material",
+              "de": "Material"
+            }
+          }
+        },
+        "color": {
+          "$ref": "#/definitions/Color",
+          "x-semio-ui": {
+            "label": {
+              "en": "Colour",
+              "de": "Farbe"
+            }
+          }
+        }
+      }
+    },
+    "Obstacle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "x",
+        "y",
+        "z",
+        "width",
+        "depth",
+        "height"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Identifier",
+              "de": "Kennung"
+            }
+          }
+        },
+        "x": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "X",
+              "de": "X"
+            }
+          }
+        },
+        "y": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Y",
+              "de": "Y"
+            }
+          }
+        },
+        "z": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Z",
+              "de": "Z"
+            }
+          }
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Width",
+              "de": "Breite"
+            }
+          }
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Depth",
+              "de": "Tiefe"
+            }
+          }
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Height",
+              "de": "Höhe"
+            }
+          }
+        }
+      }
+    },
+    "Container3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "shape",
+        "quantity"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Identifier",
+              "de": "Kennung"
+            }
+          }
+        },
+        "label": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            }
+          }
+        },
+        "shape": {
+          "$ref": "#/definitions/ContainerShape3d",
+          "x-semio-ui": {
+            "label": {
+              "en": "Shape",
+              "de": "Form"
+            }
+          }
+        },
+        "obstacles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Obstacle"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Blocked volumes",
+              "de": "Sperrvolumen"
+            }
+          }
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Quantity",
+              "de": "Anzahl"
+            }
+          }
+        },
+        "cost": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Cost",
+              "de": "Kosten"
+            }
+          }
+        },
+        "maxMass": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Largest mass",
+              "de": "Größte Masse"
+            }
+          }
+        },
+        "wallClearance": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Wall clearance",
+              "de": "Wandabstand"
+            }
+          }
+        },
+        "loadingSide": {
+          "enum": [
+            "PlusX",
+            "MinusX",
+            "PlusY",
+            "MinusY",
+            "Top"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Loading side",
+              "de": "Ladeseite"
+            },
+            "options": {
+              "PlusX": {
+                "en": "+X",
+                "de": "+X"
+              },
+              "MinusX": {
+                "en": "-X",
+                "de": "-X"
+              },
+              "PlusY": {
+                "en": "+Y",
+                "de": "+Y"
+              },
+              "MinusY": {
+                "en": "-Y",
+                "de": "-Y"
+              },
+              "Top": {
+                "en": "Top",
+                "de": "Oben"
+              }
+            }
+          }
+        },
+        "material": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Material",
+              "de": "Material"
+            }
+          }
+        }
+      }
+    },
+    "Rules3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clearance",
+        "objective",
+        "minSupportRatio",
+        "gravity",
+        "lifoUnload",
+        "noInterlocking",
+        "cavityNesting",
+        "seed"
+      ],
+      "properties": {
+        "clearance": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Clearance",
+              "de": "Abstand"
+            }
+          }
+        },
+        "objective": {
+          "enum": [
+            "MinimiseExtent",
+            "MinimiseCount",
+            "MinimiseCost",
+            "MaximiseValue"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Objective",
+              "de": "Ziel"
+            },
+            "options": {
+              "MinimiseExtent": {
+                "en": "Smallest height",
+                "de": "Kleinste Höhe"
+              },
+              "MinimiseCount": {
+                "en": "Fewest containers",
+                "de": "Wenigste Behälter"
+              },
+              "MinimiseCost": {
+                "en": "Lowest cost",
+                "de": "Geringste Kosten"
+              },
+              "MaximiseValue": {
+                "en": "Greatest value",
+                "de": "Größter Wert"
+              }
+            }
+          }
+        },
+        "minSupportRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Smallest supported share",
+              "de": "Kleinster gestützter Anteil"
+            }
+          }
+        },
+        "gravity": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Gravity",
+              "de": "Schwerkraft"
+            }
+          }
+        },
+        "balance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxOffsetX",
+            "maxOffsetY"
+          ],
+          "properties": {
+            "maxOffsetX": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Largest offset in x",
+                  "de": "Größter Versatz in x"
+                }
+              }
+            },
+            "maxOffsetY": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Largest offset in y",
+                  "de": "Größter Versatz in y"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Balance",
+              "de": "Lastverteilung"
+            }
+          }
+        },
+        "lifoUnload": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Last loaded, first unloaded",
+              "de": "Zuletzt geladen, zuerst entladen"
+            }
+          }
+        },
+        "noInterlocking": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "No interlocking",
+              "de": "Kein Verhaken"
+            }
+          }
+        },
+        "cavityNesting": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Nest into cavities",
+              "de": "In Hohlräume schachteln"
+            }
+          }
+        },
+        "workLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Work limit",
+              "de": "Arbeitsgrenze"
+            }
+          }
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Seed",
+              "de": "Startwert"
+            }
+          }
+        }
+      }
+    },
+    "Pose3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z",
+        "qx",
+        "qy",
+        "qz",
+        "qw"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "X",
+              "de": "X"
+            }
+          }
+        },
+        "y": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Y",
+              "de": "Y"
+            }
+          }
+        },
+        "z": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Z",
+              "de": "Z"
+            }
+          }
+        },
+        "qx": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation X",
+              "de": "Drehung X"
+            }
+          }
+        },
+        "qy": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation Y",
+              "de": "Drehung Y"
+            }
+          }
+        },
+        "qz": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation Z",
+              "de": "Drehung Z"
+            }
+          }
+        },
+        "qw": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation W",
+              "de": "Drehung W"
+            }
+          }
+        }
+      }
+    },
+    "Placement3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "containerId",
+        "containerCopy",
+        "pose",
+        "pinned"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Part",
+              "de": "Teil"
+            }
+          }
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Copy",
+              "de": "Exemplar"
+            }
+          }
+        },
+        "containerId": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Container",
+              "de": "Behälter"
+            }
+          }
+        },
+        "containerCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Container copy",
+              "de": "Behälterexemplar"
+            }
+          }
+        },
+        "pose": {
+          "$ref": "#/definitions/Pose3d",
+          "x-semio-ui": {
+            "label": {
+              "en": "Pose",
+              "de": "Lage"
+            }
+          }
+        },
+        "pinned": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Pinned",
+              "de": "Angeheftet"
+            }
+          }
+        }
+      }
+    },
+    "Nest3dSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parts",
+        "containers",
+        "rules",
+        "placements"
+      ],
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Part3d"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Parts",
+              "de": "Teile"
+            }
+          }
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Container3d"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Containers",
+              "de": "Behälter"
+            }
+          }
+        },
+        "rules": {
+          "$ref": "#/definitions/Rules3d",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rules",
+              "de": "Regeln"
+            }
+          }
+        },
+        "placements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Placement3d"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Placements",
+              "de": "Platzierungen"
+            }
+          }
+        }
+      }
+    }
+  }
+}

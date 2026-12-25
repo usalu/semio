@@ -10,7 +10,7 @@
         "freshness": {"liveSeconds": 120, "offlineSeconds": 900},
         "free": {"cpuBusyBelowPercent": 60, "loadPerCoreBelow": 0.9, "availableMegabytesAtLeast": 2048, "diskFreeBytesAtLeast": 10737418240, "pressures": ["normal"], "thermals": ["nominal", "fair", "unknown"]},
         "thermal": {"celsius": {"fair": 80, "serious": 90, "critical": 100}, "speedLimitPercent": {"fair": 100, "serious": 80, "critical": 50}},
-        "store": {"origins": "v1/origins", "power": "v1/fleet/power", "maximumRecordBytes": 1048576, "parallelReads": 8},
+        "store": {"origins": "v1/origins", "attest": "attest.json", "power": "v1/fleet/power", "maximumRecordBytes": 1048576, "parallelReads": 8},
         "scheduler": {"timeoutMilliseconds": 4000},
         "exit": {"usage": 2, "unavailable": 1},
         "table": {"origin": 11, "state": 8, "age": 6, "cores": 6, "cpu": 6, "load": 7, "memory": 13, "swap": 8, "disk": 9, "power": 11, "thermal": 9, "execution": 8}
@@ -180,9 +180,20 @@
         }
       }
     },
+    "Finding": {
+      "type": "object", "additionalProperties": false, "required": ["id", "severity", "origin", "ageSeconds"],
+      "properties": {
+        "id": {"enum": ["receive-only", "hub-sync-off"]},
+        "severity": {"enum": ["alert", "warn"]},
+        "origin": {"type": "string"},
+        "ground": {"enum": ["unsealed", "basis", "register"]},
+        "ageSeconds": {"type": "integer", "minimum": 0}
+      }
+    },
     "Report": {
       "type": "object", "additionalProperties": false, "required": ["version", "atMs", "workers", "totals", "sources"],
       "properties": {
+        "findings": {"type": "array", "items": {"$ref": "#/definitions/Finding"}},
         "version": {"const": 1},
         "atMs": {"type": "integer", "minimum": 0},
         "workers": {"type": "array", "items": {"$ref": "#/definitions/Worker"}},
@@ -195,6 +206,10 @@
     },
     "Messages": {
       "const": {
+        "finding.receive-only": {"en": "{origin} only receives: its edits are not published (publish ground {ground}, attested {age} s ago).", "de": "{origin} empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund {ground}, vor {age} s attestiert)."},
+        "finding.hub-sync-off": {"en": "{origin} is the hub and attests that sync is off, parked, rebaselining or lagging: its edits may not reach the fleet (attested {age} s ago).", "de": "{origin} ist der Hub und attestiert, dass der Abgleich aus, angehalten, im Neuaufbau oder im Rückstand ist: die eigenen Änderungen erreichen die Flotte möglicherweise nicht (vor {age} s attestiert)."},
+        "severity.alert": {"en": "ALERT", "de": "ALARM"},
+        "severity.warn": {"en": "WARNING", "de": "WARNUNG"},
         "error.syntax": {"en": "Expected: repo fleet hosts [--json] [--origin=<id>] [--state=<free|busy|stale|offline|unknown>] [--language=<en|de>].", "de": "Erwartet: repo fleet hosts [--json] [--origin=<Kennung>] [--state=<free|busy|stale|offline|unknown>] [--language=<en|de>]."},
         "error.origin": {"en": "`{origin}` is no origin id of the fleet store; known: {list}.", "de": "`{origin}` ist keine Origin-Kennung des Flottenspeichers; bekannt: {list}."},
         "error.state": {"en": "`{state}` is no worker state; known: {list}.", "de": "`{state}` ist kein Worker-Zustand; bekannt: {list}."},

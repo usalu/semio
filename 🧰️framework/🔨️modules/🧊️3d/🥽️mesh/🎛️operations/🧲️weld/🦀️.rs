@@ -28,17 +28,18 @@ impl Default for MergeParams {
     }
 }
 
-/// 🪞️ Mirror plane through the origin, whether to cut the mesh there first, and the weld reach on the plane.
+/// 🪞️ Mirror plane across one axis at `offset` on it, whether to cut the mesh there first, and the weld reach on the plane.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MirrorParams {
     pub axis: MirrorAxis,
     pub bisect: bool,
     pub weld: f32,
+    pub offset: f32,
 }
 
 impl Default for MirrorParams {
     fn default() -> Self {
-        Self { axis: MirrorAxis::X, bisect: true, weld: 0.001 }
+        Self { axis: MirrorAxis::X, bisect: true, weld: 0.001, offset: 0.0 }
     }
 }
 
@@ -257,10 +258,10 @@ pub fn merge(mesh: &HalfedgeMesh, selection: &MeshSelection, params: &MergeParam
     poly.finish_vertices(&targets)
 }
 
-/// 🪞️ Mirrors the selected faces (all when nothing narrower is selected) across a plane through the origin. With `bisect` the
+/// 🪞️ Mirrors the selected faces (all when nothing narrower is selected) across the stated plane. With `bisect` the
 /// part behind the plane is replaced by the mirror image; vertices on the plane are welded and faces lying in it removed.
 pub fn mirror(mesh: &HalfedgeMesh, selection: &MeshSelection, params: &MirrorParams) -> MeshOperationResult {
-    if !params.weld.is_finite() || params.weld < 0.0 {
+    if !params.weld.is_finite() || params.weld < 0.0 || !params.offset.is_finite() {
         return Err(MeshFault::InvalidParameter);
     }
     let reach = f64::from(params.weld).max(1e-6);
@@ -270,6 +271,8 @@ pub fn mirror(mesh: &HalfedgeMesh, selection: &MeshSelection, params: &MirrorPar
         MirrorAxis::Z => 2,
     };
     let mut poly = Poly::load(mesh);
+    let shift = f64::from(params.offset);
+    poly.points.iter_mut().for_each(|point| point[axis] -= shift);
     let mut chosen = if matches!(selection, MeshSelection::Faces(ids) if !ids.is_empty()) { poly.faces_of(selection)? } else { (0..poly.faces.len()).collect() };
     if chosen.is_empty() {
         return Err(MeshFault::Empty);
@@ -369,5 +372,6 @@ pub fn mirror(mesh: &HalfedgeMesh, selection: &MeshSelection, params: &MirrorPar
     if faces.len() != poly.faces.len() {
         return Err(MeshFault::MirrorOverlap);
     }
+    poly.points.iter_mut().for_each(|point| point[axis] += shift);
     poly.finish_faces(selected)
 }

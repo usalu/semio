@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "property",
+      "layout": "property",
+      "label": "Longest reconstruction parameter label",
+      "description": null,
+      "title": "Longest reconstruction parameter label"
+    },
+    {
+      "id": "property-described",
+      "layout": "property",
+      "label": "Minimum Sharpness",
+      "description": "Frames below this are skipped",
+      "title": "Minimum Sharpness\nFrames below this are skipped"
+    },
+    {
+      "id": "leaf",
+      "layout": "default",
+      "label": "A very long leaf row name that is clipped",
+      "description": null,
+      "title": "A very long leaf row name that is clipped"
+    }
+  ]
+}

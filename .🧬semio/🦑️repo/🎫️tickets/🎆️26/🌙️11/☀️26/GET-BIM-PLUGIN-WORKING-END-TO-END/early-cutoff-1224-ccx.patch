@@ -1,0 +1,510 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:17:36
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:18:26
+@@ -271,6 +271,13 @@
+     fn value_bytes(value: &Self::Value) -> usize {
+         value.bytes()
+     }
++
++    fn unchanged(kept: &Self::Value, computed: &Self::Value) -> bool {
++        match (&kept.data, &computed.data) {
++            (Data::Component(kept), Data::Component(computed)) if Arc::ptr_eq(&kept.family, &computed.family) => kept.value == computed.value,
++            _ => kept == computed,
++        }
++    }
+ }
+ 
+ /// 🕸️ Runs the graph restricted to `WANT` without a cache and projects the values into a `ModelInference` (the fields of unwanted kinds stay empty): the reference every session run is tested against. A fault of the engine is a value.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-24 13:17:36
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-24 13:18:26
+@@ -1113,3 +1113,78 @@
+         }
+     }
+ }
++
++mod early_cutoff {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::parse_dsl;
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2};
++    use protocol::Inference;
++
++    fn freestanding(snapshot: &ModelSnapshot, like: &str) -> ModelSnapshot {
++        let mut after = snapshot.clone();
++        let mut wall = after.walls[like].clone();
++        wall.axis = Axis::Line { start: Point2 { x: 40.0, y: 40.0 }, end: Point2 { x: 43.0, y: 40.0 } };
++        after.walls.cold_insert("w-cutoff".into(), wall);
++        after
++    }
++
++    fn checked(session: &mut ModelInferenceSession, snapshot: &ModelSnapshot, what: &str) {
++        let served = session.try_sync(snapshot).expect("syncs").clone();
++        assert_eq!(served, ModelInference::infer(snapshot).expect("infers"), "{what}");
++    }
++
++    /// ⚖️ A freestanding wall computes the rooms of its storey again, finds them equal and computes no quantity but its own and no zone.
++    #[test]
++    fn a_freestanding_wall_computes_the_rooms_but_no_space_quantity_or_zone() {
++        let house: ModelSnapshot = semio_framework_pack_json::from_json_str(*super::FULL, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the house decodes");
++        let mut session = ModelInferenceSession::new();
++        checked(&mut session, &house, "settle");
++        checked(&mut session, &freestanding(&house, "w-free"), "a freestanding wall");
++        let computed = &session.report().computed_by_kind;
++        assert_eq!((computed.get("room"), computed.get("quantity")), (Some(&1), Some(&1)), "{computed:?}");
++        assert_eq!((computed.get("zone"), computed.get("envelope")), (None, None), "{computed:?}");
++    }
++
++    /// ⚖️ With space conditions the envelopes take the new wall as a parent and are computed again; they stay equal, so no energy total follows.
++    #[test]
++    fn a_freestanding_wall_in_a_conditioned_house_moves_no_zone_or_energy_total() {
++        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
++        let mut session = ModelInferenceSession::new();
++        checked(&mut session, &house, "settle");
++        checked(&mut session, &freestanding(&house, "w-g-cross"), "a freestanding wall");
++        let computed = &session.report().computed_by_kind;
++        assert_eq!((computed.get("room"), computed.get("quantity")), (Some(&1), Some(&1)), "{computed:?}");
++        assert!(computed.get("envelope").is_some(), "{computed:?}");
++        assert_eq!((computed.get("zone"), computed.get("energy-totals")), (None, None), "{computed:?}");
++    }
++
++    /// ⚖️ Wall, door, storey and type edits and their undo equal a cold inference.
++    #[test]
++    fn wall_door_storey_and_type_edits_and_their_undo_equal_a_cold_inference() {
++        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
++        let mut wall = house.clone();
++        let mut row = wall.walls["w-g-cross"].clone();
++        row.axis = Axis::Line { start: Point2 { x: 0.0, y: 5.1 }, end: Point2 { x: 10.0, y: 5.1 } };
++        wall.walls.cold_insert("w-g-cross".into(), row);
++        let mut door = house.clone();
++        let mut row = door.openings["o-g-wc-door"].clone();
++        row.offset += 0.2;
++        door.openings.cold_insert("o-g-wc-door".into(), row);
++        let mut storey = house.clone();
++        let mut row = storey.storeys["st-ground"].clone();
++        row.height += 0.2;
++        storey.storeys.cold_insert("st-ground".into(), row);
++        let mut kind = house.clone();
++        let mut row = kind.wall_types["wt-int-205"].clone();
++        row.layers[0].thickness += 0.01;
++        kind.wall_types.cold_insert("wt-int-205".into(), row);
++        let mut session = ModelInferenceSession::new();
++        checked(&mut session, &house, "settle");
++        for (what, edited) in [("wall", &wall), ("door", &door), ("storey", &storey), ("type", &kind)] {
++            checked(&mut session, edited, what);
++            checked(&mut session, &house, &format!("undo {what}"));
++        }
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🎯️inferred-field-and-config/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🎯️inferred-field-and-config/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🎯️inferred-field-and-config/🦀️.rs	2026-12-24 13:17:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🎯️inferred-field-and-config/🦀️.rs	2026-12-24 13:18:26
+@@ -67,6 +67,12 @@
+         size_of::<Self::Value>()
+     }
+ 
++    /// ✂️ Early cutoff: whether a recomputed value is the `kept` one in everything a child's compute or a consumer can observe. The update then keeps `kept` and its output digest, so children that read nothing else are
++    /// not recomputed. It runs in the slice of the compute: it may walk `computed` once at most, stopping at the first difference, and may not allocate. The default never cuts.
++    fn unchanged(kept: &Self::Value, computed: &Self::Value) -> bool {
++        let _ = (kept, computed);
++        false
++    }
+     }
+ /// 🔐️ A dependency producer's pending, published or unsupported state.
+ pub enum OriginalDependencyStep { Pending, Ready(DepHash), Uncacheable }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs	2026-12-24 13:17:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs	2026-12-24 13:19:08
+@@ -197,14 +197,21 @@
+     InferenceError::MissingParent { key: key_text(key), parent: key_text(parent) }
+ }
+ 
+-fn commit<K: Clone + Eq + std::hash::Hash + Ord + ToValue, V>(values: &mut BTreeMap<K, V>, hashes: &mut HashMap<K, DepHash>, track: Option<&mut Track<K, V>>, step: &InferenceStep<K>, hash: Option<DepHash>, value: V) {
+-    let old = values.insert(step.key.clone(), value);
++fn commit<P, F: InferredField<P>>(values: &mut BTreeMap<F::Key, F::Value>, hashes: &mut HashMap<F::Key, DepHash>, track: Option<&mut Track<F::Key, F::Value>>, step: &InferenceStep<F::Key>, hash: Option<DepHash>, value: F::Value) {
+     match (track, hash) {
+-        (Some(track), Some(hash)) => track.record(step, hash, old),
+-        (None, Some(hash)) => {
+-            hashes.insert(step.key.clone(), hash);
++        (Some(track), Some(hash)) => {
++            if values.get(&step.key).is_some_and(|kept| F::unchanged(kept, &value)) && track.cuts(step, hash) {
++                return;
++            }
++            let old = values.insert(step.key.clone(), value);
++            track.record(step, hash, old);
+         }
+-        _ => {}
++        (_, hash) => {
++            values.insert(step.key.clone(), value);
++            if let Some(hash) = hash {
++                hashes.insert(step.key.clone(), hash);
++            }
++        }
+     }
+ }
+ 
+@@ -230,7 +237,7 @@
+             let mut parent_hashes: Vec<DepHash> = Vec::with_capacity(step.parents.len());
+             for parent in &step.parents {
+                 let hash = match track.as_deref() {
+-                    Some(track) => track.hash_of(parent),
++                    Some(track) => track.output_of(parent),
+                     None => hashes.get(parent).copied(),
+                 };
+                 parent_hashes.push(hash.ok_or_else(|| missing(&step.key, parent))?);
+@@ -249,7 +256,7 @@
+                 }
+             }
+             if let Some((hash, value)) = dep_hash.zip(cache.as_deref_mut()).and_then(|(hash, cache)| cache.get::<F::Value>(hash).map(|value| (hash, value))) {
+-                commit(values, hashes, track.as_deref_mut(), step, Some(hash), value);
++                commit::<P, F>(values, hashes, track.as_deref_mut(), step, Some(hash), value);
+                 *next += 1;
+                 report.hits += 1;
+                 continue;
+@@ -274,10 +281,12 @@
+             Ok(ComputeStep::Done { value, fuel_used }) => {
+                 *pending = None;
+                 *progress = 0.0;
++                commit::<P, F>(values, hashes, track.as_deref_mut(), step, dep_hash, value);
+                 if let Some((hash, cache)) = dep_hash.zip(cache.as_deref_mut()).filter(|(_, cache)| cache.enabled()) {
+-                    cache.insert(hash, value.clone(), F::value_bytes(&value));
++                    if let Some(kept) = values.get(&step.key) {
++                        cache.insert(hash, kept.clone(), F::value_bytes(kept));
++                    }
+                 }
+-                commit(values, hashes, track.as_deref_mut(), step, dep_hash, value);
+                 *next += 1;
+                 report.computed += 1;
+                 let _=fuel_used;
+@@ -327,7 +336,7 @@
+ 
+ /// ⏭️ One slice of an [`InferenceSession::begin_update`]: walks the plan of the new snapshot with the same fuel and cancellation as [`infer_field_step`], but an entity that neither the diff
+ /// ([`InferredField::touched_by`]) nor a moved parent reaches is carried with its previous value and hash (no dependency evaluation, no hashing), and an entity whose dependency hash did not move keeps its previous value
+-/// (no compute); only the rest is looked up in `cache` or computed. Entities that left the plan are removed when the plan is done.
++/// (no compute); only the rest is looked up in `cache` or computed, and a result that [`InferredField::unchanged`] accepts keeps the previous value, so it moves no child. Entities that left the plan are removed when the plan is done.
+ pub fn update_field_cold<P, F: InferredField<P>>(snapshot: &P, cache: &mut InferenceCache, update:&mut FieldUpdate<F::Key,F::Value>)->Result<InferenceStepReport,InferenceWorkFailure> {
+     step_field_cold::<P,F>(snapshot, cache, update, usize::MAX)
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs	2026-12-24 13:17:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs	2026-12-24 13:18:26
+@@ -3,7 +3,7 @@
+ use super::*;
+ 
+ //#region 🔖️Update
+-/// 🔄 One entity a diff moved: its key and the value it had before (`None` when it is new). The value it has now is in the session's values, or the entity is gone from them.
++/// 🔄 One entity a diff moved (a recomputed value that [`InferredField::unchanged`] accepts did not move): its key and the value it had before (`None` when it is new). The value it has now is in the session's values, or the entity is gone from them.
+ #[derive(Clone, Debug)]
+ pub struct FieldChange<K, V> {
+     pub key: K,
+@@ -30,7 +30,7 @@
+ }
+ 
+ /// 🧮 The bookkeeping of an update beside the values: the links of the last run, the changes of the input since the last whole run (`periods`, oldest first; a link is looked at again only when one that began
+-/// after it reaches it), the first run whose links the kept periods can still vouch for (`floor`), the entities whose dependency hash moved and the replaced values.
++/// after it reaches it), the first run whose links the kept periods can still vouch for (`floor`) and the replaced values of the entities that moved.
+ pub(super) struct Track<K, V> {
+     pub(super) links: HashMap<K, Link<K>>,
+     pub(super) digest: [u64; 4],
+@@ -49,10 +49,18 @@
+ }
+ 
+ impl<K: Clone + Eq + std::hash::Hash + ToValue, V> Track<K, V> {
+-    pub(super) fn hash_of(&self, key: &K) -> Option<DepHash> {
+-        self.links.get(key).filter(|link| link.epoch == self.epoch).map(|link| link.hash)
++    pub(super) fn output_of(&self, key: &K) -> Option<DepHash> {
++        self.links.get(key).filter(|link| link.epoch == self.epoch).map(|link| link.output)
+     }
+ 
++    pub(super) fn cuts(&mut self, step: &InferenceStep<K>, hash: DepHash) -> bool {
++        let Some(link) = self.links.get_mut(&step.key) else { return false };
++        link.hash = hash;
++        link.epoch = self.epoch;
++        link.parents.clone_from(&step.parents);
++        true
++    }
++
+     pub(super) fn carries<P, F: InferredField<P, Key = K, Value = V>>(&mut self, snapshot: &P, step: &InferenceStep<K>, values: &BTreeMap<K, V>) -> bool
+     where
+         K: Ord,
+@@ -96,12 +104,13 @@
+             Some(link) => {
+                 sub(&mut self.digest, &link.entry);
+                 link.hash = hash;
++                link.output = hash;
+                 link.entry = entry;
+                 link.epoch = self.epoch;
+                 link.parents.clone_from(&step.parents);
+             }
+             None => {
+-                self.links.insert(step.key.clone(), Link { hash, parents: step.parents.clone(), entry, epoch: self.epoch });
++                self.links.insert(step.key.clone(), Link { hash, output: hash, parents: step.parents.clone(), entry, epoch: self.epoch });
+             }
+         }
+         if let Some(period) = self.periods.last_mut() {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs	2026-12-24 13:17:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs	2026-12-24 13:18:26
+@@ -177,10 +177,11 @@
+ //#endregion 🔖️Cache
+ 
+ //#region 🔖️Session
+-/// 🔗 One entity as the last run of its field left it: the dependency hash its value was computed under, the parents it was computed from, its share of the field digest and the run that last looked at it.
++/// 🔗 One entity as the last run of its field left it: the dependency hash its value was last checked under, the output digest its children chain (the dependency hash that last moved the value), the parents it was computed from, its share of the field digest and the run that last looked at it.
+ #[derive(semio_framework_value::RetireOwned)]
+ pub(super) struct Link<K> {
+     pub(super) hash: DepHash,
++    pub(super) output: DepHash,
+     pub(super) parents: Vec<K>,
+     pub(super) entry: [u64; 4],
+     pub(super) epoch: u64,
+@@ -236,7 +237,7 @@
+         Self::default()
+     }
+ 
+-    /// 🌳 The root of the result last stored for `field_id`: a digest over every entity's key and dependency hash, so it moves exactly when some entity's chain moved.
++    /// 🌳 The root of the result last stored for `field_id`: a digest over every entity's key and output digest, so it moves when some entity is added, removed or gets a moved value. It names a state of this session, not the one of a cold run.
+     pub fn root(&self, field_id: &str) -> Option<DepHash> {
+         self.entries.get(field_id).map(|entry| {
+             let mut bytes = Vec::with_capacity(32);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs	2026-12-24 13:17:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs	2026-12-24 13:18:26
+@@ -857,3 +857,71 @@
+ }
+ //#endregion 🧪️KeptPlan
+ 
++
++//#region 🧪️EarlyCutoff
++struct ClampSum;
++impl InferredField<EditSnapshot> for ClampSum {
++    type Key = String;
++    type Value = i64;
++    type Dependency = Vec<i64>;
++    const FIELD_ID: &'static str = "test.dag.clamp-sum";
++    const SCHEMA_VERSION: u32 = 1;
++    fn reads() -> &'static [&'static str] {
++        EditSum::reads()
++    }
++    fn plan(snapshot: &EditSnapshot) -> Vec<InferenceStep<Self::Key>> {
++        EditSum::plan(snapshot)
++    }
++    fn dep_input(snapshot: &EditSnapshot, key: &Self::Key, parents: &[Self::Key]) -> Self::Dependency {
++        EditSum::dep_input(snapshot, key, parents)
++    }
++    fn compute(snapshot: &EditSnapshot, key: &Self::Key, parents: &[Self::Value]) -> Self::Value {
++        EditSum::compute(snapshot, key, parents).min(10)
++    }
++    fn touched_by(snapshot: &EditSnapshot, key: &Self::Key, touched: &semio_os_command::TouchedPaths) -> bool {
++        EditSum::touched_by(snapshot, key, touched)
++    }
++    fn unchanged(kept: &Self::Value, computed: &Self::Value) -> bool {
++        kept == computed
++    }
++}
++
++/// ⚖️ A recomputed equal value moves no child, through edits and their undo, whole or cut into slices of one compute, and every state equals a cold run.
++#[semio_framework_async_macros::async_test]
++async fn an_equal_recomputed_value_moves_no_child_and_every_state_equals_a_cold_run() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/✂️early-cutoff/🔣️.json")).unwrap();
++    for fuel in [usize::MAX, 1] {
++        let mut snapshot = EditSnapshot::from_fixture(&fixture);
++        let mut cache = InferenceCache::new(InferenceCacheConfig { enabled: true, ..InferenceCacheConfig::default() }).await;
++        let mut session = InferenceSession::new().await;
++        for step in fixture["steps"].as_array().unwrap() {
++            let name = step["name"].as_str().unwrap();
++            snapshot.edit(step);
++            let (mut touches, mut changed, mut computed, mut hits, mut carried, mut confirmed) = (touches_of(step), Vec::new(), 0, 0, 0, 0);
++            loop {
++                let mut update = session.begin_update::<EditSnapshot, ClampSum, _>(&touches, true);
++                step_field_cold::<EditSnapshot, ClampSum>(&snapshot, &mut cache, &mut update, fuel).expect("a slice runs");
++                let delta = session.finish_update(update);
++                changed.extend(sorted_keys(&delta));
++                computed += delta.computed;
++                hits += delta.hits;
++                carried += delta.carried;
++                confirmed += delta.confirmed;
++                if delta.done {
++                    break;
++                }
++                touches = Strings(Vec::new());
++            }
++            changed.sort();
++            let values = session.field_values::<EditSnapshot, ClampSum>().unwrap();
++            assert_eq!(values, &values_of(&step["values"]), "{name}");
++            assert_eq!(values, &infer_field::<EditSnapshot, ClampSum>(&snapshot, None), "{name}: equals a cold run");
++            assert_eq!(changed, strings_of(&step["changed"]), "{name}");
++            assert_eq!((computed, hits), (count_of(step, "computed"), count_of(step, "hits")), "{name}");
++            if fuel == usize::MAX {
++                assert_eq!((carried, confirmed), (count_of(step, "carried"), count_of(step, "confirmed")), "{name}");
++            }
++        }
++    }
++}
++//#endregion 🧪️EarlyCutoff
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🟦️.ts	2026-12-24 13:17:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🟦️.ts	2026-12-24 13:18:26
+@@ -81,3 +81,26 @@
+  }finally{db.close()}
+ });
+ 
++
++test("early cutoff evaluates exactly the nodes whose input or parent value moved, as recomputed in SQLite",()=>{
++ const law=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/✂️early-cutoff/🔣️.json"),"utf8")),schema=JSON.parse(readFileSync(join(import.meta.dir,"../../🧬️schema/✂️early-cutoff/🔣️.json"),"utf8"));expect(new Ajv({strict:true}).compile(schema)(law)).toBe(true);
++ const db=new Database(":memory:");try{
++  db.exec("CREATE TABLE nodes(id TEXT PRIMARY KEY,weight INTEGER,value INTEGER);CREATE TABLE edges(parent TEXT,child TEXT)");
++  for(const node of law.nodes){db.run("INSERT INTO nodes VALUES(?,?,NULL)",[node.key,node.weight]);for(const parent of node.parents)db.run("INSERT INTO edges VALUES(?,?)",[parent,node.key]);}
++  for(const step of law.steps){
++   const moved=new Set<string>();let evaluated=0;
++   for(const {key}of law.nodes){
++    const row=db.query("SELECT weight,value FROM nodes WHERE id=?").get(key)as{weight:number;value:number|null};
++    const weight=step.setWeights?.[key]??row.weight,parents=(db.query("SELECT parent FROM edges WHERE child=?").all(key)as{parent:string}[]).map(edge=>edge.parent);
++    if(row.value!==null&&weight===row.weight&&!parents.some(parent=>moved.has(parent)))continue;
++    evaluated++;db.run("UPDATE nodes SET weight=? WHERE id=?",[weight,key]);
++    const value=(db.query("SELECT min(?,n.weight+coalesce((SELECT sum(p.value) FROM edges JOIN nodes p ON p.id=edges.parent WHERE edges.child=n.id),0)) AS value FROM nodes n WHERE n.id=?").get(law.cap,key)as{value:number}).value;
++    if(value!==row.value){moved.add(key);db.run("UPDATE nodes SET value=? WHERE id=?",[value,key]);}
++   }
++   expect([...moved].sort()).toEqual(step.changed);
++   expect(evaluated).toBe(step.computed+step.hits);
++   expect(law.nodes.length-evaluated).toBe(step.carried+step.confirmed);
++   expect(Object.fromEntries((db.query("SELECT id,value FROM nodes").all()as{id:string;value:number}[]).map(row=>[row.id,row.value]))).toEqual(step.values);
++  }
++ }finally{db.close()}
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🧫️fixtures/✂️early-cutoff/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🧫️fixtures/✂️early-cutoff/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🧫️fixtures/✂️early-cutoff/🔣️.json	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🧫️fixtures/✂️early-cutoff/🔣️.json	2026-12-24 13:18:26
+@@ -0,0 +1,22 @@
++{
++  "cap": 10,
++  "nodes": [
++    {"key": "root", "weight": 12, "parents": []},
++    {"key": "a", "weight": 1, "parents": ["root"]},
++    {"key": "b", "weight": 0, "parents": ["a"]},
++    {"key": "c", "weight": 2, "parents": []},
++    {"key": "d", "weight": 0, "parents": ["b", "c"]},
++    {"key": "e", "weight": 1, "parents": ["c"]}
++  ],
++  "steps": [
++    {"name": "the first run computes everything", "touches": ["weights"], "setWeights": {}, "values": {"root": 10, "a": 10, "b": 10, "c": 2, "d": 10, "e": 3}, "changed": ["a", "b", "c", "d", "e", "root"], "computed": 6, "hits": 0, "carried": 0, "confirmed": 0},
++    {"name": "an equal recomputed value stops at its node", "touches": ["weights/root"], "setWeights": {"root": 20}, "values": {"root": 10, "a": 10, "b": 10, "c": 2, "d": 10, "e": 3}, "changed": [], "computed": 1, "hits": 0, "carried": 5, "confirmed": 0},
++    {"name": "a moved value reaches its children and stops where it is equal again", "touches": ["weights/c"], "setWeights": {"c": 5}, "values": {"root": 10, "a": 10, "b": 10, "c": 5, "d": 10, "e": 6}, "changed": ["c", "e"], "computed": 3, "hits": 0, "carried": 3, "confirmed": 0},
++    {"name": "undo is served by the cache under the digests of before", "touches": ["weights/c"], "setWeights": {"c": 2}, "values": {"root": 10, "a": 10, "b": 10, "c": 2, "d": 10, "e": 3}, "changed": ["c", "e"], "computed": 0, "hits": 3, "carried": 3, "confirmed": 0},
++    {"name": "a moved root moves the chain below it", "touches": ["weights/root"], "setWeights": {"root": 6}, "values": {"root": 6, "a": 7, "b": 7, "c": 2, "d": 9, "e": 3}, "changed": ["a", "b", "d", "root"], "computed": 4, "hits": 0, "carried": 2, "confirmed": 0},
++    {"name": "a touched row with the same input is confirmed", "touches": ["weights/root"], "setWeights": {}, "values": {"root": 6, "a": 7, "b": 7, "c": 2, "d": 9, "e": 3}, "changed": [], "computed": 0, "hits": 0, "carried": 5, "confirmed": 1},
++    {"name": "an edit moves its node and children", "touches": ["weights/a"], "setWeights": {"a": 7}, "values": {"root": 6, "a": 10, "b": 10, "c": 2, "d": 10, "e": 3}, "changed": ["a", "b", "d"], "computed": 3, "hits": 0, "carried": 3, "confirmed": 0},
++    {"name": "an equal value after that stops again", "touches": ["weights/a"], "setWeights": {"a": 9}, "values": {"root": 6, "a": 10, "b": 10, "c": 2, "d": 10, "e": 3}, "changed": [], "computed": 1, "hits": 0, "carried": 5, "confirmed": 0},
++    {"name": "the child of a cut node chains the kept digest", "touches": ["weights/b"], "setWeights": {"b": 1}, "values": {"root": 6, "a": 10, "b": 10, "c": 2, "d": 10, "e": 3}, "changed": [], "computed": 1, "hits": 0, "carried": 5, "confirmed": 0}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧬️schema/✂️early-cutoff/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧬️schema/✂️early-cutoff/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧬️schema/✂️early-cutoff/🔣️.json	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧬️schema/✂️early-cutoff/🔣️.json	2026-12-24 13:18:26
+@@ -0,0 +1,105 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "semio.framework.inference.early-cutoff",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "cap",
++    "nodes",
++    "steps"
++  ],
++  "properties": {
++    "cap": {
++      "type": "integer"
++    },
++    "nodes": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "key",
++          "weight",
++          "parents"
++        ],
++        "properties": {
++          "key": {
++            "type": "string"
++          },
++          "weight": {
++            "type": "integer"
++          },
++          "parents": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          }
++        }
++      }
++    },
++    "steps": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "touches",
++          "setWeights",
++          "values",
++          "changed",
++          "computed",
++          "hits",
++          "carried",
++          "confirmed"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "touches": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          },
++          "setWeights": {
++            "type": "object",
++            "additionalProperties": {
++              "type": "integer"
++            }
++          },
++          "values": {
++            "type": "object",
++            "additionalProperties": {
++              "type": "integer"
++            }
++          },
++          "changed": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          },
++          "computed": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "hits": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "carried": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "confirmed": {
++            "type": "integer",
++            "minimum": 0
++          }
++        }
++      }
++    }
++  }
++}

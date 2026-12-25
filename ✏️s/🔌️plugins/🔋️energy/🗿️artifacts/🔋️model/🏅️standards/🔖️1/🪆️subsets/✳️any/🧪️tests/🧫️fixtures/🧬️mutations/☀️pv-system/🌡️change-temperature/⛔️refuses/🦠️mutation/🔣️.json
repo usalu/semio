@@ -1,0 +1,5 @@
+{
+  "mutation": "changePvSystemTemperatureCoefficient",
+  "id": 999,
+  "newTemperatureCoefficient": -0.0035
+}

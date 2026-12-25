@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../../../../🧰️framework/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "oracles": [
+    {
+      "id": "nest2d-python-independent",
+      "ecosystem": "python",
+      "package": "",
+      "version": "",
+      "capabilities": [
+        "nest2d-1-mutate"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "rationale": "A nest2d document is the input to a nesting solve: parts, stock, rules and an authored layout under event-sourced mutations. No third-party library carries this document algebra, so the differential is taken against an independent Python implementation written from the frozen schema table; JSON Schema conformance is checked separately by Ajv and relational integrity by SQLite through bun.",
+      "kind": "verified-native-second-implementation",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository second implementation",
+        "version": "0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "nativeSecondImplementation": {
+        "format": "s.nest.nest2d",
+        "noThirdPartySurvey": "Nesting tools (SVGnest, Deepnest, libnest2d, sparrow) solve layouts; none reads or mutates this document."
+      }
+    }
+  ]
+}

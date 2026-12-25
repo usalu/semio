@@ -23,7 +23,7 @@ async fn a_modal_operation_edits_the_document_only_on_confirm_and_as_one_step() 
         let kind = flow["kind"].as_str().expect("kind");
 
         dispatch(&mut a, start(kind)).await;
-        dispatch(&mut a, LowpolyCommand::UpdateOperation(update_operation::UpdateOperation { value: Some(flow["value"].as_f64().expect("value") as f32), segments: None, steps: None })).await;
+        dispatch(&mut a, LowpolyCommand::UpdateOperation(update_operation::UpdateOperation { value: Some(flow["value"].as_f64().expect("value") as f32), segments: None, steps: None, origin: None, offset: None })).await;
         dispatch(&mut a, LowpolyCommand::CancelOperation(cancel_operation::CancelOperation {})).await;
         assert_eq!(committed_edits(&mut a).await, edits, "{kind}: a cancelled operation leaves no trace");
 
@@ -62,5 +62,31 @@ fn no_two_lowpoly_shortcuts_claim_the_same_chord() {
                 assert_eq!(taken.insert(chord(&keys.trim().to_lowercase(), command), claim.clone()), None, "{keys}: {claim} collides");
             }
         }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_mirror_plane_passes_through_the_chosen_origin_at_the_typed_offset() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/mirror.json")).expect("mirror rows");
+    for row in fixture["rows"].as_array().expect("rows") {
+        let mut a = app_with_registry().await;
+        dispatch(&mut a, LowpolyCommand::AddPrimitive(semio_s_artifact_lowpoly_lowpoly_commands::add_primitive::AddPrimitive { kind: Some("box".into()) })).await;
+        dispatch(&mut a, LowpolyCommand::TranslateSelection(semio_s_artifact_lowpoly_lowpoly_commands::transform::translate_selection::TranslateSelection { dx: fixture["move"].as_f64().expect("move") as f32, dy: 0.0, dz: 0.0 })).await;
+        dispatch(&mut a, start("mirror")).await;
+        dispatch(&mut a, LowpolyCommand::UpdateOperation(update_operation::UpdateOperation { value: None, segments: None, steps: None, origin: row["origin"].as_str().map(str::to_string), offset: row["offset"].as_f64().map(|offset| offset as f32) })).await;
+        dispatch(&mut a, LowpolyCommand::ConfirmOperation(confirm_operation::ConfirmOperation {})).await;
+        let projection = a.snapshot().expect("projection");
+        let mesh = semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh(&projection.objects[1]).expect("mesh");
+        let across: Vec<f64> = (0..mesh.halfedge.vertex_count() as u32).map(|vertex| f64::from(mesh.halfedge.vertex_position(semio_framework_3d::mesh::VertexId(vertex)).expect("position").0[0])).collect();
+        let extent = [across.iter().copied().fold(f64::INFINITY, f64::min), across.iter().copied().fold(f64::NEG_INFINITY, f64::max)];
+        assert_eq!(serde_json::json!(extent), row["extent"], "{row}");
+    }
+}
+
+#[test]
+fn select_loop_and_ring_have_their_own_keys() {
+    let bindings = semio_s_artifact_lowpoly_lowpoly_editor::create_lowpoly_app().keybindings;
+    for (keys, action) in [("shift+l", "selectLoop"), ("alt+l", "selectRing")] {
+        assert_eq!(bindings.iter().filter(|binding| binding.keys == keys).map(|binding| binding.action.action.as_str()).collect::<Vec<_>>(), [action]);
     }
 }

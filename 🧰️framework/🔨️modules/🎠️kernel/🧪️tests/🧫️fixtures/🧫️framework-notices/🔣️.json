@@ -82,6 +82,11 @@
       "de": "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen."
     },
     {
+      "code": "sync.edit-too-large",
+      "en": "This change is too large to sync and was not applied.",
+      "de": "Diese Änderung ist zu gross für die Synchronisierung und wurde nicht übernommen."
+    },
+    {
       "code": "mutation.no-op",
       "en": "Nothing changed: the document already looks like this.",
       "de": "Nichts geändert: Das Dokument sieht bereits so aus."
@@ -620,6 +625,11 @@
       "code": "clipboard.paste.unreadable",
       "en": "The clipboard content could not be read as a paste here. Copy it again.",
       "de": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut."
+    },
+    {
+      "code": "plugin.command-wire-exceeds-maximum",
+      "en": "This is too large to send as one request. Work on fewer items at once or use a smaller file.",
+      "de": "Das ist zu groß für eine einzelne Anfrage. Bearbeite weniger Elemente auf einmal oder wähle eine kleinere Datei."
     }
   ]
 }

@@ -136,6 +136,7 @@ const router = new ScriptRouter(import.meta.dirname)
       return new DistributionBundleScript(this.root, this.repoRoot, this.invocation).run(segments);
     }
   })
+  .registerLazy("static-site", async () => (await import("../../🚚️distribution/🌐️static-site/🏃️execution/🟦️.ts")).StaticSiteScript)
   .register("canonical-architecture", CanonicalArchitectureScript)
   .registerLazy("index-lint", async () => (await import("../../🧪️tests/🧹️export-path-policy/🟦️.ts")).PluginIndexExportPathLintScript)
   .registerLazy("host-handle-lint", async () => (await import("../../🧪️tests/🧹️host-handle-policy/🟦️.ts")).HostHandleReachLintScript)

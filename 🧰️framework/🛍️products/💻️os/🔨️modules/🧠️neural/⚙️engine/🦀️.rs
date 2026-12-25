@@ -17,7 +17,7 @@ pub use semio_os_kernel_neural_engine_registry::{DirectRoute, admit_direct, admi
 pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, LevelPick, LevelRecord, LevelRecorder, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
 pub use semio_os_kernel_neural_engine_registry as registry;
 pub use semio_os_kernel_neural_engine_budgeted as evaluation;
-pub use evaluation::function::{CALL_KIND, DEFAULT_REPEAT_ROUNDS, MAXIMUM_RECURSION_DEPTH, MAXIMUM_REPEAT_ROUNDS, Mode, FAULT_CODES, FAULT_KEY, FAULT_LEVELS_KEPT, MESSAGE_BYTES_KEPT, bounded_fault, bounded_message, channel_name, error_fault, failure_of, fault, function_tree, is_function, is_metadata, mode_of};
+pub use evaluation::function::{CALL_KIND, DEFAULT_REPEAT_ROUNDS, MAXIMUM_RECURSION_DEPTH, MAXIMUM_REPEAT_ROUNDS, Mode, DISABLED_FAULT, DISABLED_KEY, FAULT_CODES, FAULT_KEY, FAULT_LEVELS_KEPT, MESSAGE_BYTES_KEPT, bounded_fault, bounded_message, channel_name, error_fault, failure_of, fault, function_tree, disables, is_disabled_answer, is_function, is_metadata, mode_of};
 use evaluation::function::{Invocation, Item, Next, accepts_literal, caught_failure};
 
 // #region 🔖️Evaluator
@@ -212,6 +212,11 @@ impl<'a> Evaluator<'a> {
                     walk.position += 1;
                     continue;
                 }
+            }
+            if disables(&neuron.params) {
+                walk.inputs.insert(neuron.id.clone(), Dictionary::new()).retire_cold();
+                walk.invocation = Some(Invocation::disabled(neuron_id));
+                continue;
             }
             let catches = |port: &str| accepts_errors(neuron, operator_infos, self.registry.operator_info(&neuron.kind), port);
             if waits_on_park(tree, &walk.parked, &walk.outputs, neuron_id, &catches) {
@@ -437,7 +442,7 @@ fn waits_on_park(tree: &Tree, parked: &HashSet<String>, outputs: &HistoryFoldInd
         if parked.contains(&synapse.from) {
             return true;
         }
-        if outputs.get(&synapse.from).is_some_and(|output| !(catches(&synapse.to_port) && failure_of(output).is_some()) && refusal(&synapse.from, output, &synapse.from_port).map(Invocation::retire_cold).is_some()) {
+        if outputs.get(&synapse.from).is_some_and(|output| !(catches(&synapse.to_port) && failure_of(output).is_some() && !is_disabled_answer(output)) && refusal(&synapse.from, output, &synapse.from_port).map(Invocation::retire_cold).is_some()) {
             return false;
         }
     }

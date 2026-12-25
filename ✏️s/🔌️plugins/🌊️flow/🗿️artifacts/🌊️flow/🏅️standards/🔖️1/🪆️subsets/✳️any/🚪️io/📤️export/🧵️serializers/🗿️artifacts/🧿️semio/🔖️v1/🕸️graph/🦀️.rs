@@ -3,7 +3,7 @@
 
 use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::semio::v1::flow::FLOW_WIDGET_KINDS;
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::{PortRef, SemioFlowSnapshot};
-use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphEdge, SemioGraphNode, SemioGraphSnapshot, STDIO_SEMIOGRAPH_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_graph_snapshot::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphEdge, SemioGraphNode, SemioGraphSnapshot, STDIO_SEMIOGRAPH_DOCUMENT_SCHEMA};
 use semio_s_artifact_stdio_semio_value_model::schema::snapshot::{SemioValue, SemioValueEntry};
 
 /// 🕸️ The graph a hub flow reads as.

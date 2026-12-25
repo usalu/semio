@@ -53,6 +53,28 @@ fn text(locale: Locale, en: &'static str, de: &'static str) -> &'static str {
     }
 }
 
+/// 🧭️ One neighbour direction by its stencil index, in the order `+x −x +y −y +z −z`.
+pub fn side_label(locale: Locale, direction: usize) -> &'static str {
+    match direction {
+        0 => text(locale, "Right (+X)", "Rechts (+X)"),
+        1 => text(locale, "Left (−X)", "Links (−X)"),
+        2 => text(locale, "Top (+Y)", "Oben (+Y)"),
+        3 => text(locale, "Bottom (−Y)", "Unten (−Y)"),
+        4 => text(locale, "Back (+Z)", "Hinten (+Z)"),
+        _ => text(locale, "Front (−Z)", "Vorne (−Z)"),
+    }
+}
+
+/// 🏷️ The name a tile is shown under: its label, else its id.
+pub fn tile_name(snapshot: &Grid3dSnapshot, id: &str) -> String {
+    snapshot.tiles.iter().find(|tile| tile.id == id).and_then(|tile| tile.label.clone()).unwrap_or_else(|| id.to_owned())
+}
+
+fn rule_item(snapshot: &Grid3dSnapshot, locale: Locale, rule: &Grid3dRule) -> UiAssemblyResult<semio_plugin::BuiltNode> {
+    let allowed = if rule.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") };
+    pick_item(rule_target_id(rule), format!("{} → {}", tile_name(snapshot, &rule.tile_a_id), tile_name(snapshot, &rule.tile_b_id)), Some(format!("{} · {allowed}", side_label(locale, rule.direction.stencil_index()))), "link", WFC_GRID3D_GRANULARITY_RULE)
+}
+
 pub fn tile_target_id(e: &Grid3dTile) -> String {
     format!("tile:{}", e.id)
 }
@@ -158,9 +180,9 @@ pub fn render(snapshot: &Grid3dSnapshot, view: &ViewModel) -> UiAssemblyResult<s
     let windows = TreeWindows::for_body(view, WFC_GRID3D_BODY_ARTIFACT);
     PanelTreeBuilder::new(WFC_GRID3D_TREE_NAMESPACE)?
         .window_section_or_placeholder(&windows, WFC_GRID3D_TREE_TILES, Some(ui_label(text(locale, "Tiles", "Kacheln"))?), true, &snapshot.tiles, |e| pick_item(tile_target_id(e), e.label.clone().unwrap_or_else(|| e.id.clone()), Some(format!("{} {}", text(locale, "Weight", "Gewicht"), e.weight)), "box", WFC_GRID3D_GRANULARITY_TILE), ui_label(text(locale, "No tiles yet.", "Noch keine Kacheln."))?)?
-        .window_section(&windows, WFC_GRID3D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| pick_item(rule_target_id(e), format!("{} → {}", e.tile_a_id, e.tile_b_id), Some(format!("{:?} · {}", e.direction, if e.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") })), "link", WFC_GRID3D_GRANULARITY_RULE))?
-        .window_section(&windows, WFC_GRID3D_TREE_PINS, Some(ui_label(text(locale, "Pinned Cells", "Angeheftete Zellen"))?), true, &snapshot.pinned, |e| pick_item(cell_target_id(e.x, e.y, e.z), format!("({}, {}, {})", e.x, e.y, e.z), Some(e.tile_id.clone()), "pin", grid::INTERACTION_GRANULARITY_CELL))?
-        .window_section(&windows, WFC_GRID3D_TREE_RESTRICTIONS, Some(ui_label(text(locale, "Restricted Cells", "Eingeschränkte Zellen"))?), true, &snapshot.restricted, |e| pick_item(cell_target_id(e.x, e.y, e.z), format!("({}, {}, {})", e.x, e.y, e.z), Some(e.tile_ids.join(", ")), "list-filter", grid::INTERACTION_GRANULARITY_CELL))?
+        .window_section(&windows, WFC_GRID3D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| rule_item(snapshot, locale, e))?
+        .window_section(&windows, WFC_GRID3D_TREE_PINS, Some(ui_label(text(locale, "Pinned Cells", "Angeheftete Zellen"))?), true, &snapshot.pinned, |e| pick_item(cell_target_id(e.x, e.y, e.z), format!("({}, {}, {})", e.x, e.y, e.z), Some(tile_name(snapshot, &e.tile_id)), "pin", grid::INTERACTION_GRANULARITY_CELL))?
+        .window_section(&windows, WFC_GRID3D_TREE_RESTRICTIONS, Some(ui_label(text(locale, "Restricted Cells", "Eingeschränkte Zellen"))?), true, &snapshot.restricted, |e| pick_item(cell_target_id(e.x, e.y, e.z), format!("({}, {}, {})", e.x, e.y, e.z), Some(e.tile_ids.iter().map(|id| tile_name(snapshot, id)).collect::<Vec<_>>().join(", ")), "list-filter", grid::INTERACTION_GRANULARITY_CELL))?
         .window_section(&windows, WFC_GRID3D_TREE_MASKS, Some(ui_label(text(locale, "Masked Cells", "Ausgeblendete Zellen"))?), true, &snapshot.masked, |e| pick_item(cell_target_id(e.x, e.y, e.z), format!("({}, {}, {})", e.x, e.y, e.z), None, "eye-off", grid::INTERACTION_GRANULARITY_CELL))?
         .section(WFC_GRID3D_TREE_SOLVER, Some(ui_label(text(locale, "Solver", "Solver"))?), false, solver_rows(&snapshot.solver, locale)?)?
         .interaction_domain(WFC_GRID3D_CONTROLLER_ID, grid::INTERACTION_DOMAIN)?

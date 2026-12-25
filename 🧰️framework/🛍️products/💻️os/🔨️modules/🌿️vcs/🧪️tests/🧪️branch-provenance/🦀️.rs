@@ -16,7 +16,7 @@ async fn history_branch_provenance_follows_portable_required_wire_vectors() {
         log.edits.push(crate::os_spr::HistoryEdit {
             id: edit.id.clone(), actor: None, line: edit.line.clone(), started_at: edit.started_at,
             finished_at: None, verb: None,
-            ops: Vec::new(), inverse: Vec::new(), meta: None, lane: None,
+            ops: Default::default(), inverse: Default::default(), meta: None, lane: None,
         });
         let text = crate::os_spr::history::print_ops_text(&log).unwrap();
         let text_twin = crate::os_spr::history::parse_ops_text(&text).unwrap();

@@ -97,7 +97,8 @@ pub struct CardPath {
     pub stroke: Option<CardStroke>,
 }
 
-/// 🖼️ Straight-alpha RGBA8 pixels, row by row from the top, stretched over a local rectangle.
+/// 🖼️ Straight-alpha RGBA8 pixels, row by row from the top, stretched over a local rectangle. `window` is the part
+/// `[left, top, width, height]` of the whole source picture they cover, as fractions of its sides.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CardImage {
     pub at: CardPoint,
@@ -105,6 +106,7 @@ pub struct CardImage {
     pub columns: u32,
     pub rows: u32,
     pub pixels: Vec<u8>,
+    pub window: [f64; 4],
 }
 
 /// ✂️ The outline outside which a group paints nothing.

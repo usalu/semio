@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Spreadsheet editor",
+    "de": "Tabelleneditor"
+  },
+  "purpose": {
+    "en": "Open, edit and save Excel workbooks (XLSX) right in your browser. Your files stay on your device.",
+    "de": "Excel-Arbeitsmappen (XLSX) direkt im Browser öffnen, bearbeiten und speichern. Die Dateien bleiben auf dem eigenen Gerät."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "engines": [],
+  "editors": [
+    {
+      "variant": "stdio-xlsx",
+      "name": {
+        "en": "Spreadsheet",
+        "de": "Tabelle"
+      },
+      "purpose": {
+        "en": "Fill in tables, calculate with formulas and save the workbook as an XLSX file.",
+        "de": "Tabellen ausfüllen, mit Formeln rechnen und die Arbeitsmappe als XLSX-Datei speichern."
+      },
+      "picture": "xlsx.svg"
+    }
+  ]
+}

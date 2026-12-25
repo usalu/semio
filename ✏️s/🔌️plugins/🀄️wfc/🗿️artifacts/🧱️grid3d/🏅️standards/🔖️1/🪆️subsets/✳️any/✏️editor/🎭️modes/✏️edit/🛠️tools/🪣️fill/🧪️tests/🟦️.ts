@@ -4,6 +4,7 @@ import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json";
 import tick from "./🧫️fixtures/🎞️partial-tick.json";
 import parts from "./🧫️fixtures/🎞️parts.json";
+import bursts from "./🧫️fixtures/🎞️bursts.json";
 import changedCells from "./🧫️fixtures/🎞️changed-cells.json";
 import selection from "../../../../../🎮️commands/🎯️cell-selection/🧪️tests/🧫️fixtures/🔣️.json";
 
@@ -49,4 +50,8 @@ test("a large result is sent in equal runs that cover every cell once", () => {
     expect(next).toBe(vector.total);
     expect(new Set(vector.runs.slice(0, -1).map(([, count]) => count)).size).toBeLessThanOrEqual(1);
   }
+});
+
+test("a tick gathers a twenty-fourth of the open cells, at least one",()=>{
+ for(const row of bursts)expect(row.burst).toBe(Math.max(1,Number(BigInt(row.openCells)/24n)));
 });

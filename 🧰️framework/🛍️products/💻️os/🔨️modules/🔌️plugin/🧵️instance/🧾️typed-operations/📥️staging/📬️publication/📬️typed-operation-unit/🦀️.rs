@@ -197,6 +197,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let (pending_lane, _) = pending.lane();
             if mounted.pending_window_config_receipt.is_some() { return self.advance_mounted_window_config_refresh(mounted, retained,cx); }
             let pending = mounted.pending_artifact_publication.as_mut().expect("pending publication checked above");
+            let overtaken = match pending {
+                PendingArtifactStorePublication::Presence(publication) => self.stores.presence_store.withdraw_overtaken(publication),
+                PendingArtifactStorePublication::Transient(publication) => self.stores.transient_store.withdraw_overtaken(publication),
+                PendingArtifactStorePublication::WindowTransient(publication) => self.stores.window_transient_store.withdraw_overtaken(publication.as_mut()),
+                _ => false,
+            };
+            if overtaken {
+                mounted.publication_progress = mounted.publication_progress.saturating_add(1);
+                return Ok(());
+            }
             if let PendingArtifactStorePublication::Artifact(publication) = pending {
                 if self.stores.store.snapshot_reads_need_pump(PUBLICATION_RETURNED_ROOT_ALLOWANCE) {
                     let checkpoint = publication.progress();
@@ -258,6 +268,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let advance=match result{Err(OriginalPublicationAdvanceFailure::Primary(primary))=>return Err(primary.with_receiving_receipt(receipt)),Err(OriginalPublicationAdvanceFailure::Domain(source))=>{assert!(mounted.publication_failure.original.is_none());mounted.publication_failure.original=Some(semio_plugin_retained_command_operation::typed_operation::OriginalPublicationFailure::new(source,ownership,receipt.err()));return Ok(())},Ok(advance)=>{receipt?;advance}};
             return match advance {
                 store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(receipt, _) => {
+                    if let Some(ArtifactToolCompletionValue::Emit(Ok(_), ephemeral) | ArtifactToolCompletionValue::Download(Ok(_), ephemeral)) = mounted.publication.as_mut() {
+                        match pending_lane {
+                            TypedOperationResultLane::Presence => if let Some(mutation) = ephemeral.presence.pop() { self.stores.presence_store.record_published(mounted.operation.operation, &mutation) },
+                            TypedOperationResultLane::Transient => if let Some(mutation) = ephemeral.transient.pop() { self.stores.transient_store.record_published(mounted.operation.operation, &mutation) },
+                            TypedOperationResultLane::WindowTransient => drop(ephemeral.window_transient.pop()),
+                            _ => {}
+                        }
+                    }
                     match pending_lane {
                         TypedOperationResultLane::Artifact => {
                             mounted.published_artifact = true;
@@ -355,9 +373,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     return Err(plugin_sdk_fault("typed-operation emitted an undeclared ephemeral publication lane").into());
                 }
                 if let Some(mutation) = ephemeral.presence.pop() {
-                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, mounted.presence_generation, mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
+                    if self.stores.presence_store.supersedes(mounted.operation.operation, &mutation) {
+                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
+                        return Ok(());
+                    }
+                    let kept = mutation.clone();
+                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, self.stores.presence_store.generation_now(), mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
                         Ok(publication) => {
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Presence(publication));
+                            ephemeral.presence.push(kept);
                             return Ok(());
                         }
                         Err(rejected) => {
@@ -367,9 +391,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         }
                     }
                 } else if let Some(mutation) = ephemeral.transient.pop() {
-                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, mounted.transient_generation, mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
+                    if self.stores.transient_store.supersedes(mounted.operation.operation, &mutation) {
+                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
+                        return Ok(());
+                    }
+                    let kept = mutation.clone();
+                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, self.stores.transient_store.generation_now(), mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
                         Ok(publication) => {
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Transient(publication));
+                            ephemeral.transient.push(kept);
                             return Ok(());
                         }
                         Err(rejected) => {
@@ -389,10 +419,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let grant=self.mounted_policy.maintenance;
                     let refresh=match self.stores.window_transient_store.refresh_demands(authority,grant.maximum_copy_bytes){Ok(_)=>match granted_effect(cx,grant,|effect|self.stores.window_transient_store.refresh(authority,effect)){Ok(Some(step))=>step,Ok(None)=>Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(Default::default())),Err(failure)=>{ephemeral.window_transient.push(mutation);return Err(failure.into());}},Err(error)=>Err(plugin_retirement_fault(error))};
                     match refresh{Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_))=>{},Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(_))=>{ephemeral.window_transient.push(mutation);note_publication_wait(op,"the window transient authority refresh is pending (retained items, copy bytes, fuel)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(());},Err(fault)=>{ephemeral.window_transient.push(mutation);return Err(fault.into());}}
+                    if self.stores.window_transient_store.replaced(authority) {
+                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
+                        return Ok(());
+                    }
+                    let kept = semio_plugin_window_transient::window_transient::WindowTransientMutation { window_id: mutation.window_id.clone(), window_kind_id: mutation.window_kind_id, mutation: mutation.mutation.clone_boxed() };
                     match self.stores.window_transient_store.begin(mounted.operation.operation, authority, mutation) {
                         Ok(mut publication) => {
                             assert!(publication.request_committed_read(), "new Window transient publication must admit its operation-owned read request");
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::WindowTransient(publication));
+                            ephemeral.window_transient.push(kept);
                             return Ok(());
                         }
                         Err(semio_plugin_window_transient::window_transient::RejectedWindowTransientEmission { mutation, fault }) => {
@@ -585,9 +621,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }else if !emit.tasks.is_empty(){
                         let task=emit.tasks.remove(0);semio_plugin_reactor_tasks::tasks_task_lane::spawn_task(mounted.meta.instance_id,&mounted.meta,task)?;return Ok(())
                 } else if let Some(mutation) = ephemeral.presence.pop() {
-                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, mounted.presence_generation, mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
+                    if self.stores.presence_store.supersedes(mounted.operation.operation, &mutation) {
+                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
+                        return Ok(());
+                    }
+                    let kept = mutation.clone();
+                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, self.stores.presence_store.generation_now(), mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
                         Ok(publication) => {
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Presence(publication));
+                            ephemeral.presence.push(kept);
                             return Ok(());
                         }
                         Err(rejected) => {
@@ -597,9 +639,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         }
                     }
                 } else if let Some(mutation) = ephemeral.transient.pop() {
-                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, mounted.transient_generation, mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
+                    if self.stores.transient_store.supersedes(mounted.operation.operation, &mutation) {
+                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
+                        return Ok(());
+                    }
+                    let kept = mutation.clone();
+                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, self.stores.transient_store.generation_now(), mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
                         Ok(publication) => {
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Transient(publication));
+                            ephemeral.transient.push(kept);
                             return Ok(());
                         }
                         Err(rejected) => {
@@ -619,10 +667,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let grant=self.mounted_policy.maintenance;
                     let refresh=match self.stores.window_transient_store.refresh_demands(authority,grant.maximum_copy_bytes){Ok(_)=>match granted_effect(cx,grant,|effect|self.stores.window_transient_store.refresh(authority,effect)){Ok(Some(step))=>step,Ok(None)=>Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(Default::default())),Err(failure)=>{ephemeral.window_transient.push(mutation);return Err(failure.into());}},Err(error)=>Err(plugin_retirement_fault(error))};
                     match refresh{Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_))=>{},Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(_))=>{ephemeral.window_transient.push(mutation);note_publication_wait(op,"the window transient authority refresh is pending (retained items, copy bytes, fuel)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(());},Err(fault)=>{ephemeral.window_transient.push(mutation);return Err(fault.into());}}
+                    if self.stores.window_transient_store.replaced(authority) {
+                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
+                        return Ok(());
+                    }
+                    let kept = semio_plugin_window_transient::window_transient::WindowTransientMutation { window_id: mutation.window_id.clone(), window_kind_id: mutation.window_kind_id, mutation: mutation.mutation.clone_boxed() };
                     match self.stores.window_transient_store.begin(mounted.operation.operation, authority, mutation) {
                         Ok(mut publication) => {
                             assert!(publication.request_committed_read(), "new Window transient publication must admit its operation-owned read request");
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::WindowTransient(publication));
+                            ephemeral.window_transient.push(kept);
                             return Ok(());
                         }
                         Err(semio_plugin_window_transient::window_transient::RejectedWindowTransientEmission { mutation, fault }) => {
@@ -631,6 +685,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         }
                     }
                     }else{
+                        if mounted.ui_pending&&self.tool_machines.refold_owed&&!self.tool_machines.typing.is_empty(){
+                            if let semio_plugin_retained_command_operation::typed_operation::ToolSettlementUnit::Waiting(wait)=self.as_render().follow_before_writer(cx,"ui refresh")?{semio_plugin_retained_command_operation::typed_operation::note_publication_unit_wait(op,wait);}
+                            return Ok(());
+                        }
                         let copy=&mut mounted.page_publication.ui_copy;
                         if !copy.ready(){let d=copy.demands(&emit.ui_scope,retained.maximum_copy_bytes)?;semio_framework_job::close_original_retained_step(cx,d,|g|copy.advance(&emit.ui_scope,g))?;return Ok(())}
                         let mut d=semio_plugin_retained_command_operation::typed_operation::MountedUiCopy::transfer_demands();d.copy_bytes+=std::mem::size_of::<Option<PublicationPagePlan>>()+std::mem::size_of::<bool>();

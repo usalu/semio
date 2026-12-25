@@ -11,8 +11,8 @@ fn caller(operation: semio_framework_job::OperationId) -> OriginalJobFixtureCall
 }
 fn edit(id: &str, clock: i64) -> HistoryEdit {
     HistoryEdit { id: id.into(), line: None, actor: Some("actor".into()), started_at: "2024-01-15T10:30:00Z".into(), finished_at: None, verb: None,
-        ops: vec![OpPayload { text: Some(format!("set {id}")), binary: None }], inverse: Vec::new(),
-        meta: Some(vec![HistoryOpMeta { op_id: Some(id.into()), hlt: Some((1, clock, 0)), ..Default::default() }]), lane: None }
+        ops: vec![OpPayload { text: Some(format!("set {id}")), binary: None }].into(), inverse: Default::default(),
+        meta: Some(vec![HistoryOpMeta { op_id: Some(id.into()), hlt: Some((1, clock, 0)), ..Default::default() }].into()), lane: None }
 }
 fn transition(transition: HistoryTransition, clock: u64) -> HistoryTransitionRecord {
     HistoryTransitionRecord::from_envelope(&history_transition_envelope(&transition, &ArtifactId("doc".into()), &ActorId("actor".into()), Vec::new(), HybridLogicalTimestamp { actor: 1, physical_ms: clock, logical: 0 }))

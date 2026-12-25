@@ -828,7 +828,7 @@ async function journey(server, row, record, save) {
       try { await server.call('artifact_export', {artifactId: id, format}) } catch (error) { failed.push(`${format}: ${clip(error.message, 200)}`) }
     }
     if (failed.length) throw new Error(failed.join(' ; '))
-    return `${first.format} and ${(first.availablePorts ?? []).length} port(s); declared ${clip(first.declaredExportFormats ?? [])}`
+    return `${first.format}, ${first.contentBytes} bytes, and ${(first.availablePorts ?? []).length} port(s); declared ${clip(first.declaredExportFormats ?? [])}`
   })
   await check('import', async () => {
     const source = (await state(server, id)).document?.value?.json

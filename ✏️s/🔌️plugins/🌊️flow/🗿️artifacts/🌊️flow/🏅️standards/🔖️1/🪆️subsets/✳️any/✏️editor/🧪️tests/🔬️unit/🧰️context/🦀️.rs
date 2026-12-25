@@ -32,10 +32,10 @@ use serde_json::Value;
 use flow::neural::ColdRetire;
 use semio_plugin::artifact_app_laws::meta;
 use semio_plugin::{EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel};
-use semio_s_artifact_stdio_semio::SemioMembers;
+use semio_s_artifact_stdio_semio_flow_member::SemioFlowMember;
 use pack::snapshot::ArtifactPack;
 
-pub type FlowApp = VcsArtifactApp<EditorApp<FlowPlayApp>, SemioMembers>;
+pub type FlowApp = VcsArtifactApp<EditorApp<FlowPlayApp>, SemioFlowMember>;
 
 /// 🧹️ A live app fixture that CLOSES itself. `VcsArtifactApp`'s `ArtifactStore` owns an
 /// `ArtifactStoreCursorDisposer` whose `Drop` asserts terminal-empty ownership, so a plainly-dropped
@@ -77,7 +77,7 @@ pub async fn flow_app_closing() -> FlowAppFixture {
     let definition = create_flow_app();
     let registry = AppActionRegistry::from_definition(&definition);
     let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-    let mut app = VcsArtifactApp::<EditorApp<FlowPlayApp>, SemioMembers>::with_registry(EditorApp::default(), registry, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the reference snapshot births");
+    let mut app = VcsArtifactApp::<EditorApp<FlowPlayApp>, SemioFlowMember>::with_registry(EditorApp::default(), registry, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the reference snapshot births");
     app.bind_instance_id(meta("local").instance_id).await;
     semio_plugin::artifact_app_laws::settle_store_constructor(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT);
     FlowAppFixture(app, scope)
@@ -152,7 +152,7 @@ pub async fn flow_app_with_actor(actor: semio_os_kernel::ActorId) -> FlowAppFixt
     let definition = create_flow_app();
     let registry = AppActionRegistry::from_definition(&definition);
     let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-    let mut app = VcsArtifactApp::<EditorApp<FlowPlayApp>, SemioMembers>::with_registry(EditorApp::default(), registry, actor, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the reference snapshot births");
+    let mut app = VcsArtifactApp::<EditorApp<FlowPlayApp>, SemioFlowMember>::with_registry(EditorApp::default(), registry, actor, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the reference snapshot births");
     app.bind_instance_id(meta("local").instance_id).await;
     semio_plugin::artifact_app_laws::settle_store_constructor(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT);
     FlowAppFixture(app, scope)

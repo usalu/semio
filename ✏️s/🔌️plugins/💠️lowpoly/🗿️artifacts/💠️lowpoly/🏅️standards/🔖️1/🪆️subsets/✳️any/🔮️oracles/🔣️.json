@@ -257,6 +257,21 @@
           ]
         },
         {
+          "mutationId": "resize-paint-texture",
+          "sourceMutationDirectoryName": "🔲️resize-paint-texture",
+          "mutationDirectoryName": "🔲️resize-paint-texture",
+          "scenarios": [
+            {
+              "id": "grows-the-hull-texture",
+              "directoryName": "🔲️grows"
+            },
+            {
+              "id": "shrinks-the-hull-texture",
+              "directoryName": "🗜️shrinks"
+            }
+          ]
+        },
+        {
           "mutationId": "rename-object",
           "sourceMutationDirectoryName": "🏷️rename-object",
           "mutationDirectoryName": "🏷️rename-object",
@@ -512,7 +527,8 @@
         "create-group",
         "delete-group",
         "rename-group",
-        "change-group-members"
+        "change-group-members",
+        "resize-paint-texture"
       ]
     }
   ],
@@ -784,6 +800,26 @@
             "operation": "reorder-paint-layer",
             "bridgeVersion": 1,
             "variant": "ReorderPaintLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "lowpoly-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "resize-paint-texture",
+          "capability": "lowpoly-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "rejected",
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "resize-paint-texture",
+            "bridgeVersion": 1,
+            "variant": "ResizePaintTexture"
           },
           "oracleRequirements": [
             {

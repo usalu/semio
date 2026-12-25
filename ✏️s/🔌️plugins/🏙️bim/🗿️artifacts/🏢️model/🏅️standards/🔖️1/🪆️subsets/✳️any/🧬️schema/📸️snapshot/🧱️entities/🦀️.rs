@@ -393,9 +393,9 @@ pub struct Sheet {
     #[dsl(statements, block)] pub paper: Paper,
     /// Landscape puts the long side of the paper along the width, portrait along the height.
     pub orientation: Orientation,
-    /// The project line of the title block; empty prints none.
+    /// The project line of the title block; empty prints the name of the project.
     pub project: String,
-    /// Who drew the sheet, as printed in the title block.
+    /// Who drew the sheet, as printed in the title block; empty prints the author of the project.
     pub drawn_by: String,
     /// Who checked the sheet, as printed in the title block.
     pub checked_by: String,

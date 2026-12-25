@@ -59,6 +59,14 @@ export let currentPluginRuntimeActor = "local";
 export function setPluginRuntimeActor(actor: string): void {
   currentPluginRuntimeActor = actor;
 }
+
+/** ⏳️ Settles once every shell of this realm knows which session id its actor carries; an instance opened before that would be stamped with an id its reload cannot claim. */
+export let pluginRuntimeActorSettled: Promise<unknown> = Promise.resolve();
+
+/** ✋️ Holds instance openings until `claim` settles; {@link currentPluginRuntimeActor} is read after it. */
+export function holdPluginRuntimeActor(claim: Promise<unknown>): void {
+  pluginRuntimeActorSettled = Promise.allSettled([pluginRuntimeActorSettled, claim]);
+}
 //#endregion 🔖️ActorIdentity
 
 //#region 🔖️HistorySnapshotRetry

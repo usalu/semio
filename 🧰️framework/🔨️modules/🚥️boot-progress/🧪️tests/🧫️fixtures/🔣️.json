@@ -1,0 +1,32 @@
+{
+  "offered": ["en", "de"],
+  "languages": [
+    { "preferred": ["de-CH", "en"], "spoken": ["de"] },
+    { "preferred": ["fr", "en-GB"], "spoken": ["en"] },
+    { "preferred": ["fr-FR"], "spoken": ["en", "de"] },
+    { "preferred": [], "spoken": ["en", "de"] }
+  ],
+  "totals": [
+    { "files": [], "loaded": {}, "expected": { "loaded": 0, "total": 0, "percent": null } },
+    { "files": [["a.js", 300], ["b.bin", 700]], "loaded": { "a.js": 300, "b.bin": 355 }, "expected": { "loaded": 655, "total": 1000, "percent": 65 } },
+    { "files": [["a.js", 300]], "loaded": { "a.js": 900, "other": 5 }, "expected": { "loaded": 300, "total": 300, "percent": 100 } }
+  ],
+  "requirements": {
+    "required": ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"],
+    "scopes": [
+      { "present": ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"], "missing": [] },
+      { "present": ["webassembly", "workers", "decompression", "webgl2", "secure-context"], "missing": ["jspi"] },
+      { "present": [], "missing": ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"] }
+    ]
+  },
+  "chunks": {
+    "bundle": {
+      "entry.js": { "isEntry": true, "imports": ["shared.js"], "dynamicImports": ["shell.js"] },
+      "shared.js": {},
+      "shell.js": { "imports": ["ui.js", "shared.js"], "dynamicImports": ["later.js"] },
+      "ui.js": {},
+      "later.js": {}
+    },
+    "first": ["entry.js", "shared.js", "shell.js", "ui.js"]
+  }
+}

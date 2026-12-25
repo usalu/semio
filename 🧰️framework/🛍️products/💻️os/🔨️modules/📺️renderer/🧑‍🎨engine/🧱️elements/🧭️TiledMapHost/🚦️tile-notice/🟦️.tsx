@@ -23,7 +23,7 @@ export function MapTileNotice({ status, onRetry }: { status: MapTileStatus; onRe
   const retryLabel = useLabel("ui.common.retry");
   if (!loading && status.failed === 0 && !offline) return null;
   return (
-    <Surface overlay level="menu" fill="glass" data-glass-chip="" className={`absolute top-1 left-1/2 z-10 flex max-w-[calc(100%-0.5rem)] -translate-x-1/2 items-center gap-2 px-2 py-1 text-xs ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <Surface overlay level="menu" fill="glass" data-glass-chip="" className={`absolute top-[calc(var(--window-chrome-top-start,0px)+0.25rem)] @max-md:top-[calc(var(--window-chrome-top-end,0px)+3.25rem)] left-1/2 z-10 flex max-w-[calc(100%-0.5rem)] -translate-x-1/2 items-center gap-2 px-2 py-1 text-xs ${MAP_CHIP_CONTRAST_CLASS}`}>
       {offline ? <span role="status">{offlineLabel}</span> : null}
       {loading ? <span role="progressbar" aria-label={loadingLabel} aria-valuemin={0} aria-valuemax={status.total} aria-valuenow={status.done}>{loadingLabel}</span> : null}
       {status.failed > 0 ? <span role="status">{failedLabel}</span> : null}

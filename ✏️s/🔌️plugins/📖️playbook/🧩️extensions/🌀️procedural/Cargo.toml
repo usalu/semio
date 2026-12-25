@@ -31,6 +31,9 @@ member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
 [workspace.dependencies.semio-framework-artifact-flow-flow]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-artifact-playbook-flow]
+path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🧩️extensions/🌊️flow/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-artifact-playbook-playbook]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/📦️packages/🦀️rust"
 

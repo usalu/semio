@@ -190,7 +190,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub async fn dispatch_action(&mut self, action: &str, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, commit_witness:bool, window_selection:bool, picker_custody:bool, mounted_origin:Option<semio_framework::kernel::MountedUiActionOrigin>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
         let Some(slot)=self.ingress.stage_action_source(action, source_args, original_fault, cx)?else{cx.note_silent_gate("action-route#stage-source-pending",None);return Ok(None)};
         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{cx.note_silent_gate("action-route#loan-source-pending",None);return Ok(None)};
-        let result=Box::pin(self.dispatch_action_received(action,&mut source,commit_witness,window_selection,picker_custody,mounted_origin,meta,identity,cx)).await;
+        let result=match self.original_typed_command.refused_turn(cx){Some(turn)=>turn,None=>{let outcome=Box::pin(self.dispatch_action_received(action,&mut source,commit_witness,window_selection,picker_custody,mounted_origin,meta,identity,cx)).await;self.original_typed_command.settle_refusal(outcome)}};
         let terminal=!matches!(&result,Ok(None));
         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
         if terminal{self.ingress.pending_action_ingress_identity=None;}
@@ -333,7 +333,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if shell_owned_verb(command_id){return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("framework.document-transfer.shell-owned"), format!("{command_id} is performed by the shell, never by the program"))).into())}
         let Some(slot)=self.ingress.stage_action_source(command_id, source_args, original_fault, cx)?else{cx.note_silent_gate("command-route#stage-source-pending",None);return Ok(None)};
         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{cx.note_silent_gate("command-route#loan-source-pending",None);return Ok(None)};
-        let result=async {
+        let result=match self.original_typed_command.refused_turn(cx){Some(turn)=>turn,None=>{let outcome:Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>=async {
         if let Some(meta)=source_meta.as_ref(){meta.admit_document_revision(&self.stores.store.content_revision_now(),self.tools.live_runtime_instance_id)?;}
         if self.host_events.delivering{if let Some(turn)=self.drive_host_events(command_id,&source,source_meta,identity,cx).await?{return Ok(turn)}}
         if self.original_emission.host_active(){
@@ -402,7 +402,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let result=self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,false,false,None,identity,cx).await;
         self.host_events.invocation_kind=previous_kind;
         result
-        }.await;
+        }.await;self.original_typed_command.settle_refusal(outcome)}};
         let terminal=!matches!(&result,Ok(None));
         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
         if terminal{self.ingress.pending_action_ingress_identity=None;}
@@ -821,10 +821,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             )
         })?.bind_context(meta.view_state.as_deref())?;
         let meta = ActionMeta { actor: meta.actor.clone(), instance_id: meta.instance_id, view_state: request.view_state.map(std::sync::Arc::new), expected_document_revision: meta.expected_document_revision };
-        match request.invocation {
-            semio_framework::kernel::PureInvocation::Command(invocation) => self.preview_addressed_command(&invocation, &meta, cx).await,
-            semio_framework::kernel::PureInvocation::Action(invocation) => self.preview_addressed_action(&invocation, &meta, cx).await,
+        let outcome = match self.original_typed_command.refused_turn(cx) {
+            Some(turn) => turn,
+            None => {
+                let turn = match request.invocation {
+                    semio_framework::kernel::PureInvocation::Command(invocation) => self.preview_addressed_command(&invocation, &meta, cx).await,
+                    semio_framework::kernel::PureInvocation::Action(invocation) => self.preview_addressed_action(&invocation, &meta, cx).await,
+                };
+                self.original_typed_command.settle_refusal(turn)
+            }
+        };
+        if outcome.is_err() {
+            if let Some(state) = self.tools.agent_lane_preview.as_mut() { state.closing = true; }
         }
+        outcome
     }
 }
 

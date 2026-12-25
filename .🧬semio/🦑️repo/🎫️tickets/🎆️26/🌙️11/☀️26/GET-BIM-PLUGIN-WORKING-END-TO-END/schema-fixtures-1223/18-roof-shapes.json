@@ -1,0 +1,506 @@
+{
+ "item": 18,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createRoof",
+    "id": "r1",
+    "roof": {
+     "storey": "s0",
+     "roof_type": "rt",
+     "footprint": [
+      {
+       "point": {
+        "x": 0,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 6
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 0,
+        "y": 6
+       },
+       "bulge": 0.0
+      }
+     ],
+     "shape": {
+      "Gambrel": {
+       "lower_pitch": 1.047197551,
+       "upper_pitch": 0.523598776,
+       "break_run": 1.0,
+       "ridge_direction": 0.0
+      }
+     },
+     "overhang": 0.0,
+     "base_offset": 0.0,
+     "phase": "New",
+     "name": ""
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "roofs": {
+     "r1": {
+      "entry": "Created",
+      "value": {
+       "storey": "s0",
+       "roof_type": "rt",
+       "footprint": [
+        {
+         "point": {
+          "x": 0,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 6
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 0,
+          "y": 6
+         },
+         "bulge": 0.0
+        }
+       ],
+       "shape": {
+        "Gambrel": {
+         "lower_pitch": 1.047197551,
+         "upper_pitch": 0.523598776,
+         "break_run": 1.0,
+         "ridge_direction": 0.0
+        }
+       },
+       "overhang": 0.0,
+       "base_offset": 0.0,
+       "phase": "New",
+       "name": ""
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteRoof",
+     "id": "r1"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createRoof",
+    "id": "r2",
+    "roof": {
+     "storey": "s0",
+     "roof_type": "rt",
+     "footprint": [
+      {
+       "point": {
+        "x": 0,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 6
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 0,
+        "y": 6
+       },
+       "bulge": 0.0
+      }
+     ],
+     "shape": {
+      "Barrel": {
+       "rise": 1.5,
+       "ridge_direction": 0.0
+      }
+     },
+     "overhang": 0.0,
+     "base_offset": 0.0,
+     "phase": "New",
+     "name": ""
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "roofs": {
+     "r2": {
+      "entry": "Created",
+      "value": {
+       "storey": "s0",
+       "roof_type": "rt",
+       "footprint": [
+        {
+         "point": {
+          "x": 0,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 6
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 0,
+          "y": 6
+         },
+         "bulge": 0.0
+        }
+       ],
+       "shape": {
+        "Barrel": {
+         "rise": 1.5,
+         "ridge_direction": 0.0
+        }
+       },
+       "overhang": 0.0,
+       "base_offset": 0.0,
+       "phase": "New",
+       "name": ""
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteRoof",
+     "id": "r2"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createRoof",
+    "id": "r3",
+    "roof": {
+     "storey": "s0",
+     "roof_type": "rt",
+     "footprint": [
+      {
+       "point": {
+        "x": 0,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 6
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 0,
+        "y": 6
+       },
+       "bulge": 0.0
+      }
+     ],
+     "shape": {
+      "Butterfly": {
+       "pitch": 0.174532925,
+       "ridge_direction": 0.0
+      }
+     },
+     "overhang": 0.0,
+     "base_offset": 0.0,
+     "phase": "New",
+     "name": ""
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "roofs": {
+     "r3": {
+      "entry": "Created",
+      "value": {
+       "storey": "s0",
+       "roof_type": "rt",
+       "footprint": [
+        {
+         "point": {
+          "x": 0,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 6
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 0,
+          "y": 6
+         },
+         "bulge": 0.0
+        }
+       ],
+       "shape": {
+        "Butterfly": {
+         "pitch": 0.174532925,
+         "ridge_direction": 0.0
+        }
+       },
+       "overhang": 0.0,
+       "base_offset": 0.0,
+       "phase": "New",
+       "name": ""
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteRoof",
+     "id": "r3"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createRoof",
+    "id": "r4",
+    "roof": {
+     "storey": "s0",
+     "roof_type": "rt",
+     "footprint": [
+      {
+       "point": {
+        "x": 0,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 0
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 10,
+        "y": 6
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 0,
+        "y": 6
+       },
+       "bulge": 0.0
+      }
+     ],
+     "shape": {
+      "PerEdge": {
+       "edges": [
+        {
+         "slope": 0.523598776
+        },
+        {},
+        {
+         "slope": 0.523598776
+        },
+        {}
+       ]
+      }
+     },
+     "overhang": 0.0,
+     "base_offset": 0.0,
+     "phase": "New",
+     "name": ""
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "roofs": {
+     "r4": {
+      "entry": "Created",
+      "value": {
+       "storey": "s0",
+       "roof_type": "rt",
+       "footprint": [
+        {
+         "point": {
+          "x": 0,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 0
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 10,
+          "y": 6
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 0,
+          "y": 6
+         },
+         "bulge": 0.0
+        }
+       ],
+       "shape": {
+        "PerEdge": {
+         "edges": [
+          {
+           "slope": 0.523598776
+          },
+          {},
+          {
+           "slope": 0.523598776
+          },
+          {}
+         ]
+        }
+       },
+       "overhang": 0.0,
+       "base_offset": 0.0,
+       "phase": "New",
+       "name": ""
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteRoof",
+     "id": "r4"
+    }
+   ]
+  }
+ ],
+ "inference": {
+  "r1": {
+   "ridge_height": 2.886751346
+  },
+  "r2": {
+   "ridge_height": 1.5,
+   "radius": 3.75
+  },
+  "r3": {
+   "eave_height": 0.528980942,
+   "valley_height": 0.0
+  },
+  "r4": {
+   "ridge_height": 1.732050808,
+   "ridge_length": 10.0
+  }
+ }
+}

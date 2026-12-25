@@ -155,6 +155,7 @@ impl Follow for Replica {
         { let outcome = self.tend_blobs(); aside(self, "blobs", outcome)?; }
         followed.more = bounded && (!queue.is_empty() || capped || handled == budget.paths || !self.pending.is_empty());
         if bounded { self.follow_plan = queue; }
+        self.alive_ms = wall(&self.settings);
         Ok(followed)
     }
 }

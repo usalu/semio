@@ -1,5 +1,10 @@
 /// 🎛️ Test app artifact app: the full `ArtifactApp` implementation of the test app.
 
+thread_local! {
+    /// 🔢️ How often this thread asked the test app for its whole interaction topology.
+    pub static TOPOLOGY_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// 🧪️ The one-item preparation of the test app's ephemeral lanes: a mutation transfers its revision into the lane's snapshot, one fixed-footprint item per step.
 #[doc(hidden)]
 pub fn test_presence_preparation_factory() -> std::sync::Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<PublicationPresence, PublicationPresenceMutation>> {
@@ -302,6 +307,7 @@ pub fn test_transient_preparation_factory() -> std::sync::Arc<dyn store::Artifac
         /// exactly when `doc.snapshot.label` is non-empty — lets a test simulate "delete the selected
         /// node" by setting the label back to empty and observing `validate_state` prune it.
         async fn interaction_topology(doc: &ArtifactView<'_, TestSnapshot>, _cfg: &ConfigView<'_, TestConfig>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
+            TOPOLOGY_BUILDS.with(|builds| builds.set(builds.get() + 1));
             let mut domains = BTreeMap::new();
             let ordered = if doc.snapshot.label.is_empty() { Vec::new() } else { vec![TopologyNode { id: "item-1".into(), granularity: "item".into(), parent: None }] };
             domains.insert("items".to_string(), DomainTopology { ordered });

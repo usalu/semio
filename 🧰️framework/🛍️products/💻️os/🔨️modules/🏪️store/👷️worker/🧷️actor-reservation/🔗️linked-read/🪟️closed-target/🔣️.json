@@ -1,0 +1,10 @@
+{
+  "maximumActors": 4,
+  "refusals": {
+    "link-read.target-unavailable": { "en": "The linked artifact could not be read.", "de": "Das verknüpfte Artefakt konnte nicht gelesen werden." },
+    "link-read.target-deleted": { "en": "The linked artifact was deleted.", "de": "Das verknüpfte Artefakt wurde gelöscht." },
+    "link-read.target-dialect": { "en": "The linked artifact has a different format than the link expects.", "de": "Das verknüpfte Artefakt hat ein anderes Format, als die Verknüpfung erwartet." },
+    "link-read.cancelled": { "en": "Reading the linked artifact was cancelled.", "de": "Das Lesen des verknüpften Artefakts wurde abgebrochen." },
+    "link-read.capacity": { "en": "Too many linked artifacts are being read at once.", "de": "Es werden zu viele verknüpfte Artefakte gleichzeitig gelesen." }
+  }
+}

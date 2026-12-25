@@ -4,6 +4,7 @@
   "cancelledFault": "plugin.command-cancelled",
   "stalledFaultCode": "plugin.command-stalled",
   "noProgressBoundMs": 300000,
+  "noProgressCreditMs": 5000,
   "noProgressFaultCode": "plugin.command-no-progress",
   "labels": {
     "band": { "en": "{program} has not answered “{command}” for {seconds} s — later input waits for it.", "de": "{program} antwortet seit {seconds} s nicht auf „{command}“ — spätere Eingaben warten darauf." },

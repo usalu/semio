@@ -63,7 +63,7 @@ fn detail_mutation(document: &LayoutSnapshot, field: &str, value: &str) -> Optio
     }
     let (id, key) = split_field(field)?;
     if let Some(style) = document.paragraph_styles.iter().find(|style| style.id == id) {
-        if !matches!(key, "name" | "fontFamily" | "fontSize" | "fontWeight" | "leading" | "tracking" | "alignment") {
+        if !matches!(key, "name" | "fontFamily" | "fontSize" | "fontWeight" | "leading" | "tracking" | "alignment" | "spaceBefore" | "spaceAfter" | "firstLineIndent" | "leftIndent" | "rightIndent" | "listKind" | "listMarker") {
             return None;
         }
         let mut next = style.clone();
@@ -75,9 +75,16 @@ fn detail_mutation(document: &LayoutSnapshot, field: &str, value: &str) -> Optio
             "leading" => next.leading = value.parse().ok()?,
             "tracking" => next.tracking = value.parse().ok()?,
             "alignment" => next.alignment = value.to_string(),
+            "spaceBefore" => next.space_before = paragraph_length(value)?,
+            "spaceAfter" => next.space_after = paragraph_length(value)?,
+            "firstLineIndent" => next.first_line_indent = paragraph_length(value)?,
+            "leftIndent" => next.left_indent = paragraph_length(value)?,
+            "rightIndent" => next.right_indent = paragraph_length(value)?,
+            "listKind" => next.list_kind = (!matches!(value.trim(), "" | "none")).then(|| value.trim().to_string()),
+            "listMarker" => next.list_marker = (!value.is_empty()).then(|| value.to_string()),
             _ => return None,
         }
-        return Some(LayoutMutation::UpdateParagraphStyle(UpdateParagraphStyle { id: next.id, name: next.name, font_family: next.font_family, font_size: next.font_size, font_weight: next.font_weight, leading: next.leading, tracking: next.tracking, alignment: next.alignment }));
+        return Some(LayoutMutation::UpdateParagraphStyle(UpdateParagraphStyle { id: next.id, name: next.name, font_family: next.font_family, font_size: next.font_size, font_weight: next.font_weight, leading: next.leading, tracking: next.tracking, alignment: next.alignment, space_before: next.space_before, space_after: next.space_after, first_line_indent: next.first_line_indent, left_indent: next.left_indent, right_indent: next.right_indent, list_kind: next.list_kind, list_marker: next.list_marker }));
     }
     if key == "delete" && document.character_styles.iter().any(|style| style.id == id) {
         return Some(LayoutMutation::DeleteCharacterStyle(DeleteCharacterStyle { id: id.to_string() }));
@@ -156,6 +163,13 @@ fn link_deletion(document: &LayoutSnapshot, field: &str) -> Option<Result<Vec<La
     })
 }
 
+/// 📏️ A paragraph length field: empty or zero leaves it unset; `None` for text that is no number.
+fn paragraph_length(value: &str) -> Option<Option<f64>> {
+    let value = value.trim();
+    if value.is_empty() { return Some(None); }
+    value.parse::<f64>().ok().filter(|value| value.is_finite()).map(|value| (value != 0.0).then_some(value))
+}
+
 /// 🛂️ Refuses text a numeric style or parent-page field cannot hold; a character style inherits from an empty one.
 fn check_value(document: &LayoutSnapshot, field: &str, value: &str) -> Result<(), Fault> {
     let Some((id, key)) = split_field(field) else { return Ok(()) };
@@ -169,6 +183,8 @@ fn check_value(document: &LayoutSnapshot, field: &str, value: &str) -> Result<()
         "fontSize" | "width" | "height" => positive(value).map(drop),
         "fontWeight" => at_least(value, 0.0).map(drop),
         "leading" | "tracking" | "colorAlpha" => number(value).map(drop),
+        "spaceBefore" | "spaceAfter" | "leftIndent" | "rightIndent" if !value.trim().is_empty() => at_least(value, 0.0).map(drop),
+        "firstLineIndent" if !value.trim().is_empty() => number(value).map(drop),
         _ => Ok(()),
     }
 }

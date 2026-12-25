@@ -1,17 +1,18 @@
-"""🧅️ Lays nest over the build copy ~/.rb/nest (a clone of Remodel's ~/.rb/pg): the nest folders, the registrations and the live-edit change of the tool-run builders. Idempotent. The nest folders are taken only when missing or with --take-nest, so a half-finished live edit never slips into a build. Usage (repo root): python3 -I <this file> [--take-nest]"""
+"""🧅️ Lays nest over the build copy ~/.rb/nest (a clone of Remodel's ~/.rb/pg): the nest folders, the registrations and the live-edit change of the tool-run builders. Idempotent. The nest folders are taken only when missing or with --take-nest, so a half-finished live edit never slips into a build. With --nest-only the nest folders are taken and the framework parts stay as the last build left them. Usage (repo root): python3 -I <this file> [--take-nest|--nest-only]"""
 import os, pathlib, re, shutil, subprocess, sys
 
 live = pathlib.Path.cwd()
+nest_only = '--nest-only' in sys.argv
 copy = pathlib.Path(os.path.expanduser('~/.rb/nest'))
 ticket = pathlib.Path(__file__).resolve().parent
 for folder in ('✏️s/🔌️plugins/🪺️nest', '🌎️hub/🧩️compositions/🪺️nest', '✏️s/🧑‍💻dev/🎭️variants/🪺️nest'):
-    if (copy / folder).is_dir() and '--take-nest' not in sys.argv:
+    if (copy / folder).is_dir() and '--take-nest' not in sys.argv and not nest_only:
         continue
     (copy / folder).mkdir(parents=True, exist_ok=True)
     subprocess.run(['rsync', '-a', '--delete', '--exclude', 'node_modules', '--exclude', 'target', '--exclude', '🗑️generated', f'{live / folder}/', f'{copy / folder}/'], check=True)
 subprocess.run([sys.executable, '-I', str(ticket / 'nest-register.py'), str(copy)], check=True)
 plugin = '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin'
-whole = ['📜️declaration/⏯️tool-run', '⏯️tool-run']
+whole = [] if nest_only else ['📜️declaration/⏯️tool-run', '⏯️tool-run']
 for folder in whole:
     for source in (live / plugin / folder).rglob('*.rs'):
         target = copy / plugin / source.relative_to(live / plugin)
@@ -31,7 +32,7 @@ for folder in ('🧩️app/🎛️artifact-app-trait', '🪟️surface/🖊️ed
         path.write_text(updated, encoding='utf-8')
         print('widened', path.relative_to(copy).as_posix())
 # 🔁️ The rest of the same change: who hands the provisional revisions to the tool runs.
-for part in ('🧵️instance/📥️staging/🏗️ctx-builders', '🧵️instance/👷️jobs/📥️staging/⏯️tool-run', '🧵️instance/👷️jobs/📥️staging/🧱️components', '🧵️instance/🧩️extensions', '🧵️instance/🏁️close-maintenance/🧺️bundle', '🪜️maintenance-ladder/📥️staging/🧺️bundle'):
+for part in () if nest_only else ('🧵️instance/📥️staging/🏗️ctx-builders', '🧵️instance/👷️jobs/📥️staging/⏯️tool-run', '🧵️instance/👷️jobs/📥️staging/🧱️components', '🧵️instance/🧩️extensions', '🧵️instance/🏁️close-maintenance/🧺️bundle', '🪜️maintenance-ladder/📥️staging/🧺️bundle'):
     source, target = live / plugin / part / '🦀️.rs', copy / plugin / part / '🦀️.rs'
     if target.read_bytes() != source.read_bytes():
         target.unlink()
@@ -72,7 +73,7 @@ if 'injected_fault' in text:
 # 🧩️ What the widened tool-run builders lean on: the tool-run module (its shared-work half) and nest's schema document index.
 module = live / '🧰️framework/🔨️modules/⏯️tool-run'
 index = '🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🪺️nest.json'
-for source in [*(path for path in module.rglob('*') if path.suffix in ('.rs', '.json', '.toml') and '🧪️tests' not in path.parts and 'node_modules' not in path.parts), live / index]:
+for source in [*(path for path in ([] if nest_only else module.rglob('*')) if path.suffix in ('.rs', '.json', '.toml') and '🧪️tests' not in path.parts and 'node_modules' not in path.parts), live / index]:
     target = copy / source.relative_to(live)
     if target.is_file() and target.read_bytes() == source.read_bytes():
         continue
@@ -80,17 +81,12 @@ for source in [*(path for path in module.rglob('*') if path.suffix in ('.rs', '.
     target.unlink(missing_ok=True)
     shutil.copyfile(source, target)
     print('took', target.relative_to(copy).as_posix())
-# 📏️ First start only: every nest crate of the copy gets a wide unit ceiling, so the first start does not wait for the splits. --take-nest removes them.
+# 📏️ The nest crates keep the repository's default unit limits: rows raised by earlier runs are removed.
 import json
 policy = copy / '🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json'
 data = json.loads(policy.read_text(encoding='utf-8'))
 boundary = data['storage']['sourceBoundary']
 rows = [row for row in boundary['unitLimits'] if not row['packageName'].startswith(('semio-s-artifact-nest-', 'semio-s-plugin-nest-'))]
-if '--take-nest' not in sys.argv:
-    for manifest in sorted((copy / '✏️s/🔌️plugins/🪺️nest').rglob('Cargo.toml')):
-        name = re.search(r'^\[package\][^\[]*?^name\s*=\s*"([^"]+)"', manifest.read_text(encoding='utf-8'), re.M | re.S)
-        if name and name[1].startswith(('semio-s-artifact-nest-', 'semio-s-plugin-nest-')) and '🧪️tests' not in manifest.parts:
-            rows.append({'manifest': manifest.relative_to(copy).as_posix(), 'packageName': name[1], 'target': name[1].replace('-', '_'), 'kind': 'library', 'maxSourceBytes': 524288, 'maxSourceFiles': 96, 'maxActiveLines': 16000})
 if not any(row['packageName'] == 'semio-plugin-decl-views' for row in rows):
     manifest = '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml'
     rows.append({'manifest': manifest, 'packageName': 'semio-plugin-decl-views', 'target': 'semio_plugin_decl_views', 'kind': 'library', 'maxSourceBytes': 327680, 'maxSourceFiles': 32, 'maxActiveLines': 5000})
@@ -153,3 +149,28 @@ for source in (copy / '✏️s/🔌️plugins/🪺️nest').rglob('🧾️comman
         source.unlink()
         source.write_text(updated, encoding='utf-8')
         print('took HostOnly out of multi-lane contracts in', source.relative_to(copy).as_posix())
+# 🎨️ The copy's scene annotations carry no own colour yet: nest passes none, so the field goes.
+notes = copy / '🧰️framework/🔨️modules/🖱️ui/🎬️scene/📏️world3d-modelling/🏷️text-tone-and-annotation-types/🦀️.rs'
+if 'pub color: Option<String>' not in notes.read_text(encoding='utf-8'):
+    for source in (copy / '✏️s/🔌️plugins/🪺️nest').rglob('🎨️paint/🦀️.rs'):
+        text = source.read_text(encoding='utf-8')
+        updated = re.sub(r'(World3d(?:Marker|Dimension) \{[^\n]*?), color: None \}', r'\1 }', text)
+        if updated != text:
+            source.unlink()
+            source.write_text(updated, encoding='utf-8')
+            print('left out annotation colours in', source.relative_to(copy).as_posix())
+# 💡️ The copy's framework has no retained-job inference service: the 3D solve service for agents and hubs, which a static site never calls, stays out of the copy.
+if not (copy / plugin / '📜️declaration/🛬️lifted/💡️inference/🧵️job-service/🦀️.rs').is_file():
+    solid = copy / '✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d'
+    for path, cuts in (('🦀️.rs', (('vec![host::nest3d_inference_service()]', 'Vec::new()'), ('nest_3d_run::{host, problem, scene}', 'nest_3d_run::{problem, scene}'))), ('🔨️modules/📦️packages/🦀️rust/🦀️.rs', (('#[path = "../../🏠️host/🦀️.rs"]\npub mod host;\n', ''),))):
+        source = solid / path
+        text = source.read_text(encoding='utf-8')
+        updated = text
+        for old, new in cuts:
+            updated = updated.replace(old, new)
+        if 'host::' in updated or 'mod host' in updated:
+            raise SystemExit(f'nest3d host service not cut from {path}')
+        if updated != text:
+            source.unlink()
+            source.write_text(updated, encoding='utf-8')
+            print('left out the 3D host service in', path)

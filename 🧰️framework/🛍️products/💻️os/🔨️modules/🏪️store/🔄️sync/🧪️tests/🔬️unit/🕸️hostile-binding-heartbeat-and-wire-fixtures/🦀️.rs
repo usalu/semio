@@ -445,8 +445,8 @@ async fn op_envelope_from_stored_edit_round_trips_through_ingest() {
         actor: Some("peer".into()),
         started_at: "0".into(),
         finished_at: None, verb: None,
-        ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 42 }.encode_op().expect("encode")) }],
-        inverse: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 0 }.encode_op().expect("encode")) }],
+        ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 42 }.encode_op().expect("encode")) }].into(),
+        inverse: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 0 }.encode_op().expect("encode")) }].into(),
         meta: None, lane: None,
     };
     let envelopes = semio_os_store_sync::actor_identity_turn(1, semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, |effect| envelopes_from_history_edit(&edit, "demo", "demo/v1", effect).map_err(|message| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message))).expect("envelopes from history edit");

@@ -509,3 +509,6 @@ fn adaptive_loop_reports_cancellation_missing_sources_and_remesh_errors() {
 
 #[path = "../🔭️estimate/🦀️.rs"]
 mod estimate_tests;
+
+#[path = "../🔺️quadratic-triangle/🦀️.rs"]
+mod quadratic_triangle_tests;

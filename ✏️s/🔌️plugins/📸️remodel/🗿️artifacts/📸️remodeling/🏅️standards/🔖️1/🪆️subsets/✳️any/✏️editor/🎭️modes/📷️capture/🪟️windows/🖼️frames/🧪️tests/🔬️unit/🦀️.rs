@@ -21,8 +21,9 @@ fn a_document_without_media_offers_both_imports_in_every_language() {
     let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture::windows::frames::config::RemodelingFramesWindowConfig::default();
     for (locale, labels, photos) in [(semio_plugin::Locale::En, &RemodelingLabels::NATIVE_EN, "Import photos"), (semio_plugin::Locale::De, &RemodelingLabels::NATIVE_DE, "Fotos importieren")] {
         let node = render(&default_remodeling_scene(), &config, false, locale, labels).expect("frames empty state");
-        let described = node.children.iter().flat_map(|section| section.children.iter()).map(|row| format!("{row:?}")).collect::<String>();
+        let described = node.children.iter().map(|child| format!("{child:?}")).collect::<String>();
         assert!(described.contains(photos) && described.contains("importFrames") && described.contains("importVideo"), "{described}");
+        assert!(described.contains("remodeling-frames.next"), "the next step is stated: {described}");
     }
 }
 
@@ -107,4 +108,58 @@ async fn the_cursor_moves_the_frame_shown_and_every_window_without_a_document_ed
     let frames = render_in_window(&mut app, REMODELING_PLAY_BODY_FRAMES, REMODELING_PLAY_WINDOW_FRAMES).await;
     let drawn: semio_plugin::Canvas2dScene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes(&frames).expect("frames scene");
     assert!(drawn.layers_json.contains(&format!("\"id\":\"{}\"", stream.frames[3].asset_id)), "the timer showed the next frame");
+}
+
+#[test]
+fn a_frames_window_shows_the_picture_selected_elsewhere_and_else_its_own() {
+    let own = RemodelingFrameCursor { stream_id: Some("a".into()), frame_index: 2 };
+    assert_eq!(followed(&own, Some("b"), 7), RemodelingFrameCursor { stream_id: Some("b".into()), frame_index: 7 });
+    assert_eq!(followed(&own, None, 7), own);
+}
+
+/// 🎲️ A PNG no encoder can shrink, written by the third-party `png` crate.
+fn noise_png(width: u32, height: u32) -> Vec<u8> {
+    let mut state = 0x2545_f491_u32;
+    let pixels: Vec<u8> = (0..width * height * 4).map(|_| { state ^= state << 13; state ^= state >> 17; state ^= state << 5; (state >> 24) as u8 }).collect();
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.write_header().expect("header").write_image_data(&pixels).expect("pixels");
+    bytes
+}
+
+/// 📏️ Every case of the language-neutral fixture: the real reconciler admits the whole window, the picture keeps its
+/// place on the canvas, and the `png` crate reads the picture that is sent.
+#[test]
+fn the_frames_window_stays_within_the_surface_limits_for_any_picture_and_overlay() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{durable_remodeling_asset, store_remodeling_asset, FrameRef, GcpObservation, GroundControlPoint, ImageAsset, MediaStream};
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️surface-bound.json")).expect("surface bound cases");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let name = case["name"].as_str().expect("name");
+        let number = |key: &str| case[key].as_u64().expect("number") as u32;
+        let (width, height) = (number("width"), number("height"));
+        let asset = ImageAsset { mime: "image/png".into(), data: base64_codec::base64_standard_encode(noise_png(width, height)), width, height };
+        let mut scene = default_remodeling_scene();
+        let handle = store_remodeling_asset("picture", &asset);
+        scene.durable_artifacts.cold_insert(handle.child_id.clone(), durable_remodeling_asset(&asset).expect("durable picture"));
+        scene.assets.cold_insert("picture".to_string(), handle);
+        scene.streams.push(MediaStream { id: "s".into(), frames: vec![FrameRef { index: 0, asset_id: "picture".into(), ..Default::default() }], ..Default::default() });
+        scene.gcps = (0..number("observations")).map(|index| GroundControlPoint { id: format!("g{index}"), name: format!("point {index}"), observations: vec![GcpObservation { stream_id: "s".into(), frame_index: 0, pixel: [1.0, 1.0] }], ..Default::default() }).collect();
+        let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture::windows::frames::config::RemodelingFramesWindowConfig::default();
+        let layers: serde_json::Value = serde_json::from_str(&render_layers(&scene, &RemodelingFrameCursor::default())).expect("layers");
+        let node = render(&scene, &config, false, semio_plugin::Locale::En, &RemodelingLabels::NATIVE_EN).expect(name);
+        if let Err(fault) = semio_ui_runtime_reconcile::fresh_surface_reconcile_usage("1:remodeling-frames", semio_plugin::built_to_component_tree(node)) {
+            panic!("{name}: {fault:?}");
+        }
+        let picture = layers.as_array().expect("records").first().unwrap_or_else(|| panic!("{name}: no picture"));
+        assert_eq!((picture["kind"].as_str(), picture["width"].as_f64(), picture["height"].as_f64()), (Some("image"), Some(f64::from(width)), Some(f64::from(height))), "{name}");
+        let sent = picture["dataUrl"].as_str().and_then(|url| url.strip_prefix("data:image/png;base64,")).expect("data url");
+        let decoder = png::Decoder::new(std::io::Cursor::new(base64_codec::base64_standard_decode(sent.as_bytes()).expect("base64")));
+        let reader = decoder.read_info().expect("a PNG");
+        assert_eq!(sent == asset.data, case["asStored"].as_bool().expect("asStored"), "{name}: {} x {}", reader.info().width, reader.info().height);
+        assert!(reader.info().width <= width && reader.info().height <= height, "{name}");
+    }
 }

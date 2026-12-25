@@ -61,3 +61,27 @@ async fn built_in_layouts_leave_window_titles_to_localized_window_definitions() 
     }
     check(&layouts);
 }
+
+#[test]
+fn escape_cancels_a_running_staged_command_after_an_open_operation() {
+    use semio_s_artifact_lowpoly_lowpoly_kit::operation::{params_with, LowpolyOperation, OperationKind, OPERATION_PARAM};
+    let case: serde_json::Value = serde_json::from_str(include_str!("running-job.json")).expect("running job contract");
+    let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let escape = |config: &semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig| {
+        let engagement = lowpoly_window_engagement(semio_s_artifact_lowpoly_lowpoly_view::LowpolyView { snapshot: &snapshot, config }, "move", &LowpolyLabels::NATIVE_EN);
+        let rows = serde_json::to_value(engagement.possible_engagements.unwrap_or_default()).expect("rows");
+        rows.as_array().expect("row list").iter().filter(|row| row["shortcut"] == case["shortcut"]).map(|row| row["action"].clone()).collect::<Vec<_>>()
+    };
+    let idle = semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig::default();
+    assert!(escape(&idle).is_empty(), "idle Escape is left to the shell, which clears the selection");
+    let job = semio_s_artifact_lowpoly_lowpoly_kit::running::RunningJob::begin(case["operationId"].as_u64().expect("operation"), case["generation"].as_u64().expect("generation"));
+    let running = escape(&idle);
+    assert_eq!(running.len(), 1);
+    assert_eq!(running[0]["action"], case["action"]);
+    assert_eq!(running[0]["args"], case["args"]);
+    let open = LowpolyOperation::new(OperationKind::Decimate, snapshot.objects[0].id.clone(), &[]);
+    let opened = semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig { utility_params_json: params_with(&serde_json::json!({}), &[(OPERATION_PARAM, Some(&open))]), ..Default::default() };
+    assert_eq!(escape(&opened).iter().map(|action| action["action"].clone()).collect::<Vec<_>>(), [serde_json::json!("canvasEscape")]);
+    drop(job);
+    assert!(escape(&idle).is_empty());
+}

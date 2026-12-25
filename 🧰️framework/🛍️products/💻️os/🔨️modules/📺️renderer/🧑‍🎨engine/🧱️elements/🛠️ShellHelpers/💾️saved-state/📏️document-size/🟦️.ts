@@ -11,7 +11,7 @@ const COMMAND_HEADER_BYTES = 32;
 export const SAVED_DOCUMENT_MAXIMUM_BYTES_V1 = Math.min(DOCUMENT_ARCHIVE_MAXIMUM_BYTES, SHARD_COMMAND_MAXIMUM_PAGES * ACTOR_BYTE_PAGE_BYTES - COMMAND_HEADER_BYTES);
 
 /** 🧩️ The largest member document a program loads again (the store's member envelope bound). */
-export const SAVED_MEMBER_MAXIMUM_BYTES_V1 = 262_144;
+export const SAVED_MEMBER_MAXIMUM_BYTES_V1 = 1_048_576;
 
 /** 🚫️ Why an archive would not open again: the whole `document` or one `member` of it is above its limit. */
 export type ArchiveExcessV1 = Readonly<{ part: "document" | "member"; bytes: number; maximumBytes: number }>;

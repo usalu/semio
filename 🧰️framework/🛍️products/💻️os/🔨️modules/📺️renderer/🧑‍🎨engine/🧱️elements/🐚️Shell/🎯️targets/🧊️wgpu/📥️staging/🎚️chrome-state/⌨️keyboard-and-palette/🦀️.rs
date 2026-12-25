@@ -13,6 +13,13 @@ impl ChromeState {
     pub fn shortcut_table(&self) -> Vec<(String, String)> {
         shell_shortcut_table(&self.chrome_build.preferences.keybinding_overrides)
     }
+
+    /// 🤝️ The shell table while an app with `keybindings` runs: an app that declares its own find takes `mod+f`.
+    pub fn shortcut_table_for(&self, keybindings: &[semio_framework::Keybinding]) -> Vec<(String, String)> {
+        let declares = keybindings.iter().any(|binding| semio_framework::manifest::shortcuts::app_find(&binding.action.action, binding.action.args.as_ref()).is_some());
+        let overrides = self.chrome_build.preferences.keybinding_overrides.iter().map(|(control, keys)| (control.clone(), keys.clone())).collect();
+        shell_shortcut_table(&semio_framework::manifest::shortcuts::shell_overrides_for_app(overrides, declares).into_iter().collect())
+    }
     //#endregion ⌨️ShellShortcutDispatch
 }
 

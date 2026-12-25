@@ -10,7 +10,7 @@ import {remoteDeclineOfV1,runRemoteOperationV1,type RemoteDeclineV1,type RemoteO
 import {remoteRequestMemoryMegabytesV1} from "../📏️measured/🟦️.ts";
 import {cleanRemoteRootsV1} from "../🧼️clean/🟦️.ts";
 import {createRemoteStatesV1,remoteStateShownV1,type RemoteStatesV1} from "../🚦️states/🟦️.ts";
-import {REMOTE_OPERATION_POLICY_V1,remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteRetainedSourceRequestV1} from "../📐️policy/🟦️.ts";
+import {REMOTE_OPERATION_POLICY_V1,remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,remoteWorkspaceMeasuredV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteRetainedSourceRequestV1} from "../📐️policy/🟦️.ts";
 import {openRemoteRunningV1,remoteRunningDirectoryV1} from "../📋️registry/🟦️.ts";
 import nativeArguments from "./🧬️native-arguments.json" with {type:"json"};
 import processMatrix from "../🧾️process-matrix/🔣️.json" with {type:"json"};
@@ -73,8 +73,8 @@ export function remoteRunArgumentsV1(args:readonly string[],table:ReturnType<typ
   const resolved=resolveRemoteOperationV1(table,id,values);
   if(resolved.ok&&resolved.row.spec.seconds>row.spec.seconds)seconds=resolved.row.spec.seconds;
  }
- if(memory===undefined&&workspace!==undefined&&row.spec.measuredBy!==undefined)memory=remoteRequestMemoryMegabytesV1(workspace,row,values);
- const defaultHeadroom=Math.min(row.spec.measuredBy===undefined?row.spec.memoryMegabytes:memory??row.spec.memoryMegabytes,REMOTE_OPERATION_POLICY_V1.budget.maximumMemoryMegabytes);
+ if(memory===undefined&&workspace!==undefined&&(row.spec.measuredBy!==undefined||remoteWorkspaceMeasuredV1(id)!==undefined))memory=remoteRequestMemoryMegabytesV1(workspace,row,values);
+ const defaultHeadroom=Math.min(memory??remoteWorkspaceMeasuredV1(id)?.unmeasuredMegabytes??row.spec.memoryMegabytes,REMOTE_OPERATION_POLICY_V1.budget.maximumMemoryMegabytes);
  return Object.freeze({id,target:on===automaticRemoteTargetV1?{kind:"any" as const,capability:capability??row.spec.capability,headroomMegabytes:headroom??defaultHeadroom}:{kind:"worker" as const,name:on},arguments:values,...matrix?{retainedSource:{version:1 as const,digest:cuts[0]!.slice(cutPrefix.length)}}:{},...source===undefined?{}:{source},...platform===undefined?{}:{platform},...seconds===undefined?{}:{seconds},...memory===undefined?{}:{memoryMegabytes:memory}});
 }
 

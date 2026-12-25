@@ -1237,13 +1237,33 @@ export function meshDiskPlanV1(platform=meshPlatformV1(),environment=process.env
  ];
 }
 
+/** 🧾️ Removes the evidence of held changes that the engine set aside (`heldEvidence.file` in the replica folder of the checkout) once a marker beside it (`{version: 1, sha256, date}`, written by whoever evaluated it) has named exactly this content for `heldEvidence.ageMilliseconds`; without such a marker the file stays, however full the disk is, and the working file of the engine is never touched. */
+export function meshRemoveHeldEvidenceV1(directory,worktree,nowMs,policy=meshPolicyV1.disk){
+ if(typeof worktree!=="string")return {bytes:0,files:0};
+ const held=policy.heldEvidence,folder=join(worktree,".cache",held.directory),file=join(folder,held.file),marker=readJson(join(folder,held.marker)),age=nowMs-Date.parse(marker?.date);
+ if(marker?.version!==1||typeof marker.sha256!=="string"||!(age>=held.ageMilliseconds))return {bytes:0,files:0};
+ let handle,bytes=0;
+ try{
+  const info=lstatSync(file);if(!info.isFile())return {bytes:0,files:0};
+  const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20);handle=openSync(file,fsConstants.O_RDONLY);
+  for(let read;(read=readSync(handle,buffer,0,buffer.length,null))>0;)hash.update(buffer.subarray(0,read));
+  if(hash.digest("hex")!==marker.sha256)return {bytes:0,files:0};
+  bytes=info.blocks===undefined?info.size:info.blocks*512;rmSync(file,{force:true});
+ }catch{return {bytes:0,files:0};}finally{if(handle!==undefined)closeSync(handle);}
+ appendLine(join(directory,"collect.jsonl"),{atMs:Date.now(),name:"held-evidence",state:"removed",path:held.file,bytes,...meshNoticeV1("mesh.held-evidence-removed",{size:`${Math.round(bytes/2**20)} MiB`,days:String(Math.floor(age/86_400_000))})});
+ return {bytes,files:1};
+}
+
+/** 🐣️ The partitions below a build cache root that the retained births step may remove (`retainedNamePattern`): the census counts only these, so the live partitions and their images are not counted a second time under this name. */
+const meshRetainedBirthsV1=root=>{try{return readdirSync(root,{withFileTypes:true}).filter(item=>item.isDirectory()&&new RegExp(meshPolicyV1.disk.retainedNamePattern,"u").test(item.name)).map(item=>join(root,item.name));}catch{return [];}};
+
 /** 📊️ The sizes of the categories of `meshDiskPlanV1`, largest first, those that were not reached last. `os-swap` is measured first (a handful of files); every other category gets an equal share of the time that is left (what a small category does not use goes to the later ones). A walk that ends at its share answers the bytes it counted with `partial` true; a category that the budget never reached answers `bytes` and `files` `null` (never 0), so a zero is always a real zero. */
 export function meshDiskCensusV1(platform=meshPlatformV1(),environment=process.env,budgetMs=meshPolicyV1.disk.censusMilliseconds,outputPorts=undefined){
  const end=Date.now()+budgetMs,plan=meshDiskPlanV1(platform,environment,outputPorts,Math.min(meshPolicyV1.disk.buildOutputs?.discoverMilliseconds??0,Math.floor(budgetMs/4))).sort((left,right)=>(left.name==="os-swap"?0:1)-(right.name==="os-swap"?0:1)),rows=[];
  for(const [index,category] of plan.entries()){
   const left=end-Date.now();
   if(left<=0){rows.push({name:category.name,tier:category.tier,bytes:null,files:null,partial:true});continue;}
-  const deadline=Date.now()+left/(plan.length-index),sizes=category.roots.map(root=>meshTreeSizeV1(root,deadline,category.skip));
+  const deadline=Date.now()+left/(plan.length-index),sizes=(category.mode==="births"?category.roots.flatMap(meshRetainedBirthsV1):category.roots).map(root=>meshTreeSizeV1(root,deadline,category.skip));
   rows.push({name:category.name,tier:category.tier,bytes:sizes.reduce((sum,row)=>sum+row.bytes,0),files:sizes.reduce((sum,row)=>sum+row.files,0),partial:sizes.some(row=>row.partial)});
  }
  return rows.sort((left,right)=>(right.bytes??-1)-(left.bytes??-1));
@@ -1547,6 +1567,7 @@ export function meshCollectV1(directory,platform=meshPlatformV1(),environment=pr
  const images=[],outputs=[],emergencyRows=[],entry=meshEntryDirectoryV1(environment,platform),protectedDigest=readJson(join(entry,"state.json"))?.digest;
  const heal=()=>{const worktree=readJson(join(entry,"entry.json"))?.worktree;for(const name of meshRemoveUnrecoverableImagesV1(worktree,ports.mounted,Date.now(),policy,(mount,image)=>meshReleaseImageV1(mount,image,ports))){const notice=meshNoticeV1("mesh.image-unrecoverable-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"unrecoverable-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}for(const name of meshRemoveImageRemnantsV1(worktree,ports.mounted,policy)){const notice=meshNoticeV1("mesh.image-remnant-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"remnant-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}const healed=meshHealDependencyLinkV1(worktree,policy);if(healed===null)return;const notice=meshNoticeV1("mesh.dependency-link-retired",{link:healed.link,target:healed.target});appendLine(log,{atMs:Date.now(),name:"node_modules",state:"retired",path:healed.link,bytes:0,freedBytes:0,en:notice.en,de:notice.de});};
  heal();
+ if(imagePorts.only===undefined)meshRemoveHeldEvidenceV1(directory,readJson(join(entry,"entry.json"))?.worktree,nowMs,policy);
  for(const category of plan){
   if((satisfied()&&category.mode!=="retired")||Date.now()>=stop)break;
   if(ports.cancelled()){stopped=true;if(category.mode!=="images"&&category.mode!=="ledger")continue;}

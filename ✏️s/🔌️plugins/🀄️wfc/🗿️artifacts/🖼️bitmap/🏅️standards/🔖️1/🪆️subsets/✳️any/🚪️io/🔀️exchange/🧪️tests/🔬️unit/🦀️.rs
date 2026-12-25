@@ -174,6 +174,17 @@ fn a_picture_import_is_one_undoable_mutation_batch() {
     assert_eq!(state, current);
 }
 
+#[test]
+fn an_imported_sample_keeps_the_ground_colour_wherever_the_new_palette_lists_it() {
+    let current = crate::examples::flowers_24::snapshot();
+    let ground = current.model.ground.expect("the flowers stand on a ground") as usize;
+    let mut input = current.input.clone();
+    input.palette.swap(0, ground);
+    let mut losses = Vec::new();
+    assert_eq!(media::imported_document(&current, Imported::Sample(input), &mut losses).model.ground, Some(0));
+    assert!(!losses.contains(&Loss::Ground));
+}
+
 /// 🚫️ Every refused file of the fixture says why, by code, with its places, in each language alone and as data with both.
 #[test]
 fn a_refused_file_says_why_in_each_language() {

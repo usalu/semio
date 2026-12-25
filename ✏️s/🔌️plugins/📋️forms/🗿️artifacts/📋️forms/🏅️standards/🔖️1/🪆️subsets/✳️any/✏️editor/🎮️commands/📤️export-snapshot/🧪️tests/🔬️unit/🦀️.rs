@@ -27,7 +27,7 @@ async fn export_snapshot_downloads_the_forms_dsl_text() {
 
 fn downloaded(subject: &FormsSnapshot, format: &str, responses: bool) -> (String, Vec<u8>) {
     let mut export = BackupExport::new(subject);
-    let payload = ExportSnapshot { format: format.into(), responses: Some(responses) };
+    let payload = ExportSnapshot { format: format.into(), responses: Some(responses), ..Default::default() };
     let mut turns = 0;
     let emit = loop {
         turns += 1;

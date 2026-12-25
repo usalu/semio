@@ -100,7 +100,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
             }
             (ToolRunEffect::StopScheduling, Some(entry)) => entry.pending_step = false,
-            (ToolRunEffect::BeginFinalize, Some(entry)) => entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,retracted: 0, published: false }),
+            (ToolRunEffect::BeginFinalize, Some(entry)) => entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,retracted: 0, published: false, waited: 0 }),
             (ToolRunEffect::CloseJob, _) => self.tool_runs.close_current_job(),
             (ToolRunEffect::CancelBatch, _) => {
                 self.tool_runs.close_current_job();
@@ -119,7 +119,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             .and_then(|args| args.get(TOOL_RUN_ARG_TOOL_ID))
             .and_then(DslValue::as_str)
             .map(str::to_string)
-            .or_else(|| tool_run_ready_tool(view_state.and_then(|view| view.active_utility_id.as_deref()), view_state.and_then(|view| view.active_tool_id.as_deref()), &self.tools.registry.tool_run_ids()).map(str::to_string))
+            .or_else(|| tool_run_ready_tool(view_state.and_then(|view| view.active_utility_id.as_deref()), view_state.and_then(|view| view.active_tool_id.as_deref()), &self.tools.registry.mode_tool_ids(view_state.and_then(|view| view.active_mode_id.as_deref())), &self.tools.registry.tool_run_ids()).map(str::to_string))
             .or_else(|| view_state.and_then(|view| view.active_tool_id.clone()))
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("toolRun.tool-id"), "toolRunStart needs a toolId argument or an active tool"))?;
         let definition =
@@ -178,6 +178,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             refold: None,
             trace: ToolRunTraceStore::new(identity),
             recent_trace: std::collections::VecDeque::with_capacity(TOOL_RUN_PANEL_TRACE_ROWS),
+            kept_trace: Vec::new(),
             stage: 0,
             completed: 0,
             total: None,
@@ -192,6 +193,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             job: None,
             checkpoint: Default::default(),
             pending_step: false,
+            held: None,
+            holding: false,
+            restate: false,
             step_start: 0,
             finalize: None,
             announced: None,

@@ -1,0 +1,11 @@
+[
+  {
+    "command": "exportAllShotsPdf",
+    "items": [
+      { "filename": "Overview Svg.pdf", "format": "svg", "delivery": null },
+      { "filename": "Overview Png.pdf", "format": "svg", "delivery": null }
+    ]
+  },
+  { "command": "exportActiveShotPdf", "items": [{ "filename": "Overview Svg.pdf", "format": "svg", "delivery": null }] },
+  { "command": "copyActiveShot", "items": [{ "filename": "Overview Svg.svg", "format": "svg", "delivery": "clipboard" }] }
+]

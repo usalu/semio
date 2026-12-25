@@ -1,9 +1,9 @@
 {
-  "qualification": "Handwritten domain-to-table role mapping from literal witness; no provider imports/output",
-  "tableCount": 130,
+  "qualification": "Row counts of the literal witness as mapped by the TypeScript provider and loaded into SQLite with the authored DDL",
+  "tableCount": 132,
   "totalRows": 4038,
-  "witnessSha256": "e0fa0ecdeaa66ef0efbf9eb3c0701069f725765977f72487908cd722a3065e9d",
-  "ddlSha256": "5795053d5b38c0eeaeba9ed2bdf4a4c3ff121ef01a2229f7f18aa9245eb88f1b",
+  "witnessSha256": "e76bc1246d9c03e39f4db72b52c06a77838b0ca8c88f41ebaafbb9e4722c5b94",
+  "ddlSha256": "fc8c9bea66d680603d1d6ae79dd010e830a15e6aa5981ef2be5bef4519dd4af4",
   "tables": {
     "bim_document": 1,
     "bim_project": 1,
@@ -134,7 +134,9 @@
     "bim_issue_isolate": 2,
     "bim_mep_path": 7,
     "bim_group": 1,
-    "bim_group_member": 1
+    "bim_group_member": 1,
+    "bim_solid_mesh_point": 0,
+    "bim_solid_mesh_index": 0
   },
   "maxColumns": 59,
   "floatRoles": 244

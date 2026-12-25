@@ -24,8 +24,9 @@ fn jack(value:&JackSnapshot,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{
 }
 pub fn rule(value:&Rule,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{
  bound.add(1024)?;optional(&value.condition,bound)?;
- for node in &value.nodes{bound.add(512)?;text(&node.var,bound)?;optional(&node.kind,bound)?;optional(&node.group,bound)?;for port in &node.ports{bound.add(256)?;text(&port.id,bound)?;optional(&port.kind,bound)?;}}
- for edge in &value.edges{bound.add(512)?;text(&edge.var,bound)?;optional(&edge.kind,bound)?;optional(&edge.group,bound)?;for end in[&edge.source,&edge.target]{text(&end.node,bound)?;optional(&end.port,bound)?;}}
+ for node in &value.nodes{bound.add(512)?;text(&node.var,bound)?;optional(&node.kind,bound)?;optional(&node.new_kind,bound)?;optional(&node.group,bound)?;for port in &node.ports{bound.add(256)?;text(&port.id,bound)?;optional(&port.kind,bound)?;optional(&port.new_kind,bound)?;}}
+ for edge in &value.edges{bound.add(512)?;text(&edge.var,bound)?;optional(&edge.kind,bound)?;optional(&edge.new_kind,bound)?;optional(&edge.group,bound)?;for end in[&edge.source,&edge.target]{text(&end.node,bound)?;optional(&end.port,bound)?;}}
+ for value in &value.groups{bound.add(512)?;text(&value.name,bound)?;optional(&value.condition,bound)?;}
  for value in &value.assignments{bound.add(512)?;text(&value.var,bound)?;text(&value.property,bound)?;text(&value.expression,bound)?;}
  for value in &value.parameters{bound.add(512)?;text(&value.name,bound)?;property(&value.default,bound)?;}
  Ok(())

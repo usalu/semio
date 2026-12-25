@@ -154,7 +154,7 @@ where
     /// 🏁️ `self.current_checkpoint_id()` resolves to the inherent method (`Option<&str>`), not this
     /// trait method — Rust prefers inherent methods over trait methods of the same name.
     async fn commit_checkpoint(&mut self, message: String, authors: Vec<Author>, identity: &mut EntityIdentityAuthority<'_>) -> Result<String, VcsError> {
-        self.dispatch(ArtifactCommand::CommitCheckpoint { message: Some(message), authors }, identity).await?;
+        self.dispatch_composed_checkpoint(Some(message), authors, identity).await?;
         self.current_checkpoint_id().map(|id| id.to_string()).ok_or(VcsError::NoCheckpoint)
     }
 

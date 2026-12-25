@@ -3,10 +3,15 @@
 use super::*;
 
 //#region 🔖️Manifest
-/// 🧰️ One transform/paint utility declaration (id/label/icon reused verbatim from the retired
-/// `utilities()` impl).
+/// 🧰️ One transform, UV or paint utility declaration with the name of its group; the `paint` group is named after the paint
+/// mode, so the shell shares its tools between that mode's windows.
 fn lowpoly_utility(id: &str, label: impl Into<LocalizedLabel>, icon: &str, group: &str) -> UtilityDefinition {
-    UtilityDefinition { group: Some(group.into()), category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new(id, label, icon) }
+    let group_label = match group {
+        "uv" => LocalizedLabel::native("UV", "UV"),
+        "paint" => LocalizedLabel::native("Paint", "Malen"),
+        _ => LocalizedLabel::native("Transform", "Transformieren"),
+    };
+    UtilityDefinition { group: Some(group.into()), group_label: Some(group_label), category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new(id, label, icon) }
 }
 
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
@@ -75,12 +80,16 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .app_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "document", semio_plugin::ActionKind::Mutation)
             .app_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "document", semio_plugin::ActionKind::Mutation)
             .app_command("addPaintLayer", LocalizedLabel::native("Add Paint Layer", "Malebene hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("resizePaintTexture", LocalizedLabel::native("Resize Paint Texture", "Maltextur-Größe ändern"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("paintColor", LocalizedLabel::native("Choose Paint Colour", "Malfarbe wählen"), "view", semio_plugin::ActionKind::View)
             .app_command("paintLayer", LocalizedLabel::native("Edit Paint Layer", "Malebene bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
-            .mutation("paintFill", LocalizedLabel::native("Paint Fill", "Füllen malen"))
-            .mutation("fillBucket", LocalizedLabel::native("Fill Bucket", "Fülleimer"))
+            .mutation("paintFill", LocalizedLabel::native("Paint Fill", "Mit Farbe füllen"))
+            .mutation("fillBucket", LocalizedLabel::native("Fill Bucket", "Farbeimer"))
             .app_command("importSnapshotJson", LocalizedLabel::native("Import Snapshot JSON", "Snapshot-JSON importieren"), "transfer", semio_plugin::ActionKind::Mutation)
             .command_args("importSnapshotJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Snapshot JSON", "Snapshot-JSON")).required()])
             .app_command("replaceSnapshotJson", LocalizedLabel::native("Replace Snapshot JSON", "Snapshot-JSON ersetzen"), "transfer", semio_plugin::ActionKind::Mutation)
+            .command_args("resizePaintTexture", vec![ActionArgDef::select("value", LocalizedLabel::native("Texture Size", "Texturgröße"), vec![ActionArgOption::new("64", LocalizedLabel::native("64 × 64", "64 × 64")), ActionArgOption::new("128", LocalizedLabel::native("128 × 128", "128 × 128")), ActionArgOption::new("256", LocalizedLabel::native("256 × 256", "256 × 256")), ActionArgOption::new("512", LocalizedLabel::native("512 × 512", "512 × 512")), ActionArgOption::new("1024", LocalizedLabel::native("1024 × 1024", "1024 × 1024"))]).default_value(&"256")])
+            .command_args("paintColor", vec![ActionArgDef::text("value", LocalizedLabel::native("Hex Code", "Hexcode")).required()])
             .command_args("replaceSnapshotJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Snapshot JSON", "Snapshot-JSON")).required()])
             .app_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("deleteSelection")
@@ -115,8 +124,11 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .app_command("alignObjects", LocalizedLabel::native("Align Objects", "Objekte ausrichten"), "document", semio_plugin::ActionKind::Mutation)
             .app_command("distributeObjects", LocalizedLabel::native("Distribute Objects", "Objekte verteilen"), "document", semio_plugin::ActionKind::Mutation)
             .app_command("duplicateObject", LocalizedLabel::native("Duplicate Object", "Objekt duplizieren"), "document", semio_plugin::ActionKind::Mutation)
-            .app_command("exportMesh", LocalizedLabel::native("Export Model…", "Modell exportieren…"), "transfer", semio_plugin::ActionKind::Shell)
-            .app_command("loadMeshRequest", LocalizedLabel::native("Import Model…", "Modell importieren…"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("exportMesh", LocalizedLabel::native("Export Model", "Modell exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("exportPaintTexture", LocalizedLabel::native("Export Texture as PNG", "Textur als PNG exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("loadPaintTextureRequest", LocalizedLabel::native("Import PNG as Layer", "PNG als Ebene importieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importPaintTexture", LocalizedLabel::native("Import Texture File", "Texturdatei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .app_command("loadMeshRequest", LocalizedLabel::native("Import Model", "Modell importieren"), "transfer", semio_plugin::ActionKind::Shell)
             .command(semio_plugin::CommandDefinition::bounded_catalog("importMeshFile", LocalizedLabel::native("Import Model File", "Modelldatei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
             .mutation("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"))
             .action_audience("engagementSubmit", semio_plugin::CapabilityAudience::Input)
@@ -186,6 +198,7 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
                 ActionArgOption::new("add", LocalizedLabel::native("Add to scene", "Zur Szene hinzufügen")),
                 ActionArgOption::new("replace", LocalizedLabel::native("Replace scene", "Szene ersetzen")),
             ]).default_value(&"add")])
+            .command_args("importPaintTexture", ActionArgDef::file_drop(&["png"], semio_s_artifact_lowpoly_lowpoly_commands::media::LOWPOLY_MESH_FILE_RAW_BYTES))
             .command_args("importMeshFile", ActionArgDef::file_drop(&semio_s_artifact_lowpoly_lowpoly_io::exchange::IMPORT_EXTENSIONS, semio_s_artifact_lowpoly_lowpoly_commands::media::LOWPOLY_MESH_FILE_RAW_BYTES))
             .command_args("bevel", vec![
                 ActionArgDef::number("bevelAmount", LocalizedLabel::native("Bevel Amount", "Fasenbetrag")).default_value(&0.05),
@@ -203,7 +216,7 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
                 ActionArgOption::new("plane", LocalizedLabel::native("Plane", "Ebene")),
                 ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")),
                 ActionArgOption::new("cone", LocalizedLabel::native("Cone", "Kegel")),
-                ActionArgOption::new("ico_sphere", LocalizedLabel::native("Ico Sphere", "Ikokugel")),
+                ActionArgOption::new("ico_sphere", LocalizedLabel::native("Ico Sphere", "Ikosphäre")),
             ]).default_value(&"box")])
             .command_args("markUvSeam", vec![ActionArgDef::toggle("seam", LocalizedLabel::native("Seam", "Naht")).default_value(&true)])
             .command_args("projectUv", vec![ActionArgDef::select("kind", LocalizedLabel::native("Projection", "Projektion"), vec![ActionArgOption::new("box", LocalizedLabel::native("Box", "Quader")), ActionArgOption::new("view", LocalizedLabel::native("From view", "Aus der Ansicht")), ActionArgOption::new("camera", LocalizedLabel::native("Camera", "Kamera")), ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")), ActionArgOption::new("x", LocalizedLabel::native("Planar X", "Planar X")), ActionArgOption::new("y", LocalizedLabel::native("Planar Y", "Planar Y")), ActionArgOption::new("z", LocalizedLabel::native("Planar Z", "Planar Z"))]).default_value(&"box")])
@@ -256,6 +269,8 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .keybinding("alt+a", "selectNone")
             .keybinding("mod+i", "selectInvert")
             .keybinding("l", "selectLinked")
+            .keybinding("shift+l", "selectLoop")
+            .keybinding("alt+l", "selectRing")
             .keybinding("mod+j", "joinObjects")
             .keybinding("p", "separateSelection")
             .keybinding("h", "toggleObjectHidden")
@@ -287,6 +302,10 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .keybinding_with_args("g", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("move".to_string()))]))
             .keybinding_with_args("r", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("rotate".to_string()))]))
             .keybinding_with_args("s", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("scale".to_string()))]))
+            .keybinding_with_args("shift+b", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("brush".to_string()))]))
+            .keybinding_with_args("shift+e", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("eraser".to_string()))]))
+            .keybinding_with_args("shift+i", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("eyedropper".to_string()))]))
+            .keybinding_with_args("shift+k", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("fill".to_string()))]))
             .keybinding_with_args("alt+1", "cameraView", semio_framework_value::DslValue::object([("view".to_string(), semio_framework_value::DslValue::String("front".to_string()))]))
             .keybinding_with_args("alt+shift+1", "cameraView", semio_framework_value::DslValue::object([("view".to_string(), semio_framework_value::DslValue::String("back".to_string()))]))
             .keybinding_with_args("alt+3", "cameraView", semio_framework_value::DslValue::object([("view".to_string(), semio_framework_value::DslValue::String("right".to_string()))]))
@@ -346,6 +365,8 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("rotateSelection", InteractiveJobClassification::Migrated)
             .action_interactive_job("scaleSelection", InteractiveJobClassification::Migrated)
             .action_interactive_job("addPaintLayer", InteractiveJobClassification::Migrated)
+            .action_interactive_job("resizePaintTexture", InteractiveJobClassification::Migrated)
+            .action_interactive_job("paintColor", InteractiveJobClassification::Migrated)
             .action_interactive_job("paintLayer", InteractiveJobClassification::Migrated)
             .action_interactive_job("paintFill", InteractiveJobClassification::Migrated)
             .action_interactive_job("fillBucket", InteractiveJobClassification::Migrated)
@@ -353,6 +374,9 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("replaceSnapshotJson", InteractiveJobClassification::Migrated)
             .action_destructive("replaceSnapshotJson")
             .action_interactive_job("exportMesh", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportPaintTexture", InteractiveJobClassification::Migrated)
+            .action_interactive_job("loadPaintTextureRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importPaintTexture", InteractiveJobClassification::Migrated)
             .action_interactive_job("loadMeshRequest", InteractiveJobClassification::Migrated)
             .action_interactive_job("importMeshFile", InteractiveJobClassification::Migrated)
             .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
@@ -433,16 +457,21 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .action_describe("translateSelection", LocalizedLabel::native("Moves the mesh selection — the selected vertices, edges or faces of the active object, else every selected object — by dx, dy and dz as one undoable edit whose offset stays editable in history.", "Verschiebt die Netzauswahl — die ausgewählten Punkte, Kanten oder Flächen des aktiven Objekts, sonst jedes ausgewählte Objekt — um dx, dy und dz als eine rückgängig machbare Änderung, deren Versatz im Verlauf bearbeitbar bleibt."))
             .action_describe("rotateSelection", LocalizedLabel::native("Rotates the mesh selection by an angle in radians around the axis ax, ay, az through its centre as one undoable edit whose angle and axis stay editable in history.", "Dreht die Netzauswahl um einen Winkel im Bogenmaß um die Achse ax, ay, az durch ihre Mitte als eine rückgängig machbare Änderung, deren Winkel und Achse im Verlauf bearbeitbar bleiben."))
             .action_describe("scaleSelection", LocalizedLabel::native("Scales the mesh selection by sx, sy and sz about its centre as one undoable edit whose factors stay editable in history.", "Skaliert die Netzauswahl um sx, sy und sz um ihre Mitte als eine rückgängig machbare Änderung, deren Faktoren im Verlauf bearbeitbar bleiben."))
+            .action_describe("resizePaintTexture", LocalizedLabel::native("Gives the paint texture of the given or active object another size and resamples every layer.", "Gibt der Maltextur des angegebenen oder aktiven Objekts eine andere Größe und rechnet jede Ebene um."))
+            .action_describe("paintColor", LocalizedLabel::native("Sets the brush and fill colour from a hex code; only the tool setting changes.", "Setzt die Pinsel- und Füllfarbe aus einem Hexcode; nur die Werkzeugeinstellung ändert sich."))
             .action_describe("paintLayer", LocalizedLabel::native("Deletes, duplicates, renames, moves, merges down, hides, fades, re-blends or clears one paint layer.", "Löscht, dupliziert, benennt um, verschiebt, führt nach unten zusammen, blendet aus, ändert Deckkraft oder Mischmodus oder leert eine Malebene."))
             .action_describe("addPaintLayer", LocalizedLabel::native("Adds a new, named paint layer to the given or active object's texture.", "Fügt der Textur des angegebenen oder aktiven Objekts eine neue, benannte Malebene hinzu."))
             .action_describe("paintAt", LocalizedLabel::native("Paints one dab of the active brush at the texture point u, v of the given or active object; a host drag streams its dabs into one stroke that the release writes as one undoable edit whose brush and dabs stay editable in history.", "Malt einen Tupfer des aktiven Pinsels am Texturpunkt u, v des angegebenen oder aktiven Objekts; ein Ziehen des Hosts sammelt seine Tupfer zu einem Strich, den das Loslassen als eine rückgängig machbare Änderung schreibt, deren Pinsel und Tupfer im Verlauf bearbeitbar bleiben."))
             .action_describe("paintFill", LocalizedLabel::native("Flood-fills the region of the active paint layer around the texture point u, v (the layer's centre when none is given) with the brush colour.", "Füllt den Bereich der aktiven Malebene um den Texturpunkt u, v (ohne Angabe die Ebenenmitte) mit der Pinselfarbe."))
-            .action_describe("fillBucket", LocalizedLabel::native("Bucket-fills the connected area of the active paint layer at u, v (its centre when omitted) with the brush colour, exactly as Paint Fill does.", "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Füllen malen."))
+            .action_describe("fillBucket", LocalizedLabel::native("Bucket-fills the connected area of the active paint layer at u, v (its centre when omitted) with the brush colour, exactly as Paint Fill does.", "Füllt die zusammenhängende Fläche der aktiven Malebene bei u, v (ohne Angabe ihre Mitte) mit der Pinselfarbe, genau wie Mit Farbe füllen."))
             .action_describe("exportMesh", LocalizedLabel::native("Writes all or the selected objects in the chosen format to a downloaded file, with scale, up axis, triangulation and transforms as asked.", "Schreibt alle oder die ausgewählten Objekte im gewählten Format in eine heruntergeladene Datei, mit Maßstab, Hochachse, Triangulierung und Transformationen wie gewünscht."))
+            .action_describe("exportPaintTexture", LocalizedLabel::native("Downloads the composed paint texture of the given or active object as a PNG.", "Lädt die zusammengesetzte Maltextur des angegebenen oder aktiven Objekts als PNG herunter."))
+            .action_describe("loadPaintTextureRequest", LocalizedLabel::native("Asks for a PNG file and adds it as a paint layer.", "Fragt nach einer PNG-Datei und fügt sie als Malebene hinzu."))
+            .action_describe("importPaintTexture", LocalizedLabel::native("Adds an opened PNG as a new top paint layer, scaled to fit the texture.", "Fügt ein geöffnetes PNG als neue oberste Malebene hinzu, passend zur Textur skaliert."))
             .action_describe("loadMeshRequest", LocalizedLabel::native("Opens the host's file picker for a model file, which is then added to the scene or replaces it.", "Öffnet die Dateiauswahl des Hosts für eine Modelldatei, die dann zur Szene hinzugefügt wird oder sie ersetzt."))
             .action_describe("importMeshFile", LocalizedLabel::native("Adds the objects of an imported model file to the scene, or replaces the scene with them, as one undoable edit.", "Fügt die Objekte einer importierten Modelldatei zur Szene hinzu oder ersetzt die Szene damit, als eine rückgängig machbare Änderung."))
             .action_describe("deleteSelection", LocalizedLabel::native("Deletes what the mesh selection holds: whole objects when objects are selected, otherwise the selected faces of the active object.", "Löscht, was die Netzauswahl enthält: ganze Objekte, wenn Objekte ausgewählt sind, sonst die ausgewählten Flächen des aktiven Objekts."))
-            .action_describe("updatePrimitive", LocalizedLabel::native("Rebuilds the primitive added last with new size or resolution.", "Erzeugt den zuletzt hinzugefügten Grundkörper mit neuer Größe oder Auflösung neu."))
+            .action_describe("updatePrimitive", LocalizedLabel::native("Rebuilds an added primitive with new size or resolution while its mesh is unedited.", "Erzeugt einen hinzugefügten Grundkörper mit neuer Größe oder Auflösung neu, solange sein Netz unbearbeitet ist."))
             .action_describe("knifePath", LocalizedLabel::native("Cuts along a path through picked points on edges and corners.", "Schneidet entlang eines Pfads durch gewählte Punkte auf Kanten und Ecken."))
             .action_describe("knife", LocalizedLabel::native("Cuts the selected faces along an axis plane.", "Schneidet die ausgewählten Flächen entlang einer Achsenebene."))
             .action_describe("fillHoles", LocalizedLabel::native("Closes the open boundaries of the mesh with faces.", "Schließt die offenen Ränder des Netzes mit Flächen."))

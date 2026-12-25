@@ -22,7 +22,7 @@ fn the_selectors_follow_the_typescript_policy_for_every_request_and_workspace() 
     let rows = rows(&vectors(), "renders").to_vec();
     assert!(rows.len() > 400);
     for row in &rows {
-        let got = render_json(field(row, "request"), &text(row, "owner"), kind(&text(row, "kind"))).map(|rendered| rendered.selectors);
+        let got = render_json(field(row, "request"), &text(row, "owner"), kind(&text(row, "kind")), &[]).map(|rendered| rendered.selectors);
         expect(row, got, |ok| strings(field(ok, "selectors")));
     }
 }
@@ -31,7 +31,7 @@ fn the_selectors_follow_the_typescript_policy_for_every_request_and_workspace() 
 fn the_derived_facts_follow_the_typescript_policy() {
     for row in rows(&vectors(), "renders") {
         let Some(ok) = field(row, "result").get("ok") else { continue };
-        let rendered = render_json(field(row, "request"), &text(row, "owner"), kind(&text(row, "kind"))).expect("rendered");
+        let rendered = render_json(field(row, "request"), &text(row, "owner"), kind(&text(row, "kind")), &[]).expect("rendered");
         assert_eq!(rendered.profile, text(ok, "profile"));
         assert_eq!(rendered.role, text(ok, "role"));
         assert_eq!(rendered.target.opt_level, text(field(ok, "target"), "optLevel"));
@@ -45,11 +45,11 @@ fn the_derived_facts_follow_the_typescript_policy() {
 #[test]
 fn a_typed_request_renders_what_its_json_renders() {
     let request = Request::new("release", "wasm32-wasip2", "artifact", "build").with_compositions(["b-component", "a-component"]);
-    let typed = render(&request, "🌎️hub/Cargo.toml", Kind::Repository).expect("typed");
-    let json = render_json(&request.to_json(), "🌎️hub/Cargo.toml", Kind::Repository).expect("json");
+    let typed = render(&request, "🌎️hub/Cargo.toml", Kind::Repository, &[]).expect("typed");
+    let json = render_json(&request.to_json(), "🌎️hub/Cargo.toml", Kind::Repository, &[]).expect("json");
     assert_eq!(typed, json);
     assert!(typed.selectors.iter().any(|row| row == "profile.release.lto=\"off\""));
-    assert!(render(&Request::new("release", "wasm32-wasip2", "artifact", "build").with_manifest(""), "Cargo.toml", Kind::Repository).is_err());
+    assert!(render(&Request::new("release", "wasm32-wasip2", "artifact", "build").with_manifest(""), "Cargo.toml", Kind::Repository, &[]).is_err());
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn the_artifact_arguments_follow_the_typescript() {
 
 #[test]
 fn one_invocation_carries_the_profile_the_selectors_and_the_build_directory() {
-    let rendered = render(&Request::new("prototype", "wasm32-wasip2", "artifact", "build").with_compositions(["dag-component"]), "🌎️hub/Cargo.toml", Kind::Repository).expect("rendered");
+    let rendered = render(&Request::new("prototype", "wasm32-wasip2", "artifact", "build").with_compositions(["dag-component"]), "🌎️hub/Cargo.toml", Kind::Repository, &[]).expect("rendered");
     let args: Vec<String> = ["build", "--locked", "--", "x"].map(str::to_owned).to_vec();
     let got = invocation_arguments(&args, "prototype", &rendered.selectors, None, "/b/build").expect("arguments");
     assert_eq!(&got[..4], ["build", "--locked", "--profile", "prototype"]);
@@ -125,7 +125,7 @@ fn the_session_builds_the_cargo_profile_of_its_mode_with_the_typescript_values()
     for row in rows(&vectors(), "renders") {
         let Some(ok) = field(row, "result").get("ok") else { continue };
         let typescript = strings(field(ok, "selectors"));
-        let rendered = render_json(field(row, "request"), &text(row, "owner"), kind(&text(row, "kind"))).unwrap();
+        let rendered = render_json(field(row, "request"), &text(row, "owner"), kind(&text(row, "kind")), &[]).unwrap();
         let (from, to) = if text(field(row, "request"), "mode") == "prototype" { ("profile.prototype.", "profile.dev.") } else { ("profile.release.", "profile.release.") };
         let expected: Vec<String> = typescript.iter().filter(|selector| !selector.contains(".inherits=")).map(|selector| selector.replacen(from, to, 1)).collect();
         let session = session_selectors(&rendered);
@@ -150,4 +150,19 @@ fn compact_profile_arguments_follow_the_neutral_fixture_and_byte_limit() {
     assert_eq!(append_profile_selectors(&[], "prototype", &[selector.clone()]).unwrap()[0].len(), 4096);
     let too_long = format!("{}x\"", &selector[..selector.len() - 1]);
     assert!(append_profile_selectors(&[], "prototype", &[too_long]).unwrap_err().contains("bytes per argument"));
+}
+
+#[test]
+fn a_release_component_builds_the_declared_compute_packages_at_level_three() {
+    let law = Json::parse(include_str!("../🧮️compute/🔣️.json")).expect("compute law");
+    let compute = strings(field(field(field(field(field(&law, "manifest"), "workspace"), "metadata"), "semio"), "compute").get("packages").unwrap());
+    let owner = text(&law, "owner");
+    for row in field(&law, "cases").as_array() {
+        let request = Request::new(&text(row, "mode"), &text(row, "target"), "artifact", "build");
+        let plain = render(&request, &owner, Kind::Repository, &[]).expect("plain").selectors;
+        let declared = render(&request, &owner, Kind::Repository, &compute).expect("declared").selectors;
+        let added: Vec<String> = declared.iter().filter(|selector| !plain.contains(selector)).cloned().collect();
+        assert_eq!(added, strings(field(row, "fragment")));
+        assert!(plain.iter().all(|selector| declared.contains(selector)));
+    }
 }

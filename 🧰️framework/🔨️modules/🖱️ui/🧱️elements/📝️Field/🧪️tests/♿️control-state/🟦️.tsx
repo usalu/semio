@@ -1,5 +1,5 @@
 /** ♿️ A stepper or slider inside a field carries its description, required and invalid state (oracle: dom-accessibility-api). */
-import { computeAccessibleDescription } from "dom-accessibility-api";
+import { computeAccessibleDescription, computeAccessibleName } from "dom-accessibility-api";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import fixture from "./🔣️.json";
@@ -7,7 +7,7 @@ import { Field } from "../../🟦️.tsx";
 import { fieldAssociation } from "../../🔗️association/🟦️.ts";
 import { Stepper } from "../../../🪜️Stepper/🟦️.tsx";
 import { Slider } from "../../../🎚️Slider/🟦️.tsx";
-import { NumberStepperView, SliderView } from "../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx";
+import { NumberStepperView, SelectView, SliderView, ToggleView } from "../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx";
 
 const { id, description, error } = fixture.field;
 const controls = {
@@ -46,4 +46,38 @@ it.each(Object.entries(views))("the interpreter's %s reads its field", (kind, { 
   expect(computeAccessibleDescription(target)).toContain(description);
   if (kind === "stepper") expect(target.getAttribute("aria-required")).toBe("true");
   else expect(computeAccessibleDescription(target)).toContain("Required");
+});
+
+it.each(["checkbox", "switch"].flatMap((appearance) => fixture.cases.map((row) => ({ appearance, ...row }))))("the interpreter's $appearance reads its field, $id", ({ appearance, required, invalid }) => {
+  const record = { id: 3, key: "consent", accessibility: {}, component: { type: "toggle", on: false, appearance, icon: "check" } };
+  const field = { label: `${id}.label`, describedBy: invalid ? `${id}.description ${id}.error` : `${id}.description`, error: invalid ? `${id}.error` : undefined, required, invalid };
+  const context = { controls: { surface: () => "test", disabled: () => false, value: () => undefined }, field };
+  const view = render(<><p id={`${id}.label`}>Consent</p><p id={`${id}.description`}>{description}</p><p id={`${id}.error`}>{error}</p><ToggleView record={record as never} context={context as never} /></>);
+  const target = view.container.querySelector(appearance === "checkbox" ? "input" : "button")!;
+  expect(computeAccessibleDescription(target)).toContain(description);
+  expect(computeAccessibleDescription(target).includes(error)).toBe(invalid);
+  expect(target.getAttribute("aria-invalid")).toBe(invalid ? "true" : null);
+  expect(target.getAttribute("aria-errormessage")).toBe(invalid ? `${id}.error` : null);
+  if (appearance === "checkbox") expect(target.getAttribute("aria-required")).toBe(required ? "true" : null);
+  else expect(computeAccessibleDescription(target).includes("Required")).toBe(required);
+  view.unmount();
+});
+
+it("the interpreter's checkbox shows its text and toggles from it", () => {
+  const record = { id: 4, key: "tags.a", accessibility: {}, component: { type: "toggle", on: false, appearance: "checkbox", icon: "check", text: "Structural" } };
+  const context = { controls: { surface: () => "test", disabled: () => false, value: () => undefined }, field: undefined };
+  const view = render(<ToggleView record={record as never} context={context as never} />);
+  const box = view.container.querySelector("input")!;
+  expect(view.getByText("Structural").closest("label")).toBe(box.closest("label"));
+  expect(computeAccessibleName(box)).toBe("Structural");
+  view.unmount();
+});
+
+it.each([["yes or no", ["I do", "I do not"]], ["a rating", ["1", "2", "3", "4", "5"]], ["a scale", ["0", "1", "2"]]])("the field label names the group of %s and every radio keeps its option", (_, options) => {
+  const record = { id: 5, key: "pet", accessibility: {}, component: { type: "select", appearance: "segmented", value: "", items: options.map((label) => ({ value: label, label })) } };
+  const context = { controls: { surface: () => "test", disabled: () => false, value: () => undefined }, field: { label: `${id}.label`, required: false, invalid: false } };
+  const view = render(<Field id={id} controlId={null} label="Do you have a pet?"><SelectView record={record as never} context={context as never} /></Field>);
+  expect(computeAccessibleName(view.getByRole("radiogroup"))).toBe("Do you have a pet?");
+  expect(view.getAllByRole("radio").map((radio) => computeAccessibleName(radio))).toEqual(options);
+  view.unmount();
 });

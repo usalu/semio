@@ -177,7 +177,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
     }
 
     /// 🎯️ Author-owned retargetable read-only run job builder whose runtime owner is `ViewerApp<Self>`.
-    fn build_retargetable_tool_run_job(_request: ToolRunJobRequest<'_, ViewerApp<Self>>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config>>>, Fault> {
+    fn build_retargetable_tool_run_job(_request: ToolRunJobRequest<'_, ViewerApp<Self>>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         Ok(None)
     }
 
@@ -205,6 +205,10 @@ pub trait ArtifactViewer: Default + Send + 'static {
     /// `ArtifactApp::operation_progress_scope` by `ViewerApp<Self>`, where the contract lives.
     fn operation_progress_scope() -> UiDirtyScope {
         UiDirtyScope::None
+    }
+    /// 🏁️ The number of completed units at which `tool_id` is done, so the progress caption reads as a percentage; `None` counts units.
+    fn operation_progress_total(_tool_id: &str) -> Option<u64> {
+        None
     }
 
     /// 📨️ This viewer's answer to a [`HostEvent`] — forwarded verbatim to `ArtifactApp::host_event` by
@@ -263,7 +267,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
 
     /// 🧹️ Grants bounded displaced-transient-root retirement to this viewer adapter.
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> {
-        None
+        Some(semio_plugin_decl_views::transient_retirement::shared_transient_local_root_retirement_factory::<Self::Transient>())
     }
 
     /// 👥️🫧️ See `ArtifactEditor::ephemeral` for why this returns a tuple, not `EphemeralEmit<Self>`.
@@ -417,8 +421,8 @@ pub trait ArtifactViewer: Default + Send + 'static {
         HashMap::new()
     }
     /// 🕹️ See `ArtifactApp::window_measures_with_request_context` — same additive default.
-    fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
-        let _ = interaction;
+    fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &TransientView<'_, Self::Transient>, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
+        let _ = (transient, interaction);
         Self::window_measures(doc, cfg, view_state)
     }
     fn tool_measures(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {

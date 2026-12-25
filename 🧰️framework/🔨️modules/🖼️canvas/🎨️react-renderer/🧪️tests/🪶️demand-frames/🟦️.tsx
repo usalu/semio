@@ -78,6 +78,24 @@ export async function registerTests2(vitest: NonNullable<ImportMeta["vitest"]>, 
     }
   });
 
+  describe("WasmCanvas tells its owner about a new size", () => {
+    it("calls onResize after the session took the size and painted it", async () => {
+      const calls: string[] = [];
+      const session = {
+        attachCanvas: async () => undefined,
+        setSize: (width: number, height: number) => void calls.push(`size ${width}x${height}`),
+        renderFrame: () => void calls.push("render"),
+      };
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const root = createRoot(container);
+      await React.act(async () => root.render(React.createElement(WasmCanvas, { sessionFactory: () => session, onResize: () => void calls.push("resized"), enablePointer: false })));
+      expect(calls).toEqual(["size 400x300", "render", "resized"]);
+      await React.act(async () => root.unmount());
+      container.remove();
+    });
+  });
+
   describe("the one demand-frame scheduler bounds every animation (demand-frames fixture)", () => {
     for (const testCase of fixture.scheduler) {
       it(testCase.id, async () => {

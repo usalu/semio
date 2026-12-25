@@ -15,7 +15,7 @@ pub fn named_layout_rows(layouts: &[semio_ui_declaration::layout::NamedLayout], 
     for entry in layouts {
         let leaf = UiTreeItemNode {
             id: format!("framework.display.layout.{}", entry.id),
-            label: Label::data(entry.label.clone()),
+            label: Label::data(entry.title(is_de).to_string()),
             action: Some(ActionDescriptor { controller_id: "framework".into(), action: "applyNamedLayout".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "layoutId": entry.id.clone() }) }),
             control: deletable.then(|| {
                 semio_ui_declaration::ui::UiControlNode::Button(UiButtonNode {

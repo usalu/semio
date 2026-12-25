@@ -89,10 +89,35 @@ pub mod editor {
                 pub mod tests;
             }
             #[path = "."]
+            pub mod open_shared_link {
+                pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::open_shared_link::*;
+            }
+            #[path = "."]
+            pub mod import_form {
+                pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::import_form::*;
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/📂️import-form/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod export_responses {
+                pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::export_responses::*;
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/📤️export-responses/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
             pub mod export_snapshot {
                 pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::export_snapshot::*;
                 #[cfg(test)]
                 #[path = "../../../🎮️commands/📤️export-snapshot/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod remove_blocks {
+                pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::remove_blocks::*;
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/🧹️remove-blocks/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
             #[path = "."]
@@ -121,6 +146,13 @@ pub mod editor {
                 pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::patch_vector_field::*;
                 #[cfg(test)]
                 #[path = "../../../🎮️commands/🩺️patch-vector-field/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod set_active_example {
+                pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::set_active_example::*;
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/📥️set-active-example/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
             #[path = "."]

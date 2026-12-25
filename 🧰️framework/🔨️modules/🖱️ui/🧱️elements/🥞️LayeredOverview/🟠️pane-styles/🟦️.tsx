@@ -2,7 +2,7 @@
 import * as React from "react";
 import { cellOffset, clampOffset, inWindow, layeredZoomArm, layeredZoomMove, neighbourWarmBoot, pointerOffset, swipeNeighbours, type LayeredDirection, type LayeredZoomHold } from "../../../🔨️modules/🥞️layered-overview-geometry/🟦️.ts";
 import type { LayeredOverviewProps, LayeredPane } from "../📋️types/🟦️.ts";
-import { FOCUSABLE, FOLLOW, requireCell, syncHash } from "../🧰️pane-helpers/🟦️.ts";
+import { FOCUSABLE, FOLLOW, requireCell, hashAnchor, syncHash } from "../🧰️pane-helpers/🟦️.ts";
 import { LayeredCardHost, LayeredPaneView } from "../🧵️pane/🟦️.tsx";
 import { type LayeredNeighbour } from "../💡️hints/🟦️.tsx";
 import type { usePanesState } from "../🔶️panes/🟦️.tsx";
@@ -87,7 +87,7 @@ export function usePaneStylesState({ previousOpened, opened, openedRef, interact
   React.useEffect(() => {
     if (!interactive || routing !== "hash") return;
     const onHash = () => {
-      const raw = window.location.hash.replace(/^#/, "");
+      const raw = hashAnchor();
       if (latest.current.ids.includes(raw)) requestOpen(raw);
       else if (raw === "") requestOpen(null);
     };

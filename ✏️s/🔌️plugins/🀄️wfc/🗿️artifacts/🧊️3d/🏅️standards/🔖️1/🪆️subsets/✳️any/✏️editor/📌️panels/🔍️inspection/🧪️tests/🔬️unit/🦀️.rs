@@ -3,11 +3,14 @@
 use super::*;
 
 fn inspect(document: &Wfc3dSnapshot, selected: &[&str], locale: Locale) -> String {
+    inspect_over(&Wfc3dTransient::default(), document, selected, locale)
+}
+
+fn inspect_over(transient: &Wfc3dTransient, document: &Wfc3dSnapshot, selected: &[&str], locale: Locale) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let selected: Vec<String> = selected.iter().map(|target| (*target).to_owned()).collect();
-    let transient = Wfc3dTransient::default();
     let view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
-    let node = render(document, &view, &Wfc3dInspection { transient: &transient, live: None, selected: &selected, view_mode: "all", neighbour_depth: 1 }).expect("the inspector renders");
+    let node = render(document, &view, &Wfc3dInspection { transient, live: None, selected: &selected, view_mode: "all", neighbour_depth: 1 }).expect("the inspector renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("the fixture tree projects")
 }
 
@@ -32,7 +35,8 @@ fn every_selection_kind_renders_in_both_languages() {
 
 #[test]
 fn a_slot_selection_offers_every_batch_action() {
-    let body = inspect(&crate::examples::two_room_corridor::snapshot(), &["slot:room-a"], Locale::En);
+    let solved = Wfc3dTransient { cells: "AAAAAAAA".into(), ..Default::default() };
+    let body = inspect_over(&solved, &crate::examples::two_room_corridor::snapshot(), &["slot:room-a"], Locale::En);
     for command in ["pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "select-neighbours", "select-connected", "change-view"] {
         assert!(body.contains(command), "{command}");
     }
@@ -131,4 +135,30 @@ fn a_rewound_contradiction_reads_with_its_count() {
         assert!(body.contains(expected), "{expected}");
         assert!(!body.contains(absent), "{absent}");
     }
+}
+
+/// 🗝️ Keeping is offered only while a solve shows tiles, with or without a selection.
+#[test]
+fn keeping_is_offered_only_with_a_solve_to_keep() {
+    let document = crate::examples::two_room_corridor::snapshot();
+    let solved = Wfc3dTransient { cells: "AAAAAAAA".into(), ..Default::default() };
+    for selected in [Vec::new(), vec!["slot:room-a"]] {
+        assert!(!inspect(&document, &selected, Locale::En).contains("keep-preview"), "{selected:?}");
+        assert!(inspect_over(&solved, &document, &selected, Locale::En).contains("keep-preview"), "{selected:?}");
+    }
+}
+
+/// 🧩️ A contradiction says which pins hold the slot that nothing fits.
+#[test]
+fn a_contradiction_names_its_cause() {
+    let mut document = crate::examples::two_room_corridor::snapshot();
+    let tile = document.tiles[0].id.clone();
+    let (from, to) = (document.edges[0].from_slot_id.clone(), document.edges[0].to_slot_id.clone());
+    for slot in &mut document.slots {
+        slot.pinned_tile_id = (slot.id == from || slot.id == to).then(|| tile.clone());
+    }
+    document.rules.push(crate::schema::snapshot::GraphRule { id: "zz-deny".into(), tile_a_id: tile.clone(), tile_b_id: tile, relation: None, allowed: false });
+    let en = inspect(&document, &[], Locale::En);
+    assert!(en.contains("release one or change a rule") && en.contains(&from), "{en}");
+    assert!(inspect(&document, &[], Locale::De).contains("eine lösen oder eine Regel ändern"));
 }

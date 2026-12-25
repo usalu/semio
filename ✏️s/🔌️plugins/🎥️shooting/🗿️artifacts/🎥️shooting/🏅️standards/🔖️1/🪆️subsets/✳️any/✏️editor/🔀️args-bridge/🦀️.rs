@@ -157,6 +157,12 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Shoo
         "copyShotStyle" => ShootingCommand::CopyShotStyle(decode(action, fold(args, &[SHOT_IDS, &[("value", "from_shot_id")]].concat(), &[("shot_ids", DslValue::Array(Vec::new())), ("from_shot_id", text(""))]))?),
         "setShotSection" => ShootingCommand::SetShotSection(decode(action, fold(args, &[SHOT_IDS, &[("value", "preset")]].concat(), &[("shot_ids", DslValue::Array(Vec::new()))]))?),
         "clearShotSection" => ShootingCommand::ClearShotSection(decode(action, fold(args, SHOT_IDS, &[("shot_ids", DslValue::Array(Vec::new()))]))?),
+        "exportActiveShotPdf" => ShootingCommand::ExportActiveShotPdf(decode(action, plain())?),
+        "exportAllShotsPdf" => ShootingCommand::ExportAllShotsPdf(decode(action, plain())?),
+        "copyActiveShot" => ShootingCommand::CopyActiveShot(decode(action, plain())?),
+        "removeSelection" => ShootingCommand::RemoveSelection(decode(action, plain())?),
+        "duplicateSelection" => ShootingCommand::DuplicateSelection(decode(action, plain())?),
+        "dropShots" => ShootingCommand::DropShots(decode(action, fold(args, SHOT_IDS, &[("shot_ids", DslValue::Array(Vec::new()))]))?),
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the shooting editor has no command for action '{action}'"))),
     })
 }

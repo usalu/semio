@@ -18,7 +18,7 @@ use semio_framework_value_testing_admission::{bank_run,driven,driven_stock,with_
 use semio_framework_value::native_encoding::NativeEncodeRetirementRecipient;
 use std::cell::Cell;
 #[cfg(not(target_arch = "wasm32"))]
-use crate::guest_document_codec::{guest_sqlite_import, guest_sqlite_import_coordinate};
+use crate::{guest_sqlite_import, guest_sqlite_import_coordinate};
 
 const CLOSE_WORK:u64=1<<40;
 

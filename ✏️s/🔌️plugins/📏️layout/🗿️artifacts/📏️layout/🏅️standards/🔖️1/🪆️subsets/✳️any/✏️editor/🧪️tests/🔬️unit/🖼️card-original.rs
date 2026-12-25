@@ -110,7 +110,7 @@ async fn exporting(preview: &str) -> (context::LayoutApp, ViewModel, String) {
 /// `(code, subject)` losses the Blueprint window reports.
 async fn exported(preview: &str, original: Option<&[u8]>) -> (String, usize, Vec<(String, String)>) {
     let (mut app, view, page_id) = exporting(preview).await;
-    let result = export(&mut app, &view, &LayoutCommand::ExportSvg(ExportSvg { page_id: Some(page_id) }), original).await;
+    let result = export(&mut app, &view, &LayoutCommand::ExportSvg(ExportSvg { page_id: Some(page_id), pages: None }), original).await;
     close(&mut app);
     result
 }
@@ -168,7 +168,7 @@ async fn an_app_closes_while_its_export_is_still_running() {
     let (mut app, view, page_id) = exporting(fixture["otherPreview"].as_str().unwrap()).await;
     let meta = ActionMeta { instance_id: INSTANCE, view_state: view.for_window_instance("layout-blueprint").map(std::sync::Arc::new), ..artifact_app_laws::meta("local") };
     let mut identity = artifact_app_laws::fixture_identity();
-    artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &LayoutCommand::ExportSvg(ExportSvg { page_id: Some(page_id) }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx()).await.expect("export admitted");
+    artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &LayoutCommand::ExportSvg(ExportSvg { page_id: Some(page_id), pages: None }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx()).await.expect("export admitted");
     let (_, _, complete) = artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx(), 16).await.expect("export advances");
     assert!(!complete, "the export is still running");
     close(&mut app);
@@ -183,7 +183,7 @@ async fn the_next_export_replaces_the_report_and_a_clean_one_clears_it() {
     let dxf = LayoutCommand::ExportDxf(ExportDxf {});
     let (_, _, losses) = export(&mut app, &view, &dxf, Some(&original)).await;
     assert_eq!(losses, [(fixture["dxfCode"].as_str().unwrap().to_owned(), "stored-card".to_owned())]);
-    let (_, _, losses) = export(&mut app, &view, &LayoutCommand::ExportSvg(ExportSvg { page_id: Some(page_id) }), Some(&original)).await;
+    let (_, _, losses) = export(&mut app, &view, &LayoutCommand::ExportSvg(ExportSvg { page_id: Some(page_id), pages: None }), Some(&original)).await;
     assert_eq!(losses, [], "a clean export clears the report");
     close(&mut app);
 }

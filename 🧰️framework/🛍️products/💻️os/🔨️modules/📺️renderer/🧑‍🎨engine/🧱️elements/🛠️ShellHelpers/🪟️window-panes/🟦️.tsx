@@ -3,6 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}.
  */
 // #region 🔌️Adapters
+import { presentValuesStateV1 } from "../../🏛️ShellHost/📸️present-values/🟦️.ts";
+import { PresentValuesNoticeV1, PresentValuesProbeV1, presentValuesTextV1 } from "../../🏛️ShellHost/📸️present-values/🪧️notice/🟦️.tsx";
 import { type ActionDefinition, type ActionDescriptor, type AppDefinition, type AppWindowKindDefinition, type ArtifactKindChoice, effectiveActionArgs, type PluginAppLabelsOverlay, resolveWindowPaneActionsV1, SHELL_LOCALES, unresolvedActionArgs, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
 import { childElementId, formatKeybindingShortcut, Icon, type IconName, Tree, type TreeDataItem, type TreeDataSection, UI_TERMINOLOGY_NATIVE } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
@@ -97,23 +99,29 @@ export function buildActionCategoryTree(
       const effective = effectiveActionArgs(expandedAction.args, staged);
       const missing = unresolvedActionArgs(expandedAction.args, effective);
       const formDisabled = actionDisabled(expandedAction.id);
-      const executeDisabled = formDisabled || missing.length > 0;
+      const waiting = presentValuesStateV1(staged);
+      const executeDisabled = formDisabled || waiting !== undefined || missing.length > 0;
+      const formKey = actionStageKey(windowId, expandedAction.id);
       sections.push({
         id: `action.category.${category.id}.form`,
         label: expandedAction.label,
         defaultOpen: true,
-        items: expandedAction.args.map((def) => stagedArgTreeItem(
-          `action.${expandedAction.id}.arg.${def.id}`,
-          def, effective[def.id], (value) => onStageArg(expandedAction.id, def.id, value), formDisabled,
-          childElementId("framework.window", windowId, "action", expandedAction.id, "arg", def.id),
-        )),
+        items: [...(waiting === undefined ? [] : [{ id: `action.${expandedAction.id}.presentValues`, label: "", control: <PresentValuesNoticeV1 formKey={formKey} state={waiting} /> }]), ...expandedAction.args.map((def, position) => {
+          const item = stagedArgTreeItem(
+            `action.${expandedAction.id}.arg.${def.id}`,
+            def, effective[def.id], (value) => onStageArg(expandedAction.id, def.id, value), formDisabled,
+            childElementId("framework.window", windowId, "action", expandedAction.id, "arg", def.id),
+          );
+          return position === 0 ? { ...item, control: <div className="contents">{item.control}<PresentValuesProbeV1 kind="pane" formKey={formKey} action={expandedAction.id} /></div> } : item;
+        })],
         actions: [
           {
             id: childElementId("framework.window", windowId, "action", expandedAction.id, "execute"),
             icon: <Icon icon="check" size="small" />,
             text: shellLabel("ui.common.execute"),
             disabled: executeDisabled,
-            reason: missing.map((id) => expandedAction.args.find((def) => def.id === id)!.label).join(", ") || undefined,
+            busy: waiting === "pending",
+            reason: (waiting !== undefined ? presentValuesTextV1(waiting) : missing.map((id) => expandedAction.args.find((def) => def.id === id)!.label).join(", ")) || undefined,
             onClick: () => { if (!executeDisabled) onExecute({ controllerId, action: expandedAction.id, args: effective }); },
           },
           {

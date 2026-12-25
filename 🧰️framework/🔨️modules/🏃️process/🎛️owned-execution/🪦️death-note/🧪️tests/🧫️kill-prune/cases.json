@@ -1,0 +1,106 @@
+[
+ {
+  "name": "nothing to do",
+  "now": 1000,
+  "policy": {
+   "killJournalRetentionMilliseconds": 500,
+   "killRecordLimit": 10,
+   "killRecordPruneBatch": 10
+  },
+  "names": [
+   "900-1-0.json",
+   "1000-1-0.json"
+  ]
+ },
+ {
+  "name": "expired records go, the record of exactly the retention stays",
+  "now": 1000,
+  "policy": {
+   "killJournalRetentionMilliseconds": 500,
+   "killRecordLimit": 10,
+   "killRecordPruneBatch": 10
+  },
+  "names": [
+   "499-1-0.json",
+   "500-1-0.json",
+   "900-1-0.json",
+   "10-1-0.json"
+  ]
+ },
+ {
+  "name": "the count cap removes the oldest of the young",
+  "now": 1000,
+  "policy": {
+   "killJournalRetentionMilliseconds": 500,
+   "killRecordLimit": 2,
+   "killRecordPruneBatch": 10
+  },
+  "names": [
+   "990-1-0.json",
+   "970-1-0.json",
+   "980-1-0.json",
+   "960-1-0.json"
+  ]
+ },
+ {
+  "name": "expired records count before the cap",
+  "now": 1000,
+  "policy": {
+   "killJournalRetentionMilliseconds": 500,
+   "killRecordLimit": 2,
+   "killRecordPruneBatch": 10
+  },
+  "names": [
+   "100-1-0.json",
+   "970-1-0.json",
+   "980-1-0.json",
+   "960-1-0.json"
+  ]
+ },
+ {
+  "name": "one prune removes at most a batch, oldest first",
+  "now": 1000,
+  "policy": {
+   "killJournalRetentionMilliseconds": 500,
+   "killRecordLimit": 1,
+   "killRecordPruneBatch": 2
+  },
+  "names": [
+   "100-1-0.json",
+   "200-1-0.json",
+   "300-1-0.json",
+   "990-1-0.json",
+   "995-1-0.json"
+  ]
+ },
+ {
+  "name": "equal times are ordered by name",
+  "now": 1000,
+  "policy": {
+   "killJournalRetentionMilliseconds": 500,
+   "killRecordLimit": 1,
+   "killRecordPruneBatch": 10
+  },
+  "names": [
+   "900-2-0.json",
+   "900-1-1.json",
+   "900-1-0.json"
+  ]
+ },
+ {
+  "name": "other files are never removed",
+  "now": 1000,
+  "policy": {
+   "killJournalRetentionMilliseconds": 500,
+   "killRecordLimit": 0,
+   "killRecordPruneBatch": 10
+  },
+  "names": [
+   ".pruned",
+   "notes.txt",
+   "12-x.json",
+   "5-1-0.json.tmp",
+   "999-1-0.json"
+  ]
+ }
+]

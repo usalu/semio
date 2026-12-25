@@ -1,5 +1,5 @@
 use super::*;
-use semio_framework_3d::mesh::HalfedgeMesh;
+use semio_framework_3d::mesh::{HalfedgeMesh, MeshModelingOps};
 
 fn state(kind: &str) -> LowpolyMeshState {
     let mesh = match kind {

@@ -1079,3 +1079,7 @@ fn fixture_document() -> RemodelingSnapshot {
     scene
 }
 //#endregion 🛠️Regeneration
+
+include!("♻️reopen/🦀️.rs");
+include!("🧭️ready-tool/🦀️.rs");
+include!("🫗️release/🦀️.rs");

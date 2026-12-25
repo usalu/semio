@@ -26,3 +26,5 @@ include!("🌍️mercator-oracle-and-tile-budget/🦀️.rs");
 include!("📍️spatial-index-and-overlay-cache/🦀️.rs");
 
 include!("✏️editing-and-feature-style/🦀️.rs");
+
+include!("🏷️clusters-captions-ground-and-wheel/🦀️.rs");

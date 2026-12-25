@@ -1,8 +1,10 @@
 /** 🔤️ A text edit record opens the entry field on the drawing with the text selected, speaks the entry actions, stays on its text while the camera moves and goes with the record. */
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { rememberCanvas2dLayerChunks } from "@semio-tech/framework";
 import { OrthographicCamera, Vector3 } from "three";
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
+import { canvasCursorZonesV1 } from "../../🖱️cursors/🟦️.ts";
 import { CanvasTextEditV1Field, canvasTextEditV1 } from "../../🔤️text-edit/🟦️.tsx";
 import fixture from "../🧫️fixtures/🔤️text-edit.json";
 
@@ -20,6 +22,12 @@ const camera = observedCameraRefV1(fixture.opened);
 
 it("is absent without a record", () => {
   expect(canvasTextEditV1(JSON.stringify([{ role: "meta" }]))).toBeNull();
+});
+
+it("finds the text and the cursors of a picture that arrived in chunks", () => {
+  const picture = "canvas2d:picture:text-edit-law", zone = { x: 1, y: 2, radius: 3, cursor: "ew-resize" };
+  rememberCanvas2dLayerChunks(picture, [JSON.stringify([{ role: "meta", cursors: [zone] }]), JSON.stringify([{ role: "meta", textEntry: { x: 10, y: 20, text: "Office", multiline: false, name: "Room name" } }])]);
+  expect([canvasTextEditV1(picture)?.text, canvasCursorZonesV1(picture)]).toEqual(["Office", [zone]]);
 });
 
 for (const multiline of [false, true])

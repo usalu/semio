@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { Journey, Kit, Lang, Scene, Seat, Vector } from "../lowpoly-journeys.ts";
 
 type Pair = Record<Lang, string>;
-type View = { position: Vector; target: Vector; up: Vector | null; fov: number | null; projection: { mode?: { kind?: string } } | null };
+type View = { position: Vector; target: Vector; up: Vector | null; fov: number | null; projection: "perspective" | "orthographic" | null };
 type Published = { selectedIds: string[]; componentIds: number[]; selectionMode: string | null; shading: string | null; showEdges: boolean | null; gumballConfig: Record<string, unknown> | null };
 type Base = { boot: string; base: string };
 
@@ -18,7 +18,9 @@ export default (kit: Kit): Record<string, Journey> => {
   const pairs = (path: string, pattern: RegExp) => new Map([...source(path).matchAll(pattern)].map(match => [match[1]!, { en: match[2]!, de: match[3]! }]));
   const labels = pairs(join(editor, "✏️editor/🗣️terminology/🦀️.rs"), /^\s*(\w+): native_en "([^"]*)", native_de "([^"]*)"/gmu);
   const faults = pairs(join(editor, "🧬️schema/⚠️faults/🦀️.rs"), /(\w+) => "lowpoly\.[^"]+", "([^"]*)", "([^"]*)";/gu);
-  const readoutWords = new Map([...source(join(host, "🔐️gumball-lock/🟦️.ts")).matchAll(/german \? "([^"]+)" : "([^"]+)"/gu)].map(match => [match[2]!, { en: match[2]!, de: match[1]! }]));
+  const readoutRow = (lang: Lang) => new Map([...(source(join(host, "🔐️gumball-lock/🟦️.ts")).match(new RegExp(`^ {2}${lang}: \\{ (numbers: .*) \\},$`, "mu"))?.[1] ?? "").matchAll(/(\w+): "([^"]*)"/gu)].map(match => [match[1]!, match[2]!]));
+  const readoutRows = { en: readoutRow("en"), de: readoutRow("de") };
+  const readoutWords = new Map([...readoutRows.en].map(([key, en]) => [key, { en, de: readoutRows.de.get(key)! }]));
   const resolve = (table: Map<string, Pair>, key: string, lang: Lang) => {
     const pair = table.get(key);
     assert(pair, `no authored label ${key}`);
@@ -273,9 +275,17 @@ export default (kit: Kit): Record<string, Journey> => {
     await seat.page.mouse.move(from.x + 40, from.y, { steps: 10 });
     const early = area(await model(seat, "a preview following the held pointer", state => area(state) > 26.2));
     await seat.page.mouse.move(from.x + 120, from.y, { steps: 10 });
-    const late = await model(seat, "a preview growing with the pointer", state => area(state) > early + 1);
+    await model(seat, "a preview growing with the pointer", state => area(state) > early + 1);
     await seat.page.mouse.up();
-    await sleep(500);
+    let previous = "";
+    const late = await until("the preview to come to rest after the release", async () => {
+      await sleep(500);
+      const state = await kit.scene(seat), now = signature(state), rest = now === previous;
+      previous = now;
+      return rest && state;
+    }, 30_000);
+    assert(area(late) > early + 1, "releasing a drag lost its value");
+    await sleep(1_000);
     assert.equal(signature(await kit.scene(seat)), signature(late), "releasing a drag keeps the operation open at its value");
     await seat.page.mouse.click(from.x + 120, from.y);
     await closed(seat);
@@ -286,6 +296,8 @@ export default (kit: Kit): Record<string, Journey> => {
   const typedOperation: Journey = async seat => {
     const run = await cube(seat);
     await pickComponent(seat, "face");
+    const canvas = seat.page.locator(`${MODEL} canvas`).first();
+    await canvas.evaluate(element => element.setAttribute("data-first-canvas", ""));
     await open(seat, "e", run.base);
     await typeValue(seat, "0.5");
     await model(seat, "distance 0.5", state => Math.abs(area(state) - 28) < 0.01);
@@ -294,8 +306,9 @@ export default (kit: Kit): Record<string, Journey> => {
     await typeValue(seat, "1,5");
     await model(seat, "distance with a decimal comma", state => Math.abs(area(state) - 36) < 0.01);
     await typeValue(seat, "-0.5");
-    await model(seat, "a negative distance", state => Math.abs(area(state) - 20) < 0.01);
+    await model(seat, "a negative distance", state => Math.abs(area(state) - 28) < 0.01 && kit.bounds(state).size.every(side => Math.abs(side - 2) < 1e-3));
     await confirm(seat, run);
+    assert(await canvas.evaluate(element => element.hasAttribute("data-first-canvas")), "the 3D canvas was replaced while an operation ran");
   };
 
   const typedTransforms: Journey = async seat => {
@@ -341,12 +354,10 @@ export default (kit: Kit): Record<string, Journey> => {
     await granularity(seat, "mesh");
     const chosen = await kit.pickObject(seat);
     await kit.settled(seat);
-    const pivot = chosen.gumballTarget!;
-    const scale = length(sub((await view(seat)).position, pivot)) / 8;
-    const from = await kit.project(seat, add(pivot, [0.7 * scale, 0, 0]));
-    const to = await kit.project(seat, add(pivot, [2.2 * scale, 0, 0]));
+    assert(chosen.gumballTarget, "the cube has no gumball");
     const grabHandle = async () => {
-      await seat.page.mouse.move(from.x, from.y);
+      const { from, axis } = await kit.grip(seat, "move");
+      const to = { x: from.x + axis.x * 1.5, y: from.y + axis.y * 1.5 };
       await seat.page.mouse.down();
       await seat.page.mouse.move(to.x, to.y, { steps: 20 });
     };
@@ -386,7 +397,7 @@ export default (kit: Kit): Record<string, Journey> => {
     const { run, grabHandle, centre } = await gumball(seat);
     const word = (name: string) => resolve(readoutWords, name, seat.lang);
     const value = seat.lang === "de" ? "1,5" : "1.5";
-    const expected = `${word("Move")} ${word("along")} Y: ${value}`;
+    const expected = `${word("translate")} ${word("along")} Y: ${value}`;
     const drive = async () => {
       await grabHandle();
       for (const press of ["y", "1", ".", "5"]) await seat.page.keyboard.press(press);
@@ -438,10 +449,10 @@ export default (kit: Kit): Record<string, Journey> => {
     }
     const perspective = await kit.settled(seat);
     await key(seat, "Alt+5");
-    await cameraIs(seat, "an orthographic camera", now => now.projection?.mode?.kind === "orthographic");
+    await cameraIs(seat, "an orthographic camera", now => now.projection === "orthographic");
     await kit.repainted(seat, perspective, 30);
     await history(seat, run.boot, run.base);
-    assert.equal((await view(seat)).projection?.mode?.kind, "orthographic", "history must not change the view");
+    assert.equal((await view(seat)).projection, "orthographic", "history must not change the view");
   };
 
   const projectionList: Journey = async seat => {
@@ -454,13 +465,13 @@ export default (kit: Kit): Record<string, Journey> => {
       await line(seat).press("Backspace");
       await seat.page.locator('[data-slot="window"][data-active="true"] [data-slot="search-possibles-toggle"]').first().click();
       await seat.page.locator('[data-slot="search-autocomplete"]').getByText(chipText(label(seat, "toggle_projection")), { exact: true }).click();
-      await cameraIs(seat, `a ${kind} camera`, now => now.projection?.mode?.kind === kind);
+      await cameraIs(seat, `a ${kind} camera`, now => now.projection === kind);
       await kit.repainted(seat, shown, 30);
     };
     await toggle("orthographic");
     await history(seat, run.boot, run.base);
-    assert.equal((await view(seat)).projection?.mode?.kind, "orthographic", "history must not change the view");
-    await toggle("threePoint");
+    assert.equal((await view(seat)).projection, "orthographic", "history must not change the view");
+    await toggle("perspective");
   };
 
   const framing: Journey = async seat => {
@@ -587,6 +598,7 @@ export default (kit: Kit): Record<string, Journey> => {
       }
     }
     await granularity(seat, "face");
+    seat.expected.push(/startOperation refused/u);
     await key(seat, "Alt+a");
     await until("an empty selection", async () => (await published(seat)).componentIds.length === 0);
     await key(seat, "e");

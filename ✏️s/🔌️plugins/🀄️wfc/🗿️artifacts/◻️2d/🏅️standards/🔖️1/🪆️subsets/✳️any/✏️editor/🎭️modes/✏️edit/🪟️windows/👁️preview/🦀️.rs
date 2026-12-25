@@ -315,7 +315,7 @@ pub fn preview_overlay_layers(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView
         let count = if open && screen >= COUNT_FROM_PX { state.count.to_string() } else { String::new() };
         let badge = [signs, count].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
         if !badge.is_empty() {
-            layers.push(text_layer(&format!("badge-{}", state.id), &badge, slot.x + 4.0 * pixel, slot.y + 3.0 * pixel, 13.0 * pixel));
+            layers.push(text_layer(&format!("badge-{}", state.id), &badge, slot.x + 4.0 * pixel, slot.y + if screen >= COUNT_FROM_PX { 19.0 } else { 3.0 } * pixel, 13.0 * pixel));
         }
         if !open || screen < STRIP_FROM_PX {
             continue;

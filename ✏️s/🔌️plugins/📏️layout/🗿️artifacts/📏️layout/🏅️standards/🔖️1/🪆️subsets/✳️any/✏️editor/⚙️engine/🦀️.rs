@@ -15,6 +15,10 @@ extern crate semio_framework_schema as schema;
 
 #[path = "🔤️text-edit/🦀️.rs"]
 pub mod text_edit;
+#[path = "📍️frame-holding/🦀️.rs"]
+pub mod frame_holding;
+#[path = "🚩️text-fit/🦀️.rs"]
+pub mod text_fit;
 
 //#region 🔖️Io
 /// 🔌️ Layout's typed media I/O surface (`AppDefinition.io`) — the implicit `document:in`/`document:out`

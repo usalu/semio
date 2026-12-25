@@ -6,5 +6,6 @@
   "vertices": 101761,
   "triangles": 202248,
   "previewMaximumTriangles": 30000,
-  "previewMaximumTextureEdge": 512
+  "previewMaximumTextureEdge": 512,
+  "displayMaximumBytes": 8388608
 }

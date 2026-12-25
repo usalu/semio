@@ -1,0 +1,9 @@
+{
+  "note": "The record of documents a program did not take. `steps` mark or load a document with its folders; `held` asks whether that folder's copy of that document may NOT be written.",
+  "cases": [
+    { "id": "a-failed-load-holds-its-own-folder-only", "steps": [{ "mark": ["a", ["/one"]] }], "held": [["/one", "a", true], ["/two", "a", false], ["/one", "b", false]] },
+    { "id": "a-complete-load-releases", "steps": [{ "mark": ["a", ["/one"]] }, { "loaded": ["a", ["/one"]] }], "held": [["/one", "a", false]] },
+    { "id": "a-load-from-another-folder-releases-nothing", "steps": [{ "mark": ["a", ["/one"]] }, { "loaded": ["a", ["/two"]] }], "held": [["/one", "a", true]] },
+    { "id": "another-document-releases-nothing", "steps": [{ "mark": ["a", ["/one"]] }, { "loaded": ["b", ["/one"]] }], "held": [["/one", "a", true]] }
+  ]
+}

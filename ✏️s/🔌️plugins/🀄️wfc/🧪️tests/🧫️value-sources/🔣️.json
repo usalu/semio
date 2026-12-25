@@ -1,0 +1,132 @@
+{
+ "artifacts": {
+  "bitmap": {
+   "resize-output": {
+    "width": "/output/width",
+    "height": "/output/height",
+    "periodic": "/output/periodic"
+   },
+   "resize-input": {
+    "width": "/input/width",
+    "height": "/input/height"
+   },
+   "change-model": {
+    "patternSize": "/model/patternSize",
+    "symmetry": "/model/symmetry",
+    "periodicInput": "/model/periodicInput",
+    "ground": "/model/ground"
+   },
+   "change-seed": {
+    "seed": "/seed"
+   },
+   "change-solver": {
+    "heuristic": "/solver/heuristic",
+    "maxBacktracks": "/solver/maxBacktracks",
+    "restart": "/solver/restart/kind",
+    "restartBase": "/solver/restart/base",
+    "restartFactor": "/solver/restart/factor",
+    "maxAttempts": "/solver/maxAttempts"
+   }
+  },
+  "2d": {
+   "resize-slot": {
+    "width": "/slots/{id}/width",
+    "height": "/slots/{id}/height"
+   },
+   "change-seed": {
+    "seed": "/seed"
+   },
+   "change-solver": {
+    "heuristic": "/solver/heuristic",
+    "maxBacktracks": "/solver/maxBacktracks",
+    "restart": "/solver/restart/kind",
+    "restartBase": "/solver/restart/base",
+    "restartFactor": "/solver/restart/factor",
+    "maxAttempts": "/solver/maxAttempts"
+   },
+   "change-tile-weight": {
+    "weight": "/tiles/{tileId}/weight"
+   }
+  },
+  "3d": {
+   "resize-slot": {
+    "width": "/slots/{id}/width",
+    "height": "/slots/{id}/height",
+    "depth": "/slots/{id}/depth"
+   },
+   "change-seed": {
+    "seed": "/seed"
+   },
+   "change-solver": {
+    "heuristic": "/solver/heuristic",
+    "maxBacktracks": "/solver/maxBacktracks",
+    "restart": "/solver/restart/kind",
+    "restartBase": "/solver/restart/base",
+    "restartFactor": "/solver/restart/factor",
+    "maxAttempts": "/solver/maxAttempts"
+   },
+   "change-tile-weight": {
+    "weight": "/tiles/{tileId}/weight"
+   }
+  },
+  "grid2d": {
+   "resize-grid": {
+    "width": "/width",
+    "height": "/height"
+   },
+   "change-cell-size": {
+    "cellWidth": "/cellWidth",
+    "cellHeight": "/cellHeight"
+   },
+   "change-periodicity": {
+    "periodicX": "/periodicX",
+    "periodicY": "/periodicY"
+   },
+   "change-seed": {
+    "seed": "/seed"
+   },
+   "change-solver": {
+    "heuristic": "/solver/heuristic",
+    "maxBacktracks": "/solver/maxBacktracks",
+    "restart": "/solver/restart/kind",
+    "restartBase": "/solver/restart/base",
+    "restartFactor": "/solver/restart/factor",
+    "maxAttempts": "/solver/maxAttempts"
+   },
+   "change-tile-weight": {
+    "weight": "/tiles/{id}/weight"
+   }
+  },
+  "grid3d": {
+   "resize-grid": {
+    "width": "/width",
+    "height": "/height",
+    "depth": "/depth"
+   },
+   "change-periodicity": {
+    "periodicX": "/periodicX",
+    "periodicY": "/periodicY",
+    "periodicZ": "/periodicZ"
+   },
+   "change-seed": {
+    "seed": "/seed"
+   },
+   "change-solver": {
+    "heuristic": "/solver/heuristic",
+    "maxBacktracks": "/solver/maxBacktracks",
+    "restart": "/solver/restart/kind",
+    "restartBase": "/solver/restart/base",
+    "restartFactor": "/solver/restart/factor",
+    "maxAttempts": "/solver/maxAttempts"
+   },
+   "change-tile-weight": {
+    "weight": "/tiles/{tileId}/weight"
+   }
+  }
+ },
+ "unresolved": [
+  "/output/depth",
+  "/tiles/width",
+  "/seed/value"
+ ]
+}

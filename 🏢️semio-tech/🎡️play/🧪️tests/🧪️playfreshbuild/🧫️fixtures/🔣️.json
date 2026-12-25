@@ -131,8 +131,7 @@
       "job:surface-wasm",
       "job:editor-wasm",
       "job:graph-wasm",
-      "job:puzzle-wasm",
-      "job:map-tiles"
+      "job:puzzle-wasm"
     ],
     "laneJobs": [
       "flow-wasm",

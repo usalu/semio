@@ -79,16 +79,23 @@ pub mod engagement_submit {
         pub value: Option<String>,
     }
 
+    /// 🧹️ A line that was understood is emptied in the same publication; any other text stays for the author to correct.
     pub fn handle(payload: &EngagementSubmit, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        let Some(mut emit) = taken(payload, doc, cfg, ctx)? else { return Ok(Emit::default()) };
+        emit.config_mutations.push(LowpolyConfigMutation::SetEngagementInput(SetEngagementInputEdit { value: String::new() }));
+        Ok(emit)
+    }
+
+    fn taken(payload: &EngagementSubmit, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Option<Emit<LowpolyMutation, LowpolyConfigMutation>>, Fault> {
         const ENGAGEMENT_COMMANDS: &[&str] = &["extrude", "inset", "bevel", "loopCut", "subdivide", "triangulate", "mirror", "decimate", "flipFaces", "merge", "dissolve", "snap"];
         let Some(typed) = payload.value.as_deref().map(str::trim).filter(|value| !value.is_empty()) else {
-            return Ok(Emit::default());
+            return Ok(None);
         };
         if let Ok(number) = typed.replace(',', ".").parse::<f32>() {
-            return update_operation::handle(&update_operation::UpdateOperation { value: Some(number), segments: None, steps: None }, doc, cfg, ctx);
+            return update_operation::handle(&update_operation::UpdateOperation { value: Some(number), segments: None, steps: None, origin: None, offset: None }, doc, cfg, ctx).map(Some);
         }
         if let Some(transform) = typed_transform(typed) {
-            return match transform {
+            let moved = match transform {
                 TypedTransform::Move(offset) => {
                     let [dx, dy, dz] = from_view(offset);
                     translate_selection::handle(&translate_selection::TranslateSelection { dx, dy, dz }, doc, cfg, ctx)
@@ -102,11 +109,12 @@ pub mod engagement_submit {
                     scale_selection::handle(&scale_selection::ScaleSelection { sx, sy, sz }, doc, cfg, ctx)
                 }
             };
+            return moved.map(Some);
         }
         let Some(&resolved) = ENGAGEMENT_COMMANDS.iter().find(|candidate| engagement_token_matches(typed, candidate)) else {
-            return Ok(Emit::default());
+            return Ok(None);
         };
-        match resolved {
+        let ran = match resolved {
             "extrude" => extrude::handle(&extrude::Extrude { extrude_distance: None }, doc, cfg, ctx),
             "inset" => inset::handle(&inset::Inset { inset_amount: None }, doc, cfg, ctx),
             "bevel" => bevel::handle(&bevel::Bevel { bevel_amount: None, bevel_segments: None }, doc, cfg, ctx),
@@ -119,8 +127,9 @@ pub mod engagement_submit {
             "merge" => merge::handle(&merge::Merge {}, doc, cfg, ctx),
             "dissolve" => dissolve::handle(&dissolve::Dissolve {}, doc, cfg, ctx),
             "snap" => snap::handle(&snap::Snap {}, doc, cfg, ctx),
-            _ => Ok(Emit::default()),
-        }
+            _ => return Ok(None),
+        };
+        ran.map(Some)
     }
 }
 //#endregion 🔖️EngagementSubmit

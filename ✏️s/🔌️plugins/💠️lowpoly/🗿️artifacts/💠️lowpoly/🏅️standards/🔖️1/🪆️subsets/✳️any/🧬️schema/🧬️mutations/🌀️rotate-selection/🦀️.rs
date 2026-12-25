@@ -49,7 +49,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "rotate", entity: "selection", kind: "rotate-selection", record: "RotatedSelection" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        self.motion().label(&self.object_id, self.vertex_ids.len())
+        self.motion().label(self.vertex_ids.len())
     }
     fn target(&self) -> Vec<String> {
         vec![self.object_id.clone()]

@@ -263,7 +263,8 @@ impl AppBuilder {
         if app_declared_actions {
             for binding in &keybindings {
                 let interaction_verb = !self.interactions.is_empty() && semio_framework::InteractionVerb::of_action(&binding.action.action).is_some();
-                if !(interaction_verb || declared_action_ids.contains(&binding.action.action) || command_scope_ids.contains(&binding.action.action)) {
+                let find = semio_framework::manifest::shortcuts::app_find(&binding.action.action, binding.action.args.as_ref()).is_some_and(|find| panel_tab_ids.contains(&find.panel_tab_id));
+                if !(find || interaction_verb || declared_action_ids.contains(&binding.action.action) || command_scope_ids.contains(&binding.action.action)) {
                     return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} keybinding {} references undeclared action {}", self.id, binding.keys, binding.action.action)));
                 }
             }

@@ -1,0 +1,47 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "bracket",
+        "patch": {
+          "outline": null,
+          "holes": null,
+          "quantity": 1,
+          "priority": null,
+          "value": null,
+          "orientation": null,
+          "mirrorable": null,
+          "allowedStockIds": null,
+          "label": null,
+          "grainDegrees": null,
+          "material": null,
+          "thickness": null,
+          "spacing": null,
+          "group": null,
+          "minimumGrade": null
+        }
+      }
+    ]
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [
+      {
+        "id": "bracket#2",
+        "index": 1
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

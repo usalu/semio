@@ -3,13 +3,20 @@ import assert from "node:assert/strict";
 import { applyPatch, compare } from "fast-json-patch";
 import fixture from "../🧫️fixtures/🔣️patches.json";
 import choices from "../🧫️fixtures/🔣️choices.json";
+import seeds from "../🧫️fixtures/🔣️seeds.json";
 import choiceSchema from "../../🧬️schema/🔣️choice-edit.json";
 import Ajv from "ajv";
-import { patchChoice, patchQuestion } from "../../🟦️.ts";
+import { defaultQuestionForKind, localizedSeed, localizeSeedQuestion, patchChoice, patchQuestion } from "../../🟦️.ts";
 import type { FormQuestion, DslValue } from "../../../../🧬️schema/🧱️form-model/🟦️.ts";
 
 /** 🧪️ Validated field edits match shared vectors and independent JSON Patch application. */
 export function testFormsQuestionPatches(): void {
+  for (const [english, german] of Object.entries(seeds.german)) assert.deepEqual([localizedSeed(english, true), localizedSeed(english, false)], [german, english]);
+  for (const kind of ["text", "single", "matrix", "scale", "note"]) {
+    const question = defaultQuestionForKind(kind, "q");
+    assert.equal(localizeSeedQuestion(question, true).label, (seeds.german as Record<string, string>)[question.label]);
+    assert.deepEqual(localizeSeedQuestion(question, false), question);
+  }
   for (const item of fixture.cases) {
     const before = parseFormsJsonQuestion(item.before);
     if ("error" in item) {

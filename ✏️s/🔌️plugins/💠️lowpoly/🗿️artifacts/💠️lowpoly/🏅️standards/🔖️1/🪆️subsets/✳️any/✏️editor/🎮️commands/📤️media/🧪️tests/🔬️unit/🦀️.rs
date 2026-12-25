@@ -53,13 +53,13 @@ async fn opened_file_bytes_reads_raw_text_and_base64_data_urls() {
 #[semio_framework_async_macros::async_test]
 async fn import_adds_to_or_replaces_the_scene_with_mutations() {
     let document = app().await.snapshot().expect("projection");
-    let added = import_mutations(&document, "quad.obj", QUAD.as_bytes(), false).expect("add").0;
+    let added = import_mutations(&document, "quad.obj", QUAD.as_bytes(), false, "test-seed").expect("add").0;
     assert_eq!(added.len(), 1);
     assert!(matches!(&added[0], LowpolyMutation::CreateObject(create) if create.index == document.objects.len() && create.object.name == "Quad"));
-    let replaced = import_mutations(&document, "quad.obj", QUAD.as_bytes(), true).expect("replace").0;
+    let replaced = import_mutations(&document, "quad.obj", QUAD.as_bytes(), true, "test-seed").expect("replace").0;
     assert_eq!(replaced.len(), document.objects.len() + 1);
     assert_eq!(replaced.iter().filter(|mutation| matches!(mutation, LowpolyMutation::DeleteObject(_))).count(), document.objects.len());
-    let refused = import_mutations(&document, "scene.step", QUAD.as_bytes(), false).expect_err("unknown format");
+    let refused = import_mutations(&document, "scene.step", QUAD.as_bytes(), false, "test-seed").expect_err("unknown format");
     assert_eq!(refused.problem, LowpolyFaultKind::MediaFormat);
 }
 

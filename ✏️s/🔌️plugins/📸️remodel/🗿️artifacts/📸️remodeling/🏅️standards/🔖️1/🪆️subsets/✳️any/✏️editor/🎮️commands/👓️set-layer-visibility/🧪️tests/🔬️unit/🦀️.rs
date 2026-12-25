@@ -1,6 +1,7 @@
 use crate::editor::remodeling::unit_tests::context::{app, test_window};
 use semio_plugin::artifact_app_laws::{self, meta, settle_registered_typed_operation};
-use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::{set_layer_visibility::SetLayerVisibility, set_report_table::SetReportTable};
+use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::set_layer_visibility::SetLayerVisibility;
+use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_report_table::SetReportTable;
 use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingCommand;
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::{analyze, model};
 

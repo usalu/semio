@@ -6,7 +6,6 @@
     "entries",
     "cases",
     "controls",
-    "freshnessDataInputs",
     "dataResources"
   ],
   "properties": {
@@ -91,16 +90,6 @@
             ]
           }
         }
-      }
-    },
-    "freshnessDataInputs": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 2,
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^\\{workspaceRoot\\}/.+\\.(ts|json)$"
       }
     },
     "dataResources": {

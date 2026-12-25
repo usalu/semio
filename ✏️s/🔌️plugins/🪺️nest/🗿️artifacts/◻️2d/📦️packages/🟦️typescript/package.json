@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "projectType": "library",
+  "name": "@semio-tech/nest-2d",
+  "version": "0.1.0",
+  "description": "Nest irregular two-dimensional authored semantic snapshot.",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/🟦️.d.ts",
+  "scripts": {
+    "build": "repo run @semio-tech/nest-2d:build",
+    "check": "repo run @semio-tech/nest-2d:check",
+    "test": "repo run @semio-tech/nest-2d:test"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/🟦️.d.ts",
+      "import": "./dist/🟦️.js"
+    }
+  },
+  "license": "LGPL-3.0-or-later",
+  "bundleKind": "library"
+}

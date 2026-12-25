@@ -10,7 +10,9 @@ export interface TextOverlayStyle {
   readonly align: TextOverlayAlign;
   readonly italic?: boolean;
 }
-export interface TextOverlayActions { readonly input: string; readonly commit: string; readonly cancel: string }
+/** 🎹️ One mod chord of a live field: the key pressed with the platform modifier and the action it sends. */
+export interface TextOverlayChord { readonly key: string; readonly action: string }
+export interface TextOverlayActions { readonly input: string; readonly commit: string; readonly cancel: string; readonly chords?: readonly TextOverlayChord[] }
 /** 📍️ One caret position of a laid-out line: the UTF-16 offset in the value and `x`, its arc length along the line. `frame` `[x, y, tx, ty]` places it on a curved baseline: the caret's top end and the unit tangent there. */
 export interface TextOverlayStop { readonly offset: number; readonly x: number; readonly frame?: readonly [number, number, number, number] }
 /** 🧵️ One line as the engine breaks it: its local box and its caret stops in value order. */
@@ -60,6 +62,7 @@ export function parseTextOverlay(value: unknown): TextOverlay | null {
   if (value.live !== undefined && typeof value.live !== "boolean") return null;
   if (value.revision !== undefined && !(Number.isInteger(value.revision) && (value.revision as number) >= 0)) return null;
   if (value.lines !== undefined && !(Array.isArray(value.lines) && value.lines.every(line))) return null;
+  if (actions.chords !== undefined && !(Array.isArray(actions.chords) && actions.chords.every((chord) => record(chord) && typeof chord.key === "string" && typeof chord.action === "string"))) return null;
   return value as unknown as TextOverlay;
 }
 
@@ -146,6 +149,13 @@ export class TextOverlaySession {
   refuse(): TextOverlayEvent[] {
     const open = this.open;
     return open ? [this.event(open.overlay, open.overlay.actions.input, open.value, { refused: true })] : [];
+  }
+
+  /** 🎹️ The events of the mod chord `key` while a live field holds it, none when the key stays with the field. It names no typing run, so the application settles the run before it acts, and the session stays open. */
+  chord(key: string): TextOverlayEvent[] {
+    const open = this.open;
+    const chord = open?.overlay.live ? open.overlay.actions.chords?.find((row) => row.key === key.toLowerCase()) : undefined;
+    return open && chord ? [this.event(open.overlay, chord.action, open.value)] : [];
   }
 
   commit(): TextOverlayEvent[] {

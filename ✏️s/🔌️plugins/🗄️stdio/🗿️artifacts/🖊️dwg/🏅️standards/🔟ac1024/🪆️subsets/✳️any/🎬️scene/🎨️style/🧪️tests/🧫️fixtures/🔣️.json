@@ -1,0 +1,9 @@
+{
+  "dashPatterns": [
+    { "dashes": [0.5, -0.25], "scale": 1, "runs": [0.5, 0.25] },
+    { "dashes": [-0.25, 0.5, -0.25], "scale": 1, "runs": [0.5, 0.5] },
+    { "dashes": [0.5, -0.25, 0.5], "scale": 2, "runs": [2.0, 0.5] },
+    { "dashes": [-0.25, 0.5], "scale": 1, "runs": [0.5, 0.25] },
+    { "dashes": [0.5], "scale": 1, "runs": [] }
+  ]
+}

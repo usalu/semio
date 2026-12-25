@@ -281,6 +281,7 @@ fn assert_same_drawing(cached: &super::canvas::Scene, fresh: &super::canvas::Sce
 
 #[test]
 fn overlay_scene_translated_on_pan_draws_like_a_fresh_one() {
+    canvas::testkit::install_repository_assets();
     let mut host = seeded_host(120);
     host.sync_interaction("pin", &["f00000".to_string()], Some("f00001"));
     let _ = host.build_vector_scene();
@@ -330,6 +331,7 @@ fn timed(label: &str, runs: u32, mut run: impl FnMut(u32)) {
 #[test]
 #[ignore = "timing report"]
 fn overlay_timing_on_ten_thousand_features() {
+    canvas::testkit::install_repository_assets();
     let mut host = seeded_host(10_000);
     let _ = host.hit_test_feature_json(0.0, 0.0);
     let point = |index: u32| (f64::from(index * 37 % 800), f64::from(index * 53 % 600));

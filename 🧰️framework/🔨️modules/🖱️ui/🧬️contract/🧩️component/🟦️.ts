@@ -136,6 +136,16 @@ export function uiTextInputKeyOf(event: { readonly key: string; readonly ctrlKey
   return key === null ? null : { key, modifiers: { primary: event.ctrlKey || event.metaKey, shift: event.shiftKey, alt: event.altKey } };
 }
 
+/** ↔️ What Enter does on a field that opted into reversible submit. */
+export type ReversibleSubmitAction = "commit" | "submit" | "submitReverse";
+
+/** ⏎️ The keyboard law of a field whose `submit` binding carries `reversible: true`: Enter commits a changed draft, submits
+ * an unchanged one, and submits it backwards with Shift. `null` for every other key and with Ctrl, ⌘ or Alt held. */
+export function uiReversibleSubmitKey(key: TextInputKey, modifiers: TextInputModifiers, changed: boolean): ReversibleSubmitAction | null {
+  if (key !== "enter" || modifiers.alt || modifiers.primary) return null;
+  return changed ? "commit" : modifiers.shift ? "submitReverse" : "submit";
+}
+
 /** 📄️ How many steps a large arrow or a page key with no detent ahead moves a numeric control — the twin of `SLIDER_PAGE_STEPS`. */
 export const SLIDER_PAGE_STEPS = 10;
 

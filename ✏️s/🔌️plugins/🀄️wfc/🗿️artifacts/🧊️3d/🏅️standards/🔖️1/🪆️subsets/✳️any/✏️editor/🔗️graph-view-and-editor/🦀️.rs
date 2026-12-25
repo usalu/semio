@@ -5,9 +5,9 @@ use semio_framework_2d_compute::EngineHandles;
 
 //#region 🔖️GraphView
 /// 🕸️ The `wfc-graph` window's whole view of this document — the projection lives HERE, not in the
-/// window, which is what lets `wfc2d` and `wfc3d` share one window file byte for byte. `z` is
-/// deliberately dropped: the graph canvas is a 2d plan of an arbitrary graph, and the third axis is
-/// the preview pane's business.
+/// window, which is what lets `wfc2d` and `wfc3d` share one window file byte for byte. The canvas is
+/// a plan that draws height upwards (`y - z`), so that stacked slots stand above each other instead of
+/// hiding each other; a drag moves a slot in the plan and keeps its height.
 pub struct Wfc3dGraphView<'a>(pub &'a Wfc3dSnapshot);
 
 impl graph::SlotGraphView for Wfc3dGraphView<'_> {
@@ -18,7 +18,7 @@ impl graph::SlotGraphView for Wfc3dGraphView<'_> {
             .map(|slot| graph::GraphSlotView {
                 id: slot.id.clone(),
                 x: slot.x * WFC_3D_GRAPH_UNIT,
-                y: slot.y * WFC_3D_GRAPH_UNIT,
+                y: (slot.y - slot.z) * WFC_3D_GRAPH_UNIT,
                 width: slot.width * WFC_3D_GRAPH_UNIT,
                 height: slot.height * WFC_3D_GRAPH_UNIT,
                 pinned_tile_id: slot.pinned_tile_id.clone(),
@@ -219,6 +219,10 @@ impl ArtifactEditor for Wfc3dEditor {
         ]
     }
 
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Wfc3dEditorCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, wfc3d_command_wire_maximum))
+    }
+
     /// 🎯️ Maps the shell's stringly `{action, args}` wire onto `Wfc3dEditorCommand`. The trait default
     /// REFUSES every app action ("dispatched exclusively through the typed command channel"), which is
     /// why — before this bridge existed — every Actions-pane row, the navbar example picker and every
@@ -388,6 +392,15 @@ impl ArtifactEditor for Wfc3dEditor {
 
     fn build_tool_run_job(request: ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<ToolRunJob>, Fault> {
         fill::build_tool_run_job(request)
+    }
+}
+
+/// 📏️ The most bytes the wire of one command may take: an opened file and a finished result are as large as the route
+/// admits, everything else keeps the runtime's bound.
+pub fn wfc3d_command_wire_maximum(command: &Wfc3dEditorCommand) -> usize {
+    match command {
+        Wfc3dEditorCommand::ImportMediaFile { .. } | Wfc3dEditorCommand::CommitFill { .. } => WFC_3D_RETAINED_RAW_BYTES,
+        _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
     }
 }
 

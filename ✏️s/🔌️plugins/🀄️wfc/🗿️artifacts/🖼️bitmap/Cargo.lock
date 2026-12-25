@@ -16410,6 +16410,7 @@ dependencies = [
 name = "semio-s-artifact-wfc-bitmap-tests"
 version = "0.1.0"
 dependencies = [
+ "image",
  "semio-framework",
  "semio-framework-2d",
  "semio-framework-action-bus",

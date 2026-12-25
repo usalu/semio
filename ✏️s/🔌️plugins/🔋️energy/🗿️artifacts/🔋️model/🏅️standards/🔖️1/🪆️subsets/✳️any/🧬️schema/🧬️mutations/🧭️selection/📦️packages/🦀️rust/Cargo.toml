@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-energy-model-mut-selection"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Energy model mutation domain selection: move-selection, its geometry kernel, diff and inverse"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-s-artifact-energy-model-diff = { workspace = true }
+semio-s-artifact-energy-model-diff-patch = { workspace = true }
+semio-s-artifact-energy-model-native-mutations = { workspace = true }
+semio-s-artifact-energy-model-mut-boundary = { workspace = true }
+semio-s-artifact-energy-model-mut-fenestration-geometry = { workspace = true }
+semio-s-artifact-energy-model-mut-surface-properties = { workspace = true }
+semio-s-artifact-energy-model-mut-zone = { workspace = true }
+semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-plugin-energy-engine-geometry = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
+semio-s-plugin-energy-engine-scene = { workspace = true }

@@ -68,6 +68,11 @@ export function toolRunAdmit(lane: ToolRunLane, live: readonly (readonly [ToolRu
   return { ok: true, replaces: shared };
 }
 
+/** 👻️ Whether a run's trace is drawn: a mutating run's trace previews the content it publishes and gives way once that content is in the document; a read-only run's trace is its result and stays. */
+export function toolRunShowsTrace(state: ToolRunState, mutating: boolean, published: boolean): boolean {
+  return !(mutating && (state === "finalized" || (state === "finalizing" && published)));
+}
+
 /** ⚙️ The pure §2.2 reducer of one run slot; {@link toolRunAdmit} decides which slot a start may take. */
 export const ToolRunMachine = {
   /** ⚖️ Staleness guard first, then the transition table. */

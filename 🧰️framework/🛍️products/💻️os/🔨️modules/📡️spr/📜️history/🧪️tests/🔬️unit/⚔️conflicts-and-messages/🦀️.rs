@@ -110,16 +110,16 @@ async fn op_meta_messages_round_trip_every_severity_and_target_shape() {
         actor: None,
         started_at: "2024-01-01T00:00:00Z".to_string(),
         finished_at: None, verb: None,
-        ops: vec![OpPayload { text: Some("noop".to_string()), binary: None }],
-        inverse: Vec::new(),
-        meta: Some(vec![meta.clone()]), lane: None,
+        ops: vec![OpPayload { text: Some("noop".to_string()), binary: None }].into(),
+        inverse: Default::default(),
+        meta: Some(vec![meta.clone()].into()), lane: None,
     };
     let mut dict = DictBuilder::new();
     let payload = encode_edit(&edit, &mut dict, |_| None).await.unwrap();
     let mut reader = DictReader::new();
     reader.extend(0, dict.entries_since(0).to_vec()).unwrap();
     let decoded = decode_edit(&payload, &reader, |ord| Err(ProtocolError::DictMiss(ord as u32))).await.unwrap();
-    assert_eq!(decoded.meta, Some(vec![meta]));
+    assert_eq!(decoded.meta, Some(vec![meta].into()));
 }
 
 #[semio_framework_async_macros::async_test]

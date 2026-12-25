@@ -242,7 +242,7 @@ async fn every_export_row_has_a_solid_export_route() {
 #[semio_framework_async_macros::async_test]
 async fn curves_are_counted_as_omitted_by_mesh_formats_and_kept_by_step() {
     let (mut kernel, solid) = two_by_three_by_four_box();
-    let wire = kernel.line_curve([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]).expect("wire");
+    let wire = kernel.polyline_wire(&[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]).expect("wire");
     let shapes = [solid, wire];
     assert_eq!(export_solids_as(&mut kernel, &shapes, "stl", "part").expect("stl").omitted_curves, 1);
     assert_eq!(export_solids_as(&mut kernel, &shapes, "step", "part").expect("step").omitted_curves, 0);

@@ -27,7 +27,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "reorder", entity: "paint-layer", kind: "reorder-paint-layer", record: "ReorderedPaintLayer" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Move paint layer {} of object \"{}\" to {}", self.index, self.object_id, self.new_index), &format!("Malebene {} von Objekt \"{}\" nach {} verschieben", self.index, self.object_id, self.new_index))
+        semio_ui_locale::LocalizedLabel::native(&format!("Move paint layer {} to {}", self.index, self.new_index), &format!("Malebene {} nach {} verschieben", self.index, self.new_index))
     }
     fn target(&self) -> Vec<String> {
         vec![self.object_id.clone()]

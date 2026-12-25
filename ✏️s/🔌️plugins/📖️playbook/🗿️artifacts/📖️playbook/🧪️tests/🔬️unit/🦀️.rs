@@ -67,6 +67,8 @@ fn sample_steps() -> Vec<PlaybookStep> {
                 allow_other: None,
                 rows: None,
                 alt: None,
+                expression: None,
+                score: None,
             }],
             condition: None,
         },

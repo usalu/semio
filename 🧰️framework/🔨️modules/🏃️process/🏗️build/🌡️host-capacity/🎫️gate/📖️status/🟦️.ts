@@ -1,6 +1,7 @@
 import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
 import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {withResidentGrantTreesV1} from "../🫙️resident/🟦️.ts";
 import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1,readBootSessionV1,processIdentityVerdictV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
@@ -264,6 +265,6 @@ export const statusSampleMaximumAgeMillisecondsV1=15000;
 export async function readHostCapacityStatusV1(options:HostCapacityPortsV1&Readonly<{directory:string;policy:HostCapacityPolicyV1;control:ResourceLeaseControl;environment?:Readonly<Record<string,string|undefined>>}>):Promise<HostCapacityStatusV1>{
  const now=options.now??realHostScheduleV1.now,directory=requireMaterializedPathV1(options.directory),host=await currentSample(directory,{...options.policy,wait:{...options.policy.wait,sampleMaximumAgeMilliseconds:Math.max(options.policy.wait.sampleMaximumAgeMilliseconds,statusSampleMaximumAgeMillisecondsV1)}},options.control,options,options.environment,true);
  const missing=<T>(read:()=>T[]):T[]=>{try{return read();}catch(error){if(absentV1(error))return[];throw error;}};
- const grants=missing(()=>readGrants(directory,now(),options.policy,undefined,options.control.signal,false)),waiters=missing(()=>readWaiters(directory,now(),options.policy,options.control.signal,false));
+ const grants=withResidentGrantTreesV1(missing(()=>readGrants(directory,now(),options.policy,undefined,options.control.signal,false))),waiters=missing(()=>readWaiters(directory,now(),options.policy,options.control.signal,false));
  return Object.freeze({host,grants,waiters,evaluation:evaluateHostCapacityV1(options.policy,withUnmanagedHostV1(host,grants),grants,waiters,now())});
 }

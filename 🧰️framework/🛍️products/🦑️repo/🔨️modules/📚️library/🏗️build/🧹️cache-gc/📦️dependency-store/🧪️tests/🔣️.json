@@ -1,0 +1,5 @@
+{"partitionDirectory":".cache/b/d","rows":[
+ {"id":"undeclared","declared":null,"expected":["checkout",".cache","b","d","m"]},
+ {"id":"declared","declared":"state","expected":["state","b","d","m"]},
+ {"id":"own","declared":"checkout/.cache","expected":["checkout",".cache","b","d","m"]}
+]}

@@ -20,6 +20,8 @@ pub struct FormsTryWindowConfig {
     #[state(config)]
     pub attempted: bool,
     #[state(config)]
+    pub refusals: u32,
+    #[state(config)]
     pub seen_json: String,
     #[state(config)]
     pub answers_json: String,

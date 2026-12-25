@@ -23,13 +23,16 @@
   ],
   "lengthTexts": [
     {"metres": 850, "en": "850 m", "de": "850 m"},
-    {"metres": 999.6, "en": "1000 m", "de": "1000 m"},
+    {"metres": 999.6, "en": "1,000 m", "de": "1.000 m"},
     {"metres": 1000, "en": "1.00 km", "de": "1,00 km"},
-    {"metres": 28447.7, "en": "28.45 km", "de": "28,45 km"}
+    {"metres": 28447.7, "en": "28.45 km", "de": "28,45 km"},
+    {"metres": 1234567.8, "en": "1,235 km", "de": "1.235 km"}
   ],
   "areaTexts": [
     {"squareMetres": 850, "en": "850 m²", "de": "850 m²"},
-    {"squareMetres": 2450000, "en": "2.45 km²", "de": "2,45 km²"}
+    {"squareMetres": 2450000, "en": "2.45 km²", "de": "2,45 km²"},
+    {"squareMetres": 850000, "en": "850,000 m²", "de": "850.000 m²"},
+    {"squareMetres": 7422139700000, "en": "7,422,140 km²", "de": "7.422.140 km²"}
   ],
   "legend": [
     {"layer": "regions", "geometry": "area", "en": "Areas", "de": "Gebiete"},

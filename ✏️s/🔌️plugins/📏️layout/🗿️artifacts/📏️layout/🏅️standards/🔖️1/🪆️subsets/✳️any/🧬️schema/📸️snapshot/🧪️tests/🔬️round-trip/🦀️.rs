@@ -7,7 +7,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
     let mut snapshot = empty_layout_snapshot();
     snapshot.schema = LAYOUT_DOCUMENT_SCHEMA.into();
     snapshot.name = "Composed".into();
-    snapshot.paragraph_styles = vec![ParagraphStyle { id: "paragraph.body".into(), name: "Body".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into() }];
+    snapshot.paragraph_styles = vec![ParagraphStyle { id: "paragraph.body".into(), name: "Body".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into(), ..Default::default() }];
     snapshot.pages = vec![Page {
         id: "page-1".into(),
         name: "Page 1".into(),
@@ -21,7 +21,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         layer_ids: Vec::new(),
         layers: Vec::new(),
         frames: vec![Frame::Rect { id: "frame-1".into(), layer_id: "layer-1".into(), bounds: LayoutBounds { x: 0.0, y: 0.0, width: 10.0, height: 10.0, rotation: 0.0 }, locked: None, visible: None, fill: Some([1.0, 1.0, 1.0, 1.0]), stroke: None }],
-        overrides: Vec::new(),
+        overrides: Vec::new(), groups: Vec::new(),
         background_drawing: None,
     }];
     snapshot.background_drawing =

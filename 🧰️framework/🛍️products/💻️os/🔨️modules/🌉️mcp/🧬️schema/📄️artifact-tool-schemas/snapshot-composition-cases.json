@@ -5,14 +5,11 @@
     2,
     3
   ],
-  "spr": [
-    4
-  ],
   "cases": [
     {
-      "name": "a document without members stamps as its pair",
+      "name": "a document without members stamps as its snapshot",
       "children": [],
-      "digest": "b490300345c9f9b4076eb7f3677b63e8ad6dc44f23c643f494de73c1990cadde"
+      "digest": "236eb61c71404a4ecbd81f826c9583bd68cda146bafbe467a1cdde46e1d13bea"
     },
     {
       "name": "one member",
@@ -25,7 +22,7 @@
           ]
         ]
       ],
-      "digest": "4a5737d73167b08e7056bbb0f92861f7f6f0334428f584b990e750df25c4c970"
+      "digest": "f6ed4e0ab5afc9035ea7eb1337156d12497840a994cd980c75124ff27f184213"
     },
     {
       "name": "the member changed",
@@ -38,7 +35,7 @@
           ]
         ]
       ],
-      "digest": "46c2cf48b4c9f65fb7f63ccda40e4f3f4bf826a474ba9eb6745cdce724a22ec8"
+      "digest": "5f927dfcffff6106da4a6ae3b39343401e4310534b7cb97c04ea36a5e61b7c56"
     },
     {
       "name": "a nested member added",
@@ -55,7 +52,7 @@
           []
         ]
       ],
-      "digest": "6be252652c39fc93236b73b3b3ec003861aa88b7d638a89c06c4c7c5fb9218c6"
+      "digest": "6d7082be3f4c7e8400880237aec1d2f4b76933fc987298952618a3bc7a2b25f1"
     }
   ]
 }

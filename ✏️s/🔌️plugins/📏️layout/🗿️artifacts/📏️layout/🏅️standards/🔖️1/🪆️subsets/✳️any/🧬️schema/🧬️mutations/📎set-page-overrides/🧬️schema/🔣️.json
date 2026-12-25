@@ -38,7 +38,7 @@
         },
         "description": {
           "en": "Replaces every override of a parent-page frame on this page.",
-          "de": "Ersetzt alle Abweichungen von Rahmen der Mustervorlage auf dieser Seite."
+          "de": "Ersetzt alle Abweichungen von Rahmen der Musterseite auf dieser Seite."
         },
         "group": "record",
         "order": 20
@@ -65,7 +65,7 @@
             },
             "description": {
               "en": "The parent-page frame this override changes.",
-              "de": "Der Rahmen der Mustervorlage, den diese Abweichung ändert."
+              "de": "Der Rahmen der Musterseite, den diese Abweichung ändert."
             },
             "ref": {
               "kind": "frame",
@@ -93,7 +93,7 @@
             },
             "description": {
               "en": "Empty keeps the parent-page bounds.",
-              "de": "Leer übernimmt die Begrenzung der Mustervorlage."
+              "de": "Leer übernimmt die Begrenzung der Musterseite."
             },
             "group": "geometry",
             "order": 20

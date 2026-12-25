@@ -1,0 +1,23 @@
+Nesting report
+
+Objective: minimise used extent
+Utilisation: 4.9 %
+Sheets used: 1
+Used length: 240 mm
+Parts placed: 3
+Parts not placed: 1
+Cut length: 464.9 mm
+Pierces: 4
+Material cost: 0
+
+Sheets
+- board #1: 3 parts, utilisation 4.9 %, used 240 × 160 mm
+
+Parts
+- leaf: 1 of 1 placed
+- part-001: 0 of 1 placed
+- plate: 1 of 1 placed
+- washer: 1 of 1 placed
+
+Violations
+- Overlap: leaf#0

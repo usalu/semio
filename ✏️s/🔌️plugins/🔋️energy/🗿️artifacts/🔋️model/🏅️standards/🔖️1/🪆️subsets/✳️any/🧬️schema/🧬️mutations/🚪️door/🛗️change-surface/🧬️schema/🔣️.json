@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-surface/schema.json",
+  "title": "ChangeDoorSurface",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newSurfaceId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeDoorSurface"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Door",
+          "de": "Tür"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "door",
+          "domain": "energyModel",
+          "granularity": "door"
+        }
+      }
+    },
+    "newSurfaceId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Host surface",
+          "de": "Trägerfläche"
+        },
+        "group": "assignment",
+        "order": 30,
+        "ref": {
+          "kind": "surface",
+          "domain": "energyModel",
+          "granularity": "surface"
+        }
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "reference-row",
+    "references": [
+      "Surfaces"
+    ],
+    "row": "StateDoor",
+    "branchType": "ModelGeometryState",
+    "branch": "geometry",
+    "collection": "doors",
+    "field": "surface_id",
+    "input": "new_surface_id",
+    "key": "id",
+    "labels": {
+      "en": "Change door: Host surface",
+      "de": "Tür: Trägerfläche ändern"
+    },
+    "semantics": {
+      "verb": "change",
+      "entity": "door",
+      "kind": "change-door-surface",
+      "record": "ChangedDoorSurface"
+    },
+    "referenceTarget": "key",
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The door violates its authored field bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed door does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The door already carries this value."
+      },
+      "reference": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The referenced object does not exist."
+      }
+    }
+  }
+}

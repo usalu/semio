@@ -39,9 +39,9 @@ impl Live {
             finished_at: None,
             verb: None,
             line: None,
-            ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(vec![1]) }],
-            inverse: Vec::new(),
-            meta: Some(vec![semio_os_spr::HistoryOpMeta { op_id: Some(id.to_string()), hlt: Some((at.actor, at.physical_ms as _, at.logical as _)), ..Default::default() }]),
+            ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(vec![1]) }].into(),
+            inverse: Default::default(),
+            meta: Some(vec![semio_os_spr::HistoryOpMeta { op_id: Some(id.to_string()), hlt: Some((at.actor, at.physical_ms as _, at.logical as _)), ..Default::default() }].into()),
             lane: None,
         };
         self.archive.parent_spr = append_history_events_to_spr(&self.archive.parent_spr, &[edit], &[]).await.expect("edit appends");

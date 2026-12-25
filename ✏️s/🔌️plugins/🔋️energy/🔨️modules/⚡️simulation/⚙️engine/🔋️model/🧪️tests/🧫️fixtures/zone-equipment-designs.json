@@ -1,0 +1,327 @@
+{
+  "cases": [
+    {
+      "name": "electric baseboard",
+      "tag": "Baseboard",
+      "source": "Electricity",
+      "sections": [
+        false,
+        false
+      ],
+      "numbers": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "name": "gas baseboard",
+      "tag": "Baseboard",
+      "source": "NaturalGas",
+      "sections": [
+        false,
+        false
+      ],
+      "numbers": [
+        0.8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "name": "baseboard cannot be a heat pump",
+      "tag": "Baseboard",
+      "source": "HeatPump",
+      "sections": [
+        false,
+        false
+      ],
+      "numbers": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "efficiency above one",
+      "tag": "Baseboard",
+      "source": "Electricity",
+      "sections": [
+        false,
+        false
+      ],
+      "numbers": [
+        1.2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "zero efficiency",
+      "tag": "Baseboard",
+      "source": "NaturalGas",
+      "sections": [
+        false,
+        false
+      ],
+      "numbers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "baseboard with a fan",
+      "tag": "Baseboard",
+      "source": "Electricity",
+      "sections": [
+        false,
+        false
+      ],
+      "numbers": [
+        1,
+        0,
+        0,
+        0.2,
+        0,
+        0,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "baseboard with a cooling section",
+      "tag": "Baseboard",
+      "source": "Electricity",
+      "sections": [
+        false,
+        true
+      ],
+      "numbers": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "heat pump with cooling",
+      "tag": "ForcedAir",
+      "source": "HeatPump",
+      "sections": [
+        true,
+        true
+      ],
+      "numbers": [
+        3.2,
+        3.5,
+        0.75,
+        0.3,
+        300,
+        0.6,
+        0.05
+      ],
+      "accepted": true
+    },
+    {
+      "name": "gas unit heater",
+      "tag": "ForcedAir",
+      "source": "NaturalGas",
+      "sections": [
+        true,
+        false
+      ],
+      "numbers": [
+        0.8,
+        0,
+        0,
+        0.5,
+        150,
+        0.5,
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "name": "fan coil cooling only",
+      "tag": "ForcedAir",
+      "source": "Electricity",
+      "sections": [
+        false,
+        true
+      ],
+      "numbers": [
+        0,
+        3,
+        0.7,
+        0.25,
+        250,
+        0.55,
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "name": "ventilator without coils",
+      "tag": "ForcedAir",
+      "source": "Electricity",
+      "sections": [
+        false,
+        false
+      ],
+      "numbers": [
+        0,
+        0,
+        0,
+        0.2,
+        200,
+        0.6,
+        0.2
+      ],
+      "accepted": true
+    },
+    {
+      "name": "heat pump below one",
+      "tag": "ForcedAir",
+      "source": "HeatPump",
+      "sections": [
+        true,
+        false
+      ],
+      "numbers": [
+        0.9,
+        0,
+        0,
+        0.3,
+        300,
+        0.6,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "absent heating with a source",
+      "tag": "ForcedAir",
+      "source": "NaturalGas",
+      "sections": [
+        false,
+        true
+      ],
+      "numbers": [
+        0,
+        3,
+        0.7,
+        0.25,
+        250,
+        0.55,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "sensible ratio above one",
+      "tag": "ForcedAir",
+      "source": "Electricity",
+      "sections": [
+        false,
+        true
+      ],
+      "numbers": [
+        0,
+        3,
+        1.1,
+        0.25,
+        250,
+        0.55,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "forced air without flow",
+      "tag": "ForcedAir",
+      "source": "Electricity",
+      "sections": [
+        true,
+        false
+      ],
+      "numbers": [
+        1,
+        0,
+        0,
+        0,
+        200,
+        0.6,
+        0
+      ],
+      "accepted": false
+    },
+    {
+      "name": "outdoor air above fan flow",
+      "tag": "ForcedAir",
+      "source": "Electricity",
+      "sections": [
+        true,
+        false
+      ],
+      "numbers": [
+        1,
+        0,
+        0,
+        0.2,
+        200,
+        0.6,
+        0.3
+      ],
+      "accepted": false
+    },
+    {
+      "name": "negative pressure",
+      "tag": "ForcedAir",
+      "source": "Electricity",
+      "sections": [
+        true,
+        false
+      ],
+      "numbers": [
+        1,
+        0,
+        0,
+        0.2,
+        -1,
+        0.6,
+        0
+      ],
+      "accepted": false
+    }
+  ]
+}

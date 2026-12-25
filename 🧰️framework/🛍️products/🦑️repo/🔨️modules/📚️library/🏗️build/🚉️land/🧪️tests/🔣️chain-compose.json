@@ -85,6 +85,51 @@
     {"id": "ok", "after": [], "files": {"lib/m.txt": {"base": null, "content": "m\n"}}}
    ],
    "expect": {"status": {"ok": "landed", "x": "order", "y": "order"}, "landed": ["ok"], "files": {"lib/a.txt": "a0\n", "lib/z.txt": "z0\n"}}
+  },
+  {
+   "name": "rebase merges links built on the live file onto the output of their predecessors",
+   "rebase": true,
+   "live": {"lib/a.txt": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "one\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "line 1\nline 2\nline 3\nline 4\nfive\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}},
+    {"id": "c3", "after": ["c2"], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nten\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "landed", "c3": "landed"}, "landed": ["c1", "c2", "c3"], "files": {"lib/a.txt": "one\nline 2\nline 3\nline 4\nfive\nline 6\nline 7\nline 8\nline 9\nten\n"}}
+  },
+  {
+   "name": "without rebase the same link is stale",
+   "live": {"lib/a.txt": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "one\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "line 1\nline 2\nline 3\nline 4\nfive\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "stale"}, "landed": ["c1"], "files": {"lib/a.txt": "one\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}
+  },
+  {
+   "name": "a rebase that conflicts with the predecessor is refused with its followers",
+   "rebase": true,
+   "live": {"lib/a.txt": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "one\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "uno\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}},
+    {"id": "c3", "after": ["c2"], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nten\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "stale", "c3": "dependency"}, "landed": ["c1"], "files": {"lib/a.txt": "one\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}
+  },
+  {
+   "name": "a link never merges onto a file its predecessor deletes",
+   "rebase": true,
+   "live": {"lib/a.txt": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": null}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n", "content": "line 1\nline 2\nline 3\nline 4\nfive\nline 6\nline 7\nline 8\nline 9\nline 10\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "stale"}, "landed": ["c1"], "files": {"lib/a.txt": null}}
   }
  ]
 }

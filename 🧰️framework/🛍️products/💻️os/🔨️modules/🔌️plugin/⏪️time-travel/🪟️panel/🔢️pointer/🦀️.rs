@@ -362,6 +362,17 @@ pub fn time_travel_coerce(input: &ActionArgDef, element: bool, value: &DslValue)
     }
 }
 
+/// 🧷️ The value a schemaless input takes for `coerced`: text typed over a number or a switch is read as that kind (none when it
+/// is not one), so editing a value never silently turns it into text; every other input takes `coerced` as it is.
+#[doc(hidden)]
+pub fn time_travel_keep_kind(input: &ActionArgDef, current: Option<&DslValue>, coerced: DslValue) -> Option<DslValue> {
+    match (&input.schema, current, coerced.as_str()) {
+        (ArgSchema::Any, Some(current), Some(text)) if current.as_bool().is_some() => text.trim().parse().ok().map(DslValue::Bool),
+        (ArgSchema::Any, Some(current), Some(_)) if current.as_str().is_none() && current.as_f64().is_some() => time_travel_number(&coerced, false),
+        _ => Some(coerced),
+    }
+}
+
 /// 🎨️ The sRGB components (`0..=1`) of a colour text by the UI contract's colour law ([`parse_ui_color_hex`]): three
 /// for a text without alpha (the draft keeps the stored alpha), four for one with it.
 #[doc(hidden)]

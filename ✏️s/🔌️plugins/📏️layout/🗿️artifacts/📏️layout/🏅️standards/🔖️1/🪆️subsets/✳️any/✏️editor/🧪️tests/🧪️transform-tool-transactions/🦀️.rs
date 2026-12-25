@@ -235,12 +235,24 @@ async fn painted(app: &mut LayoutApp, id: &str) -> (f64, f64) {
     (to[0].as_f64().expect("x"), to[1].as_f64().expect("y"))
 }
 
+/// 🧲️ Switches the Blueprint window's snapping, which every document starts with.
+async fn set_snapping(app: &mut LayoutApp, enabled: bool) {
+    run(app, LayoutCommand::SetWindowOption(semio_s_artifact_layout_layout_editor_commands::set_window_option::SetWindowOption { surface_id: None, option: semio_s_artifact_layout_layout_editor_commands::set_window_option::SNAPPING.into(), enabled })).await;
+}
+
+/// 📐️ A fixture app whose drags land exactly where the pointer put them.
+async fn unsnapped_app() -> LayoutApp {
+    let mut app = layout_app_with_registry().await;
+    set_snapping(&mut app, false).await;
+    app
+}
+
 fn stream(dx: f64, dy: f64) -> LayoutCommand {
-    LayoutCommand::StreamTranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy, phase: Some("stream".into()), reason: None })
+    LayoutCommand::StreamTranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy, phase: Some("stream".into()), reason: None, free: false })
 }
 
 fn phase(phase: &str, reason: Option<&str>) -> LayoutCommand {
-    let payload = semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 0.0, dy: 0.0, phase: Some(phase.into()), reason: reason.map(str::to_string) };
+    let payload = semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 0.0, dy: 0.0, phase: Some(phase.into()), reason: reason.map(str::to_string), free: false };
     if phase == "abort" { LayoutCommand::AbortTransform(payload) } else { LayoutCommand::TranslateSelection(payload) }
 }
 
@@ -263,7 +275,7 @@ async fn assert_zero_trace(app: &mut LayoutApp, result: &InvocationResult, befor
 /// leaf's, in English and German; one undo takes the whole gesture back.
 #[semio_framework_async_macros::async_test]
 async fn one_gumball_drag_is_one_edit_one_row_and_one_transaction() {
-    let mut app = layout_app_with_registry().await;
+    let mut app = unsnapped_app().await;
     let before = origin(&app, "frame-1");
     for tick in 1..=3 {
         let result = run(&mut app, stream(10.0 * f64::from(tick), -2.0 * f64::from(tick))).await;
@@ -271,7 +283,7 @@ async fn one_gumball_drag_is_one_edit_one_row_and_one_transaction() {
         assert_eq!(origin(&app, "frame-1"), before, "tick {tick} never moves the document");
         assert_eq!(painted(&mut app, "frame-1").await, (before.0 + 10.0 * f64::from(tick), before.1 - 2.0 * f64::from(tick)), "tick {tick} is previewed in the window");
     }
-    let result = run(&mut app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 30.0, dy: -6.0, phase: Some("commit".into()), reason: None })).await;
+    let result = run(&mut app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 30.0, dy: -6.0, phase: Some("commit".into()), reason: None, free: false })).await;
     let rows = edit_rows(&result);
     assert_eq!(rows.len(), 1, "one gesture, one history row: {rows:?}");
     let transaction = rows[0].transaction.as_ref().expect("the row is keyed by its tool transaction");
@@ -290,7 +302,7 @@ async fn one_gumball_drag_is_one_edit_one_row_and_one_transaction() {
 /// (`hostEvent` blur, lost capture, closing window) — and a late commit finds nothing.
 #[semio_framework_async_macros::async_test]
 async fn a_cancelled_gesture_leaves_zero_trace() {
-    let mut app = layout_app_with_registry().await;
+    let mut app = unsnapped_app().await;
     let before = origin(&app, "frame-1");
     run(&mut app, stream(12.0, 0.0)).await;
     assert_eq!(painted(&mut app, "frame-1").await, (before.0 + 12.0, before.1), "the gesture is open");
@@ -316,7 +328,7 @@ async fn two_gestures_are_two_transactions() {
     let mut ids = Vec::new();
     for dx in [5.0, 8.0] {
         run(&mut app, stream(dx, 0.0)).await;
-        let rows = edit_rows(&run(&mut app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy: 0.0, phase: Some("commit".into()), reason: None })).await);
+        let rows = edit_rows(&run(&mut app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy: 0.0, phase: Some("commit".into()), reason: None, free: false })).await);
         assert_eq!(rows.len(), 1, "each gesture is one row: {rows:?}");
         ids.push(rows[0].transaction.clone().expect("a tool transaction").id);
     }
@@ -360,12 +372,12 @@ async fn one_shot_turns_and_scalings_are_one_transaction_each() {
 #[semio_framework_async_macros::async_test]
 async fn a_card_frame_moves_scales_turns_and_undoes() {
     use semio_s_artifact_layout_layout_editor_commands::gumball::{RotateSelection, ScaleSelection, TranslateSelection};
-    let mut app = layout_app_with_registry().await;
+    let mut app = unsnapped_app().await;
     run(&mut app, LayoutCommand::AddFrame(semio_s_artifact_layout_layout_editor_commands::add_frame::AddFrame { kind: "card-image".into(), x: Some(60.0), y: Some(80.0), page_id: None })).await;
     let card = |app: &LayoutApp| app.0.snapshot().expect("projection").pages[0].frames.iter().find(|frame| matches!(frame, Frame::Card { .. })).cloned().expect("card frame");
     let placed = card(&app);
     let ids = vec![placed.id().to_string()];
-    let drag = |phase: &str| TranslateSelection { ids: ids.clone(), dx: 30.0, dy: -6.0, phase: Some(phase.into()), reason: None };
+    let drag = |phase: &str| TranslateSelection { ids: ids.clone(), dx: 30.0, dy: -6.0, phase: Some(phase.into()), reason: None, free: false };
     let streamed = run(&mut app, LayoutCommand::StreamTranslateSelection(drag("stream"))).await;
     assert!(edit_rows(&streamed).is_empty());
     assert_eq!(card(&app), placed, "a streamed tick never moves the document");
@@ -388,9 +400,9 @@ async fn a_card_frame_moves_scales_turns_and_undoes() {
 /// both frames moved by the net offset, and one undo restores both.
 #[semio_framework_async_macros::async_test]
 async fn a_streamed_drag_of_two_frames_is_one_transaction() {
-    let mut app = layout_app_with_registry().await;
+    let mut app = unsnapped_app().await;
     let before = (origin(&app, "frame-1"), origin(&app, "frame-text-1"));
-    let tick = |dx: f64, phase: &str| { let payload = semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into(), "frame-text-1".into()], dx, dy: 1.0, phase: Some(phase.into()), reason: None }; if phase == "stream" { LayoutCommand::StreamTranslateSelection(payload) } else { LayoutCommand::TranslateSelection(payload) } };
+    let tick = |dx: f64, phase: &str| { let payload = semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into(), "frame-text-1".into()], dx, dy: 1.0, phase: Some(phase.into()), reason: None, free: false }; if phase == "stream" { LayoutCommand::StreamTranslateSelection(payload) } else { LayoutCommand::TranslateSelection(payload) } };
     run(&mut app, tick(4.0, "stream")).await;
     run(&mut app, tick(8.0, "stream")).await;
     let rows = edit_rows(&run(&mut app, tick(10.0, "commit")).await);
@@ -421,7 +433,7 @@ async fn a_document_moved_under_an_open_gesture_aborts_it() {
 #[semio_framework_async_macros::async_test]
 async fn mounted_original_follower_settles_and_closes_on_the_same_cancelled_source() {
     let row: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-    let mut app = layout_app_with_registry().await;
+    let mut app = unsnapped_app().await;
     let before = origin(&app, "frame-1");
     let dx = row["tick"][0].as_f64().unwrap();
     let dy = row["tick"][1].as_f64().unwrap();
@@ -506,6 +518,29 @@ async fn host_gumball_gestures_commit_one_row_and_one_undo_restores() {
     }
 }
 
+/// 🧲️ The snapping corpus (`🧲️snapping.json`) through the real args bridge: a drag snaps only within the threshold and only
+/// along the axes it moves, and neither the window setting nor the snap-off modifier leaves any pull.
+#[semio_framework_async_macros::async_test]
+async fn a_gumball_drag_snaps_only_within_its_threshold_and_never_while_snapping_is_off() {
+    let corpus: Value = serde_json::from_str(include_str!("🧲️snapping.json")).expect("snapping corpus");
+    let id = corpus["frame"].as_str().expect("frame");
+    for case in corpus["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let mut app = layout_app_with_registry().await;
+        set_snapping(&mut app, case["snapping"].as_bool().expect("snapping")).await;
+        let before = origin(&app, id);
+        for (action, phase) in [("streamTranslateSelection", "stream"), ("translateSelection", "commit")] {
+            let mut args = case["args"].clone();
+            args["ids"] = serde_json::json!([id]);
+            args["phase"] = Value::from(phase);
+            let command = LayoutPlayApp::command_from_action(action, &mut Some(DslValue::from(&args)), &mut None).unwrap_or_else(|error| panic!("{name}: {}", error.message));
+            run(&mut app, command).await;
+        }
+        assert_eq!(origin(&app, id), (before.0 + case["moved"][0].as_f64().expect("x"), before.1 + case["moved"][1].as_f64().expect("y")), "{name}");
+        app.close_fixture();
+    }
+}
+
 //#endregion 🌊️Gestures
 
 //#region ⏪️TimeTravel
@@ -549,7 +584,7 @@ async fn document_rows(app: &mut LayoutApp) -> Vec<HistoryEntry> {
 /// ✋️ One gumball drag of `frame-1` by `(dx, 0)`, streamed and committed — one row.
 async fn gumball_drag(app: &mut LayoutApp, dx: f64) {
     run(app, stream(dx, 0.0)).await;
-    assert_eq!(edit_rows(&run(app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy: 0.0, phase: Some("commit".into()), reason: None })).await).len(), 1, "the drag is one row");
+    assert_eq!(edit_rows(&run(app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy: 0.0, phase: Some("commit".into()), reason: None, free: false })).await).len(), 1, "the drag is one row");
 }
 
 /// 🧮️ The fresh fold of a log of frame-selection leaves on the demo document.

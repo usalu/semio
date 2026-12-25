@@ -1,0 +1,44 @@
+{
+  "armed": [
+    {
+      "stored": "transform",
+      "shell": null,
+      "active": "transform"
+    },
+    {
+      "stored": "measure",
+      "shell": null,
+      "active": "measure"
+    },
+    {
+      "stored": "measure",
+      "shell": "transform",
+      "active": "transform"
+    },
+    {
+      "stored": "transform",
+      "shell": "measure",
+      "active": "measure"
+    },
+    {
+      "stored": "transform",
+      "shell": "pin",
+      "active": "pin"
+    },
+    {
+      "stored": "measure",
+      "shell": "nest",
+      "active": "transform"
+    },
+    {
+      "stored": "measure",
+      "shell": "add-part",
+      "active": "add-part"
+    },
+    {
+      "stored": "transform",
+      "shell": "add-stock",
+      "active": "add-stock"
+    }
+  ]
+}

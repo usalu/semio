@@ -1,0 +1,37 @@
+{
+  "_comment": "🏷️ Language-agnostic vectors of the point overlay layout. Pins (radius 8 px, caption gap 6 px) are given in screen px of an 800x600 viewport at camera zoom 4096, in document order.",
+  "cases": [
+    {
+      "name": "markers closer than one diameter merge into the first of them",
+      "pins": [["a", 400, 300], ["b", 406, 302], ["c", 412, 300], ["d", 500, 300]],
+      "markers": [["a", "b", "c"], ["d"]]
+    },
+    {
+      "name": "a selected marker is never swallowed",
+      "pins": [["a", 400, 300], ["b", 406, 302], ["c", 412, 300]],
+      "selected": ["b"],
+      "markers": [["a", "c"], ["b"]]
+    },
+    {
+      "name": "a hovered marker is never swallowed",
+      "pins": [["a", 400, 300], ["b", 406, 302]],
+      "hovered": "b",
+      "markers": [["a"], ["b"]]
+    },
+    {
+      "name": "a caption moves to the side free of the other marker",
+      "pins": [["p1", 300, 300], ["p2", 330, 300]],
+      "captions": { "p1": "left", "p2": "right" }
+    },
+    {
+      "name": "a caption with all four sides taken hides",
+      "pins": [["middle", 400, 300], ["north", 400, 280], ["south", 400, 320], ["east", 420, 300], ["west", 380, 300]],
+      "captions": { "middle": "hidden" }
+    },
+    {
+      "name": "of two captions competing for one side the first of the document wins",
+      "pins": [["first", 400, 300], ["second", 400, 320]],
+      "captions": { "first": "right", "second": "right" }
+    }
+  ]
+}

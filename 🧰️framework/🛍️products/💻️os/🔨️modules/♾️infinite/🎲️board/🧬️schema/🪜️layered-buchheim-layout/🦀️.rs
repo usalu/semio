@@ -160,9 +160,47 @@ pub(super) fn layered_buchheim_third_walk(nodes: &mut [LayeredBuchheimNode], v: 
     Ok(())
 }
 
+/// 🌀️ The wires left after taking out those that close a loop, found depth first in wire order.
+fn loop_free(directed: &[(String, String)]) -> Vec<(String, String)> {
+    let mut outgoing: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (index, (source, _)) in directed.iter().enumerate() {
+        outgoing.entry(source.as_str()).or_default().push(index);
+    }
+    let mut settled: HashMap<&str, bool> = HashMap::new();
+    let mut closing: HashSet<usize> = HashSet::new();
+    for (start, _) in directed {
+        if settled.contains_key(start.as_str()) {
+            continue;
+        }
+        settled.insert(start, false);
+        let mut path = vec![(start.as_str(), 0)];
+        while let Some((node, next)) = path.last_mut() {
+            let Some(&index) = outgoing.get(*node).and_then(|wires| wires.get(*next)) else {
+                settled.insert(*node, true);
+                path.pop();
+                continue;
+            };
+            *next += 1;
+            let target = directed[index].1.as_str();
+            match settled.get(target) {
+                Some(true) => {}
+                Some(false) => {
+                    closing.insert(index);
+                }
+                None => {
+                    settled.insert(target, false);
+                    path.push((target, 0));
+                }
+            }
+        }
+    }
+    directed.iter().enumerate().filter(|(index, _)| !closing.contains(index)).map(|(_, wire)| wire.clone()).collect()
+}
+
 /// 🌲️ Returns positions before a typed snapshot owner commits any changed coordinates.
 pub fn layered_positions(node_ids:&HashSet<String>,directed:&[(String,String)],opts:&DagLayoutOptions,control:&mut LayoutControl<'_>)->Result<HashMap<String,(f64,f64)>,LayoutError>{
  control.advance(node_ids.len() as u64 +directed.len() as u64)?;if node_ids.is_empty(){return Ok(HashMap::new());}
+    let directed = &loop_free(directed)[..];
     let mut incoming: HashMap<String, u32> = HashMap::new();
     for id in node_ids {
         incoming.insert(id.clone(), 0);

@@ -231,15 +231,14 @@ mod snapshot_content_laws {
     fn member_digests_follow_fixture_and_each_change_is_visible() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("snapshot-composition-cases.json")).unwrap();
         let pack: Vec<u8> = serde_json::from_value(fixture["pack"].clone()).unwrap();
-        let spr: Vec<u8> = serde_json::from_value(fixture["spr"].clone()).unwrap();
         let artifact_id = fixture["artifactId"].as_str().unwrap();
         let mut seen = std::collections::BTreeSet::new();
         for case in fixture["cases"].as_array().unwrap() {
             let children: Vec<(String, Vec<u8>)> = serde_json::from_value(case["children"].clone()).unwrap();
-            let stamp = composition_content_stamp(artifact_id, &pack, &spr, &children, || false).unwrap();
+            let stamp = composition_content_stamp(artifact_id, &pack, &children, || false).unwrap();
             assert_eq!(stamp.content_sha256, case["digest"].as_str().unwrap(), "{}", case["name"]);
             if children.is_empty() {
-                assert_eq!(Some(&stamp), snapshot_content_stamp(artifact_id, &pack, &spr, || false).as_ref());
+                assert_eq!(Some(&stamp), snapshot_content_stamp(artifact_id, &pack, || false).as_ref());
             }
             assert!(seen.insert(stamp.content_sha256), "{}", case["name"]);
         }
@@ -250,14 +249,13 @@ mod snapshot_content_laws {
         let rows: serde_json::Value = serde_json::from_str(include_str!("snapshot-content-cases.json")).unwrap();
         for row in rows.as_array().unwrap() {
             let pack: Vec<u8> = serde_json::from_value(row["pack"].clone()).unwrap();
-            let spr: Vec<u8> = serde_json::from_value(row["spr"].clone()).unwrap();
-            let stamp = snapshot_content_stamp(row["artifactId"].as_str().unwrap(), &pack, &spr, || false).unwrap();
+            let stamp = snapshot_content_stamp(row["artifactId"].as_str().unwrap(), &pack, || false).unwrap();
             assert_eq!(stamp.content_sha256, row["digest"].as_str().unwrap());
-            assert!(snapshot_content_stamp("doc", &pack, &spr, || true).is_none());
+            assert!(snapshot_content_stamp("doc", &pack, || true).is_none());
         }
         let mut checkpoints = 0;
         let pack = vec![1; 2 * 65536];
-        assert!(snapshot_content_stamp("doc", &pack, &[], || { checkpoints += 1; checkpoints == 3 }).is_none());
+        assert!(snapshot_content_stamp("doc", &pack, || { checkpoints += 1; checkpoints == 3 }).is_none());
         assert_eq!(checkpoints, 3);
     }
 }

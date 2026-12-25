@@ -1,0 +1,45 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "AnswerFile",
+ "type": "object",
+ "required": [
+  "schema",
+  "responses"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "forms.answers"
+  },
+  "responses": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "submittedAt",
+     "definitionVersion",
+     "answers"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "submittedAt": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "definitionVersion": {
+      "type": "string",
+      "minLength": 1
+     },
+     "answers": {
+      "type": "array"
+     }
+    }
+   }
+  }
+ }
+}

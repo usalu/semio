@@ -1,0 +1,636 @@
+{
+ "cases": [
+  {
+   "name": "floating head on a warm day",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 1.0,
+   "defrost_fraction": 0.0,
+   "outdoor_c": 28.0,
+   "condensing_temperature_c": 36.30439169107021,
+   "served_w": 40000.0,
+   "compressor_w": 18130.741837491514,
+   "fan_w": 1500.0,
+   "defrost_w": 0.0,
+   "rejected_w": 58130.741837491514,
+   "unmet_w": 0.0
+  },
+  {
+   "name": "head pressure floor with cycling fans",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5,
+   "defrost_fraction": 0.25,
+   "outdoor_c": 0.0,
+   "condensing_temperature_c": 25.0,
+   "served_w": 20000.0,
+   "compressor_w": 6925.7323000131355,
+   "fan_w": 230.79199114296975,
+   "defrost_w": 750.0,
+   "rejected_w": 26925.732300013136,
+   "unmet_w": 0.0
+  },
+  {
+   "name": "capacity short of the load",
+   "plant": {
+    "design_load_w": 60000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 1,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 1.0,
+   "defrost_fraction": 0.0,
+   "outdoor_c": 30.0,
+   "condensing_temperature_c": 34.45262420444415,
+   "served_w": 21739.421847712605,
+   "compressor_w": 9428.947583396408,
+   "fan_w": 1499.9999999999989,
+   "defrost_w": 0.0,
+   "rejected_w": 31168.369431109015,
+   "unmet_w": 38260.578152287395
+  },
+  {
+   "name": "no load",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.0,
+   "defrost_fraction": 1.0,
+   "outdoor_c": 10.0,
+   "served_w": 0.0,
+   "compressor_w": 0.0,
+   "fan_w": 0.0,
+   "defrost_w": 3000.0,
+   "rejected_w": 0.0,
+   "condensing_temperature_c": 25.0,
+   "unmet_w": 0.0
+  },
+  {
+   "name": "condenser cannot reject",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 1.0,
+   "defrost_fraction": 0.0,
+   "outdoor_c": 52.0,
+   "served_w": 0.0,
+   "compressor_w": 0.0,
+   "fan_w": 0.0,
+   "defrost_w": 0.0,
+   "rejected_w": 0.0,
+   "condensing_temperature_c": 55.0,
+   "unmet_w": 40000.0
+  }
+ ],
+ "refusals": [
+  {
+   "code": "refrigeration-load",
+   "plant": {
+    "design_load_w": -1.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-evaporating",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": 30.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-compressors",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 0,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-curve",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-condenser",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 0.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-temperature-difference",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 0.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-fan",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": -1.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-condensing-range",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 20.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-defrost",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": -1.0
+   },
+   "load_fraction": 0.5
+  },
+  {
+   "code": "refrigeration-fraction",
+   "plant": {
+    "design_load_w": 40000.0,
+    "evaporating_temperature_c": -10.0,
+    "compressor_count": 2,
+    "capacity_coefficients": [
+     42000.0,
+     1500.0,
+     -300.0,
+     18.0,
+     -12.0,
+     -0.8,
+     0.05,
+     -0.04,
+     -0.02,
+     0.001
+    ],
+    "power_coefficients": [
+     5200.0,
+     -20.0,
+     130.0,
+     -0.9,
+     2.1,
+     0.4,
+     -0.004,
+     0.006,
+     0.008,
+     -0.001
+    ],
+    "condenser_rated_rejection_w": 70000.0,
+    "condenser_rated_temperature_difference_k": 10.0,
+    "condenser_fan_power_w": 1500.0,
+    "minimum_condensing_temperature_c": 25.0,
+    "maximum_condensing_temperature_c": 55.0,
+    "defrost_power_w": 3000.0
+   },
+   "load_fraction": 1.5
+  }
+ ]
+}

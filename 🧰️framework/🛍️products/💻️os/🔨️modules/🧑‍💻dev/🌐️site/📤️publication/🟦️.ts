@@ -7,6 +7,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
 import { PACKED_SITE_POLICY_V1, packStaticSite } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
+import { PACKAGE_ASSET_ROUTE, packageAssetUrl, readPackageAssetDeclarations } from "../../../../../../🔨️modules/🎠️kernel/📦️package-assets/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { renderEditorPageV1, renderStartPageV1, SITE_ICON_PATH, sitePicturePath, type PlaygroundSiteV1 } from "../📄️pages/🟦️.ts";
 
@@ -100,6 +101,25 @@ async function stageBuild(buildOutput: string, signal?: AbortSignal): Promise<st
   return stage;
 }
 
+/** 📦️ Adds every file asset the built plugins declare to the staged site at the address their pages fetch it from, with the declared bytes.
+ * @see ../../../../../../🔨️modules/🎠️kernel/📦️package-assets/🟦️.ts */
+async function stagePackageAssets(stage: string, root: string, signal?: AbortSignal): Promise<void> {
+  for (const { path } of await listBuildOutputV1(stage)) {
+    if (!/^🔌️plugin-modules\/[^/]+\/🔣️\.json$/u.test(path)) continue;
+    for (const { name, sizeBytes, sha256 } of readPackageAssetDeclarations(JSON.parse(await readFile(join(stage, path), "utf8")))) {
+      signal?.throwIfAborted();
+      if (packageAssetUrl(name, "https://site.invalid/") === undefined) continue;
+      const bytes = await existing(resolve(root), sitePath(name));
+      if (!bytes) throw new Error(`Missing package asset ${name}, declared by ${path}`);
+      if (bytes.length !== sizeBytes || hash(bytes) !== sha256) throw new Error(`Package asset ${name} differs from its declaration in ${path}`);
+      const target = join(stage, PACKAGE_ASSET_ROUTE.slice(1), name);
+      await rm(target, { force: true });
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, bytes);
+    }
+  }
+}
+
 function hash(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -155,7 +175,7 @@ async function writeAtomic(path: string, write: (temporary: string) => Promise<v
 const manifestText = (files: readonly ManifestEntry[]): string =>
   JSON.stringify({ version: 1, files: [...files].sort((left, right) => (left.path < right.path ? -1 : 1)).map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })) }, null, 1) + "\n";
 
-type SiteRequestV1 = Readonly<{ buildOutput: string; siteRoot: string; site: PlaygroundSiteV1; destination: string; dryRun?: boolean; pack?: SitePackingV1; limits?: SiteLimitsV1; signal?: AbortSignal; progress?: (path: string, completed: number, total: number) => void }>;
+type SiteRequestV1 = Readonly<{ buildOutput: string; siteRoot: string; site: PlaygroundSiteV1; destination: string; assetRoot?: string; dryRun?: boolean; pack?: SitePackingV1; limits?: SiteLimitsV1; signal?: AbortSignal; progress?: (path: string, completed: number, total: number) => void }>;
 
 export async function publishSiteV1(request: SiteRequestV1): Promise<SitePublicationReportV1> {
   const { site, signal } = request;
@@ -166,6 +186,7 @@ export async function publishSiteV1(request: SiteRequestV1): Promise<SitePublica
   if (contains(buildOutput, destination) || contains(destination, buildOutput)) throw new Error("The destination and the build output must not contain each other");
   const stage = await stageBuild(buildOutput, signal);
   try {
+    if (request.assetRoot !== undefined) await stagePackageAssets(stage, request.assetRoot, signal);
     const built = await (request.pack ?? packSiteV1)(stage, signal);
     return await writeSite(request, limits, stage, built, destination);
   } finally { await rm(stage, { recursive: true, force: true }); }
@@ -197,11 +218,12 @@ async function writeSite(request: SiteRequestV1, limits: SiteLimitsV1, stage: st
   const packedBytes = packed.reduce((sum, file) => sum + file.encodedBytes, 0);
   const page = { fontPath, firstOpeningBytes: await firstDownloadBytesV1(stage, built, packedBytes) };
   await generated(".nojekyll", Buffer.alloc(0));
-  await generated("index.html", Buffer.from(renderStartPageV1(site, page)));
+  const only = site.editors.length === 1 ? site.editors[0]! : undefined;
+  await generated("index.html", Buffer.from(only ? renderEditorPageV1(shell, site, only.variant, page) : renderStartPageV1(site, page)));
   await generated("404.html", Buffer.from(renderStartPageV1(site, { ...page, notFound: true })));
   await picture(SITE_ICON_PATH, site.icon);
   for (const editor of site.editors) {
-    await generated(`${editor.variant}/index.html`, Buffer.from(renderEditorPageV1(shell, site, editor.variant, page)));
+    if (!only) await generated(`${editor.variant}/index.html`, Buffer.from(renderEditorPageV1(shell, site, editor.variant, page)));
     await picture(sitePicturePath(editor.variant), editor.picture);
   }
 

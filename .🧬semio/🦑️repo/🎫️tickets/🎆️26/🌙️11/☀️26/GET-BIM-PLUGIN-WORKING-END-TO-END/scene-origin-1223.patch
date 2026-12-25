@@ -1,0 +1,787 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs"
+index 3f2d0f7..3f81ab4 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs"
+@@ -137,6 +137,10 @@ pub fn overlay(snapshot: &ModelSnapshot, inference: &ModelInference, config: &Bi
+     if parts.is_empty() {
+         return None;
+     }
++    let origin = semio_s_artifact_bim_model_tests_5::render::world::origin::scene_origin(snapshot);
++    for part in &mut parts {
++        part.placement = semio_s_artifact_bim_model_tests_5::render::world::origin::placed(origin, part.placement, [0.0; 3]);
++    }
+     let groups = semio_s_artifact_bim_model_modify::render::envelope::by_placement(&parts);
+     let mut overlay = Overlay::default();
+     for (index, (placement, members)) in groups.iter().enumerate() {
+@@ -147,7 +151,8 @@ pub fn overlay(snapshot: &ModelSnapshot, inference: &ModelInference, config: &Bi
+             overlay.scalar_field = Some(field);
+         }
+         overlay.meshes.push(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("data".to_string(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(mesh)))]));
+-        overlay.instances.push(instance(&id, *placement, mode));
++        let anchor = semio_s_artifact_bim_model_modify::render::envelope::anchor_of(members);
++        overlay.instances.push(instance(&id, semio_s_artifact_bim_model_tests_5::render::world::origin::placed(Default::default(), *placement, anchor), mode));
+     }
+     let markers: Vec<World3dAnnotation> = parts.iter().take(WORLD3D_ANNOTATIONS_MAX).map(marker).collect();
+     overlay.annotations = Some(World3dAnnotationLayer::new(markers).titled(legend(mode)));
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs"
+index 1449b06..e9a7057 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs"
+@@ -20,6 +20,7 @@ use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Preview, Shape};
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
++use semio_s_artifact_bim_model_tests_5::render::world::origin::{anchor_of, placed, scene_origin};
+ use semio_s_artifact_bim_model_tests_5::render::world::{content_entry, meshes_json, overview_orbit, world_bounds, SolidCache};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::ElementSolid;
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::ViewPhase;
+@@ -119,7 +120,7 @@ fn array(values: &[f64]) -> DslValue {
+ 
+ /// 🧭️ The instance of one solid: its storey placement as translation plus a rotation about +Z, the element id both as instance and as interaction id. It carries no selection or hover flag: the hosts paint both from the selection lane, so this lane moves only with the geometry.
+ fn instance_entry(id: &str, snapshot: &ModelSnapshot, solid: &ElementSolid) -> DslValue {
+-    let placement = solid.placement;
++    let placement = placed(scene_origin(snapshot), solid.placement, anchor_of(solid));
+     let (sin, cos) = (placement.rotation * 0.5).sin_cos();
+     let holder = kind_holding(snapshot, id);
+     let name = holder.and_then(|row| (row.name)(snapshot, id)).unwrap_or_else(|| id.to_string());
+@@ -149,7 +150,7 @@ pub fn looks_at(camera: &store::Viewport3dOrbit, solids: &[(&String, &ElementSol
+ }
+ 
+ /// ✂️ The section plane of the window: it removes everything beyond `offset` on `axis`, capped so the cut reads solid.
+-pub fn section_options(config: &config::BimWorldWindowConfig) -> Option<semio_plugin::World3dModellingOptions> {
++pub fn section_options(config: &config::BimWorldWindowConfig, origin_of_scene: semio_plugin::World3dOrigin) -> Option<semio_plugin::World3dModellingOptions> {
+     if !config.section_enabled {
+         return None;
+     }
+@@ -158,7 +159,7 @@ pub fn section_options(config: &config::BimWorldWindowConfig) -> Option<semio_pl
+         "y" => ([0.0, config.section_offset, 0.0], [0.0, 1.0, 0.0]),
+         _ => ([0.0, 0.0, config.section_offset], [0.0, 0.0, 1.0]),
+     };
+-    Some(semio_plugin::World3dModellingOptions { section: Some(semio_plugin::World3dSection::new(origin, normal).capped(semio_plugin::World3dTone::Neutral)), ..Default::default() })
++    Some(semio_plugin::World3dModellingOptions { section: Some(semio_plugin::World3dSection::new(origin_of_scene.to_scene(origin), normal).capped(semio_plugin::World3dTone::Neutral)), ..Default::default() })
+ }
+ 
+ /// 🫧️ How far above the storey floor the marks of a gesture float in the 3D window, in metres.
+@@ -177,12 +178,13 @@ fn point_entry(at: [f64; 3]) -> DslValue {
+ pub fn preview_items(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, preview: &Preview) -> Vec<DslValue> {
+     let storey = world_storey(snapshot, &config.isolated_storey);
+     let z = inference.storey_levels.get(&storey).map_or(0.0, |level| level.elevation) + PREVIEW_LIFT;
+-    let lift = |at: [f64; 2]| [at[0], at[1], z];
++    let origin = scene_origin(snapshot);
++    let lift = |at: [f64; 2]| origin.to_scene([at[0], at[1], z]);
+     let mut items = Vec::new();
+     for mark in &preview.marks {
+         let corners = mark.corners();
+         match mark.shape {
+-            Shape::Path if !corners.is_empty() && mark.heights.len() == corners.len() => items.extend(corners.windows(2).zip(mark.heights.windows(2)).map(|(pair, heights)| segment_entry([pair[0][0], pair[0][1], heights[0]], [pair[1][0], pair[1][1], heights[1]]))),
++            Shape::Path if !corners.is_empty() && mark.heights.len() == corners.len() => items.extend(corners.windows(2).zip(mark.heights.windows(2)).map(|(pair, heights)| segment_entry(origin.to_scene([pair[0][0], pair[0][1], heights[0]]), origin.to_scene([pair[1][0], pair[1][1], heights[1]])))),
+             Shape::Path => {
+                 items.extend(corners.windows(2).map(|pair| segment_entry(lift(pair[0]), lift(pair[1]))));
+                 if let (true, Some(first), Some(last)) = (mark.closed && corners.len() > 2, corners.first(), corners.last()) {
+@@ -254,7 +256,7 @@ fn overlays_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &co
+     let mut overlays = envelope::Overlay::default();
+     if config.structural_overlay {
+         let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+-        let (meshes, instances) = semio_s_artifact_bim_model_modify::render::structure::overlay(inference, |id| inference.element_solids.get(id).is_some_and(|solid| visible(snapshot, id, solid, config, &shown)));
++        let (meshes, instances) = semio_s_artifact_bim_model_modify::render::structure::overlay(inference, scene_origin(snapshot).0, |id| inference.element_solids.get(id).is_some_and(|solid| visible(snapshot, id, solid, config, &shown)));
+         overlays.meshes.extend(meshes);
+         overlays.instances.extend(instances);
+     }
+@@ -274,7 +276,8 @@ fn framed_scene<'a>(snapshot: &ModelSnapshot, inference: &'a ModelInference, con
+     let mut instances: Vec<DslValue> = solids.iter().map(|(id, solid)| instance_entry(id, snapshot, solid)).collect();
+     instances.extend(overlays.instances.iter().cloned());
+     let camera = if config.framed { config.camera } else { framing_camera(&solids) };
+-    let camera_json = semio_plugin::world3d_camera_projection_json(camera.position, camera.target, camera.up, camera.zoom, &config.projection);
++    let origin = scene_origin(snapshot);
++    let camera_json = origin.stamp(semio_plugin::world3d_camera_projection_json(origin.to_scene(camera.position), origin.to_scene(camera.target), camera.up, camera.zoom, &config.projection));
+     let mut scene = semio_plugin::world3d_scene(
+         camera_json,
+         String::new(),
+@@ -286,9 +289,9 @@ fn framed_scene<'a>(snapshot: &ModelSnapshot, inference: &'a ModelInference, con
+     scene.domain_granularity_id = solids.first().and_then(|(id, _)| kind_holding(snapshot, id)).map(|row| row.kind.to_string());
+     let bounds = (!config.framed).then(|| world_bounds(solids.iter().map(|(_, solid)| *solid))).flatten();
+     let fit = [("enabled".to_string(), DslValue::Bool(!config.framed)), ("revision".to_string(), DslValue::float(f64::from(revision))), ("padding".to_string(), DslValue::float(1.25))];
+-    let extent = bounds.into_iter().flat_map(|(minimum, maximum)| [("boundsMin".to_string(), array(&minimum)), ("boundsMax".to_string(), array(&maximum))]);
++    let extent = bounds.into_iter().flat_map(|(minimum, maximum)| [("boundsMin".to_string(), array(&origin.to_scene(minimum))), ("boundsMax".to_string(), array(&origin.to_scene(maximum)))]);
+     scene.fit_json = Some(semio_framework_pack_json::to_json_string(&DslValue::object(fit.into_iter().chain(extent))));
+-    scene.modelling_options = section_options(config);
++    scene.modelling_options = section_options(config, origin);
+     scene.annotations = overlays.annotations.clone();
+     scene.scalar_field = overlays.scalar_field.clone();
+     let marks = preview_items(snapshot, inference, config, preview);
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index c0c3fc3..4757dcf 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\216\255\357\270\217modes/\342\234\217\357\270\217edit/\360\237\252\237\357\270\217windows/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -154,9 +154,9 @@ async fn isolating_or_hiding_a_storey_filters_the_instances() {
+ #[semio_framework_async_macros::async_test]
+ async fn the_section_plane_exists_only_while_enabled_and_follows_the_axis() {
+     let off = BimWorldWindowConfig::default();
+-    assert!(section_options(&off).is_none());
++    assert!(section_options(&off, Default::default()).is_none());
+     let on = BimWorldWindowConfig { section_enabled: true, section_axis: "x".into(), section_offset: 2.0, ..off };
+-    let section = section_options(&on).and_then(|options| options.section).expect("section plane");
++    let section = section_options(&on, Default::default()).and_then(|options| options.section).expect("section plane");
+     assert_eq!((section.origin, section.normal), ([2.0, 0.0, 0.0], [1.0, 0.0, 0.0]));
+ }
+ 
+diff --git "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..00a2762
+--- /dev/null
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,29 @@
++//! 📍️ The one place what the 3D window returns (pointer points, camera pose) is moved from its scene frame into world coordinates, before any command reads it.
++
++use super::BimCommand;
++use semio_plugin::World3dOrigin;
++
++/// 📥️ `command` with the positions of the 3D window in world coordinates; `None` when there is nothing to move.
++pub fn to_world(command: &BimCommand, origin: World3dOrigin) -> Option<BimCommand> {
++    if origin == World3dOrigin::default() {
++        return None;
++    }
++    let point = |position: &[f64]| position.iter().enumerate().map(|(axis, value)| value + origin.0.get(axis).copied().unwrap_or(0.0)).collect::<Vec<f64>>();
++    let mut moved = command.clone();
++    match &mut moved {
++        BimCommand::WorldPointerDown(payload) => payload.position = point(&payload.position),
++        BimCommand::WorldPointerMove(payload) => payload.position = point(&payload.position),
++        BimCommand::WorldPointerUp(payload) => payload.position = point(&payload.position),
++        BimCommand::SetCamera(payload) => {
++            let orbit = payload.camera3d.as_mut()?;
++            orbit.position = origin.to_world(orbit.position);
++            orbit.target = origin.to_world(orbit.target);
++        }
++        _ => return None,
++    }
++    Some(moved)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff --git "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..103de44
+--- /dev/null
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,21 @@
++use super::to_world;
++use crate::editor::bim::args_bridge::command_from_action;
++use crate::editor::bim::BimCommand;
++use semio_plugin::{DslValue, World3dOrigin};
++
++#[test]
++fn a_returned_point_and_camera_are_moved_by_the_scene_origin() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌍️world3d/📍️origin/🧪️tests/🧫️fixtures/🔣️.json")).expect("the fixture decodes");
++    let point: [f64; 3] = std::array::from_fn(|axis| fixture["pick"]["point"][axis].as_f64().expect("a number"));
++    let triple = |at: [f64; 3]| DslValue::Array(at.iter().map(|value| DslValue::float(*value)).collect());
++    let origin = World3dOrigin([2_600_000.0, 1_200_000.0, 0.0]);
++    let down = command_from_action("worldPointerDown", Some(&DslValue::object([("position".to_string(), triple(point))]))).expect("decodes");
++    let Some(BimCommand::WorldPointerDown(moved)) = to_world(&down, origin) else { panic!("the point moves") };
++    assert_eq!(moved.position, origin.to_world(point));
++    assert!(to_world(&down, World3dOrigin::default()).is_none());
++    let camera = DslValue::object([("position".to_string(), triple(point)), ("target".to_string(), triple([0.0; 3])), ("zoom".to_string(), DslValue::float(1.0))]);
++    let set = command_from_action("setCamera", Some(&DslValue::object([("camera".to_string(), camera)]))).expect("decodes");
++    let Some(BimCommand::SetCamera(moved)) = to_world(&set, origin) else { panic!("the camera moves") };
++    let orbit = moved.camera3d.expect("an orbit");
++    assert_eq!((orbit.position, orbit.target), (origin.to_world(point), origin.0));
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\246\200\357\270\217.rs"
+index 6d54648..4196e7f 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\246\200\357\270\217.rs"
+@@ -258,6 +258,9 @@ macro_rules! manifest_actions {
+ bim_command_table!(command_enum);
+ bim_command_table!(tool_roster);
+ 
++#[path = "📍️origin/🦀️.rs"]
++pub mod origin;
++
+ /// 👪️ What a command or the clipboard acts on, which is what the window highlights: the selection read through its groups, without what the window does not show when the model changes.
+ pub fn resolve_selection(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot, entered: &str, edits: bool) {
+     ctx.selected = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(snapshot, &ctx.selected, entered);
+@@ -285,6 +288,8 @@ pub fn hidden_elsewhere_refusal(window: String) -> Fault {
+ 
+ /// 👁️ Runs a command on what its window shows: a command that edits the model never sees a selected element the window does not show, refuses when only such elements were there to act on and says how many it left out otherwise.
+ pub fn dispatch_on_shown(command: &BimCommand, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    let moved = (ctx.window_kind == world::WINDOW_KIND_ID).then(|| origin::to_world(command, semio_s_artifact_bim_model_tests_5::render::world::origin::scene_origin(doc.snapshot))).flatten();
++    let command = moved.as_ref().unwrap_or(command);
+     let id = command.command_id();
+     let edits = BIM_PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == id && contract.lanes.iter().any(|lane| matches!(lane, ArtifactToolPublicationLane::Artifact)));
+     ctx.window_transient.entered_group.clone_from(&cfg.snapshot.entered_group);
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\221\201\357\270\217viewer/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\221\201\357\270\217viewer/\360\237\246\200\357\270\217.rs"
+index d5d5fb4..c921aa0 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\221\201\357\270\217viewer/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\221\201\357\270\217viewer/\360\237\246\200\357\270\217.rs"
+@@ -160,6 +160,17 @@ fn parsed<T: FromValue>(text: &str, what: &str) -> Result<T, Fault> {
+     T::from_value(value).map_err(|error| invalid(&format!("the {what} is malformed: {error}")))
+ }
+ 
++/// 📥️ The one place the pose the 3D window of the viewer returns is moved from its scene frame into world coordinates.
++fn camera_to_world(command: &BimViewCommand, view_state: Option<&ViewModel>, snapshot: &ModelSnapshot) -> Option<BimViewCommand> {
++    let BimViewCommand::SetCamera { camera } = command else { return None };
++    view_state.and_then(|view| window_kind(view).ok()).filter(|kind| *kind == semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID)?;
++    let origin = semio_s_artifact_bim_model_tests_5::render::world::origin::scene_origin(snapshot);
++    let mut orbit: store::Viewport3dOrbit = parsed(camera, "camera pose").ok()?;
++    orbit.position = origin.to_world(orbit.position);
++    orbit.target = origin.to_world(orbit.target);
++    Some(BimViewCommand::SetCamera { camera: semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&orbit)) })
++}
++
+ /// 🎥️ Turns one view command into the write of the addressed window's configuration, or into an explicit refusal. This is the whole behaviour of
+ /// the viewer's command channel and it can only ever produce a window-config mutation.
+ pub fn window_config_mutation(command: &BimViewCommand, view_state: &ViewModel, window_config: Option<&WindowConfigSnapshot>, selected: &[String]) -> Result<WindowConfigMutation, Fault> {
+@@ -285,7 +296,7 @@ fn bim_view_extent(_command: &BimViewCommand, _snapshot: &ModelSnapshot, _intera
+ #[allow(clippy::needless_pass_by_value)]
+ fn bim_view_reduce(
+     command: &BimViewCommand,
+-    _snapshot: &ModelSnapshot,
++    snapshot: &ModelSnapshot,
+     _config: &NoConfig,
+     _history: &HistoryView,
+     interaction: &protocol::InteractionState,
+@@ -294,7 +305,8 @@ fn bim_view_reduce(
+     _operation: &AppOperationContext,
+ ) -> Result<Emit<ModelMutation, NoConfigMutation, NoDraftMutation>, Fault> {
+     let selected = interaction.selection.get(ELEMENT_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+-    view_emit(command, context.and_then(|context| context.view_state.as_deref()), context.and_then(|context| context.window_config.as_ref()), selected)
++    let moved = camera_to_world(command, context.and_then(|context| context.view_state.as_deref()), snapshot);
++    view_emit(moved.as_ref().unwrap_or(command), context.and_then(|context| context.view_state.as_deref()), context.and_then(|context| context.window_config.as_ref()), selected)
+ }
+ 
+ struct BimViewCommandJobFactory {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs"
+index 28cf969..f507c59 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\214\241\357\270\217envelope/\360\237\246\200\357\270\217.rs"
+@@ -176,9 +176,16 @@ pub fn polygon_area(polygon: &[Vec3]) -> f64 {
+     (sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]).sqrt() / 2.0
+ }
+ 
++/// ⚓️ The plan point of the building frame [`mesh_of`] stores the vertices of `parts` relative to.
++pub fn anchor_of(parts: &[Part<'_>]) -> [f64; 3] {
++    let first = parts.first().and_then(|part| part.surface.polygon.first()).map_or([0.0; 3], |at| [at.x, at.y, 0.0]);
++    semio_plugin::World3dOrigin::around(first).0
++}
++
+ /// 🥽️ The mesh of the parts as a triangle soup: three vertices per triangle with the normal of the surface, the colour of the mode, and one face id per triangle that is the index of the part. A degenerate polygon is left out.
+ pub fn mesh_of(parts: &[Part<'_>], mode: Mode) -> MeshData {
+     let mut mesh = MeshData::default();
++    let anchor = anchor_of(parts);
+     for (index, part) in parts.iter().enumerate() {
+         let polygon = &part.surface.polygon;
+         let Some(normal) = normal_of(polygon) else { continue };
+@@ -187,7 +194,7 @@ pub fn mesh_of(parts: &[Part<'_>], mode: Mode) -> MeshData {
+         for triangle in triangles_of(polygon, normal) {
+             for corner in triangle {
+                 let at = &polygon[corner];
+-                mesh.positions.extend([(at.x - normal[0] * LIFT) as f32, (at.y - normal[1] * LIFT) as f32, (at.z - normal[2] * LIFT) as f32]);
++                mesh.positions.extend([(at.x - anchor[0] - normal[0] * LIFT) as f32, (at.y - anchor[1] - normal[1] * LIFT) as f32, (at.z - normal[2] * LIFT) as f32]);
+                 mesh.normals.extend(normal.map(|component| component as f32));
+                 mesh.colors.extend(colour);
+                 mesh.indices.push(mesh.indices.len() as u32);
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\246\264\357\270\217structure/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\246\264\357\270\217structure/\360\237\246\200\357\270\217.rs"
+index 88b06b2..b296414 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\246\264\357\270\217structure/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\246\264\357\270\217structure/\360\237\246\200\357\270\217.rs"
+@@ -15,9 +15,9 @@ fn stroke(a: Point3, b: Point3, radius: f64, color: [f32;4]) -> MeshData {
+     MeshData{positions,normals,colors,indices:vec![0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7],..MeshData::default()}
+ }
+ /// 👁️ Structural member lines, dashed rigid links, support tripods and force arrows; ids and labels remain visible to scene inspection.
+-pub fn overlay(inference:&ModelInference, visible:impl Fn(&str)->bool) -> (Vec<DslValue>,Vec<DslValue>) {
++pub fn overlay(inference:&ModelInference, origin:[f64;3], visible:impl Fn(&str)->bool) -> (Vec<DslValue>,Vec<DslValue>) {
+     let mut meshes=Vec::new();let mut instances=Vec::new();
+-    let mut add=|id:String,name:String,a:Point3,b:Point3,radius:f64,color:[f32;4]|{let mesh=stroke(a,b,radius,color);if mesh.indices.is_empty(){return;}meshes.push(DslValue::object([("id".into(),DslValue::String(id.clone())),("data".into(),semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(mesh)))]));instances.push(DslValue::object([("id".into(),DslValue::String(id.clone())),("mesh".into(),DslValue::String(id)),("name".into(),DslValue::String(name)),("position".into(),DslValue::Array(vec![DslValue::float(0.0);3]))]));};
++    let mut add=|id:String,name:String,a:Point3,b:Point3,radius:f64,color:[f32;4]|{let local=|p:Point3|Point3{x:p.x-origin[0],y:p.y-origin[1],z:p.z-origin[2]};let mesh=stroke(local(a),local(b),radius,color);if mesh.indices.is_empty(){return;}meshes.push(DslValue::object([("id".into(),DslValue::String(id.clone())),("data".into(),semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(mesh)))]));instances.push(DslValue::object([("id".into(),DslValue::String(id.clone())),("mesh".into(),DslValue::String(id)),("name".into(),DslValue::String(name)),("position".into(),DslValue::Array(vec![DslValue::float(0.0);3]))]));};
+     for(id,member)in &inference.analytical_members {if !visible(id){continue;}for(index,pair)in member.path.windows(2).enumerate(){add(format!("analysis/{id}/{index}"),id.clone(),pair[0],pair[1],0.015,[0.0,0.45,0.7,1.0]);}}
+     for(id,link)in &inference.structural_analysis.rigid_links {if !visible(&link.member)||!visible(&link.other){continue;}for index in 0..5 {let point=|t:f64|Point3{x:link.start.x+(link.end.x-link.start.x)*t,y:link.start.y+(link.end.y-link.start.y)*t,z:link.start.z+(link.end.z-link.start.z)*t};add(format!("rigid/{id}/{index}"),id.clone(),point(index as f64/5.0),point((index as f64+0.5)/5.0),0.01,[0.8,0.45,0.0,1.0]);}}
+     for(id,support)in &inference.structural_analysis.supports {if !visible(&support.authored.member){continue;}for(index,p)in support.points.iter().enumerate(){for leg in 0..3 {let angle=leg as f64*std::f64::consts::TAU/3.0;add(format!("support/{id}/{index}/{leg}"),support.authored.name.clone(),*p,Point3{x:p.x+0.2*angle.cos(),y:p.y+0.2*angle.sin(),z:p.z-0.25},0.025,[0.0,0.6,0.45,1.0]);}}}
+diff --git "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..ec45bbd
+--- /dev/null
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,34 @@
++//! 📍️ The frame of the 3D surfaces of a model: the scene origin, the anchor of each solid and the placement an instance is sent with. Model data stays in world coordinates.
++
++use semio_plugin::World3dOrigin;
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{ElementSolid, SolidPlacement};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++
++/// 🧭️ The scene origin of a model, from the authored data alone so a returned point needs no inference: around the first wall, column or slab in the world, else around the first building.
++pub fn scene_origin(snapshot: &ModelSnapshot) -> World3dOrigin {
++    let wall = || snapshot.walls.values().next().map(|wall| (&wall.storey, match &wall.axis { Axis::Line { start, .. } | Axis::Arc { start, .. } => (start.x, start.y) }));
++    let column = || snapshot.columns.values().next().map(|column| (&column.storey, (column.position.x, column.position.y)));
++    let slab = || snapshot.slabs.values().next().and_then(|slab| slab.boundary.first().map(|vertex| (&slab.storey, (vertex.point.x, vertex.point.y))));
++    let first = wall().or_else(column).or_else(slab);
++    let building = first.and_then(|(storey, _)| snapshot.storeys.get(storey)).and_then(|storey| snapshot.buildings.get(&storey.building)).or_else(|| snapshot.buildings.values().next());
++    let (x, y) = first.map_or((0.0, 0.0), |(_, at)| at);
++    let (x, y) = building.map_or((x, y), |building| {
++        let (sin, cos) = building.rotation.sin_cos();
++        (building.origin.x + cos * x - sin * y, building.origin.y + sin * x + cos * y)
++    });
++    World3dOrigin::around([x, y, 0.0])
++}
++
++/// ⚓️ The plan point of its own frame the vertices of a solid are sent relative to, zero for a solid near its building origin.
++pub fn anchor_of(solid: &ElementSolid) -> [f64; 3] {
++    let bounds = solid.bounds;
++    World3dOrigin::around([(bounds.min.x + bounds.max.x) / 2.0, (bounds.min.y + bounds.max.y) / 2.0, 0.0]).0
++}
++
++/// 🧊️ The placement an instance is sent with: moved to `anchor` in its own frame, then relative to `origin`.
++pub fn placed(origin: World3dOrigin, placement: SolidPlacement, anchor: [f64; 3]) -> SolidPlacement {
++    let (sin, cos) = placement.rotation.sin_cos();
++    let [x, y, z] = origin.to_scene([placement.x + cos * anchor[0] - sin * anchor[1], placement.y + sin * anchor[0] + cos * anchor[1], placement.z + anchor[2]]);
++    SolidPlacement { x, y, z, rotation: placement.rotation }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs"
+index 64f498d..4aa12f2 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\246\200\357\270\217.rs"
+@@ -3,6 +3,10 @@
+ //! groups, the projection preset bank as the camera projection and the storey visibility filter. Editor and viewer call `scene` with their
+ //! own window configuration.
+ 
++#[path = "📍️origin/🦀️.rs"]
++pub mod origin;
++
++use origin::{anchor_of, placed, scene_origin};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{ElementSolid, SolidFamily, SolidGroup};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_plugin::{world3d_camera_projection_json, world3d_scene, world3d_selection_json_with_granularity, MeshData, SceneContent, UiAssemblyResult, World3dScene, WorldProjectionConfig, WorldSunConfig};
+@@ -62,8 +66,9 @@ pub fn group_color(snapshot: &ModelSnapshot, family: SolidFamily, group: &SolidG
+ 
+ /// 🥽️ The framework mesh of one solid: positions, normals, indices and face ids as authored, colours per vertex from the group materials.
+ pub fn mesh_data(snapshot: &ModelSnapshot, solid: &ElementSolid) -> MeshData {
++    let anchor = anchor_of(solid);
+     MeshData {
+-        positions: solid.positions_f32(),
++        positions: solid.positions.iter().enumerate().map(|(index, value)| (value - anchor[index % 3]) as f32).collect(),
+         normals: solid.normals_f32(),
+         colors: solid.vertex_colors(|group| group_color(snapshot, solid.family, group)),
+         indices: solid.indices.clone(),
+@@ -226,10 +231,11 @@ pub fn overview_orbit(bounds: Option<Bounds>) -> store::Viewport3dOrbit {
+ /// 🧭️ The instance of one solid. It carries no selection or hover flag: the hosts paint both from the selection lane, so this lane moves only with the geometry.
+ pub fn instance(snapshot: &ModelSnapshot, id: &str, solid: &ElementSolid) -> DslValue {
+     let half = solid.placement.rotation / 2.0;
++    let at = placed(scene_origin(snapshot), solid.placement, anchor_of(solid));
+     DslValue::object([
+         ("id".to_string(), DslValue::String(id.to_string())),
+         ("meshId".to_string(), DslValue::String(id.to_string())),
+-        ("position".to_string(), [solid.placement.x, solid.placement.y, solid.placement.z].to_value()),
++        ("position".to_string(), [at.x, at.y, at.z].to_value()),
+         ("rotation".to_string(), [0.0, 0.0, half.sin(), half.cos()].to_value()),
+         ("scale".to_string(), [1.0_f64; 3].to_value()),
+         ("label".to_string(), DslValue::String(crate::render::element_name(snapshot, id).to_string())),
+@@ -278,9 +284,10 @@ fn drawn<'a>(snapshot: &ModelSnapshot, solids: &'a BTreeMap<String, ElementSolid
+ fn framed(snapshot: &ModelSnapshot, drawn: &[(&String, &ElementSolid)], view: &WorldView<'_>) -> World3dScene {
+     let instances: Vec<DslValue> = drawn.iter().map(|(id, solid)| instance(snapshot, id, solid)).collect();
+     let orbit = view.orbit.copied().unwrap_or_else(|| overview_orbit(world_bounds(drawn.iter().map(|(_, solid)| *solid))));
+-    let camera = world3d_camera_projection_json(orbit.position, orbit.target, Some(orbit.up.unwrap_or([0.0, 0.0, 1.0])), orbit.zoom, view.projection);
++    let origin = scene_origin(snapshot);
++    let camera = world3d_camera_projection_json(origin.to_scene(orbit.position), origin.to_scene(orbit.target), Some(orbit.up.unwrap_or([0.0, 0.0, 1.0])), orbit.zoom, view.projection);
+     let selection = world3d_selection_json_with_granularity("pick", view.selected, view.hovered.first().map(String::as_str), Some(ELEMENT_GRANULARITY));
+-    let mut scene = world3d_scene(camera, String::new(), semio_framework_pack_json::to_json_string(&DslValue::Array(instances)), selection, &WorldSunConfig::default());
++    let mut scene = world3d_scene(origin.stamp(camera), String::new(), semio_framework_pack_json::to_json_string(&DslValue::Array(instances)), selection, &WorldSunConfig::default());
+     scene.fit_json = Some(semio_framework_pack_json::to_json_string(&DslValue::object([("enabled".to_string(), DslValue::Bool(view.orbit.is_none())), ("revision".to_string(), DslValue::int(0)), ("padding".to_string(), DslValue::float(1.25))])));
+     scene.domain_id = Some(ELEMENT_DOMAIN.into());
+     scene.domain_granularity_id = Some(ELEMENT_GRANULARITY.into());
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index 64e9bc2..c1031c5 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\231\357\270\217bim/\360\237\227\277\357\270\217artifacts/\360\237\217\242\357\270\217model/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\214\357\270\217render/\360\237\247\212\357\270\217world/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -94,6 +94,34 @@ fn a_solid_group_takes_the_colour_of_its_material() {
+     assert_eq!(group_color(&model, SolidFamily::Window, &glass)[3], 0.35);
+ }
+ 
++/// ⚖️ Numbers equal within a tenth of a millimetre, everything else equal.
++fn same(left: &serde_json::Value, right: &serde_json::Value) -> bool {
++    match (left, right) {
++        (serde_json::Value::Array(left), serde_json::Value::Array(right)) => left.len() == right.len() && left.iter().zip(right).all(|(left, right)| same(left, right)),
++        (serde_json::Value::Object(left), serde_json::Value::Object(right)) => left.len() == right.len() && left.iter().all(|(key, left)| right.get(key).is_some_and(|right| same(left, right))),
++        (serde_json::Value::Number(left), serde_json::Value::Number(right)) => left.as_f64().zip(right.as_f64()).is_some_and(|(left, right)| (left - right).abs() <= 1e-4),
++        _ => left == right,
++    }
++}
++
++#[test]
++fn a_model_far_away_sends_the_vertex_data_of_the_same_model_at_the_origin() {
++    let near = demo();
++    let mut far = demo();
++    let buildings: Vec<String> = far.buildings.keys().cloned().collect();
++    for id in buildings {
++        let building = far.buildings.get_mut(id.as_str()).expect("a building");
++        building.origin.x += 2_600_000.0;
++        building.origin.y += 1_200_000.0;
++    }
++    let (near, far) = (scene_of(&near, None, &[], &[]), scene_of(&far, None, &[], &[]));
++    assert!(same(&json(&near.meshes_json), &json(&far.meshes_json)));
++    assert!(same(&json(&near.instances_json), &json(&far.instances_json)));
++    let mut camera = json(&far.camera_json);
++    assert_eq!(camera.as_object_mut().expect("a camera").remove("origin"), Some(serde_json::json!([2600000, 1200000, 0])));
++    assert!(same(&json(&near.camera_json), &camera));
++}
++
+ #[test]
+ fn hidden_storeys_leave_their_elements_out() {
+     let model = demo();
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs"
+index cf9148d..a32fe73 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs"
+@@ -688,7 +688,7 @@ pub use world3d_host::{
+     apply_world3d_projection_action, apply_world3d_sun_action, default_world3d_selection, merge_world_selection_ids, mesh_kind_from_json, scene_lane_hash, world3d_camera_projection_json, world3d_default_camera, world3d_environment_json,
+     world3d_mesh_id_from_url, world3d_meshes_json_from_kinds, world3d_meshes_json_from_kinds_and_urls, world3d_meshes_json_from_urls, world3d_projection_action_moves_pose, world3d_projection_measures, world3d_projection_pose,
+     world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_engaged, world3d_selection_json_engaged_on_selection, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
+-    World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, World3dWorkingPlane, WORLD3D_ANNOTATIONS_MAX, WorldSunConfig, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,
++    World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, World3dWorkingPlane, World3dOrigin, WORLD3D_ORIGIN_CELL, WORLD3D_ANNOTATIONS_MAX, WorldSunConfig, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,
+ };
+ /// 📐️ The renderer-neutral window, engagement, measure, context-menu and panel-tab vocabulary plugins name through this
+ /// crate, re-exported from its owner `semio-ui-layout`.
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..0625ba4
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,39 @@
++//! 📍️ The scene origin of a world-3d surface: renderers hold 32-bit positions, so a producer sends every position relative to an origin near the content and adds it back to everything
++//! a renderer returns. The origin is a pure function of the content, so every window, user and device of one document agrees on it. 📎 ./🧬️schema/🔣️.json
++
++/// 📏️ The grid of origins in metres: within half a cell a 32-bit position keeps half a millimetre.
++pub const WORLD3D_ORIGIN_CELL: f64 = 10_000.0;
++
++/// 📍️ A scene origin in world coordinates.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++pub struct World3dOrigin(pub [f64; 3]);
++
++impl World3dOrigin {
++    /// 🧭️ The origin of content around `point`: the nearest grid point, zero near the world origin.
++    pub fn around(point: [f64; 3]) -> Self {
++        Self(point.map(|value| if value.is_finite() { (value / WORLD3D_ORIGIN_CELL).round() * WORLD3D_ORIGIN_CELL } else { 0.0 }))
++    }
++
++    /// 📤️ A world position as the scene carries it.
++    pub fn to_scene(self, at: [f64; 3]) -> [f64; 3] {
++        std::array::from_fn(|axis| at[axis] - self.0[axis])
++    }
++
++    /// 📥️ A position a renderer returned, in world coordinates.
++    pub fn to_world(self, at: [f64; 3]) -> [f64; 3] {
++        std::array::from_fn(|axis| at[axis] + self.0[axis])
++    }
++
++    /// 🎥️ The camera lane naming the origin its positions are relative to.
++    pub fn stamp(self, camera_json: String) -> String {
++        let [x, y, z] = self.0;
++        match camera_json.strip_suffix('}') {
++            Some(open) if self.0 != [0.0; 3] => format!("{open},\"origin\":[{x},{y},{z}]}}"),
++            _ => camera_json,
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\220\215\357\270\217.py" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\220\215\357\270\217.py"
+new file mode 100644
+index 0000000..d37b7d4
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\220\215\357\270\217.py"
+@@ -0,0 +1,86 @@
++"""📍️ Second implementation of the scene-origin law, standard library only. Run: python3 -I 🐍️.py"""
++
++import json
++import pathlib
++import struct
++
++FIXTURE = json.loads((pathlib.Path(__file__).parent / "🧫️fixtures" / "🔣️.json").read_text(encoding="utf-8"))
++CELL = FIXTURE["cell"]
++
++
++def around(point):
++    return [float(int(abs(v) / CELL + 0.5)) * CELL * (1 if v >= 0 else -1) for v in point]
++
++
++def single(value):
++    return struct.unpack("f", struct.pack("f", value))[0]
++
++
++def sub(a, b):
++    return [x - y for x, y in zip(a, b)]
++
++
++def add(a, b):
++    return [x + y for x, y in zip(a, b)]
++
++
++def dot(a, b):
++    return sum(x * y for x, y in zip(a, b))
++
++
++def cross(a, b):
++    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
++
++
++def scene(offset, carrier):
++    house = FIXTURE["house"]
++    shift = [offset[0], offset[1], 0.0]
++    placement = shift if carrier == "building" else [0.0, 0.0, 0.0]
++    local = [v if carrier == "building" else add(v, shift) for v in house["vertices"]]
++    centre = [(min(c) + max(c)) / 2 for c in zip(*local)]
++    origin = around(add(placement, centre))
++    anchor = around([centre[0], centre[1], 0.0])
++    position = sub(add(placement, anchor), origin)
++    vertices = [[single(c) for c in sub(v, anchor)] for v in local]
++    return origin, position, vertices
++
++
++def pick(position, vertices, ray_origin, direction):
++    for triangle in FIXTURE["house"]["triangles"]:
++        a, b, c = (add(position, vertices[i]) for i in triangle)
++        e1, e2 = sub(b, a), sub(c, a)
++        p = cross(direction, e2)
++        det = dot(e1, p)
++        if abs(det) < 1e-12:
++            continue
++        t = sub(ray_origin, a)
++        u = dot(t, p) / det
++        q = cross(t, e1)
++        v = dot(direction, q) / det
++        distance = dot(e2, q) / det
++        if u >= 0 and v >= 0 and u + v <= 1 and distance > 0:
++            return FIXTURE["house"]["element"], add(ray_origin, [distance * d for d in direction])
++    return None
++
++
++def close(a, b, tolerance=1e-6):
++    return all(abs(x - y) <= tolerance for x, y in zip(a, b))
++
++
++for case in FIXTURE["origins"]:
++    assert around(case["point"]) == case["origin"], case
++
++near = scene([0, 0], "building")
++expected = FIXTURE["pick"]
++for offset in FIXTURE["offsets"]:
++    for carrier in FIXTURE["carriers"]:
++        origin, position, vertices = scene(offset, carrier)
++        assert close(position, near[1]) and all(close(a, b) for a, b in zip(vertices, near[2])), (offset, carrier)
++        element, point = pick(position, vertices, expected["rayOrigin"], expected["rayDirection"])
++        assert element == expected["element"] and close(point, expected["point"]), (offset, carrier, point)
++        assert close(sub(add(point, origin), origin), point)
++        assert close(add(point, origin), add(expected["point"], [offset[0], offset[1], 0.0])), (offset, carrier)
++
++far = FIXTURE["offsets"][1][0]
++assert abs(single(far + 8.375) - (far + 8.375)) > 0.1, "without an origin 32-bit positions jitter"
++print("ok")
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..b34c17a
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,23 @@
++use super::{World3dOrigin, WORLD3D_ORIGIN_CELL};
++
++fn triple(value: &serde_json::Value) -> [f64; 3] {
++    std::array::from_fn(|axis| value[axis].as_f64().expect("a number"))
++}
++
++#[test]
++fn origins_follow_the_language_neutral_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("the fixture decodes");
++    assert_eq!(fixture["cell"].as_f64(), Some(WORLD3D_ORIGIN_CELL));
++    for case in fixture["origins"].as_array().expect("origins") {
++        let (point, origin) = (triple(&case["point"]), World3dOrigin::around(triple(&case["point"])));
++        assert_eq!(origin.0, triple(&case["origin"]), "{case}");
++        assert_eq!(origin.to_world(origin.to_scene(point)), point, "{case}");
++    }
++}
++
++#[test]
++fn the_camera_lane_names_a_non_zero_origin_only() {
++    assert_eq!(World3dOrigin::default().stamp("{\"zoom\":1}".into()), "{\"zoom\":1}");
++    let stamped: serde_json::Value = serde_json::from_str(&World3dOrigin([2_600_000.0, 1_200_000.0, 0.0]).stamp("{\"zoom\":1}".into())).expect("an object");
++    assert_eq!(triple(&stamped["origin"]), [2_600_000.0, 1_200_000.0, 0.0]);
++}
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\224\243\357\270\217.json"
+new file mode 100644
+index 0000000..6abc370
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\224\243\357\270\217.json"
+@@ -0,0 +1,134 @@
++{
++  "cell": 10000,
++  "origins": [
++    {
++      "point": [
++        4.0,
++        3.0,
++        1.5
++      ],
++      "origin": [
++        0,
++        0,
++        0
++      ]
++    },
++    {
++      "point": [
++        -4999.0,
++        4999.0,
++        450.0
++      ],
++      "origin": [
++        0,
++        0,
++        0
++      ]
++    },
++    {
++      "point": [
++        2600004.0,
++        1200003.0,
++        0.0
++      ],
++      "origin": [
++        2600000,
++        1200000,
++        0
++      ]
++    },
++    {
++      "point": [
++        2683251.7,
++        1247910.2,
++        408.0
++      ],
++      "origin": [
++        2680000,
++        1250000,
++        0
++      ]
++    },
++    {
++      "point": [
++        -2600004.0,
++        -6000.0,
++        0.0
++      ],
++      "origin": [
++        -2600000,
++        -10000,
++        0
++      ]
++    }
++  ],
++  "house": {
++    "vertices": [
++      [
++        0.125,
++        0.0,
++        0.0
++      ],
++      [
++        8.375,
++        0.0,
++        0.0
++      ],
++      [
++        8.375,
++        0.25,
++        2.75
++      ],
++      [
++        0.125,
++        0.25,
++        2.75
++      ]
++    ],
++    "triangles": [
++      [
++        0,
++        1,
++        2
++      ],
++      [
++        0,
++        2,
++        3
++      ]
++    ],
++    "element": "w-south"
++  },
++  "offsets": [
++    [
++      0,
++      0
++    ],
++    [
++      2600000,
++      1200000
++    ]
++  ],
++  "carriers": [
++    "building",
++    "element"
++  ],
++  "pick": {
++    "rayOrigin": [
++      4.0,
++      -5.0,
++      1.0
++    ],
++    "rayDirection": [
++      0.0,
++      1.0,
++      0.0
++    ],
++    "element": "w-south",
++    "point": [
++      4.0,
++      0.0909090909090909,
++      1.0
++    ]
++  }
++}
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+new file mode 100644
+index 0000000..cb53fe5
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\223\215\357\270\217origin/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+@@ -0,0 +1,18 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "semio:world3d/origin",
++  "title": "World3dOrigin",
++  "description": "The scene origin of a world-3d surface, the `origin` member of the camera lane, absent when zero. Every position of the scene (instances, meshes baked in world coordinates, lines, markers, texts, underlays, camera, fit bounds, section plane, working plane) is sent minus it; every position a renderer sends back (camera pose, pointer and pick points) has it added by the producer before use. Components are multiples of `cell` metres.",
++  "type": "object",
++  "properties": {
++    "origin": {
++      "type": "array",
++      "items": {
++        "type": "number",
++        "multipleOf": 10000
++      },
++      "minItems": 3,
++      "maxItems": 3
++    }
++  }
++}
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\246\200\357\270\217.rs"
+index becc648..89a1c21 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\252\237\357\270\217window-kits/\360\237\214\215\357\270\217world3d/\360\237\246\200\357\270\217.rs"
+@@ -6,6 +6,9 @@ use std::f64::consts::PI;
+ // 🧬️ M2 fallout (terra-sdk-wire): `scene-surface` relocated `World3dScene`/
+ // `world3d_default_selection_json` into `semio-ui-scene`; `world3d_camera_json`/
+ // `ActionDescriptor`/`MeasureSelectItem`/`WindowMeasure` were not part of that move and stay here.
++#[path = "📍️origin/🦀️.rs"]
++mod origin;
++pub use origin::{World3dOrigin, WORLD3D_ORIGIN_CELL};
+ use semio_ui_scene::world3d_default_selection_json;
+ pub use semio_ui_scene::{
+     scene_lane_hash, SceneLanePayload, SceneLaneRef, World3dScene, World3dSceneLane, World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,

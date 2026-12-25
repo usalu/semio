@@ -2,7 +2,6 @@
 use semio_s_artifact_procedural_3d_mesh_bridge::import_semio_mesh;
 use semio_s_artifact_procedural_3d_mesh_bridge::io_error;
 use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
-use semio_plugin::ArtifactDeserializer;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfDocument;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfNode;
@@ -30,7 +29,7 @@ pub fn mesh_from_bytes(bytes: &[u8]) -> Result<SemioMeshSnapshot, semio_framewor
 
 pub fn mesh_from_snapshot(from: &GltfSnapshot) -> Result<SemioMeshSnapshot, semio_framework_diagnostic::TextError> {
     admit_document(&from.document)?;
-    ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(from)).map_err(|error| io_error(format!("generation3d←gltf: {error}")))
+    SemioMeshFromGltf::local(from).map_err(|error| io_error(format!("generation3d←gltf: {error}")))
 }
 
 /// 🚧️ Rejects excessive declarations before the existing decoder allocates primitive domains.

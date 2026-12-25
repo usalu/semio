@@ -257,6 +257,8 @@ pub fn demo_mutation_cases() -> Vec<FormMutation> {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     };
     vec![
         FormMutation::CreateStep(CreateStep { step: step.clone(), index: Some(0) }),

@@ -629,5 +629,45 @@
     "expected": {
       "kind": "native"
     }
+  },
+  {
+    "name": "a digit while a gesture runs is its typed value, not a shortcut",
+    "state": {
+      "key": "2",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": false,
+      "surface": true,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "a digit with no gesture running is an ordinary shortcut",
+    "state": {
+      "key": "2",
+      "modified": false,
+      "running": false,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": false,
+      "surface": true,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "continue"
+    }
   }
 ]

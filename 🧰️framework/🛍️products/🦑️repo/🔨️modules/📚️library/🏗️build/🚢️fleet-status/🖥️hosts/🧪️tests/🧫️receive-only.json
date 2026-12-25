@@ -1,0 +1,158 @@
+{
+ "atMs": 1797556400000,
+ "cases": [
+  {
+   "name": "a healthy fleet, a worker with sync off and an unknown ground are silent",
+   "attests": {
+    "g1-server": {
+     "wallMs": 1797556395000,
+     "sync": true,
+     "publishGround": "ok"
+    },
+    "g1-m01": {
+     "wallMs": 1797556395000,
+     "sync": false,
+     "publishGround": "ok"
+    },
+    "g1-m02": {
+     "wallMs": 1797556395000,
+     "sync": true
+    },
+    "g1-m03": null
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "a receive-only hub and workers, alerts first",
+   "attests": {
+    "g1-m02": {
+     "wallMs": 1797556380000,
+     "sync": false,
+     "publishGround": "unsealed"
+    },
+    "g1-server": {
+     "wallMs": 1797556367000,
+     "sync": false,
+     "publishGround": "unsealed"
+    },
+    "g1-m01": {
+     "wallMs": 1797556393000,
+     "sync": true,
+     "publishGround": "basis"
+    },
+    "g1-m03": {
+     "wallMs": 1797556400000,
+     "sync": true,
+     "publishGround": "register"
+    }
+   },
+   "expected": [
+    {
+     "id": "hub-sync-off",
+     "severity": "alert",
+     "origin": "g1-server",
+     "ageSeconds": 33
+    },
+    {
+     "id": "receive-only",
+     "severity": "alert",
+     "origin": "g1-server",
+     "ground": "unsealed",
+     "ageSeconds": 33
+    },
+    {
+     "id": "receive-only",
+     "severity": "warn",
+     "origin": "g1-m01",
+     "ground": "basis",
+     "ageSeconds": 7
+    },
+    {
+     "id": "receive-only",
+     "severity": "warn",
+     "origin": "g1-m02",
+     "ground": "unsealed",
+     "ageSeconds": 20
+    },
+    {
+     "id": "receive-only",
+     "severity": "warn",
+     "origin": "g1-m03",
+     "ground": "register",
+     "ageSeconds": 0
+    }
+   ],
+   "lines": {
+    "en": [
+     "ALERT: g1-server is the hub and attests that sync is off, parked, rebaselining or lagging: its edits may not reach the fleet (attested 33 s ago).",
+     "ALERT: g1-server only receives: its edits are not published (publish ground unsealed, attested 33 s ago).",
+     "WARNING: g1-m01 only receives: its edits are not published (publish ground basis, attested 7 s ago).",
+     "WARNING: g1-m02 only receives: its edits are not published (publish ground unsealed, attested 20 s ago).",
+     "WARNING: g1-m03 only receives: its edits are not published (publish ground register, attested 0 s ago)."
+    ],
+    "de": [
+     "ALARM: g1-server ist der Hub und attestiert, dass der Abgleich aus, angehalten, im Neuaufbau oder im Rückstand ist: die eigenen Änderungen erreichen die Flotte möglicherweise nicht (vor 33 s attestiert).",
+     "ALARM: g1-server empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund unsealed, vor 33 s attestiert).",
+     "WARNUNG: g1-m01 empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund basis, vor 7 s attestiert).",
+     "WARNUNG: g1-m02 empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund unsealed, vor 20 s attestiert).",
+     "WARNUNG: g1-m03 empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund register, vor 0 s attestiert)."
+    ]
+   }
+  },
+  {
+   "name": "stale records are not current; the live bound and a clock ahead still count",
+   "attests": {
+    "g1-server": {
+     "wallMs": 1797556279000,
+     "sync": false,
+     "publishGround": "unsealed"
+    },
+    "g1-m01": {
+     "wallMs": 1797522810000,
+     "sync": true,
+     "publishGround": "basis"
+    },
+    "g1-m02": {
+     "wallMs": 1797556280000,
+     "sync": true,
+     "publishGround": "basis"
+    },
+    "g1-m03": {
+     "wallMs": 1797556409000,
+     "sync": true,
+     "publishGround": "basis"
+    }
+   },
+   "expected": [
+    {
+     "id": "receive-only",
+     "severity": "warn",
+     "origin": "g1-m02",
+     "ground": "basis",
+     "ageSeconds": 120
+    },
+    {
+     "id": "receive-only",
+     "severity": "warn",
+     "origin": "g1-m03",
+     "ground": "basis",
+     "ageSeconds": 0
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m02 only receives: its edits are not published (publish ground basis, attested 120 s ago).",
+     "WARNING: g1-m03 only receives: its edits are not published (publish ground basis, attested 0 s ago)."
+    ],
+    "de": [
+     "WARNUNG: g1-m02 empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund basis, vor 120 s attestiert).",
+     "WARNUNG: g1-m03 empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund basis, vor 0 s attestiert)."
+    ]
+   }
+  }
+ ]
+}

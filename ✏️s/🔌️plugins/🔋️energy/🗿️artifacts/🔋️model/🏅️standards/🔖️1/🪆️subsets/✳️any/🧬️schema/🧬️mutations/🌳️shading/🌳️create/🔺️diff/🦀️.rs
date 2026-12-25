@@ -16,6 +16,12 @@ pub fn diff(payload: &super::CreateShadingSurface, base: &EnergyModelSnapshot) -
     if payload.vertices_m.len() < 3 {
         return protocol::MutationOutcome::fatal("mutation.invariant", format!("A shading polygon needs at least three vertices, got {}.", payload.vertices_m.len()), [payload.id.0.to_string()]);
     }
+    if base.model.shading_surfaces.iter().any(|item| item.name == payload.name) {
+        return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("Another shading surface is already named \"{}\".", payload.name), [payload.id.0.to_string()]);
+    }
+    if payload.vertices_m.iter().flatten().any(|value| !value.is_finite()) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", "Every shading vertex must be finite.", [payload.id.0.to_string()]);
+    }
     if payload.transmittance_schedule_id.is_some_and(|schedule| !base.model.schedules.contains(schedule)) {
         return protocol::MutationOutcome::error("mutation.target-missing", "The named transmittance schedule is not defined by this model.", [payload.id.0.to_string()]);
     }

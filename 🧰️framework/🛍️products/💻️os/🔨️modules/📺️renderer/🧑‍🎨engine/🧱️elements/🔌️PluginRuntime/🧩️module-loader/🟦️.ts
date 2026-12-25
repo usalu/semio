@@ -63,10 +63,11 @@ import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBy
 import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
 import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
+import { PluginUiIntakeRejectedError } from "../🧺️handle-ui-intake/rejection.ts";
 import { SurfaceRenderRefusedError, effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { uiRefreshSurfaceEvents, pluginSurfaceRef } from "../🖼️surface-refresh/🟦️.ts";
 import { invocationFromFrames, noteGuestIngressV1 } from "../📥️invocation-frames/🟦️.ts";
-import { adaptPluginHandle, currentPluginRuntimeActor } from "../🔗️channel-adapter/🟦️.ts";
+import { adaptPluginHandle, currentPluginRuntimeActor, pluginRuntimeActorSettled } from "../🔗️channel-adapter/🟦️.ts";
 import {
   createInstanceTable,
   createPluginHandleScope,
@@ -141,7 +142,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         const memoryBytes = registry.memoryGrantFor(pluginId);
         const opened = await submitPluginLifecycleTurn(
           lease,
-          { kind: "open", input: { appId, purpose, actor: actor ?? currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue(guestMemoryQuotasV1(memoryBytes))) } },
+          { kind: "open", input: { appId, purpose, actor: actor ?? (await pluginRuntimeActorSettled, currentPluginRuntimeActor), config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue(guestMemoryQuotasV1(memoryBytes))) } },
           "Interactive",
         );
         const openingTurns = [opened.turn];
@@ -257,7 +258,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
    * `PatchTracker` on the guest side emits nothing for an unchanged body). Every requested window is
    * identified by its schema-owned body key; continuations drain until all surfaces missing from the
    * retained actor state publish their first patch. Panels use the same authored-body surface path. A refresh that fails while a
-   * requested surface's last patch was refused by the intake fails with that refusal ({@link ../🧺️handle-ui-intake/rejection.ts}). */
+   * requested surface's last patch was refused by the intake shows that refusal in that surface only ({@link ../🧺️handle-ui-intake/rejection.ts}). */
   const refreshUi = async (instanceId: number, request: PluginUiRefreshRequest, control?: Readonly<{signal:AbortSignal}>): Promise<PluginUiRefreshResponse> => {
     if(control?.signal.aborted)throw control.signal.reason??new Error("staging.cancelled");
     const app=(manifest.apps as readonly AppDefinition[]).find(app=>app.id===appIdByInstance.get(instanceId));
@@ -334,9 +335,10 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
         }, false);
       } catch (error) {
         const explained = explainUiIntakeFailure(instanceId, requestedSurfaceIds, error);
-        if (explained instanceof SurfaceRenderRefusedError) turnFault = explained;
-        else if (explained instanceof SemioFaultError) turnFault = { reason: explained.message };
-        else throw explained;
+        const refusal = explained instanceof PluginUiIntakeRejectedError ? explained.cause : explained;
+        if (refusal instanceof SurfaceRenderRefusedError) turnFault = refusal;
+        else if (refusal instanceof SemioFaultError) turnFault = { reason: refusal.message };
+        else if (!(explained instanceof PluginUiIntakeRejectedError)) throw explained;
         console.error(`refreshUi of instance ${instanceId} was refused by the program`, explained);
         return { effects: [] as WireVariant[], unfinished: false };
       } finally {
@@ -346,7 +348,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
     requireActorId(instanceId);
     activation.assertActive();
     const response = await hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
-      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort, "other", activation), turnFault),
+      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort ?? documentBindings.get(instanceId)?.port, "other", activation), turnFault),
     );
     if (unfinished) void drainTypedOperations(instanceId);
     return response;
@@ -401,7 +403,7 @@ export function createExtensionCompletionCapture(scope: PluginHandleScope, insta
         assertActive();
         const frames: Uint8Array[] = [];
         const effects: WireVariant[] = [];
-        for (const effect of routeHostEffects(instanceId, settled.effects, documentPort, "other", activation)) {
+        for (const effect of routeHostEffects(instanceId, settled.effects, documentPort ?? documentBindings.get(instanceId)?.port, "other", activation)) {
           const frame = shellFrameBytes(effect, instanceId);
           if (frame) frames.push(frame);
           else effects.push(effect);

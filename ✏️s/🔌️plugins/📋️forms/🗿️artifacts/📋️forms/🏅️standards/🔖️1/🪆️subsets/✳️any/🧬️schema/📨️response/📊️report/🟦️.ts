@@ -1,26 +1,34 @@
 /** 📊️ Readable answers, column layout, timestamps and incrementally computed statistics over stored responses, on their JSON transport. */
 
 import { FORM_BUILTIN_KINDS } from "../../🧱️form-model/🟦️.ts";
+import { preview } from "./🪈️piping/🟦️.ts";
+import { formsNumberText } from "../../🧮️condition/🟦️.ts";
 
 export const LATEST_TEXTS = 5;
 export const BAR_LIMIT = 64;
+export const HISTOGRAM_BINS = 8;
 
 export interface ReportWords { yes: string; no: string; signature: string; dayFirst: boolean }
 export interface ReportColumn { id: string; label: string; kind: string; options: [string, string][]; rows: [string, string][]; minimum?: number; maximum?: number }
 export interface ReportQuery { search: string; sort: string; descending: boolean }
 export interface ReportResponse { id: string; submittedAt: number; answers: { questionId: string; label: string; kind: string; value: unknown }[] }
-export interface ReportDefinition { steps: { blocks: { id: string; label: string; kind: string; options?: { value: string; label: string }[]; rows?: { value: string; label: string }[]; min?: number; max?: number }[] }[] }
+export interface ReportDefinition { steps: { id?: string; blocks: { id: string; label: string; kind: string; options?: { value: string; label: string }[]; rows?: { value: string; label: string }[]; min?: number; max?: number }[] }[] }
 export interface QuestionSummary { id: string; label: string; kind: string; answered: number; bars: { label: string; count: number }[]; number: { average: number; median: number; min: number; max: number } | null; latest: string[] }
 export interface ResponseReport { total: number; matched: number[]; questions: QuestionSummary[] }
 
-const NUMERIC = new Set(["number", "slider", "rating", "scale"]);
+const NUMERIC = new Set(["number", "slider", "rating", "scale", "calculated"]);
 const COUNTED = new Set(["single", "multi", "boolean", "ranking", "matrix", "rating", "scale", "number", "slider"]);
 
 /** 🏛️ The answerable questions of the current definition in form order. */
 export function definitionColumns(definition: ReportDefinition): ReportColumn[] {
-  const pairs = (list: { value: string; label: string }[] | undefined) => (list ?? []).map(option => [option.value, option.label] as [string, string]);
   return definition.steps.flatMap(step => step.blocks).filter(question => question.kind !== "note" && question.kind !== "image")
-    .map(question => ({ id: question.id, label: question.label, kind: question.kind, options: pairs(question.options), rows: pairs(question.rows), minimum: question.min, maximum: question.max }));
+    .map(question => ({ ...questionColumn(question), label: preview(definition, question.label) }));
+}
+
+/** 🏛️ One question as a column. */
+export function questionColumn(question: ReportDefinition["steps"][number]["blocks"][number]): ReportColumn {
+  const pairs = (list: { value: string; label: string }[] | undefined) => (list ?? []).map(option => [option.value, option.label] as [string, string]);
+  return { id: question.id, label: question.label, kind: question.kind, options: pairs(question.options), rows: pairs(question.rows), minimum: question.min, maximum: question.max };
 }
 
 /** ➕️ Appends the questions a response answered that the current definition no longer has. */
@@ -46,7 +54,7 @@ export function answerText(column: ReportColumn, value: unknown, words: ReportWo
   if (value === null || value === undefined) return "";
   if (typeof value === "boolean") return value ? words.yes : words.no;
   if (typeof value === "string") return column.kind === "date" || column.kind === "dateTime" ? dateText(value, words.dayFirst) : lookup(column.options, value);
-  if (typeof value === "number") return String(value);
+  if (typeof value === "number") return column.kind === "calculated" ? formsNumberText(value) : String(value);
   if (Array.isArray(value)) return value.map(item => answerText(column, item, words)).filter(Boolean).join(column.kind === "ranking" ? " > " : column.kind === "vector" ? ", " : "; ");
   const entry = value as Record<string, unknown>;
   const pairs = () => Object.entries(entry).map(([row, choice]) => `${lookup(column.rows, row)}: ${answerText(column, choice, words)}`).join("; ");
@@ -66,7 +74,19 @@ export function readableTimestamp(milliseconds: number, dayFirst: boolean): stri
   return `${dateText(isoTimestamp(milliseconds).slice(0, 16), dayFirst)} UTC`;
 }
 
-interface Tally { answered: number; bars: { label: string; count: number }[]; numbers: number[]; latest: [number, string][] }
+interface Tally { answered: number; bars: { label: string; count: number }[]; numbers: number[]; latest: [number, string][]; months: Map<string, number>; dayFirst: boolean }
+
+const rounded = (value: number): string => String(Math.floor(value * 100 + 0.5) / 100);
+
+/** 📶️ One bar per distinct number while there are few, else equal-width intervals; `sorted` is ascending. */
+function histogram(sorted: readonly number[]): { label: string; count: number }[] {
+  if (!sorted.length) return [];
+  const low = sorted[0]!, high = sorted[sorted.length - 1]!, distinct = [...new Set(sorted)];
+  if (distinct.length <= HISTOGRAM_BINS) return distinct.map(value => ({ label: rounded(value), count: sorted.filter(number => number === value).length }));
+  const width = (high - low) / HISTOGRAM_BINS, counts = Array.from({ length: HISTOGRAM_BINS }, () => 0);
+  for (const value of sorted) counts[Math.min(HISTOGRAM_BINS - 1, Math.floor((value - low) / width))]!++;
+  return counts.map((count, bin) => ({ label: `${rounded(low + width * bin)} – ${rounded(low + width * (bin + 1))}`, count }));
+}
 
 function seeded(column: ReportColumn, words: ReportWords): Tally {
   let labels: string[] = [];
@@ -77,7 +97,7 @@ function seeded(column: ReportColumn, words: ReportWords): Tally {
     const low = column.minimum ?? 0;
     labels = Array.from({ length: Math.max(0, Math.min(BAR_LIMIT, (column.maximum ?? 10) - low + 1)) }, (_, index) => String(low + index));
   }
-  return { answered: 0, bars: labels.slice(0, BAR_LIMIT).map(label => ({ label, count: 0 })), numbers: [], latest: [] };
+  return { answered: 0, bars: labels.slice(0, BAR_LIMIT).map(label => ({ label, count: 0 })), numbers: [], latest: [], months: new Map(), dayFirst: words.dayFirst };
 }
 
 function count(tally: Tally, label: string): void {
@@ -91,6 +111,7 @@ function add(tally: Tally, column: ReportColumn, value: unknown, text: string, s
   if (!text) return;
   tally.answered++;
   if (NUMERIC.has(column.kind) && typeof value === "number") tally.numbers.push(value);
+  if ((column.kind === "date" || column.kind === "dateTime") && typeof value === "string" && value.length >= 7) tally.months.set(value.slice(0, 7), (tally.months.get(value.slice(0, 7)) ?? 0) + 1);
   const kind = column.kind;
   if (kind === "single" || kind === "boolean" || kind === "rating" || kind === "scale") count(tally, text);
   else if ((kind === "multi" || kind === "ranking") && Array.isArray(value)) for (const item of kind === "multi" ? value : value.slice(0, 1)) count(tally, answerText(column, item, words));
@@ -108,7 +129,9 @@ function add(tally: Tally, column: ReportColumn, value: unknown, text: string, s
 function summary(tally: Tally, column: ReportColumn): QuestionSummary {
   const numbers = tally.numbers.sort((left, right) => left - right), size = numbers.length;
   const number = size ? { average: numbers.reduce((sum, value) => sum + value, 0) / size, median: (numbers[Math.floor((size - 1) / 2)]! + numbers[Math.floor(size / 2)]!) / 2, min: numbers[0]!, max: numbers[size - 1]! } : null;
-  return { id: column.id, label: column.label, kind: column.kind, answered: tally.answered, bars: tally.bars, number, latest: tally.latest.map(item => item[1]) };
+  let bars = column.kind === "number" || column.kind === "slider" ? histogram(numbers) : tally.bars;
+  if (tally.months.size) bars = [...tally.months].sort(([left], [right]) => (left < right ? -1 : 1)).slice(-BAR_LIMIT).map(([month, count]) => ({ label: tally.dayFirst ? month.split("-").reverse().join(".") : month, count }));
+  return { id: column.id, label: column.label, kind: column.kind, answered: tally.answered, bars, number, latest: tally.latest.map(item => item[1]) };
 }
 
 type SortKey = number | string | undefined;

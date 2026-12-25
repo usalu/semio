@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio-tech.com/schema/dev-distribution/static-site",
+  "definitions": {
+    "Text": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } },
+    "Site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "panes", "name", "title", "description", "image", "imageAlt"],
+      "properties": {
+        "host": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "panes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "title": { "$ref": "#/definitions/Text" },
+        "description": { "$ref": "#/definitions/Text" },
+        "image": { "type": "string", "minLength": 1 },
+        "engines": { "type": "array", "uniqueItems": true, "items": { "enum": ["surface", "editor", "puzzle", "flow", "graph"] } },
+        "packages": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "omit": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^(?:[^*]+/|\\*\\.[a-z0-9]+)$" }, "description": "Folders (ending in /) and *.suffix files of the build this site never requests." },
+        "imageAlt": { "$ref": "#/definitions/Text" }
+      }
+    },
+    "Sites": { "type": "object", "additionalProperties": { "$ref": "#/definitions/Site" } },
+    "Rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maximumFileBytes", "maximumTotalBytes", "maximumPathUnits", "receipt", "skippedNames", "skippedSuffixes", "forbidden"],
+      "properties": {
+        "maximumFileBytes": { "type": "integer" },
+        "maximumTotalBytes": { "type": "integer" },
+        "maximumPathUnits": { "type": "integer" },
+        "receipt": { "type": "string" },
+        "skippedNames": { "type": "array", "items": { "type": "string" } },
+        "skippedSuffixes": { "type": "array", "items": { "type": "string" } },
+        "forbidden": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["kind", "pattern"], "properties": { "kind": { "type": "string" }, "pattern": { "type": "string" } } } }
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "host", "files"],
+      "properties": {
+        "version": { "const": 1 },
+        "host": { "type": "string" },
+        "files": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "bytes", "sha256"], "properties": { "path": { "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))(?!\\.git(/|$))[^\\\\:]+$" }, "bytes": { "type": "integer" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } } }
+      }
+    }
+  }
+}

@@ -3,16 +3,9 @@
  "crate": "semio-s-fem-mesh",
  "family": "tests",
  "workspace": "✏️s/Cargo.toml",
- "status": "broken",
- "revision": "stage-agent-mesh-20261224T044746-973aaa",
- "origin": "g1-server",
- "atMs": 1798113799484,
- "digest": "7eda5ef1f4c45ede",
- "firstError": {
-  "code": "E0432",
-  "target": "lib:semio_s_fem_mesh",
-  "message": "unresolved import `spade`",
-  "file": "🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🎛️controlled-mesh/🦀️.rs",
-  "line": 322
- }
+ "status": "ok",
+ "revision": "stage-receive-only-20261225T080302-9670c0",
+ "origin": "g1-m17",
+ "atMs": 1798196432501,
+ "digest": ""
 }

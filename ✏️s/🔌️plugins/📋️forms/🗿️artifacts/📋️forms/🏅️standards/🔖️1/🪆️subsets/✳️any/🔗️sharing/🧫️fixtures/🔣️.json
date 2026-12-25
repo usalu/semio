@@ -1,0 +1,299 @@
+[
+ {
+  "name": "a form opens unchanged",
+  "payload": "{\"title\":\"T\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"name\",\"label\":\"name\",\"kind\":\"text\"},{\"id\":\"age\",\"label\":\"age\",\"kind\":\"number\",\"min\":0,\"max\":120},{\"id\":\"ok\",\"label\":\"ok\",\"kind\":\"boolean\"},{\"id\":\"one\",\"label\":\"one\",\"kind\":\"single\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"many\",\"label\":\"many\",\"kind\":\"multi\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"stars\",\"label\":\"stars\",\"kind\":\"rating\"}]}]}}",
+  "parameters": {},
+  "title": "T",
+  "definition": {
+   "steps": [
+    {
+     "id": "s",
+     "title": "S",
+     "blocks": [
+      {
+       "id": "name",
+       "label": "name",
+       "kind": "text"
+      },
+      {
+       "id": "age",
+       "label": "age",
+       "kind": "number",
+       "min": 0,
+       "max": 120
+      },
+      {
+       "id": "ok",
+       "label": "ok",
+       "kind": "boolean"
+      },
+      {
+       "id": "one",
+       "label": "one",
+       "kind": "single",
+       "options": [
+        {
+         "value": "a",
+         "label": "A"
+        },
+        {
+         "value": "b",
+         "label": "B"
+        }
+       ]
+      },
+      {
+       "id": "many",
+       "label": "many",
+       "kind": "multi",
+       "options": [
+        {
+         "value": "a",
+         "label": "A"
+        },
+        {
+         "value": "b",
+         "label": "B"
+        }
+       ]
+      },
+      {
+       "id": "stars",
+       "label": "stars",
+       "kind": "rating"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "prefill fills every kind",
+  "payload": "{\"title\":\"T\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"name\",\"label\":\"name\",\"kind\":\"text\"},{\"id\":\"age\",\"label\":\"age\",\"kind\":\"number\",\"min\":0,\"max\":120},{\"id\":\"ok\",\"label\":\"ok\",\"kind\":\"boolean\"},{\"id\":\"one\",\"label\":\"one\",\"kind\":\"single\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"many\",\"label\":\"many\",\"kind\":\"multi\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"stars\",\"label\":\"stars\",\"kind\":\"rating\"}]}]}}",
+  "parameters": {
+   "name": "Ada, B",
+   "age": "42",
+   "ok": "true",
+   "one": "b",
+   "many": "a,b",
+   "stars": "4"
+  },
+  "title": "T",
+  "definition": {
+   "steps": [
+    {
+     "id": "s",
+     "title": "S",
+     "blocks": [
+      {
+       "id": "name",
+       "label": "name",
+       "kind": "text",
+       "default": "Ada, B"
+      },
+      {
+       "id": "age",
+       "label": "age",
+       "kind": "number",
+       "min": 0,
+       "max": 120,
+       "default": 42
+      },
+      {
+       "id": "ok",
+       "label": "ok",
+       "kind": "boolean",
+       "default": true
+      },
+      {
+       "id": "one",
+       "label": "one",
+       "kind": "single",
+       "options": [
+        {
+         "value": "a",
+         "label": "A"
+        },
+        {
+         "value": "b",
+         "label": "B"
+        }
+       ],
+       "default": "b"
+      },
+      {
+       "id": "many",
+       "label": "many",
+       "kind": "multi",
+       "options": [
+        {
+         "value": "a",
+         "label": "A"
+        },
+        {
+         "value": "b",
+         "label": "B"
+        }
+       ],
+       "default": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "id": "stars",
+       "label": "stars",
+       "kind": "rating",
+       "default": 4
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "prefill that no question accepts is ignored",
+  "payload": "{\"title\":\"T\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"name\",\"label\":\"name\",\"kind\":\"text\"},{\"id\":\"age\",\"label\":\"age\",\"kind\":\"number\",\"min\":0,\"max\":120},{\"id\":\"ok\",\"label\":\"ok\",\"kind\":\"boolean\"},{\"id\":\"one\",\"label\":\"one\",\"kind\":\"single\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"many\",\"label\":\"many\",\"kind\":\"multi\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"stars\",\"label\":\"stars\",\"kind\":\"rating\"}]}]}}",
+  "parameters": {
+   "age": "old",
+   "ok": "maybe",
+   "one": "z",
+   "many": "a,z",
+   "stars": "9",
+   "nobody": "x"
+  },
+  "title": "T",
+  "definition": {
+   "steps": [
+    {
+     "id": "s",
+     "title": "S",
+     "blocks": [
+      {
+       "id": "name",
+       "label": "name",
+       "kind": "text"
+      },
+      {
+       "id": "age",
+       "label": "age",
+       "kind": "number",
+       "min": 0,
+       "max": 120
+      },
+      {
+       "id": "ok",
+       "label": "ok",
+       "kind": "boolean"
+      },
+      {
+       "id": "one",
+       "label": "one",
+       "kind": "single",
+       "options": [
+        {
+         "value": "a",
+         "label": "A"
+        },
+        {
+         "value": "b",
+         "label": "B"
+        }
+       ]
+      },
+      {
+       "id": "many",
+       "label": "many",
+       "kind": "multi",
+       "options": [
+        {
+         "value": "a",
+         "label": "A"
+        },
+        {
+         "value": "b",
+         "label": "B"
+        }
+       ]
+      },
+      {
+       "id": "stars",
+       "label": "stars",
+       "kind": "rating"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "remote images are not loaded",
+  "payload": "{\"title\":\"T\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"p\",\"label\":\"p\",\"kind\":\"image\",\"src\":\"https://tracker.test/p.png\",\"alt\":\"P\"},{\"id\":\"d\",\"label\":\"d\",\"kind\":\"image\",\"src\":\"data:image/png;base64,AA==\",\"alt\":\"D\"},{\"id\":\"c\",\"label\":\"c\",\"kind\":\"single\",\"options\":[{\"value\":\"a\",\"label\":\"A\",\"src\":\"//tracker.test/a.png\"}]}]}]}}",
+  "parameters": {},
+  "title": "T",
+  "definition": {
+   "steps": [
+    {
+     "id": "s",
+     "title": "S",
+     "blocks": [
+      {
+       "id": "p",
+       "label": "p",
+       "kind": "image",
+       "alt": "P"
+      },
+      {
+       "id": "d",
+       "label": "d",
+       "kind": "image",
+       "src": "data:image/png;base64,AA==",
+       "alt": "D"
+      },
+      {
+       "id": "c",
+       "label": "c",
+       "kind": "single",
+       "options": [
+        {
+         "value": "a",
+         "label": "A"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "not JSON",
+  "payload": "<html>",
+  "parameters": {},
+  "refused": true
+ },
+ {
+  "name": "an unknown member",
+  "payload": "{\"definition\": {\"steps\": [{\"id\": \"s\", \"title\": \"S\", \"blocks\": []}]}, \"responses\": []}",
+  "parameters": {},
+  "refused": true
+ },
+ {
+  "name": "no definition",
+  "payload": "{\"title\": \"T\"}",
+  "parameters": {},
+  "refused": true
+ },
+ {
+  "name": "a repeated question id",
+  "payload": "{\"title\":\"T\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"a\",\"label\":\"a\",\"kind\":\"text\"},{\"id\":\"a\",\"label\":\"a\",\"kind\":\"text\"}]}]}}",
+  "parameters": {},
+  "refused": true
+ },
+ {
+  "name": "a title that is too long",
+  "payload": "{\"title\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[]}]}}",
+  "parameters": {},
+  "refused": true
+ }
+]

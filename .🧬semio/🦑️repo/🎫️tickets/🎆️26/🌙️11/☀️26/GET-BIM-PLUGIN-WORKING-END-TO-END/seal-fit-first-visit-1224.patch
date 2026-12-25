@@ -1,0 +1,167 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔀️paint-and-projection/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔀️paint-and-projection/🟦️.ts
+@@ -123,7 +123,11 @@
+    * user takes ownership — otherwise tool-placed objects that expand the scene fall outside the one-shot
+    * initial frustum and only remain visible in the wider perspective pane. */
+   const localProjectionPending = pendingProjectionSpec !== null || externalPendingProjectionSpec !== null || pendingProjectionSpecRef.current !== null;
+-  const hasProjectionSeed = Boolean(pendingProjectionSpecRef.current ?? pendingProjectionSpec ?? externalPendingProjectionSpec ?? cameraState.projectionSpec);
++  /** 🎯️ Whether the scene's fit lane frames this camera, zoom included: the projection content frame then stands down, so
++   * that the placements of the first shapes to arrive never replace the fit of the whole document. A projection this
++   * window itself asked for is framed by its pane. */
++  const fitFramesCamera = fit?.enabled === true && !localProjectionPending;
++  const hasProjectionSeed = !fitFramesCamera && Boolean(pendingProjectionSpecRef.current ?? pendingProjectionSpec ?? externalPendingProjectionSpec ?? cameraState.projectionSpec);
+   const lockProjectionContentFrame =
+     activeUtility === "fill" || instances.some((instance) => instance.provisional) || projectionContentFrameSeededRef.current;
+   const fitProjectionContent = world3dFitProjectionContent(viewportOwned, cameraNavigating, hasProjectionSeed, lockProjectionContentFrame, localProjectionPending ? "content" : cameraState.projectionFrame);
+@@ -131,7 +135,7 @@
+   const projectionContentFrameMounted = world3dProjectionContentFrameMounted(fitProjectionContent, projectionFramePending, cameraNavigating);
+   const autoFitUserMoved = userMovedFitRevision === (fit?.revision ?? 0);
+   const worldOrbitConstraints = useMemo(() => worldProjectionOrbitConstraints(cameraState.projectionSpec), [cameraState.projectionSpec]);
+-  return { autoFitKey, autoFitUserMoved, fitProjectionContent, handleAutoFitCameraChange, handleCameraChange, handleCameraNavigate, handleGizmoCameraChange, handlePaintAt, handleProjectionContentFrame, handleProjectionKindChange, paintMode, pendingProjectionSpec, projectionContentFrameMounted, setPendingProjectionSpec, stepPaintGesture, worldOrbitConstraints, worldProjectionSpec };
++  return { autoFitKey, autoFitUserMoved, fitFramesCamera, fitProjectionContent, handleAutoFitCameraChange, handleCameraChange, handleCameraNavigate, handleGizmoCameraChange, handlePaintAt, handleProjectionContentFrame, handleProjectionKindChange, paintMode, pendingProjectionSpec, projectionContentFrameMounted, setPendingProjectionSpec, stepPaintGesture, worldOrbitConstraints, worldProjectionSpec };
+ }
+ 
+ export type WorldCore5 = WorldCore4 & ReturnType<typeof useWorldPaintAndProjection>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -85,7 +85,7 @@
+   Object.assign(core, useWorldPaintAndProjection(core));
+   Object.assign(core, useWorldMarqueeAndGumball(core));
+   Object.assign(core, useWorldPointerAndDrop(core));
+-  const { holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, interactionGranularity, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey } = core;
++  const { holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitFramesCamera, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, interactionGranularity, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey } = core;
+ 
+   const viewportLabel = useLabel(shellScope ? "ui.host.viewport3d" : undefined);
+   const [suggestionsAnnouncement, setSuggestionsAnnouncement] = useState("");
+@@ -402,7 +402,7 @@
+                 groupRef={instancesGroupRef}
+                 fitKey={autoFitKey}
+                 padding={fit.padding ?? WORLD3D_FRAME_BOUNDS_MARGIN}
+-                camera={cameraState}
++                camera={fitFramesCamera ? { ...cameraState, projectionFrame: "preserveCamera" } : cameraState}
+                 bounds={autoFitBounds}
+                 instances={instances}
+                 meshes={meshes}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/⏳️fit-arrival.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/⏳️fit-arrival.json
+@@ -49,5 +49,19 @@
+       "name": "a kept camera wins over the first delivery",
+       "steps": [{ "at": 0, "meshes": ["wall-mesh", "roof-mesh"], "userMoved": true, "phase": null }]
+     }
+-  ]
++  ],
++  "firstVisit": {
++    "description": "A first visit: the window shows an empty document, the example replaces it, its extent is published at once and its shapes arrive in portions. Placements are where the instances stand; the meshes reach far beyond them.",
++    "viewport": [900, 600],
++    "seedCamera": { "position": [14, -14, 10], "target": [4, 3, 1.5], "zoom": 1 },
++    "bounds": [[-0.5, -0.5, -0.5], [20.5, 14.5, 9.5]],
++    "instances": [
++      { "id": "corner", "meshId": "corner-mesh", "position": [0, 0, 0] },
++      { "id": "door", "meshId": "door-mesh", "position": [1, 0, 0] },
++      { "id": "gable", "meshId": "gable-mesh", "position": [20, 14, 9] }
++    ],
++    "portions": [1, 2, 3],
++    "projections": ["threePoint", "orthographic"],
++    "publishers": ["bounds", "noBounds"]
++  }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/⏳️fit-arrival/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/⏳️fit-arrival/🟦️.ts
+@@ -1,10 +1,13 @@
+ /** ⏳️ Laws of the auto-fit while shapes arrive, on the neutral fit-arrival fixture, with Three's Box3 as the oracle of the framed box. */
+ import { readFileSync } from "node:fs";
+ import { resolve } from "node:path";
+-import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
++import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
++import { renderHook } from "@testing-library/react";
++import { frameWorldProjectionPose, worldProjectionDefaults, worldSceneContentBounds } from "@semio-tech/framework/infinite/world/r3f";
+ import { describe, expect, it } from "vitest";
+ import { WORLD_AUTO_FIT_PATIENCE_MS, WORLD_AUTO_FIT_UNFITTED_V1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../../⏳️fit-arrival/🟦️.ts";
+-import type { WorldInstanceRecord, WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
++import { fitCameraFromBounds, parseCameraState, world3dAutoFitKey, world3dBoundsRadius, world3dFramingInstances, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState } from "../../🔭️scene-schema/🟦️.ts";
++import { useWorldPaintAndProjection } from "../../🔀️paint-and-projection/🟦️.ts";
+ 
+ const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../🧫️fixtures/⏳️fit-arrival.json"), "utf8")) as {
+   patienceMs: number;
+@@ -59,3 +62,81 @@
+     expect(worldAutoFitBoundsV1([{ id: "marker" }], [])).toBeNull();
+   });
+ });
++
++type FirstVisit = { viewport: [number, number]; seedCamera: object; bounds: [number[], number[]]; instances: WorldInstanceRecord[]; portions: number[]; projections: ("threePoint" | "orthographic")[]; publishers: ("bounds" | "noBounds")[] };
++const visit = (fixture as unknown as { firstVisit: FirstVisit }).firstVisit;
++
++/** 🚶️ Walks the publishes of a first visit through the host's own rules, in the order one commit runs them: the projection content frame in the layout pass, then the auto-fit on the next frame. */
++function firstVisit(projection: "threePoint" | "orthographic", publisher: "bounds" | "noBounds", movedAt: number | null) {
++  const [width, height] = visit.viewport;
++  const seed = parseCameraState(JSON.stringify({ ...visit.seedCamera, projection: worldProjectionDefaults(projection) }));
++  let camera: WorldParsedCameraState = seed;
++  let memory = WORLD_AUTO_FIT_UNFITTED_V1;
++  let viewportOwned = false;
++  let framed: WorldParsedCameraState | null = null;
++  let userMoved = false;
++  const publishes = [{ count: 0, extent: false }, { count: 0, extent: true }, ...visit.portions.map((count) => ({ count, extent: true }))];
++  for (const [step, publish] of publishes.entries()) {
++    if (step === movedAt) {
++      userMoved = true;
++      viewportOwned = true;
++      framed = camera = { ...camera, position: [camera.position[0] + 7, camera.position[1], camera.position[2]] };
++    }
++    const instances = visit.instances.slice(0, publish.count);
++    const meshes = delivered(instances.map((instance) => instance.meshId!));
++    const bounds = publish.extent && publisher === "bounds" ? visit.bounds : null;
++    const fit = { enabled: true, revision: 1 };
++    const noop = () => {};
++    const core = { activeUtility: "select", adoptViewportCamera: noop, autoFitBounds: bounds, cameraNavigating: false, cameraState: camera, dispatch: noop, dispatchWorldCameraDebounced: noop, externalPendingProjectionSpec: null, fit, instances, noteUserMovedCamera: noop, pendingProjectionSpecRef: { current: null }, projectionContentFrameSeededRef: { current: viewportOwned }, projectionFramePending: false, retainViewport: noop, retainedPendingProjectionSpecRef: { current: null }, sceneCameraAttachJson: "seed", selection: {}, userMovedFitRevision: userMoved ? 1 : null, viewportOwned };
++    const hook = renderHook(() => useWorldPaintAndProjection(core as never));
++    const host = hook.result.current;
++    hook.unmount();
++    const content = worldSceneContentBounds(world3dFramingInstances(instances), []);
++    if (host.fitProjectionContent && content) {
++      camera = { ...camera, ...frameWorldProjectionPose(host.worldProjectionSpec, content, { viewportWidth: width, viewportHeight: height }) };
++      viewportOwned = true;
++    }
++    const whole = bounds !== null || (publish.extent && publish.count === visit.instances.length);
++    const shapes = publish.extent ? visit.instances.slice(0, publish.count) : [];
++    const key = world3dAutoFitKey(1, "seed", bounds);
++    const due = worldAutoFitDueV1(memory, key, host.autoFitUserMoved, () => whole && worldAutoFitWholeV1(shapes, meshes), step * 100);
++    memory = due.memory;
++    if (!due.phase) continue;
++    const extent = bounds ?? worldAutoFitBoundsV1(shapes, meshes);
++    if (!extent) continue;
++    const [minimum, maximum] = extent;
++    const center = [0, 1, 2].map((axis) => (minimum[axis]! + maximum[axis]!) / 2) as [number, number, number];
++    camera = { ...camera, ...fitCameraFromBounds(center, world3dBoundsRadius(minimum, maximum), host.fitFramesCamera ? { ...camera, projectionFrame: "preserveCamera" } : camera, 1.25, width / height, { width, height }) };
++    memory = worldAutoFitAppliedV1(memory, key, due.phase);
++  }
++  return { camera, framed };
++}
++
++function visibleCorners(camera: WorldParsedCameraState): number {
++  const [width, height] = visit.viewport;
++  const rig = camera.projection === "orthographic" ? new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 100_000) : new PerspectiveCamera(camera.fov, width / height, 0.01, 100_000);
++  rig.zoom = camera.projection === "orthographic" ? camera.zoom : 1;
++  rig.up.fromArray(camera.up ?? [0, 0, 1]);
++  rig.position.fromArray(camera.position);
++  rig.lookAt(new Vector3().fromArray(camera.target));
++  rig.updateMatrixWorld(true);
++  rig.updateProjectionMatrix();
++  const [minimum, maximum] = visit.bounds;
++  return [0, 1, 2, 3, 4, 5, 6, 7].filter((corner) => {
++    const point = new Vector3(...([0, 1, 2].map((axis) => ((corner >> axis) & 1 ? maximum : minimum)[axis]!) as [number, number, number])).project(rig);
++    return Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1;
++  }).length;
++}
++
++describe("🚶️ a first visit ends on the whole model", () => {
++  for (const projection of visit.projections) for (const publisher of visit.publishers) {
++    it(`shows every corner of the example that replaced the empty document (${projection}, ${publisher})`, () => {
++      expect(visibleCorners(firstVisit(projection, publisher, null).camera)).toBe(8);
++    });
++
++    it(`keeps a camera the user moved while the shapes arrived (${projection}, ${publisher})`, () => {
++      const { camera, framed } = firstVisit(projection, publisher, 1);
++      expect(camera).toEqual(framed);
++    });
++  }
++});

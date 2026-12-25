@@ -1,7 +1,9 @@
 //! ✅️ Remodeling play app panel — the Quality tab: the whole-run QC report, including the watertight
 //! sub-report.
 
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::guidance::{advise, facts_of};
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::REMODELING_PLAY_APP_ID;
+use semio_ui_locale::{Locale, Terminology};
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
 use semio_plugin::tree_item;
@@ -53,7 +55,9 @@ pub fn filled_area(share: f32, labels: &RemodelingLabels) -> (String, Option<&st
 
 /// 🪟️ The metric rows are a closed set and the warning list is not, so they live in two windowed
 /// sections: a long warning list can never squeeze the metrics out of the report.
-pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let localized = |en: &str, de: &str| LocalizedLabel::native(en, de).resolve(Terminology::Native, locale).to_string();
+    let advice: Vec<(&str, String)> = advise(&facts_of(scene)).into_iter().map(|advice| (advice.code, localized(&advice.en, &advice.de))).collect();
     let mut rows: Vec<(String, String)> = Vec::new();
     let mut warnings: Vec<&str> = Vec::new();
     match &scene.results.qc {
@@ -87,6 +91,7 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
     let indexed: Vec<_> = warnings.iter().enumerate().collect();
     PanelTreeBuilder::new("remodeling-qc")?
         .section("remodeling-qc.actions", None, true, semio_plugin::ui_node_list([export_row(scene.results.qc.is_some(), labels)])?)?
+        .window_section(windows, "remodeling-qc.next", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(&localized("What to do next", "Nächste Schritte"))?), true, &advice, |(code, text)| tree_item(format!("remodeling-qc.next.{code}"), semio_plugin::UiText::clipped(text).as_str()))?
         .window_section(windows, "remodeling-qc.report", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_qc.as_str())?), true, &rows, |(id, text)| tree_item(id.as_str(), text.as_str()))?
         .window_section(windows, "remodeling-qc.warnings", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_qc.as_str())?), true, &indexed, |(index, warning)| {
             tree_item(format!("remodeling-qc.warning.{index}"), format!("⚠️ {warning}"))

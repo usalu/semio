@@ -1,0 +1,7 @@
+{
+  "kind": "set-hidden-zones",
+  "hiddenZones": [
+    2,
+    5
+  ]
+}

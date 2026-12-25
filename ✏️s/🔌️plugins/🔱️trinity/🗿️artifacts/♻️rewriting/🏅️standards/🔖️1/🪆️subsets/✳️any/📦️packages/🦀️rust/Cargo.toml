@@ -48,7 +48,7 @@ semio-s-artifact-stdio-docx = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-pdf = { workspace = true }
-semio-s-artifact-stdio-semio = { workspace = true }
+semio-s-artifact-stdio-semio-graph-member = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-graph = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
@@ -56,6 +56,7 @@ semio-s-artifact-trinity-jack = { workspace = true }
 semio-s-artifact-trinity-jack-semio-content = { workspace = true }
 
 semio-s-trinity-port-graph-rewriting = { path = "../../../../../../🔨️modules/🕸️port-graph-rewriting/📦️packages/🦀️rust" }
+semio-s-trinity-rewriting-expression = { path = "../../../../../../🔨️modules/🔤️expression-language/📦️packages/🦀️rust" }
 
 [features]
 testkit = []

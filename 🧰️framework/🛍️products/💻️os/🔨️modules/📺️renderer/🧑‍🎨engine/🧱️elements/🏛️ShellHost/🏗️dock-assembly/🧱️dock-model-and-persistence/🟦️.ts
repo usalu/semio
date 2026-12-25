@@ -9,6 +9,12 @@ import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/�
 import { shellLabel, shellTabIcon } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { ShellCoreAfterCommandBar } from "../../🔎️command-bar/🟦️.tsx";
 
+/** 📱️ The one tab strip of a phone: every panel's tabs, panel after panel and each in its own order, so the editor's
+ * own tabs come first instead of being sorted behind other panels' tabs. */
+export function mobileAnchorTabsV1(dock: PanelDock): PanelTabNode[] {
+  return ANCHORS.flatMap((anchor) => [...dock.anchors[anchor]].sort((left, right) => (left.order ?? 0) - (right.order ?? 0))).map((tab, order) => ({ ...tab, order }));
+}
+
 /** 🏗 Assembles the default dock, the host dock and the mobile panel tabs from the shell core. */
 export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar }) {
   const {
@@ -63,13 +69,13 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
   const dock = useMemo((): PanelDock => applyDockSkeleton(defaultDock, dockOverride), [defaultDock, dockOverride]);
 
   const mobilePanelTabs = useMemo(() => {
-    const anchorTabs = ANCHORS.flatMap((anchor) => defaultDock.anchors[anchor]);
+    const anchorTabs = mobileAnchorTabsV1(defaultDock);
     if (!exampleSelectElement && !modeSwitcherElement) return anchorTabs;
     const appTab = singleTreeLeaf({
       id: "framework.mobile.app",
       icon: shellTabIcon("smartphone"),
       name: shellLabel("ui.mobilePanel.app"),
-      order: 99,
+      order: anchorTabs.length,
       tree: {
         sections: [
           {

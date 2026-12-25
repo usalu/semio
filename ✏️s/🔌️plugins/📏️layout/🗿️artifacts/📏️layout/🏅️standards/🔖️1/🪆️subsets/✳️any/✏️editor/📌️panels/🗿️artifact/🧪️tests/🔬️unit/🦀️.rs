@@ -283,3 +283,20 @@ async fn page_rows_show_a_miniature_of_their_page() {
     let json = render_body(&mut app, LAYOUT_PLAY_BODY_ARTIFACT).await;
     assert!(json.contains("data:image/png;base64,"), "page rows carry a picture: {json}");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn groups_are_nodes_under_their_enclosing_group_with_numbered_default_names() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let group = |id: &str, parent: Option<&str>, name: &str, frames: &[&str]| semio_s_artifact_layout_layout_model::FrameGroup { id: id.into(), name: name.into(), parent_id: parent.map(str::to_string), frame_ids: frames.iter().map(|id| id.to_string()).collect() };
+    let without = build(&document, &viewing(64, Vec::new()));
+    assert!(without.children.iter().all(|child| child.key.as_str() != LAYOUT_DOCUMENT_GROUPS), "a document without groups has no group section");
+    document.pages[0].groups = vec![group("g1", Some("g2"), "", &["frame-1"]), group("g2", None, "Masthead", &["frame-image-1"])];
+    let tree = build(&document, &viewing(64, Vec::new()));
+    let keys: Vec<&str> = section_node(&tree, LAYOUT_DOCUMENT_GROUPS).children.iter().map(|row| row.key.as_str()).collect();
+    assert_eq!(keys, ["layout-document.group.page-1.g2", "layout-document.group.page-1.g1"], "an enclosing group comes before the groups in it");
+    let json = projection(tree);
+    assert!(json.contains("Masthead"));
+    assert!(json.contains("· Group 1"), "an unnamed nested group is numbered and indented");
+    assert!(json.contains("renamePageGroup"));
+}

@@ -31,6 +31,11 @@ export function applySetActiveToolEffect({ writeToolRegister, effect, nextViewSt
   return nextViewState;
 }
 
+/** 🪟️ The window a tool switch belongs to: the session's own, else the one commands address, else the program's first. */
+export function toolNotificationWindowV1(own: string | undefined, command: string | undefined, windows: readonly { readonly id: string }[] | undefined): string | undefined {
+  return own ?? command ?? windows?.[0]?.id;
+}
+
 /** 🧭️ Tells the exact window's program about a tool it switched itself, without re-entering the shell's tool toggling. */
 export async function notifyProgramToolChange<T extends { readonly requestedEffects?: readonly Effect[] }>({ windowId, toolId, current, notify, apply }: {
   readonly windowId: string | undefined;

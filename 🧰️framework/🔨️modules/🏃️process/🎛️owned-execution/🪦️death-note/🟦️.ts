@@ -87,11 +87,31 @@ export function killRecordLineV1(row:KillRecordV1):string{return JSON.stringify(
 /** 🏷️ The kind of a free-text reason (`cancellation`, `deadline`, `timeout`, `interrupt`, `warden-cancel`, `lease-revoke`, `parent-exit`), `other` when none of the declared patterns fits. */
 export function killReasonKindV1(reason:string):string{return policy.reasonKinds.find(([pattern])=>new RegExp(pattern,"u").test(reason))?.[1]??"other";}
 
-/** 📝️ Notes that this process is about to send `signal` to `target` for `reason`, or (without target) to stop services; best effort, old notes are removed. Returns the record written. */
+const recordName=/^(\d+)-\d+-\d+\.json$/u;
+const recordTime=(name:string):number|undefined=>{const found=recordName.exec(name);return found===null?undefined:Number(found[1]);};
+
+/** ✂️ The record files one prune removes, oldest first and at most `killRecordPruneBatch`: every record older than the retention and, above `killRecordLimit` younger ones, the oldest of those; other files are never named. A pure function of the folder listing.
+ * @see ./🧪️tests/🧫️kill-prune/🐍️.py */
+export function killRecordPruneV1(names:readonly string[],now:number,limits:Readonly<{killJournalRetentionMilliseconds:number;killRecordLimit:number;killRecordPruneBatch:number}>=policy):readonly string[]{
+ const rows=names.flatMap(name=>{const at=recordTime(name);return at===undefined?[]:[{at,name}];}).sort((left,right)=>left.at-right.at||(left.name<right.name?-1:left.name>right.name?1:0));
+ const expired=rows.findIndex(row=>now-row.at<=limits.killJournalRetentionMilliseconds),old=expired<0?rows.length:expired;
+ return rows.slice(0,Math.min(Math.max(old,rows.length-limits.killRecordLimit),limits.killRecordPruneBatch)).map(row=>row.name);
+}
+
+function pruneKillRecordsV1(directory:string,now:number):void{
+ const marker=join(directory,policy.killRecordPruneMarker);
+ let last=Number.NaN;
+ try{last=Number(readFileSync(marker,"utf8")||Number.NaN);}catch{}
+ if(Math.abs(now-last)<policy.killRecordPruneIntervalMilliseconds)return;
+ writeFileSync(marker,String(now));
+ for(const name of killRecordPruneV1(readdirSync(directory),now))rmSync(join(directory,name),{force:true});
+}
+
+/** 📝️ Notes that this process is about to send `signal` to `target` for `reason`, or (without target) to stop services; best effort, old notes are removed at most once per prune interval. Returns the record written. */
 export function recordKillV1(input:Readonly<{reason:string;target?:number;signal?:string}>,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):KillRecordV1|undefined{
  try{
   mkdirSync(directory,{recursive:true,mode:0o700});
-  for(const name of readdirSync(directory)){const at=Number(name.split("-")[0]);if(Number.isFinite(at)&&now-at>policy.killJournalRetentionMilliseconds)rmSync(join(directory,name),{force:true});}
+  pruneKillRecordsV1(directory,now);
   const row:KillRecordV1={version:1,at:now,pid:process.pid,ppid:process.ppid,command:process.argv.join(" ").slice(0,300),reason:input.reason,...input.target===undefined?{}:{target:input.target},...input.signal===undefined?{}:{signal:input.signal}};
   writeFileSync(join(directory,now+"-"+process.pid+"-"+(killSequence++)+".json"),killRecordLineV1(row));
   return row;
@@ -102,7 +122,7 @@ let killSequence=0;
 /** 📝️ Notes that this process is about to stop services (`reason`, for example `repo service host stop`). */
 export function recordStopRequestV1(reason:string,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):void{recordKillV1({reason},directory,now);}
 
-const readKillRecords=(directory:string,from:number,to:number):KillRecordV1[]=>readdirSync(directory).flatMap(name=>{try{const row=JSON.parse(readFileSync(join(directory,name),"utf8")) as KillRecordV1;return row.at>=from&&row.at<=to?[row]:[];}catch{return [];}}).sort((left,right)=>right.at-left.at);
+const readKillRecords=(directory:string,from:number,to:number):KillRecordV1[]=>readdirSync(directory).flatMap(name=>{const at=recordTime(name);if(at===undefined||at<from||at>to)return [];try{const row=JSON.parse(readFileSync(join(directory,name),"utf8")) as KillRecordV1;return row.at>=from&&row.at<=to?[row]:[];}catch{return [];}}).sort((left,right)=>right.at-left.at);
 const describeKill=(row:KillRecordV1,now:number):string=>`${row.reason} [${killReasonKindV1(row.reason)}${row.signal===undefined?"":", "+row.signal}] (pid ${row.pid}, ${row.command.slice(0,80)}, ${Math.round((now-row.at)/1000)} s earlier)`;
 
 /** 🔎️ The newest request to stop services (a record without target) noted within the window before `now`, as one sentence fragment naming the reason, pid and time; undefined when none. */

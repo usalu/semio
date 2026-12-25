@@ -351,6 +351,12 @@
      "imageRemnantNames": ["m", "usage", "v"],
      "imageBackingNames": ["fixed.dmg", "fixed.dir"],
      "imageDetachMilliseconds": 60000,
+     "heldEvidence": {
+      "directory": "f",
+      "file": "held-stale.evidence.jsonl",
+      "marker": "held-stale.evidence.done",
+      "ageMilliseconds": 604800000
+     },
      "retainedBirthPrefix": "birth-",
      "retainedNamePattern": "^(?:birth-|torn-)|-stranded-[0-9]+$",
      "retainedBirthAgeMilliseconds": 3600000,
@@ -2368,6 +2374,7 @@
      "en": "Build image retirement cancelled before {name}; images retired so far stay retired.",
      "de": "Rückzug der Build-Images vor {name} abgebrochen; bisher zurückgezogene bleiben zurückgezogen."
     },
+    "mesh.held-evidence-removed": {"en": "Removed the evaluated held-change evidence: {size} freed; its marker named this content {days} days ago.", "de": "Ausgewerteten Beleg zurückgehaltener Änderungen entfernt: {size} freigegeben; sein Vermerk nannte diesen Inhalt vor {days} Tagen."},
     "mesh.retained-birth-removed": {
      "en": "Removed retired cache partition {name}: {size} freed; it was set aside by the cache opener and nothing uses it.",
      "de": "Zurückgestelltes Cache-Partitionsverzeichnis {name} entfernt: {size} freigegeben; der Cache-Öffner hatte es beiseitegelegt und nichts nutzt es."

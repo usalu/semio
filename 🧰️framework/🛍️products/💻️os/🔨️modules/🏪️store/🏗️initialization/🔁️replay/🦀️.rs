@@ -801,7 +801,7 @@ where
         }
         if self.envelope.is_some() {
             if self.owners.is_none() {
-                let placement = demand.copy_bytes;
+                let placement = size_of::<Option<DocumentStoreOwners<P, M>>>();
                 let owner_grant = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - placement, ..grant };
                 return match C::admit_sources(owner_grant) {
                     Ok((owners, mut receipt)) => {

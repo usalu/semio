@@ -80,6 +80,13 @@
         "ellipse"
       ]
     },
+    "delivery": {
+      "description": "Where the rendered image goes; a download when absent.",
+      "enum": [
+        "download",
+        "clipboard"
+      ]
+    },
     "drawing": {
       "type": "object",
       "properties": {

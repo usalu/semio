@@ -30,16 +30,21 @@ export function findSceneLaneResources<S extends object>(record: UiNodeRecord, s
   return resources;
 }
 
-/** 📥️ Reassembles contiguous segment pages and exposes text after the full lane digest agrees. */
+/** 🪪️ Names a segment by its text: `<digest>.<bytes>`, whichever position it holds in its lane. */
+const segmentContent = (key: string): string => key.split(".").slice(-2).join(".");
+
+/** 📥️ Reassembles contiguous segment pages and exposes text after the full lane digest agrees. A segment whose text `held` already has is not asked for, and a finished reading leaves `held` with exactly the segments of its lane, so an edit costs the segments it changed. */
 export class SceneLaneResourceReader {
   private readonly fragments: string[] = [];
   private reader: WindowResourceReader | undefined;
   private completeText: string | undefined;
 
   private readonly lane: SceneResourceLane;
-  constructor(lane: SceneResourceLane) {
+  private readonly held: Map<string, string>;
+  constructor(lane: SceneResourceLane, held: Map<string, string> = new Map()) {
     this.lane = lane;
-    this.reader = new WindowResourceReader(lane.segments[0]!.page.resource);
+    this.held = held;
+    this.advance();
   }
 
   get text(): string | undefined { return this.completeText; }
@@ -54,10 +59,25 @@ export class SceneLaneResourceReader {
     if (!reader?.accept(page, text)) return false;
     if (reader.next !== undefined) return true;
     this.fragments.push(reader.take()!);
-    const next = this.lane.segments[this.fragments.length];
-    this.reader = next ? new WindowResourceReader(next.page.resource) : undefined;
-    if (!next && windowResourceTextDigest(this.fragments) === this.lane.ref.hash) this.completeText = this.fragments.join("");
-    if (!next) this.fragments.length = 0;
+    this.advance();
     return true;
+  }
+
+  private advance(): void {
+    for (;;) {
+      const segment = this.lane.segments[this.fragments.length];
+      if (!segment) break;
+      const known = this.held.get(segmentContent(segment.page.resource.key));
+      if (known === undefined) {
+        this.reader = new WindowResourceReader(segment.page.resource);
+        return;
+      }
+      this.fragments.push(known);
+    }
+    this.reader = undefined;
+    if (windowResourceTextDigest(this.fragments) === this.lane.ref.hash) this.completeText = this.fragments.join("");
+    this.held.clear();
+    if (this.completeText !== undefined) this.lane.segments.forEach(({ page }, index) => this.held.set(segmentContent(page.resource.key), this.fragments[index]!));
+    this.fragments.length = 0;
   }
 }

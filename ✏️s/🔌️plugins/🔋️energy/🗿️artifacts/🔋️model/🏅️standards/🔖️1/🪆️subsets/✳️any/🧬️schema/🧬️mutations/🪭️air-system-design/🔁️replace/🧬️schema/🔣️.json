@@ -1,0 +1,464 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-air-system-design/schema.json",
+  "title": "ReplaceAirSystemDesign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "airLoopId",
+    "availabilityScheduleId",
+    "setpointManagerId",
+    "minimumSupplyTemperatureC",
+    "maximumSupplyTemperatureC",
+    "fanPressurePa",
+    "fanEfficiency",
+    "heating",
+    "heatingSource",
+    "heatingEfficiency",
+    "heatingCapacityW",
+    "cooling",
+    "coolingCapacityW",
+    "coolingCop",
+    "sensibleHeatRatio",
+    "economizer",
+    "economizerLockoutC",
+    "heatRecoveryEffectiveness",
+    "terminalZoneIds",
+    "terminalSupplyFlowM3S",
+    "terminalReheatSource",
+    "terminalReheatEfficiency",
+    "terminalReheatCapacityW"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceAirSystemDesign"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Air system design",
+          "de": "Luftanlagenauslegung"
+        },
+        "ref": {
+          "kind": "airSystemDesign"
+        },
+        "order": 10
+      }
+    },
+    "airLoopId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Air loop",
+          "de": "Luftkreis"
+        },
+        "ref": {
+          "kind": "airLoop"
+        },
+        "order": 20
+      }
+    },
+    "availabilityScheduleId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Availability schedule",
+          "de": "Verfügbarkeitszeitplan"
+        },
+        "ref": {
+          "kind": "schedule"
+        },
+        "order": 30
+      }
+    },
+    "setpointManagerId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Setpoint manager",
+          "de": "Sollwertregler"
+        },
+        "ref": {
+          "kind": "setpointManager"
+        },
+        "order": 40
+      }
+    },
+    "minimumSupplyTemperatureC": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Lowest supply air temperature",
+          "de": "Niedrigste Zulufttemperatur"
+        },
+        "unit": "°C",
+        "order": 50
+      }
+    },
+    "maximumSupplyTemperatureC": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Highest supply air temperature",
+          "de": "Höchste Zulufttemperatur"
+        },
+        "unit": "°C",
+        "order": 60
+      }
+    },
+    "fanPressurePa": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Fan pressure rise",
+          "de": "Ventilatordruckerhöhung"
+        },
+        "unit": "Pa",
+        "order": 70
+      }
+    },
+    "fanEfficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Fan total efficiency",
+          "de": "Ventilatorgesamtwirkungsgrad"
+        },
+        "order": 80
+      }
+    },
+    "heating": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Central heating coil",
+          "de": "Zentrales Heizregister"
+        },
+        "order": 90
+      }
+    },
+    "heatingSource": {
+      "type": "string",
+      "enum": [
+        "Electricity",
+        "NaturalGas",
+        "HeatPump"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Heating source",
+          "de": "Wärmeerzeugung"
+        },
+        "options": {
+          "Electricity": {
+            "en": "Electricity",
+            "de": "Strom"
+          },
+          "NaturalGas": {
+            "en": "Natural gas",
+            "de": "Erdgas"
+          },
+          "HeatPump": {
+            "en": "Heat pump",
+            "de": "Wärmepumpe"
+          }
+        },
+        "order": 100
+      }
+    },
+    "heatingEfficiency": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Heating efficiency or COP",
+          "de": "Heizwirkungsgrad oder Leistungszahl"
+        },
+        "order": 110
+      }
+    },
+    "heatingCapacityW": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Heating capacity",
+          "de": "Heizleistung"
+        },
+        "unit": "W",
+        "order": 120
+      }
+    },
+    "cooling": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Cooling coil",
+          "de": "Kühlregister"
+        },
+        "order": 130
+      }
+    },
+    "coolingCapacityW": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Cooling capacity",
+          "de": "Kühlleistung"
+        },
+        "unit": "W",
+        "order": 140
+      }
+    },
+    "coolingCop": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Cooling COP",
+          "de": "Kälte-Leistungszahl"
+        },
+        "order": 150
+      }
+    },
+    "sensibleHeatRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Sensible heat ratio",
+          "de": "Sensibler Wärmeanteil"
+        },
+        "order": 160
+      }
+    },
+    "economizer": {
+      "type": "string",
+      "enum": [
+        "None",
+        "DifferentialDryBulb",
+        "DifferentialEnthalpy",
+        "FixedDryBulb"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Economizer control",
+          "de": "Freikühlregelung"
+        },
+        "options": {
+          "None": {
+            "en": "None",
+            "de": "Keine"
+          },
+          "DifferentialDryBulb": {
+            "en": "Differential dry bulb",
+            "de": "Temperaturdifferenz"
+          },
+          "DifferentialEnthalpy": {
+            "en": "Differential enthalpy",
+            "de": "Enthalpiedifferenz"
+          },
+          "FixedDryBulb": {
+            "en": "Fixed dry bulb",
+            "de": "Feste Außentemperatur"
+          }
+        },
+        "order": 170
+      }
+    },
+    "economizerLockoutC": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Economizer lockout temperature",
+          "de": "Sperrtemperatur der Freikühlung"
+        },
+        "unit": "°C",
+        "order": 180
+      }
+    },
+    "heatRecoveryEffectiveness": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 0.95,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Heat recovery effectiveness",
+          "de": "Wärmerückgewinnungsgrad"
+        },
+        "order": 190
+      }
+    },
+    "terminalZoneIds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Terminal zones",
+          "de": "Endzonen"
+        },
+        "order": 200
+      }
+    },
+    "terminalSupplyFlowM3S": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Terminal supply flows",
+          "de": "Zuluftströme je Zone"
+        },
+        "order": 210
+      }
+    },
+    "terminalReheatSource": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Electricity",
+          "NaturalGas",
+          "HeatPump"
+        ]
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Reheat source per terminal",
+          "de": "Nacherhitzerquelle je Zone"
+        },
+        "order": 220
+      }
+    },
+    "terminalReheatEfficiency": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Reheat efficiency per terminal",
+          "de": "Nacherhitzerwirkungsgrad je Zone"
+        },
+        "order": 230
+      }
+    },
+    "terminalReheatCapacityW": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Reheat capacity per terminal (0: none)",
+          "de": "Nacherhitzerleistung je Zone (0: keiner)"
+        },
+        "order": 240
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "replace-row",
+    "row": "StateAirSystemDesign",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "air_system_designs",
+    "labels": {
+      "en": "Replace air system design",
+      "de": "Luftanlagenauslegung ersetzen"
+    },
+    "semantics": {
+      "verb": "replace",
+      "entity": "air-system-design",
+      "kind": "replace-air-system-design",
+      "record": "ReplacedAirSystemDesign"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

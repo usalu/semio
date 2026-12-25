@@ -32,6 +32,13 @@ describe("tool prompt", () => {
     expect(press).toHaveBeenCalledTimes(1);
   });
 
+  it("stacks a result above the step in the same box, so neither covers the other", () => {
+    const view = render(<WindowToolPrompt engagement={engagement} result="✗ Die Operation ergab eine leere Form" />);
+    const box = view.container.querySelector('[data-slot="window-tool-step"] > div')!;
+    expect([...box.children].slice(0, 2).map((child) => child.getAttribute("data-slot"))).toEqual(["window-tool-step-result", "window-tool-step-text"]);
+    expect(box.firstElementChild!.textContent).toBe("✗ Die Operation ergab eine leere Form");
+  });
+
   it("shows nothing while no tool runs", () => {
     const view = render(<WindowToolPrompt engagement={{ ...engagement, sessionActive: false }} />);
     expect(view.container.innerHTML).toBe("");

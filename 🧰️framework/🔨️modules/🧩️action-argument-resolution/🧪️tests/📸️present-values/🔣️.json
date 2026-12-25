@@ -1,0 +1,93 @@
+{
+ "document": {
+  "seed": 7,
+  "output": {
+   "width": 32,
+   "height": 24,
+   "periodic": false
+  },
+  "solver": {
+   "restart": {
+    "kind": "never"
+   }
+  },
+  "tiles": [
+   {
+    "id": "a",
+    "weight": 1
+   },
+   {
+    "id": "b",
+    "weight": 3
+   }
+  ],
+  "a/b": {
+   "~c": "d"
+  }
+ },
+ "cases": [
+  {
+   "case": "present values, false included",
+   "sources": {
+    "width": "/output/width",
+    "periodic": "/output/periodic",
+    "seed": "/seed",
+    "restart": "/solver/restart/kind"
+   },
+   "chosen": {},
+   "values": {
+    "width": 32,
+    "periodic": false,
+    "seed": 7,
+    "restart": "never"
+   }
+  },
+  {
+   "case": "a value the document does not hold",
+   "sources": {
+    "restartBase": "/solver/restart/base",
+    "depth": "/output/depth"
+   },
+   "chosen": {},
+   "values": {}
+  },
+  {
+   "case": "an object is no form value",
+   "sources": {
+    "output": "/output"
+   },
+   "chosen": {},
+   "values": {}
+  },
+  {
+   "case": "the row the form has chosen",
+   "sources": {
+    "weight": "/tiles/{tileId}/weight"
+   },
+   "chosen": {
+    "tileId": "b"
+   },
+   "values": {
+    "weight": 3
+   }
+  },
+  {
+   "case": "no row chosen yet",
+   "sources": {
+    "weight": "/tiles/{tileId}/weight"
+   },
+   "chosen": {},
+   "values": {}
+  },
+  {
+   "case": "escaped tokens",
+   "sources": {
+    "v": "/a~1b/~0c"
+   },
+   "chosen": {},
+   "values": {
+    "v": "d"
+   }
+  }
+ ]
+}

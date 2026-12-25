@@ -49,7 +49,7 @@ export function hostStateV1(input:HostDecisionInputV1):HostRecordV1{
  if(input.platform!=="darwin"||input.ensured.state==="unsupported"){const cause=input.platform!=="darwin"?"platform":"off";return record("not-applicable",{cause},language=>fill(TEXTS[language].states["not-applicable"],{cause:TEXTS[language].causes[cause]}));}
  if(input.ensured.state==="failed"){const {cause,reason}=input.ensured;return record("missing",{cause,reason},language=>fill(TEXTS[language].states.missing,{cause:TEXTS[language].causes[cause],reason}));}
  const required=hostRequiredEntriesV1({folder:input.folder,network:input.network});
- const refused=(entry:HostEntryV1):boolean=>entry===GRANT.network?input.store==="denied"||input.store==="waiting-for-consent":input.documents==="denied"||input.documents==="waiting";
+ const refused=(entry:HostEntryV1):boolean=>entry===GRANT.network?input.store==="denied":input.documents==="denied"||input.documents==="waiting";
  const pending=input.underHost?required.filter(refused):[];
  const unknown:HostUnknownV1|undefined=required.length===0?undefined:!input.underHost?"not-under-host":input.network&&input.store!=="ok"&&pending.length===0?"store-unanswered":undefined;
  const host={app:paths.app,executable:paths.executable,...input.identity===undefined?{}:{identity:input.identity},required};
@@ -59,7 +59,7 @@ export function hostStateV1(input:HostDecisionInputV1):HostRecordV1{
  return record(state,{...host,grant,...unknown===undefined?{}:{unknown}},language=>fill(TEXTS[language].states[state],fields)+fill(required.length===0?TEXTS[language].grants.none:unknown===undefined?TEXTS[language].grants.given:TEXTS[language].grants.unknown[unknown],{...fields,required:listed(required,language)}));
 }
 
-/** 🚦️ The readiness entry of the fleet host, shared by the readiness stage `fleet-host` and provisioning: `ensureHostV1` makes the host (announcing each step through `progress`), then, only when this process runs under the host, the checkout is probed by the consent door (a bounded child, `waiting` instead of a hang) and the store by the store gate's probe thread (a held open of a network volume answers `waiting-for-consent` at the deadline): nothing here ever waits on a held open. `run`, `responsible`, `documents`, `mounts` and `storeAccess` replace the system in tests.
+/** 🚦️ The readiness entry of the fleet host, shared by the readiness stage `fleet-host` and provisioning: `ensureHostV1` makes the host (announcing each step through `progress`), then, only when this process runs under the host, the checkout is probed by the consent door (a bounded child, `waiting` instead of a hang) and the store by the store gate's probe thread (a listing that does not return answers `slow` at the deadline, which proves no refusal): nothing here ever waits on a held open. `run`, `responsible`, `documents`, `mounts` and `storeAccess` replace the system in tests.
  * @see ../🟨️.mjs `ensureHostV1`
  * @see ../../🚧️blocked/🟨️.mjs `probeConsentBlockedV1`
  * @see ../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts `probeStoreAccessV1` */

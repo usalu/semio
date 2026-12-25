@@ -93,6 +93,7 @@ function frame(base: Frame, patch: FramePatch): Frame {
   if (next.kind === "text") {
     next = sparse(next, patch as unknown as Row, ["thread_next"], { story_id: "storyId", thread_next: "threadNext", wrap_mode: "wrapMode" });
     next.inset = sparse(next.inset, { x: patch.inset_x, y: patch.inset_y, w: patch.inset_width, h: patch.inset_height });
+    if (own(patch, "vertical_align")) { if (patch.vertical_align == null) delete next.verticalAlign; else next.verticalAlign = patch.vertical_align; }
   }
   if (next.kind === "card") {
     if (patch.content != null) next.content = patch.content;
@@ -110,6 +111,7 @@ function page(base: Page, patch: PagePatch, at: readonly (string | number)[]): P
   next.margins = sparse(next.margins, { top: patch.margin_top, right: patch.margin_right, bottom: patch.margin_bottom, left: patch.margin_left });
   next.columns = sparse(next.columns, { count: patch.columns_count, gutter: patch.columns_gutter });
   if (patch.guides) next.guides = positional(next.guides, patch.guides, row => row.guide, [...at, "guides"]);
+  if (patch.groups) { if (patch.groups.length) next.groups = copy(patch.groups); else delete next.groups; }
   next.overrides = keyed(next.overrides, patch.overrides, [...at, "overrides"], row => row);
   next.frames = keyed(next.frames, patch.frames, [...at, "frames"], frame);
   next.layers = keyed(next.layers, patch.layers, [...at, "layers"], (row, value) => sparse(row, value as Row));
@@ -123,7 +125,11 @@ export function applyLayoutDiff(base: LayoutArtifact, diff: LayoutDiff): LayoutA
   const next = sparse(base, { schema: diff.schema, name: diff.name });
   if (diff.grid) next.grid = sparse(next.grid, diff.grid as Row);
   const plain = <T>(row: T, patch: unknown): T => sparse(row, patch as Row);
-  if (diff.paragraphStyles) next.paragraphStyles = keyed(next.paragraphStyles, diff.paragraphStyles, ["paragraphStyles"], plain);
+  if (diff.paragraphStyles) next.paragraphStyles = keyed(next.paragraphStyles, diff.paragraphStyles, ["paragraphStyles"], (row, patch) => {
+    const style = sparse(row, patch as Row) as unknown as Row;
+    for (const [field, value] of Object.entries(patch as Row)) if (value === null) delete style[field];
+    return style as unknown as typeof row;
+  });
   if (diff.characterStyles) next.characterStyles = keyed(next.characterStyles, diff.characterStyles, ["characterStyles"], (row, patch) => sparse(row, patch as Row, Object.keys(patch)));
   if (diff.parentPages) next.parentPages = keyed(next.parentPages, diff.parentPages, ["parentPages"], plain);
   if (diff.spreads) next.spreads = keyed(next.spreads, diff.spreads, ["spreads"], plain);

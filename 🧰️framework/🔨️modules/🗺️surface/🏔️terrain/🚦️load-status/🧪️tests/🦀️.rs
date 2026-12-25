@@ -16,7 +16,7 @@ fn status(value: &Value) -> TerrainLoadStatus {
             "source" => TerrainLoadFailure::Source,
             other => panic!("unknown failure {other}"),
         }),
-        _ => TerrainLoadStatus::Tiles(TerrainTileCounts { total: count("total"), loaded: count("loaded"), failed: count("failed"), retrying: count("retrying"), stopped: value["stopped"].as_bool().unwrap(), pick: value["pick"].as_bool().unwrap() }),
+        _ => TerrainLoadStatus::Tiles(TerrainTileCounts { total: count("total"), loaded: count("loaded"), failed: count("failed"), retrying: count("retrying"), stopped: value["stopped"].as_bool().unwrap(), pick: value["pick"].as_bool().unwrap(), stroke_limited: value["strokeLimited"].as_bool().unwrap_or_default() }),
     }
 }
 

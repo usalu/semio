@@ -4,7 +4,7 @@ use std::mem::size_of;
 use crate::SemioJackComposition;
 use crate::jack::editor::jack::TrinityJackPlayApp;
 type Editor=EditorApp<TrinityJackPlayApp<SemioJackComposition>>;
-type Members=semio_s_artifact_stdio_semio::SemioMembers;
+type Members=semio_s_artifact_stdio_semio_graph_member::SemioGraphMember;
 
 /// 📏️ Every measured size is declared in the shared language-agnostic budget fixture.
 #[test]

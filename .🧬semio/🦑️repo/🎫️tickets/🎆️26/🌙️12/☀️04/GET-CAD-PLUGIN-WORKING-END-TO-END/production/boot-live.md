@@ -64,3 +64,29 @@ Extensions, once their wasm exists: `./boot-live.sh modules <id…>`, `./boot-li
 ## Untested
 
 Extension builds and their loading, editor interaction beyond opening a menu, tests of the recovered files. Descriptor files written by `modules` are assumed byte-equal to `components describe` (same `finalizePluginDescriptor`).
+
+## Static site for cad.semio-tech.com (2026-12-24)
+
+`./publish-site.sh` (after `boot-live.sh modules cad` and `catalog`; `GUEST_MODE=release` for the release guest) bundles with `publish-site.vite.mts`, assembles with `publish-site.ts`, checks with `check-site.py` and replaces `~/Documents/cad.semio-tech.com` except `.git`, `CNAME`, `README.md`, `.nojekyll`. No commit, no push.
+
+- Packed with the repository's `packStaticSite` (16 MiB gzip parts, verified and cached by the shard worker). Saved documents live in the browser (no `VITE_S_HUB_URL` gives `/@browser`). Remote status, presence and hub pills are hidden by CSS.
+- Allow-list of runtime file types; one web format per font; `font-licenses.txt` generated from the fonts' copyright records, the OFL text in the repository and the typst-assets notices. That Anta, Kelly Slab, Share Tech Mono, Noto Emoji and the KaTeX faces are under the OFL is taken from their upstream projects; the repository holds licence texts only for Noto and Libertinus.
+- Web engines: `build-engines.sh` (release, own clone and target below `~/.sbc/e`, cargo plus `wasm-bindgen` 0.2.129, no `wasm-opt`). Safe copies in `~/.sbc/tools/{bin,wasm-packages,fonts}`; `publish-site.sh` restores them and the bundle fails when one is missing. No other machine that answered had finished packages.
+- Seen in the first version (prototype guest, stubbed engines) with `python3 -m http.server`: House opens, a box drawn survives a reload. Not seen since: the release guest, the built engines, the allow-listed tree, a fresh profile, a phone or another browser.
+- `check-site.py` cannot see file names a bundle composes at run time. The store lost engines, fonts and sessions once; the cause (a cache collector) is assumed.
+
+### Engines and font seed (state at 17:30)
+
+| Product | State | Sources |
+|---|---|---|
+| `editor` | built, kept in `~/.sbc/tools/wasm-packages/editor` | clone of the live tree of 16:25 |
+| `surface` | built, kept in `~/.sbc/tools/wasm-packages/surface` | clone of the live tree of 16:25 plus one word in the clone: `TransformTool.modifiers` made `pub(super)` |
+| `graph`, `spatial-session` | not built; left out of the site by `SITE_WITHOUT` | none |
+| typst font seed (8,757,072 bytes) | made with `pack-typst-font-assets`, kept in `~/.sbc/tools/fonts` | frozen tree `~/.sbc/s` |
+
+- `editor` and `surface` are not from the release guest's tree `~/.sbc/s`, and their exports were not compared with a build from it. Neither was loaded in a page. No `wasm-opt`.
+- Other machines: the mesh reads of `.cache` answered with no package or timed out; none was used.
+- The live tree does not compile for `wasm32-unknown-unknown` here: `surface-paint` reads the private field `TransformTool.modifiers` from `🧭️view-aids`; on the copy of 16:45 `infinite-world-host` also lacked five items of `infinite-world-interaction` and a field. The live tree was left as it was.
+- `graph` attempts: frozen tree (`stroke_limited` missing), then a clone with the live `🗺️surface`; its last `cargo check --keep-going` was cancelled by the memory warden and then stopped on request, so the remaining errors are unknown.
+- Changed outside own clones: four missing `🎫️tickets` module folders were copied into `~/.sbc/s` (the freeze had skipped them by name; `boot-live-freeze.py` now skips tickets only under `.🧬semio`).
+- `build-engines.sh` takes `ENGINE_SOURCE=<tree>` and then never refreezes it. Its own clones and target folders were deleted for disk space.

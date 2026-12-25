@@ -2,14 +2,14 @@
 
 use super::*;
 
-pub(super) struct Rim {
+pub struct Rim {
     pub edge:u32,
     pub vertices:[u32;2],
     pub corners:[u32;2],
     pub face:u32,
 }
 
-pub(super) fn rim_edge(source:&HalfedgeMesh,id:u32)->MeshResult<Rim>{
+pub fn rim_edge(source:&HalfedgeMesh,id:u32)->MeshResult<Rim>{
     let edge=source.halfedges.get(id as usize).ok_or(MeshKernelError::InvalidHandle)?;
     let face=edge.face.ok_or(MeshKernelError::InvalidHandle)?;
     let mut corners=[id,edge.next];
@@ -17,15 +17,15 @@ pub(super) fn rim_edge(source:&HalfedgeMesh,id:u32)->MeshResult<Rim>{
     Ok(Rim{edge:id,vertices:corners.map(|corner|source.halfedges[corner as usize].vertex),corners,face})
 }
 
-pub(super) type RimIndex=HistoryFoldIndex<u32,Option<u32>>;
-pub(super) fn index_rim(outgoing:&mut RimIndex,incoming:&mut RimIndex,rim:&Rim){
+pub type RimIndex=HistoryFoldIndex<u32,Option<u32>>;
+pub fn index_rim(outgoing:&mut RimIndex,incoming:&mut RimIndex,rim:&Rim){
     outgoing.entry(rim.vertices[0]).and_modify(|row|*row=None).or_insert_with(||Some(rim.edge));
     incoming.entry(rim.vertices[1]).and_modify(|row|*row=None).or_insert_with(||Some(rim.edge));
 }
 
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct Bridge {
-    pub(super) snapshot:Snapshot,
+pub struct Bridge {
+    pub snapshot:Snapshot,
     anchors:[EdgeId;2],
     outgoing:HistoryFoldIndex<u32,Option<u32>>,
     incoming:HistoryFoldIndex<u32,Option<u32>>,
@@ -39,13 +39,13 @@ pub(super) struct Bridge {
     corners:Vec<Option<u32>>,
     edges:Vec<Option<u32>>,
     build:Option<Build>,
-    pub(super) attributes:Option<SourceAttributeRemap>,
-    pub(super) phase:u8,
+    pub attributes:Option<SourceAttributeRemap>,
+    pub phase:u8,
     chart:WallChart,
 }
 
 impl Bridge {
-    pub(super) fn new(source:HalfedgeMesh,anchors:[EdgeId;2])->MeshResult<Self>{
+    pub fn new(source:HalfedgeMesh,anchors:[EdgeId;2])->MeshResult<Self>{
         if anchors[0]==anchors[1] {return Err(Self::invalid("bridge requires two distinct anchors"));}
         for anchor in anchors {
             let edge=source.halfedges.get(anchor.0 as usize).ok_or(MeshKernelError::InvalidHandle)?;
@@ -60,7 +60,7 @@ impl Bridge {
 
     fn invalid(reason:&str)->MeshKernelError {MeshKernelError::InvalidInput(reason.into())}
 
-    pub(super) fn phase(&self)->&'static str {
+    pub fn phase(&self)->&'static str {
         ["snapshot","bridge-boundary-index","bridge-boundary-loops","bridge-source-rows","bridge-walls",
             "bridge-reconstruct","bridge-surface","bridge-attributes","bridge-active-uv"][self.phase as usize]
     }
@@ -154,7 +154,7 @@ impl Bridge {
         Ok(())
     }
 
-    pub(super) fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>>{
+    pub fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>>{
         match self.phase {
             0=>if self.snapshot.complete(){self.phase=1;},
             1=>self.index_boundary()?,
@@ -190,21 +190,21 @@ impl Bridge {
 }
 
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct WallChart {
+pub struct WallChart {
     name:Option<String>,output:Option<HalfedgeMesh>,cursor:usize,
     uvs:Vec<semio_framework_value::DslValue>,retired_uv:Option<MeshAttribute>,
 }
 impl WallChart {
-    pub(super) fn new(mesh:&HalfedgeMesh)->Self {
+    pub fn new(mesh:&HalfedgeMesh)->Self {
         let name=mesh.attributes.iter().filter(|(_,attribute)|attribute.semantic==MeshAttributeSemantic::Uv)
             .map(|(name,_)|name).min().cloned();
         Self{name,output:None,cursor:0,uvs:Vec::new(),retired_uv:None}
     }
-    pub(super) fn accept(&mut self,mesh:HalfedgeMesh)->Option<HalfedgeMesh>{
+    pub fn accept(&mut self,mesh:HalfedgeMesh)->Option<HalfedgeMesh>{
         if self.name.is_none(){return Some(mesh);}
         self.output=Some(mesh);None
     }
-    pub(super) fn advance(&mut self,original_faces:usize)->MeshResult<Option<HalfedgeMesh>>{
+    pub fn advance(&mut self,original_faces:usize)->MeshResult<Option<HalfedgeMesh>>{
         use semio_framework_value::DslValue;
         let output=self.output.as_mut().unwrap();
         let channel=output.attributes.get_mut(self.name.as_ref().unwrap()).ok_or(MeshKernelError::InvalidHandle)?;

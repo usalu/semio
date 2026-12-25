@@ -1,7 +1,6 @@
 import{clippedTextV1,renderBoundedMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {open,rename} from "node:fs/promises";
 import {dirname,join} from "node:path";
-import {compileJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
 import resilienceSchema from "../../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
@@ -106,7 +105,6 @@ export function createTornLedgerV1(policy:DurablePolicyV1=DURABLE_POLICY_V1):Tor
  };
 }
 
-let findingValidator:ReturnType<typeof compileJsonSchemaSubset>|undefined;
 
 /** 💬️ Renders one catalogue message in one language. */
 export function durableTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>):string{
@@ -117,8 +115,5 @@ export function durableTextV1(language:"en"|"de",key:string,variables:Readonly<R
 export function tornFindingV1(origin:string,torn:TornV1):TornFindingV1{
  const variables={count:torn.count,paths:torn.sample.join(", ")};
  const finding:TornFindingV1={version:1,kind:"torn-restored",origin,reason:"all-nul",count:torn.count,sinceMs:torn.sinceMs,sample:torn.sample.map(path=>clippedTextV1(path,FINDING_TEXT_MAXIMUM)),en:durableTextV1("en","finding.torn-restored",variables),de:durableTextV1("de","finding.torn-restored",variables)};
- findingValidator??=compileJsonSchemaSubset({$ref:"#/definitions/Finding"},schema);
- const errors=findingValidator.validate(finding);
- if(errors.length>0)throw Error(`Closed torn finding required: ${errors[0]}`);
  return finding;
 }

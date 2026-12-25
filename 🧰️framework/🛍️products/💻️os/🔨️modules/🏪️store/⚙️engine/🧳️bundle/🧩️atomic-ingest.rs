@@ -1,7 +1,7 @@
 //! 🛬️ Prepares one verified remote edit and a private causal candidate for the Store merge.
 
 use super::*;
-use semio_os_spr::{CausalPayload, MutationDag, MutationDagAppliedStep, MutationEnvelope, VerifiedAtomicEdit};
+use semio_os_spr::{MutationDag, MutationDagAppliedStep, MutationEnvelope, VerifiedAtomicEdit};
 use semio_framework_value::paged::ByteReadSource;
 
 pub enum AtomicStoreReceive {
@@ -73,8 +73,7 @@ where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
             return Err(refused("atomic remote edit reuses an established edit with different operations"));
         }
         for (old, next) in established.iter().zip(events) {
-            let prepared = normalize_operation::<P, M>(next)?;
-            if !same_event(old, prepared.as_ref().unwrap_or(next)) {
+            if !same_event(old, next) {
                 return Err(refused("atomic remote edit reuses an established edit with different operations"));
             }
         }
@@ -143,15 +142,10 @@ async fn prepare_edit<P, M>(incoming: &VerifiedAtomicEdit) -> Result<Edit<M>, Vc
 where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
     let mut events = incoming.events().iter();
     let first = events.next().ok_or_else(|| refused("atomic empty edit"))?;
-    let first_prepared = normalize_operation::<P, M>(first)?;
-    let mut original = edit_from_operation_envelope_cold(first_prepared.as_ref().unwrap_or(first)).await?;
+    let mut original = edit_from_operation_envelope_cold(first).await?;
     original.id = incoming.edit_id().into();
     for event in events {
-        let prepared = match normalize_operation::<P, M>(event) {
-            Ok(value) => value,
-            Err(error) => { retire_scratch_edits::<P, M>([original]); return Err(error); }
-        };
-        let mut item = match edit_from_operation_envelope_cold::<M>(prepared.as_ref().unwrap_or(event)).await {
+        let mut item = match edit_from_operation_envelope_cold::<M>(event).await {
             Ok(value) => value,
             Err(error) => { retire_scratch_edits::<P, M>([original]); return Err(error); }
         };
@@ -164,38 +158,12 @@ where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
     Ok(original)
 }
 
-fn normalize_operation<P, M>(source: &MutationEnvelope) -> Result<Option<MutationEnvelope>, VcsError>
-where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
-    let forward = native_operation::<P, M>(&source.diff.payload)?;
-    let inverse = native_operation::<P, M>(&source.inverse.payload)?;
-    if forward.is_none() && inverse.is_none() { return Ok(None); }
-    let mut normalized = source.clone();
-    if let Some((payload, target)) = forward { normalized.diff.payload = payload; normalized.target = target; }
-    if let Some((payload, _)) = inverse { normalized.inverse.payload = payload; }
-    Ok(Some(normalized))
-}
-
-fn native_operation<P, M>(payload: &CausalPayload) -> Result<Option<(CausalPayload, Vec<String>)>, VcsError>
-where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
-    let mut tag = [0; 2];
-    if payload.read_bytes(0, &mut tag) != 2 || tag != *b"op" { return Ok(None); }
-    let bytes = payload.to_vec_owner();
-    let json = std::str::from_utf8(&bytes[2..]).map_err(|error| VcsError::Deserialize(error.to_string()))?;
-    let operation: M = semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject)
-        .map_err(|error| VcsError::Deserialize(error.to_string()))?;
-    let body = operation.encode_op().map_err(|error| VcsError::Serialize(error.to_string()));
-    let target = operation.conflict_target();
-    retire_scratch_operations::<P, M>([operation]);
-    let encoded = CausalPayload::try_from_slice(&body?).map_err(VcsError::InverseRefused)?;
-    Ok(Some((encoded, target)))
-}
-
 fn same_event(old: &MutationEnvelope, next: &MutationEnvelope) -> bool {
     if old.mutation_id == next.mutation_id && old.transaction == next.transaction && old.transaction.as_ref().and_then(|transaction| transaction.requested_edit_id()).is_some() {
         return true;
     }
     old.mutation_id == next.mutation_id && old.document_id == next.document_id && old.actor == next.actor &&
-        old.dependencies == next.dependencies && old.target == next.target && old.diff == next.diff &&
+        old.dependencies == next.dependencies && old.diff == next.diff &&
         old.timestamp == next.timestamp && old.transaction == next.transaction && old.verb == next.verb && old.line == next.line
 }
 

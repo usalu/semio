@@ -83,7 +83,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let Some((path, key, entry)) = MemberPath::parse(store).and_then(|path| self.child_composition.children.resolve(&path).map(|(key, entry)| (path, key, entry))) else {
                         return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownMutation));
                     };
-                    Some(TimeTravelMemberSubject { key, path, dialect: entry.reference.dialect.clone(), owners: None, children: None, review_children: None, metadata_close: None, metadata_retired: false, finalized_projection: false, replay_outbound_lane: None })
+                    Some(TimeTravelMemberSubject { key, path, dialect: entry.reference.dialect.clone(), owners: None, children: None, review_children: None, metadata_close: None, metadata_retired: false, finalized_projection: false, replay_outbound: Default::default(), replay_outbound_lane: None })
                 }
             };
             self.time_travel.member = member;

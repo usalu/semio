@@ -216,8 +216,8 @@ fn neither_renderer_accepts_an_os_file_drop() {
 #[test]
 fn saved_named_layouts_are_ui_preference_events() {
     let layout = semio_ui_layout::layout::create_stack_layout(&["main".to_string()], None);
-    let user = semio_ui_layout::layout::NamedLayout { id: "user-1".into(), label: "Mine".into(), icon_id: None, layout: layout.clone(), origin: "user".into(), group_path: None };
-    let builtin = semio_ui_layout::layout::NamedLayout { id: "builtin-1".into(), label: "Theirs".into(), icon_id: None, layout: layout.clone(), origin: "builtin".into(), group_path: None };
+    let user = semio_ui_layout::layout::NamedLayout { id: "user-1".into(), label: semio_ui_locale::LocalizedLabel::data("Mine"), icon_id: None, layout: layout.clone(), origin: "user".into(), group_path: None };
+    let builtin = semio_ui_layout::layout::NamedLayout { id: "builtin-1".into(), label: semio_ui_locale::LocalizedLabel::data("Theirs"), icon_id: None, layout: layout.clone(), origin: "builtin".into(), group_path: None };
 
     let events = named_layout_events(&UiPreferences::default(), Some("puzzle3d"), &[user.clone(), builtin]);
     assert_eq!(events.len(), 1, "🖥️ one event per saved user layout, none for a builtin: {events:?}");
@@ -240,7 +240,7 @@ fn saved_named_layouts_are_ui_preference_events() {
     let decoded = decode_ui_preferences_config_mutation_json(&react_event.to_string()).expect("🗄️ the event React commits decodes in this renderer");
     let mut from_react = UiPreferences::default();
     apply_ui_preferences_config_mutation(&mut from_react, &decoded).expect("and applies");
-    assert_eq!(user_named_layouts(&from_react, Some("draw")).iter().map(|entry| entry.label.as_str()).collect::<Vec<_>>(), vec!["Wide"], "🗄️ a React-saved layout is this renderer's user layout");
+    assert_eq!(user_named_layouts(&from_react, Some("draw")).iter().map(|entry| entry.title(false)).collect::<Vec<_>>(), vec!["Wide"], "🗄️ a React-saved layout is this renderer's user layout");
 }
 
 /// ⚖️ LAW (item 7, second half): `windowPanes` is carried and consumed by NEITHER renderer.

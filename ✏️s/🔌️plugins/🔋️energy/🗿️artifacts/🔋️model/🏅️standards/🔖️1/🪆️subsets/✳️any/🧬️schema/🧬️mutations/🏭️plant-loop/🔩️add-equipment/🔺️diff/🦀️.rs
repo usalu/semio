@@ -20,6 +20,9 @@ pub fn diff(payload: &super::AddPlantLoopEquipment, base: &EnergyModelSnapshot) 
     if position > existing.equipment_ids.len() {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Index {} is past the end of the list of {} equipment_ids.", position, existing.equipment_ids.len()), [payload.id.0.to_string()]);
     }
+    if position.checked_sub(1).and_then(|before| existing.equipment_ids.get(before)).is_some_and(|entry| entry.0 > payload.equipment_id.0) || existing.equipment_ids.get(position).is_some_and(|entry| entry.0 < payload.equipment_id.0) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", "A plant equipment list is kept ascending and free of duplicates.", [payload.equipment_id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { plant_loops: Rows::modifying(PlantLoopConfigPatch { equipment_ids: ListEdit::inserting(position, payload.equipment_id), ..PlantLoopConfigPatch::of(payload.id) }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

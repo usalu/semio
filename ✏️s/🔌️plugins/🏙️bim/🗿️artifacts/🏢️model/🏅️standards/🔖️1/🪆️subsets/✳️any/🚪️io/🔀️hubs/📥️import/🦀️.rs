@@ -176,7 +176,7 @@ pub fn from_brep(brep: &SemioBrepSnapshot, control: &mut IoRunControl<'_, '_>) -
     bodies_to_model(bodies, diagnostics, control)
 }
 
-fn label_of(body: &semio_framework_3d_brep_representation::topology::Body, solid: semio_framework_3d_brep_representation::topology::SolidId) -> String {
+fn label_of(body: &semio_framework_3d_brep_representation::topology::Body, solid: semio_framework_3d_brep_representation::arena::SolidId) -> String {
     body.solids.get(solid).map_or_else(String::new, |row| row.label.0.to_string())
 }
 //#endregion 🔖️Geometry

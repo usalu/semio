@@ -20,11 +20,14 @@ pub mod standards {
                     pub use semio_s_artifact_trinity_rewriting_schema::standards::v1::subsets::any::schema::*;
                     pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::model;
                     pub use semio_s_artifact_trinity_rewriting_inferences::standards::v1::subsets::any::schema::snapshot;
+                    pub use semio_s_artifact_trinity_rewriting_operations::standards::v1::subsets::any::schema::operations;
                     #[path = "."]
                     pub mod mutations {
                         pub use semio_s_artifact_trinity_rewriting_operations::standards::v1::subsets::any::schema::mutations::*;
                     }
                     pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::rule;
+                    #[cfg(test)]
+                    pub use semio_s_artifact_trinity_rewriting_inferences::standards::v1::subsets::any::schema::test_support;
                 }
                 pub use semio_s_artifact_trinity_rewriting_operations::standards::v1::subsets::any::content;
                 pub use semio_s_artifact_trinity_rewriting_operations::standards::v1::subsets::any::io;
@@ -38,6 +41,7 @@ pub mod examples {
     pub mod demo {
         pub use semio_s_artifact_trinity_rewriting_layout::examples::demo::*;
     }
+    pub use semio_s_artifact_trinity_rewriting_layout::examples::{blank, cap_open_ports, grow_chain, oscillating, prune_stubs};
 }
 #[path = "."]
 pub mod editor {
@@ -57,6 +61,8 @@ pub mod editor {
         pub mod document;
         #[path = "../../📚️examples/🦀️.rs"]
         pub mod examples;
+        #[path = "../../🧮️expression-editor/🦀️.rs"]
+        pub mod expression_editor;
         #[path = "../../✋️rule-gestures/🦀️.rs"]
         pub mod rule_gestures;
         #[path = "../../🧱️canvases/🦀️.rs"]
@@ -109,6 +115,8 @@ pub mod editor {
                     pub mod rhs;
                     #[path = "../../🎭️modes/✏️edit/🪟️windows/🔎️jack/🦀️.rs"]
                     pub mod jack;
+                    #[path = "../../🎭️modes/✏️edit/🪟️windows/🧮️expression/🦀️.rs"]
+                    pub mod expression;
                     #[path = "../../🎭️modes/✏️edit/🪟️windows/🎛️parameters/🦀️.rs"]
                     pub mod parameters;
                 }
@@ -137,6 +145,8 @@ pub mod viewer {
         pub mod messages;
         #[path = "../../../👁️viewer/🔭️rule-views/🦀️.rs"]
         pub mod rule_views;
+        #[path = "../../../👁️viewer/📝️rule-text/🦀️.rs"]
+        pub mod rule_text;
         #[path = "../../../👁️viewer/🖼️rule-canvas/🦀️.rs"]
         pub mod rule_canvas;
         #[path = "."]

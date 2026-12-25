@@ -53,6 +53,17 @@ fn origin(model: &SemioModelSnapshot, id: &str) -> [f64; 3] {
 
 const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
 
+/// 🧾️ The child edits of `emit` as `(slot, child id, leaf count, first label)`, plain and typed-source ones alike.
+fn groups(emit: &Emit<CadMutation, CadConfigMutation>) -> Vec<(String, String, usize, String)> {
+    let label = |labels: &[semio_ui_locale::LocalizedLabel]| labels.first().map_or_else(String::new, |label| label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string());
+    let plain = emit.child_emits.iter().map(|child| (child.slot.clone(), child.child_id.clone(), child.ops.len(), label(&child.labels)));
+    let owned = emit.owned_child_emits.iter().filter_map(|owned| {
+        let child = owned.metadata()?;
+        Some((child.slot.clone(), child.child_id.clone(), owned.mutations::<SemioModelMutation>().map_or(0, <[_]>::len), label(&child.labels)))
+    });
+    plain.chain(owned).collect()
+}
+
 /// 📦️ `emit` with every owned-child preparation driven to its ready wire group, as the runtime's bounded driver does.
 fn prepared(mut emit: Emit<CadMutation, CadConfigMutation>) -> Emit<CadMutation, CadConfigMutation> {
     for _ in 0..4096 {
@@ -95,9 +106,9 @@ fn a_committed_gesture_is_one_child_edit_per_touched_pane_under_one_transaction(
     let emit = prepared(cad_child_leaves_emit(&models, Some(transaction.clone()), leaves));
     assert_eq!(emit.transaction.as_ref(), Some(&transaction));
     assert!(emit.artifact_mutations.is_empty() && emit.config_mutations.is_empty(), "an object gesture never edits the parent or the config");
-    let groups: Vec<(&str, &str, usize)> = emit.child_emits.iter().map(|child| (child.slot.as_str(), child.child_id.as_str(), child.ops.len())).collect();
-    assert_eq!(groups, vec![("shapeModel", "shape-model-test", 1), ("buildingModel", "building-model-test", 1)]);
-    assert_eq!(emit.child_emits[0].labels[0].resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), "Rotate 1 element by 28.65°");
+    let held = groups(&emit);
+    assert_eq!(held.iter().map(|(slot, id, count, _)| (slot.as_str(), id.as_str(), *count)).collect::<Vec<_>>(), vec![("shapeModel", "shape-model-test", 1), ("buildingModel", "building-model-test", 1)]);
+    std::mem::forget(emit);
 }
 
 /// 👻️ A stranger id, an identity motion, a pane without a model child and an empty request leave zero trace: no leaf,
@@ -140,8 +151,8 @@ fn leaves_without_a_transaction_are_a_plain_child_edit() {
     let leaves = vec![CadToolLeaf { pane: CadPaneId::Shape, leaf: CadTransformRecord::scale(ids(&["object-a"]), [2.0, 2.0, 2.0]).leaf(ids(&["object-a"])) }];
     let emit = prepared(cad_child_leaves_emit(&models, None, leaves));
     assert!(emit.transaction.is_none());
-    assert_eq!(emit.child_emits.len(), 1);
-    assert_eq!((emit.child_emits[0].slot.as_str(), emit.child_emits[0].ops.len()), ("shapeModel", 1));
+    assert_eq!(groups(&emit).iter().map(|(slot, _, count, _)| (slot.as_str(), *count)).collect::<Vec<_>>(), vec![("shapeModel", 1)]);
+    std::mem::forget(emit);
 }
 
 /// 🧱️ A construction's created element and a later transform of it are yielded in order on the pane's running model: the

@@ -83,6 +83,8 @@ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
     assert_eq!(tree.bindings.len(), 1);
     assert_eq!(tree.bindings.iter().next().expect("the tree binding").action.name.as_str(), INTERACTION_SELECT_ACTION_ID);
     assert_rows_carry_no_bindings(&tree);
+    assert!(find(&tree, WFC_GRID2D_TREE_SOLVER).children.iter().all(|row| row.children.is_empty()), "a solver row offers no value-less change");
+    assert!(find(&tree, WFC_GRID2D_TREE_TILES).children.iter().all(|row| row.children.len() == 1), "a tile row only offers deleting");
     let first = find(&tree, WFC_GRID2D_TREE_TILES).children.iter().next().expect("a first entity row");
     assert_eq!(first.key.as_str(), tile_target_id(&snapshot.tiles[0]));
     let Component::TreeItem(props) = &first.component else { panic!("not a tree row") };

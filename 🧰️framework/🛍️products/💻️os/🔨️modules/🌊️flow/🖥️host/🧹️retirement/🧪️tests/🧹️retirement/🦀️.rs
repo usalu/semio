@@ -54,7 +54,7 @@ fn session_reset_preserves_original_lease_and_restores_every_owner_on_refusal() 
     for copy in [1,3,64] {
         let ((mut session,mut incoming,mut second),heap)=observe(||{
             let mut session=FlowEvalSession::new();
-            if let Some(prior)=session.eval_json.take(){prior.retire_cold();}session.eval_json=Some(SharedOwner::from_cold("原🌊".repeat(4097)));
+            if let Some(prior)=session.test_eval_json_slot().take(){prior.retire_cold();}*session.test_eval_json_slot()=Some(SharedOwner::from_cold("原🌊".repeat(4097)));
             session.painted_eval_json="painted".repeat(257);session.converged_eval_json="converged".repeat(257);
             session.extension_evaluate_fault=Some(ExtensionEvaluateFault{message:"actual-fault".repeat(257),..Default::default()});
             session.preview_mesh_by_handle.insert("original-handle".into(),semio_os_flow_host_session::FlowPreviewMesh{tolerance:0.05,mesh:MeshData{paint_texture_base64:Some("original-mesh".repeat(257)),..Default::default()}});
@@ -140,7 +140,7 @@ fn original_live_evaluation_publication_preserves_progress_and_exact_source_leas
     use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
     for copy in [1,3,64]{
         let ((mut session,mut incoming),source)=observe(||{
-            let mut session=FlowEvalSession::new();if let Some(prior)=session.eval_json.take(){prior.retire_cold();}session.eval_json=Some(SharedOwner::from_cold("原🌊".repeat(4097)));
+            let mut session=FlowEvalSession::new();if let Some(prior)=session.test_eval_json_slot().take(){prior.retire_cold();}*session.test_eval_json_slot()=Some(SharedOwner::from_cold("原🌊".repeat(4097)));
             session.extension_evaluate_fault=Some(ExtensionEvaluateFault{message:"original-fault".repeat(257),..Default::default()});
             session.preview_mesh_by_handle.insert("actual-handle".into(),semio_os_flow_host_session::FlowPreviewMesh{tolerance:0.05,mesh:MeshData{paint_texture_base64:Some("actual-mesh".repeat(257)),..Default::default()}});
             session.eval_progress_by_hash.insert(31,PreviewEvalProgress::default());(session,Some(SharedOwner::from_cold("incoming-source".repeat(257))))
@@ -150,7 +150,7 @@ fn original_live_evaluation_publication_preserves_progress_and_exact_source_leas
         let refusal=RetainedCloneGrant{maximum_depth:0,..grant};let (refused,heap)=observed(refusal,|effect|session.publish_eval_json(&mut incoming,effect));
         assert!(!matches!(refused,Ok(Some(_))));assert!(incoming.is_some());assert!(session.owns_eval_json(&original));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
         let (receipt,heap)=observed(grant,|effect|session.publish_eval_json(&mut incoming,effect).unwrap_or_else(|_|panic!("original live publication refused")).expect("original live publication funded"));
-        assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(session.eval_json.as_ref().unwrap().as_ptr(),pointer);
+        assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(session.test_eval_json_slot().as_ref().unwrap().as_ptr(),pointer);
         assert!(session.extension_evaluate_fault.is_some());assert_eq!(session.preview_mesh("actual-handle").unwrap().paint_texture_base64.as_ref().unwrap().as_ptr(),mesh);assert!(session.eval_progress_by_hash.contains_key(&31));
         let mut same=session.lease_eval_json();let (receipt,heap)=observed(grant,|effect|session.publish_eval_json(&mut same,effect).unwrap_or_else(|_|panic!("original unchanged lease refused")).expect("original unchanged lease funded"));assert_eq!(receipt,RetainedCloneProgress::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
         let (_,heap)=observe(||original.retire_shared_alias().unwrap_or_else(|_|panic!("original lease is a counted alias")));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
@@ -316,7 +316,7 @@ fn session_semantic_bytes_larger_than_production_grant_retire_exactly_across_wor
         let (session,heap)=observe(||{
             let mut session=FlowEvalSession::new();
             let mut primary=String::new();
-            primary.reserve_exact(fixture["text"]["reservedCapacity"].as_u64().unwrap() as usize);primary.push_str(&text);if let Some(prior)=session.eval_json.take(){prior.retire_cold();}session.eval_json=Some(SharedOwner::from_cold(primary));
+            primary.reserve_exact(fixture["text"]["reservedCapacity"].as_u64().unwrap() as usize);primary.push_str(&text);if let Some(prior)=session.test_eval_json_slot().take(){prior.retire_cold();}*session.test_eval_json_slot()=Some(SharedOwner::from_cold(primary));
             session.painted_eval_json=text.clone();session.converged_eval_json=preview.clone();
             session.extension_evaluate_fault=Some(ExtensionEvaluateFault{extension_id:text.clone(),capability:preview.clone(),code:text.clone(),message:preview.clone()});
             session.window_tick_latches.insert(1,FlowEvalWindowTickLatch{armed:true,..Default::default()});
@@ -336,7 +336,7 @@ fn session_semantic_bytes_larger_than_production_grant_retire_exactly_across_wor
 fn empty_reserved_text_preserves_whole_original_capacity_until_release_grant() {
     let (session,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
         let mut session=FlowEvalSession::new();
-        let mut primary=String::new();primary.reserve_exact(65536);if let Some(prior)=session.eval_json.take(){prior.retire_cold();}session.eval_json=Some(SharedOwner::from_cold(primary));
+        let mut primary=String::new();primary.reserve_exact(65536);if let Some(prior)=session.test_eval_json_slot().take(){prior.retire_cold();}*session.test_eval_json_slot()=Some(SharedOwner::from_cold(primary));
         session
     });
     close(session,1,heap.requested_bytes-heap.released_bytes);

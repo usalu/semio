@@ -9,3 +9,9 @@ Feature: A guest UI patch the shell refuses becomes the visible error
     Given a recorded rejection for a surface
     When a later patch of that surface installs
     Then a failing refresh reports its own failure again
+  Scenario: A refused panel stays inside its panel
+    Given one turn publishes a refused panel patch and a valid document window patch
+    When the intake takes the turn
+    Then the document window installs and stays usable
+    And the panel shows the refusal in English or German with a retry
+    And the canvas shows no session fault

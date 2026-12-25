@@ -21,7 +21,7 @@ pub struct DeleteFrame {
     pub frame_id: String,
 }
 
-impl<Op> MutationKind<LayoutSnapshot, Op> for DeleteFrame where Op: protocol::Mutation<LayoutSnapshot, Diff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::create_frame::CreateFrame> {
+impl<Op> MutationKind<LayoutSnapshot, Op> for DeleteFrame where Op: protocol::Mutation<LayoutSnapshot, Diff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::create_frame::CreateFrame> + From<crate::set_page_groups::SetPageGroups> {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "delete", entity: "frame", kind: "delete-frame", record: "DeletedFrame" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
@@ -32,7 +32,7 @@ impl<Op> MutationKind<LayoutSnapshot, Op> for DeleteFrame where Op: protocol::Mu
     }
 }
 
-impl<Op> protocol::ColdMutationKind<LayoutSnapshot, Op> for DeleteFrame where Op: protocol::ColdMutation<LayoutSnapshot, ReferenceDiff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::create_frame::CreateFrame> {
+impl<Op> protocol::ColdMutationKind<LayoutSnapshot, Op> for DeleteFrame where Op: protocol::ColdMutation<LayoutSnapshot, ReferenceDiff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::create_frame::CreateFrame> + From<crate::set_page_groups::SetPageGroups> {
     fn diff(&self, base: &LayoutSnapshot) -> protocol::MutationOutcome<LayoutDiff> {
         diff_delete_frame(self, base)
     }
@@ -46,6 +46,12 @@ impl<Op> protocol::ColdMutationKind<LayoutSnapshot, Op> for DeleteFrame where Op
 //#endregion ➖️DeleteFrame
 
 //#region ➖️DeleteFrame
+/// 🧺️ The groups of the page once the frame is gone, when a group lists it.
+fn ungrouped_frame(page: &semio_s_artifact_layout_layout_model::Page, frame_id: &str) -> Option<Vec<semio_s_artifact_layout_layout_model::FrameGroup>> {
+    let change = semio_s_artifact_layout_layout_model::groups::GroupChange::Without { frame_id };
+    (!change.unchanged(&page.groups)).then(|| change.built(&page.groups, &page.frames))
+}
+
 pub fn diff_delete_frame(payload: &DeleteFrame, base: &LayoutSnapshot) -> protocol::MutationOutcome<LayoutDiff> {
     let Some(page) = base.pages.iter().find(|page| page.id == payload.page_id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Page \"{}\" does not exist.", payload.page_id), [payload.page_id.clone()]);
@@ -57,14 +63,14 @@ pub fn diff_delete_frame(payload: &DeleteFrame, base: &LayoutSnapshot) -> protoc
         return protocol::MutationOutcome::fatal("mutation.invariant", message, [payload.frame_id.clone()]);
     }
     protocol::MutationOutcome::new(LayoutDiff {
-        pages: Some(LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.page_id.clone(), patch: PagePatch { frames: PageFramesDelta::removal_by_id(payload.frame_id.clone(), at), ..Default::default() } }], ..Default::default() }),
+        pages: Some(LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.page_id.clone(), patch: PagePatch { frames: PageFramesDelta::removal_by_id(payload.frame_id.clone(), at), groups: ungrouped_frame(page, &payload.frame_id), ..Default::default() } }], ..Default::default() }),
         ..Default::default()
     })
 }
 //#endregion ➖️DeleteFrame
 
 //#region ➖️DeleteFrame
-pub fn inverse_delete_frame<Op: From<crate::create_frame::CreateFrame>>(payload: &DeleteFrame, base: &LayoutSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+pub fn inverse_delete_frame<Op: From<crate::create_frame::CreateFrame> + From<crate::set_page_groups::SetPageGroups>>(payload: &DeleteFrame, base: &LayoutSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     if diff_delete_frame(payload, base).diff() == &LayoutDiff::default() { return Ok(Vec::new()); }
     Ok((|| {
     let Some(page) = base.pages.iter().find(|page| page.id == payload.page_id) else {
@@ -75,7 +81,11 @@ pub fn inverse_delete_frame<Op: From<crate::create_frame::CreateFrame>>(payload:
     };
     let frame = page.frames[index].clone();
     let layer_id = page.layers.iter().find(|layer| layer.object_ids.iter().any(|id| id == &payload.frame_id)).map(|layer| layer.id.clone());
-    vec![Op::from(create_frame::CreateFrame { page_id: payload.page_id.clone(), frame, index: Some(index), layer_id })]
+    let create = Op::from(create_frame::CreateFrame { page_id: payload.page_id.clone(), frame, index: Some(index), layer_id });
+    match ungrouped_frame(page, &payload.frame_id) {
+        Some(_) => vec![Op::from(crate::set_page_groups::SetPageGroups { page_id: payload.page_id.clone(), groups: page.groups.clone() }), create],
+        None => vec![create],
+    }
 
     })())
 }

@@ -116,7 +116,7 @@ fn storey(regions: &Regions<'_>, snapshot: &ModelSnapshot, id: &str) -> bool {
 }
 
 fn hosting(regions: &Regions<'_>, snapshot: &ModelSnapshot, id: &str) -> bool {
-    regions.row("walls", id) || regions.row("curtain_walls", id) || snapshot.walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey)) || snapshot.curtain_walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey) || regions.row("curtain_wall_types", &row.curtain_wall_type))
+    regions.row("walls", id) || regions.row("curtain_walls", id) || snapshot.walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey)) || snapshot.curtain_walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey) || regions.row("curtain_wall_types", &row.curtain_wall_type) || regions.collection("families") || regions.collection("family_parameters") || regions.collection("family_solids"))
 }
 
 /// 🎯️ Whether the regions `touched` may change the dependency of `key` in `snapshot` (the snapshot after the diff).
@@ -141,7 +141,7 @@ pub fn touched(snapshot: &ModelSnapshot, key: &ModelNode, touched: &TouchedPaths
         ModelNode::Family(id) => regions.row("families", id) || regions.collection("family_parameters") || regions.collection("family_solids") || regions.collection("materials"),
         ModelNode::Totals(_) | ModelNode::DiagnosticIndex => false,
         ModelNode::Probe(solid_key) => solid(&regions, snapshot, solid_key),
-        ModelNode::Sheet(id) => regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("views") || regions.collection("schedules"),
+        ModelNode::Sheet(id) => regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("views") || regions.collection("schedules") || regions.collection("project"),
         _ => true,
     }
 }

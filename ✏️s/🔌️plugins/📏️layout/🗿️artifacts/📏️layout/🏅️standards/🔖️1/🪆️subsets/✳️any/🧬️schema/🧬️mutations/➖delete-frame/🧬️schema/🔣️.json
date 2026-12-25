@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/delete-frame/schema.json",
   "title": "DeleteFrame",
+  "x-semio-inverse-rows": { "fixed": 2 },
   "type": "object",
   "additionalProperties": false,
   "required": [

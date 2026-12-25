@@ -19,7 +19,7 @@ fn a_refused_card_is_reported_with_its_own_text_in_both_languages_and_stays_read
     let report = LayoutExportReport::of([("layout.export.card-refused.card.unknown-kind".to_owned(), "frame-1".to_owned()), ("layout.export.card-refused.later.code".to_owned(), "frame-2".to_owned())])
         .unwrap()
         .explained(|card| (card == "frame-1").then(|| ("Unknown card kind x".to_owned(), "Unbekannte Kartenart x".to_owned())));
-    assert_eq!(report.lines(semio_plugin::Locale::En)[1..], ["Card could not be drawn, exported as a grey cross: frame-1 – Unknown card kind x", "Card could not be drawn, exported as a grey cross: frame-2 – reason code later.code"]);
+    assert_eq!(report.lines(semio_plugin::Locale::En)[1..], ["Card could not be drawn, exported as a gray cross: frame-1 – Unknown card kind x", "Card could not be drawn, exported as a gray cross: frame-2 – error code later.code"]);
     assert_eq!(report.lines(semio_plugin::Locale::De)[1..], ["Karte konnte nicht gezeichnet werden, als graues Kreuz exportiert: frame-1 – Unbekannte Kartenart x", "Karte konnte nicht gezeichnet werden, als graues Kreuz exportiert: frame-2 – Fehlercode later.code"]);
 }
 

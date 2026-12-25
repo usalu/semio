@@ -1,0 +1,229 @@
+{
+ "item": 10,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "walls": {
+   "w1": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Line": {
+      "start": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "end": {
+       "x": 4.0,
+       "y": 0.0
+      }
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Wall"
+   },
+   "w2": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Line": {
+      "start": {
+       "x": 0.0,
+       "y": 1.0
+      },
+      "end": {
+       "x": 4.0,
+       "y": 1.0
+      }
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Wall"
+   }
+  },
+  "wall_types": {
+   "wt1": {
+    "name": "Brick",
+    "layers": []
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createKeynote",
+    "id": "n1",
+    "keynote": {
+     "code": "04",
+     "text": "Masonry"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "keynotes": {
+     "n1": {
+      "entry": "Created",
+      "value": {
+       "code": "04",
+       "text": "Masonry"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteKeynote",
+     "id": "n1"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createKeynote",
+    "id": "n2",
+    "keynote": {
+     "code": "04.21",
+     "text": "Clay brick wall",
+     "parent": "n1"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "keynotes": {
+     "n2": {
+      "entry": "Created",
+      "value": {
+       "code": "04.21",
+       "text": "Clay brick wall",
+       "parent": "n1"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteKeynote",
+     "id": "n2"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setElementKeynote",
+    "id": "wt1",
+    "keynote": "n2"
+   },
+   "outcome": "applied",
+   "diff": {
+    "keynote_assignments": {
+     "wt1": {
+      "entry": "Created",
+      "value": {
+       "target": "n2"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setElementKeynote",
+     "id": "wt1",
+     "keynote": null
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setElementKeynote",
+    "id": "w2",
+    "keynote": "n1"
+   },
+   "outcome": "applied",
+   "diff": {
+    "keynote_assignments": {
+     "w2": {
+      "entry": "Created",
+      "value": {
+       "target": "n1"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setElementKeynote",
+     "id": "w2",
+     "keynote": null
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "deleteKeynote",
+    "id": "n1"
+   },
+   "outcome": "rejected",
+   "code": "TargetReferenced"
+  }
+ ],
+ "inference": {
+  "tag_text": {
+   "w1": "04.21",
+   "w2": "04"
+  },
+  "legend": [
+   [
+    "04",
+    "Masonry",
+    1
+   ],
+   [
+    "04.21",
+    "Clay brick wall",
+    1
+   ]
+  ]
+ }
+}

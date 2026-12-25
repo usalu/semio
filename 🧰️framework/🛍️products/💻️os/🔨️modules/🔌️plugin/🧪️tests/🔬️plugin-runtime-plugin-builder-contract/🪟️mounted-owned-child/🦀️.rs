@@ -186,6 +186,7 @@ async fn mounted_owned_child_without_receipt_retires_more_than_outbox_capacity()
         let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, policy, &mut identity, &mut context).await.expect("complete and ACK the mounted operation");
         let TestMembers::Child(child) = &app.child_composition.children.get(&("slot".into(), "child-1".into())).unwrap().member;
         assert_eq!(child.snapshot_ref().count, value);
+        assert!(child.returned_snapshot_read_count() <= 2, "edit {value} left {} returned reads in the live child's store", child.returned_snapshot_read_count());
         assert!(receipt.composed.is_empty(), "ordinary ingress must never enqueue a private composed receipt");
         assert_eq!(app.tools.typed_composed_outbox.len(), 0);
     }
@@ -199,7 +200,7 @@ async fn mounted_owned_child_without_receipt_retires_more_than_outbox_capacity()
 async fn mounted_addressed_mutation_witness_demand_is_independent_of_composed_receipt() {
     use semio_framework::manifest::ActionAddress;
     use semio_framework_value::{DslValue, ToValue as _};
-    use semio_plugin_job::TypedOperationResultLane;
+    use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
     use semio_plugin_tests_mounted_fixtures::plugin_runtime_plugin_builder_contract_support_1::TestCommand;
     let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/witness-demand.json")).unwrap();
     let mut caller = artifact_app_laws::OriginalFixtureCaller::admit().expect("original addressed caller");
@@ -256,7 +257,7 @@ async fn mounted_addressed_mutation_witness_demand_is_independent_of_composed_re
 #[semio_framework_async_macros::async_test]
 async fn mounted_addressed_no_group_witness_is_unavailable_before_normal_terminal() {
     use semio_framework::manifest::ActionAddress;
-    use semio_plugin_job::TypedOperationResultLane;
+    use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
     let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/witness-no-group.json")).unwrap();
     let mut caller = artifact_app_laws::OriginalFixtureCaller::admit().expect("original addressed caller");
     let mut context = caller.context();

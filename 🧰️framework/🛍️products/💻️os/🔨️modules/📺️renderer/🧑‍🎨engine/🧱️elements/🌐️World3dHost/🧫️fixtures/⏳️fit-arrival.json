@@ -1,0 +1,67 @@
+{
+  "description": "When a 3D auto-fit is owed while shapes arrive. Each instance names a unit cube at a place; a step delivers meshes at a time and states which framing is owed and the box it frames.",
+  "patienceMs": 1500,
+  "cube": [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+  "instances": [
+    { "id": "wall", "meshId": "wall-mesh", "position": [0, 0, 0] },
+    { "id": "roof", "meshId": "roof-mesh", "position": [8, 4, 3] }
+  ],
+  "bounds": {
+    "wall": [[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
+    "both": [[-0.5, -0.5, -0.5], [8.5, 4.5, 3.5]]
+  },
+  "cases": [
+    {
+      "name": "a partial roster owes no fit, the whole owes exactly one over both",
+      "steps": [
+        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
+        { "at": 100, "meshes": ["wall-mesh", "roof-mesh"], "phase": "whole", "bounds": "both" },
+        { "at": 5000, "meshes": ["wall-mesh", "roof-mesh"], "phase": null }
+      ]
+    },
+    {
+      "name": "a slow document is framed on what is there, then once more on the whole",
+      "steps": [
+        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
+        { "at": 1500, "meshes": ["wall-mesh"], "phase": "partial", "bounds": "wall" },
+        { "at": 9000, "meshes": ["wall-mesh"], "phase": null },
+        { "at": 9100, "meshes": ["wall-mesh", "roof-mesh"], "phase": "whole", "bounds": "both" },
+        { "at": 9200, "meshes": ["wall-mesh", "roof-mesh"], "phase": null }
+      ]
+    },
+    {
+      "name": "a camera moved while waiting is never taken",
+      "steps": [
+        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
+        { "at": 1600, "meshes": ["wall-mesh"], "userMoved": true, "phase": null },
+        { "at": 1700, "meshes": ["wall-mesh", "roof-mesh"], "userMoved": true, "phase": null }
+      ]
+    },
+    {
+      "name": "a camera moved after the partial fit keeps its place when the rest arrives",
+      "steps": [
+        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
+        { "at": 1500, "meshes": ["wall-mesh"], "phase": "partial", "bounds": "wall" },
+        { "at": 1600, "meshes": ["wall-mesh", "roof-mesh"], "userMoved": true, "phase": null }
+      ]
+    },
+    {
+      "name": "a kept camera wins over the first delivery",
+      "steps": [{ "at": 0, "meshes": ["wall-mesh", "roof-mesh"], "userMoved": true, "phase": null }]
+    }
+  ],
+  "firstVisit": {
+    "description": "A first visit: the window shows an empty document, the example replaces it, its extent is published at once and its shapes arrive in portions. Placements are where the instances stand; the meshes reach far beyond them.",
+    "viewport": [900, 600],
+    "seedCamera": { "position": [14, -14, 10], "target": [4, 3, 1.5], "zoom": 1 },
+    "bounds": [[-0.5, -0.5, -0.5], [20.5, 14.5, 9.5]],
+    "instances": [
+      { "id": "corner", "meshId": "corner-mesh", "position": [0, 0, 0] },
+      { "id": "door", "meshId": "door-mesh", "position": [1, 0, 0] },
+      { "id": "gable", "meshId": "gable-mesh", "position": [20, 14, 9] }
+    ],
+    "portions": [1, 2, 3],
+    "projections": ["threePoint", "orthographic"],
+    "publishers": ["bounds", "noBounds"]
+  }
+}

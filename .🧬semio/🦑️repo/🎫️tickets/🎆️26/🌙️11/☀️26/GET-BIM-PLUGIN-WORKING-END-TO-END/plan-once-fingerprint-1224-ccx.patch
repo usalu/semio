@@ -1,0 +1,321 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🖊️drawn-once/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🖊️drawn-once/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🖊️drawn-once/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🖊️drawn-once/🔣️.json	2026-12-24 13:16:15
+@@ -0,0 +1,13 @@
++{
++  "other": { "id": "v-plan-st-ground-low", "of": "v-plan-st-ground", "cut_height": 0.4 },
++  "edits": [
++    { "name": "wall", "wall": "w-south", "shift": [0.0, -0.2] },
++    { "name": "door", "door": "o-door-1", "offset": 4.5 },
++    { "name": "storey", "storey": "st-ground", "cut_height": 1.5 },
++    { "name": "type", "wall_type": "wt-300", "thickness": 0.3 },
++    { "name": "undo type", "undo": 3 },
++    { "name": "undo storey", "undo": 2 },
++    { "name": "undo door", "undo": 1 },
++    { "name": "undo wall", "undo": 0 }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs	2026-12-24 13:16:15
+@@ -60,6 +60,13 @@
+ //#region 🔖️Values
+ use semio_framework_value::retirement::{arc_custody::ArcLease, RetireOwned};
+ 
++/// 🗺️ The value of a `Plan` node: the finished plan of a storey, and the cut drawing it was made from, which a view cut at the same height takes instead of drawing again.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
++pub struct StoreyPlan {
++    pub lines: PlanLinework,
++    pub cut: PlanLinework,
++}
++
+ macro_rules! graph_values {
+     ($($name:ident($payload:ty)),+ $(,)?) => {
+         /// 📦️ Immutable node output, shared by cache hits and dependent nodes.
+@@ -110,7 +117,7 @@
+     RampRun(RampRun),
+     Solid(SolidEntry),
+     Rooms(StoreyRooms),
+-    Plan(PlanLinework),
++    Plan(StoreyPlan),
+     Totals(QuantityTotals),
+     Findings(Vec<Diagnostic>),
+     Index(DiagnosticIndex),
+@@ -199,7 +206,7 @@
+             Data::Region(region) => region.byte_size(),
+             Data::Frame(frame) => size_of_val(&**frame) + frame.plan.len() * 64,
+             Data::Rooms(rooms) => rooms.values().map(|room| 128 + (room.outline.len() + room.holes.iter().map(Vec::len).sum::<usize>()) * size_of::<semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Vertex>()).sum(),
+-            Data::Plan(plan) => plan.regions.iter().map(|region| 96 + region.outer.len() * 24).sum::<usize>() + plan.polylines.iter().map(|line| 96 + line.vertices.len() * 24).sum::<usize>() + plan.texts.len() * 128,
++            Data::Plan(plan) => [&plan.lines, &plan.cut].into_iter().map(|lines| lines.regions.iter().map(|region| 96 + region.outer.len() * 24).sum::<usize>() + lines.polylines.iter().map(|line| 96 + line.vertices.len() * 24).sum::<usize>() + lines.texts.len() * 128).sum::<usize>(),
+             Data::View(view) => view.lines.regions.iter().map(|region| 96 + region.outer.len() * 24).sum::<usize>() + view.lines.polylines.iter().map(|line| 96 + line.vertices.len() * 24).sum::<usize>() + view.lines.texts.len() * 128,
+             Data::Sheet(layout) => 512 + (layout.viewports.len() * 192) + layout.title_block.cells.iter().map(|cell| 96 + cell.value.len()).sum::<usize>() + layout.revisions.rows.iter().map(|row| 128 + row.description.len()).sum::<usize>() + layout.findings.len() * 96,
+             Data::Findings(found) => found.len() * 160,
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-24 13:16:15
+@@ -1113,3 +1113,89 @@
+         }
+     }
+ }
++
++mod drawn_once {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
++    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{plan_of, take_drawn, Inputs};
++    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::plans::plan_view;
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2};
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, View};
++    use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
++    use protocol::Inference;
++
++    static FULL: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json"));
++    static LAW: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🖊️drawn-once/🔣️.json"));
++
++    fn text(value: &serde_json::Value) -> &str {
++        value.as_str().expect("a name")
++    }
++
++    fn number(value: &serde_json::Value) -> f64 {
++        value.as_f64().expect("a number")
++    }
++
++    fn edited(history: &[ModelSnapshot], edit: &serde_json::Value) -> ModelSnapshot {
++        if let Some(step) = edit["undo"].as_u64() {
++            return history[step as usize].clone();
++        }
++        let mut snapshot = history[history.len() - 1].clone();
++        if let Some(id) = edit["wall"].as_str() {
++            let (dx, dy) = (number(&edit["shift"][0]), number(&edit["shift"][1]));
++            let at = |p: &Point2| Point2 { x: p.x + dx, y: p.y + dy };
++            let wall = snapshot.walls.get_mut(id).expect("the wall");
++            wall.axis = match &wall.axis {
++                Axis::Line { start, end } => Axis::Line { start: at(start), end: at(end) },
++                Axis::Arc { start, end, bulge } => Axis::Arc { start: at(start), end: at(end), bulge: *bulge },
++            };
++        } else if let Some(id) = edit["door"].as_str() {
++            snapshot.openings.get_mut(id).expect("the door").offset = number(&edit["offset"]);
++        } else if let Some(id) = edit["storey"].as_str() {
++            snapshot.storeys.get_mut(id).expect("the storey").cut_height = Some(number(&edit["cut_height"]));
++        } else {
++            snapshot.wall_types.get_mut(text(&edit["wall_type"])).expect("the type").layers[0].thickness = number(&edit["thickness"]);
++        }
++        snapshot
++    }
++
++    fn assert_reuse_changes_nothing(snapshot: &ModelSnapshot, inference: &ModelInference, what: &str) {
++        let inputs = Inputs { levels: inference.storey_levels.clone(), layouts: inference.wall_layout.iter().map(|(id, layout)| (id.as_str(), layout)).collect(), frames: inference.opening_frames.iter().map(|(id, frame)| (id.as_str(), frame)).collect(), ..Default::default() };
++        for (id, view) in snapshot.views.iter() {
++            let Some(storey) = view.storey.as_deref() else { continue };
++            let drawn = plan_of(snapshot, storey, &inputs);
++            assert_eq!(plan_view(snapshot, id, view, &inputs, Some(&drawn)), plan_view(snapshot, id, view, &inputs, None), "{what}: {id}");
++        }
++    }
++
++    /// 🖊️ LAW: a storey plan is drawn once per cut height, however many views show it, and every drawing equals a cold one after wall, door, storey and type edits and their undo.
++    #[test]
++    fn a_view_at_the_storey_cut_takes_the_plan_drawn_for_it() {
++        let law: serde_json::Value = serde_json::from_str(*LAW).expect("the law decodes");
++        let house: ModelSnapshot = from_json_str((*FULL), JsonMemberPolicy::Reject).expect("the house decodes");
++        let mut low = house.clone();
++        let origin = house.views[text(&law["other"]["of"])].clone();
++        low.views.cold_insert(text(&law["other"]["id"]).to_string(), View { cut_height: Some(number(&law["other"]["cut_height"])), ..origin });
++        for (mut history, others) in [(vec![house], 0), (vec![low], 1)] {
++            let mut session = ModelInferenceSession::new();
++            take_drawn();
++            session.sync(&history[0]);
++            let plans = session.report().computed_by_kind["plan"];
++            assert!(session.report().computed_by_kind["view"] > 0);
++            assert_eq!(take_drawn(), plans + others, "the first run");
++            for edit in law["edits"].as_array().expect("edits") {
++                let name = text(&edit["name"]);
++                let snapshot = edited(&history, edit);
++                if edit["undo"].is_null() {
++                    history.push(snapshot.clone());
++                }
++                take_drawn();
++                session.sync(&snapshot);
++                let drawn = take_drawn();
++                let plans = session.report().computed_by_kind.get("plan").copied().unwrap_or(0);
++                assert!(drawn >= plans && drawn <= plans + others, "{name}: {drawn} drawn for {plans} plans");
++                assert_eq!(session.inference(), &ModelInference::infer(&snapshot).expect("infers"), "{name} equals a cold inference");
++                assert_reuse_changes_nothing(&snapshot, session.inference(), name);
++            }
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs	2026-12-24 13:16:15
+@@ -587,7 +587,7 @@
+         .collect()
+ }
+ 
+-/// 🖼️ The `View` nodes: a plan or ceiling plan view has the parents of the `Plan` node of its storey, a section or elevation the levels and the solids of its building, a camera none; a view whose building is missing has no node.
++/// 🖼️ The `View` nodes: a plan or ceiling plan view has the parents of the `Plan` node of its storey, and that node itself when it cuts at the storey's height, a section or elevation the levels and the solids of its building, a camera none; a view whose building is missing has no node.
+ fn view_steps(snapshot: &ModelSnapshot, steps: &[InferenceStep<ModelNode>], on_storey: &dyn Fn(&String) -> bool) -> Vec<InferenceStep<ModelNode>> {
+     let mut by_storey: BTreeMap<String, Vec<ModelNode>> = BTreeMap::new();
+     let mut planned: BTreeMap<&String, &Vec<ModelNode>> = BTreeMap::new();
+@@ -611,7 +611,15 @@
+         .map(|(id, view)| {
+             let view = &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view);
+             let parents = match view.kind {
+-                ViewKind::Plan | ViewKind::CeilingPlan => view.storey.as_ref().filter(|storey| on_storey(storey)).and_then(|storey| planned.get(storey)).map(|parents| (*parents).clone()).unwrap_or_default(),
++                ViewKind::Plan | ViewKind::CeilingPlan => view
++                    .storey
++                    .as_ref()
++                    .filter(|storey| on_storey(storey))
++                    .and_then(|storey| {
++                        let same_cut = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::view_cut_height(snapshot, view) == Some(semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::storey_cut_height(snapshot, storey));
++                        planned.get(storey).map(|parents| parents.iter().cloned().chain(same_cut.then(|| ModelNode::Plan(storey.clone()))).collect::<Vec<_>>())
++                    })
++                    .unwrap_or_default(),
+                 ViewKind::Section | ViewKind::Elevation => snapshot
+                     .storeys
+                     .iter()
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:16:15
+@@ -43,7 +43,7 @@
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::joins::Band;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::{band_of, layout_of, WallLayout};
+ use crate::standards::v1::subsets::any::schema::inferences::model_graph::plan::{element_storey, storey_of_solid, opening_storey};
+-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{Data, DiagnosticScope, ModelNode, ModelValue};
++use crate::standards::v1::subsets::any::schema::inferences::model_graph::{Data, DiagnosticScope, ModelNode, ModelValue, StoreyPlan};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TopConstraint;
+ use semio_framework_value::DslValue;
+@@ -100,6 +100,7 @@
+     pub annotations: BTreeMap<&'a str, &'a StoreyAnnotations>,
+     pub properties: BTreeMap<&'a str, &'a EffectiveProperties>,
+     pub drawings: BTreeMap<&'a str, &'a ViewLinework>,
++    pub plans: BTreeMap<&'a str, &'a StoreyPlan>,
+     pub tables: BTreeMap<&'a str, &'a ScheduleTable>,
+     pub quantities: Vec<&'a ElementQuantity>,
+     pub measured: BTreeMap<&'a str, Option<&'a ElementQuantity>>,
+@@ -186,6 +187,9 @@
+                 (ModelNode::Annotation(id), Data::Annotations(set)) => {
+                     index.annotations.insert(id, set);
+                 }
++                (ModelNode::Plan(id), Data::Plan(plan)) => {
++                    index.plans.insert(id, plan);
++                }
+                 (ModelNode::View(id), Data::View(drawing)) => {
+                     index.drawings.insert(id, drawing);
+                 }
+@@ -533,7 +537,7 @@
+     let drawn = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view);
+     let storey = drawn.storey.as_deref().unwrap_or_default();
+     let plan = PlanInputs { levels: index.levels.clone(), layouts: index.layouts.clone(), curtains: index.curtains.clone(), frames: index.frames.clone(), runs: index.runs.clone(), ramp_runs: index.ramp_runs.clone(), regions: index.regions.clone(), components: index.component_values(), meps: index.meps.clone(), terrains: index.terrains.clone(), rooms: index.rooms.get(storey).copied(), annotations: index.annotations.get(storey).copied() };
+-    let inputs = ViewInputs { plan, solids: index.solids.iter().map(|(element, entry)| (*element, &entry.solid)).collect() };
++    let inputs = ViewInputs { plan, solids: index.solids.iter().map(|(element, entry)| (*element, &entry.solid)).collect(), storey_plan: index.plans.get(storey).map(|plan| &plan.cut) };
+     let mut drawing = semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::view_of(snapshot, id, view, &inputs);
+     hatch(snapshot, &drawn, drawing.scale, &mut drawing.lines, &inputs);
+     for variant in &mut drawing.rescaled {
+@@ -598,16 +602,17 @@
+     semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::annotations_of(snapshot, storey, &semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::Inputs { layouts: index.layouts.clone() })
+ }
+ 
+-fn plan_value(snapshot: &ModelSnapshot, storey: &str, index: &Index<'_>) -> semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework {
++fn plan_value(snapshot: &ModelSnapshot, storey: &str, index: &Index<'_>) -> StoreyPlan {
+     let inputs = PlanInputs { levels: index.levels.clone(), layouts: index.layouts.clone(), curtains: index.curtains.clone(), frames: index.frames.clone(), runs: index.runs.clone(), ramp_runs: index.ramp_runs.clone(), regions: index.regions.clone(), components: index.component_values(), meps: index.meps.clone(), terrains: index.terrains.clone(), rooms: index.rooms.get(storey).copied(), annotations: index.annotations.get(storey).copied() };
+-    let mut lines = semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::plan_of(snapshot, storey, &inputs);
++    let cut = semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::plan_of(snapshot, storey, &inputs);
++    let mut lines = cut.clone();
+     let building = snapshot.storeys.get(storey).map(|row| row.building.clone()).unwrap_or_default();
+     let host = semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::drafting::Host { on: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::AnnotationHost::on_storey(storey), building, elevation: Some(index.level(storey).elevation), scale: semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::PLAN_SCALE };
+     let solids = index.solids.iter().map(|(element, entry)| (*element, &entry.solid)).collect();
+     semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::drafting::overlay(&mut lines, snapshot, &host, &solids);
+     let found = plan_hatching(snapshot, &lines, &index.layouts, host.scale);
+     lay(&mut lines, found);
+-    lines
++    StoreyPlan { lines, cut }
+ }
+ 
+ fn quantity_value(snapshot: &ModelSnapshot, id: &str, index: &Index<'_>) -> Option<ElementQuantity> {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🪞️projection/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🪞️projection/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🪞️projection/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🪞️projection/🦀️.rs	2026-12-24 13:16:15
+@@ -56,7 +56,7 @@
+             inference.effective_properties.insert(id, Arc::unwrap_or_clone(properties));
+         }
+         (ModelNode::Plan(storey), Data::Plan(plan)) => {
+-            inference.plan_linework.insert(storey, Arc::unwrap_or_clone(plan));
++            inference.plan_linework.insert(storey, plan.lines.clone());
+         }
+         (ModelNode::View(id), Data::View(view)) => {
+             inference.view_linework.insert(id, Arc::unwrap_or_clone(view));
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🗺️plans/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🗺️plans/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🗺️plans/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🗺️plans/🦀️.rs	2026-12-24 13:16:15
+@@ -10,6 +10,7 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, ViewKind};
+ use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout;
+ use semio_framework_geometry::Point;
++use std::borrow::Cow;
+ 
+ fn mirrored(style: PlanStyle) -> PlanStyle {
+     match style {
+@@ -23,12 +24,12 @@
+     rows.to_vec()
+ }
+ 
+-/// 🗺️ The linework of a plan or ceiling plan view; an empty drawing when the storey it cuts is not there.
+-pub fn plan_view(snapshot: &ModelSnapshot, id: &str, view: &View, inputs: &Inputs<'_>) -> ViewLinework {
++/// 🗺️ The linework of a plan or ceiling plan view; an empty drawing when the storey it cuts is not there. `drawn` is a `plan_at` of the same inputs: it is filtered instead of drawing again when its storey and cut height are the view's.
++pub fn plan_view(snapshot: &ModelSnapshot, id: &str, view: &View, inputs: &Inputs<'_>, drawn: Option<&PlanLinework>) -> ViewLinework {
+     let Some((storey, cut)) = view.storey.as_deref().zip(view_cut_height(snapshot, view)) else {
+         return ViewLinework::empty(id, view);
+     };
+-    let plan = plan_at(snapshot, storey, inputs, cut);
++    let plan = drawn.filter(|plan| plan.storey == storey && plan.cut_height == cut).map_or_else(|| Cow::Owned(plan_at(snapshot, storey, inputs, cut)), Cow::Borrowed);
+     let scaled = (view.scale != annotation_layout::PLAN_SCALE).then(|| annotation_layout::hosted(snapshot, &AnnotationHost::on_storey(storey), view.scale, &annotation_layout::Inputs { layouts: inputs.layouts.clone() }));
+     let flip = view.kind == ViewKind::CeilingPlan;
+     let style = |style: PlanStyle| if flip { mirrored(style) } else { style };
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs	2026-12-24 13:16:15
+@@ -71,11 +71,12 @@
+ //#endregion 🔖️Values
+ 
+ //#region 🔖️Inputs
+-/// 🧾️ What a view is drawn from: the parents of its `View` node. A plan view reads the plan inputs of its storey, a vertical view the levels of its building and the solids in `solids`, by element id.
++/// 🧾️ What a view is drawn from: the parents of its `View` node. A plan view reads the plan inputs of its storey and takes `storey_plan`, the drawing already made of it, when both cut at the same height; a vertical view the levels of its building and the solids in `solids`, by element id.
+ #[derive(Default)]
+ pub struct ViewInputs<'a> {
+     pub plan: PlanInputs<'a>,
+     pub solids: BTreeMap<&'a str, &'a ElementSolid>,
++    pub storey_plan: Option<&'a PlanLinework>,
+ }
+ 
+ /// 🖼️ The drawing of the view `id` from the values its parents inferred, with a variant for every other scale a viewport prints its annotations at.
+@@ -97,7 +98,7 @@
+ 
+ fn drawn_at(snapshot: &ModelSnapshot, id: &str, view: &View, inputs: &ViewInputs<'_>) -> ViewLinework {
+     let mut drawing = match view.kind {
+-        ViewKind::Plan | ViewKind::CeilingPlan => plans::plan_view(snapshot, id, view, &inputs.plan),
++        ViewKind::Plan | ViewKind::CeilingPlan => plans::plan_view(snapshot, id, view, &inputs.plan, inputs.storey_plan),
+         ViewKind::Section | ViewKind::Elevation => vertical::vertical_view(snapshot, id, view, &vertical::Inputs { levels: &inputs.plan.levels, solids: &inputs.solids }),
+         ViewKind::Drafting => ViewLinework::empty(id, view),
+         ViewKind::Orthographic | ViewKind::Perspective => return ViewLinework::empty(id, view),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs	2026-12-24 13:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs	2026-12-24 13:16:15
+@@ -425,8 +425,18 @@
+     plan_at(snapshot, storey, inputs, storey_cut_height(snapshot, storey))
+ }
+ 
++thread_local! {
++    static DRAWN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
++}
++
++/// 🔢️ How many plans were drawn on this thread since the counter was last taken.
++pub fn take_drawn() -> usize {
++    DRAWN.with(|counter| counter.replace(0))
++}
++
+ /// ✂️ The plan of one storey cut `cut_height` metres above its elevation: the plan of a view, which authors its own cut height.
+ pub fn plan_at(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_>, cut_height: f64) -> PlanLinework {
++    DRAWN.with(|counter| counter.set(counter.get() + 1));
+     let own = inputs.levels.get(storey).copied().unwrap_or_default();
+     let cx = Context { snapshot, storey, own, levels: &inputs.levels, inputs, cut: own.elevation + cut_height };
+     let mut sheet = Sheet::default();

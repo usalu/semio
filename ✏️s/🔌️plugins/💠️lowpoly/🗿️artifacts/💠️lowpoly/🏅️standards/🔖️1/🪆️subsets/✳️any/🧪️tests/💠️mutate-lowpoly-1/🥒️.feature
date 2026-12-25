@@ -109,6 +109,7 @@ Feature: Apply every typed lowpoly mutation twice — once in Rust, once in Pyth
       | set-vertex-positions          | 📍️set-vertex-positions/📍️sets |
       | reorder-paint-layer           | ↕️reorder-paint-layer/↕️lowers |
       | duplicate-paint-layer         | 👯️duplicate-paint-layer/👯️copies |
+      | resize-paint-texture         | 🔲️resize-paint-texture/🗜️shrinks |
       | create-group                  | 🗂️create-group/🌱️founds |
       | delete-group                  | 🗑️delete-group/🚫️dissolves |
       | rename-group                  | 🔤️rename-group/🔤️retitles |
@@ -162,6 +163,7 @@ Feature: Apply every typed lowpoly mutation twice — once in Rust, once in Pyth
       | set-vertex-positions          | 📍️set-vertex-positions/📍️sets |
       | reorder-paint-layer           | ↕️reorder-paint-layer/↕️lowers |
       | duplicate-paint-layer         | 👯️duplicate-paint-layer/👯️copies |
+      | resize-paint-texture         | 🔲️resize-paint-texture/🗜️shrinks |
       | create-group                  | 🗂️create-group/🌱️founds |
       | delete-group                  | 🗑️delete-group/🚫️dissolves |
       | rename-group                  | 🔤️rename-group/🔤️retitles |

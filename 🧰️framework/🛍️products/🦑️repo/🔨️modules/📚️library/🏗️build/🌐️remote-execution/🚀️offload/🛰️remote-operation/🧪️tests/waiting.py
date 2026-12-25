@@ -16,10 +16,10 @@ def queued(declines, waiting):
         if stage is None:
             seen.append(("momentary", "open"))
         else:
-            seen.append(("momentary" if predicate in waiting[stage] else "permanent", stage))
+            seen.append(("momentary" if predicate in waiting[stage] else "gone" if predicate == "absent" else "permanent", stage))
     if any(kind == "permanent" and stage == "refused" for kind, stage in seen):
         return False
-    return any(kind == "momentary" for kind, _ in seen)
+    return any(kind in ("momentary", "gone") for kind, _ in seen)
 
 fixture = json.load(open(sys.argv[1]))
 schema = json.load(open(sys.argv[2]))
@@ -33,4 +33,5 @@ reasons = {}
 for language in ("en", "de"):
     others, fault = said(language, fixture["reasons"]["refused"][language])
     reasons[language] = {"others": others, "fault": fault, "bare": said(language, "")[1]}
-print(json.dumps({"queued": [queued(row["declines"], schema["policy"]["waiting"]) for row in fixture["scenarios"]], "reasons": reasons}))
+present = [[origin for origin in row["candidates"] if row["states"].get(origin) != "absent"] for row in fixture["load"]]
+print(json.dumps({"present": present, "queued": [queued(row["declines"], schema["policy"]["waiting"]) for row in fixture["scenarios"]], "reasons": reasons}))

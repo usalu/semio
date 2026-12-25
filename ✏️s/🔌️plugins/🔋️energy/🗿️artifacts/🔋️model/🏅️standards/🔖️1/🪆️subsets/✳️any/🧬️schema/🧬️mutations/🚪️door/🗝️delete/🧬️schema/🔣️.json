@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/delete-door/schema.json",
+  "title": "DeleteDoor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deleteDoor"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Door",
+          "de": "Tür"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "door",
+          "domain": "energyModel",
+          "granularity": "door"
+        }
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "delete-row",
+    "row": "StateDoor",
+    "branchType": "ModelGeometryState",
+    "branch": "geometry",
+    "collection": "doors",
+    "key": "id",
+    "inverse": "CreateDoor",
+    "restriction": "none",
+    "labels": {
+      "en": "Delete door",
+      "de": "Tür löschen"
+    },
+    "semantics": {
+      "verb": "delete",
+      "entity": "door",
+      "kind": "delete-door",
+      "record": "DeletedDoor"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The door violates its authored field bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed door does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The removal makes no change."
+      },
+      "referenced": {
+        "level": "error",
+        "code": "mutation.target-referenced",
+        "message": "The addressed door is still referenced."
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+#!/usr/bin/python3 -I
+import os,shutil,sys
+a=sys.argv[1:]; o=a[a.index('-o')+1] if '-o' in a else [x for x in a if x.startswith('--output=')][0][9:]; shutil.copyfile(os.environ['CORE'],o)

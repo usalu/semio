@@ -10,7 +10,7 @@ use semio_ui_locale::LabelText;
 use semio_plugin::WindowMeasure;
 
 //#region 🔖️Measure
-pub fn measure(layers: &RemodelingLayerVisibility, labels: &RemodelingLabels) -> WindowMeasure {
+pub fn measure(layers: &RemodelingLayerVisibility, meshed: bool, labels: &RemodelingLabels) -> WindowMeasure {
     let toggle = |id: &str, icon: &str, label: LabelText, pressed: bool, layer: &str| WindowMeasure::Toggle {
         id: format!("remodeling-measure-layer-{id}"),
         icon_id: icon.into(),
@@ -34,9 +34,9 @@ pub fn measure(layers: &RemodelingLayerVisibility, labels: &RemodelingLabels) ->
         on_change: None,
         children: vec![
             toggle("mesh", "box", labels.layer_mesh, layers.mesh, "mesh"),
-            toggle("dense", "cloud", labels.layer_dense, layers.dense, "dense"),
-            toggle("sparse", "sparkles", labels.layer_sparse, layers.sparse, "sparse"),
-            toggle("cameras", "camera", labels.layer_cameras, layers.cameras, "cameras"),
+            toggle("dense", "cloud", labels.layer_dense, RemodelingLayerVisibility::shown(layers.dense, meshed), "dense"),
+            toggle("sparse", "sparkles", labels.layer_sparse, RemodelingLayerVisibility::shown(layers.sparse, meshed), "sparse"),
+            toggle("cameras", "camera", labels.layer_cameras, RemodelingLayerVisibility::shown(layers.cameras, meshed), "cameras"),
             toggle("gcps", "crosshair", labels.layer_gcps, layers.gcps, "gcps"),
             toggle("motion", "activity", labels.layer_motion, layers.motion, "motion"),
         ],

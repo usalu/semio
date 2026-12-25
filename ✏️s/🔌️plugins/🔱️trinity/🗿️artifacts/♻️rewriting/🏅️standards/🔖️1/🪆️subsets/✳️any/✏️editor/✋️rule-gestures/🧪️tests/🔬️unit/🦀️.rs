@@ -13,13 +13,13 @@ fn role(state: &RewritingSnapshot, var: &str) -> Option<RuleRole> {
 }
 
 #[test]
-fn everything_drawn_starts_as_preserve() {
+fn everything_drawn_on_the_left_is_kept() {
     let mut state = fixture_rule_state();
-    let inserted = insert_node(&state.rule, Some("Piece"), 5.0, 6.0);
+    let inserted = insert_node(&state.rule, RuleSide::Left, Some("Piece"), 5.0, 6.0);
     run(&mut state, inserted);
     assert_eq!(role(&state, "p"), Some(RuleRole::Preserve));
     assert_eq!(state.rule_layout.get("p"), Some(&LayoutPoint { x: 5.0, y: 6.0 }));
-    let wired = connect(&state.rule, ("p", ANY_OUTPUT), ("a", "")).unwrap();
+    let wired = connect(&state.rule, RuleSide::Left, ("p", ANY_OUTPUT), ("a", "")).unwrap();
     run(&mut state, wired);
     assert_eq!(role(&state, "e"), Some(RuleRole::Preserve));
     assert_eq!(state.rule.edge("e").unwrap().source.port, None);
@@ -28,10 +28,24 @@ fn everything_drawn_starts_as_preserve() {
 #[test]
 fn a_wire_to_empty_space_creates_the_neighbour_and_the_edge() {
     let mut state = fixture_rule_state();
-    let grown = insert_connected(&state.rule, ("a", ANY_OUTPUT), true, None, 1.0, 2.0).unwrap();
+    let grown = insert_connected(&state.rule, RuleSide::Left, ("a", ANY_OUTPUT), true, None, 1.0, 2.0).unwrap();
     run(&mut state, grown);
     assert_eq!(role(&state, "n"), Some(RuleRole::Preserve));
     assert_eq!(state.rule.edge("e").unwrap().target.node, "n");
+}
+
+#[test]
+fn everything_drawn_on_the_right_is_created() {
+    let mut state = fixture_rule_state();
+    let drawn = insert_node(&state.rule, RuleSide::Right, Some("Piece"), 5.0, 6.0);
+    run(&mut state, drawn);
+    let wired = connect(&state.rule, RuleSide::Right, ("a", ""), ("b", "")).unwrap();
+    run(&mut state, wired);
+    let grown = insert_connected(&state.rule, RuleSide::Right, ("a", ANY_OUTPUT), true, None, 1.0, 2.0).unwrap();
+    run(&mut state, grown);
+    for var in ["p", "e", "n"] {
+        assert_eq!(role(&state, var), Some(RuleRole::Create), "{var}");
+    }
 }
 
 #[test]
@@ -106,4 +120,33 @@ fn ports_assignments_condition_and_strategy_are_each_one_edit() {
     assert_eq!(set_condition(&state.rule, "a.name = 'b'"), Vec::new());
     assert_eq!(set_condition(&state.rule, "").len(), 1);
     assert_eq!(set_strategy(&state.rule, state.rule.strategy.clone()), Vec::new());
+}
+
+#[test]
+fn second_wave_fields_of_a_kept_element_are_each_one_edit() {
+    use crate::editor::rewriting::commands::rule_edits::strategy_with;
+    let mut state = fixture_rule_state();
+    let added = add_port(&state.rule, "a", "out", RulePortDirection::Out).unwrap();
+    run(&mut state, added);
+    for (field, value) in [("kind", "plug"), ("newKind", "socket"), ("role", "delete"), ("any", "true"), ("free", "true")] {
+        let edit = set_port(&state.rule, "a", "out", field, value).unwrap();
+        assert_eq!(edit.len(), 1, "{field}");
+        run(&mut state, edit);
+        assert_eq!(set_port(&state.rule, "a", "out", field, value).unwrap(), Vec::new(), "{field}");
+    }
+    let port = &state.rule.node("a").unwrap().ports[0];
+    assert_eq!((port.new_kind.as_deref(), port.role, port.is_any(), port.is_free()), (Some("socket"), Some(RulePortRole::Delete), true, true));
+    let renamed = change_new_kind(&state.rule, &["a".into(), "r".into()], "Core");
+    assert_eq!(renamed.len(), 2);
+    run(&mut state, renamed);
+    assert_eq!(state.rule.node("a").unwrap().kind_after(), Some("Core"));
+    assert_eq!(state.rule.edge("r").unwrap().kind_after(), Some("Core"));
+    assert_eq!(set_group_condition(&state.rule, "none", "a.x > 0"), Err(Message::Unsupported));
+    for value in ["0", "-1", "2.5", "many"] {
+        for field in ["steps", "elements", "matches", "times"] {
+            assert_eq!(strategy_with(&state.rule.strategy, field, value), Err(Message::WholeNumber), "{field} {value}");
+        }
+    }
+    assert_eq!(strategy_with(&state.rule.strategy, "times", "3").unwrap().times, Some(3));
+    assert_eq!(strategy_with(&state.rule.strategy, "times", "").unwrap().times, None);
 }

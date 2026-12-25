@@ -9,6 +9,11 @@ description = ""
 [package.metadata.semio]
 role = "library"
 
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 344064
+maxSourceFiles = 32
+maxActiveLines = 4864
+
 [lints]
 workspace = true
 
@@ -75,7 +80,6 @@ semio-framework-trace = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true, features = ["testkit"] }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }
-semio-s-artifact-forms-forms = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

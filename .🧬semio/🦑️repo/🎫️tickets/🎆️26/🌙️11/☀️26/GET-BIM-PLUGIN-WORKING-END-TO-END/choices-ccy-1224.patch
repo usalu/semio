@@ -1,0 +1,1451 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -26088,15 +26088,21 @@
+  "semio-plugin",
+  "semio-s-artifact-bim-model-dispatch-context",
+  "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-gestures",
++ "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-interaction",
+  "semio-s-artifact-bim-model-kit",
+  "semio-s-artifact-bim-model-move-storey",
+  "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-ramp-runs",
++ "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-tests",
+  "semio-s-artifact-bim-model-underlay-commands",
++ "semio-s-artifact-bim-model-viewer",
++ "semio-s-artifact-bim-model-wall-layout",
+  "semio-ui-locale",
+ ]
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -49,6 +49,9 @@
+         #[cfg(test)]
+         #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs"]
+         pub mod completeness_tests;
++        #[cfg(test)]
++        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️choices/🦀️.rs"]
++        pub mod choices_tests;
+         
+         
+         #[path = "."]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/📋️arguments/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/📋️arguments/🦀️.rs
+@@ -39,7 +39,7 @@
+         }
+         "setUnderlayOpacity" => vec![ids(), ActionArgDef::with_schema("value", label(|labels| labels.arg_opacity), ArgSchema::number(Some(5.0), Some(100.0), None, false)).required()],
+         "toggleUnderlayVisible" | "toggleUnderlayLocked" | "raiseUnderlay" | "lowerUnderlay" => vec![ids()],
+-        "toggleUnderlayLayer" => vec![ids(), ActionArgDef::text("layer", label(|labels| labels.arg_layer)).required()],
++        "toggleUnderlayLayer" => vec![ids(), ActionArgDef::with_schema("layer", label(|labels| labels.arg_layer), ArgSchema::Reference { kinds: vec!["layer:{ids+}".to_string()], domain: None, granularity: None, many: false, min_items: None, max_items: None, id_type: ReferenceIdType::String }).required()],
+         _ => Vec::new(),
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🐚️shell/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🐚️shell/📦️packages/🦀️rust/Cargo.toml
+@@ -34,7 +34,13 @@
+ semio-s-artifact-bim-model-snapshot = { path = "../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-tests = { path = "../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-underlay-commands = { path = "../../../🎮️commands/🖇️underlays/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-formula = { path = "../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-hatch = { path = "../../../../🧬️schema/💡️inferences/🏁️hatch/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-schema = { path = "../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-viewer = { path = "../../../../👁️viewer/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-wall-layout = { path = "../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust" }
+ semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ 
+ [features]
+-testkit = ["semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-underlay-commands/testkit"]
++testkit = ["semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-underlay-commands/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-wall-layout/testkit"]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🗂️picks/🎛️choices/🦀️.rs
+@@ -0,0 +1,600 @@
++//! 🎛️ The value lists behind the arguments that take one of a closed set of words. They are asked for like the entity lists of [`super`]: an argument declares one reference kind
++//! `name:…`, whose `{argument}` placeholders the host fills with the other arguments of the form (`{argument+}` falls back to the live selection). A list is `(value, words)` in the asked
++//! language; no list means the argument is typed, because it names something new or is a measure.
++
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::tool_options;
++use semio_s_artifact_bim_model_entities::editor::bim::entities::{fields_of, kind_holding, PROJECT_FIELDS, PROJECT_ID};
++use semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::graphics::category_label as view_category_label;
++use semio_s_artifact_bim_model_hatch::standards::v1::subsets::any::schema::inferences::hatch::{Language as HatchLanguage, LIBRARY};
++use semio_s_artifact_bim_model_interaction::editor::bim::modes::edit::windows::schedule::vocabulary as schedule_words;
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, sheet, world};
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::PROJECTION_KINDS;
++use semio_s_artifact_bim_model_ramp_runs::editor::bim::modes::edit::windows::schedule::edit as schedule_edit;
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::holds_data;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{DetailLevel, ElementClass, LocationLine, MaterialCategory, ParameterKind, Phase, PropertyKind, ScheduleCategory, ScheduleField, ScheduleKey, ScheduleOp, UnderlayContent, ViewCategory};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
++use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow;
++use semio_s_artifact_bim_model_viewer::editor::bim::modes::edit::windows::family::edit as family_edit;
++use semio_s_artifact_bim_model_wall_layout::editor::bim::modes::edit::windows::family::vocabulary as family_words;
++use semio_ui_locale::LabelText;
++
++/// 📇️ One list as `(value, words)`.
++pub type Choices = Vec<(String, String)>;
++
++/// 🧰️ The drawing tools that have options, each with the options `setToolOption` takes for it.
++pub const TOOL_OPTIONS: &[(&str, &[&str])] = &[
++    ("wall", &["type", "location", "height", "offset"]),
++    ("curtain-wall", &["type"]),
++    ("column", &["type"]),
++    ("beam", &["type"]),
++    ("slab", &["type"]),
++    ("ceiling", &["type"]),
++    ("roof", &["type", "shape", "pitch"]),
++    ("window", &["type"]),
++    ("door", &["type"]),
++    ("curtain-cell", &["type"]),
++    ("component", &["type"]),
++    ("foundation", &["type"]),
++    ("fillet", &["radius"]),
++    ("stair", &["shape", "turn", "split", "gap", "landing", "winders"]),
++    ("terrain-point", &["z"]),
++];
++
++const CLASSES: [ElementClass; 16] = [
++    ElementClass::Wall, ElementClass::CurtainWall, ElementClass::Window, ElementClass::Door, ElementClass::Column, ElementClass::Beam, ElementClass::Slab, ElementClass::Ceiling, ElementClass::Roof, ElementClass::Stair,
++    ElementClass::Ramp, ElementClass::Railing, ElementClass::WallSweep, ElementClass::Component, ElementClass::Mep, ElementClass::Foundation,
++];
++
++fn word(label: LabelText) -> String {
++    label.as_str().to_string()
++}
++
++fn list<const N: usize>(rows: [(&str, LabelText); N]) -> Choices {
++    rows.into_iter().map(|(value, label)| (value.to_string(), word(label))).collect()
++}
++
++fn data(values: impl IntoIterator<Item = impl ToString>) -> Choices {
++    values.into_iter().map(|value| (value.to_string(), value.to_string())).collect()
++}
++
++fn flags(labels: &BimLabels) -> Choices {
++    list([("true", labels.value_yes), ("false", labels.value_no)])
++}
++
++fn entities(snapshot: &ModelSnapshot, kind: &str, german: bool) -> Choices {
++    super::options(snapshot, &[kind], german)
++}
++
++fn ids_of(text: &str) -> Vec<&str> {
++    text.split(',').filter(|id| !id.is_empty()).collect()
++}
++
++fn phase_choices(labels: &BimLabels) -> Choices {
++    Phase::ALL.into_iter().map(|phase| (format!("{phase:?}"), schedule_words::phase_label(labels, phase))).collect()
++}
++
++fn detail_choices(labels: &BimLabels) -> Choices {
++    [(DetailLevel::Coarse, labels.pick_coarse), (DetailLevel::Medium, labels.pick_medium), (DetailLevel::Fine, labels.pick_fine)].into_iter().map(|(value, label)| (format!("{value:?}"), word(label))).collect()
++}
++
++fn pens() -> Choices {
++    data(1..=9)
++}
++
++fn line_styles(snapshot: &ModelSnapshot) -> Choices {
++    snapshot.line_styles.iter().map(|(id, style)| (id.clone(), style.name.clone())).collect()
++}
++
++fn class_label(labels: &BimLabels, class: ElementClass) -> String {
++    word(match class {
++        ElementClass::Wall => labels.group_walls,
++        ElementClass::CurtainWall => labels.group_curtain_walls,
++        ElementClass::Window => labels.category_windows,
++        ElementClass::Door => labels.category_doors,
++        ElementClass::Column => labels.group_columns,
++        ElementClass::Beam => labels.group_beams,
++        ElementClass::Slab => labels.group_slabs,
++        ElementClass::Ceiling => labels.group_ceilings,
++        ElementClass::Roof => labels.group_roofs,
++        ElementClass::Stair => labels.group_stairs,
++        ElementClass::Ramp => labels.group_ramps,
++        ElementClass::Railing => labels.group_railings,
++        ElementClass::WallSweep => labels.group_wall_sweeps,
++        ElementClass::Component => labels.group_components,
++        ElementClass::Mep => labels.group_mep_elements,
++        ElementClass::Foundation => labels.group_foundations,
++    })
++}
++
++//#region 🔖️Fields
++/// 🧾️ The kind and the writable parameter rows of one `setField` target.
++fn writable(snapshot: &ModelSnapshot, id: &str) -> Option<(&'static str, Vec<&'static FieldRow>)> {
++    if id == PROJECT_ID {
++        return Some((PROJECT_ID, PROJECT_FIELDS.iter().filter(|field| field.write.is_some()).collect()));
++    }
++    kind_holding(snapshot, id).map(|row| (row.kind, fields_of(row).filter(|field| field.write.is_some()).collect()))
++}
++
++fn fields(snapshot: &ModelSnapshot, ids: &[&str], labels: &BimLabels) -> Choices {
++    let targets: Vec<_> = ids.iter().filter_map(|id| writable(snapshot, id)).collect();
++    let Some(((_, first), others)) = targets.split_first() else { return Vec::new() };
++    let mut rows: Choices = first.iter().filter(|field| others.iter().all(|(_, fields)| fields.iter().any(|other| other.key == field.key))).map(|field| (field.key.to_string(), word((field.label)(labels)))).collect();
++    if !snapshot.keynotes.is_empty() && ids.iter().all(|id| holds_data(snapshot, id) || snapshot.materials.contains_key(*id)) {
++        rows.push(("keynote".to_string(), word(labels.field_keynote)));
++    }
++    rows
++}
++
++fn field_values(snapshot: &ModelSnapshot, ids: &[&str], key: &str, labels: &BimLabels, german: bool) -> Option<Choices> {
++    if key.is_empty() {
++        return Some(Vec::new());
++    }
++    if key == "keynote" {
++        return Some(snapshot.keynotes.iter().map(|(id, row)| (id.clone(), format!("{} · {}", row.code, row.text))).collect());
++    }
++    let id = ids.first()?;
++    let (kind, rows) = writable(snapshot, id)?;
++    let field = rows.into_iter().find(|field| field.key == key)?;
++    if let Some(choices) = field.choices {
++        return Some(choices(snapshot, labels));
++    }
++    Some(match (kind, key) {
++        ("component" | "detail", "mirrored") | ("underlay", "visible" | "locked") | ("schedule", "itemize") | ("ramp", "railing_left" | "railing_right") | ("opening", "flip_hand" | "flip_facing") | ("design-option", "primary") | ("workset", "default_visible") => flags(labels),
++        ("view", "phase") => phase_choices(labels),
++        ("view", "detail") => detail_choices(labels),
++        ("wall", "location") => [(LocationLine::Center, labels.option_location_center), (LocationLine::Interior, labels.option_location_interior), (LocationLine::Exterior, labels.option_location_exterior), (LocationLine::CoreCenter, labels.option_location_core)].into_iter().map(|(value, label)| (format!("{value:?}"), word(label))).collect(),
++        ("material", "category") => {
++            use MaterialCategory::*;
++            [(Concrete, labels.pick_concrete), (Masonry, labels.pick_masonry), (Wood, labels.pick_wood), (Metal, labels.pick_metal), (Glass, labels.pick_glass), (Insulation, labels.pick_insulation), (Finish, labels.pick_finish), (Membrane, labels.pick_membrane), (Other, labels.pick_other)].into_iter().map(|(value, label)| (format!("{value:?}"), word(label))).collect()
++        }
++        ("door-type", "swing") => list([("Left", labels.sv_left), ("Right", labels.sv_right)]),
++        ("door-type", "leaves") => list([("Single", labels.sv_single), ("Double", labels.sv_double)]),
++        ("opening", "kind") => match snapshot.openings.get(*id)?.kind {
++            semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind::Window { .. } => entities(snapshot, "window-type", german),
++            semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind::Door { .. } => entities(snapshot, "door-type", german),
++            semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind::Void { .. } => return None,
++        },
++        _ if key.ends_with("_type") && semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of(&key.replace('_', "-")).is_some() => entities(snapshot, &key.replace('_', "-"), german),
++        _ => return None,
++    })
++}
++//#endregion 🔖️Fields
++
++//#region 🔖️Views
++/// 🪟️ Whether `setView` takes `field` in a window of kind `window`; an unknown (empty) window takes every field.
++fn window_takes(window: &str, field: &str) -> bool {
++    let membership = field.starts_with("option:") || field.starts_with("workset:");
++    let sun = field.starts_with("sun_");
++    match window {
++        "" => true,
++        _ if field == "workset_owner" => true,
++        plan::WINDOW_KIND_ID => membership || sun || field == "view",
++        section::WINDOW_KIND_ID => membership || field == "view",
++        world::WINDOW_KIND_ID => membership || sun || matches!(field, "view" | "projection" | "isolated_storey" | "hidden_storey" | "view_phase" | "section_enabled" | "section_axis" | "section_offset" | "energy_overlay" | "structural_overlay" | "energy_mode"),
++        schedule::WINDOW_KIND_ID => matches!(field, "view" | "schedule" | "editing"),
++        sheet::WINDOW_KIND_ID => matches!(field, "view" | "sheet"),
++        _ => false,
++    }
++}
++
++fn view_fields(snapshot: &ModelSnapshot, window: &str, labels: &BimLabels) -> Choices {
++    let mut rows = list([
++        ("view", labels.measure_view), ("projection", labels.measure_projection), ("isolated_storey", labels.measure_isolate), ("hidden_storey", labels.measure_visible_storeys), ("view_phase", labels.measure_view_phase),
++        ("section_enabled", labels.measure_section_enabled), ("section_axis", labels.measure_section_axis), ("section_offset", labels.measure_section_offset), ("energy_overlay", labels.measure_env_overlay),
++        ("structural_overlay", labels.pick_structural_overlay), ("energy_mode", labels.measure_env_mode), ("sun_enabled", labels.sun_study), ("sun_path", labels.sun_path), ("sun_shadows", labels.sun_shadows),
++        ("sun_date", labels.pick_sun_date), ("sun_month", labels.sun_month), ("sun_day", labels.sun_day), ("sun_time", labels.pick_sun_time), ("sun_utc_offset", labels.sun_utc_offset),
++        ("schedule", labels.kind_schedule), ("editing", labels.pick_editing), ("sheet", labels.kind_sheet),
++    ]);
++    if !snapshot.worksets.is_empty() {
++        rows.push(("workset_owner".to_string(), word(labels.pick_workset_owner)));
++    }
++    rows.extend(snapshot.option_groups.iter().map(|(id, group)| (format!("option:{id}"), format!("{} · {}", labels.kind_option_group.as_str(), group.name))));
++    rows.extend(snapshot.worksets.iter().map(|(id, workset)| (format!("workset:{id}"), format!("{} · {}", labels.kind_workset.as_str(), workset.name))));
++    rows.retain(|(field, _)| window_takes(window, field));
++    rows
++}
++
++fn view_values(snapshot: &ModelSnapshot, field: &str, labels: &BimLabels, german: bool) -> Option<Choices> {
++    if let Some(group) = field.strip_prefix("option:") {
++        return Some(snapshot.design_options.iter().filter(|(_, option)| option.group == group).map(|(id, option)| (id.clone(), option.name.clone())).collect());
++    }
++    if field.starts_with("workset:") {
++        return Some(flags(labels));
++    }
++    Some(match field {
++        "view" => entities(snapshot, "view", german),
++        "projection" => PROJECTION_KINDS.into_iter().zip([labels.projection_three_point, labels.projection_orthographic, labels.projection_axonometric, labels.projection_one_point, labels.projection_two_point]).map(|(value, label)| (value.to_string(), word(label))).collect(),
++        "isolated_storey" | "hidden_storey" => entities(snapshot, "storey", german),
++        "view_phase" => list([("all", labels.phase_all), ("existing", labels.phase_existing), ("new", labels.phase_new), ("demolished", labels.phase_demolished), ("temporary", labels.phase_temporary)]),
++        "section_axis" => list([("x", labels.axis_x), ("y", labels.axis_y), ("z", labels.axis_z)]),
++        "energy_mode" => list([("u_value", labels.env_mode_u_value), ("boundary", labels.env_mode_boundary)]),
++        "section_enabled" | "energy_overlay" | "structural_overlay" | "sun_enabled" | "sun_path" | "sun_shadows" | "editing" => flags(labels),
++        "sun_month" => data(1..=12),
++        "sun_day" => data(1..=31),
++        "schedule" => entities(snapshot, "schedule", german),
++        "sheet" => entities(snapshot, "sheet", german),
++        "workset_owner" => snapshot.worksets.iter().map(|(id, workset)| (id.clone(), workset.name.clone())).collect(),
++        "" => Vec::new(),
++        _ => return None,
++    })
++}
++//#endregion 🔖️Views
++
++//#region 🔖️Tools
++fn tool_label(labels: &BimLabels, tool: &str) -> String {
++    word(match tool {
++        "wall" => labels.utility_wall,
++        "curtain-wall" => labels.utility_curtain_wall,
++        "column" => labels.utility_column,
++        "beam" => labels.utility_beam,
++        "slab" => labels.utility_slab,
++        "ceiling" => labels.utility_ceiling,
++        "roof" => labels.utility_roof,
++        "window" => labels.utility_window,
++        "door" => labels.utility_door,
++        "curtain-cell" => labels.utility_curtain_cell,
++        "component" => labels.utility_component,
++        "foundation" => labels.utility_foundation,
++        "fillet" => labels.utility_fillet,
++        "stair" => labels.utility_stair,
++        _ => labels.utility_terrain_point,
++    })
++}
++
++fn option_label(labels: &BimLabels, option: &str) -> String {
++    word(match option {
++        "type" => labels.pick_type,
++        "location" => labels.option_location,
++        "height" => labels.option_height,
++        "offset" => labels.option_offset,
++        "radius" => labels.option_radius,
++        "shape" => labels.field_shape,
++        "pitch" => labels.field_pitch,
++        "turn" => labels.field_flight_turn,
++        "split" => labels.field_flight_split,
++        "gap" => labels.field_flight_gap,
++        "landing" => labels.field_landing_depth,
++        "winders" => labels.field_winders,
++        _ => labels.field_elevation,
++    })
++}
++
++fn tool_values(snapshot: &ModelSnapshot, tool: &str, option: &str, labels: &BimLabels, german: bool) -> Option<Choices> {
++    if tool.is_empty() || option.is_empty() {
++        return Some(Vec::new());
++    }
++    Some(match (tool, option) {
++        (_, "type") => tool_options::group_of(tool).map_or_else(Vec::new, |group| entities(snapshot, group.family.kind(), german)),
++        ("wall", "location") => list([("center", labels.option_location_center), ("interior", labels.option_location_interior), ("exterior", labels.option_location_exterior), ("core", labels.option_location_core)]),
++        ("stair", "shape") => list([("straight", labels.choice_straight), ("l-turn", labels.choice_l_turn), ("u-turn", labels.choice_u_turn)]),
++        ("stair", "turn") => list([("left", labels.choice_left), ("right", labels.choice_right)]),
++        ("stair", "winders") => data(0..=8),
++        ("roof", "shape") => list([("gable", labels.choice_gable), ("flat", labels.choice_flat), ("shed", labels.choice_shed), ("hip", labels.choice_hip), ("mansard", labels.choice_mansard), ("barrel", labels.choice_barrel), ("butterfly", labels.choice_butterfly), ("gambrel", labels.choice_gambrel), ("per-edge", labels.choice_per_edge)]),
++        _ => return None,
++    })
++}
++//#endregion 🔖️Tools
++
++//#region 🔖️Families
++fn family_ops(part: &str, labels: &BimLabels) -> Choices {
++    match part {
++        "family" => list([("rename", labels.pick_rename), ("category", labels.field_category)]),
++        "parameter" => list([("add", labels.pick_add), ("formula", labels.fam_formula), ("kind", labels.pick_kind), ("remove", labels.pick_remove)]),
++        "solid" => list([("add", labels.pick_add), ("name", labels.pick_rename), ("slot", labels.fam_formula), ("axis", labels.pick_axis), ("remove", labels.pick_remove)]),
++        _ => Vec::new(),
++    }
++}
++
++fn kinds(labels: &BimLabels) -> Choices {
++    family_edit::KINDS.into_iter().map(|kind: ParameterKind| (format!("{kind:?}"), family_words::kind_label(labels, kind))).collect()
++}
++
++fn family_keys(snapshot: &ModelSnapshot, family: &str, part: &str, op: &str, labels: &BimLabels) -> Choices {
++    let solids = || snapshot.family_solids.iter().filter(move |(_, solid)| solid.family == family);
++    match (part, op) {
++        ("parameter", "add") => kinds(labels),
++        ("parameter", "formula" | "kind" | "remove") => data(snapshot.family_parameters.values().filter(|row| row.family == family).map(|row| row.name.clone())),
++        ("solid", "add") => family_edit::SHAPES.into_iter().map(|shape| (shape.to_string(), family_words::shape_label(labels, shape))).collect(),
++        ("solid", "remove" | "name") => solids().map(|(id, solid)| (id.clone(), solid.name.clone())).collect(),
++        ("solid", "axis") => solids().filter(|(_, solid)| family_edit::shape_token(&solid.shape) == "Revolution").map(|(id, solid)| (id.clone(), solid.name.clone())).collect(),
++        ("solid", "slot") => solids().flat_map(|(id, solid)| semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::formula::solid_slots(solid).into_iter().map(move |(slot, _)| (format!("{id}#{slot}"), format!("{} · {slot}", solid.name)))).collect(),
++        _ => Vec::new(),
++    }
++}
++
++fn family_values(part: &str, op: &str, labels: &BimLabels) -> Option<Choices> {
++    Some(match (part, op) {
++        ("family", "category") => family_edit::CATEGORIES.into_iter().map(|category| (format!("{category:?}"), family_words::category_label(labels, category))).collect(),
++        ("parameter", "kind") => kinds(labels),
++        ("solid", "axis") => family_edit::AXES.into_iter().map(|axis| (format!("{axis:?}"), family_words::axis_label(axis).to_string())).collect(),
++        ("family", "rename") | ("parameter", "formula") | ("solid", "name" | "slot") => return None,
++        _ => Vec::new(),
++    })
++}
++//#endregion 🔖️Families
++
++//#region 🔖️Schedules
++fn schedule_ops(part: &str, labels: &BimLabels) -> Choices {
++    match part {
++        "name" | "category" => list([("set", labels.pick_set)]),
++        "itemize" | "storey" | "phase" => list([("toggle", labels.pick_toggle)]),
++        "column" => list([("add", labels.pick_add), ("calculate", labels.pick_calculate), ("formula", labels.fam_formula), ("heading", labels.pick_heading), ("total", labels.pick_total), ("up", labels.pick_up), ("down", labels.pick_down), ("remove", labels.pick_remove)]),
++        "sort" => list([("add", labels.pick_add), ("descending", labels.pick_descending), ("up", labels.pick_up), ("down", labels.pick_down), ("remove", labels.pick_remove)]),
++        "filter" => list([("add", labels.pick_add), ("op", labels.pick_compare), ("value", labels.pick_value), ("remove", labels.pick_remove)]),
++        "group" => list([("add", labels.pick_add), ("up", labels.pick_up), ("down", labels.pick_down), ("remove", labels.pick_remove)]),
++        _ => Vec::new(),
++    }
++}
++
++fn schedule_keys(snapshot: &ModelSnapshot, id: &str, part: &str, op: &str, labels: &BimLabels, german: bool) -> Choices {
++    match part {
++        "storey" => return entities(snapshot, "storey", german),
++        "phase" => return phase_choices(labels),
++        "column" | "sort" | "filter" | "group" => {}
++        _ => return Vec::new(),
++    }
++    let Some(schedule) = snapshot.schedules.get(id) else { return Vec::new() };
++    if part == "filter" && op != "add" {
++        return schedule.filter.iter().enumerate().map(|(index, filter)| (index.to_string(), format!("{} {} {}", schedule_words::key_label(labels, &filter.key), schedule_words::op_label(labels, filter.op), filter.value))).collect();
++    }
++    let mut keys: Vec<ScheduleKey> = ScheduleField::ALL.into_iter().map(ScheduleKey::field).collect();
++    for sets in snapshot.properties.values() {
++        for (set, properties) in sets.iter() {
++            for name in properties.keys() {
++                let key = ScheduleKey::property(set.clone(), name.clone());
++                if !keys.contains(&key) {
++                    keys.push(key);
++                }
++            }
++        }
++    }
++    keys.extend(schedule.columns.iter().filter(|column| matches!(column.key, ScheduleKey::Calculated { .. })).map(|column| column.key.clone()));
++    keys.into_iter()
++        .filter(|key| key.problem(schedule.category).is_none())
++        .filter(|key| schedule_edit::apply(snapshot, id, &schedule_edit::Edit { part: part.to_string(), op: op.to_string(), key: key.token(), value: if op == "formula" { "1".to_string() } else { String::new() } }).is_ok())
++        .map(|key| (key.token(), schedule_words::key_label(labels, &key)))
++        .collect()
++}
++
++fn schedule_values(part: &str, op: &str, labels: &BimLabels) -> Option<Choices> {
++    Some(match (part, op) {
++        ("category", _) => ScheduleCategory::ALL.into_iter().map(|category| (category.token().to_string(), schedule_words::category_label(labels, category))).collect(),
++        ("filter", "op") => ScheduleOp::ALL.into_iter().map(|op| (op.symbol().to_string(), schedule_words::op_label(labels, op))).collect(),
++        ("name", _) | ("filter", "value") | ("column", "calculate" | "formula" | "heading") => return None,
++        _ => Vec::new(),
++    })
++}
++//#endregion 🔖️Schedules
++
++//#region 🔖️Graphics
++fn graphic_owners(snapshot: &ModelSnapshot, scope: &str) -> Choices {
++    let views = snapshot.views.iter().map(|(id, view)| (id.clone(), view.name.clone()));
++    let templates = snapshot.view_templates.iter().filter(|_| scope != "element").map(|(id, template)| (id.clone(), template.name.clone()));
++    views.chain(templates).collect()
++}
++
++fn view_filters(snapshot: &ModelSnapshot) -> Choices {
++    snapshot.view_filters.iter().map(|(id, filter)| (id.clone(), filter.name.clone())).collect()
++}
++
++fn view_templates(snapshot: &ModelSnapshot) -> Choices {
++    snapshot.view_templates.iter().map(|(id, template)| (id.clone(), template.name.clone())).collect()
++}
++
++fn view_categories(labels: &BimLabels) -> Choices {
++    ViewCategory::ALL.into_iter().map(|category| (category.name().to_string(), view_category_label(category, labels))).collect()
++}
++
++fn graphic_fields(scope: &str, labels: &BimLabels) -> Choices {
++    let mut rows = list([("hidden", labels.pick_hidden), ("halftone", labels.graphic_halftone), ("line_weight", labels.graphic_line_weight), ("line_style", labels.graphic_line_style), ("colour", labels.graphic_colour), ("pattern", labels.graphic_pattern)]);
++    if scope == "filter" {
++        rows.push(("order".to_string(), word(labels.field_order)));
++    }
++    rows
++}
++
++fn graphic_values(snapshot: &ModelSnapshot, field: &str, labels: &BimLabels, german: bool) -> Option<Choices> {
++    Some(match field {
++        "hidden" | "halftone" => flags(labels).into_iter().chain(list([("toggle", labels.pick_toggle)])).collect(),
++        "line_weight" => pens(),
++        "line_style" => line_styles(snapshot),
++        "pattern" => LIBRARY.iter().map(|pattern| (pattern.id.to_string(), pattern.name(if german { HatchLanguage::De } else { HatchLanguage::En }).to_string())).collect(),
++        "" => Vec::new(),
++        _ => return None,
++    })
++}
++
++fn template_values(snapshot: &ModelSnapshot, op: &str, field: &str, labels: &BimLabels) -> Option<Choices> {
++    Some(match (op, field) {
++        ("apply", _) => view_templates(snapshot),
++        ("set", "detail") => detail_choices(labels),
++        ("set", "phase") => phase_choices(labels),
++        ("create", _) | ("set", "name" | "scale" | "top" | "cut_height" | "bottom") => return None,
++        _ => Vec::new(),
++    })
++}
++
++/// 🗂️ The category list of a view filter is one comma separated text, so each row is the whole list with one category added or taken away.
++fn category_toggles(snapshot: &ModelSnapshot, id: &str, labels: &BimLabels) -> Choices {
++    let Some(filter) = snapshot.view_filters.get(id) else { return Vec::new() };
++    CLASSES
++        .into_iter()
++        .map(|class| {
++            let held = filter.categories.contains(&class);
++            let next: Vec<String> = CLASSES.into_iter().filter(|other| if *other == class { !held } else { filter.categories.contains(other) }).map(|other| format!("{other:?}")).collect();
++            let sign = if held { labels.pick_remove } else { labels.pick_add };
++            (next.join(","), format!("{} · {}", sign.as_str(), class_label(labels, class)))
++        })
++        .filter(|(value, _)| !value.is_empty())
++        .collect()
++}
++
++fn filter_values(snapshot: &ModelSnapshot, op: &str, field: &str, id: &str, labels: &BimLabels) -> Option<Choices> {
++    Some(match (op, field) {
++        ("set", "categories") => category_toggles(snapshot, id, labels),
++        ("create", _) | ("set", "name" | "rules") => return None,
++        _ => Vec::new(),
++    })
++}
++
++fn style_fields(kind: &str, labels: &BimLabels) -> Choices {
++    match kind {
++        "line" => list([("name", labels.field_name), ("weight", labels.graphic_line_weight), ("pattern", labels.graphic_pattern), ("colour", labels.graphic_colour)]),
++        "object" => list([("projection_weight", labels.style_projection), ("cut_weight", labels.style_cut), ("line_style", labels.graphic_line_style), ("colour", labels.graphic_colour)]),
++        _ => Vec::new(),
++    }
++}
++
++fn style_values(snapshot: &ModelSnapshot, kind: &str, op: &str, field: &str) -> Option<Choices> {
++    Some(match (kind, op, field) {
++        ("line", "set", "weight") | ("object", "set", "projection_weight" | "cut_weight") => pens(),
++        ("object", "set", "line_style") => line_styles(snapshot),
++        ("line", "create", _) | ("line", "set", "name" | "pattern" | "colour") | ("object", "set", "colour") | ("pens", "set", _) => return None,
++        _ => Vec::new(),
++    })
++}
++//#endregion 🔖️Graphics
++
++//#region 🔖️Data
++fn property_kind_label(labels: &BimLabels, kind: PropertyKind) -> String {
++    word(match kind {
++        PropertyKind::Text => labels.fam_kind_text,
++        PropertyKind::Real => labels.fam_kind_real,
++        PropertyKind::Integer => labels.fam_kind_integer,
++        PropertyKind::Boolean => labels.fam_kind_boolean,
++        PropertyKind::Length => labels.fam_kind_length,
++        PropertyKind::Area => labels.pick_area,
++        PropertyKind::Volume => labels.pick_volume,
++        PropertyKind::Angle => labels.fam_kind_angle,
++    })
++}
++
++fn definition_positions(snapshot: &ModelSnapshot, id: &str, op: &str) -> Choices {
++    let Some(template) = snapshot.property_templates.get(id) else { return Vec::new() };
++    let last = template.properties.len().saturating_sub(1);
++    template.properties.iter().enumerate().filter(|(index, _)| matches!((op, *index), ("remove" | "set", _)) || op == "up" && *index > 0 || op == "down" && *index < last).map(|(index, row)| (index.to_string(), row.name.clone())).collect()
++}
++
++fn property_values(snapshot: &ModelSnapshot, id: &str, op: &str, index: &str, field: &str, labels: &BimLabels) -> Option<Choices> {
++    let kind = snapshot.property_templates.get(id).and_then(|template| template.properties.get(index.parse::<usize>().ok()?)).map(|row| row.kind);
++    Some(match (op, field) {
++        ("set", "kind") => PropertyKind::ALL.into_iter().map(|kind| (kind.name().to_string(), property_kind_label(labels, kind))).collect(),
++        ("set", "required") => flags(labels),
++        ("set", "default_value") if kind == Some(PropertyKind::Boolean) => flags(labels),
++        ("add", _) | ("set", "name" | "unit" | "description" | "default_value" | "minimum" | "maximum" | "allowed") => return None,
++        _ => Vec::new(),
++    })
++}
++
++fn codes(snapshot: &ModelSnapshot, system: &str, except: &str) -> Choices {
++    snapshot.classification_systems.get(system).map_or_else(Vec::new, |system| system.entries.iter().filter(|entry| entry.code != except).map(|entry| (entry.code.clone(), format!("{} {}", entry.code, entry.title))).collect())
++}
++
++fn property_sets(snapshot: &ModelSnapshot, ids: &[&str]) -> Choices {
++    let mut sets: Vec<String> = ids.iter().filter(|id| holds_data(snapshot, id)).filter_map(|id| snapshot.properties.get(*id)).flat_map(|sets| sets.keys().cloned()).collect();
++    sets.sort();
++    sets.dedup();
++    data(sets)
++}
++
++fn property_names(snapshot: &ModelSnapshot, ids: &[&str], set: &str) -> Choices {
++    let mut names: Vec<String> = ids.iter().filter(|id| holds_data(snapshot, id)).filter_map(|id| snapshot.properties.get(*id)?.get(set)).flat_map(|properties| properties.keys().cloned()).collect();
++    names.sort();
++    names.dedup();
++    data(names)
++}
++
++fn parameters(snapshot: &ModelSnapshot, component: &str) -> Choices {
++    let Some(component) = snapshot.components.get(component) else { return Vec::new() };
++    data(snapshot.family_parameters.values().filter(|row| row.family == component.family).map(|row| row.name.clone()))
++}
++
++fn layers(snapshot: &ModelSnapshot, ids: &[&str]) -> Choices {
++    let only = (snapshot.underlays.len() == 1).then(|| snapshot.underlays.values().next()).flatten();
++    let underlay = ids.iter().find_map(|id| snapshot.underlays.get(*id)).or(only);
++    match underlay.and_then(|row| snapshot.underlay_files.get(&row.file)).map(|file| &file.content) {
++        Some(UnderlayContent::Drawing { layers, .. }) => data(layers.iter().map(|layer| layer.name.clone())),
++        _ => Vec::new(),
++    }
++}
++//#endregion 🔖️Data
++
++/// 📬️ The list of the reference kind `name:…` in the asked language, `None` when the argument is typed.
++pub fn of(snapshot: &ModelSnapshot, kind: &str, german: bool) -> Option<Choices> {
++    let labels = if german { &BimLabels::NATIVE_DE } else { &BimLabels::NATIVE_EN };
++    let (name, rest) = kind.split_once(':').unwrap_or((kind, ""));
++    let arguments = |count: usize| {
++        let mut parts: Vec<&str> = rest.splitn(count, ':').collect();
++        parts.resize(count, "");
++        parts
++    };
++    let one = arguments(1)[0];
++    let two = arguments(2);
++    let three = arguments(3);
++    let four = arguments(4);
++    Some(match name {
++        "field" => fields(snapshot, &ids_of(one), labels),
++        "field-value" => return field_values(snapshot, &ids_of(two[0]), two[1], labels, german),
++        "view-field" => view_fields(snapshot, one, labels),
++        "view-value" => return view_values(snapshot, one, labels, german),
++        "tool" => TOOL_OPTIONS.iter().map(|(tool, _)| (tool.to_string(), tool_label(labels, tool))).collect(),
++        "tool-option" => TOOL_OPTIONS.iter().filter(|(tool, _)| *tool == one).flat_map(|(_, options)| options.iter()).map(|option| (option.to_string(), option_label(labels, option))).collect(),
++        "tool-value" => return tool_values(snapshot, two[0], two[1], labels, german),
++        "family-part" => list([("family", labels.arg_family), ("parameter", labels.field_parameter), ("solid", labels.kind_family_solid)]),
++        "family-op" => family_ops(one, labels),
++        "family-key" => family_keys(snapshot, three[0], three[1], three[2], labels),
++        "family-value" => return family_values(two[0], two[1], labels),
++        "schedule-part" => list([("name", labels.field_name), ("category", labels.field_category), ("column", labels.field_columns), ("sort", labels.field_sort), ("filter", labels.field_filter), ("group", labels.field_group), ("itemize", labels.field_itemize), ("storey", labels.field_scope_storeys), ("phase", labels.field_scope_phases)]),
++        "schedule-op" => schedule_ops(one, labels),
++        "schedule-key" => schedule_keys(snapshot, three[0], three[1], three[2], labels, german),
++        "schedule-value" => return schedule_values(two[0], two[1], labels),
++        "graphic-scope" => list([("element", labels.pick_element), ("filter", labels.pick_view_filter), ("category", labels.field_category)]),
++        "graphic-owner" => graphic_owners(snapshot, one),
++        "graphic-key" => match one {
++            "category" => view_categories(labels),
++            "filter" => view_filters(snapshot),
++            _ => entities(snapshot, super::ELEMENT, german),
++        },
++        "graphic-field" => graphic_fields(one, labels),
++        "graphic-value" => return graphic_values(snapshot, one, labels, german),
++        "template-op" => list([("create", labels.pick_create), ("apply", labels.pick_apply), ("set", labels.pick_set), ("delete", labels.pick_delete)]),
++        "templates" => view_templates(snapshot),
++        "template-field" => list([("name", labels.template_name), ("scale", labels.template_scale), ("detail", labels.template_detail), ("phase", labels.template_phase), ("top", labels.template_top), ("cut_height", labels.template_cut_height), ("bottom", labels.template_bottom)]),
++        "template-value" => return template_values(snapshot, two[0], two[1], labels),
++        "filter-op" => list([("create", labels.pick_create), ("set", labels.pick_set), ("delete", labels.pick_delete)]),
++        "filters" => view_filters(snapshot),
++        "filter-field" => list([("name", labels.field_name), ("categories", labels.pick_categories), ("rules", labels.pick_rules)]),
++        "filter-value" => return filter_values(snapshot, three[0], three[1], three[2], labels),
++        "style-kind" => list([("line", labels.graphic_line_style), ("object", labels.pick_object_style), ("pens", labels.style_pens)]),
++        "style-op" => match one {
++            "line" => list([("create", labels.pick_create), ("set", labels.pick_set), ("delete", labels.pick_delete)]),
++            "object" => list([("set", labels.pick_set), ("reset", labels.pick_reset)]),
++            "pens" => list([("set", labels.pick_set)]),
++            _ => Vec::new(),
++        },
++        "style-id" => match one {
++            "line" => line_styles(snapshot),
++            "object" => view_categories(labels),
++            _ => Vec::new(),
++        },
++        "style-field" => style_fields(one, labels),
++        "style-value" => return style_values(snapshot, three[0], three[1], three[2]),
++        "clash-mode" => list([("zoom", labels.pick_zoom), ("isolate", labels.pick_isolate), ("both", labels.pick_zoom_isolate), ("clear", labels.pick_clear)]),
++        "property-op" => list([("add", labels.pick_add), ("set", labels.pick_set), ("up", labels.pick_up), ("down", labels.pick_down), ("remove", labels.pick_remove)]),
++        "property-index" => definition_positions(snapshot, two[0], two[1]),
++        "property-field" => list([("name", labels.field_name), ("kind", labels.pick_kind), ("unit", labels.field_unit), ("description", labels.field_description), ("required", labels.pick_required), ("default_value", labels.pick_default), ("minimum", labels.pick_minimum), ("maximum", labels.pick_maximum), ("allowed", labels.pick_allowed)]),
++        "property-value" => return property_values(snapshot, four[0], four[1], four[2], four[3], labels),
++        "class-op" => list([("add", labels.pick_add), ("retitle", labels.pick_retitle), ("reparent", labels.pick_reparent), ("remove", labels.pick_remove)]),
++        "class-code" => match two[1] {
++            "add" => return None,
++            _ => codes(snapshot, two[0], ""),
++        },
++        "class-parent" => codes(snapshot, two[0], two[1]),
++        "override-name" => parameters(snapshot, ids_of(one).first().copied().unwrap_or_default()),
++        "pset" => property_sets(snapshot, &ids_of(one)),
++        "property" => property_names(snapshot, &ids_of(two[0]), two[1]),
++        "layer" => layers(snapshot, &ids_of(one)),
++        _ => Vec::new(),
++    })
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🗂️picks/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🗂️picks/🦀️.rs
+@@ -1,9 +1,13 @@
+ //! 🗂️ The pick lists behind every argument that names a document entity. An argument declares the entity kinds it takes as a reference; the host asks the document for them through the
+-//! `semio.argument-options` query when the picker opens. The lists read the snapshot only, never an inference.
++//! `semio.argument-options` query when the picker opens. The lists read the snapshot only, never an inference. An argument that takes one of a closed set of words
++//! asks the same query with a value kind, see [`choices`].
+ 
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::ENTITIES;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
++
++#[path = "🎛️choices/🦀️.rs"]
++pub mod choices;
+ 
+ /// 🔎️ The document query the host asks for the rows of a reference argument: `{"kinds":[…],"language":"en"|"de"}`, answered with `[{"id","name"}]`.
+ pub const ARGUMENT_OPTIONS_CAPABILITY: &str = "semio.argument-options";
+@@ -60,7 +64,17 @@
+     let german = request.get("language").and_then(semio_framework_pack_json::Value::as_str) == Some("de");
+     let number = |key: &str| request.get(key).and_then(semio_framework_pack_json::Value::as_u64).map(|value| value as usize);
+     let limit = number("limit").map_or(output.len(), |limit| limit.min(output.len()));
+-    let rows = options(snapshot, &kinds, german);
++    let rows = match kinds.as_slice() {
++        [kind] if kind.contains(':') => match choices::of(snapshot, kind, german) {
++            Some(rows) => rows,
++            None => {
++                let reply = b"{\"rows\":[],\"next\":null,\"free\":true}";
++                output.get_mut(..reply.len())?.copy_from_slice(reply);
++                return Some(reply.len());
++            }
++        },
++        _ => options(snapshot, &kinds, german),
++    };
+     let mut next = number("from").unwrap_or(0);
+     let mut reply = String::from("{\"rows\":[");
+     let start = reply.len();
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
+@@ -66,6 +66,7 @@
+     let one = |name: &'static str, pick: fn(&BimLabels) -> semio_ui_locale::LabelText, kind: &str| reference(name, pick, &[kind], false);
+     let ids_of = |kind: &str| reference("ids", |labels| labels.arg_entities, &[kind], true);
+     let ids = || ids_of(picks::ELEMENT);
++    let choice = |name: &'static str, pick: fn(&BimLabels) -> semio_ui_locale::LabelText, kind: &str| one(name, pick, kind);
+     let formats = |formats: &[&str], name: fn(&str) -> fn(&BimLabels) -> semio_ui_locale::LabelText| ActionArgDef::select("format", label(|labels| labels.arg_format), formats.iter().map(|format| ActionArgOption::new(*format, label(name(format)))).collect());
+     match id {
+         "createEntity" => vec![kinds(creatable_kinds()).required(), one("parent", |labels| labels.arg_container, picks::ELEMENT), text("name", |labels| labels.arg_name)],
+@@ -79,18 +80,18 @@
+         "flipOpenings" => vec![ids_of("opening"), ActionArgDef::select("axis", label(|labels| labels.arg_flip_axis), [("hand", (|labels: &BimLabels| labels.field_flip_hand) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("facing", |labels| labels.field_flip_facing)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect())],
+         "applyConditions" => vec![ids_of("space"), one("source", |labels| labels.arg_source_space, "space")],
+         "renameEntity" => vec![one("id", |labels| labels.arg_entity, picks::ANY).required(), text("name", |labels| labels.arg_name).required()],
+-        "setField" => vec![ids(), text("field", |labels| labels.arg_parameter).required(), text("value", |labels| labels.arg_value).required()],
+-        "setView" => vec![text("field", |labels| labels.arg_setting).required(), text("value", |labels| labels.arg_value)],
+-        "setToolOption" => vec![text("tool", |labels| labels.arg_tool).required(), text("option", |labels| labels.arg_setting).required(), text("value", |labels| labels.arg_value)],
+-        "editFamily" => vec![one("id", |labels| labels.arg_entity, "family").required(), text("part", |labels| labels.arg_part).required(), text("op", |labels| labels.arg_operation).required(), text("key", |labels| labels.arg_key), text("value", |labels| labels.arg_value)],
+-        "editSchedule" => vec![one("id", |labels| labels.arg_entity, "schedule").required(), text("part", |labels| labels.arg_part).required(), text("op", |labels| labels.arg_operation).required(), text("key", |labels| labels.arg_key), text("value", |labels| labels.arg_value)],
++        "setField" => vec![ids(), choice("field", |labels| labels.arg_parameter, "field:{ids+}").required(), choice("value", |labels| labels.arg_value, "field-value:{ids+}:{field}")],
++        "setView" => vec![choice("field", |labels| labels.arg_setting, "view-field:{@window}").required(), choice("value", |labels| labels.arg_value, "view-value:{field}")],
++        "setToolOption" => vec![choice("tool", |labels| labels.arg_tool, "tool:").required(), choice("option", |labels| labels.arg_setting, "tool-option:{tool}").required(), choice("value", |labels| labels.arg_value, "tool-value:{tool}:{option}")],
++        "editFamily" => vec![one("id", |labels| labels.arg_entity, "family").required(), choice("part", |labels| labels.arg_part, "family-part:").required(), choice("op", |labels| labels.arg_operation, "family-op:{part}").required(), choice("key", |labels| labels.arg_key, "family-key:{id}:{part}:{op}"), choice("value", |labels| labels.arg_value, "family-value:{part}:{op}")],
++        "editSchedule" => vec![one("id", |labels| labels.arg_entity, "schedule").required(), choice("part", |labels| labels.arg_part, "schedule-part:").required(), choice("op", |labels| labels.arg_operation, "schedule-op:{part}").required(), choice("key", |labels| labels.arg_key, "schedule-key:{id}:{part}:{op}"), choice("value", |labels| labels.arg_value, "schedule-value:{part}:{op}")],
+         "placeComponent" | "openFamily" => vec![one("family", |labels| labels.arg_family, "family").required()],
+         "searchFamilies" => vec![text("query", |labels| labels.arg_query), ActionArgDef::select("category", label(|labels| labels.field_category), [("all", (|labels: &BimLabels| labels.category_all) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("furniture", |labels| labels.fam_cat_furniture), ("equipment", |labels| labels.fam_cat_equipment), ("casework", |labels| labels.fam_cat_casework), ("plumbing", |labels| labels.fam_cat_plumbing), ("lighting", |labels| labels.fam_cat_lighting), ("mechanical", |labels| labels.fam_cat_mechanical), ("electrical", |labels| labels.fam_cat_electrical), ("generic", |labels| labels.fam_cat_generic)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect())],
+-        "setOverride" => vec![one("component", |labels| labels.arg_component, "component").required(), text("name", |labels| labels.arg_parameter).required(), text("value", |labels| labels.arg_value)],
+-        "setGraphic" => vec![text("field", |labels| labels.arg_parameter).required(), text("value", |labels| labels.arg_value), text("scope", |labels| labels.arg_part), one("owner", |labels| labels.arg_view, "view"), text("key", |labels| labels.arg_key)],
+-        "viewTemplate" => vec![text("op", |labels| labels.arg_operation).required(), one("view", |labels| labels.arg_view, "view"), text("template", |labels| labels.arg_view_template), text("field", |labels| labels.arg_parameter), text("value", |labels| labels.arg_value)],
+-        "viewFilter" => vec![text("op", |labels| labels.arg_operation).required(), text("id", |labels| labels.arg_entity), text("field", |labels| labels.arg_parameter), text("value", |labels| labels.arg_value)],
+-        "drawingStyle" => vec![text("kind", |labels| labels.arg_kind).required(), text("op", |labels| labels.arg_operation).required(), text("id", |labels| labels.arg_entity), text("field", |labels| labels.arg_parameter), text("value", |labels| labels.arg_value)],
++        "setOverride" => vec![one("component", |labels| labels.arg_component, "component").required(), choice("name", |labels| labels.arg_parameter, "override-name:{component+}").required(), text("value", |labels| labels.arg_value)],
++        "setGraphic" => vec![choice("scope", |labels| labels.arg_part, "graphic-scope:"), choice("owner", |labels| labels.arg_view, "graphic-owner:{scope}"), choice("key", |labels| labels.arg_key, "graphic-key:{scope}"), choice("field", |labels| labels.arg_parameter, "graphic-field:{scope}").required(), choice("value", |labels| labels.arg_value, "graphic-value:{field}")],
++        "viewTemplate" => vec![choice("op", |labels| labels.arg_operation, "template-op:").required(), one("view", |labels| labels.arg_view, "view"), choice("template", |labels| labels.arg_view_template, "templates:"), choice("field", |labels| labels.arg_parameter, "template-field:"), choice("value", |labels| labels.arg_value, "template-value:{op}:{field}")],
++        "viewFilter" => vec![choice("op", |labels| labels.arg_operation, "filter-op:").required(), choice("id", |labels| labels.arg_entity, "filters:"), choice("field", |labels| labels.arg_parameter, "filter-field:"), choice("value", |labels| labels.arg_value, "filter-value:{op}:{field}:{id}")],
++        "drawingStyle" => vec![choice("kind", |labels| labels.arg_kind, "style-kind:").required(), choice("op", |labels| labels.arg_operation, "style-op:{kind}").required(), choice("id", |labels| labels.arg_entity, "style-id:{kind}"), choice("field", |labels| labels.arg_parameter, "style-field:{kind}"), choice("value", |labels| labels.arg_value, "style-value:{kind}:{op}:{field}")],
+         "pinElements" => vec![ids(), text("reason", |labels| labels.arg_pin_reason)],
+         "unpinElements" => vec![ids()],
+         "splitWall" => vec![ids_of("wall"), text("at", |labels| labels.arg_fraction)],
+@@ -99,16 +100,16 @@
+         "attachWallBases" => vec![ids_of("wall"), one("target", |labels| labels.arg_target, "slab")],
+         "attachWalls" => vec![ids_of("wall"), reference("target", |labels| labels.arg_target, &["roof", "slab", "ceiling"], false)],
+         "setProperty" => vec![ids(), text("pset", |labels| labels.arg_property_set), text("property", |labels| labels.arg_property), text("value", |labels| labels.arg_value).required()],
+-        "removeProperty" => vec![ids(), text("pset", |labels| labels.arg_property_set).required(), text("property", |labels| labels.arg_property).required()],
++        "removeProperty" => vec![ids(), choice("pset", |labels| labels.arg_property_set, "pset:{ids+}").required(), choice("property", |labels| labels.arg_property, "property:{ids+}:{pset}").required()],
+         "selectFindings" => vec![ids()],
+-        "viewClash" => vec![one("first", |labels| labels.arg_first, picks::ELEMENT).required(), one("second", |labels| labels.arg_second, picks::ELEMENT).required(), text("mode", |labels| labels.arg_clash_mode)],
++        "viewClash" => vec![one("first", |labels| labels.arg_first, picks::ELEMENT).required(), one("second", |labels| labels.arg_second, picks::ELEMENT).required(), choice("mode", |labels| labels.arg_clash_mode, "clash-mode:")],
+         "raiseIssue" => vec![one("set", |labels| labels.arg_clash_set, "clash-set"), one("first", |labels| labels.arg_first, picks::ELEMENT).required(), one("second", |labels| labels.arg_second, picks::ELEMENT).required()],
+         "captureViewpoint" | "restoreViewpoint" => vec![one("issue", |labels| labels.arg_issue, "issue").required()],
+         "removeClassification" => vec![ids(), one("system", |labels| labels.arg_classification_system, "classification-system").required()],
+         "setClassification" => vec![ids(), one("system", |labels| labels.arg_classification_system, "classification-system").required(), one("code", |labels| labels.arg_classification_code, picks::CLASSIFICATION_CODE).required()],
+         "applyTemplate" => vec![ids(), one("template", |labels| labels.arg_template, "property-template").required()],
+-        "editTemplate" => vec![one("id", |labels| labels.arg_entity, "property-template").required(), text("op", |labels| labels.arg_operation).required(), text("index", |labels| labels.arg_index), text("field", |labels| labels.arg_parameter), text("value", |labels| labels.arg_value)],
+-        "editClassification" => vec![one("id", |labels| labels.arg_entity, "classification-system").required(), text("op", |labels| labels.arg_operation).required(), text("code", |labels| labels.arg_classification_code), text("title", |labels| labels.arg_classification_title), one("parent", |labels| labels.arg_parent, picks::CLASSIFICATION_CODE)],
++        "editTemplate" => vec![one("id", |labels| labels.arg_entity, "property-template").required(), choice("op", |labels| labels.arg_operation, "property-op:").required(), choice("index", |labels| labels.arg_index, "property-index:{id}:{op}"), choice("field", |labels| labels.arg_parameter, "property-field:"), choice("value", |labels| labels.arg_value, "property-value:{id}:{op}:{index}:{field}")],
++        "editClassification" => vec![one("id", |labels| labels.arg_entity, "classification-system").required(), choice("op", |labels| labels.arg_operation, "class-op:").required(), choice("code", |labels| labels.arg_classification_code, "class-code:{id}:{op}"), text("title", |labels| labels.arg_classification_title), choice("parent", |labels| labels.arg_parent, "class-parent:{id}:{code}")],
+         "searchClassification" => vec![one("system", |labels| labels.arg_classification_system, "classification-system").required(), text("query", |labels| labels.arg_query)],
+         "placeElements" => vec![ids(), text("at", |labels| labels.arg_position).required()],
+         "importIssues" => {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
+@@ -122,7 +122,7 @@
+         "createView" => BimCommand::CreateView(decode(action, fold(args, &[("type", "kind"), ("value", "kind"), ("parent_id", "parent")], &[("parent", text("")), ("name", text(""))]))?),
+         "deleteSelection" => BimCommand::DeleteSelection(decode(action, ids_as_list(fold(args, &[("id", "ids")], &[("ids", DslValue::Array(Vec::new()))])))?),
+         "renameEntity" => BimCommand::RenameEntity(decode(action, fold(args, &[("value", "name")], &[]))?),
+-        "setField" => BimCommand::SetField(decode(action, ids_as_list(value_as_text(fold(args, &[("id", "ids"), (semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::DRAG_ELEMENT_MIME, "ids")], &[("ids", DslValue::Array(Vec::new()))]))))?),
++        "setField" => BimCommand::SetField(decode(action, ids_as_list(value_as_text(fold(args, &[("id", "ids"), (semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::DRAG_ELEMENT_MIME, "ids")], &[("ids", DslValue::Array(Vec::new())), ("value", text(""))]))))?),
+         "setView" => BimCommand::SetView(decode(action, value_as_text(fold(args, &[], &[("value", text(""))])))?),
+         "setToolOption" => BimCommand::SetToolOption(decode(action, value_as_text(fold(args, &[], &[("value", text(""))])))?),
+         "editFamily" => BimCommand::EditFamily(decode(action, fold(args, &[], &[("key", text("")), ("value", text(""))]))?),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
+@@ -291,6 +291,62 @@
+     arg_clash_mode: "View", "Ansicht";
+     arg_clash_set: "Clash set", "Kollisionssatz";
+     arg_issue: "Issue", "Hinweis";
++    pick_toggle: "Toggle", "Umschalten";
++    pick_add: "Add", "Hinzufügen";
++    pick_remove: "Remove", "Entfernen";
++    pick_up: "Move up", "Nach oben";
++    pick_down: "Move down", "Nach unten";
++    pick_set: "Set", "Festlegen";
++    pick_create: "Create", "Anlegen";
++    pick_delete: "Delete", "Löschen";
++    pick_apply: "Apply", "Anwenden";
++    pick_reset: "Reset", "Zurücksetzen";
++    pick_rename: "Rename", "Umbenennen";
++    pick_kind: "Kind", "Art";
++    pick_axis: "Axis", "Achse";
++    pick_calculate: "Add a calculated column", "Berechnete Spalte hinzufügen";
++    pick_total: "Total", "Summe";
++    pick_heading: "Heading", "Überschrift";
++    pick_descending: "Reverse the order", "Reihenfolge umkehren";
++    pick_compare: "Comparison", "Vergleich";
++    pick_value: "Value", "Wert";
++    pick_retitle: "Retitle", "Titel ändern";
++    pick_reparent: "Move under another entry", "Unter anderen Eintrag verschieben";
++    pick_zoom: "Zoom", "Zoomen";
++    pick_isolate: "Isolate", "Isolieren";
++    pick_zoom_isolate: "Zoom and isolate", "Zoomen und isolieren";
++    pick_clear: "Clear", "Aufheben";
++    pick_element: "Element", "Bauteil";
++    pick_view_filter: "View filter", "Ansichtsfilter";
++    pick_object_style: "Object style", "Objektstil";
++    pick_categories: "Categories", "Kategorien";
++    pick_rules: "Rules", "Regeln";
++    pick_hidden: "Hidden", "Ausgeblendet";
++    pick_required: "Required", "Erforderlich";
++    pick_default: "Default value", "Vorgabewert";
++    pick_minimum: "Minimum", "Minimum";
++    pick_maximum: "Maximum", "Maximum";
++    pick_allowed: "Allowed values", "Zulässige Werte";
++    pick_area: "Area", "Fläche";
++    pick_volume: "Volume", "Volumen";
++    pick_coarse: "Coarse", "Grob";
++    pick_medium: "Medium", "Mittel";
++    pick_fine: "Fine", "Fein";
++    pick_concrete: "Concrete", "Beton";
++    pick_masonry: "Masonry", "Mauerwerk";
++    pick_wood: "Wood", "Holz";
++    pick_metal: "Metal", "Metall";
++    pick_glass: "Glass", "Glas";
++    pick_insulation: "Insulation", "Dämmung";
++    pick_finish: "Finish", "Belag";
++    pick_membrane: "Membrane", "Folie";
++    pick_other: "Other", "Sonstiges";
++    pick_type: "Type", "Typ";
++    pick_structural_overlay: "Structural overlay", "Tragwerksüberlagerung";
++    pick_sun_date: "Date", "Datum";
++    pick_sun_time: "Time of day", "Uhrzeit";
++    pick_editing: "Edit mode", "Bearbeitungsmodus";
++    pick_workset_owner: "Claim workset", "Arbeitsbereich übernehmen";
+     arg_parameter: "Parameter", "Parameter";
+     arg_value: "Value", "Wert";
+     arg_setting: "Setting", "Einstellung";
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️choices/🦀️.rs
+@@ -0,0 +1,299 @@
++//! 🧪️ The value list laws: what a choice argument offers is what its command accepts. Every offered word is run through the command (or the parser the command reads it with) and is
++//! never refused as unknown, every word of a closed vocabulary is offered, and every list has English and German words.
++
++use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
++use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, run};
++use semio_s_artifact_bim_model_bim::editor::bim::fixture::{placed, room, underlaid};
++use semio_s_artifact_bim_model_bim::editor::bim::picks::choices::{of, TOOL_OPTIONS};
++use semio_s_artifact_bim_model_commands::editor::bim::commands::{coordinate, edit_classification, edit_template, remove_property, set_override, view_graphics};
++use semio_s_artifact_bim_model_commands_core::editor::bim::commands::{edit_family, edit_schedule, set_field, set_tool_option, set_view};
++use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of;
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, sheet, world};
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{apply_model_mutation, ModelMutation};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::AnnotationHost;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
++use semio_s_artifact_bim_model_underlay_commands::editor::bim::commands::underlays;
++use semio_plugin::{Emit, Fault};
++use semio_ui_locale::Locale;
++
++type Outcome = Result<Emit<ModelMutation, BimConfigMutation>, Fault>;
++
++fn values(snapshot: &ModelSnapshot, kind: &str) -> Vec<String> {
++    let english = of(snapshot, kind, false).unwrap_or_else(|| panic!("{kind} is a list"));
++    let german = of(snapshot, kind, true).unwrap_or_else(|| panic!("{kind} is a list"));
++    assert!(english.iter().chain(&german).all(|(_, words)| !words.trim().is_empty()), "{kind}");
++    let ids: Vec<String> = english.into_iter().map(|(id, _)| id).collect();
++    assert_eq!(ids, german.into_iter().map(|(id, _)| id).collect::<Vec<_>>(), "{kind}");
++    ids
++}
++
++fn offered(snapshot: &ModelSnapshot, kind: &str) -> Vec<String> {
++    let ids = values(snapshot, kind);
++    assert!(!ids.is_empty(), "{kind} offers nothing");
++    ids
++}
++
++fn refused(outcome: &Outcome, codes: &[&str]) -> bool {
++    outcome.as_ref().err().is_some_and(|fault| codes.contains(&fault.code.0.as_str()))
++}
++
++fn with(snapshot: ModelSnapshot, kind: &str, id: &str, parent: &str) -> ModelSnapshot {
++    let create = kind_of(kind).and_then(|row| row.create).expect("a creatable kind");
++    let mutation = create(&snapshot, id, parent, "Sample").expect("creates");
++    apply_model_mutation(&snapshot, &mutation).expect("applies")
++}
++
++#[semio_framework_async_macros::async_test]
++async fn set_field_offers_exactly_the_writable_fields_and_their_values() {
++    let snapshot = demo();
++    for id in ["w-south", "st-ground", "project"] {
++        for field in offered(&snapshot, &format!("field:{id}")) {
++            let kind = format!("field-value:{id}:{field}");
++            let list = of(&snapshot, &kind, false);
++            for value in list.iter().flatten().map(|(value, _)| value.clone()).chain(list.is_none().then(String::new)) {
++                let mut context = ctx(&[]);
++                let outcome = run(&snapshot, |doc, cfg| set_field::handle(&set_field::SetField { ids: vec![id.into()], field: field.clone(), value: value.clone() }, doc, cfg, &mut context));
++                assert!(!refused(&outcome, &["bim.set.field-unknown", "bim.set.read-only"]), "{id}.{field}");
++                assert!(list.is_none() || !refused(&outcome, &["bim.set.value-invalid"]), "{id}.{field} = {value}");
++            }
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn set_view_takes_every_offered_field_in_one_of_its_windows() {
++    let snapshot = demo();
++    let windows = [plan::WINDOW_KIND_ID, world::WINDOW_KIND_ID, section::WINDOW_KIND_ID, schedule::WINDOW_KIND_ID, sheet::WINDOW_KIND_ID];
++    let every = offered(&snapshot, "view-field:");
++    let mut reached = std::collections::BTreeSet::new();
++    for window in windows {
++        for field in offered(&snapshot, &format!("view-field:{window}")) {
++            let model = view(Locale::En, &[("w", window)], Some("w"));
++            let mut context = ctx(&[]);
++            context.view = Some(&model);
++            context.window_kind = window.to_string();
++            let value = of(&snapshot, &format!("view-value:{field}"), false).and_then(|rows| rows.first().map(|(value, _)| value.clone())).unwrap_or_default();
++            let outcome = run(&snapshot, |doc, cfg| set_view::handle(&set_view::SetView { field: field.clone(), value, pressed: None }, doc, cfg, &mut context));
++            assert!(!refused(&outcome, &["bim.view.field-unknown", "bim.view.window-unsupported"]), "{window} {field}");
++            reached.insert(field);
++        }
++    }
++    assert!(every.iter().all(|field| reached.contains(field)), "{every:?}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_tool_option_lists_are_the_options_and_values_the_command_stores() {
++    let snapshot = room();
++    let units = &snapshot.project.units;
++    let tools = offered(&snapshot, "tool:");
++    assert_eq!(tools, TOOL_OPTIONS.iter().map(|(tool, _)| tool.to_string()).collect::<Vec<_>>());
++    let every: Vec<&str> = TOOL_OPTIONS.iter().flat_map(|(_, options)| options.iter().copied()).collect();
++    for (tool, options) in TOOL_OPTIONS {
++        assert_eq!(offered(&snapshot, &format!("tool-option:{tool}")), *options);
++        for option in &every {
++            assert_eq!(set_tool_option::stored(tool, option, "", units).is_some(), options.contains(option), "{tool}.{option}");
++        }
++        for option in *options {
++            for (value, _) in of(&snapshot, &format!("tool-value:{tool}:{option}"), false).into_iter().flatten() {
++                assert!(set_tool_option::stored(tool, option, &value, units).is_some(), "{tool}.{option} = {value}");
++            }
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn edit_family_takes_every_offered_part_operation_key_and_value() {
++    let snapshot = placed();
++    let family = snapshot.components["c-table"].family.clone();
++    for part in offered(&snapshot, "family-part:") {
++        for op in offered(&snapshot, &format!("family-op:{part}")) {
++            let keys = values(&snapshot, &format!("family-key:{family}:{part}:{op}"));
++            for key in keys.iter().cloned().chain((part == "family").then(String::new)) {
++                let list = of(&snapshot, &format!("family-value:{part}:{op}"), false);
++                for value in list.iter().flatten().map(|(value, _)| value.clone()).chain(list.iter().all(Vec::is_empty).then(|| "1 m".to_string())) {
++                    let mut context = ctx(&[]);
++                    let payload = edit_family::EditFamily { id: family.clone(), part: part.clone(), op: op.clone(), key: key.clone(), value };
++                    let outcome = run(&snapshot, |doc, cfg| edit_family::handle(&payload, doc, cfg, &mut context));
++                    assert!(!refused(&outcome, &["bim.family.part-unknown", "bim.family.operation-unknown", "bim.family.kind-unknown", "bim.family.category-unknown", "bim.family.shape-unknown", "bim.family.axis-unknown", "bim.family.slot-unknown", "bim.family.solid-missing"]), "{part} {op} {key}");
++                }
++            }
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn edit_schedule_takes_every_offered_part_operation_key_and_value() {
++    let snapshot = with(demo(), "schedule", "sc-1", "");
++    for part in offered(&snapshot, "schedule-part:") {
++        for op in offered(&snapshot, &format!("schedule-op:{part}")) {
++            let keys = values(&snapshot, &format!("schedule-key:sc-1:{part}:{op}"));
++            let keyless = matches!(part.as_str(), "name" | "category" | "itemize") || op == "calculate";
++            for key in keys.iter().cloned().chain(keyless.then(String::new)) {
++                let list = of(&snapshot, &format!("schedule-value:{part}:{op}"), false);
++                let typed = if op == "calculate" { "twice = length * 2" } else if op == "formula" { "length * 2" } else { "1" };
++                for value in list.iter().flatten().map(|(value, _)| value.clone()).chain(list.iter().all(Vec::is_empty).then(|| typed.to_string())) {
++                    let mut context = ctx(&[]);
++                    let payload = edit_schedule::EditSchedule { id: "sc-1".into(), part: part.clone(), op: op.clone(), key: key.clone(), value };
++                    let outcome = run(&snapshot, |doc, cfg| edit_schedule::handle(&payload, doc, cfg, &mut context));
++                    let offered_key_missing = !keys.is_empty() && refused(&outcome, &["bim.schedule.entry-missing", "bim.schedule.entry-repeated"]);
++                    assert!(!offered_key_missing && !refused(&outcome, &["bim.schedule.part-unknown", "bim.schedule.op-unknown", "bim.schedule.key-unknown", "bim.schedule.category-unknown", "bim.schedule.phase-unknown"]), "{part} {op} {key}");
++                }
++            }
++        }
++    }
++}
++
++fn graphics<P: view_graphics::GraphicAction>(snapshot: &ModelSnapshot, payload: P) -> Outcome {
++    let mut context = ctx(&[]);
++    run(snapshot, |doc, cfg| view_graphics::handle(&payload, doc, cfg, &mut context))
++}
++
++fn styled() -> ModelSnapshot {
++    let mut snapshot = demo();
++    for emit in [
++        graphics(&snapshot, view_graphics::ViewFilterEdit { op: "create".into(), ..Default::default() }),
++        graphics(&snapshot, view_graphics::DrawingStyle { kind: "line".into(), op: "create".into(), ..Default::default() }),
++        graphics(&snapshot, view_graphics::ViewTemplateEdit { op: "create".into(), view: "v-plan-st-ground".into(), ..Default::default() }),
++    ] {
++        snapshot = applied(&snapshot, &emit.expect("creates"));
++    }
++    snapshot
++}
++
++const GRAPHIC: &[&str] = &["bim.graphics.value-invalid", "bim.graphics.target-missing"];
++
++#[semio_framework_async_macros::async_test]
++async fn set_graphic_takes_every_offered_scope_owner_key_field_and_value() {
++    let snapshot = styled();
++    for scope in offered(&snapshot, "graphic-scope:") {
++        let owners = offered(&snapshot, &format!("graphic-owner:{scope}"));
++        let key = offered(&snapshot, &format!("graphic-key:{scope}"))[0].clone();
++        for field in offered(&snapshot, &format!("graphic-field:{scope}")) {
++            let list = of(&snapshot, &format!("graphic-value:{field}"), false);
++            let typed = if field == "order" { "2" } else { "#336699" };
++            for value in list.iter().flatten().map(|(value, _)| value.clone()).chain(list.is_none().then(|| typed.to_string())) {
++                for owner in [&owners[0], owners.last().expect("an owner")] {
++                    let outcome = graphics(&snapshot, view_graphics::SetGraphic { scope: scope.clone(), owner: owner.clone(), key: key.clone(), field: field.clone(), value: value.clone() });
++                    assert!(!refused(&outcome, GRAPHIC), "{scope} {owner} {field} = {value}");
++                }
++            }
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn view_templates_filters_and_drawing_styles_take_every_offered_word() {
++    let snapshot = styled();
++    let template = offered(&snapshot, "templates:")[0].clone();
++    let filter = offered(&snapshot, "filters:")[0].clone();
++    for op in offered(&snapshot, "template-op:") {
++        for field in offered(&snapshot, "template-field:") {
++            let value = of(&snapshot, &format!("template-value:{op}:{field}"), false).and_then(|rows| rows.first().map(|(value, _)| value.clone())).unwrap_or_else(|| "3".into());
++            let outcome = graphics(&snapshot, view_graphics::ViewTemplateEdit { op: op.clone(), view: "v-plan-st-ground".into(), template: template.clone(), field: field.clone(), value });
++            assert!(!refused(&outcome, GRAPHIC), "{op} {field}");
++        }
++    }
++    for op in offered(&snapshot, "filter-op:") {
++        for field in offered(&snapshot, "filter-field:") {
++            let list = of(&snapshot, &format!("filter-value:{op}:{field}:{filter}"), false);
++            let typed = if field == "rules" { "" } else { "Named" };
++            for value in list.iter().flatten().map(|(value, _)| value.clone()).chain(list.iter().all(Vec::is_empty).then(|| typed.to_string())) {
++                let outcome = graphics(&snapshot, view_graphics::ViewFilterEdit { op: op.clone(), id: filter.clone(), field: field.clone(), value: value.clone() });
++                assert!(!refused(&outcome, GRAPHIC), "{op} {field} = {value}");
++            }
++        }
++    }
++    for kind in offered(&snapshot, "style-kind:") {
++        for op in offered(&snapshot, &format!("style-op:{kind}")) {
++            let id = values(&snapshot, &format!("style-id:{kind}")).first().cloned().unwrap_or_default();
++            let fields = values(&snapshot, &format!("style-field:{kind}"));
++            for field in fields.iter().cloned().chain(fields.is_empty().then(String::new)) {
++                let list = of(&snapshot, &format!("style-value:{kind}:{op}:{field}"), false);
++                let typed = match field.as_str() {
++                    "colour" => "#336699",
++                    "name" => "Named",
++                    _ => "1 2 3 4 5 6 7 8 9",
++                };
++                for value in list.iter().flatten().map(|(value, _)| value.clone()).chain(list.iter().all(Vec::is_empty).then(|| typed.to_string())) {
++                    let outcome = graphics(&snapshot, view_graphics::DrawingStyle { kind: kind.clone(), op: op.clone(), id: id.clone(), field: field.clone(), value: value.clone() });
++                    assert!(!refused(&outcome, GRAPHIC), "{kind} {op} {field} = {value}");
++                }
++            }
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn view_clash_takes_every_offered_mode_and_no_other() {
++    let snapshot = demo();
++    let model = view(Locale::En, &[("w", world::WINDOW_KIND_ID)], Some("w"));
++    let call = |mode: &str| {
++        let mut context = ctx(&[]);
++        context.view = Some(&model);
++        context.window_kind = world::WINDOW_KIND_ID.to_string();
++        let payload = coordinate::ViewClash { first: "w-south".into(), second: "w-east".into(), mode: mode.into() };
++        run(&snapshot, |doc, cfg| coordinate::handle(&payload, doc, cfg, &mut context))
++    };
++    for mode in offered(&snapshot, "clash-mode:") {
++        assert!(!refused(&call(&mode), &["bim.clash.mode-unknown"]), "{mode}");
++    }
++    assert!(refused(&call("sideways"), &["bim.clash.mode-unknown"]));
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_template_and_classification_edits_take_every_offered_word() {
++    let mut snapshot = with(with(demo(), "property-template", "pt-1", ""), "classification-system", "cs-1", "");
++    let mut context = ctx(&[]);
++    let add = edit_template::EditTemplate { id: "pt-1".into(), op: "add".into(), index: String::new(), field: String::new(), value: "Fire:boolean".into() };
++    snapshot = applied(&snapshot, &run(&snapshot, |doc, cfg| edit_template::handle(&add, doc, cfg, &mut context)).expect("adds"));
++    for code in ["A", "B"] {
++        let add = edit_classification::EditClassification { id: "cs-1".into(), op: "add".into(), code: code.into(), title: code.into(), parent: String::new() };
++        snapshot = applied(&snapshot, &run(&snapshot, |doc, cfg| edit_classification::handle(&add, doc, cfg, &mut context)).expect("adds"));
++    }
++    for op in offered(&snapshot, "property-op:") {
++        let indices = values(&snapshot, &format!("property-index:pt-1:{op}"));
++        for index in indices.iter().cloned().chain((op == "add").then(String::new)) {
++            for field in offered(&snapshot, "property-field:") {
++                let list = of(&snapshot, &format!("property-value:pt-1:{op}:{index}:{field}"), false);
++                let value = list.iter().flatten().next().map(|(value, _)| value.clone()).unwrap_or_else(|| if op == "add" { "Name".into() } else { String::new() });
++                let payload = edit_template::EditTemplate { id: "pt-1".into(), op: op.clone(), index: index.clone(), field: field.clone(), value };
++                let outcome = run(&snapshot, |doc, cfg| edit_template::handle(&payload, doc, cfg, &mut context));
++                assert!(!refused(&outcome, &["bim.template.edit-invalid"]), "{op} {index} {field}");
++            }
++        }
++    }
++    for op in offered(&snapshot, "class-op:") {
++        let list = of(&snapshot, &format!("class-code:cs-1:{op}"), false);
++        for code in list.iter().flatten().map(|(value, _)| value.clone()).chain(list.is_none().then(|| "C".to_string())) {
++            let payload = edit_classification::EditClassification { id: "cs-1".into(), op: op.clone(), code, title: "Titled".into(), parent: String::new() };
++            let outcome = run(&snapshot, |doc, cfg| edit_classification::handle(&payload, doc, cfg, &mut context));
++            assert!(!refused(&outcome, &["bim.classification.edit-invalid"]), "{op}");
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn overrides_properties_and_layers_offer_exactly_the_names_that_exist() {
++    let snapshot = placed();
++    for name in offered(&snapshot, "override-name:c-table") {
++        let mut context = ctx(&[]);
++        let payload = set_override::SetOverride { component: "c-table".into(), name, value: "1".into() };
++        let outcome = run(&snapshot, |doc, cfg| set_override::handle(&payload, doc, cfg, &mut context));
++        assert!(!refused(&outcome, &["bim.override.parameter-missing"]));
++    }
++    let mut context = ctx(&[]);
++    let set = semio_s_artifact_bim_model_commands::editor::bim::commands::set_property::SetProperty { ids: vec!["w-south".into()], pset: "Pset".into(), property: "Fire".into(), value: "REI 90".into() };
++    let described = applied(&demo(), &run(&demo(), |doc, cfg| semio_s_artifact_bim_model_commands::editor::bim::commands::set_property::handle(&set, doc, cfg, &mut context)).expect("sets"));
++    for pset in offered(&described, "pset:w-south") {
++        for property in offered(&described, &format!("property:w-south:{pset}")) {
++            let payload = remove_property::RemoveProperty { ids: vec!["w-south".into()], pset: pset.clone(), property };
++            assert!(run(&described, |doc, cfg| remove_property::handle(&payload, doc, cfg, &mut context)).is_ok());
++        }
++    }
++    let traced = underlaid(room(), "u-trace", AnnotationHost::on_storey("st-ground"), [0.0, 0.0], 0.0, 1.0);
++    for layer in offered(&traced, "layer:u-trace") {
++        let payload = underlays::ToggleUnderlayLayer { ids: vec!["u-trace".into()], layer };
++        assert!(run(&traced, |doc, cfg| underlays::handle(&payload, doc, cfg, &mut context)).is_ok());
++    }
++}
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -41240,15 +41240,21 @@
+  "semio-plugin",
+  "semio-s-artifact-bim-model-dispatch-context",
+  "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-gestures",
++ "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-interaction",
+  "semio-s-artifact-bim-model-kit",
+  "semio-s-artifact-bim-model-move-storey",
+  "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-ramp-runs",
++ "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-tests",
+  "semio-s-artifact-bim-model-underlay-commands",
++ "semio-s-artifact-bim-model-viewer",
++ "semio-s-artifact-bim-model-wall-layout",
+  "semio-ui-locale",
+ ]
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
+@@ -496,7 +496,7 @@
+       defaultOpen: true,
+       items: expanded.definition.args.map((def) => stagedArgTreeItem(
+         `command.${expandedElementKey}.arg.${def.id}`,
+-        def, effective[def.id], (value) => onStageArg(expandedKey, def.id, value),
++        def, effective[def.id], (value) => onStageArg(expandedKey, def.id, value), undefined, undefined, effective,
+       )),
+       actions: [
+         {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🗂️picks/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🗂️picks/🟦️.ts
+@@ -7,8 +7,21 @@
+ /** 🔎️ The document query capability that answers the rows of the entity kinds a reference input names. */
+ export const ARGUMENT_OPTIONS_CAPABILITY = "semio.argument-options";
+ 
+-/** 📮️ Asks the open document for the rows of `kinds`; `undefined` when it does not answer the query. */
+-export type ArgumentOptionsSource = (kinds: readonly string[], signal: AbortSignal) => Promise<readonly ArgumentOption[] | undefined>;
++/** 📮️ Asks the open document for the rows of `kinds`; `null` when the document says the value is typed, `undefined` when it does not answer the query. */
++export type ArgumentOptionsSource = (kinds: readonly string[], signal: AbortSignal) => Promise<readonly ArgumentOption[] | null | undefined>;
++
++/** 🎛️ Whether a reference kind asks a list of values (`name:…`) rather than document entities. */
++export function isValueKind(kind: string): boolean {
++  return kind.includes(":");
++}
++
++/** 🧩️ The kinds with each `{argument}` replaced by the ids or text the form holds for it, joined by commas; `{argument+}` takes the live selection while the argument is unset, and `{@window}` is the kind of the window the form belongs to (empty where the form has none). */
++export function argumentKinds(kinds: readonly string[], values: Readonly<Record<string, unknown>>, selection: readonly string[]): readonly string[] {
++  return kinds.map((kind) => kind.replace(/\{([^{}+]+)(\+?)\}/g, (_, name: string, live: string) => {
++    const held = [values[name]].flat().flatMap((value) => ((typeof value === "string" && value !== "") || typeof value === "number" ? [String(value)] : []));
++    return (held.length > 0 || live === "" ? held : selection).join(",");
++  }));
++}
+ 
+ /** 🚚️ One query of the open document, over whichever way the document is reached. */
+ export type ArgumentOptionsTransport = (capability: string, payload: Uint8Array, signal: AbortSignal) => Promise<Uint8Array | undefined>;
+@@ -26,13 +39,13 @@
+ }
+ 
+ /** 📬️ One page of an answer, `next` naming the row the following page starts at; `undefined` for anything else. */
+-export function argumentOptionsAnswer(answer: Uint8Array | undefined): { readonly rows: readonly ArgumentOption[]; readonly next: number | null } | undefined {
++export function argumentOptionsAnswer(answer: Uint8Array | undefined): { readonly rows: readonly ArgumentOption[]; readonly next: number | null; readonly free?: true } | undefined {
+   if (answer === undefined) return undefined;
+   try {
+     const page = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(answer));
+     const rows: unknown = page?.rows;
+     const next: unknown = page?.next;
+-    return Array.isArray(rows) && rows.every((row) => typeof row?.id === "string" && typeof row?.name === "string") && (next === null || Number.isSafeInteger(next)) ? { rows, next: next as number | null } : undefined;
++    return Array.isArray(rows) && rows.every((row) => typeof row?.id === "string" && typeof row?.name === "string") && (next === null || Number.isSafeInteger(next)) ? { rows, next: next as number | null, ...(page.free === true ? { free: true as const } : {}) } : undefined;
+   } catch {
+     return undefined;
+   }
+@@ -46,6 +59,7 @@
+     while (!signal.aborted && rows.length < ARGUMENT_OPTIONS_MAXIMUM_ROWS) {
+       const page = argumentOptionsAnswer(await transport(ARGUMENT_OPTIONS_CAPABILITY, argumentOptionsRequest(kinds, language, from), signal));
+       if (page === undefined) return undefined;
++      if (page.free) return null;
+       rows.push(...page.rows);
+       if (page.next === null || page.next <= from) break;
+       from = page.next;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🗂️picks/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🗂️picks/🧪️tests/🟦️.ts
+@@ -1,5 +1,5 @@
+ import { expect, test } from "bun:test";
+-import { argumentOptionsAnswer, argumentOptionsSource, preselectedOptions, searchedOptions } from "../🟦️.ts";
++import { argumentKinds, argumentOptionsAnswer, argumentOptionsSource, preselectedOptions, searchedOptions } from "../🟦️.ts";
+ import fixture from "../🧫️fixtures/🔣️.json";
+ 
+ test("a search keeps matching and picked rows", () => {
+@@ -21,3 +21,12 @@
+     expect((await source(["wall"], new AbortController().signal))?.map((option) => option.id) ?? null).toEqual(row.ids);
+   }
+ });
++
++test("a value kind names the arguments it follows", () => {
++  for (const row of fixture.kinds) expect([...argumentKinds(row.kinds, row.values, row.selection)]).toEqual(row.asked);
++});
++
++test("a typed value is told apart from a missing list", async () => {
++  const source = argumentOptionsSource(async () => new TextEncoder().encode(fixture.answers.at(-1)!.text), "en");
++  expect(await source(["field-value:w-1:name"], new AbortController().signal)).toBeNull();
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🗂️picks/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🗂️picks/🧫️fixtures/🔣️.json
+@@ -12,7 +12,15 @@
+   "answers": [
+     { "text": "{\"rows\":[{\"id\":\"a\",\"name\":\"A\"}],\"next\":null}", "page": { "rows": [{ "id": "a", "name": "A" }], "next": null } },
+     { "text": "[{\"id\":\"a\",\"name\":\"A\"}]", "page": null },
+-    { "text": "[", "page": null }
++    { "text": "[", "page": null },
++    { "text": "{\"rows\":[],\"next\":null,\"free\":true}", "page": { "rows": [], "next": null, "free": true } }
++  ],
++  "kinds": [
++    { "kinds": ["wall"], "values": {}, "selection": ["w-1"], "asked": ["wall"] },
++    { "kinds": ["tool-option:{tool}"], "values": { "tool": "stair" }, "selection": [], "asked": ["tool-option:stair"] },
++    { "kinds": ["field:{ids+}"], "values": { "ids": [] }, "selection": ["w-1", "w-2"], "asked": ["field:w-1,w-2"] },
++    { "kinds": ["field-value:{ids+}:{field}"], "values": { "ids": ["w-3"], "field": "height" }, "selection": ["w-1"], "asked": ["field-value:w-3:height"] },
++    { "kinds": ["family-key:{id}:{part}"], "values": { "part": "solid" }, "selection": ["x"], "asked": ["family-key::solid"] }
+   ],
+   "paging": [
+     { "pages": ["{\"rows\":[{\"id\":\"a\",\"name\":\"A\"}],\"next\":1}", "{\"rows\":[{\"id\":\"b\",\"name\":\"B\"}],\"next\":null}"], "ids": ["a", "b"] },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx
+@@ -2,7 +2,7 @@
+ import { type ActionArgControl, type ActionDefinition, argControl, stagedCollectionValue, unresolvedActionArgReasons, actionArgNumberFacets, type ActionArgNumberFacets, referenceIdText, referenceIdValue, type ReferenceIdType } from "@semio-tech/framework";
+ import { Icon, IconSelector, Input, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Stepper, Textarea, Toggle, ToggleGroup, uiDataLabel, type TreeDataItem, type UIDialogFieldBinding, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+ import { type ReactElement, useContext, useEffect, useState } from "../../../⚛️react-port/🟦️.ts";
+-import { type ArgumentOption, ArgumentOptionsContext, preselectedOptions, searchedOptions } from "./🗂️picks/🟦️.ts";
++import { type ArgumentOption, ArgumentOptionsContext, argumentKinds, isValueKind, preselectedOptions, searchedOptions } from "./🗂️picks/🟦️.ts";
+ import { parseUiColorHex, uiColorHex, uiNumberCrossedBound, uiNumberDisplay, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberTypedValue } from "@semio-tech/ui-contract/component";
+ import type { InteractionState } from "@semio-tech/framework-interaction";
+ import { actionArgStringOptions, currentShellLocaleV1, type ResolvedActionArgDef, shellLabel } from "../../🏷️labels/🟦️.tsx";
+@@ -11,7 +11,7 @@
+ //#region 🧰️WindowActionPane
+ /** 🎛️ What a staged field reads from the shell beyond its own value: the live interaction selection of a domain (every
+  * domain's when the reference names none) a reference input's "use current selection" takes. */
+-export type StagedArgContextV1 = { readonly selection?: (domain: string | undefined) => readonly string[] };
++export type StagedArgContextV1 = { readonly selection?: (domain: string | undefined) => readonly string[]; readonly values?: Readonly<Record<string, unknown>> };
+ 
+ /** 🕹️ The ids selected in `domain` of an interaction state, or in every domain when `domain` is absent. */
+ export function interactionSelectionIdsV1(state: InteractionState, domain: string | undefined): readonly string[] {
+@@ -43,21 +43,25 @@
+ 
+ /** 🗂️ The rows of the entity kinds a reference names, asked for when its field opens. `listed` is false for a field that
+  * has no list at all; `state` says whether the rows are there, and `retry` asks again after a failure. */
+-function useArgumentOptions(kinds: readonly string[]): { readonly listed: boolean; readonly state: "loading" | "ready" | "unavailable"; readonly rows: readonly ArgumentOption[] | undefined; readonly retry: () => void } {
++function useArgumentOptions(kinds: readonly string[]): { readonly listed: boolean; readonly state: "loading" | "ready" | "unavailable" | "typed"; readonly rows: readonly ArgumentOption[] | undefined; readonly retry: () => void } {
+   const source = useContext(ArgumentOptionsContext);
+-  const [answer, setAnswer] = useState<{ readonly rows: readonly ArgumentOption[] | undefined } | undefined>(undefined);
++  const [held, setAnswer] = useState<{ readonly asked: string; readonly rows: readonly ArgumentOption[] | null | undefined } | undefined>(undefined);
+   const [attempt, setAttempt] = useState(0);
+-  const asked = kinds.join(" ");
+-  const listed = source !== null && asked !== "";
++  const asked = JSON.stringify(kinds);
++  const listed = source !== null && kinds.length > 0;
++  const answer = held?.asked === asked ? held : undefined;
+   useEffect(() => {
+     if (!listed) return;
+     const controller = new AbortController();
+-    const settle = (rows: readonly ArgumentOption[] | undefined) => { if (!controller.signal.aborted) setAnswer({ rows }); };
+-    void source.options(asked.split(" "), controller.signal).then(settle, () => settle(undefined));
++    const settle = (rows: readonly ArgumentOption[] | null | undefined) => { if (!controller.signal.aborted) setAnswer({ asked, rows }); };
++    void source.options(JSON.parse(asked) as string[], controller.signal).then(settle, () => settle(undefined));
+     return () => controller.abort();
+   }, [source?.options, asked, attempt]);
+-  return { listed, state: answer === undefined ? "loading" : answer.rows === undefined ? "unavailable" : "ready", rows: answer?.rows, retry: () => { setAnswer(undefined); setAttempt((count) => count + 1); } };
+-}
++  return { listed, state: answer === undefined ? "loading" : answer.rows === undefined ? "unavailable" : answer.rows === null ? "typed" : "ready", rows: answer?.rows ?? undefined, retry: () => { setAnswer(undefined); setAttempt((count) => count + 1); } };
++}
++
++/** 🫙️ The item value that stands for the empty value, which a select cannot hold itself. */
++const STAGED_EMPTY_VALUE = "\u0000";
+ 
+ /** 🚧️ The field of a list that is not there: the search field stays, a notice says why, and typing asks again. */
+ function StagedOptionNotice({ id, state, disabled, retry }: { readonly id: string; readonly state: "loading" | "unavailable"; readonly disabled?: boolean; readonly retry: () => void }): ReactElement {
+@@ -75,13 +79,13 @@
+   return (
+     <div className="flex w-full min-w-0 flex-col gap-tiny" data-staged-options="">
+       {rows.length > 8 ? <Input id={`${id}.search`} type="search" aria-label={String(shellLabel("ui.referenceList.search"))} placeholder={String(shellLabel("ui.referenceList.search"))} className="h-medium w-full min-w-0" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)} /> : null}
+-      <Select id={`${id}.pick`} value="" disabled={disabled || rows.length === 0} onValueChange={onPick}>
++      <Select id={`${id}.pick`} value="" disabled={disabled || rows.length === 0} onValueChange={(next) => onPick(next === STAGED_EMPTY_VALUE ? "" : next)}>
+         <SelectTrigger id={`${id}.pick`} aria-labelledby={labelledBy} className="h-medium w-full min-w-0" size="sm">
+           <SelectValue placeholder={String(shellLabel("ui.referenceList.choose"))} />
+         </SelectTrigger>
+         <SelectContent>
+           {searchedOptions(rows, query, []).filter((row) => !picked.includes(row.id)).map((row) => (
+-            <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>
++            <SelectItem key={row.id} value={row.id || STAGED_EMPTY_VALUE}>{row.name}</SelectItem>
+           ))}
+         </SelectContent>
+       </Select>
+@@ -92,22 +96,25 @@
+ /** 🧷️ A staged reference input with the W1-E `reference_list` recipe semantics: one chip per referenced id that removes
+  * it on activation (announced as "Remove <id>"), an empty line while there is none, and a "use current selection"
+  * button that takes the live selection (capped at `maxItems`, the first id for a single reference). */
+-export function StagedReferenceField({ id, labelledBy, value, many, maxItems, kinds = [], domain, idType, disabled, selection, onChange }: { readonly id: string; readonly labelledBy?: string; readonly value: unknown; readonly many: boolean; readonly maxItems?: number; readonly kinds?: readonly string[]; readonly domain?: string; readonly idType?: ReferenceIdType; readonly disabled?: boolean; readonly selection?: StagedArgContextV1["selection"]; readonly onChange: (value: unknown) => void }): ReactElement {
++export function StagedReferenceField({ id, labelledBy, value, many, maxItems, kinds = [], domain, idType, disabled, selection, values = {}, onChange }: { readonly id: string; readonly labelledBy?: string; readonly value: unknown; readonly many: boolean; readonly maxItems?: number; readonly kinds?: readonly string[]; readonly domain?: string; readonly idType?: ReferenceIdType; readonly disabled?: boolean; readonly selection?: StagedArgContextV1["selection"]; readonly values?: StagedArgContextV1["values"]; readonly onChange: (value: unknown) => void }): ReactElement {
+   const ids = stagedReferenceIds(value);
+   const removeLabel = (item: string) => String(shellLabel("ui.referenceList.remove", { item }));
+   const commit = (next: readonly string[]) => {
+     const values = next.flatMap((text) => referenceIdValue(idType, text) ?? []);
+     onChange(many ? values : (values[0] ?? (idType === "integer" ? null : "")));
+   };
+-  const { listed, state, rows, retry } = useArgumentOptions(kinds);
+   const source = useContext(ArgumentOptionsContext);
+   const live = selection ?? source?.selection;
++  const choice = kinds.some(isValueKind);
++  const { listed, state, rows, retry } = useArgumentOptions(argumentKinds(kinds, values, live?.(domain) ?? []));
+   useEffect(() => {
++    if (rows !== undefined && choice && ids.some((item) => !rows.some((row) => row.id === item))) return commit([]);
+     if (rows === undefined || value !== undefined) return;
+     const preselected = preselectedOptions(rows, live?.(domain) ?? [], many);
+     if (preselected.length > 0) commit(preselected);
+   }, [rows]);
+   const nameOf = (item: string) => rows?.find((row) => row.id === item)?.name ?? (listed ? String(shellLabel("ui.referenceList.unnamed", { number: String(ids.indexOf(item) + 1) })) : item);
++  if (state === "typed") return <Input id={id} aria-labelledby={labelledBy} data-staged-reference-typed="" type="text" className="h-medium w-full min-w-0" value={typeof value === "string" ? value : ""} disabled={disabled} onChange={(event) => onChange(event.target.value)} />;
+   return (
+     <div id={id} role="group" aria-labelledby={labelledBy} data-staged-reference="" className="flex w-full min-w-0 flex-col gap-tiny">
+       {ids.length === 0 ? (
+@@ -123,12 +130,12 @@
+         </SharedBorderRow>
+       )}
+       {!listed ? null : rows === undefined ? <StagedOptionNotice id={id} state={state === "loading" ? "loading" : "unavailable"} disabled={disabled} retry={retry} /> : <StagedOptionPicker id={id} labelledBy={labelledBy} rows={rows} picked={ids} disabled={disabled} onPick={(picked) => commit(many ? [...ids, picked].slice(0, maxItems ?? ids.length + 1) : [picked])} />}
+-      <button {...sharedBorderlessBoxProps} type="button" data-staged-reference-use-selection="" disabled={disabled || live === undefined} className="self-start text-xs underline" onClick={() => {
++      {choice ? null : <button {...sharedBorderlessBoxProps} type="button" data-staged-reference-use-selection="" disabled={disabled || live === undefined} className="self-start text-xs underline" onClick={() => {
+         const picked = rows === undefined ? [...new Set(live?.(domain) ?? [])] : preselectedOptions(rows, [...new Set(live?.(domain) ?? [])], true);
+         commit(many ? picked.slice(0, maxItems ?? picked.length) : picked.slice(0, 1));
+       }}>
+         {shellLabel("ui.referenceList.useSelection")}
+-      </button>
++      </button>}
+     </div>
+   );
+ }
+@@ -315,14 +322,14 @@
+ }
+ 
+ /** 🏷️ Connects a staged tree row's visible label to its control and required state. */
+-export function stagedArgTreeItem(id: string, def: ResolvedActionArgDef, value: unknown, onChange: (value: unknown) => void, disabled?: boolean, fieldScope = id): TreeDataItem {
++export function stagedArgTreeItem(id: string, def: ResolvedActionArgDef, value: unknown, onChange: (value: unknown) => void, disabled?: boolean, fieldScope = id, values?: StagedArgContextV1["values"]): TreeDataItem {
+   const field = { id: `${fieldScope}.input`, labelledBy: `${fieldScope}.label`, required: def.required };
+   return {
+     id,
+     label: def.label,
+     labelId: field.labelledBy,
+     description: def.description,
+-    control: renderStagedArgControl(def, value, onChange, disabled, field),
++    control: renderStagedArgControl(def, value, onChange, disabled, field, { values }),
+   };
+ }
+ 
+@@ -394,7 +401,7 @@
+       );
+     }
+     case "reference":
+-      return <StagedReferenceField id={fieldId} labelledBy={labelledBy} value={value} many={control.many ?? false} maxItems={control.maxItems} kinds={control.kinds} domain={control.domain} idType={control.idType} disabled={disabled} selection={context.selection} onChange={onChange} />;
++      return <StagedReferenceField id={fieldId} labelledBy={labelledBy} value={value} many={control.many ?? false} maxItems={control.maxItems} kinds={control.kinds} domain={control.domain} idType={control.idType} disabled={disabled} selection={context.selection} values={context.values} onChange={onChange} />;
+     case "vector":
+       return <StagedVectorField id={fieldId} labelledBy={labelledBy} value={value} dims={control.dims} facets={stagedNumberFacetsV1(def)} disabled={disabled} required={field?.required} onChange={onChange} />;
+     case "color":
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/🟦️.tsx
+@@ -63,6 +63,7 @@
+   onResetArgs: (actionId: string) => void,
+   onExecute: (descriptor: ActionDescriptor) => void,
+   appLabelsOverlay: PluginAppLabelsOverlay = EMPTY_APP_LABELS_OVERLAY,
++  windowKindId = "",
+ ): TreeDataSection[] {
+   const categories = actionCategories(actions, appLabelsOverlay);
+   const expandedAction = expandedActionId ? actions.find((action) => action.id === expandedActionId) : undefined;
+@@ -106,6 +107,7 @@
+           `action.${expandedAction.id}.arg.${def.id}`,
+           def, effective[def.id], (value) => onStageArg(expandedAction.id, def.id, value), formDisabled,
+           childElementId("framework.window", windowId, "action", expandedAction.id, "arg", def.id),
++          { ...effective, "@window": windowKindId },
+         )),
+         actions: [
+           {
+@@ -143,6 +145,7 @@
+   readonly onResetArgs: (actionId: string) => void;
+   readonly onExecute: (descriptor: ActionDescriptor) => void;
+   readonly appLabelsOverlay?: PluginAppLabelsOverlay;
++  readonly windowKindId?: string;
+ };
+ 
+ /**
+@@ -154,8 +157,8 @@
+  * When `disabled` (an active utility with `allowsActionsWhileActive === false`), only framework-reserved actions remain available.
+  */
+ export function WindowActionPane(props: WindowActionPaneProps): ReactElement {
+-  const { windowId, controllerId, actions, expandedActionId, stagedArgsByKey, disabled, onExpandedChange, onStageArg, onResetArgs, onExecute, appLabelsOverlay } = props;
+-  const sections = buildActionCategoryTree(windowId, controllerId, actions, expandedActionId, stagedArgsByKey, disabled, onExpandedChange, onStageArg, onResetArgs, onExecute, appLabelsOverlay);
++  const { windowId, controllerId, actions, expandedActionId, stagedArgsByKey, disabled, onExpandedChange, onStageArg, onResetArgs, onExecute, appLabelsOverlay, windowKindId } = props;
++  const sections = buildActionCategoryTree(windowId, controllerId, actions, expandedActionId, stagedArgsByKey, disabled, onExpandedChange, onStageArg, onResetArgs, onExecute, appLabelsOverlay, windowKindId);
+   return (
+     <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+       <Tree className="shrink-0" sections={sections} showLines={false} sortableSections={false} />
+@@ -280,6 +283,7 @@
+       onResetArgs={(actionId) => dispatch({ type: "RESET_ACTION_ARGS", windowId, actionId })}
+       onExecute={(descriptor) => onAction(inputActionWithWindowV1(descriptor, windowId))}
+       appLabelsOverlay={appLabelsOverlay}
++      windowKindId={windowKind.id}
+     />
+   );
+ }

@@ -1,0 +1,13 @@
+{
+  "file": "🏛️ShellHost/🟦️.tsx",
+  "mounts": [
+    { "kind": "element", "name": "UnloadedDocumentsNotice", "offers": "a document that is not being saved" },
+    { "kind": "element", "name": "GuestRecoveryNotice", "offers": "a stopped program that is restarted" },
+    { "kind": "element", "name": "LocalDocumentsDialogV1", "offers": "the kept documents: open, rename, delete" },
+    { "kind": "element", "name": "CurrentDocumentNameV1", "offers": "the name of the open document" },
+    { "kind": "element", "name": "BrowserRecoveryKeeperV1", "offers": "restart, backup and last working state without a server" },
+    { "kind": "element", "name": "DocumentOpeningGateV1", "offers": "no editing of a document that did not load whole" },
+    { "kind": "element", "name": "SurfaceStartsContextV1.Provider", "offers": "examples and recent documents on an empty surface" },
+    { "kind": "hook", "name": "useDocumentTitleV1", "offers": "the document name in the window title" }
+  ]
+}

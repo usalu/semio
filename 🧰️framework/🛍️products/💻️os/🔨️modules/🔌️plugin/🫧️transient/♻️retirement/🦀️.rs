@@ -17,6 +17,15 @@ pub fn no_transient_store_disposer() -> Box<dyn ArtifactOwnedDisposer<Store>> {
     transient_store_disposer(Arc::new(OwnedValueRetirementFactory::<NoTransient>::default()))
 }
 
+/// ♻️ The default retirement of a displaced or returned transient root: it drops the shared alias. Every transient store needs
+/// one, because each command context reads its root and an unpumped returned read keeps its lease slot.
+pub fn shared_transient_local_root_retirement_factory<P>() -> Arc<dyn store::SnapshotRetirementFactory<P>>
+where
+    P: semio_framework_value::retirement::RetireOwned + Sync + 'static,
+{
+    Arc::new(SharedValueRetirementFactory::<P>::default())
+}
+
 pub fn no_transient_local_root_retirement_factory() -> Arc<dyn store::SnapshotRetirementFactory<NoTransient>> {
     Arc::new(SharedValueRetirementFactory::<NoTransient>::default())
 }

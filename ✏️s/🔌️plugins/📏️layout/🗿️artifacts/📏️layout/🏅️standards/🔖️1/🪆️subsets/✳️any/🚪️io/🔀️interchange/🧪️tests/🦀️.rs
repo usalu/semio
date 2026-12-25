@@ -61,7 +61,7 @@ fn page(id: String, width: f64, height: f64) -> Page {
             object_ids: Vec::new(),
         }],
         frames: Vec::new(),
-        overrides: Vec::new(),
+        overrides: Vec::new(), groups: Vec::new(),
         background_drawing: None,
     }
 }
@@ -92,6 +92,7 @@ fn seed(case: &serde_json::Value) -> LayoutSnapshot {
             wrap_mode: "none".into(),
             locked: None,
             visible: None,
+            vertical_align: None,
         });
     }
     doc.pages.push(page);
@@ -382,7 +383,7 @@ fn idml_page_overrides_keep_the_master_and_preserve_sparse_changes_in_both_expor
     use semio_s_artifact_stdio_xml_test_oracle::standards::v1_0::subsets::base::oracle_round_trip;
     let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../🔀️interchange/📦️idml/📎️overrides/🧪️fixtures/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap().iter().filter(|case|case.get("override").is_some()&&case.get("error").is_none()){let mut doc=seed(&fixtures()["cases"][2]);let object=case["override"]["objectId"].as_str().unwrap();let layer=Layer{id:"master-content".into(),name:"Parent content".into(),visible:true,locked:false,object_ids:vec![object.into()]};let bounds=LayoutBounds{x:5.0,y:8.0,width:50.0,height:30.0,rotation:0.0};
-        let frame=match case["kind"].as_str().unwrap(){"text"=>Frame::Text{id:object.into(),layer_id:layer.id.clone(),bounds,story_id:doc.stories[0].id.clone(),thread_next:None,columns:1,inset:LayoutRect{x:0.0,y:0.0,width:0.0,height:0.0},wrap_mode:"none".into(),visible:None,locked:None},"image"=>{use semio_s_artifact_stdio_png::{PngSnapshot,standards::v1_2::subsets::any::io::encode_png};let mut png=PngSnapshot::default();png.image.width=1;png.image.height=1;png.image.samples=vec![255,0,0,128];let bytes=encode_png(&png).unwrap();doc.links.push(semio_s_artifact_layout_layout_model::ImageLink{id:"override-image".into(),path:"placed.png".into(),hash:String::new(),width:1,height:1,dpi:72,color_profile:None,state:Some("ok".into()),proxy_data_url:Some(format!("data:image/png;base64,{}",semio_framework_io_base64::base64_standard_encode(&bytes))),artifact_kind:"s.stdio.png".into(),artifact_ref:String::new()});Frame::Image{id:object.into(),layer_id:layer.id.clone(),bounds,link_id:"override-image".into(),visible:None,locked:None}},_=>Frame::Rect{id:object.into(),layer_id:layer.id.clone(),bounds,fill:Some([0.2,0.3,0.4,0.5]),stroke:None,visible:None,locked:None}};
+        let frame=match case["kind"].as_str().unwrap(){"text"=>Frame::Text{id:object.into(),layer_id:layer.id.clone(),bounds,story_id:doc.stories[0].id.clone(),thread_next:None,columns:1,inset:LayoutRect{x:0.0,y:0.0,width:0.0,height:0.0},wrap_mode:"none".into(),visible:None,locked:None, vertical_align: None},"image"=>{use semio_s_artifact_stdio_png::{PngSnapshot,standards::v1_2::subsets::any::io::encode_png};let mut png=PngSnapshot::default();png.image.width=1;png.image.height=1;png.image.samples=vec![255,0,0,128];let bytes=encode_png(&png).unwrap();doc.links.push(semio_s_artifact_layout_layout_model::ImageLink{id:"override-image".into(),path:"placed.png".into(),hash:String::new(),width:1,height:1,dpi:72,color_profile:None,state:Some("ok".into()),proxy_data_url:Some(format!("data:image/png;base64,{}",semio_framework_io_base64::base64_standard_encode(&bytes))),artifact_kind:"s.stdio.png".into(),artifact_ref:String::new()});Frame::Image{id:object.into(),layer_id:layer.id.clone(),bounds,link_id:"override-image".into(),visible:None,locked:None}},_=>Frame::Rect{id:object.into(),layer_id:layer.id.clone(),bounds,fill:Some([0.2,0.3,0.4,0.5]),stroke:None,visible:None,locked:None}};
         doc.parent_pages.push(ParentPage{id:"master".into(),name:"Parent".into(),width:200.0,height:300.0,layer_ids:vec![layer.id.clone()],layers:vec![layer],frames:vec![frame]});doc.pages[0].parent_page_id=Some("master".into());let change:PageOverride=semio_framework_pack_json::from_json_str(&case["override"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();doc.pages[0].overrides=vec![change.clone()];let mut second=page("unaffected".into(),200.0,300.0);second.parent_page_id=Some("master".into());second.spread_id=doc.spreads[0].id.clone();doc.spreads[0].page_ids.push(second.id.clone());doc.pages.push(second);
         let direct=export_document("idml",&doc,&mut |_|true).unwrap().value;let mut session=InterchangeExportSession::new("idml").unwrap();let mut streamed=Vec::new();loop{match session.advance(&doc).unwrap(){InterchangeExportAdvance::Chunk(bytes)=>{assert!(bytes.len()<=4096);streamed.extend(bytes)},InterchangeExportAdvance::Progress{..}=>{},InterchangeExportAdvance::Done=>break,}}
         for bytes in[direct,streamed]{let mut archive=decode_zip(&bytes).unwrap();let mut ids=std::collections::HashSet::new();fn visit(node:&semio_s_artifact_stdio_xml::schema::snapshot::XmlNode,ids:&mut std::collections::HashSet<String>){if let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element{attrs,children,..}=node{if let Some(id)=attrs.iter().find(|attr|attr.name=="Self"){assert!(ids.insert(id.value.clone()),"duplicate IDML Self {}",id.value);}for child in children{visit(child,ids);}}}for entry in &archive.entries{if entry.name.ends_with(".xml"){let xml=semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text(std::str::from_utf8(&entry.data).unwrap()).unwrap();visit(xml.root.as_ref().unwrap(),&mut ids);}}let spread=archive.entries.iter().find(|entry|entry.name=="Spreads/Spread_0.xml").unwrap();let text=std::str::from_utf8(&spread.data).unwrap();assert!(text.contains(&format!("OverrideList=\"{object}\"")));for entry in &mut archive.entries{if entry.name.ends_with(".xml"){entry.data=oracle_round_trip(&entry.data).unwrap();}}let imported=import_document("idml",&encode_zip(&archive).unwrap(),"Override",&mut |_|true).unwrap();assert_eq!(draft(&imported.value).parent_pages.len(),1);assert_eq!(draft(&imported.value).parent_pages[0].frames[0].bounds(),doc.parent_pages[0].frames[0].bounds());let actual=&draft(&imported.value).pages[0].overrides[0];assert_eq!(actual.object_id,change.object_id);assert_eq!(actual.visible,change.visible);assert_eq!(actual.locked,change.locked);match(&actual.bounds,&change.bounds){(Some(a),Some(b))=>{assert!((a.x-b.x).abs()<1e-8);assert!((a.y-b.y).abs()<1e-8);assert!((a.rotation-b.rotation).abs()<1e-8);},(None,None)=>{},_=>panic!("sparse bounds presence")};assert!(draft(&imported.value).pages[1].overrides.is_empty());assert_eq!(draft(&imported.value).pages[0].frames.len(),doc.pages[0].frames.len());if case["kind"]=="image"{assert_eq!(draft(&imported.value).links[0].proxy_data_url,doc.links[0].proxy_data_url);}}
@@ -658,4 +659,51 @@ fn every_card_a_format_cannot_carry_whole_is_named_by_its_frame() {
         let named: Vec<_> = result.diagnostics.iter().filter(|diagnostic| diagnostic.code == code).map(|diagnostic| diagnostic.subject.as_deref()).collect();
         assert_eq!(named, [Some("first"), Some("second")], "{format}");
     }
+}
+
+fn grouped_document() -> LayoutSnapshot {
+    let mut doc = document("Groups");
+    let mut sheet = page("page-1".into(), 400.0, 500.0);
+    for (at, id) in ["f-a", "f-b", "f-c", "f-d", "f-e", "f-f"].into_iter().enumerate() {
+        sheet.layers[0].object_ids.push(id.to_string());
+        sheet.frames.push(Frame::Rect { id: id.into(), layer_id: sheet.layer_ids[0].clone(), bounds: LayoutBounds { x: 10.0 + 40.0 * at as f64, y: 10.0, width: 30.0, height: 30.0, rotation: 0.0 }, locked: None, visible: None, fill: None, stroke: None });
+    }
+    let group = |id: &str, parent: Option<&str>, name: &str, frames: &[&str]| semio_s_artifact_layout_layout_model::FrameGroup { id: id.into(), name: name.into(), parent_id: parent.map(str::to_string), frame_ids: frames.iter().map(|id| id.to_string()).collect() };
+    sheet.groups = vec![group("g1", Some("g2"), "Inner", &["f-a", "f-b"]), group("g2", None, "Outer", &["f-c"]), group("g3", None, "Apart", &["f-d", "f-f"])];
+    doc.pages.push(sheet);
+    finish_document(&mut doc);
+    doc
+}
+
+fn element_count(bytes: &[u8], tag: &str) -> usize {
+    use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::decode_zip;
+    decode_zip(bytes).unwrap().entries.iter().filter(|entry| entry.name.starts_with("Spreads/")).map(|entry| String::from_utf8_lossy(&entry.data).matches(tag).count()).sum()
+}
+
+#[test]
+fn idml_groups_round_trip_as_group_elements_and_label_what_they_cannot_express() {
+    let doc = grouped_document();
+    let whole = export_document("idml", &doc, &mut |_| true).unwrap();
+    let mut session = InterchangeExportSession::new("idml").unwrap();
+    let mut streamed = Vec::new();
+    for turn in 0.. {
+        assert!(turn < 10000);
+        match session.advance(&doc).unwrap() {
+            InterchangeExportAdvance::Chunk(chunk) => streamed.extend(chunk),
+            InterchangeExportAdvance::Progress { .. } => {}
+            InterchangeExportAdvance::Done => break,
+        }
+    }
+    while !session.terminal_is_empty() {
+        let release = session.next_release_bytes();
+        assert!(session.close_one(release));
+    }
+    for bytes in [&whole.value, &streamed] {
+        assert_eq!(element_count(bytes, "<Group "), 2, "the neighbouring groups are elements");
+        assert_eq!(element_count(bytes, "</Group>"), 2);
+        assert_eq!(element_count(bytes, "semio:groups"), 1, "the split group travels as a label");
+        let imported = import_document("idml", bytes, "Read groups", &mut |_| true).unwrap();
+        assert_eq!(draft(&imported.value).pages[0].groups, doc.pages[0].groups);
+    }
+    assert!(whole.diagnostics.iter().any(|row| row.code == "layout.export.groups-labelled"));
 }

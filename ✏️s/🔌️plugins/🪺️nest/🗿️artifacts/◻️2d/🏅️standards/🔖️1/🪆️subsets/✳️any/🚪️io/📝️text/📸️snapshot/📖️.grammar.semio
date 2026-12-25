@@ -1,0 +1,9 @@
+dialect grammar
+grammar nest.nest2d.snapshot
+extension nest2d
+start document
+
+document = header body
+header = "schema" SP "nest.nest2d.snapshot" NL
+body = payload NL?
+payload = OCTET+

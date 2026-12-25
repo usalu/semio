@@ -12,7 +12,7 @@ import { componentWorkspacesV1, nativeBuildPipelinePlanV1 } from "../../../../�
 import { playRuntimeComponentIds } from "../../🔨️modules/🧩️runtime/🟦️.ts";
 import { missingPlayReleaseJobOutputsV1, missingPlayReleasePassOutputsV1, orchestratePlayReleaseV1, playReleaseJobTasksV1, playReleasePassTasksV1 } from "../../🔨️modules/📦️site/📦️release-jobs/🟦️.ts";
 
-/** 🎞️ The play release graph: the 14 release jobs are graph tasks of their owning projects with declared outputs and cache flags, the thin `build` depends on all of them and the prerequisites, and the orchestration assembles the same `dist` file list as running every job inside the driver. The language-neutral corpus (`🔣️.json`) is checked here, by Ajv over the closed schema, and by the independent Python model. */
+/** 🎞️ The play release graph: the 13 release jobs are graph tasks of their owning projects with declared outputs and cache flags, the thin `build` depends on all of them and the prerequisites, and the orchestration assembles the same `dist` file list as running every job inside the driver. The language-neutral corpus (`🔣️.json`) is checked here, by Ajv over the closed schema, and by the independent Python model. */
 const repository = resolve(import.meta.dir, "../../../..");
 const projectFile = (directory: string): string => join(directory, readdirSync(directory).find(name => name.endsWith("project.json"))!);
 const play = JSON.parse(readFileSync(projectFile(resolve(import.meta.dir, "../..")), "utf8"));
@@ -39,7 +39,7 @@ test("every release job is a graph task of its owning project with declared outp
   }
 });
 
-test("build is the thin final task: it depends on the 14 job tasks, the 28 pass tasks and the prerequisites, and the graph keeps every pre-graph ordering", () => {
+test("build is the thin final task: it depends on the 13 job tasks, the 28 pass tasks and the prerequisites, and the graph keeps every pre-graph ordering", () => {
   const build = play.targets[corpus.build.target], tasks = corpus.jobs.map(row => row.task), passTasks = corpus.passes.rows.map(row => row.task);
   expect(build.cache).toBe(corpus.build.cache);
   expect(declared.prerequisites).toEqual(corpus.build.prerequisites);
@@ -67,7 +67,7 @@ test("the driver runs no job and no pass once the graph realises them, and its p
 
 test("the driver plans the same component passes with no job and no stage wait once the graph realises the jobs", () => {
   const workspace = repository, components = new Set(playRuntimeComponentIds()), before = nativeBuildPipelinePlanV1(workspace, declared, "release", components).plan, after = nativeBuildPipelinePlanV1(workspace, graphRealisedPipelineV1(declared), "release", components).plan;
-  expect(before.jobs?.length).toBe(14);
+  expect(before.jobs?.length).toBe(13);
   expect(Object.values(before.stageAfter ?? {}).flat().every(name => name.startsWith("job:"))).toBe(true);
   expect(after.jobs).toEqual([]);
   expect(after.stageAfter).toBeUndefined();
@@ -163,16 +163,16 @@ async function release(mode: "graph" | "driver"): Promise<{ files: string[]; job
 
 test("the orchestration assembles the same dist file list as compiling every job and component inside the driver", async () => {
   const driver = await release("driver"), graph = await release("graph");
-  expect(driver.jobsDriven).toBe(14);
+  expect(driver.jobsDriven).toBe(13);
   expect(driver.componentsDriven).toBe(corpus.passes.components);
   expect(graph.jobsDriven).toBe(0);
   expect(graph.componentsDriven).toBe(0);
   expect(graph.files).toEqual(driver.files);
   expect(graph.files).toEqual(corpus.dist.expected);
-  expect(graph.order.indexOf("bundle")).toBeGreaterThan(Math.max(...["flow-wasm", "surface-wasm", "editor-wasm", "graph-wasm", "puzzle-wasm", "map-tiles"].map(id => graph.order.indexOf(id))));
+  expect(graph.order.indexOf("bundle")).toBeGreaterThan(Math.max(...["flow-wasm", "surface-wasm", "editor-wasm", "graph-wasm", "puzzle-wasm"].map(id => graph.order.indexOf(id))));
   const stages = ["describe-tool", "native-transpile", "font-assets", "fonts", "support"].map(id => graph.order.indexOf(id));
   for (const row of corpus.passes.rows) expect(graph.order.indexOf(row.target), row.target).toBeGreaterThan(Math.max(...stages));
-  expect(graph.order.length).toBe(14 + 28);
+  expect(graph.order.length).toBe(13 + 28);
 }, 120_000);
 
 test("a release whose job or pass tasks have not run is refused before the driver starts", async () => {

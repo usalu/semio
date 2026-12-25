@@ -239,7 +239,7 @@ fn invalid_input_is_refused_in_english_and_german() {
 fn authored_paths_opacity_and_world_transforms_follow_the_same_rules() {
     let mut store = DrawingStore::new();
     let start = PathSegment::Move { to: [0.0, 0.0] };
-    let path = store.path(&[start, PathSegment::Line { to: [10.0, 0.0] }]).unwrap();
+    let path = store.path(&[start.clone(), PathSegment::Line { to: [10.0, 0.0] }]).unwrap();
     let turned = store.rotate(&path, std::f64::consts::FRAC_PI_2).unwrap();
     let moved = store.transform(&turned, Affine2D::translate(10.0, 0.0)).unwrap();
     let faded = store.set_opacity(&moved, 0.5).unwrap();
@@ -249,7 +249,7 @@ fn authored_paths_opacity_and_world_transforms_follow_the_same_rules() {
     assert_close(&scene.nodes[0].transform.transform_point([1.0, 0.0]), &[10.0, 1.0], 1e-9, "world transform");
     assert_eq!(scene.nodes[0].opacity, 0.25);
     let refused = |outcome: Result<DrawingHandle, semio_framework_2d::DrawingError>, refusal: DrawingRefusal| assert_eq!(outcome, Err(refusal.into()));
-    refused(store.path(&[start]), DrawingRefusal::PathStart);
+    refused(store.path(std::slice::from_ref(&start)), DrawingRefusal::PathStart);
     refused(store.path(&[start, PathSegment::Line { to: [f64::NAN, 0.0] }]), DrawingRefusal::NonFinite("x"));
     refused(store.set_opacity(&path, 1.5), DrawingRefusal::OpacityRange);
     assert!(store.transform(&path, Affine2D::scale(0.0, 0.0)).is_ok());

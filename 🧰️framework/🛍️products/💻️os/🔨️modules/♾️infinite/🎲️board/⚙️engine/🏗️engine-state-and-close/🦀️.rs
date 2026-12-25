@@ -26,6 +26,8 @@ pub struct GraphEngine<P: GraphPortModel, D: Directedness> {
     pub edges: HistoryFoldIndex<EdgeId, GraphEdge<P::Endpoint>>,
     pub edge_semantics: HistoryFoldIndex<EdgeId, ElementSemantics>,
     pub enforce_acyclic: bool,
+    /// 🔀️ Lets any number of wires enter one input port; otherwise a new wire takes the place of the old one.
+    pub shared_inputs: bool,
     pub events: Vec<BoardEvent>,
     pub handles: HistoryFoldIndex<HandleId, Handle>,
     pub hover: Option<u64>,
@@ -72,6 +74,7 @@ impl<P: GraphPortModel, D: Directedness> Default for GraphEngine<P, D> {
             edges: HistoryFoldIndex::new(),
             edge_semantics: HistoryFoldIndex::new(),
             enforce_acyclic: false,
+            shared_inputs: false,
             events: Vec::new(),
             handles: HistoryFoldIndex::new(),
             hover: None,

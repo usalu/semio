@@ -58,6 +58,9 @@
         "c": {
           "status": "computing"
         },
+        "off": {
+          "status": "disabled"
+        },
         "d": {
           "status": "error",
           "message": "雪 ☃"

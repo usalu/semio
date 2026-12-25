@@ -153,6 +153,28 @@ fn resolve_window_utilities_scopes_explicit_and_orphans() {
     assert_eq!(aux_ids, vec!["utility.b"]);
 }
 
+#[test]
+fn window_utility_roster_matches_the_shared_renderer_fixture() {
+    fn ids(value: &serde_json::Value) -> Vec<&str> {
+        value.as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect()
+    }
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧰️utility-roster.json")).expect("shared utility roster fixture");
+    let kinds = fixture["app"]["windowKinds"].as_array().unwrap();
+    let kind_ids: Vec<&str> = kinds.iter().map(|kind| kind["id"].as_str().unwrap()).collect();
+    let mut app = sample_app(&kind_ids, None);
+    app.utilities = ids(&fixture["app"]["utilities"]).into_iter().map(|id| UtilityDefinition::new(id, LocalizedLabel::data(id), "circle")).collect();
+    for (definition, row) in app.window_kinds.iter_mut().zip(kinds) {
+        definition.utilities = ids(&row["utilities"]).into_iter().map(UtilityRef::new).collect();
+    }
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["windowKindId"].as_str().unwrap();
+        let kind = app.window_kinds.iter().find(|kind| kind.id == id).unwrap();
+        let resolved = resolve_window_utilities(&app, kind);
+        assert_eq!(resolved.iter().map(|utility| utility.id.as_str()).collect::<Vec<_>>(), ids(&case["expected"]), "{id}");
+    }
+}
+
 /// ⌨️ Shift held but not declared → no match; declared shift required.
 ///
 /// plain key must not fire while the accelerator is held.

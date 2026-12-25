@@ -14,5 +14,9 @@ mod unit_tests;
 mod commands_tests;
 #[path = "../../🎭️modes/✏️edit/🪟️windows/🗺️map/🧪️tests/🔬️unit/🦀️.rs"]
 mod map_window_tests;
+#[path = "../📈️import-scale/🦀️.rs"]
+mod import_scale_tests;
+#[path = "../📂️import-reload/🦀️.rs"]
+mod import_reload_tests;
 #[path = "../🪧️pane-smoke/🦀️.rs"]
 mod pane_smoke_tests;

@@ -15,6 +15,12 @@ import { fileChooserAllowedV1, FileOpenSizeRefusalV1, readSelectedFilesBoundedV1
 import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+import { browserPictureCodec, PICTURE_INLINE_LOCAL, PICTURE_PREVIEW, picturePortV1, readImportedFilesV1, type ImportedFileV1 } from "../../../🛠️ShellHelpers/📷️picture-import/🟦️.ts";
+import { localDocumentOriginals } from "../../../🛠️ShellHelpers/🗄️document-originals/🟦️.ts";
+import { hubDocumentOriginalKeeper } from "../../🧵️backbone-worker/📤️original-upload/🟦️.ts";
+import { byteFileAboveV1, keepByteFileV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
+import { modelFileAsGlbV1, modelFilesV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+import { BlobStoreFault } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧬️schema/🟦️.ts";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
 import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
@@ -24,13 +30,63 @@ import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
 import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
-import { startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { backgroundWorkOvertakenV1, startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import { selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
 
-/** 🧵️ Dispatches one import action and keeps the operation it starts as a cancellable task until that operation ends. An aborted `signal` cancels the operation too, also when it is admitted only afterwards. */
-async function dispatchOwnedImportV1({ core, handle, session, effectOwner, current, title, action, signal, apply, dispatch }: {
+const IMPORT_RERUN_LIMIT = 8;
+const importLanes = new WeakMap<OpenDocumentSession["plugin"], Map<number, Promise<void>>>();
+
+/** 🛤️ Imports of one program instance take turns, each against the document the previous one left; `waited` says whether another import was still running. */
+async function enterImportLane(handle: OpenDocumentSession["plugin"], instanceId: number): Promise<Readonly<{ waited: boolean; release: () => void }>> {
+  const lanes = importLanes.get(handle) ?? new Map<number, Promise<void>>();
+  importLanes.set(handle, lanes);
+  const previous = lanes.get(instanceId);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  lanes.set(instanceId, promise);
+  await previous;
+  return { waited: previous !== undefined, release: () => {
+    if (lanes.get(instanceId) === promise) lanes.delete(instanceId);
+    resolve();
+  } };
+}
+
+/** 🔁️ Dispatches one import in its turn and returns once it is admitted; an import a newer document overtook runs again until it lands, and one that never lands is told as failed. */
+async function dispatchOwnedImportV1(request: Parameters<typeof admitOwnedImportV1>[0]): Promise<void> {
+  const { core, handle, session, current, title, signal } = request;
+  const releaseWork = core.sessionWorkRef.current.begin(session.pluginId, session.instanceId, "typed-operation");
+  const lane = await enterImportLane(handle, session.instanceId);
+  const end = (): void => {
+    lane.release();
+    releaseWork();
+  };
+  let running = false;
+  try {
+    if (lane.waited && signal.aborted) throw signal.reason;
+    const first = await admitOwnedImportV1(request);
+    if (first === undefined) return;
+    running = true;
+    void (async () => {
+      let operation: bigint | undefined = first;
+      for (let run = 0; operation !== undefined; run += 1) {
+        const completion = await core.awaitOperationSettle(handle, session.instanceId, operation, signal);
+        const code = completion?.fault?.fault.code;
+        if (code === undefined || !backgroundWorkOvertakenV1(code) || signal.aborted || !current()) return;
+        if (run === IMPORT_RERUN_LIMIT) throw new Error(code);
+        operation = await admitOwnedImportV1(request);
+      }
+    })().catch((error: unknown) => {
+      console.warn(`[os-shell] import of ${title} did not land`, error);
+      core.documentTransferRef.current.notifyDocumentTransfer("import-failed", title, "error");
+    }).finally(end);
+  } finally {
+    if (!running) end();
+  }
+}
+
+/** 🧵️ Dispatches one import action, keeps the operation it starts as a cancellable task until that operation ends and answers its id. An aborted `signal` cancels the operation too, also when it is admitted only afterwards. */
+async function admitOwnedImportV1({ core, handle, session, effectOwner, current, title, action, signal, apply, dispatch }: {
   readonly core: ShellCoreAfterSpawnedSession;
   readonly handle: OpenDocumentSession["plugin"];
   readonly session: ActiveSession;
@@ -41,28 +97,29 @@ async function dispatchOwnedImportV1({ core, handle, session, effectOwner, curre
   readonly signal: AbortSignal;
   readonly apply: EffectInvocationSink;
   readonly dispatch: (sink: EffectInvocationSink) => Promise<void>;
-}): Promise<void> {
+}): Promise<bigint | undefined> {
   const task = beginDispatchedOperationTaskV1({
     title, actionId: action, owner: session.pluginId, instanceId: session.instanceId, current, revealMs: core.operationRevealDelay,
     subscribe: (listener) => handle.subscribeOperationCompletions(session.instanceId, listener),
     subscribeTerminal: (listener) => handle.subscribeOperationTerminals(session.instanceId, listener),
   });
-  let admitted = false;
+  let admitted: bigint | undefined;
   signal.addEventListener("abort", task.cancel, { once: true });
   try {
     await dispatch(async (response, target) => {
       const started = startedTypedOperationV1(response.output);
-      if (started !== undefined && !admitted) {
-        admitted = true;
+      if (started !== undefined && admitted === undefined) {
+        admitted = started.operation;
         const cancellation = typedOperationCancellationActionV1({ controllerId: session.app.controllerId, action }, started);
         task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue);
         if (signal.aborted) task.cancel();
       }
       await apply(response, target);
     });
+    return admitted;
   } finally {
     signal.removeEventListener("abort", task.cancel);
-    if (!admitted) task.end();
+    if (admitted === undefined) task.end();
   }
 }
 
@@ -173,11 +230,20 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
   readonly selectedFileOperations: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>;
   readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
 }) {
-  const { accept, readAs, importAction, multiple, args, maxFileBytes } = effect.requestFileOpen;
+  const { accept, readAs, args } = effect.requestFileOpen;
+  let { importAction, multiple, maxFileBytes } = effect.requestFileOpen;
+  const openSession = () => [...core.openDocumentSessionsRef.current.values()].find((open) => open.session.instanceId === baseSession.instanceId);
+  const hubSession = () => [openSession()].find((open) => open?.scope !== undefined);
   const filter = accept || ".spk,.dsl,.ops,application/octet-stream";
   const actor = effectOwner.browserActor === undefined ? null : core.directBrowserActorForSession(baseSession);
   if (effectOwner.browserActor !== undefined && (actor === null || !isCurrentEffectOwner(effectOwner))) return;
-  if (typeof args === "object" && args !== null && "originalMedia" in args) {
+  const localPicture = actor === null && typeof args === "object" && args !== null && "originalMedia" in args && hubSession() === undefined ? picturePortV1(baseSession.app) : undefined;
+  if (localPicture !== undefined) {
+    importAction = localPicture.action;
+    multiple = false;
+    maxFileBytes = localPicture.maximumBytes;
+  }
+  if (localPicture === undefined && typeof args === "object" && args !== null && "originalMedia" in args) {
     const issued = args.originalMedia;
     const current = () => isCurrentEffectOwner(effectOwner) && (effectOwner.browserActor?.current() ?? true);
     const host = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
@@ -206,7 +272,7 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
       if (!pickedName) throw error;
       const code = error instanceof Error && error.message === "The selected media exceeds its admitted source extent" ? "import-size-limit" : "import-failed";
       if (code === "import-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
-      transfers.notifyDocumentTransfer(code, pickedName, "error");
+      transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" ? { maximumBytes: request.maximumFileBytes } : undefined);
     }
     return;
   }
@@ -248,8 +314,30 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
   try {
-    const opened = selected === undefined || maxFileBytes === undefined ? unbounded :
-      await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
+    const above = byteFileAboveV1(baseSession.app, importAction || "importSnapshot");
+    const models = above === undefined || selected === undefined || maxFileBytes === undefined || !modelFileAsGlbV1(baseSession.app, importAction || "importSnapshot") ? undefined :
+      await modelFilesV1(selected, above, maxFileBytes, { signal: task.signal, progress: (completed, total) => phaseProgress(0)(completed, total * 2) });
+    const readable = models === undefined ? selected : models.flatMap((model) => ("file" in model ? [model.file] : []));
+    const picture = picturePortV1(baseSession.app, importAction || "importSnapshot");
+    const bounded = (files: readonly File[], limit: number, progress: (completed: number, total: number) => void) =>
+      readSelectedFilesBoundedV1(files, readAs, limit, { signal: task.signal, progress, ...(above === undefined ? {} : { reference: { above, keep: (file, control) => keepByteFileV1(file, control) } }) });
+    const readProgress = models === undefined ? phaseProgress(0) : (completed: number, total: number) => phaseProgress(0)(total + completed, total * 2);
+    const hub = picture === undefined ? undefined : hubSession();
+    const worker = hub === undefined ? null : core.backboneWorkerRef.current;
+    const read: readonly ImportedFileV1[] = readable === undefined || maxFileBytes === undefined ? unbounded :
+      picture === undefined ? await bounded(readable, maxFileBytes, readProgress) :
+      await readImportedFilesV1(readable, picture.maximumBytes, {
+        keeper: hub?.scope && worker
+          ? hubDocumentOriginalKeeper(worker, { spaceId: hub.scope.spaceId, documentId: hub.documentId, clientInstanceId: hub.clientInstanceId }, current)
+          : localDocumentOriginals().keeperFor(openSession()?.documentId),
+        inline: hub === undefined ? PICTURE_INLINE_LOCAL : PICTURE_PREVIEW,
+        codec: browserPictureCodec,
+        other: async (file) => (await bounded([file], maxFileBytes!, () => undefined))[0]!,
+        tooLarge: (file, limit) => new FileOpenSizeRefusalV1(file.name, file.size, limit),
+        notKept: (name) => transfers.notifyDocumentTransfer("import-original-not-kept", name, "warning"),
+      }, { signal: task.signal, progress: readProgress });
+    let next = 0;
+    const opened = models === undefined ? read : models.map((model) => ({ name: model.name, contents: "refusal" in model ? model.refusal : read[next++]!.contents }));
     const dispatchOne: EffectDispatchOne = actor === null
       ? (action, args) => dispatchOwnedImportV1({
         core, handle: pluginEntry.handle, session: baseSession, effectOwner, current, title, action, signal: task.signal, apply: applyDeferredResponse,
@@ -262,7 +350,7 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
         const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
         if (result.outcome === "rejected") throw new Error(result.reason);
       };
-    const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
+    const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), (localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined);
     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
   } catch (error) {
     const refusal = documentLoadCancelledV1(error, task.signal) ? null : programRefusalV1(error);
@@ -276,7 +364,7 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
     } else {
       const cancelled = documentLoadCancelledV1(error, task.signal);
-      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
+      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : error instanceof BlobStoreFault && error.code === "storage.full" ? "import-storage-full" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
     }
   } finally {
     task.finish();

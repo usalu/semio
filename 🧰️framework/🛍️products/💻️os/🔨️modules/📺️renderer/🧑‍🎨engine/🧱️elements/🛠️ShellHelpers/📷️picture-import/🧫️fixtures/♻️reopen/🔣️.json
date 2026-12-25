@@ -1,0 +1,8 @@
+{
+  "documents": [
+    { "name": "three-photographs", "photographs": 3, "storyBytes": 0 },
+    { "name": "thirty-photographs", "photographs": 30, "storyBytes": 0 },
+    { "name": "hundred-photographs-and-a-long-story", "photographs": 100, "storyBytes": 307200 }
+  ],
+  "frameBytes": 512
+}

@@ -491,12 +491,12 @@ mod tests {
     #[test]
     fn a_send_message_payload_is_one_base64_text_and_an_array_of_numbers_is_refused() {
         let wire = serde_json::json!({ "sendMessage": { "target": { "shell": { "instance": "7" } }, "payload": "AQID/w==" } });
-        let effect: semio_framework::kernel::Effect = serde_json::from_value(wire.clone()).expect("base64 text");
-        assert!(matches!(&effect, semio_framework::kernel::Effect::SendMessage { payload, .. } if payload == &[1, 2, 3, 255]));
+        let effect: Effect = serde_json::from_value(wire.clone()).expect("base64 text");
+        assert!(matches!(&effect, Effect::SendMessage { payload, .. } if payload == &[1, 2, 3, 255]));
         assert_eq!(serde_json::to_value(&effect).expect("wire"), wire);
         let mut array = wire;
         array["sendMessage"]["payload"] = serde_json::json!([1, 2, 3, 255]);
-        assert!(serde_json::from_value::<semio_framework::kernel::Effect>(array).is_err());
+        assert!(serde_json::from_value::<Effect>(array).is_err());
     }
 
     #[test]

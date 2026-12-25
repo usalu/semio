@@ -1,0 +1,11 @@
+{
+  "width": 60,
+  "size": 12,
+  "lineHeight": 16,
+  "cases": [
+    { "name": "no indents", "text": "one two\nsix ten", "indents": [], "lines": [["one two", 0, 12], ["six ten", 0, 28]] },
+    { "name": "first line, side indents and paragraph spacing", "text": "one two\nsix ten", "indents": [{ "first": 10, "left": 5, "right": 0, "before": 9, "after": 4 }, { "first": -5, "left": 10, "right": 0, "before": 6, "after": 0 }], "lines": [["one ", 15, 12], ["two", 5, 28], ["six ten", 5, 54]] },
+    { "name": "a right indent narrows the line", "text": "one two", "indents": [{ "first": 0, "left": 0, "right": 20, "before": 0, "after": 0 }], "lines": [["one ", 0, 12], ["two", 0, 28]] },
+    { "name": "a paragraph keeps its own line height", "text": "one two\nsix ten", "indents": [{ "first": 0, "left": 0, "right": 0, "before": 0, "after": 0, "lineHeight": 24, "alignment": "left" }, { "first": 0, "left": 0, "right": 0, "before": 0, "after": 0, "lineHeight": 0 }], "lines": [["one two", 0, 12], ["six ten", 0, 36]] }
+  ]
+}

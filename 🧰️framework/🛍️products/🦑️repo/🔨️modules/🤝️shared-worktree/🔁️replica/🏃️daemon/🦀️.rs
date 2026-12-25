@@ -83,7 +83,11 @@ fn retirement_allows_work(store_ok: bool, synced: bool, retired: Option<bool>, r
 /// 👁️ The retirement view of the daemon after one read: the read counts only while the store answers; an unreachable store keeps the last view, so a store blip never reports `unretired` and `retired` again.
 fn retired_view(store_ok: bool, read: impl FnOnce() -> bool, last: Option<bool>) -> Option<bool> { if store_ok { Some(read()) } else { last } }
 
-/// 🔁️ Whether the replica engine must be told that the process resumed: the loop was not working and works now, or the previous turn is `gap_ms` or more behind (a stall, a sleep and wake); a limit of 0 turns the gap rule off.
+/// 😴 How long the loop was not running since the previous turn began: the wall time since then less the time that turn spent working on the awake clock, so a long working turn is no gap and a sleep during it still is.
+/// @see ./🧬️schema/🔣️.json `TurnGap` (vectors `🧪️tests/turn-gap.json`)
+fn turn_gap(wall_ms: u64, worked_ms: u64) -> u64 { wall_ms.saturating_sub(worked_ms) }
+
+/// 🔁️ Whether the replica engine must be told that the process resumed: the loop was not working and works now, or the loop was not running for `gap_ms`, at least the limit (a stall, a sleep and wake); a limit of 0 turns the gap rule off.
 /// @see ./🧬️schema/🔣️.json `ResumeGate`
 fn resumes(was_working: bool, working: bool, gap_ms: u64, gap_limit_ms: u64) -> bool { (!was_working && working) || (gap_limit_ms > 0 && gap_ms >= gap_limit_ms) }
 
@@ -145,6 +149,9 @@ impl Failures {
     fn list(&self) -> Vec<(String, u64, u64)> { self.rows.iter().map(|(kind, (count, last))| (kind.clone(), *count, *last)).collect() }
     fn backoff(&self) -> u64 { if self.streak == 0 { 0 } else { (pace("failureBackoffMilliseconds") << self.streak.min(7)).min(pace("failureBackoffMaximumMilliseconds")) } }
 }
+
+/// ⏳️ The wait before the next try of a step that failed `attempts` times in a row for the same deterministic reason: `base` doubled per attempt, at most `maximum` and never under `base`.
+fn retry_gap(base: u64, attempts: u32, maximum: u64) -> u64 { (base << attempts.min(7)).min(maximum.max(base)) }
 
 fn kind_of(error: &EngineError) -> &'static str { match error { EngineError::Journal(_) => "journal", EngineError::Io(_) => "io", EngineError::ClockAhead(_) => "clock-ahead", EngineError::OriginTaken(_) => "origin-taken", EngineError::Killed => "killed" } }
 
@@ -387,7 +394,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
     let mut retired: Option<bool> = None;
     let mut retirement_latched = false;
-    let (mut was_working, mut last_turn) = (true, wall_ms());
+    let (mut was_working, mut last_turn, mut worked_ms) = (true, wall_ms(), 0u64);
     let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
     let (mut published_to, mut published_for) = (String::new(), 0u64);
     let mut walk_deferrals = 0u32;
@@ -400,6 +407,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let mut saving: Option<semio_framework_replica_engine_persist::Saving> = None;
     let mut walk: Option<WalkRun> = None;
     let mut failures = Failures { rows: BTreeMap::new(), streak: 0 };
+    let (mut health_attempts, mut health_dropped) = (0u32, Vec::<String>::new());
     let disk = std::cell::RefCell::new(DiskGuard::new(&worktree, || wall_ms() as f64));
     let mut over: Vec<(String, u64)> = Vec::new();
     let mut modes = Value::Null;
@@ -412,6 +420,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     while !cancelled() && !supervision.restarting() {
         published_for = 0;
         let now = wall_ms();
+        let turn_started = Instant::now();
         TURNS.fetch_add(1, Ordering::Relaxed);
         let mut laps = Laps::new(phase);
         if let Some(pulse) = pulse { pulse.turn(now); }
@@ -425,7 +434,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let view = retired_view(store_ok, || retired_now(&replica.settings.store, &origin), retired); retirement_latched = false; if view != retired { retired = view; emit(if view == Some(true) { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
         phase.mark("turn");
         let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
-        let resumed = resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds"));
+        let resumed = resumes(was_working, working, turn_gap(now.saturating_sub(last_turn), worked_ms), pace("resumeGapMilliseconds"));
         if !working || resumed { if let Some(run) = walk.as_mut() { run.uninterrupted = false; } }
         if resumed {
             replica.mark_resumed();
@@ -612,7 +621,20 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
             clock.health = now;
             over = replica.capped.iter().map(|name| (name.clone(), semio_framework_replica_engine_base::policy("readEvents"))).collect();
             let vitals = report::Vitals { wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
-            if let Err(error) = report::write_health(local, &vitals) { failures.note("health", now); emit(notice("error", "daemon.error", &[("reason", error.to_string())])); }
+            match report::write_health(local, &vitals) {
+                Ok(dropped) => {
+                    for finding in dropped.iter().filter(|finding| !health_dropped.contains(finding)) { emit(notice("error", "daemon.health.finding-dropped", &[("finding", finding.clone())])); }
+                    (health_dropped, health_attempts) = (dropped, 0);
+                }
+                Err(error) => {
+                    if error.kind() == std::io::ErrorKind::InvalidData {
+                        clock.health = now + retry_gap(pace("healthMilliseconds"), health_attempts, pace("failureBackoffMaximumMilliseconds")) - pace("healthMilliseconds");
+                        health_attempts = health_attempts.saturating_add(1);
+                    }
+                    failures.note("health", now);
+                    emit(notice("error", "daemon.error", &[("reason", error.to_string())]));
+                }
+            }
         }
         laps.mark("health");
         if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
@@ -627,6 +649,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         let wait = if busy { 1 } else if !touched.is_empty() { pace("debounceMilliseconds") } else { pace("hintMilliseconds") };
         phase.enter(LAPS.len() - 1);
         if !store_ok { phase.mark("store-down"); } else if !synced { phase.mark("sync-paused"); }
+        worked_ms = turn_started.elapsed().as_millis() as u64;
         sleep_until(wait.max(failures.backoff()), cancelled);
     }
     if let Some(running) = saving.take() { let _ = running.finish(); }

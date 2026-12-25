@@ -69,6 +69,12 @@
       "expect": null
     }
   ],
+  "staleAfterCompletion": [
+    { "action": "undo", "sent": 1 },
+    { "action": "redo", "sent": 1 },
+    { "action": "setFilterModule", "sent": 2 }
+  ],
+  "startedElsewhere": { "instanceId": 41, "operationId": "576", "generation": "1", "fault": { "origin": "framework", "code": "interactive-job.stale", "severity": "error", "message": "stale", "scope": {} } },
   "signedGuest": {
     "reason": "action-guest-refused: sample.frame.invalid: invalid frame",
     "detail": "sample.frame.invalid: invalid frame",

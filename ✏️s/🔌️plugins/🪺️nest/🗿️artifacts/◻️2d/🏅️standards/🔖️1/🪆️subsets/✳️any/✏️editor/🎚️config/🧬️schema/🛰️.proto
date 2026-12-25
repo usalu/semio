@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package semio.nest.nest2d.config;
+
+// 🧬️ config schema of s.nest.nest2d.
+message Nest2dConfig {
+  double camera_x = 1;
+  double camera_y = 2;
+  double camera_zoom = 3;
+  bool pin_on_drop = 4;
+  bool snapping = 5;
+  bool show_labels = 6;
+  string active_tool = 7;
+}

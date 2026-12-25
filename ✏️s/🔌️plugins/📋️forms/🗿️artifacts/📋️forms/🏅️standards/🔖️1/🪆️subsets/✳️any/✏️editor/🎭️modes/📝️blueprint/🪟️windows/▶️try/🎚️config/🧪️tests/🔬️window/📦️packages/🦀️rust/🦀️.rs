@@ -3,6 +3,8 @@
 extern crate semio_os_kernel as protocol;
 
 #[cfg(test)]
+pub use semio_s_artifact_forms_forms_tests_2::answering;
+#[cfg(test)]
 pub use semio_framework_artifact_playbook_playbook::PlaybookStep as FormStep;
 #[cfg(test)]
 pub use crate::schema::snapshot::FormsSnapshot;
@@ -10,6 +12,8 @@ pub use crate::schema::snapshot::FormsSnapshot;
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
+#[cfg(test)]
+pub use semio_s_artifact_forms_forms_snapshot::{FormsMembers, FormsMembersOpen};
 pub use semio_s_artifact_forms_forms_snapshot::{FORMS_DOCUMENT_SCHEMA, forms_snapshot_with_state};
 
 #[path = "."]

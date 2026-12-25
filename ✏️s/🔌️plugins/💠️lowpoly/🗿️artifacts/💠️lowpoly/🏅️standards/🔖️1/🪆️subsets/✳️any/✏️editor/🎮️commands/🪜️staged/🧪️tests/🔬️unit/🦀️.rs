@@ -50,11 +50,11 @@ async fn joining_objects_is_one_edit_and_one_undo() {
 async fn a_modal_value_runs_the_kernel_once() {
     let app = app_with_registry().await;
     let snapshot = app.snapshot().expect("projection");
-    let operation = LowpolyOperation::new(OperationKind::Extrude, snapshot.objects[0].id.clone(), vec![0]);
+    let operation = LowpolyOperation::new(OperationKind::Extrude, snapshot.objects[0].id.clone(), &[0]);
     let before = kernel_runs();
-    preview(&snapshot, &operation, &operation.ids).expect("preview");
-    preview(&snapshot, &operation, &operation.ids).expect("redraw");
+    preview(&snapshot, &operation, &[0]).expect("preview");
+    preview(&snapshot, &operation, &[0]).expect("redraw");
     assert_eq!(kernel_runs(), before + 1);
-    preview(&snapshot, &operation.clone().with_value(0.5), &operation.ids).expect("new value");
+    preview(&snapshot, &operation.clone().with_value(0.5), &[0]).expect("new value");
     assert_eq!(kernel_runs(), before + 2);
 }

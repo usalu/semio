@@ -27,6 +27,36 @@ export function keybindingControlIdV1(action: string, args?: unknown): string {
   return `${action}${parts.sort().join("")}`;
 }
 
+/** 🔎️ The action of an app's own find: an app declares it as a keybinding with the panel tab that holds its search and the key of the field to focus. */
+export const APP_FIND_ACTION_ID = "openAppFind";
+/** 🪪️ The shell's own find control. */
+export const SHELL_FIND_CONTROL_ID = "ui.find.toggle";
+/** ⌨️ The chord the shell's own find moves to while an app declares a find. */
+export const SHELL_FIND_YIELD_KEYS = "mod+shift+f";
+
+export type AppFindV1 = { readonly panelTabId: string; readonly fieldKey: string };
+
+/** 🔎️ The find one binding declares, `null` for every other binding. */
+export function appFindV1(action: string, args?: unknown): AppFindV1 | null {
+  if (action !== APP_FIND_ACTION_ID || typeof args !== "object" || args === null) return null;
+  const { panelTabId, fieldKey } = args as { readonly panelTabId?: unknown; readonly fieldKey?: unknown };
+  return typeof panelTabId === "string" && typeof fieldKey === "string" ? { panelTabId, fieldKey } : null;
+}
+
+/** 🗺️ The find an app declares among its keybindings. */
+export function declaredAppFindV1(app: { readonly keybindings: readonly { readonly action: { readonly action: string; readonly args?: unknown } }[] } | null | undefined): AppFindV1 | null {
+  for (const binding of app?.keybindings ?? []) {
+    const found = appFindV1(binding.action.action, binding.action.args);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** 🤝️ The user's shell overrides, with the shell's find moved aside while the app declares its own; a user override wins. */
+export function shellOverridesForAppV1(overrides: Readonly<Record<string, string>>, declaresFind: boolean): Readonly<Record<string, string>> {
+  return declaresFind && overrides[SHELL_FIND_CONTROL_ID] === undefined ? { ...overrides, [SHELL_FIND_CONTROL_ID]: SHELL_FIND_YIELD_KEYS } : overrides;
+}
+
 /** ✂️ The comma-separated alternatives of one declaration. */
 export function shortcutChordsV1(keys: string): readonly string[] {
   return keys.split(",").map((chord) => chord.trim()).filter(Boolean);

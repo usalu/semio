@@ -40,7 +40,7 @@ async fn history_full_verification_detects_tampering() {
 #[semio_framework_async_macros::async_test]
 async fn history_round_trips_backwards_binary_payloads_and_transitions_when_write_backwards_section_is_set() {
     let mut log = sample_log().await;
-    log.edits[0].inverse = vec![OpPayload { text: Some("unset foo".to_string()), binary: Some(vec![9, 9]) }, OpPayload { text: Some("unset bar".to_string()), binary: None }];
+    log.edits[0].inverse = vec![OpPayload { text: Some("unset foo".to_string()), binary: Some(vec![9, 9]) }, OpPayload { text: Some("unset bar".to_string()), binary: None }].into();
     log.edits[1].ops[0].binary = Some(vec![7]);
     let options = EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() };
     let bytes = encode_history(&log, &options).await.unwrap();
@@ -70,10 +70,10 @@ async fn history_writes_every_transition_as_a_critical_record() {
 #[semio_framework_async_macros::async_test]
 async fn history_strips_backwards_when_write_backwards_section_is_unset_even_if_populated() {
     let mut log = sample_log().await;
-    log.edits[0].inverse = vec![OpPayload { text: Some("unset foo".to_string()), binary: None }];
+    log.edits[0].inverse = vec![OpPayload { text: Some("unset foo".to_string()), binary: None }].into();
     let bytes = encode_history(&log, &EncodeOptions::default()).await.unwrap();
     let decoded = decode_history(&bytes, &DecodeOptions::default()).await.unwrap();
-    assert_eq!(decoded.edits[0].inverse, Vec::new(), "write_backwards_section defaults false and must strip populated inverse");
+    assert!(decoded.edits[0].inverse.is_empty(), "write_backwards_section defaults false and must strip populated inverse");
 }
 //#endregion 🔖️Codec
 

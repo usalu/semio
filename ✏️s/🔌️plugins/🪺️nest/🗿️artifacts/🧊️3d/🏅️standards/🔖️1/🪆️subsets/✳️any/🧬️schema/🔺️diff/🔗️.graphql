@@ -1,0 +1,29 @@
+# 🔺️ The sparse delta of one s.nest.nest3d mutation. Placement ids are partId#copy.
+
+type Nest3dPartPatch { row: Part3d }
+type Nest3dPartsRemoval { id: String! index: Long! }
+type Nest3dPartsInsertion { index: Long! row: Part3d! }
+type Nest3dPartsRelocation { id: String! from: Long! to: Long! }
+type Nest3dPartsModification { id: String! patch: Nest3dPartPatch! }
+type Nest3dPartsDelta { removed: [Nest3dPartsRemoval!]! inserted: [Nest3dPartsInsertion!]! moved: [Nest3dPartsRelocation!]! modified: [Nest3dPartsModification!]! }
+
+type Nest3dContainerPatch { row: Container3d }
+type Nest3dContainersRemoval { id: String! index: Long! }
+type Nest3dContainersInsertion { index: Long! row: Container3d! }
+type Nest3dContainersRelocation { id: String! from: Long! to: Long! }
+type Nest3dContainersModification { id: String! patch: Nest3dContainerPatch! }
+type Nest3dContainersDelta { removed: [Nest3dContainersRemoval!]! inserted: [Nest3dContainersInsertion!]! moved: [Nest3dContainersRelocation!]! modified: [Nest3dContainersModification!]! }
+
+type Nest3dPlacementPatch { row: Placement3d }
+type Nest3dPlacementsRemoval { id: String! index: Long! }
+type Nest3dPlacementsInsertion { index: Long! row: Placement3d! }
+type Nest3dPlacementsRelocation { id: String! from: Long! to: Long! }
+type Nest3dPlacementsModification { id: String! patch: Nest3dPlacementPatch! }
+type Nest3dPlacementsDelta { removed: [Nest3dPlacementsRemoval!]! inserted: [Nest3dPlacementsInsertion!]! moved: [Nest3dPlacementsRelocation!]! modified: [Nest3dPlacementsModification!]! }
+
+type Nest3dDiff {
+  rules: Rules3d
+  parts: Nest3dPartsDelta!
+  containers: Nest3dContainersDelta!
+  placements: Nest3dPlacementsDelta!
+}

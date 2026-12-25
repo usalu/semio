@@ -272,7 +272,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             let (encoding, bytes) = match payload { IoPayload::Binary(bytes) => (SnapshotEncoding::Binary, bytes.as_slice()), IoPayload::Text(text) => (SnapshotEncoding::Text, text.as_bytes()) };
             let limits = control.limits();
             let cancel = GuestCallCancellation::default();
-            let _reactor = hub_socket_reactor().map_err(|error| IoError::from_value_error(ValueError::new(ValueRefusalKind::InvariantViolated, error.to_string())))?.enter();
+            let _reactor = store::sync::DocumentSocketReactor::shared().map_err(|error| IoError::from_value_error(ValueError::new(ValueRefusalKind::InvariantViolated, error.to_string())))?.enter();
             let mut progress_refusal = None;
             let grant = native.remaining_grant();
             receive_guest_sqlite!(native.native(), &mut frame.guest, |remaining, observer, allocate| {
@@ -378,7 +378,7 @@ pub(crate) fn guest_sqlite_import(schema: &str, dialect: &semio_framework_artifa
             frame.bytes=sqlite_snapshot::export_sqlite_database_controlled(frame.database.as_ref().unwrap(),control).map_err(IoError::from_value_error)?;
             guest_sqlite_import_coordinate(dialect,&mut frame.coordinate,native).map_err(IoError::from_value_error)?;
             let cancel=GuestCallCancellation::default();
-            let _reactor=hub_socket_reactor().map_err(|error|IoError::from_value_error(ValueError::new(ValueRefusalKind::InvariantViolated,error.to_string())))?.enter();
+            let _reactor=store::sync::DocumentSocketReactor::shared().map_err(|error|IoError::from_value_error(ValueError::new(ValueRefusalKind::InvariantViolated,error.to_string())))?.enter();
             let mut progress_refusal=None;
             let grant:RetainedCloneGrant=native.remaining_grant();
             receive_guest_sqlite!(native.native(), &mut frame.guest, |remaining,observer,allocate|{

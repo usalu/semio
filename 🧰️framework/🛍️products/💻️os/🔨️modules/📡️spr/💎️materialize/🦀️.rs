@@ -1,7 +1,7 @@
 //! 🎞️ Protocol materialization: resolving *which* checkpoint/tail combination to replay
 //! from a `.spr` byte stream (`resolve_plan`), and a closure-generic driver that actually replays
 //! it into a caller-owned snapshot type `P` (`materialize_with`). This crate never knows what
-//! `P` is or how an op applies to it — `crate::history::HistoryEdit`'s `ops: Vec<OpPayload>` stay
+//! `P` is or how an op applies to it — `crate::history::HistoryEdit`'s `ops: HistoryOps` stay
 //! opaque text/binary blobs all the way through; the `apply_edit` closure is where a downstream
 //! technology (its own `dsl`-generated `Mutation` impls) turns them into real mutations. Frozen
 //! contract: `.🧬semio/🦑️repo/🎫️tickets/26/07/27/PROTOCOL-BINARY-OP-LOG-LAYER/contract.md` (`## protocol_materialize`).

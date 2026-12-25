@@ -23,6 +23,9 @@ pub struct UpdateTextFrame {
     pub inset_y: f64,
     pub inset_width: f64,
     pub inset_height: f64,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub vertical_align: Option<String>,
 }
 
 impl<Op> MutationKind<LayoutSnapshot, Op> for UpdateTextFrame where Op: protocol::Mutation<LayoutSnapshot, Diff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::update_text_frame::UpdateTextFrame> {
@@ -55,7 +58,7 @@ pub fn diff_update_text_frame(payload: &UpdateTextFrame, base: &LayoutSnapshot) 
     let Some(frame) = page.frames.iter().find(|frame| frame.id() == payload.frame_id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Frame \"{}\" does not exist on page \"{}\".", payload.frame_id, payload.page_id), [payload.frame_id.clone()]);
     };
-    let Frame::Text { story_id, thread_next, inset, .. } = frame else {
+    let Frame::Text { story_id, thread_next, inset, vertical_align, .. } = frame else {
         return protocol::MutationOutcome::error("mutation.target-mismatch", format!("Frame \"{}\" is not a text frame.", payload.frame_id), [payload.frame_id.clone()]);
     };
     if !base.stories.iter().any(|story| story.id == payload.story_id) {
@@ -67,7 +70,10 @@ pub fn diff_update_text_frame(payload: &UpdateTextFrame, base: &LayoutSnapshot) 
     if !payload.inset_x.is_finite() || !payload.inset_y.is_finite() || !payload.inset_width.is_finite() || !payload.inset_height.is_finite() || payload.inset_width < 0.0 || payload.inset_height < 0.0 {
         return protocol::MutationOutcome::fatal("mutation.invariant", "Text inset origin must be finite and the inset size must be finite and non-negative.", std::iter::empty::<String>());
     }
-    if story_id == &payload.story_id && thread_next == &payload.thread_next && semio_framework_value::equal_f64(inset.x, payload.inset_x) && semio_framework_value::equal_f64(inset.y, payload.inset_y) && semio_framework_value::equal_f64(inset.width, payload.inset_width) && semio_framework_value::equal_f64(inset.height, payload.inset_height) {
+    if !semio_s_artifact_layout_layout_model::validation::vertical_align_valid(payload.vertical_align.as_deref()) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", semio_s_artifact_layout_layout_model::validation::VERTICAL_ALIGN_RULE, [payload.frame_id.clone()]);
+    }
+    if story_id == &payload.story_id && thread_next == &payload.thread_next && semio_framework_value::equal_f64(inset.x, payload.inset_x) && semio_framework_value::equal_f64(inset.y, payload.inset_y) && semio_framework_value::equal_f64(inset.width, payload.inset_width) && semio_framework_value::equal_f64(inset.height, payload.inset_height) && vertical_align == &payload.vertical_align {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "Text frame is already set to that value.");
     }
     protocol::MutationOutcome::new(LayoutDiff {
@@ -82,6 +88,7 @@ pub fn diff_update_text_frame(payload: &UpdateTextFrame, base: &LayoutSnapshot) 
                             inset_y: Some(payload.inset_y),
                             inset_width: Some(payload.inset_width),
                             inset_height: Some(payload.inset_height),
+                            vertical_align: (vertical_align.is_some() || payload.vertical_align.is_some()).then_some(payload.vertical_align.clone()),
                             ..Default::default()
                         }),
                     ..Default::default()
@@ -97,7 +104,7 @@ pub fn inverse_update_text_frame<Op: From<crate::update_text_frame::UpdateTextFr
     if diff_update_text_frame(payload, base).diff() == &LayoutDiff::default() { return Ok(Vec::new()); }
     Ok((|| {
     let Some(page) = base.pages.iter().find(|page| page.id == payload.page_id) else { return Vec::new() };
-    let Some(Frame::Text { story_id, thread_next, inset, .. }) = page.frames.iter().find(|frame| frame.id() == payload.frame_id) else { return Vec::new() };
+    let Some(Frame::Text { story_id, thread_next, inset, vertical_align, .. }) = page.frames.iter().find(|frame| frame.id() == payload.frame_id) else { return Vec::new() };
     vec![Op::from(UpdateTextFrame {
         page_id: payload.page_id.clone(),
         frame_id: payload.frame_id.clone(),
@@ -107,6 +114,7 @@ pub fn inverse_update_text_frame<Op: From<crate::update_text_frame::UpdateTextFr
         inset_y: inset.y,
         inset_width: inset.width,
         inset_height: inset.height,
+        vertical_align: vertical_align.clone(),
     })]
 
     })())
@@ -123,5 +131,6 @@ impl PartialEq for UpdateTextFrame {
             && semio_framework_value::equal_f64(self.inset_y, other.inset_y)
             && semio_framework_value::equal_f64(self.inset_width, other.inset_width)
             && semio_framework_value::equal_f64(self.inset_height, other.inset_height)
+            && self.vertical_align == other.vertical_align
     }
 }

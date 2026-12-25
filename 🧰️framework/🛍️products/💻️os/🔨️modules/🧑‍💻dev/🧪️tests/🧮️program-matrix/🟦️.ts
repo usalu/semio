@@ -225,7 +225,7 @@ export async function click(page: Page, selector: string): Promise<string> {
 
 /** 🫥️ Presses a row only after retiring the docked panels that geometrically cover its centre: a forced click on a
  * covered row answers the panel and still reports `ok`; the row is first centred in its scroll container, because Playwright scrolls an off-screen row only to the edge, where the footer tab strip covers it. */
-export async function clickUncovered(page: Page, selector: string): Promise<string> {
+export async function clickUncovered(page: Page, selector: string, beforePress?: () => void): Promise<string> {
   if ((await page.locator(selector).count()) === 0) return "absent";
   const covering = await page
     .locator(selector)
@@ -252,6 +252,7 @@ export async function clickUncovered(page: Page, selector: string): Promise<stri
     for (const panel of covering) await click(page, `[data-slot="panel-tab-button"][id="${panel}"], [id="${panel}"]`);
     await page.waitForTimeout(1_200);
   }
+  beforePress?.();
   return click(page, selector);
 }
 
@@ -369,8 +370,8 @@ export async function fillStagedArgument(page: Page, key: string, value: string,
   return `${key}:absent`;
 }
 
-/** 🎛️ Opens the footer Command panel's category tab that lists `verbId` and presses its row: a command row is addressed `command.<owner key>.<verb>` and lives in its category tab, not in a window's Actions pane; the tabs are tried in order until the row is present. */
-export async function clickCommandRow(page: Page, verbId: string): Promise<string> {
+/** 🎛️ Opens the footer Command panel's category tab that lists `verbId` and presses its row (`beforePress` runs right before that press, so a latency clock can start at the committing input): a command row is addressed `command.<owner key>.<verb>` and lives in its category tab, not in a window's Actions pane; the tabs are tried in order until the row is present. */
+export async function clickCommandRow(page: Page, verbId: string, beforePress?: () => void): Promise<string> {
   const row = `[id^="command."][id$=".${verbId}"]:not([id^="command.category."])`;
   if ((await page.locator(row).count()) === 0) {
     if ((await page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])').count()) === 0) await click(page, '[id="framework.category.command"]');
@@ -382,7 +383,7 @@ export async function clickCommandRow(page: Page, verbId: string): Promise<strin
       await page.waitForTimeout(300);
     }
   }
-  return clickUncovered(page, row);
+  return clickUncovered(page, row, beforePress);
 }
 
 /** 🎯️ Presses the row of `verbId`: the footer command row for a command, the window's Actions pane row for an action. */

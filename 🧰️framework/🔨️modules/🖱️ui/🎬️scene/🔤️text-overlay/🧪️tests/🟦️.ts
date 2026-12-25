@@ -7,7 +7,7 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { parseTextOverlay, textOverlayCaret, textOverlayCaretSegment, textOverlayCarry, textOverlayOffsetAt, textOverlaySelectionPieces, textOverlaySelection, textOverlayVertical, textOverlayPlacement, TextOverlaySession, type TextOverlay, type TextOverlayEvent } from "../🟦️.ts";
 
 const base = parseTextOverlay(corpus.overlay)!;
-type Step = { sync?: unknown; input?: string; escape?: boolean; commit?: boolean; select?: number[] };
+type Step = { sync?: unknown; input?: string; chord?: string; escape?: boolean; commit?: boolean; select?: number[] };
 type Matrix = readonly number[];
 const compose = (m: Matrix, n: Matrix): number[] => [m[0]! * n[0]! + m[2]! * n[1]!, m[1]! * n[0]! + m[3]! * n[1]!, m[0]! * n[2]! + m[2]! * n[3]!, m[1]! * n[2]! + m[3]! * n[3]!, m[0]! * n[4]! + m[2]! * n[5]! + m[4]!, m[1]! * n[4]! + m[3]! * n[5]! + m[5]!];
 
@@ -76,6 +76,7 @@ describe("canvas text overlay", () => {
       for (const step of row.steps as Step[]) {
         if ("sync" in step) events.push(...session.sync(parseTextOverlay(step.sync)));
         else if (step.input !== undefined) events.push(...session.input(step.input));
+        else if (step.chord !== undefined) events.push(...session.chord(step.chord));
         else if (step.escape) events.push(...session.escape());
         else if (step.select) session.select(step.select[0]!, step.select[1]!);
         else events.push(...session.commit());

@@ -257,3 +257,69 @@ export const createContinuationScheduler = (ports: ContinuationPorts = defaultCo
  * "one implementation, not two" is a fact about the object graph and not only about the source. */
 export const hostContinuations: ContinuationScheduler = createContinuationScheduler();
 //#endregion 🪃️Scheduler
+
+//#region ⏲️UnthrottledTimers
+/** 🧵️ What the timers need from a worker. */
+export type TimerWorkerV1 = {
+  postMessage: (message: Readonly<{ id: number; ms: number }>) => void;
+  onmessage: ((event: Readonly<{ data: number }>) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+};
+
+/** ⏲️ Builds `run`-after-`ms` timers that keep their pace in a hidden page. The page's own timers are clamped there to one
+ * tick a second (once a minute under intensive throttling), a dedicated worker's are not, so the delay is timed in a worker
+ * that `spawn` provides; a host without one (native, tests, a refused worker) uses its own timers. Every host loop that
+ * waits a real delay while it drives a program waits here; a zero-delay turn is {@link ContinuationScheduler.yieldContinuation}. */
+export function createUnthrottledTimeoutV1(spawn: () => TimerWorkerV1 | null): (run: () => void, ms: number) => ContinuationCancel {
+  const waiting = new Map<number, Readonly<{ run: () => void; ms: number }>>();
+  const own = new Map<number, ReturnType<typeof setTimeout>>();
+  let worker: TimerWorkerV1 | null | undefined;
+  let next = 0;
+  const fire = (id: number): void => {
+    const entry = waiting.get(id);
+    waiting.delete(id);
+    own.delete(id);
+    entry?.run();
+  };
+  const onHost = (id: number, ms: number): void => void own.set(id, setTimeout(() => fire(id), ms));
+  const start = (): TimerWorkerV1 | null => {
+    let started: TimerWorkerV1 | null = null;
+    try {
+      started = spawn();
+    } catch {}
+    if (started === null) return null;
+    started.onmessage = (event) => fire(event.data);
+    started.onerror = () => {
+      worker = null;
+      for (const [id, entry] of waiting) if (!own.has(id)) onHost(id, entry.ms);
+    };
+    return started;
+  };
+  return (run, ms) => {
+    const id = (next += 1);
+    waiting.set(id, { run, ms });
+    worker = worker === undefined ? start() : worker;
+    if (worker === null) onHost(id, ms);
+    else worker.postMessage({ id, ms });
+    return () => {
+      waiting.delete(id);
+      clearTimeout(own.get(id));
+      own.delete(id);
+    };
+  };
+}
+
+const spawnBrowserTimerWorker = (): TimerWorkerV1 | null => {
+  if (typeof document !== "object" || typeof Worker !== "function" || (globalThis as { process?: { versions?: { node?: string } } }).process?.versions?.node) return null;
+  const source = "onmessage=({data})=>setTimeout(()=>postMessage(data.id),data.ms)";
+  return new Worker(URL.createObjectURL(new Blob([source], { type: "text/javascript" }))) as unknown as TimerWorkerV1;
+};
+
+/** ⏲️ The host's one unthrottled delayed call ({@link createUnthrottledTimeoutV1}). */
+export const unthrottledTimeout = createUnthrottledTimeoutV1(spawnBrowserTimerWorker);
+
+/** ⏸️ Awaits `ms` at the same pace in a hidden page as in a visible one. */
+export function unthrottledPause(ms: number): Promise<void> {
+  return new Promise((resolve) => void unthrottledTimeout(resolve, ms));
+}
+//#endregion ⏲️UnthrottledTimers

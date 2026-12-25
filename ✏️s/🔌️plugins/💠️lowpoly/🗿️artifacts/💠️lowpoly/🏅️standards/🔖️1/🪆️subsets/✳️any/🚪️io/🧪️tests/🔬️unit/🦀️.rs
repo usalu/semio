@@ -195,8 +195,9 @@ async fn every_offered_format_exports_the_fixture() {
 async fn formats_without_names_take_the_file_name() {
     let file = export_file(&document(), "stl", &ExportOptions::default()).unwrap();
     assert_eq!(snapshot_from_scene(import_file("garden-gnome.stl", &file.bytes).unwrap()).unwrap().objects[0].name, "garden-gnome");
-    let added = objects_from_scene(import_file("Crate.stl", &file.bytes).unwrap(), &document().objects).unwrap();
-    assert_eq!((added[0].name.as_str(), added[0].id.as_str()), ("Crate 2", "obj-3"));
+    let added = objects_from_scene(import_file("Crate.stl", &file.bytes).unwrap(), &document().objects, "author-a").unwrap();
+    assert_eq!(added[0].name, "Crate 2");
+    assert!(document().objects.iter().all(|object| object.id != added[0].id));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -228,7 +229,7 @@ async fn parts_beyond_the_object_ceiling_are_merged() {
     let back = snapshot_from_scene(import_file("many.obj", obj.as_bytes()).unwrap()).unwrap();
     assert_eq!(back.objects.len(), crate::scene::MAXIMUM_OBJECTS);
     assert_eq!(back.objects.iter().map(|object| world(object).1).sum::<usize>(), 70);
-    let error = objects_from_scene(import_file("many.obj", obj.as_bytes()).unwrap(), &back.objects).expect_err("full");
+    let error = objects_from_scene(import_file("many.obj", obj.as_bytes()).unwrap(), &back.objects, "author-a").expect_err("full");
     assert_eq!(error.problem, LowpolyFaultKind::MediaFull);
 }
 
@@ -455,12 +456,13 @@ async fn json_and_txt_files_add_whole_objects_with_free_ids_and_names() {
     let original = document();
     for format in ["json", "txt"] {
         let file = export_file(&original, format, &ExportOptions::default()).unwrap();
-        let added = import_objects(&file.name, &file.bytes, &original.objects).unwrap_or_else(|error| panic!("{format}: {error}"));
+        let added = import_objects(&file.name, &file.bytes, &original.objects, "author-a").unwrap_or_else(|error| panic!("{format}: {error}"));
         assert!(added.losses.is_empty(), "{format}");
-        assert_eq!(added.objects.iter().map(|object| (object.id.as_str(), object.name.as_str())).collect::<Vec<_>>(), [("obj-3", "Crate 2"), ("obj-4", "Pyramid 2")], "{format}");
+        assert_eq!(added.objects.iter().map(|object| object.name.as_str()).collect::<Vec<_>>(), ["Crate 2", "Pyramid 2"], "{format}");
         assert_eq!(added.objects[0].paint_layers, original.objects[0].paint_layers, "{format}");
         assert_eq!(added.objects[0].mesh_state, original.objects[0].mesh_state, "{format}");
-        assert_eq!(import_objects(&file.name, &file.bytes, &[]).unwrap().objects, original.objects, "{format}");
+        let alone = import_objects(&file.name, &file.bytes, &[], "author-a").unwrap().objects;
+        assert_eq!(alone.iter().map(|object| (&object.name, &object.transform, &object.mesh_state, &object.paint_layers)).collect::<Vec<_>>(), original.objects.iter().map(|object| (&object.name, &object.transform, &object.mesh_state, &object.paint_layers)).collect::<Vec<_>>(), "{format}");
     }
 }
 
@@ -470,9 +472,9 @@ async fn serde_json_reads_and_edits_the_exported_document() {
     let mut value: Value = serde_json::from_slice(&file.bytes).expect("independent JSON reader");
     assert_eq!(value["objects"].as_array().unwrap().iter().map(|object| object["name"].as_str().unwrap()).collect::<Vec<_>>(), ["Crate", "Pyramid"]);
     value["objects"][1]["name"] = "Spire".into();
-    let back = import_objects("edited.json", &serde_json::to_vec(&value).unwrap(), &[]).unwrap();
+    let back = import_objects("edited.json", &serde_json::to_vec(&value).unwrap(), &[], "author-a").unwrap();
     assert_eq!(back.objects[1].name, "Spire");
-    assert_eq!(import_objects("other.json", b"[1, 2]", &[]).expect_err("not a lowpoly document").problem, LowpolyFaultKind::MediaUnreadable);
+    assert_eq!(import_objects("other.json", b"[1, 2]", &[], "author-a").expect_err("not a lowpoly document").problem, LowpolyFaultKind::MediaUnreadable);
 }
 
 /// 🔮️ The same hand-written files through our readers and the third-party ones give the same corners.
@@ -492,7 +494,7 @@ async fn third_party_readers_agree_on_the_imported_triangle() {
     assert_eq!(ply.payload["vertex"].len(), 3);
     let stl = stl_io::read_stl(&mut std::io::Cursor::new(text("stl"))).unwrap();
     assert_eq!(sorted(stl.vertices.iter().map(|v| [v[0], v[1], v[2]])), expected);
-    let skipped = import_objects("triangle.obj", text("obj"), &[]).unwrap().losses;
+    let skipped = import_objects("triangle.obj", text("obj"), &[], "author-a").unwrap().losses;
     assert_eq!(skipped, [ImportLoss::Skipped { kinds: "l".into(), count: 1 }]);
 }
 
@@ -511,7 +513,7 @@ async fn the_dxf_crate_reads_our_export_and_writes_an_import_with_a_counted_line
     drawing.add_entity(dxf::entities::Entity::new(dxf::entities::EntityType::Line(dxf::entities::Line::new(point(0.0, 0.0, 0.0), point(1.0, 0.0, 0.0)))));
     let mut bytes = Vec::new();
     drawing.save(&mut bytes).unwrap();
-    let imported = import_objects("house.dxf", &bytes, &[]).unwrap();
+    let imported = import_objects("house.dxf", &bytes, &[], "author-a").unwrap();
     assert_eq!(imported.objects.iter().map(|object| object.name.as_str()).collect::<Vec<_>>(), ["roof"]);
     assert_eq!(imported.losses, [ImportLoss::Skipped { kinds: "LINE".into(), count: 1 }]);
 }
@@ -520,8 +522,22 @@ async fn the_dxf_crate_reads_our_export_and_writes_an_import_with_a_counted_line
 async fn the_las_and_png_crates_read_the_point_and_picture_exports() {
     let file = export_file(&document(), "las", &ExportOptions::default()).unwrap();
     let mut reader = las::Reader::new(std::io::Cursor::new(file.bytes)).expect("independent LAS reader");
-    assert_eq!(reader.points().count(), 12);
+    assert_eq!(reader.read_all().expect("LAS points").len(), 12);
     let file = export_file(&document(), "png", &ExportOptions::default()).unwrap();
     let reader = png::Decoder::new(std::io::Cursor::new(file.bytes)).read_info().expect("independent PNG reader");
     assert!(reader.info().width > 0 && reader.info().height > 0);
+}
+
+/// 🪪️ Two authors importing the same file at once never mint the same id; one author replaying the import mints the same ones.
+#[semio_framework_async_macros::async_test]
+async fn imports_mint_ids_from_the_authoring_seed() {
+    for format in ["obj", "json"] {
+        let file = export_file(&document(), format, &ExportOptions::default()).unwrap();
+        let ids = |seed: &str| import_objects(&file.name, &file.bytes, &[], seed).unwrap().objects.iter().map(|object| object.id.clone()).collect::<Vec<_>>();
+        let (first, second) = (ids("author-a"), ids("author-b"));
+        assert_eq!(first, ids("author-a"), "{format}");
+        assert!(first.iter().all(|id| !second.contains(id) && !id.ends_with("-1")), "{format}: {first:?} {second:?}");
+        assert_eq!(first.iter().collect::<std::collections::HashSet<_>>().len(), first.len(), "{format}");
+        assert_eq!(import_objects(&file.name, &file.bytes, &[], "").expect_err("no seed").problem, LowpolyFaultKind::Internal, "{format}");
+    }
 }

@@ -10,7 +10,7 @@ use crate::FlowSnapshot;
 use semio_framework_diagnostic::Diagnostic;
 use semio_framework_value::{ToValue, ValueError, ValueRefusalKind};
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::{FlowEdge, FlowNode, FlowParam, PortRef, SemioFlowSnapshot, STDIO_SEMIOFLOW_DOCUMENT_SCHEMA};
-use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
+use semio_s_artifact_stdio_semio_graph_snapshot::schema::snapshot::SemioGraphSnapshot;
 use semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValue;
 
 /// 🕸️ The hub graph dialect.

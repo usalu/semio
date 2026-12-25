@@ -48,7 +48,7 @@ const gone=(error:unknown):boolean=>(error as {code?:string}).code==="ENOENT";
 const sha=(data:Uint8Array|string):string=>createHash("sha256").update(data).digest("hex");
 
 /** 🛡️ Validates a value against one definition of the resilience schema. */
-export function requireResilienceShapeV1(definition:"SealedCode"|"CodeLease"|"SelfCheck"|"Health"|"Failure"|"History"|"RefusedPaths"|"Beat"|"BlockedRestart"|"Fallback"|"BootStage"|"Fixture",value:unknown,message:string):void{
+export function requireResilienceShapeV1(definition:"SealedCode"|"CodeLease"|"SelfCheck"|"Health"|"Finding"|"Failure"|"History"|"RefusedPaths"|"Beat"|"BlockedRestart"|"Fallback"|"BootStage"|"Fixture",value:unknown,message:string):void{
  let validator=validators.get(definition);
  if(validator===undefined){validator=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);validators.set(definition,validator);}
  const errors=validator.validate(value);
@@ -641,12 +641,23 @@ export function healthPulseV1(last:HealthV1,wallMs:number,phase:string,minimumMi
 /** 📍️ The path of the health file the daemon keeps for `status`. */
 export function healthPathV1(root:string):string{return join(root,".cache","f","health.json");}
 
-/** ✍️ Replaces the health file through tmp + rename; it is advisory, so there is no fsync. */
-export async function writeHealthV1(root:string,health:HealthV1):Promise<void>{
- requireResilienceShapeV1("Health",health,"Closed health required");
+/** 🧺️ `health` without the findings that break `Finding`, at most as many of the others as `Health` lists, and one sentence per dropped one (twin of the Rust `sift`). */
+export function siftFindingsV1(health:HealthV1):Readonly<{health:HealthV1;dropped:readonly string[]}>{
+ const {findings,...rest}=health,kept:HealthFindingV1[]=[],dropped:string[]=[];
+ for(const [index,finding] of (findings??[]).entries()){
+  try{requireResilienceShapeV1("Finding",finding,`findings[${index}] ${finding.kind} ${finding.origin}`);kept.push(finding);}catch(error){dropped.push((error as Error).message);}
+ }
+ return {health:kept.length===0?rest:{...rest,findings:kept.slice(0,schema.definitions.Health.properties.findings.maxItems)},dropped};
+}
+
+/** ✍️ Replaces the health file through tmp + rename; it is advisory, so there is no fsync. Answers the findings it had to drop. */
+export async function writeHealthV1(root:string,health:HealthV1):Promise<readonly string[]>{
+ const sifted=siftFindingsV1(health);
+ requireResilienceShapeV1("Health",sifted.health,"Closed health required");
  const file=healthPathV1(root),temporary=`${file}.${tokenOf()}.tmp`;
  await mkdir(dirname(file),{recursive:true});
- try{await writeFile(temporary,JSON.stringify(health));await rename(temporary,file);}catch(error){await rm(temporary,{force:true});throw error;}
+ try{await writeFile(temporary,JSON.stringify(sifted.health));await rename(temporary,file);}catch(error){await rm(temporary,{force:true});throw error;}
+ return sifted.dropped;
 }
 
 /** 👀️ Reads the health file; `undefined` when it is missing, torn or invalid. */

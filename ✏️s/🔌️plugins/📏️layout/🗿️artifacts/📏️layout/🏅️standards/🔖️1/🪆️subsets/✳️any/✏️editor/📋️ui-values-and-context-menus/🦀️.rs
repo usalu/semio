@@ -33,10 +33,7 @@ fn layout_element_ids(surface: Option<&ContextMenuSurfaceTarget>, fallback: &[St
 }
 
 fn layout_preflight_issue_for_row(doc: &LayoutSnapshot, labels: &LayoutLabels, row_id: &str) -> Option<PreflightIssue> {
-    run_layout_preflight(doc, labels).into_iter().find(|issue| {
-        let object = issue.object_id.clone().unwrap_or_else(|| issue.message.clone());
-        format!("layout-preflight.{}.{}", issue.code, object) == row_id
-    })
+    preflight_rows(run_layout_preflight(doc, labels)).into_iter().find(|(key, _)| key == row_id).map(|(_, issue)| issue)
 }
 
 /// 🏷️ The `addFrame` kind that repeats the selected frame.
@@ -99,6 +96,9 @@ fn layout_arrange_items<'a>(menu: semio_plugin::Menu<'a>, is_de: bool) -> semio_
     }
     let row = move |menu: semio_plugin::Menu<'a>, value: &str, label: &str, icon: &str, action: &str, key: &str| menu.item(layout_context_menu_item(&format!("{action}-{value}"), label, icon, action, Some(DslValue::object([(key.to_string(), DslValue::String(value.to_string()))])), false, false));
     let menu = menu.item(layout_context_menu_item("duplicate-selection", pick(is_de, "Duplicate", "Duplizieren"), "copy", "duplicateSelection", None, false, false));
+    let menu = [("group-selection", "Group", "Gruppieren", "layers", "groupSelection"), ("ungroup-selection", "Ungroup", "Gruppierung aufheben", "layers", "ungroupSelection"), ("leave-group", "Leave Group", "Gruppe verlassen", "layers", "leaveGroup")]
+        .into_iter()
+        .fold(menu, |menu, (id, en, de, icon, action)| menu.item(layout_context_menu_item(id, pick(is_de, en, de), icon, action, None, false, false)));
     let menu = menu.submenu("arrange-selection", pick(is_de, "Arrange", "Anordnen"), "layers", |menu| {
         let menu = order_selection::ORDERS.iter().fold(menu, |menu, (value, en, de, _)| row(menu, value, pick(is_de, en, de), "layers", "orderSelection", "to")).separator();
         let menu = align_selection::EDGES.iter().fold(menu, |menu, (value, en, de)| row(menu, value, pick(is_de, en, de), "align-left", "alignSelection", "edge")).separator();
@@ -206,6 +206,9 @@ pub(super) fn layout_context_menu_items(
         if let Some(kind) = layout_frame_kind(doc, &selected[0]) {
             menu = layout_add_frame_items(menu.group("create", |group| group), labels, active_page_id, &kind);
         }
+    }
+    if selected.len() == 1 && doc.pages.iter().flat_map(|page| &page.frames).any(|frame| matches!(frame, Frame::Text { id, .. } if *id == selected[0])) {
+        menu = menu.command("toggleBold").command("toggleItalic").command("insertPageNumber").command("insertPageCount");
     }
     menu = menu.command("pickImage").command("copy").command("cut").command("paste");
     menu = layout_arrange_items(menu, is_de);

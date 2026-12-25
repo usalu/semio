@@ -1,0 +1,1442 @@
+{
+ "circularSegments": 256,
+ "tolerance": {
+  "relative": 0.002
+ },
+ "cases": [
+  {
+   "id": "box-box-corner",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "min": [
+     0.3,
+     0.4,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "fuse": {
+    "volume": 15.16,
+    "area": 41.96
+   },
+   "cut": {
+    "volume": 7.16,
+    "area": 23.16
+   },
+   "intersect": {
+    "volume": 0.84,
+    "area": 6.04
+   }
+  },
+  {
+   "id": "box-box-midplane",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "min": [
+     0.5,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "fuse": {
+    "volume": 14,
+    "area": 36
+   },
+   "cut": {
+    "volume": 6,
+    "area": 20
+   },
+   "intersect": {
+    "volume": 2,
+    "area": 12
+   }
+  },
+  {
+   "id": "box-box-touching",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "min": [
+     1,
+     -0.5,
+     0
+    ],
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "fuse": {
+    "volume": 9,
+    "area": 28
+   },
+   "cut": {
+    "volume": 8,
+    "area": 24
+   },
+   "intersect": null
+  },
+  {
+   "id": "box-box-inside",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "min": [
+     -0.5,
+     -0.5,
+     0
+    ],
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "fuse": {
+    "volume": 8,
+    "area": 24
+   },
+   "cut": {
+    "volume": 7,
+    "area": 28
+   },
+   "intersect": {
+    "volume": 1,
+    "area": 6
+   }
+  },
+  {
+   "id": "box-cylinder-corner",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     1,
+     1,
+     0
+    ],
+    "radius": 0.6,
+    "height": 2
+   },
+   "fuse": {
+    "volume": 9.696460033,
+    "area": 28.95132681
+   },
+   "cut": {
+    "volume": 7.434513322,
+    "area": 22.91946891
+   },
+   "intersect": {
+    "volume": 0.5654866776,
+    "area": 4.85044227
+   }
+  },
+  {
+   "id": "box-cylinder-midplane",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     1,
+     0,
+     0
+    ],
+    "radius": 0.6,
+    "height": 1.5
+   },
+   "fuse": {
+    "volume": 8.848230016,
+    "area": 26.15840674
+   },
+   "cut": {
+    "volume": 7.151769984,
+    "area": 25.02743339
+   },
+   "intersect": {
+    "volume": 0.8482300165,
+    "area": 5.758406744
+   }
+  },
+  {
+   "id": "box-cylinder-through",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     0.2,
+     0.1,
+     0
+    ],
+    "radius": 0.5,
+    "height": 3
+   },
+   "fuse": {
+    "volume": 8.785398163,
+    "area": 27.14159265
+   },
+   "cut": {
+    "volume": 6.429203673,
+    "area": 28.71238898
+   },
+   "intersect": {
+    "volume": 1.570796327,
+    "area": 7.853981634
+   }
+  },
+  {
+   "id": "box-cylinder-inside",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.5,
+    "height": 1
+   },
+   "fuse": {
+    "volume": 8,
+    "area": 24
+   },
+   "cut": {
+    "volume": 7.214601837,
+    "area": 27.14159265
+   },
+   "intersect": {
+    "volume": 0.7853981634,
+    "area": 4.71238898
+   }
+  },
+  {
+   "id": "box-cylinder-touching",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     1.5,
+     0,
+     0
+    ],
+    "radius": 0.5,
+    "height": 2
+   },
+   "fuse": {
+    "volume": 9.570796327,
+    "area": 31.85398163
+   },
+   "cut": {
+    "volume": 8,
+    "area": 24
+   },
+   "intersect": null
+  },
+  {
+   "id": "box-cone-midplane",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cone",
+    "base": [
+     1,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 1.5
+   },
+   "fuse": {
+    "volume": 8.502654825,
+    "area": 25.94159265
+   },
+   "cut": {
+    "volume": 7.497345175,
+    "area": 23.93097336
+   },
+   "intersect": {
+    "volume": 0.5026548246,
+    "area": 4.341592654
+   }
+  },
+  {
+   "id": "box-cone-through",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cone",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.7,
+    "height": 3
+   },
+   "fuse": {
+    "volume": 8.057014089,
+    "area": 24.58168649
+   },
+   "cut": {
+    "volume": 6.517633689,
+    "area": 28.31140741
+   },
+   "intersect": {
+    "volume": 1.482366311,
+    "area": 7.732252744
+   }
+  },
+  {
+   "id": "box-cone-inside",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "cone",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.5,
+    "height": 1
+   },
+   "fuse": {
+    "volume": 8,
+    "area": 24
+   },
+   "cut": {
+    "volume": 7.738200612,
+    "area": 24.97080552
+   },
+   "intersect": {
+    "volume": 0.2617993878,
+    "area": 2.541601846
+   }
+  },
+  {
+   "id": "box-sphere-reported",
+   "a": {
+    "kind": "box",
+    "min": [
+     5.720244384437529,
+     -7.342,
+     0
+    ],
+    "size": [
+     0.973,
+     1.634,
+     1.983
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     6.206744384437529,
+     -6.994570226390906,
+     0
+    ],
+    "radius": 1.117215029524361,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 7.741369596,
+    "area": 22.48144836
+   },
+   "cut": {
+    "volume": 1.90021208,
+    "area": 10.92379483
+   },
+   "intersect": {
+    "volume": 1.252523925,
+    "area": 6.722637185
+   }
+  },
+  {
+   "id": "box-sphere-reported-turned",
+   "a": {
+    "kind": "box",
+    "min": [
+     5.720244384437529,
+     -7.342,
+     0
+    ],
+    "size": [
+     0.973,
+     1.634,
+     1.983
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     6.206744384437529,
+     -6.994570226390906,
+     0
+    ],
+    "radius": 1.117215029524361,
+    "turnDegrees": 90
+   },
+   "fuse": {
+    "volume": 7.741369598,
+    "area": 22.48144836
+   },
+   "cut": {
+    "volume": 1.900212082,
+    "area": 10.92379483
+   },
+   "intersect": {
+    "volume": 1.252523921,
+    "area": 6.722637185
+   }
+  },
+  {
+   "id": "box-sphere-face",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     1,
+     0.2,
+     0
+    ],
+    "radius": 0.7,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 9.07756628,
+    "area": 27.0787608
+   },
+   "cut": {
+    "volume": 7.64081124,
+    "area": 24
+   },
+   "intersect": {
+    "volume": 0.3591887601,
+    "area": 3.078760801
+   }
+  },
+  {
+   "id": "box-sphere-seam",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     1,
+     0,
+     0
+    ],
+    "radius": 0.7,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 9.07756628,
+    "area": 27.0787608
+   },
+   "cut": {
+    "volume": 7.64081124,
+    "area": 24
+   },
+   "intersect": {
+    "volume": 0.3591887601,
+    "area": 3.078760801
+   }
+  },
+  {
+   "id": "box-sphere-midheight",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     1,
+     0.1,
+     1
+    ],
+    "radius": 0.6,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 8.452389342,
+    "area": 25.13097336
+   },
+   "cut": {
+    "volume": 7.547610658,
+    "area": 25.13097336
+   },
+   "intersect": {
+    "volume": 0.4523893421,
+    "area": 3.392920066
+   }
+  },
+  {
+   "id": "box-sphere-inside",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     0,
+     0,
+     1
+    ],
+    "radius": 0.5,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 8,
+    "area": 24
+   },
+   "cut": {
+    "volume": 7.476401224,
+    "area": 27.14159265
+   },
+   "intersect": {
+    "volume": 0.5235987756,
+    "area": 3.141592654
+   }
+  },
+  {
+   "id": "box-sphere-dome",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     0.1,
+     0.2,
+     0
+    ],
+    "radius": 0.6,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 8.452389342,
+    "area": 25.13097336
+   },
+   "cut": {
+    "volume": 7.547610658,
+    "area": 25.13097336
+   },
+   "intersect": {
+    "volume": 0.4523893421,
+    "area": 3.392920066
+   }
+  },
+  {
+   "id": "box-torus-ground",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "torus",
+    "centre": [
+     1,
+     0,
+     0
+    ],
+    "major": 0.6,
+    "minor": 0.2
+   },
+   "fuse": {
+    "volume": 8.355305758,
+    "area": 26.67341164
+   },
+   "cut": {
+    "volume": 7.881564747,
+    "area": 24.30470659
+   },
+   "intersect": {
+    "volume": 0.1184352528,
+    "area": 2.063998471
+   }
+  },
+  {
+   "id": "box-torus-inside",
+   "a": {
+    "kind": "box",
+    "min": [
+     -1,
+     -1,
+     0
+    ],
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "b": {
+    "kind": "torus",
+    "centre": [
+     0,
+     0,
+     1
+    ],
+    "major": 0.6,
+    "minor": 0.2
+   },
+   "fuse": {
+    "volume": 8,
+    "area": 24
+   },
+   "cut": {
+    "volume": 7.526258989,
+    "area": 28.73741011
+   },
+   "intersect": {
+    "volume": 0.4737410113,
+    "area": 4.737410113
+   }
+  },
+  {
+   "id": "cylinder-cylinder-offset",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     0.9,
+     0.2,
+     0
+    ],
+    "radius": 0.6,
+    "height": 2
+   },
+   "fuse": {
+    "volume": 5.596496535,
+    "area": 18.48444505
+   },
+   "cut": {
+    "volume": 3.334549824,
+    "area": 13.62448651
+   },
+   "intersect": {
+    "volume": 0.6866887723,
+    "area": 5.391659115
+   }
+  },
+  {
+   "id": "cylinder-cylinder-lower",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     0.9,
+     0,
+     0
+    ],
+    "radius": 0.6,
+    "height": 1.2
+   },
+   "fuse": {
+    "volume": 4.939070685,
+    "area": 17.23726528
+   },
+   "cut": {
+    "volume": 3.581902659,
+    "area": 14.2302788
+   },
+   "intersect": {
+    "volume": 0.439335938,
+    "area": 3.622909937
+   }
+  },
+  {
+   "id": "cylinder-cylinder-coaxial",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.4,
+    "height": 3
+   },
+   "fuse": {
+    "volume": 4.523893421,
+    "area": 16.58760921
+   },
+   "cut": {
+    "volume": 3.015928947,
+    "area": 18.09557368
+   },
+   "intersect": {
+    "volume": 1.005309649,
+    "area": 6.031857895
+   }
+  },
+  {
+   "id": "cylinder-cylinder-inside",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "cylinder",
+    "base": [
+     0.1,
+     0,
+     0
+    ],
+    "radius": 0.3,
+    "height": 1
+   },
+   "fuse": {
+    "volume": 4.021238597,
+    "area": 14.07433509
+   },
+   "cut": {
+    "volume": 3.738495258,
+    "area": 15.95929068
+   },
+   "intersect": {
+    "volume": 0.2827433388,
+    "area": 2.45044227
+   }
+  },
+  {
+   "id": "cylinder-cone-coaxial",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "cone",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1.2,
+    "height": 2
+   },
+   "fuse": {
+    "volume": 4.803146101,
+    "area": 18.12150388
+   },
+   "cut": {
+    "volume": 1.787217154,
+    "area": 12.6206251
+   },
+   "intersect": {
+    "volume": 2.234021443,
+    "area": 9.269592931
+   }
+  },
+  {
+   "id": "cylinder-cone-offset",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "cone",
+    "base": [
+     0.7,
+     0.2,
+     0
+    ],
+    "radius": 0.6,
+    "height": 1.5
+   },
+   "fuse": {
+    "volume": 4.275386527,
+    "area": 15.28811132
+   },
+   "cut": {
+    "volume": 3.70989983,
+    "area": 14.10412347
+   },
+   "intersect": {
+    "volume": 0.3113391741,
+    "area": 2.962436077
+   }
+  },
+  {
+   "id": "cylinder-sphere-coaxial",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 6.568023041,
+    "area": 19.10088333
+   },
+   "cut": {
+    "volume": 2.379232836,
+    "area": 11.56106097
+   },
+   "intersect": {
+    "volume": 1.64200576,
+    "area": 7.539822369
+   }
+  },
+  {
+   "id": "cylinder-sphere-offset",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     0.8,
+     0.1,
+     0
+    ],
+    "radius": 0.6,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 4.735343073,
+    "area": 16.65281679
+   },
+   "cut": {
+    "volume": 3.830565186,
+    "area": 13.93802858
+   },
+   "intersect": {
+    "volume": 0.1906757468,
+    "area": 1.945414431
+   }
+  },
+  {
+   "id": "cylinder-torus-coaxial",
+   "a": {
+    "kind": "cylinder",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "height": 2
+   },
+   "b": {
+    "kind": "torus",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "major": 0.8,
+    "minor": 0.2
+   },
+   "fuse": {
+    "volume": 4.511734769,
+    "area": 17.17811702
+   },
+   "cut": {
+    "volume": 3.880080087,
+    "area": 13.51718879
+   },
+   "intersect": {
+    "volume": 0.1411585096,
+    "area": 3.212764884
+   }
+  },
+  {
+   "id": "cone-cone-offset",
+   "a": {
+    "kind": "cone",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "height": 2
+   },
+   "b": {
+    "kind": "cone",
+    "base": [
+     0.8,
+     0.1,
+     0
+    ],
+    "radius": 0.7,
+    "height": 1.4
+   },
+   "fuse": {
+    "volume": 2.508571896,
+    "area": 12.18172711
+   },
+   "cut": {
+    "volume": 1.790194376,
+    "area": 9.463393228
+   },
+   "intersect": {
+    "volume": 0.3042007267,
+    "area": 2.966219892
+   }
+  },
+  {
+   "id": "cone-sphere-coaxial",
+   "a": {
+    "kind": "cone",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "height": 2
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "radius": 0.8,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 3.166725395,
+    "area": 12.17702668
+   },
+   "cut": {
+    "volume": 1.02206481,
+    "area": 12.17702668
+   },
+   "intersect": {
+    "volume": 1.072330292,
+    "area": 6.031857895
+   }
+  },
+  {
+   "id": "cone-sphere-offset",
+   "a": {
+    "kind": "cone",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "height": 2
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     0.8,
+     0.1,
+     0
+    ],
+    "radius": 0.5,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 2.466599825,
+    "area": 11.5872454
+   },
+   "cut": {
+    "volume": 1.94300102,
+    "area": 9.895364579
+   },
+   "intersect": {
+    "volume": 0.1513944488,
+    "area": 1.72075464
+   }
+  },
+  {
+   "id": "cone-torus-coaxial",
+   "a": {
+    "kind": "cone",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "height": 2
+   },
+   "b": {
+    "kind": "torus",
+    "centre": [
+     0,
+     0,
+     0.5
+    ],
+    "major": 0.7,
+    "minor": 0.2
+   },
+   "fuse": {
+    "volume": 2.320479697,
+    "area": 11.15862594
+   },
+   "cut": {
+    "volume": 1.767781851,
+    "area": 11.07570512
+   },
+   "intersect": {
+    "volume": 0.3266132514,
+    "area": 4.534759905
+   }
+  },
+  {
+   "id": "sphere-sphere-offset",
+   "a": {
+    "kind": "sphere",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "turnDegrees": 0
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     1.1,
+     0.2,
+     0
+    ],
+    "radius": 0.8,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 5.772065251,
+    "area": 16.82907183
+   },
+   "cut": {
+    "volume": 3.627404674,
+    "area": 12.82773736
+   },
+   "intersect": {
+    "volume": 0.5613855221,
+    "area": 3.779775982
+   }
+  },
+  {
+   "id": "sphere-sphere-inside",
+   "a": {
+    "kind": "sphere",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "turnDegrees": 0
+   },
+   "b": {
+    "kind": "sphere",
+    "centre": [
+     0.1,
+     0,
+     0
+    ],
+    "radius": 0.5,
+    "turnDegrees": 0
+   },
+   "fuse": {
+    "volume": 4.188790205,
+    "area": 12.56637061
+   },
+   "cut": {
+    "volume": 3.665191429,
+    "area": 15.70796327
+   },
+   "intersect": {
+    "volume": 0.5235987756,
+    "area": 3.141592654
+   }
+  },
+  {
+   "id": "sphere-torus-coaxial",
+   "a": {
+    "kind": "sphere",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "turnDegrees": 0
+   },
+   "b": {
+    "kind": "torus",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "major": 1,
+    "minor": 0.3
+   },
+   "fuse": {
+    "volume": 5.246062267,
+    "area": 16.44668139
+   },
+   "cut": {
+    "volume": 3.469533475,
+    "area": 13.07506832
+   },
+   "intersect": {
+    "volume": 0.7192567298,
+    "area": 7.963214503
+   }
+  },
+  {
+   "id": "sphere-torus-offset",
+   "a": {
+    "kind": "sphere",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "turnDegrees": 0
+   },
+   "b": {
+    "kind": "torus",
+    "centre": [
+     1.2,
+     0,
+     0
+    ],
+    "major": 0.6,
+    "minor": 0.2
+   },
+   "fuse": {
+    "volume": 4.517037821,
+    "area": 15.61924662
+   },
+   "cut": {
+    "volume": 4.043296618,
+    "area": 13.74013739
+   },
+   "intersect": {
+    "volume": 0.1454953592,
+    "area": 1.684534105
+   }
+  },
+  {
+   "id": "torus-torus-offset",
+   "a": {
+    "kind": "torus",
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "major": 1,
+    "minor": 0.3
+   },
+   "b": {
+    "kind": "torus",
+    "centre": [
+     1.2,
+     0.3,
+     0
+    ],
+    "major": 0.6,
+    "minor": 0.2
+   },
+   "fuse": {
+    "volume": 2.092720141,
+    "area": 14.51940606
+   },
+   "cut": {
+    "volume": 1.618978099,
+    "area": 12.64536999
+   },
+   "intersect": {
+    "volume": 0.157551363,
+    "area": 2.061529334
+   }
+  }
+ ]
+}

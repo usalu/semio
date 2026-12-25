@@ -12,7 +12,7 @@
 
 use crate::editor::forms::terminology::FormsLabels;
 use crate::forms_config::{FormsConfig, ImportPreview, ImportProblem};
-use crate::editor::forms::support::{forms_action, ui_admit, ui_label, ui_value_map, ui_value_text, FORMS_INTERACTION_FIELDS, FORMS_INTERACTION_GRANULARITY_FIELD, FORMS_INTERACTION_GRANULARITY_SECTION, FORMS_PLAY_APP_ID};
+use crate::editor::forms::support::{forms_action, ui_admit, ui_label, ui_value_bool, ui_value_map, ui_value_text, FORMS_INTERACTION_FIELDS, FORMS_INTERACTION_GRANULARITY_FIELD, FORMS_INTERACTION_GRANULARITY_SECTION, FORMS_PLAY_APP_ID};
 use crate::schema::forms_play_step_tree_id;
 use crate::{forms_steps, FormQuestion, FormStep, FormsSnapshot};
 use semio_plugin::{Buildable, HasBase};
@@ -190,6 +190,7 @@ pub fn render(spec: &FormsSnapshot, config: &FormsConfig, labels: &FormsLabels, 
             transfer_row("export-json", labels.export_backup_json.as_str(), "exportSnapshot", Some(("json", true))),
             transfer_row("export-zip", labels.export_backup_zip.as_str(), "exportSnapshot", Some(("zip", true))),
             transfer_row("export-design", labels.export_design.as_str(), "exportSnapshot", Some(("forms", false))),
+            transfer_row("copy-link", labels.copy_link.as_str(), "exportSnapshot", Some(("link", false))),
         ])?)?
         .interaction_domain(FORMS_PLAY_APP_ID, FORMS_INTERACTION_FIELDS)?
         .drop_action(drop_action)

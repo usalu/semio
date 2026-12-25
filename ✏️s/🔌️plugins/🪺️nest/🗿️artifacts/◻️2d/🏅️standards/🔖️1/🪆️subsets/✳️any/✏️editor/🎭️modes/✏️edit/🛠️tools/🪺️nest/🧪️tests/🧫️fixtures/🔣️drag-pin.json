@@ -1,0 +1,41 @@
+{
+  "base": {
+    "parts": [
+      {
+        "id": "panel",
+        "outline": { "start": [0, 0], "segments": [{ "Line": { "to": [40, 0] } }, { "Line": { "to": [40, 20] } }, { "Line": { "to": [0, 20] } }] },
+        "quantity": 3
+      },
+      {
+        "id": "square",
+        "outline": { "start": [0, 0], "segments": [{ "Line": { "to": [30, 0] } }, { "Line": { "to": [30, 30] } }, { "Line": { "to": [0, 30] } }] },
+        "quantity": 1
+      }
+    ],
+    "stock": [{ "id": "sheet", "outline": { "Rectangle": { "width": 120, "height": 60 } }, "holes": [], "zones": [], "quantity": 2, "cost": 0, "remnant": false, "margin": { "left": 0, "right": 0, "top": 0, "bottom": 0 } }],
+    "rules": { "spacing": 0, "kerf": 0, "objective": "MinimiseCount", "partInHole": true, "commonLine": false, "guillotine": false, "startCorner": "BottomLeft", "seed": 7 },
+    "placements": []
+  },
+  "constructed": {
+    "work": 4,
+    "layout": [
+      { "partId": "panel", "copy": 0, "stockId": "sheet", "stockCopy": 0, "pose": { "x": 0, "y": 30, "angle": 0, "mirrored": false }, "pinned": false },
+      { "partId": "panel", "copy": 1, "stockId": "sheet", "stockCopy": 0, "pose": { "x": 30, "y": 0, "angle": 0, "mirrored": false }, "pinned": false },
+      { "partId": "panel", "copy": 2, "stockId": "sheet", "stockCopy": 0, "pose": { "x": 40, "y": 20, "angle": 0, "mirrored": false }, "pinned": false },
+      { "partId": "square", "copy": 0, "stockId": "sheet", "stockCopy": 0, "pose": { "x": 0, "y": 0, "angle": 0, "mirrored": false }, "pinned": false }
+    ]
+  },
+  "events": [
+    { "work": 1 },
+    { "hold": [{ "MovePlacements": { "placements": [{ "partId": "square", "copy": 0, "stockId": "sheet", "stockCopy": 0, "pose": { "x": 10, "y": 5, "angle": 0, "mirrored": false }, "pinned": false }] } }] },
+    { "work": 100 },
+    { "commit": [{ "MovePlacements": { "placements": [{ "partId": "square", "copy": 0, "stockId": "sheet", "stockCopy": 0, "pose": { "x": 60, "y": 10, "angle": 0, "mirrored": false }, "pinned": true }] } }] },
+    { "hold": [] },
+    { "work": 100 }
+  ],
+  "expected": {
+    "pinned": [{ "partId": "square", "copy": 0, "stockId": "sheet", "stockCopy": 0, "pose": { "x": 60, "y": 10, "angle": 0, "mirrored": false }, "pinned": true }],
+    "placed": 4,
+    "unplaced": 0
+  }
+}

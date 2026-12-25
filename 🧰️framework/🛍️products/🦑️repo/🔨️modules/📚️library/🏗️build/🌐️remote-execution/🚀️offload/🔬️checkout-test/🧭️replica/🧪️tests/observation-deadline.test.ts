@@ -27,10 +27,11 @@ test.each(cases)("$name", async row=>{
   }
   expect(options.milliseconds).toBe(millis);
   const controller=new AbortController();
-  void work(controller.signal).catch(()=>{});
+  let finished:{value:T}|undefined;
+  void work(controller.signal).then(value=>{finished={value};},()=>{});
   await new Promise<void>(resolve=>setImmediate(resolve));
   controller.abort();
-  return {kind:"timeout"};
+  return finished?{kind:"done",value:finished.value}:{kind:"timeout"};
  };
  const ports={
   observation,runBoundedOffloadPhaseV1,

@@ -1,0 +1,88 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx	2026-12-25 04:04:50
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx	2026-12-25 04:04:50
+@@ -29,7 +29,7 @@
+     utilityGenerationFor, toolGeneration, effectiveModeLayoutRef, mountedWindowIdsRef, unmountedSkippedWindowBodiesRef,
+     refreshUi, spawnProgram, onAction, noteShellCommand, onActionStable, onIntentStable, onBrowserActorIntent,
+     currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi, selectedSpaceArtifactKinds,
+-    focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement,
++    focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, mobileModeMenuElement,
+     roleSwitcherElement, resolvedCommands, onCommand, toolTabs, dock, mobilePanelTabs, introductionUtilityId,
+     introductionActionWindowSegment, introductionUtilityWindowId, introductionMeasureWindowId, panelActivePaths, shownPanelTabIdsRef, heldPanelBodiesRef
+   } = core;
+@@ -167,12 +167,12 @@
+         {
+           key: "logoAndTitle",
+           className: "shrink",
+-          content: <SharedBorderRow framed={false} className="h-full">{brandCells}{roleSwitcherElement}</SharedBorderRow>,
++          content: <SharedBorderRow framed={false} className="h-full">{brandCells}{mobileModeMenuElement}{roleSwitcherElement}</SharedBorderRow>,
+         },
+         navbarFillItem("navbarTrailingFill"),
+         {
+           key: "mobilePanelToggle",
+-          content: <Toggle id="ui.mobilePanel.toggle" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value })} icon="panel-left" />,
++          content: <Toggle id="ui.mobilePanel.toggle" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value })} icon="panel-left" className="min-h-[2.75rem] min-w-[2.75rem]" />,
+         },
+         ...(navbarTrailingItems ?? []),
+       ];
+@@ -196,6 +196,6 @@
+       },
+       ...(navbarTrailingItems ?? []),
+     ];
+-  }, [brand, navbarTrailingItems, buildPanelSelectionProps, exampleOptions, exampleSelectElement, locks.exampleId, mobile, mobilePanelVisible, modeSwitcherElement, roleSwitcherElement, session, focusedApp, appLabelsOverlay, uiLocale, uiTerminology, hostMode, landingAppId]);
++  }, [brand, navbarTrailingItems, buildPanelSelectionProps, exampleOptions, exampleSelectElement, locks.exampleId, mobile, mobilePanelVisible, modeSwitcherElement, mobileModeMenuElement, roleSwitcherElement, session, focusedApp, appLabelsOverlay, uiLocale, uiTerminology, hostMode, landingAppId]);
+   return { session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, localDocumentOwnerRegistry, world3dWindowViewRegistry, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, shellLayout, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, noteShellCommand, mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx	2026-12-25 04:04:50
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx	2026-12-25 04:04:50
+@@ -5,9 +5,10 @@
+ import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
+ import { programHistoryKeyV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { ButtonGroup, ButtonGroupItem, cn, ariaKeyshortcutsText, type IconName, interactiveActiveFillClass, NavbarExampleSelect } from "@semio-tech/ui-react";
++import { MobileModeMenu } from "../../📱️mobile-mode-menu/🟦️.tsx";
+ import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.ts";
+ import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+-import { buildActiveExampleAction, appOffersRegisteredExamples } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
++import { buildActiveExampleAction, appOffersRegisteredExamples, examplesForLanguageV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import { commandAddressKey, commandCategories, resolveCommands } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+ import { resolveAppLabel, resolveManifestLabel, surfaceRoleGroupText, appModeGroupText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { isMutationKindDefinition } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+@@ -39,7 +40,7 @@
+     const app = focusedApp;
+     const examples = app ? examplesForApp(focusedPluginManifest?.examples ?? [], app) : [];
+     if (!app || !appOffersRegisteredExamples(app, examples.length)) return [];
+-    return examples.map((example) => ({
++    return examplesForLanguageV1(examples, uiLocale).map((example) => ({
+       id: example.id,
+       label: resolveAppLabel(appLabelsOverlay, "example", example.id, resolveManifestLabel(example.label, uiTerminology, uiLocale)),
+       icon: "file" as IconName,
+@@ -122,6 +123,14 @@
+     );
+   }, [session, activeModeId, applyModeChange, appLabelsOverlay, controlKeybindings, uiTerminology, uiLocale]);
+ 
++  /** 📱️ {@link modeSwitcherElement} as one menu, for the phone navbar. */
++  const mobileModeMenuElement = useMemo(() => {
++    if (!session || session.app.modes.length <= 1) return null;
++    const modes = session.app.modes.map((mode) => ({ id: mode.id, iconId: mode.iconId, text: resolveAppLabel(appLabelsOverlay, "mode", mode.id, resolveManifestLabel(mode.label as LocalizedLabel | string, uiTerminology, uiLocale)) }));
++    const stepShortcuts = ariaKeyshortcutsText([controlKeybindings.get(MODE_STEP_CONTROL_IDS.next), controlKeybindings.get(MODE_STEP_CONTROL_IDS.previous)].filter(Boolean).join(","));
++    return <MobileModeMenu key="modes" label={appModeGroupText(uiLocale)} modes={modes} activeModeId={activeModeId} keyshortcuts={stepShortcuts} onModeChange={applyModeChange} />;
++  }, [session, activeModeId, applyModeChange, appLabelsOverlay, controlKeybindings, uiTerminology, uiLocale]);
++
+   /** 👁️✏️ The plugin's editor/viewer pair for the OPEN document's dialect, or `null` when it declares
+    * fewer than two surfaces for it — which is exactly when the role group must not render. */
+   const sessionRoleApps = useMemo((): Readonly<Record<AppRole, AppDefinition>> | null => {
+@@ -155,7 +164,7 @@
+               key={role}
+               id={SURFACE_ROLE_CONTROL_IDS[role]}
+               className={cn(isActive && interactiveActiveFillClass, mobile && "px-0 [&_[data-slot=inline-label]]:hidden")}
+-              style={mobile ? { minInlineSize: 32 } : undefined}
++              style={mobile ? { minInlineSize: "2.75rem" } : undefined}
+               data-state={isActive ? "on" : undefined}
+               data-role={role}
+               data-app-id={isActive ? focusedApp.id : undefined}
+@@ -216,5 +225,5 @@
+   }, [actionPaneStagedArgsByKey, commandStagedArgsByCommandId, extraWindowInstances, loadedPlugins, panel?.spawnedApps, resolvedCommands, selectedSpaceArtifactCreationCatalog?.choiceRevision, session]);
+ 
+   const commandCategoryList = useMemo(() => commandCategories(resolvedCommands), [resolvedCommands, uiLocale]);
+-  return { resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, roleSwitcherElement };
++  return { resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, mobileModeMenuElement, roleSwitcherElement };
+ }

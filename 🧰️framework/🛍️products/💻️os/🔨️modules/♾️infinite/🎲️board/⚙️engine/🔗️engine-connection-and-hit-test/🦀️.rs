@@ -56,13 +56,13 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
         if self.edges.values().any(|e| Some(e.id) != reconnecting && P::endpoint_as_u64(e.source) == source_hid && P::endpoint_as_u64(e.target) == target_hid) {
             return false;
         }
-        if !allow_target_replace && self.edges.values().any(|e| Some(e.id) != reconnecting && P::endpoint_as_u64(e.target) == target_hid) {
+        if !allow_target_replace && !self.shared_inputs && self.edges.values().any(|e| Some(e.id) != reconnecting && P::endpoint_as_u64(e.target) == target_hid) {
             return false;
         }
         if self.enforce_acyclic {
             let src_node = source_handle.node_id;
             let tgt_node = target_handle.node_id;
-            let excluding = reconnecting.or_else(|| if allow_target_replace { self.displaced_incoming_edge(target_hid, reconnecting) } else { None });
+            let excluding = reconnecting.or_else(|| if allow_target_replace && !self.shared_inputs { self.displaced_incoming_edge(target_hid, reconnecting) } else { None });
             if self.would_create_cycle_between_nodes(src_node, tgt_node, excluding) {
                 return false;
             }
@@ -130,7 +130,7 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
             self.next_edge_id += 1;
             id
         });
-        if let Some(old_id) = reconnecting.or_else(|| self.incoming_edge_for_handle(target_hid)) {
+        if let Some(old_id) = reconnecting.or_else(|| if self.shared_inputs { None } else { self.incoming_edge_for_handle(target_hid) }) {
             self.remove_edge(old_id);
         }
         let (Some(src_ep), Some(tgt_ep)) = (P::try_handle_endpoint(source_hid), P::try_handle_endpoint(target_hid)) else {

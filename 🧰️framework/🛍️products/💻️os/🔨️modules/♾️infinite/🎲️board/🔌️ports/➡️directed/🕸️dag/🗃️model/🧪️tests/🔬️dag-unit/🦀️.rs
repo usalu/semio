@@ -70,6 +70,21 @@ fn dag_layout_left_right_orders_depth_on_x() {
 }
 
 #[test]
+fn dag_layout_of_a_loop_keeps_one_column_per_node() {
+    let mut fixture = ab_edge_layout_fixture();
+    fixture.nodes.push(DagNodeSpec { id: "c".into(), ..Default::default() });
+    for (id, source, target) in [("e2", "b", "c"), ("e3", "c", "a")] {
+        fixture.edges.push(DagHostSnapshotEdge { id: id.into(), source: source.into(), target: target.into(), ..Default::default() });
+    }
+    let mut open = fixture.clone();
+    open.edges.pop();
+    dag_layout!(&mut fixture, &DagLayoutOptions::default()).unwrap();
+    dag_layout!(&mut open, &DagLayoutOptions::default()).unwrap();
+    let places = |snapshot: &DagHostSnapshot| snapshot.nodes.iter().map(|node| (node.x, node.y)).collect::<Vec<_>>();
+    assert_eq!(places(&fixture), places(&open));
+}
+
+#[test]
 fn dag_layout_top_bottom_orders_depth_on_y() {
     let mut fixture = ab_edge_layout_fixture();
     let opts = DagLayoutOptions { orientation: DagLayoutOrientation::TopBottom, ..DagLayoutOptions::default() };
@@ -332,7 +347,6 @@ fn computation_node_size_fits_io_labels() {
 
 #[test]
 fn io_node_rect_port_angles_on_edges() {
-    use graph::handle_position_on_rectangle;
     use canvas::Point;
     let inputs = vec![IoPortSpec { id: "a".into(), label: "a".into(), ..Default::default() }, IoPortSpec { id: "b".into(), label: "b".into(), ..Default::default() }];
     let outputs = vec![IoPortSpec { id: "out".into(), label: "out".into(), ..Default::default() }];
@@ -351,7 +365,6 @@ fn io_node_rect_port_angles_on_edges() {
 
 #[test]
 fn computation_port_handle_caps_bulge_outward() {
-    use graph::{NodeShape, handle_exterior_cap_fill_path, handle_outward_at_node_rim, handle_position_on_rectangle};
     use canvas::Point;
     let inputs = vec![IoPortSpec { id: "0".into(), label: "0".into(), ..Default::default() }, IoPortSpec { id: "1".into(), label: "1".into(), ..Default::default() }];
     let outputs = vec![IoPortSpec { id: "out".into(), label: "dictionary".into(), ..Default::default() }];

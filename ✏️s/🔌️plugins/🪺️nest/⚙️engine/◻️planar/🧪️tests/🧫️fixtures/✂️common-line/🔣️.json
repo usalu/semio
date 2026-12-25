@@ -1,0 +1,6 @@
+{"description":"Four squares in a row share three edges under common line cutting.","seed":22,
+"parts":[{"outline":{"rectangle":[10,10]},"quantity":4}],
+"stock":[{"outline":{"rectangle":[100,11]}}],
+"rules":{"commonLine":true,"spacing":2,"objective":"minimise-extent"},
+"expect":{"placed":4,"unplaced":0,"cutLength":130,"sharedLength":30,"pierces":4},
+"checks":[{"name":"touching rows","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":10.0001,"y":0}],"violations":[]}]}

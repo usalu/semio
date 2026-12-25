@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Low-poly modeler",
+    "de": "Low-Poly-Modellierer"
+  },
+  "purpose": {
+    "en": "Model, unwrap and paint low-poly 3D objects right in your browser, and take them along as GLB, OBJ, STL or PLY.",
+    "de": "Low-Poly-Objekte direkt im Browser modellieren, abwickeln und bemalen und als GLB, OBJ, STL oder PLY mitnehmen."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "engines": [
+    "surface"
+  ],
+  "editors": [
+    {
+      "variant": "lowpoly",
+      "name": {
+        "en": "Low-poly",
+        "de": "Low-Poly"
+      },
+      "purpose": {
+        "en": "Build a model from simple solids, shape its faces and paint it.",
+        "de": "Ein Modell aus einfachen Körpern bauen, seine Flächen formen und es bemalen."
+      },
+      "picture": "lowpoly.svg",
+      "example": "house"
+    }
+  ]
+}

@@ -18,14 +18,14 @@ semio_framework_dispatch_macros::dyn_enum_close! {
     }
 }
 
-impl From<VcsArtifactApp<EditorApp<crate::editor::flow::FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>> for FlowApps {
-    fn from(app: VcsArtifactApp<EditorApp<crate::editor::flow::FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>) -> Self {
+impl From<VcsArtifactApp<EditorApp<crate::editor::flow::FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>> for FlowApps {
+    fn from(app: VcsArtifactApp<EditorApp<crate::editor::flow::FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>) -> Self {
         Self::FlowEditor(app.into())
     }
 }
 
-impl From<VcsArtifactApp<ViewerApp<crate::viewer::flow::FlowViewer>, semio_s_artifact_stdio_semio::SemioMembers>> for FlowApps {
-    fn from(app: VcsArtifactApp<ViewerApp<crate::viewer::flow::FlowViewer>, semio_s_artifact_stdio_semio::SemioMembers>) -> Self {
+impl From<VcsArtifactApp<ViewerApp<crate::viewer::flow::FlowViewer>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>> for FlowApps {
+    fn from(app: VcsArtifactApp<ViewerApp<crate::viewer::flow::FlowViewer>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>) -> Self {
         Self::FlowViewer(app.into())
     }
 }

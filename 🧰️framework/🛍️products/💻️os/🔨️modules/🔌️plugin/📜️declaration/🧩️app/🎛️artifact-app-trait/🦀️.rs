@@ -157,7 +157,7 @@ pub trait ArtifactApp: Default + Send + 'static {
     }
     /// 🎯️ Builds a job that honours the in-place retarget hooks (`ToolRunRetargetableJob`); the driver asks
     /// this first and falls back to `build_tool_run_job` on `None`.
-    fn build_retargetable_tool_run_job(_request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config>>>, Fault> {
+    fn build_retargetable_tool_run_job(_request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         Ok(None)
     }
     fn register_window_transient_owners(_registry: &mut WindowTransientOwnerRegistry) -> Result<(), Fault> {
@@ -217,6 +217,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// nothing — an operation's progress never widens the dirty scope its own result declared.
     fn operation_progress_scope() -> UiDirtyScope {
         UiDirtyScope::None
+    }
+    /// 🏁️ The number of completed units at which `tool_id` is done, so the progress caption reads as a percentage; `None` counts units.
+    fn operation_progress_total(_tool_id: &str) -> Option<u64> {
+        None
     }
     /// 📨️ The typed command this app answers a [`HostEvent`] with: the runtime dispatches it to the event's window
     /// through the ordinary typed pipeline, and a command that edits no store is never a history row. `None` (the
@@ -342,7 +346,7 @@ pub trait ArtifactApp: Default + Send + 'static {
 
     /// 🌂️ Supplies exact bounded retirement for a displaced transient root.
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> {
-        None
+        Some(semio_plugin_decl_views::transient_retirement::shared_transient_local_root_retirement_factory::<Self::Transient>())
     }
 
     /// ✔️ Begins the app's retained semantic-validation/replay/store-construction job — framework-owned by
@@ -764,8 +768,8 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// (e.g. puzzle3d's Brush "Placement" picker, which only exists for a hovered/selected vortex).
     /// Default discards `interaction` and falls through to `window_measures`, exactly like
     /// `render_with_request_context` does — see `26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM`.
-    async fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
-        let _ = interaction;
+    async fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &TransientView<'_, Self::Transient>, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
+        let _ = (transient, interaction);
         Self::window_measures(doc, cfg, view_state).await
     }
     /// 🛠️ Keyed by TOOL id (`AppDefinition.tools[].id`), not window instance — a tool's live options

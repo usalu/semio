@@ -1,3 +1,4 @@
+/** 🏁️ Operation-settle laws: a Vitest suite (fake timers with `advanceTimersByTimeAsync`), owned by the React renderer Vitest config. Run it with `repo test-file`; `bun test` cannot run it. */
 import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
 import {backgroundWorkOvertakenV1,createOperationSettleV1} from "../🟦️.ts";

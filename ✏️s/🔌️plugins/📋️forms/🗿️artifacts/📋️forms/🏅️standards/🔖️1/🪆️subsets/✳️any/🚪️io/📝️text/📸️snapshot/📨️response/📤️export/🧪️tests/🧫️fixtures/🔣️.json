@@ -203,6 +203,141 @@
     ]
    ],
    "csv": "﻿responseId,submittedAt,\"Name, full\",Zustimmung ✓,Quantity,Plan (plan),Plan (twin),'-old\r\nresponse-a,2026-09-27T21:49:00.000Z,\"Ada \"\"A\"\"\nLovelace\",false,-3,Pro plan,,\r\nresponse-b,2026-09-27T21:49:00.001Z,'=HYPERLINK(1),,0,,'@SUM(A1),'+41 79\r\n"
+  },
+  {
+   "name": "scores and calculated values",
+   "definition": {
+    "steps": [
+     {
+      "id": "s",
+      "title": "S",
+      "blocks": [
+       {
+        "id": "sum",
+        "label": "1 + 1",
+        "kind": "number",
+        "score": {
+         "points": 2,
+         "correct": 2
+        }
+       },
+       {
+        "id": "total",
+        "label": "Total",
+        "kind": "calculated",
+        "expression": {
+         "kind": "add",
+         "left": {
+          "kind": "var",
+          "name": "sum"
+         },
+         "right": {
+          "kind": "const",
+          "value": -3
+         }
+        }
+       },
+       {
+        "id": "score",
+        "label": "score",
+        "kind": "text"
+       }
+      ]
+     }
+    ]
+   },
+   "responses": [
+    {
+     "id": "r1",
+     "submittedAt": 0,
+     "definitionVersion": "1",
+     "answers": [
+      {
+       "questionId": "sum",
+       "label": "1 + 1",
+       "kind": "number",
+       "value": 2
+      },
+      {
+       "questionId": "total",
+       "label": "Total",
+       "kind": "calculated",
+       "value": -1
+      },
+      {
+       "questionId": "score",
+       "label": "score",
+       "kind": "text",
+       "value": "=x"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "submittedAt": 0,
+     "definitionVersion": "1",
+     "answers": [
+      {
+       "questionId": "sum",
+       "label": "1 + 1",
+       "kind": "number",
+       "value": 5
+      },
+      {
+       "questionId": "total",
+       "label": "Total",
+       "kind": "calculated",
+       "value": 2
+      },
+      {
+       "questionId": "score",
+       "label": "score",
+       "kind": "text",
+       "value": ""
+      }
+     ]
+    }
+   ],
+   "rows": [
+    [
+     "responseId",
+     "submittedAt",
+     "score",
+     "maximumScore",
+     "1 + 1",
+     "Total",
+     "score (score)"
+    ],
+    [
+     "r1",
+     "1970-01-01T00:00:00.000Z",
+     "2",
+     "2",
+     "2",
+     "-1",
+     "'=x"
+    ],
+    [
+     "r2",
+     "1970-01-01T00:00:00.000Z",
+     "0",
+     "2",
+     "5",
+     "2",
+     ""
+    ]
+   ],
+   "csv": "﻿responseId,submittedAt,score,maximumScore,1 + 1,Total,score (score)\r\nr1,1970-01-01T00:00:00.000Z,2,2,2,-1,'=x\r\nr2,1970-01-01T00:00:00.000Z,0,2,5,2,\r\n",
+   "scores": [
+    {
+     "points": 2,
+     "maximum": 2
+    },
+    {
+     "points": 0,
+     "maximum": 2
+    }
+   ]
   }
  ],
  "parts": {

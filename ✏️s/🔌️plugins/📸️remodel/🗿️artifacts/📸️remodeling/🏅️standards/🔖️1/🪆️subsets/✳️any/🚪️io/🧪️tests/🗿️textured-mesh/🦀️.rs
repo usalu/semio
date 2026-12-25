@@ -1,5 +1,5 @@
 //! 🗿️ A generated 200 000-triangle textured surface survives storage, view preparation and GLB export; `gltf` and `png` are the independent readers.
-use super::{mesh_data_to_semio_mesh, semio_mesh_to_mesh_data, SemioMaterial, SemioMeshSnapshot, SemioRgba, SemioTexture, remodeling_mesh_preview, remodeling_view_data, REMODELING_VIEW_TRIANGLES_MAX, scene_mesh_data, seed_remodeling_mesh};
+use super::{mesh_data_to_semio_mesh, semio_mesh_to_mesh_data, SemioMaterial, SemioMeshSnapshot, SemioRgba, SemioTexture, remodeling_mesh_preview, remodeling_view_data, REMODELING_VIEW_TRIANGLES_MAX, REMODELING_VIEW_TEXTURE_EDGE_MAX, scene_mesh_data, seed_remodeling_mesh};
 use semio_plugin::mesh_io::{GlbExporter, MeshExporter};
 use semio_plugin::MeshData;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene;
@@ -96,17 +96,20 @@ fn view_preview_is_bounded_textured_and_keeps_the_surface_extent() {
 #[test]
 fn view_data_shows_only_a_real_mesh_and_frames_it() {
     let mut scene = default_remodeling_scene();
-    let empty = remodeling_view_data(&scene);
+    let empty = remodeling_view_data(&scene, Default::default());
     assert!(empty.mesh_json.is_none() && empty.bounds.is_none(), "the placeholder is never shown");
     let (mesh, _) = textured_grid(&fixture());
     seed_remodeling_mesh(&mut scene, &mesh).expect("store");
-    let view = remodeling_view_data(&scene);
+    let view = remodeling_view_data(&scene, Default::default());
     let data: serde_json::Value = serde_json::from_str(view.mesh_json.as_deref().expect("mesh data")).expect("mesh data is json");
     let triangles = data["indices"].as_array().expect("indices").len() / 3;
     assert!(triangles > 0 && triangles <= REMODELING_VIEW_TRIANGLES_MAX);
     assert_eq!(data["uvs"].as_array().expect("uvs").len() / 2, data["positions"].as_array().expect("positions").len() / 3);
-    assert!(data["paintTextureBase64"].is_string());
-    assert!(view.mesh_json.as_deref().expect("mesh data").len() < 2 * 1024 * 1024);
+    let png = base64_codec::base64_standard_decode(data["paintTextureBase64"].as_str().expect("the display copy keeps its texture").as_bytes()).unwrap();
+    let decoded = png::Decoder::new(std::io::Cursor::new(png)).read_info().unwrap();
+    assert!(decoded.info().width.max(decoded.info().height) <= REMODELING_VIEW_TEXTURE_EDGE_MAX);
+    assert!(data["colors"].as_array().expect("colors").iter().all(|channel| channel.as_f64() == Some(1.0)), "nothing tints the texture");
+    assert!(view.mesh_json.as_deref().expect("mesh data").len() < number(&fixture(), "displayMaximumBytes"));
     let (low, high) = view.bounds.expect("bounds");
     assert!((0..3).all(|axis| low[axis] <= high[axis]));
     assert_ne!(view.revision, empty.revision);

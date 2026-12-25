@@ -158,3 +158,45 @@ fn writes_the_export_check_files() {
         std::fs::write(directory.join(export.filename), bytes).expect("check file");
     }
 }
+
+/// 🐚️ Two solids that touch come back as two solids from the formats that write one merged triangle mesh.
+#[test]
+fn touching_solids_come_back_apart_from_stl_and_ply() {
+    for format in ["stl", "ply"] {
+        let mut kernel = Brep::new();
+        let solids = [kernel.box_prim(1.0, 1.0, 1.0).expect("box"), kernel.box_prim(1.0, 1.0, 1.0).expect("box")];
+        let export = export_solids_as(&mut kernel, &solids, format, "touching").expect(format);
+        let DslValue::String(data) = export.data else { panic!("{format}") };
+        let bytes = if export.encoding.is_some() { base64_codec::base64_standard_decode(&data).expect("base64") } else { data.into_bytes() };
+        let objects = imported(&export.filename, &bytes);
+        assert_eq!(objects.len(), 2, "{format}");
+        for object in &objects {
+            assert_size(object, [1.0, 1.0, 1.0], format);
+        }
+    }
+}
+
+/// 🧱️ The triangles of a box come back as its six faces, an open mesh is refused with the notice that says what to do, and a glTF
+/// export is known as glTF from its head, so it never takes the model-space route.
+#[test]
+fn meshes_import_as_faces_and_open_ones_say_so() {
+    use crate::import_admission::{decode_cad_import_objects, CadImportFormat, CadImportRefusal};
+    let written = |format: &str| {
+        let mut kernel = Brep::new();
+        let solid = kernel.box_prim(2.0, 3.0, 4.0).expect("box");
+        let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), format, "box").expect(format);
+        let DslValue::String(data) = export.data else { panic!("{format}") };
+        let bytes = if export.encoding.is_some() { base64_codec::base64_standard_decode(&data).expect("base64") } else { data.into_bytes() };
+        (export.filename, bytes)
+    };
+    for format in ["stl", "ply"] {
+        let (name, bytes) = written(format);
+        assert_eq!(imported(&name, &bytes)[0].geometry.faces.len(), 6, "{format}");
+    }
+    let open = DslValue::Bytes(b"solid open\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid open\n".to_vec());
+    assert_eq!(decode_cad_import_objects(CadImportFormat::Stl, &open).err().map(|refusal| refusal.code()), Some(CadImportRefusal::OPEN_MESH_CODE));
+    let not_step = DslValue::String("this is not STEP".into());
+    assert_eq!(decode_cad_import_objects(CadImportFormat::Step, &not_step).err().map(|refusal| refusal.code()), Some(CadImportRefusal::UNREADABLE_CODE));
+    let (_, gltf) = written("gltf");
+    assert_eq!(CadImportFormat::sniff(&gltf[..gltf.len().min(crate::import_admission::CAD_IMPORT_SNIFF_BYTES)], gltf.len()), Some(CadImportFormat::Gltf));
+}

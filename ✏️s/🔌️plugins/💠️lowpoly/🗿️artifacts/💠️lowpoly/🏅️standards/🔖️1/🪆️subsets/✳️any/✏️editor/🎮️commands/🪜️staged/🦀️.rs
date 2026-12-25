@@ -3,7 +3,7 @@
 //! without publishing anything, and [`StagedWork::publish`] emits the one edit of the command. Dropping the work cancels it. Every
 //! operation is the one the synchronous handler runs.
 
-use crate::media::{media_fault, scene_mutations};
+use crate::media::{media_fault, parsed_mutations};
 use crate::object::join_objects;
 use crate::mesh_edit::{self, component_selection, decimate, subdivide, target_object};
 use crate::paint::FillSteps;
@@ -12,8 +12,8 @@ use semio_framework_3d::mesh::{HalfedgeMesh, MeshModelingStep, MeshSurfaceJob};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
-use semio_s_artifact_lowpoly_lowpoly_io::exchange::import_file;
-use semio_s_artifact_lowpoly_lowpoly_io::scene::{Scene, SceneError};
+use semio_s_artifact_lowpoly_lowpoly_io::exchange::{read_import, Parsed};
+use semio_s_artifact_lowpoly_lowpoly_io::scene::SceneError;
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
@@ -227,7 +227,7 @@ struct Import {
     replace: bool,
     offset: usize,
     bytes: Vec<u8>,
-    scene: Option<Scene>,
+    scene: Option<Parsed>,
 }
 
 impl Import {
@@ -262,14 +262,14 @@ impl StagedWork for Import {
         } else {
             self.bytes = crate::media::opened_file_bytes(&self.payload)?;
         }
-        self.scene = Some(import_file(&self.name, &self.bytes).map_err(media_fault)?);
+        self.scene = Some(read_import(&self.name, &self.bytes).map_err(media_fault)?);
         Ok(1)
     }
 
     fn publish(self: Box<Self>, doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> StagedEdit {
         let scene = self.scene.ok_or_else(|| LowpolyFaultKind::Internal.fault("lowpoly-staged-published-early"))?;
         let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
-        let mutations = scene_mutations(doc.snapshot, scene, self.replace, seed).map_err(media_fault)?;
+        let (mutations, _) = parsed_mutations(doc.snapshot, scene, self.replace, seed).map_err(media_fault)?;
         Ok(Emit { artifact_mutations: mutations, ..Default::default() })
     }
 }

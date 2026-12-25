@@ -5,7 +5,7 @@ use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::rule_views::{rule_positions, RuleSide, ANY_INPUT, ANY_OUTPUT};
 use crate::standards::v1::subsets::any::schema::model::LayoutPoint;
 use crate::standards::v1::subsets::any::schema::mutations::*;
-use crate::standards::v1::subsets::any::schema::rule::{edge_role_fits, is_identifier, put_keyed, Rule, RuleAssignment, RuleEdge, RuleEndpoint, RuleNode, RulePort, RulePortDirection, RuleRole, RuleStrategy};
+use crate::standards::v1::subsets::any::schema::rule::{edge_role_fits, is_identifier, put_keyed, Rule, RuleAssignment, RuleEdge, RuleEndpoint, RuleNode, RulePort, RulePortDirection, RulePortRole, RuleRole, RuleStrategy};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 
 /// 🧾️ The mutations of one gesture.
@@ -26,13 +26,21 @@ fn place(var: &str, x: f64, y: f64) -> RewriteRuleMutation {
 }
 
 fn node_of(kind: Option<&str>, var: String, role: RuleRole, group: Option<String>, ports: Vec<RulePort>) -> RuleNode {
-    RuleNode { var, kind: kind.filter(|kind| !kind.is_empty()).map(str::to_owned), role, group, ensure: false, ports }
+    RuleNode { var, kind: kind.filter(|kind| !kind.is_empty()).map(str::to_owned), new_kind: None, role, group, ensure: false, ports }
 }
 
-/// ➕️ A preserved node at the drop point.
-pub fn insert_node(rule: &Rule, kind: Option<&str>, x: f64, y: f64) -> Vec<RewriteRuleMutation> {
+/// ✏️ What a drawing on `side` starts as: the left side is found and kept, the right side adds.
+const fn drawn(side: RuleSide) -> RuleRole {
+    match side {
+        RuleSide::Left => RuleRole::Preserve,
+        RuleSide::Right => RuleRole::Create,
+    }
+}
+
+/// ➕️ A node at the drop point, kept when drawn on the left and created when drawn on the right.
+pub fn insert_node(rule: &Rule, side: RuleSide, kind: Option<&str>, x: f64, y: f64) -> Vec<RewriteRuleMutation> {
     let var = fresh_variable(rule, kind.and_then(|kind| kind.get(..1)).unwrap_or("n"));
-    vec![create_rule_node::create_rule_node::<RewriteRuleMutation>(node_of(kind, var.clone(), RuleRole::Preserve, None, Vec::new())), place(&var, x, y)]
+    vec![create_rule_node::create_rule_node::<RewriteRuleMutation>(node_of(kind, var.clone(), drawn(side), None, Vec::new())), place(&var, x, y)]
 }
 
 fn end(node: &str, port: &str) -> RuleEndpoint {
@@ -55,23 +63,27 @@ fn edge_role(source: &RuleNode, target: &RuleNode) -> Result<(RuleRole, Option<S
     }
 }
 
-/// 🔗️ An edge between two ports; its role is `preserve` wherever both ends allow that.
-pub fn connect(rule: &Rule, source: (&str, &str), target: (&str, &str)) -> Gesture {
+/// 🔗️ An edge between two ports. Between kept ends it is kept when drawn on the left and created when drawn on the right.
+pub fn connect(rule: &Rule, side: RuleSide, source: (&str, &str), target: (&str, &str)) -> Gesture {
     let (Some(from), Some(to)) = (rule.node(source.0), rule.node(target.0)) else { return Err(Message::EdgeImpossible) };
-    let (role, group) = edge_role(from, to)?;
-    let edge = RuleEdge { var: fresh_variable(rule, "e"), kind: None, role, group, ensure: false, directed: true, source: end(source.0, source.1), target: end(target.0, target.1) };
+    let (role, group) = match edge_role(from, to)? {
+        (RuleRole::Preserve, group) => (drawn(side), group),
+        fixed => fixed,
+    };
+    let edge = RuleEdge { var: fresh_variable(rule, "e"), kind: None, new_kind: None, role, group, ensure: false, directed: true, source: end(source.0, source.1), target: end(target.0, target.1) };
     Ok(vec![create_rule_edge::create_rule_edge::<RewriteRuleMutation>(edge)])
 }
 
 /// 🌱️ A wire released on empty canvas: the neighbour it asks for and the edge to it.
-pub fn insert_connected(rule: &Rule, origin: (&str, &str), from_output: bool, kind: Option<&str>, x: f64, y: f64) -> Gesture {
+pub fn insert_connected(rule: &Rule, side: RuleSide, origin: (&str, &str), from_output: bool, kind: Option<&str>, x: f64, y: f64) -> Gesture {
     let anchor = rule.node(origin.0).ok_or(Message::EdgeImpossible)?;
     let var = fresh_variable(rule, kind.and_then(|kind| kind.get(..1)).unwrap_or("n"));
-    let neighbour = node_of(kind, var.clone(), anchor.role, anchor.group.clone(), Vec::new());
+    let role = if anchor.role == RuleRole::Preserve { drawn(side) } else { anchor.role };
+    let neighbour = node_of(kind, var.clone(), role, anchor.group.clone(), Vec::new());
     let (role, group) = edge_role(anchor, &neighbour)?;
     let (near, far) = (end(origin.0, origin.1), end(&var, ""));
     let (source, target) = if from_output { (near, far) } else { (far, near) };
-    let edge = RuleEdge { var: fresh_variable(rule, "e"), kind: None, role, group, ensure: false, directed: true, source, target };
+    let edge = RuleEdge { var: fresh_variable(rule, "e"), kind: None, new_kind: None, role, group, ensure: false, directed: true, source, target };
     Ok(vec![create_rule_node::create_rule_node::<RewriteRuleMutation>(neighbour), place(&var, x, y), create_rule_edge::create_rule_edge::<RewriteRuleMutation>(edge)])
 }
 
@@ -232,6 +244,17 @@ pub fn change_kind(rule: &Rule, vars: &[String], kind: &str) -> Vec<RewriteRuleM
     }).collect()
 }
 
+/// 🦋️ Sets or clears the kind preserved nodes and edges have after a step.
+pub fn change_new_kind(rule: &Rule, vars: &[String], kind: &str) -> Vec<RewriteRuleMutation> {
+    let new_kind = (!kind.trim().is_empty()).then(|| kind.trim().to_owned());
+    vars.iter().filter_map(|var| {
+        if let Some(node) = rule.node(var).filter(|node| node.role == RuleRole::Preserve && node.new_kind != new_kind) {
+            return Some(change_rule_node::change_rule_node::<RewriteRuleMutation>(RuleNode { new_kind: new_kind.clone(), ..node.clone() }));
+        }
+        rule.edge(var).filter(|edge| edge.role == RuleRole::Preserve && edge.new_kind != new_kind).map(|edge| change_rule_edge::change_rule_edge::<RewriteRuleMutation>(RuleEdge { new_kind: new_kind.clone(), ..edge.clone() }))
+    }).collect()
+}
+
 /// ⇄️ Switches an edge between directed and either direction.
 pub fn toggle_directed(rule: &Rule, var: &str) -> Gesture {
     let edge = rule.edge(var).ok_or(Message::Unsupported)?;
@@ -255,8 +278,39 @@ pub fn add_port(rule: &Rule, var: &str, id: &str, direction: RulePortDirection) 
         return Err(Message::NameTaken);
     }
     let mut next = node.clone();
-    next.ports.push(RulePort { id: id.to_owned(), kind: None, direction: Some(direction) });
+    next.ports.push(RulePort { id: id.to_owned(), kind: None, direction: Some(direction), ..RulePort::default() });
     Ok(vec![change_rule_node::change_rule_node::<RewriteRuleMutation>(next)])
+}
+
+/// 🎛️ Writes one field of a port: `kind`, `newKind` and `role` (`preserve`, `delete`, `create`) of a preserved node, `any` and
+/// `free` (`true`, `false`) of a matched node. Empty text clears a kind.
+pub fn set_port(rule: &Rule, var: &str, id: &str, field: &str, value: &str) -> Gesture {
+    let node = rule.node(var).ok_or(Message::Unsupported)?;
+    let mut next = node.clone();
+    let port = next.ports.iter_mut().find(|port| port.id == id).ok_or(Message::Unsupported)?;
+    let text = (!value.trim().is_empty()).then(|| value.trim().to_owned());
+    let flag = match value {
+        "true" => Ok(Some(true)),
+        "false" => Ok(None),
+        _ => Err(Message::Unsupported),
+    };
+    let (kept, matched) = (node.role == RuleRole::Preserve, node.role != RuleRole::Create);
+    match field {
+        "kind" => port.kind = text,
+        "newKind" if kept => port.new_kind = text,
+        "role" if kept => {
+            port.role = match value {
+                "preserve" => None,
+                "delete" => Some(RulePortRole::Delete),
+                "create" => Some(RulePortRole::Create),
+                _ => return Err(Message::Unsupported),
+            }
+        }
+        "any" if matched => port.any = flag?,
+        "free" if matched => port.free = flag?,
+        _ => return Err(Message::Unsupported),
+    }
+    Ok((next != *node).then(|| change_rule_node::change_rule_node::<RewriteRuleMutation>(next)).into_iter().collect())
 }
 
 /// 🔌️ Removes a port; edges that used it keep their node.
@@ -291,7 +345,19 @@ pub fn set_condition(rule: &Rule, text: &str) -> Vec<RewriteRuleMutation> {
     if next == rule.condition {
         return Vec::new();
     }
-    vec![edit_condition::edit_condition::<RewriteRuleMutation>(next)]
+    vec![edit_condition::edit_condition::<RewriteRuleMutation>(None, next)]
+}
+
+/// 🛑️ Replaces the condition of a forbidden group of the rule; empty text removes it.
+pub fn set_group_condition(rule: &Rule, group: &str, text: &str) -> Gesture {
+    let next = (!text.trim().is_empty()).then(|| text.trim().to_owned());
+    if next.as_deref() == rule.group_condition(group) {
+        return Ok(Vec::new());
+    }
+    if next.is_some() && !rule.forbidden_groups().contains(group) {
+        return Err(Message::Unsupported);
+    }
+    Ok(vec![edit_condition::edit_condition::<RewriteRuleMutation>(Some(group.to_owned()), next)])
 }
 
 /// ♟️ Replaces the strategy when it differs.

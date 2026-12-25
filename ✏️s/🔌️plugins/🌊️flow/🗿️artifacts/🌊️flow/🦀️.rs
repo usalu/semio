@@ -68,6 +68,36 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "15:s.flow.flow@1/*22:s.stdio.json@rfc8259/*")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.flow.flow.composer.xml")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.xml@1.0/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "15:s.flow.flow@1/*17:s.stdio.xml@1.0/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.flow.flow.composer.csv")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.csv@rfc4180/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "15:s.flow.flow@1/*21:s.stdio.csv@rfc4180/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.flow.flow.composer.xlsx")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.xlsx@ecma-376/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "15:s.flow.flow@1/*23:s.stdio.xlsx@ecma-376/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.flow.flow.composer.svg")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.svg@1.1/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "15:s.flow.flow@1/*17:s.stdio.svg@1.1/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.flow.flow.composer.pdf")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.pdf@1.7/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "15:s.flow.flow@1/*17:s.stdio.pdf@1.7/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.flow.flow.composer.png")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.png@1.2/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "15:s.flow.flow@1/*17:s.stdio.png@1.2/*")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.flow.flow.codec.document")?, ArtifactCapabilityKind::codec())
                 .descriptor(b"s.flow.flow:flow")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::codec(), "s.flow.flow")?)?
@@ -161,12 +191,6 @@ pub mod sqlite {
                                 pub mod semio {
                                     #[path = "."]
                                     pub mod v1 {
-                                    #[path = "."]
-                                    pub mod flow {
-                                        #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
-                                        mod component;
-                                        pub use component::*;
-                                    }
                                     #[path = "."]
                                     pub mod graph {
                                         #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🕸️graph/🦀️.rs"]

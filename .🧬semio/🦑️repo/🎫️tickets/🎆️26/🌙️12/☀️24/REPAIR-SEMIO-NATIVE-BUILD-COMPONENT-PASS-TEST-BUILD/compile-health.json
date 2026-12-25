@@ -3,9 +3,16 @@
  "crate": "semio-native-build-component-pass",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "ok",
+ "status": "broken",
  "revision": "tree-20261224T1200",
- "origin": "g1-m21",
- "atMs": 1798119824898,
- "digest": ""
+ "origin": "g1-m15",
+ "atMs": 1798149607703,
+ "digest": "c8cd376e8421869e",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_native_build_component_pass",
+  "message": "this function takes 4 arguments but 3 arguments were supplied",
+  "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️cargo-pass/🦀️.rs",
+  "line": 68
+ }
 }

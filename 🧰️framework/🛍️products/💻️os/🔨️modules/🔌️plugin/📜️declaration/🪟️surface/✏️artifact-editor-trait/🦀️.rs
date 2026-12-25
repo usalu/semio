@@ -143,7 +143,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Ok(None)
     }
     /// 🎯️ Author-owned retargetable run/revalidate job builder whose runtime owner is `EditorApp<Self>`.
-    fn build_retargetable_tool_run_job(_request: ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config>>>, Fault> {
+    fn build_retargetable_tool_run_job(_request: ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         Ok(None)
     }
     /// ⌨️ The editor's original typing algebra is forwarded by `EditorApp<Self>`; independent deliveries split by default.
@@ -216,6 +216,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// `ArtifactApp::operation_progress_scope` by `EditorApp<Self>`, where the contract lives.
     fn operation_progress_scope() -> UiDirtyScope {
         UiDirtyScope::None
+    }
+    /// 🏁️ The number of completed units at which `tool_id` is done, so the progress caption reads as a percentage; `None` counts units.
+    fn operation_progress_total(_tool_id: &str) -> Option<u64> {
+        None
     }
 
     /// 📨️ This editor's answer to a [`HostEvent`] — forwarded verbatim to `ArtifactApp::host_event` by
@@ -325,7 +329,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
 
     /// 🛌️ Grants bounded displaced-transient-root retirement to this editor adapter.
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> {
-        None
+        Some(semio_plugin_decl_views::transient_retirement::shared_transient_local_root_retirement_factory::<Self::Transient>())
     }
 
     #[expect(clippy::result_large_err, reason = "Unavailable initialization returns the original completed envelope; boxing the refusal would change its retained ownership boundary.")]
@@ -472,6 +476,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn paste_emit(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {
         Self::paste_operations(doc, fragment, placement).map(Emit::mutations)
     }
+    /// 🎯️ The paste emission when what is pasted also depends on the framework interaction selection (an entered group, say); defaults to [`Self::paste_emit`].
+    fn paste_emit_into(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {
+        Self::paste_emit(doc, cfg, fragment, placement)
+    }
     /// ✂️ The cut emission when removal also moves the viewer's config lane; defaults to the document mutations of [`Self::cut_operations`].
     fn cut_emit(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &InteractionView<'_>) -> Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation> {
         Emit::mutations(Self::cut_operations(doc, cfg, interaction))
@@ -571,8 +579,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
         HashMap::new()
     }
     /// 🕹️ See `ArtifactApp::window_measures_with_request_context` — same additive default.
-    fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
-        let _ = interaction;
+    fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &TransientView<'_, Self::Transient>, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
+        let _ = (transient, interaction);
         Self::window_measures(doc, cfg, view_state)
     }
     fn tool_measures(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {

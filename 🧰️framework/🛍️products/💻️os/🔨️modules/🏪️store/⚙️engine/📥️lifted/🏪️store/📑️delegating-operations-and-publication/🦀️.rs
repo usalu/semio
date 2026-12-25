@@ -10,6 +10,9 @@ fn settled_exit(step:Result<semio_framework_value::RetainedCloneStep,RetirementP
 /// 🧾️ A pending poll keeps its owner and reports no progress; a complete poll settles to its step progress.
 fn settled_poll(poll:semio_framework_value::OriginalRetirementPoll)->Result<RetainedCloneProgress,ValueError>{settled_exit(RetirementPollExit::resume(poll))}
 
+/// 📇️ The most mutations a kept history head leaves an opening to replay: one edit may hold a whole import.
+const HISTORY_HEAD_MAXIMUM_LATER_MUTATIONS: usize = 64;
+
 impl<P, Mutation> ArtifactStore<P, Mutation>
 where
     P: semio_os_spr::StoreState,
@@ -496,7 +499,7 @@ where
     }
 
     /// 📇️ The head the next save carries. A new one, whose cost grows with the document, is made after a transition, once
-    /// more than [`HISTORY_HEAD_MAXIMUM_LATER_EDITS`] edits followed the last one or when it cannot simply be followed;
+    /// more than [`HISTORY_HEAD_MAXIMUM_LATER_EDITS`] edits or [`HISTORY_HEAD_MAXIMUM_LATER_MUTATIONS`] mutations followed the last one or when it cannot simply be followed;
     /// otherwise the last one is kept and an opening replays the edits after it. None exists with an open transaction, a pending re-projection, a
     /// supersession, whose rebased inverses only a replay derives, or a checked-out checkpoint, where only a fold says which edits show.
     fn history_head_seal(&self) -> Option<semio_os_store_text_io::text_format::HistoryHeadSeal> where P: ArtifactPack {
@@ -515,6 +518,7 @@ where
                 && head.position_key == position_key
                 && head.edits <= edits
                 && edits - head.edits <= HISTORY_HEAD_MAXIMUM_LATER_EDITS
+                && envelope.vcs.edits.iter().skip(head.edits).map(|edit| edit.forwards.len()).sum::<usize>() <= HISTORY_HEAD_MAXIMUM_LATER_MUTATIONS
                 && head.last_edit.as_deref() == head.edits.checked_sub(1).and_then(|last| envelope.vcs.edits.iter().nth(last)).map(|edit| edit.id.as_str())
         });
         if !reusable {

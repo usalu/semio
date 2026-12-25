@@ -239,13 +239,18 @@ const DWG_TYPE_SEQEND: u16 = 6;
 const DWG_TYPE_VERTEX3D: u16 = 11;
 const DWG_TYPE_VERTEX_PFACE: u16 = 13;
 const DWG_TYPE_VERTEX_PFACE_FACE: u16 = 14;
-/// 🗂️ The object-stream layouts the drawing reader distinguishes: R2004 (AC1018) frames carry a BS
+#[path = "➕️extended/🦀️.rs"]
+pub mod extended;
+
+/// 🗂️ The object-stream layouts the drawing reader distinguishes: R2000 (AC1015) frames entities like
+/// R2004 but links previous and next entities and encodes colours as a bare index; R2004 (AC1018) frames carry a BS
 /// type and an RL data size and keep strings inline; R2007 (AC1021) keeps the RL size but moves
 /// strings into a trailing string stream; R2010 (AC1024) replaces the RL size by a handle-stream
 /// size in the frame prefix and a bit-pair object type; R2013+ (AC1027, AC1032) add the
 /// `has_ds_data` bit to every object's common data. ODA §20.1–§20.4.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum DwgObjectLayout {
+    R2000,
     R2004,
     R2007,
     R2010,
@@ -254,20 +259,23 @@ pub enum DwgObjectLayout {
 impl DwgObjectLayout {
     pub fn of(version: &str) -> Result<Self, String> {
         match version {
+            "AC1015" => Ok(Self::R2000),
             "AC1018" => Ok(Self::R2004),
             "AC1021" => Ok(Self::R2007),
             "AC1024" => Ok(Self::R2010),
             "AC1027" | "AC1032" => Ok(Self::R2013),
-            other => Err(format!("unsupported DWG version {other:?}: this codec reads AC1018, AC1021, AC1024, AC1027 and AC1032")),
+            other => Err(format!("unsupported DWG version {other:?}: this codec reads AC1015, AC1018, AC1021, AC1024, AC1027 and AC1032")),
         }
     }
 }
 /// 📦️ One object record opened out of AcDbObjects: its data stream positioned after the identity
 /// handle, its string stream (R2007+), its handle stream, and the bit where its main data ends.
 pub struct DwgObjectRecordFrame<'a> {
-    layout: DwgObjectLayout,
-    handle: u64,
+    pub layout: DwgObjectLayout,
+    pub handle: u64,
     pub type_code: u16,
+    /// 🔤️ The drawing's code page, which decodes the inline strings before AC1021.
+    pub code_page: u16,
     pub data: DwgBitReader<'a>,
     strings: Option<DwgBitReader<'a>>,
     pub handles: DwgBitReader<'a>,
@@ -377,14 +385,14 @@ impl<'a> DwgObjectRecordFrame<'a> {
             (None, handle_start)
         };
         let handles = DwgBitReader::at_bit(payload, handle_start).map_err(|error| format!("object {handle:#x} handle stream: {error}"))?;
-        Ok(Self { layout, handle, type_code, data, strings, handles, main_end_bit, end_bit })
+        Ok(Self { layout, handle, type_code, code_page: 30, data, strings, handles, main_end_bit, end_bit })
     }
 
     /// 📝️ A text field: UTF-16 from the string stream (R2007+) or a code-page string inline (R2004).
     fn text(&mut self) -> Result<String, String> {
         match self.strings.as_mut() {
             Some(strings) => strings.read_tu(),
-            None => self.data.read_tv(),
+            None => self.data.read_text(self.code_page),
         }
     }
 
@@ -454,7 +462,16 @@ pub fn begin_entity_body(frame: &mut DwgObjectRecordFrame<'_>, skip_graphic: boo
         DWG_TYPE_VERTEX_PFACE => "VERTEX_PFACE",
         DWG_TYPE_VERTEX_PFACE_FACE => "VERTEX_PFACE_FACE",
         DWG_TYPE_SEQEND => "SEQEND",
-        _ => return Ok(None),
+        other => match extended::extended_entity_name(other) {
+            Some(name) => {
+                let context = |error: String| format!("{name} {:#x}: {error}", frame.handle);
+                let decoded = decode_entity_common(&mut frame.data, frame.layout, skip_graphic).map_err(context)?;
+                let handle = frame.handle;
+                let (body, relations) = extended::decode_extended_entity(frame, decoded, name).map_err(|error| format!("{name} {handle:#x}: {error}"))?;
+                return Ok(Some(DwgEntityRecordRead { body, relations, links: None }));
+            }
+            None => return Ok(None),
+        },
     };
     let handle = frame.handle;
     let context = |error: String| format!("{class_name} {handle:#x}: {error}");
@@ -595,7 +612,7 @@ pub fn begin_entity_body(frame: &mut DwgObjectRecordFrame<'_>, skip_graphic: boo
                     return Err(context(format!("{name} count {count} differs from {vertex_count} vertices")));
                 }
             }
-            let mut points = Vec::with_capacity(vertex_count);
+            let mut points = Vec::with_capacity(vertex_count.min(4096));
             points.push(data.read_2rd()?);
             while points.len() < vertex_count {
                 let previous: [f64; 2] = points[points.len() - 1];
@@ -627,13 +644,13 @@ pub fn begin_entity_body(frame: &mut DwgObjectRecordFrame<'_>, skip_graphic: boo
         DWG_TYPE_POLYLINE3D => {
             let curve_type = data.read_rc()?;
             let flags = data.read_rc()?;
-            owned_count = data.read_bl()? as usize;
+            owned_count = if frame.layout == DwgObjectLayout::R2000 { 0 } else { data.read_bl()? as usize };
             DwgEntityBody::Polyline3d(DwgPolyline3dEntity { common: DwgEntityCommon::default(), curve_type, flags, vertex_handles: Vec::new(), sequence_end_handle: 0 })
         }
         DWG_TYPE_POLYLINE_PFACE => {
             let vertex_count = data.read_bs()?;
             let face_count = data.read_bs()?;
-            owned_count = data.read_bl()? as usize;
+            owned_count = if frame.layout == DwgObjectLayout::R2000 { 0 } else { data.read_bl()? as usize };
             DwgEntityBody::PolyfaceMesh(DwgPolyfaceMeshEntity { common: DwgEntityCommon::default(), vertex_count, face_count, vertex_handles: Vec::new(), sequence_end_handle: 0 })
         }
         DWG_TYPE_VERTEX3D | DWG_TYPE_VERTEX_PFACE => DwgEntityBody::Vertex(DwgVertexEntity { common: DwgEntityCommon::default(), flags: data.read_rc()?, point: data.read_3bd()?.to_vec() }),
@@ -648,7 +665,12 @@ pub fn begin_entity_body(frame: &mut DwgObjectRecordFrame<'_>, skip_graphic: boo
         _ => {}
     }
     *body.common_mut() = decoded.logical;
-    let links = if matches!(body, DwgEntityBody::Polyline3d(_) | DwgEntityBody::PolyfaceMesh(_)) {
+    if frame.layout == DwgObjectLayout::R2000 && matches!(body, DwgEntityBody::Polyline3d(_) | DwgEntityBody::PolyfaceMesh(_)) {
+        for _ in 0..3 {
+            read_object_handle(&mut frame.handles, handle).map_err(context)?;
+        }
+    }
+    let links = if frame.layout != DwgObjectLayout::R2000 && matches!(body, DwgEntityBody::Polyline3d(_) | DwgEntityBody::PolyfaceMesh(_)) {
         Some(DwgOwnedVertexHandles::new(handle, owned_count, frame.handles.bit_position()).map_err(context)?)
     } else { None };
     Ok(Some(DwgEntityRecordRead { body, relations, links }))
@@ -713,7 +735,9 @@ impl DwgEntityRecordRead {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_layer_projection(frame: &mut DwgObjectRecordFrame<'_>) -> Result<DwgLayer, String> {
     frame.data.read_bl()?;
-    frame.data.read_b()?;
+    if frame.layout >= DwgObjectLayout::R2004 {
+        frame.data.read_b()?;
+    }
     if frame.layout >= DwgObjectLayout::R2013 {
         frame.data.read_b()?;
     }
@@ -723,7 +747,7 @@ pub fn decode_layer_projection(frame: &mut DwgObjectRecordFrame<'_>) -> Result<D
     frame.data.read_b()?;
     frame.data.read_bs()?;
     let index = frame.data.read_bs()?;
-    let rgb = frame.data.read_bl()?;
+    let rgb = if frame.layout >= DwgObjectLayout::R2004 { frame.data.read_bl()? } else { 0 };
     let color = if rgb >> 24 == 0xc3 { (rgb & 0xff) as u8 } else { (index & 0xff) as u8 };
     Ok(DwgLayer { name, color })
 }
@@ -789,6 +813,7 @@ pub struct DwgDecodedEntityCommon {
     pub logical: semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityCommon,
     pub reactor_count: usize,
     pub extension_dictionary_missing: bool,
+    pub sibling_links: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn entity_mode(value: u8) -> semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityMode {
@@ -810,12 +835,9 @@ fn entity_reference_mode(value: u8) -> semio_s_artifact_stdio_dwg_snapshot_objec
         _ => DwgEntityReferenceMode::Explicit,
     }
 }
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn decode_r2010_entity_common_main(data: &mut DwgBitReader<'_>) -> Result<DwgDecodedEntityCommon, String> {
-    if data.read_b()? {
-        return Err("R2010 entity graphic requires a typed semantic graphic model".into());
-    }
-    decode_entity_common_fields(data, DwgObjectLayout::R2010)
+/// 🧬️ The common entity data of a record whose graphic the caller does not keep, for `layout`.
+pub fn decode_entity_common_main(data: &mut DwgBitReader<'_>, layout: DwgObjectLayout) -> Result<DwgDecodedEntityCommon, String> {
+    decode_entity_common(data, layout, true)
 }
 /// 🧬️ Every common-entity field AFTER the graphic-present bit, in ODA R2010 order. The one and only
 /// reading of that layout in this codec: `decode_r2010_entity_common_main` reaches it after refusing
@@ -826,17 +848,18 @@ pub fn decode_r2010_entity_common_main(data: &mut DwgBitReader<'_>) -> Result<Dw
 /// visual-style presence bits after `shadow_flags` — each one gating a handle in the handle stream.
 /// Off by those two bits, every subsequent field of a real AutoCAD entity decodes as noise.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_entity_common_fields(data: &mut DwgBitReader<'_>, layout: DwgObjectLayout) -> Result<DwgDecodedEntityCommon, String> {
+pub fn decode_entity_common_fields(data: &mut DwgBitReader<'_>, layout: DwgObjectLayout) -> Result<DwgDecodedEntityCommon, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityColor;
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityColorKind;
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityCommon;
     let mode = data.read_bb()?;
     let reactor_count = data.read_bl()? as usize;
-    let extension_dictionary_missing = data.read_b()?;
+    let extension_dictionary_missing = layout >= DwgObjectLayout::R2004 && data.read_b()?;
     if layout >= DwgObjectLayout::R2013 {
         data.read_b()?;
     }
-    let encoded_color = data.read_bs()?;
+    let sibling_links = layout == DwgObjectLayout::R2000 && !data.read_b()?;
+    let encoded_color = if layout == DwgObjectLayout::R2000 { data.read_bs()? & 0x01ff } else { data.read_bs()? };
     let transparency = if encoded_color & 0x2000 != 0 { Some(data.read_bl()?) } else { None };
     let mut rgb = 0;
     if encoded_color & 0x4000 == 0 && encoded_color & 0x8000 != 0 {
@@ -858,7 +881,7 @@ fn decode_entity_common_fields(data: &mut DwgBitReader<'_>, layout: DwgObjectLay
         transparency,
         name: None,
         book_name: None,
-        color_handle: None,
+        color_handle: (encoded_color & 0x4000 != 0).then_some(0),
     };
     let linetype_scale = data.read_bd()?;
     let linetype = entity_reference_mode(data.read_bb()?);
@@ -885,22 +908,26 @@ fn decode_entity_common_fields(data: &mut DwgBitReader<'_>, layout: DwgObjectLay
         },
         reactor_count,
         extension_dictionary_missing,
+        sibling_links,
     })
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_r2010_entity_common_handles(decoded: &mut DwgDecodedEntityCommon, handles: &mut DwgBitReader<'_>, base: u64) -> Result<DwgObjectRelations, String> {
-    use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityColorKind;
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityMode;
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityReferenceMode;
-    if decoded.logical.color.kind == DwgEntityColorKind::TrueColor && decoded.logical.color.rgb == 0 {
-        decoded.logical.color.color_handle = read_object_handle(handles, base)?;
+    if decoded.logical.color.color_handle.is_some() {
+        decoded.logical.color.color_handle = Some(read_object_handle(handles, base)?.unwrap_or_default());
     }
     let owner = if decoded.logical.mode == DwgEntityMode::ExplicitOwner { read_object_handle(handles, base)? } else { None };
-    let mut reactors = Vec::with_capacity(decoded.reactor_count);
-    for index in 0..decoded.reactor_count {
-        reactors.push(read_object_handle(handles, base)?.ok_or_else(|| format!("entity reactor {index} is null"))?);
+    let mut reactors = Vec::with_capacity(decoded.reactor_count.min(4096));
+    for _ in 0..decoded.reactor_count {
+        reactors.push(read_object_handle(handles, base)?.unwrap_or_default());
     }
     let extension_dictionary = if decoded.extension_dictionary_missing { None } else { read_object_handle(handles, base)? };
+    if decoded.sibling_links {
+        read_object_handle(handles, base)?;
+        read_object_handle(handles, base)?;
+    }
     decoded.logical.layer_handle = read_object_handle(handles, base)?.ok_or("entity layer handle is null")?;
     if decoded.logical.linetype == DwgEntityReferenceMode::Explicit {
         decoded.logical.linetype_handle = read_object_handle(handles, base)?;
@@ -931,11 +958,7 @@ pub fn validate_entity_terminal_fill(reader: &mut DwgBitReader<'_>, end_bit: usi
     if terminal_bits > 7 {
         return Err(format!("{class_name} {handle:#x} has {terminal_bits} trailing handle bits"));
     }
-    for _ in 0..terminal_bits {
-        if !reader.read_b()? {
-            return Err(format!("{class_name} {handle:#x} terminal handle fill contains zero"));
-        }
-    }
+    reader.skip_bits(terminal_bits)?;
     Ok(())
 }
 //#endregion DwgRead

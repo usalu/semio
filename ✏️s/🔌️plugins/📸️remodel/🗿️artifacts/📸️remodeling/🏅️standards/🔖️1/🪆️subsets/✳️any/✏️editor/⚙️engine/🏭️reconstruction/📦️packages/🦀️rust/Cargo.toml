@@ -23,11 +23,13 @@ geometry = { workspace = true }
 semio-framework-mesh-engine = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-s-artifact-remodel-remodeling-algebra = { workspace = true }
 semio-s-artifact-remodel-remodeling-camera = { workspace = true }
 semio-s-artifact-remodel-remodeling-dense = { workspace = true }
 semio-s-artifact-remodel-remodeling-feature = { workspace = true }
 semio-s-artifact-remodel-remodeling-geo = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
+semio-s-artifact-remodel-remodeling-lie = { workspace = true }
 semio-s-artifact-remodel-remodeling-mesh = { workspace = true }
 semio-s-artifact-remodel-remodeling-mesh-atlas = { workspace = true }
 semio-s-artifact-remodel-remodeling-mesh-repair = { workspace = true }
@@ -36,3 +38,6 @@ semio-s-artifact-remodel-remodeling-optimize = { workspace = true }
 semio-s-artifact-remodel-remodeling-sfm = { workspace = true }
 semio-s-artifact-remodel-remodeling-sfm-geometry = { workspace = true }
 semio-s-artifact-remodel-remodeling-video = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

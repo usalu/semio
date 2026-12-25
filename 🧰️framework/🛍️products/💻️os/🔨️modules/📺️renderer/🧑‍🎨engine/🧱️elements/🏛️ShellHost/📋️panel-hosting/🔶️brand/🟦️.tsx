@@ -1,10 +1,11 @@
 /** 🔶️ The brand phase of usePanelHosting. */
-import { useInitialExampleReadiness } from "../../../🐚️Shell/🎬️initial-example/🟦️.ts";
+import { useAfterInitialExampleV1, useInitialExampleReadiness } from "../../../🐚️Shell/🎬️initial-example/🟦️.ts";
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
 import { SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
 import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
 import { resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { localFolderBootRestoresV1, readLocalFolderBindingsV1 } from "../../📎️local-folders/🟦️.tsx";
+import { readShownExampleV1, writeShownExampleV1 } from "../../🖼️shown-example/🟦️.ts";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { duePanelBodiesV1, shownPanelTabIdsV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
@@ -27,9 +28,9 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     builtNodeStoreCacheRef, builtNodeStoreFor, browserActorUiVersion, panel, activeSpawnedEntry, activeSpawnedApp,
     focusedProgram, focusedApp, focusedSpawnedId, focusedToolMeasuresByToolId, timeTravelIndicator, registerRevision,
     utilityGenerationFor, toolGeneration, effectiveModeLayoutRef, mountedWindowIdsRef, unmountedSkippedWindowBodiesRef,
-    refreshUi, spawnProgram, onAction, noteShellCommand, onActionStable, onIntentStable, onBrowserActorIntent,
+    refreshUi, spawnProgram, autoAttachLocalFolder, onAction, noteShellCommand, onActionStable, onIntentStable, onBrowserActorIntent,
     currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi, selectedSpaceArtifactKinds,
-    focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement,
+    focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, mobileModeMenuElement,
     roleSwitcherElement, resolvedCommands, onCommand, toolTabs, dock, mobilePanelTabs, introductionUtilityId,
     introductionActionWindowSegment, introductionUtilityWindowId, introductionMeasureWindowId, panelActivePaths, shownPanelTabIdsRef, heldPanelBodiesRef
   } = core;
@@ -78,7 +79,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     if (!session || !focusedPluginManifest || !focusedApp || !focusedProgram) return;
     if (exampleOptions.length === 0) return Promise.resolve();
     if (!locks.exampleId && localFolderBootRestoresV1(localDataDir, readLocalFolderBindingsV1(scope.storage), { pluginId: session.pluginId, appId: session.app.id })) {
-      dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: "" });
+      dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: readShownExampleV1(scope.storage, session.pluginId, session.app.id, exampleOptions) });
       return Promise.resolve();
     }
     const exampleId = resolveBootExampleId(activeExampleId,exampleOptions,defaults.exampleId);
@@ -86,6 +87,11 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
   },[session,focusedPluginManifest,focusedApp,focusedProgram,exampleOptions,activeExampleId,defaults.exampleId,dispatchActiveExample,locks.exampleId,localDataDir,scope.storage,dispatch]),useCallback(async () => {
     if (session) await refreshUi(session,{ kind: "full" });
   },[session,refreshUi]));
+
+  useAfterInitialExampleV1(initialExampleReady, autoAttachLocalFolder);
+  useEffect(() => {
+    if (session && initialExampleReady && !hostMode) writeShownExampleV1(scope.storage, session.pluginId, session.app.id, activeExampleId);
+  }, [activeExampleId, initialExampleReady, hostMode, session?.pluginId, session?.app.id, scope.storage]);
 
   const exampleLoadingProgram = session && !initialExampleReady ? `${session.pluginId}:${session.instanceId}` : null;
   useEffect(() => core.setExampleLoadingProgram(exampleLoadingProgram), [exampleLoadingProgram]);
@@ -159,12 +165,12 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
         {
           key: "logoAndTitle",
           className: "shrink",
-          content: <SharedBorderRow framed={false} className="h-full">{brandCells}{roleSwitcherElement}</SharedBorderRow>,
+          content: <SharedBorderRow framed={false} className="h-full">{brandCells}{mobileModeMenuElement}{roleSwitcherElement}</SharedBorderRow>,
         },
         navbarFillItem("navbarTrailingFill"),
         {
           key: "mobilePanelToggle",
-          content: <Toggle id="ui.mobilePanel.toggle" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value })} icon="panel-left" />,
+          content: <Toggle id="ui.mobilePanel.toggle" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value })} icon="panel-left" className="min-h-[2.75rem] min-w-[2.75rem]" />,
         },
         ...(navbarTrailingItems ?? []),
       ];
@@ -188,6 +194,6 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       },
       ...(navbarTrailingItems ?? []),
     ];
-  }, [brand, navbarTrailingItems, buildPanelSelectionProps, exampleOptions, exampleSelectElement, locks.exampleId, mobile, mobilePanelVisible, modeSwitcherElement, roleSwitcherElement, session, focusedApp, appLabelsOverlay, uiLocale, uiTerminology, hostMode, landingAppId]);
+  }, [brand, navbarTrailingItems, buildPanelSelectionProps, exampleOptions, exampleSelectElement, locks.exampleId, mobile, mobilePanelVisible, modeSwitcherElement, mobileModeMenuElement, roleSwitcherElement, session, focusedApp, appLabelsOverlay, uiLocale, uiTerminology, hostMode, landingAppId]);
   return { session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, localDocumentOwnerRegistry, world3dWindowViewRegistry, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, shellLayout, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, noteShellCommand, mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems };
 }

@@ -21,7 +21,7 @@ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Preview, Shap
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_tests_5::render::world::{content_entry, meshes_json, overview_orbit, world_bounds, SolidCache};
-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::ElementSolid;
+use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{placement_of, ElementSolid};
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::ViewPhase;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -98,10 +98,18 @@ pub fn shows<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimWorldWindow
     let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
     let levels = levels_of(snapshot);
     move |id| {
+        let storey = element_storey(snapshot, id).unwrap_or_default();
         !snapshot.grids.contains_key(id)
             && !snapshot.spaces.contains_key(id)
-            && admits(snapshot, id, element_storey(snapshot, id).as_deref().unwrap_or_default(), config, &shown)
-            && element_extent(snapshot, &levels, id).zip(element_heights(snapshot, &levels, id)).is_none_or(|([x0, y0, x1, y1], (base, top))| meets_box(config, [x0, y0, base], [x1, y1, top]))
+            && admits(snapshot, id, &storey, config, &shown)
+            && element_extent(snapshot, &levels, id).zip(element_heights(snapshot, &levels, id)).is_none_or(|([x0, y0, x1, y1], (base, top))| {
+                let placement = placement_of(snapshot, &storey, levels.get(&storey));
+                let (sin, cos) = placement.rotation.sin_cos();
+                let corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(|[x, y]| [placement.x + cos * x - sin * y, placement.y + sin * x + cos * y]);
+                let low = corners.iter().fold([f64::INFINITY; 2], |low, at| [low[0].min(at[0]), low[1].min(at[1])]);
+                let high = corners.iter().fold([f64::NEG_INFINITY; 2], |high, at| [high[0].max(at[0]), high[1].max(at[1])]);
+                meets_box(config, [low[0], low[1], placement.z + base], [high[0], high[1], placement.z + top])
+            })
     }
 }
 
@@ -111,6 +119,30 @@ pub fn visible_solids<'a>(snapshot: &ModelSnapshot, inference: &'a ModelInferenc
     inference.element_solids.iter().filter(|(id, solid)| visible(snapshot, id, solid, config, &shown)).collect()
 }
 //#endregion 🔖️Visibility
+
+//#region 🔖️Placement
+/// 🧭️ The world point `at` in the plan coordinates of the building of `storey`, its height above the datum of the storey's `level`: what a 3D window's ray hits and camera are to the tools.
+pub fn to_plan(snapshot: &ModelSnapshot, storey: &str, level: Option<&semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel>, at: [f64; 3]) -> [f64; 3] {
+    let placement = placement_of(snapshot, storey, level);
+    let (sin, cos) = placement.rotation.sin_cos();
+    let (x, y) = (at[0] - placement.x, at[1] - placement.y);
+    [cos * x + sin * y, cos * y - sin * x, at[2] - placement.z]
+}
+
+/// 🌐️ The point `at` of the building of `storey`, in its plan coordinates and above the datum of its `level`, in the world: the inverse of [`to_plan`].
+pub fn to_world(snapshot: &ModelSnapshot, storey: &str, level: Option<&semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel>, at: [f64; 3]) -> [f64; 3] {
+    let placement = placement_of(snapshot, storey, level);
+    let (sin, cos) = placement.rotation.sin_cos();
+    [placement.x + cos * at[0] - sin * at[1], placement.y + sin * at[0] + cos * at[1], placement.z + at[2]]
+}
+
+/// 🫳️ The plane the host casts its rays on: the floor of the storey the window draws on, where the building stands.
+pub fn working_plane(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig) -> semio_plugin::World3dWorkingPlane {
+    let storey = world_storey(snapshot, &config.isolated_storey);
+    let level = inference.storey_levels.get(&storey);
+    semio_plugin::World3dWorkingPlane::horizontal(to_world(snapshot, &storey, level, [0.0, 0.0, level.map_or(0.0, |level| level.elevation)])[2])
+}
+//#endregion 🔖️Placement
 
 //#region 🔖️Scene
 fn array(values: &[f64]) -> DslValue {
@@ -176,13 +208,15 @@ fn point_entry(at: [f64; 3]) -> DslValue {
 /// marker a point cross, all at the floor of the storey the gesture draws on. Labels have no 3D form and stay in the plan.
 pub fn preview_items(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, preview: &Preview) -> Vec<DslValue> {
     let storey = world_storey(snapshot, &config.isolated_storey);
-    let z = inference.storey_levels.get(&storey).map_or(0.0, |level| level.elevation) + PREVIEW_LIFT;
-    let lift = |at: [f64; 2]| [at[0], at[1], z];
+    let level = inference.storey_levels.get(&storey);
+    let z = level.map_or(0.0, |level| level.elevation) + PREVIEW_LIFT;
+    let world = |at: [f64; 2], z: f64| to_world(snapshot, &storey, level, [at[0], at[1], z]);
+    let lift = |at: [f64; 2]| world(at, z);
     let mut items = Vec::new();
     for mark in &preview.marks {
         let corners = mark.corners();
         match mark.shape {
-            Shape::Path if !corners.is_empty() && mark.heights.len() == corners.len() => items.extend(corners.windows(2).zip(mark.heights.windows(2)).map(|(pair, heights)| segment_entry([pair[0][0], pair[0][1], heights[0]], [pair[1][0], pair[1][1], heights[1]]))),
+            Shape::Path if !corners.is_empty() && mark.heights.len() == corners.len() => items.extend(corners.windows(2).zip(mark.heights.windows(2)).map(|(pair, heights)| segment_entry(world(pair[0], heights[0]), world(pair[1], heights[1])))),
             Shape::Path => {
                 items.extend(corners.windows(2).map(|pair| segment_entry(lift(pair[0]), lift(pair[1]))));
                 if let (true, Some(first), Some(last)) = (mark.closed && corners.len() > 2, corners.first(), corners.last()) {
@@ -198,8 +232,7 @@ pub fn preview_items(snapshot: &ModelSnapshot, inference: &ModelInference, confi
 
 /// 🖱️ Arms the host's 3D pointer work on the floor of the storey the window draws on, the same height the preview floats over: while the utility draws (`armed`) every press and drag goes to the app; under the select utility only a press on an element of the selection does, everything else orbits.
 fn engage(scene: &mut semio_plugin::World3dScene, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, armed: bool, running: bool, cycles: bool, empty: Option<&DslValue>) {
-    let storey = world_storey(snapshot, &config.isolated_storey);
-    let plane = semio_plugin::World3dWorkingPlane::horizontal(inference.storey_levels.get(&storey).map_or(0.0, |level| level.elevation));
+    let plane = working_plane(snapshot, inference, config);
     scene.selection_json = if armed { semio_plugin::world3d_selection_json_engaged(&scene.selection_json, &plane, true) } else { semio_plugin::world3d_selection_json_engaged_on_selection(&scene.selection_json, &plane) };
     for (key, held) in [("engagementGesture", running), ("engagementCycle", cycles)] {
         if let Some(open) = scene.selection_json.strip_suffix('}').filter(|_| held) {

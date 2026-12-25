@@ -1,5 +1,17 @@
 # nest-artifact-3d report
 
+## State 2026-12-24, 19:40 (supersedes the sections below)
+
+- Native: the whole 3D workspace builds with its test targets; the 9 test binaries give 90 passed, 0 failed (`🗑️generated/nest3d-test2.log`, binaries run outside the lock). Build: `sh nest-locked.sh build --tests --keep-going --workspace --message-format=json-render-diagnostics --manifest-path <3d>/Cargo.toml`.
+- Engine: `sh nest-locked.sh test --lib --no-fail-fast -p semio-s-plugin-nest-spatial -p semio-s-plugin-nest-solid -p semio-s-plugin-nest-foundation --manifest-path ✏️s/🔌️plugins/🪺️nest/Cargo.toml`: 44 passed, 0 failed, 6 ignored (41 of them spatial).
+- Fixture oracles (`🔮️oracles/🐍️.py mutations`, `🔮️oracles/🟨️.cjs`): 16 of 16 each.
+- Run job publishes the layout as operations of at most 4096 bytes (`set-placements`, then `move-placements`), at most 128 KiB per tick, restating until the last one is lent.
+- wasm32-wasip2: not verified. The one run failed outside nest (schema-document index shard absent at that moment, `semio-ui-layout` half edited).
+- Hub composition is wired; `🌎️hub/Cargo.lock` is not updated (a foreign `dwg-prototype` member manifest is missing), so the composition was not compiled.
+- Inline mesh: a grid of 20000 triangles encodes to 180281 bytes, 40000 exceeds the 258048 byte operation ceiling. STL/OBJ import creates one `create-part` without its own size check.
+- Local stand-in to delete when the original arrives: `🔌️plugin/🪟️window-kits/📈️chart/🦀️.rs`.
+
+
 Root: `✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d` (own Cargo workspace), crate `semio-s-artifact-nest-3d-schema` at `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust`.
 
 ## Current state (paused 2026-12-24)

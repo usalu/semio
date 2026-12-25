@@ -1,7 +1,7 @@
 //! ⛽️ Stepping laws over the language-neutral fixture: a turn never spends more than its budget, the result equals the synchronous
 //! operation at every budget, and dropping at the first, middle or last turn releases the source without a result.
 
-use super::super::{decimate, decimate_stepped, join, join_stepped, subdivide, subdivide_stepped, DecimateParams, MeshSelection, Placement, SubdivideParams};
+use super::{decimate, decimate_stepped, join, join_stepped, subdivide, subdivide_stepped, DecimateParams, MeshSelection, Placement, SubdivideParams};
 use super::{Stepped, FUEL_CHUNK};
 use semio_framework_3d_mesh_document::HalfedgeMesh;
 use std::sync::Arc;

@@ -22,22 +22,31 @@ export function omittedEnginesV1(declared: readonly string[] | undefined): reado
   return (Object.keys(OPTIONAL_ENGINES_V1) as OptionalEngineV1[]).filter((engine) => !declared.includes(engine));
 }
 
+/** 🧾️ The engines a build is told to ship through `SEMIO_SITE_ENGINES` (comma separated); unset declares nothing, so every engine ships. */
+export const declaredEnginesV1 = (environment: Readonly<Record<string, string | undefined>>): readonly string[] | undefined =>
+  environment.SEMIO_SITE_ENGINES?.split(",").filter(Boolean);
+
 /** 💬️ What opening content of an omitted engine reports. */
 export const omittedEngineMessageV1 = (engine: string): string =>
   `This build does not include the ${engine} engine, so this content cannot be opened here. / Diese Ausgabe enthält die ${engine}-Engine nicht, daher lässt sich dieser Inhalt hier nicht öffnen.`;
 
-/** 🔌️ Vite: the loader flags of the omitted engines, and a refusing module in place of their packages so a build needs none of them. */
-export function omittedEnginesVitePluginV1(omitted: readonly OptionalEngineV1[]): OwnedBuildPlugin {
+/** 🔌️ Vite: the loader flags of the omitted engines, and a refusing module in place of their packages so a build needs none of them. `modules` names the module id a specifier stands at, so a bundle layout still owns its chunk. */
+export function omittedEnginesVitePluginV1(omitted: readonly OptionalEngineV1[], modules: Readonly<Record<string, string>> = {}): OwnedBuildPlugin {
+  const stubs = new Map<string, OptionalEngineV1>();
   return {
     name: "semio-omitted-engines",
     enforce: "pre",
     config: () => ({ define: Object.fromEntries((Object.keys(OPTIONAL_ENGINES_V1) as OptionalEngineV1[]).map((engine) => [`import.meta.env.VITE_SEMIO_WITHOUT_${engine.toUpperCase()}`, JSON.stringify(omitted.includes(engine))])) }),
     resolveId(id: string) {
       const engine = omitted.find((name) => id === OPTIONAL_ENGINES_V1[name] || id.startsWith(OPTIONAL_ENGINES_V1[name] + "/"));
-      return engine === undefined ? undefined : STUB + engine;
+      if (engine === undefined) return undefined;
+      const module = modules[id] ?? STUB + engine;
+      stubs.set(module, engine);
+      return module;
     },
     load(id: string) {
-      return id.startsWith(STUB) ? `throw new Error(${JSON.stringify(omittedEngineMessageV1(id.slice(STUB.length)))});\nexport default undefined;` : undefined;
+      const engine = stubs.get(id);
+      return engine === undefined ? undefined : `throw new Error(${JSON.stringify(omittedEngineMessageV1(engine))});\nexport default undefined;`;
     },
   };
 }

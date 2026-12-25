@@ -22,5 +22,5 @@ impl<'a> Parser<'a>{
 pub(super) fn parse(bytes:&[u8],kind:MetadataKind,control:&mut NativeEncodeControl<'_>)->Result<Metadata,ValueError>{control.scoped_stage(|control|{control.begin_stage(bytes.len())?;let mut parser=Parser{bytes,at:0};parser.token(control,b"{")?;if parser.key(control)?!=b"Ok"{return Err(Parser::invalid())}let value=match kind{MetadataKind::Retirement=>Metadata{retirement:parser.retirement(control)?,progress:Default::default(),refusal:0},MetadataKind::Close(grant)=>parser.close(control,grant)?};parser.token(control,b"}")?;parser.spaces(control)?;if parser.at!=bytes.len(){return Err(Parser::invalid())}control.checkpoint()?;Ok(value)})}
 
 #[cfg(test)]
-#[path = "🧪️tests/📨️metadata/🦀️.rs"]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

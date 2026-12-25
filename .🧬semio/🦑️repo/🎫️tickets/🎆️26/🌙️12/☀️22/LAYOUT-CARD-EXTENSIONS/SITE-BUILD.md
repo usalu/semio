@@ -1,17 +1,39 @@
-# 🌐️ Static build for layout.semio-tech.com
+# 🌐️ Static site for layout.semio-tech.com
 
-Target: `/Users/ueli/Documents/layout.semio-tech.com` (git, branch `⛳wip`, holds `CNAME` and `README.md`). The user commits and deploys.
+One editor, served at the root. Declaration: `✏️s/🧑‍💻dev/🎭️variants/📏️layout/🌐️site/🔣️.json`, referenced by the `site` entry of the Layout development contribution. The editor opens the `linked-asset` example.
 
-## Route
-`repo run semio-hub-layout-component:build-layout-site --configuration=release`; output `.cache/b/p/m/vite/release/782893b4e15ce45f/out`.
-The target belongs to the component crate, not to `@semio-tech/layout-plugin`. Its task graph has not loaded yet, nothing is built.
+Destination: `/Users/ueli/Documents/layout.semio-tech.com` (`CNAME` and `README.md` are kept). The user commits and pushes.
 
-## State on 24 December 2026, 09:55
-- `📋️build-owners.json`: 40 rows removed whose folder is gone and that no `Cargo.toml` names; `verify build-owners sync` passes.
-- `🤝️runtime-exec/🔗️binding/🟦️.ts` fetched from g1-m01.
-- Missing here, imported by files that arrived at 09:00: `🧑‍💻dev/🌐️site/🟦️.ts` and `🧱️elements/🧭️SiteNavigation/🟦️.tsx`. They block the site build. Author unknown.
-- Rust tests: the run of 07:39 stopped at 08:54 on `semio-s-artifact-forms-forms-diff` (since corrected by its owners); no test has executed. Lane `p425f5` was deleted by mistake afterwards, so the next run compiles everything.
+## Commands
+Run from `/Users/ueli/Documents/semio`.
 
-## Blocker
-The store server 192.168.178.70 answers ping but refuses NFS (2049). `/Volumes/semio-store` hangs, so sync, mesh and every `repo` command wait without limit.
-Cause in our code: `🛰️ensure/🦀️.rs` `ensure()` calls `is_file()` on the roster in the store directly. It needs the bounded read of `📁️filesystem/🔌️store-gate` (`read_bounded`). Not changed yet, because it cannot be compiled or tested while the server is down.
+1. Build (release, heavy, central build only):
+
+```sh
+repo --language=en run semio-hub-layout-component:build-layout-site --configuration=release
+```
+
+Output: `.cache/b/p/m/vite/release/782893b4e15ce45f/out`.
+
+2. Dry run (lists every file to write, remove and keep):
+
+```sh
+repo --language=en './🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts' publish --build .cache/b/p/m/vite/release/782893b4e15ce45f/out --contribution '✏️s/🧑‍💻dev/🎭️variants/📏️layout/🧬️schema/🔣️.json' --variants layout --destination /Users/ueli/Documents/layout.semio-tech.com --dry-run
+```
+
+3. Publish: the same command without `--dry-run`.
+
+`semio-hub-layout-component:build-site` is the combined target (build, then publish, arguments forwarded).
+
+## Static hosting
+- No response headers are needed: without cross-origin isolation `SharedArrayBuffer` is left out.
+- The publication writes `.nojekyll`, `404.html`, packs component cores into gzip parts, refuses files over 100 MB, sites over the 300 MB budget and references outside the site.
+- The build ships no optional engine (`engines: []`): the editor draws on a plain canvas. A surface that needs one reports it as not included.
+- The browser needs WebAssembly JSPI; others get a notice.
+
+## Not verified
+- The release build and the real output have not run. Booting, editing, saving and exporting on a static host are untested.
+- `repo show project semio-hub-layout-component` fails on 24 December 2026 (`partition image rust is missing`). If step 1 fails the same way, run `repo graph --graph-policy=fresh` first.
+
+## Without the graph planner
+`sh site.sh [step]` (this folder): assets, support, fonts, catalog, session, check, config, build, publish (dry run); `sh site.sh preview` serves the delivered form. Journeys: `site-acceptance.md`.

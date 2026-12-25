@@ -20,8 +20,8 @@
  * cannot reach anything that imports it back (`🎠️kernel` imports `ShardClient`). */
 export const SEGMENTED_DOWNLOAD_CONTRACT = Object.freeze({
   chunkBytes: 4096,
-  maximumOutstandingChunks: 8192,
-  maximumTotalBytes: 33_554_432,
+  maximumOutstandingChunks: 196_608,
+  maximumTotalBytes: 805_306_368,
   maximumOperationId: 18_446_744_073_709_551_615n,
 });
 

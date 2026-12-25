@@ -18,6 +18,9 @@ where
             || base.model.schedules.weekly.iter().any(|schedule| schedule.id == payload.schedule_id)
             || base.model.schedules.annual.iter().any(|schedule| schedule.id == payload.schedule_id)
             || base.model.schedules.time_series.iter().any(|schedule| schedule.id == payload.schedule_id))
+        || !(payload.design_flow_m3_s.is_finite() && payload.design_flow_m3_s >= 0.0)
+        || !(payload.fan_total_efficiency > 0.0 && payload.fan_total_efficiency <= 1.0)
+        || !(payload.fan_delta_pressure_pa.is_finite() && payload.fan_delta_pressure_pa >= 0.0)
     {
         return Vec::new();
     }

@@ -2,7 +2,7 @@
 # 🦀️ The one native Cargo lane of the lowpoly work. It builds from a frozen copy of the sources (~/.lp/src), so edits of other machines to the framework cannot break a run; only the paths in frozen-sync.txt follow the live tree, and only at a full check.
 # One lowpoly compiler at a time (🗑️generated/queue holds the waiting runs: wasm* first, then check-full, then the others in order of arrival), under the host-wide guard shared with the XLSX work (at most two compilers on the host, disk and memory floors).
 # check-full copies those paths from live and, when it compiles, keeps them as the last good state. wasm* builds the live state, or with GOOD=1 the last good one. Every other run uses the copy as the last full check left it; SYNC=1 copies from live first.
-# Usage: lowpoly-native.sh <name> <artifact|hub|root|repo-relative folder of a Cargo workspace> <cargo verb> <args...>   Env: SYNC=1, GOOD=1, JOBS=3, SLOTS=2, MIN_DISK_GIB=26, ABORT_DISK_GIB=20, GRANT_MB=1280 (memory grant; the memory warden cancels Cargo without one)   Log: 🗑️generated/<name>.log, status: 🗑️generated/lane.txt
+# Usage: lowpoly-native.sh <name> <artifact|hub|root|repo-relative folder of a Cargo workspace> <cargo verb> <args...>   Env: SYNC=1, GOOD=1, JOBS=3, SLOTS=2, MIN_DISK_GIB=16, ABORT_DISK_GIB=12, GRANT_MB=1280 (memory grant; the memory warden cancels Cargo without one)   Log: 🗑️generated/<name>.log, status: 🗑️generated/lane.txt
 set -u
 here=${0:A:h}; live=${here%%/.🧬semio/*}; out="$here/🗑️generated"; root=$HOME/.lp/src; good=$HOME/.lp/good; lock="$live/.cache/b/tmp/lowpoly-native/lane.lock"; mkdir -p "$out" "${lock:h}"
 workspace_of() {
@@ -44,10 +44,11 @@ mirror() {
   local item
   while IFS= read -r item; do
     [ -d "$1/$item" ] || continue
-    mkdir -p "$2/$item"; /usr/bin/rsync -a --delete --exclude node_modules --exclude target "$1/$item/" "$2/$item/" || return 1
+    mkdir -p "$2/$item"; /usr/bin/rsync -a --delete --exclude node_modules --exclude target --exclude '*.ts' --exclude '*.tsx' "$1/$item/" "$2/$item/" || return 1
   done < "$here/frozen-sync.txt"
 }
 rm -f "${LOWPOLY_TURN:-}"
+[ ${GRANT_MB:-1280} -ge 1280 ] || GRANT_MB=1280
 name=$1; place=$2; verb=$3; shift 3
 xlsx="$live/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/GET-XLSX-PLUGIN-WORKING-END-TO-END"
 echo "$name START $(date +%T)" >> "$out/lane.txt"
@@ -58,13 +59,15 @@ case $name in
   *) [ -n "${SYNC:-}" ] && mirror "$live" "$root" ;;
 esac
 [ -d "$HOME/.lp/overlay" ] && /usr/bin/rsync -a "$HOME/.lp/overlay/" "$root/"
+python3 "$here/lowpoly-adapt.py" || refuse "$name" "adapting the frozen copy failed"
 workspace_of "$place"
 if [ ! -f "$work/Cargo.toml" ]; then echo "$name EXIT 2 $(date +%T) no Cargo workspace at $place" >> "$out/lane.txt"; exit 2; fi
 own=$live/.cache/b/tmp/lowpoly-frozen
 export PATH="$tools:$PATH" CARGO_HOME=$live/.cache/b/tmp/lowpoly-cargo-home CARGO_BUILD_RUSTC=$tools/rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_TARGET_DIR=$own/target CARGO_BUILD_BUILD_DIR=$own/build SEMIO_LANGUAGE=en SEMIO_WORKSPACE_ROOT=$live SEMIO_BUILD_MODE=prototype
 cd "$live" || exit 2
-SLOTS=${SLOTS:-2} MIN_DISK_GIB=${MIN_DISK_GIB:-26} MIN_MEM_PCT=30 ABORT_DISK_GIB=${ABORT_DISK_GIB:-20} zsh "$xlsx/resource-guard.sh" zsh "$here/lane-run.sh" "$xlsx/granted.sh" ${GRANT_MB:-1280} "$root" "$work" $tools/cargo $verb ${JOBS:-3} "$@" > "$out/$name.log" 2>&1
+SLOTS=${SLOTS:-2} MIN_DISK_GIB=${MIN_DISK_GIB:-16} MIN_MEM_PCT=30 ABORT_DISK_GIB=${ABORT_DISK_GIB:-12} zsh "$xlsx/resource-guard.sh" zsh "$here/lane-run.sh" "$xlsx/granted.sh" ${GRANT_MB:-1280} "$root" "$work" $tools/cargo $verb ${JOBS:-3} "$@" > "$out/$name.log" 2>&1
 code=$?
 if [ $name = check-full ] && ! grep -qE 'could not compile .*\((lib|bin)\)' "$out/$name.log" && grep -qE 'Finished|could not compile .*test' "$out/$name.log"; then mirror "$root" "$good" && touch "$good/ready" && echo "check-full GOOD $(date +%T)" >> "$out/lane.txt"; fi
+if [[ $name = wasm* ]] && [ $code -eq 0 ]; then mirror "$root" "$good" && touch "$good/ready"; fi
 echo "$name EXIT $code $(date +%T)" >> "$out/lane.txt"
 exit $code

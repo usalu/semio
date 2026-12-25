@@ -1,0 +1,200 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs	2026-12-24 13:57:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs	2026-12-24 13:57:59
+@@ -59,6 +59,13 @@
+     REASK.with_borrow_mut(|set| set.remove(&instance))
+ }
+ 
++/// 🫥️ A dispatched analysis ended without ever having a work object: the claimed run is given back as one that ended unfinished.
++pub fn unbuilt(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, instance_id: u32) {
++    if job_ended(Some(owner), None) {
++        wake(instance_id);
++    }
++}
++
+ /// 🧵️ The mounted analysis command borrows the current rendered revision under its own operation.
+ pub struct AnalyseWork<A> {
+     tool_id: &'static str,
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:57:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-24 13:57:59
+@@ -580,6 +580,18 @@
+         analyse_model::take_redraw(instance_id)
+     }
+ 
++    fn tool_job_unbuilt(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, command: &BimCommand, instance_id: u32) {
++        if matches!(command, BimCommand::AnalyseModel(_)) {
++            analyse_model::unbuilt(owner, instance_id);
++        }
++    }
++
++    fn mounted_action_refused(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, action: &str, instance_id: u32) {
++        if action == "analyseModel" {
++            analyse_model::unbuilt(owner, instance_id);
++        }
++    }
++
+     fn mounted_job_maintenance_demands(_instance_id: u32, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+         Ok(semio_framework_value::RetirementDemand::default())
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs	2026-12-24 13:57:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs	2026-12-24 13:57:59
+@@ -5,7 +5,7 @@
+ use semio_framework_job::{Generation, RevisionId};
+ use semio_plugin::{AppRenderOperationContext, ArtifactEditor as _, ArtifactInstanceOperationOwnerHandle, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1};
+ use semio_s_artifact_bim_model_bim::editor::bim::{left_behind, mark_of, render_body, BimModelApp};
+-use semio_s_artifact_bim_model_bim::editor::bim::commands::{canvas_pointer_down, canvas_pointer_move, canvas_pointer_up};
++use semio_s_artifact_bim_model_bim::editor::bim::commands::{analyse_model, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, demo};
+ use semio_s_artifact_bim_model_commands_core::editor::bim::commands::set_field;
+@@ -396,6 +396,45 @@
+         assert!(slices < 1000, "the background run ends");
+     }
+     assert_eq!(shown(&second), Freshness::Current);
++}
++
++/// 🫥️ A claimed run that takes no step is given back however it was refused: a request retired unbuilt, a refused dispatch, or a job closed because no worker session admitted it.
++#[semio_framework_async_macros::async_test]
++async fn a_claimed_run_that_never_starts_is_retried_once_then_waits_for_a_person() {
++    let house = decode_model_snapshot_json(include_str!("../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json")).expect("the house decodes");
++    let history = HistoryView::empty();
++    let config = BimConfig::default();
++    let cfg = ConfigView { snapshot: &config, window: None };
++    let section_window = view(Locale::En, &[("window", section::WINDOW_KIND_ID)], Some("window"));
++    let drawn = section::active_view(&house, &section::config::current(&cfg)).expect("the house has a section");
++    let wanted = Demand::default().with(ModelNode::View(drawn));
++    let command = BimModelApp::command_from_action("analyseModel", &mut None, &mut None).expect("the command builds");
++    let unbuilt = |owner: &ArtifactInstanceOperationOwnerHandle, id: u32| BimModelApp::tool_job_unbuilt(owner, &command, id);
++    let refused = |owner: &ArtifactInstanceOperationOwnerHandle, id: u32| BimModelApp::mounted_action_refused(owner, "analyseModel", id);
++    let unadmitted = |owner: &ArtifactInstanceOperationOwnerHandle, id: u32| {
++        let mut work = analyse_model::AnalyseWork::new("analyseModel", owner.clone(), id);
++        semio_plugin::retained_command::ArtifactCommandWork::begin_close(&mut work);
++    };
++    let refusals: [(u32, &dyn Fn(&ArtifactInstanceOperationOwnerHandle, u32)); 3] = [(9101, &unbuilt), (9102, &refused), (9103, &unadmitted)];
++    for (id, refuse) in refusals {
++        let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
++        let doc = committed(&house, &history, &owner, 1).await;
++        let shown = || {
++            BimModelApp::render_with_instance_operation_owner(&owner, section::BODY_KEY, &doc, &cfg, &section_window).expect("the section renders");
++            instance::with_view_deferred(Some(&owner), &doc, &wanted, |_, freshness| freshness)
++        };
++        assert_eq!(shown(), Freshness::Updating, "{id}");
++        BimModelApp::mounted_action_refused(&owner, "exportModel", id);
++        assert!(!BimModelApp::take_mounted_pending_effects_retry(id), "{id}: another action releases nothing");
++        assert!(instance::claim_background(Some(&owner), [1; 32]), "{id}: the job of the revision");
++        refuse(&owner, id);
++        assert!(BimModelApp::take_mounted_pending_effects_retry(id), "{id}: the pending work is asked again");
++        assert_eq!(shown(), Freshness::Updating, "{id}: the retry is silent");
++        assert!(instance::claim_background(Some(&owner), [1; 32]), "{id}: one automatic retry");
++        refuse(&owner, id);
++        assert!(!instance::claim_background(Some(&owner), [1; 32]), "{id}: not a second one");
++        assert_eq!(shown(), Freshness::Outdated, "{id}");
++    }
+ }
+ 
+ #[test]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏗️construction/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏗️construction/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏗️construction/🦀️.rs	2026-12-24 13:57:59
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏗️construction/🦀️.rs	2026-12-24 13:57:59
+@@ -10,7 +10,13 @@
+ impl<A: ArtifactApp> ArtifactOwnedToolJobRequest<A> {
+     /// 📥️ Returns the request with its own empty construction control.
+     pub fn new(inputs: ArtifactOwnedToolJobInputs<A>) -> Self {
+-        Self { inputs: Some(inputs), construction: Default::default(), construction_failure: None, failure_retirement: None }
++        Self { inputs: Some(inputs), construction: Default::default(), construction_failure: None, failure_retirement: None, unbuilt_taken: false }
++    }
++
++    /// 🫥️ Lends once the inputs of a request that is retired before a job was built from them; `None` once a job holds them.
++    pub fn take_unbuilt(&mut self) -> Option<&ArtifactOwnedToolJobInputs<A>> {
++        if std::mem::replace(&mut self.unbuilt_taken, true) { return None; }
++        self.inputs.as_ref()
+     }
+ 
+     /// 🎒️ Transfers the inputs to a custom factory that owns its own construction control.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs	2026-12-24 13:57:59
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs	2026-12-24 13:57:59
+@@ -11,6 +11,7 @@
+     construction: semio_framework::action_bus::ResidentConstruction<semio_framework::ErasedToolJob>,
+     construction_failure: Option<semio_framework_job::OriginalConstructionFailure>,
+     failure_retirement: Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_job::OriginalConstructionFailure>>,
++    unbuilt_taken: bool,
+ }
+ 
+ /// 🏷️ Fully owned input handed to an app-defined factory after exact raw admission.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	2026-12-24 13:57:59
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	2026-12-24 13:57:59
+@@ -110,6 +110,12 @@
+     /// 📬️ Acknowledges the refresh after the host has admitted its UI scope.
+     fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
+ 
++    /// 🫥️ A mounted tool request is retired before a job was built from it, cancelled or refused: no work object will report it.
++    fn tool_job_unbuilt(_owner: &ArtifactInstanceOperationOwnerHandle, _command: &Self::Command, _instance_id: u32) {}
++
++    /// 🙅️ The dispatch of an action ended in a failure.
++    fn mounted_action_refused(_owner: &ArtifactInstanceOperationOwnerHandle, _action: &str, _instance_id: u32) {}
++
+     /// 📏️ Quotes a pending preparation step that needs a later original grant.
+     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	2026-12-24 13:57:59
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	2026-12-24 13:57:59
+@@ -98,6 +98,12 @@
+     /// 📬️ Acknowledges an admitted mounted UI refresh, if this editor owns one.
+     fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
+ 
++    /// 🫥️ A mounted tool request is retired before a job was built from it, cancelled or refused: no work object will report it.
++    fn tool_job_unbuilt(_owner: &ArtifactInstanceOperationOwnerHandle, _command: &Self::Command, _instance_id: u32) {}
++
++    /// 🙅️ The dispatch of an action ended in a failure.
++    fn mounted_action_refused(_owner: &ArtifactInstanceOperationOwnerHandle, _action: &str, _instance_id: u32) {}
++
+     /// 📏️ Quotes a pending preparation retry; unconfigured editors have no retry demand.
+     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	2026-12-24 13:57:59
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	2026-12-24 13:57:59
+@@ -62,6 +62,8 @@
+     fn take_mounted_pending_effects_retry(instance_id: u32) -> bool { E::take_mounted_pending_effects_retry(instance_id) }
+     fn mounted_ui_refresh_pending(instance_id: u32) -> bool { E::mounted_ui_refresh_pending(instance_id) }
+     fn take_mounted_ui_refresh(instance_id: u32) -> bool { E::take_mounted_ui_refresh(instance_id) }
++    fn tool_job_unbuilt(owner: &ArtifactInstanceOperationOwnerHandle, command: &Self::Command, instance_id: u32) { E::tool_job_unbuilt(owner, command, instance_id) }
++    fn mounted_action_refused(owner: &ArtifactInstanceOperationOwnerHandle, action: &str, instance_id: u32) { E::mounted_action_refused(owner, action, instance_id) }
+     fn mounted_job_preparation_retry_demand(operation: AppRenderOperationContext, snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { E::mounted_job_preparation_retry_demand(operation, snapshot) }
+     fn mounted_deferred_retirement_pending(instance_id: u32) -> bool { E::mounted_deferred_retirement_pending(instance_id) }
+     fn mounted_job_maintenance_demands(instance_id: u32, body: usize) -> Result<RetirementDemand, ValueError> { E::mounted_job_maintenance_demands(instance_id, body) }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-24 13:57:59
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-24 13:57:59
+@@ -688,6 +688,7 @@
+         self.child_composition.follow_derivable_children(&mut self.stores, identity).await?;
+         Ok(Some(self.render_ctx().finish_recorded(log_generation_before, action, result).await))
+         }.await;
++        if let (true,Some(instance))=(outcome.is_err(),self.tools.live_runtime_instance_id){A::mounted_action_refused(&self.tools.instance_operation_owner,action,instance)}
+         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
+         outcome
+     }
+@@ -709,6 +710,7 @@
+         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
+         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-action-invocation#host-event-route-pending"),None);return Ok(None)}  self.members_ctx().handle_action_invocation(address, source_args, original_fault, active_mode_id, window_selection, picker_custody, mounted_origin, meta, identity, cx).await
+         }.await;
++        if let (true,Some(instance))=(outcome.is_err(),self.tools.live_runtime_instance_id){A::mounted_action_refused(&self.tools.instance_operation_owner,&address.action_id,instance)}
+         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
+         outcome
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs	2026-12-24 13:57:59
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs	2026-12-24 13:57:59
+@@ -16,6 +16,7 @@
+  fn retire_original_producer(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_framework_job::OriginalTurnFailure>{
+   let reserved=self.original_reserved_producer_pending();self.user_cancel_requested=true;self.terminal_seen=true;
+   if reserved{self.stage=MountedTypedCommandFullOperationStage::Publishing;if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
++  if let Some(inputs)=self.producer_request.as_mut().and_then(|request|request.take_unbuilt()){A::tool_job_unbuilt(&inputs.instance_operation_owner,&inputs.command,inputs.app_instance_id);}
+   if let Some(request)=self.producer_request.as_mut(){
+    if request.construction_retirement_demands(grant.maximum_copy_bytes)?.is_some(){
+     let before=cx.retained_progress();

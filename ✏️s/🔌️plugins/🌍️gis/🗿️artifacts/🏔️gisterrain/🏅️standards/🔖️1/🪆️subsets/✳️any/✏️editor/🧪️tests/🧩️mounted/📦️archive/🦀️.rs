@@ -14,7 +14,7 @@ use serde_json::Value;
 #[semio_framework_async_macros::async_test]
 async fn edited_terrain_archive_reopens_with_replayable_raster_and_overlay() {
     const OPERATION: u64 = 0x4754_4152;
-    let fixture: Value = serde_json::from_str(fixture_text!("../../../🎮️commands/🏔️elevation-source/➕️create-grid/🧪️tests/🔣️.json")).unwrap();
+    let fixture: Value = serde_json::from_str(fixture_text!("../../🎮️commands/🏔️elevation-source/➕️create-grid/🧪️tests/🔣️.json")).unwrap();
     let args = from_json_str::<DslValue>(&fixture["command"].to_string(), JsonMemberPolicy::Reject).unwrap();
     let command = Gis3dPlayApp::command_from_action("createElevationGrid", &mut Some(args), &mut None).unwrap();
     let mut app = app().await;

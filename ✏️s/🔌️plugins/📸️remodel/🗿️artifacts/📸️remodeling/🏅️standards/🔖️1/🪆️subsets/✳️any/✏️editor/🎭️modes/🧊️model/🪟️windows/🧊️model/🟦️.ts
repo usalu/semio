@@ -10,9 +10,9 @@ import type { Viewport3dOrbit } from "@semio-tech/framework/ui/viewport/3d/schem
 /** 👁️ Which point-cloud/mesh layers are visible — mirrors Rust `RemodelingLayerVisibility`. */
 export interface RemodelingLayerVisibility {
   mesh: boolean;
-  dense: boolean;
-  sparse: boolean;
-  cameras: boolean;
+  dense?: boolean;
+  sparse?: boolean;
+  cameras?: boolean;
   gcps: boolean;
   motion: boolean;
 }

@@ -10,7 +10,7 @@ echo "lock taken $(date +%T)"
 . "$ticket/🐍️frozen-framework.sh"
 manifest="$frozen/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.toml"
 cargo update --workspace --offline --quiet --manifest-path "$manifest" || exit 3
-CARGO_BUILD_JOBS=6 SEMIO_REPO_SELF_REINSTALL=off SEMIO_UNIT_CACHE_REMOTE=off sh "$ticket/🐍️native-cargo.sh" --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --config build.incremental=false --config profile.dev.debug=false --config profile.test.debug=false --config "build.target-dir=\"$generated/b\"" --config "build.build-dir=\"$generated/b\"" --config 'resolver.feature-unification="workspace"' check -Z feature-unification --manifest-path "$manifest" -p semio-s-artifact-remodel-remodeling --lib > "$out/recut-check.log" 2>&1
+CARGO_BUILD_JOBS=2 SEMIO_REPO_SELF_REINSTALL=off SEMIO_UNIT_CACHE_REMOTE=off sh "$ticket/🐍️granted.sh" 1500 sh "$ticket/🐍️native-cargo.sh" --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --config build.incremental=false --config profile.dev.debug=false --config profile.test.debug=false --config "build.target-dir=\"$generated/b\"" --config "build.build-dir=\"$generated/b\"" --config 'resolver.feature-unification="workspace"' check -Z feature-unification --manifest-path "$manifest" -p semio-s-artifact-remodel-remodeling --lib > "$out/recut-check.log" 2>&1
 status=$?
 echo "native check exit $status $(date +%T)"
 [ "$status" = 0 ] || { grep -A6 '^error' "$out/recut-check.log" | head -40; exit "$status"; }

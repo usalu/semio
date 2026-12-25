@@ -7823,8 +7823,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -8606,6 +8608,8 @@ dependencies = [
  "semio-s-artifact-energy-model-editor-config",
  "semio-s-artifact-energy-model-editor-interaction",
  "semio-s-artifact-energy-model-editor-results",
+ "semio-s-artifact-energy-model-editor-window-model",
+ "semio-s-artifact-energy-model-editor-window-results",
  "semio-s-artifact-energy-model-session",
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-energy-model-structure",
@@ -8650,6 +8654,97 @@ dependencies = [
  "semio-s-plugin-energy-engine-output",
  "semio-s-plugin-energy-engine-results",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-editor-window-model"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-command",
+ "semio-os-kernel",
+ "semio-os-store-mutation-report",
+ "semio-os-store-one-item",
+ "semio-plugin",
+ "semio-s-artifact-energy-model-editor-commands",
+ "semio-s-artifact-energy-model-editor-config",
+ "semio-s-artifact-energy-model-editor-interaction",
+ "semio-s-artifact-energy-model-editor-results",
+ "semio-s-artifact-energy-model-editor-window-model-gestures",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-model",
+ "semio-s-plugin-energy-engine-scene",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-editor-window-model-gestures"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-command",
+ "semio-os-kernel",
+ "semio-os-store-mutation-report",
+ "semio-os-store-one-item",
+ "semio-plugin",
+ "semio-s-plugin-energy-engine-model",
+ "semio-s-plugin-energy-engine-scene",
+ "semio-ui-locale",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-editor-window-results"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema-state",
+ "semio-framework-tool-run",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-command",
+ "semio-os-kernel",
+ "semio-os-store-mutation-report",
+ "semio-os-store-one-item",
+ "semio-plugin",
+ "semio-plugin-window-kits",
+ "semio-s-artifact-energy-model-editor-commands",
+ "semio-s-artifact-energy-model-editor-config",
+ "semio-s-artifact-energy-model-editor-interaction",
+ "semio-s-artifact-energy-model-editor-results",
+ "semio-s-artifact-energy-model-session",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-model",
+ "semio-s-plugin-energy-engine-results",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "serde",
 ]
 
 [[package]]
@@ -9246,6 +9341,29 @@ dependencies = [
 
 [[package]]
 name = "semio-s-artifact-energy-model-mut-model-simulation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-energy-model-diff",
+ "semio-s-artifact-energy-model-diff-patch",
+ "semio-s-artifact-energy-model-native-derive",
+ "semio-s-artifact-energy-model-native-mutations",
+ "semio-s-artifact-energy-model-native-mutations-single",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-model",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-mut-model-weather"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
@@ -9888,6 +10006,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-energy-model-mut-window-layer-gas"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-energy-model-diff",
+ "semio-s-artifact-energy-model-diff-patch",
+ "semio-s-artifact-energy-model-native-derive",
+ "semio-s-artifact-energy-model-native-mutations",
+ "semio-s-artifact-energy-model-native-mutations-lifecycle",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-model",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-energy-model-mut-window-layer-optics"
 version = "0.1.0"
 dependencies = [
@@ -10040,6 +10180,7 @@ dependencies = [
  "semio-s-artifact-energy-model-mut-material",
  "semio-s-artifact-energy-model-mut-model",
  "semio-s-artifact-energy-model-mut-model-simulation",
+ "semio-s-artifact-energy-model-mut-model-weather",
  "semio-s-artifact-energy-model-mut-outdoor-air",
  "semio-s-artifact-energy-model-mut-people-gain",
  "semio-s-artifact-energy-model-mut-people-gain-fractions",
@@ -10068,6 +10209,7 @@ dependencies = [
  "semio-s-artifact-energy-model-mut-water-system",
  "semio-s-artifact-energy-model-mut-week-schedule",
  "semio-s-artifact-energy-model-mut-window-layer",
+ "semio-s-artifact-energy-model-mut-window-layer-gas",
  "semio-s-artifact-energy-model-mut-window-layer-optics",
  "semio-s-artifact-energy-model-mut-year-schedule",
  "semio-s-artifact-energy-model-mut-year-schedule-holidays",
@@ -10148,12 +10290,16 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-publication",
  "semio-framework-math-rank",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
  "semio-framework-tool-run",
  "semio-framework-tool-run-tick-wire",
  "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-kernel",
+ "semio-plugin",
  "semio-plugin-actor-host",
  "semio-plugin-decl-views",
  "semio-s-artifact-energy-model-snapshot",

@@ -24,6 +24,9 @@ export interface IconRenderLights {
   readonly sunColor: string;
 }
 
+/** 🌞️ The neutral daylight of a request that names no lights, as a line drawing does. */
+export const ICON_RENDER_DEFAULT_LIGHTS: IconRenderLights = { ambientIntensity: 1.15, ambientColor: "#ffffff", sunAzimuth: 45, sunElevation: 45, sunIntensity: 0.85, sunColor: "#ffffff" };
+
 export interface IconRenderMaterial {
   readonly color?: string;
   readonly metalness?: number;
@@ -103,7 +106,8 @@ export interface IconRenderRequest {
   readonly transform?:IconRenderTransform;
   readonly camera: IconRenderCamera;
   readonly fit?: IconRenderFit;
-  readonly lights: IconRenderLights;
+  /** 💡️ Absent: {@link ICON_RENDER_DEFAULT_LIGHTS}. */
+  readonly lights?: IconRenderLights;
   readonly width: number;
   readonly height: number;
   /** 📏️ Dots per inch of the sheet, 96 when absent: it sets the millimetre size, the PNG density and the line scale. */

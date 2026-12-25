@@ -1,0 +1,206 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/inference/schema.json",
+  "title": "Nest2dSolveResult",
+  "type": "object",
+  "description": "The result of one solve.",
+  "additionalProperties": false,
+  "required": [
+    "placements",
+    "unplaced",
+    "metrics",
+    "violations"
+  ],
+  "properties": {
+    "placements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Placement"
+      }
+    },
+    "unplaced": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/InstanceKey"
+      }
+    },
+    "metrics": {
+      "$ref": "#/definitions/Metrics"
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Violation"
+      }
+    }
+  },
+  "definitions": {
+    "ViolationKind": {
+      "type": "string",
+      "enum": [
+        "Overlap",
+        "Spacing",
+        "OutsideStock",
+        "Defect",
+        "QualityZone",
+        "Rotation",
+        "Mirroring",
+        "Grain",
+        "Material",
+        "StockNotAllowed",
+        "Group",
+        "Guillotine",
+        "Duplicate",
+        "UnknownInstance",
+        "UnknownStock"
+      ],
+      "description": "What a layout violates."
+    },
+    "Violation": {
+      "type": "object",
+      "description": "One violation.",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "instances"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/ViolationKind"
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InstanceKey"
+          }
+        }
+      }
+    },
+    "InstanceKey": {
+      "type": "object",
+      "description": "One copy of one part.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "Metrics": {
+      "type": "object",
+      "description": "The figures of one layout.",
+      "additionalProperties": false,
+      "required": [
+        "utilisation",
+        "usedStockCount",
+        "usedLength",
+        "placedCount",
+        "unplacedCount",
+        "cutLength",
+        "pierceCount"
+      ],
+      "properties": {
+        "utilisation": {
+          "type": "number"
+        },
+        "usedStockCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "usedLength": {
+          "type": "number"
+        },
+        "placedCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "unplacedCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "cutLength": {
+          "type": "number"
+        },
+        "pierceCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "Placement": {
+      "type": "object",
+      "description": "One placed copy.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "stockId",
+        "stockCopy",
+        "pose",
+        "pinned"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "stockId": {
+          "type": "string"
+        },
+        "stockCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pose": {
+          "$ref": "#/definitions/Pose"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Pose": {
+      "type": "object",
+      "description": "Where a copy lies.",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "angle",
+        "mirrored"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "mirrored": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

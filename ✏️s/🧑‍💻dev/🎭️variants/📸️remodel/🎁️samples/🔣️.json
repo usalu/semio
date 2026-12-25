@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "samples": [
+  {
+   "id": "figure-model",
+   "action": "importModel",
+   "enabled": false,
+   "files": [
+    {
+     "path": "figure.glb",
+     "type": "model/gltf-binary",
+     "bytes": 788192
+    }
+   ],
+   "title": {
+    "en": "Look at a finished model",
+    "de": "Fertiges Modell ansehen"
+   },
+   "detail": {
+    "en": "The stone figure, already reconstructed, 0.8 MB. Nothing to run.",
+    "de": "Die Steinfigur, fertig rekonstruiert, 0,8 MB. Nichts zu berechnen."
+   }
+  },
+  {
+   "id": "figure-photos",
+   "action": "importFrames",
+   "minutes": 8,
+   "files": [
+    {
+     "path": "figure-00.jpg",
+     "type": "image/jpeg",
+     "bytes": 102480
+    },
+    {
+     "path": "figure-01.jpg",
+     "type": "image/jpeg",
+     "bytes": 105384
+    },
+    {
+     "path": "figure-02.jpg",
+     "type": "image/jpeg",
+     "bytes": 104940
+    },
+    {
+     "path": "figure-03.jpg",
+     "type": "image/jpeg",
+     "bytes": 101985
+    },
+    {
+     "path": "figure-04.jpg",
+     "type": "image/jpeg",
+     "bytes": 102004
+    },
+    {
+     "path": "figure-05.jpg",
+     "type": "image/jpeg",
+     "bytes": 102535
+    },
+    {
+     "path": "figure-06.jpg",
+     "type": "image/jpeg",
+     "bytes": 100880
+    },
+    {
+     "path": "figure-07.jpg",
+     "type": "image/jpeg",
+     "bytes": 100981
+    },
+    {
+     "path": "figure-08.jpg",
+     "type": "image/jpeg",
+     "bytes": 102423
+    },
+    {
+     "path": "figure-09.jpg",
+     "type": "image/jpeg",
+     "bytes": 100901
+    },
+    {
+     "path": "figure-10.jpg",
+     "type": "image/jpeg",
+     "bytes": 104720
+    },
+    {
+     "path": "figure-11.jpg",
+     "type": "image/jpeg",
+     "bytes": 105196
+    },
+    {
+     "path": "figure-12.jpg",
+     "type": "image/jpeg",
+     "bytes": 101289
+    },
+    {
+     "path": "figure-13.jpg",
+     "type": "image/jpeg",
+     "bytes": 100502
+    },
+    {
+     "path": "figure-14.jpg",
+     "type": "image/jpeg",
+     "bytes": 102927
+    },
+    {
+     "path": "figure-15.jpg",
+     "type": "image/jpeg",
+     "bytes": 101541
+    },
+    {
+     "path": "figure-16.jpg",
+     "type": "image/jpeg",
+     "bytes": 102882
+    },
+    {
+     "path": "figure-17.jpg",
+     "type": "image/jpeg",
+     "bytes": 105476
+    },
+    {
+     "path": "figure-18.jpg",
+     "type": "image/jpeg",
+     "bytes": 105016
+    },
+    {
+     "path": "figure-19.jpg",
+     "type": "image/jpeg",
+     "bytes": 105935
+    },
+    {
+     "path": "figure-20.jpg",
+     "type": "image/jpeg",
+     "bytes": 102874
+    },
+    {
+     "path": "figure-21.jpg",
+     "type": "image/jpeg",
+     "bytes": 103685
+    },
+    {
+     "path": "figure-22.jpg",
+     "type": "image/jpeg",
+     "bytes": 104509
+    },
+    {
+     "path": "figure-23.jpg",
+     "type": "image/jpeg",
+     "bytes": 102619
+    }
+   ],
+   "title": {
+    "en": "Reconstruct sample photos",
+    "de": "Beispielfotos rekonstruieren"
+   },
+   "detail": {
+    "en": "24 rendered pictures of a stone figure, 2.5 MB. Imported like your own; then start the run.",
+    "de": "24 gerenderte Bilder einer Steinfigur, 2,5 MB. Import wie bei eigenen Bildern, danach den Lauf starten."
+   }
+  }
+ ]
+}

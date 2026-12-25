@@ -1,6 +1,7 @@
 /** 🔶️ The scene phase of Canvas2dHost. */
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
+import { CanvasOriginalPortContext } from "../📦️original-port/🟦️.ts";
 import { measureWindowChromeInsets, useCanvasAppearanceSync, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
 import type { WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
@@ -34,6 +35,12 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   const windowInput = useContext(Canvas2dWindowInputContext);
   const pointerActions = windowInput?.pointerActions ?? null;
   const publicationScope = useContext(CameraPublicationScopeContext);
+  const originalPort = useContext(CanvasOriginalPortContext);
+  const originalPortRef = useRef(originalPort);
+  originalPortRef.current = originalPort;
+  useEffect(() => {
+    if (originalPort) sessionRef.current?.syncLayersJson();
+  }, [originalPort]);
   const dueCameraRef = useRef<{ readonly camera: CanvasCamera; readonly origin: "tick" | "gesture" } | null>(null);
   const publishDueCameraRef = useRef<() => void>(() => {});
   const pointerActionsRef = useRef(pointerActions);
@@ -153,6 +160,10 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
         () => framingRef.current,
         () => touchAddsToSelectionV1(windowInstanceId) ? "additive" : shellScope?.selection.get(),
         () => measureWindowChromeInsets(containerRef.current),
+        {
+          isCurrent: () => originalPortRef.current?.isCurrent() ?? false,
+          open: (selector, signal) => originalPortRef.current?.open(selector, signal) ?? Promise.reject(Error("canvas-original.unavailable")),
+        },
         () => rasterSourcesRef.current,
         (args) => dispatch("interactionSelect", args),
       );

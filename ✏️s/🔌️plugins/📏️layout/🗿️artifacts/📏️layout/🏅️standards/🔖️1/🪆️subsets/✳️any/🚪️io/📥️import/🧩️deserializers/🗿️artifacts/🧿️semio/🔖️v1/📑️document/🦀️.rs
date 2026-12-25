@@ -69,7 +69,7 @@ impl Flow {
         let weight = if run.bold || heading.is_some() { 700 } else { 400 };
         let id = format!("paragraph-{family}-{size}-{weight}");
         if !self.doc.paragraph_styles.iter().any(|style| style.id == id) {
-            self.doc.paragraph_styles.push(ParagraphStyle { id: id.clone(), name: heading.map_or_else(|| "Body".into(), |level| format!("Heading {level}")), font_family: family, font_size: size, font_weight: weight, leading: size * 1.2, tracking: 0.0, alignment: "left".into() });
+            self.doc.paragraph_styles.push(ParagraphStyle { id: id.clone(), name: heading.map_or_else(|| "Body".into(), |level| format!("Heading {level}")), font_family: family, font_size: size, font_weight: weight, leading: size * 1.2, tracking: 0.0, alignment: "left".into(), ..Default::default() });
         }
         let colour = run.color.as_deref().and_then(|value| u32::from_str_radix(value.strip_prefix('#')?, 16).ok()).map(|value| [16, 8, 0].map(|shift| f32::from((value >> shift) as u8) / 255.0)).map(|[r, g, b]| [r, g, b, 1.0]);
         let character = (run.italic || colour.is_some()).then(|| {

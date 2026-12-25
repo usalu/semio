@@ -26,12 +26,14 @@ def array_add(text, start, entry, indent):
 hub = root / '🌎️hub/Cargo.toml'
 text = hub.read_text(encoding='utf-8')
 apps = ('📦️packages', '✏️editor/📦️packages', '👁️viewer/📦️packages')
-members = [f'{C}/📦️packages/🦀️rust', f'{C}/🧩️component/📦️packages/🦀️rust', f'{C}/🗃️apps/📦️packages/🦀️rust'] + [f'{C}/🗃️apps/◻️2d/{d}/🦀️rust' for d in apps]
+# 🧊️ nest3d is registered only where its composition exists, so a 2D-only copy stays buildable.
+DIMS = [('2d', '◻️2d')] + ([('3d', '🧊️3d')] if (root / '🌎️hub' / C / '🗃️apps/🧊️3d/📦️packages/🦀️rust/Cargo.toml').is_file() else [])
+members = [f'{C}/📦️packages/🦀️rust', f'{C}/🧩️component/📦️packages/🦀️rust', f'{C}/🗃️apps/📦️packages/🦀️rust'] + [f'{C}/🗃️apps/{folder}/{d}/🦀️rust' for _, folder in DIMS for d in apps]
 for member in members:
     text = array_add(text, re.search(r'^members = \[', text, re.M).end() - 1, member, '    ')
 lines = [f'semio-hub-nest = {{ path = "{C}/📦️packages/🦀️rust" }}', f'semio-hub-nest-apps = {{ path = "{C}/🗃️apps/📦️packages/🦀️rust" }}']
-lines += [f'semio-hub-nest-nest2d-{name} = {{ path = "{C}/🗃️apps/◻️2d/{d}/🦀️rust" }}' for name, d in zip(('registration', 'editor-app', 'viewer-app'), apps)]
-lines.append(f'semio-s-artifact-nest-2d = {{ path = "../{P}/🗿️artifacts/◻️2d/📦️packages/🦀️rust" }}')
+lines += [f'semio-hub-nest-nest{dim}-{name} = {{ path = "{C}/🗃️apps/{folder}/{d}/🦀️rust" }}' for dim, folder in DIMS for name, d in zip(('registration', 'editor-app', 'viewer-app'), apps)]
+lines += [f'semio-s-artifact-nest-{dim} = {{ path = "../{P}/🗿️artifacts/{folder}/📦️packages/🦀️rust" }}' for dim, folder in DIMS]
 missing = [line for line in lines if not re.search(rf'^{re.escape(line.split(" = ")[0])} *=', text, re.M)]
 if missing:
     first = re.search(r'^semio-hub-[a-z0-9-]+ *= *\{', text, re.M)
@@ -56,7 +58,9 @@ for manifest, prefix in (('✏️s/package.json', '🔌️plugins/'), ('🌎️h
     text = path.read_text(encoding='utf-8')
     match = re.search(r'"workspaces": \[', text)
     if match:
-        write(path, array_add(text, match.end() - 1, f'{prefix}🪺️nest/🗿️artifacts/◻️2d/📦️packages/🟦️typescript', '    '))
+        for _, folder in DIMS:
+            text = array_add(text, re.search(r'"workspaces": \[', text).end() - 1, f'{prefix}🪺️nest/🗿️artifacts/{folder}/📦️packages/🟦️typescript', '    ')
+        write(path, text)
 
 NAMES = {
     'members-of-plugins': ['🪺️nest'], 'members-of-hub-compositions': ['🪺️nest'], 'members-of-engine': ['◻️planar', '🧊️spatial', '🏛️foundation', '🔷️geometry', '🔷️solid'],
@@ -77,12 +81,14 @@ write(taxonomy, text)
 launch = root / '.claude/launch.json'
 if launch.is_file():
     text = launch.read_text(encoding='utf-8')
-    if 'nest-nest2d-react' not in text:
-        entry = {'name': 'nest-nest2d-react', 'runtimeExecutable': 'repo', 'runtimeArgs': ['run', '@semio-tech/framework-os-dev:dev-nest2d-react-prototype', '--parallel=1', '--language=en'], 'port': 6046}
+    for dim, port in [('2d', 6046), ('3d', 6047)][:len(DIMS)]:
+        if f'nest-nest{dim}-react' in text:
+            continue
+        entry = {'name': f'nest-nest{dim}-react', 'runtimeExecutable': 'repo', 'runtimeArgs': ['run', f'@semio-tech/framework-os-dev:dev-nest{dim}-react-prototype', '--parallel=1', '--language=en'], 'port': port}
         end = text.rindex(']')
         head = text[:end].rstrip()
         text = f'{head},\n    {json.dumps(entry)}\n  {text[end:]}'
         json.loads(text)
-        write(launch, text)
+    write(launch, text)
 
 print('\n'.join(changed) or 'nothing to restore')

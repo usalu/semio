@@ -75,10 +75,9 @@ async fn visible_operation_cancel_rejects_stale_generation_and_preserves_documen
     while app.has_pending_typed_operations() {
         assert!(std::time::Instant::now() < deadline, "cancelled operation did not retire");
         tick(&mut app).await;
-        while let Some(page) = app.take_typed_operation_result_page(context::INSTANCE) {
-            assert_ne!(page.lane, TypedOperationResultLane::Fault, "user cancellation is a terminal outcome");
-            terminal |= page.lane == TypedOperationResultLane::Terminal;
-            assert!(app.acknowledge_typed_operation_result(page.token).unwrap());
+        while let Some((lane, _)) = context::take_result_page(&mut app) {
+            assert_ne!(lane, TypedOperationResultLane::Fault, "user cancellation is a terminal outcome");
+            terminal |= lane == TypedOperationResultLane::Terminal;
         }
         while app.take_typed_operation_effect().is_some() {}
         while app.take_typed_operation_event().is_some() {}
@@ -90,7 +89,7 @@ async fn visible_operation_cancel_rejects_stale_generation_and_preserves_documen
     for _ in 0..fixture["lateTurns"].as_u64().unwrap() {
         tick(&mut app).await;
         late_completion |= app.take_typed_operation_completion().await.unwrap().is_some();
-        assert!(app.take_typed_operation_result_page(context::INSTANCE).is_none());
+        assert!(context::take_result_page(&mut app).is_none());
         assert!(app.take_typed_operation_effect().is_none());
     }
     let observed = serde_json::json!({

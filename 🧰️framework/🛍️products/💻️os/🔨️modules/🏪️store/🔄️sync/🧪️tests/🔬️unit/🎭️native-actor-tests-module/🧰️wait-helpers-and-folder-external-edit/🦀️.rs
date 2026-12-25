@@ -114,8 +114,8 @@
             actor: Some("peer".into()),
             started_at: "0".into(),
             finished_at: None, verb: None,
-            ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 42 }.encode_op().expect("encode")) }],
-            inverse: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 1 }.encode_op().expect("encode")) }],
+            ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 42 }.encode_op().expect("encode")) }].into(),
+            inverse: vec![semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN { n: 1 }.encode_op().expect("encode")) }].into(),
             meta: None, lane: None,
         };
         archive.parent_spr = semio_os_store_text_io::text_format::append_history_events_to_spr(&archive.parent_spr, &[external_edit], &[]).await.expect("append external edit");

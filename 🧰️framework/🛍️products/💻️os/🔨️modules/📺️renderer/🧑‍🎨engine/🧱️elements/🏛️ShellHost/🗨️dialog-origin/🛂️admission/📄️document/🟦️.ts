@@ -1,5 +1,7 @@
 import { latestWins } from "@semio-tech/framework";
 
+import { unthrottledPause } from "@semio-tech/framework/async/continuation";
+
 /** 📄️ The exact route and worker admission owned by one document-opening attempt. */
 export interface DocumentOpeningAttemptV1 {
   readonly current: () => boolean;
@@ -284,7 +286,7 @@ export async function restoreDocumentArchiveV1<Archive>(archive: Archive, curren
 }
 
 export type FolderSaveClockV1 = Readonly<{ now: () => number; wait: (ms: number) => Promise<unknown> }>;
-const SYSTEM_SAVE_CLOCK_V1: FolderSaveClockV1 = { now: () => performance.now(), wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) };
+const SYSTEM_SAVE_CLOCK_V1: FolderSaveClockV1 = { now: () => performance.now(), wait: unthrottledPause };
 
 /** 🐢️ The pause after a save that took `durationMs`: none for a quick one, else four times as long, at most eight seconds, so saving a large document takes at most a fifth of the time. */
 export function folderSavePauseMsV1(durationMs: number): number {
@@ -296,12 +298,18 @@ export function folderSavePauseMsV1(durationMs: number): number {
  * folder's archive lacks: after a batch the program published, when the bind's first read found the folder empty, after
  * batches another transport delivered were folded (once, when the folds in flight drain: N batches are one write) and
  * after a read-back merge that left this replica ahead — never because a merge taught it only what the folder already held.
- * Writes are single-flight with one trailing write, so the folder ends on the newest state. Corpus
+ * A folder binding is suspended from the attach on, until the version on disk is known.
+ * Writes are single-flight with one trailing write, so the folder ends on the newest state. While the program does not
+ * hold the folder's document completely ({@link FolderArchivePersistenceV1.suspend}) nothing is written; a write asked for
+ * meanwhile is owed until {@link FolderArchivePersistenceV1.resume}. Corpus
  * `🧫️fixtures/🧫️folder-archive-persistence/🔣️.json`; law `💻️os/🧪️tests/🧪️folder-archive-persistence/🟦️.ts`. */
 export class FolderArchivePersistenceV1 {
   readonly #save: () => Promise<void>;
   #folding = 0;
   #folded = false;
+  #writable = true;
+  #owed = false;
+  #edited = false;
 
   /** 💾️ `write` saves the program's current archive as the folder's content. A save that took long pushes the next one back ({@link folderSavePauseMsV1}); what arrives meanwhile goes into that one. */
   constructor(write: () => Promise<void>, clock: FolderSaveClockV1 = SYSTEM_SAVE_CLOCK_V1) {
@@ -309,6 +317,10 @@ export class FolderArchivePersistenceV1 {
     this.#save = latestWins(async () => {
       const pause = readyAt - clock.now();
       if (pause > 0) await clock.wait(pause);
+      if (!this.#writable) {
+        this.#owed = true;
+        return;
+      }
       const started = clock.now();
       try {
         await write();
@@ -319,13 +331,39 @@ export class FolderArchivePersistenceV1 {
     });
   }
 
-  /** 📤️ The program published a batch. */
-  published(): Promise<void> {
+  /** 🔐️ Whether the program's archive may be written; every writer of an attached document asks this. */
+  get writable(): boolean {
+    return this.#writable;
+  }
+
+  /** ✏️ Whether the program changed its document while no write was allowed. */
+  get edited(): boolean {
+    return this.#edited;
+  }
+
+  /** 🚫️ The folder's version is not known yet, the program is about to take it, or failed to. */
+  suspend(): void {
+    this.#writable = false;
+  }
+
+  /** ✅️ The program holds the folder's document completely. */
+  resume(): Promise<void> {
+    this.#writable = true;
+    if (!this.#owed) return Promise.resolve();
+    this.#owed = false;
     return this.#save();
   }
 
-  /** 🫙️ The bind's first folder read found no archive. */
+  /** 📤️ The program published a batch; `edit` says whether it changed the document. */
+  published(edit = true): Promise<void> {
+    this.#edited ||= edit && !this.#writable;
+    return this.#save();
+  }
+
+  /** 🫙️ The bind's first folder read found no archive: what the program holds becomes the folder's document. */
   absent(): Promise<void> {
+    this.#writable = true;
+    this.#owed = false;
     return this.#save();
   }
 
@@ -405,16 +443,14 @@ export class LatestDocumentReplacementV1<Value> {
 export type FolderReadBackMergeV1 = Readonly<{ kind: "merged"; merged: number; ahead: number }> | Readonly<{ kind: "unmergeable" }>;
 
 /** 🏁️ How one read-back ended for the program: `held` — its events are in the program's current document; `superseded` — a
- * newer read-back or another document took its place before it was driven or took hold; `cancelled` — the person cancelled
- * the load of a later read-back, the program keeps the document it had and stays attached to the folder it had adopted;
- * `detached` — the FIRST archive of the attachment was not taken (its load was cancelled or failed), so the folder was
- * detached. A later read-back that fails rejects instead. */
-export type FolderReadBackOutcomeV1 = "held" | "superseded" | "cancelled" | "detached";
+ * newer read-back or another document took its place before it was driven or took hold; `detached` — an archive was not
+ * taken (its load or merge was cancelled or failed), so the folder was detached. */
+export type FolderReadBackOutcomeV1 = "held" | "superseded" | "detached";
 
 /** 📥️ What a folder read-back of an attached document drives: the merge of the archive into the document the program shows,
  * the replacement of the program's document by the archive (answering whether the program now holds it; `cancelled` says
  * whether a load's rejection is the person's cancel), the program's history re-read, a full refresh of every surface it
- * renders, and the detach of a folder whose first archive was not taken — the folder stays remembered, so it is offered
+ * renders, and the detach of a folder whose archive was not taken — the folder stays remembered, so it is offered
  * again; `failure` is `null` for the person's cancel. */
 export interface FolderReadBackPortsV1<Archive> {
   readonly merge: (archive: Archive) => Promise<FolderReadBackMergeV1>;
@@ -430,15 +466,15 @@ export interface FolderReadBackPortsV1<Archive> {
  * shows the folder's document, so every later read-back — another writer's archive — MERGES: its events join the program's
  * log, an open history edit sees a base move, the program's viewed alternative stays, nothing the program holds is dropped
  * and its port stays bound; the history is re-read and the surfaces refresh only when the merge took something. An archive
- * the program cannot merge is loaded. Nothing of the program is ever written over an archive it did not take: when the FIRST
- * archive of an attachment is not loaded — the person cancelled it, or it failed — the folder is detached, stays remembered
- * (reconnecting loads it again) and the read-back ends `detached`; later events of that attachment drive nothing. Once the
- * folder is adopted, a cancelled load of a later read-back ends `cancelled`, a failed one rejects, and the document stays
- * attached and written. A folder found empty at the attach makes the program's document the folder's content. After a merge the folder is written exactly when the program is ahead of it
+ * the program cannot merge is loaded. Nothing of the program is ever written over an archive it did not take completely:
+ * writes are suspended while an archive is merged or loaded, and when ANY archive is not taken — the person cancelled it,
+ * or it failed, the first or a later one — they stay suspended for good, the folder is detached, stays remembered
+ * (reconnecting loads it again) and the read-back ends `detached`; later events of that attachment drive nothing. A folder found empty at the attach makes the program's document the folder's content. After a merge the folder is written exactly when the program is ahead of it
  * ({@link FolderArchivePersistenceV1.merged}). One read-back is driven at a time and only the newest one waits: a folder
  * holds one archive, so a read-back a newer one replaced before it was driven is skipped, and the writer rule brings its
  * events back. A program that already holds the document's content when it attaches (`holdsDocument`: an imported archive)
- * MERGES from the first read-back on and is never loaded over: a first archive it cannot merge detaches the folder. Corpus `🧫️fixtures/🧫️folder-read-back/🔣️.json`. */
+ * MERGES from the first read-back on and is never loaded over: a first archive it cannot merge detaches the folder. So does a
+ * program that was edited before the first read-back arrived ({@link FolderArchivePersistenceV1.edited}). Corpus `🧫️fixtures/🧫️folder-read-back/🔣️.json`. */
 export class FolderReadBackRouteV1<Archive> {
   readonly #persistence: FolderArchivePersistenceV1;
   readonly #readBacks = new LatestDocumentReplacementV1<Archive>();
@@ -450,6 +486,11 @@ export class FolderReadBackRouteV1<Archive> {
     this.#persistence = persistence;
     this.#adopted = holdsDocument;
     this.#unread = holdsDocument;
+  }
+
+  /** ⏳️ Whether a read-back is being driven or waits. */
+  get pending(): boolean {
+    return this.#readBacks.pending;
   }
 
   /** 🫙️ The bind's first folder read found no archive. */
@@ -471,40 +512,50 @@ export class FolderReadBackRouteV1<Archive> {
 
   async #drive(archive: Archive, current: () => boolean, ports: FolderReadBackPortsV1<Archive>): Promise<FolderReadBackOutcomeV1> {
     if (this.#detached) return "superseded";
+    this.#persistence.suspend();
+    if (!this.#adopted && this.#persistence.edited) this.#adopted = this.#unread = true;
     if (this.#adopted) {
-      const merge = await ports.merge(archive);
+      let merge: FolderReadBackMergeV1;
+      try {
+        merge = await ports.merge(archive);
+      } catch (error) {
+        return this.#refuse(ports, ports.cancelled(error) ? null : { error });
+      }
       if (merge.kind === "merged") {
         this.#unread = false;
+        await this.#persistence.resume();
         if (!current()) return "superseded";
         if (merge.merged > 0) await Promise.all([ports.history(), ports.refresh()]);
         await this.#persistence.merged(merge.ahead);
         return current() ? "held" : "superseded";
       }
-      if (this.#unread) {
-        this.#detached = true;
-        await ports.detach({ error: new Error("document-backbone.archive-unmergeable") });
-        return "detached";
-      }
+      if (this.#unread) return this.#refuse(ports, { error: new Error("document-backbone.archive-unmergeable") });
     }
-    const declined: { load: Readonly<{ error: unknown; cancelled: boolean }> | null } = { load: null };
-    const load = (value: Archive): Promise<boolean> =>
-      ports.load(value).catch((error: unknown) => {
-        declined.load = { error, cancelled: ports.cancelled(error) };
-        return false;
-      });
-    const restored = await restoreDocumentArchiveV1(archive, current, { load, history: ports.history, refresh: ports.refresh });
-    if (declined.load !== null) {
-      if (!this.#adopted) {
-        this.#detached = true;
-        await ports.detach(declined.load.cancelled ? null : { error: declined.load.error });
-        return "detached";
+    const answered: { taken: boolean; declined: Readonly<{ error: unknown; cancelled: boolean }> | null } = { taken: false, declined: null };
+    const load = async (value: Archive): Promise<boolean> => {
+      try {
+        answered.taken = await ports.load(value);
+      } catch (error) {
+        answered.declined = { error, cancelled: ports.cancelled(error) };
       }
-      if (declined.load.cancelled) return "cancelled";
-      throw declined.load.error;
+      return answered.taken;
+    };
+    let restored = false;
+    try {
+      restored = await restoreDocumentArchiveV1(archive, current, { load, history: ports.history, refresh: ports.refresh });
+    } finally {
+      if (answered.taken) await this.#persistence.resume();
     }
+    if (answered.declined !== null) return this.#refuse(ports, answered.declined.cancelled ? null : { error: answered.declined.error });
     if (!restored) return "superseded";
     this.#adopted = true;
     return "held";
+  }
+
+  async #refuse(ports: FolderReadBackPortsV1<Archive>, failure: Readonly<{ error: unknown }> | null): Promise<FolderReadBackOutcomeV1> {
+    this.#detached = true;
+    await ports.detach(failure);
+    return "detached";
   }
 }
 

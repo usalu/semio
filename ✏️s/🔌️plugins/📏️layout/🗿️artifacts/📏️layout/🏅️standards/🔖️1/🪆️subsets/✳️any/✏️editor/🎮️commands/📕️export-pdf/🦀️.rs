@@ -11,6 +11,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[dsl(keyword = "export-pdf")]
 pub struct ExportPdf {
     pub page_id: Option<String>,
+    pub pages: Option<String>,
 }
 
 pub fn handle(_payload: &ExportPdf, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {

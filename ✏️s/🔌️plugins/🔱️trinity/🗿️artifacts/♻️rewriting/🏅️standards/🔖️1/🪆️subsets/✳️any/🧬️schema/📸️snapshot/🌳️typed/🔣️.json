@@ -46,6 +46,12 @@
         "undirected"
       ]
     },
+    "RulePortRole": {
+      "enum": [
+        "delete",
+        "create"
+      ]
+    },
     "RulePort": {
       "type": "object",
       "additionalProperties": false,
@@ -62,6 +68,18 @@
         },
         "direction": {
           "$ref": "#/$defs/RulePortDirection"
+        },
+        "newKind": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/RulePortRole"
+        },
+        "any": {
+          "type": "boolean"
+        },
+        "free": {
+          "type": "boolean"
         }
       }
     },
@@ -80,6 +98,9 @@
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
         },
         "kind": {
+          "type": "string"
+        },
+        "newKind": {
           "type": "string"
         },
         "role": {
@@ -132,6 +153,9 @@
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
         },
         "kind": {
+          "type": "string"
+        },
+        "newKind": {
           "type": "string"
         },
         "role": {
@@ -264,6 +288,26 @@
         },
         "limits": {
           "$ref": "#/$defs/RuleLimits"
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "RuleGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string"
         }
       }
     },
@@ -292,6 +336,12 @@
         },
         "condition": {
           "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleGroup"
+          }
         },
         "assignments": {
           "type": "array",

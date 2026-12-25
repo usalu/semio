@@ -1,0 +1,179 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/mutation/move-placements/schema.json",
+  "title": "MovePlacements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "placements"
+  ],
+  "properties": {
+    "placements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Placement3d"
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Placements",
+          "de": "Platzierungen"
+        }
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 2
+  },
+  "definitions": {
+    "Pose3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z",
+        "qx",
+        "qy",
+        "qz",
+        "qw"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "X",
+              "de": "X"
+            }
+          }
+        },
+        "y": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Y",
+              "de": "Y"
+            }
+          }
+        },
+        "z": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Z",
+              "de": "Z"
+            }
+          }
+        },
+        "qx": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation X",
+              "de": "Drehung X"
+            }
+          }
+        },
+        "qy": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation Y",
+              "de": "Drehung Y"
+            }
+          }
+        },
+        "qz": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation Z",
+              "de": "Drehung Z"
+            }
+          }
+        },
+        "qw": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rotation W",
+              "de": "Drehung W"
+            }
+          }
+        }
+      }
+    },
+    "Placement3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "containerId",
+        "containerCopy",
+        "pose",
+        "pinned"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Part",
+              "de": "Teil"
+            }
+          }
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Copy",
+              "de": "Exemplar"
+            }
+          }
+        },
+        "containerId": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Container",
+              "de": "Behälter"
+            }
+          }
+        },
+        "containerCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Container copy",
+              "de": "Behälterexemplar"
+            }
+          }
+        },
+        "pose": {
+          "$ref": "#/definitions/Pose3d",
+          "x-semio-ui": {
+            "label": {
+              "en": "Pose",
+              "de": "Lage"
+            }
+          }
+        },
+        "pinned": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Pinned",
+              "de": "Angeheftet"
+            }
+          }
+        }
+      }
+    }
+  }
+}

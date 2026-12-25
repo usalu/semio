@@ -18,7 +18,7 @@ fn graph() -> SemioGraphSnapshot {
 
 fn result_of(rule: Rule, graph: &SemioGraphSnapshot) -> Vec<Arc<Step>> {
     let mut store = PreviewStore::default();
-    store.request(PreviewRequest { rule, bindings: Default::default(), selected: None, graph: Arc::new(graph.clone()), digest: 1 });
+    store.request(PreviewRequest { rule, layout: Default::default(), bindings: Default::default(), selected: None, graph: Arc::new(graph.clone()), digest: 1 });
     while store.owes_work() {
         store.advance(4_096);
     }
@@ -27,15 +27,15 @@ fn result_of(rule: Rule, graph: &SemioGraphSnapshot) -> Vec<Arc<Step>> {
 
 #[test]
 fn applying_and_inverting_the_leaves_restores_the_graph_exactly() {
-    for mut rule in [growing_rule(), oscillating_rule()] {
-        rule.strategy.limits.steps = 3;
+    for (mut rule, steps) in [(growing_rule(), 3), (oscillating_rule(), 1)] {
+        rule.strategy.limits.steps = steps;
         let before = graph();
         let leaves = graph_leaves(&before, &result_of(rule, &before));
         assert!(!leaves.is_empty());
         let mut after = before.clone();
         let mut inverses = Vec::new();
         for leaf in &leaves {
-            inverses.push(<SemioGraphMutation as protocol::Mutation<SemioGraphSnapshot>>::inverse(leaf, &after).expect("an admitted leaf has an inverse"));
+            inverses.push(<SemioGraphMutation as protocol::ColdMutation<SemioGraphSnapshot>>::inverse(leaf, &after).expect("an admitted leaf has an inverse"));
             assert!(admit(&mut after, leaf), "{leaf:?}");
         }
         assert_ne!(after, before);

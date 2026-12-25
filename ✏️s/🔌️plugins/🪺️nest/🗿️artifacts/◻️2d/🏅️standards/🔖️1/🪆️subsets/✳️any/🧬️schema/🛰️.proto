@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package semio.s.nest.nest2d.v1;
+
+import "📸️snapshot/🛰️.proto";
+
+message Nest2dArtifact {
+  Nest2dSnapshot snapshot = 1;
+}

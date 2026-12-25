@@ -1,0 +1,662 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🧰️wait-helpers-and-folder-external-edit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🧰️wait-helpers-and-folder-external-edit/🦀️.rs
+@@ -71,6 +71,45 @@
+     }
+ 
+     // 🔬️ External folder edit → RemoteMutations event + the store timeline grows on tick().
++    #[tokio::test]
++    async fn a_detached_document_writer_leaves_the_folder_bytes_identical() {
++    const IDENTITY_CEILING:usize=201*semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
++    let mut identity_observer=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|{assert!(progress.owned_bytes<=IDENTITY_CEILING);true};
++    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
++        ensure_demo_codec_registered().await;
++        let dir = semio_os_store_test_support::tempdir().expect("tempdir");
++        let host = ArtifactHost::new(test_pool());
++        let channels = host.open(ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "doc-a".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Folder { path: dir.path().to_path_buf() }], watch_external: true, actor: "local".into() }).await;
++        let mut events = host.subscribe("doc-a").await;
++        let mut store = semio_os_store_test_support::plain_test_store(demo_envelope("doc-a").await).await;
++        store.attach_backbone(Backbones::Channel(channels.channel_backbone)).await.expect("attach");
++
++        store.dispatch(ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN { n: 1 }], transaction: None }, &mut identity).await.expect("apply");
++        channels.cmd_tx.send(ArtifactActorMsg::LocalMutations { envelopes: Vec::new() }).expect("wake");
++
++        let storage = FolderEventLogStorage::new(dir.path().to_path_buf());
++        let original = wait_until_value("persisted edit on disk", || async {
++            let bytes = storage.read_archive("doc-a").await.expect("read archive")?;
++            let archive = semio_os_spr::decode_document_archive_bytes(&bytes).await.ok()?;
++            (!spr_op_ids(&archive.parent_spr).await.ok()?.is_empty()).then_some(bytes)
++        })
++        .await;
++        let mut replacement = semio_os_spr::decode_document_archive_bytes(&original).await.expect("decode");
++        replacement.parent_pack = b"a document that never loaded".to_vec();
++        let replacement = semio_os_spr::encode_document_archive_bytes(&replacement).expect("encode");
++
++        channels.cmd_tx.send(ArtifactActorMsg::Detach).expect("detach");
++        host.close_key(&channels.document_key);
++        let _ = store.dispatch(ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN { n: 2 }], transaction: None }, &mut identity).await;
++        let _ = channels.cmd_tx.send(ArtifactActorMsg::LocalMutations { envelopes: Vec::new() });
++        let _ = channels.cmd_tx.send(ArtifactActorMsg::LocalDocumentArchive { archive: replacement, references: Vec::new() });
++        let _ = channels.cmd_tx.send(ArtifactActorMsg::ExternalChanged);
++        tokio::time::sleep(Duration::from_millis(400)).await;
++        assert_eq!(storage.read_archive("doc-a").await.expect("read archive"), Some(original), "autosave, explicit save and close left the stored bytes identical");
++        semio_os_store_test_support::close_plain_test_store(&mut store);
++    }
++
++
+     /// 📁️ A local apply establishes a persisted edit on disk.
+     ///
+     /// Wait until the actor has persisted the local edit to the folder db as real pack+spr bytes.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
+@@ -85,6 +85,9 @@
+ #[path = "../../../🧱️elements/🐚️Shell/🧪️tests/💓️chrome-maintenance-pressure/🦀️.rs"]
+ mod chrome_maintenance_pressure_tests;
+ #[cfg(all(test, not(target_arch = "wasm32")))]
++#[path = "../../../🧱️elements/🐚️Shell/🧪️tests/🚫️wgpu-unloaded-document/🦀️.rs"]
++mod unloaded_document_tests;
++#[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "../../../🧱️elements/🐚️Shell/🧪️tests/🌓️appearance-tour-and-footer-pills/🦀️.rs"]
+ mod appearance_tour_and_footer_pill_tests;
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx
+@@ -106,7 +106,7 @@
+   expect(view.handle.createApp).toHaveBeenCalledWith(document.surface.appId);
+   expect(view.handle.loadAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);
+   expect(view.core.openDocumentRef.current.mock.calls[0]?.[0]).toEqual({ documentId: document.documentId, schema: document.schema });
+-  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 9 } });
++  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 9 }, persistence: { writable: true } });
+   view.core.readLocalDocumentRef.current.mockClear(); view.handle.createApp.mockClear();
+   await view.state.openKeptFile(document, new AbortController().signal);
+   expect(view.handle.createApp).not.toHaveBeenCalled(); expect(view.core.readLocalDocumentRef.current).not.toHaveBeenCalled();
+@@ -260,7 +260,7 @@
+ 
+ function setupSave(bound = true, segmented = false) {
+   const view = setup(segmented);
+-  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target };
++  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistence: { writable: true } };
+   if (bound) view.core.openDocumentSessionsRef.current.set(document.documentId, entry);
+   else {
+     view.core.sessionRef.current = view.target;
+@@ -579,7 +579,7 @@
+   await view.state.openKeptFile(document, new AbortController().signal);
+   expect(view.calls.filter(call => ["load", "attach", "focus", "adopt"].includes(call))).toEqual(["load", "attach", "adopt"]);
+   expect(view.core.sessionRef.current.instanceId).toBe(7);
+-  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 7 } });
++  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 7 }, persistence: { writable: true } });
+   view.core.adoptPreparedPrimarySession.mockClear(); view.core.readLocalDocumentRef.current.mockClear();
+   await view.state.openKeptFile(document, new AbortController().signal);
+   expect(view.core.adoptPreparedPrimarySession).not.toHaveBeenCalled(); expect(view.core.readLocalDocumentRef.current).not.toHaveBeenCalled();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔏️folder-archive-owner/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔏️folder-archive-owner/🟦️.ts
+@@ -7,8 +7,14 @@
+ const archive = (name: string): DocumentArchivePack => ({ parent_pack: Array.from(new TextEncoder().encode(name)), parent_spr: [], members: [] });
+ 
+ describe("a folder archive is persisted only for the document the instance shows", () => {
+-  const a: ArchiveOwnerEntryV1 = { documentId: "doc-a", session: { pluginId: "stdio", instanceId: 7 } };
+-  const b: ArchiveOwnerEntryV1 = { documentId: "doc-b", session: { pluginId: "stdio", instanceId: 7 } };
++  const a: ArchiveOwnerEntryV1 = { documentId: "doc-a", session: { pluginId: "stdio", instanceId: 7 }, persistence: { writable: true } };
++  const b: ArchiveOwnerEntryV1 = { documentId: "doc-b", session: { pluginId: "stdio", instanceId: 7 }, persistence: { writable: true } };
++  it("reads nothing while the program does not hold the stored document completely", async () => {
++    const plugin = { readAppDocumentArchive: async () => archive("a"), readAppDocumentIdentity: async () => ({ parent_document_id: "doc-a" }) };
++    const unloaded: ArchiveOwnerEntryV1 = { ...a, persistence: { writable: false } };
++    expect(await readOwnedDocumentArchiveV1(plugin, unloaded, "doc-a", new Map([["doc-a", unloaded]]))).toBeNull();
++  });
++
+   it("reads the archive of the document the instance holds", async () => {
+     const plugin = { readAppDocumentArchive: async () => archive("a"), readAppDocumentIdentity: async () => ({ parent_document_id: "doc-a" }) };
+     expect(await readOwnedDocumentArchiveV1(plugin, a, "doc-a", new Map([["doc-a", a]]))).toEqual(archive("a"));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🧪️tests/🧷️shell-wiring/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🧪️tests/🧷️shell-wiring/🟦️.tsx
+@@ -16,7 +16,7 @@
+   const app = { id: start.appId, role: "editor", controllerId: "c", io: { artifactSchema: start.schema }, windowKinds: [{ id: "w" }] };
+   const handle = { pluginId: start.pluginId, readAppDocumentIdentity: async () => ({ parent_document_id: start.documentId }), readAppDocumentArchive: async () => archive };
+   const session = { pluginId: start.pluginId, instanceId: 1, app, viewState: {} };
+-  const open = new Map<string, unknown>([[start.documentId, { documentId: start.documentId, clientInstanceId: "autosave", plugin: handle, session, openingReference: {}, persistenceBindings: [] }]]);
++  const open = new Map<string, unknown>([[start.documentId, { documentId: start.documentId, clientInstanceId: "autosave", plugin: handle, session, openingReference: {}, persistenceBindings: [], persistence: { writable: true } }]]);
+   const catalog: { current: { documents: Record<string, unknown>[] } } = { current: { documents: [] } };
+   const written: string[] = [];
+   const notices: string[] = [];
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts
+@@ -1,20 +1,20 @@
+ /** 🔏️ Reads an opaque archive only from its exact live plugin and document instance. */
+ import type { AppDocumentIdentity, DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ 
+-export type ArchiveOwnerEntryV1 = Readonly<{ documentId: string; session: Readonly<{ pluginId: string; instanceId: number }> }>;
++export type ArchiveOwnerEntryV1 = Readonly<{ documentId: string; session: Readonly<{ pluginId: string; instanceId: number }>; persistence: Readonly<{ writable: boolean }> }>;
+ export type ArchiveOwnerPluginV1 = Readonly<{
+   readAppDocumentArchive?: (instanceId: number) => Promise<DocumentArchivePack>;
+   readAppDocumentIdentity?: (instanceId: number) => Promise<Pick<AppDocumentIdentity, "app_instance_id" | "parent_document_id">>;
+ }>;
+ 
+-/** 🔏️ Reads only the captured owner's archive: its plugin-scoped instance must be held by this session alone, and the native document identity (instance and document) must remain current before and after both asynchronous reads; a plugin without an identity reader never yields an archive. */
++/** 🔏️ Reads only the captured owner's archive: its plugin-scoped instance must be held by this session alone, and the native document identity (instance and document) must remain current before and after both asynchronous reads; a plugin without an identity reader never yields an archive. Every writer of an attached document takes its bytes from here, so none has any while the program does not hold the stored document completely. */
+ export async function readOwnedDocumentArchiveV1(plugin: ArchiveOwnerPluginV1, entry: ArchiveOwnerEntryV1, runtimeKey: string, sessions: ReadonlyMap<string, ArchiveOwnerEntryV1>): Promise<DocumentArchivePack | null> {
+   if (!plugin.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
+   const { pluginId, instanceId } = entry.session;
+   const readIdentity = plugin.readAppDocumentIdentity;
+   if (!readIdentity) return null;
+   const held = (): boolean => {
+-    if (sessions.get(runtimeKey) !== entry) return false;
++    if (sessions.get(runtimeKey) !== entry || !entry.persistence.writable) return false;
+     for (const [key, other] of sessions) if (key !== runtimeKey && other.session.pluginId === pluginId && other.session.instanceId === instanceId) return false;
+     return true;
+   };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🧪️tests/🟦️.ts
+@@ -19,7 +19,7 @@
+         },
+         ...(sample.missingIdentity ? {} : { readAppDocumentIdentity:async (_instanceId:number) => sample.identities[Math.min(identities++, sample.identities.length - 1)]! }),
+     };
+-    const entry = {documentId:fixture.documentId,session:{pluginId:"plugin",instanceId:fixture.instanceId},plugin};
++    const entry = {documentId:fixture.documentId,session:{pluginId:"plugin",instanceId:fixture.instanceId},plugin,persistence:{writable:true}};
+     sessions.set("active",entry);
+     if (sample.duplicate) sessions.set("other",{documentId:sample.duplicate.documentId,session:{pluginId:sample.duplicate.samePlugin?"plugin":"other",instanceId:fixture.instanceId},plugin:sample.duplicate.samePlugin?plugin:{}});
+     const result = await readOwnedDocumentArchiveV1(plugin as unknown as Parameters<typeof readOwnedDocumentArchiveV1>[0],entry,"active",sessions);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts
+@@ -288,18 +288,43 @@
+  * folder's archive lacks: after a batch the program published, when the bind's first read found the folder empty, after
+  * batches another transport delivered were folded (once, when the folds in flight drain: N batches are one write) and
+  * after a read-back merge that left this replica ahead — never because a merge taught it only what the folder already held.
+- * Writes are single-flight with one trailing write, so the folder ends on the newest state. Corpus
++ * Writes are single-flight with one trailing write, so the folder ends on the newest state. While the program does not
++ * hold the folder's document completely ({@link FolderArchivePersistenceV1.suspend}) nothing is written; a write asked for
++ * meanwhile is owed until {@link FolderArchivePersistenceV1.resume}. Corpus
+  * `🧫️fixtures/🧫️folder-archive-persistence/🔣️.json`; law `💻️os/🧪️tests/🧪️folder-archive-persistence/🟦️.ts`. */
+ export class FolderArchivePersistenceV1 {
+   readonly #save: () => Promise<void>;
+   #folding = 0;
+   #folded = false;
++  #writable = true;
++  #owed = false;
+ 
+   /** 💾️ `write` saves the program's current archive as the folder's content. */
+   constructor(write: () => Promise<void>) {
+-    this.#save = latestWins(write);
++    this.#save = latestWins(async () => {
++      if (this.#writable) await write();
++      else this.#owed = true;
++    });
++  }
++
++  /** 🔐️ Whether the program's archive may be written; every writer of an attached document asks this. */
++  get writable(): boolean {
++    return this.#writable;
+   }
+ 
++  /** 🚫️ The program is about to take the folder's document, or failed to. */
++  suspend(): void {
++    this.#writable = false;
++  }
++
++  /** ✅️ The program holds the folder's document completely. */
++  resume(): Promise<void> {
++    this.#writable = true;
++    if (!this.#owed) return Promise.resolve();
++    this.#owed = false;
++    return this.#save();
++  }
++
+   /** 📤️ The program published a batch. */
+   published(): Promise<void> {
+     return this.#save();
+@@ -386,16 +411,14 @@
+ export type FolderReadBackMergeV1 = Readonly<{ kind: "merged"; merged: number; ahead: number }> | Readonly<{ kind: "unmergeable" }>;
+ 
+ /** 🏁️ How one read-back ended for the program: `held` — its events are in the program's current document; `superseded` — a
+- * newer read-back or another document took its place before it was driven or took hold; `cancelled` — the person cancelled
+- * the load of a later read-back, the program keeps the document it had and stays attached to the folder it had adopted;
+- * `detached` — the FIRST archive of the attachment was not taken (its load was cancelled or failed), so the folder was
+- * detached. A later read-back that fails rejects instead. */
+-export type FolderReadBackOutcomeV1 = "held" | "superseded" | "cancelled" | "detached";
++ * newer read-back or another document took its place before it was driven or took hold; `detached` — an archive was not
++ * taken (its load or merge was cancelled or failed), so the folder was detached. */
++export type FolderReadBackOutcomeV1 = "held" | "superseded" | "detached";
+ 
+ /** 📥️ What a folder read-back of an attached document drives: the merge of the archive into the document the program shows,
+  * the replacement of the program's document by the archive (answering whether the program now holds it; `cancelled` says
+  * whether a load's rejection is the person's cancel), the program's history re-read, a full refresh of every surface it
+- * renders, and the detach of a folder whose first archive was not taken — the folder stays remembered, so it is offered
++ * renders, and the detach of a folder whose archive was not taken — the folder stays remembered, so it is offered
+  * again; `failure` is `null` for the person's cancel. */
+ export interface FolderReadBackPortsV1<Archive> {
+   readonly merge: (archive: Archive) => Promise<FolderReadBackMergeV1>;
+@@ -411,11 +434,10 @@
+  * shows the folder's document, so every later read-back — another writer's archive — MERGES: its events join the program's
+  * log, an open history edit sees a base move, the program's viewed alternative stays, nothing the program holds is dropped
+  * and its port stays bound; the history is re-read and the surfaces refresh only when the merge took something. An archive
+- * the program cannot merge is loaded. Nothing of the program is ever written over an archive it did not take: when the FIRST
+- * archive of an attachment is not loaded — the person cancelled it, or it failed — the folder is detached, stays remembered
+- * (reconnecting loads it again) and the read-back ends `detached`; later events of that attachment drive nothing. Once the
+- * folder is adopted, a cancelled load of a later read-back ends `cancelled`, a failed one rejects, and the document stays
+- * attached and written. A folder found empty at the attach makes the program's document the folder's content. After a merge the folder is written exactly when the program is ahead of it
++ * the program cannot merge is loaded. Nothing of the program is ever written over an archive it did not take completely:
++ * writes are suspended while an archive is merged or loaded, and when ANY archive is not taken — the person cancelled it,
++ * or it failed, the first or a later one — they stay suspended for good, the folder is detached, stays remembered
++ * (reconnecting loads it again) and the read-back ends `detached`; later events of that attachment drive nothing. A folder found empty at the attach makes the program's document the folder's content. After a merge the folder is written exactly when the program is ahead of it
+  * ({@link FolderArchivePersistenceV1.merged}). One read-back is driven at a time and only the newest one waits: a folder
+  * holds one archive, so a read-back a newer one replaced before it was driven is skipped, and the writer rule brings its
+  * events back. A program that already holds the document's content when it attaches (`holdsDocument`: an imported archive)
+@@ -452,41 +474,50 @@
+ 
+   async #drive(archive: Archive, current: () => boolean, ports: FolderReadBackPortsV1<Archive>): Promise<FolderReadBackOutcomeV1> {
+     if (this.#detached) return "superseded";
++    this.#persistence.suspend();
+     if (this.#adopted) {
+-      const merge = await ports.merge(archive);
++      let merge: FolderReadBackMergeV1;
++      try {
++        merge = await ports.merge(archive);
++      } catch (error) {
++        return this.#refuse(ports, ports.cancelled(error) ? null : { error });
++      }
+       if (merge.kind === "merged") {
+         this.#unread = false;
++        await this.#persistence.resume();
+         if (!current()) return "superseded";
+         if (merge.merged > 0) await Promise.all([ports.history(), ports.refresh()]);
+         await this.#persistence.merged(merge.ahead);
+         return current() ? "held" : "superseded";
+       }
+-      if (this.#unread) {
+-        this.#detached = true;
+-        await ports.detach({ error: new Error("document-backbone.archive-unmergeable") });
+-        return "detached";
+-      }
++      if (this.#unread) return this.#refuse(ports, { error: new Error("document-backbone.archive-unmergeable") });
+     }
+-    const declined: { load: Readonly<{ error: unknown; cancelled: boolean }> | null } = { load: null };
+-    const load = (value: Archive): Promise<boolean> =>
+-      ports.load(value).catch((error: unknown) => {
+-        declined.load = { error, cancelled: ports.cancelled(error) };
+-        return false;
+-      });
+-    const restored = await restoreDocumentArchiveV1(archive, current, { load, history: ports.history, refresh: ports.refresh });
+-    if (declined.load !== null) {
+-      if (!this.#adopted) {
+-        this.#detached = true;
+-        await ports.detach(declined.load.cancelled ? null : { error: declined.load.error });
+-        return "detached";
++    const answered: { taken: boolean; declined: Readonly<{ error: unknown; cancelled: boolean }> | null } = { taken: false, declined: null };
++    const load = async (value: Archive): Promise<boolean> => {
++      try {
++        answered.taken = await ports.load(value);
++      } catch (error) {
++        answered.declined = { error, cancelled: ports.cancelled(error) };
+       }
+-      if (declined.load.cancelled) return "cancelled";
+-      throw declined.load.error;
++      return answered.taken;
++    };
++    let restored = false;
++    try {
++      restored = await restoreDocumentArchiveV1(archive, current, { load, history: ports.history, refresh: ports.refresh });
++    } finally {
++      if (answered.taken) await this.#persistence.resume();
+     }
++    if (answered.declined !== null) return this.#refuse(ports, answered.declined.cancelled ? null : { error: answered.declined.error });
+     if (!restored) return "superseded";
+     this.#adopted = true;
+     return "held";
+   }
++
++  async #refuse(ports: FolderReadBackPortsV1<Archive>, failure: Readonly<{ error: unknown }> | null): Promise<FolderReadBackOutcomeV1> {
++    this.#detached = true;
++    await ports.detach(failure);
++    return "detached";
++  }
+ }
+ 
+ /** 🏘️ Operations on one reusable background document admission. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🧪️tests/🧫️fixtures/🧫️folder-read-back/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🧪️tests/🧫️fixtures/🧫️folder-read-back/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "note": "The read-backs of one folder attachment (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING design §22.22, live fault F4). Each case is what the attachments of one document see in order — `absent` (the bind's first read found the folder empty) or an `archive` with what the program answers to a merge (`merged` events taken and events `ahead`, or `unmergeable`: another document's archive, or one whose members differ) and to a load (`loaded`, `stale`: superseded, the program does not hold it, `cancelled`, `failed`) — and `calls` is exactly what the shell drives, in order: `merge`, `load`, `history`, `refresh` (the last two in either order, written as `history`, `refresh`), `write` (the folder's archive is written), `detach`. The first archive after an attach loads, unless the program already holds the document (`holdsDocument`: an imported archive): then it merges from the first one, and a first archive that cannot be merged detaches the folder; later ones merge without replacing the document; a merge that took nothing re-reads nothing; the folder is written only when the program is ahead of it or the folder was empty. `outcomes` is how each event ends for the program: `adopted` (an empty folder took the program's document), `held` (the archive's events are in the program's document), `superseded`, `detached`, `cancelled`, `failed` or `reattached`. Nothing of the program is ever written over an archive it did not take (live fault F13 and the coordinator's decision on it): when the FIRST archive of an attachment is not loaded — the load answers `cancelled` (the person cancelled it) or `failed` — the shell is asked to `detach` the folder, which stays remembered so that it is offered again, the event ends `detached`, no failure is told for a cancel, and later events of that attachment drive nothing; `reconnect` is the person reattaching the remembered folder, a new attachment whose first archive is loaded again. Once the folder is adopted, a cancelled load of a later read-back ends `cancelled` and a failed one `failed` (the read-back rejects); the document stays attached and written. While a load runs, the shell shows its polled status outside the History panel from the first status the host polls until the load ends; a load that ends within its first poll may show none (F5).",
++  "note": "The read-backs of one folder attachment (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING design §22.22, live fault F4). Each case is what the attachments of one document see in order — `absent` (the bind's first read found the folder empty) or an `archive` with what the program answers to a merge (`merged` events taken and events `ahead`, or `unmergeable`: another document's archive, or one whose members differ) and to a load (`loaded`, `stale`: superseded, the program does not hold it, `cancelled`, `failed`) — and `calls` is exactly what the shell drives, in order: `merge`, `load`, `history`, `refresh` (the last two in either order, written as `history`, `refresh`), `write` (the folder's archive is written), `detach`. The first archive after an attach loads, unless the program already holds the document (`holdsDocument`: an imported archive): then it merges from the first one, and a first archive that cannot be merged detaches the folder; later ones merge without replacing the document; a merge that took nothing re-reads nothing; the folder is written only when the program is ahead of it or the folder was empty. `outcomes` is how each event ends for the program: `adopted` (an empty folder took the program's document), `held` (the archive's events are in the program's document), `superseded`, `detached` or `reattached`. Nothing of the program is ever written over an archive it did not take completely (live fault F13 and the coordinator's decision on it): when ANY archive of an attachment is not taken — the load answers `cancelled` (the person cancelled it) or `failed` — the shell is asked to `detach` the folder, which stays remembered so that it is offered again, the event ends `detached`, no failure is told for a cancel, and later events of that attachment drive nothing; `reconnect` is the person reattaching the remembered folder, a new attachment whose first archive is loaded again. This holds for the first archive and for every later one, whether its load or its merge (`failed`) was refused; after it, neither autosave, close nor an explicit save writes anything. While a load runs, the shell shows its polled status outside the History panel from the first status the host polls until the load ends; a load that ends within its first poll may show none (F5).",
+   "cases": [
+     {
+       "id": "a-program-holding-the-document-merges-the-first-archive-and-is-written-when-ahead",
+@@ -435,7 +435,7 @@
+       ]
+     },
+     {
+-      "id": "a-cancelled-later-load-keeps-the-adopted-folder-attached-and-written",
++      "id": "a-cancelled-later-load-detaches-the-folder",
+       "events": [
+         {
+           "archive": {
+@@ -463,17 +463,16 @@
+         "refresh",
+         "merge",
+         "load",
+-        "merge",
+-        "write"
++        "detach"
+       ],
+       "outcomes": [
+         "held",
+-        "cancelled",
+-        "held"
++        "detached",
++        "superseded"
+       ]
+     },
+     {
+-      "id": "a-failed-later-load-fails-its-read-back-and-keeps-the-adopted-folder-attached",
++      "id": "a-failed-later-load-detaches-the-folder",
+       "events": [
+         {
+           "absent": null
+@@ -497,15 +496,39 @@
+         "write",
+         "merge",
+         "load",
+-        "merge",
+-        "history",
+-        "refresh"
++        "detach"
+       ],
+       "outcomes": [
+         "adopted",
+-        "failed",
+-        "held"
++        "detached",
++        "superseded"
+       ]
++    },
++    {
++      "id": "a-failed-merge-detaches-the-folder",
++      "events": [
++        {
++          "archive": {
++            "load": "loaded"
++          }
++        },
++        {
++          "archive": {
++            "merge": "failed"
++          }
++        }
++      ],
++      "calls": [
++        "load",
++        "history",
++        "refresh",
++        "merge",
++        "detach"
++      ],
++      "outcomes": [
++        "held",
++        "detached"
++      ]
+     }
+   ]
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -156,7 +156,6 @@
+         };
+         const outcome = await entry.readBack.archive(archive, held, { ...documentArchivePorts(entry.plugin, entry.session, held), merge, cancelled: documentLoadCancelledV1, detach });
+         sourceWork?.admit(undefined);
+-        if (outcome === "cancelled" && held()) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
+         if (outcome !== "held") return;
+         if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+         replayUnwritten();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
+@@ -30,6 +30,27 @@
+         }
+     }
+ 
++    /// 🚫️ The one way out of a failed document load, whatever failed: the attached document's actor is stopped before
++    /// anything else, so no later edit, close, check-in or checkpoint reaches its stored bytes, and the guest's binding is
++    /// retired with its effects dropped. Only a completed load attaches a writer again.
++    pub async fn release_unloaded_document(&mut self, plugins: &[ProgramBridgeEntry]) {
++        let Some(owner) = self.active_sync_owner() else { return };
++        if let Some(channel) = self.sync_channel.take() {
++            self.hub_documents.remove(&shell_hub_document_key(&channel.document_key));
++            let _ = channel.cmd_tx.send(store_sync::sync::ArtifactActorMsg::Detach);
++            self.document_host.close_key(&channel.document_key);
++        }
++        self.sync_status = None;
++        self.sync_bootstrap_progress = None;
++        self.sync_reseed = None;
++        self.sync_card_kind = Some("conflict".into());
++        if let Some(plugin) = plugins.iter().find(|entry| entry.plugin_id == owner.plugin_id)
++            && plugin.retire_document_backbone(owner.instance_id, owner.binding_generation, &owner.actor_uri).await.is_err()
++        {
++            debug_log("[TRACE] wgpu shell could not retire the backbone of a document whose load failed");
++        }
++    }
++
+     pub fn active_sync_owner(&self) -> Option<ShellSyncOwner> {
+         self.sync_channel.as_ref().map(shell_sync_channel_owner)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
+@@ -116,6 +116,7 @@
+         let mut changed = directory_changed;
+         let mut document_changed = false;
+         let mut sync_panel_changed = false;
++        let mut unloaded = false;
+         for event in events {
+             match event {
+                 ArtifactEvent::RemoteMutations { envelopes } => {
+@@ -126,7 +127,7 @@
+                                 changed = true;
+                                 document_changed = true;
+                             }
+-                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell apply_mutations failed: {detail}")); },
++                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell apply_mutations failed: {detail}")); unloaded = true; },
+                         }
+                     }
+                 }
+@@ -137,7 +138,9 @@
+                             Ok(archive) => archive,
+                             Err(error) => {
+                                 debug_log(&format!("[TRACE] wgpu shell recursive document archive decode failed: {error}"));
+-                                continue;
++                                self.sync.release_unloaded_document(&self.plugins.plugins).await;
++                                (changed, sync_panel_changed) = (true, true);
++                                break;
+                             }
+                         };
+                         match plugin.load_app_document_archive(instance_id, &archive).await {
+@@ -146,7 +149,7 @@
+                                 changed = true;
+                                 document_changed = true;
+                             }
+-                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell load_app_document_archive failed: {detail}")); },
++                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell load_app_document_archive failed: {detail}")); unloaded = true; },
+                         }
+                     }
+                 }
+@@ -208,7 +211,7 @@
+                             }
+                         }
+                         Ok(_) => {}
+-                        Err(error) => self.sync.sync_terminal_fault = Some(self.prefs.note_refused_open(error, &mut self.chrome)),
++                        Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell receive_document_backbone failed: {detail}")); unloaded = true; }
+                     }
+                 }
+                 ArtifactEvent::Preview { .. } => {
+@@ -225,6 +228,11 @@
+                 ArtifactEvent::CommandOutcome { .. } => {}
+                 ArtifactEvent::DocumentArchiveAbsent => {}
+             }
++            if unloaded {
++                self.sync.release_unloaded_document(&self.plugins.plugins).await;
++                (changed, sync_panel_changed) = (true, true);
++                break;
++            }
+             if self.sync.sync_terminal_fault.is_some() {
+                 break;
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/📨️command-dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/📨️command-dispatch/🦀️.rs
+@@ -47,10 +47,8 @@
+                 if let Err(error) = plugin.load_app_document_pack(owner.instance_id, &pair.pack_bytes, &pair.spr_bytes).await {
+                     let detail = self.prefs.note_refused_open(error, &mut self.chrome);
+                     debug_log(&format!("[TRACE] wgpu shell rebootstrap reseed load failed: {detail}"));
+-                    reseed.pending = None;
+-                    reseed.retry_at_ms = chrome_now_ms() + SYNC_RESEED_RETRY_MS;
+-                    self.sync.sync_reseed = Some(reseed);
+-                    return false;
++                    self.sync.release_unloaded_document(&self.plugins.plugins).await;
++                    return true;
+                 }
+                 let message = ArtifactActorMsg::Reseed { pack: pair.pack_bytes, spr: pair.spr_bytes, baseline: pair.baseline_frontier };
+                 if let Some(channel) = self.sync.sync_channel.as_ref() {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🚫️wgpu-unloaded-document/🦀️.rs
+@@ -0,0 +1,18 @@
++//! 🚫️ A document whose load failed is never written again under its own name until it is loaded completely.
++
++use super::*;
++
++/// 🚫️ After a failed load no writer is left: the channel every autosave, close, check-in and checkpoint goes through is gone.
++#[test]
++fn a_document_whose_load_failed_keeps_no_writer() {
++    semio_framework_async::block_on(async {
++        let mut shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
++        let actor = shell.directory.current_shell_actor(1);
++        let channels = shell.sync.document_host.open(semio_os_kernel::sync::ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 }, document_id: "unloaded".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor }).await;
++        let events = shell.sync.document_host.subscribe_key(&channels.document_key).await;
++        shell.sync.sync_channel = Some(semio_renderer_wgpu_shell_sync::ShellSyncChannel { document_id: "unloaded".into(), document_key: channels.document_key, actor_uri: "actor://unloaded".into(), instance_id: 1, plugin_id: "absent".into(), hub_owner: None, binding_generation: 1, cmd_tx: channels.cmd_tx, events, connected_at_ms: 0 });
++        shell.sync.release_unloaded_document(&shell.plugins.plugins).await;
++        assert!(shell.sync.sync_channel.is_none() && shell.sync.active_sync_owner().is_none());
++        assert!(!shell.sync.document_unsaved(), "nothing is held back for a later write");
++    });
++}
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts
+@@ -9,9 +9,9 @@
+ import Ajv2020 from "ajv/dist/2020";
+ import { FolderArchivePersistenceV1, FolderReadBackRouteV1, type FolderReadBackMergeV1, type FolderReadBackOutcomeV1 } from "../../🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
+ 
+-type Merge = "unmergeable" | { readonly merged: number; readonly ahead: number };
++type Merge = "unmergeable" | "failed" | { readonly merged: number; readonly ahead: number };
+ type Answers = { readonly merge?: Merge; readonly load?: "loaded" | "stale" | "cancelled" | "failed" };
+-type Outcome = "adopted" | "reattached" | "failed" | FolderReadBackOutcomeV1;
++type Outcome = "adopted" | "reattached" | FolderReadBackOutcomeV1;
+ type ReadBackEvent = { readonly absent: null } | { readonly reconnect: null } | { readonly archive: Answers };
+ type Case = { readonly id: string; readonly events: readonly ReadBackEvent[]; readonly calls: readonly string[]; readonly outcomes: readonly Outcome[]; readonly holdsDocument?: boolean };
+ type Run = { readonly calls: string[]; readonly outcomes: Outcome[] };
+@@ -46,6 +46,7 @@
+       merge: async (archive): Promise<FolderReadBackMergeV1> => {
+         calls.push("merge");
+         if (archive.merge === undefined) throw new Error(`${testCase.id}: the route merged an archive the case scripts no merge for`);
++        if (archive.merge === "failed") throw new Error("plugin.document-load.history-invalid");
+         return archive.merge === "unmergeable" ? { kind: "unmergeable" } : { kind: "merged", ...archive.merge };
+       },
+       load: async (archive) => {
+@@ -62,9 +63,6 @@
+       },
+       history: async () => { calls.push("history"); },
+       refresh: async () => { calls.push("refresh"); },
+-    }).then((ended): Outcome => ended, (error: unknown): Outcome => {
+-      if (!(error instanceof Error) || error.message !== "plugin.document-load.history-invalid") throw error;
+-      return "failed";
+     });
+     detached ||= outcome === "detached";
+     outcomes.push(outcome);
+@@ -100,6 +98,12 @@
+     const { merge, load } = event.archive;
+     if (adopted) {
+       calls.push("merge");
++      if (merge === "failed") {
++        calls.push("detach");
++        detached = true;
++        outcomes.push("detached");
++        continue;
++      }
+       if (merge !== "unmergeable" && merge !== undefined) {
+         if (merge.merged > 0) calls.push("history", "refresh");
+         if (merge.ahead > 0) calls.push("write");
+@@ -120,12 +124,9 @@
+       adopted = true;
+       outcomes.push("held");
+     } else if (load === "cancelled" || load === "failed") {
+-      if (adopted) outcomes.push(load);
+-      else {
+-        calls.push("detach");
+-        detached = true;
+-        outcomes.push("detached");
+-      }
++      calls.push("detach");
++      detached = true;
++      outcomes.push("detached");
+     } else outcomes.push("superseded");
+   }
+   return { calls, outcomes };
+@@ -143,6 +144,67 @@
+   }
+ });
+ 
++const refusals: readonly Readonly<{ name: string; holds: boolean; events: readonly Answers[] }>[] = [
++  { name: "a failed first load", holds: false, events: [{ load: "failed" }] },
++  { name: "a cancelled first load", holds: false, events: [{ load: "cancelled" }] },
++  { name: "an unmergeable first archive of a held document", holds: true, events: [{ merge: "unmergeable" }] },
++  { name: "a failed merge", holds: false, events: [{ load: "loaded" }, { merge: "failed" }] },
++  { name: "a failed later load", holds: false, events: [{ load: "loaded" }, { merge: "unmergeable", load: "failed" }] },
++  { name: "a cancelled later load", holds: false, events: [{ load: "loaded" }, { merge: "unmergeable", load: "cancelled" }] },
++];
++
++for (const refusal of refusals) {
++  test(`after ${refusal.name}, autosave, close and an explicit save leave the stored bytes identical`, async () => {
++    const original = Uint8Array.of(9, 8, 7, 6);
++    let stored: Uint8Array = original.slice();
++    const persistence = new FolderArchivePersistenceV1(async () => { stored = Uint8Array.of(0); });
++    const route = new FolderReadBackRouteV1<Answers>(persistence, refusal.holds);
++    for (const answers of refusal.events)
++      await route.archive(answers, () => true, {
++        merge: async (archive): Promise<FolderReadBackMergeV1> => {
++          await persistence.published();
++          if (archive.merge === "failed") throw new Error("refused");
++          return { kind: "unmergeable" };
++        },
++        load: async (archive) => {
++          await persistence.published();
++          if (archive.load === "cancelled") throw cancel();
++          if (archive.load === "failed") throw new Error("refused");
++          return true;
++        },
++        cancelled,
++        detach: async () => {},
++        history: async () => {},
++        refresh: async () => {},
++      });
++    await persistence.published();
++    await persistence.merged(1);
++    await persistence.ingested(Promise.resolve());
++    await route.absent();
++    expect(persistence.writable).toBe(false);
++    expect(stored).toEqual(original);
++  });
++}
++
++test("a write asked for while a load runs is made once the program holds the document", async () => {
++  let writes = 0;
++  const persistence = new FolderArchivePersistenceV1(async () => { writes += 1; });
++  const route = new FolderReadBackRouteV1<string>(persistence);
++  await route.archive("archive", () => true, {
++    merge: async (): Promise<FolderReadBackMergeV1> => ({ kind: "unmergeable" }),
++    load: async () => {
++      await persistence.published();
++      expect(writes).toBe(0);
++      return true;
++    },
++    cancelled,
++    detach: async () => {},
++    history: async () => {},
++    refresh: async () => {},
++  });
++  expect(writes).toBe(1);
++});
++
+ test("a read-back that is no longer current re-reads and writes nothing", async () => {
+   const calls: string[] = [];
+   const route = new FolderReadBackRouteV1<string>(new FolderArchivePersistenceV1(async () => { calls.push("write"); }));

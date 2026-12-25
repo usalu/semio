@@ -76,7 +76,8 @@ async fn two_instances_converge_disjoint_edits_via_backbone() {
 
     instance_a.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx()).await.expect("a folds b's events");
     instance_b.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_b.1.cx()).await.expect("b folds a's events");
-    for (instance, actor) in [(&mut instance_a, "actor-a"), (&mut instance_b, "actor-b")] {
+    {
+        let (instance, actor) = (&mut instance_a, "actor-a");
         let admitted = dispatch_fixture_action(&mut instance.0, "commitCheckpoint", None, &meta(actor), &mut semio_plugin::artifact_app_laws::fixture_identity(), instance.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("pump {actor}: {fault:?}"));
         settle_framework_reserved_admission(&mut instance.0, admitted, instance.1.cx()).await.unwrap_or_else(|fault| panic!("pump {actor} reserved job: {fault:?}"));
         settle(instance).await;

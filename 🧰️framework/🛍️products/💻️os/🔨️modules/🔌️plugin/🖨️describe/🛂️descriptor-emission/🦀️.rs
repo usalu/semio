@@ -74,11 +74,19 @@ impl actor_bindings::semio::framework::pure::Host for DescribeHostState {
     }
 }
 
-/// 🎟️ `pure`'s `async func` operation doors (`operation-begin` … `operation-finish`). `bindgen!` places every WIT
+/// 🎟️ `pure`'s `async func` operation doors (`operation-begin` … `operation-finish`) and actor doors. `bindgen!` places every WIT
 /// `async func` on `HostWithStore` with an `Accessor`, never on `Host`. `describe()` owns no receiving operation, so
-/// each door answers the refusal code 6 and no admission is ever granted.
+/// each operation door answers the refusal code 6 and no admission is ever granted; the actor doors answer -1, no actor.
 #[cfg(test)]
 impl actor_bindings::semio::framework::pure::HostWithStore<DescribeHostState> for wasmtime::component::HasSelf<DescribeHostState> {
+    async fn original_query_actor(_accessor: &wasmtime::component::Accessor<DescribeHostState, Self>, _index: u32) -> i32 {
+        -1
+    }
+
+    async fn post_apply_edge_context(_accessor: &wasmtime::component::Accessor<DescribeHostState, Self>, _index: u32) -> i32 {
+        -1
+    }
+
     async fn operation_begin(_accessor: &wasmtime::component::Accessor<DescribeHostState, Self>) -> Result<u64, u32> {
         Err(6)
     }

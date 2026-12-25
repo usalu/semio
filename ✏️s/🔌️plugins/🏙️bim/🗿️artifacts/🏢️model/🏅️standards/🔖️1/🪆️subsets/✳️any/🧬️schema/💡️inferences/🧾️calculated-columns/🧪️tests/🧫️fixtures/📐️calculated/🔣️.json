@@ -1,0 +1,801 @@
+{
+ "cases": [
+  {
+   "name": "arithmetic keeps units and totals add",
+   "keys": [
+    "name",
+    "width",
+    "height",
+    "count"
+   ],
+   "table": [
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "a"
+     ],
+     "cells": [
+      "D1",
+      0.9,
+      2.1,
+      1
+     ]
+    },
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "b"
+     ],
+     "cells": [
+      "D2",
+      1.2,
+      2.1,
+      1
+     ]
+    }
+   ],
+   "columns": [
+    {
+     "name": "area",
+     "formula": "width * height",
+     "python": "P('width') * P('height')",
+     "total": true
+    },
+    {
+     "name": "perimeter",
+     "formula": "2 * (width + height)",
+     "python": "2.0 * (P('width') + P('height'))",
+     "total": true
+    },
+    {
+     "name": "share",
+     "formula": "area / 1 m2 * count",
+     "python": "P('area') / Q(1.0, 'm2') * P('count')",
+     "total": false
+    }
+   ],
+   "expected": [
+    [
+     {
+      "kind": "area",
+      "value": 1.89
+     },
+     {
+      "kind": "length",
+      "value": 6.0
+     },
+     {
+      "kind": "number",
+      "value": 1.89
+     }
+    ],
+    [
+     {
+      "kind": "area",
+      "value": 2.52
+     },
+     {
+      "kind": "length",
+      "value": 6.6
+     },
+     {
+      "kind": "number",
+      "value": 2.52
+     }
+    ],
+    [
+     {
+      "kind": "area",
+      "value": 4.41
+     },
+     {
+      "kind": "length",
+      "value": 12.6
+     },
+     null
+    ]
+   ],
+   "collapsed": null,
+   "items": null
+  },
+  {
+   "name": "if, comparison, min, max, round and text concat",
+   "keys": [
+    "name",
+    "width",
+    "height",
+    "count"
+   ],
+   "table": [
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "a"
+     ],
+     "cells": [
+      "D1",
+      0.9,
+      2.1,
+      1
+     ]
+    },
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "b"
+     ],
+     "cells": [
+      "D2",
+      1.2,
+      2.1,
+      1
+     ]
+    }
+   ],
+   "columns": [
+    {
+     "name": "wide",
+     "formula": "width >= 1 m",
+     "python": "P('width') >= Q(1.0, 'm')",
+     "total": false
+    },
+    {
+     "name": "label",
+     "formula": "name + (if wide then \" wide\" else \" narrow\")",
+     "python": "P('name') + (' wide' if P('wide') else ' narrow')",
+     "total": false
+    },
+    {
+     "name": "clear",
+     "formula": "max(width - 10 cm, min(height, 1 m))",
+     "python": "max(P('width') - Q(10.0, 'cm'), min(P('height'), Q(1.0, 'm')))",
+     "total": false
+    },
+    {
+     "name": "rounded",
+     "formula": "round(width * height / 1 m2 * 10) / 10",
+     "python": "round(P('width') * P('height') / Q(1.0, 'm2') * 10.0) / 10.0",
+     "total": false
+    },
+    {
+     "name": "size",
+     "formula": "`text:width` + \" x \" + `text:height`",
+     "python": "P('text:width') + ' x ' + P('text:height')",
+     "total": false
+    }
+   ],
+   "expected": [
+    [
+     {
+      "kind": "bool",
+      "value": false
+     },
+     {
+      "kind": "text",
+      "value": "D1 narrow"
+     },
+     {
+      "kind": "length",
+      "value": 1.0
+     },
+     {
+      "kind": "number",
+      "value": 1.9
+     },
+     {
+      "kind": "text",
+      "value": "0.9 x 2.1"
+     }
+    ],
+    [
+     {
+      "kind": "bool",
+      "value": true
+     },
+     {
+      "kind": "text",
+      "value": "D2 wide"
+     },
+     {
+      "kind": "length",
+      "value": 1.1
+     },
+     {
+      "kind": "number",
+      "value": 2.5
+     },
+     {
+      "kind": "text",
+      "value": "1.2 x 2.1"
+     }
+    ]
+   ],
+   "collapsed": null,
+   "items": null
+  },
+  {
+   "name": "cycles, type errors, unknown names and missing values stay in their cells",
+   "keys": [
+    "name",
+    "width",
+    "height",
+    "count"
+   ],
+   "table": [
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "c"
+     ],
+     "cells": [
+      "D3",
+      null,
+      2.0,
+      1
+     ]
+    }
+   ],
+   "columns": [
+    {
+     "name": "p",
+     "formula": "q + 1",
+     "python": "P('q') + 1.0",
+     "total": false
+    },
+    {
+     "name": "q",
+     "formula": "p + 1",
+     "python": "P('p') + 1.0",
+     "total": false
+    },
+    {
+     "name": "r",
+     "formula": "p * 2",
+     "python": "P('p') * 2.0",
+     "total": false
+    },
+    {
+     "name": "mixed",
+     "formula": "height + count",
+     "python": "P('height') + P('count')",
+     "total": false
+    },
+    {
+     "name": "zero",
+     "formula": "count / (count - 1)",
+     "python": "P('count') / (P('count') - 1.0)",
+     "total": false
+    },
+    {
+     "name": "gap",
+     "formula": "width * 2",
+     "python": "P('width') * 2.0",
+     "total": false
+    },
+    {
+     "name": "ghost",
+     "formula": "depth + 1",
+     "python": "P('depth') + 1.0",
+     "total": false
+    },
+    {
+     "name": "after",
+     "formula": "gap + 1 m",
+     "python": "P('gap') + Q(1.0, 'm')",
+     "total": false
+    },
+    {
+     "name": "fine",
+     "formula": "height * 2",
+     "python": "P('height') * 2.0",
+     "total": true
+    },
+    {
+     "name": "bad",
+     "formula": "1 +",
+     "python": null,
+     "total": false
+    },
+    {
+     "name": "uses",
+     "formula": "bad + 1",
+     "python": "P('bad') + 1.0",
+     "total": false
+    },
+    {
+     "name": "height",
+     "formula": "1",
+     "python": "1.0",
+     "total": false
+    }
+   ],
+   "expected": [
+    [
+     {
+      "error": "cycle"
+     },
+     {
+      "error": "cycle"
+     },
+     {
+      "error": "failed-dependency"
+     },
+     {
+      "error": "mixed-kinds"
+     },
+     {
+      "error": "division-by-zero"
+     },
+     {
+      "error": "missing-value"
+     },
+     {
+      "error": "unknown-parameter"
+     },
+     {
+      "error": "failed-dependency"
+     },
+     {
+      "kind": "length",
+      "value": 4.0
+     },
+     {
+      "error": "unexpected-end"
+     },
+     {
+      "error": "failed-dependency"
+     },
+     {
+      "error": "duplicate-name"
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "kind": "length",
+      "value": 4.0
+     },
+     null,
+     null,
+     null
+    ]
+   ],
+   "collapsed": null,
+   "items": null
+  },
+  {
+   "name": "a total over failed, textual and empty cells",
+   "keys": [
+    "name",
+    "width",
+    "height",
+    "count"
+   ],
+   "table": [
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "a"
+     ],
+     "cells": [
+      "D1",
+      0.9,
+      2.1,
+      1
+     ]
+    },
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "c"
+     ],
+     "cells": [
+      "D3",
+      null,
+      2.0,
+      1
+     ]
+    }
+   ],
+   "columns": [
+    {
+     "name": "w",
+     "formula": "width",
+     "python": "P('width')",
+     "total": true
+    },
+    {
+     "name": "t",
+     "formula": "name",
+     "python": "P('name')",
+     "total": true
+    }
+   ],
+   "expected": [
+    [
+     {
+      "kind": "length",
+      "value": 0.9
+     },
+     {
+      "kind": "text",
+      "value": "D1"
+     }
+    ],
+    [
+     {
+      "error": "missing-value"
+     },
+     {
+      "kind": "text",
+      "value": "D3"
+     }
+    ],
+    [
+     {
+      "error": "total-of-errors"
+     },
+     {
+      "error": "operand-kind"
+     }
+    ]
+   ],
+   "collapsed": null,
+   "items": null
+  },
+  {
+   "name": "nested group totals",
+   "keys": [
+    "name",
+    "width",
+    "height",
+    "count"
+   ],
+   "table": [
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "a"
+     ],
+     "cells": [
+      "D1",
+      0.9,
+      2.1,
+      1
+     ]
+    },
+    {
+     "kind": "group",
+     "level": 1,
+     "elements": [
+      "a"
+     ],
+     "cells": [
+      "D1",
+      null,
+      2.1,
+      null
+     ]
+    },
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "b"
+     ],
+     "cells": [
+      "D2",
+      1.2,
+      2.1,
+      1
+     ]
+    },
+    {
+     "kind": "group",
+     "level": 1,
+     "elements": [
+      "b"
+     ],
+     "cells": [
+      "D2",
+      null,
+      2.1,
+      null
+     ]
+    },
+    {
+     "kind": "group",
+     "level": 0,
+     "elements": [
+      "a",
+      "b"
+     ],
+     "cells": [
+      null,
+      null,
+      2.1,
+      null
+     ]
+    },
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "e"
+     ],
+     "cells": [
+      "E1",
+      1.0,
+      3.0,
+      2
+     ]
+    },
+    {
+     "kind": "group",
+     "level": 1,
+     "elements": [
+      "e"
+     ],
+     "cells": [
+      "E1",
+      null,
+      3.0,
+      null
+     ]
+    },
+    {
+     "kind": "group",
+     "level": 0,
+     "elements": [
+      "e"
+     ],
+     "cells": [
+      null,
+      null,
+      3.0,
+      null
+     ]
+    }
+   ],
+   "columns": [
+    {
+     "name": "run",
+     "formula": "width * count",
+     "python": "P('width') * P('count')",
+     "total": true
+    }
+   ],
+   "expected": [
+    [
+     {
+      "kind": "length",
+      "value": 0.9
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 0.9
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 1.2
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 1.2
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 2.1
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 2.0
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 2.0
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 2.0
+     }
+    ],
+    [
+     {
+      "kind": "length",
+      "value": 4.1
+     }
+    ]
+   ],
+   "collapsed": null,
+   "items": null
+  },
+  {
+   "name": "collapsed rows sum the results of their elements",
+   "keys": [
+    "name",
+    "width",
+    "height",
+    "count"
+   ],
+   "collapsed": [
+    0
+   ],
+   "items": [
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "a"
+     ],
+     "cells": [
+      "W",
+      1.0,
+      2.0,
+      1
+     ]
+    },
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "b"
+     ],
+     "cells": [
+      "W",
+      3.0,
+      4.0,
+      1
+     ]
+    },
+    {
+     "kind": "item",
+     "level": 0,
+     "elements": [
+      "c"
+     ],
+     "cells": [
+      "X",
+      2.0,
+      2.0,
+      1
+     ]
+    }
+   ],
+   "table": [
+    {
+     "kind": "group",
+     "level": 0,
+     "elements": [
+      "a",
+      "b"
+     ],
+     "cells": [
+      "W",
+      4.0,
+      null,
+      2
+     ]
+    },
+    {
+     "kind": "group",
+     "level": 0,
+     "elements": [
+      "c"
+     ],
+     "cells": [
+      "X",
+      2.0,
+      2.0,
+      1
+     ]
+    }
+   ],
+   "columns": [
+    {
+     "name": "area",
+     "formula": "width * height",
+     "python": "P('width') * P('height')",
+     "total": true
+    },
+    {
+     "name": "name copy",
+     "formula": "name",
+     "python": "P('name')",
+     "total": false
+    },
+    {
+     "name": "h",
+     "formula": "height",
+     "python": "P('height')",
+     "total": false
+    }
+   ],
+   "expected": [
+    [
+     {
+      "kind": "area",
+      "value": 14.0
+     },
+     {
+      "kind": "text",
+      "value": "W"
+     },
+     null
+    ],
+    [
+     {
+      "kind": "area",
+      "value": 4.0
+     },
+     {
+      "kind": "text",
+      "value": "X"
+     },
+     {
+      "kind": "length",
+      "value": 2.0
+     }
+    ],
+    [
+     {
+      "kind": "area",
+      "value": 18.0
+     },
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "an empty table has no rows",
+   "keys": [
+    "name",
+    "width",
+    "height",
+    "count"
+   ],
+   "table": [],
+   "columns": [
+    {
+     "name": "area",
+     "formula": "width * height",
+     "python": "P('width') * P('height')",
+     "total": true
+    }
+   ],
+   "expected": [],
+   "collapsed": null,
+   "items": null
+  }
+ ]
+}

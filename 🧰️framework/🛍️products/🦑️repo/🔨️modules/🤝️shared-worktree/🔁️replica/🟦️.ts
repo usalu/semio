@@ -70,6 +70,8 @@ import {attachModuleHoldV1,moduleDeleteHeldV1,moduleFindingsV1,moduleHeldV1,modu
 import {CompactTableV1,ReplicaBookV1,encoder,hashText,localPathsV1,pageBytes,racyMilliseconds,settleHeap,widen,type LocalPathsV1,type ReplicaStateEntryV1} from "./📇️book/🟦️.ts";
 export {CompactTableV1,ReplicaBookV1,localPathsV1,type LocalPathsV1} from "./📇️book/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import resilienceSchema from "../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
+import {clippedTextV1,renderBoundedMessageV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {parseProcessIdentityV1,processHolderAliveV1,ownProcessIdentityV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {fleetReadsKindV1,fleetReadsSetsV1} from "./📶️protocol/🟦️.ts";
 import {markSetsV1} from "./🧳️change-sets/🟦️.ts";
@@ -2119,12 +2121,20 @@ export function manifestCaseTwinV1(replica:ReplicaV1):(path:string)=>boolean{
 
 const drifts=new WeakMap<ReplicaV1,Readonly<{sinceMs:number;paths:Set<string>}>>();
 
+/** 🧭️ The finding of `count` drifted paths since `sinceMs` with the sentence in both languages; every text is cut to the limit of `Finding`, marked with `…`. */
+export function driftFindingV1(origin:string,count:number,sinceMs:number,sample:readonly string[]):HealthFindingV1{
+ const values={count,paths:sample.join(", ")},say=(language:"en"|"de"):string=>renderBoundedMessageV1(driftMessagesV1,"drift",language,values,DRIFT_TEXT_MAXIMUM);
+ return {version:1,kind:"sweep-drift",origin,reason:"drift",count,sinceMs,sample:sample.map(path=>clippedTextV1(path,DRIFT_TEXT_MAXIMUM)),en:say("en"),de:say("de")};
+}
+const DRIFT_TEXT_MAXIMUM:number=resilienceSchema.definitions.Finding.properties.en.maxLength;
+const driftMessagesV1={drift:{en:"{count} source paths differ between the manifest and the tree without a live edit: {paths}. Publish, restore or retire them.",de:"{count} Quellpfade weichen zwischen Manifest und Baum ab, ohne dass jemand daran arbeitet: {paths}. Veröffentlichen, wiederherstellen oder ausmustern."}} as const;
+
 /** 🧭️ The finding of the drift the sweeps judged real: the first paths (at most 8) kept since the first one, in both languages, until a sweep finds none; `undefined` while there is none. It makes the loss of trust named in the health record, not only in the short list of recent errors. */
 export function driftFindingsV1(replica:ReplicaV1):readonly HealthFindingV1[]{
  const seen=drifts.get(replica);
  if(seen===undefined||seen.paths.size===0)return [];
  const sample=[...seen.paths].slice(0,8),origin=replica.settings.originId;
- return [{version:1,kind:"sweep-drift",origin,reason:"drift",count:seen.paths.size,sinceMs:seen.sinceMs,sample,en:`${seen.paths.size} source paths differ between the manifest and the tree without a live edit: ${sample.join(", ")}. Publish, restore or retire them.`,de:`${seen.paths.size} Quellpfade weichen zwischen Manifest und Baum ab, ohne dass jemand daran arbeitet: ${sample.join(", ")}. Veröffentlichen, wiederherstellen oder ausmustern.`}];
+ return [driftFindingV1(origin,seen.paths.size,seen.sinceMs,sample)];
 }
 
 /** 📣️ Names the first paths a sweep judged real drift, once per path, as a failure and an event, so the loss of trust is explainable from `replica-errors.json` and the health record. */
@@ -5071,7 +5081,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
     if(restart)break;
     const wall=Date.now();
     act("health");
-    if(wall-healthAt>=(options.attestMilliseconds??healthMilliseconds)){healthAt=wall;if(await named("health:lift-pause",()=>liftPublishPauseV1(replica))){full=true;nextWalk=0;}const findings=[...deleteFindingsV1(replica),...tornFindingsV1(replica),...moduleFindingsV1(replica),...driftFindingsV1(replica)].slice(0,8);lastHealth=({version:1,wallMs:wall,pid:process.pid,code:attester.running()===""?"0".repeat(64):attester.running(),store:guard.state(),storeSinceMs:guard.since(),pending:attester.pending(),failures:replica.failures.diagnostics(),trust:replica.trust.record(),...sidecars===undefined?{}:{sidecars:sidecars.report()},...findings.length===0?{}:{findings}}) as HealthV1;await writeHealthV1(settings.worktree,lastHealth).catch(()=>{});await replaceOriginFileV1(settings.storeRoot,settings.originId,"replica-errors.json",JSON.stringify({version:1,originId:settings.originId,wallMs:wall,errors:replica.failures.recent(16)})).catch(()=>{});if(attester.running()!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,attester.running());await flushRefusalsV1(replica);status.note(JSON.stringify([guard.state(),syncOn&&!parked,attester.pending(),replica.failures.size(),converge.record()?.status??null,replica.queue.size>0,findings.length]));}
+    if(wall-healthAt>=(options.attestMilliseconds??healthMilliseconds)){healthAt=wall;if(await named("health:lift-pause",()=>liftPublishPauseV1(replica))){full=true;nextWalk=0;}const findings=[...deleteFindingsV1(replica),...tornFindingsV1(replica),...moduleFindingsV1(replica),...driftFindingsV1(replica)].slice(0,8);lastHealth=({version:1,wallMs:wall,pid:process.pid,code:attester.running()===""?"0".repeat(64):attester.running(),store:guard.state(),storeSinceMs:guard.since(),pending:attester.pending(),failures:replica.failures.diagnostics(),trust:replica.trust.record(),...sidecars===undefined?{}:{sidecars:sidecars.report()},...findings.length===0?{}:{findings}}) as HealthV1;for(const finding of await writeHealthV1(settings.worktree,lastHealth).catch(():readonly string[]=>[]))noteOnce(replica,`health-finding:${finding}`,{event:"error",reason:"health-finding-dropped",message:finding});await replaceOriginFileV1(settings.storeRoot,settings.originId,"replica-errors.json",JSON.stringify({version:1,originId:settings.originId,wallMs:wall,errors:replica.failures.recent(16)})).catch(()=>{});if(attester.running()!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,attester.running());await flushRefusalsV1(replica);status.note(JSON.stringify([guard.state(),syncOn&&!parked,attester.pending(),replica.failures.size(),converge.record()?.status??null,replica.queue.size>0,findings.length]));}
     void status.tick(signal);
     act("tend");
     if(wall-tendedAt>=tendMilliseconds&&syncOn&&!parked){tendedAt=wall;await publishWhile(async()=>{await tendBlobsV1(replica,signal).catch(()=>{});await rejudgeStrandedV1(replica,signal).catch(()=>{});await tendConflictsV1(replica,signal).catch(()=>{});});}

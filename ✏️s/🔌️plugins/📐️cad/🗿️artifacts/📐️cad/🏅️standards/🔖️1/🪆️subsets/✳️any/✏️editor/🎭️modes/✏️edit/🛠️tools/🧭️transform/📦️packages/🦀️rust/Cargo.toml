@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-cad-cad-inferences = { workspace = true }
 machine = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
@@ -47,7 +48,6 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-cad-cad-commands = { workspace = true }
 semio-s-artifact-cad-cad-editor = { workspace = true }
-semio-s-artifact-cad-cad-inferences = { workspace = true }
 semio-s-artifact-cad-cad-interaction = { workspace = true }
 semio-s-artifact-cad-cad-kit = { workspace = true }
 semio-s-artifact-cad-cad-modes = { workspace = true }

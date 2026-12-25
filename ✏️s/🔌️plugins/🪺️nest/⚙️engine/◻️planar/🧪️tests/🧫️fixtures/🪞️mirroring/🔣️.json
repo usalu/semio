@@ -1,0 +1,9 @@
+{"description":"A chiral part that may be mirrored and one that may not.","seed":10,
+"parts":[{"outline":{"polygon":[[0,0],[30,0],[30,8],[8,8],[8,20],[0,20]]},"quantity":6,"mirrorable":true,"rotation":{"step":180}},
+{"outline":{"polygon":[[0,0],[20,0],[0,12]]},"quantity":2}],
+"stock":[{"outline":{"rectangle":[150,80]}}],
+"expect":{"placed":8,"unplaced":0},
+"checks":[
+{"name":"mirrored allowed","layout":[{"part":0,"x":40,"y":0,"mirrored":true}],"violations":[]},
+{"name":"mirrored refused","layout":[{"part":1,"x":40,"y":0,"mirrored":true}],"violations":["mirroring"]}
+]}

@@ -4,6 +4,12 @@ use super::*;
 
 // #region events
 //#region 🔖️UiCommand
+/// ↔️ Whether a `submit` binding opted into reversible submit: Enter submits unchanged text, Shift+Enter submits it
+/// backwards, and Escape leaves the field.
+pub(super) fn is_reversible_submit(action: &semio_ui_declaration::layout::ActionDescriptor) -> bool {
+    action.args.as_ref().and_then(|args| args.get("reversible")).and_then(DslValue::as_bool) == Some(true)
+}
+
 impl EventRouter {
     /// 📜️ A press on a scrollbar of `from`'s nearest scroll host: on a thumb it starts a thumb drag, beside it the host pages one viewport towards the press. `false` when the press is not on a scrollbar.
     pub(super) fn press_scrollbar(&mut self, tree: &mut UiTree, from: NodeId, x: f32, y: f32, pointer_id: u64) -> bool {
@@ -447,7 +453,34 @@ impl EventRouter {
                 out.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: None });
                 return out;
             }
-            let submitted = tree.node(id).and_then(|node| {
+            let reversible = tree.node(id).and_then(|node| match &node.spec.0 {
+                UiNode::Input(input) => input.on_submit.as_ref().filter(|action| is_reversible_submit(action)).map(|action| {
+                    let published = editable_value(&node.spec.0).unwrap_or_default();
+                    let draft = node.state.edit.as_ref().map_or_else(|| published.clone(), |edit| edit.text.clone());
+                    (action.clone(), draft != published, draft)
+                }),
+                _ => None,
+            });
+            let mut modifiers = modifiers;
+            if let Some((mut action, changed, draft)) = reversible.clone() {
+                let pressed = ui_contract::TextInputModifiers { primary: modifiers.ctrl || modifiers.meta, shift: modifiers.shift, alt: modifiers.alt };
+                match ui_contract::reversible_submit_key(ui_contract::TextInputKey::Enter, pressed, changed) {
+                    Some(ui_contract::ReversibleSubmitAction::Commit) => modifiers.shift = false,
+                    Some(submit) => {
+                        if submit == ui_contract::ReversibleSubmitAction::SubmitReverse {
+                            if let Some(DslValue::Object(entries)) = action.args.as_mut() {
+                                entries.push(("reverse".to_string(), DslValue::Bool(true)));
+                            }
+                        }
+                        if let Some(fired) = fired_action(&action, Trigger::Submit, DslValue::String(draft)) {
+                            self.push_app_command(tree, id, fired, &mut out);
+                        }
+                        return out;
+                    }
+                    None => return out,
+                }
+            }
+            let submitted = tree.node(id).filter(|_| reversible.is_none()).and_then(|node| {
                 let fallback = editable_value(&node.spec.0).unwrap_or_default();
                 search_line_action(node, Trigger::Submit, node.state.edit.as_ref().map_or(fallback.as_str(), |edit| edit.text.as_str()))
             });

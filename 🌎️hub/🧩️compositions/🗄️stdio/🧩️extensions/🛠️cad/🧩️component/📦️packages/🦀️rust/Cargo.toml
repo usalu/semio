@@ -67,12 +67,14 @@ ports = { react = 6241, wgpu = 6341 }
 [[package.metadata.semio.playground]]
 variant = "stdio-dwg-ac1018"
 app = "s.stdio.dwg@ac1018/*#editor"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🖊️stdio-dwg/🧬️schema/🔣️.json"
 aliases = ["stdio dwg ac1018"]
 ports = { react = 6243, wgpu = 6343 }
 
 [[package.metadata.semio.playground]]
 variant = "stdio-dwg-ac1024"
 app = "s.stdio.dwg@ac1024/*#editor"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🖊️stdio-dwg/🧬️schema/🔣️.json"
 aliases = ["stdio dwg ac1024"]
 ports = { react = 6244, wgpu = 6344 }
 

@@ -26,11 +26,15 @@ use semio_framework_value::retained_clone::{RetainedCloneProgress, RetainedClone
 use store::MemberOpenOperation;
 
 #[doc(hidden)]
-pub const PRIVATE_CHILD_GROUP_MAXIMUM_CHILDREN: usize = 64;
+pub const PRIVATE_CHILD_GROUP_MAXIMUM_CHILDREN: usize = 1_024;
 
 /// 🚫️ The typed refusal of a member publication; the shell words it by its code.
 fn publication_refused(message: impl Into<String>) -> Fault {
-    Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.publication.refused"), message)
+    let message = message.into();
+    match message.split_once("app.command.rejected: ") {
+        Some((_, reasons)) => Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("app.command.rejected"), reasons.to_string()),
+        None => Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.publication.refused"), message),
+    }
 }
 
 #[doc(hidden)]
@@ -601,11 +605,13 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
     /// 🪵️ Retires one intermediate frontier against the two known immutable owners without live recapture.
     pub fn close_displaced_view_step(&mut self, live: &ChildContentView, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, Fault> {
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
-        let Some(view) = self.displaced.iter_mut().flatten().next() else { return Ok(RetainedCloneStep::Complete(Default::default())); };
+        let Some(at) = self.displaced.iter().position(Option::is_some) else { return Ok(RetainedCloneStep::Complete(Default::default())); };
+        let (head, others) = self.displaced.split_at_mut(at + 1);
+        let view = head[at].as_mut().unwrap();
         let future = self.future.as_ref().unwrap_or(live);
-        let retained = view.prepared_structure_retainer(live, future).ok_or_else(|| plugin_sdk_fault("private intermediate view lacks its exact known frontier retainer"))?;
+        let retained = view.prepared_structure_retainer([live, future].into_iter().chain(others.iter().flatten())).ok_or_else(|| plugin_sdk_fault("private intermediate view lacks its exact known frontier retainer"))?;
         let step = view.close_prepared_structure_step(retained, store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: grant.maximum_copy_bytes, maximum_capacity_bytes: grant.maximum_capacity_bytes, maximum_release_bytes: grant.maximum_release_bytes, maximum_depth: grant.maximum_depth })?;
-        if view.root.is_none() { self.displaced.iter_mut().find(|view| view.as_ref().is_some_and(|view| view.root.is_none())).unwrap().take(); }
+        if view.root.is_none() { head[at] = None; }
         Ok(step)
     }
     fn graph_edge<'a>(&'a self, index: usize, registry: &'a ChildMemberRegistry<M>) -> Result<(&'a str, &'a str, &'a str), Fault> {

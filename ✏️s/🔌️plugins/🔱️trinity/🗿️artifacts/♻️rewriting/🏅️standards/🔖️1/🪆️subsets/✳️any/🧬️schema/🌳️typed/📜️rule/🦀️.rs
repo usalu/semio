@@ -2,7 +2,7 @@
 use semio_framework_graph_manifest::PropertyValue;
 
 /// 🎭️ Which sides of the rule draw an element.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub enum RuleRole {
@@ -24,7 +24,18 @@ pub enum RulePortDirection {
     Undirected,
 }
 
-/// 🔌️ A named port of a rule node.
+/// 🧬️ What a step does to a port of a preserved node: a port without a role is kept.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum RulePortRole {
+    #[default]
+    Delete,
+    Create,
+}
+
+/// 🔌️ A named port of a rule node. With `any`, `id` is a name bound to any port of the node with this kind and direction;
+/// with `free`, no edge may use the matched port.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -34,6 +45,14 @@ pub struct RulePort {
     pub kind: Option<String>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub direction: Option<RulePortDirection>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub new_kind: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<RulePortRole>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub any: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub free: Option<bool>,
 }
 
 /// ⚪️ A rule graph node, keyed by its variable.
@@ -44,6 +63,8 @@ pub struct RuleNode {
     pub var: String,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub new_kind: Option<String>,
     pub role: RuleRole,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
@@ -69,6 +90,8 @@ pub struct RuleEdge {
     pub var: String,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub new_kind: Option<String>,
     pub role: RuleRole,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
@@ -155,15 +178,27 @@ pub struct RuleStrategy {
     pub dangling: RuleDangling,
     pub injective: bool,
     pub limits: RuleLimits,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub times: Option<u32>,
 }
 
 impl Default for RuleStrategy {
     fn default() -> Self {
-        Self { mode: RuleMode::Once, dangling: RuleDangling::Delete, injective: true, limits: RuleLimits::default() }
+        Self { mode: RuleMode::Once, dangling: RuleDangling::Delete, injective: true, limits: RuleLimits::default(), times: None }
     }
 }
 
-/// 📜️ One rule graph. Its collections are kept in key order: nodes and edges by variable, assignments by variable and property, parameters by name.
+/// 🛑️ The condition of one forbidden group, over left and group variables.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct RuleGroup {
+    pub name: String,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<String>,
+}
+
+/// 📜️ One rule graph. Its collections are kept in key order: nodes and edges by variable, forbidden groups by name, assignments by variable and property, parameters by name.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -172,6 +207,8 @@ pub struct Rule {
     pub edges: Vec<RuleEdge>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub condition: Option<String>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<RuleGroup>,
     pub assignments: Vec<RuleAssignment>,
     pub parameters: Vec<ParameterSpec>,
     pub strategy: RuleStrategy,
@@ -191,6 +228,12 @@ impl Keyed for RuleNode {
 impl Keyed for RuleEdge {
     fn key(&self) -> String {
         self.var.clone()
+    }
+}
+
+impl Keyed for RuleGroup {
+    fn key(&self) -> String {
+        self.name.clone()
     }
 }
 
@@ -245,9 +288,47 @@ impl Rule {
         keyed(&self.edges, var)
     }
 
+    /// 🚯️ The condition of the forbidden group `name`.
+    pub fn group_condition(&self, name: &str) -> Option<&str> {
+        keyed(&self.groups, name).and_then(|group| group.condition.as_deref())
+    }
+
+    /// 🗃️ The names of the forbidden groups that have an element, in name order; an unnamed group is `""`.
+    pub fn forbidden_groups(&self) -> std::collections::BTreeSet<&str> {
+        let nodes = self.nodes.iter().filter(|node| node.role == RuleRole::Forbid).map(|node| node.group.as_deref());
+        let edges = self.edges.iter().filter(|edge| edge.role == RuleRole::Forbid).map(|edge| edge.group.as_deref());
+        nodes.chain(edges).map(Option::unwrap_or_default).collect()
+    }
+
     /// 🔎️ Whether a node or edge already uses `var`.
     pub fn declares(&self, var: &str) -> bool {
         self.node(var).is_some() || self.edge(var).is_some()
+    }
+}
+
+impl RulePort {
+    /// 🎲️ Whether `id` is a name bound to any fitting port instead of a port id.
+    pub fn is_any(&self) -> bool {
+        self.any == Some(true)
+    }
+
+    /// 🕊️ Whether the matched port must have no edge.
+    pub fn is_free(&self) -> bool {
+        self.free == Some(true)
+    }
+}
+
+impl RuleNode {
+    /// 🦋️ The kind of the node after a step: a preserved node takes its new kind.
+    pub fn kind_after(&self) -> Option<&str> {
+        self.new_kind.as_deref().filter(|_| self.role == RuleRole::Preserve).or(self.kind.as_deref())
+    }
+}
+
+impl RuleEdge {
+    /// 🦚️ The kind of the edge after a step: a preserved edge takes its new kind.
+    pub fn kind_after(&self) -> Option<&str> {
+        self.new_kind.as_deref().filter(|_| self.role == RuleRole::Preserve).or(self.kind.as_deref())
     }
 }
 
@@ -269,15 +350,17 @@ pub fn default_parameter_bindings(rule: &Rule) -> semio_framework_graph_manifest
 
 semio_framework_value::artifact_retire_leaf!(RuleRole);
 semio_framework_value::artifact_retire_leaf!(RulePortDirection);
+semio_framework_value::artifact_retire_leaf!(RulePortRole);
 semio_framework_value::artifact_retire_leaf!(ParameterKind);
 semio_framework_value::artifact_retire_leaf!(RuleMode);
 semio_framework_value::artifact_retire_leaf!(RuleDangling);
-semio_framework_value::artifact_retire_struct!(RulePort { id, kind, direction });
-semio_framework_value::artifact_retire_struct!(RuleNode { var, kind, role, group, ensure, ports });
+semio_framework_value::artifact_retire_struct!(RulePort { id, kind, direction, new_kind, role, any, free });
+semio_framework_value::artifact_retire_struct!(RuleNode { var, kind, new_kind, role, group, ensure, ports });
+semio_framework_value::artifact_retire_struct!(RuleGroup { name, condition });
 semio_framework_value::artifact_retire_struct!(RuleEndpoint { node, port });
-semio_framework_value::artifact_retire_struct!(RuleEdge { var, kind, role, group, ensure, directed, source, target });
+semio_framework_value::artifact_retire_struct!(RuleEdge { var, kind, new_kind, role, group, ensure, directed, source, target });
 semio_framework_value::artifact_retire_struct!(RuleAssignment { var, property, expression });
 semio_framework_value::artifact_retire_struct!(ParameterSpec { name, kind, default });
 semio_framework_value::artifact_retire_struct!(RuleLimits { steps, elements, matches });
-semio_framework_value::artifact_retire_struct!(RuleStrategy { mode, dangling, injective, limits });
-semio_framework_value::artifact_retire_struct!(Rule { nodes, edges, condition, assignments, parameters, strategy });
+semio_framework_value::artifact_retire_struct!(RuleStrategy { mode, dangling, injective, limits, times });
+semio_framework_value::artifact_retire_struct!(Rule { nodes, edges, condition, groups, assignments, parameters, strategy });

@@ -237,6 +237,12 @@ fn the_follow_slice_grows_with_the_backlog_and_returns_when_it_is_small() {
 }
 
 #[test]
+fn a_working_turn_is_not_a_gap() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("turn-gap.json")).unwrap();
+    for row in vectors.as_array().unwrap() { assert_eq!(super::turn_gap(row["wallMs"].as_u64().unwrap(), row["workedMs"].as_u64().unwrap()), row["gapMs"].as_u64().unwrap(), "{row}"); }
+}
+
+#[test]
 fn the_resume_vectors_hold_for_the_daemon() {
     let vectors: serde_json::Value = serde_json::from_str(include_str!("resume.json")).unwrap();
     for row in vectors.as_array().unwrap() { assert_eq!(super::resumes(row["wasWorking"].as_bool().unwrap(), row["working"].as_bool().unwrap(), row["gapMs"].as_u64().unwrap(), row["gapLimitMs"].as_u64().unwrap()), row["resumed"].as_bool().unwrap(), "{row}"); }
@@ -687,4 +693,10 @@ fn an_unsealed_daemon_leaves_receive_only_once_the_store_becomes_readable_and_ho
     play(&mut recheck, &mut unsealed, 10_000, &mut said);
     assert_eq!(said.len(), 1, "a sealed daemon never asks or says it again: {said:?}");
     let _ = fs::remove_dir_all(&store);
+}
+
+#[test]
+fn the_retry_of_a_deterministic_failure_backs_off_up_to_the_maximum() {
+    assert_eq!((0..5).map(|attempts| super::retry_gap(5000, attempts, 30000)).collect::<Vec<_>>(), [5000, 10000, 20000, 30000, 30000]);
+    assert_eq!(super::retry_gap(5000, u32::MAX, 1000), 5000);
 }

@@ -118,6 +118,7 @@ pub fn describe_condition(definition: &FormsDefinition, expr: &FormExpr, german:
         FormExpr::Contains { left, right } => compared(definition, left, right, german, "contains", (" ", " enthält")),
         FormExpr::And { items } => joined(definition, items, german, word(german, " and ", " und "), true),
         FormExpr::Or { items } => joined(definition, items, german, word(german, " or ", " oder "), false),
+        FormExpr::Add { .. } | FormExpr::Subtract { .. } | FormExpr::Multiply { .. } | FormExpr::Divide { .. } | FormExpr::Concat { .. } => crate::schema::definition::formula::format(expr).unwrap_or_default(),
         FormExpr::Not { expr } => match expr.as_ref() {
             FormExpr::Eq { left, right } => compared(definition, left, right, german, "is not", (" nicht ", " ist")),
             FormExpr::Truthy { expr } => answered(definition, expr, true, german),

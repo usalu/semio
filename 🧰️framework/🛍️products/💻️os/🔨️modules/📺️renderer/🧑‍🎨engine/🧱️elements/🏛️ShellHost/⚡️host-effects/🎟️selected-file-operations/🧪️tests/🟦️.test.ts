@@ -74,3 +74,22 @@ test("a failed bind never publishes a replacement", async () => {
   await expect(replaceAttachedDocumentV1(lane, "owner", () => true, { retired: undefined, load: async () => { events.push("load"); }, bind: async () => { events.push("bind"); throw new Error("bind failed"); }, onCommitted: async () => { events.push("save"); } })).rejects.toThrow("bind failed");
   expect(events).toEqual(["load", "bind", "detach"]);
 });
+
+test("every file of a selection reaches an attached document: the next one waits for the one before", async () => {
+  const listeners: ((completion: unknown) => void)[] = [], delivered: string[] = [];
+  const plugin = {
+    subscribeOperationCompletions: (_receiver: number, listener: (completion: unknown) => void) => (listeners.push(listener), () => {}),
+    handleAction: async () => ({ output: {} }),
+  };
+  const owner = { plugin, session: { instanceId: 3 }, persistenceBindings: [{ kind: "folder" }] };
+  const registry = new SelectedFileRegistryV1<never, never>();
+  const busy = registry.begin(plugin as never, 3, owner as never, () => true)!;
+  busy.admit({ operation: 1n, generation: 1n });
+  busy.finish();
+  const next = selectedFileDispatchV1(registry, new Map([["file", owner]]) as never, plugin as never, 3, () => true, [{}, {}, async () => {}, () => false, () => ({})] as never)("importFramePayload").then(() => delivered.push("second"));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(delivered).toEqual([]);
+  busy.terminal(1n);
+  await next;
+  expect(delivered).toEqual(["second"]);
+});

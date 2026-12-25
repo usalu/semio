@@ -1,4 +1,4 @@
-use super::{diagnostic, message, profiled, read_request, Refusal, CONTRACT};
+use super::{diagnostic, message, profiled, read_request, transaction_check, Refusal, CONTRACT};
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::Value;
 
@@ -86,7 +86,7 @@ fn a_component_build_selects_the_component_profile_the_typescript_driver_selecte
         let input = words(&["build", "-p", "semio-hub-dag-component", "--target", "wasm32-wasip2", "--", "--x"]);
         assert_eq!(selected_compositions(&input), Some(vec!["semio-hub-dag-component".to_owned()]));
         let got = component_profile(&root, configuration, &input).unwrap();
-        let configs: Vec<String> = got.windows(2).filter(|pair| pair[0] == "--config").map(|pair| pair[1].clone()).collect();
+        let configs: Vec<String> = got.iter().filter_map(|word| word.strip_prefix("--config=").map(str::to_owned)).collect();
         assert_eq!(configs, expected, "{configuration}");
         assert_eq!(got[got.len() - 2..], ["--".to_owned(), "--x".to_owned()]);
         checked += 1;

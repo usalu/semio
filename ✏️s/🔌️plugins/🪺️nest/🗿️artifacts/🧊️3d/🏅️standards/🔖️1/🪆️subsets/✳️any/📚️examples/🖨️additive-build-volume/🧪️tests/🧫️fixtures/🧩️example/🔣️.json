@@ -1,0 +1,22 @@
+{
+  "schema": "s.nest.nest3d.example-outcome/v1",
+  "example": "additive-build-volume",
+  "seed": 23,
+  "parts": [
+    "bracket",
+    "hex-spacer",
+    "pyramid",
+    "star",
+    "wedge"
+  ],
+  "containers": [
+    "build-volume"
+  ],
+  "copies": 33,
+  "placed": 5,
+  "pinned": 0,
+  "placedMass": 0.023,
+  "placedVolume": 18993.333333,
+  "fillRatio": 0.001569697,
+  "usedHeight": 30.0
+}

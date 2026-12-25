@@ -32,18 +32,21 @@ const formats = new Map<string, Intl.NumberFormat>();
 function number(value: number, locale: string, digits: number): string {
   const key = `${locale}/${digits}`;
   let format = formats.get(key);
-  if (!format) formats.set(key, (format = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false })));
+  if (!format) formats.set(key, (format = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: true })));
   return format.format(value);
 }
 
-/** 🔤️ Whole metres below one kilometre, else kilometres with two decimals. */
+/** 🧮️ Two decimals below a thousand, else none; thousands are grouped as `locale` writes them. */
+const measure = (value: number, locale: string): string => number(value, locale, value < 1000 ? 2 : 0);
+
+/** 🔤️ Whole metres below one kilometre, else kilometres. */
 export function formatLength(metres: number, locale: string): string {
-  return metres < 1000 ? `${number(metres, locale, 0)} m` : `${number(metres / 1000, locale, 2)} km`;
+  return metres < 1000 ? `${number(metres, locale, 0)} m` : `${measure(metres / 1000, locale)} km`;
 }
 
-/** 🔠️ Whole square metres below one square kilometre, else square kilometres with two decimals. */
+/** 🔠️ Whole square metres below one square kilometre, else square kilometres. */
 export function formatArea(squareMetres: number, locale: string): string {
-  return squareMetres < 1_000_000 ? `${number(squareMetres, locale, 0)} m²` : `${number(squareMetres / 1_000_000, locale, 2)} km²`;
+  return squareMetres < 1_000_000 ? `${number(squareMetres, locale, 0)} m²` : `${measure(squareMetres / 1_000_000, locale)} km²`;
 }
 
 /** 🧭️ Latitude then longitude with five decimals in `locale`, split by `;` where the comma is the decimal mark. */

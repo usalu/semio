@@ -41,6 +41,7 @@
     "boundaryAdminMin": 0,
     "layers": [],
     "defaultDrawRank": 0,
+    "iceClasses": [],
     "featureKeys": {
       "class": "",
       "adminLevel": "",
@@ -182,6 +183,7 @@
     "boundaryAdminMin": 0,
     "layers": [],
     "defaultDrawRank": 0,
+    "iceClasses": [],
     "featureKeys": {
       "class": "",
       "adminLevel": "",
@@ -284,7 +286,7 @@
       "spanDeg": 20.0,
       "idealTileZ": 9,
       "pinned": null,
-      "tileZ": 4
+      "tileZ": 9
     },
     {
       "spanDeg": 60.0,
@@ -412,6 +414,7 @@
       "boundaryAdminMin": 0,
       "layers": [],
       "defaultDrawRank": 0,
+      "iceClasses": [],
       "featureKeys": {
         "class": "",
         "adminLevel": "",

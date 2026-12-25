@@ -67,23 +67,37 @@ export async function createSegmentedDownloadSink(filename: string, mimeType: st
   return { write: (chunk) => writable.write(chunk), close: () => writable.close(), abort: (reason) => writable.abort(reason) };
 }
 
-/** 🧺 Keeps immutable Blob pages until the anchor receives their ordered representation. */
+/** 🧱️ Bytes gathered into one immutable Blob page, so a large download holds a few hundred Blobs rather than one per chunk. */
+export const SEGMENTED_DOWNLOAD_PAGE_BYTES = 4 * 1024 * 1024;
+
+/** 🧺 Keeps immutable Blob pages until the anchor receives their ordered representation; at most one page of loose chunks. */
 export function createBufferedDownloadSink(filename: string, mimeType: string, deliver: (filename: string, blob: Blob) => void): SegmentedDownloadSink {
   let blocks: Blob[] | undefined = [];
+  let page: Uint8Array<ArrayBuffer>[] = [];
+  let pageBytes = 0;
+  const seal = (): void => {
+    if (pageBytes > 0) blocks!.push(new Blob(page));
+    page = [];
+    pageBytes = 0;
+  };
   return {
     write: async chunk => {
       if (blocks === undefined) throw new Error("segmented-download-sink-retired");
-      const bytes = chunk.buffer instanceof ArrayBuffer ? new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength) : chunk.slice();
-      blocks.push(new Blob([bytes]));
+      page.push(chunk.slice());
+      pageBytes += chunk.byteLength;
+      if (pageBytes >= SEGMENTED_DOWNLOAD_PAGE_BYTES) seal();
     },
     close: async () => {
       if (blocks === undefined) throw new Error("segmented-download-sink-retired");
+      seal();
       const contents = new Blob(blocks, { type: mimeType });
       blocks = undefined;
       deliver(filename, contents);
     },
     abort: async () => {
       blocks = undefined;
+      page = [];
+      pageBytes = 0;
     },
   };
 }

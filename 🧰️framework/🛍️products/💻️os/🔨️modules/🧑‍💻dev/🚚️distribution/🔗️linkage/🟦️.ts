@@ -1,0 +1,59 @@
+/** 🔗️ Links the browser entry of a distribution without transforming or emitting anything large and lists every missing export and unresolved file at once, seconds before the bundler would stop at the first one. */
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, relative, resolve } from "node:path";
+import engines from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📇️catalog.json" with { type: "json" };
+
+export type DistributionLinkageInput = Readonly<{ workspace: string; entry: string; signal?: AbortSignal; progress?: (modules: number) => void }>;
+export type DistributionLinkage = Readonly<{ modules: number; problems: readonly string[] }>;
+
+const EXTERNAL = /^(node:|virtual:|\/@|data:|https?:)|[?&](raw|url|worker)|\.(wasm|css|svg|woff2)$/u;
+const CANDIDATES = ["", ".ts", ".tsx", ".js", "/index.ts"];
+/** 🕸️ Wasm engine packages and generated files are build products the bundler's own plugins provide, not linkage of authored modules. */
+const PRODUCTS = [...engines.packages.map(row => row.packageName), "@semio-tech/flow-core"];
+const produced = (source: string): boolean => source.includes("🤖️generated/") || PRODUCTS.some(name => source === name || source.startsWith(`${name}/`));
+
+/** 🔍️ Follows the workspace's own modules from `entry`; third-party packages stay outside, so only our own imports are judged.
+ * @see https://rollupjs.org/configuration-options/#shimmissingexports */
+export async function linkDistributionEntry(input: DistributionLinkageInput): Promise<DistributionLinkage> {
+  const require = createRequire(join(input.workspace, "package.json"));
+  const { rollup } = await import(require.resolve("rollup"));
+  const { transformSync } = await import(require.resolve("esbuild"));
+  const problems = new Set<string>(), short = (path = "") => relative(input.workspace, path).replaceAll("\\", "/");
+  let modules = 0;
+  const bundle = await rollup({
+    input: resolve(input.workspace, input.entry),
+    shimMissingExports: true,
+    treeshake: false,
+    onLog(_level: string, log: { code?: string; binding?: string; exporter?: string }) {
+      if (log.code === "SHIMMED_EXPORT" || log.code === "MISSING_EXPORT") problems.add(`missing export ${log.binding} in ${short(log.exporter)}`);
+    },
+    plugins: [{
+      name: "distribution-linkage",
+      resolveId(source: string, importer?: string) {
+        if (!importer) return source;
+        const outside = { id: source, external: true };
+        if (EXTERNAL.test(source) || produced(source)) return outside;
+        if (source.startsWith(".") || source.startsWith("/")) {
+          const found = CANDIDATES.map(suffix => resolve(dirname(importer), source) + suffix).find(file => existsSync(file) && statSync(file).isFile());
+          if (!found) problems.add(`no file ${source} from ${short(importer)}`);
+          return found ?? outside;
+        }
+        if (!source.startsWith("@semio-tech/")) return outside;
+        try { return Bun.resolveSync(source, dirname(importer)); } catch { problems.add(`unresolved ${source} from ${short(importer)}`); return outside; }
+      },
+      load(id: string) {
+        input.signal?.throwIfAborted();
+        modules++;
+        input.progress?.(modules);
+        const text = readFileSync(id, "utf8");
+        if (id.endsWith(".json")) return `export default ${text}`;
+        const loader = id.endsWith(".tsx") ? "tsx" : id.endsWith(".ts") ? "ts" : undefined;
+        return loader ? transformSync(text, { loader, jsx: "automatic", format: "esm", target: "esnext", tsconfigRaw: "{}" }).code : text;
+      },
+    }],
+  });
+  await bundle.generate({ format: "es", inlineDynamicImports: true });
+  await bundle.close();
+  return { modules, problems: [...problems].sort() };
+}

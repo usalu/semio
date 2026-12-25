@@ -44,6 +44,7 @@ fn refusal(existing: &FormQuestion, change: &BlockField) -> Option<(&'static str
         BlockField::Options(Some(options)) => unique(options.iter().map(|option| option.value.as_str()), "option value"),
         BlockField::Rows(Some(rows)) => unique(rows.iter().map(|row| row.value.as_str()), "row value"),
         BlockField::Rules(Some(rules)) => crate::schema::definition::rules_refusal(rules).map(|reason| ("mutation.invariant", reason.to_string())),
+        BlockField::Score(Some(score)) if score.points == 0 || score.points > crate::schema::definition::FORMS_MAX_POINTS => Some(("mutation.invariant", format!("a question cannot be worth {} points", score.points))),
         BlockField::Fields(Some(fields)) => unique(fields.iter().map(|field| field.key.as_str()), "vector key"),
         _ => None,
     }

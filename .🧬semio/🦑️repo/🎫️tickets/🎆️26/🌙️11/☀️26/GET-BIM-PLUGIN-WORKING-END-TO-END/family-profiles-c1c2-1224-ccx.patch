@@ -1,0 +1,794 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧷️sweep/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧷️sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧷️sweep/🦀️.rs	2026-12-24 13:39:01
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧷️sweep/🦀️.rs	2026-12-24 13:52:33
+@@ -138,7 +138,8 @@
+         let Some(wall) = ctx.snapshot.walls.get(&candidate.sweep.host) else { return Preview::default() };
+         let style = if candidate.valid { Style::Ghost } else { Style::Warning };
+         let outward = if candidate.face < 0.0 { -1.0 } else { 1.0 };
+-        let shown = (extents_of(&candidate.sweep).0 - candidate.sweep.inset).max(0.0) * outward;
++        let profiles = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::FamilyProfiles::of(ctx.inference.families.iter().map(|(id, family)| (id.as_str(), family)));
++        let shown = (extents_of(&profiles.resolve_sweep(&candidate.sweep)).0 - candidate.sweep.inset).max(0.0) * outward;
+         let mut ring = face_line(wall, candidate.face);
+         ring.extend(face_line(wall, candidate.face + shown).into_iter().rev());
+         Preview::of(vec![Mark::path(&ring, true, style)])
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 13:39:01
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 13:52:33
+@@ -337,3 +337,13 @@
+         assert!(traced_notes.last().is_some_and(|note| note.is("underlays-left-out", "2")));
+     }
+ }
++
++#[test]
++fn a_wall_sweep_of_a_family_profile_is_written_with_its_body_and_keeps_naming_the_family() {
++    let model: ModelSnapshot = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the trim decodes");
++    let (bytes, notes) = export_ifc2x3(&model).expect("the trim exports");
++    assert!(!format!("{notes:?}").contains("sweep-rhs"), "{notes:?}");
++    let document = codec::decode_document(&bytes).expect("IFC parse");
++    assert!(rows(&document, "IFCMEMBER").into_iter().any(|(_, args)| args.get(2).and_then(Part21Value::as_str).is_some_and(|name| name.contains("Rail"))), "the sweep is a member");
++    assert!(String::from_utf8_lossy(&bytes).contains("fam-rhs"), "the profile property names the family");
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧷️wall-sweeps/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧷️wall-sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧷️wall-sweeps/🦀️.rs	2026-12-24 13:39:01
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧷️wall-sweeps/🦀️.rs	2026-12-24 13:52:33
+@@ -45,8 +45,9 @@
+     Some(x.ifc.definition(&[body]))
+ }
+ 
+-pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
++pub fn sweep(x: &mut Export<'_>, id: &str, authored: &WallSweep) {
+     let (model, inferred) = (x.model, x.inferred);
++    let row = &*semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::FamilyProfiles::of(inferred.families.iter().map(|(id, family)| (id.as_str(), family))).resolve_sweep(authored);
+     let (Some(wall), Some(layout)) = (model.walls.get(&row.host), inferred.wall_layout.get(&row.host)) else {
+         x.skip("wall-sweep", id, "host-wall-no-layout");
+         return;
+@@ -122,7 +123,7 @@
+             ("Height", number(row.height)),
+             ("Inset", number(row.inset)),
+             ("Material", label(&row.material)),
+-            ("Profile", label(&semio_framework_pack_json::to_json_string(&row.profile))),
++            ("Profile", label(&semio_framework_pack_json::to_json_string(&authored.profile))),
+         ];
+         describe(x, &format!("{key}:sweep"), member, SWEEP_SET, rows);
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/💯️expected/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/💯️expected/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/💯️expected/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/💯️expected/🔣️.json	2026-12-24 13:37:47
+@@ -0,0 +1,23 @@
++{
++  "section_area": 0.006,
++  "curtain": {
++    "interior": {
++      "count": 2,
++      "length": 6.0
++    },
++    "border": {
++      "count": 8,
++      "length": 17.200000000000003
++    },
++    "volume": 0.13920000000000002,
++    "mass": 1092.7200000000003
++  },
++  "sweep": {
++    "length": 8.0,
++    "width": 0.1,
++    "height": 0.06,
++    "visible_outline": 0.26,
++    "volume": 0.048,
++    "mass": 376.8
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json	2026-12-24 13:37:47
+@@ -0,0 +1,505 @@
++{
++  "schema": "s.bim.model@1",
++  "project": {
++    "name": "Model",
++    "description": "",
++    "author": "",
++    "organization": "",
++    "phase_names": []
++  },
++  "materials": {
++    "m-brick": {
++      "name": "Brick",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-steel": {
++      "name": "Steel",
++      "category": "Metal",
++      "color": {
++        "r": 0.6,
++        "g": 0.45,
++        "b": 0.3
++      },
++      "density": 7850,
++      "conductivity": 0.2,
++      "specific_heat": 1600
++    },
++    "m-oak": {
++      "name": "Oak",
++      "category": "Wood",
++      "color": {
++        "r": 0.6,
++        "g": 0.45,
++        "b": 0.3
++      },
++      "density": 700,
++      "conductivity": 0.2,
++      "specific_heat": 1600
++    }
++  },
++  "wall_types": {
++    "wt-300": {
++      "name": "Brick 300",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.3,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "slab_types": {},
++  "roof_types": {},
++  "column_types": {
++    "ct-hea": {
++      "name": "HEA column",
++      "profile": {
++        "Family": {
++          "family": "fam-hea"
++        }
++      },
++      "material": "m-steel"
++    },
++    "ct-plain": {
++      "name": "Plain column",
++      "profile": {
++        "Rectangle": {
++          "width": 0.2,
++          "depth": 0.2
++        }
++      },
++      "material": "m-steel"
++    }
++  },
++  "beam_types": {
++    "bt-rhs": {
++      "name": "RHS beam",
++      "profile": {
++        "Family": {
++          "family": "fam-rhs"
++        }
++      },
++      "material": "m-steel"
++    }
++  },
++  "window_types": {},
++  "door_types": {},
++  "sites": {
++    "site-1": {
++      "name": "Plot",
++      "latitude": 47,
++      "longitude": 8,
++      "elevation": 100,
++      "true_north": 0,
++      "boundary": []
++    }
++  },
++  "buildings": {
++    "bldg-1": {
++      "site": "site-1",
++      "name": "House",
++      "origin": {
++        "x": 0,
++        "y": 0
++      },
++      "rotation": 0,
++      "elevation": 0
++    }
++  },
++  "storeys": {
++    "st-ground": {
++      "building": "bldg-1",
++      "name": "Ground",
++      "level": 0,
++      "height": 3
++    },
++    "st-first": {
++      "building": "bldg-1",
++      "name": "First",
++      "level": 1,
++      "height": 2.8
++    }
++  },
++  "grids": {},
++  "walls": {
++    "w-south": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 0,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 0
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "phase": "New",
++      "name": "South"
++    },
++    "w-east": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 8,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 6
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "Unconnected": {
++          "height": 2.4
++        }
++      },
++      "phase": "New",
++      "name": "East"
++    },
++    "w-lone": {
++      "storey": "st-first",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 0,
++            "y": 20
++          },
++          "end": {
++            "x": 8.0,
++            "y": 20
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "Unconnected": {
++          "height": 3
++        }
++      },
++      "phase": "New",
++      "name": "Lone"
++    }
++  },
++  "curtain_walls": {
++    "cw-rhs": {
++      "storey": "st-first",
++      "curtain_wall_type": "cwt-rhs",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 0,
++            "y": 10
++          },
++          "end": {
++            "x": 6.0,
++            "y": 10
++          }
++        }
++      },
++      "base_offset": 0,
++      "top": {
++        "Unconnected": {
++          "height": 3.0
++        }
++      },
++      "phase": "New",
++      "name": "Facade"
++    }
++  },
++  "columns": {
++    "col-hea": {
++      "storey": "st-ground",
++      "column_type": "ct-hea",
++      "position": {
++        "x": 1,
++        "y": 1
++      },
++      "rotation": 0,
++      "base_offset": 0,
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "phase": "New",
++      "name": "HEA column"
++    },
++    "col-plain": {
++      "storey": "st-ground",
++      "column_type": "ct-plain",
++      "position": {
++        "x": 3,
++        "y": 1
++      },
++      "rotation": 0,
++      "base_offset": 0,
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "phase": "New",
++      "name": "Plain column"
++    }
++  },
++  "beams": {
++    "beam-rhs": {
++      "storey": "st-ground",
++      "beam_type": "bt-rhs",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 1,
++            "y": 1
++          },
++          "end": {
++            "x": 3,
++            "y": 1
++          }
++        }
++      },
++      "top_offset": 0,
++      "phase": "New",
++      "name": "RHS beam"
++    }
++  },
++  "slabs": {},
++  "roofs": {},
++  "openings": {},
++  "stairs": {},
++  "railings": {
++    "rail-rhs": {
++      "storey": "st-ground",
++      "path": [
++        {
++          "x": 0,
++          "y": 4
++        },
++        {
++          "x": 3,
++          "y": 4
++        }
++      ],
++      "height": 1,
++      "post_spacing": 1.5,
++      "profile": {
++        "Family": {
++          "family": "fam-rhs"
++        }
++      },
++      "post_profile": {
++        "Rectangle": {
++          "width": 0.05,
++          "depth": 0.05
++        }
++      },
++      "infill": "None",
++      "material": "m-steel",
++      "base_offset": 0,
++      "phase": "New",
++      "name": "Rail"
++    }
++  },
++  "spaces": {},
++  "properties": {},
++  "classifications": {},
++  "families": {
++    "fam-hea": {
++      "name": "HEA 200",
++      "category": "Profile"
++    },
++    "fam-rhs": {
++      "name": "RHS 100x60",
++      "category": "Profile"
++    },
++    "fam-table": {
++      "name": "Table",
++      "category": "Furniture"
++    }
++  },
++  "family_parameters": {
++    "fam-hea.h": {
++      "family": "fam-hea",
++      "name": "h",
++      "kind": "Length",
++      "value": "190 mm"
++    },
++    "fam-hea.b": {
++      "family": "fam-hea",
++      "name": "b",
++      "kind": "Length",
++      "value": "200 mm"
++    },
++    "fam-hea.tw": {
++      "family": "fam-hea",
++      "name": "tw",
++      "kind": "Length",
++      "value": "6.5 mm"
++    },
++    "fam-hea.tf": {
++      "family": "fam-hea",
++      "name": "tf",
++      "kind": "Length",
++      "value": "10 mm"
++    },
++    "fam-rhs.width": {
++      "family": "fam-rhs",
++      "name": "width",
++      "kind": "Length",
++      "value": "100 mm"
++    },
++    "fam-rhs.depth": {
++      "family": "fam-rhs",
++      "name": "depth",
++      "kind": "Length",
++      "value": "60 mm"
++    },
++    "fam-table.width": {
++      "family": "fam-table",
++      "name": "width",
++      "kind": "Length",
++      "value": "1.6 m"
++    }
++  },
++  "family_solids": {
++    "s-hea": {
++      "family": "fam-hea",
++      "name": "HEA 200",
++      "shape": {
++        "Extrusion": {
++          "profile": {
++            "IShape": {
++              "width": "b",
++              "depth": "h",
++              "web": "tw",
++              "flange": "tf"
++            }
++          },
++          "base": "0 m",
++          "height": "1 m"
++        }
++      },
++      "material": "\"m-steel\"",
++      "visible": "true",
++      "offset": {
++        "x": "0 m",
++        "y": "0 m",
++        "z": "0 m"
++      }
++    },
++    "s-rhs": {
++      "family": "fam-rhs",
++      "name": "RHS",
++      "shape": {
++        "Extrusion": {
++          "profile": {
++            "Rectangle": {
++              "width": "width",
++              "depth": "depth"
++            }
++          },
++          "base": "0 m",
++          "height": "1 m"
++        }
++      },
++      "material": "\"m-steel\"",
++      "visible": "true",
++      "offset": {
++        "x": "0 m",
++        "y": "0 m",
++        "z": "0 m"
++      }
++    },
++    "s-top": {
++      "family": "fam-table",
++      "name": "Top",
++      "shape": {
++        "Cuboid": {
++          "x": "0 m",
++          "y": "0 m",
++          "z": "0 m",
++          "width": "width",
++          "depth": "width",
++          "height": "30 mm"
++        }
++      },
++      "material": "\"m-oak\"",
++      "visible": "true",
++      "offset": {
++        "x": "0 m",
++        "y": "0 m",
++        "z": "0 m"
++      }
++    }
++  },
++  "curtain_wall_types": {
++    "cwt-rhs": {
++      "name": "RHS facade",
++      "u_grid": {
++        "Spacing": {
++          "spacing": 2.0
++        }
++      },
++      "v_grid": {
++        "Spacing": {
++          "spacing": 3.0
++        }
++      },
++      "interior_mullion": {
++        "Family": {
++          "family": "fam-rhs"
++        }
++      },
++      "border_mullion": {
++        "Family": {
++          "family": "fam-rhs"
++        }
++      },
++      "panel": "Glass",
++      "panel_material": "m-oak",
++      "mullion_material": "m-steel"
++    }
++  },
++  "wall_sweeps": {
++    "sweep-rhs": {
++      "host": "w-lone",
++      "side": "Left",
++      "profile": {
++        "Family": {
++          "family": "fam-rhs"
++        }
++      },
++      "height": 0,
++      "inset": 0,
++      "material": "m-steel",
++      "name": "Rail"
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs	2026-12-24 13:52:10
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs	2026-12-24 13:52:33
+@@ -313,6 +313,7 @@
+     pub components: BTreeMap<&'a str, &'a ComponentValue>,
+     pub meps: BTreeMap<&'a str, &'a MepValue>,
+     pub clashes: Option<&'a MepClashes>,
++    pub profiles: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::FamilyProfiles<'a>,
+ }
+ 
+ /// 🪜️ The storeys of a building.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🧗️wall-depth/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🧗️wall-depth/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🧗️wall-depth/🦀️.rs	2026-12-24 13:39:01
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🧗️wall-depth/🦀️.rs	2026-12-24 13:52:33
+@@ -51,6 +51,7 @@
+     }
+     for (id, sweep) in snapshot.wall_sweeps.iter().filter(|(_, row)| snapshot.walls.get(&row.host).is_some_and(|wall| wall.storey == storey)) {
+         let (Some(wall), Some(layout)) = (snapshot.walls.get(&sweep.host), inputs.layouts.get(sweep.host.as_str())) else { continue };
++        let sweep = &*inputs.profiles.resolve_sweep(sweep);
+         let rise = semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::wall_sweeps::extents_of(sweep).1;
+         let ceiling = lowest(layout);
+         if ceiling.is_finite() && sweep.height + rise > ceiling + TOLERANCE {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs	2026-12-24 13:39:01
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs	2026-12-24 13:52:33
+@@ -263,3 +263,79 @@
+     let projected = semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::text::projection::encode_inference_projection_json(&table(), "families").expect("the families projection exists");
+     assert_eq!(projected, text);
+ }
++
++static TRIM: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/📸️snapshot/🔣️.json"));
++static TRIM_EXPECTED: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🧷️trim/💯️expected/🔣️.json"));
++
++fn trim() -> ModelSnapshot {
++    from_json_str((*TRIM), JsonMemberPolicy::Reject).expect("the trim decodes")
++}
++
++static TRIM_INFERRED: std::sync::LazyLock<ModelInference> = std::sync::LazyLock::new(|| ModelInference::infer(&trim()).expect("infers"));
++
++#[test]
++fn a_family_profile_gives_curtain_mullions_and_a_wall_sweep_their_bodies_and_take_off() {
++    let inference = &*TRIM_INFERRED;
++    let expected: serde_json::Value = serde_json::from_str((*TRIM_EXPECTED)).expect("JSON");
++    let number = |group: &str, key: &str| expected[group][key].as_f64().expect("number");
++    let curtain = &inference.quantities.elements["cw-rhs"];
++    for kind in ["interior", "border"] {
++        let row = curtain.mullions.iter().find(|row| row.kind == kind).expect("mullions of the kind");
++        assert_eq!(u64::from(row.count), expected["curtain"][kind]["count"].as_u64().expect("count"), "{kind}");
++        close(row.length, expected["curtain"][kind]["length"].as_f64().expect("length"));
++    }
++    let steel = curtain.layers.iter().find(|row| row.material == "m-steel").expect("the mullion material");
++    close(steel.volume, number("curtain", "volume"));
++    close(steel.mass, number("curtain", "mass"));
++    let sweep = &inference.quantities.elements["sweep-rhs"];
++    close(volume(inference, "sweep-rhs"), number("sweep", "volume"));
++    close(sweep.net_volume, number("sweep", "volume"));
++    close(sweep.gross_area, expected["section_area"].as_f64().expect("area"));
++    close(sweep.length, number("sweep", "length"));
++    close(sweep.width, number("sweep", "width"));
++    close(sweep.height, number("sweep", "height"));
++    close(sweep.perimeter, number("sweep", "visible_outline"));
++    close(sweep.mass, number("sweep", "mass"));
++}
++
++#[test]
++fn an_edit_of_the_family_of_mullions_and_a_sweep_reaches_their_take_off() {
++    let snapshot = trim();
++    let mut session = ModelInferenceSession::new();
++    settle(&mut session, &snapshot);
++    let edit = ModelDiff::family_parameters("fam-rhs.depth", Entry::Patched(FamilyParameterPatch { value: Some("120 mm".into()), ..Default::default() }));
++    let after = protocol::apply_diff_cold(&edit, &snapshot).expect("applies");
++    let incremental = session.update(&after, &edit).clone();
++    close(volume(&incremental, "sweep-rhs"), 2.0 * volume(&TRIM_INFERRED, "sweep-rhs"));
++    close(incremental.quantities.elements["sweep-rhs"].height, 0.12);
++    assert_eq!(incremental, ModelInference::infer(&after).expect("infers"));
++}
++
++#[test]
++fn a_missing_or_bodiless_family_of_mullions_and_a_sweep_is_a_finding_and_no_empty_take_off() {
++    let mut missing = trim();
++    missing.families.cold_remove("fam-rhs");
++    missing.family_parameters.cold_retain(|_, row| row.family != "fam-rhs");
++    missing.family_solids.cold_retain(|_, row| row.family != "fam-rhs");
++    let mut bodiless = trim();
++    bodiless.family_solids.get_mut("s-rhs").expect("solid").visible = "false".into();
++    let missing = ModelInference::infer(&missing).expect("infers");
++    for holder in ["cwt-rhs", "sweep-rhs"] {
++        assert!(missing.diagnostics.iter().any(|found| found.code.slug() == "reference.profile-family" && found.elements == [holder] && found.missing == ["fam-rhs"]), "{holder}: {:?}", missing.diagnostics);
++    }
++    let bodiless = ModelInference::infer(&bodiless).expect("infers");
++    for inference in [&missing, &bodiless] {
++        for id in ["cw-rhs", "sweep-rhs"] {
++            assert!(!inference.quantities.elements.contains_key(id), "{id} has no take-off");
++            assert!(inference.diagnostics.iter().any(|found| found.elements.iter().any(|element| element == id)), "{id}: {:?}", inference.diagnostics);
++        }
++    }
++}
++
++#[test]
++fn a_sweep_of_a_family_profile_that_reaches_above_its_wall_is_a_finding() {
++    let mut snapshot = trim();
++    snapshot.wall_sweeps.get_mut("sweep-rhs").expect("sweep").height = 2.97;
++    let inference = ModelInference::infer(&snapshot).expect("infers");
++    assert!(inference.diagnostics.iter().any(|found| found.code == semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::DiagnosticCode::WallSweepAboveWall), "{:?}", inference.diagnostics);
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs	2026-12-24 13:52:10
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs	2026-12-24 13:52:33
+@@ -218,6 +218,7 @@
+             let host = sweep.host.as_str();
+             let mut parents = vec![ModelNode::Storey(walls_by_id[host].storey.clone()), ModelNode::WallLayout(host.to_string())];
+             parents.extend(by_host.get(host).into_iter().flatten().map(|opening| ModelNode::OpeningFrame((*opening).clone())));
++            parents.extend(family_parents(snapshot, vec![&sweep.profile]));
+             steps.push(step(ModelNode::Solid(SolidKey::of(SolidFamily::WallSweep, id)), parents));
+         }
+         for (id, curtain) in &curtains {
+@@ -334,8 +335,9 @@
+             parents.push(ModelNode::Solid(SolidKey::of(SolidFamily::Wall, id)));
+             quantities.push(((*id).clone(), parents));
+         }
+-        for (id, _) in &curtains {
++        for (id, curtain) in &curtains {
+             let mut parents = vec![ModelNode::CurtainLayout((*id).clone())];
++            parents.extend(family_parents(snapshot, snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| vec![&kind.interior_mullion, &kind.border_mullion]).unwrap_or_default()));
+             parents.extend(by_host.get(id.as_str()).into_iter().flatten().map(|opening| ModelNode::OpeningFrame((*opening).clone())));
+             parents.push(ModelNode::Solid(SolidKey::of(SolidFamily::CurtainWall, id)));
+             quantities.push(((*id).clone(), parents));
+@@ -345,6 +347,7 @@
+             let mut parents = vec![ModelNode::WallLayout(host.to_string())];
+             parents.extend(by_host.get(host).into_iter().flatten().map(|opening| ModelNode::OpeningFrame((*opening).clone())));
+             parents.push(ModelNode::Solid(SolidKey::of(SolidFamily::WallSweep, id)));
++            parents.extend(family_parents(snapshot, vec![&sweep.profile]));
+             quantities.push(((*id).clone(), parents));
+         }
+         let body = |family: SolidFamily, id: &String, storey: &String| if on_storey(storey) { vec![ModelNode::Solid(SolidKey::of(family, id))] } else { Vec::new() };
+@@ -492,6 +495,7 @@
+                 parents.extend(ids.iter().map(|id| ModelNode::Mep((*id).clone())));
+                 parents.push(ModelNode::MepClash(storey.clone()));
+             }
++            parents.extend(family_parents(snapshot, sweeps.iter().filter(|(_, sweep)| &walls_by_id[sweep.host.as_str()].storey == storey).map(|(_, sweep)| &sweep.profile).collect()));
+             steps.push(step(ModelNode::Diagnostics(DiagnosticScope::Storey(storey.clone())), parents));
+         }
+         for building in buildings {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:52:10
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:52:33
+@@ -529,7 +529,7 @@
+         }),
+         SolidFamily::Slab => snapshot.slabs.get(id).zip(index.regions.get(id)).map(|(slab, region)| SolidEntry { solid: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::slabs::slab_solid(snapshot, slab, region, &own), fallback: None, stand_in: None }),
+         SolidFamily::Ceiling => snapshot.ceilings.get(id).zip(index.regions.get(id)).map(|(ceiling, region)| SolidEntry { solid: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::ceilings::ceiling_solid(snapshot, ceiling, region, &own), fallback: None, stand_in: None }),
+-        SolidFamily::WallSweep => snapshot.wall_sweeps.get(id).and_then(|sweep| snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| SolidEntry { solid: semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::wall_sweeps::sweep_solid(sweep, wall, layout, &semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::walls::cuts_of(index.frames.values().copied())), fallback: None, stand_in: None })),
++        SolidFamily::WallSweep => snapshot.wall_sweeps.get(id).and_then(|sweep| snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| SolidEntry { solid: semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::wall_sweeps::sweep_solid(&index.profiles().resolve_sweep(sweep), wall, layout, &semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::walls::cuts_of(index.frames.values().copied())), fallback: None, stand_in: None })),
+         SolidFamily::Roof => snapshot.roofs.get(id).zip(index.regions.get(id)).map(|(roof, region)| semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::roofs::roof_solid(snapshot, roof, region, &own)),
+         SolidFamily::Stair => snapshot.stairs.get(id).zip(index.runs.get(id)).map(|(stair, run)| SolidEntry { solid: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::stairs::stair_solid(stair, run), fallback: None, stand_in: None }),
+         SolidFamily::Component => index.components.get(id).map(|entry| SolidEntry { solid: semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::element_solids::components::component_solid(entry), fallback: None, stand_in: None }),
+@@ -654,7 +654,7 @@
+         return index.curtains.get(id).map(|layout| semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::curtain_quantity(snapshot, curtain, layout, &hosted(id), solid(SolidFamily::CurtainWall), &index.profiles()));
+     }
+     if let Some(sweep) = snapshot.wall_sweeps.get(id) {
+-        return snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::sweep_quantity(snapshot, sweep, wall, layout, &hosted(&sweep.host), solid(SolidFamily::WallSweep)));
++        return snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::sweep_quantity(snapshot, &index.profiles().resolve_sweep(sweep), wall, layout, &hosted(&sweep.host), solid(SolidFamily::WallSweep)));
+     }
+     if let Some(slab) = snapshot.slabs.get(id) {
+         return semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::slab_quantity(snapshot, slab, index.regions.get(id)?);
+@@ -735,7 +735,7 @@
+         DiagnosticScope::Storey(storey) => index.rooms.get(storey.as_str()).copied(),
+         _ => None,
+     };
+-    let inputs = FindingInputs { levels: index.levels.clone(), layouts: index.layouts.clone(), frames: index.frames.clone(), runs: index.runs.clone(), ramp_runs: index.ramp_runs.clone(), rooms, fallbacks, solids: index.solids.clone(), regions: index.regions.clone(), curtains: index.curtains.clone(), components: index.component_values(), meps: index.meps.clone(), clashes: match scope { DiagnosticScope::Storey(storey) => index.mep_clashes.get(storey.as_str()).copied(), _ => None } };
++    let inputs = FindingInputs { profiles: index.profiles(), levels: index.levels.clone(), layouts: index.layouts.clone(), frames: index.frames.clone(), runs: index.runs.clone(), ramp_runs: index.ramp_runs.clone(), rooms, fallbacks, solids: index.solids.clone(), regions: index.regions.clone(), curtains: index.curtains.clone(), components: index.component_values(), meps: index.meps.clone(), clashes: match scope { DiagnosticScope::Storey(storey) => index.mep_clashes.get(storey.as_str()).copied(), _ => None } };
+     match scope {
+         DiagnosticScope::Storey(storey) => {
+             let mut found = semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::storey_findings(snapshot, storey, &inputs);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs	2026-12-24 13:39:01
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs	2026-12-24 13:52:33
+@@ -8,7 +8,7 @@
+ 
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value, SolidBounds};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{FamilyCategory, ParameterKind, Profile, Vertex};
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing, WallSweep};
+ use semio_framework_value::DslValue;
+ use std::borrow::Cow;
+ use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
+@@ -161,6 +161,19 @@
+     /// 🔎️ The outline of family `id`, empty when the family is unknown or has no outline.
+     pub fn outline(&self, id: &str) -> &'a [Vertex] {
+         self.outlines.get(id).copied().unwrap_or(&[])
++    }
++
++    /// 🧩️ The outlines of the given family values.
++    pub fn of(families: impl IntoIterator<Item = (&'a str, &'a FamilyValue)>) -> Self {
++        families.into_iter().fold(Self::new(), |profiles, (id, family)| profiles.with(id, &family.outline))
++    }
++
++    /// 🧷️ The sweep with its family profile replaced by the outline of that family; the sweep itself when it names no family.
++    pub fn resolve_sweep<'s>(&self, sweep: &'s WallSweep) -> Cow<'s, WallSweep> {
++        match self.resolve(&sweep.profile) {
++            Cow::Borrowed(_) => Cow::Borrowed(sweep),
++            Cow::Owned(profile) => Cow::Owned(WallSweep { profile, ..sweep.clone() }),
++        }
+     }
+ 
+     /// 🛤️ The railing with every family profile (rail, post, baluster) replaced by its outline; the railing itself when it names no family.

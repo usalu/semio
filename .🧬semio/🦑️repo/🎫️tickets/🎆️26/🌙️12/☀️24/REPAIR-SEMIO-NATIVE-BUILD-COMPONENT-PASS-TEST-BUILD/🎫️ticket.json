@@ -1,9 +1,12 @@
 {
   "title": "Repair Semio Native Build Component Pass Test Build",
   "emoji": "🩹",
-  "status": "closed",
+  "status": "open",
   "description": "`semio-native-build-component-pass` (Cargo.toml) no longer compiles its tests check at revision stage-bundle-a-20261224T004819-3585e8: E0061 this function takes 4 arguments but 3 arguments were supplied (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️cargo-pass/🦀️.rs:68). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-native-storage-metadata -p semio-framework-native-storage-extent -p semio-native-build-component-pass -p semio-framework-process-stdio -p semio-framework-physical-lock -p semio-framework-process-lease-status -p semio-framework-process-lease-transaction -p semio-framework-process-identity -p semio-framework-tool-registry -p semio-framework-process-owned-child -p semio-framework-agent-sessions -p semio-framework-agent-sessions-tests -p semio-framework-filesystem-file-claims -p semio-framework-filesystem-folder-watch -p semio-framework-watch-policy -p semio-framework-event-log -p semio-framework-store-gate -p semio-framework-blob-folder -p semio-framework-toml-syntax -p semio-framework-ecma-syntax -p semio-framework-rust-syntax -p semio-framework-pixels-colour -p semio-framework-pixels-adjust -p semio-framework-pixels-gif`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
   "summary": "`semio-native-build-component-pass` compiles its tests check again at revision tree-20261224T1200 (fleet compile health).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2867"
+  },
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -28,6 +31,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/REPAIR-SEMIO-NATIVE-BUILD-COMPONENT-PASS-TEST-BUILD/compile-health.json"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-24 22:00:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "`semio-native-build-component-pass` broke its tests check again at revision tree-20261224T1200: E0061 this function takes 4 arguments but 3 arguments were supplied (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️cargo-pass/🦀️.rs:68). The first errors are in first-errors.md."
     }
   ]
 }

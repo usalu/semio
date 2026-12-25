@@ -45,6 +45,9 @@ where
             semio_os_store_engine_bundle::BatchCommitMetadataStep::Blocked=>Ok(ArtifactStoreOneItemPreparationStep::Blocked),
             semio_os_store_engine_bundle::BatchCommitMetadataStep::Progress(ownership)=>Ok(ArtifactStoreOneItemPreparationStep::Progress(checkpoint,ownership)),
             semio_os_store_engine_bundle::BatchCommitMetadataStep::Ready=>{
+                if stage.diagnostics.worst_level().is_some()&&semio_os_store_one_item_publication::diagnostics::policy_rejection(self.log.merge_policy,stage.diagnostics.original_messages()).is_some(){
+                    return Err(format!("app.command.rejected: {}",stage.diagnostics.original_messages().iter().map(|message|message.message.to_string()).collect::<Vec<_>>().join("; ")));
+                }
                 let capacity=size_of::<semio_os_store_durable_group_wire::lifted_durable_group::StagedRootRetirement<P,Mu>>();let release=size_of::<Edit<Mu>>();publication.group_preparation.as_mut().unwrap().metadata.demand=capacity;
                 if grant.maximum_capacity_bytes<capacity||grant.maximum_release_bytes<release{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)}
                 let ownership=semio_os_store_engine_stage::lifted_durable_group::stage_prebuilt_batch_root(self,publication,grant)?;let metadata=&mut publication.group_preparation.as_mut().unwrap().metadata;metadata.phase=12;metadata.completed=metadata.completed.saturating_add(1);

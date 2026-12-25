@@ -60,6 +60,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             CloseRung::TimeTravel => self.time_travel_ref().time_travel_close_demands(body),
             CloseRung::ToolOverlay => self.render_ref().tool_overlay_close_demand(body),
             CloseRung::LocalQuery => self.interaction.local_interaction_query.as_ref().map_or(Ok(Default::default()), |query| if query.is_closing() && !query.reply_ready() { nested(query.retirement_demands(body)?) } else { Ok(handoff_demand()) }),
+            CloseRung::ChildSnapshotReturns => self.child_composition.child_snapshot_read_returns_demands(body),
             CloseRung::SnapshotReturns => self.ingest.snapshot_read_returns_demands(&self.stores, &self.interaction, body),
             CloseRung::PresenceLocalReads => self.stores.presence_store.maintenance_local_reads_demands(body),
             CloseRung::MountedJobs => self.tools.live_runtime_instance_id.map_or(Ok(Default::default()), |instance_id| A::mounted_job_close_demands(instance_id, body)),
@@ -167,6 +168,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                 let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,child,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_poll(query.close_step(effect)))?;
                 Ok(RetainedCloneStep::Progress(step.progress()))
             }
+            CloseRung::ChildSnapshotReturns=>semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.child_composition.advance_child_snapshot_read_return(effect).map(|step|RetainedCloneStep::Progress(step.progress())).map_err(PluginLifecycleFailure::from)),
             CloseRung::SnapshotReturns=>{if let Some(stage)=self.ingest.next_snapshot_read_return_stage(&self.stores, &self.interaction){self.interaction.snapshot_read_return_stage=stage}semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.ingest.advance_snapshot_read_returns_one(&mut self.stores,&mut self.interaction,effect).map(|step|RetainedCloneStep::Progress(step.progress())).map_err(PluginLifecycleFailure::from))}
             CloseRung::PresenceLocalReads=>semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_poll(self.stores.presence_store.maintenance_local_reads_step(effect))),
             CloseRung::MountedJobs=>{let Some(instance_id)=self.tools.live_runtime_instance_id else{return Ok(RetainedCloneStep::Progress(idle))};A::mounted_job_close_step(instance_id, cx, grant).map(ToolOperations::<A>::lifecycle_retained)}

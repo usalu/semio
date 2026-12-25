@@ -1,0 +1,637 @@
+{
+ "cases": [
+  {
+   "name": "stack through two cracks",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 0.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     },
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 5.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   },
+   "outdoor": {
+    "temperature_c": 0.0,
+    "humidity_ratio": 0.003
+   },
+   "pressure_pa": 101325.0,
+   "wind_speed_m_s": 0.0,
+   "wind_direction_deg": 0.0,
+   "zones": [
+    {
+     "temperature_c": 20.0,
+     "humidity_ratio": 0.005
+    }
+   ],
+   "open_fractions": [
+    1.0,
+    1.0
+   ],
+   "pressures_pa": [
+    -2.5251340502711983
+   ],
+   "exchange": [
+    {
+     "outdoor_air_m3_s": 0.013293512194477657,
+     "mixing_mass_kg_s": 0.0,
+     "mixing_w_k": 0.0,
+     "mixing_temperature_c": 0.0
+    }
+   ]
+  },
+  {
+   "name": "wind across a zone",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.6,
+         -0.3,
+         -0.5,
+         -0.3
+        ]
+       }
+      },
+      "elevation_m": 1.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     },
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         -0.5,
+         -0.3,
+         0.6,
+         -0.3
+        ]
+       }
+      },
+      "elevation_m": 1.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 0.7
+   },
+   "outdoor": {
+    "temperature_c": 10.0,
+    "humidity_ratio": 0.003
+   },
+   "pressure_pa": 101325.0,
+   "wind_speed_m_s": 5.0,
+   "wind_direction_deg": 30.0,
+   "zones": [
+    {
+     "temperature_c": 10.0,
+     "humidity_ratio": 0.005
+    }
+   ],
+   "open_fractions": [
+    1.0,
+    1.0
+   ],
+   "pressures_pa": [
+    -0.5284404707862063
+   ],
+   "exchange": [
+    {
+     "outdoor_air_m3_s": 0.016136156724451577,
+     "mixing_mass_kg_s": 0.0,
+     "mixing_w_k": 0.0,
+     "mixing_temperature_c": 0.0
+    }
+   ]
+  },
+  {
+   "name": "two zones and an open door",
+   "network": {
+    "zone_ids": [
+     1,
+     2
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.4
+        ]
+       }
+      },
+      "elevation_m": 1.0,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     },
+     {
+      "zone_id": 2,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         -0.4
+        ]
+       }
+      },
+      "elevation_m": 1.0,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.02,
+        "flow_exponent": 0.65
+       }
+      }
+     },
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Zone": 2
+      },
+      "elevation_m": 1.0,
+      "component": {
+       "Opening": {
+        "discharge_coefficient": 0.6,
+        "width_m": 0.9,
+        "height_m": 2.0
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   },
+   "outdoor": {
+    "temperature_c": 5.0,
+    "humidity_ratio": 0.003
+   },
+   "pressure_pa": 101325.0,
+   "wind_speed_m_s": 3.0,
+   "wind_direction_deg": 0.0,
+   "zones": [
+    {
+     "temperature_c": 24.0,
+     "humidity_ratio": 0.005
+    },
+    {
+     "temperature_c": 16.0,
+     "humidity_ratio": 0.005
+    }
+   ],
+   "open_fractions": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "pressures_pa": [
+    -1.8663701110600681,
+    -1.5542599120717222
+   ],
+   "exchange": [
+    {
+     "outdoor_air_m3_s": 0.018081384923473068,
+     "mixing_mass_kg_s": 0.3047796778188863,
+     "mixing_w_k": 309.0876623699368,
+     "mixing_temperature_c": 16.0
+    },
+    {
+     "outdoor_air_m3_s": 0.0,
+     "mixing_mass_kg_s": 0.32768388735559373,
+     "mixing_w_k": 332.3156171823932,
+     "mixing_temperature_c": 24.0
+    }
+   ]
+  },
+  {
+   "name": "window half open",
+   "network": {
+    "zone_ids": [
+     7
+    ],
+    "paths": [
+     {
+      "zone_id": 7,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.3
+        ]
+       }
+      },
+      "elevation_m": 1.5,
+      "component": {
+       "Opening": {
+        "discharge_coefficient": 0.6,
+        "width_m": 1.2,
+        "height_m": 1.2
+       }
+      }
+     },
+     {
+      "zone_id": 7,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         -0.2
+        ]
+       }
+      },
+      "elevation_m": 0.2,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   },
+   "outdoor": {
+    "temperature_c": -5.0,
+    "humidity_ratio": 0.003
+   },
+   "pressure_pa": 101325.0,
+   "wind_speed_m_s": 2.0,
+   "wind_direction_deg": 0.0,
+   "zones": [
+    {
+     "temperature_c": 22.0,
+     "humidity_ratio": 0.005
+    }
+   ],
+   "open_fractions": [
+    0.5,
+    1.0
+   ],
+   "pressures_pa": [
+    -0.9842900046345779
+   ],
+   "exchange": [
+    {
+     "outdoor_air_m3_s": 0.1481776933542687,
+     "mixing_mass_kg_s": 0.0,
+     "mixing_w_k": 0.0,
+     "mixing_temperature_c": 0.0
+    }
+   ]
+  }
+ ],
+ "refusals": [
+  {
+   "code": "airflow-zones",
+   "network": {
+    "zone_ids": [
+     1,
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 0.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     },
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 5.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  },
+  {
+   "code": "airflow-zone-reference",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 9,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 0.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  },
+  {
+   "code": "airflow-coefficient",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 0.0,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.0,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  },
+  {
+   "code": "airflow-exponent",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 0.0,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.4
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  },
+  {
+   "code": "airflow-discharge",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 1.0,
+      "component": {
+       "Opening": {
+        "discharge_coefficient": 1.5,
+        "width_m": 0.9,
+        "height_m": 2.0
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  },
+  {
+   "code": "airflow-opening-size",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 1.0,
+      "component": {
+       "Opening": {
+        "discharge_coefficient": 0.6,
+        "width_m": 0.0,
+        "height_m": 2.0
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  },
+  {
+   "code": "airflow-wind-coefficients",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": []
+       }
+      },
+      "elevation_m": 0.0,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  },
+  {
+   "code": "airflow-wind-speed-ratio",
+   "network": {
+    "zone_ids": [
+     1
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 0.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     },
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 5.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 0.0
+   }
+  },
+  {
+   "code": "airflow-isolated-zone",
+   "network": {
+    "zone_ids": [
+     1,
+     2
+    ],
+    "paths": [
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 0.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     },
+     {
+      "zone_id": 1,
+      "neighbour": {
+       "Outdoors": {
+        "wind_pressure_coefficients": [
+         0.0
+        ]
+       }
+      },
+      "elevation_m": 5.5,
+      "component": {
+       "Crack": {
+        "flow_coefficient_kg_s": 0.01,
+        "flow_exponent": 0.65
+       }
+      }
+     }
+    ],
+    "wind_speed_ratio": 1.0
+   }
+  }
+ ]
+}

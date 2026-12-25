@@ -3168,6 +3168,369 @@
     {"id": "caught-inside-a-function", "nodes": [{"id": "f", "kind": "cluster", "params": {"x": 2}, "tree": {"nodes": [{"id": "x", "kind": "input", "params": {}}, {"id": "a", "kind": "test.fail", "params": {}}, {"id": "t", "kind": "test.try", "params": {}}, {"id": "y", "kind": "output", "params": {}}], "edges": [["x", "a", "out", "a"], ["a", "t", "sum", "value"], ["x", "t", "out", "fallback"], ["t", "y", "sum", "v"]]}}], "edges": [], "expect": {"f": {"y": 2}}},
     {"id": "caught-recursion-limit", "nodes": [{"id": "g", "kind": "cluster", "params": {}, "tree": {"nodes": [{"id": "n", "kind": "input", "params": {}}, {"id": "rec", "kind": "call", "params": {"function": "g"}}, {"id": "out", "kind": "output", "params": {}}], "edges": [["n", "rec", "out", "n"], ["rec", "out", "out", "v"]]}}, {"id": "c", "kind": "call", "params": {"function": "g", "n": 1}}, {"id": "m", "kind": "test.message", "params": {}}], "edges": [["c", "m", "v", "value"]], "expect": {"m": {"sum": "recursion is deeper than 256"}}},
     {"id": "caught-after-a-wave", "nodes": [{"id": "p", "kind": "input", "params": {"x": 4}}, {"id": "d", "kind": "ext.double", "params": {}}, {"id": "t", "kind": "test.try", "params": {"fallback": 0}}], "edges": [["p", "d", "x", "a"], ["d", "t", "sum", "value"]], "expect": {"t": {"sum": 8}}},
-  {"faults": {"c": {"code": "item", "index": "0", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "item", "index": "0", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "omitted", "count": "505", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "item", "index": "0", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "recursionLimit", "limit": "256"}}}}}}}}}}, "id": "each-recursion-hits-limit", "nodes": [{"id": "g", "kind": "cluster", "params": {}, "tree": {"nodes": [{"id": "n", "kind": "input", "params": {}}, {"id": "rec", "kind": "call", "params": {"function": "g", "mode": "each"}}, {"id": "out", "kind": "output", "params": {}}], "edges": [["n", "rec", "out", "n"], ["rec", "out", "out", "v"]]}}, {"id": "c", "kind": "call", "params": {"function": "g", "mode": "each", "n": [1]}}], "edges": [], "expect": {"c": {"error": "item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` faile …  0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: recursion is deeper than 256"}}}
- ]
+  {"faults": {"c": {"code": "item", "index": "0", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "item", "index": "0", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "omitted", "count": "505", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "item", "index": "0", "cause": {"code": "sourceFailed", "node": "rec", "cause": {"code": "recursionLimit", "limit": "256"}}}}}}}}}}, "id": "each-recursion-hits-limit", "nodes": [{"id": "g", "kind": "cluster", "params": {}, "tree": {"nodes": [{"id": "n", "kind": "input", "params": {}}, {"id": "rec", "kind": "call", "params": {"function": "g", "mode": "each"}}, {"id": "out", "kind": "output", "params": {}}], "edges": [["n", "rec", "out", "n"], ["rec", "out", "out", "v"]]}}, {"id": "c", "kind": "call", "params": {"function": "g", "mode": "each", "n": [1]}}], "edges": [], "expect": {"c": {"error": "item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` faile …  0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: item 0: node `rec` failed: recursion is deeper than 256"}}},
+    {
+      "id": "disabled-node-and-readers-are-quiet",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "input",
+          "params": {
+            "v": 2
+          }
+        },
+        {
+          "id": "d",
+          "kind": "math.add",
+          "params": {
+            "b": 1,
+            "$disabled": true
+          }
+        },
+        {
+          "id": "r",
+          "kind": "math.add",
+          "params": {
+            "b": 1
+          }
+        },
+        {
+          "id": "t",
+          "kind": "math.add",
+          "params": {
+            "b": 1
+          }
+        },
+        {
+          "id": "c",
+          "kind": "test.try",
+          "params": {
+            "fallback": 9
+          }
+        },
+        {
+          "id": "o",
+          "kind": "math.add",
+          "params": {
+            "a": 1,
+            "b": 1
+          }
+        }
+      ],
+      "edges": [
+        [
+          "p",
+          "d",
+          "v",
+          "a"
+        ],
+        [
+          "d",
+          "r",
+          "sum",
+          "a"
+        ],
+        [
+          "r",
+          "t",
+          "sum",
+          "a"
+        ],
+        [
+          "d",
+          "c",
+          "sum",
+          "value"
+        ]
+      ],
+      "expect": {
+        "d": {
+          "error": "node `d` is disabled",
+          "source": "d"
+        },
+        "r": {
+          "error": "node `d` is disabled",
+          "source": "d"
+        },
+        "t": {
+          "error": "node `d` is disabled",
+          "source": "d"
+        },
+        "c": {
+          "error": "node `d` is disabled",
+          "source": "d"
+        },
+        "o": {
+          "sum": 2
+        }
+      }
+    },
+    {
+      "id": "disabled-node-runs-nothing",
+      "forbidFail": true,
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "test.fail",
+          "params": {
+            "$disabled": true
+          }
+        },
+        {
+          "id": "r",
+          "kind": "math.add",
+          "params": {
+            "b": 1
+          }
+        }
+      ],
+      "edges": [
+        [
+          "x",
+          "r",
+          "sum",
+          "a"
+        ]
+      ],
+      "expect": {
+        "x": {
+          "error": "node `x` is disabled",
+          "source": "x"
+        },
+        "r": {
+          "error": "node `x` is disabled",
+          "source": "x"
+        }
+      }
+    },
+    {
+      "id": "disabled-inside-a-function",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "input",
+          "params": {
+            "v": 2
+          }
+        },
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {},
+          "tree": {
+            "nodes": [
+              {
+                "id": "a",
+                "kind": "input",
+                "params": {}
+              },
+              {
+                "id": "s",
+                "kind": "math.add",
+                "params": {
+                  "b": 1,
+                  "$disabled": true
+                }
+              },
+              {
+                "id": "sum",
+                "kind": "output",
+                "params": {}
+              }
+            ],
+            "edges": [
+              [
+                "a",
+                "s",
+                "out",
+                "a"
+              ],
+              [
+                "s",
+                "sum",
+                "sum",
+                "v"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "r",
+          "kind": "math.add",
+          "params": {
+            "b": 1
+          }
+        }
+      ],
+      "edges": [
+        [
+          "p",
+          "f",
+          "v",
+          "a"
+        ],
+        [
+          "f",
+          "r",
+          "sum",
+          "a"
+        ]
+      ],
+      "expect": {
+        "f": {
+          "error": "node `s` is disabled",
+          "source": "s"
+        },
+        "r": {
+          "error": "node `s` is disabled",
+          "source": "s"
+        }
+      }
+    },
+    {
+      "id": "disabled-inside-a-mapped-function",
+      "nodes": [
+        {
+          "id": "p",
+          "kind": "input",
+          "params": {
+            "v": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "mode": "each"
+          },
+          "tree": {
+            "nodes": [
+              {
+                "id": "a",
+                "kind": "input",
+                "params": {}
+              },
+              {
+                "id": "s",
+                "kind": "math.add",
+                "params": {
+                  "b": 1,
+                  "$disabled": true
+                }
+              },
+              {
+                "id": "sum",
+                "kind": "output",
+                "params": {}
+              }
+            ],
+            "edges": [
+              [
+                "a",
+                "s",
+                "out",
+                "a"
+              ],
+              [
+                "s",
+                "sum",
+                "sum",
+                "v"
+              ]
+            ]
+          }
+        }
+      ],
+      "edges": [
+        [
+          "p",
+          "f",
+          "v",
+          "a"
+        ]
+      ],
+      "expect": {
+        "f": {
+          "error": "node `s` is disabled",
+          "source": "s"
+        }
+      }
+    },
+    {
+      "id": "disabled-function",
+      "nodes": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "$disabled": true
+          },
+          "tree": {
+            "nodes": [
+              {
+                "id": "a",
+                "kind": "input",
+                "params": {}
+              },
+              {
+                "id": "s",
+                "kind": "math.add",
+                "params": {
+                  "b": 1,
+                  "$disabled": true
+                }
+              },
+              {
+                "id": "sum",
+                "kind": "output",
+                "params": {}
+              }
+            ],
+            "edges": [
+              [
+                "a",
+                "s",
+                "out",
+                "a"
+              ],
+              [
+                "s",
+                "sum",
+                "sum",
+                "v"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "r",
+          "kind": "math.add",
+          "params": {
+            "b": 1
+          }
+        }
+      ],
+      "edges": [
+        [
+          "f",
+          "r",
+          "sum",
+          "a"
+        ]
+      ],
+      "expect": {
+        "f": {
+          "error": "node `f` is disabled",
+          "source": "f"
+        },
+        "r": {
+          "error": "node `f` is disabled",
+          "source": "f"
+        }
+      }
+    }
+  ]
 }

@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { loadPlaywrightV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { browserLaunchOptionsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { activate, activeModel, attach, button, choose, clickChrome, crashed, focusShell, importModel, inspect, mirror, mod, modelUrl, named, openArtifact, openCatalogue, page, press, root, setOpen, snapshot, toggle, treeRows, type, waitDocument, waitUntil } from "./shooting-shell-driver.mjs";
 import { analyseSvg, checkFillRegions, checkLayerGroups, checkLineOverlap, checkPhysicalSize, checkPng, checkScaledExtent, checkSectionCut, modelFacts } from "./drawing-features-checks.mjs";
 import { installWgpuFrameFaultDiagnostic } from "./wgpu-frame-fault-diagnostic.mjs";
 
@@ -22,12 +23,10 @@ const views = JSON.parse(await readFile(join(workspace, standards, "🧪️tests
 const gltf = "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧊️gltf";
 const model = async (name, path) => {
   const file = join(workspace, gltf, path), bytes = await readFile(file);
-  return { name, file, bytes, ...modelFacts(bytes) };
+  return { name, file, bytes, url: await modelUrl(bytes), ...modelFacts(bytes) };
 };
 const house = await model("house", "🏠️house/🏠️house.glb");
 const components = await model("components", "🪑️components/🪑️components.glb");
-const mod = process.platform === "darwin" ? "Meta" : "Control";
-const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const { chromium } = await loadPlaywrightV1(workspace);
 const launch = { ...browserLaunchOptionsV1(), channel: "chromium" };
@@ -35,71 +34,8 @@ const angle = process.env.SEMIO_WGPU_ANGLE ?? ({ darwin: "metal", win32: "d3d11"
 const browser = await chromium.launch(wgpu && angle !== "swiftshader" ? { ...launch, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=" + angle] } : launch);
 
 const logs = [], consoleErrors = [], pageErrors = [], exports = [], history = [], journeys = [];
-let page, mirror, root, crashed = false, current = null, shotId = null, downloadCount = 0;
+let current = null, shotId = null, downloadCount = 0;
 
-const waitUntil = async (label, check, timeout = 90_000, interval = 300) => {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    assert.ok(!crashed, `the page crashed while waiting for ${label}`);
-    const fault = await page.locator("html").getAttribute("data-semio-os-error");
-    assert.equal(fault, null, `${label}: the renderer reported ${fault}`);
-    const result = await check();
-    if (result) return result;
-    if (Date.now() >= deadline) throw new Error(`timed out waiting for ${label}`);
-    await page.waitForTimeout(interval);
-  }
-};
-const clickChrome = async id => {
-  const hit = await waitUntil(`chrome control ${id}`, () => page.evaluate(async id => {
-    const bridge = window.semioWgpuIntrospection;
-    return bridge ? JSON.parse(await bridge.dumpChrome()).hits.find(target => target.controlId === id)?.rect : null;
-  }, id));
-  const [x, y, width, height] = hit;
-  await page.mouse.click(x + width / 2, y + height / 2);
-};
-const named = (role, name) => root.getByRole(role, { name, exact: typeof name === "string", includeHidden: wgpu }).first();
-const activate = async control => {
-  await control.waitFor({ state: "attached", timeout: 60_000 });
-  if (wgpu) await control.dispatchEvent("click");
-  else await control.click();
-};
-const focusShell = async () => {
-  if (wgpu) await page.locator("canvas").first().focus();
-  else await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); document.body.focus(); });
-};
-const press = async keys => {
-  await focusShell();
-  await page.keyboard.press(keys);
-  await page.waitForTimeout(700);
-};
-const invoke = async (label, { trusted = false } = {}) => {
-  const button = named("button", label);
-  if (await button.count() && !(wgpu && trusted)) return activate(button);
-  const input = wgpu ? mirror.locator('input[data-node-key="ui.search.input"]') : page.locator("[role='dialog'] [data-slot='command-input']").first();
-  if (!await input.count() || !wgpu && !await input.isVisible()) await press(`${mod}+p`);
-  await input.fill(label, { force: wgpu, timeout: 30_000 });
-  const result = wgpu ? named("option", label) : page.getByText(label, { exact: true }).last();
-  if (wgpu && trusted) await clickChrome(await result.getAttribute("data-node-key", { timeout: 60_000 }));
-  else await activate(result);
-  if (wgpu) await input.waitFor({ state: "detached", timeout: 90_000 });
-};
-const snapshot = async () => {
-  const pending = page.waitForEvent("download", { predicate: item => item.suggestedFilename() === "shooting.shooting.ops", timeout: 60_000 });
-  pending.catch(() => {});
-  await invoke("Save Download");
-  const path = join(output, "document.ops.json");
-  await (await pending).saveAs(path);
-  return JSON.parse(await readFile(path, "utf8"));
-};
-const waitDocument = async (label, predicate, timeout = 60_000) => {
-  let last;
-  try {
-    return await waitUntil(label, async () => { last = await snapshot(); return predicate(last) ? last : null; }, timeout, 800);
-  } catch (error) {
-    error.document = last;
-    throw error;
-  }
-};
 const edit = async (name, act, predicate, { optional = false } = {}) => {
   const before = current ??= await snapshot();
   if (predicate?.(before) && !optional) return before;
@@ -124,81 +60,11 @@ const edit = async (name, act, predicate, { optional = false } = {}) => {
   return current;
 };
 
-const panel = async (id, probe) => {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (await probe.count()) return;
-    if (wgpu) await clickChrome(id);
-    else await page.locator(`[id="${id}"]`).first().click();
-    if (await probe.first().waitFor({ state: "attached", timeout: 20_000 }).then(() => true, () => false)) return;
-  }
-  throw new Error(`panel ${id} does not open`);
-};
-const openInspector = () => panel("framework.panel.inspection", root.getByRole("combobox", { name: "Projection", exact: true, includeHidden: wgpu }));
-const openCatalogue = () => panel("framework.panel.catalogue", root.getByRole("treeitem", { name: /^SVG Rectangle/, includeHidden: wgpu }));
-const openArtifact = () => panel("framework.panel.artifact", root.getByRole("treeitem", { name: /^Duplicate/, includeHidden: wgpu }));
-const locate = async (locator, label) => {
-  if (await locator.count()) return locator;
-  if (await locator.waitFor({ state: "attached", timeout: 4_000 }).then(() => true, () => false)) return locator;
-  await page.mouse.move(1450, 500);
-  await page.mouse.wheel(0, -40_000);
-  for (let step = 0; step < 40; step++) {
-    await page.waitForTimeout(300);
-    if (await locator.count()) return locator;
-    await page.mouse.wheel(0, 350);
-  }
-  throw new Error(`the inspector has no control "${label}"`);
-};
-const inspect = async (label, locator) => {
-  await openInspector();
-  const found = await locate(locator, label);
-  if (!wgpu) await found.scrollIntoViewIfNeeded();
-  return found;
-};
-const field = label => inspect(String(label), wgpu
-  ? mirror.getByRole("textbox", { name: label, exact: typeof label === "string", includeHidden: true }).or(mirror.getByRole("spinbutton", { name: label, exact: typeof label === "string", includeHidden: true })).first()
-  : page.getByLabel(label, { exact: typeof label === "string" }).and(page.locator("input")).first());
-const type = async (label, value) => {
-  const input = await field(label);
-  await input.fill(String(value), { force: wgpu });
-  if (wgpu) await input.blur();
-  else await input.press("Tab");
-};
-const choose = async (label, option) => {
-  await activate(await inspect(label, named("combobox", label)));
-  await activate(named("option", option));
-};
-const toggle = async label => activate(await inspect(label, root.getByRole("checkbox", { name: label, exact: true, includeHidden: wgpu }).or(root.getByRole("switch", { name: label, exact: true, includeHidden: wgpu })).first()));
-const button = async label => activate(await inspect(label, named("button", label)));
-const treeRows = (label, expandable) => {
-  const rows = root.locator(`[role="treeitem"]${expandable ? "[aria-expanded]" : ":not([aria-expanded])"}`), name = new RegExp(`^\\s*${escape(label)}`);
-  return wgpu ? rows.and(mirror.getByRole("treeitem", { name, includeHidden: true })) : rows.filter({ hasText: name });
-};
-const setOpen = async (label, open) => {
-  const row = await inspect(label, treeRows(label, true).last());
-  if (await row.getAttribute("aria-expanded") === String(open)) return row;
-  if (wgpu) await row.dispatchEvent("click");
-  else await row.click({ position: { x: 24, y: 8 } });
-  await waitUntil(`"${label}" to ${open ? "open" : "close"}`, async () => await row.getAttribute("aria-expanded") === String(open), 30_000);
-  return row;
-};
-
 const shotOf = document => document.shots.find(shot => shot.id === shotId);
 const cameraOf = document => document.savedCameras.find(camera => camera.id === shotOf(document)?.cameraId)?.camera;
-const assetBytes = asset => Buffer.from(asset?.url.match(/^data:[^,]*;base64,(.*)$/s)?.[1] ?? "", "base64");
-const activeModel = (document, wanted) => assetBytes(document.assets.find(asset => asset.id === document.activeAssetId)).equals(wanted.bytes);
 const drawing = document => shotOf(document)?.drawing ?? {};
 const mappingOf = (document, source) => drawing(document).layerMappings?.find(mapping => mapping.source === source);
 
-const importModel = async wanted => {
-  const chooser = page.waitForEvent("filechooser", { timeout: 60_000 });
-  chooser.catch(() => {});
-  if (wgpu) await press(`${mod}+o`);
-  else {
-    await openCatalogue();
-    await activate(named("treeitem", /^Import GLB…/));
-  }
-  await (await chooser).setFiles(wanted.file);
-};
 const ensureModel = async () => {
   current ??= await snapshot();
   if (!activeModel(current, house)) await edit("import house.glb", () => importModel(house), document => activeModel(document, house));
@@ -437,20 +303,17 @@ const timeExports = async journey => {
 
 const boot = async () => {
   if (page) await page.close().catch(() => {});
-  crashed = false;
   current = null;
   shotId = null;
   history.length = 0;
-  page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, locale: "en-US", acceptDownloads: true });
+  attach(await browser.newPage({ viewport: { width: 1600, height: 1000 }, locale: "en-US", acceptDownloads: true }), { renderer, folder: output });
   if (wgpu) await installWgpuFrameFaultDiagnostic(page, fault => logs.push(`frame-fault ${JSON.stringify(fault)}`));
   page.on("console", event => {
     logs.push(`${event.type()} ${event.text()}`);
     if (event.type() === "error") consoleErrors.push(event.text().slice(0, 600));
   });
   page.on("pageerror", error => { logs.push(`pageerror ${error.message}`); pageErrors.push(error.message); });
-  page.on("crash", () => { crashed = true; logs.push("crash"); });
-  mirror = page.locator("#semio-wgpu-accessibility");
-  root = wgpu ? mirror : page.locator("body");
+  page.on("crash", () => logs.push("crash"));
   const url = new URL(origin);
   url.searchParams.set("plugin", "shooting");
   url.searchParams.set("example", "hexagonal-cut-concrete-forest-left");

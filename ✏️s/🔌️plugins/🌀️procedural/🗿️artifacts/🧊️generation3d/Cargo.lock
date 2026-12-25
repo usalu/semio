@@ -3658,6 +3658,9 @@ dependencies = [
  "semio-framework-3d-mesh-clipping",
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-modeling-shells",
+ "semio-framework-3d-mesh-operations",
+ "semio-framework-3d-mesh-operations-kernel",
  "semio-framework-3d-mesh-reconstruction",
  "semio-framework-3d-rigid",
  "semio-framework-mesh-engine",
@@ -4242,6 +4245,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-inertia"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-charts"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-mesh-clipping"
 version = "0.1.0"
 dependencies = [
@@ -4263,11 +4282,43 @@ dependencies = [
 name = "semio-framework-3d-mesh-document"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-inertia",
+ "semio-framework-3d-mesh-charts",
  "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-triangulation",
  "semio-framework-mesh-engine",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-modeling-shells"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-reconstruction",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-operations"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-operations-kernel",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-operations-kernel"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-document",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -4287,6 +4338,14 @@ dependencies = [
  "semio-framework-3d-mesh-document",
  "semio-framework-mesh-engine",
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-triangulation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-mesh-engine",
 ]
 
 [[package]]

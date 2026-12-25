@@ -22,6 +22,7 @@ import {
   DoubleSide,
   FrontSide,
   IncrementWrapStencilOp,
+  InstancedMesh,
   Mesh,
   MeshBasicMaterial,
   NotEqualStencilFunc,
@@ -239,6 +240,7 @@ export type World3dProjectedAnnotation = {
   readonly id: string;
   readonly kind: World3dAnnotation["kind"];
   readonly tone: World3dTone;
+  readonly color?: string;
   readonly visible: boolean;
   readonly lines: readonly (readonly [number, number, number, number])[];
   readonly arrows: readonly { readonly x: number; readonly y: number; readonly angle: number }[];
@@ -260,7 +262,7 @@ export function projectWorld3dAnnotations(layer: World3dAnnotationLayer, camera:
     return { x: ((scratch.x + 1) / 2) * size.width, y: ((1 - scratch.y) / 2) * size.height, ok: Number.isFinite(scratch.x) && Number.isFinite(scratch.y) && scratch.z >= -1 && scratch.z <= 1 };
   };
   const hidden = (item: World3dAnnotation): World3dProjectedAnnotation => ({ id: item.id, kind: item.kind, tone: item.tone, visible: false, lines: [], arrows: [] });
-  return layer.items.map((item): World3dProjectedAnnotation => {
+  const project = (item: World3dAnnotation): World3dProjectedAnnotation => {
     if (item.kind === "dimension") {
       const [from, to] = [point(item.from), point(item.to)];
       const [a, b] = [point([item.from[0] + item.offset[0], item.from[1] + item.offset[1], item.from[2] + item.offset[2]]), point([item.to[0] + item.offset[0], item.to[1] + item.offset[1], item.to[2] + item.offset[2]])];
@@ -311,7 +313,8 @@ export function projectWorld3dAnnotations(layer: World3dAnnotationLayer, camera:
     if (!anchor.ok) return hidden(item);
     const label = { x: anchor.x + item.labelOffsetPx[0], y: anchor.y + item.labelOffsetPx[1] };
     return { id: item.id, kind: item.kind, tone: item.tone, visible: true, lines: [[anchor.x, anchor.y, label.x, label.y]], arrows: [], marker: { x: anchor.x, y: anchor.y, shape: "dot" }, label: { ...label, align: item.labelOffsetPx[0] >= 0 ? "start" : "end" } };
-  });
+  };
+  return layer.items.map((item) => (item.color === undefined ? project(item) : { ...project(item), color: item.color }));
 }
 
 /** 📡️ The projected annotations a camera frame produced: written by {@link World3dAnnotationProjector} inside the canvas, read by {@link World3dAnnotationOverlay} outside it. */
@@ -554,6 +557,33 @@ export function collectWorld3dSolidMeshes(root: Object3D): Mesh[] {
   return solids;
 }
 
+/** ✂️ Whether a pointer hit lies on an instance's cut-away side: three's ray cast ignores clipping planes, so what is not drawn must be refused here. */
+export function world3dSectionCutsAway(plane: ThreePlane, hit: { readonly object: Object3D; readonly point: Vector3 }): boolean {
+  if (plane.distanceToPoint(hit.point) >= -WORLD3D_SECTION_PICK_TOLERANCE) return false;
+  for (let object: Object3D | null = hit.object; object; object = object.parent) {
+    if (object.userData.world3dSectionExempt === true) return false;
+    if (object.userData.world3dInstanceRoot === true) return true;
+  }
+  return false;
+}
+
+/** 📏️ How far behind the plane a hit still counts as on the cut itself, in world units. */
+const WORLD3D_SECTION_PICK_TOLERANCE = 1e-6;
+
+/** ✂️ One stencil pass over a solid; over a batch it draws the same instances through the batch's own matrices. */
+function world3dStencilPass(solid: Mesh, material: MeshBasicMaterial): Mesh {
+  const batch = (solid as InstancedMesh).isInstancedMesh ? (solid as InstancedMesh) : null;
+  if (!batch) return new Mesh(solid.geometry, material);
+  const pass = new InstancedMesh(solid.geometry, material, 0);
+  pass.instanceMatrix = batch.instanceMatrix;
+  pass.count = batch.count;
+  pass.frustumCulled = false;
+  pass.onBeforeRender = () => {
+    pass.count = batch.count;
+  };
+  return pass;
+}
+
 /** ✂️ The stencil half of a section cap: for every solid mesh, a back-face pass that increments and a front-face pass that decrements the
  * stencil inside the clipped volume, so the stencil is non-zero exactly where the cut exposes the inside. Both passes write no colour or depth. */
 export class World3dSectionCapStencils {
@@ -581,7 +611,7 @@ export class World3dSectionCapStencils {
     }
     for (const solid of solids) {
       if (this.attached.has(solid)) continue;
-      const [back, front] = [new Mesh(solid.geometry, this.back), new Mesh(solid.geometry, this.front)];
+      const [back, front] = [world3dStencilPass(solid, this.back), world3dStencilPass(solid, this.front)];
       for (const pass of [back, front]) {
         pass.userData.world3dSectionExempt = true;
         pass.renderOrder = 1;
@@ -636,12 +666,19 @@ export function world3dSectionOutline(solids: readonly Mesh[], plane: ThreePlane
   return new Float32Array(points);
 }
 
-/** ✂️ Clips every material of the instances group by the section plane and, with a cap, closes the cut with a stencilled plane of `capHex`.
+/** ✂️ Clips every material of the instances group by the section plane, keeps the cut-away side out of hover and picking and, with a cap, closes the cut with a stencilled plane of `capHex`.
  * Mounted inside the canvas; `groupRef` is the instances root. */
 export function World3dSectionClip({ section, groupRef, capHex, extent }: { readonly section: World3dSection; readonly groupRef: { readonly current: Object3D | null }; readonly capHex?: string; readonly extent: number }): ReactElement | null {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
+  const get = useThree((state) => state.get);
+  const setEvents = useThree((state) => state.setEvents);
   const plane = useMemo(() => world3dSectionPlane(section), [section]);
+  useEffect(() => {
+    const previous = get().events.filter;
+    setEvents({ filter: (hits, state) => (previous ? previous(hits, state) : hits).filter((hit) => !world3dSectionCutsAway(plane, hit)) });
+    return () => setEvents({ filter: previous });
+  }, [get, plane, setEvents]);
   const stencils = useMemo(() => (section.cap ? new World3dSectionCapStencils(plane) : null), [plane, section.cap]);
   const capRef = useRef<Mesh | null>(null);
   const outlineRef = useRef<LineSegments | null>(null);
@@ -649,6 +686,7 @@ export function World3dSectionClip({ section, groupRef, capHex, extent }: { read
   useEffect(() => {
     const previous = gl.localClippingEnabled;
     gl.localClippingEnabled = true;
+    outlinedRef.current = "";
     invalidate();
     return () => {
       gl.localClippingEnabled = previous;

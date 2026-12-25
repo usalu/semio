@@ -1,0 +1,5 @@
+[
+  { "locale": "en", "label": "Reveal delay (ms)" },
+  { "locale": "en", "label": "Checkout Checkpoint" },
+  { "locale": "de", "label": "Checkpoint auschecken" }
+]

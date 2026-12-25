@@ -1,0 +1,16 @@
+{
+ "zones": [
+  {"name": "Büro, Süd", "comfort": 30, "warm": 4, "cold": 14, "belowHeating": 8, "undeliveredHeating": 3, "aboveCooling": 15, "undeliveredCooling": 0, "above32": 0, "below10": 2, "minimumC": 8.25, "maximumC": 29.96},
+  {"name": "Lager", "comfort": 0, "warm": 0, "cold": 48, "belowHeating": 0, "undeliveredHeating": 0, "aboveCooling": 0, "undeliveredCooling": 0, "above32": 0, "below10": 48, "minimumC": -3.5, "maximumC": 9.0}
+ ],
+ "expected": {
+  "en": {
+   "columns": ["Zone", "Comfortable [h]", "Too warm [h]", "Too cold [h]", "Below heating setpoint [h]", "Heating load not delivered [h]", "Above cooling setpoint [h]", "Cooling load not delivered [h]", "Above 32 °C [h]", "Below 10 °C [h]", "Minimum [°C]", "Maximum [°C]"],
+   "rows": [["Büro, Süd", "30", "4", "14", "8", "3", "15", "0", "0", "2", "8.2", "30.0"], ["Lager", "0", "0", "48", "0", "0", "0", "0", "0", "48", "-3.5", "9.0"]]
+  },
+  "de": {
+   "columns": ["Zone", "Behaglich [h]", "Zu warm [h]", "Zu kalt [h]", "Unter Heizsollwert [h]", "Heizlast nicht geliefert [h]", "Über Kühlsollwert [h]", "Kühllast nicht geliefert [h]", "Über 32 °C [h]", "Unter 10 °C [h]", "Minimum [°C]", "Maximum [°C]"],
+   "rows": [["Büro, Süd", "30", "4", "14", "8", "3", "15", "0", "0", "2", "8,2", "30,0"], ["Lager", "0", "0", "48", "0", "0", "0", "0", "0", "48", "-3,5", "9,0"]]
+  }
+ }
+}

@@ -31,7 +31,7 @@ pub(super) fn mutation(document: &LayoutSnapshot, field: &str, value: &str) -> O
         }
         "addParagraphStyle" => {
             let id = identity("paragraph", |id| document.paragraph_styles.iter().any(|row| row.id == id));
-            let style = ParagraphStyle { id, name: value.into(), font_family: "sans-serif".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into() };
+            let style = ParagraphStyle { id, name: value.into(), font_family: "sans-serif".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into(), ..Default::default() };
             return Some(LayoutMutation::CreateParagraphStyle(CreateParagraphStyle { style, index: None }));
         }
         "addParentPage" => {

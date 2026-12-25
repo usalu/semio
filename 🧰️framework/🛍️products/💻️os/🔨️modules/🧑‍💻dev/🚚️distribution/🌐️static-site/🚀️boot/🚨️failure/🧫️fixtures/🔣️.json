@@ -1,0 +1,51 @@
+[
+  {
+    "name": "a guest panic in English with a saved form",
+    "languages": [
+      "en-GB"
+    ],
+    "error": {
+      "code": "plugin.guest-panic"
+    },
+    "saved": true,
+    "message": "The app could not be started.",
+    "buttons": [
+      "Try again",
+      "Start without the saved form",
+      "Copy code"
+    ],
+    "code": "plugin.guest-panic"
+  },
+  {
+    "name": "a timeout in German without a saved form",
+    "languages": [
+      "de-CH"
+    ],
+    "error": {
+      "code": "boot.timeout"
+    },
+    "saved": false,
+    "message": "Die Anwendung reagiert nicht und konnte nicht gestartet werden.",
+    "buttons": [
+      "Erneut versuchen",
+      "Code kopieren"
+    ],
+    "code": "boot.timeout"
+  },
+  {
+    "name": "an unsupported language reads every language",
+    "languages": [
+      "fr"
+    ],
+    "error": {
+      "message": "404 /parts/a.gz"
+    },
+    "saved": false,
+    "message": "The app could not be started. / Die Anwendung konnte nicht gestartet werden.",
+    "buttons": [
+      "Try again / Erneut versuchen",
+      "Copy code / Code kopieren"
+    ],
+    "code": "boot.failed"
+  }
+]

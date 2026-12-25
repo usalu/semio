@@ -94,7 +94,7 @@ pub fn definition() -> WindowKindDefinition {
         options: WindowOptions::default(),
         actions: Vec::new(),
         utilities: Vec::new(),
-        interactions: Vec::new(),
+        interactions: vec![semio_plugin::InteractionRef::new(crate::editor::bitmap::interaction::DOMAIN)],
         params_schema: None,
         artifact_snapshot_schema: None,
         input_event_schema: None,
@@ -120,9 +120,9 @@ pub fn commands() -> Vec<CommandDefinition> {
     let mut commands = vec![
         CommandDefinition {
             args: vec![
-                ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&24.0),
-                ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&24.0),
-                ActionArgDef::toggle("periodic", LocalizedLabel::native("Periodic", "Periodisch")).default_value(&true),
+                ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required(),
+                ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required(),
+                ActionArgDef::toggle("periodic", LocalizedLabel::native("Periodic", "Periodisch")),
             ],
             ..CommandDefinition::bounded_catalog("resize-output", LocalizedLabel::native("Resize Output", "Ausgabe skalieren"), "document", ActionKind::Mutation)
         },
@@ -226,19 +226,35 @@ fn decode_fill_source<S:semio_framework_pack_json::JsonReadSource+?Sized>(source
 }
 
 /// 🏃️ The fill run that is solving the shown document revision right now.
+/// 🧷️ Whether the output still shows the pixels of a fill run in `state`: it goes on, or it was finalized. An aborted or
+/// faulted run leaves nothing.
+pub fn shows_fill_run(state: semio_framework_tool_run::ToolRunState) -> bool {
+    use semio_framework_tool_run::ToolRunState;
+    state == ToolRunState::Finalized || !state.is_terminal() && state != ToolRunState::Aborting
+}
+
+/// 👁️ The pixels the fill run shows as decided that no retained solve holds: of the run that goes on, or of one that was
+/// finalized before every pixel was decided. `None` without such a run, then the retained solve is what is shown.
+pub fn kept_assignment(tool_run: Option<OriginalToolRunView<'_>>, revision: Option<[u8; 32]>) -> Option<Vec<Option<u32>>> {
+    let run = tool_run.filter(|run| run.tool_id == fill_tool::TOOL_ID && shows_fill_run(run.state))?;
+    fill_tool::BitmapFillFolds::inspect(run.identity.id, &[])?;
+    fill_tool::BitmapFillFolds::assignment(run.identity.id.app_instance_id, revision?)
+}
+
 pub fn live_fill_run(tool_run: Option<OriginalToolRunView<'_>>, revision: Option<[u8; 32]>) -> Option<semio_framework_tool_run::ToolRunId> {
     let run=tool_run.filter(|run|run.tool_id==fill_tool::TOOL_ID&&!run.state.is_terminal()&&run.state!=semio_framework_tool_run::ToolRunState::Aborting)?;
     let id=(revision==Some(run.identity.base_revision)).then_some(run.identity.id)?;
     live_fill_payload(tool_run).map(|_|id)
 }
 
-/// 🏃️ Reads a complete non-terminal original fill payload without flattening its pages.
+/// 🏃️ Reads the complete original payload of the fill run the output shows, without flattening its pages. A finalized run that
+/// decided every pixel has handed them to the retained solve and is not read.
 pub fn live_fill_payload(tool_run: Option<OriginalToolRunView<'_>>) -> Option<(BitmapFillPayload,[u8;32])> {
-    let run=tool_run.filter(|run|run.tool_id==fill_tool::TOOL_ID&&!run.state.is_terminal()&&run.state!=semio_framework_tool_run::ToolRunState::Aborting)?;
+    let run=tool_run.filter(|run|run.tool_id==fill_tool::TOOL_ID&&shows_fill_run(run.state))?;
     let payload=run.payload?;if !payload.complete(){return None;}
     let mut payload=decode_fill_source(&PayloadSource{view:payload,cache:std::cell::Cell::new((0,[0;64],0))})?;
     if payload.revision!=0{let reached=if payload.parts<=1||payload.part+1==payload.parts{payload.revision}else{payload.revision-1};payload=fill_tool::BitmapFillFolds::view(run.identity.id,reached)?;}
-    Some((payload,run.identity.base_revision))
+    (run.state!=semio_framework_tool_run::ToolRunState::Finalized||!payload.done).then_some((payload,run.identity.base_revision))
 }
 
 /// 🎨 Paint decided cells, then the burst. A collapse paints its colour even before the cell is
@@ -361,7 +377,7 @@ fn board_of(document: &BitmapSnapshot, transient: &BitmapTransient, payload: Opt
             *cell = Some(BoardCell { colors: shares.len().min(usize::from(u8::MAX)) as u8, rgb: [rgb[0], rgb[1], rgb[2]] });
         }
     }
-    board.contradiction = found.contradiction.map(|cell| cell as u32).into_iter().collect();
+    board.contradiction = found.domains.iter().enumerate().filter(|(index, domain)| domain.is_all_zero() || found.contradiction == Some(*index)).map(|(index, _)| index as u32).collect();
     board.linked = propagation::linked_pixels(document, &found, &samples, &colors);
     board
 }

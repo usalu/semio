@@ -1,6 +1,6 @@
 //! 📝️ Generation2d play app — the generation input-form window (generate mode).
 
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 use semio_framework_artifact_flow_flow::{FlowHostSnapshot, Widget};
 use semio_framework_artifact_playbook_playbook::{PlaybookBlock, PlaybookBlockOption, PlaybookSpec};
 use semio_os_flow::forms::FlowFormProducer;

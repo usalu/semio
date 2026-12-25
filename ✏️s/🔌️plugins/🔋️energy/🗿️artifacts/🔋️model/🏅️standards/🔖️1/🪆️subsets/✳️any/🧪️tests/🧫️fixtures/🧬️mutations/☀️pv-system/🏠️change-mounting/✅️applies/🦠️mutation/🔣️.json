@@ -1,0 +1,5 @@
+{
+  "mutation": "changePvSystemMounting",
+  "id": 300,
+  "newMounting": "CloseRoof"
+}

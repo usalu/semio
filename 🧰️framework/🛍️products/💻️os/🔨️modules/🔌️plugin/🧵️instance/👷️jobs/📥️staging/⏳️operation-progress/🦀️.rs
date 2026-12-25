@@ -42,9 +42,10 @@ impl<A: ArtifactApp> ToolOperations<A> {
             let awaiting_host_effect = operation.publication_lanes.iter().any(|lane| matches!(lane, semio_plugin_decl_tool_records::ArtifactToolPublicationLane::HostOnly)) && !operation.page_publication.effect_handed_off && operation.terminal_fault.is_none() && operation.cancellation_lease.is_some();
             let awaiting_archive = matches!(operation.publication.as_ref(), Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::ArchiveMedia(..))) && !operation.published_artifact && operation.terminal_fault.is_none();
             let awaiting_completion = operation.publication.is_none() && operation.completion.is_some() && operation.terminal_fault.is_none();
-            if operation.terminal_seen && !awaiting_host_effect && !awaiting_archive && !awaiting_completion { return }
+            let batch = operation.batch_progress();
+            if operation.terminal_seen && batch.is_none() && !awaiting_host_effect && !awaiting_archive && !awaiting_completion { return }
             let resumable = operation.contract.is_some_and(|contract| matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable));
-            let Some(completed_units) = operation.progress.or(resumable.then_some(0)) else { return };
+            let Some(completed_units) = batch.map(|(folded, _)| folded).or(operation.progress).or(resumable.then_some(0)) else { return };
             let Some(label) = self.registry.get(&operation.verb).map(|definition| definition.label.clone()).or_else(|| self.registry.get_command(&operation.verb).map(|definition| definition.label.clone())) else { return };
             result.push(ArtifactOperationProgress {
                 tool_id: operation.verb.clone(),
@@ -55,6 +56,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
                 generation: operation.operation.generation.0,
                 label,
                 completed_units,
+                total_units: batch.map(|(_, total)| total).or_else(|| A::operation_progress_total(&operation.verb)),
                 cancelling: operation.cancellation_lease.as_ref().is_some_and(|lease| lease.cancel_token().is_cancelled_now()),
             });
         });
@@ -73,6 +75,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
                 generation: pending.operation.generation.0,
                 label,
                 completed_units: 0,
+                total_units: A::operation_progress_total(&admission.verb),
                 cancelling: pending.cancel_requested || pending.lease.as_ref().is_some_and(|lease| lease.cancel_token().is_cancelled_now()),
             });
         });

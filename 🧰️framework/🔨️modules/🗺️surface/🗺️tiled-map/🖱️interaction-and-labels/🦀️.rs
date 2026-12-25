@@ -1,4 +1,4 @@
-//! 🖱️ Map interaction plan, geometry hit-test helpers and screen-space label declutter.
+//! 🖱️ Map interaction plan, geometry hit-test helpers and basemap label declutter.
 //!
 //! Plans are produced and committed by [`super::MapHost`]; the geometry helpers back its feature picking.
 
@@ -12,6 +12,7 @@ pub enum MapInteractionIntent {
     PointerDown { sx: f64, sy: f64, button: u8 },
     PointerMove { sx: f64, sy: f64 },
     PointerUp { sx: f64, sy: f64 },
+    Camera { x: f64, y: f64, zoom: f64 },
 }
 
 #[derive(Clone, Debug)]
@@ -197,11 +198,9 @@ pub(super) fn map_polyline_intersects_polygon(points: &[Point], polygon: &[Point
 }
 
 // #region 🔖️LabelDeclutter
+/// 🚦️ Greedy basemap caption placement: at most `max_count` captions inside the viewport, none meeting an earlier one or an overlay box.
 pub(super) struct LabelDeclutter {
-    cell: f64,
-    cols: usize,
-    rows: usize,
-    mask: Vec<bool>,
+    boxes: BoxGrid,
     count: usize,
     max_count: usize,
     width: f64,
@@ -209,49 +208,19 @@ pub(super) struct LabelDeclutter {
 }
 
 impl LabelDeclutter {
-    pub(super) fn for_viewport(viewport: &camera::Viewport, cell_px: f64, max_count: usize) -> Self {
-        let width = viewport.width.max(1) as f64;
-        let height = viewport.height.max(1) as f64;
-        let cell = cell_px.max(12.0);
-        let cols = ((width / cell).ceil() as usize).max(1) + 1;
-        let rows = ((height / cell).ceil() as usize).max(1) + 1;
-        Self { cell, cols, rows, mask: vec![false; cols * rows], count: 0, max_count: max_count.max(1), width, height }
-    }
-
-    fn estimate_box(label: &str, px: f64, origin: Point) -> (f64, f64, f64, f64) {
-        let pad = px * ui_styling::metrics::label::PAD_RATIO;
-        let w = (label.len() as f64 * px * ui_styling::metrics::label::CHAR_WIDTH_RATIO + pad * 2.0).clamp(ui_styling::metrics::label::MAP_WIDTH_MIN, ui_styling::metrics::label::MAP_WIDTH_MAX);
-        let h = (px * 1.6 + pad * 2.0).clamp(14.0, 96.0);
-        let x = origin.x;
-        let y = origin.y - px * 0.85;
-        (x, y, w, h)
+    pub(super) fn for_viewport(viewport: &camera::Viewport, max_count: usize, boxes: BoxGrid) -> Self {
+        Self { boxes, count: 0, max_count: max_count.max(1), width: viewport.width.max(1) as f64, height: viewport.height.max(1) as f64 }
     }
 
     pub(super) fn try_place(&mut self, label: &str, origin: Point, px: f64) -> bool {
         if self.count >= self.max_count {
             return false;
         }
-        let (x, y, w, h) = Self::estimate_box(label, px, origin);
-        if x + w < 0.0 || y + h < 0.0 || x > self.width || y > self.height {
+        let pad = px * ui_styling::metrics::label::PAD_RATIO;
+        let glyphs = label_box(label, px, origin);
+        let area = Rect::new(glyphs.x0() - pad, glyphs.y0() - pad, glyphs.x1() + pad, glyphs.y1() + pad);
+        if area.x1() < 0.0 || area.y1() < 0.0 || area.x0() > self.width || area.y0() > self.height || !self.boxes.try_insert(area) {
             return false;
-        }
-        let cx0 = (x / self.cell).floor().max(0.0) as usize;
-        let cy0 = (y / self.cell).floor().max(0.0) as usize;
-        let cx1 = ((x + w) / self.cell).ceil().min(self.width) as usize;
-        let cy1 = ((y + h) / self.cell).ceil().min(self.height) as usize;
-        let cx1 = cx1.min(self.cols.saturating_sub(1));
-        let cy1 = cy1.min(self.rows.saturating_sub(1));
-        for cy in cy0..=cy1 {
-            for cx in cx0..=cx1 {
-                if self.mask[cy * self.cols + cx] {
-                    return false;
-                }
-            }
-        }
-        for cy in cy0..=cy1 {
-            for cx in cx0..=cx1 {
-                self.mask[cy * self.cols + cx] = true;
-            }
         }
         self.count += 1;
         true

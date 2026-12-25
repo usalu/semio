@@ -90,7 +90,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn build_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<ToolRunJob>, Fault> {
         E::build_tool_run_job(request)
     }
-    fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config>>>, Fault> {
+    fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         E::build_retargetable_tool_run_job(request)
     }
     fn register_window_transient_owners(registry: &mut WindowTransientOwnerRegistry) -> Result<(), Fault> {
@@ -116,6 +116,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     }
     fn operation_progress_scope() -> UiDirtyScope {
         E::operation_progress_scope()
+    }
+    fn operation_progress_total(tool_id: &str) -> Option<u64> {
+        E::operation_progress_total(tool_id)
     }
     fn config_follows_document_edit(verb: &str) -> bool {
         E::config_follows_document_edit(verb)
@@ -420,8 +423,8 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn window_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         E::window_measures(doc, cfg, view_state)
     }
-    async fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
-        E::window_measures_with_request_context(doc, cfg, view_state, interaction)
+    async fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &TransientView<'_, Self::Transient>, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
+        E::window_measures_with_request_context(doc, cfg, view_state, transient, interaction)
     }
     async fn tool_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         E::tool_measures(doc, cfg, view_state)

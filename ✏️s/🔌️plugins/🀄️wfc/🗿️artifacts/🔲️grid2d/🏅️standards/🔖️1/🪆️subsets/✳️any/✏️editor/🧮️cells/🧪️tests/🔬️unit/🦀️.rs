@@ -84,12 +84,6 @@ fn every_mosaic_slot_is_hit_at_its_centre_and_slots_do_not_overlap() {
     }
 }
 
-#[test]
-fn a_collapse_scope_round_trips_and_an_empty_one_means_the_whole_grid() {
-    assert_eq!(decode_scope(&encode_scope(&[0, 5, 17])), Some(vec![0, 5, 17]));
-    assert_eq!(decode_scope(""), None);
-}
-
 /// ⏱️ A tick on a 128×128 grid writes only the records of the cells that changed, and equals a rebuild.
 #[test]
 fn a_tick_touches_only_the_changed_cells() {

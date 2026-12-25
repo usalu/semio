@@ -154,11 +154,12 @@ fn pick_item(id: String, label: String, description: Option<String>, icon: &str,
 pub fn render(snapshot: &Wfc2dSnapshot, view: &ViewModel) -> UiAssemblyResult<semio_plugin::BuiltNode> {
     let locale = view.locale;
     let windows = TreeWindows::for_body(view, WFC_2D_BODY_ARTIFACT);
+    let tile_name = |id: &str| snapshot.tiles.iter().find(|tile| tile.id == id).and_then(|tile| tile.label.clone()).unwrap_or_else(|| id.to_string());
     PanelTreeBuilder::new(WFC_2D_TREE_NAMESPACE)?
         .window_section_or_placeholder(&windows, WFC_2D_TREE_SLOTS, Some(ui_label(text(locale, "Slots", "Slots"))?), true, &snapshot.slots, |e| pick_item(slot_target_id(e), e.id.clone(), Some(format!("({}, {}) {} × {}", e.x, e.y, e.width, e.height)), "square-dashed", WFC_2D_GRANULARITY_SLOT), ui_label(text(locale, "No slots yet.", "Noch keine Slots."))?)?
         .window_section(&windows, WFC_2D_TREE_EDGES, Some(ui_label(text(locale, "Edges", "Kanten"))?), true, &snapshot.edges, |e| pick_item(edge_target_id(e), format!("{} → {}", e.from_slot_id, e.to_slot_id), Some(e.relation.clone()), "spline", WFC_2D_GRANULARITY_EDGE))?
         .window_section(&windows, WFC_2D_TREE_TILES, Some(ui_label(text(locale, "Tiles", "Kacheln"))?), true, &snapshot.tiles, |e| pick_item(tile_target_id(e), e.label.clone().unwrap_or_else(|| e.id.clone()), Some(format!("{} {} · {}", text(locale, "Weight", "Gewicht"), e.weight, media_text(locale, &e.media))), "grid-2x2", WFC_2D_GRANULARITY_TILE))?
-        .window_section(&windows, WFC_2D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| pick_item(rule_target_id(e), format!("{} → {}", e.tile_a_id, e.tile_b_id), Some(format!("{} · {}", e.relation.clone().unwrap_or_default(), if e.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") })), "link", WFC_2D_GRANULARITY_RULE))?
+        .window_section(&windows, WFC_2D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| pick_item(rule_target_id(e), format!("{} → {}", tile_name(&e.tile_a_id), tile_name(&e.tile_b_id)), Some(e.relation.iter().map(String::as_str).chain([if e.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") }]).collect::<Vec<_>>().join(" · ")), "link", WFC_2D_GRANULARITY_RULE))?
         .interaction_domain(WFC_2D_CONTROLLER_ID, WFC_2D_SLOT_DOMAIN)?
         .build()
 }

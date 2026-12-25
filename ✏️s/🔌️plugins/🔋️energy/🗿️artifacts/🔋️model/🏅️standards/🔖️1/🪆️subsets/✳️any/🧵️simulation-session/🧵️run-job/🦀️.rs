@@ -154,6 +154,15 @@ impl EnergyRunCursor {
     }
 }
 
+/// ⏱️ The shortest pause between two progress ticks: four a second read as live.
+const ENERGY_TICK_PAUSE_US: u64 = 250_000;
+/// ⏱️ The longest pause between two progress ticks, however long the previous one took.
+const ENERGY_LONGEST_TICK_PAUSE_US: u64 = 1_000_000;
+/// ⏲️ The longest visit of the run job, so that an edit or a cancel never waits noticeably.
+const ENERGY_VISIT_US: u64 = 40_000;
+/// ⚖️ Compute time granted per unit of time the previous tick took to deliver.
+const ENERGY_COMPUTE_SHARE: u64 = 4;
+
 /// ⏯️ The simulation `runJob`: captures the run's base model in bounded grants, admits the numerical
 /// `EnergyJob` and steps it inline under the caller's physical work and deadline. It flushes a tick for input activity,
 /// a computed timestep or settlement; the semantic completed count retains timestep units and the
@@ -186,6 +195,8 @@ pub struct EnergySimulationRunJob {
     cursor: EnergyRunCursor,
     /// 🧱️ The run timesteps the last published result payload covered.
     payload_published_at: u64,
+    tick_started_us: u64,
+    next_tick_us: u64,
     pub(super) settled: Option<EnergyRunSettled>,
     publication: Option<Box<EnergyTickPublication>>,
     markers: EnergyRunMarkers,
@@ -222,6 +233,8 @@ impl EnergySimulationRunJob {
             checkpoint: None,
             cursor: EnergyRunCursor::new(),
             payload_published_at: 0,
+            tick_started_us: 0,
+            next_tick_us: 0,
             settled: None,
             publication: None,
             markers: EnergyRunMarkers::new(),
@@ -249,9 +262,11 @@ impl EnergySimulationRunJob {
                 Ok(job.with_linked_weather(receiver, port))
             }
             super::EnergyWeatherSource::DenverTmy3 => {
-                let pack = super::weather_sources::denver_pack().map_err(|_| weather_fault("energy.weather.built-in", "The built-in Denver weather file could not be read. / Die mitgelieferte Denver-Wetterdatei konnte nicht gelesen werden."))?;
-                job.linked_weather = Some(super::weather::LinkedWeather::captured(pack, port));
-                job.phase = EnergyRunPhase::Weather;
+                let weather = super::weather_sources::denver_weather().ok_or_else(|| weather_fault("energy.weather.built-in", "The built-in Denver weather file could not be read. / Die mitgelieferte Denver-Wetterdatei konnte nicht gelesen werden."))?;
+                job.cursor.weather_records = weather.records.len() as u64;
+                job.template.as_mut().expect("a new run holds its template").weather = Some(weather.clone());
+                job.phase = EnergyRunPhase::Census;
+                job.record_due = true;
                 Ok(job)
             }
             _ => {
@@ -319,7 +334,7 @@ impl EnergySimulationRunJob {
         let base=u64::from_be_bytes(self.identity.base_revision[..8].try_into().unwrap());let operation=semio_framework_job::Operation::new(cx.operation(),semio_framework_job::RevisionId(base),cx.generation(),self.identity.id.run^base);
         if self.admission_stage==4{if EnergyJobAdmission::begin(operation,EnergyNumericalBounds::default(),&mut self.admission_model,&mut self.template,&mut self.admission,cx)?{self.admission_stage=5;}return Ok(EnergyRunGrant::Continue)}
         if self.admission_stage==5{let admission=self.admission.as_mut().unwrap();if admission.step(cx)?{if admission.rejection().is_some(){return Ok(self.refuse(EnergySimulationRunReason::AdmissionRejected,&[]))}self.admission_stage=6;}return Ok(EnergyRunGrant::Continue)}
-        if self.admission_stage==6{if self.admission.as_mut().unwrap().take(&mut self.numerical,cx)?{self.admission_stage=7;}return Ok(EnergyRunGrant::Continue)}
+        if self.admission_stage==6{if self.admission.as_mut().unwrap().take(&mut self.numerical,cx)?{if let Some(job)=self.numerical.as_mut(){job.publishes_packets=false;}self.admission_stage=7;}return Ok(EnergyRunGrant::Continue)}
         let copied=size_of::<Option<EnergyJobAdmission>>();let d=RetirementDemand{copy_bytes:copied,depth:1,..Default::default()};crate::sim_retirement::energy_effect_step(cx,d,|effect|{assert!(self.admission.as_ref().unwrap().terminal_is_empty());self.admission=None;self.phase=EnergyRunPhase::Simulate;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()})})?;Ok(EnergyRunGrant::Continue)
     }
 
@@ -408,8 +423,10 @@ impl EnergySimulationRunJob {
         }
         let mut computed = false;
         let mut activity = false;
+        let entered = cx.now_us();
         let settled = loop {
-            if cx.should_yield() || cx.retained_grant().maximum_items==0 || self.phase == EnergyRunPhase::Settled {
+            let spent = cx.now_us().zip(entered).map_or(0, |(now, entered)| now.saturating_sub(entered));
+            if cx.should_yield() || cx.retained_grant().maximum_items==0 || self.phase == EnergyRunPhase::Settled || spent >= ENERGY_VISIT_US {
                 break None;
             }
             let before = (cx.fuel_remaining(), cx.retained_progress());
@@ -437,16 +454,17 @@ impl EnergySimulationRunJob {
             };
             match grant {
                 EnergyRunGrant::Continue => { if before == (cx.fuel_remaining(), cx.retained_progress()) { break None; } }
-                EnergyRunGrant::Activity => { activity = true; break None; }
+                EnergyRunGrant::Activity => { activity = true; if self.tick_due(cx) { break None; } }
                 EnergyRunGrant::Timestep => {
                     computed = true;
                 }
                 EnergyRunGrant::Settled(outcome) => break Some(outcome),
             }
         };
-        if !computed && !activity && settled.is_none() {
+        if settled.is_none() && (!computed && !activity || !self.tick_due(cx)) {
             return Ok(EnergyRunAction::Yield);
         }
+        self.tick_started_us = cx.now_us().unwrap_or(0);
         let state = if settled == Some(EnergyRunSettled::Complete) { ToolRunState::Complete } else { ToolRunState::Running };
         let complete = settled == Some(EnergyRunSettled::Complete);
         let interval_due = self.cursor.run_timesteps >= self.payload_published_at + ENERGY_PAYLOAD_TICK_INTERVAL.max(self.payload_published_at / 2);
@@ -455,6 +473,11 @@ impl EnergySimulationRunJob {
         self.settled=settled;
         self.tick_pending=true;
         Ok(EnergyRunAction::Yield)
+    }
+
+    /// ⏱️ Whether the next progress tick may be published; a context without a clock publishes every one.
+    fn tick_due(&self, cx: &StepContext<'_>) -> bool {
+        cx.now_us().is_none_or(|now| now >= self.next_tick_us)
     }
 
     /// 🧮️ Reads the heating and cooling totals from the ledger in one funded turn while the numerical source
@@ -484,6 +507,9 @@ impl EnergySimulationRunJob {
             if self.publication.as_ref().is_some_and(|publication|publication.terminal_is_empty()){self.publication=None;}
             Ok(RetainedCloneStep::Progress(progress))
         })?;
+        if let (None, Some(now)) = (&self.publication, cx.now_us()) {
+            self.next_tick_us = now + (now.saturating_sub(self.tick_started_us) * ENERGY_COMPUTE_SHARE).clamp(ENERGY_TICK_PAUSE_US, ENERGY_LONGEST_TICK_PAUSE_US);
+        }
         Ok(None)
     }
 
@@ -565,7 +591,24 @@ pub(super) fn checkpoint_demands(checkpoint: &Option<sim_wire::EnergyWireLease>)
 }
 
 impl EnergySimulationRunJob {
+    /// 📮️ One unit of a staged tick's delivery or retirement; `true` while this turn has time for another.
+    fn advance_publication(&mut self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if self.closing || cx.is_cancelled() || cx.should_yield() || cx.retained_grant().maximum_items == 0 {
+            return Ok(false);
+        }
+        let before = (cx.fuel_remaining(), cx.retained_progress());
+        let Some(publication) = self.publication.as_mut() else { return Ok(false) };
+        if publication.delivered {
+            self.retire_delivered(cx)?;
+        } else if publication.advance(cx, result_sources(self.numerical.as_ref()))? {
+            return Ok(false);
+        }
+        cx.renew_payload_page_grant();
+        Ok(before != (cx.fuel_remaining(), cx.retained_progress()))
+    }
+
     fn step_value<'a>(&'a mut self, cx: &mut StepContext<'_>, claim:&mut semio_framework_job::OriginalJobReturnClaim<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+        while self.advance_publication(cx)? {}
         if self.publication.as_ref().is_some_and(|publication| publication.delivered) {
             return self.retire_delivered(cx);
         }

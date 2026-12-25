@@ -52,7 +52,7 @@ function remap(expression: FormExpr, names: ReadonlyMap<string, string>): FormEx
 
 function freshQuestions(questions: readonly FormQuestion[], names: Map<string, string>, nextId: NextId): FormQuestion[] {
   const ids = questions.map(question => { const id = nextId("q"); names.set(question.id, id); return id; });
-  return questions.map((question, at) => ({ ...structuredClone(question), id: ids[at]!, ...(question.condition ? { condition: remap(question.condition, names) } : {}) }));
+  return questions.map((question, at) => ({ ...structuredClone(question), id: ids[at]!, ...(question.condition ? { condition: remap(question.condition, names) } : {}), ...(question.expression ? { expression: remap(question.expression, names) } : {}) }));
 }
 
 function freshStep(step: FormStep, names: Map<string, string>, nextId: NextId): FormStep {

@@ -17,7 +17,7 @@ pub(crate) fn rect(id: &str, layer_id: &str, at: [f64; 5], locked: bool, hidden:
 
 /// 🔤️ A text frame at `y` of the default story, threading into `next`.
 fn text(document: &LayoutSnapshot, id: &str, layer_id: &str, y: f64, next: Option<&str>) -> Frame {
-    Frame::Text { id: id.into(), layer_id: layer_id.into(), bounds: LayoutBounds { x: 10.0, y, width: 100.0, height: 50.0, rotation: 0.0 }, locked: None, visible: None, story_id: document.stories[0].id.clone(), thread_next: next.map(str::to_string), columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 100.0, height: 50.0 }, wrap_mode: "box".into() }
+    Frame::Text { id: id.into(), layer_id: layer_id.into(), bounds: LayoutBounds { x: 10.0, y, width: 100.0, height: 50.0, rotation: 0.0 }, locked: None, visible: None, story_id: document.stories[0].id.clone(), thread_next: next.map(str::to_string), columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 100.0, height: 50.0 }, wrap_mode: "box".into(), vertical_align: None }
 }
 
 /// 📄️ The default document with the frames of its first page replaced by what `frames` builds for that page's first layer.

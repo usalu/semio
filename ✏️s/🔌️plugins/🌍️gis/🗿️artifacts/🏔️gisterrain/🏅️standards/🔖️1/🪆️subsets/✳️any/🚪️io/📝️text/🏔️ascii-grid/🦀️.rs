@@ -338,7 +338,7 @@ mod tests {
         let missing = decode(&ascii.replace("nodata_value -2147483.649", "nodata_value -2147483.648"), CAP).unwrap();
         assert!(missing.rows_millimetres.iter().flatten().all(|&height| height == 0));
         let mask = missing.missing_samples.as_deref().unwrap();
-        assert_eq!(mask.len(), 1058);
+        assert_eq!(mask.len(), 4162);
         assert!(mask.starts_with("ffffffff") && mask.ends_with("ff01"));
         assert_eq!(decode(&encode(&missing).unwrap(), CAP), Ok(missing));
     }

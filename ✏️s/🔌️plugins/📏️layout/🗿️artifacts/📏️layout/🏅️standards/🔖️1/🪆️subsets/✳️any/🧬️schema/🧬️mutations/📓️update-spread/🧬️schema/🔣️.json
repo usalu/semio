@@ -16,7 +16,7 @@
         "role": "target",
         "label": {
           "en": "Spread",
-          "de": "Druckbogen"
+          "de": "Doppelseite"
         },
         "ref": {
           "kind": "spread"

@@ -1,0 +1,81 @@
+"""Adds one part at its canonical position."""
+type Nest2dCreatePart {
+  part: Nest2dPart!
+}
+
+"""Deletes one part together with its placements."""
+type Nest2dDeletePart {
+  id: String!
+}
+
+"""Replaces one part record; lowering the quantity drops the placements of the removed copies."""
+type Nest2dChangePart {
+  part: Nest2dPart!
+}
+
+"""Adds one stock piece at its canonical position."""
+type Nest2dCreateStock {
+  stock: Nest2dStock!
+}
+
+"""Deletes one stock piece together with the placements on it."""
+type Nest2dDeleteStock {
+  id: String!
+}
+
+"""Replaces one stock record; lowering the quantity drops the placements on the removed copies."""
+type Nest2dChangeStock {
+  stock: Nest2dStock!
+}
+
+"""Replaces the nesting rules."""
+type Nest2dChangeRules {
+  rules: Nest2dRules!
+}
+
+"""Places or moves the listed copies, each upserted by `(partId, copy)`."""
+type Nest2dMovePlacements {
+  placements: [Nest2dPlacement!]!
+}
+
+"""Replaces the whole placement list; accepting a solver run emits one of these."""
+type Nest2dSetPlacements {
+  placements: [Nest2dPlacement!]!
+}
+
+"""Pins placed copies so no solver moves them."""
+type Nest2dPinPlacements {
+  keys: [Nest2dInstanceKey!]!
+}
+
+"""Releases pinned copies."""
+type Nest2dUnpinPlacements {
+  keys: [Nest2dInstanceKey!]!
+}
+
+"""Takes copies off the sheets."""
+type Nest2dUnplacePlacements {
+  keys: [Nest2dInstanceKey!]!
+}
+
+"""Replaces the whole document; used by imports."""
+type Nest2dReplaceContent {
+  snapshot: Nest2dSnapshot!
+}
+
+"""Every durable change; exactly one member is set."""
+type Nest2dMutation {
+  CreatePart: Nest2dCreatePart
+  DeletePart: Nest2dDeletePart
+  ChangePart: Nest2dChangePart
+  CreateStock: Nest2dCreateStock
+  DeleteStock: Nest2dDeleteStock
+  ChangeStock: Nest2dChangeStock
+  ChangeRules: Nest2dChangeRules
+  MovePlacements: Nest2dMovePlacements
+  SetPlacements: Nest2dSetPlacements
+  PinPlacements: Nest2dPinPlacements
+  UnpinPlacements: Nest2dUnpinPlacements
+  UnplacePlacements: Nest2dUnplacePlacements
+  ReplaceContent: Nest2dReplaceContent
+}

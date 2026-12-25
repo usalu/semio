@@ -27,3 +27,4 @@ semio-s-fem-sparse = { workspace = true }
 semio-framework-job-testing-caller = { workspace = true }
 semio-s-fem-test-support = { workspace = true }
 serde_json = { workspace = true }
+spade = "2.15"

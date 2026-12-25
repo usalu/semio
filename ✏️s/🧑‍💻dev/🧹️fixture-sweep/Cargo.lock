@@ -4065,6 +4065,9 @@ dependencies = [
  "semio-framework-3d-mesh-clipping",
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-modeling-shells",
+ "semio-framework-3d-mesh-operations",
+ "semio-framework-3d-mesh-operations-kernel",
  "semio-framework-3d-mesh-reconstruction",
  "semio-framework-3d-rigid",
  "semio-framework-mesh-engine",
@@ -4649,6 +4652,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-inertia"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-charts"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-mesh-clipping"
 version = "0.1.0"
 dependencies = [
@@ -4670,11 +4689,43 @@ dependencies = [
 name = "semio-framework-3d-mesh-document"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-inertia",
+ "semio-framework-3d-mesh-charts",
  "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-triangulation",
  "semio-framework-mesh-engine",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-modeling-shells"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-reconstruction",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-operations"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-operations-kernel",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-operations-kernel"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-document",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -4694,6 +4745,14 @@ dependencies = [
  "semio-framework-3d-mesh-document",
  "semio-framework-mesh-engine",
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-triangulation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-mesh-engine",
 ]
 
 [[package]]
@@ -44091,6 +44150,7 @@ dependencies = [
  "semio-os-command",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-remodel-remodeling-cmd-view",
  "semio-s-artifact-remodel-remodeling-editor",
  "semio-s-artifact-remodel-remodeling-editor-kit",
  "semio-s-artifact-remodel-remodeling-inferences",
@@ -44153,6 +44213,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-remodel-remodeling-cmd-view"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-remodel-remodeling-editor-kit",
+ "semio-s-artifact-remodel-remodeling-model",
+ "semio-s-artifact-remodel-remodeling-mut-params",
+ "semio-s-artifact-remodel-remodeling-mutations",
+]
+
+[[package]]
 name = "semio-s-artifact-remodel-remodeling-cmd-workflow"
 version = "0.1.0"
 dependencies = [
@@ -44197,7 +44273,6 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-io-base64",
  "semio-framework-job",
- "semio-framework-job-publication",
  "semio-framework-mesh-engine",
  "semio-framework-number",
  "semio-framework-pack",
@@ -44206,13 +44281,15 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-remodel-remodeling-cmd-ingest",
+ "semio-s-artifact-remodel-remodeling-cmd-view",
  "semio-s-artifact-remodel-remodeling-cmd-workflow",
  "semio-s-artifact-remodel-remodeling-editor-kit",
  "semio-s-artifact-remodel-remodeling-images",
  "semio-s-artifact-remodel-remodeling-io",
+ "semio-s-artifact-remodel-remodeling-mesh-edit",
+ "semio-s-artifact-remodel-remodeling-mesh-export",
  "semio-s-artifact-remodel-remodeling-model",
  "semio-s-artifact-remodel-remodeling-modes",
- "semio-s-artifact-remodel-remodeling-mut-media",
  "semio-s-artifact-remodel-remodeling-mutations",
  "semio-s-artifact-remodel-remodeling-panels",
  "semio-s-artifact-remodel-remodeling-schema",
@@ -44398,6 +44475,45 @@ dependencies = [
  "semio-s-artifact-remodel-remodeling-dense",
  "semio-s-artifact-remodel-remodeling-images",
  "semio-s-artifact-remodel-remodeling-mesh-surface",
+]
+
+[[package]]
+name = "semio-s-artifact-remodel-remodeling-mesh-edit"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-job-publication",
+ "semio-framework-tool-run",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-s-artifact-remodel-remodeling-editor-kit",
+ "semio-s-artifact-remodel-remodeling-io",
+ "semio-s-artifact-remodel-remodeling-model",
+ "semio-s-artifact-remodel-remodeling-modes",
+ "semio-s-artifact-remodel-remodeling-mut-media",
+ "semio-s-artifact-remodel-remodeling-mut-results",
+ "semio-s-artifact-remodel-remodeling-mutations",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-remodel-remodeling-mesh-export"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-job-publication",
+ "semio-framework-mesh-engine",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-remodel-remodeling-images",
+ "semio-s-artifact-remodel-remodeling-model",
+ "semio-s-artifact-stdio-jpg",
+ "serde_json",
 ]
 
 [[package]]
@@ -44779,6 +44895,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-remodel-remodeling-cmd-ingest",
  "semio-s-artifact-remodel-remodeling-editor-kit",
+ "semio-s-artifact-remodel-remodeling-mesh-export",
  "semio-s-artifact-remodel-remodeling-model",
  "semio-s-artifact-remodel-remodeling-modes",
  "semio-ui-contract",

@@ -17,7 +17,7 @@ test("retained Rust client authenticates submission and its one exact terminal",
  const request:RetainedRustWorkerRequestV1={version:1,kind:"retained-rust-worker",platform:"darwin-arm64",language:"en",submitter:"g1-sender",worker:invocation.worker,
   nonce:invocation.nonce,issuedAtMs:now,expiresAtMs:now+60_000,budgetSeconds:30,cut:{"g1-sender":{segment:1,bytes:1024}},selector:invocation.selector,
   compilerGeneration:invocation.authority.compiler.generation,implementationDigest:invocation.implementationDigest};
- const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),key:(name,role)=>
+ const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),keys:()=>({status:"ok"}),key:(name,role)=>
   name===request.submitter&&role==="submit"?submit.publicKey:name===request.worker&&role==="worker"?worker.publicKey:undefined};
  const signed=(label:string,text:string,key:typeof submit.privateKey)=>sign(null,Buffer.from(["semio-fleet-v1-document",label,text].join("\n")),key).toString("base64url");
  const receipt={version:1,invocation,harness,signature:signed(RETAINED_RUST_EXECUTION_SIGNATURE_LABEL_V1,retainedRustReceiptTextV1(invocation,harness),worker.privateKey)};

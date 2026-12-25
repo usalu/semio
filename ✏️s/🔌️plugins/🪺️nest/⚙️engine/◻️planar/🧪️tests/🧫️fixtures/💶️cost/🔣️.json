@@ -1,0 +1,5 @@
+{"description":"Two equal sheet types; the cheaper one is used.","seed":15,
+"parts":[{"outline":{"rectangle":[40,40]},"quantity":4}],
+"stock":[{"outline":{"rectangle":[100,100]},"cost":10,"quantity":null},{"outline":{"rectangle":[100,100]},"cost":1,"quantity":null}],
+"rules":{"objective":"minimise-cost"},
+"expect":{"placed":4,"unplaced":0,"usedStock":1,"stockTypes":[1]}}

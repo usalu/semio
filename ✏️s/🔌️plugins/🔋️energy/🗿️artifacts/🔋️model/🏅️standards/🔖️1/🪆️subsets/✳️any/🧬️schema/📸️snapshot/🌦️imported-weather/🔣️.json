@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/imported-weather/schema.json",
+  "title": "ImportedWeather",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "columns"
+  ],
+  "properties": {
+    "source": {
+      "$ref": "#/$defs/ImportedWeatherSource"
+    },
+    "columns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "dryBulbC",
+        "dewPointC",
+        "relativeHumidityPercent",
+        "pressurePa",
+        "horizontalInfraredWM2",
+        "directNormalWM2",
+        "diffuseHorizontalWM2",
+        "windDirectionDeg",
+        "windSpeedMS",
+        "liquidPrecipitationMm"
+      ],
+      "properties": {
+        "year": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "month": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "day": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "hour": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "minute": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "dryBulbC": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "dewPointC": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "relativeHumidityPercent": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "pressurePa": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "horizontalInfraredWM2": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "directNormalWM2": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "diffuseHorizontalWM2": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "windDirectionDeg": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "windSpeedMS": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        },
+        "liquidPrecipitationMm": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 87384
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ImportedWeatherSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceName",
+        "sourceSha256",
+        "city",
+        "latitude",
+        "longitude",
+        "elevation",
+        "timeZone",
+        "actualDates",
+        "hours",
+        "columnsSha256"
+      ],
+      "properties": {
+        "sourceName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "sourceSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "latitude": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "longitude": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "elevation": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "actualDates": {
+          "type": "boolean"
+        },
+        "hours": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 8784,
+          "multipleOf": 24
+        },
+        "columnsSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

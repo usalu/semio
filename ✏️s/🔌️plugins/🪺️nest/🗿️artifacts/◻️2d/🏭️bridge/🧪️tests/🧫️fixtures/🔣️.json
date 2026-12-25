@@ -1,0 +1,42 @@
+{
+  "artifact": "s.nest.nest2d",
+  "producedBy": "semio-nest-mutation-bridge",
+  "refusedArtifacts": [
+    "s.nest.nest3d",
+    "s.wfc.wfc2d",
+    "s.wfc.wfc3d",
+    "s.cad.cad"
+  ],
+  "excludedOwnerSegments": [
+    "👁️viewer",
+    "✏️editor"
+  ],
+  "aggregates": [
+    "Nest2dConfigMutation",
+    "Nest2dTransientMutation",
+    "Nest2dMutation"
+  ],
+  "coordinates": [
+    {
+      "artifact": "s.nest.nest2d",
+      "standard": "1",
+      "subset": "any",
+      "surface": "",
+      "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any"
+    },
+    {
+      "artifact": "s.nest.nest2d",
+      "standard": "1",
+      "subset": "any",
+      "surface": "✏️editor/🎚️config",
+      "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config"
+    },
+    {
+      "artifact": "s.nest.nest2d",
+      "standard": "1",
+      "subset": "any",
+      "surface": "✏️editor/🫧️transient",
+      "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient"
+    }
+  ]
+}

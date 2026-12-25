@@ -1,0 +1,33 @@
+{
+  "matches": [
+    { "input": "a/b.ts", "path": "a/b.ts", "covers": true },
+    { "input": "a/b.ts", "path": "a/b.tsx", "covers": false },
+    { "input": "*", "path": "a/b.ts", "covers": false },
+    { "input": "m/*", "path": "m/data.json", "covers": true },
+    { "input": "m/*", "path": "m/sub/data.json", "covers": false },
+    { "input": "m/🧬️schema/**", "path": "m/🧬️schema/deep/🔣️.json", "covers": true },
+    { "input": "m/🧬️schema/**", "path": "n/🧬️schema/🔣️.json", "covers": false },
+    { "input": "**/📋️project.json", "path": "📋️project.json", "covers": true },
+    { "input": "**/📋️project.json", "path": "x/y/📋️project.json", "covers": true },
+    { "input": "**/🧪️tests/**/*.ts", "path": "x/🧪️tests/🟦️.ts", "covers": true },
+    { "input": "**/🧪️tests/**/*.ts", "path": "x/🧪️tests/case/🟦️.ts", "covers": true },
+    { "input": "**/🧪️tests/**/*.ts", "path": "x/🧪️tests/🧫️fixtures/🔣️.json", "covers": false }
+  ],
+  "graph": {
+    "crates": { "crates/a": "a", "crates/b": "b", "crates/c": "c", "crates/d": "d" },
+    "needs": { "a": ["d"], "b": ["a"], "c": [], "d": [] },
+    "touched": ["a"]
+  },
+  "gates": {
+    "test:m/🧪️tests/🟦️.ts": "m/🧪️tests/🟦️.ts",
+    "test:n/🧪️tests/🟦️.ts": "n/🧪️tests/🟦️.ts"
+  },
+  "changes": [
+    { "name": "a fixture of one test repeats this test only", "paths": ["m/🧪️tests/🧫️fixtures/🔣️.json"], "stale": ["bench", "test:m/🧪️tests/🟦️.ts", "tests"] },
+    { "name": "a schema of one member repeats its test only", "paths": ["n/🧬️schema/🔣️.json"], "stale": ["bench", "test:n/🧪️tests/🟦️.ts", "tests"] },
+    { "name": "a source of a crate that depends on a touched one repeats rust", "paths": ["crates/b/src/lib.rs"], "stale": ["bench", "rust"] },
+    { "name": "a new source of a needed crate repeats rust", "paths": ["crates/d/src/new.rs"], "stale": ["bench", "rust"] },
+    { "name": "a crate outside the closure repeats nothing", "paths": ["crates/c/src/lib.rs"], "stale": [] },
+    { "name": "a file outside all inputs repeats nothing", "paths": ["docs/readme.md"], "stale": [] }
+  ]
+}

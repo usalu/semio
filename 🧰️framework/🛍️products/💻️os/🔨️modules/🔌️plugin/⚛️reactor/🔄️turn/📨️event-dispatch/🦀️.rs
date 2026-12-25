@@ -52,6 +52,7 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
                     Err(reason) => return Err(reactor_close_fault(reason).into()),
                 };
                 if fresh {
+                    semio_framework_trace::grant_guest_linear_memory(quotas.memory_bytes);
                     semio_plugin_reactor_core::admit_package_assets(assets);
                     if let Err(error) = INSTANCE_METADATA.with(|metadata| metadata.borrow_mut().insert(instance, app_id.0.clone(), quotas)) {
                         runtime.guest_lifetimes.borrow_mut().remove_uncreated(instance).map_err(reactor_close_fault)?;
@@ -272,5 +273,5 @@ pub(super) async fn advance_original_receiving<PA: PluginApp>(runtime: &PluginRu
 }
 
 #[cfg(test)]
-#[path = "🧪️tests/📌️mounted-intent-origin/🦀️.rs"]
+#[path = "🧪️tests/🧭️intent-origin/🦀️.rs"]
 mod mounted_intent_origin_tests;

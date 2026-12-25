@@ -3,10 +3,12 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
+import { localDocumentAttachedV1, type LocalDocumentOwnerV1 } from "../🧭️local-document-owner/🟦️.ts";
 import {
   useEffect,
   useRef,
   useState,
+  useId,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject
@@ -53,6 +55,7 @@ import {
   uiNumberFieldKey,
   uiNumberKeyValue,
   uiNumberTypedValue,
+  uiReversibleSubmitKey,
   uiTextInputKey,
   uiTextInputKeyOf,
   uiTextWithinMaxLength
@@ -92,6 +95,21 @@ function adoptDraftState(state: DraftState): void {
   if (!scopes.has(state.scope)) scopes.set(state.scope, state);
 }
 
+/** 🚚️ Moves a draft to the owner its document goes on under, unless another field of the same target already did. */
+function moveDraftState(state: DraftState, lifetime: object): DraftState {
+  const scopes = draftOwners.get(state.lifetime);
+  if (scopes?.get(state.scope) === state) scopes.delete(state.scope);
+  const moved = draftStateOf(lifetime, state.scope, () => state);
+  if (moved === state) state.lifetime = lifetime;
+  return moved;
+}
+
+/** 🔗️ Whether a draft of `previous` goes on under `next`: the document was attached to its storage meanwhile. */
+function draftContinues(previous: object, next: object): boolean {
+  const identities = [previous, next].map((owner) => (owner as Partial<LocalDocumentOwnerV1>).identity);
+  return previous !== next && identities[0]?.runtimeKey !== undefined && identities[1]?.runtimeKey !== undefined && localDocumentAttachedV1(identities[0], identities[1]);
+}
+
 /** 🧹️ Forgets a draft once nothing shows it and nothing is left to settle. */
 function releaseDraftState(state: DraftState): void {
   if (state.instances > 0 || state.busy || state.awaiting !== null || state.queue.length > 0 || state.conflicted || state.draft !== state.published) return;
@@ -106,7 +124,9 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
   const rerender = useRef(() => {});
   rerender.current = () => render((value) => value + 1);
   const owner = lifetime ?? DRAFT_NO_LIFETIME;
-  const state = draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, renders: new Set<() => void>(), sender: send }));
+  const held = useRef<DraftState | null>(null);
+  const state = held.current?.scope === scope && draftContinues(held.current.lifetime, owner) ? moveDraftState(held.current, owner) : draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, renders: new Set<() => void>(), sender: send }));
+  held.current = state;
   state.sender = send;
   useEffect(() => {
     const show = () => rerender.current();
@@ -194,20 +214,24 @@ function inputDraftScope(record: UiNodeRecord): string {
   return input.draftTarget ?? JSON.stringify(record.bindings);
 }
 
-/** 🎨️ The release of a colour field's press: the native `change` a colour picker fires when it commits (React's `onChange`
- * is the per-move `input`, so it never sees it). A `display: contents` wrapper catches the bubbling event; the release is
- * deferred past React's own handler of the same event (which offers the value when the picker reports only `change`) and
- * names no value — the field is controlled, so its DOM value may already be the published one again; the lane releases
- * the press on the value last offered (design §13.1 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING). */
-function usePickerRelease(enabled: boolean, lane: ContinuousGestureLane<UiValue>): RefObject<HTMLSpanElement | null> {
+/** 🎨️ The release of a colour field's picker: the native `change` it fires when it commits (React's `onChange` is the
+ * per-move `input`, so it never sees it). A `display: contents` wrapper catches the bubbling event; `release` runs after
+ * React's own handler of the same event, with the picked colour. A continuous field ends its press with it (design §13.1 of
+ * ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING); a blur-committed one commits, since a picker need not take focus away. */
+function usePickerRelease(enabled: boolean, release: (picked: string) => void): RefObject<HTMLSpanElement | null> {
   const ref = useRef<HTMLSpanElement | null>(null);
+  const latest = useRef(release);
+  latest.current = release;
   useEffect(() => {
     const element = ref.current;
     if (!enabled || element === null) return undefined;
-    const release = () => queueMicrotask(() => lane.commit());
-    element.addEventListener("change", release);
-    return () => element.removeEventListener("change", release);
-  }, [enabled, lane]);
+    const changed = (event: Event) => {
+      const picked = (event.target as HTMLInputElement).value;
+      queueMicrotask(() => latest.current(picked));
+    };
+    element.addEventListener("change", changed);
+    return () => element.removeEventListener("change", changed);
+  }, [enabled]);
   return ref;
 }
 
@@ -246,6 +270,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const published = factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value);
   const [refusal, setRefusal] = useState<{ readonly message: string | null } | null>(null);
   const [focused, setFocused] = useState(false);
+  const [typing, setTyping] = useState<string | null>(null);
   const [completionCaret, setCompletionCaret] = useState(0);
   const [completionIndex, setCompletionIndex] = useState(0);
   const [completionDismissed, setCompletionDismissed] = useState(false);
@@ -263,7 +288,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     const number = component.kind === "number" ? typedNumber(raw) : null;
     return typeof number === "number" ? factor == null ? String(number) : shownText(number) : raw;
   };
-  const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, JSON.stringify([context.localDocumentOwner?.id, draftScope]), JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive) => {
+  const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, draftScope, JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive) => {
     const read = () => {
       const current = resolve();
       if (!current || context.controls.disabled(current) || current.component.type !== "input" || inputDraftScope(current) !== draftScope) return null;
@@ -306,13 +331,17 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     return () => lane.cancel();
   }, [focused, component.completion, context.controls.queryDraft, previewOwner, draftScope, previewRevision, draft, published]);
   const continuous = (component.kind === "number" || component.kind === "color") && !commitOnBlur;
-  const picker = continuous && component.kind === "color";
-  const pickerRef = usePickerRelease(picker, lane);
+  const picker = component.kind === "color";
+  const pickerRef = usePickerRelease(picker, (picked) => {
+    if (continuous) lane.commit();
+    else commitValue(picked);
+  });
   const committedByEnterRef = useRef<string | null>(null);
   const within = (text: string) => uiTextWithinMaxLength(text, component.maxLength);
   const typedText = (event: { target: { value: string }; nativeEvent: Event }) => (event.nativeEvent as InputEvent).isComposing ? event.target.value : within(event.target.value);
   const commitValue = (entered: string) => {
     const raw = within(entered);
+    if (!commitOnBlur) setTyping(raw);
     if (decimalQuad) {
       const canonical = uiDecimalQuad(raw);
       if (canonical === undefined) { setRefusal({ message: null }); return; }
@@ -342,6 +371,19 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
    * method composes belongs to the composition. */
   const draftKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const pressed = event.nativeEvent.isComposing ? null : uiTextInputKeyOf(event);
+    if (pressed !== null && (record.bindings ?? []).some((binding) => binding.trigger === "submit" && (binding.args as { readonly reversible?: unknown } | null | undefined)?.reversible === true)) {
+      const field = event.target as HTMLInputElement | HTMLTextAreaElement;
+      const submit = uiReversibleSubmitKey(pressed.key, pressed.modifiers, field.value !== published);
+      if (submit !== null) {
+        event.preventDefault();
+        if (submit === "commit") {
+          committedByEnterRef.current = field.value;
+          commitValue(field.value);
+          if (field.id !== "") restoreFocusAfterCommitV1(document, field.id);
+        } else void dispatchTrigger(context, record, "submit", toUiValue({ value: field.value, reverse: submit === "submitReverse" }));
+        return;
+      }
+    }
     const action = pressed === null ? null : uiTextInputKey(component.kind ?? "text", pressed.key, pressed.modifiers);
     if (action === "revert") { event.preventDefault(); event.stopPropagation(); discardDraft(); setRefusal(null); return; }
     if (action !== "commit") return;
@@ -371,7 +413,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const pressKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || !lane.open()) return;
     if (event.key === "Enter") { event.preventDefault(); lane.commit(); return; }
-    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); lane.abort("blur"); }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setTyping(null); lane.abort("blur"); }
   };
   const provider = component.completion;
   const completion = focused && !completionDismissed && (provider === "xlsx-formula-en" || provider === "xlsx-formula-de") ? formulaCompletion(draft, completionCaret, formulaNames) : null;
@@ -426,12 +468,12 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
         aria-describedby={[context.field?.describedBy, draftConflict ? draftConflictId : undefined].filter(Boolean).join(" ") || undefined}
         disabled={context.controls.disabled(record)}
         className="min-h-[4.5rem] w-full min-w-0"
-        value={idlePresentation ?? (commitOnBlur ? draft : published)}
+        value={idlePresentation ?? (commitOnBlur ? draft : typing ?? published)}
         placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
         onFocus={() => setFocused(true)}
         onChange={commitOnBlur ? (event) => setDraft(typedText(event)) : (event) => commitValue(event.target.value)}
         onKeyDown={commitOnBlur ? draftKey : undefined}
-        onBlur={(event) => { setFocused(false); if (commitOnBlur && blurCommitsV1(committedByEnterRef.current, event.target.value)) commitValue(event.target.value); committedByEnterRef.current = null; }}
+        onBlur={(event) => { setFocused(false); setTyping(null); if (commitOnBlur && blurCommitsV1(committedByEnterRef.current, event.target.value)) commitValue(event.target.value); committedByEnterRef.current = null; }}
       />
       {recovery}
     </>);
@@ -483,7 +525,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       type={inputType}
       autoComplete={AUTOFILL_TOKENS[component.kind ?? "text"]}
       className="min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
-      value={idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published)}
+      value={idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : typing ?? published)) ? "#000000" : commitOnBlur ? draft : typing ?? published)}
       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
       onFocus={(event) => { setFocused(true); setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
       onSelect={(event) => { setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
@@ -493,7 +535,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       onChange={commitOnBlur ? (event) => { setDraft(typedText(event)); setCompletionCaret(event.target.selectionStart ?? 0); setCompletionIndex(0); setCompletionDismissed(false); } : pressNumber ? () => undefined : (event) => commitValue(event.target.value)}
       onInput={pressNumber ? (event) => commitValue(event.currentTarget.value) : undefined}
       onKeyDown={(event) => { if (completionKey(event)) return; if (lawKey(event)) return; if (commitOnBlur) draftKey(event); else if (pressNumber) pressKey(event); }}
-      onBlur={(event) => { setFocused(false); if (commitOnBlur) { const text = event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
+      onBlur={(event) => { setFocused(false); setTyping(null); if (commitOnBlur) { const text = event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
     />
   );
   const field = (
@@ -565,8 +607,18 @@ export function SelectView({ record, context }: { readonly record: UiNodeRecord;
 
 export function ToggleView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
   const component = record.component as Extract<Component, { type: "toggle" }>;
-  if (component.appearance === "checkbox") return <TreeCheckbox id={controlDomId(context, record)} checked={component.on} disabled={context.controls.disabled(record)} ariaLabel={record.accessibility.label ?? component.text ?? undefined} ariaLabelledBy={context.field?.label} ariaDescribedBy={context.field?.describedBy} onCheckedChange={(checked) => dispatchTrigger(context, record, "change", toUiValue(checked))} />;
-  return <Toggle id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={component.on} text={component.text ?? undefined} icon={resolveControlIconNode(component.icon)} disabled={context.controls.disabled(record)} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={context.field?.label} aria-describedby={context.field?.describedBy} onPressedChange={(pressed) => dispatchTrigger(context, record, "change", toUiValue(pressed))} />;
+  const requiredLabel = useLabel("ui.blockList.required");
+  const requiredId = useId();
+  const field = context.field;
+  const errorMessage = field?.invalid ? field.error : undefined;
+  if (component.appearance === "checkbox") return <TreeCheckbox id={controlDomId(context, record)} checked={component.on} disabled={context.controls.disabled(record)} text={component.text ?? undefined} ariaLabel={record.accessibility.label ?? component.text ?? undefined} ariaLabelledBy={component.text ? undefined : field?.label} ariaDescribedBy={field?.describedBy} ariaRequired={field?.required} ariaInvalid={field?.invalid} ariaErrorMessage={errorMessage} onCheckedChange={(checked) => dispatchTrigger(context, record, "change", toUiValue(checked))} />;
+  const describedBy = [field?.describedBy, field?.required ? requiredId : undefined].filter(Boolean).join(" ") || undefined;
+  return (
+    <>
+      <Toggle className="h-auto max-w-full shrink text-start [&_[data-slot=inline-label]]:whitespace-normal [&>button]:h-auto [&>button]:min-w-0 [&>button]:shrink [&>button]:whitespace-normal [&>button]:text-start" id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={component.on} text={component.text ?? undefined} icon={resolveControlIconNode(component.icon)} disabled={context.controls.disabled(record)} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={field?.label} aria-describedby={describedBy} aria-invalid={field?.invalid || undefined} aria-errormessage={errorMessage} onPressedChange={(pressed) => dispatchTrigger(context, record, "change", toUiValue(pressed))} />
+      {field?.required ? <span id={requiredId} className="sr-only">{requiredLabel}</span> : null}
+    </>
+  );
 }
 
 export function SliderView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {

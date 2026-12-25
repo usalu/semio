@@ -170,7 +170,7 @@ fn glb_progress_controls_target_only_the_originating_preview_window() {
         let operation = semio_plugin::ArtifactOperationProgress {
             tool_id: case["tool"].as_str().unwrap().into(), actor: "local".into(), app_instance_id: 7,
             window_id: case["operationWindow"].as_str().map(str::to_owned), operation_id: 42, generation: 3,
-            label: LocalizedLabel::native("Export Preview GLB", "Vorschau als GLB exportieren"), completed_units: 9, cancelling: false,
+            label: LocalizedLabel::native("Export Preview GLB", "Vorschau als GLB exportieren"), completed_units: 9, total_units: None, cancelling: false,
         };
         let node = with_glb_progress(text_node("preview").unwrap(), &[operation], case["window"].as_str(), Locale::En).unwrap();
         let rendered = artifact_app_laws::project_and_retire_fixture_tree(built_to_component_tree(node)).unwrap();

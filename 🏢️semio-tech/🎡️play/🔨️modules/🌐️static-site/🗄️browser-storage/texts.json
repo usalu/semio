@@ -1,0 +1,56 @@
+{
+  "page": {
+    "nothingKept": {
+      "en": "This browser window keeps nothing. What you make here is lost when you close or reload the page, and documents saved earlier are not shown. Allow site data and leave private browsing, then reload.",
+      "de": "Dieses Browserfenster behält nichts. Was Sie hier erstellen, geht beim Schließen oder Neuladen der Seite verloren, und früher gespeicherte Dokumente werden nicht angezeigt. Erlauben Sie Websitedaten, verlassen Sie das private Surfen und laden Sie die Seite neu."
+    },
+    "dismiss": {
+      "en": "Hide notice",
+      "de": "Hinweis ausblenden"
+    },
+    "saved": {
+      "en": "A document does not open? Download the saved copies",
+      "de": "Ein Dokument lässt sich nicht öffnen? Gespeicherte Fassungen herunterladen"
+    },
+    "loading": {
+      "title": {
+        "en": "Loading the editor",
+        "de": "Der Editor wird geladen"
+      },
+      "amount": {
+        "en": "{done} MB of {total} MB",
+        "de": "{done} MB von {total} MB"
+      },
+      "starting": {
+        "en": "Starting the editor…",
+        "de": "Der Editor wird gestartet…"
+      },
+      "broken": {
+        "en": "The connection broke off. What has already arrived is kept.",
+        "de": "Die Verbindung ist abgebrochen. Bereits Geladenes bleibt erhalten."
+      },
+      "again": {
+        "en": "Try again",
+        "de": "Erneut versuchen"
+      }
+    }
+  },
+  "download": {
+    "title": {
+      "en": "Documents saved in this browser",
+      "de": "In diesem Browser gespeicherte Dokumente"
+    },
+    "explain": {
+      "en": "Each download is the stored copy, unchanged, also of a document that does not open. Nothing is deleted.",
+      "de": "Jeder Download ist die unveränderte gespeicherte Fassung, auch von einem Dokument, das sich nicht öffnen lässt. Nichts wird gelöscht."
+    },
+    "item": {
+      "en": "Download",
+      "de": "Herunterladen"
+    },
+    "none": {
+      "en": "No document is saved.",
+      "de": "Kein Dokument ist gespeichert."
+    }
+  }
+}

@@ -327,8 +327,8 @@ export function tileProxyVitePlugin(repoRoot: string, spec: TileProxyAssetSpecV1
       name: `tile-proxy-direct${spec.route}`,
       config(config) {
         const earlier = config.define?.[DIRECT_ROUTES_DEFINE];
-        const routes = typeof earlier === "string" ? (JSON.parse(JSON.parse(earlier) as string) as Record<string, string>) : {};
-        return { define: { [DIRECT_ROUTES_DEFINE]: JSON.stringify(JSON.stringify({ ...routes, [admitted.route]: admitted.upstream })) } };
+        const routes = typeof earlier === "string" ? (JSON.parse(JSON.parse(earlier) as string) as Record<string, unknown>) : {};
+        return { define: { [DIRECT_ROUTES_DEFINE]: JSON.stringify(JSON.stringify({ ...routes, [admitted.route]: { upstream: admitted.upstream, maxZoom: admitted.maxZoom ?? TILE_PROXY_TRANSPORT_LIMITS_V1.zoomCeiling } })) } };
       },
     });
   } else if (mode === "bundle") {

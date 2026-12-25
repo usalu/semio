@@ -20,6 +20,13 @@ export function appSwitchesExamples(appId: string, windowKinds: readonly WindowK
   return appCommands.some((entry) => entry.id === SET_ACTIVE_EXAMPLE_ACTION_ID) || undeclaredActionDiagnostic(appId, SET_ACTIVE_EXAMPLE_ACTION_ID, windowKinds, null, appActions) === null;
 }
 
+/** 🌐️ The examples of one interface language. An example declares its language by an `@<language>` suffix of its id; where a
+ * counterpart of an example exists in `language` it takes that example's place, every other counterpart is left out. */
+export function examplesForLanguageV1<Example extends { readonly id: string }>(examples: readonly Example[], language: string): Example[] {
+  const tag = `@${language.split("-")[0]!.toLowerCase()}`, byId = new Map(examples.map((example) => [example.id, example]));
+  return examples.filter((example) => !example.id.includes("@")).map((example) => byId.get(`${example.id}${tag}`) ?? example);
+}
+
 /** 📚️ Whether the navbar lists registered examples. An editor always does when the catalogue is
  * non-empty — the framework loads the body. A viewer lists them only when it declares the action,
  * because it does not own the editor's example documents. */

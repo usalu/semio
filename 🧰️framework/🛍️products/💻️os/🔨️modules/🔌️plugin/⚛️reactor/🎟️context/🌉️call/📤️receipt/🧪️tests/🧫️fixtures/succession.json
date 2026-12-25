@@ -1,0 +1,14 @@
+{
+  "source": { "operation": 9400, "generation": 1, "clockBinding": 9400, "deadlineUs": 86400000000 },
+  "stock": { "grant": { "maximumItems": 65536, "maximumCopyBytes": 16777216, "maximumCapacityBytes": 16777216, "maximumReleaseBytes": 16777216, "maximumDepth": 64 }, "fuel": 1000000 },
+  "commands": 1000,
+  "spendPercent": 40,
+  "rows": [
+    { "name": "adopted", "change": "none", "held": "none", "refusal": null },
+    { "name": "job source held", "change": "none", "held": "job", "refusal": "ownershipLimit" },
+    { "name": "input or output held", "change": "none", "held": "actor", "refusal": "ownershipLimit" },
+    { "name": "another epoch", "change": "epoch", "held": "none", "refusal": "invariantViolated" },
+    { "name": "tenure not larger", "change": "successor", "held": "none", "refusal": "invariantViolated" },
+    { "name": "another generation", "change": "generation", "held": "none", "refusal": "invariantViolated" }
+  ]
+}

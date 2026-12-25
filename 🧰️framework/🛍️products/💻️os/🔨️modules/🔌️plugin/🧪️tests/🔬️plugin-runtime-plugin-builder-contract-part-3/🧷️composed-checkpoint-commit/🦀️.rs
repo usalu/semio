@@ -127,6 +127,35 @@
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
+    /// 🌱️ A child without any history is pinned at its baseline, so a checkout undoes what was first changed in it later.
+    #[semio_framework_async_macros::async_test]
+    async fn a_checkout_takes_back_a_child_that_was_untouched_at_the_checkpoint() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = contract_composed_app(mounted_policy, &mut identity).await;
+        register_test_child(&mut app, "child-1").await;
+        let untouched = reads_child_count(&app).await;
+        app.dispatch_typed(TestCommand::Increment, &meta(), &mut identity,cx).await.expect("an edit of the parent alone");
+        app.dispatch_action("commitCheckpoint", Some(&dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity,cx).await.expect("checkpoint");
+        let checkpoint = app.stores.test_store().await.current_checkpoint_id().map(str::to_string).expect("parent checkpoint exists");
+        app.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 42 }, &meta(), &mut identity,cx).await.expect("the first edit of the child");
+        assert_eq!(reads_child_count(&app).await, 42);
+        app.dispatch_action("checkoutCheckpoint", Some(&dv(serde_json::json!({ "checkpointId": checkpoint }))), &meta(), &mut identity,cx).await.expect("checkout");
+        assert_eq!(reads_child_count(&app).await, untouched, "a child that was untouched at the checkpoint goes back to its untouched state");
+
+        artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     /// 📌️ Checkpoint the parent: the cascade must commit the dirty child first, then pin the
     /// child checkpoint that commit produced.
     ///

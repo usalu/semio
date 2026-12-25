@@ -1,4 +1,5 @@
 /** ⌨️ Keyboard operation of the pixel tools: a pixel cursor, marquee, stamping, camera keys and the stroke length limit. */
+import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { CANVAS_CAMERA_ZOOM_MAX, CANVAS_CAMERA_ZOOM_MIN, type CanvasCamera } from "../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
 
 export type PixelCursor = { readonly x: number; readonly y: number };
@@ -34,10 +35,8 @@ export function keyboardMarquee(anchor: PixelCursor, cursor: PixelCursor): { kin
 }
 
 /** 📣️ The live-region text for the cursor, one-based and localized. */
-export function cursorAnnouncement(locale: "en" | "de", cursor: PixelCursor, extent: PixelExtent): string {
-  return locale === "de"
-    ? `Pixel Spalte ${cursor.x + 1} von ${extent.width}, Zeile ${cursor.y + 1} von ${extent.height}`
-    : `Pixel column ${cursor.x + 1} of ${extent.width}, row ${cursor.y + 1} of ${extent.height}`;
+export function cursorAnnouncement(locale: string, cursor: PixelCursor, extent: PixelExtent): string {
+  return localizedLabelTextV1({ en: `Pixel column ${cursor.x + 1} of ${extent.width}, row ${cursor.y + 1} of ${extent.height}`, de: `Pixel Spalte ${cursor.x + 1} von ${extent.width}, Zeile ${cursor.y + 1} von ${extent.height}` }, locale);
 }
 
 /** 🔍️ Zoom (`+`, `=`, `-`), reset (`0`) and pan (arrows, `screenStride` screen pixels) when no tool owns the arrows. */

@@ -155,18 +155,20 @@
         let grant=cx.retained_grant();
         let denied=semio_framework_value::RetainedCloneGrant{maximum_items:fixture["deniedItems"].as_u64().unwrap() as usize,..grant};
         let instance=&mut *app;
-        let yielded=cx.with_retained_loan(denied,|same|instance.ingest.advance_projection_capture_birth(&instance.stores.store,operation,receipt,maximum,same)).expect("denied turn retains the original capture");
+        let yielded=cx.with_retained_loan(denied,|same|instance.ingest.begin_projection_capture(&instance.stores.store,meta().instance_id,&instance.stores.store.local_actor_id().0,operation,receipt,maximum,same)).expect("denied turn retains the original capture");
         assert!(!yielded);
-        assert!(!instance.ingest.owns_projection_birth_source(cx));
+        assert!(!instance.ingest.owns_projection_capture_source(cx));
         artifact_app_laws::fixture_next_host_turn(cx).expect("renew the original Source turn");
-        assert!(!instance.ingest.advance_projection_capture_birth(&instance.stores.store,operation,receipt,maximum,cx).expect("funded retry admits the real birth"));
-        assert!(instance.ingest.owns_projection_birth_source(cx));
+        assert!(!instance.ingest.begin_projection_capture(&instance.stores.store,meta().instance_id,&instance.stores.store.local_actor_id().0,operation,receipt,maximum,cx).expect("funded retry admits the real birth"));
+        assert!(instance.ingest.owns_projection_capture_source(cx));
+        artifact_app_laws::fixture_next_host_turn(cx).expect("renew the birth admission turn");
+        assert!(!instance.ingest.begin_projection_capture(&instance.stores.store,meta().instance_id,&instance.stores.store.local_actor_id().0,operation,receipt,maximum,cx).expect("the retained identity admits its birth"));
         for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap(){
-            if instance.ingest.projection_receipts_close_terminal_is_empty(){break}
+            if instance.ingest.projection_capture_terminal_is_empty(){break}
             artifact_app_laws::fixture_next_host_turn(cx).expect("renew the paid close turn");
-            cx.with_original_retirement(|same|instance.ingest.close_projection_birth_step(same)).expect("return the original birth");
+            cx.with_original_retirement(|same|Ok(instance.ingest.projection_capture_close_step(same))).expect("retain the original close turn").expect("return the original birth");
         }
-        assert!(instance.ingest.projection_receipts_close_terminal_is_empty());
+        assert!(instance.ingest.projection_capture_terminal_is_empty());
         drain_and_close_fixture(instance,mounted_policy,cx);
         drop(scope);
     }

@@ -35,6 +35,10 @@ pub fn diff_create_paragraph_style(payload: &CreateParagraphStyle, base: &Layout
     if payload.style.id.trim().is_empty() || payload.style.name.trim().is_empty() || payload.style.font_family.trim().is_empty() || !payload.style.font_size.is_finite() || payload.style.font_size <= 0.0 || !payload.style.leading.is_finite() || payload.style.leading <= 0.0 || !payload.style.tracking.is_finite() || payload.style.font_weight == 0 || !matches!(payload.style.alignment.as_str(), "left" | "center" | "right" | "justify") {
         return protocol::MutationOutcome::fatal("mutation.invariant", "The new paragraph style has invalid fields.", std::iter::empty::<String>());
     }
+    let style = &payload.style;
+    if !semio_s_artifact_layout_layout_model::validation::paragraph_layout_valid(style.space_before, style.space_after, style.first_line_indent, style.left_indent, style.right_indent, style.list_kind.as_deref(), style.list_marker.as_deref()) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", semio_s_artifact_layout_layout_model::validation::PARAGRAPH_LAYOUT_RULE, [style.id.clone()]);
+    }
     if base.paragraph_styles.iter().any(|row| row.id == payload.style.id) {
         return protocol::MutationOutcome::fatal("mutation.duplicate-id", "The paragraph style id already exists.", [payload.style.id.clone()]);
     }

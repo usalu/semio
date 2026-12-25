@@ -1,0 +1,5 @@
+"""🧬️ transient schema of s.nest.nest3d."""
+type Nest3dTransient {
+  held: [String!]!
+  measure: [Float!]!
+}

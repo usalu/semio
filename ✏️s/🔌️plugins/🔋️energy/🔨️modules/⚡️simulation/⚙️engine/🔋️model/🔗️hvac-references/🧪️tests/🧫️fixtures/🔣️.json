@@ -1,0 +1,743 @@
+{
+  "context": {
+    "plantLoops": [
+      {
+        "id": 60,
+        "name": "Hot water",
+        "loop_type": "Heating",
+        "supply_temperature_c": 55,
+        "return_temperature_c": 45,
+        "design_flow_kg_s": 2,
+        "equipment_ids": [
+          61
+        ]
+      },
+      {
+        "id": 62,
+        "name": "Chilled water",
+        "loop_type": "Cooling",
+        "supply_temperature_c": 7,
+        "return_temperature_c": 12,
+        "design_flow_kg_s": 2,
+        "equipment_ids": []
+      }
+    ],
+    "zoneEquipment": [
+      {
+        "id": 31,
+        "zone_id": 1,
+        "equipment_type": "FanCoil",
+        "priority": 1,
+        "heating_capacity_w": 2000,
+        "cooling_capacity_w": 2000,
+        "design": {
+          "ForcedAir": {
+            "heating": true,
+            "source": "Electricity",
+            "efficiency": 1,
+            "cooling": false,
+            "cooling_cop": 0,
+            "sensible_heat_ratio": 0,
+            "fan_flow_m3_s": 0.1,
+            "fan_pressure_pa": 100,
+            "fan_efficiency": 0.5,
+            "outdoor_air_m3_s": 0,
+            "continuous_fan": false
+          }
+        }
+      }
+    ],
+    "plantEquipment": []
+  },
+  "cases": [
+    {
+      "name": "electric baseboard",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "Baseboard",
+        "design": {
+          "Baseboard": {
+            "source": "Electricity",
+            "efficiency": 1
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "radiant takes a baseboard design",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "Radiant",
+        "design": {
+          "Baseboard": {
+            "source": "Electricity",
+            "efficiency": 1
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "fan coil refuses a baseboard design",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "FanCoil",
+        "design": {
+          "Baseboard": {
+            "source": "Electricity",
+            "efficiency": 1
+          }
+        }
+      },
+      "expected": "zone-equipment-design-label"
+    },
+    {
+      "name": "heat pump baseboard",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "Baseboard",
+        "design": {
+          "Baseboard": {
+            "source": "HeatPump",
+            "efficiency": 3
+          }
+        }
+      },
+      "expected": "zone-equipment-design"
+    },
+    {
+      "name": "fan coil",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "FanCoil",
+        "design": {
+          "ForcedAir": {
+            "heating": true,
+            "source": "Electricity",
+            "efficiency": 1,
+            "cooling": false,
+            "cooling_cop": 0,
+            "sensible_heat_ratio": 0,
+            "fan_flow_m3_s": 0.1,
+            "fan_pressure_pa": 100,
+            "fan_efficiency": 0.5,
+            "outdoor_air_m3_s": 0,
+            "continuous_fan": false
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "baseboard refuses a forced air design",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "Baseboard",
+        "design": {
+          "ForcedAir": {
+            "heating": true,
+            "source": "Electricity",
+            "efficiency": 1,
+            "cooling": false,
+            "cooling_cop": 0,
+            "sensible_heat_ratio": 0,
+            "fan_flow_m3_s": 0.1,
+            "fan_pressure_pa": 100,
+            "fan_efficiency": 0.5,
+            "outdoor_air_m3_s": 0,
+            "continuous_fan": false
+          }
+        }
+      },
+      "expected": "zone-equipment-design-label"
+    },
+    {
+      "name": "outdoor air above the fan flow",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "FanCoil",
+        "design": {
+          "ForcedAir": {
+            "heating": true,
+            "source": "Electricity",
+            "efficiency": 1,
+            "cooling": false,
+            "cooling_cop": 0,
+            "sensible_heat_ratio": 0,
+            "fan_flow_m3_s": 0.1,
+            "fan_pressure_pa": 100,
+            "fan_efficiency": 0.5,
+            "outdoor_air_m3_s": 0.2,
+            "continuous_fan": false
+          }
+        }
+      },
+      "expected": "zone-equipment-design"
+    },
+    {
+      "name": "cooling without a coefficient of performance",
+      "check": "zone-design",
+      "value": {
+        "equipmentType": "FanCoil",
+        "design": {
+          "ForcedAir": {
+            "heating": true,
+            "source": "Electricity",
+            "efficiency": 1,
+            "cooling": true,
+            "cooling_cop": 0,
+            "sensible_heat_ratio": 0,
+            "fan_flow_m3_s": 0.1,
+            "fan_pressure_pa": 100,
+            "fan_efficiency": 0.5,
+            "outdoor_air_m3_s": 0,
+            "continuous_fan": false
+          }
+        }
+      },
+      "expected": "zone-equipment-design"
+    },
+    {
+      "name": "electric tank",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "Electricity",
+        "efficiency": 1,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": null
+    },
+    {
+      "name": "empty tank",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "Electricity",
+        "efficiency": 1,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": "shw-volume"
+    },
+    {
+      "name": "negative loss",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": -1,
+        "source": "Electricity",
+        "efficiency": 1,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": "shw-loss-coefficient"
+    },
+    {
+      "name": "efficiency above one",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "Electricity",
+        "efficiency": 1.2,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": "shw-efficiency"
+    },
+    {
+      "name": "heat pump below one",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "HeatPump",
+        "efficiency": 0.9,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": "shw-cop"
+    },
+    {
+      "name": "heat pump",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "HeatPump",
+        "efficiency": 3,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": null
+    },
+    {
+      "name": "no capacity",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 0,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "Electricity",
+        "efficiency": 1,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": "shw-capacity"
+    },
+    {
+      "name": "boiling setpoint",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 100,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "Electricity",
+        "efficiency": 1,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": "shw-setpoint"
+    },
+    {
+      "name": "mains at setpoint",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "Electricity",
+        "efficiency": 1,
+        "mains_temperature_c": 60,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": 0.1
+      },
+      "expected": "shw-mains-temperature"
+    },
+    {
+      "name": "negative draw",
+      "check": "shw",
+      "value": {
+        "id": 70,
+        "heater_capacity_w": 4500,
+        "storage_volume_m3": 0.3,
+        "setpoint_c": 60,
+        "schedule_id": 1,
+        "ua_w_per_k": 2,
+        "source": "Electricity",
+        "efficiency": 1,
+        "mains_temperature_c": 10,
+        "ambient_temperature_c": 20,
+        "peak_draw_l_s": -0.1
+      },
+      "expected": "shw-peak-draw"
+    },
+    {
+      "name": "gas boiler",
+      "check": "plant-equipment",
+      "value": {
+        "id": 61,
+        "name": "Boiler",
+        "design": {
+          "Boiler": {
+            "fuel": "NaturalGas",
+            "nominal_capacity_w": 20000,
+            "nominal_efficiency": 0.9,
+            "min_part_load_ratio": 0.1,
+            "efficiency_curve": [
+              1,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "condensing efficiency above 1.1",
+      "check": "plant-equipment",
+      "value": {
+        "id": 61,
+        "name": "Boiler",
+        "design": {
+          "Boiler": {
+            "fuel": "NaturalGas",
+            "nominal_capacity_w": 20000,
+            "nominal_efficiency": 1.2,
+            "min_part_load_ratio": 0.1,
+            "efficiency_curve": [
+              1,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "expected": "plant-equipment-design"
+    },
+    {
+      "name": "empty boiler curve",
+      "check": "plant-equipment",
+      "value": {
+        "id": 61,
+        "name": "Boiler",
+        "design": {
+          "Boiler": {
+            "fuel": "NaturalGas",
+            "nominal_capacity_w": 20000,
+            "nominal_efficiency": 0.9,
+            "min_part_load_ratio": 0.1,
+            "efficiency_curve": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "expected": "plant-equipment-design"
+    },
+    {
+      "name": "chiller",
+      "check": "plant-equipment",
+      "value": {
+        "id": 63,
+        "name": "Chiller",
+        "design": {
+          "Chiller": {
+            "rating": {
+              "reference_capacity_w": 40000,
+              "reference_cop": 3,
+              "capacity_curve": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "eir_temperature_curve": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "eir_part_load_curve": [
+                0,
+                1,
+                0
+              ],
+              "min_part_load_ratio": 0.1,
+              "min_unload_ratio": 0.2,
+              "source_temperature_min_c": 5,
+              "source_temperature_max_c": 40
+            }
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "unload below minimum part load",
+      "check": "plant-equipment",
+      "value": {
+        "id": 63,
+        "name": "Chiller",
+        "design": {
+          "Chiller": {
+            "rating": {
+              "reference_capacity_w": 40000,
+              "reference_cop": 3,
+              "capacity_curve": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "eir_temperature_curve": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "eir_part_load_curve": [
+                0,
+                1,
+                0
+              ],
+              "min_part_load_ratio": 0.1,
+              "min_unload_ratio": 0.05,
+              "source_temperature_min_c": 5,
+              "source_temperature_max_c": 40
+            }
+          }
+        }
+      },
+      "expected": "plant-equipment-design"
+    },
+    {
+      "name": "inverted source range",
+      "check": "plant-equipment",
+      "value": {
+        "id": 63,
+        "name": "Chiller",
+        "design": {
+          "Chiller": {
+            "rating": {
+              "reference_capacity_w": 40000,
+              "reference_cop": 3,
+              "capacity_curve": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "eir_temperature_curve": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "eir_part_load_curve": [
+                0,
+                1,
+                0
+              ],
+              "min_part_load_ratio": 0.1,
+              "min_unload_ratio": 0.2,
+              "source_temperature_min_c": 5,
+              "source_temperature_max_c": 0
+            }
+          }
+        }
+      },
+      "expected": "plant-equipment-design"
+    },
+    {
+      "name": "pump",
+      "check": "loop-pump",
+      "value": {
+        "loop_id": 60,
+        "head_pa": 100000,
+        "total_efficiency": 0.6,
+        "part_load_curve": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "unknown loop",
+      "check": "loop-pump",
+      "value": {
+        "loop_id": 99,
+        "head_pa": 100000,
+        "total_efficiency": 0.6,
+        "part_load_curve": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      "expected": "loop-pump-loop"
+    },
+    {
+      "name": "no head",
+      "check": "loop-pump",
+      "value": {
+        "loop_id": 60,
+        "head_pa": 0,
+        "total_efficiency": 0.6,
+        "part_load_curve": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      "expected": "loop-pump-design"
+    },
+    {
+      "name": "efficiency below a tenth",
+      "check": "loop-pump",
+      "value": {
+        "loop_id": 60,
+        "head_pa": 100000,
+        "total_efficiency": 0.05,
+        "part_load_curve": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      "expected": "loop-pump-design"
+    },
+    {
+      "name": "both sides",
+      "check": "plant-connection",
+      "value": {
+        "equipment_id": 31,
+        "heating_loop_id": 60,
+        "cooling_loop_id": 62
+      },
+      "expected": null
+    },
+    {
+      "name": "unknown unit",
+      "check": "plant-connection",
+      "value": {
+        "equipment_id": 99,
+        "heating_loop_id": 60,
+        "cooling_loop_id": 62
+      },
+      "expected": "plant-connection-unit"
+    },
+    {
+      "name": "no loop",
+      "check": "plant-connection",
+      "value": {
+        "equipment_id": 31,
+        "heating_loop_id": null,
+        "cooling_loop_id": null
+      },
+      "expected": "plant-connection-empty"
+    },
+    {
+      "name": "heating coil on the chilled loop",
+      "check": "plant-connection",
+      "value": {
+        "equipment_id": 31,
+        "heating_loop_id": 62,
+        "cooling_loop_id": 62
+      },
+      "expected": "plant-connection-loop"
+    },
+    {
+      "name": "heating loop",
+      "check": "plant-loop",
+      "value": {
+        "id": 60,
+        "name": "Hot water",
+        "loop_type": "Heating",
+        "supply_temperature_c": 55,
+        "return_temperature_c": 45,
+        "design_flow_kg_s": 2,
+        "equipment_ids": [
+          61
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "no flow",
+      "check": "plant-loop",
+      "value": {
+        "id": 60,
+        "name": "Hot water",
+        "loop_type": "Heating",
+        "supply_temperature_c": 55,
+        "return_temperature_c": 45,
+        "design_flow_kg_s": 0,
+        "equipment_ids": [
+          61
+        ]
+      },
+      "expected": "plant-loop-flow"
+    },
+    {
+      "name": "heating loop colder than its return",
+      "check": "plant-loop",
+      "value": {
+        "id": 60,
+        "name": "Hot water",
+        "loop_type": "Heating",
+        "supply_temperature_c": 40,
+        "return_temperature_c": 45,
+        "design_flow_kg_s": 2,
+        "equipment_ids": [
+          61
+        ]
+      },
+      "expected": "plant-loop-temperatures"
+    },
+    {
+      "name": "cooling loop",
+      "check": "plant-loop",
+      "value": {
+        "id": 62,
+        "name": "Chilled water",
+        "loop_type": "Cooling",
+        "supply_temperature_c": 7,
+        "return_temperature_c": 12,
+        "design_flow_kg_s": 2,
+        "equipment_ids": []
+      },
+      "expected": null
+    }
+  ]
+}

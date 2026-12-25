@@ -1,5 +1,6 @@
 /** 🔌️ The shard worker reply, runtime diagnostics and actor loading text. */
 import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FAULT_INJECTION_KEY, SHARD_WORKER_FAULT_INJECTION_PARAM } from "../../🧾️contract/🟦️.ts";
+import { BOOT_PROGRESS_CHANNEL, trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { createPackedCoreLoaderV1 } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 import packedSchema from "../../../📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
@@ -127,6 +128,7 @@ function settleSuccession(msg) {
 // every hold so it can seed later activations on other workers, and a closed activation releases its
 // holds, so the module and every closure of its instance become collectable.
 ${ShardCoreModules.toString()}
+${trackBootDownload.toString()}
 const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
 const coreMemoryGrants = new Map();
 ${createPackedCoreLoaderV1.toString()}
@@ -136,7 +138,7 @@ const coreModules = new ShardCoreModules(async (url) => {
   const compile = memoryBytes === undefined ? (bytes) => WebAssembly.compileStreaming(bytes) : async (bytes) => WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
   const packed = await packedCores.load(url, compile, memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined);
   if (packed !== null) return packed;
-  const response = await fetch(url);
+  const response = await trackBootDownload(url, fetch(url), ${JSON.stringify(BOOT_PROGRESS_CHANNEL)});
   const gzipped = new URL(url).pathname.endsWith(".wasm.gz.bin");
   if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);
   if (!response.ok || !response.body) throw new Error("Component core fetch failed (" + response.status + "): " + url);

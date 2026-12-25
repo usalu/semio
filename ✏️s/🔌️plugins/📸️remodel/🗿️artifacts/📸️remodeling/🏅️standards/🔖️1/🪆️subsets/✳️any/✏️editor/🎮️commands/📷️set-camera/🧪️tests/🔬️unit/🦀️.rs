@@ -1,6 +1,6 @@
-use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_camera::*;
+use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::set_camera::*;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_frame_cursor;
-use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_layer_visibility;
+use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::set_layer_visibility;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_report_table;
 use crate::editor::remodeling::unit_tests::context::{app, dispatch};
 use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingCommand;

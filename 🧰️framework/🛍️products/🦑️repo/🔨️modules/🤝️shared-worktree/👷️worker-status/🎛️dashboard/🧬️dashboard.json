@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Status bar dashboard launcher",
+  "description": "EN: What the menu of the worker status item and `📜️script.ts dashboard <verb>` exchange: one JSON event per line. DE: Was das Menü des Worker-Status-Symbols und `📜️script.ts dashboard <verb>` austauschen: ein JSON-Ereignis je Zeile.",
+  "$defs": {
+    "verb": {
+      "enum": [
+        "web",
+        "tui",
+        "status",
+        "stop"
+      ]
+    },
+    "view": {
+      "enum": [
+        "web",
+        "terminal"
+      ]
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}$"
+    },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "en",
+        "de"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^dashboard\\.[a-z-]+$"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "view"
+          ],
+          "properties": {
+            "state": {
+              "const": "starting"
+            },
+            "view": {
+              "$ref": "#/$defs/view"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "view",
+            "url",
+            "reused",
+            "stoppable"
+          ],
+          "properties": {
+            "state": {
+              "const": "running"
+            },
+            "view": {
+              "const": "web"
+            },
+            "url": {
+              "$ref": "#/$defs/address"
+            },
+            "reused": {
+              "type": "boolean"
+            },
+            "stoppable": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "view"
+          ],
+          "properties": {
+            "state": {
+              "const": "opened"
+            },
+            "view": {
+              "const": "terminal"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "view"
+          ],
+          "properties": {
+            "state": {
+              "const": "stopped"
+            },
+            "view": {
+              "const": "web"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "view",
+            "error"
+          ],
+          "properties": {
+            "state": {
+              "const": "failed"
+            },
+            "view": {
+              "$ref": "#/$defs/view"
+            },
+            "error": {
+              "$ref": "#/$defs/notice"
+            }
+          }
+        }
+      ]
+    },
+    "policy": {
+      "description": "EN: The web dashboard is `repo dashboard web` on port. It is also the worker API and the history sampler, so nothing stops it for being idle: it runs until Stop web dashboard, logout or restart, and only a click starts it. startMs covers the first preparation of the program; the redirect page holding the token is removed after openMs. DE: Das Web-Dashboard ist `repo dashboard web` auf port. Es ist auch Worker-API und Verlaufsmessung, daher beendet es kein Leerlauf: es läuft bis „Web-Dashboard beenden“, Abmeldung oder Neustart, und nur ein Klick startet es. startMs deckt die erste Vorbereitung des Programms ab; die Weiterleitungsseite mit dem Token wird nach openMs entfernt.",
+      "const": {
+        "port": 7820,
+        "startMs": 600000,
+        "pollMs": 250,
+        "openMs": 20000,
+        "probeMs": 2000,
+        "settleMs": 3000
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "pid",
+        "dataDirectory",
+        "startedAtMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "dataDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startedAtMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "argv"
+      ],
+      "properties": {
+        "argv": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "content"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

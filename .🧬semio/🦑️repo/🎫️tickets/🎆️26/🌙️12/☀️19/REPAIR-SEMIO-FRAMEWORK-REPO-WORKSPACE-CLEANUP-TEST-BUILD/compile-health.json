@@ -4,14 +4,14 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "revision": "stage-receive-only-20261225T080302-9670c0",
  "origin": "g1-m17",
- "atMs": 1798104650911,
- "digest": "9308d7d022b743e6",
+ "atMs": 1798194935397,
+ "digest": "80d8120ec487d30a",
  "firstError": {
   "target": "test:workspace-cleanup-fixture",
-  "message": "couldn't read `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust/../../🧪️tests/../🛡️protection/🧪️tests/native-backends.json`: No such file or directory (os error 2)",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
+  "message": "couldn't read `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/../🛡️protection/🧪️tests/native-backends.json`: No such file or directory (os error 2)",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs",
   "line": 21
  }
 }

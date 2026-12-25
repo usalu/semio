@@ -20,6 +20,16 @@ name = "cards"
 path = "../../🧪️tests/🃏️cards/🦀️.rs"
 required-features = ["testkit"]
 
+[[test]]
+name = "pages"
+path = "../../🧪️tests/🗂️pages/🦀️.rs"
+required-features = ["testkit"]
+
+[[test]]
+name = "content"
+path = "../../🧪️tests/🧱️content/🦀️.rs"
+required-features = ["testkit"]
+
 [features]
 testkit = ["semio-framework-job/testkit", "semio-framework-job-worker/testkit", "semio-s-artifact-layout-layout-engine-export-primitives/testkit"]
 fidelity-tests = ["testkit", "dep:serde_json", "dep:ttf-parser", "dep:tiny-skia", "dep:semio-framework-test-fixtures"]

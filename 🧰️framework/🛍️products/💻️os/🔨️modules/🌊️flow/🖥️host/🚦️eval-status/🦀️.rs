@@ -151,7 +151,7 @@ pub fn merge_unanswered_eval_entries(live: &str, converged: &str, host_snapshot:
 /// a budgeted walk leaves behind for a node whose extension request it parked.
 fn eval_entry_is_unanswered(entry: Option<&semio_framework_pack_json::Value>) -> bool {
     let Some(entry) = entry else { return true };
-    if entry.get("error").is_some() {
+    if entry.get("error").is_some() || entry.get("disabled").is_some() {
         return false;
     }
     entry.get("out").and_then(semio_framework_pack_json::Value::as_object).is_none_or(|out| out.iter().next().is_none())
@@ -176,6 +176,11 @@ pub fn project_flow_status_json(host_snapshot:&dyn FlowSnapshotSource,remaining:
     let mut widgets = semio_framework_pack_json::Object::new();
     for widget in host_snapshot.widgets() {
         let id = widget_id_for(widget);
+        let off = matches!(widget, Widget::Neuron { params, .. } | Widget::Cluster { params, .. } if neural_engine::disables(params));
+        if off || eval.get(id).is_some_and(|entry| entry.get("disabled").is_some()) {
+            widgets.insert(id.to_string(), node_eval_status_json(&NodeEvalStatus::Disabled));
+            continue;
+        }
         if matches!(widget, Widget::InputSlider { .. } | Widget::InputNote { .. } | Widget::InputImage { .. } | Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. }) {
             widgets.insert(id.to_string(), node_eval_status_json(&NodeEvalStatus::Ok));
             continue;

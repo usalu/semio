@@ -5,7 +5,7 @@ use semio_framework_test_fixtures::fixture_text;
 use serde_json::Value;
 use std::sync::Arc;
 #[allow(unused_imports)]
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 #[allow(unused_imports)]
 use crate::editor::flow::commands::{add_widget, connect_media_ports, delete_selection, disconnect, duplicate_widget, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_off, set_proximity_distance, spotlight_commit};
 #[allow(unused_imports)]

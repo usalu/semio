@@ -48,6 +48,7 @@ semio-os-store-paged-one-item = { path = "../../../../../../📬️paged-one-ite
 semio-os-store-one-item-publication = { path = "../../../../../../🎮️one-item/📬️publication/📦️packages/🦀️rust" }
 semio-os-store-snapshot-clone = { path = "../../../../../../🧬️snapshot-clone/📦️packages/🦀️rust" }
 semio-os-store-space-member = { path = "../../../../../👥️space-member/📦️packages/🦀️rust" }
+semio-os-store-space-schema = { path = "../../../../../../🧬️schema/📦️packages/🦀️rust" }
 semio-os-store-testing-doubles = { path = "../../../../../../🧪️testing/🎭️doubles/📦️packages/🦀️rust" }
 semio-os-store-testing-fixtures = { path = "../../../../../../🧪️testing/📦️packages/🦀️rust" }
 semio-os-store-testing-prelude = { path = "../../../../../../🧪️testing/🧭️prelude/📦️packages/🦀️rust" }

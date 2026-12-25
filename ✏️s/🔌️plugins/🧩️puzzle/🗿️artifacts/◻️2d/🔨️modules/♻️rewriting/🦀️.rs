@@ -92,7 +92,7 @@ impl Puzzle2dRewrite {
 
 fn refuse_outcome(outcome: &Outcome) -> Result<(), Puzzle2dRefusal> {
     Err(match outcome {
-        Outcome::Converged => return Ok(()),
+        Outcome::Converged | Outcome::Completed => return Ok(()),
         Outcome::StepLimit => Puzzle2dRefusal::StepLimit,
         Outcome::SizeLimit => Puzzle2dRefusal::SizeLimit,
         Outcome::MatchLimit => Puzzle2dRefusal::MatchLimit,

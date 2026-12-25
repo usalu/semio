@@ -96,7 +96,7 @@ pub fn cad_clipboard_cut_leaves(models: &CadPaneModels, layers: &[CadLayer], ids
 
 /// 📌️ The entries that paste `fragment` under fresh ids into `target`, or into each object's own pane without one. Objects
 /// land in place, offset like a duplicate where their source still stands, or where `placement` says.
-pub fn cad_clipboard_paste(snapshot: &CadSnapshot, children: &ChildContentView, fragment: &ClipboardFragment, placement: &PastePlacement, target: Option<CadPaneId>, seed: &str) -> Result<CadPaste, ClipboardError> {
+pub fn cad_clipboard_paste(snapshot: &CadSnapshot, children: &ChildContentView, fragment: &ClipboardFragment, placement: &PastePlacement, target: Option<CadPaneId>) -> Result<CadPaste, ClipboardError> {
     if fragment.schema != CAD_CLIPBOARD_SCHEMA {
         return Err(ClipboardError::IncompatibleMediaType(fragment.media_type.clone()));
     }
@@ -117,7 +117,7 @@ pub fn cad_clipboard_paste(snapshot: &CadSnapshot, children: &ChildContentView, 
     let offset = placement.point_translation(origins, if stands { [CAD_DUPLICATE_OFFSET, 0.0, 0.0] } else { [0.0; 3] });
     let owned = |id: &str| snapshot.breps.iter().any(|child| child.child_id == id);
     let mut paste = CadPaste { entries: Vec::new(), ids: Vec::new() };
-    for (index, (pane, child_id, raw, portable)) in items.into_iter().enumerate() {
+    for (pane, child_id, raw, portable) in items {
         let Some(handle) = cad_pane_model(snapshot, pane).filter(|_| models.model(pane).is_some()) else {
             return Err(refused("cad.clipboard.uncomposed", "the addressed pane holds no model"));
         };
@@ -150,7 +150,7 @@ pub fn cad_clipboard_paste(snapshot: &CadSnapshot, children: &ChildContentView, 
         if !same_pane {
             element.spatial_id = None;
         }
-        element.id = if seed.is_empty() { next_cad_id("object") } else { format!("object-{}", semio_os_kernel::content_id("cad-paste", format!("{seed}:{index}").as_bytes())) };
+        element.id = next_cad_id("object");
         element.placement.translation.x += offset[0];
         element.placement.translation.y += offset[1];
         element.placement.translation.z += offset[2];

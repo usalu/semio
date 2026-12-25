@@ -7,12 +7,15 @@ use semio_ui_locale::LocalizedLabel;
 use std::sync::LazyLock;
 
 /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 32] = [
+pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 35] = [
+    ("app.command.rejected", "This change was refused, and nothing was changed.", "Diese Änderung wurde abgelehnt, und nichts wurde geändert."),
     ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
     ("cad.object.not-a-number", "Enter a number.", "Gib eine Zahl ein."),
+    ("cad.document.too-many-objects", "This step creates {created} solids and the document would hold {total}; one step creates at most {step} and a document holds at most {document}. Nothing was changed.", "Dieser Schritt erzeugt {created} Körper und das Dokument enthielte {total}; ein Schritt erzeugt höchstens {step} und ein Dokument enthält höchstens {document}. Nichts wurde geändert."),
     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
     ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
+    ("cad.import.open-mesh", "This file could not be read as {format}: it is damaged, or its mesh is not closed. A mesh has to be closed to become a solid: close its holes in the program that wrote it, or export STEP from there.", "Diese Datei konnte nicht als {format} gelesen werden: Sie ist beschädigt, oder ihr Netz ist nicht geschlossen. Ein Netz muss geschlossen sein, um ein Körper zu werden: Schließe seine Löcher im Programm, das es geschrieben hat, oder exportiere dort STEP."),
     ("cad.import.memory", "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.", "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."),
     ("cad.import.truncated", "The file ended after {received} of {bytes} bytes. Pick it again.", "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."),
     ("cad.import.object-refused", "This object cannot be placed: the addressed pane has no model or already holds this object.", "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."),

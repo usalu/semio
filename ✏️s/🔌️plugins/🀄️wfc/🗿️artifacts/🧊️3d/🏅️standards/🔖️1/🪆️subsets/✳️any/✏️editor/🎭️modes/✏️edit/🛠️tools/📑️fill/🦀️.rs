@@ -30,12 +30,17 @@ use std::sync::{Arc, Mutex};
 //#region 🔖️Constants
 pub const TOOL_ID: &str = "fill";
 pub const RUN_JOB_KIND: &str = "s.wfc.wfc3d.fill.run";
+/// 🕸️ The window kind of the slot graph, which paints the run beside the run's home window.
+pub const GRAPH_WINDOW: &str = "wfc-graph";
 pub const COMMIT_FILL_ACTION_ID: &str = "commit-fill";
 pub const WFC_3D_DEFAULT_RELATION: &str = "adjacent";
 pub const FILL_TICK_PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const FILL_HOP_REQUEST: u64 = 0x0077_fc3d_f111;
 /// 🔑 A run publishes no periodic keyframe: the full list is built at its start and at its end, every other tick carries only what changed.
 pub const KEYFRAME_INTERVAL: u32 = u32::MAX;
+/// 🎞️ A run shows its decisions in at least this many ticks and fewer than twice as many, so that a small document is
+/// watched decision by decision and a large one is not held back by one repaint per decision.
+pub const VISIBLE_TICKS: u64 = 24;
 /// 🧵 Trace events the job and the consumer fold keep.
 pub const TRACE_RING: usize = 512;
 //#endregion 🔖️Constants
@@ -261,9 +266,9 @@ impl FillRunReason {
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::Collapsed | Self::Contradiction | Self::KeptContradiction => ToolRunVerdict::Success,
+            Self::Collapsed => ToolRunVerdict::Success,
             Self::Cancelled => ToolRunVerdict::Warning,
-            Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
+            Self::Contradiction | Self::KeptContradiction | Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
         }
     }
 
@@ -979,7 +984,7 @@ pub fn run_definition(preview_window: &str) -> ToolRunDefinition {
         run_job: JobKindId::new(RUN_JOB_KIND),
         revalidate_job: None,
         settings: ToolRunSettingsReads::default(),
-        windows: vec![preview_window.into()],
+        windows: vec![preview_window.into(), GRAPH_WINDOW.into()],
         member: None,
     }
 }
@@ -1276,13 +1281,9 @@ impl Wfc3dFillRunJob {
                     self.phase = FillPhase::Settled;
                 }
                 if matches!(settled, Some(FillSettled::Complete)) {
-                    self.completed = true;
                     problem::Wfc3dRunScopes::clear(self.identity.id.app_instance_id);
-                    if let Some((mutations, effects)) = self.commit.take() {
-                        self.set_solve = Some(mutations);
-                        for effect in effects {
-                            self.port.dispatch(effect);
-                        }
+                    if let Some((mutations, _)) = self.commit.as_mut() {
+                        self.set_solve = Some(std::mem::take(mutations));
                     }
                 }
                 self.settled = settled;
@@ -1348,6 +1349,7 @@ impl Wfc3dFillRunJob {
         let mut solved = false;
         let mut unsatisfiable = false;
         let mut turned = false;
+        let (burst, started) = ((self.total_slots / VISIBLE_TICKS).max(1), self.visible_turns);
         let mut observations = child.metrics().0;
         loop {
             if cx.is_cancelled() {
@@ -1397,7 +1399,7 @@ impl Wfc3dFillRunJob {
                 }
                 semio_s_plugin_wfc_engine::job::SearchPulse::Collapsed { .. } | semio_s_plugin_wfc_engine::job::SearchPulse::Discarded { .. } | semio_s_plugin_wfc_engine::job::SearchPulse::Worked => {}
             }
-            if turned || fresh >= 48 {
+            if turned && (self.visible_turns - started >= burst || cx.semantic_step_limit().is_some_and(|limit| self.visible_turns >= limit)) {
                 break;
             }
         }
@@ -1521,6 +1523,14 @@ impl Wfc3dFillRunJob {
         }
     }
 
+    /// 📮️ Hands the finished result to the editor once its final tick is delivered, so the stored result never overtakes the picture.
+    fn store_result(&mut self) {
+        self.completed = true;
+        for effect in self.commit.take().into_iter().flat_map(|(_, effects)| effects) {
+            self.port.dispatch(effect);
+        }
+    }
+
     /// 🤝️ Closes the lent tick turn by turn from the next step's own wallet.
     fn retire_delivered<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         semio_s_plugin_wfc_engine::job::close_publication_step(&mut self.publication, cx)?;
@@ -1554,6 +1564,7 @@ impl Wfc3dFillRunJob {
         if self.publication.is_none() {
             match self.settled.take() {
                 Some(FillSettled::Complete) => {
+                    self.store_result();
                     let result = JobOutcomeBorrow::admit_complete(cx, None, None)?;
                     if result.is_none() {
                         self.settled = Some(FillSettled::Complete);

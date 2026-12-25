@@ -8,10 +8,12 @@ use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::outcome;
 use crate::editor::rewriting::preview::{PreviewStore, PreviewResult};
 use crate::editor::rewriting::rule_views::{rule_view, RuleSide};
-use crate::editor::rewriting::ui::{button, graph_surface, line, stack, Canvas};
+use crate::editor::rewriting::ui::{button, choice, graph_surface, line, stack, Canvas};
 use crate::editor::rewriting::window_config::RewritingWindowConfig;
+use crate::standards::v1::subsets::any::schema::rule::RuleRole;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
-use semio_plugin::{BuiltNode, Locale, NodeGraphEdgeRecord, NodeGraphMark, NodeGraphMarkTone, NodeGraphNodeRecord, NodeGraphPortRecord, UiAssemblyResult};
+use semio_ui_scene::{NodeGraphMark, NodeGraphMarkTone};
+use semio_plugin::{BuiltNode, Locale, NodeGraphEdgeRecord, NodeGraphNodeRecord, NodeGraphPortRecord, UiAssemblyResult};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::{SemioGraphPortKind, SemioGraphSnapshot};
 use semio_s_trinity_port_graph_rewriting::{Effect, Explanation, PortDirection, Step, Target};
 
@@ -33,8 +35,9 @@ pub struct PreviewCanvas<'a> {
     pub locale: Locale,
 }
 
-const INSERT_CAPABILITIES: &str = r#"{"editRows":{"insert":true,"insertWired":{"neuronKind":"node","inputPortId":"in","outputPortId":"out"},"delete":true}}"#;
-const DELETE_CAPABILITIES: &str = r#"{"editRows":{"delete":true}}"#;
+const INSERT_CAPABILITIES: &str = r#"{"wiring":"free","editRows":{"insert":true,"insertWired":{"neuronKind":"node","inputPortId":"in","outputPortId":"out"},"delete":true}}"#;
+const DELETE_CAPABILITIES: &str = r#"{"wiring":"free","editRows":{"delete":true}}"#;
+const VIEW_CAPABILITIES: &str = r#"{"wiring":"free"}"#;
 
 /// 🖼️ One rule canvas under its role and building controls.
 pub fn rule_canvas(side: RuleSide, context: &RuleCanvas<'_>) -> UiAssemblyResult<BuiltNode> {
@@ -52,18 +55,21 @@ pub fn rule_canvas(side: RuleSide, context: &RuleCanvas<'_>) -> UiAssemblyResult
     }
     let selected = !context.selection.is_empty();
     let side_name = if side == RuleSide::Left { "left" } else { "right" };
-    let role = |role: &str, message: Message, icon: &str| button(&format!("{body}.role.{role}"), message.text(locale), icon, selected, "setRole", &[("role", role)]);
-    let delete_words = if side == RuleSide::Left { Message::DeleteOnLeft } else { Message::DeleteOnRight };
-    let toolbar = stack(&format!("{body}.tools"), true, false, [
-        button(&format!("{body}.add"), Message::AddNode.text(locale), "plus", true, "addRuleNode", &[])?,
-        button(&format!("{body}.connected"), Message::AddConnected.text(locale), "git-branch", selected, "addConnectedNode", &[])?,
-        button(&format!("{body}.connect"), Message::ConnectSelected.text(locale), "link", context.selection.len() == 2, "connectSelected", &[])?,
-        role("preserve", Message::Preserve, "check")?,
-        role("delete", Message::Delete, "minus")?,
-        role("create", Message::Create, "plus-circle")?,
-        role("forbid", Message::Forbid, "ban")?,
-        button(&format!("{body}.delete"), delete_words.text(locale), "trash", selected, "deleteRuleElements", &[("side", side_name)])?,
-    ])?;
+    let roles: BTreeSet<RuleRole> = context.selection.iter().filter_map(|var| context.state.rule.node(var).map(|node| node.role).or_else(|| context.state.rule.edge(var).map(|edge| edge.role))).collect();
+    let role = |id: &str, role: RuleRole, message: Message, icon: &str| choice(&format!("{body}.role.{id}"), message.text(locale), icon, selected, roles.contains(&role), "setRole", &[("role", id)]);
+    let mut tools = vec![
+        button(&format!("{body}.add"), Message::AddNode.text(locale), "plus", true, "addRuleNode", &[("side", side_name)])?,
+        button(&format!("{body}.connected"), Message::AddConnected.text(locale), "git-branch", selected, "addConnectedNode", &[("side", side_name)])?,
+        button(&format!("{body}.connect"), Message::ConnectSelected.text(locale), "link", context.selection.len() == 2, "connectSelected", &[("side", side_name)])?,
+        role("preserve", RuleRole::Preserve, Message::Preserve, "check")?,
+        role("delete", RuleRole::Delete, Message::Delete, "minus")?,
+        role("create", RuleRole::Create, Message::Create, "plus")?,
+        role("forbid", RuleRole::Forbid, Message::Forbid, "circle-off")?,
+    ];
+    if side == RuleSide::Left {
+        tools.push(button(&format!("{body}.delete"), Message::DeleteOnLeft.text(locale), "trash", selected, "deleteRuleElements", &[("side", "left")])?);
+    }
+    let toolbar = stack(&format!("{body}.tools"), true, false, tools)?;
     let canvas = Canvas { marks, selection: context.selection.to_vec(), editable: true, domain: RULE_DOMAIN, capabilities_json: Some(INSERT_CAPABILITIES.into()) };
     let surface = graph_surface(surface_id, view.nodes, view.edges, (0.0, 0.0, 1.0), context.config, canvas, name)?;
     stack(&format!("{body}.body"), false, true, [toolbar, surface])
@@ -99,6 +105,49 @@ pub fn working_records(graph: &SemioGraphSnapshot) -> (Vec<NodeGraphNodeRecord>,
     let nodes = graph.nodes.iter().map(working_node).collect();
     let edges = graph.edges.iter().map(|edge| edge_record(&edge.id.value, (&edge.source.value, edge.source_port.as_deref()), (&edge.target.value, edge.target_port.as_deref()))).collect();
     (nodes, edges)
+}
+
+/// 📏️ The most nodes and edges one canvas draws; a longer scene, all of it marked, would not fit the surface budget of a window.
+pub const CANVAS_NODES: usize = 400;
+pub const CANVAS_EDGES: usize = 450;
+
+/// 🔭️ The part of a scene a canvas draws.
+pub struct ScenePart {
+    pub nodes: Vec<NodeGraphNodeRecord>,
+    pub edges: Vec<NodeGraphEdgeRecord>,
+    pub marks: Vec<NodeGraphMark>,
+    pub total: usize,
+}
+
+impl ScenePart {
+    /// 🗣️ Says how many nodes are drawn when that is not all of them.
+    pub fn words(&self, locale: Locale) -> Option<String> {
+        (self.nodes.len() < self.total).then(|| Message::ShownPart.fill(locale, &[&self.nodes.len().to_string(), &self.total.to_string()]))
+    }
+}
+
+/// 🔭️ Keeps the nodes closest to the view in document order, with the edges between them and their marks. Without a saved
+/// camera the view is where the scene starts.
+pub fn scene_part(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeRecord>, mut marks: Vec<NodeGraphMark>, config: &RewritingWindowConfig) -> ScenePart {
+    const HALF_VIEW: (f64, f64) = (300.0, 180.0);
+    let total = nodes.len();
+    if total > CANVAS_NODES {
+        let first = nodes.first().map_or((0.0, 0.0), |node| (node.x, node.y));
+        let centre = config.camera.as_ref().filter(|camera| camera.zoom > 0.0).map_or(first, |camera| ((HALF_VIEW.0 - camera.x) / camera.zoom, (HALF_VIEW.1 - camera.y) / camera.zoom));
+        let mut order: Vec<(f64, usize)> = nodes.iter().enumerate().map(|(index, node)| ((node.x - centre.0).hypot(node.y - centre.1), index)).collect();
+        order.select_nth_unstable_by(CANVAS_NODES, |left, right| left.0.total_cmp(&right.0).then(left.1.cmp(&right.1)));
+        let kept: BTreeSet<usize> = order[..CANVAS_NODES].iter().map(|(_, index)| *index).collect();
+        let mut index = 0..total;
+        nodes.retain(|_| index.next().is_some_and(|index| kept.contains(&index)));
+    }
+    if total > CANVAS_NODES || edges.len() > CANVAS_EDGES {
+        let drawn: BTreeSet<&str> = nodes.iter().map(|node| node.id.as_str()).collect();
+        edges.retain(|edge| drawn.contains(edge.source_node_id.as_str()) && drawn.contains(edge.target_node_id.as_str()));
+        edges.truncate(CANVAS_EDGES);
+        let drawn: BTreeSet<&str> = drawn.into_iter().chain(edges.iter().map(|edge| edge.id.as_str())).collect();
+        marks.retain(|mark| drawn.contains(mark.target.as_str()));
+    }
+    ScenePart { nodes, edges, marks, total }
 }
 
 /// 🎯️ One mark per element of a match; the selected match is focused. Without a match, the largest partial one.
@@ -198,13 +247,15 @@ pub fn before_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode>
         button(&format!("{body}.previous"), Message::PreviousMatch.text(locale), "chevron-left", count > 0, "selectMatch", &[("to", "previous")])?,
         button(&format!("{body}.next"), Message::NextMatch.text(locale), "chevron-right", count > 0, "selectMatch", &[("to", "next")])?,
         button(&format!("{body}.all"), Message::EveryMatch.text(locale), "layers", context.preview.selected.is_some(), "selectMatch", &[("to", "all")])?,
-        button(&format!("{body}.rule"), Message::RuleFromSelection.text(locale), "wand", !context.selection.is_empty(), "ruleFromSelection", &[])?,
+        button(&format!("{body}.rule"), Message::RuleFromSelection.text(locale), "wand-sparkles", !context.selection.is_empty(), "ruleFromSelection", &[])?,
     ])?;
     let (nodes, edges) = working_records(context.graph);
     let marks = shown.filter(|_| !context.preview.outdated()).map_or_else(Vec::new, |shown| match_marks(shown, context.preview.selected, locale));
-    let canvas = Canvas { marks, selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN, capabilities_json: Some(DELETE_CAPABILITIES.into()) };
-    let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, nodes, edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph before rewriting", "Graph vor Umschreibung"))?;
-    stack(&format!("{body}.body"), false, true, [toolbar, surface])
+    let part = scene_part(nodes, edges, marks, context.config);
+    let partial = part.words(locale).map(|words| line(&format!("{body}.part"), &words)).transpose()?;
+    let canvas = Canvas { marks: part.marks, selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN, capabilities_json: Some(DELETE_CAPABILITIES.into()) };
+    let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, part.nodes, part.edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph before rewriting", "Graph vor Umschreibung"))?;
+    stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(partial).chain([surface]))
 }
 
 /// 🖼️ The rewritten graph at the scrubbed step under the outcome and its controls.
@@ -218,23 +269,25 @@ pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> 
     let running = preview.busy();
     let apply = crate::editor::rewriting::commands::preview_controls::may_apply(preview, false);
     let mut controls = vec![
-        button(&format!("{body}.previous"), Message::PreviousStep.text(locale), "chevron-left", at > 0, "scrubStep", &[("to", "previous")])?,
         line(&format!("{body}.step"), &Message::Step.fill(locale, &[&at.to_string(), &steps.to_string()]))?,
+        button(&format!("{body}.previous"), Message::PreviousStep.text(locale), "chevron-left", at > 0, "scrubStep", &[("to", "previous")])?,
         button(&format!("{body}.next"), Message::NextStep.text(locale), "chevron-right", at < steps, "scrubStep", &[("to", "next")])?,
-        button(&format!("{body}.latest"), Message::LatestStep.text(locale), "chevrons-right", preview.step.is_some(), "scrubStep", &[("to", "latest")])?,
+        button(&format!("{body}.latest"), Message::LatestStep.text(locale), "skip-forward", preview.step.is_some(), "scrubStep", &[("to", "latest")])?,
         button(&format!("{body}.cancel"), Message::Cancel.text(locale), "square", running, "cancelPreview", &[])?,
         button(&format!("{body}.restart"), Message::Restart.text(locale), "rotate-cw", !running, "restartPreview", &[])?,
         button(&format!("{body}.apply"), Message::Apply.text(locale), "check", apply.is_ok(), "applyRewrite", &[])?,
     ];
     if apply == Err(Message::ApplyNeedsConfirmation) {
-        controls.push(button(&format!("{body}.confirm"), Message::ApplyUnfinished.text(locale), "alert-triangle", true, "applyRewrite", &[("confirmed", "true")])?);
+        controls.push(button(&format!("{body}.confirm"), Message::ApplyUnfinished.text(locale), "triangle-alert", true, "applyRewrite", &[("confirmed", "true")])?);
     }
-    let status = line(&format!("{body}.status"), &outcome::status_words(preview, locale))?;
     let toolbar = stack(&format!("{body}.tools"), true, false, controls)?;
     let (nodes, edges) = working_records(context.graph);
     let (nodes, edges, marks) = replay(nodes, edges, shown.map_or(&[][..], |shown| shown.steps_until(preview.step)), locale);
-    let canvas = Canvas { marks, selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN, capabilities_json: None };
-    let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, nodes, edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph after rewriting", "Graph nach Umschreibung"))?;
+    let part = scene_part(nodes, edges, marks, context.config);
+    let words = [Some(outcome::status_words(preview, locale)), part.words(locale)].into_iter().flatten().collect::<Vec<_>>().join(" ");
+    let status = line(&format!("{body}.status"), &words)?;
+    let canvas = Canvas { marks: part.marks, selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN, capabilities_json: Some(VIEW_CAPABILITIES.into()) };
+    let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, part.nodes, part.edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph after rewriting", "Graph nach Umschreibung"))?;
     stack(&format!("{body}.body"), false, true, [status, toolbar, surface])
 }
 

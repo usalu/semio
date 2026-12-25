@@ -1,0 +1,1 @@
+{"mutation":"createContainer","container":{"id":"e","shape":{"kind":"box","width":50.0,"depth":50.0,"height":50.0},"obstacles":[],"quantity":1,"cost":0.0,"wallClearance":0.0,"loadingSide":"Top"}}

@@ -4,6 +4,7 @@ use semio_plugin::{ArtifactEditor, ArtifactView, ConfigView, HistoryView, Media,
 use serde_json::Value;
 
 const ROLES: [&str; 3] = ["positions", "routes", "regions"];
+static HISTORY: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🗺️overlay-history/🔣️.json"));
 
 fn intrinsic(json: &Value) -> DslValue {
     semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(
@@ -23,7 +24,7 @@ fn feature_ids(map: &Value) -> Value {
 
 #[semio_framework_async_macros::async_test]
 async fn registered_overlay_edits_preserve_grid_and_replay_history() {
-    let law: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🗺️overlay-history/🔣️.json")).unwrap();
+    let law: Value = serde_json::from_str(&HISTORY).unwrap();
     let app_manifest = context::gis3d_app_manifest_for_tests();
     for id in ["addOverlayPosition", "moveOverlayPosition"] {
         let action = app_manifest.definition.commands.iter().find(|command| command.id == id).unwrap();
@@ -45,10 +46,7 @@ async fn registered_overlay_edits_preserve_grid_and_replay_history() {
     for row in law["edits"].as_array().unwrap() {
         let mut meta = artifact_app_laws::meta("local");
         meta.view_state = Some(artifact_app_laws::receive_view_fixture(context::main_window_view(), artifact_app_laws::OriginalWorkFixture::stock()));
-        artifact_app_laws::dispatch_fixture_action(
-            &mut *app.0, row["action"].as_str().unwrap(), Some(intrinsic(&row["args"])), &meta,
-            &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close,
-        ).await.unwrap();
+        context::invoke(&mut app, row["action"].as_str().unwrap(), Some(intrinsic(&row["args"])), &meta).await.unwrap();
         let receipt = artifact_app_laws::settle_registered_typed_operation(
             &mut *app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx(),
         ).await.unwrap();
@@ -81,7 +79,7 @@ async fn registered_overlay_edits_preserve_grid_and_replay_history() {
 
 #[test]
 fn overlay_edit_refuses_invalid_geometry_and_duplicate_ids() {
-    let law: Value = serde_json::from_str(HISTORY).unwrap();
+    let law: Value = serde_json::from_str(&HISTORY).unwrap();
     let snapshot = GisTerrainSnapshot {
         imported_map: Some(ImportedMap::from_media_value(&intrinsic(&law["map"])).unwrap()),
         ..Default::default()

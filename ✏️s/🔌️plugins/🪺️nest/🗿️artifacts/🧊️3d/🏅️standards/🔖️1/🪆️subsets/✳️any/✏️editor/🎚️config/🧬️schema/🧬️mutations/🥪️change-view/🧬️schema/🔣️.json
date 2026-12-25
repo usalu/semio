@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/config/mutation/change-view/schema.json",
+  "title": "ChangeView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sectionAxis",
+    "sectionFraction",
+    "loadStep"
+  ],
+  "properties": {
+    "sectionAxis": {
+      "type": "string"
+    },
+    "sectionFraction": {
+      "type": "number"
+    },
+    "loadStep": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

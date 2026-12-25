@@ -58,6 +58,18 @@ impl LowpolyDocument {
         Ok(doc)
     }
 
+    /// 👁️ A read session for renders: the cached meshes of `snapshot` over object rows without mesh state, source text
+    /// or paint pixels, so a pointer or camera move copies no geometry.
+    pub fn view(snapshot: &LowpolySnapshot, active_object_id: String, selection: LowpolySelection) -> Result<Self, LowpolyCoreError> {
+        let mut meshes = Vec::with_capacity(snapshot.objects.len());
+        for object in &snapshot.objects {
+            meshes.push(Arc::clone(&cached_mesh(object)?.halfedge));
+        }
+        let objects = snapshot.objects.iter().map(|object| LowpolyObject { id: object.id.clone(), name: object.name.clone(), transform: object.transform.clone(), smooth_shading: object.smooth_shading, mesh: object.mesh.clone(), paint_layers: Vec::new(), texture_size: object.texture_size, mesh_content: String::new(), mesh_state: None }).collect();
+        let dirty = vec![false; meshes.len()];
+        Ok(Self { snapshot: LowpolySnapshot { schema: snapshot.schema.clone(), objects, groups: snapshot.groups.clone() }, active_object_id, selection, meshes, dirty, id_seed: String::new() })
+    }
+
     /// 🪪️ The authoring seed new object ids are minted from ([`new_object_id`]).
     pub fn set_id_seed(&mut self, seed: &str) {
         self.id_seed = seed.into();

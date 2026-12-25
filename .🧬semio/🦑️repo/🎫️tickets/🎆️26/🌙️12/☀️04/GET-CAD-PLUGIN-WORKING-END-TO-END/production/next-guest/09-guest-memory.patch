@@ -1,0 +1,21 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs	2026-12-23 14:00:44
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs	2026-12-25 04:17:43
+@@ -52,6 +52,7 @@
+                     Err(reason) => return Err(reactor_close_fault(reason).into()),
+                 };
+                 if fresh {
++                    semio_framework_trace::grant_guest_linear_memory(quotas.memory_bytes);
+                     semio_plugin_reactor_core::admit_package_assets(assets);
+                     if let Err(error) = INSTANCE_METADATA.with(|metadata| metadata.borrow_mut().insert(instance, app_id.0.clone(), quotas)) {
+                         runtime.guest_lifetimes.borrow_mut().remove_uncreated(instance).map_err(reactor_close_fault)?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs	2026-12-23 12:50:21
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs	2026-12-25 04:17:43
+@@ -72,7 +72,7 @@
+             eprintln!(
+                 "guest linear memory at {bytes} B — {}% of the {} B budget, past the {}% install-peak ceiling",
+                 semio_framework_trace::guest_linear_memory_percent(bytes),
+-                semio_framework_trace::GUEST_LINEAR_MEMORY_MAXIMUM_BYTES,
++                semio_framework_trace::guest_linear_memory_grant_bytes(),
+                 semio_framework_trace::GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT
+             );
+         }

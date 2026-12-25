@@ -1,0 +1,7 @@
+{"cases":[
+  {"case":"nothing recorded names no example","written":[],"offered":["flowers"],"shown":""},
+  {"case":"the last shown example is named again","written":[["app","pipes"],["app","flowers"]],"offered":["flowers","pipes"],"shown":"flowers"},
+  {"case":"a document that is no example stays unnamed","written":[["app","flowers"],["app",""]],"offered":["flowers"],"shown":""},
+  {"case":"another app keeps its own name","written":[["other","flowers"]],"offered":["flowers"],"shown":""},
+  {"case":"an example no longer offered is not named","written":[["app","gone"]],"offered":["flowers"],"shown":""}
+]}

@@ -149,3 +149,23 @@ Seven fem files were published with CRLF over a committed LF version (noise in t
 | g1-m15 | 22 12:43 Dec | 1 of 1 | `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🦀️.rs` | the viewer caption call for the "Model view" |
 | g1-server | 18 21:00 Dec | 7 of 11 | `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-HOST-LAWS-TEST-BUILD/compile-health.json` | an older compile health record (revision, timestamp, one E0599 diagnostic) |
 | g1-server | 19 14:50 Dec | 7 of 9 | `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🦀️.rs` | doc comments, a FemLoad id match arm, the analysis settings default |
+
+## 20. Restored texts and the publishing rate (19:20-19:35, by reading only)
+### 20.1 Will the 273 restored norm files be refused?
+Very likely, on this Mac, by the publisher (receivers accept a put whose base is the current head; `shared-worktree/README.md:412`).
+- Rule: `🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs:504-520` with `unproven_revert_is_stale` (`🎣️tiers/🦀️.rs:454-459`): content the path held earlier + file written before the last "resume" -> "the head stays": the file is replaced by the head, copy in `.cache/f/lost/`. Loop turns over 120 s count as a resume (69 of 149 turns since 14:00).
+- A second rule exists in the present source, not in the running binary (no `burstFiles` string in it): 3 or more files written within 2 s that step back to older content are replaced (`📮️publish:485-502`, `🎣️tiers:373`), and a revert intent does not switch it off (read from line order).
+- This morning's 10:06 replacement was the rebaseline, not this rule.
+**The regular way (an author's command, not operator-only; it writes an intent into the shared store; NOT run):**
+`repo replica intend --revert --path="✏️s/🔌️plugins/📕️norm" --max=2000 --minutes=240 --reason="restore the state before the rollback of 17 December" --language=en`
+Effect: until it expires (at most 240 min) this Mac may publish the disk text of up to `--max` files at or below the path as the new head although it is older; the base is the current head (`📮️publish:478`, `🚪️engine-gate/🦀️.rs:61`). Every changed file below the path uses up one of `--max`, not only the 273, so set it above all norm changes (2000 is a guess). It skips the stale rules, not the rebaseline. The running binary carries the revert code (symbol names found; not exercised). At today's rate 240 min is not enough: the intent must be renewed, and each file checked in the journal. For the user to decide.
+### 20.2 What limits the publishing rate
+- Since 11:00 UTC 225 loop turns took 7.4 h; the publish lap is 85 % of it. Median turn since 14:00 CET: 115 s.
+- **No new source file has been published since 11:00 CET.** Of 270 own events since then 4 are new files (ticket files, 12 h). The 9-38 an hour are changed files. So the about 540 new files will not go out as things stand.
+- All 312 paths logged as held in the last hour are new files (no head). The publisher asks more of a new file than of a changed one (journal and committed history, `📮️publish`, `candidate`). `health.json` shows "puts without a base wait for a later round". `git log` for the 40 paths answers in 1.4 s from a shell, so git itself is not slow now. Which branch holds them in the 21 December binary could not be seen.
+- Slowness (from the other session's sample of 23 Dec): that binary reads the whole journal for each path it asks about, 20-22 s each. Memory makes it worse: daemon footprint 2.7 GB (peak 4.1), swap 9.8 of 11 GB.
+- Not a limit: claims (the loop does not read them), and `🗑️generated` (3.6 GB, 16,241 files): it is git-ignored, has no journal event, and removing it would not raise the rate.
+- Ticket files do compete: 101 of 119 publications since 14:00 (report-live-tree.md 41 times, kept-files.txt 33, fleet-row.py 14) and 266 of the 312 held paths. Fewer rewrites help a little; they do not unblock new source files.
+- The last time new files went out in numbers was the first round after the 10:04 restart (71 at 10:10). A restart also caused the replacement that morning: not without a backup, and the user's decision.
+### 20.3 The 42 rewritten files
+At 19:21 none of the 42 is in any journal. All exist here; each was logged as held-back up to 8 times (11 h, 12 h, 18 h). The 12 machines still have the mounts without the targets.

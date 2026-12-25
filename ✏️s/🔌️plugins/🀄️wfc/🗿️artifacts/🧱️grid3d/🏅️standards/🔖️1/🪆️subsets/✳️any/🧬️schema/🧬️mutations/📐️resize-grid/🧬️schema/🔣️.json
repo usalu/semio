@@ -16,6 +16,7 @@
       "minimum": 1,
       "maximum": 262144,
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/width" },
         "widget": "stepper",
         "role": "value",
         "label": {
@@ -33,6 +34,7 @@
       "minimum": 1,
       "maximum": 262144,
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/height" },
         "widget": "stepper",
         "role": "value",
         "label": {
@@ -50,6 +52,7 @@
       "minimum": 1,
       "maximum": 262144,
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/depth" },
         "widget": "stepper",
         "role": "value",
         "label": {

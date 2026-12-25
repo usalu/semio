@@ -18,7 +18,6 @@ path = "🦀️.rs"
 [dependencies]
 semio-ui-contract.workspace = true
 semio-framework-job.workspace = true
-flow = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust", package = "semio-os-flow" }
 semio-framework = { path = "../../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-framework-2d-compute = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
 semio-framework-action-bus = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
@@ -50,14 +49,7 @@ semio-s-artifact-forms-forms-mutations = { path = "../../../../../🧬️mutatio
 semio-s-artifact-forms-forms-schema = { path = "../../../../../📦️packages/🦀️rust" }
 semio-s-artifact-forms-forms-snapshot = { path = "../../../../../📸️snapshot/📦️packages/🦀️rust" }
 semio-s-artifact-forms-forms-tests = { path = "../../../../../✅️validation/🧪️tests/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-csv = { workspace = true }
-semio-s-artifact-stdio-json = { workspace = true }
-semio-s-artifact-stdio-semio = { workspace = true }
-semio-s-artifact-stdio-semio-base = { workspace = true }
-semio-s-artifact-stdio-semio-table-model = { workspace = true }
-semio-s-artifact-stdio-semio-value-model = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
-semio-s-artifact-stdio-zip = { workspace = true }
 
 [dev-dependencies]
 serde.workspace = true

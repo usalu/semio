@@ -1,0 +1,228 @@
+{
+  "definition": {
+    "steps": [
+      {
+        "id": "a",
+        "title": "A",
+        "blocks": [
+          {
+            "id": "capital",
+            "label": "Capital",
+            "kind": "text",
+            "score": {
+              "points": 2,
+              "correct": "Bern"
+            }
+          },
+          {
+            "id": "even",
+            "label": "Even numbers",
+            "kind": "multi",
+            "options": [
+              {
+                "value": "2",
+                "label": "Two"
+              },
+              {
+                "value": "3",
+                "label": "Three"
+              },
+              {
+                "value": "4",
+                "label": "Four"
+              }
+            ],
+            "score": {
+              "points": 3,
+              "correct": [
+                "2",
+                "4"
+              ]
+            }
+          },
+          {
+            "id": "sum",
+            "label": "1 + 1",
+            "kind": "number",
+            "score": {
+              "points": 1,
+              "correct": 2
+            }
+          },
+          {
+            "id": "sure",
+            "label": "Sure",
+            "kind": "boolean",
+            "score": {
+              "points": 1,
+              "correct": true
+            }
+          },
+          {
+            "id": "free",
+            "label": "Comment",
+            "kind": "longText"
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "min": 0,
+        "max": 2,
+        "text": "Try again"
+      },
+      {
+        "min": 3,
+        "max": 6,
+        "text": "Well done"
+      },
+      {
+        "min": 7,
+        "max": 7,
+        "text": "Perfect"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "all right",
+      "answers": {
+        "capital": " bern ",
+        "even": [
+          "4",
+          "2"
+        ],
+        "sum": 2,
+        "sure": true,
+        "free": "x"
+      },
+      "expected": {
+        "points": 7,
+        "maximum": 7,
+        "result": "Perfect"
+      },
+      "results": [
+        {
+          "questionId": "capital",
+          "correct": true
+        },
+        {
+          "questionId": "even",
+          "correct": true
+        },
+        {
+          "questionId": "sum",
+          "correct": true
+        },
+        {
+          "questionId": "sure",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "name": "partly",
+      "answers": {
+        "capital": "Zurich",
+        "even": [
+          "2",
+          "4"
+        ],
+        "sum": 2.0,
+        "sure": false
+      },
+      "expected": {
+        "points": 4,
+        "maximum": 7,
+        "result": "Well done"
+      },
+      "results": [
+        {
+          "questionId": "capital",
+          "correct": false
+        },
+        {
+          "questionId": "even",
+          "correct": true
+        },
+        {
+          "questionId": "sum",
+          "correct": true
+        },
+        {
+          "questionId": "sure",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "name": "unanswered",
+      "answers": {
+        "capital": null,
+        "even": [],
+        "sum": null,
+        "sure": null
+      },
+      "expected": {
+        "points": 0,
+        "maximum": 7,
+        "result": "Try again"
+      },
+      "results": [
+        {
+          "questionId": "capital",
+          "correct": false
+        },
+        {
+          "questionId": "even",
+          "correct": false
+        },
+        {
+          "questionId": "sum",
+          "correct": false
+        },
+        {
+          "questionId": "sure",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "name": "hidden questions contribute nothing",
+      "answers": {
+        "capital": "Bern"
+      },
+      "expected": {
+        "points": 2,
+        "maximum": 2,
+        "result": "Try again"
+      },
+      "results": [
+        {
+          "questionId": "capital",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "name": "a subset is not all",
+      "answers": {
+        "even": [
+          "2"
+        ]
+      },
+      "expected": {
+        "points": 0,
+        "maximum": 3,
+        "result": "Try again"
+      },
+      "results": [
+        {
+          "questionId": "even",
+          "correct": false
+        }
+      ]
+    }
+  ]
+}

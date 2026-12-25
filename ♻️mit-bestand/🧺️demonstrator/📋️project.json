@@ -254,8 +254,6 @@
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🗺️tiles/🟦️.ts",
-        "{workspaceRoot}/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🗺️tiles/🧬️schema/🔣️.json",
         "{projectRoot}/🔨️modules/🧪️e2e/🟦️.ts",
         "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts",
         "{workspaceRoot}/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/**/*.rs",
@@ -490,8 +488,6 @@
         {
           "env": "SEMIO_BUILD_BUDGET_MS"
         },
-        "{workspaceRoot}/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🗺️tiles/🟦️.ts",
-        "{workspaceRoot}/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🗺️tiles/🧬️schema/🔣️.json",
         "{projectRoot}/🔨️modules/🧪️e2e/🟦️.ts",
         "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts",
         "{workspaceRoot}/🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",

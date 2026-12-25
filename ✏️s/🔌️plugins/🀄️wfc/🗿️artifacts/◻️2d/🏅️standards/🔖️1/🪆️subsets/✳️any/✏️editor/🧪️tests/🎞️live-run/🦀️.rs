@@ -3,7 +3,7 @@
 
 use crate::editor::wfc2d::modes::edit::tools::fill::TOOL_ID;
 use crate::editor::wfc2d::modes::edit::windows::{graph, preview};
-use crate::editor::wfc2d::panels::artifact::{WFC_2D_BODY_ARTIFACT, WFC_2D_TREE_EDGES};
+use crate::editor::wfc2d::panels::artifact::{WFC_2D_BODY_ARTIFACT, WFC_2D_TREE_EDGES, WFC_2D_TREE_RULES};
 use crate::editor::wfc2d::panels::inspection::WFC_2D_BODY_INSPECTION;
 use crate::editor::wfc2d::transient::{assignment_index, Wfc2dTransient};
 use crate::editor::wfc2d::{create_wfc2d_editor, Wfc2dEditor, Wfc2dEditorCommand};
@@ -12,10 +12,13 @@ use crate::standards::v1::subsets::any::io::exchange::export_file;
 use semio_framework_tool_run::{TOOL_RUN_ABORT_ACTION_ID, TOOL_RUN_PAUSE_ACTION_ID, TOOL_RUN_RESUME_ACTION_ID, TOOL_RUN_START_ACTION_ID, TOOL_RUN_STEP_ACTION_ID};
 use semio_plugin::artifact_app_laws as laws;
 use semio_plugin::{DslValue, PluginApp as _, ViewModel};
+use std::io::Write as _;
 
 type App = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<Wfc2dEditor>>;
 
 const SLOTS: usize = 96;
+/// ⏱️ The units a real plugin-host turn runs.
+const HOST_TURN_UNITS: usize = 256;
 const COLUMNS: usize = 12;
 const WINDOW: &str = "preview-1";
 /// 🔢️ Every mounted app takes its own instance id: the run folds and solve scopes are process-wide and tests run side by side.
@@ -47,6 +50,9 @@ struct Mounted {
     view: ViewModel,
     meta: semio_plugin::ActionMeta,
     refusals: Vec<String>,
+    units: usize,
+    acted: usize,
+    camera_changed: bool,
 }
 
 impl Mounted {
@@ -63,11 +69,12 @@ impl Mounted {
         laws::dispatch_original_fixture_command(&mut *app, &import, &meta, policy, &mut laws::fixture_identity(), scope.cx()).await.expect("the board opens");
         laws::settle_registered_typed_operation(&mut *app, instance, policy, &mut laws::fixture_identity(), scope.cx()).await.expect("the board publishes");
         assert_eq!(app.snapshot().expect("document").slots.len(), SLOTS);
-        Self { scope, app, view, meta, refusals: Vec::new() }
+        Self { scope, app, view, meta, refusals: Vec::new(), units: 0, acted: 0, camera_changed: false }
     }
 
     /// 🖥️ One plugin-host turn, including the tool-run actions the run asks for.
     async fn turn(&mut self) {
+        self.units += 1;
         let (app, meta, cx) = (&mut self.app, &self.meta, self.scope.cx());
         laws::fixture_next_host_turn(cx).expect("fresh host turn");
         let stock = laws::OriginalFixtureCaller::event_stock();
@@ -188,6 +195,7 @@ impl Mounted {
     }
 
     async fn act(&mut self, action: &str, args: impl Into<Option<DslValue>>) -> Option<String> {
+        self.acted = self.units;
         let close = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close;
         let result = laws::dispatch_fixture_action(&mut *self.app, action, args.into(), &self.meta, &mut laws::fixture_identity(), self.scope.cx(), close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
         result.output.get("toolRun").and_then(DslValue::as_str).map(str::to_string)
@@ -204,7 +212,9 @@ impl Mounted {
     async fn select(&mut self, slots: &[String]) {
         let targets = serde_json::Value::Array(slots.iter().map(|id| serde_json::json!({ "granularity": "node", "id": format!("slot:{id}") })).collect()).to_string();
         self.act(semio_plugin::INTERACTION_SELECT_ACTION_ID, semio_framework::dsl_value!({ "domainId": "slot", "targets": targets, "merge": "replace", "method": "pick" })).await;
-        self.turns(8).await;
+        let mut wanted: Vec<String> = slots.iter().map(|id| format!("slot:{id}")).collect();
+        wanted.sort();
+        self.arrives("a selection", &wanted).await;
     }
 
     /// 🕸️ Every later command is dispatched from the graph window of a view that shows both windows.
@@ -380,6 +390,33 @@ async fn keeping_after_a_cancel_pins_nothing() {
     assert!(refusals.iter().all(|refusal| refusal.contains("wfc2d.keep.nothing-shown")), "{refusals:?}");
     assert!(app.pinned().is_empty());
     assert_eq!(app.app.stores.store.content_revision_now(), revision);
+    app.close();
+}
+
+/// 📌️ The inspector offers Keep only while a result is shown that is not yet pinned.
+#[semio_framework_async_macros::async_test]
+async fn keep_is_offered_only_for_a_shown_result() {
+    let mut app = Mounted::open().await;
+    assert!(!app.body(WFC_2D_BODY_INSPECTION).await.contains("keep-preview"), "nothing is solved");
+    app.select(&["s001".into()]).await;
+    assert!(!app.body(WFC_2D_BODY_INSPECTION).await.contains("keep-preview"), "the selected slot shows nothing");
+    app.start().await;
+    app.finish().await;
+    assert!(app.body(WFC_2D_BODY_INSPECTION).await.contains("keep-preview"), "the selected slot shows a tile");
+    app.turns(16).await;
+    app.close();
+}
+
+/// 🏷️ The tree names a rule's tiles by their labels.
+#[semio_framework_async_macros::async_test]
+async fn the_tree_names_a_rule_by_its_tile_labels() {
+    let mut app = Mounted::open().await;
+    app.view.tree_windows = vec![semio_framework::TreeWindowRequest { body_key: WFC_2D_BODY_ARTIFACT.into(), node_key: WFC_2D_TREE_RULES.into(), open: Some(true), offset: 0, rows: 8 }];
+    app.command("change-tile-label", semio_framework::dsl_value!({ "tileId": "a", "label": "Moss" })).await;
+    app.turns(16).await;
+    let tree = app.body(WFC_2D_BODY_ARTIFACT).await;
+    assert!(tree.contains("Moss → Moss"), "the rule a-a is not named by its label: {tree}");
+    assert!(!tree.contains("\" · "), "a rule without a relation starts its description with a separator: {tree}");
     app.close();
 }
 
@@ -592,7 +629,6 @@ impl Mounted {
 
     async fn pick(&mut self, targets: &str) {
         self.act(semio_plugin::INTERACTION_SELECT_ACTION_ID, semio_framework::dsl_value!({ "domainId": "slot", "targets": targets.to_string(), "merge": "replace", "method": "pick" })).await;
-        self.turns(8).await;
     }
 
     /// 🕸️ What the canvas publishes for a click on records of its scene: each id behind the prefix the scene's own domain names.
@@ -607,7 +643,6 @@ impl Mounted {
         let fit = preview::preview_fit(&board());
         let (x, y) = (fit.x(x), fit.y(y));
         self.act("canvasPointerUp", semio_framework::dsl_value!({ "worldX": x, "worldY": y, "shift": additive })).await;
-        self.turns(8).await;
     }
 
     /// 🔲️ A left drag on the preview between two board points, as the canvas reports its release at `zoom`: the drag's end, and the surface path it traced.
@@ -616,7 +651,20 @@ impl Mounted {
         let (from, to) = ((fit.x(from.0), fit.y(from.1)), (fit.x(to.0), fit.y(to.1)));
         let (end_x, end_y) = (to.0 * zoom, to.1 * zoom);
         self.act("canvasPointerUp", semio_framework::dsl_value!({ "x": end_x, "y": end_y, "worldX": to.0, "worldY": to.1, "path": [[from.0 * zoom, from.1 * zoom], [end_x, end_y]], "shift": shift, "ctrl": ctrl })).await;
-        self.turns(8).await;
+    }
+
+    /// 🔭️ Runs host turns until the preview is drawn at `zoom`, as a user sees it before the next gesture.
+    async fn preview_zooms_to(&mut self, zoom: f64) {
+        for _ in 0..laws::OriginalFixtureCaller::maximum_turns() {
+            let body = self.body(preview::WFC_2D_PREVIEW_BODY).await;
+            if laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&body).expect("canvas scene").zoom == zoom {
+                let _ = writeln!(std::io::stderr(), "wfc2d units: the camera was drawn after {}", self.units - self.acted);
+                self.camera_changed = true;
+                return;
+            }
+            self.turn().await;
+        }
+        panic!("the preview never drew at zoom {zoom}: {:?}", self.refusals);
     }
 
     async fn click_tree(&mut self, target: &str) {
@@ -634,10 +682,29 @@ impl Mounted {
         self.pick(&targets).await;
     }
 
+    /// ⏳️ Runs host turns until the shared selection is `wanted`, reports the units since the last gesture and holds them to one real host turn.
+    async fn arrives(&mut self, source: &str, wanted: &[String]) {
+        let camera = if self.camera_changed { "after a camera change" } else { "without a camera change" };
+        for _ in 0..laws::OriginalFixtureCaller::maximum_turns() {
+            let mut selected = self.app.interaction_state().await.selection.get("slot").map(|selection| selection.ids.clone()).unwrap_or_default();
+            selected.sort();
+            if selected == wanted {
+                let units = self.units - self.acted;
+                let _ = writeln!(std::io::stderr(), "wfc2d units: {source} arrived after {units}, {camera}");
+                assert!(units <= HOST_TURN_UNITS, "{source}: the selection took {units} units, more than one host turn, {camera}");
+                self.turns(8).await;
+                return;
+            }
+            self.turn().await;
+        }
+        panic!("{source}: the selection never arrived {camera}, {} units after the gesture; refusals: {:?}", self.units - self.acted, self.refusals);
+    }
+
     /// 🔗️ The graph, the preview, the tree and the inspector all show exactly `slots` and `edges`.
     async fn all_show(&mut self, source: &str, slots: &[&str], edges: &[&str], heading: &str) {
         let mut wanted: Vec<String> = slots.iter().map(|id| format!("slot:{id}")).chain(edges.iter().map(|id| format!("edge:{id}"))).collect();
         wanted.sort();
+        self.arrives(source, &wanted).await;
         let mut selected = self.app.interaction_state().await.selection.get("slot").map(|selection| selection.ids.clone()).unwrap_or_default();
         selected.sort();
         assert_eq!(selected, wanted, "{source}: the shared selection");
@@ -693,7 +760,9 @@ async fn a_pick_anywhere_is_shown_by_the_graph_the_preview_the_tree_and_the_insp
 async fn select_all_holds_every_slot_of_the_board() {
     let mut app = Mounted::open().await;
     app.act("selectAll", None).await;
-    app.turns(8).await;
+    let mut every: Vec<String> = board().slots.iter().map(|slot| format!("slot:{}", slot.id)).collect();
+    every.sort();
+    app.arrives("Select All", &every).await;
     assert_eq!(app.graph_scene().await.selection.len(), SLOTS);
     let inspector = app.body(WFC_2D_BODY_INSPECTION).await;
     assert!(inspector.contains(&format!("{SLOTS} slots")), "{inspector}");
@@ -730,9 +799,39 @@ async fn a_rectangle_on_the_preview_selects_exactly_the_slots_it_covers() {
     app.all_show("a Ctrl rectangle", &["s002", "s003", "s004"], &[], "3 slots").await;
 
     app.act("setCamera", semio_framework::dsl_value!({ "surfaceId": "wfc.wfc2d.preview", "camera": { "x": 0.0, "y": 0.0, "zoom": 2.5 } })).await;
-    app.turns(8).await;
+    app.preview_zooms_to(2.5).await;
     app.drag_preview(centre(5), centre(7), 2.5, false, false).await;
     app.all_show("a rectangle on the zoomed preview", &["s005", "s006", "s007"], &[], "3 slots").await;
+    assert_eq!(app.refusals, Vec::<String>::new(), "the release on the zoomed preview is taken");
+    let (x, y) = centre(4);
+    app.click_preview(x, y, false).await;
+    app.all_show("a plain click on the zoomed preview", &["s004"], &[], "Slot s004").await;
+    assert_eq!(app.refusals, Vec::<String>::new(), "the click on the zoomed preview is taken");
+    app.turns(16).await;
+    app.close();
+}
+
+/// ⎋️ Escape, pressed in either window, clears the selection in the graph, the preview, the tree and the inspector.
+#[semio_framework_async_macros::async_test]
+async fn escape_in_either_window_clears_the_selection_everywhere() {
+    let definition = create_wfc2d_editor();
+    for window in [graph::WFC_GRAPH_WINDOW, preview::WFC_2D_PREVIEW_WINDOW] {
+        assert!(definition.window_kinds.iter().any(|kind| kind.id == window && !kind.interactions.is_empty()), "{window} declares no interaction domain");
+    }
+    let mut app = Mounted::open().await;
+    let in_preview = app.meta.view_state.clone();
+    for source in ["graph", "preview"] {
+        match source {
+            "graph" => app.focus_graph(),
+            _ => app.meta.view_state = in_preview.clone(),
+        }
+        app.select(&["s001".into(), "s002".into()]).await;
+        app.all_show(source, &["s001", "s002"], &[], "2 slots").await;
+        app.act(semio_framework::CLEAR_SELECTION_ACTION_ID, None).await;
+        app.all_show(source, &[], &[], "").await;
+        let inspector = app.body(WFC_2D_BODY_INSPECTION).await;
+        assert!(!inspector.contains("2 slots") && !inspector.contains("Slot s00"), "{source}: the inspector still shows the selection: {inspector}");
+    }
     app.turns(16).await;
     app.close();
 }

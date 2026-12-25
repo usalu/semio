@@ -94,11 +94,11 @@ pub enum TrinityRewritingCommand {
     #[dsl(key = "add-working-node")]
     AddWorkingNode { kind: Option<String>, name: Option<String>, x: f64, y: f64 },
     #[dsl(key = "add-rule-node")]
-    AddRuleNode { kind: String },
+    AddRuleNode { kind: String, side: String },
     #[dsl(key = "add-connected-node")]
-    AddConnected { kind: String, ids: Vec<String> },
+    AddConnected { kind: String, side: String, ids: Vec<String> },
     #[dsl(key = "connect-selected")]
-    ConnectSelected { ids: Vec<String> },
+    ConnectSelected { side: String, ids: Vec<String> },
     #[dsl(key = "set-role")]
     SetRole { role: String, ids: Vec<String> },
     #[dsl(key = "delete-rule-elements")]
@@ -106,7 +106,7 @@ pub enum TrinityRewritingCommand {
     #[dsl(key = "rename-variable")]
     RenameVariable { var: String, name: String },
     #[dsl(key = "change-kind")]
-    ChangeKind { kind: String, ids: Vec<String> },
+    ChangeKind { kind: String, ids: Vec<String>, after: bool },
     #[dsl(key = "toggle-directed")]
     ToggleDirected { var: String },
     #[dsl(key = "toggle-ensure")]
@@ -115,12 +115,24 @@ pub enum TrinityRewritingCommand {
     AddPort { var: String, name: String, direction: String },
     #[dsl(key = "remove-port")]
     RemovePort { var: String, port: String },
+    #[dsl(key = "set-port")]
+    SetPort { var: String, port: String, field: String, value: String },
     #[dsl(key = "set-assignment")]
     SetAssignment { var: String, value: String },
     #[dsl(key = "remove-assignment")]
     RemoveAssignment { var: String, property: String },
+    #[dsl(key = "edit-expression")]
+    EditExpression { var: String, property: String, group: Option<String> },
+    #[dsl(key = "text-edit")]
+    TextEdit { text: String },
+    #[dsl(key = "text-select")]
+    TextSelect { start: u32, end: u32 },
+    #[dsl(key = "commit-expression")]
+    CommitExpression,
+    #[dsl(key = "revert-expression")]
+    RevertExpression,
     #[dsl(key = "set-condition")]
-    SetCondition { value: String },
+    SetCondition { group: Option<String>, value: String },
     #[dsl(key = "set-strategy")]
     SetStrategy { field: String, value: String },
     #[dsl(key = "set-parameter")]
@@ -172,8 +184,14 @@ impl TrinityRewritingCommand {
             Self::ToggleEnsure { .. } => "toggleEnsure",
             Self::AddPort { .. } => "addPort",
             Self::RemovePort { .. } => "removePort",
+            Self::SetPort { .. } => "setPort",
             Self::SetAssignment { .. } => "setAssignment",
             Self::RemoveAssignment { .. } => "removeAssignment",
+            Self::EditExpression { .. } => "editExpression",
+            Self::TextEdit { .. } => "textEdit",
+            Self::TextSelect { .. } => "textSelect",
+            Self::CommitExpression => "submit",
+            Self::RevertExpression => "revertExpression",
             Self::SetCondition { .. } => "setCondition",
             Self::SetStrategy { .. } => "setStrategy",
             Self::SetParameter { .. } => "setParameter",
@@ -215,7 +233,7 @@ impl protocol::OpText for TrinityRewritingCommand {
 
 /// 🎯️ Handcrafted OpBinary (P6).
 impl protocol::OpBinary for TrinityRewritingCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &["nodeGraphEdit", "nodeGraphViewport", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setAssignment", "removeAssignment", "setCondition", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph"];
+    const TOOL_JOB_IDS: &'static [&'static str] = &["nodeGraphEdit", "nodeGraphViewport", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph"];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         const OP_BINARY_FORMAT: u8 = 1;
@@ -258,6 +276,8 @@ pub mod args_bridge;
 //#endregion 🔖️ActionBridge
 
 //#region 🧵️RetainedDocumentCommands
+#[path = "🪆️child-edit/🦀️.rs"]
+pub mod child_edit;
 #[path = "🧵️retained-document-commands/🦀️.rs"]
 pub mod retained_document_commands;
 use retained_document_commands::*;

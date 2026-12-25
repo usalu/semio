@@ -6,7 +6,9 @@ use semio_s_artifact_lowpoly_lowpoly_view::{active_object, utility_params_value,
 use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_action, ui_label, ui_value_map, ui_value_text};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LOWPOLY_DOCUMENT_SCHEMA};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
-use semio_framework_3d::mesh::operations::{self, MeshStatistics, Placement};
+use semio_framework_3d::mesh::operations::{self, MeshStatistics, Placement, PrimitiveKind};
+use semio_framework_3d::mesh::HalfedgeMesh;
+use semio_s_artifact_lowpoly_lowpoly_kit::primitive;
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
 use semio_plugin::{Buildable, HasBase, HasChildren};
 use semio_plugin::tree_item_desc;
@@ -59,14 +61,22 @@ fn inspector_utility_param_field(id: &str, label: semio_ui_locale::LabelText, ke
     let (action, args) = lowpoly_action("setUtilityParam", Some(ui_value_map([("key", ui_value_text(key)?)])?))?;
     let mut number_input = ui::input(InputKind::Number)
         .value(UiText::try_from_string(current).map_err(|_| inspector_error("param-value"))?)
+        .commit(blur_commit()?)
         .try_id(format!("{ROOT}.{id}.input"))
-        .map_err(|_| inspector_error("param-input-id"))?;
+        .map_err(|_| inspector_error("param-input-id"))?
+        .try_label(label.as_str())
+        .map_err(|_| inspector_error("param-input-label"))?;
     number_input = match args {
-        Some(args) => number_input.try_on_with(Trigger::Change, action, args),
-        None => number_input.try_on(Trigger::Change, action),
+        Some(args) => number_input.try_on_with(Trigger::Commit, action, args),
+        None => number_input.try_on(Trigger::Commit, action),
     }
     .map_err(|_| inspector_error("param-binding"))?;
     control_row(&format!("{ROOT}.{id}"), label, number_input.try_build().map_err(|_| inspector_error("param-input-build"))?)
+}
+
+/// ⏎️ A typed value applies on Enter or when the field loses focus, never per keystroke.
+fn blur_commit() -> semio_plugin::UiAssemblyResult<UiText> {
+    UiText::try_from_str("blur").ok_or_else(|| inspector_error("commit"))
 }
 
 /// 🔢️ A number field bound to `action` with fixed arguments; the host adds the entered `value`.
@@ -78,11 +88,14 @@ fn number_field(id: &str, label: &str, value: String, action: &str, args: &[(&'s
     let (action, args) = lowpoly_action(action, Some(ui_value_map(entries)?))?;
     let mut input = ui::input(InputKind::Number)
         .value(UiText::try_from_string(value).map_err(|_| inspector_error("number-value"))?)
+        .commit(blur_commit()?)
         .try_id(format!("{ROOT}.{id}.input"))
-        .map_err(|_| inspector_error("number-input-id"))?;
+        .map_err(|_| inspector_error("number-input-id"))?
+        .try_label(label)
+        .map_err(|_| inspector_error("number-input-label"))?;
     input = match args {
-        Some(args) => input.try_on_with(Trigger::Change, action, args),
-        None => input.try_on(Trigger::Change, action),
+        Some(args) => input.try_on_with(Trigger::Commit, action, args),
+        None => input.try_on(Trigger::Commit, action),
     }
     .map_err(|_| inspector_error("number-binding"))?;
     ui::tree_item(ui_label(label)?)
@@ -105,6 +118,11 @@ fn rounded(value: f64) -> String {
     if text == "-0" { "0".to_string() } else { text.to_string() }
 }
 
+/// 📏️ A measurement as read, with the decimal mark of the language.
+fn measurement(value: f64, labels: &LowpolyLabels) -> String {
+    rounded(value).replace('.', labels.decimal_mark.as_str())
+}
+
 /// 📐️ Position, rotation, scale and dimensions of the object, one row per axis.
 fn transform_fields(object: &LowpolyObject, measured: &MeshStatistics, labels: &LowpolyLabels) -> Vec<(&'static str, &'static str, semio_ui_locale::LabelText, f64)> {
     let dimensions: [f64; 3] = std::array::from_fn(|axis| f64::from(measured.max[axis] - measured.min[axis]) * f64::from(object.transform.scale[axis].abs()));
@@ -114,33 +132,32 @@ fn transform_fields(object: &LowpolyObject, measured: &MeshStatistics, labels: &
         .collect()
 }
 
-/// 🧊️ The editable parameters of the primitive added last, when it is this object.
-fn primitive_fields(params: &serde_json::Value, object_id: &str, labels: &LowpolyLabels) -> Vec<(&'static str, semio_ui_locale::LabelText, f64)> {
-    let Some(held) = params.get("lastPrimitive").filter(|held| held.get("objectId").and_then(serde_json::Value::as_str) == Some(object_id)) else { return Vec::new() };
-    let kind = held.get("kind").and_then(serde_json::Value::as_str).unwrap_or_default();
-    let used: &[&str] = match kind {
-        "box" => &["width", "height", "depth", "segments"],
-        "plane" => &["width", "depth", "segments"],
-        "wedge" => &["width", "height", "depth"],
-        "stairs" => &["width", "height", "depth", "segments"],
-        "cylinder" | "cone" | "pyramid" => &["radius", "height", "segments"],
-        "tube" => &["radius", "innerRadius", "height", "segments"],
-        "torus" => &["radius", "innerRadius", "segments", "rings"],
-        "sphere" => &["radius", "segments", "rings"],
-        _ => &["radius", "segments"],
+/// 🧊️ The editable parameters of this object, while its mesh is still the primitive they build.
+fn primitive_fields(mesh: &HalfedgeMesh, labels: &LowpolyLabels) -> Vec<(&'static str, semio_ui_locale::LabelText, f64)> {
+    let Some(held) = primitive::recognised(mesh) else { return Vec::new() };
+    let used: &[&str] = match held.kind {
+        PrimitiveKind::Box => &["width", "height", "depth", "segments"],
+        PrimitiveKind::Plane => &["width", "depth", "segments"],
+        PrimitiveKind::Wedge => &["width", "height", "depth"],
+        PrimitiveKind::Stairs => &["width", "height", "depth", "segments"],
+        PrimitiveKind::Cylinder | PrimitiveKind::Cone | PrimitiveKind::Pyramid => &["radius", "height", "segments"],
+        PrimitiveKind::Tube => &["radius", "innerRadius", "height", "segments"],
+        PrimitiveKind::Torus => &["radius", "innerRadius", "segments", "rings"],
+        PrimitiveKind::Sphere => &["radius", "segments", "rings"],
+        PrimitiveKind::IcoSphere => &["radius", "segments"],
     };
     used.iter()
-        .filter_map(|&key| {
-            let label = match key {
-                "width" => labels.width,
-                "height" => labels.height,
-                "depth" => labels.depth,
-                "radius" => labels.radius,
-                "innerRadius" => labels.inner_radius,
-                "segments" => labels.segments,
-                _ => labels.rings,
+        .map(|&key| {
+            let (label, value) = match key {
+                "width" => (labels.width, f64::from(held.width)),
+                "height" => (labels.height, f64::from(held.height)),
+                "depth" => (labels.depth, f64::from(held.depth)),
+                "radius" => (labels.radius, f64::from(held.radius)),
+                "innerRadius" => (labels.inner_radius, f64::from(held.inner_radius)),
+                "segments" => (labels.segments, f64::from(held.segments)),
+                _ => (labels.rings, f64::from(held.rings)),
             };
-            Some((key, label, held.get(key)?.as_f64()?))
+            (key, label, value)
         })
         .collect()
 }
@@ -159,11 +176,14 @@ pub fn render(view: LowpolyView<'_>, _active_utility: &str, labels: &LowpolyLabe
     let (name_action, name_args) = lowpoly_action("patchObject", Some(ui_value_map([("objectId", ui_value_text(&object.id)?), ("field", ui_value_text("name")?)])?))?;
     let mut name_input = ui::input(InputKind::Text)
         .value(UiText::try_from_string(object.name.clone()).map_err(|_| inspector_error("name-value"))?)
+        .commit(blur_commit()?)
         .try_id(format!("{ROOT}.object.name.input"))
-        .map_err(|_| inspector_error("name-input-id"))?;
+        .map_err(|_| inspector_error("name-input-id"))?
+        .try_label(labels.name.as_str())
+        .map_err(|_| inspector_error("name-input-label"))?;
     name_input = match name_args {
-        Some(args) => name_input.try_on_with(Trigger::Change, name_action, args),
-        None => name_input.try_on(Trigger::Change, name_action),
+        Some(args) => name_input.try_on_with(Trigger::Commit, name_action, args),
+        None => name_input.try_on(Trigger::Commit, name_action),
     }
     .map_err(|_| inspector_error("name-binding"))?;
     let name_row = control_row(&format!("{ROOT}.object.name"), labels.name, name_input.try_build().map_err(|_| inspector_error("name-input-build"))?);
@@ -172,7 +192,9 @@ pub fn render(view: LowpolyView<'_>, _active_utility: &str, labels: &LowpolyLabe
     let mut smooth_toggle = ui::toggle(object.smooth_shading)
         .icon(UiText::try_from_str("sun").ok_or_else(|| inspector_error("smooth-icon"))?)
         .try_id(format!("{ROOT}.object.smooth.toggle"))
-        .map_err(|_| inspector_error("smooth-input-id"))?;
+        .map_err(|_| inspector_error("smooth-input-id"))?
+        .try_label(labels.smooth_shading.as_str())
+        .map_err(|_| inspector_error("smooth-input-label"))?;
     smooth_toggle = match smooth_args {
         Some(args) => smooth_toggle.try_on_with(Trigger::Change, smooth_action, args),
         None => smooth_toggle.try_on(Trigger::Change, smooth_action),
@@ -185,17 +207,17 @@ pub fn render(view: LowpolyView<'_>, _active_utility: &str, labels: &LowpolyLabe
     let measured = operations::statistics(&mesh.halfedge, &Placement::default());
     let placed = operations::statistics(&mesh.halfedge, &Placement { position: object.transform.position, rotation: object.transform.rotation, scale: object.transform.scale });
     let transform = transform_fields(object, &measured, labels);
-    let primitive = primitive_fields(&params, &object.id, labels);
+    let primitive = primitive_fields(&mesh.halfedge, labels);
     let facts: [(&'static str, semio_ui_locale::LabelText, String); 7] = [
         ("vertices", labels.vertices, placed.vertices.to_string()),
         ("edges", labels.edges, placed.edges.to_string()),
         ("faces", labels.faces, placed.faces.to_string()),
         ("triangles", labels.triangles, placed.triangles.to_string()),
-        ("area", labels.surface_area, rounded(placed.area)),
-        ("volume", labels.enclosed_volume, placed.volume.map_or_else(|| labels.open_surface.as_str().to_string(), rounded)),
-        ("bounds", labels.bounds, format!("{} × {} × {}", rounded(f64::from(placed.max[0] - placed.min[0])), rounded(f64::from(placed.max[1] - placed.min[1])), rounded(f64::from(placed.max[2] - placed.min[2])))),
+        ("area", labels.surface_area, measurement(placed.area, labels)),
+        ("volume", labels.enclosed_volume, placed.volume.map_or_else(|| labels.open_surface.as_str().to_string(), |volume| measurement(volume, labels))),
+        ("bounds", labels.bounds, (0..3).map(|axis| measurement(f64::from(placed.max[axis] - placed.min[axis]), labels)).collect::<Vec<_>>().join(" × ")),
     ];
-    let utility_params: [(&str, semio_ui_locale::LabelText, &str); 11] = [
+    let utility_params: [(&str, semio_ui_locale::LabelText, &str); 12] = [
         ("extrude", labels.extrude_distance, "extrudeDistance"),
         ("inset", labels.inset_amount, "insetAmount"),
         ("bevel", labels.bevel_amount, "bevelAmount"),
@@ -204,6 +226,7 @@ pub fn render(view: LowpolyView<'_>, _active_utility: &str, labels: &LowpolyLabe
         ("decimate", labels.decimate_ratio, "decimateRatio"),
         ("snap", labels.snap_grid, "snapGrid"),
         ("mirror", labels.mirror_axis, "mirrorAxis"),
+        ("mirror-offset", labels.mirror_offset, "mirrorOffset"),
         ("brush-size", labels.brush_size, "brushSize"),
         ("brush-opacity", labels.brush_opacity, "brushOpacity"),
         ("brush-hardness", labels.brush_hardness, "brushHardness"),
@@ -214,7 +237,7 @@ pub fn render(view: LowpolyView<'_>, _active_utility: &str, labels: &LowpolyLabe
             number_field(&format!("transform.{field}.{axis}"), &format!("{} {}", label.as_str(), axis.to_uppercase()), rounded(*value), "setObjectTransform", &[("objectId", &object.id), ("field", *field), ("axis", *axis)])
         })?
         .window_section(windows, &format!("{ROOT}.primitive"), Some(ui_label(labels.primitive_parameters.as_str())?), true, &primitive, |(key, label, value)| {
-            number_field(&format!("primitive.{key}"), label.as_str(), rounded(*value), "updatePrimitive", &[("field", *key)])
+            number_field(&format!("primitive.{key}"), label.as_str(), rounded(*value), "updatePrimitive", &[("field", *key), ("objectId", &object.id)])
         })?
         .window_section(windows, &format!("{ROOT}.statistics"), Some(ui_label(labels.statistics.as_str())?), true, &facts, fact_row)?
         .window_section(windows, &format!("{ROOT}.utility-params"), Some(ui_label(labels.utility_params.as_str())?), true, &utility_params, |(id, label, key)| {

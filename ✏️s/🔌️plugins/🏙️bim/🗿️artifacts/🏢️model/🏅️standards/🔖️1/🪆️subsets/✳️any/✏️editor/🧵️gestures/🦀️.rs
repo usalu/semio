@@ -697,6 +697,16 @@ pub fn pointer_of(ctx: &BimDispatchCtx, surface: &Surface, reach: f64, raw: &Raw
     };
     Pointer { at, modifiers: raw.modifiers, tolerance }
 }
+
+/// 🧭️ `raw` with the world ground point of a 3D window in the plan coordinates of the building it draws on; every other surface keeps it.
+pub fn grounded(snapshot: &ModelSnapshot, surface: &Surface, raw: &Raw) -> Raw {
+    let Surface::World { storey } = surface else { return *raw };
+    let ground = raw.ground.map(|[x, y]| {
+        let [x, y, _] = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::to_plan(snapshot, storey, None, [x, y, 0.0]);
+        [x, y]
+    });
+    Raw { ground, ..*raw }
+}
 //#endregion 🔖️Surface
 
 //#region 🔖️Run
@@ -746,7 +756,7 @@ pub fn run(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, even
         return Err(fault(RETAINED_ROUTE, "gesture commands are reachable only through their retained route"));
     }
     let Some((surface, reach)) = surface_of(ctx, doc.snapshot) else { return Ok(Emit::default()) };
-    let pointer = pointer_of(ctx, &surface, reach, raw);
+    let pointer = pointer_of(ctx, &surface, reach, &grounded(doc.snapshot, &surface, raw));
     settle(ctx, doc, surface, Feed::Event(event(&pointer)))
 }
 
@@ -759,7 +769,7 @@ pub fn run_context(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapsho
     if ctx.window_transient.preview.running {
         return Ok(Emit::default());
     }
-    let pointer = pointer_of(ctx, &surface, reach, raw);
+    let pointer = pointer_of(ctx, &surface, reach, &grounded(doc.snapshot, &surface, raw));
     settle(ctx, doc, surface, Feed::Context(pointer))
 }
 
@@ -772,6 +782,7 @@ pub fn run_trail(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>
         return Err(fault(RETAINED_ROUTE, "gesture commands are reachable only through their retained route"));
     }
     let Some((surface, reach)) = surface_of(ctx, doc.snapshot) else { return Ok(Emit::default()) };
+    let raw = &grounded(doc.snapshot, &surface, raw);
     let earlier = &trail[trail.len().saturating_sub(TRAIL_MAXIMUM)..];
     let mut events: Vec<ToolEvent> = earlier.iter().filter(|sample| **sample != [raw.x, raw.y]).map(|[x, y]| ToolEvent::Move(pointer_of(ctx, &surface, reach, &Raw { x: *x, y: *y, ..*raw }))).collect();
     events.push(ToolEvent::Move(pointer_of(ctx, &surface, reach, raw)));
@@ -981,7 +992,7 @@ pub fn demand_of(surface: &Surface, utility: &str, selected: &[String], snapshot
 }
 
 /// 🎥️ The camera of the addressed 3D window when the one selected element is a column, whose base and top are dragged by the height the camera sees; none for every other gesture.
-fn eye_of(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot, inference: &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference, selected: &[String]) -> Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye> {
+pub fn eye_of(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot, inference: &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference, selected: &[String]) -> Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye> {
     use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world;
     if ctx.window_kind != world::WINDOW_KIND_ID || !matches!(selected, [only] if snapshot.columns.get(only).is_some()) {
         return None;
@@ -989,11 +1000,13 @@ fn eye_of(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot, inference: &semio_s_ar
     let config = &ctx.world;
     let camera = if config.framed { config.camera } else { world::framing_camera(&world::visible_solids(snapshot, inference, config)) };
     let storey = world::world_storey(snapshot, &config.isolated_storey);
+    let level = inference.storey_levels.get(&storey);
+    let (position, target) = (world::to_plan(snapshot, &storey, level, camera.position), world::to_plan(snapshot, &storey, level, camera.target));
     let parallel = matches!(config.projection.kind.as_str(), "orthographic" | "axonometric");
     Some(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye {
-        position: camera.position,
-        direction: parallel.then(|| std::array::from_fn(|axis| camera.target[axis] - camera.position[axis])),
-        floor: inference.storey_levels.get(&storey).map_or(0.0, |level| level.elevation),
+        position,
+        direction: parallel.then(|| std::array::from_fn(|axis| target[axis] - position[axis])),
+        floor: level.map_or(0.0, |level| level.elevation),
     })
 }
 

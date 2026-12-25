@@ -1,0 +1,27 @@
+{
+  "schema": "semio.framework.tool-run.trace-visibility-law.v1",
+  "cases": [
+    { "state": "starting", "mutating": true, "published": false, "shown": true },
+    { "state": "starting", "mutating": false, "published": false, "shown": true },
+    { "state": "running", "mutating": true, "published": false, "shown": true },
+    { "state": "running", "mutating": false, "published": false, "shown": true },
+    { "state": "paused", "mutating": true, "published": false, "shown": true },
+    { "state": "paused", "mutating": false, "published": false, "shown": true },
+    { "state": "complete", "mutating": true, "published": false, "shown": true },
+    { "state": "complete", "mutating": false, "published": false, "shown": true },
+    { "state": "finalizing", "mutating": true, "published": false, "shown": true },
+    { "state": "finalizing", "mutating": true, "published": true, "shown": false },
+    { "state": "finalizing", "mutating": false, "published": false, "shown": true },
+    { "state": "finalizing", "mutating": false, "published": true, "shown": true },
+    { "state": "finalized", "mutating": true, "published": false, "shown": false },
+    { "state": "finalized", "mutating": true, "published": true, "shown": false },
+    { "state": "finalized", "mutating": false, "published": false, "shown": true },
+    { "state": "finalized", "mutating": false, "published": true, "shown": true },
+    { "state": "aborting", "mutating": true, "published": false, "shown": true },
+    { "state": "aborting", "mutating": false, "published": false, "shown": true },
+    { "state": "aborted", "mutating": true, "published": false, "shown": true },
+    { "state": "aborted", "mutating": false, "published": false, "shown": true },
+    { "state": "faulted", "mutating": true, "published": false, "shown": true },
+    { "state": "faulted", "mutating": false, "published": false, "shown": true }
+  ]
+}

@@ -126,7 +126,7 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
     }
     let field = payload.field.as_str();
     let rect_only = matches!(field, "fill" | "stroke" | "fillEnabled" | "strokeEnabled" | "fillAlpha" | "strokeAlpha");
-    let text_only = matches!(field, "columns" | "wrapMode" | "storyId" | "threadNext" | "storyContent" | "addStyleRun" | "clearStyleRuns" | "insetX" | "insetY" | "insetWidth" | "insetHeight") || run_field(field).is_some();
+    let text_only = matches!(field, "columns" | "wrapMode" | "storyId" | "threadNext" | "storyContent" | "addStyleRun" | "clearStyleRuns" | "insetX" | "insetY" | "insetWidth" | "insetHeight" | "verticalAlign") || run_field(field).is_some();
     let linked_only = matches!(field, "linkPath" | "linkWidth" | "linkHeight" | "dpi" | "colorProfile");
     if (rect_only && !matches!(frame, Frame::Rect { .. })) || (text_only && !matches!(frame, Frame::Text { .. })) || (linked_only && frame.link_id().is_none()) {
         return Err(FRAME_KIND_MISMATCH.fault());
@@ -275,12 +275,13 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             Some(id) if document.links.iter().any(|link| link.id == id) => Ok(Emit::mutations(vec![LayoutMutation::ChangeLinkPath(ChangeLinkPath { id: id.to_string(), new_path: payload.value.clone() })])),
             _ => Ok(Emit::default()),
         },
-        "insetX" | "insetY" | "insetWidth" | "insetHeight" | "storyId" | "threadNext" => {
-            let Frame::Text { story_id, thread_next, inset, .. } = frame else {
+        "insetX" | "insetY" | "insetWidth" | "insetHeight" | "storyId" | "threadNext" | "verticalAlign" => {
+            let Frame::Text { story_id, thread_next, inset, vertical_align, .. } = frame else {
                 return Ok(Emit::default());
             };
-            let mut next = UpdateTextFrame { page_id, frame_id, story_id: story_id.clone(), thread_next: thread_next.clone(), inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height };
+            let mut next = UpdateTextFrame { page_id, frame_id, story_id: story_id.clone(), thread_next: thread_next.clone(), inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height, vertical_align: vertical_align.clone() };
             match payload.field.as_str() {
+                "verticalAlign" => next.vertical_align = (payload.value != "top").then(|| payload.value.clone()),
                 "insetX" => next.inset_x = number(&payload.value)?,
                 "insetY" => next.inset_y = number(&payload.value)?,
                 "insetWidth" => next.inset_width = at_least(&payload.value, 0.0)?,

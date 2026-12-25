@@ -1,0 +1,46 @@
+{
+  "CreatePart": {
+    "part": {
+      "id": "washer",
+      "outline": {
+        "start": [
+          0.0,
+          0.0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                1.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                0.0,
+                1.0
+              ]
+            }
+          }
+        ]
+      },
+      "holes": [],
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "orientation": "Fixed",
+      "mirrorable": false,
+      "allowedStockIds": []
+    }
+  }
+}

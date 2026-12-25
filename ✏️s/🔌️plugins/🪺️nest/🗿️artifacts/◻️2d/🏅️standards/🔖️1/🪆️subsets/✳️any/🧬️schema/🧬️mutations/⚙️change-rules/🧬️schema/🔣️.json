@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/change-rules/schema.json",
+  "title": "ChangeRules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rules"
+  ],
+  "properties": {
+    "rules": {
+      "$ref": "#/definitions/Rules",
+      "x-semio-ui": {
+        "widget": "record",
+        "role": "value",
+        "label": {
+          "en": "Rules",
+          "de": "Regeln"
+        },
+        "group": "value",
+        "order": 10
+      }
+    }
+  },
+  "definitions": {
+    "Rules": {
+      "type": "object",
+      "description": "The nesting rules.",
+      "additionalProperties": false,
+      "required": [
+        "spacing",
+        "kerf",
+        "objective",
+        "partInHole",
+        "commonLine",
+        "guillotine",
+        "startCorner",
+        "seed"
+      ],
+      "properties": {
+        "spacing": {
+          "type": "number",
+          "minimum": 0
+        },
+        "kerf": {
+          "type": "number",
+          "minimum": 0
+        },
+        "objective": {
+          "$ref": "#/definitions/Objective"
+        },
+        "partInHole": {
+          "type": "boolean"
+        },
+        "commonLine": {
+          "type": "boolean"
+        },
+        "guillotine": {
+          "type": "boolean"
+        },
+        "startCorner": {
+          "$ref": "#/definitions/Corner"
+        },
+        "workLimit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Objective": {
+      "type": "string",
+      "enum": [
+        "MinimiseExtent",
+        "MinimiseCount",
+        "MinimiseCost",
+        "MaximiseValue"
+      ],
+      "description": "What a solve optimises."
+    },
+    "Corner": {
+      "type": "string",
+      "enum": [
+        "BottomLeft",
+        "BottomRight",
+        "TopLeft",
+        "TopRight"
+      ],
+      "description": "The corner a layout grows from."
+    }
+  }
+}

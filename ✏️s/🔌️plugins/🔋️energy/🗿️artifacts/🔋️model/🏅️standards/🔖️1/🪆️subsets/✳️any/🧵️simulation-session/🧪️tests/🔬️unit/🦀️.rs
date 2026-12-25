@@ -607,7 +607,7 @@ fn counter_value(progress: &ToolRunProgress, counter: EnergySimulationRunCounter
 }
 
 fn shifted_denver_pack(offset: f64) -> Vec<u8> {
-    use semio_os_kernel::pack::snapshot::ArtifactPack;
+    use pack::snapshot::ArtifactPack;
     let mut epw = semio_s_artifact_stdio_epw::standards::energyplus::subsets::any::io::decode_epw(DENVER_EPW).expect("Denver decodes");
     for row in &mut epw.records {
         row.dry_bulb_temp = (row.dry_bulb_temp.parse::<f64>().expect("dry bulb") + offset).to_string();

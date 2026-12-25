@@ -1,0 +1,11 @@
+{
+  "preview": { "side": 1024, "characters": 131072 },
+  "inline": { "side": 256, "characters": 16384 },
+  "originalBytes": 67108864,
+  "pictures": [
+    { "name": "landscape.jpg", "format": "jpeg", "stored": [4000, 3000], "orientation": 1, "size": [4000, 3000], "preview": [1024, 768], "previewFormat": "jpeg" },
+    { "name": "portrait-by-exif.jpg", "format": "jpeg", "stored": [4000, 3000], "orientation": 6, "size": [3000, 4000], "preview": [768, 1024], "previewFormat": "jpeg" },
+    { "name": "overlay.png", "format": "png", "stored": [1600, 800], "orientation": 1, "alpha": 0.5, "size": [1600, 800], "preview": [1024, 512], "previewFormat": "png" },
+    { "name": "icon.png", "format": "png", "stored": [40, 30], "orientation": 1, "size": [40, 30], "preview": [40, 30], "previewFormat": "png", "unchanged": true }
+  ]
+}

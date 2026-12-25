@@ -11,7 +11,7 @@ import { type ShardBudget, type ShardCommandIngressPage, type ShardEventEnvelope
 import type { ActorInstanceLifecycleReceipt } from "@semio-tech/framework/actor/lifetime";
 import { type OwnedUiInstanceRetirement } from "@semio-tech/ui-contract/retained/instance";
 import { TurnScheduler, type Lane } from "@semio-tech/framework/actor";
-import { hostContinuations } from "@semio-tech/framework/async/continuation";
+import { hostContinuations, unthrottledTimeout } from "@semio-tech/framework/async/continuation";
 import { createCommandStallWatchV1, type CommandStallWatchV1 } from "../⏱️command-stall/🟦️.ts";
 import { TYPED_OPERATION_ACK_MAGIC } from "@semio-tech/framework/actor/wire-turn";
 import { deliverWorkspaceClipboardTurn } from "./workspace-clipboard.ts";
@@ -147,10 +147,10 @@ export function waitForCommandIngressContinuationV1(actorId: string, millisecond
   return new Promise<void>((resolve) => {
     const finish = (): void => {
       ingressContinuationWakeups.delete(actorId);
-      clearTimeout(timer);
+      cancel();
       resolve();
     };
-    const timer = setTimeout(finish, milliseconds);
+    const cancel = unthrottledTimeout(finish, milliseconds);
     ingressContinuationWakeups.set(actorId, finish);
   });
 }

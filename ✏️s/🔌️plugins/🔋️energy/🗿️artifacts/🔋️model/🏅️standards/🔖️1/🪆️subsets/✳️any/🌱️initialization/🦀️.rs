@@ -6,8 +6,8 @@ use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
 use semio_s_artifact_energy_model_mutations::EnergyModelMutation;
 use std::mem::size_of;
 
-/// 🔋️ Publication and replay share the genuine retained Energy mutation producer.
-pub type EnergyModelStorePreparationFactory=semio_s_artifact_energy_model_mutations::EnergyModelMutationPreparationFactory;
+/// ❄️ Publication and replay share the one cold issuer, which decides, inverts and applies an edit on the plain rows.
+pub type EnergyModelStorePreparationFactory=store::ColdMutationApplyFactory<EnergyModelSnapshot,EnergyModelMutation>;
 
 #[path="🌱️state/🦀️.rs"]
 mod initial_source;

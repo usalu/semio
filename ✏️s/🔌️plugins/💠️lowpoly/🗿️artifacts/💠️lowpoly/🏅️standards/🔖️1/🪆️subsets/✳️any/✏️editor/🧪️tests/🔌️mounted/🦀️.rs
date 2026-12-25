@@ -15,7 +15,7 @@ use semio_framework_tool_machine::GesturePhase;
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
 use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, camera, chrome, engagement, document, media, mesh_edit, object, paint, patch_object, selection, sun, transform, utility, uv};
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit, SetPaintUtilityEdit, SetUtilityParamsEdit, SetPaintColorEdit, SetEngagementInputEdit, SetSunEdit};
-use semio_s_artifact_lowpoly_lowpoly_modes::{self, editor::lowpoly::modes::paint as paint_mode};
+use semio_s_artifact_lowpoly_lowpoly_modes::{self as edit, editor::lowpoly::modes::paint as paint_mode};
 use semio_s_artifact_lowpoly_lowpoly_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, layers as layers_panel};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::LowpolyScratch, editor::lowpoly::session::LowpolyTransient, editor::lowpoly::session::LowpolyTransientMutation};
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
@@ -301,3 +301,9 @@ mod export;
 
 #[path = "snapshot.rs"]
 mod snapshot;
+
+#[path = "sequences.rs"]
+mod sequences;
+
+#[path = "panels.rs"]
+mod panels;

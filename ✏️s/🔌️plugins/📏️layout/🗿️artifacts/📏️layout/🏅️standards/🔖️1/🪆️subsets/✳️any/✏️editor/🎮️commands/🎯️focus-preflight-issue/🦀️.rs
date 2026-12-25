@@ -8,6 +8,7 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::config
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::zoom::{frame_extent, page_bounds, PADDING};
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
+use semio_s_artifact_layout_layout_model::resolve_page_where;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -19,10 +20,10 @@ pub struct FocusPreflightIssue {
     pub page_id: Option<String>,
 }
 
-/// 🎯️ The page and the extent `[x, y, w, h]` a preflight issue names: the frame's rotated extent on its page, else the whole page; `None` when neither exists.
+/// 🎯️ The page and the extent `[x, y, w, h]` a preflight issue names: the rotated extent of the frame, its own or inherited from the parent page, on the named page or else the first that shows it, else the whole named page; `None` when neither exists.
 pub fn issue_target(doc: &LayoutSnapshot, payload: &FocusPreflightIssue) -> Option<(String, [f64; 4])> {
     let named = payload.page_id.as_deref().and_then(|id| doc.pages.iter().find(|page| page.id == id));
-    let frame = payload.object_id.as_deref().and_then(|id| named.into_iter().chain(doc.pages.iter()).find_map(|page| page.frames.iter().find(|frame| frame.id() == id).map(|frame| (page, frame))));
+    let frame = payload.object_id.as_deref().and_then(|id| named.into_iter().chain(doc.pages.iter()).find_map(|page| resolve_page_where(doc, page, |frame_id, _| frame_id == id).into_iter().next().map(|entry| (page, entry.frame))));
     match (frame, named) {
         (Some((page, frame)), _) => Some((page.id.clone(), frame_extent(frame.bounds()))),
         (None, Some(page)) => Some((page.id.clone(), page_bounds(page))),

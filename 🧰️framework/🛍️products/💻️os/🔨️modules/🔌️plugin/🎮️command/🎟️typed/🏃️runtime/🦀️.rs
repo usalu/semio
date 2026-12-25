@@ -55,7 +55,7 @@ mod tests{
  fn quoted<R>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,demand:Result<RetirementDemand,semio_framework_value::ValueError>,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->R{caller.turn_with_decoder(funded(demand.expect("owner step quote")),decoder,run).unwrap()}
  fn closing<R>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,(demand,items):(Result<RetirementDemand,semio_framework_value::ValueError>,usize),run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->R{caller.turn_with_decoder(funded_items(demand.expect("owner step quote"),items),decoder,run).unwrap()}
  fn born(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,make:Option<Command>,birth:Option<OriginalCommandBirth<Command>>)->Box<dyn ArtifactOriginalCommandProducer<Command>>{let mut slot=None;let mut admission=OriginalConstructionAdmission::default();let mut make=make.map(Box::new);for _ in 0..64{if slot.is_some(){break}turn(caller,decoder,|cx|{admit_op_binary_producer(||make.take(),birth,|_|RUNTIME_COMMAND_WIRE_MAXIMUM,cx,&mut admission,&mut slot)?;Ok(())});}slot.expect("producer birth fits the fixture grant")}
- fn retire<T:RetireOwned>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,value:T){let mut value=Some(value);let mut close=RetainedCloneClose::default();let body=body();for _ in 0..64{if value.is_none()&&close.is_empty(){return}let d=if close.is_empty(){close.next_owner_demands::<T>(true,&None,body)}else{close.demands(body)};quoted(caller,decoder,d,|cx|cx.with_original_retirement(|cx|{let d=if close.is_empty(){close.next_owner_demands::<T>(true,&None,body)?}else{close.demands(body)?};if close.is_empty(){begun(cx,d,|effect|close.begin_granted(&mut value,effect))?;}else{retired_poll(cx,d,|effect|close.step_granted(body,effect))?;}Ok(())}))}panic!("retirement did not finish")}
+ fn retire<T:RetireOwned>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,value:T){let mut value=Some(value);let mut close=RetainedCloneClose::default();let body=body();for _ in 0..1<<20{if value.is_none()&&close.is_empty(){return}let d=if close.is_empty(){close.next_owner_demands::<T>(true,&None,body)}else{close.demands(body)};quoted(caller,decoder,d,|cx|cx.with_original_retirement(|cx|{let d=if close.is_empty(){close.next_owner_demands::<T>(true,&None,body)?}else{close.demands(body)?};if close.is_empty(){begun(cx,d,|effect|close.begin_granted(&mut value,effect))?;}else{retired_poll(cx,d,|effect|close.step_granted(body,effect))?;}Ok(())}))}panic!("retirement did not finish")}
  fn finish(mut caller:OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner){for _ in 0..semio_framework_job::ORIGINAL_DECODER_TEARDOWN_STEPS{let(quote,_)=semio_framework_job::original_decoder_teardown_quote(decoder).expect("bounded teardown quote");caller.turn(quote,|cx|{decoder.close_on_source(cx)?;Ok(())}).unwrap();}assert!(decoder.terminal_is_empty(),"decoder teardown exceeded its quoted steps");let source=funded(caller.retirement_demands().expect("Source closure quote"));caller.retire(source);}
  fn caller(operation:u64)->OriginalJobFixtureCaller{OriginalJobFixtureCaller::admit(OperationId(operation),Generation(1),STOCK,default_now_us,u64::MAX,1<<30)}
  fn produce(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,producer:&mut Box<dyn ArtifactOriginalCommandProducer<Command>>,action:&str,args:&mut Option<DslValue>){for _ in 0..64{if producer.ready(){return}let d=producer.demands(action,args,&None,body());quoted(caller,decoder,d,|cx|producer.advance(action,args,&mut None,cx));}panic!("producer did not become ready")}
@@ -193,6 +193,23 @@ mod tests{
   }
   assert!(ran>1,"no fuel variant fits the producer quote");
  }
+ #[test]
+ fn a_declared_maximum_is_only_a_ceiling_and_never_charged_to_the_ledger(){
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("limit.json")).unwrap();let law=&fixture["declared"];let number=|key:&str|law[key].as_u64().unwrap()as usize;
+  let maximum:fn(&Command)->usize=|_|58_785_792;assert_eq!(number("maximumBytes"),58_785_792);
+  let mut caller=caller(908);let mut decoder=caller.admitted_decoder();
+  for index in 0..number("commands")+1{
+   let kind="k".repeat(if index==number("commands"){number("largePayloadBytes")}else{number("payloadBytes")});let oracle=serde_json::to_vec(&serde_json::json!({"kind":kind,"count":7})).unwrap();
+   let before=decoder.owned_bytes();let mut slot=None;let mut command=Some(Box::new(Command{kind,count:7}));let mut admission=OriginalConstructionAdmission::default();
+   for _ in 0..64{if slot.is_some(){break}turn(&mut caller,&mut decoder,|cx|{admit_op_binary_producer(||command.take(),None,maximum,cx,&mut admission,&mut slot)?;Ok(())});}let mut producer=slot.unwrap();
+   for _ in 0..1<<20{if producer.ready(){break}let demand=producer.demands("",&None,&None,body());quoted(&mut caller,&mut decoder,demand,|cx|producer.advance("",&mut None,&mut None,cx));}assert!(producer.ready(),"command {index} did not become ready");
+   let(mut taken,mut wire)=(None,None);quoted(&mut caller,&mut decoder,producer.take_demands(),|cx|producer.take_into(&mut taken,&mut wire,cx));assert_eq!(wire_bytes(wire.as_ref().unwrap()),oracle);
+   let charged=decoder.owned_bytes()-before;assert!(charged<=2*oracle.len()+number("ledgerSlackBytes"),"command {index} of {} wire bytes charged the decoder ledger {charged} bytes",oracle.len());
+   retire(&mut caller,&mut decoder,taken);retire(&mut caller,&mut decoder,wire);close_producer(&mut caller,&mut decoder,&mut producer);drop(producer);
+  }
+  finish(caller,&mut decoder);
+ }
+
  #[test]
  fn owned_producer_limit_admits_large_wire_and_keeps_ordinary_limit(){
   let fixture:serde_json::Value=serde_json::from_str(include_str!("limit.json")).unwrap();let kind="k".repeat(fixture["payloadBytes"].as_u64().unwrap()as usize);let oracle=serde_json::to_vec(&serde_json::json!({"kind":kind,"count":fixture["count"]})).unwrap();

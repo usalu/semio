@@ -27,6 +27,7 @@ semio-framework-value-native-decoding = { path = "../../../../../../../../🔨�
 semio-framework-2d-compute = { path = "../../../../../../../../🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-tool-run = { workspace = true }
 semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
 semio-plugin-app-builder = { path = "../../../../🏗️builder/🧩️app/📦️packages/🦀️rust", features = ["artifact-app-testing"] }

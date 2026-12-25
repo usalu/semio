@@ -1,0 +1,149 @@
+import {example, fill, select, shows, type Context, type Scenario} from "../lib.ts";
+import {annual, choose, control, csv, download, fresh, node, options, results, section, table, type Table} from "../files.ts";
+
+const SECTIONS: [string, RegExp, "table" | "chart" | "inputs"][] = [
+  ["summary", /^Annual summary$/u, "table"], ["monthly", /^Monthly end use$/u, "chart"], ["electricity", /^Electricity balance$/u, "table"],
+  ["electricityMonthly", /^Monthly electricity balance$/u, "table"], ["hourly", /^Hourly values$/u, "chart"], ["duration", /^Load duration curve$/u, "chart"],
+  ["balance", /^Zone heat balance$/u, "table"], ["peaks", /^Peaks$/u, "table"], ["comfort", /^Comfort hours$/u, "table"], ["comparison", /^Run comparison$/u, "table"],
+  ["notes", /^Ignored and approximated$/u, "table"], ["prices", /^Energy prices$/u, "inputs"], ["factors", /^Primary energy and emission factors$/u, "inputs"],
+  ["environment", /^Primary energy and emissions$/u, "table"],
+];
+
+const figure = (text: string) => Number(text.replace(",", "."));
+const row = (shown: Table | null, name: RegExp) => shown?.rows.find(cells => name.test(cells[0] ?? ""));
+const chart = async (context: Context, id: string) => (await context.page.locator(`[data-surface-id*="energy.results.${id}"], [data-ui-node-key="energy.results.${id}"]`).first().boundingBox().catch(() => null))?.width ?? 0;
+
+/** 🔘️ Activates a results row button. */
+const press = (context: Context, key: string): Promise<boolean> => context.page.locator(control(key)).first().click({timeout: 8000}).then(() => true, () => false);
+
+/** 🖊️ Types a value into a results input and commits it by leaving the field. */
+async function enter(context: Context, field: string, value: string): Promise<boolean> {
+  const input = context.page.locator(control(field + ".input")).first();
+  if (!await input.fill(value, {timeout: 8000}).then(() => true, () => false)) return false;
+  await input.press("Tab");
+  await context.page.waitForTimeout(800);
+  return true;
+}
+
+export const scenario: Scenario = {id: "results", title: "Results window: sections, series, comparison, prices, factors and exports", async run(context) {
+  await fresh(context);
+  context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null);
+  if (!context.check("results tab", await results(context))) return;
+  context.check("empty state", await shows(context, /No results yet: start the energy simulation/u));
+  if (!context.check("annual run", await annual(context))) return;
+  await results(context);
+  context.check("banner names the weather", /Weather: /u.test(await node(context, "banner").innerText().catch(() => "")));
+
+  for (const [id, label, kind] of SECTIONS) {
+    if (!context.check(`section ${id} selectable`, await section(context, label))) continue;
+    if (kind === "inputs") {
+      context.check(`section ${id} inputs`, await context.page.locator(`[id$=".input"][id*="energy.results."]`).count() > 0);
+      continue;
+    }
+    const shown = await table(context);
+    context.check(`section ${id} table`, shown && shown.columns.length >= 2 && (shown.rows.length > 0 || id === "notes"), shown ? `${shown.label}: ${shown.total} rows` : "no table");
+    if (kind === "chart") context.check(`section ${id} chart`, await chart(context, id === "monthly" ? "monthly-chart" : id === "hourly" ? "hourly-chart" : "duration-chart") > 100);
+    await context.shot(id);
+  }
+
+  await section(context, /^Hourly values$/u);
+  const quantities = await options(context, control("trace.select"));
+  context.check("series offered", quantities.includes("Heating load [kW]") && quantities.includes("Cooling load [kW]"), quantities.join(" | "));
+  await choose(context, control("trace.select"), /^Cooling load \[kW\]$/u);
+  context.check("series selection shown", (await table(context))?.label === "Cooling load [kW]");
+  for (const [span, rows] of [["Month", 31], ["Week", 7], ["Day", 24], ["Whole run", 12]] as const) {
+    await choose(context, control("span.select"), new RegExp(`^${span}$`, "u"));
+    await context.page.waitForTimeout(500);
+    const shown = await table(context);
+    context.check(`period ${span}`, shown?.total === rows, `${shown?.total} rows, expected ${rows}`);
+  }
+  await choose(context, control("span.select"), /^Day$/u);
+  const before = JSON.stringify((await table(context))?.rows);
+  await press(context, "next");
+  await context.page.waitForTimeout(800);
+  context.check("next period moves", JSON.stringify((await table(context))?.rows) !== before && await context.page.locator(control("offset.input")).inputValue().catch(() => "") === "1");
+  const zones = await options(context, control("zone.select"));
+  context.check("building and zones offered", zones[0] === "Building" && zones.length > 1, zones.join(" | "));
+  await choose(context, control("zone.select"), new RegExp(`^${zones[1] ?? ""}$`, "u"));
+  await context.page.waitForTimeout(800);
+  const zoned = await options(context, control("trace.select"));
+  context.check("zone series offered", zoned.length > 0 && !zoned.includes("Heating load [kW]") || zoned.some(name => /temperature/iu.test(name)), zoned.join(" | "));
+  await choose(context, control("zone.select"), /^Building$/u);
+  await section(context, /^Load duration curve$/u);
+  const curve = (await table(context))?.rows ?? [];
+  context.check("duration curve falls", curve.length === 9 && curve.every((cells, index) => !index || figure(cells[2]!) <= figure(curve[index - 1]![2]!)), curve.map(cells => cells[2]).join(" "));
+
+  await section(context, /^Energy prices$/u);
+  context.check("prices typed", await enter(context, "currency", "EUR") && await enter(context, "electricityPerMonth", "10") && await enter(context, "electricityPerKwh", "0,30"));
+  await section(context, /^Annual summary$/u);
+  const billed = row(await table(context), /^Cost: Grid import \[EUR\]$/u);
+  context.check("cost holds twelve monthly charges", billed && figure(billed[1]!) >= 120, billed?.join(" ; ") ?? "no cost row");
+
+  await section(context, /^Primary energy and emission factors$/u);
+  context.check("preset applied", await choose(context, control("factorPreset.select"), /GModG annex 4/u));
+  await context.page.waitForTimeout(800);
+  context.check("preset value and source", await context.page.locator(control("primaryFactor.electricity.input")).inputValue().catch(() => "") === "1.8" && await shows(context, /BGBl\. I 2020, 1775/u));
+  await section(context, /^Annual summary$/u);
+  context.check("missing factors named", row(await table(context), /^Primary energy \[kWh\] \(not shown, factor not set for: Ideal-loads/u));
+  await section(context, /^Primary energy and emission factors$/u);
+  for (const field of ["primaryFactor.idealHeating", "primaryFactor.idealCooling"]) await enter(context, field, "1");
+  await section(context, /^Annual summary$/u);
+  const summary = await table(context);
+  const primary = row(summary, /^Primary energy \[kWh\] \(factors: /u), site = row(summary, /^Site energy consumption/u);
+  context.check("primary energy shown", primary && site && figure(primary[1]!) > 0, `${primary?.join(" ; ")} / ${site?.join(" ; ")}`);
+  await section(context, /^Primary energy and emissions$/u);
+  context.check("factor table totals", row(await table(context), /^Total$/u)?.[4] === primary?.[1]);
+
+  const files: Record<string, Awaited<ReturnType<typeof download>>> = {};
+  for (const [format, name] of [["summaryCsv", "energy-summary.csv"], ["seriesCsv", "energy-hourly.csv"], ["report", "energy-report.html"]] as const) {
+    files[format] = await download(context, () => press(context, `export.${format}`));
+    context.check(`export ${format}`, files[format]?.name === name, files[format]?.name ?? "no download");
+  }
+  if (files.summaryCsv) {
+    const records = csv(files.summaryCsv.text);
+    context.check("summary CSV sections", ["Annual energy summary", "Monthly energy by end use", "Peaks (hourly means)"].every(title => records.some(record => record.length === 1 && record[0] === title)));
+    const exported = records.find(record => /^Site energy consumption/u.test(record[0] ?? ""));
+    context.check("summary CSV states the shown figure", exported?.[1] === site?.[1], `${exported?.[1]} against ${site?.[1]}`);
+  }
+  if (files.seriesCsv && files.summaryCsv) {
+    const [header, ...hours] = csv(files.seriesCsv.text).filter(record => record.length > 1);
+    context.check("hourly CSV holds a year", hours.length === 8760 && header?.slice(0, 5).join(",") === "Hour,Date,Hour ending,Heating load [W],Cooling load [W]", `${hours.length} rows, ${header?.slice(0, 5).join(",")}`);
+    for (const name of ["Ideal-loads heating", "Ideal-loads cooling"]) {
+      const column = header?.indexOf(name + " [W]") ?? -1, total = hours.reduce((sum, hour) => sum + Number(hour[column] ?? 0), 0) / 1000;
+      const stated = csv(files.summaryCsv.text).find(record => record[0] === `${name} (load, not a fuel)`)?.[1];
+      context.check(`${name} hours add up to the summary`, column >= 0 && stated && Math.abs(total - Number(stated)) <= 1, `${total.toFixed(1)} kWh against ${stated}`);
+    }
+  }
+  if (files.report) {
+    const report = await context.page.evaluate((html: string) => {
+      const parsed = new DOMParser().parseFromString(html, "text/html");
+      return {language: parsed.documentElement.lang, title: parsed.querySelector("h1")?.textContent, captions: [...parsed.querySelectorAll("caption")].map(caption => caption.textContent), headers: parsed.querySelectorAll('th[scope="col"]').length, external: parsed.querySelectorAll("script,link,img[src^=http]").length};
+    }, files.report.text);
+    context.check("HTML report", report.language === "en" && report.title === "Energy simulation report" && report.captions.includes("Annual energy summary") && report.captions.includes("Sources of the factors") && report.headers > 20 && !report.external, JSON.stringify(report).slice(0, 300));
+  }
+
+  await section(context, /^Run comparison$/u);
+  await press(context, "discard");
+  const keep = async () => {
+    await press(context, "keep");
+    await context.page.waitForTimeout(1000);
+  };
+  await keep();
+  context.check("first run kept", (await table(context))?.columns.join("|") === "Figure|Current run|#1|Current minus #1", (await table(context))?.columns.join("|"));
+  context.check("900 loaded", await example(context, /bestest[ -]?900\b/iu) !== null);
+  context.check("second annual run", await annual(context));
+  await results(context);
+  await section(context, /^Run comparison$/u);
+  await keep();
+  const compared = await table(context);
+  const at = (name: string) => compared?.columns.indexOf(name) ?? -1;
+  context.check("two kept runs", at("#1") > 0 && at("#2") > 0 && compared!.total === 13, compared?.columns.join("|"));
+  const heating = row(compared, /^Ideal loads \[kWh\]$/u);
+  context.check("kept runs differ by the model", heating && heating[at("#1")] !== heating[at("#2")] && Math.abs(figure(heating[at("Current minus #1")]!) - (figure(heating[1]!) - figure(heating[at("#1")]!))) <= 0.2, heating?.join(" ; "));
+  await context.shot("two-runs");
+
+  const named = await select(context, "zone", /zone/iu);
+  if (named) await fill(context, "zone.name.input", "Changed after run");
+  await results(context);
+  context.check("outdated banner", await shows(context, /OUTDATED: the model or settings changed/u, 20_000));
+}};

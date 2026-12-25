@@ -1,0 +1,34 @@
+{
+ "misses": 2,
+ "rows": [
+  {
+   "name": "a watcher that reports every probe stays",
+   "answers": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "stops": false
+  },
+  {
+   "name": "one missed probe between answered ones stays",
+   "answers": [
+    false,
+    true,
+    false,
+    true
+   ],
+   "stops": false
+  },
+  {
+   "name": "two missed probes in a row stop the service",
+   "answers": [
+    true,
+    false,
+    false
+   ],
+   "stops": true
+  }
+ ]
+}

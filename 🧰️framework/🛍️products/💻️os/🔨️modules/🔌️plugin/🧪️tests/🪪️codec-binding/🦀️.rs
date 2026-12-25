@@ -8,7 +8,7 @@ fn flat(schema: &str) -> ArtifactDeclaration {
     use semio_plugin_testing_fixtures::test_app_mutation_fixture::config::mutations::TestConfigMutation;
     let kind = "s.testkit.w1c-fixture";
     ArtifactDeclaration {
-        kind: kind.to_string(), schemas: Vec::new(), inferences: Vec::new(), inference_services: Vec::new(), composers: Vec::new(), formats: Vec::new(), subset_validators: Vec::new(), languages: Vec::new(),
+        kind: kind.to_string(), schemas: Vec::new(), inferences: Vec::new(), inference_services: Vec::new(), composers: Vec::new(), io_entries: Vec::new(), formats: Vec::new(), subset_validators: Vec::new(), languages: Vec::new(),
         document_codecs: vec![DocumentCodecSpec::bare::<TestConfig, TestConfigMutation>(schema, declarations::fixture::STD1_ANY_DIALECT)],
         migrations: Vec::new(), schema_documents: Vec::new(), child_slots: &[], link_slots: &[], capabilities: Vec::new(),
         definition: ArtifactDefinition::new(ArtifactIdentity::parse(kind).expect("actual original artifact identity")), definition_error: None,

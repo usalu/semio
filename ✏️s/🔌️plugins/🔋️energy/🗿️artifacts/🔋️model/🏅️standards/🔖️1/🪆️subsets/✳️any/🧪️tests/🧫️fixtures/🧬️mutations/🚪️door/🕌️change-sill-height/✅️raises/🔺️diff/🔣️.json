@@ -1,0 +1,12 @@
+{
+  "model": {
+    "doors": {
+      "modified": [
+        {
+          "id": 7,
+          "sill_height_m": 0.15
+        }
+      ]
+    }
+  }
+}

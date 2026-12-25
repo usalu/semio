@@ -330,6 +330,68 @@
           "change": "removed"
         }
       ]
+    },
+    {
+      "name": "an answer hidden by the respondent's own answers is no change of the form",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "text",
+                "condition": {
+                  "kind": "truthy",
+                  "expr": {
+                    "kind": "var",
+                    "name": "a"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "text",
+                "condition": {
+                  "kind": "truthy",
+                  "expr": {
+                    "kind": "var",
+                    "name": "a"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "a": "",
+        "b": "kept"
+      },
+      "drift": []
     }
   ]
 }

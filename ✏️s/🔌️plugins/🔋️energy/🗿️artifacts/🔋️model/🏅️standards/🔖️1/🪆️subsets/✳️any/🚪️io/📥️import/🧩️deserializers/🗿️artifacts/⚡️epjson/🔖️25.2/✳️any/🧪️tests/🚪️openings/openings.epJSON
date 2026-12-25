@@ -1,0 +1,304 @@
+{
+  "Version": {
+    "Version 1": {
+      "version_identifier": "25.2"
+    }
+  },
+  "Building": {
+    "Openings": {
+      "north_axis": 0.0
+    }
+  },
+  "Material": {
+    "Concrete": {
+      "roughness": "MediumRough",
+      "thickness": 0.2,
+      "conductivity": 1.4,
+      "density": 2300.0,
+      "specific_heat": 880.0,
+      "thermal_absorptance": 0.9,
+      "solar_absorptance": 0.7,
+      "visible_absorptance": 0.7
+    },
+    "Wood": {
+      "roughness": "MediumRough",
+      "thickness": 0.04,
+      "conductivity": 0.15,
+      "density": 600.0,
+      "specific_heat": 1600.0,
+      "thermal_absorptance": 0.9,
+      "solar_absorptance": 0.7,
+      "visible_absorptance": 0.7
+    },
+    "Cork": {
+      "roughness": "MediumRough",
+      "thickness": 0.02,
+      "conductivity": 0.04,
+      "density": 120.0,
+      "specific_heat": 1800.0,
+      "thermal_absorptance": 0.9,
+      "solar_absorptance": 0.7,
+      "visible_absorptance": 0.7
+    }
+  },
+  "WindowMaterial:Glazing": {
+    "Clear": {
+      "optical_data_type": "SpectralAverage",
+      "thickness": 0.003,
+      "solar_transmittance_at_normal_incidence": 0.8,
+      "front_side_solar_reflectance_at_normal_incidence": 0.07,
+      "back_side_solar_reflectance_at_normal_incidence": 0.07,
+      "visible_transmittance_at_normal_incidence": 0.88,
+      "front_side_visible_reflectance_at_normal_incidence": 0.08,
+      "back_side_visible_reflectance_at_normal_incidence": 0.08,
+      "infrared_transmittance_at_normal_incidence": 0.0,
+      "front_side_infrared_hemispherical_emissivity": 0.84,
+      "back_side_infrared_hemispherical_emissivity": 0.84,
+      "conductivity": 0.9
+    }
+  },
+  "WindowMaterial:Gas": {
+    "Gap": {
+      "gas_type": "Air",
+      "thickness": 0.012
+    }
+  },
+  "WindowMaterial:SimpleGlazingSystem": {
+    "Inner Window Glazing": {
+      "u_factor": 2.8,
+      "solar_heat_gain_coefficient": 0.6,
+      "visible_transmittance": 0.7
+    }
+  },
+  "Construction": {
+    "Wall": {
+      "outside_layer": "Concrete"
+    },
+    "Door Wood": {
+      "outside_layer": "Wood",
+      "layer_2": "Cork"
+    },
+    "Door Wood (reversed)": {
+      "outside_layer": "Cork",
+      "layer_2": "Wood"
+    },
+    "Double Clear": {
+      "outside_layer": "Clear",
+      "layer_2": "Gap",
+      "layer_3": "Clear"
+    },
+    "Inner Window Glazing Construction": {
+      "outside_layer": "Inner Window Glazing"
+    }
+  },
+  "Zone": {
+    "A": {
+      "volume": 48.0
+    },
+    "B": {
+      "volume": 48.0
+    }
+  },
+  "BuildingSurface:Detailed": {
+    "A South": {
+      "surface_type": "Wall",
+      "construction_name": "Wall",
+      "zone_name": "A",
+      "outside_boundary_condition": "Outdoors",
+      "sun_exposure": "SunExposed",
+      "wind_exposure": "WindExposed",
+      "vertices": [
+        {
+          "vertex_x_coordinate": 0.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 3.0
+        },
+        {
+          "vertex_x_coordinate": 0.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 0.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 0.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 3.0
+        }
+      ]
+    },
+    "A East": {
+      "surface_type": "Wall",
+      "construction_name": "Wall",
+      "zone_name": "A",
+      "outside_boundary_condition": "Surface",
+      "sun_exposure": "NoSun",
+      "wind_exposure": "NoWind",
+      "outside_boundary_condition_object": "B West",
+      "vertices": [
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 3.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 0.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 4.0,
+          "vertex_z_coordinate": 0.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 4.0,
+          "vertex_z_coordinate": 3.0
+        }
+      ]
+    },
+    "B West": {
+      "surface_type": "Wall",
+      "construction_name": "Wall",
+      "zone_name": "B",
+      "outside_boundary_condition": "Surface",
+      "sun_exposure": "NoSun",
+      "wind_exposure": "NoWind",
+      "outside_boundary_condition_object": "A East",
+      "vertices": [
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 4.0,
+          "vertex_z_coordinate": 3.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 4.0,
+          "vertex_z_coordinate": 0.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 0.0
+        },
+        {
+          "vertex_x_coordinate": 4.0,
+          "vertex_y_coordinate": 0.0,
+          "vertex_z_coordinate": 3.0
+        }
+      ]
+    }
+  },
+  "FenestrationSurface:Detailed": {
+    "Front Door": {
+      "surface_type": "Door",
+      "construction_name": "Door Wood",
+      "building_surface_name": "A South",
+      "vertex_1_x_coordinate": 0.5,
+      "vertex_1_y_coordinate": 0.0,
+      "vertex_1_z_coordinate": 2.1,
+      "vertex_2_x_coordinate": 0.5,
+      "vertex_2_y_coordinate": 0.0,
+      "vertex_2_z_coordinate": 0.0,
+      "vertex_3_x_coordinate": 1.5,
+      "vertex_3_y_coordinate": 0.0,
+      "vertex_3_z_coordinate": 0.0,
+      "vertex_4_x_coordinate": 1.5,
+      "vertex_4_y_coordinate": 0.0,
+      "vertex_4_z_coordinate": 2.1
+    },
+    "Patio Door": {
+      "surface_type": "GlassDoor",
+      "construction_name": "Double Clear",
+      "building_surface_name": "A South",
+      "vertex_1_x_coordinate": 2.0,
+      "vertex_1_y_coordinate": 0.0,
+      "vertex_1_z_coordinate": 2.2,
+      "vertex_2_x_coordinate": 2.0,
+      "vertex_2_y_coordinate": 0.0,
+      "vertex_2_z_coordinate": 0.0,
+      "vertex_3_x_coordinate": 3.5,
+      "vertex_3_y_coordinate": 0.0,
+      "vertex_3_z_coordinate": 0.0,
+      "vertex_4_x_coordinate": 3.5,
+      "vertex_4_y_coordinate": 0.0,
+      "vertex_4_z_coordinate": 2.2
+    },
+    "Inner Door": {
+      "surface_type": "Door",
+      "construction_name": "Door Wood",
+      "building_surface_name": "A East",
+      "outside_boundary_condition_object": "Inner Door (other side)",
+      "vertex_1_x_coordinate": 4.0,
+      "vertex_1_y_coordinate": 0.5,
+      "vertex_1_z_coordinate": 2.0,
+      "vertex_2_x_coordinate": 4.0,
+      "vertex_2_y_coordinate": 0.5,
+      "vertex_2_z_coordinate": 0.0,
+      "vertex_3_x_coordinate": 4.0,
+      "vertex_3_y_coordinate": 1.4,
+      "vertex_3_z_coordinate": 0.0,
+      "vertex_4_x_coordinate": 4.0,
+      "vertex_4_y_coordinate": 1.4,
+      "vertex_4_z_coordinate": 2.0
+    },
+    "Inner Window": {
+      "surface_type": "Window",
+      "construction_name": "Inner Window Glazing Construction",
+      "building_surface_name": "A East",
+      "outside_boundary_condition_object": "Inner Window (other side)",
+      "vertex_1_x_coordinate": 4.0,
+      "vertex_1_y_coordinate": 2.0,
+      "vertex_1_z_coordinate": 2.0,
+      "vertex_2_x_coordinate": 4.0,
+      "vertex_2_y_coordinate": 2.0,
+      "vertex_2_z_coordinate": 1.0,
+      "vertex_3_x_coordinate": 4.0,
+      "vertex_3_y_coordinate": 3.5,
+      "vertex_3_z_coordinate": 1.0,
+      "vertex_4_x_coordinate": 4.0,
+      "vertex_4_y_coordinate": 3.5,
+      "vertex_4_z_coordinate": 2.0
+    },
+    "Inner Door (other side)": {
+      "surface_type": "Door",
+      "construction_name": "Door Wood (reversed)",
+      "building_surface_name": "B West",
+      "outside_boundary_condition_object": "Inner Door",
+      "vertex_1_x_coordinate": 4.0,
+      "vertex_1_y_coordinate": 1.4,
+      "vertex_1_z_coordinate": 2.0,
+      "vertex_2_x_coordinate": 4.0,
+      "vertex_2_y_coordinate": 1.4,
+      "vertex_2_z_coordinate": 0.0,
+      "vertex_3_x_coordinate": 4.0,
+      "vertex_3_y_coordinate": 0.5,
+      "vertex_3_z_coordinate": 0.0,
+      "vertex_4_x_coordinate": 4.0,
+      "vertex_4_y_coordinate": 0.5,
+      "vertex_4_z_coordinate": 2.0
+    },
+    "Inner Window (other side)": {
+      "surface_type": "Window",
+      "construction_name": "Inner Window Glazing Construction",
+      "building_surface_name": "B West",
+      "outside_boundary_condition_object": "Inner Window",
+      "vertex_1_x_coordinate": 4.0,
+      "vertex_1_y_coordinate": 3.5,
+      "vertex_1_z_coordinate": 2.0,
+      "vertex_2_x_coordinate": 4.0,
+      "vertex_2_y_coordinate": 3.5,
+      "vertex_2_z_coordinate": 1.0,
+      "vertex_3_x_coordinate": 4.0,
+      "vertex_3_y_coordinate": 2.0,
+      "vertex_3_z_coordinate": 1.0,
+      "vertex_4_x_coordinate": 4.0,
+      "vertex_4_y_coordinate": 2.0,
+      "vertex_4_z_coordinate": 2.0
+    }
+  }
+}

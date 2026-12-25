@@ -1,6 +1,5 @@
 import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { turnRefusalNoticeV1 } from "../🏷️labels/🚧️turn-refusal/🟦️.ts";
-import { publicationRefusalNoticeV1 } from "../🏷️labels/🚫️publication-refusal/🟦️.ts";
 import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
 /** 🛣️ Shell routes, app breadcrumbs, framework layout seeds, window engagement, plugin install bands, panel-tab nodes and history/command refusal notices.
  *
@@ -58,7 +57,7 @@ import * as React from "../../⚛️react-port/🟦️.ts";
 import { type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { faultNotice, historyNotice } from "@semio-tech/framework";
 import { registerPendingWorldProjection } from "../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
-import { type InputDraftDispositionV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { runAfterGestureLanesV1, type InputDraftDispositionV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { type LoadedProgramState } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { type ExtraWindowInstance } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
@@ -584,16 +583,17 @@ export function windowEngagementToSpec(engagement: WindowEngagement | undefined,
 /** 🔎️ Builds the top-middle window {@link SearchSpec} from the same Rust engagement payload: typed action input and autocomplete possibles. */
 export function windowEngagementToSearchSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void): SearchSpec | undefined {
   if (!engagement) return undefined;
+  const inOrder = (action: ActionDescriptor): void => void runAfterGestureLanesV1(() => Promise.resolve(onAction(action)));
   const input = engagement.input
     ? {
         id: engagement.input.id,
         value: engagement.input.value,
         placeholder: engagement.input.placeholder === undefined ? undefined : uiDataLabel(engagement.input.placeholder),
         disabled: engagement.input.disabled,
-        onChange: engagement.input.onChange ? (value: string) => onAction({ ...engagement.input!.onChange!, args: { ...(engagement.input!.onChange!.args as object | undefined), value } }) : undefined,
-        onSubmit: engagement.input.onSubmit ? (value: string) => onAction({ ...engagement.input!.onSubmit!, args: { ...(engagement.input!.onSubmit!.args as object | undefined), value } }) : undefined,
-        onRepeatLast: engagement.input.onRepeatLast ? () => onAction(engagement.input!.onRepeatLast!) : undefined,
-        onAbort: engagement.input.onAbort ? () => onAction(engagement.input!.onAbort!) : undefined,
+        onChange: engagement.input.onChange ? (value: string) => inOrder({ ...engagement.input!.onChange!, args: { ...(engagement.input!.onChange!.args as object | undefined), value } }) : undefined,
+        onSubmit: engagement.input.onSubmit ? (value: string) => inOrder({ ...engagement.input!.onSubmit!, args: { ...(engagement.input!.onSubmit!.args as object | undefined), value } }) : undefined,
+        onRepeatLast: engagement.input.onRepeatLast ? () => inOrder(engagement.input!.onRepeatLast!) : undefined,
+        onAbort: engagement.input.onAbort ? () => inOrder(engagement.input!.onAbort!) : undefined,
       }
     : undefined;
   const possibles = engagement.possibleEngagements?.map((row) => ({
@@ -797,7 +797,7 @@ export const UNDECLARED_FAULT_CAUSE_NOTICE_V1: Readonly<Record<"en" | "de", stri
 export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
   const declared = appFaultNoticeV1(fault, app, terminology);
   if (declared !== null) return declared;
-  const turnRefusal = turnRefusalNoticeV1(fault.code) ?? publicationRefusalNoticeV1(fault.code);
+  const turnRefusal = turnRefusalNoticeV1(fault.code);
   if (turnRefusal !== undefined) {
     console.error(`turn refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
     return { text: turnRefusal[currentShellLocaleV1()], kind: fault.severity ?? "error", code: fault.code };

@@ -1,6 +1,6 @@
 //! 📝️ Design the form beside its interactive preview.
 
-use crate::editor::forms::modes::blueprint::windows::{builder, try_wizard};
+use crate::editor::forms::modes::blueprint::windows::builder;
 use semio_plugin::{create_default_layout, Axis};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::ModeDefinition;

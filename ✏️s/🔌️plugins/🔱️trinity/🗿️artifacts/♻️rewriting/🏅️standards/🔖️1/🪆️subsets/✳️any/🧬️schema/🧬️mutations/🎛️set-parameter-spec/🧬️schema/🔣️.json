@@ -13,7 +13,44 @@
       "const": "setParameterSpec"
     },
     "parameter": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/$defs/ParameterSpec",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "default"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            },
+            "widget": "text"
+          }
+        },
+        "kind": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/$defs/ParameterKind",
+          "x-semio-ui": {
+            "label": {
+              "en": "Type",
+              "de": "Typ"
+            }
+          }
+        },
+        "default": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json#/$defs/PropertyValueTransport",
+          "x-semio-ui": {
+            "label": {
+              "en": "Default",
+              "de": "Vorgabe"
+            }
+          }
+        }
+      },
       "x-semio-ui": {
         "label": {
           "en": "Parameter",

@@ -11,7 +11,7 @@ export type LayoutTransformToolState = {
 export type LayoutDuplicateRun = { sources: string[]; copies: string[] };
 /** 🖐️ The Blueprint window's pointer gesture from press to release. */
 export type LayoutPointerGesture = {
-  kind: "marquee" | "move" | "resize" | "guide";
+  kind: "marquee" | "move" | "resize" | "guide" | "draw";
   serial: string;
   revision: string;
   pageId: string;

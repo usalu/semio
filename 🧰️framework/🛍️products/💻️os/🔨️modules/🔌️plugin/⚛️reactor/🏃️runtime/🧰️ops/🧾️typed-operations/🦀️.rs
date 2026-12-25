@@ -90,23 +90,8 @@ fn trace_typed_operation_slot_occupancy<PA: PluginApp>(app: &PA, instance: u32) 
     }
 }
 #[cfg(test)]
-mod slot_trace_tests {
-    use super::TypedSlotTrace;
-
-    #[test]
-    fn slot_trace_matches_language_neutral_cases() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️slot-trace/🔣️.json")).unwrap();
-        for case in fixture["cases"].as_array().unwrap() {
-            let trace = TypedSlotTrace::new();
-            for step in case["steps"].as_array().unwrap() {
-                let live = step["live"].as_u64().unwrap();
-                let diagnostics = step["diagnostics"].as_bool().unwrap();
-                let emitted = (0..step["repeat"].as_u64().unwrap()).filter(|_| trace.observe(live, diagnostics).is_some()).count();
-                assert_eq!(emitted as u64, step["emitted"].as_u64().unwrap(), "{}", case["name"]);
-            }
-        }
-    }
-}
+#[path = "🧪️tests/👣️slot-trace/🦀️.rs"]
+mod slot_trace_tests;
 #[doc(hidden)]
 pub fn advance_typed_operation_output_with_leftover<PA: PluginApp>(app: &mut PA, instance: u32, pages: &mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     advance_typed_operation_output_inner(app, instance, Some(pages), identity, cx, false)
@@ -138,23 +123,23 @@ pub fn advance_original_projection_close_output<PA: PluginApp>(app: &mut PA, ope
     Ok((output, done))
 }
 
-fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u32, pages: Option<&mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, projection: bool) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-    let mut output=PluginExchangeOutput::default();if projection { output.collect_projection_receipt(app, cx); } else { output.collect_original_receipts(app); } if output.ownership_receipt_pending(){return Ok((output,None))}
-    let before=cx.retained_progress();let reserved_before=cx.reserved_return_progress();let original=cx.retained_grant();let recipient=cx.original_recipient_identity();
-    if projection { app.advance_projection_capture_worker(identity, cx)?; } else { ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity,cx))?; }
-    if let Some((grant,progress))=(!projection).then(|| app.take_local_interaction_query_receipt()).flatten(){
-        let remaining=cx.retained_grant();let covered=progress.fits(grant)&&progress.fits(remaining);cx.consume_retained(progress)?;
-        if !covered{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original interaction receipt exceeds its caller grant").with_retained_progress(progress).into())}
-        return Ok((PluginExchangeOutput::default(),None));
-    }
-    trace_typed_operation_slot_occupancy(app, instance);
-    let pending_admission = if projection { output.collect_projection_receipt(app, cx); false } else { output.collect_original_receipts(app) };
-    if output.ownership_receipt_pending() {
-        let reserved = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
-        output.bind_window_posting(before,cx.retained_progress(),reserved,original,recipient,pending_admission)?;
-        return Ok((output, None));
-    }
-    if projection { return Ok((output, None)); }
+/// 🖼️ Frames the UI progress the app owes its host and answers the interaction view it carried.
+fn push_typed_operation_ui_progress<PA: PluginApp>(app: &mut PA, output: &mut PluginExchangeOutput) -> Option<TypedOperationLeftover> {
+    let progress = app.take_typed_operation_ui_progress()?;
+    output.frames.push(::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&protocol::AppFrame::Invocation {
+        in_reply_to: 0,
+        output: progress.leftover.as_ref().map(|leftover| encode_wire_serialized(&leftover.view)).unwrap_or_default(),
+        diagnostics: Vec::new(),
+        ui_scope: encode_wire_serialized(&progress.ui_scope),
+        history_patch: progress.history_patch.as_ref().map(encode_wire_serialized).unwrap_or_default(),
+        messages: Vec::new(),
+        mutations: Vec::new(),
+        inverse_group: Vec::new(),
+    })));
+    progress.leftover
+}
+/// 📮️ Frames the result of a finished command that the app holds for its host.
+fn push_typed_operation_outcome<PA: PluginApp>(app: &mut PA, output: &mut PluginExchangeOutput) {
     match app.take_reserved_commit_outcome().or_else(|| app.take_task_resume_outcome()) {
         Some(Ok(result)) => {
             output.frames.push(::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&protocol::AppFrame::Invocation {
@@ -178,6 +163,49 @@ fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u
         }
         None => {}
     }
+}
+/// 🏁️ Frames the completion of a finished typed operation.
+fn push_typed_operation_completion<PA: PluginApp>(app: &mut PA, output: &mut PluginExchangeOutput) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    if let Some(completion) = ::semio_framework_async::poll::resolve_ready(app.take_typed_operation_completion())? {
+        output.frames.push(::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&protocol::AppFrame::OperationCompleted {
+            operation: completion.operation,
+            revision: completion.revision,
+            ui_scope: encode_wire_serialized(&completion.ui_scope),
+            history_patch: completion.history_patch.as_ref().map(encode_wire_serialized).unwrap_or_default(),
+        })));
+    }
+    Ok(())
+}
+/// 🚰️ A tool run retiring its owners posts a receipt on every turn, for as many turns as it has owners: results, completions
+/// and what the app owes the screen leave beside that receipt instead of waiting for the last one.
+fn push_beside_tool_run_receipt<PA: PluginApp>(app: &mut PA, output: &mut PluginExchangeOutput) -> Result<Option<TypedOperationLeftover>, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    if output.tool_run_receipt.is_none() {
+        return Ok(None);
+    }
+    push_typed_operation_outcome(app, output);
+    push_typed_operation_completion(app, output)?;
+    Ok(push_typed_operation_ui_progress(app, output))
+}
+
+fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u32, pages: Option<&mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, projection: bool) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let mut output=PluginExchangeOutput::default();if projection { output.collect_projection_receipt(app, cx); } else { output.collect_original_receipts(app); } if output.ownership_receipt_pending(){let leftover=if pages.is_some(){push_beside_tool_run_receipt(app,&mut output)?}else{None};return Ok((output,leftover))}
+    let before=cx.retained_progress();let reserved_before=cx.reserved_return_progress();let original=cx.retained_grant();let recipient=cx.original_recipient_identity();
+    if projection { app.advance_projection_capture_worker(identity, cx)?; } else { ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity,cx))?; }
+    if let Some((grant,progress))=(!projection).then(|| app.take_local_interaction_query_receipt()).flatten(){
+        let remaining=cx.retained_grant();let covered=progress.fits(grant)&&progress.fits(remaining);cx.consume_retained(progress)?;
+        if !covered{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original interaction receipt exceeds its caller grant").with_retained_progress(progress).into())}
+        return Ok((PluginExchangeOutput::default(),None));
+    }
+    trace_typed_operation_slot_occupancy(app, instance);
+    let pending_admission = if projection { output.collect_projection_receipt(app, cx); false } else { output.collect_original_receipts(app) };
+    if output.ownership_receipt_pending() {
+        let reserved = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
+        output.bind_window_posting(before,cx.retained_progress(),reserved,original,recipient,pending_admission)?;
+        let leftover = if pages.is_some() { push_beside_tool_run_receipt(app, &mut output)? } else { None };
+        return Ok((output, leftover));
+    }
+    if projection { return Ok((output, None)); }
+    push_typed_operation_outcome(app, &mut output);
     if let Some(pages) = pages {
         output.typed_operation_pages = pages.capture(app, instance, cx)?;
     }
@@ -187,28 +215,8 @@ fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u
     if let Some(event) = app.take_typed_operation_event() {
         output.events.push(encode_wire_serialized(&event));
     }
-    if let Some(completion) = ::semio_framework_async::poll::resolve_ready(app.take_typed_operation_completion())? {
-        output.frames.push(::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&protocol::AppFrame::OperationCompleted {
-            operation: completion.operation,
-            revision: completion.revision,
-            ui_scope: encode_wire_serialized(&completion.ui_scope),
-            history_patch: completion.history_patch.as_ref().map(encode_wire_serialized).unwrap_or_default(),
-        })));
-    }
-    let mut leftover = None;
-    if let Some(progress) = app.take_typed_operation_ui_progress() {
-        output.frames.push(::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&protocol::AppFrame::Invocation {
-            in_reply_to: 0,
-            output: progress.leftover.as_ref().map(|leftover| encode_wire_serialized(&leftover.view)).unwrap_or_default(),
-            diagnostics: Vec::new(),
-            ui_scope: encode_wire_serialized(&progress.ui_scope),
-            history_patch: progress.history_patch.as_ref().map(encode_wire_serialized).unwrap_or_default(),
-            messages: Vec::new(),
-            mutations: Vec::new(),
-            inverse_group: Vec::new(),
-        })));
-        leftover = progress.leftover;
-    }
+    push_typed_operation_completion(app, &mut output)?;
+    let leftover = push_typed_operation_ui_progress(app, &mut output);
     app.publish_local_interaction_query_reply(&mut output.frames, 4);
     Ok((output, leftover))
 }
@@ -770,58 +778,5 @@ pub fn media_export_handle_from_wire(handle: protocol::MediaExportHandleWire) ->
 pub fn media_export_handle_into_wire(handle:ArtifactMediaExportHandle)->protocol::MediaExportHandleWire{protocol::MediaExportHandleWire{app_instance_id:handle.app_instance_id,parent_document_id:handle.parent_document_id,operation_id:handle.operation_id.0,base_revision:handle.base_revision.0,generation:handle.generation.0}}
 
 #[cfg(test)]
-mod slice_deadline_laws {
-    use super::{TypedOperationGrant, TYPED_OPERATION_SLICE_MS};
-    #[test]
-    fn a_silent_typed_operation_run_is_bounded_by_the_scaled_slice_and_never_by_the_whole_turn() {
-        let slice = TYPED_OPERATION_SLICE_MS * 1_000;
-        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + 4_999_000 / 16);
-        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 20_000), 1_000 + slice);
-        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(4_999_000), 5_000_000), 5_000_000);
-        assert_eq!(TypedOperationGrant::slice_deadline_us(None, 5_000_000), 5_000_000);
-        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(u64::MAX), 7), 7);
-    }
-
-    thread_local! { static NOW_US: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
-    fn counted_now_us() -> Option<u64> { READS.with(|reads| reads.set(reads.get() + 1)); Some(NOW_US.with(std::cell::Cell::get)) }
-
-    fn drive(unit_cost_us: u64, units: u32, deadline_us: u64) -> (u64, u64, u32) {
-        NOW_US.with(|now| now.set(1_000_000));
-        READS.with(|reads| reads.set(0));
-        let grant = TypedOperationGrant { units, max_frames: usize::MAX, max_effects: usize::MAX, deadline_us: Some(deadline_us), clock: counted_now_us };
-        let mut stride = semio_framework_job::ClockStride::new().recalibrating();
-        let mut driven = 0;
-        while driven < grant.units {
-            if driven > 0 && grant.expired(&mut stride) { break }
-            NOW_US.with(|now| now.set(now.get() + unit_cost_us));
-            driven += 1;
-        }
-        (READS.with(std::cell::Cell::get), NOW_US.with(std::cell::Cell::get), driven)
-    }
-
-    #[test]
-    fn a_full_typed_operation_turn_reads_the_clock_a_bounded_number_of_times() {
-        let (reads, _, driven) = drive(40, super::TYPED_OPERATION_UNITS_PER_TURN, u64::MAX);
-        assert_eq!(driven, super::TYPED_OPERATION_UNITS_PER_TURN);
-        assert!(reads <= 255 / 4, "{reads} clock reads for 255 expiry checks");
-    }
-
-    #[test]
-    fn a_typed_operation_slice_reads_once_per_stride_and_overshoots_its_deadline_by_at_most_one_interval() {
-        let unit_cost_us = 40;
-        let deadline_us = 1_000_000 + 8_000;
-        let (reads, stopped_at_us, driven) = drive(unit_cost_us, super::TYPED_OPERATION_UNITS_PER_TURN, deadline_us);
-        assert!(driven < super::TYPED_OPERATION_UNITS_PER_TURN, "the slice deadline stops the turn");
-        assert!(reads <= u64::from(driven) / 4, "{reads} clock reads for {driven} units");
-        assert!(stopped_at_us >= deadline_us);
-        assert!(stopped_at_us - deadline_us <= semio_framework_job::ClockStride::TARGET_READ_INTERVAL_US + unit_cost_us, "overshot by {} µs", stopped_at_us - deadline_us);
-    }
-
-    #[test]
-    fn a_typed_operation_slice_without_a_clock_is_expired() {
-        fn lost() -> Option<u64> { None }
-        let grant = TypedOperationGrant { units: 1, max_frames: 1, max_effects: 1, deadline_us: Some(1), clock: lost };
-        assert!(grant.expired(&mut semio_framework_job::ClockStride::new()));
-        assert!(!TypedOperationGrant { deadline_us: None, ..grant }.expired(&mut semio_framework_job::ClockStride::new()));
-    }
-}
+#[path = "🧪️tests/⏱️slice-deadline/🦀️.rs"]
+mod slice_deadline_laws;

@@ -259,7 +259,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if !editing {
-            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table(), &action, modifiers) {
+            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table_for(self.docs.session.as_ref().map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
                 if self.as_session().apply_sync_shell_shortcut(shortcut, palette_open, input) {
                     return;
                 }
@@ -687,9 +687,9 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                 }
             }
         }
-        if input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none() && !(modifiers.ctrl || modifiers.meta || modifiers.alt) {
+        if input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none() && !(modifiers.ctrl || modifiers.meta) {
             let points = [(input.pointer_x, input.pointer_y), self.keyboard_context_menu_anchor(input)];
-            if points.into_iter().any(|point| self.input.canvas_keyboard_under(point, &action, modifiers.shift, input)) {
+            if points.into_iter().any(|point| self.input.canvas_keyboard_under(point, &action, modifiers, input)) {
                 self.settle.owe_settle();
                 return Ok(());
             }
@@ -706,7 +706,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             self.docs.session.as_ref().map(|session| session.app.controller_id.clone()),
             shell_edit_verb_for(&action, modifiers).map(ShellEditVerb::action_id),
             self.docs.match_app_keybinding(&action, modifiers, &self.chrome).map(|descriptor| descriptor.action),
-            is_reserved_shell_chord_in(&self.chrome.shortcut_table(), &action, modifiers),
+            is_reserved_shell_chord_in(&self.chrome.shortcut_table_for(self.docs.session.as_ref().map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers),
             self.dock.dock.window_instances().len()
         ));
         if idle {
@@ -754,13 +754,13 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if idle {
-            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table(), &action, modifiers) {
+            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table_for(self.docs.session.as_ref().map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
                 if shortcut.is_async() && !(shortcut.yields_to_app() && self.docs.match_app_keybinding(&action, modifiers, &self.chrome).is_some()) && self.apply_async_shell_shortcut(shortcut).await? {
                     return Ok(());
                 }
             }
         }
-        if idle && !is_reserved_shell_chord_in(&self.chrome.shortcut_table(), &action, modifiers) {
+        if idle && !is_reserved_shell_chord_in(&self.chrome.shortcut_table_for(self.docs.session.as_ref().map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
             let platform = command_host_platform();
             let command = self.docs
                 .resolved_commands(&self.chrome, &self.plugins)

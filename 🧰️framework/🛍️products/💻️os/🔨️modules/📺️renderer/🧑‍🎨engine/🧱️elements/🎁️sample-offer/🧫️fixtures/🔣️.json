@@ -1,0 +1,245 @@
+{
+  "valid": {
+    "version": 1,
+    "samples": [
+      {
+        "id": "photos",
+        "action": "importFrames",
+        "title": {
+          "en": "Sample photos",
+          "de": "Beispielfotos"
+        },
+        "detail": {
+          "en": "Two pictures",
+          "de": "Zwei Bilder"
+        },
+        "files": [
+          {
+            "path": "a.jpg",
+            "type": "image/jpeg",
+            "bytes": 3
+          },
+          {
+            "path": "b.jpg",
+            "type": "image/jpeg",
+            "bytes": 5
+          }
+        ],
+        "minutes": 3
+      },
+      {
+        "id": "model",
+        "title": {
+          "en": "Finished model",
+          "de": "Fertiges Modell"
+        },
+        "detail": {
+          "en": "Ready to look at",
+          "de": "Sofort ansehen"
+        },
+        "files": [
+          {
+            "path": "model.glb",
+            "type": "model/gltf-binary",
+            "bytes": 7
+          }
+        ],
+        "action": "importModel",
+        "enabled": false
+      }
+    ]
+  },
+  "invalid": [
+    {
+      "name": "no german title",
+      "manifest": {
+        "version": 1,
+        "samples": [
+          {
+            "id": "a",
+            "action": "importFrames",
+            "title": {
+              "en": "A"
+            },
+            "detail": {
+              "en": "A",
+              "de": "A"
+            },
+            "files": [
+              {
+                "path": "a.jpg",
+                "type": "image/jpeg",
+                "bytes": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "path leaves the folder",
+      "manifest": {
+        "version": 1,
+        "samples": [
+          {
+            "id": "a",
+            "action": "importFrames",
+            "title": {
+              "en": "A",
+              "de": "A"
+            },
+            "detail": {
+              "en": "A",
+              "de": "A"
+            },
+            "files": [
+              {
+                "path": "../a.jpg",
+                "type": "",
+                "bytes": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "no action",
+      "manifest": {
+        "version": 1,
+        "samples": [
+          {
+            "id": "a",
+            "title": {
+              "en": "A",
+              "de": "A"
+            },
+            "detail": {
+              "en": "A",
+              "de": "A"
+            },
+            "files": [
+              {
+                "path": "a.jpg",
+                "type": "image/jpeg",
+                "bytes": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "no files",
+      "manifest": {
+        "version": 1,
+        "samples": [
+          {
+            "id": "a",
+            "action": "importFrames",
+            "title": {
+              "en": "A",
+              "de": "A"
+            },
+            "detail": {
+              "en": "A",
+              "de": "A"
+            },
+            "files": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "fractional minutes",
+      "manifest": {
+        "version": 1,
+        "samples": [
+          {
+            "id": "a",
+            "action": "importFrames",
+            "title": {
+              "en": "A",
+              "de": "A"
+            },
+            "detail": {
+              "en": "A",
+              "de": "A"
+            },
+            "files": [
+              {
+                "path": "a.jpg",
+                "type": "image/jpeg",
+                "bytes": 1
+              }
+            ],
+            "minutes": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "switch that is no boolean",
+      "manifest": {
+        "version": 1,
+        "samples": [
+          {
+            "id": "a",
+            "action": "importFrames",
+            "title": {
+              "en": "A",
+              "de": "A"
+            },
+            "detail": {
+              "en": "A",
+              "de": "A"
+            },
+            "files": [
+              {
+                "path": "a.jpg",
+                "type": "image/jpeg",
+                "bytes": 1
+              }
+            ],
+            "enabled": "no"
+          }
+        ]
+      }
+    },
+    {
+      "name": "undeclared field",
+      "manifest": {
+        "version": 1,
+        "samples": [
+          {
+            "id": "a",
+            "action": "importFrames",
+            "title": {
+              "en": "A",
+              "de": "A"
+            },
+            "detail": {
+              "en": "A",
+              "de": "A"
+            },
+            "files": [
+              {
+                "path": "a.jpg",
+                "type": "image/jpeg",
+                "bytes": 1
+              }
+            ],
+            "kind": "open"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown version",
+      "manifest": {
+        "version": 2,
+        "samples": []
+      }
+    }
+  ]
+}

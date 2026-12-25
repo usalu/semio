@@ -99,38 +99,77 @@ export function gumballIdentityDelta(transformMode: string | undefined, base: Re
  * held, or the click that follows a release — a gesture's dabs stream into ONE open transaction the release commits. */
 export type WorldPaintOrigin = "press" | "drag" | "click";
 
-/** 🖌️ A World3d paint gesture between events: whether its first dab streamed into the app's open tool transaction, and
- * whether the click that follows its release belongs to it. */
-export type WorldPaintGesture = { readonly streamed: boolean; readonly clickConsumed: boolean };
+/** 📮️ One command a paint gesture still owes: the dabs of a stroke, its commit or abort, or a one-shot dab. */
+export type WorldPaintOwed =
+  | { readonly kind: "dabs"; readonly objectId: string; readonly samples: readonly (readonly [number, number])[] }
+  | { readonly kind: "dab"; readonly objectId: string; readonly u: number; readonly v: number }
+  | { readonly kind: "commit" }
+  | { readonly kind: "abort"; readonly reason: "blur" | "captureLost" };
 
-/** 🖌️ What reaches a World3d paint gesture: a dab under the pointer, a host press, the window-level release, or a host
- * cancel (`blur`, `captureLost`). */
+/** 🖌️ A World3d paint gesture between events: the object of the open stroke, whether any of its dabs left for the app,
+ * whether the click that follows a release belongs to it, whether a command is in flight and the ones still owed. */
+export type WorldPaintGesture = { readonly objectId: string | null; readonly streamed: boolean; readonly clickConsumed: boolean; readonly inFlight: boolean; readonly owed: readonly WorldPaintOwed[] };
+
+/** 🖌️ What reaches a World3d paint gesture: a dab under the pointer, a host press, the window-level release, a host
+ * cancel (`blur`, `captureLost`), or the settling of the command in flight. */
 export type WorldPaintEvent =
   | { readonly kind: "dab"; readonly origin: WorldPaintOrigin; readonly objectId: string; readonly u: number; readonly v: number }
   | { readonly kind: "press" }
   | { readonly kind: "release" }
-  | { readonly kind: "cancel"; readonly reason: "blur" | "captureLost" };
+  | { readonly kind: "cancel"; readonly reason: "blur" | "captureLost" }
+  | { readonly kind: "settled" };
 
 /** 🖌️ The gesture before any press. */
-export const WORLD_PAINT_IDLE: WorldPaintGesture = { streamed: false, clickConsumed: false };
+export const WORLD_PAINT_IDLE: WorldPaintGesture = { objectId: null, streamed: false, clickConsumed: false, inFlight: false, owed: [] };
 
-/** 🛠️ One step of a World3d paint gesture, pure: a press or drag dab streams into the app's ONE open tool transaction
- * (`paintAt` with `phase: "stream"`), the release commits it (`phase: "commit"`) and consumes the click that follows, a
- * cancel drops it with zero trace (`phase: "abort"` + `reason`); a click with nothing streamed is a one-shot dab (no
- * `phase`). Returns the next gesture and the one `paintAt` to dispatch, if any — the same protocol the wgpu world engine
- * publishes (a press pick, move picks, the release). */
-export function worldPaintStep(gesture: WorldPaintGesture, event: WorldPaintEvent): { readonly gesture: WorldPaintGesture; readonly dispatch: Record<string, unknown> | null } {
+type WorldPaintStep = { readonly gesture: WorldPaintGesture; readonly dispatch: Record<string, unknown> | null };
+
+const paintArgs = (owed: WorldPaintOwed): Record<string, unknown> => {
+  if (owed.kind === "commit") return { phase: "commit" };
+  if (owed.kind === "abort") return { phase: "abort", reason: owed.reason };
+  if (owed.kind === "dab") return { objectId: owed.objectId, u: owed.u, v: owed.v };
+  const [first] = owed.samples;
+  return owed.samples.length === 1 ? { objectId: owed.objectId, u: first![0], v: first![1], phase: "stream" } : { objectId: owed.objectId, samples: owed.samples, phase: "stream" };
+};
+
+const paintPump = (gesture: WorldPaintGesture): WorldPaintStep => {
+  const [next, ...owed] = gesture.owed;
+  if (gesture.inFlight || !next) return { gesture, dispatch: null };
+  return { gesture: { ...gesture, owed, inFlight: true, streamed: gesture.objectId !== null && (gesture.streamed || (next.kind === "dabs" && !owed.some((later) => later.kind === "commit" || later.kind === "abort"))) }, dispatch: paintArgs(next) };
+};
+
+/** 🛠️ One step of a World3d paint gesture, pure: the dabs of a press and its drag stream into the app's ONE open tool
+ * transaction (`paintAt` with `phase: "stream"`), the release commits it (`phase: "commit"`) and consumes the click that
+ * follows, a cancel drops it with zero trace (`phase: "abort"` + `reason`); a stroke stays on the object it began on, a drag
+ * that began off the model paints nothing, a click with nothing streamed is a one-shot dab (no `phase`). One command is in
+ * flight at a time: the dabs that arrive meanwhile leave together as `samples` once it settles, so a slow app loses none
+ * and a stroke begun before the last one was committed waits its turn. Returns the next gesture and the one `paintAt` to
+ * dispatch, if any. */
+export function worldPaintStep(gesture: WorldPaintGesture, event: WorldPaintEvent): WorldPaintStep {
   switch (event.kind) {
+    case "settled":
+      return paintPump({ ...gesture, inFlight: false });
     case "press":
       return { gesture: { ...gesture, clickConsumed: false }, dispatch: null };
-    case "dab":
-      if (event.origin !== "click") return { gesture: { ...gesture, streamed: true }, dispatch: { objectId: event.objectId, u: event.u, v: event.v, phase: "stream" } };
-      if (gesture.clickConsumed) return { gesture: { ...gesture, clickConsumed: false }, dispatch: null };
-      return { gesture, dispatch: { objectId: event.objectId, u: event.u, v: event.v } };
+    case "dab": {
+      if (event.origin === "click") {
+        if (gesture.clickConsumed) return { gesture: { ...gesture, clickConsumed: false }, dispatch: null };
+        return paintPump({ ...gesture, owed: [...gesture.owed, { kind: "dab", objectId: event.objectId, u: event.u, v: event.v }] });
+      }
+      if (event.origin === "drag" ? gesture.objectId !== event.objectId : gesture.objectId !== null) return { gesture, dispatch: null };
+      const last = gesture.objectId === null ? undefined : gesture.owed.at(-1);
+      const sample = [event.u, event.v] as const;
+      const owed: readonly WorldPaintOwed[] = last?.kind === "dabs" ? [...gesture.owed.slice(0, -1), { ...last, samples: [...last.samples, sample] }] : [...gesture.owed, { kind: "dabs", objectId: event.objectId, samples: [sample] }];
+      return paintPump({ ...gesture, objectId: event.objectId, owed });
+    }
     case "release":
-      return gesture.streamed ? { gesture: { streamed: false, clickConsumed: true }, dispatch: { phase: "commit" } } : { gesture, dispatch: null };
-    case "cancel":
-      return gesture.streamed ? { gesture: { streamed: false, clickConsumed: false }, dispatch: { phase: "abort", reason: event.reason } } : { gesture, dispatch: null };
+      if (gesture.objectId === null) return { gesture, dispatch: null };
+      return paintPump({ ...gesture, objectId: null, streamed: false, clickConsumed: true, owed: [...gesture.owed, { kind: "commit" }] });
+    case "cancel": {
+      if (gesture.objectId === null) return { gesture, dispatch: null };
+      const kept = gesture.owed.at(-1)?.kind === "dabs" ? gesture.owed.slice(0, -1) : gesture.owed;
+      return paintPump({ ...gesture, objectId: null, streamed: false, clickConsumed: false, owed: gesture.streamed ? [...kept, { kind: "abort", reason: event.reason }] : kept });
+    }
   }
 }
 
@@ -309,6 +348,13 @@ export function applyGumballLivePreviewDeltaToPose(base: WorldGumballLivePose, d
  */
 export function isWorldInstanceRootObject3D(candidate: unknown): candidate is Group {
   return typeof candidate === "object" && candidate !== null && (candidate as { isObject3D?: unknown }).isObject3D === true;
+}
+
+/** 📮️ Whether the document has answered a finished drag: its pose of the instance is no longer the one the drag started
+ * from. From then on the document is what gets drawn, also where it committed another pose than the preview, as a guest
+ * does that turns or scales about its handles. */
+export function gumballCommitAnsweredV1(start: WorldGumballLivePose, document: WorldGumballLivePose): boolean {
+  return (["position", "quaternion", "scale"] as const).some((part) => start[part].some((value, axis) => Math.abs(value - document[part][axis]!) > GUMBALL_TRANSFORM_EPSILON));
 }
 
 /** ⚡️ Writes a live gumball preview pose onto a Three.js instance root. */

@@ -1,5 +1,3 @@
-//! ⏳️ A stalled archive load waits a bounded time.
-
 use super::StallWait;
 
 /// ⏳️ LAW (vectors `⏳️archive-wait`): a wait ends as expired exactly when its witness stayed unchanged for the ceiling; any witness change or clear restarts it; no clock counts one tick per observation and expires by count.

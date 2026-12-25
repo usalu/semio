@@ -101,7 +101,7 @@ async fn edit_payload_round_trips_with_all_optionals_and_meta() {
 
 #[semio_framework_async_macros::async_test]
 async fn edit_payload_round_trips_minimal_edit() {
-    let edit = HistoryEdit { line: None, id: "edit-x".to_string(), actor: None, started_at: "2024-01-01T00:00:00Z".to_string(), finished_at: None, verb: None, ops: Vec::new(), inverse: Vec::new(), meta: None, lane: None };
+    let edit = HistoryEdit { line: None, id: "edit-x".to_string(), actor: None, started_at: "2024-01-01T00:00:00Z".to_string(), finished_at: None, verb: None, ops: Default::default(), inverse: Default::default(), meta: None, lane: None };
     let mut dict = DictBuilder::new();
     let payload = encode_edit(&edit, &mut dict, |_| None).await.unwrap();
     let mut reader = DictReader::new();
@@ -183,8 +183,8 @@ async fn edit_payload_round_trips_a_backwards_section_mixing_text_and_binary_pay
         actor: Some("bob".into()),
         started_at: "2024-02-01T00:00:00Z".to_string(),
         finished_at: Some("2024-02-01T00:00:01Z".to_string()), verb: None,
-        ops: vec![OpPayload { text: Some("set n=1".to_string()), binary: Some(vec![1, 2, 3]) }, OpPayload { text: Some("set n=2".to_string()), binary: None }],
-        inverse: vec![OpPayload { text: Some("set n=0".to_string()), binary: Some(vec![0]) }, OpPayload { text: Some("set n=1".to_string()), binary: None }],
+        ops: vec![OpPayload { text: Some("set n=1".to_string()), binary: Some(vec![1, 2, 3]) }, OpPayload { text: Some("set n=2".to_string()), binary: None }].into(),
+        inverse: vec![OpPayload { text: Some("set n=0".to_string()), binary: Some(vec![0]) }, OpPayload { text: Some("set n=1".to_string()), binary: None }].into(),
         meta: None, lane: None,
     };
     let mut dict = DictBuilder::new();
@@ -204,8 +204,8 @@ async fn edit_payload_with_empty_backwards_omits_the_section_and_decodes_empty()
         actor: None,
         started_at: "2024-02-01T00:00:00Z".to_string(),
         finished_at: None, verb: None,
-        ops: vec![OpPayload { text: Some("noop".to_string()), binary: None }],
-        inverse: Vec::new(),
+        ops: vec![OpPayload { text: Some("noop".to_string()), binary: None }].into(),
+        inverse: Default::default(),
         meta: None, lane: None,
     };
     let mut dict = DictBuilder::new();
@@ -214,7 +214,7 @@ async fn edit_payload_with_empty_backwards_omits_the_section_and_decodes_empty()
     let mut reader = DictReader::new();
     reader.extend(0, dict.entries_since(0).to_vec()).unwrap();
     let decoded = decode_edit(&payload, &reader, |ord| Err(ProtocolError::DictMiss(ord as u32))).await.unwrap();
-    assert_eq!(decoded.inverse, Vec::new());
+    assert!(decoded.inverse.is_empty());
 }
 
 #[semio_framework_async_macros::async_test]

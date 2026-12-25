@@ -1,13 +1,16 @@
 //! 👯️ `duplicateSelection` — copies the selected frames onto the top of their page and selects the copies; repeating it repeats the offset of the last copy.
 
 use crate::modes::edit::windows::blueprint::transient::LayoutDuplicateRun;
-use crate::selection_scope::{movable, selected_by_page, Arranged};
+use crate::selection_scope::{entered_group, movable, selected_by_page, Arranged};
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::Fault;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_s_artifact_layout_layout_model::Frame;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
+use semio_s_artifact_layout_layout_model::groups::copied_groups;
 use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
+use semio_s_artifact_layout_layout_mutations_frames::group_frames::GroupFrames;
+use semio_s_artifact_layout_layout_mutations_frames::add_group_frames::AddGroupFrames;
 
 pub use crate::selection_scope::needs_selection as handle;
 
@@ -64,6 +67,15 @@ pub fn apply(document: &LayoutSnapshot, selected: &[String], last: Option<&Layou
             };
             let Some(id) = copy_id(frame.id()) else { continue };
             arranged.mutations.push(LayoutMutation::CreateFrame(CreateFrame { page_id: page.id.clone(), frame: copy_of(frame, &id, offset, thread), index: None, layer_id: Some(frame.layer_id().to_string()) }));
+        }
+        let ids: Vec<String> = frames.iter().map(|frame| frame.id().to_string()).collect();
+        let container = entered_group(page, &ids);
+        if let Some(container) = container.filter(|_| !copies.is_empty()) {
+            arranged.mutations.push(LayoutMutation::AddGroupFrames(AddGroupFrames { page_id: page.id.clone(), id: container.to_string(), targets: copies.iter().map(|pair| pair.1.clone()).collect() }));
+        }
+        for (group, targets) in copied_groups(&page.groups, &page.frames, &copies) {
+            let id = mint(&format!("{}:{}", group.id, targets[0]))?;
+            arranged.mutations.push(LayoutMutation::GroupFrames(GroupFrames { page_id: page.id.clone(), id, name: group.name.clone(), parent_id: container.map(str::to_string), targets }));
         }
     }
     arranged.select = run.copies.clone();

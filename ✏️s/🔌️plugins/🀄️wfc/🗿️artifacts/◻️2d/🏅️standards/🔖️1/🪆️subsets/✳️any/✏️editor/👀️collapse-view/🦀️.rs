@@ -51,11 +51,12 @@ impl Wfc2dCollapseView {
     }
 }
 
-/// 👀️ Projects the document, the last solve and the live run onto what each slot shows.
+/// 👀️ Projects the document, the last solve and the live run onto what each slot shows; a finished run leaves no activity behind, only its contradiction.
 pub fn collapse_view(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>) -> Wfc2dCollapseView {
-    let wave: BTreeSet<&str> = fill.map(|run| run.activity.wave.iter().map(String::as_str).collect()).unwrap_or_default();
-    let undone: BTreeSet<&str> = fill.map(|run| run.activity.undone.iter().map(String::as_str).collect()).unwrap_or_default();
-    let active = fill.and_then(|run| run.activity.active.as_deref());
+    let running = fill.filter(|run| !run.done);
+    let wave: BTreeSet<&str> = running.map(|run| run.activity.wave.iter().map(String::as_str).collect()).unwrap_or_default();
+    let undone: BTreeSet<&str> = running.map(|run| run.activity.undone.iter().map(String::as_str).collect()).unwrap_or_default();
+    let active = running.and_then(|run| run.activity.active.as_deref());
     let conflict = fill.and_then(|run| run.activity.conflict.as_deref());
     let stored = assignment_index(transient, document);
     let slots = document

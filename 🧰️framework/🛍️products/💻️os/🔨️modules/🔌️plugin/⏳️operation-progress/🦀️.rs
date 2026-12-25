@@ -43,12 +43,15 @@ pub fn decode_operation_cancellation(value: &DslValue) -> Option<(u64, u64)> {
     Some((read("operationId")?, read("generation")?))
 }
 
-pub fn operation_progress_text(locale: Locale, completed: u64, cancelling: bool) -> String {
+pub fn operation_progress_text(locale: Locale, completed: u64, total: Option<u64>, cancelling: bool) -> String {
     let (state, units) = match locale {
         Locale::En => (if cancelling { "Cancelling" } else { "Working" }, "Completed units"),
         Locale::De => (if cancelling { "Wird abgebrochen" } else { "Wird ausgeführt" }, "Abgeschlossene Schritte"),
     };
-    format!("{state} · {units}: {completed}")
+    match total.filter(|total| *total > 0) {
+        Some(total) => format!("{state} · {} %", u128::from(completed.min(total)) * 100 / u128::from(total)),
+        None => format!("{state} · {units}: {completed}"),
+    }
 }
 
 /// 🎯️ The scope an operation-progress change dirties: the app's declared scope (read only when something changed), never
@@ -70,14 +73,18 @@ pub fn operation_progress_controls(status: &[ArtifactOperationProgress], control
     for operation in status {
         let key = format!("framework.operation.{:016x}", operation.operation_id);
         let label = operation.label.resolve(Terminology::Native, locale).to_string();
-        let caption = operation_progress_text(locale, operation.completed_units, operation.cancelling);
+        let caption = operation_progress_text(locale, operation.completed_units, operation.total_units, operation.cancelling);
         let text = text(UiLabel::try_from(caption.as_str()).map_err(|_| ui_assembly_error("operation-progress.caption"))?)
             .live(Liveness::Polite)
             .try_id(format!("{key}.status"))
             .map_err(|_| ui_assembly_error("operation-progress.status-id"))?
             .try_build()
             .map_err(|_| ui_assembly_error("operation-progress.status"))?;
-        let progress = progress(operation.completed_units as f64, UiLabel::try_from(caption.as_str()).map_err(|_| ui_assembly_error("operation-progress.value"))?)
+        let mut bar = progress(operation.completed_units as f64, UiLabel::try_from(caption.as_str()).map_err(|_| ui_assembly_error("operation-progress.value"))?);
+        if let Some(total) = operation.total_units.filter(|total| *total > 0) {
+            bar = bar.total(total as f64);
+        }
+        let progress = bar
             .try_id(format!("{key}.progress"))
             .map_err(|_| ui_assembly_error("operation-progress.progress-id"))?
             .try_build()

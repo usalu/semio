@@ -7,6 +7,8 @@ skip = {".cache", ".git", "node_modules", ".nx", "target", "🎫️tickets", "�
 
 
 def excluded(path, name):
+    if name == "🎫️tickets":
+        return "/.🧬semio/" in path
     return name in skip and not (name == "target" and os.path.isfile(os.path.join(path, "Cargo.toml")))
 
 

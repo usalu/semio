@@ -257,7 +257,7 @@ pub async fn decode_edit<'d>(payload: &[u8], dict: &'d DictReader, ordinal_to_id
     if op_count > max_ops {
         return Err(ProtocolError::LimitExceeded("edit op count exceeds ProtocolLimits::max_op_count_per_edit"));
     }
-    let mut ops = Vec::with_capacity(op_count as usize);
+    let mut ops = super::HistoryOps::new();
     for _ in 0..op_count {
         ops.push(read_op_payload(&mut input).await?);
     }
@@ -266,16 +266,16 @@ pub async fn decode_edit<'d>(payload: &[u8], dict: &'d DictReader, ordinal_to_id
         if back_count > max_ops {
             return Err(ProtocolError::LimitExceeded("edit inverse op count exceeds ProtocolLimits::max_op_count_per_edit"));
         }
-        let mut backs = Vec::with_capacity(back_count as usize);
+        let mut backs = super::HistoryOps::new();
         for _ in 0..back_count {
             backs.push(read_op_payload(&mut input).await?);
         }
         backs
     } else {
-        Vec::new()
+        super::HistoryOps::new()
     };
     let meta = if presence & (1 << 4) != 0 {
-        let mut metas = Vec::with_capacity(op_count as usize);
+        let mut metas = super::HistoryOpMetas::new();
         for _ in 0..op_count {
             metas.push(read_op_meta(&mut input, dict, ordinal_to_id).await?);
         }

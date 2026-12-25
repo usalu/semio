@@ -1,18 +1,16 @@
 /** 🔤️ A text edited where it stands: the window's entry line at the spot the scene names (`textEntry` on a meta layer; a canvas draft text editor publishes `textEdit` instead), speaking the same `engagementInput`, `engagementSubmit` and `canvasEscape`. */
 import { memo, useCallback, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
+import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { worldToScreenLogical, type ObservedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
 
 export type CanvasTextEditV1 = Readonly<{ x: number; y: number; text: string; multiline: boolean; name: string }>;
 
 /** 🔎️ The text edit the layers ask for, `null` when none. */
 export function canvasTextEditV1(layersJson: string | undefined): CanvasTextEditV1 | null {
-  if (!layersJson?.includes('"textEntry"')) return null;
-  try {
-    const edit = (JSON.parse(layersJson) as { readonly role?: string; readonly textEntry?: CanvasTextEditV1 }[]).find((record) => record.role === "meta" && record.textEntry)?.textEntry;
-    return edit && Number.isFinite(edit.x) && Number.isFinite(edit.y) && typeof edit.text === "string" ? edit : null;
-  } catch {
-    return null;
-  }
+  if (!layersJson) return null;
+  const records = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly textEntry?: CanvasTextEditV1 }[];
+  const edit = records.find((record) => record.role === "meta" && record.textEntry)?.textEntry;
+  return edit && Number.isFinite(edit.x) && Number.isFinite(edit.y) && typeof edit.text === "string" ? edit : null;
 }
 
 /** 🔍️ How far the field's 14 px text follows the zoom, relative to the zoom it opened at: 12 px to 28 px. */

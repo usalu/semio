@@ -83,7 +83,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     ///
     /// 🐛️ Ticket 26/11/22 GET-FEM-PLUGIN-WORKING-END-TO-END (`browser-command-stall-2026-12-06.md`): one retired item per turn left a pointer command pending for thousands of identical turns until the reactor faulted it as `plugin.command-stalled`.
     pub fn snapshot_read_headroom(&mut self, stores: &mut InstanceStores<A>, interaction: &mut LocalInteraction<A>, stage: u8, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        let headroom = |stores: &InstanceStores<A>| match stage { 0 => stores.store.snapshot_read_headroom(), 1 => stores.config_store.snapshot_read_headroom(), 2 => stores.interaction_store.snapshot_read_headroom(), _ => stores.draft_store.snapshot_read_headroom() };
+        let headroom = |stores: &InstanceStores<A>| match stage { 0 => stores.store.snapshot_read_headroom(), 1 => stores.config_store.snapshot_read_headroom(), 2 => stores.interaction_store.snapshot_read_headroom(), 3 => stores.transient_local_root_retirement_factory.is_none() || stores.transient_store.snapshot_read_headroom(), _ => stores.draft_store.snapshot_read_headroom() };
         if headroom(stores) { return Ok(true); }
         interaction.snapshot_read_return_stage = stage;
         while !cx.is_cancelled() && !cx.should_yield() && cx.fuel_remaining() != 0 && cx.retained_grant().maximum_items != 0 {
@@ -102,7 +102,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
 
     /// 🌡️ True once any store's returned reads fill an eighth of its issuer table: the pump then runs ahead of the fair rotation, so unrelated perpetual work can never starve the issuers into refusing every read.
     pub fn snapshot_read_returns_under_pressure(&self, stores: &InstanceStores<A>) -> bool {
-        (!stores.store.terminal_is_empty() && stores.store.returned_snapshot_reads_under_pressure()) || (!stores.config_store.terminal_is_empty() && stores.config_store.returned_snapshot_reads_under_pressure()) || (!stores.interaction_store.terminal_is_empty() && stores.interaction_store.returned_snapshot_reads_under_pressure()) || (!stores.draft_store.terminal_is_empty() && stores.draft_store.returned_snapshot_reads_under_pressure())
+        (!stores.store.terminal_is_empty() && stores.store.returned_snapshot_reads_under_pressure()) || (!stores.config_store.terminal_is_empty() && stores.config_store.returned_snapshot_reads_under_pressure()) || (!stores.interaction_store.terminal_is_empty() && stores.interaction_store.returned_snapshot_reads_under_pressure()) || (!stores.draft_store.terminal_is_empty() && stores.draft_store.returned_snapshot_reads_under_pressure()) || (stores.transient_local_root_retirement_factory.is_some() && stores.transient_store.returned_reads_under_pressure())
     }
 
     /// 🧭️ The first rotation stage at or after the cursor whose pump or store still holds a returned read.
@@ -114,7 +114,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             4 => !interaction.draft_snapshot_read_returns.terminal_is_empty() || (!stores.draft_store.terminal_is_empty() && stores.draft_store.returned_snapshot_read_count() != 0),
             _ => stores.transient_local_root_retirement_factory.is_some() && stores.transient_store.returned_read_pending(),
         };
-        let pressured = [(0u8, !stores.store.terminal_is_empty() && stores.store.returned_snapshot_reads_under_pressure()), (1, !stores.config_store.terminal_is_empty() && stores.config_store.returned_snapshot_reads_under_pressure()), (2, !stores.interaction_store.terminal_is_empty() && stores.interaction_store.returned_snapshot_reads_under_pressure()), (4, !stores.draft_store.terminal_is_empty() && stores.draft_store.returned_snapshot_reads_under_pressure())];
+        let pressured = [(0u8, !stores.store.terminal_is_empty() && stores.store.returned_snapshot_reads_under_pressure()), (1, !stores.config_store.terminal_is_empty() && stores.config_store.returned_snapshot_reads_under_pressure()), (2, !stores.interaction_store.terminal_is_empty() && stores.interaction_store.returned_snapshot_reads_under_pressure()), (4, !stores.draft_store.terminal_is_empty() && stores.draft_store.returned_snapshot_reads_under_pressure()), (3, stores.transient_local_root_retirement_factory.is_some() && stores.transient_store.returned_reads_under_pressure())];
         pressured.into_iter().find(|(stage, pressured)| *pressured && busy(*stage)).map(|(stage, _)| stage).or_else(|| (0..5u8).map(|offset| (interaction.snapshot_read_return_stage + offset) % 5).find(|stage| busy(*stage)))
     }
 

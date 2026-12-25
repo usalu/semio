@@ -1,0 +1,22 @@
+{
+  "model": {
+    "zones": {
+      "modified": [
+        {
+          "id": 1,
+          "volume_m3": 72.0,
+          "multiplier": 4
+        },
+        {
+          "id": 2,
+          "multiplier": 4
+        },
+        {
+          "id": 3,
+          "volume_m3": 96.0,
+          "multiplier": 4
+        }
+      ]
+    }
+  }
+}

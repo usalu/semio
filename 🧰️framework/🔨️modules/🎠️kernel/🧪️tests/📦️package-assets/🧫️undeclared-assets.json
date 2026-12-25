@@ -1,0 +1,7 @@
+{
+  "modules": [
+    "/🧩️extension-modules/math/bridge.js",
+    "/🔌️plugin-modules/editor/bridge.js"
+  ],
+  "requested": []
+}

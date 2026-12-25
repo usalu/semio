@@ -439,6 +439,7 @@ async fn mounted_terrain_export_can_cancel_a_live_projection_and_close() {
 
     for worker_started in [false, true] {
         let mut app = app().await;
+        app.0.media.media_poll_budget_us = 0;
         let original = app.snapshot().unwrap();
         let handle = submit_terrain_media(&mut app, "scene:out").await;
         let mut at_cancellation_point = false;
@@ -560,7 +561,7 @@ async fn mounted_esri_ascii_picker_imports_through_the_artifact_store_and_histor
     let actor = laws::meta("local");
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     let original = app.snapshot().expect("initial terrain");
-    let picked = laws::dispatch_fixture_action(&mut *app.0, import_elevation::REQUEST_ACTION, None, &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("picker action");
+    let picked = context::invoke(&mut app, import_elevation::REQUEST_ACTION, None, &actor).await.expect("picker action");
     let picker = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish ASCII Grid picker");
     assert!(picked.requested_effects.iter().chain(&picker.effects).any(|effect| matches!(effect,
         semio_plugin::Effect::RequestFileOpen { import_action, max_file_bytes: Some(import_elevation::MAX_FILE_BYTES), .. }
@@ -572,11 +573,17 @@ async fn mounted_esri_ascii_picker_imports_through_the_artifact_store_and_histor
     let chunks = import_payload_chunks(ascii_grid_fixture());
     assert_eq!(chunks.len(), 1);
     let args = import_chunk_arguments("slope.asc", &chunks[0], None);
-    laws::dispatch_fixture_action(&mut *app.0, import_elevation::FILE_ACTION, Some(args), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("picker result action");
+    context::invoke(&mut app, import_elevation::FILE_ACTION, Some(args), &actor).await.expect("picker result action");
     laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("retained elevation file publication");
     let imported = app.snapshot().expect("terrain with the local elevation grid");
     let source = imported.elevation_source.as_ref().expect("imported elevation grid");
     assert_eq!(json!(source.bounds), fixture["bounds"]);
+    let side = fixture["side"].as_u64().unwrap() as usize;
+    assert_eq!((source.rows_millimetres.len(), source.rows_millimetres[0].len()), (side, side));
+    for checkpoint in fixture["checkpoints"].as_array().unwrap() {
+        let [row, column, metres] = [0, 1, 2].map(|index| checkpoint[index].as_i64().unwrap());
+        assert_eq!(i64::from(source.rows_millimetres[row as usize][column as usize]), metres * 1000);
+    }
     assert_eq!(source.rows_millimetres.iter().flatten().map(|&height| i64::from(height)).sum::<i64>(), fixture["checksum"].as_i64().unwrap() * 1000);
     assert_eq!(imported.exaggeration, original.exaggeration);
     assert_eq!(imported.imported_map, original.imported_map);
@@ -586,13 +593,13 @@ async fn mounted_esri_ascii_picker_imports_through_the_artifact_store_and_histor
     context::history_verb(&mut app, "redo").await;
     assert_eq!(app.snapshot().expect("terrain after redo"), imported);
 
-    let export = laws::dispatch_fixture_action(&mut *app.0, import_elevation::export::ACTION, None, &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("export action");
+    let export = context::invoke(&mut app, import_elevation::export::ACTION, None, &actor).await.expect("export action");
     let download = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish ASCII Grid download");
     let exported = export.requested_effects.iter().chain(&download.effects).find_map(|effect| match effect {
         semio_plugin::Effect::DownloadMediaExport { filename, data, encoding: None, .. } if filename == "terrain-elevation.asc" => Some(data),
         _ => None,
     }).expect("native ASCII Grid download");
-    assert!(exported.starts_with("NCOLS 33\nNROWS 33\nXLLCENTER 6.625\nYLLCENTER 44.625\nCELLSIZE 0.015625\n"));
+    assert!(exported.starts_with("NCOLS 3\nNROWS 3\nXLLCENTER 6.625\nYLLCENTER 44.625\nCELLSIZE 0.25\n"), "{exported}");
     assert_eq!(app.snapshot().expect("terrain after download"), imported);
     context::close(&mut app);
 }
@@ -628,10 +635,7 @@ async fn mounted_maximum_ascii_picker_publishes_one_history_edit() {
     for chunk in &chunks {
         let args = import_chunk_arguments("signed-maximum.asc", chunk, None);
         app.renew_turn();
-        let admitted = laws::dispatch_fixture_action(
-            &mut *app.0, import_elevation::FILE_ACTION, Some(args), &actor,
-            &mut laws::fixture_identity(), app.1.cx(), policy.close,
-        ).await.expect("admit picker chunk");
+        let admitted = context::invoke(&mut app, import_elevation::FILE_ACTION, Some(args), &actor).await.expect("admit picker chunk");
         assert!(admitted.mutations.is_empty());
         assert_eq!(app.snapshot().unwrap(), original);
     }
@@ -655,6 +659,65 @@ async fn mounted_maximum_ascii_picker_publishes_one_history_edit() {
     context::close(&mut app);
 }
 
+/// ⚖️ LAW: a full-size grid with a hole imports; its missing-sample mask never costs more work than one step is lent.
+#[semio_framework_async_macros::async_test]
+async fn mounted_full_size_ascii_grid_with_a_hole_imports() {
+    use artifact::editor::gis3d::commands::import_elevation;
+    use semio_framework::kernel::{import_chunk_arguments, import_payload_chunks};
+    use semio_plugin::artifact_app_laws as laws;
+
+    let side = 129;
+    let row = vec!["1"; side].join(" ");
+    let mut payload = format!("NCOLS {side}\nNROWS {side}\nXLLCENTER 6\nYLLCENTER 44\nCELLSIZE 0.001\nNODATA_VALUE -9999\n-9999 {}\n", vec!["1"; side - 1].join(" "));
+    payload.push_str(&format!("{row}\n").repeat(side - 1));
+    let mut app = context::app().await;
+    let actor = laws::meta("local");
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    for chunk in &import_payload_chunks(&payload) {
+        let args = import_chunk_arguments("hole.asc", chunk, None);
+        context::invoke(&mut app, import_elevation::FILE_ACTION, Some(args), &actor).await.expect("admit picker chunk");
+    }
+    app.renew_turn();
+    laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish the grid with a hole");
+    let imported = app.snapshot().unwrap();
+    let source = imported.elevation_source.as_ref().expect("imported elevation grid");
+    assert_eq!(source.dimensions(), Some((side, side)));
+    assert_eq!(source.rows_millimetres[side - 1][0], 0);
+    assert_eq!(source.missing_samples.as_deref().map(str::len), Some((side * side).div_ceil(8) * 2));
+    context::close(&mut app);
+}
+
+/// ⚖️ LAW: a dropped mesh whose file exceeds the ordinary command wire and whose triangles exceed one step of work is
+/// sampled across steps into one edit.
+#[semio_framework_async_macros::async_test]
+async fn mounted_large_mesh_drop_is_sampled_across_steps() {
+    use semio_framework::kernel::{import_chunk_arguments, import_payload_chunks};
+    use semio_plugin::artifact_app_laws as laws;
+
+    let side = 65;
+    let mut obj: String = (0..side).flat_map(|row| (0..side).map(move |column| format!("v {:.10} {:.10} {:.10}\n", f64::from(column * 10), f64::from(row * 10), f64::from(column + row)))).collect();
+    obj.push_str(&format!("f 1 {side} {}\nf {side} {} {}\n", side * (side - 1) + 1, side * side, side * (side - 1) + 1));
+    let payload = format!("data:model/obj;base64,{}", base64_codec::base64_standard_encode(obj.as_bytes()));
+    assert!(obj.len() > 190_000 && payload.len() > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM);
+    let mut app = context::app().await;
+    let actor = laws::meta("local");
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    for chunk in &import_payload_chunks(&payload) {
+        let args = import_chunk_arguments("plane.obj", chunk, None);
+        context::invoke(&mut app, media::FILE_ACTION, Some(args), &actor).await.expect("admit dropped mesh chunk");
+    }
+    app.renew_turn();
+    laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish the sampled mesh");
+    let imported = app.snapshot().unwrap();
+    let source = imported.elevation_source.as_ref().expect("sampled elevation grid");
+    let side = side as usize;
+    assert_eq!(source.dimensions(), Some((side, side)));
+    for (row, heights) in source.rows_millimetres.iter().enumerate() {
+        assert_eq!(*heights, (0..side).map(|column| (column + row) as i32 * 1000).collect::<Vec<_>>(), "row {row}");
+    }
+    context::close(&mut app);
+}
+
 mod geojson_exchange {
     //! 🧪️ Verifies GeoJSON geometry, property fidelity, and Terrain artifact history.
 
@@ -674,9 +737,8 @@ mod geojson_exchange {
     async fn start_export(app: &mut context::Gis3dApp, actor: &ActionMeta) -> semio_framework_job::Operation {
         use semio_plugin::artifact_app_laws as laws;
 
-        let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
         app.renew_turn();
-        laws::dispatch_fixture_action(&mut *app.0, export::ACTION, None, actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("start GeoJSON export");
+        context::invoke(app, export::ACTION, None, actor).await.expect("start GeoJSON export");
         let operations = &app.0.tools.latest_wins_commands;
         assert_eq!(operations.len(), 1);
         let (_, id) = operations.next_id_from(0).expect("admitted export slot");
@@ -695,7 +757,7 @@ mod geojson_exchange {
         let actor = laws::meta("local");
         let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
         let original = app.snapshot().unwrap();
-        let open = laws::dispatch_fixture_action(&mut *app.0, REQUEST_ACTION, None, &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("GeoJSON picker");
+        let open = context::invoke(&mut app, REQUEST_ACTION, None, &actor).await.expect("GeoJSON picker");
         let picker = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish GeoJSON picker");
         assert!(open.requested_effects.iter().chain(&picker.effects).any(|effect| matches!(effect,
             Effect::RequestFileOpen { import_action, .. } if import_action == FILE_ACTION
@@ -704,13 +766,13 @@ mod geojson_exchange {
         let chunks = import_payload_chunks(*FIXTURE);
         assert_eq!(chunks.len(), 1);
         let args = import_chunk_arguments("survey.geojson", &chunks[0], None);
-        laws::dispatch_fixture_action(&mut *app.0, FILE_ACTION, Some(args), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("GeoJSON picker callback");
+        context::invoke(&mut app, FILE_ACTION, Some(args), &actor).await.expect("GeoJSON picker callback");
         laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("retained overlay edit");
         let imported = app.snapshot().unwrap();
         assert!(imported.imported_map.as_ref().expect("saved GeoJSON").same(&codec::decode(*FIXTURE).unwrap()));
         assert_eq!(imported.elevation_source, original.elevation_source);
 
-        let export = laws::dispatch_fixture_action(&mut *app.0, export::ACTION, None, &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("GeoJSON export");
+        let export = context::invoke(&mut app, export::ACTION, None, &actor).await.expect("GeoJSON export");
         let receipt = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("settled download");
         let data = export.requested_effects.iter().chain(&receipt.effects).find_map(|effect| match effect {
             Effect::DownloadMediaExport { filename, mime_type, data, encoding: None } if filename == "terrain-overlays.geojson" && mime_type == "application/geo+json" => Some(data),
@@ -757,7 +819,7 @@ mod geojson_exchange {
             "id": id, "longitude": drop["longitude"].as_f64().unwrap(), "latitude": drop["latitude"].as_f64().unwrap(),
             "windowId": "gis3d-main", "surfaceId": "gis3d.play.composite"
         }));
-        laws::dispatch_fixture_action(&mut *app.0, action, Some(args), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("admit viewport move");
+        context::invoke(&mut app, action, Some(args), &actor).await.expect("admit viewport move");
         laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish viewport move");
 
         let moved = app.snapshot().unwrap();
@@ -765,7 +827,8 @@ mod geojson_exchange {
         let data = codec::encode(moved.imported_map.as_ref()).unwrap();
         let geojson: serde_json::Value = serde_json::from_str(&data).unwrap();
         let feature = geojson["features"].as_array().unwrap().iter().find(|entry| entry["id"] == id).expect("moved GeoJSON pin");
-        assert_eq!(feature["geometry"]["coordinates"], serde_json::json!([drop["longitude"], drop["latitude"], marker["elevation"]]));
+        let numbers = |values: &[serde_json::Value]| values.iter().map(serde_json::Value::as_f64).collect::<Vec<_>>();
+        assert_eq!(numbers(feature["geometry"]["coordinates"].as_array().unwrap()), numbers(&[drop["longitude"].clone(), drop["latitude"].clone(), marker["elevation"].clone()]));
         let pins = &moved.imported_map.as_ref().unwrap().positions;
         let pin = pins.iter().find(|feature| feature.get("id").and_then(DslValue::as_str) == Some(id)).unwrap();
         assert_eq!(pin.get("label").and_then(DslValue::as_str), marker["label"].as_str());
@@ -780,8 +843,6 @@ mod geojson_exchange {
     async fn a_file_at_the_exchange_limit_imports_exports_and_imports_again() {
         use semio_framework::kernel::{import_chunk_arguments, import_payload_chunks};
         use semio_plugin::artifact_app_laws as laws;
-        use semio_plugin::app::ArtifactOutputChunks;
-
         let limits: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/🌍️geojson/🧪️tests/🧫️fixtures/📏️limits.json")).unwrap();
         let case = limits["files"].as_array().unwrap().iter().find(|case| case["name"] == "near the exchange limit").unwrap();
         let note = "s".repeat(case["noteWidth"].as_u64().unwrap() as usize);
@@ -797,7 +858,7 @@ mod geojson_exchange {
         for round in 0..2 {
             for chunk in &import_payload_chunks(&file) {
                 app.renew_turn();
-                laws::dispatch_fixture_action(&mut *app.0, FILE_ACTION, Some(import_chunk_arguments("limit.geojson", chunk, None)), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("GeoJSON chunk");
+                context::invoke(&mut app, FILE_ACTION, Some(import_chunk_arguments("limit.geojson", chunk, None)), &actor).await.expect("GeoJSON chunk");
             }
             app.renew_turn();
             laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish the large GeoJSON file");
@@ -810,12 +871,10 @@ mod geojson_exchange {
             imported = Some(snapshot);
             let operation = start_export(&mut app, &actor).await.operation.0;
             app.renew_turn();
-            laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("large download");
-            let mut payload = Vec::new();
-            while let Some(page) = app.0.take_segmented_download_chunk(operation).await.expect("segmented page") {
-                assert!(!page.is_empty() && page.len() <= ArtifactOutputChunks::CHUNK_BYTES);
-                payload.extend(page);
-            }
+            let receipt = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("large download");
+            let [download] = receipt.downloads.as_slice() else { panic!("one segmented download") };
+            let payload = download.data.clone();
+            assert!(app.0.take_segmented_download_chunk(operation).await.is_err(), "the acknowledged download is drained");
             assert!(payload.len() <= codec::MAX_DOCUMENT_BYTES);
             file = String::from_utf8(payload).unwrap();
         }
@@ -841,7 +900,7 @@ mod geojson_exchange {
     async fn geojson_large_download_acks_and_cancelled_job_has_no_download() {
         use semio_plugin::artifact_app_laws as laws;
         use semio_plugin::{Media, MediaClass, MediaForm, MediaPayload, MediaType};
-        use semio_plugin::app::{ArtifactOutputChunks, TypedOperationResultLane};
+        use semio_plugin::app::TypedOperationResultLane;
 
         let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/🌍️geojson/🧪️tests/🧫️fixtures/🔣️large.json")).unwrap();
         let count = fixture["routeCount"].as_u64().unwrap();
@@ -865,12 +924,10 @@ mod geojson_exchange {
         app.renew_turn();
         let receipt = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("download result and exact page acknowledgments");
         assert!(receipt.lanes.contains(&TypedOperationResultLane::Download));
-        let mut payload = Vec::new();
-        while let Some(page) = app.0.take_segmented_download_chunk(operation).await.expect("segmented page") {
-            assert!(!page.is_empty() && page.len() <= ArtifactOutputChunks::CHUNK_BYTES);
-            payload.extend(page);
-            assert!(payload.len() <= 256 * 1024);
-        }
+        let [download] = receipt.downloads.as_slice() else { panic!("one segmented download") };
+        assert_eq!((download.filename.as_str(), download.mime_type.as_str()), ("terrain-overlays.geojson", "application/geo+json"));
+        let payload = download.data.clone();
+        assert!(payload.len() <= 256 * 1024);
         assert!(payload.len() > count as usize * text.len());
         assert!(app.0.take_segmented_download_chunk(operation).await.is_err());
         let collection: serde_json::Value = serde_json::from_slice(&payload).unwrap();
@@ -905,7 +962,7 @@ mod geojson_exchange {
         laws::dispatch_fixture_action(&mut *app.0, "cancelTypedOperation", Some(cancel), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("cancel the exact export generation");
         app.renew_turn();
         let stopped = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("cancelled export retirement");
-        assert!(!stopped.lanes.contains(&TypedOperationResultLane::Download));
+        assert!(!stopped.lanes.contains(&TypedOperationResultLane::Download) && stopped.downloads.is_empty());
         assert!(app.0.take_segmented_download_chunk(active.operation.0).await.is_err());
         assert_eq!(app.snapshot().unwrap(), original);
         context::close(&mut app);

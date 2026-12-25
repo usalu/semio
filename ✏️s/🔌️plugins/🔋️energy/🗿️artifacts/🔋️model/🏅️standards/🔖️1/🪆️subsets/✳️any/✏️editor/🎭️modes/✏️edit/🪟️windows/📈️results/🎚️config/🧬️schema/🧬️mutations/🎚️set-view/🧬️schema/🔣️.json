@@ -1,0 +1,301 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/energy/model/results-window/config/mutation/set-view/schema.json",
+  "title": "SetView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "view"
+  ],
+  "properties": {
+    "kind": {
+      "const": "set-view"
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "zone",
+        "trace",
+        "span",
+        "offset",
+        "page",
+        "currency",
+        "electricityPerKwh",
+        "electricityPerKwMonth",
+        "electricityPerMonth",
+        "electricityExportPerKwh",
+        "naturalGasPerKwh",
+        "districtHeatingPerKwh",
+        "districtCoolingPerKwh",
+        "otherFuelPerKwh",
+        "factors",
+        "kept",
+        "keptCount"
+      ],
+      "properties": {
+        "section": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Section",
+              "de": "Abschnitt"
+            },
+            "group": "view",
+            "order": 10
+          }
+        },
+        "zone": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Zone",
+              "de": "Zone"
+            },
+            "group": "view",
+            "order": 20
+          }
+        },
+        "trace": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Quantity",
+              "de": "Größe"
+            },
+            "group": "view",
+            "order": 30
+          }
+        },
+        "span": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Period",
+              "de": "Zeitraum"
+            },
+            "group": "view",
+            "order": 40
+          }
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Period number",
+              "de": "Zeitraum-Nummer"
+            },
+            "group": "view",
+            "order": 50
+          }
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Table page",
+              "de": "Tabellenseite"
+            },
+            "group": "view",
+            "order": 55
+          }
+        },
+        "currency": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Currency",
+              "de": "Währung"
+            },
+            "group": "view",
+            "order": 60
+          }
+        },
+        "electricityPerKwh": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Electricity price per kWh",
+              "de": "Strompreis je kWh"
+            },
+            "group": "view",
+            "order": 70
+          }
+        },
+        "electricityPerKwMonth": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Demand price per kW and month",
+              "de": "Leistungspreis je kW und Monat"
+            },
+            "group": "view",
+            "order": 80
+          }
+        },
+        "electricityPerMonth": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Electricity charge per month",
+              "de": "Stromgrundpreis je Monat"
+            },
+            "group": "view",
+            "order": 90
+          }
+        },
+        "electricityExportPerKwh": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Grid export revenue per kWh",
+              "de": "Einspeisevergütung je kWh"
+            },
+            "group": "view",
+            "order": 85
+          }
+        },
+        "naturalGasPerKwh": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Natural gas price per kWh",
+              "de": "Erdgaspreis je kWh"
+            },
+            "group": "view",
+            "order": 100
+          }
+        },
+        "districtHeatingPerKwh": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "District heating price per kWh",
+              "de": "Fernwärmepreis je kWh"
+            },
+            "group": "view",
+            "order": 110
+          }
+        },
+        "districtCoolingPerKwh": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "District cooling price per kWh",
+              "de": "Fernkältepreis je kWh"
+            },
+            "group": "view",
+            "order": 120
+          }
+        },
+        "otherFuelPerKwh": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Other fuel price per kWh",
+              "de": "Preis sonstiger Brennstoff je kWh"
+            },
+            "group": "view",
+            "order": 130
+          }
+        },
+        "factors": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Primary energy and emission factors",
+              "de": "Primärenergie- und Emissionsfaktoren"
+            },
+            "group": "view",
+            "order": 135
+          }
+        },
+        "kept": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Kept runs",
+              "de": "Behaltene Läufe"
+            },
+            "group": "view",
+            "order": 140
+          }
+        },
+        "keptCount": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Runs kept so far",
+              "de": "Bisher behaltene Läufe"
+            },
+            "group": "view",
+            "order": 145
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Results view",
+          "de": "Ergebnisansicht"
+        },
+        "description": {
+          "en": "What this results window shows and how it prices it.",
+          "de": "Was dieses Ergebnisfenster zeigt und wie es bepreist."
+        },
+        "group": "view",
+        "order": 10
+      }
+    }
+  }
+}

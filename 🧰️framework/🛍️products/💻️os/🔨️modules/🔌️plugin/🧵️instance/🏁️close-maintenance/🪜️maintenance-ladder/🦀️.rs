@@ -121,6 +121,13 @@ fn archive_stall_trail_matches_the_fixture() {
 /// 🧭️ One letter naming how a unit step ended.
 fn step_letter(step:&PluginLifecycleStep)->&'static str{match step{PluginLifecycleStep::Progress(progress)if *progress==RetainedCloneProgress::default()=>"e",PluginLifecycleStep::Progress(_)=>"p",PluginLifecycleStep::Complete(_)=>"c",PluginLifecycleStep::AwaitingInput{..}=>"w",PluginLifecycleStep::Blocked{..}=>"b"}}
 
+/// 🚄️ How many load units run before the ladder is walked again, so that no other unit starves.
+const LOAD_UNIT_REPEATS: usize = 64;
+
+/// ⏱️ The time one maintenance pass of a running load takes: input, cancel and polls are served between turns, and the
+/// wrappers around a turn are paid once for all of its units.
+const LOAD_PASS_SLICE_US: u64 = 24_000;
+
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> LifecycleCtx<'_, A, M, X> {
     /// 🎡️ Visits units in fair order and spends the grant on the first one that releases something. An empty or unfunded
     /// unit never consumes the call; a blocked or input-starved unit is remembered and reported only when nothing else moved.
@@ -138,7 +145,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
         let reserved_before = cx.reserved_return_progress();
         let mut spent = empty;
         let started = cx.now_us();
-        let slice = semio_framework_trace::scaled_step_budget_us(semio_plugin_instance_ladders::MAINTENANCE_PASS_SLICE_US, cx.deadline_us().saturating_sub(started.unwrap_or_default()));
+        let pass_us = if self.shared().ladder_ref().document_archive_load_is_live() { LOAD_PASS_SLICE_US } else { semio_plugin_instance_ladders::MAINTENANCE_PASS_SLICE_US };
+        let slice = semio_framework_trace::scaled_step_budget_us(pass_us, cx.deadline_us().saturating_sub(started.unwrap_or_default()));
+        let mut load: Option<(u8, usize)> = None;
         loop {
             let reserved = original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
             let fresh = original_lifecycle_delta(reserved, spent)?;
@@ -149,7 +158,27 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                 return Ok(PluginLifecycleStep::Progress(spent));
             }
             trail(TrailEntry::Pass { fuel: cx.fuel_remaining(), yielded: cx.should_yield(), items: remaining.maximum_items });
-            let step = self.maintenance_ladder_unit_step(cx, remaining)?;
+            let mut repeated = None;
+            if let Some((stage, left)) = load.filter(|(_, left)| *left > 0) {
+                for stage in [stage, if stage == 24 { 14 } else { 24 }] {
+                    if let Some(step) = self.maintenance_load_unit_repeat(MaintenanceUnit::Stage(stage), cx, remaining)? {
+                        repeated = Some(step);
+                        load = Some((stage, left - 1));
+                        break;
+                    }
+                }
+            }
+            let step = match repeated {
+                Some(step) => step,
+                None => {
+                    let step = self.maintenance_ladder_unit_step(cx, remaining)?;
+                    load = match LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed) {
+                        stage @ (14 | 24) => Some((stage as u8, LOAD_UNIT_REPEATS)),
+                        _ => None,
+                    };
+                    step
+                }
+            };
             spent = original_lifecycle_delta(before, cx.retained_progress())?;
             if !matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {
                 return Ok(if spent == empty { step } else { PluginLifecycleStep::Progress(spent) });
@@ -158,6 +187,21 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                 return Ok(PluginLifecycleStep::Progress(spent));
             }
         }
+    }
+
+    /// 🚄️ Steps the load unit `unit` again without walking the ladder, as long as it advances: a load takes hundreds of
+    /// thousands of units, and a walk quotes every stage for each. `None` when the unit has nothing funded to do, so the
+    /// next step walks the ladder.
+    fn maintenance_load_unit_repeat(&mut self,unit:MaintenanceUnit,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<Option<PluginLifecycleStep>,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+        let live=cx.retained_grant();
+        let remaining=live.restricted_by(loan);
+        let grant=RetainedCloneGrant{maximum_items:remaining.maximum_items.min(1),..remaining};
+        if grant.maximum_items==0{return Ok(None)}
+        let Some(demand)=self.shared().ladder_ref().maintenance_unit_demand(unit,grant.maximum_copy_bytes,cx.fuel_remaining())?.filter(|demand|*demand!=empty_demand())else{return Ok(None)};
+        let (loan,grant)=if semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand,grant){(loan,grant)}else{let widened=semio_plugin_mounted_owner::covering_grant(loan,demand,live);(widened,RetainedCloneGrant{maximum_items:grant.maximum_items,..live.restricted_by(widened)})};
+        if semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant).is_some(){return Ok(None)}
+        let step=self.ladder_ctx().maintenance_unit_step(unit,cx,loan)?;
+        Ok(matches!(step,PluginLifecycleStep::Progress(progress) if progress.copied_items!=0).then_some(step))
     }
 
     /// 🛡️ Whether a whole-document archive phase is quoted and not yet terminal, so a turn that ends without its progress is a stalled turn.

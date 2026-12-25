@@ -1,0 +1,678 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/replace-content/schema.json",
+  "title": "ReplaceContent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot"
+  ],
+  "properties": {
+    "snapshot": {
+      "$ref": "#/definitions/Snapshot",
+      "x-semio-ui": {
+        "widget": "record",
+        "role": "value",
+        "label": {
+          "en": "Document",
+          "de": "Dokument"
+        },
+        "group": "value",
+        "order": 10
+      }
+    }
+  },
+  "definitions": {
+    "Snapshot": {
+      "type": "object",
+      "description": "The persisted 2D nesting document.",
+      "additionalProperties": false,
+      "required": [
+        "parts",
+        "stock",
+        "rules",
+        "placements"
+      ],
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Part"
+          }
+        },
+        "stock": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Stock"
+          }
+        },
+        "rules": {
+          "$ref": "#/definitions/Rules"
+        },
+        "placements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Placement"
+          }
+        }
+      }
+    },
+    "Part": {
+      "type": "object",
+      "description": "One part to nest.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "outline",
+        "holes",
+        "quantity",
+        "priority",
+        "value",
+        "orientation",
+        "mirrorable",
+        "allowedStockIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "outline": {
+          "$ref": "#/definitions/Contour"
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Contour"
+          }
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "value": {
+          "type": "number"
+        },
+        "orientation": {
+          "$ref": "#/definitions/Orientation"
+        },
+        "mirrorable": {
+          "type": "boolean"
+        },
+        "grainDegrees": {
+          "type": "number"
+        },
+        "material": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 0
+        },
+        "allowedStockIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "group": {
+          "type": "string"
+        },
+        "minimumGrade": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "Contour": {
+      "type": "object",
+      "description": "A closed outline.",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "segments"
+      ],
+      "properties": {
+        "start": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Segment"
+          }
+        }
+      }
+    },
+    "Segment": {
+      "description": "One contour edge.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Line"
+          ],
+          "properties": {
+            "Line": {
+              "$ref": "#/definitions/LineSegment"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Arc"
+          ],
+          "properties": {
+            "Arc": {
+              "$ref": "#/definitions/ArcSegment"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Cubic"
+          ],
+          "properties": {
+            "Cubic": {
+              "$ref": "#/definitions/CubicSegment"
+            }
+          }
+        }
+      ]
+    },
+    "LineSegment": {
+      "type": "object",
+      "description": "A straight edge to `to`.",
+      "additionalProperties": false,
+      "required": [
+        "to"
+      ],
+      "properties": {
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "ArcSegment": {
+      "type": "object",
+      "description": "A circular arc to `to` with the DXF bulge.",
+      "additionalProperties": false,
+      "required": [
+        "to",
+        "bulge"
+      ],
+      "properties": {
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "bulge": {
+          "type": "number"
+        }
+      }
+    },
+    "CubicSegment": {
+      "type": "object",
+      "description": "A cubic Bezier edge to `to`.",
+      "additionalProperties": false,
+      "required": [
+        "control1",
+        "control2",
+        "to"
+      ],
+      "properties": {
+        "control1": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "control2": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "Orientation": {
+      "description": "The rotations a part may take.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "Fixed",
+            "Free"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Step"
+          ],
+          "properties": {
+            "Step": {
+              "$ref": "#/definitions/StepOrientation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "List"
+          ],
+          "properties": {
+            "List": {
+              "$ref": "#/definitions/ListOrientation"
+            }
+          }
+        }
+      ]
+    },
+    "StepOrientation": {
+      "type": "object",
+      "description": "Rotations in multiples of `degrees`.",
+      "additionalProperties": false,
+      "required": [
+        "degrees"
+      ],
+      "properties": {
+        "degrees": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "ListOrientation": {
+      "type": "object",
+      "description": "An explicit list of rotations.",
+      "additionalProperties": false,
+      "required": [
+        "degrees"
+      ],
+      "properties": {
+        "degrees": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "Stock": {
+      "type": "object",
+      "description": "One kind of stock sheet.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "outline",
+        "holes",
+        "zones",
+        "quantity",
+        "cost",
+        "remnant",
+        "margin"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "outline": {
+          "$ref": "#/definitions/StockOutline"
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Contour"
+          }
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Zone"
+          }
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "cost": {
+          "type": "number",
+          "minimum": 0
+        },
+        "material": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "grainDegrees": {
+          "type": "number"
+        },
+        "remnant": {
+          "type": "boolean"
+        },
+        "margin": {
+          "$ref": "#/definitions/Margin"
+        }
+      }
+    },
+    "StockOutline": {
+      "description": "The outline of a stock piece.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Rectangle"
+          ],
+          "properties": {
+            "Rectangle": {
+              "$ref": "#/definitions/Rectangle"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Contour"
+          ],
+          "properties": {
+            "Contour": {
+              "$ref": "#/definitions/Contour"
+            }
+          }
+        }
+      ]
+    },
+    "Rectangle": {
+      "type": "object",
+      "description": "A rectangular sheet.",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "Zone": {
+      "type": "object",
+      "description": "One marked area of a stock piece.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "outline"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/ZoneKind"
+        },
+        "outline": {
+          "$ref": "#/definitions/Contour"
+        }
+      }
+    },
+    "ZoneKind": {
+      "description": "A defect or a quality area.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "Defect"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Quality"
+          ],
+          "properties": {
+            "Quality": {
+              "$ref": "#/definitions/QualityZone"
+            }
+          }
+        }
+      ]
+    },
+    "QualityZone": {
+      "type": "object",
+      "description": "A quality area; higher grades are better.",
+      "additionalProperties": false,
+      "required": [
+        "grade"
+      ],
+      "properties": {
+        "grade": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "Margin": {
+      "type": "object",
+      "description": "The unusable border per side.",
+      "additionalProperties": false,
+      "required": [
+        "left",
+        "right",
+        "top",
+        "bottom"
+      ],
+      "properties": {
+        "left": {
+          "type": "number",
+          "minimum": 0
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0
+        },
+        "top": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Rules": {
+      "type": "object",
+      "description": "The nesting rules.",
+      "additionalProperties": false,
+      "required": [
+        "spacing",
+        "kerf",
+        "objective",
+        "partInHole",
+        "commonLine",
+        "guillotine",
+        "startCorner",
+        "seed"
+      ],
+      "properties": {
+        "spacing": {
+          "type": "number",
+          "minimum": 0
+        },
+        "kerf": {
+          "type": "number",
+          "minimum": 0
+        },
+        "objective": {
+          "$ref": "#/definitions/Objective"
+        },
+        "partInHole": {
+          "type": "boolean"
+        },
+        "commonLine": {
+          "type": "boolean"
+        },
+        "guillotine": {
+          "type": "boolean"
+        },
+        "startCorner": {
+          "$ref": "#/definitions/Corner"
+        },
+        "workLimit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Objective": {
+      "type": "string",
+      "enum": [
+        "MinimiseExtent",
+        "MinimiseCount",
+        "MinimiseCost",
+        "MaximiseValue"
+      ],
+      "description": "What a solve optimises."
+    },
+    "Corner": {
+      "type": "string",
+      "enum": [
+        "BottomLeft",
+        "BottomRight",
+        "TopLeft",
+        "TopRight"
+      ],
+      "description": "The corner a layout grows from."
+    },
+    "Placement": {
+      "type": "object",
+      "description": "One placed copy.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "stockId",
+        "stockCopy",
+        "pose",
+        "pinned"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "stockId": {
+          "type": "string"
+        },
+        "stockCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pose": {
+          "$ref": "#/definitions/Pose"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Pose": {
+      "type": "object",
+      "description": "Where a copy lies.",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "angle",
+        "mirrored"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "mirrored": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

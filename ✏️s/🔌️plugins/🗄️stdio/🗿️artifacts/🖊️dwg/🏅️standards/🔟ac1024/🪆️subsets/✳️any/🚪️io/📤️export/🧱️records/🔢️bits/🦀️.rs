@@ -23,10 +23,12 @@ pub fn push_u64(output: &mut Vec<u8>, value: u64) {
 pub struct DwgBitWriter {
     pub bytes: Vec<u8>,
     pub(crate) bit: u8,
+    /// 🚨️ A text too long for its 16-bit length was written: the stream must not be framed.
+    pub overflowed: bool,
 }
 impl DwgBitWriter {
     pub fn new() -> Self {
-        Self { bytes: Vec::new(), bit: 0 }
+        Self { bytes: Vec::new(), bit: 0, overflowed: false }
     }
 
     pub fn write_bit(&mut self, value: bool) {
@@ -180,13 +182,23 @@ impl DwgBitWriter {
 
     pub fn write_tu(&mut self, text: &str) {
         let units: Vec<u16> = text.encode_utf16().collect();
+        self.overflowed |= units.len() > usize::from(u16::MAX);
         self.write_bs(units.len() as u16);
         for unit in units {
             self.write_rs(unit);
         }
     }
 
+    /// ✂️ Appends `other` without its first `skip` bits.
+    pub fn append_after(&mut self, other: &DwgBitWriter, skip: usize) {
+        self.overflowed |= other.overflowed;
+        for bit in skip..other.bit_len() {
+            self.write_b(other.bytes[bit / 8] & (0x80 >> (bit % 8)) != 0);
+        }
+    }
+
     pub fn append_bits(&mut self, other: &DwgBitWriter) {
+        self.overflowed |= other.overflowed;
         let mut reader = DwgBitReader::new(&other.bytes);
         for _ in 0..other.bit_len() {
             self.write_bit(reader.read_bit().expect("writer-owned bitstream is complete"));

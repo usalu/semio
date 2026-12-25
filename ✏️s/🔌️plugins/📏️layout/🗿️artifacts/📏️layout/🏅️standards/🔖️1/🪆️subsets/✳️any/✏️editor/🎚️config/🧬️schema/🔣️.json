@@ -4,23 +4,37 @@
   "title": "LayoutConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["transformMoveAxes", "transformRotate", "transformScaleAxes", "transformScaleUniform"],
+  "required": ["transformMoveAxes", "transformRotate", "transformScaleAxes", "transformScaleUniform", "find"],
   "properties": {
     "transformMoveAxes": { "type": "boolean", "default": true, "x-semio-state": "config" },
     "transformRotate": { "type": "boolean", "default": true, "x-semio-state": "config" },
     "transformScaleAxes": { "type": "boolean", "default": true, "x-semio-state": "config" },
-    "transformScaleUniform": { "type": "boolean", "default": true, "x-semio-state": "config" }
+    "transformScaleUniform": { "type": "boolean", "default": true, "x-semio-state": "config" },
+    "find": { "type": "string", "default": "", "x-semio-state": "config" }
   },
   "$defs": {
     "LayoutConfigMutation": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["kind", "handle", "enabled"],
-      "properties": {
-        "kind": { "const": "set-transform-handle" },
-        "handle": { "enum": ["move-axes", "rotate", "scale-axes", "scale-uniform"] },
-        "enabled": { "type": "boolean" }
-      }
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "handle", "enabled"],
+          "properties": {
+            "kind": { "const": "set-transform-handle" },
+            "handle": { "enum": ["move-axes", "rotate", "scale-axes", "scale-uniform"] },
+            "enabled": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "find"],
+          "properties": {
+            "kind": { "const": "set-find" },
+            "find": { "type": "string" }
+          }
+        }
+      ]
     }
   }
 }

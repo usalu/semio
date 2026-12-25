@@ -1,0 +1,940 @@
+{
+  "commands": [
+    {
+      "action": "view-plan",
+      "keybinding": "shift+p",
+      "label": {
+        "en": "View plan",
+        "de": "Draufsicht"
+      }
+    },
+    {
+      "action": "view-3d",
+      "keybinding": "shift+o",
+      "label": {
+        "en": "View 3D",
+        "de": "3D-Ansicht"
+      }
+    }
+  ],
+  "tolerance": 1e-09,
+  "poses": [
+    {
+      "name": "empty",
+      "surfaces": [],
+      "fenestrations": [],
+      "shading": [],
+      "expected": {
+        "position": [
+          8.0,
+          -8.0,
+          5.6
+        ],
+        "target": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      }
+    },
+    {
+      "name": "bestest-box",
+      "surfaces": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            2.7
+          ],
+          [
+            0,
+            0,
+            2.7
+          ]
+        ],
+        [
+          [
+            8,
+            6,
+            0
+          ],
+          [
+            0,
+            6,
+            0
+          ],
+          [
+            0,
+            6,
+            2.7
+          ],
+          [
+            8,
+            6,
+            2.7
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            2.7
+          ],
+          [
+            8,
+            0,
+            2.7
+          ],
+          [
+            8,
+            6,
+            2.7
+          ],
+          [
+            0,
+            6,
+            2.7
+          ]
+        ]
+      ],
+      "fenestrations": [],
+      "shading": [],
+      "expected": {
+        "position": [
+          18.4,
+          -11.4,
+          11.43
+        ],
+        "target": [
+          4.0,
+          3.0,
+          1.35
+        ],
+        "zoom": 1.0
+      }
+    },
+    {
+      "name": "offset-negative-elevated",
+      "surfaces": [
+        [
+          [
+            -30,
+            -12,
+            3
+          ],
+          [
+            -18,
+            -12,
+            3
+          ],
+          [
+            -18,
+            -12,
+            6
+          ],
+          [
+            -30,
+            -12,
+            6
+          ]
+        ],
+        [
+          [
+            -18,
+            -2,
+            3
+          ],
+          [
+            -30,
+            -2,
+            3
+          ],
+          [
+            -30,
+            -2,
+            6
+          ],
+          [
+            -18,
+            -2,
+            6
+          ]
+        ],
+        [
+          [
+            -30,
+            -12,
+            6
+          ],
+          [
+            -18,
+            -12,
+            6
+          ],
+          [
+            -18,
+            -2,
+            6
+          ],
+          [
+            -30,
+            -2,
+            6
+          ]
+        ]
+      ],
+      "fenestrations": [],
+      "shading": [],
+      "expected": {
+        "position": [
+          -2.3999999999999986,
+          -28.6,
+          19.619999999999997
+        ],
+        "target": [
+          -24.0,
+          -7.0,
+          4.5
+        ],
+        "zoom": 1.0
+      }
+    },
+    {
+      "name": "elongated-north-south",
+      "surfaces": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        [
+          [
+            4,
+            60,
+            0
+          ],
+          [
+            0,
+            60,
+            0
+          ],
+          [
+            0,
+            60,
+            3
+          ],
+          [
+            4,
+            60,
+            3
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            4,
+            0,
+            3
+          ],
+          [
+            4,
+            60,
+            3
+          ],
+          [
+            0,
+            60,
+            3
+          ]
+        ]
+      ],
+      "fenestrations": [],
+      "shading": [],
+      "expected": {
+        "position": [
+          110.0,
+          -78.0,
+          77.1
+        ],
+        "target": [
+          2.0,
+          30.0,
+          1.5
+        ],
+        "zoom": 1.0
+      }
+    },
+    {
+      "name": "tiny",
+      "surfaces": [
+        [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        [
+          [
+            2,
+            2,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ]
+        ]
+      ],
+      "fenestrations": [],
+      "shading": [],
+      "expected": {
+        "position": [
+          3.3,
+          -0.30000000000000004,
+          1.76
+        ],
+        "target": [
+          1.5,
+          1.5,
+          0.5
+        ],
+        "zoom": 1.0
+      }
+    },
+    {
+      "name": "window-and-shading-widen-box",
+      "surfaces": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            2.7
+          ],
+          [
+            0,
+            0,
+            2.7
+          ]
+        ],
+        [
+          [
+            8,
+            6,
+            0
+          ],
+          [
+            0,
+            6,
+            0
+          ],
+          [
+            0,
+            6,
+            2.7
+          ],
+          [
+            8,
+            6,
+            2.7
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            2.7
+          ],
+          [
+            8,
+            0,
+            2.7
+          ],
+          [
+            8,
+            6,
+            2.7
+          ],
+          [
+            0,
+            6,
+            2.7
+          ]
+        ]
+      ],
+      "fenestrations": [
+        [
+          [
+            1,
+            -0.2,
+            0.2
+          ],
+          [
+            4,
+            -0.2,
+            0.2
+          ],
+          [
+            4,
+            -0.2,
+            2.2
+          ]
+        ]
+      ],
+      "shading": [
+        [
+          [
+            8,
+            0,
+            3
+          ],
+          [
+            20,
+            0,
+            3
+          ],
+          [
+            20,
+            6,
+            4
+          ]
+        ]
+      ],
+      "expected": {
+        "position": [
+          46.0,
+          -33.0,
+          27.2
+        ],
+        "target": [
+          10.0,
+          3.0,
+          2.0
+        ],
+        "zoom": 1.0
+      }
+    }
+  ],
+  "targets": [
+    {
+      "name": "calling-model-window",
+      "windowId": "right",
+      "focusedWindowId": "left",
+      "windows": [
+        {
+          "id": "left",
+          "kind": "energy.model.3d"
+        },
+        {
+          "id": "right",
+          "kind": "energy.model.3d"
+        },
+        {
+          "id": "table",
+          "kind": "energy.zones"
+        }
+      ],
+      "expected": [
+        "right"
+      ]
+    },
+    {
+      "name": "focused-model-window",
+      "windowId": "table",
+      "focusedWindowId": "right",
+      "windows": [
+        {
+          "id": "left",
+          "kind": "energy.model.3d"
+        },
+        {
+          "id": "right",
+          "kind": "energy.model.3d"
+        },
+        {
+          "id": "table",
+          "kind": "energy.zones"
+        }
+      ],
+      "expected": [
+        "right"
+      ]
+    },
+    {
+      "name": "every-model-window",
+      "windowId": "table",
+      "focusedWindowId": null,
+      "windows": [
+        {
+          "id": "left",
+          "kind": "energy.model.3d"
+        },
+        {
+          "id": "right",
+          "kind": "energy.model.3d"
+        },
+        {
+          "id": "table",
+          "kind": "energy.zones"
+        }
+      ],
+      "expected": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "name": "no-caller",
+      "windowId": null,
+      "focusedWindowId": null,
+      "windows": [
+        {
+          "id": "left",
+          "kind": "energy.model.3d"
+        },
+        {
+          "id": "table",
+          "kind": "energy.zones"
+        }
+      ],
+      "expected": [
+        "left"
+      ]
+    },
+    {
+      "name": "no-model-window",
+      "windowId": "table",
+      "focusedWindowId": "table",
+      "windows": [
+        {
+          "id": "table",
+          "kind": "energy.zones"
+        }
+      ],
+      "expected": []
+    }
+  ],
+  "transitions": [
+    {
+      "name": "never-moved-plan",
+      "action": "view-plan",
+      "expected": {
+        "camera": {
+          "position": [
+            4.0,
+            3.0,
+            12.700019999999999
+          ],
+          "target": [
+            4.0,
+            3.0,
+            0.0
+          ],
+          "zoom": 50.0
+        },
+        "plan": true,
+        "autoFit": false
+      }
+    },
+    {
+      "name": "never-moved-back",
+      "action": "view-3d",
+      "expected": {
+        "camera": {
+          "position": [
+            18.400019011727515,
+            -11.400019011727515,
+            11.430013308209261
+          ],
+          "target": [
+            4.0,
+            3.0,
+            1.35
+          ],
+          "zoom": 1.0
+        },
+        "plan": false,
+        "autoFit": true
+      }
+    },
+    {
+      "name": "3d-again-unmoved",
+      "action": "view-3d",
+      "expected": {
+        "camera": {
+          "position": [
+            18.40002534897002,
+            -11.400025348970022,
+            11.430017744279015
+          ],
+          "target": [
+            4.0,
+            3.0,
+            1.35
+          ],
+          "zoom": 1.0
+        },
+        "plan": false,
+        "autoFit": true
+      }
+    },
+    {
+      "name": "orbit",
+      "action": "set-camera",
+      "camera": {
+        "position": [
+          20.0,
+          -15.0,
+          11.0
+        ],
+        "target": [
+          4.0,
+          3.0,
+          1.0
+        ],
+        "zoom": 1.0
+      },
+      "expected": {
+        "camera": {
+          "position": [
+            20.0,
+            -15.0,
+            11.0
+          ],
+          "target": [
+            4.0,
+            3.0,
+            1.0
+          ],
+          "zoom": 1.0
+        },
+        "plan": false,
+        "autoFit": true
+      }
+    },
+    {
+      "name": "plan",
+      "action": "view-plan",
+      "expected": {
+        "camera": {
+          "position": [
+            4.0,
+            3.0,
+            12.70005
+          ],
+          "target": [
+            4.0,
+            3.0,
+            0.0
+          ],
+          "zoom": 50.0
+        },
+        "plan": true,
+        "autoFit": false
+      }
+    },
+    {
+      "name": "plan-again",
+      "action": "view-plan",
+      "expected": {
+        "camera": {
+          "position": [
+            4.0,
+            3.0,
+            12.700059999999999
+          ],
+          "target": [
+            4.0,
+            3.0,
+            0.0
+          ],
+          "zoom": 50.0
+        },
+        "plan": true,
+        "autoFit": false
+      }
+    },
+    {
+      "name": "pan-in-plan",
+      "action": "set-camera",
+      "camera": {
+        "position": [
+          5.5,
+          2.0,
+          12.7
+        ],
+        "target": [
+          5.5,
+          2.0,
+          0.0
+        ],
+        "zoom": 71.0
+      },
+      "expected": {
+        "camera": {
+          "position": [
+            5.5,
+            2.0,
+            12.7
+          ],
+          "target": [
+            5.5,
+            2.0,
+            0.0
+          ],
+          "zoom": 71.0
+        },
+        "plan": true,
+        "autoFit": false
+      }
+    },
+    {
+      "name": "plan-after-pan",
+      "action": "view-plan",
+      "expected": {
+        "camera": {
+          "position": [
+            4.0,
+            3.0,
+            12.700069999999998
+          ],
+          "target": [
+            4.0,
+            3.0,
+            0.0
+          ],
+          "zoom": 50.0
+        },
+        "plan": true,
+        "autoFit": false
+      }
+    },
+    {
+      "name": "back-to-orbit",
+      "action": "view-3d",
+      "expected": {
+        "camera": {
+          "position": [
+            20.000049085759287,
+            -15.000055221479197,
+            11.000030678599554
+          ],
+          "target": [
+            4.0,
+            3.0,
+            1.0
+          ],
+          "zoom": 1.0
+        },
+        "plan": false,
+        "autoFit": false
+      }
+    },
+    {
+      "name": "plan-once-more",
+      "action": "view-plan",
+      "expected": {
+        "camera": {
+          "position": [
+            4.0,
+            3.0,
+            12.70009
+          ],
+          "target": [
+            4.0,
+            3.0,
+            0.0
+          ],
+          "zoom": 50.0
+        },
+        "plan": true,
+        "autoFit": false
+      }
+    },
+    {
+      "name": "back-again",
+      "action": "view-3d",
+      "expected": {
+        "camera": {
+          "position": [
+            20.000110442958395,
+            -15.000124248328193,
+            11.000069026848996
+          ],
+          "target": [
+            4.0,
+            3.0,
+            1.0
+          ],
+          "zoom": 1.0
+        },
+        "plan": false,
+        "autoFit": false
+      }
+    }
+  ],
+  "hints": [
+    {
+      "utility": "select",
+      "plan": false,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "utility": "select",
+      "plan": false,
+      "locale": "de",
+      "expected": null
+    },
+    {
+      "utility": "select",
+      "plan": true,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "utility": "select",
+      "plan": true,
+      "locale": "de",
+      "expected": null
+    },
+    {
+      "utility": "draw-zone",
+      "plan": false,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "utility": "draw-zone",
+      "plan": false,
+      "locale": "de",
+      "expected": null
+    },
+    {
+      "utility": "draw-zone",
+      "plan": true,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "utility": "draw-zone",
+      "plan": true,
+      "locale": "de",
+      "expected": null
+    },
+    {
+      "utility": "draw-window",
+      "plan": false,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "utility": "draw-window",
+      "plan": false,
+      "locale": "de",
+      "expected": null
+    },
+    {
+      "utility": "draw-window",
+      "plan": true,
+      "locale": "en",
+      "expected": "Walls are edge-on in the plan view. Press Shift+O for the 3D view, or use the command “Add window by values”."
+    },
+    {
+      "utility": "draw-window",
+      "plan": true,
+      "locale": "de",
+      "expected": "In der Draufsicht stehen die Wände hochkant. Mit Umschalt+O zur 3D-Ansicht wechseln oder den Befehl „Fenster nach Werten hinzufügen“ verwenden."
+    }
+  ]
+}

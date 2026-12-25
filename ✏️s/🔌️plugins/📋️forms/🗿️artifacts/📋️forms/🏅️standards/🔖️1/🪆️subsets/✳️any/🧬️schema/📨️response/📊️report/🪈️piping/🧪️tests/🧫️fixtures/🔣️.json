@@ -1,0 +1,29 @@
+{
+  "words": { "yes": "Yes", "no": "No", "signature": "Signed", "dayFirst": true },
+  "definition": { "steps": [
+    { "id": "a", "title": "A", "blocks": [
+      { "id": "name", "label": "Your name", "kind": "text" },
+      { "id": "plan", "label": "Plan", "kind": "single", "options": [{ "value": "p", "label": "Professional" }] },
+      { "id": "ok", "label": "Agree", "kind": "boolean" },
+      { "id": "day", "label": "Day", "kind": "date" }
+    ] },
+    { "id": "b", "title": "B {{name}}", "blocks": [
+      { "id": "tags", "label": "Tags for {{name}}", "kind": "multi", "options": [{ "value": "x", "label": "Xylophone" }, { "value": "y", "label": "Yak" }] },
+      { "id": "later", "label": "Later", "kind": "text" }
+    ] }
+  ] },
+  "values": { "name": "Ada <b>{{plan}}</b>", "plan": "p", "ok": false, "day": "2026-12-24", "tags": ["x", "y"], "later": "z" },
+  "cases": [
+    { "anchor": { "step": "b" }, "template": "Hello {{name}}!", "expected": "Hello Ada <b>{{plan}}</b>!", "placeholders": ["name"] },
+    { "anchor": { "step": "b" }, "template": "{{ plan }} / {{ok}} / {{day}}", "expected": "Professional / No / 24.12.2026", "placeholders": ["plan", "ok", "day"] },
+    { "anchor": { "step": "b" }, "template": "[{{later}}{{tags}}]", "expected": "[]", "placeholders": ["later", "tags"] },
+    { "anchor": { "question": "later" }, "template": "You chose {{tags}}.", "expected": "You chose Xylophone; Yak.", "placeholders": ["tags"] },
+    { "anchor": { "question": "plan" }, "template": "{{plan}}{{ok}}{{name}}", "expected": "Ada <b>{{plan}}</b>", "placeholders": ["plan", "ok", "name"] },
+    { "anchor": "end", "template": "{{unknown}} {name} {{}} {{{ok}}} {{ok", "expected": " {name} {{}} {No} {{ok", "placeholders": ["unknown", "", "ok"] },
+    { "anchor": "end", "template": "Grüße {{later}} 👋", "expected": "Grüße z 👋", "placeholders": ["later"] }
+  ],
+  "previews": [
+    { "template": "Tags for {{name}} ({{ plan }}) {{nobody}}", "expected": "Tags for [Your name] ([Plan]) [?]" }
+  ],
+  "clipped": { "character": "ö", "length": 250, "expectedLength": 200 }
+}

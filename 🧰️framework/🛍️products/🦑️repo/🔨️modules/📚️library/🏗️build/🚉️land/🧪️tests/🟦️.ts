@@ -26,6 +26,8 @@ import {landRemoveOverlayV1} from "../🪟️overlay/🟦️.ts";
 import {landBatchPlanV1,landBatchV1,landBlameV1,landChainOrderV1,landChainUnionV1,type LandPlanStageV1,type LandPlanVerdictV1} from "../🧺️batch/🟦️.ts";
 import jsonReach from "./🔣️json-reach.json" with {type:"json"};
 import chains from "./🔣️chain-compose.json" with {type:"json"};
+import blames from "./🔣️batch-blame.json" with {type:"json"};
+import {typecheckTextV1} from "../../🔬️typecheck/📖️texts/🟦️.ts";
 import newFileBases from "./🔣️new-file-bases.json" with {type:"json"};
 import nestedBindings from "./🔣️nested-bindings.json" with {type:"json"};
 import {landBareResolverV1} from "../🧭️resolver/🟦️.ts";
@@ -1057,13 +1059,13 @@ test("a batch rebases stale bases like a single landing when asked, and leaves a
  expect(read(env.root,"lib/a.txt")).toContain("line 1 mine");expect(read(env.root,"lib/a.txt")).toContain("line 10 theirs");expect(notices.some(line=>line.includes("lib/a.txt"))).toBe(true);
 }));
 
-type ChainCaseV1=Readonly<{name:string;live:Record<string,string>;watch:readonly string[];stages:readonly Readonly<{id:string;after:readonly string[];files:Record<string,{base:string|null;content:string|null}>}>[];expect:Readonly<{status:Record<string,string>;landed:readonly string[];files:Record<string,string|null>}>}>;
+type ChainCaseV1=Readonly<{name:string;rebase?:boolean;live:Record<string,string>;watch:readonly string[];stages:readonly Readonly<{id:string;after:readonly string[];files:Record<string,{base:string|null;content:string|null}>}>[];expect:Readonly<{status:Record<string,string>;landed:readonly string[];files:Record<string,string|null>}>}>;
 const chainCases=chains.cases as unknown as readonly ChainCaseV1[];
 const chainStage=(env:{root:string;limits:LandPolicyV1},directory:string,id:string,after:readonly string[],files:Record<string,{base:string|null;content:string|null}>)=>{
  const stage=join(directory,id),hash=(text:string)=>landHashV1(new TextEncoder().encode(text));
  mkdirSync(stage,{recursive:true});
  writeFileSync(join(stage,"stage.json"),JSON.stringify({version:1,id,lane:"T1",title:"chain",bases:Object.fromEntries(Object.entries(files).map(([path,row])=>[path,row.base===null?null:hash(row.base)])),deletes:Object.entries(files).filter(([,row])=>row.content===null).map(([path])=>path),...after.length?{after}:{}}));
- for(const [path,row] of Object.entries(files))if(row.content!==null)write(join(stage,"tree"),path,row.content);
+ for(const [path,row] of Object.entries(files)){if(row.content!==null)write(join(stage,"tree"),path,row.content);if(row.base!==null)write(join(stage,"base"),hash(row.base),row.base);}
  return stage;
 };
 
@@ -1078,7 +1080,7 @@ test("a chain of stages that build on each other lands in after order against th
   const folder=join(directory,"case"+index),env=mini(folder);
   for(const [path,content] of Object.entries(row.live))write(env.root,path,content);
   const dirs=row.stages.map(stage=>chainStage(env,folder,stage.id,stage.after,stage.files));
-  const result=await landBatchV1(env.root,batchOf(dirs),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+  const result=await landBatchV1(env.root,batchOf(dirs,{rebase:row.rebase===true}),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
   const status:Record<string,string>=Object.fromEntries(result.landed.map(id=>[id,"landed"]));
   for(const left of result.left)status[left.id]=left.reason;
   const files=Object.fromEntries(row.watch.map(path=>[path,existsSync(join(env.root,path))?read(env.root,path):null]));
@@ -1122,19 +1124,42 @@ test("the order of a batch is the given order except that a stage follows the st
  expect(landChainOrderV1(["a","b","c"],[["b"],["a"],[]])).toEqual({order:[2],cyclic:[0,1]});
 });
 
-test("a red gate that names the files of some stages blames the newest stage that wrote each file, and a token that is only a file name or a longer path blames nobody",()=>{
+test("a red gate that names the files of some stages blames the newest stage that wrote each file, and a file that is only a name, a longer path or a line of text blames nobody",()=>{
  const members=[{key:"0",paths:["lib/a/x.ts","lib/shared.ts"]},{key:"1",paths:["lib/b/y.ts","lib/shared.ts"]},{key:"2",paths:["lib/c/z.ts"]}];
- expect(landBlameV1(members,["lib/a/x.ts(3,4): error TS2322","lib/shared.ts:9 bad"])).toEqual({"0":["lib/a/x.ts"],"1":["lib/shared.ts"]});
- expect(landBlameV1(members,["a/x.ts(1,1): error","b/y.ts: bad","x.ts bad","other/lib/a/x.ts bad","lib\\c\\z.ts failed"])).toEqual({"0":["lib/a/x.ts"],"1":["lib/b/y.ts"],"2":["lib/c/z.ts"]});
- expect(landBlameV1(members,["(fail) a case","3 errors elsewhere not counted"])).toEqual({});
+ expect(landBlameV1(members,["lib/a/x.ts","lib/shared.ts"])).toEqual({"0":["lib/a/x.ts"],"1":["lib/shared.ts"]});
+ expect(landBlameV1(members,["a/x.ts","./b/y.ts","x.ts","other/lib/a/x.ts","lib\\c\\z.ts"])).toEqual({"0":["lib/a/x.ts"],"1":["lib/b/y.ts"],"2":["lib/c/z.ts"]});
+ expect(landBlameV1(members,["lib/a/x.ts(3,4): error TS2322","lib/other.ts"])).toEqual({});
 });
+
+type BlameCaseV1=Readonly<{name:string;stages:readonly Readonly<{id:string;paths:readonly string[]}>[];reds:readonly Readonly<{file:string;code:string}>[];causes:readonly Readonly<{stage:string;file:string}>[];expect:Readonly<{landed:readonly string[];left:readonly string[];runs:number}>}>;
+
+test("only a failure the batch causes blames a stage: an error the live tree has too in a staged file blames nobody, and a caused error in no staged file is found by halving, equal to the independent oracle",scratch(async directory=>{
+ const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️batch-blame.py")],{input:JSON.stringify(blames),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);const oracle=JSON.parse(run.stdout) as BlameCaseV1["expect"][];
+ for(const [index,row] of (blames.cases as readonly BlameCaseV1[]).entries()){
+  const folder=join(directory,"case"+index),env=mini(folder),broken=(stage:string)=>`export const broken="${stage}";`;
+  const paths=[...new Set(row.stages.flatMap(stage=>stage.paths))];
+  for(const path of paths)write(env.root,path,"export const red=0;\n");
+  const dirs=row.stages.map(stage=>sibling(env,folder,stage.id,Object.fromEntries(stage.paths.map(path=>[path,"export const red=0;\n"+broken(stage.id)+"\n"]))));
+  const typecheck:LandFlowPortsV1["typecheck"]=async(overlay,checked)=>{
+   const held=checked.map(path=>readFileSync(join(overlay,path),"utf8")).join(""),reds=row.reds.filter(red=>checked.includes(red.file));
+   const rows=[...reds.map(red=>({...red,line:1})),...row.causes.filter(cause=>held.includes(broken(cause.stage))).map(cause=>({file:cause.file,code:"TS2304",line:2}))];
+   return rows.length?{passed:false,lines:[...rows.map(found=>typecheckTextV1("en","row.error",{file:found.file,line:found.line,column:1,code:found.code,message:"m"})),typecheckTextV1("en","totals.failed",{errors:rows.length,drift:0,files:checked.length,importers:0,elsewhere:0,seconds:1})],blame:rows.map(found=>found.file)}:{passed:true,lines:[]};
+  };
+  const typecheckBaseline:NonNullable<LandFlowPortsV1["typecheckBaseline"]>=async request=>request.files.map(file=>{const found=row.reds.filter(red=>red.file===file).map(red=>({code:red.code,message:"m",anchor:"export const red=0;"}));return {file,status:found.length?"failed" as const:"passed" as const,diagnostics:found,cached:false};});
+  const result=await landBatchV1(env.root,batchOf(dirs),{...stub,typecheck,typecheckBaseline,cacheDirectory:env.cache,now:inSlot},env.limits);
+  const actual={landed:result.landed,left:result.left.map(left=>left.id),runs:result.runs.length};
+  expect<unknown>(actual,row.name).toEqual(row.expect);expect(oracle[index],row.name).toEqual(row.expect);
+  expect(validator("BatchResult")(result),row.name).toBe(true);
+ }
+}),stretchedBudgetMillisecondsV1(60_000));
 
 test("a batch whose red gate names the files of the bad stages isolates them in one more gate run and lands the rest, and names the files in both languages",scratch(async directory=>{
  const env=mini(directory),names=["a","b","c","d","e","f"];
  for(const name of names)write(env.root,`lib/${name}.ts`,`export const ${name}=1;\n`);
  const dirs=names.map(name=>sibling(env,directory,"s-"+name,{[`lib/${name}.ts`]:name==="b"||name==="e"?`export const ${name}:number="bad";\n`:`export const ${name}=2;\n`}));
  let calls=0;
- const typecheck:LandFlowPortsV1["typecheck"]=async(overlay,paths)=>{calls++;const bad=paths.filter(path=>readFileSync(join(overlay,path),"utf8").includes("bad"));return bad.length?{passed:false,lines:bad.map(path=>path+"(1,14): error TS2322")}:{passed:true,lines:[]};};
+ const typecheck:LandFlowPortsV1["typecheck"]=async(overlay,paths)=>{calls++;const bad=paths.filter(path=>readFileSync(join(overlay,path),"utf8").includes("bad"));return bad.length?{passed:false,lines:bad.map(path=>path+"(1,14): error TS2322"),blame:bad}:{passed:true,lines:[]};};
  const result=await landBatchV1(env.root,batchOf(dirs),{...stub,typecheck,cacheDirectory:env.cache,now:inSlot},env.limits);
  expect(result.status,result.reason).toBe("landed");expect(result.landed).toEqual(["s-a","s-c","s-d","s-f"]);
  expect(result.runs.map(row=>row.ids.length+"="+row.passed)).toEqual(["6=false","4=true"]);expect(calls).toBe(2);

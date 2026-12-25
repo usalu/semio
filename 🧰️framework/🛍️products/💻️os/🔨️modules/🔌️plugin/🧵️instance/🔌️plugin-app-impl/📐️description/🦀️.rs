@@ -79,7 +79,30 @@ fn declared_members(kind: &str) -> (Vec<DslValue>, Vec<DslValue>) {
 
 fn mutation_row(id: &str, display_name: &str, schema: Option<&str>) -> DslValue {
     let args = schema.and_then(|schema| semio_framework::mutation_input_defs(schema, &semio_framework::registered_input_schema_document).ok()).unwrap_or_default();
-    object([("id", text(id)), ("label", mutation_label_v1(schema, display_name)), ("args", ToValue::to_value(&args))])
+    let mut sources = Vec::new();
+    if let Some(root) = schema.and_then(parse) {
+        value_sources(&root, &mut sources);
+    }
+    let mut row = vec![("id".to_string(), text(id)), ("label".to_string(), mutation_label_v1(schema, display_name)), ("args".to_string(), ToValue::to_value(&args))];
+    if !sources.is_empty() {
+        row.push(("valueSources".to_string(), DslValue::object(sources)));
+    }
+    DslValue::object(row)
+}
+
+/// 📸️ Every `x-semio-ui.valueSource` below `node` as argument name and snapshot pointer: the document value a command form shows.
+fn value_sources(node: &DslValue, sources: &mut Vec<(String, DslValue)>) {
+    for (key, property) in node.get("properties").and_then(DslValue::as_object).unwrap_or_default() {
+        if let Some(source) = property.get("x-semio-ui").and_then(|ui| ui.get("valueSource")) {
+            if let Some(pointer) = source.get("snapshot") {
+                sources.push((source.get("argument").and_then(DslValue::as_str).unwrap_or(key).to_string(), pointer.clone()));
+            }
+        }
+        value_sources(property, sources);
+    }
+    for branch in node.get("oneOf").and_then(DslValue::as_array).unwrap_or_default() {
+        value_sources(branch, sources);
+    }
 }
 
 fn addressed(row: DslValue, address: &str, keys: &[&str]) -> DslValue {

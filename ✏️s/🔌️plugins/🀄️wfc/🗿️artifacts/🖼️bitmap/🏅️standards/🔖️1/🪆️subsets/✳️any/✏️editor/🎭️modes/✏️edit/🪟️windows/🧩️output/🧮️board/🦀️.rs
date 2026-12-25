@@ -7,7 +7,7 @@ const COUNT_MINIMUM_ZOOM: f64 = 18.0;
 /// 🔢️ And only while this few pixels are open.
 const COUNT_MAXIMUM_CELLS: usize = 1_024;
 
-/// 🗝️ One mark of the output window: the layers that draw it (`out-#` are the painted runs), its shape and its meaning, English then German.
+/// 🗝️ One mark of the output window: the layers that draw it, its shape and its meaning, English then German.
 pub struct LegendRow {
     pub key: &'static str,
     pub layers: &'static [&'static str],
@@ -18,7 +18,7 @@ pub struct LegendRow {
 /// 🗝️ Every mark the output window draws.
 pub const LEGEND: &[LegendRow] = &[
     LegendRow { key: "empty", layers: &["out-extent"], shape: ["Dark pixel", "Dunkles Pixel"], meaning: ["Nothing decided and nothing painted here", "Hier ist nichts entschieden und nichts gemalt"] },
-    LegendRow { key: "decided", layers: &["out-#"], shape: ["Pixel in a plain palette colour", "Pixel in reiner Palettenfarbe"], meaning: ["Decided", "Entschieden"] },
+    LegendRow { key: "decided", layers: &["out-color"], shape: ["Pixel in a plain palette colour", "Pixel in reiner Palettenfarbe"], meaning: ["Decided", "Entschieden"] },
     LegendRow { key: "preview", layers: &[], shape: ["Plain colour without a small square", "Reine Farbe ohne kleines Quadrat"], meaning: ["Preview of the solve until you keep or pin it", "Vorschau der Lösung, bis Sie sie übernehmen oder anheften"] },
     LegendRow { key: "pinned", layers: &["out-pin"], shape: ["Small square in the middle", "Kleines Quadrat in der Mitte"], meaning: ["Pinned to that colour", "Auf diese Farbe angeheftet"] },
     LegendRow { key: "open", layers: &["out-blend", "out-hatch", "out-count"], shape: ["Mixed colour with stripes and a number", "Mischfarbe mit Streifen und Zahl"], meaning: ["Open: one stripe for two or three colours, a cross for more", "Offen: ein Streifen bei zwei oder drei Farben, ein Kreuz bei mehr"] },
@@ -106,14 +106,14 @@ fn outlined(layers: &mut Vec<Value>, id: &str, segments: Vec<Value>, light: [f64
     layers.push(stroked(id, segments, light, width, dash));
 }
 
-/// 🌈️ Open pixels painted with their blend, one path per quantised colour.
+/// 🌈️ Open pixels painted with their blend, one path per quantised colour; a single candidate is its own colour.
 fn blend_layers(board: &Board, layers: &mut Vec<Value>) {
     let mut groups: std::collections::BTreeMap<[u8; 3], Vec<Value>> = std::collections::BTreeMap::new();
     let width = board.width.max(1);
     for y in 0..board.height {
         let mut x = 0;
         while x < width {
-            let key = |x: u32| board.cells.get((y * width + x) as usize).copied().flatten().filter(|cell| cell.colors > 1).map(|cell| cell.rgb.map(|channel| channel & 0xf0 | channel >> 4));
+            let key = |x: u32| board.cells.get((y * width + x) as usize).copied().flatten().filter(|cell| cell.colors > 0).map(|cell| cell.rgb.map(|channel| channel & 0xf0 | channel >> 4));
             let color = key(x);
             let mut run = 1;
             while x + run < width && key(x + run) == color {

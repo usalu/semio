@@ -4,14 +4,33 @@ package semio.window.remodel.remodeling.model;
 
 message RemodelingLayerVisibility {
   bool mesh = 1;
-  bool dense = 2;
-  bool sparse = 3;
-  bool cameras = 4;
+  optional bool dense = 2;
+  optional bool sparse = 3;
+  optional bool cameras = 4;
   bool gcps = 5;
   bool motion = 6;
+}
+
+message RemodelingMeshEditSettings {
+  string operation = 1;
+  uint32 target_triangles = 2;
+  uint32 iterations = 3;
+  double lambda = 4;
+  double mu = 5;
+  uint32 max_rim_vertices = 6;
+  uint32 min_triangles = 7;
+  string faces = 8;
+  string face_mesh = 9;
+}
+
+message RemodelingModelView {
+  string display = 1;
+  bool viewing = 2;
 }
 
 message RemodelingModelWindowConfig {
   semio.framework.ui.viewport.Viewport3dOrbit camera = 1;
   RemodelingLayerVisibility layers = 2;
+  RemodelingMeshEditSettings mesh_edit = 3;
+  RemodelingModelView view = 4;
 }

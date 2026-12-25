@@ -260,6 +260,31 @@ export async function registerFolderWatchTests(vitest: Vitest, dependencies: Bac
       }
     });
 
+    it("announces the first archive read while edits are already pending, and calls a later change under them a divergence", async () => {
+      const originalFetch = globalThis.fetch;
+      installStreamMuxEndpoint(null);
+      let stored = encodeDocumentArchiveBytes({ parent_pack: [1], parent_spr: [1], members: [] });
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      (globalThis as unknown as { fetch: unknown }).fetch = async () => { await gate; return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => stored.slice().buffer }; };
+      try {
+        openArtifact(folderOnlyConfig("doc-edited-before-read"));
+        const state = artifactState("doc-edited-before-read")!;
+        await flushMicrotasks();
+        state.pendingMutations.push({} as (typeof state.pendingMutations)[number]);
+        release();
+        await flushMicrotasks();
+        expect(state.status.writeFailure).toBeUndefined();
+        expect([...state.folderArchive!]).toEqual([...stored]);
+        stored = encodeDocumentArchiveBytes({ parent_pack: [2], parent_spr: [2], members: [] });
+        await state.revalidateFolder();
+        expect(state.status.writeFailure?.code).toBe("external-divergence");
+      } finally {
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
+        closeArtifact("doc-edited-before-read");
+      }
+    });
+
     it("abort on close cancels an in-flight folder fetch", async () => {
       let capturedSignal: AbortSignal | undefined;
       const originalFetch = globalThis.fetch;

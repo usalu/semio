@@ -108,9 +108,55 @@ def kind_fits(pattern, element):
     return "kind" not in pattern or pattern["kind"] == element["kind"]
 
 
-def node_fits(pattern, node):
-    """🔵️ Node satisfies a pattern node."""
-    return kind_fits(pattern, node) and all(p["id"] in node["ports"] and all(p[k] == node["ports"][p["id"]][k] for k in ("kind", "direction") if k in p) for p in pattern.get("ports", []))
+def used_ports(graph):
+    """📎️ (node id, port id) pairs that carry an edge."""
+    return {(e[s]["node"], e[s]["port"]) for e in graph["edges"].values() for s in SIDES if e[s]["port"] is not None}
+
+
+def port_fits(pattern, port, key, used):
+    """🪝️ Port satisfies the kind, direction and freedom a pattern port asks for."""
+    return all(pattern[k] == port[k] for k in ("kind", "direction") if k in pattern) and not (pattern.get("free") and key in used)
+
+
+def node_fits(pattern, key, node, used):
+    """🔵️ Node satisfies a pattern node, its `any` ports being bound separately."""
+    return kind_fits(pattern, node) and all(p["id"] in node["ports"] and port_fits(p, node["ports"][p["id"]], (key, p["id"]), used) for p in pattern.get("ports", []) if not p.get("any"))
+
+
+def resolve(match, var, name):
+    """🏷️ Port id a port name of a variable stands for."""
+    return match.get("ports", {}).get((var, name), name)
+
+
+def named_edge(match, pattern):
+    """🖇️ Pattern edge with its port names replaced by the bound port ids."""
+    out = dict(pattern)
+    for s in SIDES:
+        if "port" in pattern[s]:
+            out[s] = {**pattern[s], "port": resolve(match, pattern[s]["node"], pattern[s]["port"])}
+    return out
+
+
+def port_bindings(graph, pnodes, images, bound):
+    """🃏️ Every way to fill the `any` ports of embedded pattern nodes."""
+    used = used_ports(graph)
+    slots = {}
+    for var, constraints in pnodes.items():
+        for c in constraints:
+            for p in c.get("ports", []):
+                if p.get("any"):
+                    slots.setdefault((var, p["id"]), []).append(p)
+    choices = []
+    for slot, patterns in slots.items():
+        ports = graph["nodes"][images[slot[0]]]["ports"]
+        choices.append([key for key, port in ports.items() if bound.get(slot, key) == key and all(port_fits(p, port, (images[slot[0]], key), used) for p in patterns)])
+    for combo in itertools.product(*choices):
+        chosen = dict(zip(slots, combo))
+        literal = {(var, p["id"]) for var, constraints in pnodes.items() for c in constraints for p in c.get("ports", []) if not p.get("any") and (var, p["id"]) not in slots}
+        free = [(slot[0], key) for slot, key in chosen.items() if slot not in bound]
+        inherited = {(slot[0], key) for slot, key in chosen.items() if slot in bound}
+        if len(set(free)) == len(free) and not set(free) & (literal | inherited):
+            yield chosen
 
 
 def ends_fit(edge, wanted, flipped):
@@ -131,6 +177,7 @@ def orientations(pattern):
 
 def monomorphisms(graph, pnodes, pedges, fixed, banned):
     """🧩️ Injective embeddings found by networkx subgraph monomorphism, one pattern per orientation choice."""
+    used = used_ports(graph)
     host = nx.DiGraph()
     for key, n in graph["nodes"].items():
         host.add_node(("n", key), element=n)
@@ -148,7 +195,7 @@ def monomorphisms(graph, pnodes, pedges, fixed, banned):
                 return False
         elif (tag, g["key_id"]) in banned:
             return False
-        return all(node_fits(c, g["element"]) if tag == "n" else kind_fits(c, g["element"]) for c in p["constraints"])
+        return all(node_fits(c, g["key_id"], g["element"], used) if tag == "n" else kind_fits(c, g["element"]) for c in p["constraints"])
 
     for tag, key in host.nodes:
         host.nodes[tag, key].update(key_tag=tag, key_id=key)
@@ -172,7 +219,8 @@ def monomorphisms(graph, pnodes, pedges, fixed, banned):
 
 def homomorphisms(graph, pnodes, pedges, fixed):
     """🧮️ Unrestricted embeddings by exhaustive assignment."""
-    choices = [[key for key, n in graph["nodes"].items() if (("n", var) not in fixed or fixed["n", var] == key) and all(node_fits(c, n) for c in constraints)] for var, constraints in pnodes.items()]
+    used = used_ports(graph)
+    choices = [[key for key, n in graph["nodes"].items() if (("n", var) not in fixed or fixed["n", var] == key) and all(node_fits(c, key, n, used) for c in constraints)] for var, constraints in pnodes.items()]
     for combo in itertools.product(*choices):
         images = dict(zip(pnodes, combo))
         candidates = [[key for key, e in graph["edges"].items() if (("e", p["var"]) not in fixed or fixed["e", p["var"]] == key) and any(edge_fits(p, e, images, f) for f in orientations(p))] for p in pedges]
@@ -180,11 +228,15 @@ def homomorphisms(graph, pnodes, pedges, fixed):
             yield {"nodes": images, "edges": {p["var"]: key for p, key in zip(pedges, chosen)}}
 
 
-def embeddings(graph, pnodes, pedges, injective, fixed={}, banned=frozenset()):
-    """🔎️ Embeddings of a pattern, injective or not."""
-    if injective:
-        return monomorphisms(graph, pnodes, pedges, fixed, banned)
-    return homomorphisms(graph, pnodes, pedges, fixed)
+def embeddings(graph, pnodes, pedges, injective, fixed={}, banned=frozenset(), bound={}):
+    """🔎️ Embeddings of a pattern with their port bindings, injective or not."""
+    any_names = {(var, p["id"]) for var, constraints in pnodes.items() for c in constraints for p in c.get("ports", []) if p.get("any")}
+    loose = [{**e, **{s: {"node": e[s]["node"]} for s in SIDES if (e[s]["node"], e[s].get("port")) in any_names}} for e in pedges]
+    for found in monomorphisms(graph, pnodes, loose, fixed, banned) if injective else homomorphisms(graph, pnodes, loose, fixed):
+        for ports in port_bindings(graph, pnodes, found["nodes"], bound):
+            full = {**found, "ports": ports}
+            if all(any(edge_fits(named_edge(full, p), graph["edges"][found["edges"][p["var"]]], found["nodes"], f) for f in orientations(p)) for p in pedges):
+                yield full
 
 
 def side(rule, name, part):
@@ -207,13 +259,21 @@ def extends(graph, rule, forbidden, match, bindings, injective):
     for e in pedges:
         for s in SIDES:
             pnodes.setdefault(e[s]["node"], [])
+    for var, constraints in pnodes.items():
+        for wanted in left_nodes.get(var, {}).get("ports", []):
+            if wanted.get("any"):
+                own = [(c, i) for c in constraints for i, p in enumerate(c.get("ports", [])) if p["id"] == wanted["id"]]
+                if own:
+                    constraints[:] = [{**c, "ports": [{**p, "any": True} if p["id"] == wanted["id"] else p for p in c.get("ports", [])]} for c in constraints]
+                else:
+                    constraints.append({"var": var, "ports": [{k: v for k, v in wanted.items() if k != "free"}]})
     fixed = {("n", v): match["nodes"][v] for v in pnodes if v in left_nodes}
     fixed.update({("e", e["var"]): match["edges"][e["var"]] for e in pedges if e["var"] in left_edges})
     banned = {(tag, key) for tag, part in (("n", "nodes"), ("e", "edges")) for key in match[part].values()}
-    for found in embeddings(graph, pnodes, pedges, injective, fixed, banned):
+    for found in embeddings(graph, pnodes, pedges, injective, fixed, banned, match.get("ports", {})):
         if "condition" not in forbidden:
             return True
-        merged = {part: {**match[part], **found[part]} for part in ("nodes", "edges")}
+        merged = {part: {**match.get(part, {}), **found[part]} for part in ("nodes", "edges", "ports")}
         if evaluate(forbidden["condition"], graph, merged, bindings) is True:
             return True
     return False
@@ -279,11 +339,12 @@ def evaluate(expression, graph, match, bindings):
             return sum(any(e[s]["node"] == key for s in SIDES) for e in graph["edges"].values()) if part == "nodes" else None
         name = body["property"]
         if form == "port":
-            port = element["ports"].get(body["port"]) if part == "nodes" else None
+            chosen = resolve(match, var, body["port"])
+            port = element["ports"].get(chosen) if part == "nodes" else None
             if port is None:
                 return None
             if name == "id":
-                return body["port"]
+                return chosen
             return port[name] if name in ("kind", "direction") else port["properties"].get(name)
         if name == "id":
             return key
@@ -320,8 +381,9 @@ def removed_ports(rule, match):
     out = set()
     for d in side(rule, "left", "nodes"):
         if d["var"] in right:
-            kept = [p["id"] for p in right[d["var"]].get("ports", [])]
-            out.update((match["nodes"][d["var"]], p["id"]) for p in d.get("ports", []) if p["id"] not in kept)
+            var = d["var"]
+            kept = [resolve(match, var, p["id"]) for p in right[var].get("ports", [])]
+            out.update((match["nodes"][var], resolve(match, var, p["id"])) for p in d.get("ports", []) if resolve(match, var, p["id"]) not in kept)
     return out
 
 
@@ -346,17 +408,81 @@ def applicable(graph, rule, match, bindings, injective):
     return True
 
 
-def match_set(graph, rule, bindings):
-    """🗃️ Every applicable match in canonical order."""
+def admissible(graph, rule, match, bindings, domain):
+    """🛂️ Whether every edge applying the match creates or re-routes is admitted, judged on the result of applying it."""
+    links, exclusive = (domain or {}).get("links"), (domain or {}).get("exclusivePorts", False)
+    if links is None and not exclusive:
+        return True
+    following, _ = apply(graph, graph, rule, match, values_of(graph, rule, match, bindings), 0, set(), domain)
+    for key, edge in following["edges"].items():
+        old = graph["edges"].get(key)
+        if old and all(old[s] == edge[s] for s in SIDES):
+            continue
+        ends = [(edge[s]["node"], edge[s]["port"]) for s in SIDES]
+        if links is not None and all(port is not None for _, port in ends):
+            source, target = (following["nodes"][node]["ports"][port]["kind"] for node, port in ends)
+            if {"source": source, "target": target} not in links:
+                return False
+        if exclusive:
+            others = {(e[s]["node"], e[s]["port"]) for k, e in following["edges"].items() if k != key for s in SIDES}
+            if any(port is not None and (node, port) in others for node, port in ends):
+                return False
+    return True
+
+
+def match_set(graph, rule, bindings, domain=None):
+    """🗃️ Every applicable and admissible match in canonical order."""
     injective = rule.get("strategy", {}).get("injective", True)
     nodes, edges = side(rule, "left", "nodes"), side(rule, "left", "edges")
 
+    slots = [(d["var"], p["id"]) for d in nodes for p in d.get("ports", []) if p.get("any")]
+
     def order(match):
-        return [match["nodes"][d["var"]] for d in nodes] + [match["edges"][d["var"]] for d in edges]
+        return [match["nodes"][d["var"]] for d in nodes] + [match["edges"][d["var"]] for d in edges] + [match["ports"][slot] for slot in slots]
 
     found = {tuple(order(m)): m for m in embeddings(graph, {d["var"]: [d] for d in nodes}, edges, injective)}
-    ordered = [{"nodes": {d["var"]: m["nodes"][d["var"]] for d in nodes}, "edges": {d["var"]: m["edges"][d["var"]] for d in edges}} for _, m in sorted(found.items())]
-    return [m for m in ordered if applicable(graph, rule, m, bindings, injective)]
+    ordered = [{"nodes": {d["var"]: m["nodes"][d["var"]] for d in nodes}, "edges": {d["var"]: m["edges"][d["var"]] for d in edges}, "ports": m["ports"]} for _, m in sorted(found.items())]
+    return [m for m in ordered if applicable(graph, rule, m, bindings, injective) and admissible(graph, rule, m, bindings, domain)]
+
+
+def publish(match):
+    """📤️ Match in its wire shape."""
+    ports = [{"var": var, "port": port, "id": key} for (var, port), key in sorted(match["ports"].items())]
+    return {"nodes": match["nodes"], "edges": match["edges"], **({"ports": ports} if ports else {})}
+
+
+def consume(match):
+    """📥️ Wire match with port bindings keyed by variable and name."""
+    return {"nodes": match["nodes"], "edges": match["edges"], "ports": {(p["var"], p["port"]): p["id"] for p in match.get("ports", [])}}
+
+
+BUILT_IN = {"port": ("id", "kind", "direction"), "nodes": ("id", "kind", *FIELDS), "edges": ("id", "kind")}
+
+
+def unknown_properties(graph, rule, domain):
+    """❔️ Variables an expression reads a property of that no element of their kind, or its template, has."""
+    plain = [(e, {}) for e in [rule.get("condition"), *[a["value"] for a in rule.get("assignments", [])]] if e]
+    grouped = [(f["condition"], f.get("pattern", {})) for f in rule.get("forbidden", []) if "condition" in f]
+    out = set()
+    for expression, own in plain + grouped:
+        for form, body in walk(expression):
+            if form not in ("property", "port"):
+                continue
+            var, name = body["var"], body["property"]
+            found = next(((part, d.get("kind")) for part in ("nodes", "edges") for d in [*side(rule, "left", part), *own.get(part, [])] if d["var"] == var), None)
+            if found is None:
+                continue
+            part, kind = found
+            if name in BUILT_IN["port" if form == "port" else part]:
+                continue
+            elements = [x for x in graph[part].values() if kind is None or x["kind"] == kind]
+            if part == "nodes":
+                elements += [{"properties": t.get("properties", {}), "ports": {p["id"]: port_of(p) for p in t.get("ports", [])}} for k, t in (domain or {}).get("nodes", {}).items() if kind is None or k == kind]
+            if form == "port":
+                elements = [p for x in elements for p in x.get("ports", {}).values()]
+            if not any(name in x["properties"] for x in elements):
+                out.add(var)
+    return sorted(out)
 
 
 def holds(element, name, value, is_node):
@@ -409,7 +535,7 @@ def ensured_groups(rule):
 def reuse(work, rule, match, values, injective, notes):
     """♻️ Binds every ensured group that exists as a whole."""
     images = match["nodes"]
-    right_nodes = declared(rule, "right", "nodes")
+    right_nodes = {v: {**d, "ports": [{k: x for k, x in p.items() if k not in ("any", "free")} for p in d.get("ports", [])]} for v, d in declared(rule, "right", "nodes").items()}
     bound = {v: images[v] for v in right_nodes if v in images}
     reused_nodes, reused_edges = {}, {}
     for var, count in Counter((w, p) for w, p, _ in values).items():
@@ -422,7 +548,7 @@ def reuse(work, rule, match, values, injective, notes):
         return sorted(key for key, element in work[part].items() if key not in taken and fits(element) and all(holds(element, p, v, part == "nodes") for p, v in own))
 
     def joins(pattern, ends):
-        wanted = [(ends[pattern[s]["node"]], pattern[s].get("port")) for s in SIDES]
+        wanted = [(ends[pattern[s]["node"]], resolve(match, pattern[s]["node"], pattern[s].get("port"))) for s in SIDES]
         return lambda e: kind_fits(pattern, e) and (ends_fit(e, wanted, False) or (not pattern.get("directed", True) and ends_fit(e, wanted, True)))
 
     def distinct(keys):
@@ -431,7 +557,7 @@ def reuse(work, rule, match, values, injective, notes):
     for nodes, edges in ensured_groups(rule):
         if any(e[s]["node"] not in bound and e[s]["node"] not in nodes for e in edges for s in SIDES):
             continue
-        choices = [agreeing("nodes", right_nodes[v], lambda n, v=v: node_fits(right_nodes[v], n)) for v in nodes]
+        choices = [agreeing("nodes", right_nodes[v], lambda n, v=v: kind_fits(right_nodes[v], n) and all(p["id"] in n["ports"] and port_fits(p, n["ports"][p["id"]], None, ()) for p in right_nodes[v]["ports"])) for v in nodes]
         for picked in itertools.product(*choices):
             if not distinct(picked):
                 continue
@@ -446,7 +572,7 @@ def reuse(work, rule, match, values, injective, notes):
     return bound, reused_nodes, reused_edges
 
 
-def apply(graph, work, rule, match, values, counter, notes):
+def apply(graph, work, rule, match, values, counter, notes, domain=None, reused=None):
     """⚙️ Applies one match to the step's graph so far, reading from the graph before the step."""
     injective = rule.get("strategy", {}).get("injective", True)
     left_nodes, left_edges = declared(rule, "left", "nodes"), declared(rule, "left", "edges")
@@ -472,16 +598,18 @@ def apply(graph, work, rule, match, values, counter, notes):
     for var in kept_vars:
         node, pattern = work["nodes"][images[var]], right_nodes[var]
         node["kind"] = pattern.get("kind", node["kind"])
-        wanted = [p["id"] for p in pattern.get("ports", [])]
+        wanted = [resolve(match, var, p["id"]) for p in pattern.get("ports", [])]
         for p in left_nodes[var].get("ports", []):
-            if p["id"] not in wanted:
-                node["ports"].pop(p["id"], None)
-        for p in pattern.get("ports", []):
-            if p["id"] in node["ports"]:
-                node["ports"][p["id"]].update({k: p[k] for k in ("kind", "direction") if k in p})
+            if resolve(match, var, p["id"]) not in wanted:
+                node["ports"].pop(resolve(match, var, p["id"]), None)
+        for key, p in zip(wanted, pattern.get("ports", [])):
+            if key in node["ports"]:
+                node["ports"][key].update({k: p[k] for k in ("kind", "direction") if k in p})
             else:
-                node["ports"][p["id"]] = port_of(p)
+                node["ports"][key] = port_of(p)
     bound, reused_nodes, reused_edges = reuse(work, rule, match, values, injective, notes)
+    if reused is not None:
+        reused.update({("n", k) for k in reused_nodes.values()} | {("e", k) for k in reused_edges.values()})
     dropped = [v for v in left_nodes if v not in right_nodes]
     mean = {k: (sum(graph["nodes"][images[v]][k] for v in left_nodes) / len(left_nodes) if left_nodes else 0) for k in ("x", "y")}
     bound_edges, made = {}, []
@@ -495,7 +623,20 @@ def apply(graph, work, rule, match, values, counter, notes):
             geometry = {k: graph["nodes"][images[dropped[i]]][k] for k in GEOMETRY}
         else:
             geometry = {"x": mean["x"] + 80 * (i - len(dropped) + 1), "y": mean["y"] + 80, "width": 0, "height": 0}
-        work["nodes"][key] = {"kind": pattern.get("kind", ""), "name": "", **geometry, "ports": {p["id"]: port_of(p) for p in pattern.get("ports", [])}, "properties": {}}
+        offset = pattern.get("offset")
+        if offset and offset["from"] in left_nodes:
+            anchor = graph["nodes"][images[offset["from"]]]
+            geometry = {**geometry, "x": anchor["x"] + offset["x"], "y": anchor["y"] + offset["y"]}
+        template = (domain or {}).get("nodes", {}).get(pattern.get("kind", ""))
+        ports = {p["id"]: port_of(p) for p in (template or {}).get("ports", [])}
+        for p in pattern.get("ports", []):
+            if p["id"] in ports:
+                ports[p["id"]].update({k: p[k] for k in ("kind", "direction") if k in p})
+            else:
+                ports[p["id"]] = port_of(p)
+        if template is not None:
+            geometry.update(width=template.get("width", 0), height=template.get("height", 0))
+        work["nodes"][key] = {"kind": pattern.get("kind", ""), "name": "", **geometry, "ports": ports, "properties": copy.deepcopy((template or {}).get("properties", {}))}
         bound[var] = key
         made.append(var)
     rerouted = Counter()
@@ -506,11 +647,11 @@ def apply(graph, work, rule, match, values, counter, notes):
         old, matched_edge, flipped = left_edges.get(var), None, False
         if old:
             matched_edge = graph["edges"][match["edges"][var]]
-            flipped = not edge_fits(old, matched_edge, images, False)
+            flipped = not edge_fits(named_edge(match, old), matched_edge, images, False)
         ends = []
         for index, s in enumerate(SIDES):
             node_var = pattern[s]["node"]
-            port = pattern[s].get("port")
+            port = resolve(match, node_var, pattern[s].get("port"))
             if port is None and old:
                 for t in (index, 1 - index):
                     if old[SIDES[t]]["node"] == node_var:
@@ -549,20 +690,51 @@ def apply(graph, work, rule, match, values, counter, notes):
     return work, counter
 
 
-def step(graph, rule, candidates, bindings, counter, disjoint, notes):
-    """👣️ One step: the first changing match, or every disjoint changing one; returns graph, counter and kept count."""
+def declared_ports(rule, match):
+    """🔌️ Ports the left side of a match names, and those it needs free."""
+    named = [((match["nodes"][d["var"]], resolve(match, d["var"], p["id"])), p.get("free", False)) for d in side(rule, "left", "nodes") for p in d.get("ports", [])]
+    return {port for port, _ in named}, {port for port, free in named if free}
+
+
+def differences(before, after):
+    """🧾️ Elements changed or removed, elements added, and ports an added or changed edge attaches to."""
+    written, created, attached = set(), set(), set()
+    for tag, part in (("n", "nodes"), ("e", "edges")):
+        written |= {(tag, k) for k, x in before[part].items() if k not in after[part] or canon(after[part][k]) != canon(x)}
+        created |= {(tag, k) for k in after[part] if k not in before[part]}
+    for key, e in after["edges"].items():
+        old = before["edges"].get(key)
+        if old is None or any(old[k] != e[k] for k in ("kind", *SIDES)):
+            attached |= {(e[s]["node"], e[s]["port"]) for s in SIDES if e[s]["port"] is not None}
+    return written, created, attached
+
+
+def step(graph, rule, candidates, bindings, counter, every, notes, domain):
+    """👣️ One step: the first changing match, or every changing one that conflicts with no kept one; returns graph, counter and kept count."""
     evaluated = [values_of(graph, rule, m, bindings) for m in candidates]
-    work, used, kept = graph, set(), 0
+    exclusive = (domain or {}).get("exclusivePorts", False)
+    work, kept = graph, 0
+    used, changed, claimed, needed_free, attached = set(), set(), set(), set(), set()
     for match, values in zip(candidates, evaluated):
-        elements = {("n", k) for k in match["nodes"].values()} | {("e", k) for k in match["edges"].values()}
-        if elements & used:
+        images = {("n", k) for k in match["nodes"].values()} | {("e", k) for k in match["edges"].values()}
+        ports, free = declared_ports(rule, match)
+        if every and (images & changed or (exclusive and ports & claimed) or free & attached):
             continue
-        following, advanced = apply(graph, work, rule, match, values, counter, notes)
+        reused = set()
+        following, advanced = apply(graph, work, rule, match, values, counter, notes, domain, reused)
         if canon(following) == canon(work):
             notes.add("skipped")
             continue
-        work, counter, used, kept = following, advanced, used | elements, kept + 1
-        if not disjoint:
+        written, created, attaches = differences(work, following)
+        if every and (written & (used | changed) or attaches & needed_free or (exclusive and attaches & claimed)):
+            continue
+        work, counter, kept = following, advanced, kept + 1
+        used |= images | reused
+        changed |= written | created
+        claimed |= ports | attaches
+        needed_free |= free
+        attached |= attaches
+        if not every:
             break
     return work, counter, kept
 
@@ -583,13 +755,15 @@ def execute(vector, notes=None):
     mode, times = strategy.get("mode", "once"), strategy.get("times")
     limits = {"steps": 1000, "elements": 16384, "matches": 4096, **strategy.get("limits", {})}
     fields = counted_fields(rule)
+    domain = vector.get("domain")
     graph = load(vector["graph"])
-    matches = match_set(graph, rule, bindings)
+    matches = match_set(graph, rule, bindings, domain)
+    warnings = [{"code": "unknown-property", "element": var, "severity": "warning"} for var in unknown_properties(graph, rule, domain)]
     steps, counter, history, current = 0, 0, [graph], matches
-    selected = vector.get("selected") if mode == "once" else None
+    selected = consume(vector["selected"]) if mode == "once" and "selected" in vector else None
 
     def end(kind, **extra):
-        return {"matches": matches, "outcome": {"kind": kind, **extra}, "steps": steps, "graph": graph}
+        return {"matches": list(map(publish, matches)), "outcome": {"kind": kind, **extra}, "steps": steps, "graph": graph, **({"warnings": warnings} if warnings else {})}
 
     while True:
         if selected is not None and selected not in current:
@@ -598,7 +772,7 @@ def execute(vector, notes=None):
             return end("completed")
         if mode == "all" and len(current) > limits["matches"]:
             return end("match-limit")
-        following, advanced, kept = step(graph, rule, current if selected is None else [selected], bindings, counter, mode == "all", notes)
+        following, advanced, kept = step(graph, rule, current if selected is None else [selected], bindings, counter, mode == "all", notes, domain)
         if not kept:
             return end("converged")
         if mode == "exhaustive" and steps >= limits["steps"]:
@@ -614,7 +788,7 @@ def execute(vector, notes=None):
             if isomorphic(graph, history[j], fields):
                 return end("cycle", start=j, period=steps - j)
         history.append(graph)
-        current = match_set(graph, rule, bindings)
+        current = match_set(graph, rule, bindings, domain)
 
 
 def walk(expression):
@@ -715,7 +889,7 @@ def diagnose(vector):
             if form in ("property", "port", "degree") and body["var"] not in readable:
                 error("unbound-variable", body["var"])
             if form == "parameter" and body not in bindings:
-                error("unbound-parameter", None)
+                error("unbound-parameter", body)
             if form == "literal" and not finite(body):
                 error("non-finite-number", None)
     for a in rule.get("assignments", []):
@@ -746,6 +920,13 @@ def compare(vector):
         return [f"unexpected error diagnostics {errors}"], None
     result = execute(vector)
     problems = [f"{k}: expected {expected[k]}, computed {result[k]}" for k in ("matches", "outcome", "steps") if expected[k] != result[k]]
+    if expected.get("warnings", []) != result.get("warnings", []):
+        problems.append(f"warnings: expected {expected.get('warnings', [])}, computed {result.get('warnings', [])}")
+    if "miss" in expected:
+        graph, rule, bindings = load(vector["graph"]), vector["rule"], vector.get("bindings", {})
+        dropped = not result["matches"] and bool(match_set(graph, rule, bindings))
+        if dropped != (expected["miss"] == "inadmissible"):
+            problems.append(f"miss: expected {expected['miss']}, inadmissible is {dropped}")
     target = load(expected["graph"])
     if not isomorphic(target, result["graph"]):
         problems.append(f"graph: expected {json.dumps(expected['graph'], ensure_ascii=False)}, computed {json.dumps(dump(result['graph']), ensure_ascii=False)}")
@@ -755,6 +936,22 @@ def compare(vector):
 def validator():
     """📐️ Schema validator for vector files."""
     return jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
+
+
+def differs(case):
+    """🧪️ Fields of a conformance case that the oracle computes differently."""
+    expect = case["expect"]
+    if case.get("cancelBeforeAdvance") or any(d["severity"] == "error" for d in expect.get("diagnostics", [])):
+        return []
+    result, finish = execute(case), expect.get("result")
+    limit = case["rule"].get("strategy", {}).get("limits", {}).get("matches", 4096)
+    found = [] if expect.get("matches", []) == result["matches"][:limit] else ["matches"]
+    if finish:
+        found += [k for k in ("outcome", "steps") if finish[k] != result[k]]
+        warned = [d for d in finish["warnings"] if d["code"] == "unknown-property"]
+        found += [] if sorted(map(canon, warned)) == sorted(map(canon, result.get("warnings", []))) else ["warnings"]
+        found += [] if canon(load(finish["graph"])) == canon(result["graph"]) else ["graph"]
+    return found
 
 
 def check():
@@ -775,6 +972,11 @@ def check():
         failed |= bool(invalid) or mismatched > 0
         print(f"{path.name}: schema {'INVALID' if invalid else 'ok'}, {len(document['vectors'])} vectors, {mismatched} mismatched, {exact}/{graphs} graphs equal including ids")
         print("\n".join(details), end="\n" if details else "")
+    cases = json.loads((VECTORS / "conformance.json").read_text(encoding="utf-8"))["cases"]
+    wrong = [f"  {case['name']}: {', '.join(found)}" for case in cases if (found := differs(case))]
+    print(f"conformance.json: {len(cases)} cases, {len(wrong)} mismatched")
+    print("\n".join(wrong), end="\n" if wrong else "")
+    failed |= bool(wrong)
     sys.exit(1 if failed else 0)
 
 
@@ -889,7 +1091,13 @@ class Generator:
             ports = []
             for p in node.get("ports", []):
                 if self.chance(0.35):
-                    ports.append({"id": p["id"], **{k: p[k] for k in ("kind", "direction") if self.chance(0.35)}})
+                    loose = self.chance(0.4)
+                    port = {"id": f"h{p['id']}" if loose else p["id"], **{k: p[k] for k in ("kind", "direction") if self.chance(0.35)}}
+                    if loose:
+                        port["any"] = True
+                    if self.chance(0.15):
+                        port["free"] = True
+                    ports.append(port)
             if ports:
                 pattern["ports"] = ports
             nodes.append(pattern)
@@ -905,8 +1113,7 @@ class Generator:
                 pattern["kind"] = e["kind"]
             for s in SIDES:
                 if "port" in e[s] and self.chance(0.4):
-                    self.declare(nodes, pattern[s]["node"], e[s]["port"])
-                    pattern[s]["port"] = e[s]["port"]
+                    pattern[s]["port"] = self.declare(nodes, pattern[s]["node"], e[s]["port"])
             if self.chance(0.3):
                 pattern["directed"] = False
                 if self.chance(0.5):
@@ -915,10 +1122,14 @@ class Generator:
         return {"nodes": nodes, "edges": edges}
 
     def declare(self, nodes, var, port):
-        """📌️ Declares a port on a pattern node if it is missing."""
+        """📌️ Declares a port on a pattern node if it is missing and gives the name it goes by."""
         pattern = next(n for n in nodes if n["var"] == var)
-        if port not in [p["id"] for p in pattern.get("ports", [])]:
+        names = [p["id"] for p in pattern.get("ports", [])]
+        if f"h{port}" in names:
+            return f"h{port}"
+        if port not in names:
             pattern.setdefault("ports", []).append({"id": port})
+        return port
 
     def endpoint(self, nodes, var):
         """🎯️ Right endpoint, sometimes with a port."""
@@ -1121,6 +1332,16 @@ class Generator:
         rule["strategy"] = self.strategy(graph, injective)
         return rule
 
+    def domain(self):
+        """🏛️ Random templates, allowed links and exclusivity."""
+        r = self.r
+        out = {"nodes": {kind: {"ports": [self.port("p")], "properties": {"v": r.randint(0, 3)}, "width": 5, "height": 7} for kind in r.sample(["A", "B", "C", "T"], r.randint(0, 3))}}
+        if self.chance(0.4):
+            out["links"] = [{"source": a, "target": b} for a in ("x", "y", "") for b in ("x", "y", "") if self.chance(0.5)]
+        if self.chance(0.6):
+            out["exclusivePorts"] = True
+        return out
+
     def cycling(self):
         """♾️ Small exhaustive rule over one counter, giving prefixes, periods and step limits."""
         r = self.r
@@ -1156,7 +1377,7 @@ class Generator:
         if nodes:
             var = r.choice(nodes)
             leaves += 2 * [prop(var, r.choice(["v", "v", "lit", "s", "name", "x", "y", "kind", "id", "none"])), degree(var)]
-            leaves.append({"port": {"var": var, "port": r.choice(["p", "q", "z"]), "property": r.choice(["id", "kind", "direction", "c", "none"])}})
+            leaves.append({"port": {"var": var, "port": r.choice(["p", "q", "z", "hp", "hq"]), "property": r.choice(["id", "kind", "direction", "c", "none"])}})
         if edges:
             var = r.choice(edges)
             leaves += [prop(var, r.choice(["w", "kind", "id", "x", "name"])), degree(var)]
@@ -1270,18 +1491,24 @@ def generate():
             graph = generator.graph()
             rule = generator.rule(graph)
         vector = {"name": f"random-{number_of + 1:03d}", "rule": rule, "graph": graph, "bindings": {"min": generator.r.randint(0, 2), "step": generator.r.choice([1, 2])}}
+        if number_of % 4 == 2:
+            vector["domain"] = generator.domain()
         if any(d[2] == "error" for d in diagnose(vector)):
             continue
-        matches = match_set(load(graph), rule, vector["bindings"])
+        matches = match_set(load(graph), rule, vector["bindings"], vector.get("domain"))
         if len(matches) > 200 or (not matches and (tally["empty"] >= 30 or not generator.chance(0.5))):
             continue
         if rule["strategy"]["mode"] == "once" and generator.chance(0.35):
-            chosen = generator.r.choice(matches) if matches else {"nodes": {"a": "nope"}, "edges": {}}
+            chosen = publish(generator.r.choice(matches)) if matches else {"nodes": {"a": "nope"}, "edges": {}}
             if matches and generator.chance(0.35):
-                chosen = {"nodes": {k: "nope" for k in chosen["nodes"]} or {"a": "nope"}, "edges": chosen["edges"]}
+                chosen = {**chosen, "nodes": {k: "nope" for k in chosen["nodes"]} or {"a": "nope"}}
             vector["selected"] = chosen
         notes = set()
-        result = execute(vector, notes)
+        try:
+            result = execute(vector, notes)
+        except KeyError:
+            tally["refused-graph"] += 1
+            continue
         kind = result["outcome"]["kind"]
         identity = canon({k: v for k, v in vector.items() if k != "name"})
         if notes & EXCLUDED or identity in seen or (kind == "converged" and tally[kind] >= 120):

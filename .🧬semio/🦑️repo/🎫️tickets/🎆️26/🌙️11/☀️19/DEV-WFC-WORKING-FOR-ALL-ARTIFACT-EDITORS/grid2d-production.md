@@ -316,3 +316,19 @@ Open: if collapse is asked from the grid pane, the scope is stored in that pane'
 - Product fault: the `cell` domain listed `Single` first. The framework takes the first mode as the default and cuts a `Single` selection to its last id, so Select All, rectangle select and Collapse Selected acted on one cell. Now `[Multiple, Single]`. New test `select_all_holds_every_cell_of_the_grid`. `each_step_command_…` is unchanged: its inspector assertion failed because only one cell was selected.
 - Changed harness `grid_command`: its view now lists the preview window beside the grid window, as the shell's does. Without it a run asked from the grid pane started on `grid-1`, which the host's view did not hold (`wfc.grid2d.window.required`, run faulted).
 - Changed test `every_action_…`: `clearSelection` is sent from the grid window, the one that declares the `cell` domain, after selecting every cell.
+
+## Third run of 2026-12-24: 120 passed, 2 failed (both product; fixed by reading, not rerun)
+
+- Escape (`clearSelection`, a framework key) was refused in the grid and preview windows: neither window kind declared the `cell` domain although both select cells. Both declare it now.
+- Collapse Selected from the grid pane with no run live was refused (`original window publication address differs`): it wrote the preview window's config, and a command may only write its own window. The selection now goes to the new run through the in-memory ledger (`fill::plan`), nothing is written, and the persisted window setting `runScope` (mutation `SetRunScope`, `encode_scope`/`decode_scope` and their round-trip test) is removed. A start button of the framework now always collapses the whole grid instead of the last persisted selection.
+- Changed test `every_action_…`: no longer sends `clearSelection`; `select_all_holds_every_cell_of_the_grid` sends it from both windows and checks that the selection is gone.
+- Changed test `the_config_round_trips_…`: the removed field is gone from its literal. Removed test `a_collapse_scope_round_trips_…` with the functions it tested.
+
+## Browser acceptance of 2026-12-24 (table in `acceptance-grid2d.md`; all edits uncompiled, no test run)
+
+- Changed test `a_large_grid_renders_every_cell` → `a_large_grid_draws_runs_within_the_surface_budget`: the old test asserted a drawing the surface refuses to publish.
+- Changed test `the_candidate_list_says_what_it_computes_in_both_languages`: the headings were shortened because the panel cut them off.
+- Changed test `the_tree_lists_every_entity_kind_under_one_select_binding` (two assertions added): a row press opens no form, so tile rows only delete and solver rows are read-only.
+- Changed calls of `summary_sections` in the inspector tests: it now takes the live run.
+- New tests: `a_board_too_large_to_draw_cell_by_cell_stays_inside_the_surface_budget_and_covers_the_grid`, `a_grid_without_an_open_cell_reads_solved_and_keeping_needs_a_shown_tile`, `a_cell_no_tile_fits_names_its_cause_in_both_languages`, `every_tile_action_carries_the_value_it_sets_because_a_row_press_opens_no_form`, `an_unfinished_run_is_never_summed_up_as_a_solve`, `a_finalized_run_that_did_not_finish_still_shows_what_it_decided`.
+- Contract rule 8: `select_fill_payload` no longer drops a finalized run that did not finish.

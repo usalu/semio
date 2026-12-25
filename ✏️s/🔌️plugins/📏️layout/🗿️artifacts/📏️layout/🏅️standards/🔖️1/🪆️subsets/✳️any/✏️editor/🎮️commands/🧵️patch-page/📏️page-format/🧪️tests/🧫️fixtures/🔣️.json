@@ -1,0 +1,39 @@
+{
+  "unit": "pt",
+  "sources": {
+    "pwg": "PWG 5101.1 Media Standardized Names, https://ftp.pwg.org/pub/pwg/candidates/cs-pwgmsn20-20130328-5101.1.pdf",
+    "iso216": "ISO 216, trimmed sizes of the A series, https://www.iso.org/standard/36631.html",
+    "ansi": "ASME Y14.1 sheet sizes A (8.5 x 11 in) and B (11 x 17 in), https://www.asme.org/codes-standards/find-codes-standards/y14-1-drawing-sheet-size-format",
+    "slide": "ECMA-376 part 1, p:sldSz 12192000 x 6858000 EMU at 914400 EMU per inch, https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+  },
+  "formats": [
+    { "id": "a3", "size": [842, 1191], "millimetres": [297, 420], "name": "iso_a3_297x420mm", "sources": ["iso216", "pwg"] },
+    { "id": "a4", "size": [595, 842], "millimetres": [210, 297], "name": "iso_a4_210x297mm", "sources": ["iso216", "pwg"] },
+    { "id": "a5", "size": [420, 595], "millimetres": [148, 210], "name": "iso_a5_148x210mm", "sources": ["iso216", "pwg"] },
+    { "id": "letter", "size": [612, 792], "inches": [8.5, 11], "name": "na_letter_8.5x11in", "sources": ["ansi", "pwg"] },
+    { "id": "legal", "size": [612, 1008], "inches": [8.5, 14], "name": "na_legal_8.5x14in", "sources": ["pwg"] },
+    { "id": "tabloid", "size": [792, 1224], "inches": [11, 17], "name": "na_ledger_11x17in", "sources": ["ansi", "pwg"] },
+    { "id": "slide-16-9", "size": [540, 960], "inches": [7.5, 13.333333333333334], "emu": [6858000, 12192000], "sources": ["slide"] }
+  ],
+  "detect": [
+    { "size": [595, 842], "format": "a4", "orientation": "portrait" },
+    { "size": [842, 595], "format": "a4", "orientation": "landscape" },
+    { "size": [595.276, 841.89], "format": "a4", "orientation": "portrait" },
+    { "size": [960, 540], "format": "slide-16-9", "orientation": "landscape" },
+    { "size": [500, 500], "format": "square", "orientation": "portrait" },
+    { "size": [600, 800], "format": "custom", "orientation": "portrait" }
+  ],
+  "writes": [
+    { "from": [595, 842], "field": "format", "value": "a3", "to": [842, 1191], "mutations": 2 },
+    { "from": [842, 595], "field": "format", "value": "letter", "to": [792, 612], "mutations": 2 },
+    { "from": [595, 842], "field": "format", "value": "slide-16-9", "to": [960, 540], "mutations": 2 },
+    { "from": [595, 842], "field": "format", "value": "square", "to": [595, 595], "mutations": 1 },
+    { "from": [595, 842], "field": "format", "value": "custom", "to": [595, 842], "mutations": 0 },
+    { "from": [595, 842], "field": "format", "value": "a4", "to": [595, 842], "mutations": 0 },
+    { "from": [595, 842], "field": "orientation", "value": "landscape", "to": [842, 595], "mutations": 2 },
+    { "from": [842, 595], "field": "orientation", "value": "portrait", "to": [595, 842], "mutations": 2 },
+    { "from": [500, 500], "field": "orientation", "value": "landscape", "to": [500, 500], "mutations": 0 },
+    { "from": [595, 842], "field": "format", "value": "a9", "to": null },
+    { "from": [595, 842], "field": "orientation", "value": "sideways", "to": null }
+  ]
+}

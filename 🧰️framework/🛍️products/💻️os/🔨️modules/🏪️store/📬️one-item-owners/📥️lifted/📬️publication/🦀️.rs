@@ -228,6 +228,8 @@ pub struct ArtifactStoreBatchStage<P, Mutation> {
     pub edit: Option<Box<Edit<Mutation>>>,
     pub pending_edit: Option<Edit<Mutation>>,
     pub post: Option<Arc<P>>,
+    /// 🍂️ The intermediate post roots later folds replaced, never published, each held until the reads lent from it have returned.
+    pub superseded: Vec<Arc<P>>,
     pub next_clock: HybridLogicalTimestamp,
     pub local_actor: Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>,
     pub applied_edit_id: String,
@@ -266,6 +268,8 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
         if self.edit.is_some() { return Ok(RetirementDemand { copy_bytes:size_of::<Edit<Mutation>>(), release_bytes: size_of::<Edit<Mutation>>(), depth: 1, ..Default::default() }); }
         if self.pending_edit.is_some() { return Ok(RetirementDemand { capacity_bytes: size_of::<ArtifactStoreDecodedEditRetirement<Mutation>>(), depth: 2, ..Default::default() }); }
         if self.unit_flags.capacity() != 0 { return Ok(RetirementDemand { release_bytes: self.unit_flags.capacity().checked_mul(size_of::<(usize, bool)>()).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batch flags layout overflow"))?, depth: 1, ..Default::default() }); }
+        if !self.superseded.is_empty() { return Ok(semio_framework_value::factory::ArcRootRetirement::<P>::admission_demand()); }
+        if self.superseded.capacity() != 0 { return Ok(RetirementDemand { release_bytes: self.superseded.capacity().checked_mul(size_of::<Arc<P>>()).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batch superseded roots layout overflow"))?, depth: 1, ..Default::default() }); }
         if self.post.is_some() { if self.snapshot_retirement.is_none() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batch stage lacks original snapshot factory")); } return Ok(semio_framework_value::factory::ArcRootRetirement::<P>::original_admission_demands(&self.post)); }
         if let Some(value) = [&self.applied_edit_id, &self.tail_edit_id].into_iter().find(|value| value.capacity() != 0) { return Ok(RetirementDemand { release_bytes: value.capacity(), depth: 1, ..Default::default() }); }
         if self.local_actor.is_some() { return Ok(RetirementDemand { capacity_bytes: semio_framework_value::retirement::owned_retirement_birth_bytes::<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>(), depth: 2, ..Default::default() }); }
@@ -287,7 +291,7 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
         if let Some(owner)=self.handoff_cursors.iter().find_map(Option::as_ref){return if !owner.close_started()||owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body).map(|work|work.max(1))}}
         if self.handoff_ids.iter().any(Option::is_some){return Err(unsupported("handoff pair moves before its child admission records Work"))}
         if self.message_owner.is_some()||self.digest_owner.is_some(){return Err(unsupported("batch producer begin_close has no selected Work quote"))}
-        if self.message.is_some()||self.folding.is_some()||self.edit.is_some()||self.pending_edit.is_some()||self.unit_flags.capacity()!=0||self.post.is_some()||self.applied_edit_id.capacity()!=0||self.tail_edit_id.capacity()!=0||self.local_actor.is_some()||self.mutation_retirement.is_some()||self.snapshot_retirement.is_some(){return Ok(1)}
+        if self.message.is_some()||self.folding.is_some()||self.edit.is_some()||self.pending_edit.is_some()||self.unit_flags.capacity()!=0||self.superseded.capacity()!=0||self.post.is_some()||self.applied_edit_id.capacity()!=0||self.tail_edit_id.capacity()!=0||self.local_actor.is_some()||self.mutation_retirement.is_some()||self.snapshot_retirement.is_some(){return Ok(1)}
         if let Some(factory)=self.factory_close.iter().find_map(Option::as_ref){return if factory.terminal_is_empty(){Ok(1)}else{factory.next_computational_work(body)}}
         Ok(0)
     }
@@ -330,6 +334,13 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
             };
         }
         if self.unit_flags.capacity() != 0 { paid_inline!(); self.unit_flags = Vec::new(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
+        if let Some(root) = self.superseded.pop() {
+            let (mut root, mut issuer) = (Some(root), self.snapshot_retirement.clone());
+            let turn = semio_framework_value::factory::ArcRootRetirement::admit_snapshot(&mut root, &mut issuer, &mut self.retiring, &mut effect.nested(child));
+            self.superseded.extend(root);
+            return Ok(RetainedCloneStep::Progress(semio_framework_value::RetirementPollExit::resume(turn)?.progress()));
+        }
+        if self.superseded.capacity() != 0 { paid_inline!(); self.superseded = Vec::new(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
         if self.post.is_some() {
             let step = semio_framework_value::RetirementPollExit::resume(semio_framework_value::factory::ArcRootRetirement::admit_snapshot(&mut self.post, &mut self.snapshot_retirement, &mut self.retiring, &mut effect.nested(child)))?;
             let progress = step.progress();
@@ -346,7 +357,7 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
     /// 🏛️ Whether this stage still holds commit metadata or a causal seed suffix that only its issuing Store can return (`ArtifactStore::prepare_apply_batch_close`); the generic teardown refuses it until then.
     pub fn holds_store_custody(&self) -> bool { self.commit_metadata.is_some()||self.seed_owner.is_some()||self.seed_pending.is_some()||self.seed_retiring.is_some() }
     pub fn terminal_is_empty(&self) -> bool {
-        self.diagnostics.terminal_is_empty() && self.handoff_ids.iter().all(Option::is_none) && self.handoff_cursors.iter().all(Option::is_none) && self.digest_owner.is_none() && self.message_owner.is_none() && self.message.is_none() && self.commit_metadata.is_none() && self.displaced_report.is_none() && self.seed_owner.is_none() && self.seed_pending.is_none() && self.seed_retiring.is_none() && self.folding.is_none() && self.edit.is_none() && self.pending_edit.is_none() && self.retiring.is_none() && self.post.is_none() && self.unit_flags.capacity() == 0 && self.applied_edit_id.capacity() == 0 && self.tail_edit_id.capacity() == 0 && self.local_actor.is_none() && self.mutation_retirement.is_none() && self.snapshot_retirement.is_none() && self.factory_close.iter().all(Option::is_none)
+        self.diagnostics.terminal_is_empty() && self.handoff_ids.iter().all(Option::is_none) && self.handoff_cursors.iter().all(Option::is_none) && self.digest_owner.is_none() && self.message_owner.is_none() && self.message.is_none() && self.commit_metadata.is_none() && self.displaced_report.is_none() && self.seed_owner.is_none() && self.seed_pending.is_none() && self.seed_retiring.is_none() && self.folding.is_none() && self.edit.is_none() && self.pending_edit.is_none() && self.retiring.is_none() && self.superseded.capacity() == 0 && self.post.is_none() && self.unit_flags.capacity() == 0 && self.applied_edit_id.capacity() == 0 && self.tail_edit_id.capacity() == 0 && self.local_actor.is_none() && self.mutation_retirement.is_none() && self.snapshot_retirement.is_none() && self.factory_close.iter().all(Option::is_none)
     }
 }
 

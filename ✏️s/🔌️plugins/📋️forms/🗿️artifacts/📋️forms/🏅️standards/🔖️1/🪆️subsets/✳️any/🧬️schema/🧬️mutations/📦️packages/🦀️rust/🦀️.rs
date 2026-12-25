@@ -91,6 +91,7 @@ pub mod standards {
                     pub mod binary {
                         #[path = "../../../../🚪️io/💾️binary/🧬️mutations/🦀️.rs"]
                         pub mod mutations;
+                        pub use semio_s_artifact_forms_forms_diff::standards::v1::subsets::any::io::binary::diff;
                     }
                     #[path = "."]
                     pub mod text {

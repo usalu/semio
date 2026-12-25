@@ -1,0 +1,86 @@
+{
+ "cases": [
+  {
+   "system": {
+    "peak_flow_l_s": 0.4,
+    "pumping_head_pa": 300000.0,
+    "pump_efficiency": 0.6
+   },
+   "fraction": 1.0,
+   "dt_s": 3600.0,
+   "volume_m3": 1.44,
+   "pump_w": 200.0
+  },
+  {
+   "system": {
+    "peak_flow_l_s": 0.4,
+    "pumping_head_pa": 300000.0,
+    "pump_efficiency": 0.6
+   },
+   "fraction": 0.25,
+   "dt_s": 3600.0,
+   "volume_m3": 0.36,
+   "pump_w": 50.0
+  },
+  {
+   "system": {
+    "peak_flow_l_s": 0.4,
+    "pumping_head_pa": 0.0,
+    "pump_efficiency": 0.6
+   },
+   "fraction": 0.5,
+   "dt_s": 3600.0,
+   "volume_m3": 0.72,
+   "pump_w": 0.0
+  },
+  {
+   "system": {
+    "peak_flow_l_s": 0.4,
+    "pumping_head_pa": 300000.0,
+    "pump_efficiency": 0.6
+   },
+   "fraction": 0.0,
+   "dt_s": 3600.0,
+   "volume_m3": 0.0,
+   "pump_w": 0.0
+  }
+ ],
+ "refusals": [
+  {
+   "code": "water-peak-flow",
+   "system": {
+    "peak_flow_l_s": -1.0,
+    "pumping_head_pa": 300000.0,
+    "pump_efficiency": 0.6
+   },
+   "fraction": 0.5
+  },
+  {
+   "code": "water-pumping-head",
+   "system": {
+    "peak_flow_l_s": 0.4,
+    "pumping_head_pa": -1.0,
+    "pump_efficiency": 0.6
+   },
+   "fraction": 0.5
+  },
+  {
+   "code": "water-pump-efficiency",
+   "system": {
+    "peak_flow_l_s": 0.4,
+    "pumping_head_pa": 300000.0,
+    "pump_efficiency": 0.0
+   },
+   "fraction": 0.5
+  },
+  {
+   "code": "water-fraction",
+   "system": {
+    "peak_flow_l_s": 0.4,
+    "pumping_head_pa": 300000.0,
+    "pump_efficiency": 0.6
+   },
+   "fraction": 1.5
+  }
+ ]
+}

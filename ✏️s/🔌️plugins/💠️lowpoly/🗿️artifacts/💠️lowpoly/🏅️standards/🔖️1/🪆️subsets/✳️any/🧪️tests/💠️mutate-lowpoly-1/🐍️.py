@@ -47,6 +47,7 @@ import math
 import struct
 
 import numpy
+from PIL import Image
 
 from semio_repo_test import Adapter, Outcome
 
@@ -102,6 +103,7 @@ KINDS = (
     "delete-group",
     "rename-group",
     "change-group-members",
+    "resize-paint-texture",
 )
 """🏷️ Every kind the catalog declares, in its declared order."""
 
@@ -131,7 +133,7 @@ def validate(document, where):
     if len(listed) != len(set(listed)):
         raise AssertionError("%s: a member is listed by two groups" % where)
     for record in document["objects"]:
-        if set(record) - {"textureSize"} != OBJECT_MEMBERS or record.get("textureSize", 16) not in (16, 32, 64, 128):
+        if set(record) - {"textureSize"} != OBJECT_MEMBERS or record.get("textureSize", 16) not in (16, 32, 64, 128, 512, 1024):
             raise AssertionError("%s: an object must carry exactly %r, found %r" % (where, sorted(OBJECT_MEMBERS), sorted(record)))
         if set(record["transform"]) != {"position", "rotation", "scale"}:
             raise AssertionError("%s: object %r has no position/rotation/scale transform" % (where, record["id"]))
@@ -158,6 +160,20 @@ def pixels(layer, where):
 def blank(record):
     """📏️ The transparent buffer of one layer of the object: its texture side, 256 when it declares none."""
     return bytes(4 * record.get("textureSize", 256) ** 2)
+
+
+def resampled(buffer, side, size, smooth):
+    """🔲️ `resize-paint-texture`'s pixels of one layer through Pillow; an empty or wholly transparent layer is empty."""
+    if not buffer:
+        return b""
+    source = Image.frombytes("RGBA", (side, side), bytes(buffer))
+    if not smooth:
+        out = source.resize((size, size), Image.Resampling.NEAREST)
+    else:
+        held = source.convert("RGBa")
+        out = (held.reduce(side // size) if size < side else held.resize((size, size), Image.Resampling.BILINEAR)).convert("RGBA")
+    data = out.tobytes()
+    return data if any(data) else b""
 
 
 def stroked(buffer, payload):
@@ -471,6 +487,13 @@ def apply_mutation(document, kind, payload):
     elif kind == "delete-mesh":
         record = document["objects"][object_at(document, payload["id"], kind, "mutate")]
         record["mesh"], record["meshContent"] = None, ""
+    elif kind == "resize-paint-texture":
+        record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
+        side = record.pop("textureSize", 256)
+        for layer in record["paintLayers"]:
+            layer["pixels"] = base64.b64encode(resampled(pixels(layer, "mutate-%s" % kind), side, payload["size"], payload["smooth"])).decode("ascii")
+        if payload["size"] != 256:
+            record["textureSize"] = payload["size"]
     elif kind == "insert-paint-layer":
         record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
         index = payload.get("index")
@@ -551,6 +574,20 @@ def inverse_mutation(document, kind, payload):
         if held is None:
             return [("delete-mesh", {"id": payload["id"]})] if kind == "create-mesh" else []
         return [("create-mesh", {"id": payload["id"], "childId": held["childId"], "target": copy.deepcopy(held["target"]), "meshWorkspace": record["meshContent"]})]
+    if kind == "resize-paint-texture":
+        record = document["objects"][object_at(document, payload["objectId"], kind, "inverse")]
+        side = record.get("textureSize", 256)
+        if side == payload["size"]:
+            return []
+        leaves = []
+        for at, layer in enumerate(record["paintLayers"]):
+            held = pixels(layer, "inverse-%s" % kind)
+            if not held:
+                continue
+            back = resampled(resampled(held, side, payload["size"], payload["smooth"]), payload["size"], side, payload["smooth"]) or blank(record)
+            if back != held:
+                leaves.append(("edit-paint-layer", {"objectId": payload["objectId"], "layerIndex": at, "runs": [{"offset": 0, "bytes": base64.b64encode(held).decode("ascii")}]}))
+        return [(kind, {"objectId": payload["objectId"], "size": side, "smooth": payload["smooth"]})] + leaves
     if kind == "insert-paint-layer":
         index = payload.get("index")
         record = document["objects"][object_at(document, payload["objectId"], kind, "inverse")]

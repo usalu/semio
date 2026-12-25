@@ -787,13 +787,6 @@ fn build_scene_without_line_numbers_skips_gutter() {
 }
 
 #[test]
-fn ranges_overlap_detects_overlap_and_disjoint() {
-    assert!(ranges_overlap(0, 5, 3, 8));
-    assert!(!ranges_overlap(0, 5, 5, 8));
-    assert!(!ranges_overlap(0, 5, 6, 8));
-}
-
-#[test]
 fn offset_line_col_roundtrip() {
     let text = "abc\ndef\nghi";
     assert_eq!(offset_line_col(text, 5), (1, 1));

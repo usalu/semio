@@ -29,10 +29,15 @@ use crate::editor::shooting::commands::asset::*;
 use crate::editor::shooting::unit_tests::context::{dispatch, shooting_app};
 use crate::editor::shooting::ShootingCommand;
 
+fn model_file(text: &str) -> String {
+    format!("data:application/octet-stream;base64,{}", semio_framework_value::bytes::encode_base64(&text.as_bytes().to_vec()))
+}
+
 #[semio_framework_async_macros::async_test]
 async fn set_active_asset_emits_both_a_document_and_a_fit_revision_config_operation() {
     let mut app = shooting_app().await;
     let asset_id = app.snapshot().expect("snapshot").assets[0].id.clone();
+    dispatch(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: model_file("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"), name: Some("chair.obj".into()) })).await;
     let result = dispatch(&mut app, ShootingCommand::SetActiveAsset(set_active_asset::SetActiveAsset { asset_id: Some(asset_id.clone()) })).await;
     assert!(result.edited_document(), "activating an asset is a real document edit");
     assert_eq!(app.snapshot().expect("snapshot").active_asset_id, asset_id);
@@ -41,21 +46,22 @@ async fn set_active_asset_emits_both_a_document_and_a_fit_revision_config_operat
 #[semio_framework_async_macros::async_test]
 async fn import_asset_names_and_activates_the_new_asset() {
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: "data:model/gltf-binary;base64,AAAA".into(), name: Some("chair.glb".into()) })).await;
+    dispatch(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: model_file("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"), name: Some("chair.OBJ".into()) })).await;
     let snapshot = app.snapshot().expect("snapshot");
     let imported = snapshot.assets.last().unwrap();
     assert_eq!(imported.name, "chair");
-    assert!(imported.url.starts_with("data:"));
+    assert!(imported.url.starts_with("data:model/gltf-binary;base64,"));
     assert_eq!(snapshot.active_asset_id, imported.id);
 }
 
 #[semio_framework_async_macros::async_test]
-async fn import_asset_request_declares_the_glb_accept_filter() {
+async fn import_asset_request_declares_the_model_accept_filter() {
     use semio_plugin::Effect;
     let mut app = shooting_app().await;
     let result = dispatch(&mut app, ShootingCommand::ImportAssetRequest(import_asset_request::ImportAssetRequest {})).await;
     match &result.requested_effects[0] {
-        Effect::RequestFileOpen { read_as, import_action, .. } => {
+        Effect::RequestFileOpen { read_as, import_action, accept, .. } => {
+            assert!([".glb", ".gltf", ".obj", ".stl", ".ply"].iter().all(|extension| accept.split(',').any(|entry| entry == *extension)));
             assert_eq!(read_as.as_deref(), Some("dataUrl"));
             assert_eq!(import_action, "importAsset");
         }
@@ -74,8 +80,48 @@ async fn a_model_too_large_to_sync_is_stored_and_says_so() {
     for row in fixture["cases"].as_array().expect("cases") {
         assert_eq!(Some(model_reaches_peers(&url(row, "previousFileBytes"), &url(row, "fileBytes"))), row["syncs"].as_bool(), "{}", row["case"]);
     }
+    assert!(!model_reaches_peers("", fixture["kept"]["url"].as_str().expect("kept url")));
     for (labels, locale) in [(&crate::editor::shooting::terminology::ShootingLabels::NATIVE_EN, "en"), (&crate::editor::shooting::terminology::ShootingLabels::NATIVE_DE, "de")] {
         let message = labels.model_too_large_to_sync.fill(&[("name", fixture["notice"]["name"].as_str().expect("name"))]).into_string();
         assert_eq!(Some(message.as_str()), fixture["notice"][locale].as_str());
+        let kept = labels.model_kept_in_browser.fill(&[("name", fixture["notice"]["name"].as_str().expect("name"))]).into_string();
+        assert_eq!(Some(kept.as_str()), fixture["kept"]["notice"][locale].as_str());
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_damaged_model_changes_nothing() {
+    let mut app = shooting_app().await;
+    let before = app.snapshot().expect("snapshot").assets.clone();
+    let asset_id = before[0].id.clone();
+    for command in [
+        ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: model_file("v 0 0 0\nf 1 2 3\n"), name: Some("broken.obj".into()) }),
+        ShootingCommand::ReplaceAsset(replace_asset::ReplaceAsset { asset_id, payload: "data:model/gltf-binary;base64,AAAA".into(), name: Some("broken.glb".into()) }),
+    ] {
+        dispatch(&mut app, command).await;
+    }
+    assert_eq!(app.snapshot().expect("snapshot").assets, before);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_kept_model_is_imported_by_reference_and_a_stated_refusal_changes_nothing() {
+    let mut app = shooting_app().await;
+    let url = format!("semio-blob:{}:40000000b", "0a".repeat(32));
+    dispatch(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: url.clone(), name: Some("tower.stl".into()) })).await;
+    let imported = app.snapshot().expect("snapshot").assets.last().expect("imported").clone();
+    assert_eq!((imported.name.as_str(), imported.url.as_str(), imported.format.as_str()), ("tower", url.as_str(), "glb"));
+    let before = app.snapshot().expect("snapshot").assets.clone();
+    dispatch(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: "semio-refused:external:tri.bin".into(), name: Some("part.gltf".into()) })).await;
+    assert_eq!(app.snapshot().expect("snapshot").assets, before);
+}
+
+#[test]
+fn every_refusal_is_worded_in_english_and_german() {
+    use crate::editor::shooting::commands::asset::interchange::ModelFault;
+    use crate::editor::shooting::terminology::ShootingLabels;
+    for fault in [ModelFault::Unsupported, ModelFault::Malformed(None), ModelFault::Malformed(Some(3)), ModelFault::External("tri.bin".into()), ModelFault::Empty, ModelFault::TooLarge] {
+        let [english, german] = [&ShootingLabels::NATIVE_EN, &ShootingLabels::NATIVE_DE].map(|labels| model_refusal(labels, &fault, "part.stl"));
+        assert!(english.contains("part.stl") && german.contains("part.stl") && english != german, "{fault:?}");
+        assert!(!english.contains('{') && !german.contains('{'), "{fault:?}");
     }
 }

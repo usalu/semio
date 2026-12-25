@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port
 import { marqueeCoverageFromGesture, marqueeModeFromModifiers, screenRectFromPoints, type SelectionMarqueePoint, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
 import { GestureRecognizer, applyPinchToCamera, type MergeMode } from "@semio-tech/framework";
 import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { getTiledMapCameraLimits, MAP_MARQUEE_THRESHOLD_PX, mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, mapLayerIdsFlat, parseMapHoveredFeature, parseMapLayerIds, parseMapLonLat, parseMapScreenShape, type MapLonLat } from "../📐️map-parsing/🟦️.ts";
+import { getTiledMapCameraLimits, parseMapClusterCamera, MAP_MARQUEE_THRESHOLD_PX, mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, mapLayerIdsFlat, parseMapHoveredFeature, parseMapLayerIds, parseMapLonLat, parseMapScreenShape, type MapCamera, type MapLonLat } from "../📐️map-parsing/🟦️.ts";
 import { mapMoveArgs, resolveMapMoveTarget, type MapMoveTarget } from "../🚚️feature-move/🟦️.ts";
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
 
@@ -17,7 +17,7 @@ type FeatureMove = { target: MapMoveTarget; start: SelectionMarqueePoint; from: 
 // #region TiledMapHost
 /** 👆️ Wires the canvas pointer gestures, marquee selection, hover and context menu. */
 export function useMapPointer(core: MapCore2) {
-  const { canvasRef, clientToLocal, dispatch, editingRef, mapTiledContextMenu, mirrorSessionCameraToReact, node, overlayIndex, panningRef, queryFeatureHits, queryHitFeature, renderAttempt, rendererRef, rendererUnavailable, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, shellContextMenuFallback, shellScope, userAdjustedCameraRef } = core;
+  const { canvasRef, clientToLocal, dispatch, editingRef, mapTiledContextMenu, mirrorSessionCameraToReact, node, overlayIndex, panningRef, queryFeatureHits, queryHit, queryHitFeature, renderAttempt, rendererRef, rendererUnavailable, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, shellContextMenuFallback, shellScope, userAdjustedCameraRef } = core;
   const pointer = useRef({
     leftDown: false,
     middlePan: null as MiddlePan | null,
@@ -121,12 +121,24 @@ export function useMapPointer(core: MapCore2) {
       if (selectionMethod === "lasso") pointer.current.points.push(point);
       else pointer.current.points = [pointer.current.start, point];
     };
+    const zoomTo = (camera: MapCamera): void => {
+      userAdjustedCameraRef.current = true;
+      rendererRef.current?.applyCameraToSession(camera);
+      mirrorSessionCameraToReact();
+      rendererRef.current?.scheduleRefreshTiles();
+    };
     const pick = (point: SelectionMarqueePoint, event: PointerEvent, mode: MergeMode): void => {
       if (editingRef.current?.captures) {
         editingRef.current.click(point, event.altKey, event.timeStamp, event.pointerType);
         return;
       }
-      const hit = queryHitFeature(point);
+      const raw = queryHit(point);
+      const cluster = parseMapClusterCamera(raw);
+      if (cluster) {
+        zoomTo(cluster);
+        return;
+      }
+      const hit = parseMapHoveredFeature(raw);
       emitFeatureSelection(hit ? [hit.id] : [], mode, "pick");
     };
     hover.current.run = (point): void => {

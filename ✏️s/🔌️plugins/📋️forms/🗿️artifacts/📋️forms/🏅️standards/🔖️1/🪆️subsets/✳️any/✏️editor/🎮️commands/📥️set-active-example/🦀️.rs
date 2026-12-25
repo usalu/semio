@@ -43,7 +43,9 @@ fn template_snapshot(payload: &SetActiveExample, current: &FormsSnapshot) -> Res
 pub fn handle(payload: &SetActiveExample, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
     let next = match payload.example_id.as_str() {
         "" => empty_forms_snapshot(),
-        crate::examples::demo::ID => forms_dsl::parse_dsl(forms_dsl::BUILDING_COMPONENT_EXAMPLE_TEXT).map_err(|error| Fault::from(format!("forms.template.invalid: {error}")))?,
+        crate::examples::demo::ID => forms_dsl::parse_dsl(crate::examples::demo::PRIMARY_TEXT).map_err(|error| Fault::from(format!("forms.template.invalid: {error}")))?,
+        crate::examples::demo::ID_DE => forms_dsl::parse_dsl(crate::examples::demo::PRIMARY_TEXT_DE).map_err(|error| Fault::from(format!("forms.template.invalid: {error}")))?,
+        crate::examples::column::ID => forms_dsl::parse_dsl(crate::examples::column::PRIMARY_TEXT).map_err(|error| Fault::from(format!("forms.template.invalid: {error}")))?,
         _ => template_snapshot(payload, doc.snapshot)?,
     };
     Ok(Emit { artifact_mutations: replace_design_operations(doc.snapshot, &next), ..Default::default() })

@@ -1,0 +1,5 @@
+{
+  "mutation": "changeDoorConstruction",
+  "id": 7,
+  "newConstructionId": 2
+}

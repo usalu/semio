@@ -1,5 +1,6 @@
 {
   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly",
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🏗️builder/🌐️vite/🟦️.ts",
-  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🚀️entry/🟦️.ts"
+  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🚀️entry/🟦️.ts",
+  "site": "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🌐️site/🔣️.json"
 }

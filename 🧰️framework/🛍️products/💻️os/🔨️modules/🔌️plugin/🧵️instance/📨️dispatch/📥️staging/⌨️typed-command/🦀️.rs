@@ -178,6 +178,8 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         if pending.admission.as_ref().is_some_and(|admission|matches!(admission.proof.contract().shape,semio_framework::ToolExecutionShape::BoundedOneShot)){return self.run_bounded_one_shot(pending,cx).await}
         if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
         if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,2,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
+        if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,3,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
+        if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,4,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
         if pending.children.is_none(){
             *pending.children=crate::original_emission::admit_child_content(&self.child_composition.child_content_root,cx).map_err(|_|plugin_sdk_fault("typed mount child content capture was refused"))?;
             pending.children_generation=self.child_composition.child_content_generation;

@@ -1,0 +1,44 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟠️footer-items/🟦️.tsx	2026-12-25 05:02:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟠️footer-items/🟦️.tsx	2026-12-25 05:02:12
+@@ -1,4 +1,5 @@
+ /** 🟠️ The footer items phase of useCanvasAndFooter. */
++import { readLocalFolderBindingsV1 } from "../../📎️local-folders/🟦️.tsx";
+ import { shellFooterCreditsCompact, shellFooterCreditsMenuItem, shellFooterNavbarItem } from "../../../🏛️ShellFooter/🟦️.tsx";
+ import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
+ import { documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
+@@ -57,6 +58,10 @@
+ 
+   // #region 🔖️ReadinessBeacon
+   useEffect(() => {
++    if (readLocalFolderBindingsV1(scope.storage).bindings.length > 0) document.documentElement.dataset.semioOsSaved = "";
++  }, [scope.storage]);
++
++  useEffect(() => {
+     const root = document.documentElement;
+     const shellRoot = scope.rootRef.current;
+     const beaconId = pluginFilter ?? "unknown";
+@@ -71,6 +76,7 @@
+         delete shellRoot.dataset.shellError;
+       }
+     } else if (error) {
++      root.dataset.semioOsErrorDetail = error.slice(0, 400);
+       root.dataset.semioOsError = beaconId;
+       delete root.dataset.semioOsReady;
+       delete root.dataset.semioOsNotFound;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts	2026-12-25 05:02:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts	2026-12-25 05:02:25
+@@ -1,4 +1,5 @@
+ /** 📎️ The hub connection port, the inference port and the document backbone ports of the identity and document ports hook. */
++import { bootWithoutSavedV1 } from "../../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
+ import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
+ import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
+ import { replaceAttachedDocumentV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
+@@ -113,7 +114,7 @@
+    * `🗂️local-catalog/🟦️.ts`. Opened at mount, local-first, with or without a hub. `localDocumentOwnersRef` routes one kept
+    * document's worker events (a write being verified, a read-back) by the client id it was opened under;
+    * `rehydratedLocalDocumentsRef` remembers, per landing-app instance, which kept documents it was already handed. */
+-  const localDataDir = useMemo(() => readViteSEnv("VITE_S_DATA_DIR"), []);
++  const localDataDir = useMemo(() => bootWithoutSavedV1() ? undefined : readViteSEnv("VITE_S_DATA_DIR"), []);
+   const [localCatalog, setLocalCatalog] = useState<LocalCatalog>(EMPTY_LOCAL_CATALOG_V1);
+   const localCatalogRef = useRef<LocalCatalog>(EMPTY_LOCAL_CATALOG_V1);
+   localCatalogRef.current = localCatalog;

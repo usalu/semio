@@ -1,0 +1,9 @@
+{
+  "anchors": {
+    "top-left": [{ "id": "catalogue", "order": 1 }, { "id": "artifact", "order": 0 }],
+    "top-right": [{ "id": "inspection", "order": 0 }],
+    "bottom-right": [{ "id": "settings", "order": 0 }],
+    "bottom-left": [{ "id": "display", "order": 0 }]
+  },
+  "strip": ["artifact", "catalogue", "inspection", "settings", "display"]
+}

@@ -209,9 +209,10 @@ fn build_config_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store:
         doc: &semio_plugin_decl_views::ArtifactView<'_, Self::Snapshot>,
         cfg: &semio_plugin_decl_views::ConfigView<'_, Self::Config>,
         view_state: &semio_framework::ViewModel,
+        transient: &semio_plugin_window_transient::window_transient::TransientView<'_, Self::Transient>,
         interaction: &semio_plugin_decl_views::InteractionView<'_>,
     ) -> std::collections::HashMap<String, Vec<semio_ui_layout::layout::WindowMeasure>> {
-        V::window_measures_with_request_context(doc, cfg, view_state, interaction)
+        V::window_measures_with_request_context(doc, cfg, view_state, transient, interaction)
     }
 
     fn tool_measures(doc: &semio_plugin_decl_views::ArtifactView<'_, Self::Snapshot>, cfg: &semio_plugin_decl_views::ConfigView<'_, Self::Config>, view_state: &semio_framework::ViewModel) -> std::collections::HashMap<String, Vec<semio_ui_layout::layout::WindowMeasure>> {

@@ -1,5 +1,4 @@
 use super::*;
-use crate::export_json::{ExportJson, handle as export_json};
 use crate::import_document_request::{ImportDocumentRequest, handle as request};
 use semio_plugin::{AppOperationContext, HistoryView};
 
@@ -42,7 +41,7 @@ fn unreadable_hand_overs_are_refused_without_an_edit() {
 }
 
 #[test]
-fn opening_asks_for_every_document_format_and_json_exports_what_opens_again() {
+fn opening_asks_for_every_document_format_and_takes_its_own_json() {
     let document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     let history = HistoryView::empty();
     let config = LayoutConfig::default();
@@ -52,10 +51,8 @@ fn opening_asks_for_every_document_format_and_json_exports_what_opens_again() {
     let Some(Effect::RequestFileOpen { accept, import_action, .. }) = asked.effects.first() else { panic!("file request") };
     assert_eq!(import_action, "importDocument");
     assert!(DOCUMENT_FORMATS.iter().all(|(extension, _)| accept.split(',').any(|entry| entry == format!(".{extension}"))));
-    let written = export_json(&ExportJson {}, &doc, &cfg).unwrap();
-    let Some(Effect::DownloadMediaExport { filename, data, .. }) = written.effects.first() else { panic!("download") };
-    assert!(filename.ends_with(".json"));
-    let emit = handle(&ImportDocument { payload: data_url("application/json", data), name: filename.clone() }, &doc, &cfg);
+    let written = semio_s_artifact_layout_layout_io::interchange::export_document("json", &document, &mut |_| true).unwrap();
+    let emit = handle(&ImportDocument { payload: data_url("application/json", std::str::from_utf8(&written.value).unwrap()), name: "layout.json".into() }, &doc, &cfg);
     let emit = emit.unwrap();
     let [LayoutMutation::ReplaceDocument(replaced)] = emit.artifact_mutations.as_slice() else { panic!("one edit") };
     assert_eq!(replaced.document, document);

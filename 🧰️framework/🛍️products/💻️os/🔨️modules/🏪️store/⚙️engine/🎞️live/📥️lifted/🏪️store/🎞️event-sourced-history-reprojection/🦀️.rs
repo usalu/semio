@@ -39,7 +39,8 @@ where
     pub fn insert_transition(&mut self, store_log: &mut StoreLog<P, Mutation>, envelope: semio_os_spr::MutationEnvelope) {
         self.fold_frontier = None;
         let key = envelope.timestamp.cmp_key();
-        let next=store_log.envelope.transitions.iter().position(|known|(known.timestamp.cmp_key(),known.mutation_id.0.as_str())>=(key,envelope.mutation_id.0.as_str())).and_then(|position|store_log.envelope.transitions.key_at(position));
+        let at_or_after=|known:&semio_os_spr::MutationEnvelope|(known.timestamp.cmp_key(),known.mutation_id.0.as_str())>=(key,envelope.mutation_id.0.as_str());
+        let next=store_log.envelope.transitions.last().is_some_and(at_or_after).then(||store_log.envelope.transitions.iter().position(at_or_after).and_then(|position|store_log.envelope.transitions.key_at(position))).flatten();
         if let Some(next)=next{store_log.envelope.transitions.try_insert_before(next,envelope).expect("exclusive transition insertion retains its original ordered slot");}else{store_log.envelope.transitions.try_push(envelope).expect("exclusive transition append retains its original ordered slot");}
     }
 

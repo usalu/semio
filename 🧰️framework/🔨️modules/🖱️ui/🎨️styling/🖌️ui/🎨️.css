@@ -79,6 +79,18 @@
   --footer-band-height: round(nearest, max(var(--footer-height), var(--layout-touch-min)), var(--device-pixel));
 }
 
+/* 📱️ A phone is a touch surface: its top bar and window tabs are 44 px targets (WCAG 2.5.5). */
+@media (max-width: 767px) {
+  :root,
+  [data-ui-theme] {
+    --navbar-band-height: round(nearest, max(var(--navbar-height), var(--layout-touch-min)), var(--device-pixel));
+  }
+}
+
+[data-slot="mode"][data-mobile="true"] {
+  --chip-row-height: var(--layout-touch-min);
+}
+
 /* 🛬️ The window or canvas that receives the files being dragged over it. */
 [data-file-drop-target] {
   outline: var(--stroke-default) dashed var(--accent);
@@ -209,6 +221,8 @@
   --border-normal-color: var(--theme-light-chrome-border-normal, var(--color-dark-5-9));
   --border-emphasized-color: var(--theme-light-chrome-border-emphasized, var(--color-dark));
   --border-element-color: var(--theme-light-chrome-border-element, var(--color-dark-5-9));
+  --element-paint: var(--theme-light-chrome-border-element, var(--color-dark-5-9));
+  --element-ink: color-mix(in srgb, var(--element-paint) 70%, var(--foreground));
   --field-ink: var(--foreground);
   --focus-stroke: color-mix(in srgb, var(--active-base) 75%, var(--foreground));
 }
@@ -230,6 +244,8 @@
   --border-normal-color: var(--theme-dark-chrome-border-normal, var(--color-gray));
   --border-emphasized-color: var(--theme-dark-chrome-border-emphasized, var(--color-light));
   --border-element-color: var(--theme-dark-chrome-border-element, var(--color-gray));
+  --element-paint: var(--theme-dark-chrome-border-element, var(--color-gray));
+  --element-ink: color-mix(in srgb, var(--element-paint) 70%, var(--foreground));
   --field-ink: var(--foreground);
   --focus-stroke: color-mix(in srgb, var(--active-base) 75%, var(--foreground));
 }
@@ -832,6 +848,30 @@
   max-height: none;
 }
 
+/* 📏️ A tool option or window option keeps its name when its pane gets narrow (beside an open panel): the control moves below the
+   name instead of taking the room from it. */
+[data-slot="window-measures-tree"] {
+  container-type: inline-size;
+}
+@container (max-width: 13rem) {
+  [data-slot="window-measure-tree-row"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 0;
+  }
+}
+
+/* 🎯️ Every small control of the dense desktop chrome answers on at least 24 by 24 px (WCAG 2.2, 2.5.8) without looking larger:
+   an empty box behind its edge takes the missing pixels. The neighbours stand at least 24 px apart, so no box reaches into
+   another control. The tablet rules below set the finger size, which this row of controls has no room for. */
+:where([data-slot="mode-dock-tab"] [role="tab"], [data-slot="mode-dock-tab-focus"], [data-slot="mode-dock-tab-close"], [data-slot="button-group-item"], [data-slot="toggle-group-item"], [data-slot="action"]) {
+  position: relative;
+}
+:where([data-slot="mode-dock-tab"] [role="tab"], [data-slot="mode-dock-tab-focus"], [data-slot="mode-dock-tab-close"], [data-slot="button-group-item"], [data-slot="toggle-group-item"], [data-slot="action"])::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 24px) / 2));
+}
+
 /* 👆️ Tablet is touch, including a desktop-width window pinned to tablet: every control of the
    framework is at least the finger target, not only the slots that already grew under `.touch`.
    A phone keeps its own sizes — this is the tablet device, not every coarse pointer. */
@@ -1078,7 +1118,7 @@
   --color-plaster: var(--plaster);
   --color-plaster-edge: var(--plaster-edge);
   --color-popover: var(--temporary);
-  --color-popover-foreground: var(--border-element-color);
+  --color-popover-foreground: var(--element-ink);
   --color-border: var(--border-normal-color);
   /* Element ink is a utility, not a theme color: `text-element` / `bg-element` read
      `--hover-ink` when a hover fill is showing, and fall back to the level's element gray.
@@ -1175,7 +1215,7 @@
 /* 🎨️ Element gray is the hover fill. While that fill is painted, `--hover-ink` (set by
    `bg-hover-interactive-fill`) lifts marks and labels to the emphasized foreground. */
 @utility text-element {
-  color: var(--hover-ink, var(--border-element-color));
+  color: var(--hover-ink, var(--element-ink));
 }
 
 @utility bg-element {
@@ -6942,6 +6982,10 @@
   height: var(--size-small);
 }
 
+@utility top-workbench {
+  top: calc(var(--navbar-band-height) + var(--spacing-double));
+}
+
 @utility size-workbench {
   width: var(--size-workbench);
   height: var(--size-workbench);
@@ -7723,6 +7767,16 @@
 
 [data-pane-chip-fill] > [data-window-frame-chip] > [data-slot="window-pane-chrome-toggle"] {
   flex: 1 1 auto;
+}
+
+/* 🎯️ A surface's one tab stop shows a focus line above its painting; a child canvas would cover an outline. */
+:is([data-drawing-surface], [data-surface-focus]):focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  border: var(--stroke-default) solid var(--focus-stroke);
+  pointer-events: none;
 }
 
 /* ⌨️ A menu or list box that holds focus for its roving rows is a container, not a control: it paints no browser ring (its rows and its frame carry the focus lines). */

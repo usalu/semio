@@ -1,0 +1,5 @@
+// 🧱️ A step for session.ts: a document close to the history limit. (1223f: history-id-guard: warning from 75 %, a stopped gesture is one undo, the document opens again)
+await driver.boot(); await driver.arm("w"); for (let index = 0; index < 10; index += 1) { await driver.enter(`0, ${index}`); await driver.enter("3<0"); await page.keyboard.press("Escape"); await driver.arm("w"); } await driver.idle();
+let warned = false, rounds = 0; const text = () => page.evaluate(() => document.body.innerText);
+for (; rounds < 12 && !warned; rounds += 1) { await driver.show("plan"); await driver.idle(); await page.keyboard.press("ControlOrMeta+a"); await driver.command("duplicateSelection").catch(() => page.keyboard.press("ControlOrMeta+d")); await page.waitForTimeout(8000); warned = /75 ?%|history|Verlauf/iu.test(await text()); log("round", rounds, "walls", (await driver.counts()).wall, "warned", warned); }
+await shot("history-limit"); await driver.reload(); log("after reload walls", (await driver.counts()).wall, "page errors", errors.length); await shot("history-limit-reopened");

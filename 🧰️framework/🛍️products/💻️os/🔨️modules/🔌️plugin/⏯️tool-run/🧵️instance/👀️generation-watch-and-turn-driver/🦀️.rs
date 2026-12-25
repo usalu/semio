@@ -28,6 +28,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !matches!(state, ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete) {
             return;
         }
+        if rebase != ToolRunRebasePolicy::Restart && entry.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run && job.is_retargetable() && !job.at_tick_boundary()) {
+            return;
+        }
         if parent_moved && entry.member.is_some() {
             let head = self.stores.store.snapshot_owner();
             let Some(entry) = selected_entry_mut!(self.tool_runs) else { return };
@@ -50,10 +53,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
                 entry.framework_step(ToolRunStepKind::Warning, TOOL_RUN_REASON_REBASING, &[]);
                 if !restart {
-                    self.tool_runs.retarget_current_job(|job, identity| {
-                        job.rebind(identity);
-                        true
-                    });
+                    self.tool_runs.rebind_current_job();
                 }
                 self.mark_tool_run_document_dirty();
             }
@@ -77,10 +77,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
             entry.framework_step(ToolRunStepKind::Warning, TOOL_RUN_REASON_REBASING, &[]);
             if !restart {
-                self.tool_runs.retarget_current_job(|job, identity| {
-                    job.rebind(identity);
-                    true
-                });
+                self.tool_runs.rebind_current_job();
             }
             self.mark_tool_run_document_dirty();
         }
@@ -112,6 +109,23 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
     }
 
+    /// ✊️ Tells the resident job the open leaves whenever a press, gesture or typing run changed. It waits while a
+    /// document publication is in flight, so a release follows the rebind of the commit that released it.
+    fn sync_tool_run_held(&mut self) {
+        let revisions = self.tool_machines.provisional_revisions();
+        let publishing = self.tools.document_publication_in_flight();
+        let Some(entry) = selected_entry_mut!(self.tool_runs).filter(|entry| !publishing && entry.owes_held(revisions)) else { return };
+        let held: Vec<&A::Mutation> = self.tool_machines.provisional_mutations().collect();
+        if entry.holding || !held.is_empty() {
+            let Some(job) = entry.job.as_mut().and_then(|slot| slot.retargetable()) else { return };
+            job.hold(&held);
+            entry.port.wake();
+            entry.note_restatement();
+        }
+        entry.holding = !held.is_empty();
+        entry.held = Some(revisions);
+    }
+
     /// ⏯️ One bounded driver turn (≤ `ToolRunDriver::turn_wall_us`): owed dirty scope, the generation watch of every
     /// run, retirement within the wall budget, then — while nothing retires — refold, job steps, finalize. The watch never
     /// waits behind retirement: a settings or base change reaches its run in the turn it becomes visible.
@@ -120,6 +134,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if self.tool_runs.has_original_receipt(){return Ok(());}
         self.flush_tool_run_ui_dirty();
         self.drain_tool_run_port();
+        self.tool_runs.detach_released_traces();
+        self.tool_runs.release_trace_portion(cx)?;
         let deadline=cx.deadline_us();
         if self.tool_runs.entries.is_empty(){self.retire_tool_runs_until(cx)?;return Ok(());}
         let index=self.tool_runs.driver_cursor%self.tool_runs.entries.len();
@@ -127,6 +143,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.tool_runs.driver_cursor=index.saturating_add(1);
         self.tool_runs.selected=Some(index);
         self.watch_tool_run_generations();
+        self.sync_tool_run_held();
         let retiring=match self.retire_tool_runs_until(cx){Ok(retiring)=>retiring,Err(failure)=>{self.report_tool_run_retirement_refusal(run,failure)?;true}};
         if retiring{self.tool_runs.select_primary();return Ok(());}
         let injected=self.tool_runs.entries.iter().find(|entry|entry.slot.run==run&&entry.slot.state==ToolRunState::Running).and_then(|entry|semio_framework_job::injected_fault(semio_framework_job::InjectionSite::ToolRun,&entry.tool_id));
@@ -188,7 +205,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             ToolRunState::Starting=>self.admit_tool_run_job().await.map_err(Into::into),
             ToolRunState::Running|ToolRunState::Paused=>{
                 let entry=selected_entry!(self.tool_runs).ok_or_else(||tool_run_slot_lost("drive"))?;
-                if state==ToolRunState::Paused&&!entry.pending_step&&!entry.job.as_ref().is_some_and(|job|job.outcome_received){return Ok(())}
+                if state==ToolRunState::Paused&&!entry.pending_step&&!entry.owes_restate()&&entry.base_generation==self.stores.store.generation()&&!entry.job.as_ref().is_some_and(|job|job.outcome_received){return Ok(())}
                 if entry.job.is_none(){self.admit_tool_run_job().await.map_err(Into::into)}else{self.step_tool_run_job(cx)}
             }
             ToolRunState::Aborting=>{

@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-door-vertices/schema.json",
+  "title": "ReplaceDoorVertices",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newVerticesM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceDoorVertices"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Door",
+          "de": "Tür"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "door",
+          "domain": "energyModel",
+          "granularity": "door"
+        }
+      }
+    },
+    "newVerticesM": {
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 0
+        },
+        {
+          "type": "array",
+          "minItems": 3
+        }
+      ],
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Vertices",
+          "de": "Eckpunkte"
+        },
+        "group": "geometry",
+        "order": 80,
+        "description": {
+          "en": "Polygon corners in the host surface's plane, at least three; empty derives the rectangle from area, height and sill height.",
+          "de": "Polygonecken in der Ebene der Trägerfläche, mindestens drei; leer leitet das Rechteck aus Fläche, Höhe und Brüstungshöhe ab."
+        }
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "owned-row",
+    "validation": "host-plane",
+    "row": "StateDoor",
+    "branchType": "ModelGeometryState",
+    "branch": "geometry",
+    "collection": "doors",
+    "field": "vertices_m",
+    "input": "new_vertices_m",
+    "key": "id",
+    "labels": {
+      "en": "Replace door polygon",
+      "de": "Türpolygon ersetzen"
+    },
+    "semantics": {
+      "verb": "replace",
+      "entity": "door",
+      "kind": "replace-door-vertices",
+      "record": "ReplacedDoorVertices"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "A door polygon is empty or has at least three finite points."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed door does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The door already carries this value."
+      },
+      "context": {
+        "level": "error",
+        "code": "mutation.target-mismatch",
+        "message": "Every door point must lie in the host surface's plane."
+      }
+    }
+  }
+}

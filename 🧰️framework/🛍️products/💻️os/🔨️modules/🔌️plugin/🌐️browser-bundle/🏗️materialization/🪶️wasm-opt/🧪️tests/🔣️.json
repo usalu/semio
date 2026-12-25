@@ -8,19 +8,19 @@
     "optimized": true
   },
   {
-    "bytes": 201326591,
+    "bytes": 268435455,
     "optimized": true
   },
   {
-    "bytes": 201326592,
+    "bytes": 268435456,
     "optimized": true
   },
   {
-    "bytes": 201326593,
+    "bytes": 268435457,
     "optimized": false
   },
   {
-    "bytes": 226492416,
+    "bytes": 293601280,
     "optimized": false
   }
 ]

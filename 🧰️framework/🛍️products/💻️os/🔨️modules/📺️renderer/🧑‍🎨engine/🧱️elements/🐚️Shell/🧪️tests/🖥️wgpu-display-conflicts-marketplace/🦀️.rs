@@ -266,10 +266,10 @@ fn the_display_layout_leaf_publishes_the_save_box_and_both_layout_rosters() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut shell = display_shell();
     shell.dock.layout_save_label.clear();
-    shell.dock.user_layouts = vec![semio_ui_layout::layout::NamedLayout { id: "user-7".into(), label: "Mine".into(), icon_id: None, layout: shell.dock.dock.to_window_layout(), origin: "user".into(), group_path: None }];
+    shell.dock.user_layouts = vec![semio_ui_layout::layout::NamedLayout { id: "user-7".into(), label: semio_ui_locale::LocalizedLabel::data("Mine"), icon_id: None, layout: shell.dock.dock.to_window_layout(), origin: "user".into(), group_path: None }];
     if let Some(session) = shell.docs.session.as_mut() {
         session.app.named_layouts =
-            vec![semio_ui_layout::layout::NamedLayout { id: "review".into(), label: "Review".into(), icon_id: None, layout: semio_ui_layout::layout::create_stack_layout(&["main".to_string()], None), origin: "builtin".into(), group_path: Some(vec!["Work".into()]) }];
+            vec![semio_ui_layout::layout::NamedLayout { id: "review".into(), label: semio_ui_locale::LocalizedLabel::data("Review"), icon_id: None, layout: semio_ui_layout::layout::create_stack_layout(&["main".to_string()], None), origin: "builtin".into(), group_path: Some(vec!["Work".into()]) }];
     }
     let node = shell.dock.build_display_layout_ui(&shell.prefs, &shell.docs);
     let keys = published_keys(&shell, FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, &node);

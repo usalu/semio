@@ -15,14 +15,15 @@
     "annotationId": {
       "type": "string",
       "x-semio-ui": {
-        "widget": "text",
+        "widget": "reference",
         "role": "target",
         "label": {
           "en": "Annotation",
           "de": "Beschriftung"
         },
         "group": "target",
-        "order": 10
+        "order": 10,
+        "ref": {"kind": "annotation"}
       }
     }
   }

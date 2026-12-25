@@ -1,0 +1,644 @@
+{
+ "item": 8,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "walls": {
+   "w1": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Line": {
+      "start": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "end": {
+       "x": 4.0,
+       "y": 0.0
+      }
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Fire wall"
+   },
+   "w2": {
+    "storey": "s0",
+    "wall_type": "wt1",
+    "axis": {
+     "Line": {
+      "start": {
+       "x": 0.0,
+       "y": 1.0
+      },
+      "end": {
+       "x": 4.0,
+       "y": 1.0
+      }
+     }
+    },
+    "location": "Center",
+    "base_offset": 0.0,
+    "top": {
+     "Unconnected": {
+      "height": 3.0
+     }
+    },
+    "phase": "New",
+    "name": "Wall"
+   }
+  },
+  "views": {
+   "v1": {
+    "building": "b1",
+    "name": "Ground",
+    "kind": "Plan",
+    "storey": "s0",
+    "depth": 100.0,
+    "scale": 100,
+    "detail": "Medium"
+   }
+  },
+  "view_filters": {
+   "fl": {
+    "name": "Fire walls",
+    "categories": [
+     "Wall"
+    ],
+    "rules": [
+     {
+      "key": {
+       "Field": {
+        "field": "Name"
+       }
+      },
+      "op": "Contains",
+      "value": "Fire"
+     }
+    ]
+   },
+   "fa": {
+    "name": "All walls A",
+    "categories": [
+     "Wall"
+    ],
+    "rules": []
+   },
+   "fb": {
+    "name": "All walls B",
+    "categories": [
+     "Wall"
+    ],
+    "rules": []
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createViewTemplate",
+    "id": "tp",
+    "view_template": {
+     "name": "Fire",
+     "scale": 50
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "view_templates": {
+     "tp": {
+      "entry": "Created",
+      "value": {
+       "name": "Fire",
+       "scale": 50
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteViewTemplate",
+     "id": "tp"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setTemplateCategoryOverride",
+    "template": "tp",
+    "category": "Walls",
+    "line_weight": {
+     "value": 3
+    },
+    "colour": {
+     "value": {
+      "r": 0.0,
+      "g": 0.0,
+      "b": 0.0
+     }
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "category_overrides": {
+     "tp.Walls": {
+      "entry": "Created",
+      "value": {
+       "owner": "tp",
+       "category": "Walls",
+       "graphic": {
+        "line_weight": 3,
+        "colour": {
+         "r": 0.0,
+         "g": 0.0,
+         "b": 0.0
+        }
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setTemplateCategoryOverride",
+     "template": "tp",
+     "category": "Walls",
+     "line_weight": {
+      "value": null
+     },
+     "colour": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setTemplateFilterOverride",
+    "template": "tp",
+    "filter": "fl",
+    "colour": {
+     "value": {
+      "r": 1.0,
+      "g": 0.0,
+      "b": 0.0
+     }
+    },
+    "order": {
+     "value": 1.0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "filter_overrides": {
+     "tp.fl": {
+      "entry": "Created",
+      "value": {
+       "owner": "tp",
+       "filter": "fl",
+       "graphic": {
+        "colour": {
+         "r": 1.0,
+         "g": 0.0,
+         "b": 0.0
+        }
+       },
+       "order": 1.0
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setTemplateFilterOverride",
+     "template": "tp",
+     "filter": "fl",
+     "colour": {
+      "value": null
+     },
+     "order": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setView",
+    "id": "v1",
+    "template": {
+     "value": "tp"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "views": {
+     "v1": {
+      "entry": "Patched",
+      "value": {
+       "template": {
+        "value": "tp"
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setView",
+     "id": "v1",
+     "template": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewCategoryOverride",
+    "view": "v1",
+    "category": "Walls",
+    "halftone": {
+     "value": true
+    },
+    "line_weight": {
+     "value": 7
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "category_overrides": {
+     "v1.Walls": {
+      "entry": "Created",
+      "value": {
+       "owner": "v1",
+       "category": "Walls",
+       "graphic": {
+        "halftone": true,
+        "line_weight": 7
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setViewCategoryOverride",
+     "view": "v1",
+     "category": "Walls",
+     "halftone": {
+      "value": null
+     },
+     "line_weight": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewCategoryOverride",
+    "view": "v1",
+    "category": "Ceilings",
+    "hidden": {
+     "value": true
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "category_overrides": {
+     "v1.Ceilings": {
+      "entry": "Created",
+      "value": {
+       "owner": "v1",
+       "category": "Ceilings",
+       "graphic": {
+        "hidden": true
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setViewCategoryOverride",
+     "view": "v1",
+     "category": "Ceilings",
+     "hidden": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewFilterOverride",
+    "view": "v1",
+    "filter": "fa",
+    "line_weight": {
+     "value": 4
+    },
+    "colour": {
+     "value": {
+      "r": 0.0,
+      "g": 1.0,
+      "b": 0.0
+     }
+    },
+    "order": {
+     "value": 1.0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "filter_overrides": {
+     "v1.fa": {
+      "entry": "Created",
+      "value": {
+       "owner": "v1",
+       "filter": "fa",
+       "graphic": {
+        "line_weight": 4,
+        "colour": {
+         "r": 0.0,
+         "g": 1.0,
+         "b": 0.0
+        }
+       },
+       "order": 1.0
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setViewFilterOverride",
+     "view": "v1",
+     "filter": "fa",
+     "line_weight": {
+      "value": null
+     },
+     "colour": {
+      "value": null
+     },
+     "order": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewFilterOverride",
+    "view": "v1",
+    "filter": "fb",
+    "line_weight": {
+     "value": 5
+    },
+    "order": {
+     "value": 1.0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "filter_overrides": {
+     "v1.fb": {
+      "entry": "Created",
+      "value": {
+       "owner": "v1",
+       "filter": "fb",
+       "graphic": {
+        "line_weight": 5
+       },
+       "order": 1.0
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setViewFilterOverride",
+     "view": "v1",
+     "filter": "fb",
+     "line_weight": {
+      "value": null
+     },
+     "order": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewFilterOverride",
+    "view": "v1",
+    "filter": "fb",
+    "order": {
+     "value": 0.5
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "filter_overrides": {
+     "v1.fb": {
+      "entry": "Patched",
+      "value": {
+       "order": {
+        "value": 0.5
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setViewFilterOverride",
+     "view": "v1",
+     "filter": "fb",
+     "order": {
+      "value": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setElementOverride",
+    "view": "v1",
+    "element": "w2",
+    "hidden": {
+     "value": true
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "element_overrides": {
+     "v1.w2": {
+      "entry": "Created",
+      "value": {
+       "view": "v1",
+       "element": "w2",
+       "graphic": {
+        "hidden": true
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setElementOverride",
+     "view": "v1",
+     "element": "w2",
+     "hidden": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewCategoryOverride",
+    "view": "v1",
+    "category": "Ceilings",
+    "hidden": {
+     "value": null
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "category_overrides": {
+     "v1.Ceilings": {
+      "entry": "Deleted"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setViewCategoryOverride",
+     "view": "v1",
+     "category": "Ceilings",
+     "hidden": {
+      "value": true
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewCategoryOverride",
+    "view": "v1",
+    "category": "Grids",
+    "colour": {
+     "value": null
+    }
+   },
+   "outcome": "rejected",
+   "code": "NoOp"
+  },
+  {
+   "mutation": {
+    "mutation": "setViewCategoryOverride",
+    "view": "tp",
+    "category": "Grids",
+    "hidden": {
+     "value": true
+    }
+   },
+   "outcome": "rejected",
+   "code": "TargetMissing"
+  },
+  {
+   "mutation": {
+    "mutation": "setViewCategoryOverride",
+    "view": "v1",
+    "category": "Grids",
+    "line_weight": {
+     "value": 12
+    }
+   },
+   "outcome": "rejected",
+   "code": "Invariant"
+  }
+ ],
+ "inference": {
+  "v1": {
+   "scale": 50,
+   "tied_order": {
+    "w1": {
+     "halftone": true,
+     "line_weight": 5,
+     "colour": {
+      "r": 1.0,
+      "g": 0.0,
+      "b": 0.0
+     }
+    },
+    "w2": {
+     "halftone": true,
+     "line_weight": 5,
+     "colour": {
+      "r": 0.0,
+      "g": 1.0,
+      "b": 0.0
+     }
+    }
+   },
+   "w1": {
+    "halftone": true,
+    "line_weight": 4,
+    "colour": {
+     "r": 1.0,
+     "g": 0.0,
+     "b": 0.0
+    }
+   },
+   "w2": {
+    "halftone": true,
+    "line_weight": 4,
+    "colour": {
+     "r": 0.0,
+     "g": 1.0,
+     "b": 0.0
+    },
+    "hidden": true
+   }
+  }
+ }
+}

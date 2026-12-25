@@ -64,7 +64,7 @@ fn the_tool_declares_the_read_only_wfc3d_fill_run() {
     assert_eq!(run.run_job.as_str(), RUN_JOB_KIND);
     assert!(run.revalidate_job.is_none());
     assert_eq!(run.trace, ToolRunTraceKind::None);
-    assert_eq!(run.windows, vec![WFC_3D_PREVIEW_WINDOW.to_string()]);
+    assert_eq!(run.windows, vec![WFC_3D_PREVIEW_WINDOW.to_string(), GRAPH_WINDOW.to_string()], "the run repaints both windows");
     assert!(run.stages.iter().any(|stage| stage.id == "wfc.initialize-domains"));
     assert!(run.counters.iter().any(|counter| counter.id == "decided"));
 }
@@ -611,7 +611,7 @@ fn a_run_out_of_backtracks_keeps_its_partial_result() {
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     let last = (0..500_000).find_map(|_| tick_payload(drive_once(&mut job, &mut driver, 64)).filter(|payload| payload.done)).expect("the run ends");
     assert_eq!(last.assignments.get("s0"), Some(&Some("a".to_string())));
-    assert!(port.has_effects() && job.take_set_solve().is_some());
+    assert!((0..4096).any(|_| { drive_once(&mut job, &mut driver, 64); port.has_effects() }) && job.take_set_solve().is_some());
     driver.close(&mut job);
 }
 
@@ -650,7 +650,7 @@ fn the_full_list_of_the_largest_document_is_delivered_in_parts() {
     assert_eq!(joined, Some(whole));
 }
 
-/// 🚚️ A finished result is stored by the step after the finish, and a cancel before it drops it.
+/// 🚚️ A finished result is stored once its final tick is delivered, and a cancel before that drops it.
 #[test]
 fn a_result_is_stored_by_the_next_step_and_cancel_drops_it() {
     let assignments = (0..300).map(|index| (format!("slot-{index}"), Some("t".repeat(1024)))).collect();
@@ -660,7 +660,7 @@ fn a_result_is_stored_by_the_next_step_and_cancel_drops_it() {
         let mut job = Wfc3dFillRunJob::new(identity(), Arc::new(crate::examples::two_room_corridor::snapshot()), port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
         job.finish_success(payload.clone());
-        assert!(!port.has_effects(), "nothing is stored before the next step");
+        assert!(!port.has_effects(), "nothing is stored before the final tick is delivered");
         if !cancel {
             for _ in 0..1_000 {
                 drive_once(&mut job, &mut driver, 64);
@@ -737,4 +737,28 @@ fn a_run_closing_without_a_result_is_marked_until_it_is_closed() {
     assert!(Wfc3dClosingRuns::holds(90_010));
     driver.close(&mut job);
     assert!(!Wfc3dClosingRuns::holds(90_010));
+}
+
+/// 🎞️ A document of many slots publishes its decisions in bursts: enough ticks to watch, far fewer than one per decision.
+#[test]
+fn a_large_document_publishes_its_decisions_in_bursts() {
+    let mut document = tower_stack::snapshot();
+    let slot = document.slots[1].clone();
+    document.edges.clear();
+    document.slots = (0..245).map(|index| crate::schema::snapshot::Slot3d { id: format!("s{index:03}"), pinned_tile_id: None, ..slot.clone() }).collect();
+    let mut job = Wfc3dFillRunJob::new(identity(), Arc::new(document), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let (mut decided, mut ticks) = (0, 0);
+    for _ in 0..500_000 {
+        let Some(payload) = tick_payload(drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL)) else { continue };
+        if payload.done {
+            break;
+        }
+        let now = payload.decided_count();
+        assert!(now <= decided + 245 / VISIBLE_TICKS as usize + 1, "one tick decided {} slots", now - decided);
+        ticks += usize::from(now > decided);
+        decided = now;
+    }
+    driver.close(&mut job);
+    assert!((VISIBLE_TICKS as usize..2 * VISIBLE_TICKS as usize).contains(&ticks), "{ticks} ticks show the run");
 }

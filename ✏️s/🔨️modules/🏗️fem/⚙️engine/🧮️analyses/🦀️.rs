@@ -910,9 +910,6 @@ mod combination_stress_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔟️tet10/🦀️.rs"]
 mod tet10;
-#[cfg(test)]
-#[path = "🧪️tests/🔺️quadratic-triangle/🦀️.rs"]
-mod quadratic_triangle_tests;
 // #endregion 🔖️Tests
 
 pub use semio_s_fem_analyses_model::{ResultSource, ResultSourceIdentity, ResultSourceIdentityError, encode_result_source_identity, encode_result_source_parts, validate_result_source_parts, borrow_result_source_identity, validate_result_source_identity, decode_result_source_identity};

@@ -60,7 +60,7 @@ fn an_instance_carries_its_own_slots_box() {
     let transient = solved_preview(&document);
     let instances = array(&instances_json(&document, &transient));
     let cantilever = instances.iter().find(|instance| instance["id"] == "cantilever").expect("the cantilever is placed");
-    assert_eq!(cantilever["position"], serde_json::json!([1.5, 3.0, 0.0]));
+    assert_eq!(cantilever["position"], serde_json::json!([2.0, 0.0, 3.0]));
     assert_eq!(cantilever["scale"], serde_json::json!([2.0, 1.0, 1.0]));
 }
 

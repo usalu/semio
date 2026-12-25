@@ -1,0 +1,374 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs
+@@ -192,7 +192,7 @@
+         let loaded = carrier.and_then(|carrier| self.load_carrier(instance, carrier, scope, true));
+         if let Err(fault) = loaded {
+             self.discard_instance(instance);
+-            return Err(fault);
++            return Err(semio_os_mcp_port::channel_port::document_load_refused(fault));
+         }
+         self.session_documents.insert(instance, artifact_id.to_string());
+         Ok(())
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🔌️plugin-activation-and-bindings/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🔌️plugin-activation-and-bindings/🦀️.rs
+@@ -389,6 +389,38 @@
+             backbone_blocked_by: None, relayed: Arc::default(), relay: self.session_relay(artifact_id), used: hub_link_tick(),
+         });
+         Ok(true)
++    }
++
++    /// 🧼️ Writes the content of the saved folder artifact `source_id`, replayed by its owning program, as the new artifact
++    /// `copy_id` with an empty history. `source_id` is only read, and nothing is written under an id that already exists.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub fn copy_artifact_without_history(&self, source_id: &str, copy_id: &str, scope: &ActivationScope) -> Result<String, GatewayError> {
++        let refused = |message: String| GatewayError::new(GatewayErrorCode::PreconditionFailed, message);
++        let internal = |message: String| GatewayError::new(GatewayErrorCode::Internal, message);
++        let WorkspaceOrigin::Folder { path } = &self.origin else { return Err(refused("a copy without history is written only into a folder workspace".to_string())) };
++        if self.workspace_artifact_ids()?.iter().any(|id| id == copy_id) { return Err(refused(format!("artifact `{copy_id}` already exists"))); }
++        let storage = store::sync::FolderEventLogStorage::new(path.clone());
++        scope.enter(ActivationPhase::ReadingDocument).map_err(activation_fault)?;
++        let (pack, spr, archive) = semio_framework_async::block_on(storage.read_snapshot(source_id)).map_err(|error| internal(error.to_string()))?.ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {source_id}")))?;
++        let kind = Self::canonical_artifact_owner(&spr, &self.installed_artifact_kinds()?)?;
++        let saved = match archive {
++            Some(bytes) => bytes,
++            None => store::os_spr::encode_document_archive_bytes(&store::os_spr::DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() }).map_err(|error| internal(error.to_string()))?,
++        };
++        let mut channel = self.open_session_artifact_channel_scoped(&kind.plugin_id, Some(&kind.app_id), scope)?;
++        channel.activate(PluginArtifactChannel::FIRST_GUEST_INSTANCE, scope).map_err(activation_fault)?;
++        let ArtifactChannels::Plugin(owner) = &mut channel else { return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "a copy without history needs the headless program of the document".to_string())) };
++        let query = serde_json::json!({ "part": "historyRescue", "documentId": copy_id, "archive": store::pack_rt::pack_value_to_base64(&saved) });
++        let answer = owner.read_state_whole(PluginArtifactChannel::FIRST_GUEST_INSTANCE, query, scope).map_err(activation_fault)?;
++        if answer.first() == Some(&b'{') { return Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, format!("the copy is larger than one program answer, nothing was written: {}", String::from_utf8_lossy(&answer)))); }
++        let copy = semio_framework_async::block_on(store::decode_document_archive_bytes(&answer)).map_err(|error| internal(error.to_string()))?;
++        if !copy.members.is_empty() { return Err(refused("this document owns member documents; copy it with Import Document in the semio app".to_string())); }
++        scope.checkpoint().map_err(activation_fault)?;
++        if !semio_framework_async::block_on(storage.write_if_current(copy_id, &kind.schema, None, &copy.parent_pack, &copy.parent_spr)).map_err(|error| internal(format!("persisting `{copy_id}`: {error}")))? {
++            return Err(refused(format!("artifact `{copy_id}` already exists")));
++        }
++        self.bind_folder_session_document(copy_id, &copy.parent_pack, &copy.parent_spr)?;
++        Ok(kind.schema)
+     }
+ 
+     /// 🧷️ Names `artifact_kind` as the stored kind of `artifact_id` without opening a guest, so a gateway test states which kind a document has.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🔌️channel-port/guest-refusal-cases.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🔌️channel-port/guest-refusal-cases.json
+@@ -16,6 +16,10 @@
+     "code": "NOT_FOUND"
+   },
+   {
++    "faultCode": "document.load-refused",
++    "code": "PRECONDITION_FAILED"
++  },
++  {
+     "faultCode": "unnamed.guest.fault",
+     "code": "INTERNAL"
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🔌️channel-port/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🔌️channel-port/🦀️.rs
+@@ -726,6 +726,27 @@
+ /// 🧱️ Fault code of a document whose load failed repeatedly and is refused for a while.
+ pub const DOCUMENT_NOT_LOADABLE_FAULT_CODE: &str = "document.not-loadable";
+ 
++/// 📕️ Fault code of a saved document the program refused to load, so nothing can be read from or written to it.
++pub const DOCUMENT_LOAD_REFUSED_FAULT_CODE: &str = "document.load-refused";
++
++/// 🛟️ The tool, and its argument, that copy a refused document's content without its history.
++pub const DOCUMENT_COPY_TOOL: &str = "artifact_create";
++pub const DOCUMENT_COPY_ARGUMENT: &str = "withoutHistoryOf";
++
++/// 🗣️ The way out of a [`DOCUMENT_LOAD_REFUSED_FAULT_CODE`] refusal, `(en, de)`.
++pub const DOCUMENT_LOAD_REFUSED_REMEDY: (&str, &str) = (
++    "Nothing was written and the saved document is unchanged. To go on, call artifact_create with a new artifactId and withoutHistoryOf set to this artifactId: the content is copied into that new document and the history stays behind. Only a folder workspace can write the copy.",
++    "Nichts wurde geschrieben, das gespeicherte Dokument ist unverändert. Um weiterzuarbeiten, rufe artifact_create mit einer neuen artifactId auf und setze withoutHistoryOf auf diese artifactId: Der Inhalt wird in dieses neue Dokument kopiert, der Verlauf bleibt zurück. Nur ein Ordner-Arbeitsbereich kann die Kopie schreiben.",
++);
++
++/// 📕️ Names a refused whole-document load: the program's reason stays in the message, the code tells the caller there is a way out.
++pub fn document_load_refused(fault: Fault) -> Fault {
++    if fault.code != "plugin.document-load.failed" && !fault.code.starts_with("plugin.internal.document-archive-replacement.") {
++        return fault;
++    }
++    Fault { code: DOCUMENT_LOAD_REFUSED_FAULT_CODE.to_string(), message: format!("the saved document could not be loaded: {}", fault.message) }
++}
++
+ /// 🚧️ Fault code of a job the guest spawned and this headless gateway cannot run; repeating the call fails the same way.
+ pub const JOB_UNRUNNABLE_FAULT_CODE: &str = "guest.job-unrunnable";
+ 
+@@ -813,6 +834,8 @@
+             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "Nothing was written and the saved history is intact. Read the document and its history again, then repeat the change on what they show. Replacing the document, which needs a human's approval, is the only way to drop entries.", "de": "Es wurde nichts geschrieben, der gespeicherte Verlauf ist vollständig. Dokument und Verlauf erneut lesen und die Änderung auf diesem Stand wiederholen. Einträge entfallen nur beim Ersetzen des Dokuments, das die Zustimmung eines Menschen braucht." } })),
+         JOB_UNRUNNABLE_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
+             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The gateway cannot run this editor job, so repeating the call does not help. To take back or restore your own action, call history_undo or history_redo with the undoToken it returned.", "de": "Das Gateway kann diesen Editor-Auftrag nicht ausführen, ein erneuter Aufruf hilft nicht. Um die eigene Aktion zurückzunehmen oder wiederherzustellen, history_undo oder history_redo mit dem gelieferten undoToken aufrufen." } })),
++        DOCUMENT_LOAD_REFUSED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
++            .with_details(serde_json::json!({ "faultCode": fault.code, "wayOut": { "tool": DOCUMENT_COPY_TOOL, "argument": DOCUMENT_COPY_ARGUMENT }, "remedy": { "en": DOCUMENT_LOAD_REFUSED_REMEDY.0, "de": DOCUMENT_LOAD_REFUSED_REMEDY.1 } })),
+         DOCUMENT_NOT_LOADABLE_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
+             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "Loading this document failed several times, so it is refused for a minute instead of being tried again. Nothing was run or written, other documents keep working. Retry after a minute; if it fails again, report it and do not write.", "de": "Das Laden dieses Dokuments ist mehrmals fehlgeschlagen; es wird daher eine Minute lang abgewiesen statt erneut versucht. Nichts wurde ausgeführt oder geschrieben, andere Dokumente funktionieren weiter. Nach einer Minute erneut versuchen; schlägt es wieder fehl, melden und nichts schreiben." } }))
+             .retryable(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🧪️tests/🔬️quick/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🧪️tests/🔬️quick/🦀️.rs
+@@ -21,7 +21,7 @@
+ use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
+ use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
+ use semio_os_mcp_foundation::reports::{InvocationStatus, RevisionStamp};
+-use semio_os_mcp_port::channel_port::{DOCUMENT_NOT_LOADABLE_FAULT_CODE, DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE, OwnedViewModel, exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
++use semio_os_mcp_port::channel_port::{document_load_refused, DOCUMENT_COPY_ARGUMENT, DOCUMENT_COPY_TOOL, DOCUMENT_LOAD_REFUSED_FAULT_CODE, DOCUMENT_NOT_LOADABLE_FAULT_CODE, DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE, OwnedViewModel, exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
+ use semio_os_mcp_port::policy::{AgentPrincipal, AutoApprovePolicy};
+ use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
+ use semio_os_mcp_wire::protocol::ClientFeatures;
+@@ -1580,6 +1580,25 @@
+     }
+ }
+ 
++/// 📕️ A refused document load is one typed error that keeps the program's reason and names the call that copies the content.
++#[test]
++fn a_refused_document_load_names_its_reason_and_the_copy_without_history() {
++    for code in ["plugin.document-load.failed", "plugin.internal.document-archive-replacement.initialize-rejected"] {
++        let refused = document_load_refused(Fault { code: code.to_string(), message: "the history is too long".into() });
++        assert_eq!(refused.code, DOCUMENT_LOAD_REFUSED_FAULT_CODE, "{code}");
++        let mapped = map_fault(&refused);
++        assert_eq!((mapped.code, mapped.retryable), (GatewayErrorCode::PreconditionFailed, false));
++        assert!(mapped.message.contains("the history is too long"), "{}", mapped.message);
++        assert_eq!((mapped.details["wayOut"]["tool"].as_str(), mapped.details["wayOut"]["argument"].as_str()), (Some(DOCUMENT_COPY_TOOL), Some(DOCUMENT_COPY_ARGUMENT)));
++        for language in ["en", "de"] {
++            let remedy = mapped.details["remedy"][language].as_str().expect("remedy");
++            assert!(remedy.contains(DOCUMENT_COPY_TOOL) && remedy.contains(DOCUMENT_COPY_ARGUMENT), "{language} {remedy}");
++        }
++    }
++    let other = document_load_refused(Fault { code: "budget.exceeded".into(), message: "x".into() });
++    assert_eq!(other.code, "budget.exceeded");
++}
++
+ /// 🤝️ A model of another app channel is named as too old or too new with both versions, however the refusal travelled.
+ #[test]
+ fn an_app_channel_mismatch_is_a_typed_error_with_both_versions() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🗿️artifact/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🗿️artifact/🦀️.rs
+@@ -190,6 +190,9 @@
+         Ok(value) => value.to_string(),
+         Err(error) => return CallToolResult::tool_error(&error),
+     };
++    if arguments.get("withoutHistoryOf").is_some() {
++        return artifact_copy_without_history(workspace, owner, &artifact_id, &arguments);
++    }
+     let kind = match require_field(&arguments, "kind") {
+         Ok(value) => value.to_string(),
+         Err(error) => return CallToolResult::tool_error(&error),
+@@ -255,6 +258,45 @@
+         }
+         Err(error) => {
+             jobs.fail(&job_id, error.clone());
++            CallToolResult::tool_error(&error)
++        }
++    }
++}
++
++/// 🧼️ `artifact_create` from `withoutHistoryOf`: the saved source's content as the new artifact `artifact_id` with an empty
++/// history, as a cancellable job. Kind and content come from the source, which is only read.
++fn artifact_copy_without_history(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &ArtifactJobOwner, artifact_id: &str, arguments: &serde_json::Value) -> CallToolResult {
++    let source = match require_field(arguments, "withoutHistoryOf") {
++        Ok(value) => value,
++        Err(error) => return CallToolResult::tool_error(&error),
++    };
++    if arguments.get("kind").is_some() || arguments.get("initial").is_some() {
++        return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, "withoutHistoryOf takes kind and content from its source; leave kind and initial out"));
++    }
++    let workspace = match require_workspace(workspace) {
++        Ok(workspace) => workspace,
++        Err(error) => return CallToolResult::tool_error(&error),
++    };
++    let jobs = job_registry();
++    let job_id = jobs.begin("artifact.create");
++    let cancel = semio_framework_async::CancelToken::root_now();
++    let hook = cancel.clone();
++    jobs.bind_cancel(&job_id, move || hook.cancel_now());
++    let reporter = job_id.clone();
++    let scope = ActivationScope::new(cancel, move |phase, fraction| {
++        job_registry().report_progress(&reporter, ARTIFACT_CREATE_ACTIVATION_START + ARTIFACT_CREATE_ACTIVATION_SPAN * phase.at(fraction), Some(format!("copying: {}", phase.id())));
++    });
++    match workspace.copy_artifact_without_history(source, artifact_id, &scope) {
++        Ok(kind) => {
++            let structured = finish_artifact_job(jobs, owner, &job_id, artifact_id, serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "artifactId": artifact_id, "kind": kind, "contentStamp": readback_content_stamp(workspace, artifact_id) }));
++            CallToolResult::ok(vec![ContentBlock::Text { text: format!("created {artifact_id} from {source} without its history") }], Some(structured))
++        }
++        Err(error) => {
++            if jobs.is_cancel_requested(&job_id) {
++                jobs.mark_cancelled(&job_id);
++            } else {
++                jobs.fail(&job_id, error.clone());
++            }
+             CallToolResult::tool_error(&error)
+         }
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🗿️artifact/🧪️tests/🔬️quick/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🗿️artifact/🧪️tests/🔬️quick/🦀️.rs
+@@ -89,6 +89,25 @@
+     for name in ARTIFACT_TOOL_NAMES {
+         assert!(tools.iter().any(|tool| tool.name == name), "missing tool {name}");
+     }
++}
++
++/// 🔐️ Nothing that writes is catalogued as a query: the copy without history is an argument of the mutating tool alone.
++#[test]
++fn the_copy_without_history_belongs_to_the_mutating_tool_alone() {
++    let capabilities = semio_os_mcp_capabilities::capability_declarations::artifact_capabilities();
++    let capability = |id: &str| capabilities.iter().find(|capability| capability.id.as_str() == id).expect("declared");
++    let (open, create) = (capability("artifact.open"), capability("artifact.create"));
++    assert!(matches!(open.kind, CapabilityKind::Query) && matches!(create.kind, CapabilityKind::Mutation));
++    assert_eq!(create.policy.scopes.iter().map(|scope| scope.0.as_str()).collect::<Vec<_>>(), ["artifacts.write"]);
++    assert_eq!(artifact_open_input_schema()["properties"].as_object().map(|properties| properties.keys().map(String::as_str).collect::<Vec<_>>()), Some(vec!["artifactId"]));
++    assert_eq!(artifact_create_input_schema()["properties"]["withoutHistoryOf"]["type"], "string");
++
++    let mut reader = InMemoryToolRegistry::new();
++    register_artifact_tools(&mut reader, None, AgentPrincipal::from_scope_names("agent:reader", "reader", &["workspace.read".to_string()], None));
++    let denied = reader.call("artifact_create", serde_json::json!({ "artifactId": "b", "withoutHistoryOf": "a" })).expect("registered");
++    assert_eq!(denied.structured_content.as_ref().expect("typed error")["code"], "PERMISSION_DENIED");
++    let refused = reader.call("artifact_open", serde_json::json!({ "artifactId": "a", "withoutHistoryOf": "b" })).expect("registered");
++    assert_eq!(refused.structured_content.as_ref().expect("typed error")["code"], "INPUT_INVALID");
+ }
+ 
+ #[test]
+@@ -157,6 +176,7 @@
+     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+     let workspace = Arc::new(HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens"));
+     let mut registry = InMemoryToolRegistry::new();
++    let reading = workspace.clone();
+     register_artifact_tools(&mut registry, Some(workspace), full_principal());
+ 
+     let created = registry.call("artifact_create", serde_json::json!({ "artifactId": "doc-1", "kind": "os.agent.probe/v1", "initial": { "n": 1 } })).unwrap();
+@@ -169,8 +189,10 @@
+     assert!(duplicate.is_error, "creating the same id twice must not silently no-op");
+     assert_eq!(duplicate.structured_content.unwrap()["code"], "PRECONDITION_FAILED");
+ 
++    let stored = reading.read_open_artifact_bytes("doc-1").expect("reads");
+     let opened = registry.call("artifact_open", serde_json::json!({ "artifactId": "doc-1" })).unwrap();
+     assert!(!opened.is_error, "{opened:?}");
++    assert_eq!(reading.read_open_artifact_bytes("doc-1").expect("reads"), stored, "the query tool wrote nothing");
+     let opened_structured = opened.structured_content.expect("structured content");
+     assert_eq!(opened_structured["artifactId"], "doc-1");
+     assert!(opened_structured["sizeBytes"].as_u64().unwrap_or(0) > 0, "a real committed edit persists non-empty bytes: {opened_structured}");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/📄️artifact-tool-schemas/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/📄️artifact-tool-schemas/🦀️.rs
+@@ -117,7 +117,10 @@
+ /// [`artifact_create_template_input_shape`] — the catalog-compiled `artifact.create` capability that
+ /// enumerates every plugin's declared example templates.
+ pub fn artifact_create_input_shape() -> serde_json::Value {
+-    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "kind": { "type": "string", "description": "Declared artifact schema, kind, dialect coordinate or editor app coordinate; use an exact coordinate when a kind has multiple owners.", "examples": ["s.stdio.json@rfc8259/i-json"] }, "initial": {} }, "required": ["artifactId", "kind"], "additionalProperties": false })
++    let mut shape = serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "kind": { "type": "string", "description": "Declared artifact schema, kind, dialect coordinate or editor app coordinate; use an exact coordinate when a kind has multiple owners.", "examples": ["s.stdio.json@rfc8259/i-json"] }, "initial": {} }, "required": ["artifactId"], "additionalProperties": false });
++    shape["properties"]["withoutHistoryOf"] = artifact_id_shape();
++    shape["properties"]["withoutHistoryOf"]["description"] = serde_json::json!("Id of a saved artifact: create artifactId as its copy without history, the way out of a document.load-refused error. Leave kind and initial out; without this argument kind is required. Folder workspaces only. — Id eines gespeicherten Artefakts: artifactId als dessen Kopie ohne Verlauf anlegen, der Ausweg aus einem document.load-refused-Fehler. kind und initial weglassen; ohne dieses Argument ist kind erforderlich. Nur Ordner-Arbeitsbereiche.");
++    shape
+ }
+ 
+ pub fn artifact_create_input_schema() -> serde_json::Value {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🟦️.ts
+@@ -2,7 +2,7 @@
+  * program reads, checked against Node's own base64. */
+ import { expect, test } from "bun:test";
+ import corpus from "../🧫️fixtures/🧫️history-free/🔣️.json";
+-import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, historyRescueQueryV1, detachThenRescueV1, loadOrRescueV1, openRescuedDocumentV1, packBase64V1, readHistoryFreeV1, type DocumentRescuePortsV1 } from "../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
++import { copySavedDocumentWithoutHistoryV1, historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, historyRescueQueryV1, detachThenRescueV1, loadOrRescueV1, openRescuedDocumentV1, packBase64V1, readHistoryFreeV1, type DocumentRescuePortsV1 } from "../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
+ import { GUEST_HOST_ANSWER_CEILING_BYTES } from "../../../../../../🔨️modules/⏱️trace/🧮️memory/🟦️.ts";
+ 
+ const original = Uint8Array.of(1, 0, 255, 16);
+@@ -73,6 +73,26 @@
+   expect([seen.tooLarge, seen.loaded, seen.destroyed]).toEqual([1, [], [2]]);
+ });
+ 
++for (const [name, refused] of [["loads", false], ["does not load", true]] as const) {
++  test(`a held document that ${name} is copied in an instance of its own, which is destroyed`, async () => {
++    const saved = original.slice();
++    const { ports, seen } = program("opens");
++    const load = async (): Promise<void> => {
++      if (refused) throw new Error("refused");
++    };
++    expect(await copySavedDocumentWithoutHistoryV1({ ...ports, load }, "copy", saved, new AbortController().signal)).toEqual(content);
++    expect(seen.queries).toEqual([refused ? { part: "historyRescue", documentId: "copy", archive: packBase64V1(original) } : { part: "historyFreeCopy", documentId: "copy" }]);
++    expect([seen.published, seen.destroyed, saved]).toEqual([[], [2], original]);
++  });
++}
++
++test("a cancelled copy of a held document reads nothing and destroys its instance", async () => {
++  const abort = new AbortController();
++  const { ports, seen } = program("opens");
++  await expect(copySavedDocumentWithoutHistoryV1({ ...ports, load: async () => abort.abort(new Error("cancelled")) }, "copy", original, abort.signal)).rejects.toThrow("cancelled");
++  expect([seen.queries, seen.destroyed]).toEqual([[], [2]]);
++});
++
+ test("an archive that cannot be merged into a held document is detached, not rescued", () => {
+   let rescued = false;
+   detachThenRescueV1({ error: new Error("document-backbone.archive-unmergeable") }, () => {}, () => (rescued = true));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -7,7 +7,7 @@
+ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+ import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+-import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, loadOrRescueV1, openRescuedDocumentV1, readHistoryFreeV1 } from "../../../🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
++import { copySavedDocumentWithoutHistoryV1, historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, loadOrRescueV1, openRescuedDocumentV1, readHistoryFreeV1 } from "../../../🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalFileOpenExtensionsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileEntryV1, naturalFileRefusalV1, naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+@@ -180,6 +180,22 @@
+       task.finish();
+     }
+   };
++  /** 🌎️ The history-free copy of a hub document: the archive its browser actor exports, answered by an instance of the
++   * installed program, with the export's and the load's progress in `task` and cancelled by it. */
++  const copyHeldDocumentWithoutHistory = async (owned: NonNullable<ReturnType<typeof documentTransferTarget>>, actor: NonNullable<ReturnType<typeof core.directBrowserActorForSession>>, task: Pick<ReturnType<typeof trackDocumentTransfer>, "signal" | "progress">): Promise<Uint8Array> => {
++    const { entry, current } = actor;
++    const read = owned.handle.readAppStateBytes, load = owned.handle.loadAppDocumentArchive;
++    if (!read || !load || entry.scope === undefined) throw new Error("document-backbone.history-free-copy-unavailable");
++    const saved = await readSignedDocumentArchiveV1(core.ensureBackboneWorker(), entry.scope, entry.clientInstanceId, current, task.signal, task.progress);
++    if (!current()) throw new Error("document-backbone.archive-owner-retired");
++    return copySavedDocumentWithoutHistoryV1({
++      create: () => owned.handle.createApp(owned.target.app.id),
++      read,
++      load: (instanceId, bytes) => load(instanceId, decodeDocumentArchiveBytes(bytes), task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId, operation: status.operation, state: status.state })),
++      destroy: (instanceId) => owned.handle.destroyApp(instanceId),
++      unrescued: (error) => console.warn("[os-shell] history-free copy of a held document", error),
++    }, crypto.randomUUID(), saved, task.signal);
++  };
+   /** 🧼️ Save Copy Without History: the focused document's content, written as the `.semio-archive` of a NEW document with
+    * an empty history; the focused document stays untouched. */
+   const saveDocumentCopyWithoutHistory = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
+@@ -197,9 +213,10 @@
+     };
+     try {
+       const read = owned.handle.readAppStateBytes;
+-      if (!read || core.directBrowserActorForSession(owned.target) !== null) throw new Error("document-backbone.history-free-copy-unavailable");
++      if (!read) throw new Error("document-backbone.history-free-copy-unavailable");
+       task.progress(0, null);
+-      const bytes = await readHistoryFreeV1(read, owned.target.instanceId, historyFreeCopyQueryV1(crypto.randomUUID()), task.signal);
++      const actor = core.directBrowserActorForSession(owned.target);
++      const bytes = actor === null ? await readHistoryFreeV1(read, owned.target.instanceId, historyFreeCopyQueryV1(crypto.randomUUID()), task.signal) : await copyHeldDocumentWithoutHistory(owned, actor, task);
+       task.progress(bytes.length, bytes.length);
+       const refused = historyFreeCopyRefusalV1(bytes);
+       const excess = refused === null ? encodedArchiveExcessV1(bytes) : { part: "document" as const, ...refused };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts
+@@ -86,6 +86,26 @@
+   }
+ }
+ 
++/** 🌎️ The copy of a document the shell cannot query because another owner holds it (a hub document and its browser actor):
++ * its exported archive `saved` is loaded into an instance of its own, which answers the copy and is destroyed. A refused
++ * load is answered by the history rescue instead. */
++export async function copySavedDocumentWithoutHistoryV1(ports: Pick<DocumentRescuePortsV1, "create" | "read" | "load" | "destroy" | "unrescued">, documentId: string, saved: ArrayLike<number>, signal: AbortSignal): Promise<Uint8Array> {
++  signal.throwIfAborted();
++  const instanceId = await ports.create();
++  try {
++    try {
++      await ports.load(instanceId, Uint8Array.from(saved));
++    } catch (refusal) {
++      signal.throwIfAborted();
++      ports.unrescued(refusal);
++      return await readHistoryFreeV1(ports.read, instanceId, historyRescueQueryV1(documentId, saved), signal);
++    }
++    return await readHistoryFreeV1(ports.read, instanceId, historyFreeCopyQueryV1(documentId), signal);
++  } finally {
++    await ports.destroy(instanceId).catch(ports.unrescued);
++  }
++}
++
+ /** 📥️ A picked or kept archive's load: when it is refused and not cancelled, `rescue` is offered, and the refusal stands
+  * unless the rescue opened a document. */
+ export async function loadOrRescueV1(load: () => Promise<void>, rescue: () => Promise<boolean>, signal: AbortSignal): Promise<"loaded" | "rescued"> {

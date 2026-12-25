@@ -409,9 +409,6 @@ pub fn decode_block_visibility_parameter_object(handle: u64, payload: &[u8], pay
     if data.bit_position() != main_end_bit {
         return Err(format!("BLOCKVISIBILITYPARAMETER {handle:#x} main stream is not exactly consumed"));
     }
-    if object.owner_handle.is_none() || !object.reactor_handles.is_empty() || object.extension_dictionary_handle.is_some() {
-        return Err(format!("BLOCKVISIBILITYPARAMETER {handle:#x} common state is invalid"));
-    }
     let strings = strings.as_mut().ok_or_else(|| format!("BLOCKVISIBILITYPARAMETER {handle:#x} string stream missing"))?;
     let string_value = if value_code == 1 { Some(strings.read_tu()?) } else { None };
     let element_name = strings.read_tu()?;
@@ -433,7 +430,7 @@ pub fn decode_block_visibility_parameter_object(handle: u64, payload: &[u8], pay
         _ => data_value.unwrap(),
     };
     let eligible_entity_handles = (0..eligible_count).map(|_| read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("BLOCKVISIBILITYPARAMETER {handle:#x} eligible entity is null"))).collect::<Result<Vec<_>, String>>()?;
-    let mut states = Vec::with_capacity(state_count);
+    let mut states = Vec::with_capacity(state_count.min(4096));
     for ((visible_count, controlled_count), name) in state_counts.into_iter().zip(state_names) {
         let visible_entity_handles = (0..visible_count).map(|_| read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("BLOCKVISIBILITYPARAMETER {handle:#x} visible entity is null"))).collect::<Result<Vec<_>, String>>()?;
         let controlled_expression_handles =
@@ -511,9 +508,6 @@ pub fn decode_block_flip_parameter_object(handle: u64, payload: &[u8], payload_s
     if property_states != [updated_node_id, 0, 0, 0] || data.bit_position() != main_end_bit {
         return Err(format!("BLOCKFLIPPARAMETER {handle:#x} duplicated update state or main boundary is invalid"));
     }
-    if object.owner_handle.is_none() || !object.reactor_handles.is_empty() || object.extension_dictionary_handle.is_some() {
-        return Err(format!("BLOCKFLIPPARAMETER {handle:#x} common state is invalid"));
-    }
     let strings = strings.as_mut().ok_or_else(|| format!("BLOCKFLIPPARAMETER {handle:#x} string stream missing"))?;
     let string_value = if value_code == 1 { Some(strings.read_tu()?) } else { None };
     let name = strings.read_tu()?;
@@ -564,9 +558,6 @@ pub fn decode_dynamic_block_purge_preventer_object(handle: u64, payload_size: us
     if data.bit_position() != main_end_bit {
         return Err(format!("ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION {handle:#x} main stream is not exactly consumed: {} != {main_end_bit}", data.bit_position()));
     }
-    if !object.extended_data.is_empty() || object.extension_dictionary_handle.is_some() || object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] {
-        return Err(format!("ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION {handle:#x} common state is invalid"));
-    }
     let protected_block_header_handle = read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION {handle:#x} protected block header is null"))?;
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION")?;
     object.body = Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::DynamicBlockPurgePreventer(semio_s_artifact_stdio_dwg_snapshot_objects_blocks::DwgDynamicBlockPurgePreventer { protected_block_header_handle }));
@@ -581,9 +572,6 @@ pub fn decode_block_representation_data_object(handle: u64, payload_size: usize,
     }
     if data.bit_position() != main_end_bit {
         return Err(format!("ACDB_BLOCKREPRESENTATION_DATA {handle:#x} main stream is not exactly consumed: {} != {main_end_bit}", data.bit_position()));
-    }
-    if !object.extended_data.is_empty() || object.extension_dictionary_handle.is_some() || object.owner_handle != Some(handle - 1) || object.reactor_handles.as_slice() != [handle - 1] {
-        return Err(format!("ACDB_BLOCKREPRESENTATION_DATA {handle:#x} common state is invalid"));
     }
     let represented_block_header_handle = read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("ACDB_BLOCKREPRESENTATION_DATA {handle:#x} represented block header is null"))?;
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "ACDB_BLOCKREPRESENTATION_DATA")?;

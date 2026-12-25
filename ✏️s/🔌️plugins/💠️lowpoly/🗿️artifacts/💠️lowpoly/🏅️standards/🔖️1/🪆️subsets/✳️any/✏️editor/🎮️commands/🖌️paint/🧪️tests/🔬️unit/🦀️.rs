@@ -15,7 +15,28 @@ fn pixels(a: &LowpolyApp) -> Vec<u8> {
 }
 
 fn at(object_id: &str, u: f32, phase: Option<&str>) -> LowpolyCommand {
-    LowpolyCommand::PaintAt(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_at::PaintAt { object_id: Some(object_id.into()), u: Some(u), v: Some(0.5), x: None, y: None, phase: phase.map(str::to_string), reason: None })
+    LowpolyCommand::PaintAt(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_at::PaintAt { object_id: Some(object_id.into()), u: Some(u), v: Some(0.5), x: None, y: None, samples: None, phase: phase.map(str::to_string), reason: None })
+}
+
+#[semio_framework_async_macros::async_test]
+async fn dabs_sent_together_paint_what_they_paint_one_by_one() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧺️batched-dabs/🔣️.json")).expect("dabs");
+    let samples: Vec<[f32; 2]> = serde_json::from_value(case["samples"].clone()).expect("samples");
+    let mut painted = Vec::new();
+    for batches in [vec![samples.clone()], samples.iter().map(|sample| vec![*sample]).collect::<Vec<_>>()] {
+        let mut a = app().await;
+        let object_id = a.snapshot().expect("projection").objects[0].id.clone();
+        let blank = pixels(&a);
+        let stroke = |samples: Option<Vec<[f32; 2]>>, phase: &str| LowpolyCommand::PaintAt(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_at::PaintAt { object_id: Some(object_id.clone()), u: None, v: None, x: None, y: None, samples, phase: Some(phase.into()), reason: None });
+        for batch in batches {
+            dispatch(&mut a, stroke(Some(batch), "stream")).await;
+        }
+        dispatch(&mut a, stroke(None, "commit")).await;
+        assert_ne!(pixels(&a), blank);
+        assert_eq!(last_row(&mut a).await.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), case["label"].as_str().expect("label"));
+        painted.push(pixels(&a));
+    }
+    assert!(painted[0] == painted[1], "a batch and single dabs paint the same texels");
 }
 
 /// 🧾️ The newest applied document row of the session history.
@@ -43,14 +64,14 @@ async fn a_paint_stroke_is_one_edit_of_one_stroke_leaf() {
     dispatch(&mut a, at(&object_id, 0.52, Some("stream"))).await;
     assert_eq!(pixels(&a), before, "mid-stroke ticks commit nothing to the document");
     assert_eq!(committed_edits(&mut a).await, edits_before, "mid-stroke ticks are no edits");
-    dispatch(&mut a, LowpolyCommand::PaintAt(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_at::PaintAt { object_id: None, u: None, v: None, x: None, y: None, phase: Some("commit".into()), reason: None })).await;
+    dispatch(&mut a, LowpolyCommand::PaintAt(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_at::PaintAt { object_id: None, u: None, v: None, x: None, y: None, samples: None, phase: Some("commit".into()), reason: None })).await;
     let painted = pixels(&a);
     assert_ne!(painted, before, "the stroke changed pixels");
     assert_eq!(committed_edits(&mut a).await, edits_before + 1, "the whole stroke commits as one document edit");
     let row = last_row(&mut a).await;
     let transaction = row.transaction.as_ref().expect("the row is keyed by its tool transaction");
     assert_eq!(transaction.tool, "s.lowpoly.lowpoly@1/*#editor#paint", "the paint tool authored it");
-    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), format!("Paint a stroke of 2 dabs on layer 0 of \"{object_id}\""));
+    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), "Paint a stroke of 2 dabs on layer 0");
     act(&mut a, "undo", serde_json::json!({})).await;
     assert_eq!(pixels(&a), before, "undo restores the exact pre-stroke pixels");
     act(&mut a, "redo", serde_json::json!({})).await;
@@ -66,13 +87,13 @@ async fn an_aborted_stroke_leaves_zero_trace() {
     let edits_before = committed_edits(&mut a).await;
     dispatch(&mut a, at(&object_id, 0.3, Some("stream"))).await;
     dispatch(&mut a, at(&object_id, 0.35, Some("stream"))).await;
-    dispatch(&mut a, LowpolyCommand::PaintAt(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_at::PaintAt { object_id: None, u: None, v: None, x: None, y: None, phase: Some("abort".into()), reason: Some("blur".into()) })).await;
+    dispatch(&mut a, LowpolyCommand::PaintAt(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_at::PaintAt { object_id: None, u: None, v: None, x: None, y: None, samples: None, phase: Some("abort".into()), reason: Some("blur".into()) })).await;
     assert_eq!(pixels(&a), before, "an aborted stroke paints nothing");
     assert_eq!(committed_edits(&mut a).await, edits_before, "an aborted stroke is no edit");
     dispatch(&mut a, at(&object_id, 0.7, None)).await;
     assert_eq!(committed_edits(&mut a).await, edits_before + 1, "a click is one one-shot edit");
     let row = last_row(&mut a).await;
-    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), format!("Paint a stroke of 1 dab on layer 0 of \"{object_id}\""), "the aborted dabs never reach a later gesture");
+    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), "Paint a stroke of 1 dab on layer 0", "the aborted dabs never reach a later gesture");
 }
 
 /// 🖼️ The UV canvas strokes through the same tool: a press opens the stroke, a move adds its samples, the release
@@ -83,7 +104,7 @@ async fn a_uv_canvas_stroke_is_one_edit_and_a_stray_move_is_nothing() {
     let edits_before = committed_edits(&mut a).await;
     dispatch(&mut a, LowpolyCommand::CanvasPointerMove(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_move::CanvasPointerMove { object_id: None, u: None, v: None, x: Some(10.0), y: Some(10.0), samples: None })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before, "a move without a press is nothing");
-    dispatch(&mut a, LowpolyCommand::CanvasPointerDown(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_down::CanvasPointerDown { object_id: None, u: None, v: None, x: Some(0.0), y: Some(0.0) })).await;
+    dispatch(&mut a, LowpolyCommand::CanvasPointerDown(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_down::CanvasPointerDown { object_id: None, u: None, v: None, x: Some(0.0), y: Some(0.0), shift: None })).await;
     dispatch(&mut a, LowpolyCommand::CanvasPointerMove(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_move::CanvasPointerMove { object_id: None, u: None, v: None, x: Some(20.0), y: Some(0.0), samples: Some(vec![[10.0, 0.0], [20.0, 0.0]]) })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before, "mid-stroke canvas moves are no edits");
     dispatch(&mut a, LowpolyCommand::CanvasPointerUp(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_up::CanvasPointerUp { cancelled: Some(false), shift: None, ctrl: None })).await;
@@ -204,5 +225,98 @@ async fn a_dropped_layer_row_lands_beside_the_target() {
     for (index, target, position, expected) in [(0, 2, "after", ["B", "C", first.as_str()]), (2, 0, "before", [first.as_str(), "B", "C"]), (2, 0, "after", [first.as_str(), "C", "B"]), (1, 2, "before", [first.as_str(), "C", "B"])] {
         act(&mut a, "paintLayer", serde_json::json!({ "op": "drop", "index": index, "targetId": format!("lowpoly-layer:{target}"), "dropPosition": position })).await;
         assert_eq!(names(&a), expected, "drag {index} {position} {target}");
+    }
+}
+
+/// 🎨️ `paintColor` takes a hex code into the tool setting without an edit, and the next fill uses it.
+#[semio_framework_async_macros::async_test]
+async fn a_hex_code_chooses_the_paint_colour() {
+    let mut a = app().await;
+    let edits = committed_edits(&mut a).await;
+    act(&mut a, "paintColor", serde_json::json!({ "value": "#1E88E5" })).await;
+    assert_eq!(committed_edits(&mut a).await, edits);
+    act(&mut a, "fillBucket", serde_json::json!({ "u": 0.5, "v": 0.5 })).await;
+    assert!(pixels(&a).chunks_exact(4).any(|pixel| pixel == [30, 136, 229, 255]));
+}
+
+/// 🔲️ `resizePaintTexture` is one edit that resamples the object's layers, undone exactly; an unoffered side is no edit.
+#[semio_framework_async_macros::async_test]
+async fn resizing_the_texture_is_one_undoable_edit() {
+    let mut a = app().await;
+    act(&mut a, "fillBucket", serde_json::json!({ "u": 0.5, "v": 0.5 })).await;
+    let before = a.snapshot().expect("projection").objects[0].clone();
+    let edits = committed_edits(&mut a).await;
+    act(&mut a, "resizePaintTexture", serde_json::json!({ "value": "128" })).await;
+    let resized = a.snapshot().expect("projection").objects[0].clone();
+    assert_eq!(resized.texture_side(), 128);
+    assert!(resized.paint_layers.iter().all(|layer| layer.pixels.is_empty() || layer.pixels.len() == 128 * 128 * 4));
+    assert_eq!(committed_edits(&mut a).await, edits + 1);
+    act(&mut a, "undo", serde_json::json!({})).await;
+    assert_eq!(a.snapshot().expect("projection").objects[0].paint_layers, before.paint_layers);
+}
+
+/// ⌨️ Brush size keys and the Shift line against the independent Python oracle's cases (`🧫️fixtures/brush.json`).
+#[test]
+fn brush_size_keys_and_straight_lines_match_the_oracle() {
+    use semio_s_artifact_lowpoly_lowpoly_commands::paint::{stepped_brush_size, straight_line};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/brush.json")).unwrap();
+    let number = |value: &serde_json::Value| value.as_f64().unwrap() as f32;
+    for case in fixture["sizes"].as_array().unwrap() {
+        assert_eq!(stepped_brush_size(number(&case["size"]), case["steps"].as_i64().unwrap() as i32), number(&case["expected"]), "{case}");
+    }
+    for case in fixture["lines"].as_array().unwrap() {
+        let point = |value: &serde_json::Value| (number(&value[0]), number(&value[1]));
+        let held = straight_line(point(&case["from"]), point(&case["to"]));
+        let expected = case["expected"].as_array().unwrap();
+        assert_eq!(held.len(), expected.len(), "{case}");
+        assert!(held.iter().zip(expected).all(|(left, right)| { let right = point(right); (left.0 - right.0).abs() < 1e-5 && (left.1 - right.1).abs() < 1e-5 }), "{case}");
+    }
+}
+
+/// 🖼️ A PNG opened through the shell becomes a new top layer holding the pixels the Pillow oracle places, as one edit.
+#[semio_framework_async_macros::async_test]
+async fn an_imported_png_is_a_new_layer_fitted_into_the_texture() {
+    use base64_codec::base64_standard_decode;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧬️schema/🎨️texture/🧪️tests/📏️resample/🔣️.json")).unwrap();
+    let case = fixture["place"].as_array().unwrap().iter().find(|case| case["side"] == 64).unwrap();
+    let mut a = app().await;
+    act(&mut a, "resizePaintTexture", serde_json::json!({ "value": "64" })).await;
+    let (layers, edits) = (a.snapshot().expect("projection").objects[0].paint_layers.len(), committed_edits(&mut a).await);
+    act(&mut a, "importPaintTexture", serde_json::json!({ "name": "stamp.png", "payload": format!("data:image/png;base64,{}", case["png"].as_str().unwrap()) })).await;
+    let object = a.snapshot().expect("projection").objects[0].clone();
+    assert_eq!(object.paint_layers.len(), layers + 1);
+    assert_eq!(object.paint_layers[layers].name, "stamp");
+    assert_eq!(object.paint_layers[layers].pixels, base64_standard_decode(case["expected"].as_str().unwrap().as_bytes()).unwrap());
+    assert_eq!(committed_edits(&mut a).await, edits + 1);
+}
+
+/// 📤️ The exported PNG holds the layers composed over white, as the Pillow oracle flattens them.
+#[semio_framework_async_macros::async_test]
+async fn an_exported_texture_is_the_composed_png() {
+    use base64_codec::base64_standard_decode;
+    use semio_s_artifact_lowpoly_lowpoly_commands::paint::export_paint_texture::texture_file;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧬️schema/🎨️texture/🧪️tests/📏️resample/🔣️.json")).unwrap();
+    let case = fixture["place"].as_array().unwrap().iter().find(|case| case["side"] == 64).unwrap();
+    let decoded = |key: &str| base64_standard_decode(case[key].as_str().unwrap().as_bytes()).unwrap();
+    let mut a = app().await;
+    let mut object = a.snapshot().expect("projection").objects[0].clone();
+    object.texture_size = Some(64);
+    object.paint_layers.truncate(1);
+    object.paint_layers[0].pixels = decoded("expected");
+    let file = texture_file(&object).expect("png");
+    assert!(file.name.ends_with(".png"));
+    let image = semio_framework_pixels::decode_png(&file.bytes).expect("a readable png");
+    assert_eq!((image.width, image.height), (64, 64));
+    assert!(image.pixels.iter().zip(decoded("flattened")).all(|(held, expected)| held.abs_diff(expected) <= 1));
+}
+
+/// ⌨️ Each paint utility has its own Shift chord.
+#[test]
+fn every_paint_utility_has_its_own_keys() {
+    let bindings = semio_s_artifact_lowpoly_lowpoly_editor::create_lowpoly_app().keybindings;
+    for (keys, utility) in [("shift+b", "brush"), ("shift+e", "eraser"), ("shift+i", "eyedropper"), ("shift+k", "fill")] {
+        let bound: Vec<_> = bindings.iter().filter(|binding| binding.keys == keys).map(|binding| format!("{} {:?}", binding.action.action, binding.action.args)).collect();
+        assert_eq!(bound.len(), 1, "{keys}");
+        assert!(bound[0].contains("setActiveUtility") && bound[0].contains(utility), "{keys}: {bound:?}");
     }
 }

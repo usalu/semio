@@ -2,5 +2,5 @@
 # import RuleStrategy from "../🔗️.graphql"
 # import JackDiff from "../../../../../../../🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql"
 # import MapDelta from "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗂️map/🧬️schema/🔗️.graphql"
-type RulePatch { nodes: MapDelta edges: MapDelta condition: String assignments: MapDelta parameters: MapDelta strategy: RuleStrategy }
+type RulePatch { nodes: MapDelta edges: MapDelta condition: String groups: MapDelta assignments: MapDelta parameters: MapDelta strategy: RuleStrategy }
 type RewritingDiff { workingGraph: JackDiff @state(class: ARTIFACT), rule: RulePatch @state(class: ARTIFACT), parameterBindings: MapDelta @state(class: ARTIFACT), ruleLayout: MapDelta @state(class: ARTIFACT) }

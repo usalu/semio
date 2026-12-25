@@ -6,7 +6,7 @@ use semio_plugin::artifact_app_laws::{assert_undo_keeps_replicas_converged_with_
 use semio_plugin::{ActionMeta, App, ArtifactEditor, EditorApp, VcsArtifactApp};
 use semio_s_artifact_layout_layout_editor::unit_tests::context::{windowed_view, WINDOW};
 use semio_s_artifact_layout_layout_editor::{create_layout_app, LayoutCommand, LayoutPlayApp};
-use semio_s_artifact_layout_layout_editor_commands::{add_frame::AddFrame, arrange_page::ArrangePage, delete_selection::DeleteSelection, gumball::TranslateSelection, patch_frame::PatchFrame, patch_page::PatchPage};
+use semio_s_artifact_layout_layout_editor_commands::{add_frame::AddFrame, arrange_page::ArrangePage, delete_selection::DeleteSelection, group_selection::GroupSelection, gumball::TranslateSelection, patch_frame::PatchFrame, patch_page::PatchPage};
 use semio_s_artifact_layout_layout_editor_panels::focus_preflight_issue::FocusPreflightIssue;
 use serde_json::Value;
 use store::os_store::backbone::{Backbone, BackboneMessage, Backbones, MemoryBackbone};
@@ -31,8 +31,10 @@ fn text(value: &Value) -> String {
 
 fn command(spec: &Value) -> LayoutCommand {
     let page = || spec["page"].as_str().map(str::to_string);
-    if !spec["move"].is_null() {
-        LayoutCommand::TranslateSelection(TranslateSelection { ids: vec![text(&spec["move"])], dx: spec["dx"].as_f64().unwrap_or(0.0), dy: spec["dy"].as_f64().unwrap_or(0.0), phase: None, reason: None })
+    if !spec["group"].is_null() {
+        LayoutCommand::GroupSelection(GroupSelection { ids: spec["group"].as_array().into_iter().flatten().map(text).collect() })
+    } else if !spec["move"].is_null() {
+        LayoutCommand::TranslateSelection(TranslateSelection { ids: vec![text(&spec["move"])], dx: spec["dx"].as_f64().unwrap_or(0.0), dy: spec["dy"].as_f64().unwrap_or(0.0), phase: None, reason: None, free: false })
     } else if !spec["select"].is_null() {
         LayoutCommand::FocusPreflightIssue(FocusPreflightIssue { object_id: spec["select"].as_str().map(str::to_string), page_id: page() })
     } else if !spec["delete"].is_null() {
@@ -126,6 +128,12 @@ fn mismatches(scenario: &Value, document: &Value) -> Vec<String> {
         let found = pages.iter().find(|page| page["id"] == id.as_str()).and_then(|page| page["frames"].as_array()).map(Vec::len);
         if found.map(|found| found as u64) != count.as_u64() {
             rows.push(format!("{id} should hold {count} frames, holds {found:?}"));
+        }
+    }
+    if let Some(expected) = scenario["groups"].as_array() {
+        let found: Vec<Value> = pages.iter().flat_map(|page| page["groups"].as_array().into_iter().flatten()).map(|group| group["frameIds"].clone()).collect();
+        if &found != expected {
+            rows.push(format!("groups should hold {expected:?}, hold {found:?}"));
         }
     }
     if let Some(expected) = scenario["pages"].as_array() {

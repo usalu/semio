@@ -1,0 +1,5 @@
+{
+  "existingFeatures": 300,
+  "importedFeatures": 1000,
+  "maximumReturnedReadTurnsPerImport": 32
+}

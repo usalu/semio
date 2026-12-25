@@ -35,9 +35,9 @@ test("the SVG preview waits for its committed texture and the packet keeps uploa
   const packet = await Bun.file("🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🧾️render-commands-and-packet/🦀️.rs").text();
   expect(pane).toContain(`const RESIDENCY_OBSERVATION_LIMIT: u8 = ${fixture.absenceLimit};`);
   expect(pane).toContain(`const RESIDENCY_RETRY_LIMIT: u8 = ${fixture.maxRetries};`);
-  expect(pane).toContain("Ok(()) => Work::AwaitingResidency { misses: 0 }");
-  expect(pane).toContain("Some(Work::Resident) if !pane.retiring => Paint::Ready(request.raster_key.clone())");
-  expect(pane).toMatch(/if resident\(&request\.raster_key\)\s*\{\s*pane\.work = Some\(Work::Resident\)/u);
+  expect(pane).toContain("Ok(()) => Work::AwaitingResidency { misses: 0, size: (image.width, image.height) }");
+  expect(pane).toContain("Some(Work::Resident) if !self.retiring => stale.map_or(Paint::Rendering(None), Paint::Ready)");
+  expect(pane).toMatch(/if resident\(&request\.raster_key\)\s*\{\s*pane\.shown = Some\(Shown \{ key: request\.raster_key\.clone\(\), width: size\.0, height: size\.1 \}\);\s*pane\.work = Some\(Work::Resident\)/u);
   expect(packet).toContain("self.uploads.get(cursor.upload)");
   expect(packet).toMatch(/PreparedRenderUpload::RasterPages \{ key, \.\. \} \| PreparedRenderUpload::SceneRaster \{ key, \.\. \} => PreparedRasterKeepStepV1::Key\(key\)/u);
 });

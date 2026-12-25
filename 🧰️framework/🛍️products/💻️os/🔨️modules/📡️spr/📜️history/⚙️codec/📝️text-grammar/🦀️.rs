@@ -143,8 +143,8 @@ pub fn parse_ops_text(ops: &str) -> Result<HistoryLog, ProtocolError> {
                 actor: header.actor,
                 started_at: header.started_at,
                 finished_at: header.finished_at, verb: header.verb, line: header.line,
-                ops: std::mem::take(forwards),
-                inverse: Vec::new(),
+                ops: std::mem::take(forwards).into(),
+                inverse: Default::default(),
                 meta: None, lane: None,
             });
         }

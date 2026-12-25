@@ -1,0 +1,44 @@
+{
+  "rows": [
+    {
+      "name": "a choice is titled by its label",
+      "kind": "option",
+      "stored": "concrete",
+      "label": "Concrete C30",
+      "title": "Concrete C30",
+      "hint": "concrete"
+    },
+    {
+      "name": "a label equal to the stored name needs no hint",
+      "kind": "option",
+      "stored": "steel",
+      "label": "steel",
+      "title": "steel",
+      "hint": null
+    },
+    {
+      "name": "a blank label falls back to the stored name",
+      "kind": "option",
+      "stored": "opt-1",
+      "label": "  ",
+      "title": "opt-1",
+      "hint": null
+    },
+    {
+      "name": "a vector component is titled by its label",
+      "kind": "vector",
+      "stored": "v1",
+      "label": "Width",
+      "title": "Width",
+      "hint": "v1"
+    },
+    {
+      "name": "a vector component without a label keeps its key",
+      "kind": "vector",
+      "stored": "x",
+      "label": null,
+      "title": "x",
+      "hint": null
+    }
+  ]
+}

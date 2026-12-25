@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package semio.nest.nest2d.presence;
+
+// 🧬️ presence schema of s.nest.nest2d.
+message Nest2dPresence {
+  repeated string selection = 1;
+  repeated string held = 2;
+  string hovered = 3;
+  repeated double cursor = 4;
+}

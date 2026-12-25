@@ -1,4 +1,4 @@
-/** 🔎️ Contract: when every worker asked by `repo fleet run --on any` turned the operation away for a momentary reason only (memory, headroom, slots, load), the operation waits in the scheduler queue for any compatible worker (unpinned, `semio-offload=queue`) within the declared budget and says what it waits for in English and German; a permanent reason, an unreadable refusal or a failure of the fleet ends the run at once; workers the scheduler's load table marks absent are no candidates. It equals an independent Python oracle.
+/** 🔎️ Contract: when every worker asked by `repo fleet run --on any` turned the operation away for a momentary reason only (memory, headroom, slots, load), the operation waits in the scheduler queue for any compatible worker (unpinned, `semio-offload=queue`) within the declared budget and says what it waits for in English and German; a permanent reason, an unreadable refusal or a failure of the fleet ends the run at once; workers the scheduler's load table marks absent are no candidates and never prevent asking any worker. It equals an independent Python oracle.
  * @see ./waiting.py, ../🔌️client/🟦️.ts */
 import{spawnSync}from"node:child_process";
 import{mkdtempSync,rmSync}from"node:fs";
@@ -10,7 +10,7 @@ import{rankRemoteWorkersByLoadV1,remoteDeclineOfV1}from"../🔌️client/🟦️
 import{runFleetRunCliV1}from"../⌨️command/🟦️.ts";
 import fixture from"./waiting.json"with{type:"json"};
 
-const oracle=():Readonly<{queued:boolean[];reasons:Readonly<Record<"en"|"de",Readonly<{others:string;fault:string;bare:string}>>>}>=>{
+const oracle=():Readonly<{present:string[][];queued:boolean[];reasons:Readonly<Record<"en"|"de",Readonly<{others:string;fault:string;bare:string}>>>}>=>{
  const done=spawnSync("python3",["-I",fileURLToPath(new URL("./waiting.py",import.meta.url)),fileURLToPath(new URL("./waiting.json",import.meta.url)),fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url))],{encoding:"utf8"});
  expect(done.status,done.stderr).toBe(0);
  return JSON.parse(done.stdout);
@@ -69,10 +69,36 @@ test("a run that waits names the workers that are no candidates, and one that wa
  }
 });
 
-test("a worker the scheduler's fresh load table marks absent is no candidate; a stale mark is not believed",async()=>{
- const rows=(state:string,age:number)=>({expireSeconds:30,machines:["a","b","c"].map(origin=>({origin,headroom:true,ageSeconds:origin==="b"?age:1,worker:{state:origin==="b"?state:"idle"},freeMegabytes:4000,availableMegabytes:9000}))});
- const candidates=["a","b","c"].map(origin=>({origin}));
- expect((await rankRemoteWorkersByLoadV1(candidates,async()=>rows("absent",1) as never)).map(row=>row.origin).sort()).toEqual(["a","c"]);
- expect((await rankRemoteWorkersByLoadV1(candidates,async()=>rows("absent",99) as never)).map(row=>row.origin).sort()).toEqual(["a","b","c"]);
+test("a worker the scheduler's load table marks absent is no candidate, as the independent oracle says",async()=>{
+ const expected=oracle().present;
+ for(const [at,row] of fixture.load.entries()){
+  const states=row.states as unknown as Readonly<Record<string,string>>,table={expireSeconds:30,machines:Object.entries(states).map(([origin,state])=>({origin,headroom:true,ageSeconds:row.ageSeconds,worker:{state},freeMegabytes:4000,availableMegabytes:9000}))};
+  expect((await rankRemoteWorkersByLoadV1(row.candidates.map(origin=>({origin})),async()=>table)).map(each=>each.origin).sort(),row.name).toEqual(expected[at]!);
+ }
  expect(schema.policy.waiting.excluded).not.toContain("absent");
+});
+
+test("an operation on a named worker waits in that worker's queue for the declared budget; the first ask of any worker does not",async()=>{
+ for(const row of fixture.named){
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"named-wait-")),waits:(number|null)[]=[];
+  try{
+   const ports={registry:join(root,"registry"),scratch:root,progress:()=>{},ports:{fleetWorkers:async()=>({workers:[{origin:"g1-m10",properties:[{name:"OSFamily",value:"macos"},{name:"Arch",value:"arm64"}]}]}),replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>undefined},candidates:async()=>[{origin:"g1-m10"}],openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test",executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}}),execute:async(input:Readonly<{queueMilliseconds?:number}>)=>{waits.push(input.queueMilliseconds??null);return{kind:"declined",reason:"infrastructure",detail:"stop"};}}};
+   await runFleetRunCliV1(root,["run","leases","status","--on="+row.on,"--seconds="+fixture.budgetSeconds],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},()=>{},ports as never);
+   expect(waits,row.on).toEqual(row.queueMilliseconds);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});
+
+test("when every candidate is absent the run asks any worker and names the absent ones",async()=>{
+ for(const language of["en","de"] as const){
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"waiting-")),progress:string[]=[],shipped:string[]=[];
+  try{
+   const table={expireSeconds:30,machines:["g1-m03","g1-m13"].map(origin=>({origin,headroom:false,ageSeconds:1,worker:{state:"absent"}}))};
+   const ports={registry:join(root,"registry"),scratch:root,progress:(line:string)=>progress.push(line),ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>undefined},candidates:async()=>[{origin:"g1-m03"},{origin:"g1-m13"}],load:async()=>table,openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test",executionToken:undefined,workspace:undefined}),ship:async(input:unknown)=>{shipped.push(JSON.stringify(input));return{digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}};},execute:async()=>({kind:"declined",reason:"queue-timeout",detail:"queue"})}};
+   expect(await runFleetRunCliV1(root,["run","leases","status","--on=any","--seconds="+fixture.budgetSeconds],{SEMIO_LANGUAGE:language,SEMIO_FLEET_RUN_WIRE:"1"},()=>{},ports as never)).toBe(2);
+   expect(shipped.length).toBe(1);
+   expect(shipped[0]).not.toContain("semio-pin");
+   expect(progress.filter(line=>line.includes("g1-m13")&&line.includes("absent")).length).toBeGreaterThan(0);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
 });

@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import sharp from "sharp";
-import { AmbientLight, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, PerspectiveCamera, QuadraticBezierCurve, Scene, Vector2, Vector3 } from "three";
+import { AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, PerspectiveCamera, QuadraticBezierCurve, Scene, Vector2, Vector3 } from "three";
 import { SVGRenderer } from "three/examples/jsm/renderers/SVGRenderer.js";
 import { clipIconSvgMarkupToEllipse } from "@semio-tech/ui-react";
 import { describe, expect, it } from "vitest";
@@ -231,4 +231,17 @@ it("preserves preview aspect ratio and straight alpha within the upload budget w
     expect(data.length).toBeLessThanOrEqual(raster.byteBudget);
     data.subarray(0, 4).forEach((channel, axis) => expect(Math.abs(channel - raster.rgba[axis])).toBeLessThanOrEqual(1));
   }
+});
+
+describe("a request without lights", () => {
+  it("draws a line drawing, as the CAD view export asks for one", async () => {
+    const scene = new Scene();
+    scene.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial()));
+    const camera = fixtureCamera();
+    scene.updateMatrixWorld(true);
+    const svg = await drawIconSvg(scene, camera, { assetUrl: "box", format: "svg", width: fixture.width, height: fixture.height, camera: { position: fixture.camera.position, target: fixture.camera.target, zoom: 1 }, drawing: { fill: false, background: false, visibleLines: true, hiddenLines: true, outlineLines: true } }, {});
+    const document = new DOMParser().parseFromString(svg, "image/svg+xml");
+    expect(document.querySelector("parsererror")).toBeNull();
+    expect(document.querySelectorAll("path").length).toBeGreaterThan(0);
+  });
 });

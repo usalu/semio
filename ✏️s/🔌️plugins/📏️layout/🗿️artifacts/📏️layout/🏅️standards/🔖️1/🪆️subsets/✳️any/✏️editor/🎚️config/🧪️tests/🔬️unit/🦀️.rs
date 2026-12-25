@@ -71,3 +71,17 @@ async fn the_config_and_its_mutation_round_trip_every_codec() {
     semio_os_store_test_support::assert_op_line_round_trip(&toggle("scale-axes", false));
     semio_os_store_test_support::assert_op_text_binary_equivalence(&toggle("move-axes", true));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_remembered_search_is_written_and_restored_as_one_value() {
+    let base = LayoutConfig::default();
+    assert_eq!(base.find_state(), None);
+    let state = LayoutFindState { query: "Straße".into(), replacement: "Weg".into(), whole_word: true, ..Default::default() };
+    let operation = LayoutConfigMutation::SetFind { find: semio_framework_pack_json::to_json_string(&state) };
+    let next = protocol::apply_diff_cold(operation.diff(&base).diff(), &base).unwrap();
+    assert_eq!(next.find_state(), Some(state));
+    let inverse = operation.inverse(&base).unwrap();
+    assert_eq!(protocol::apply_diff_cold(inverse[0].diff(&next).diff(), &next).unwrap(), base);
+    semio_os_store_test_support::assert_dsl_round_trip(&next);
+    semio_os_store_test_support::assert_op_text_binary_equivalence(&operation);
+}

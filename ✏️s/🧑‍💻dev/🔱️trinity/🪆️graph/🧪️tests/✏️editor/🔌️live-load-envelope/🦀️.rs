@@ -31,7 +31,7 @@ pub(super) fn jack_envelope_wire_of(snapshot: jack::standards::v1::subsets::any:
     wire
 }
 
-pub(super) fn admit_jack_envelope(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>, wire: &[u8],cx:&mut semio_framework_job::StepContext<'_>) -> semio_plugin::ArtifactEnvelopeDecodeOperationHandle {
+pub(super) fn admit_jack_envelope(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, wire: &[u8],cx:&mut semio_framework_job::StepContext<'_>) -> semio_plugin::ArtifactEnvelopeDecodeOperationHandle {
     let pages = wire.len().div_ceil(store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES).max(1);
     let handle = app.begin_artifact_envelope_ingress(pages, wire.len().max(1)).expect("Jack live envelope ingress credits");
     for chunk in wire.chunks(store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES) {
@@ -44,7 +44,7 @@ pub(super) fn admit_jack_envelope(app: &mut VcsArtifactApp<EditorApp<TrinityJack
     handle
 }
 
-pub(super) fn drive_jack_live_load(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>, handle: semio_plugin::ArtifactEnvelopeDecodeOperationHandle,cx:&mut semio_framework_job::StepContext<'_>) -> semio_plugin::ArtifactEnvelopeDecodeOperationPoll {
+pub(super) fn drive_jack_live_load(app: &mut VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, handle: semio_plugin::ArtifactEnvelopeDecodeOperationHandle,cx:&mut semio_framework_job::StepContext<'_>) -> semio_plugin::ArtifactEnvelopeDecodeOperationPoll {
     for _ in 0..100_000 {
         app.maintenance_step(cx,jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy().maintenance).expect("one Jack live maintenance turn");
         let poll = app.advance_artifact_envelope_load(handle,cx).expect("Jack live load advancement");

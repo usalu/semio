@@ -710,19 +710,23 @@ impl<T> ArtifactHistoryLedger<T> {
     }
 
     /// 🌁️ The slot at `position` of the visible order, walking forward from the remembered seek when it lies at or
-    /// before `position`, else from the front; remembers where it landed.
+    /// before `position`, or backwards from it when it is nearer than the front, else from the front; remembers where it landed.
     fn seek_slot(&self, position: usize) -> Option<u32> {
         let (front, _, remaining) = self.visible_bounds();
         if position >= remaining {
             return None;
         }
         let (mut at, mut index) = match self.remembered_seek() {
-            Some((known, index)) if known <= position => (known, index),
+            Some((known, index)) if known <= position || known - position < position => (known, index),
             _ => (0, front?),
         };
         while at < position {
             index = self.slot(index).next?;
             at += 1;
+        }
+        while at > position {
+            index = self.slot(index).previous?;
+            at -= 1;
         }
         self.remember_seek(position, index);
         Some(index)
@@ -1084,4 +1088,30 @@ mod original_row_admission_laws {
    assert!(ledger.terminal_is_empty());
   }
  }
+}
+
+#[cfg(test)]
+mod positional_read_laws {
+    use super::ArtifactHistoryLedger;
+
+    /// ⚖️ LAW: a positional read answers the entry at that position whatever was read before it: forwards, one step back,
+    /// far back and at random, after a removal too.
+    #[test]
+    fn a_positional_read_answers_the_same_entry_from_either_direction() {
+        let mut ledger = ArtifactHistoryLedger::<i32>::new();
+        for value in 0..600 {
+            ledger.try_push(value).unwrap();
+        }
+        let _ = ledger.pop();
+        let order: Vec<i32> = ledger.iter().copied().collect();
+        for position in 1..order.len() {
+            assert_eq!(ledger.get(position), Some(&order[position]));
+            assert_eq!(ledger.get(position - 1), Some(&order[position - 1]));
+        }
+        for position in [order.len() - 1, 0, 300, 299, 17, 598, 2] {
+            assert_eq!(ledger.get(position), Some(&order[position]));
+        }
+        assert_eq!(ledger.get(order.len()), None);
+        std::mem::forget(ledger);
+    }
 }

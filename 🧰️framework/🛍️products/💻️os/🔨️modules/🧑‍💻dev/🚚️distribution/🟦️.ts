@@ -95,6 +95,12 @@ export function parseDistributionStaticInputs(input: unknown): DistributionStati
   return Object.freeze({ version: 1, paths: files, moduleEntries });
 }
 
+/** 🧭️ Names a bundled source by its checkout path; a package behind the managed dependency store keeps its `node_modules` name. */
+export function distributionSourceName(repoRoot: string, playDir: string, source: string): string {
+  if (source === "\0vite/preload-helper.js") return "virtual/vite/preload-helper.js";
+  return relative(repoRoot, resolve(playDir, source)).replaceAll("\\", "/").replace(/^\.cache\/b\/d\/m\/j\/[0-9a-f]+\/node_modules\//u, "node_modules/");
+}
+
 /** 🧵️ Resolves a chunk only through its explicit facade or shared-runtime owner. */
 export function distributionChunkName(layout: DistributionLayout, facts: DistributionChunkFacts): string {
   const matches = layout.chunks.filter((row) => facts.facadeModuleId === null ? row.kind === "module" && facts.moduleIds.includes(row.source) : row.kind === "facade" && facts.facadeModuleId === row.source);

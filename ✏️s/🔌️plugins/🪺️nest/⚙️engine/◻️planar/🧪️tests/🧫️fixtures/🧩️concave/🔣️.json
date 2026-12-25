@@ -1,0 +1,9 @@
+{"description":"L and U shaped parts that interlock.","seed":2,
+"parts":[{"outline":{"polygon":[[0,0],[40,0],[40,10],[10,10],[10,40],[0,40]]},"quantity":6,"rotation":{"step":90}},
+{"outline":{"polygon":[[0,0],[30,0],[30,30],[20,30],[20,10],[10,10],[10,30],[0,30]]},"quantity":4,"rotation":{"step":90}}],
+"stock":[{"outline":{"rectangle":[200,120]},"quantity":null}],
+"expect":{"placed":10,"unplaced":0,"usedStock":1},
+"checks":[
+{"name":"interlocked","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":50,"y":50,"angle":180}],"violations":[]},
+{"name":"crossing arms","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":45,"y":45,"angle":180}],"violations":["overlap"]}
+]}

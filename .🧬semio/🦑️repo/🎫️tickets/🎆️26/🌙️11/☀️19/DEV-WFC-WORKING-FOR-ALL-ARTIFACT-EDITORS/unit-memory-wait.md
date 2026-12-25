@@ -402,3 +402,17 @@ Also changed again: the admission `🟦️.ts` and the broker `🦀️.rs` and `
 **Unproven.** The CLI entry (`⌨️cli/🚪️entrypoint/🦀️.rs`) with the new lines is not compiled. Not exercised against a dead server. That `/sbin/mount` returns while a server is dead is expected (it reads cached mount data), not shown. Native readers that take `storeRoot` from `machine.json` without the environment variable (`blockers` origin, doctor probes) are not guarded; the mesh sidecar itself is unchanged.
 
 Changed: `⌨️cli/🚪️entrypoint/🦀️.rs`, `📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts`, `🛜️store-reach/{🦀️.rs,🟦️.ts,🧬️schema/🔣️.json,🧪️tests/{🟦️.ts,🐍️.py,🧫️fixtures/mounts.tsv}}`; in the ticket folder `wfc-frozen.sh` and `wfc-cargo.sh`.
+
+## A lane handed to another source tree (24 December, evening)
+
+**Cause.** Build lanes are shared. Cargo's unit hashes are equal for two trees of one layout, and sources outside a package folder are fingerprinted by absolute path, so a launch from tree2 found compile-health's derive macro "fresh" in lane `paeb0a` (run `20261224T174041931Z-32585-toq2in`, E0407 `field_nests`). The unit cache is not involved. `lane-roots.py` shows the roots per lane; the release lane held serve2 units only, the editor lane tree2 units only.
+
+**Fix, not installed.** `🛤️lanes/🌳️source-root`: a tree outside the repository gets its own folder `r-<digest>` for build and target inside the lane; the repository keeps the top level. The rule test (compiled alone, 1 pass) and the Python oracle agree with the vectors. The wiring in `🛤️lanes/🦀️.rs` and `🛤️session/🦀️.rs` is not compiled, and the TypeScript lane code is unchanged.
+
+**Left in place.** 72 units of tree2 in `paeb0a` (`unit-paeb0a-tree2-units.txt`), blocker `g1-m20-757`.
+
+## Live stores recreated on 25 December, 00:05
+
+`.cache/b/o` (diagnostics image, born 00:05:50) and `.cache/b/r` (born 00:05:57) are new; all build lanes and the Cargo home went with the old `.cache/b/r`, free space rose by about 28 GB. Running then: a `repo cache gc --reclaim` (00:05:46 to 00:05:55, reports 0 entries removed) and compile-health's `repo tools exec cargo check` (from 00:05:50). The warden's reclaim started only at 00:06:26, nothing escalated, and no command of any session and no script of ours removes these folders. **Who deleted the old store is not established.**
+
+**Protection for the core release build:** a store of its own, `repo --repo=$HOME/.cache/semio-wfc/serve2` (lanes under `serve2/.cache/b/r/m`, Cargo home cloned there, metadata call passed). The live root's housekeeping does not name that store; that it never touches it is not proven.

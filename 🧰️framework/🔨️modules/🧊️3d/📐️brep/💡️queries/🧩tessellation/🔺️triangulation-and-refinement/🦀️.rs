@@ -337,6 +337,54 @@ pub(super) fn flatten_tris(tris: &[Tri]) -> Vec<u32> {
     out
 }
 
+/// 🔢 How many equal steps of the parameter `along` keep every chord midpoint of three isolines within `deflection` of the
+/// surface, measured along the normal.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn isoline_steps(surface: &Surface, along: (f64, f64), across: (f64, f64), deflection: f64, at: impl Fn(f64, f64) -> (f64, f64)) -> usize {
+    let flat = |steps: usize| {
+        [0.25, 0.5, 0.75].iter().all(|&share| {
+            let other = across.0 + (across.1 - across.0) * share;
+            (0..steps).all(|step| {
+                let parameter = |shift: f64| along.0 + (along.1 - along.0) * (step as f64 + shift) / steps as f64;
+                let (from, to, mid) = (at(parameter(0.0), other), at(parameter(1.0), other), at(parameter(0.5), other));
+                let offset = surface.eval(mid.0, mid.1) - surface.eval(from.0, from.1).lerp(surface.eval(to.0, to.1), 0.5);
+                surface.normal(mid.0, mid.1).map_or(offset.norm(), |normal| offset.dot(normal).abs()) <= deflection
+            })
+        })
+    };
+    let mut steps = 1;
+    while steps < MAX_SEED_STEPS && !flat(steps) {
+        steps += (steps / 4).max(1);
+    }
+    steps
+}
+
+/// 🌾 Lays a parameter grid as fine as the surface curves inside the boundary triangulation, so that refinement starts from
+/// points spread over the whole face; a direction the surface is straight in adds none, and a grid point outside the face is
+/// left out.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub(super) fn seed_interior(surface: &Surface, positions: &mut Vec<Pnt3>, uvs: &mut Vec<(f64, f64)>, poles: &mut Vec<bool>, tris: &mut Vec<Tri>, deflection: f64) {
+    let span = |part: fn(&(f64, f64)) -> f64| uvs.iter().map(part).fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), value| (low.min(value), high.max(value)));
+    let (u, v) = (span(|uv| uv.0), span(|uv| uv.1));
+    let columns = isoline_steps(surface, u, v, deflection, |along, across| (along, across));
+    let rows = isoline_steps(surface, v, u, deflection, |along, across| (across, along));
+    let mut mesh = UvMesh::new(std::mem::take(tris));
+    for column in 1..columns {
+        for row in 1..rows {
+            let uv = (u.0 + (u.1 - u.0) * column as f64 / columns as f64, v.0 + (v.1 - v.0) * row as f64 / rows as f64);
+            uvs.push(uv);
+            let from = mesh.tris.len().saturating_sub(1);
+            if mesh.insert(uvs, uvs.len() - 1, from) {
+                positions.push(surface.eval(uv.0, uv.1));
+                poles.push(surface.is_degenerate_uv(uv.0, uv.1));
+            } else {
+                uvs.pop();
+            }
+        }
+    }
+    *tris = mesh.tris;
+}
+
 /// 🪴 Adaptive interior refinement: while a triangle deviates from the surface by more than the tolerances, a Steiner point is
 /// inserted at its UV centroid. It always terminates: at most [`MAX_REFINE_ITERS`] passes and [`interior_point_budget`] points,
 /// each point adding exactly two triangles. Returns whether every triangle meets the tolerances.

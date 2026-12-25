@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🧵️replace-vertices",
+  "semanticKind": "replace-door-vertices",
+  "displayName": "Replace Door Vertices",
+  "emoji": "🧵️",
+  "aggregateVariant": "ReplaceDoorVertices",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "replace-door-vertices",
+  "binaryTag": 328,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

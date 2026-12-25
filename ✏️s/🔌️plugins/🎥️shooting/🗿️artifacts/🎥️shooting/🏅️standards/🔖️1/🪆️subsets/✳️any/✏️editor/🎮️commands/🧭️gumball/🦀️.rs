@@ -10,9 +10,9 @@
 #![allow(unexpected_cfgs)]
 
 use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
-use crate::editor::shooting::ui_helpers_and_io::{ShootingDispatchCtx, SHOOTING_PLAY_APP_ID};
+use crate::editor::shooting::ui_helpers_and_io::{gumball_pivot, rotated, ShootingDispatchCtx, SHOOTING_PLAY_APP_ID};
 use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
-use crate::ShootingSnapshot;
+use crate::{ShootingAsset, ShootingSnapshot};
 use machine::Command;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_tool_machine::{ToolMachineRunner, ToolStep, ToolYield};
@@ -125,13 +125,35 @@ pub fn shooting_gumball_commit(verb: &str, authoring_seed: &str, request: Gumbal
 
 /// 📤️ The emission of one gumball gesture: its committed transaction as ONE edit stamped with the ref — plain
 /// when the view carries no admission (a render or test view without command authority) — or nothing.
-fn gumball_emit(verb: &str, doc: &ArtifactView<'_, ShootingSnapshot>, leaf: ShootingMutation) -> Emit<ShootingMutation, ShootingConfigMutation> {
+fn gumball_emit(verb: &str, doc: &ArtifactView<'_, ShootingSnapshot>, leaf: ShootingMutation, follow: Vec<ShootingMutation>) -> Emit<ShootingMutation, ShootingConfigMutation> {
     let seed = doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default();
     match shooting_gumball_commit(verb, seed, GumballToolRequest::on(doc.snapshot, leaf)) {
-        Some((transaction, mutations)) if !seed.is_empty() => Emit::commit_transaction(transaction, mutations),
-        Some((_, mutations)) => Emit::mutations(mutations),
+        Some((transaction, mut mutations)) if !seed.is_empty() => {
+            mutations.extend(follow);
+            Emit::commit_transaction(transaction, mutations)
+        }
+        Some((_, mut mutations)) => {
+            mutations.extend(follow);
+            Emit::mutations(mutations)
+        }
         None => Emit::default(),
     }
+}
+/// 🧲️ The drags that keep a turn or a scale about the handles: each asset's origin goes where `moved` takes it from the
+/// pivot, so that a model lying away from its origin stays under its handles.
+fn about_pivot(doc: &ArtifactView<'_, ShootingSnapshot>, ids: &[String], ctx: &ShootingDispatchCtx, moved: impl Fn(&ShootingAsset, [f64; 3]) -> [f64; 3]) -> Vec<ShootingMutation> {
+    let Some(pivot) = gumball_pivot(doc.snapshot, ids, &ctx.models) else { return Vec::new() };
+    doc.snapshot
+        .assets
+        .iter()
+        .filter(|asset| ids.contains(&asset.id))
+        .filter_map(|asset| {
+            let offset: [f64; 3] = std::array::from_fn(|axis| asset.origin[axis] - pivot[axis]);
+            let next = moved(asset, offset);
+            let [dx, dy, dz]: [f64; 3] = std::array::from_fn(|axis| next[axis] - offset[axis]);
+            [dx, dy, dz].iter().any(|value| value.is_finite() && value.abs() > 1.0e-9).then(|| ShootingMutation::DragAssets(crate::mutations::drag_assets::DragAssets { asset_ids: vec![asset.id.clone()], dx, dy, dz }))
+        })
+        .collect()
 }
 //#endregion 🛠️GumballTool
 
@@ -150,7 +172,7 @@ pub mod translate_selection {
 
     pub fn handle(payload: &TranslateSelection, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let asset_ids = mesh_selection_ids_typed(&payload.asset_ids, &ctx.selected_asset_ids);
-        Ok(gumball_emit("translateSelection", doc, ShootingMutation::DragAssets(crate::mutations::drag_assets::DragAssets { asset_ids, dx: payload.dx, dy: payload.dy, dz: payload.dz })))
+        Ok(gumball_emit("translateSelection", doc, ShootingMutation::DragAssets(crate::mutations::drag_assets::DragAssets { asset_ids, dx: payload.dx, dy: payload.dy, dz: payload.dz }), Vec::new()))
     }
 }
 //#endregion 🔖️TranslateSelection
@@ -171,7 +193,11 @@ pub mod rotate_selection {
 
     pub fn handle(payload: &RotateSelection, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let asset_ids = mesh_selection_ids_typed(&payload.asset_ids, &ctx.selected_asset_ids);
-        Ok(gumball_emit("rotateSelection", doc, ShootingMutation::RotateAssets(crate::mutations::rotate_assets::RotateAssets { asset_ids, ax: payload.ax, ay: payload.ay, az: payload.az, angle: payload.angle })))
+        let length = (payload.ax * payload.ax + payload.ay * payload.ay + payload.az * payload.az).sqrt();
+        let sine = (payload.angle / 2.0).sin() / length.max(1.0e-8);
+        let turn = [payload.ax * sine, payload.ay * sine, payload.az * sine, (payload.angle / 2.0).cos()];
+        let follow = about_pivot(doc, &asset_ids, ctx, |_, offset| rotated(turn, offset));
+        Ok(gumball_emit("rotateSelection", doc, ShootingMutation::RotateAssets(crate::mutations::rotate_assets::RotateAssets { asset_ids, ax: payload.ax, ay: payload.ay, az: payload.az, angle: payload.angle }), follow))
     }
 }
 //#endregion 🔖️RotateSelection
@@ -191,7 +217,13 @@ pub mod scale_selection {
 
     pub fn handle(payload: &ScaleSelection, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let asset_ids = mesh_selection_ids_typed(&payload.asset_ids, &ctx.selected_asset_ids);
-        Ok(gumball_emit("scaleSelection", doc, ShootingMutation::ScaleAssets(crate::mutations::scale_assets::ScaleAssets { asset_ids, sx: payload.sx, sy: payload.sy, sz: payload.sz })))
+        let factors = [payload.sx, payload.sy, payload.sz];
+        let follow = about_pivot(doc, &asset_ids, ctx, |asset, offset| {
+            let turn @ [x, y, z, w] = asset.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
+            let local = rotated([-x, -y, -z, w], offset);
+            rotated(turn, std::array::from_fn(|axis| local[axis] * factors[axis]))
+        });
+        Ok(gumball_emit("scaleSelection", doc, ShootingMutation::ScaleAssets(crate::mutations::scale_assets::ScaleAssets { asset_ids, sx: payload.sx, sy: payload.sy, sz: payload.sz }), follow))
     }
 }
 //#endregion 🔖️ScaleSelection

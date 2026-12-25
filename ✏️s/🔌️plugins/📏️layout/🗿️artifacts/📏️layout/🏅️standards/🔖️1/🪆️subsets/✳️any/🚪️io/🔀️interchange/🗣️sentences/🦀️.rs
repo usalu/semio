@@ -3,18 +3,21 @@ use super::InterchangeDiagnostic;
 use semio_framework_diagnostic::notice::Notice;
 
 const SENTENCES: &[(&str, &str, &str)] = &[
-    ("layout.export.card-geometry-only", "a card is written as its outlines without colours or pictures", "eine Karte wird als Umrisse ohne Farben und Bilder geschrieben"),
+    ("layout.export.card-geometry-only", "a card is written as its outlines without colors or pictures", "eine Karte wird als Umrisse ohne Farben und Bilder geschrieben"),
     ("layout.export.card-outlines", "a card is written as flat outlines", "eine Karte wird als flache Umrisse geschrieben"),
     ("layout.export.card-picture", "a card is written as a picture", "eine Karte wird als Bild geschrieben"),
+    ("layout.export.groups-labelled", "frame groups are kept as page labels that other applications do not show as groups", "Rahmengruppen bleiben als Seitenbezeichnung erhalten, die andere Programme nicht als Gruppen anzeigen"),
     ("layout.export.image-dropped", "a linked image is left out of this format", "ein verknüpftes Bild fehlt in diesem Format"),
     ("layout.export.image-placeholder", "a linked image cannot be embedded and is written as a placeholder", "ein verknüpftes Bild kann nicht eingebettet werden und wird als Platzhalter geschrieben"),
     ("layout.export.layers-flattened", "the layers of a page are merged into one layer", "die Ebenen einer Seite werden zu einer Ebene zusammengeführt"),
     ("layout.export.trace", "this format holds a drawing of the pages; frames and styles are not kept", "dieses Format enthält eine Zeichnung der Seiten; Rahmen und Formate bleiben nicht erhalten"),
     ("layout.idml.geometry", "the geometry of an item is approximated", "die Geometrie eines Elements wird angenähert"),
+    ("layout.idml.groups-dropped", "the frame groups of a page could not be read", "die Rahmengruppen einer Seite konnten nicht gelesen werden"),
+    ("layout.idml.groups-pruned", "frames that were not imported are removed from their groups", "nicht importierte Rahmen wurden aus ihren Gruppen entfernt"),
     ("layout.idml.subset", "only the supported part of IDML is carried", "nur der unterstützte Teil von IDML wird übernommen"),
     ("layout.idml.unsupported-item", "an unsupported page item is left out", "ein nicht unterstütztes Seitenelement wird weggelassen"),
     ("layout.import.drawing-reference", "a JSON file only names its drawings; their content is not part of it", "eine JSON-Datei nennt ihre Zeichnungen nur; deren Inhalt ist nicht enthalten"),
-    ("layout.import.dxf-attributes", "DXF colours and line widths are not read; lines are drawn thin and black", "DXF-Farben und -Linienbreiten werden nicht gelesen; Linien werden dünn und schwarz gezeichnet"),
+    ("layout.import.dxf-attributes", "DXF colors and line widths are not read; lines are drawn thin and black", "DXF-Farben und -Linienbreiten werden nicht gelesen; Linien werden dünn und schwarz gezeichnet"),
     ("layout.import.image-format", "an image that is not PNG is left out", "ein Bild, das kein PNG ist, wird weggelassen"),
     ("layout.import.paint-simplified", "gradients, dashes, line ends, joins, fill rules and clips are simplified", "Verläufe, Strichmuster, Linienenden, Verbindungen, Füllregeln und Beschnitte werden vereinfacht"),
     ("layout.import.text-size", "a text without a readable size is set at 12 points", "ein Text ohne lesbare Größe wird in 12 Punkt gesetzt"),

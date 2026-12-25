@@ -1,0 +1,47 @@
+{
+ "exits": [
+  {
+   "role": "health",
+   "code": 79,
+   "kind": "rest",
+   "waitMilliseconds": 90000
+  },
+  {
+   "role": "health",
+   "code": 75,
+   "kind": "code"
+  },
+  {
+   "role": "health",
+   "code": 1,
+   "kind": "crash"
+  },
+  {
+   "role": "health",
+   "code": 0,
+   "kind": "crash"
+  },
+  {
+   "role": "agent",
+   "code": 79,
+   "kind": "crash"
+  },
+  {
+   "role": "cache",
+   "code": 75,
+   "kind": "code"
+  },
+  {
+   "role": "graph",
+   "code": 79,
+   "kind": "rest",
+   "waitMilliseconds": 90000
+  },
+  {
+   "role": "pool",
+   "code": 79,
+   "kind": "crash"
+  }
+ ],
+ "freshMilliseconds": 120000
+}

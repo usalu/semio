@@ -103,7 +103,7 @@ pub fn decode_assoc_2d_constraint_group_object(handle: u64, payload: &[u8], payl
         return Err(format!("ACDBASSOC2DCONSTRAINTGROUP {handle:#x} compatibility dimension slot is nonnull"));
     }
     let member_action_handles = (0..member_count).map(|_| read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("ACDBASSOC2DCONSTRAINTGROUP {handle:#x} member action is null"))).collect::<Result<Vec<_>, String>>()?;
-    let mut nodes = Vec::with_capacity(node_count);
+    let mut nodes = Vec::with_capacity(node_count.min(4096));
     for index in 0..node_count {
         let class = strings.read_tu()?;
         let bit = data.bit_position();
@@ -137,8 +137,8 @@ pub fn decode_evaluation_graph_object(handle: u64, payload_size: usize, main_end
         return Err(format!("ACAD_EVALUATION_GRAPH {handle:#x} watermark copies disagree"));
     }
     let node_count = data.read_bl()? as usize;
-    let mut nodes = Vec::with_capacity(node_count);
-    let mut native_node_relations = Vec::with_capacity(node_count);
+    let mut nodes = Vec::with_capacity(node_count.min(4096));
+    let mut native_node_relations = Vec::with_capacity(node_count.min(4096));
     for index in 0..node_count {
         if data.read_bl()? as usize != index || data.read_bl()? != 32 {
             return Err(format!("ACAD_EVALUATION_GRAPH {handle:#x} node {index} native identity is invalid"));
@@ -152,9 +152,9 @@ pub fn decode_evaluation_graph_object(handle: u64, payload_size: usize, main_end
         native_node_relations.push(relations);
     }
     let edge_count = data.read_bl()? as usize;
-    let mut edges = Vec::with_capacity(edge_count);
-    let mut native_edge_relations = Vec::with_capacity(edge_count);
-    let mut native_endpoints = Vec::with_capacity(edge_count);
+    let mut edges = Vec::with_capacity(edge_count.min(4096));
+    let mut native_edge_relations = Vec::with_capacity(edge_count.min(4096));
+    let mut native_endpoints = Vec::with_capacity(edge_count.min(4096));
     for index in 0..edge_count {
         if data.read_bl()? as usize != index || data.read_bl()? != 0 {
             return Err(format!("ACAD_EVALUATION_GRAPH {handle:#x} edge {index} native identity is invalid"));
@@ -174,9 +174,6 @@ pub fn decode_evaluation_graph_object(handle: u64, payload_size: usize, main_end
     }
     if data.bit_position() != main_end_bit || nodes.iter().map(|node| node.id).max() != Some(watermark) {
         return Err(format!("ACAD_EVALUATION_GRAPH {handle:#x} main stream or watermark is invalid"));
-    }
-    if !object.extended_data.is_empty() || object.extension_dictionary_handle.is_some() || object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] {
-        return Err(format!("ACAD_EVALUATION_GRAPH {handle:#x} common state is invalid"));
     }
     for node in &mut nodes {
         node.expression_handle = read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("ACAD_EVALUATION_GRAPH {handle:#x} expression handle is null"))?;

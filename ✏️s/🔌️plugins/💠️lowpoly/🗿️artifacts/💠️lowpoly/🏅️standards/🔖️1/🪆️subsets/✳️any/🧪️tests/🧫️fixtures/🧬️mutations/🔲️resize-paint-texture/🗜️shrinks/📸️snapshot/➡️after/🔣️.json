@@ -1,0 +1,83 @@
+{
+  "objects": [
+    {
+      "id": "obj-hull",
+      "mesh": {
+        "childId": "mesh-hull-01",
+        "target": {
+          "artifactId": "obj-hull-mesh",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      },
+      "meshContent": "",
+      "name": "Hull",
+      "paintLayers": [
+        {
+          "blendMode": "normal",
+          "name": "Base",
+          "opacity": 1.0,
+          "pixels": "BweA/xcHgP8AAAAANweA/0cHgP8AAAAAZweA/3cHgP8AAAAAlweA/6cHgP8AAAAAxweA/9cHgP8AAAAA9weA/wcXgP8AAAAAJxeA/zcXgP8AAAAAVxeA/2cXgP8AAAAAhxeA/5cXgP8AAAAAtxeA/8cXgP8AAAAA5xeA//cXgP8AAAAAFyeA/ycngP8AAAAARyeA/1cngP8AAAAAdyeA/4cngP8AAAAApyeA/7cngP8AAAAA1yeA/+cngP8AAAAABzeA/xc3gP8AAAAANzeA/0c3gP8AAAAAZzeA/3c3gP8AAAAAlzeA/6c3gP8AAAAAxzeA/9c3gP8AAAAA9zeA/wdHgP8AAAAAJ0eA/zdHgP8AAAAAV0eA/2dHgP8AAAAAh0eA/5dHgP8AAAAAt0eA/8dHgP8AAAAA50eA//dHgP8AAAAAF1eA/ydXgP8AAAAAR1eA/1dXgP8AAAAAd1eA/4dXgP8AAAAAp1eA/7dXgP8AAAAA11eA/+dXgP8AAAAAB2eA/xdngP8AAAAAN2eA/0dngP8AAAAAZ2eA/3dngP8AAAAAl2eA/6dngP8AAAAAx2eA/9dngP8AAAAA92eA/wd3gP8AAAAAJ3eA/zd3gP8AAAAAV3eA/2d3gP8AAAAAh3eA/5d3gP8AAAAAt3eA/8d3gP8AAAAA53eA//d3gP8AAAAAF4eA/yeHgP8AAAAAR4eA/1eHgP8AAAAAd4eA/4eHgP8AAAAAp4eA/7eHgP8AAAAA14eA/+eHgP8AAAAAB5eA/xeXgP8AAAAAN5eA/0eXgP8AAAAAZ5eA/3eXgP8AAAAAl5eA/6eXgP8AAAAAx5eA/9eXgP8AAAAA95eA/wengP8AAAAAJ6eA/zengP8AAAAAV6eA/2engP8AAAAAh6eA/5engP8AAAAAt6eA/8engP8AAAAA56eA//engP8AAAAAF7eA/ye3gP8AAAAAR7eA/1e3gP8AAAAAd7eA/4e3gP8AAAAAp7eA/7e3gP8AAAAA17eA/+e3gP8AAAAAB8eA/xfHgP8AAAAAN8eA/0fHgP8AAAAAZ8eA/3fHgP8AAAAAl8eA/6fHgP8AAAAAx8eA/9fHgP8AAAAA98eA/wfXgP8AAAAAJ9eA/zfXgP8AAAAAV9eA/2fXgP8AAAAAh9eA/5fXgP8AAAAAt9eA/8fXgP8AAAAA59eA//fXgP8AAAAAF+eA/yfngP8AAAAAR+eA/1fngP8AAAAAd+eA/4fngP8AAAAAp+eA/7fngP8AAAAA1+eA/+fngP8AAAAAB/eA/xf3gP8AAAAAN/eA/0f3gP8AAAAAZ/eA/3f3gP8AAAAAl/eA/6f3gP8AAAAAx/eA/9f3gP8AAAAA9/eA/w==",
+          "visible": true
+        },
+        {
+          "blendMode": "normal",
+          "name": "Empty",
+          "opacity": 1.0,
+          "pixels": "",
+          "visible": true
+        }
+      ],
+      "smoothShading": false,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "meshState": null,
+      "textureSize": 16
+    },
+    {
+      "id": "obj-fin",
+      "mesh": null,
+      "meshContent": "",
+      "name": "Fin",
+      "paintLayers": [],
+      "smoothShading": true,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "meshState": null
+    }
+  ],
+  "schema": "lowpoly.document"
+}

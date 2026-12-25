@@ -8,7 +8,7 @@ import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { beginActiveInput } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { resolveDispatchTarget } from "./🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { declaredProgramCommandV1, withDeclaredCommandAddressV1 } from "../📨️program-invocation/🟦️.ts";
-import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useRef, useMemo } from "../../⚛️react-port/🟦️.ts";
 // #region 🔌️Adapters
 import {
   type ActionDispatchLifecycleV1,
@@ -93,6 +93,7 @@ import type { RetainedBrowserActorUiV1 } from "../🔒️identity-document-ports
 import { runShellInput } from "./🧭️input-funnel/🟦️.ts";
 import { liveChromeTargetV1 } from "./🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { parsePanelState } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+import { createSendLaneV1, LINE_TURNS, shellInputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
 
 export type ShellCoreAfterShellActions = ShellCoreAfterShellUriAndDocuments & ReturnType<typeof useShellActions>;
 
@@ -120,7 +121,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
    * `refused(reason)` for every gate that used to be a silent `return`. A refusal prints one plain
    * `console.warn` line and, for a user-origin input whose reason the notice table admits, one throttled
    * notice (§G). `propagateFailure` keeps rethrowing AFTER the ledger is settled (the tutorial director). */
-  const onAction = useCallback(
+  const dispatchShellInput = useCallback(
     async (requested: ShellInputActionV1, submittedOrigin?: ShellDialogOriginV1, propagateFailure = false, lifecycle?: ActionDispatchLifecycleV1, requiredOperationOwner?: ReturnType<typeof captureEffectOwner>): Promise<InputOutcomeV1> => {
       const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);
       const endUtilityInput = requested.action === SET_ACTIVE_UTILITY_ACTION_ID && !requested.commandAddress && requestedWindowId ? beginActiveInput(core.utilityRegisterCell(requestedWindowId)) : undefined;
@@ -133,7 +134,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
         if (ledger.settle(outcome) && outcome.kind === "refused") {
           const text = inputRefusalTextV1(entry.action, outcome, entry.provenance);
           if (level === "debug") console.debug(text); else console.warn(text);
-          if (!alreadyNotified && inputRefusalNotifiesV1(outcome, entry.provenance) && refusalNoticeThrottleRef.current.admit(reason, performance.now())) {
+          if (!alreadyNotified && inputRefusalNotifiesV1(outcome, entry.provenance, entry.action) && refusalNoticeThrottleRef.current.admit(reason, performance.now())) {
             showTransientNoticeRef.current(inputRefusalNoticeTextV1(reason, uiLocaleRef.current), "info");
           }
         }
@@ -220,6 +221,18 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       mobile,
       uiLocale,
     ],
+  );
+
+  /** 🚦️ Every dispatched input is registered on the input barrier before anything awaits, so a viewport holds later pointer input behind it. */
+  const inLineOrder = useMemo(createSendLaneV1, []);
+  const onAction = useCallback(
+    (...call: Parameters<typeof dispatchShellInput>): ReturnType<typeof dispatchShellInput> => {
+      const send = () => dispatchShellInput(...call);
+      const outcome = LINE_TURNS.has(call[0].action) ? (inLineOrder(send) as ReturnType<typeof dispatchShellInput>) : send();
+      shellInputBarrierV1.track(call[0].action, call[0].provenance?.origin, outcome);
+      return outcome;
+    },
+    [dispatchShellInput, inLineOrder],
   );
 
   /** 🧭️ Logs a shell-chrome command (theme change, dock drag, window resize, panel toggle, …) into the

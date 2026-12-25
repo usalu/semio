@@ -53,6 +53,7 @@ semio-s-artifact-bim-model-curtain-walls = { path = "../../../🧬️schema/💡
 semio-s-artifact-bim-model-examples = { path = "../../../📚️examples/🏡️house/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-family-tests = { path = "../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-gbxml = { path = "../../📤️export/🌿️gbxml/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-hubs = { path = "../../🔀️hubs/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-ifc = { path = "../../📤️export/🏗️ifc/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-ifc-2 = { path = "../../📥️import/🏗️ifc/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }

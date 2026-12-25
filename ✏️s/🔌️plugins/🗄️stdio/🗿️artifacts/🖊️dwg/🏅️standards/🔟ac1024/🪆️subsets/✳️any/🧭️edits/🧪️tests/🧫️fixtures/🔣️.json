@@ -1,0 +1,2309 @@
+{
+ "format": "semio.dwg.edits-fixtures/1",
+ "angles": "degrees",
+ "cases": [
+  {
+   "name": "create-rectangle",
+   "draw": [],
+   "operation": {
+    "rectangle": [
+     [
+      1,
+      2
+     ],
+     [
+      5,
+      4
+     ]
+    ]
+   },
+   "expected": [
+    {
+     "polyline": {
+      "points": [
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        5,
+        2,
+        0
+       ],
+       [
+        5,
+        4,
+        0
+       ],
+       [
+        1,
+        4,
+        0
+       ]
+      ],
+      "closed": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "create-arc-three-points",
+   "draw": [],
+   "operation": {
+    "arcThrough": [
+     [
+      5,
+      0
+     ],
+     [
+      0,
+      5
+     ],
+     [
+      -5,
+      0
+     ]
+    ]
+   },
+   "expected": [
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 5,
+      "start": 0,
+      "end": 180
+     }
+    }
+   ]
+  },
+  {
+   "name": "move",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "circle": {
+      "center": [
+       2,
+       2
+      ],
+      "radius": 1
+     }
+    }
+   ],
+   "operation": {
+    "move": {
+     "targets": [
+      0,
+      1
+     ],
+     "delta": [
+      2,
+      3
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       2,
+       3
+      ],
+      [
+       12,
+       3
+      ]
+     ]
+    },
+    {
+     "circle": {
+      "center": [
+       4,
+       5
+      ],
+      "radius": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "copy",
+   "draw": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 2
+     }
+    }
+   ],
+   "operation": {
+    "copy": {
+     "targets": [
+      0
+     ],
+     "delta": [
+      5,
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 2
+     }
+    },
+    {
+     "circle": {
+      "center": [
+       5,
+       0
+      ],
+      "radius": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "rotate",
+   "draw": [
+    {
+     "line": [
+      [
+       1,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    },
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 2,
+      "start": 0,
+      "end": 90
+     }
+    }
+   ],
+   "operation": {
+    "rotate": {
+     "targets": [
+      0,
+      1
+     ],
+     "center": [
+      0,
+      0
+     ],
+     "angle": 90
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 2,
+      "start": 90,
+      "end": 180
+     }
+    }
+   ]
+  },
+  {
+   "name": "scale",
+   "draw": [
+    {
+     "circle": {
+      "center": [
+       3,
+       1
+      ],
+      "radius": 2
+     }
+    },
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0.4142135623730951
+       ],
+       [
+        2,
+        2,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ],
+   "operation": {
+    "scale": {
+     "targets": [
+      0,
+      1
+     ],
+     "center": [
+      1,
+      1
+     ],
+     "factor": 2
+    }
+   },
+   "expected": [
+    {
+     "circle": {
+      "center": [
+       5,
+       1
+      ],
+      "radius": 4
+     }
+    },
+    {
+     "polyline": {
+      "points": [
+       [
+        -1,
+        -1,
+        0.4142135623730951
+       ],
+       [
+        3,
+        3,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "mirror",
+   "draw": [
+    {
+     "arc": {
+      "center": [
+       3,
+       0
+      ],
+      "radius": 1,
+      "start": 0,
+      "end": 90
+     }
+    },
+    {
+     "polyline": {
+      "points": [
+       [
+        1,
+        0,
+        0.4142135623730951
+       ],
+       [
+        2,
+        1,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ],
+   "operation": {
+    "mirror": {
+     "targets": [
+      0,
+      1
+     ],
+     "axis": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     "keep": false
+    }
+   },
+   "expected": [
+    {
+     "arc": {
+      "center": [
+       -3,
+       0
+      ],
+      "radius": 1,
+      "start": 90,
+      "end": 180
+     }
+    },
+    {
+     "polyline": {
+      "points": [
+       [
+        -1,
+        0,
+        -0.4142135623730951
+       ],
+       [
+        -2,
+        1,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "offset-line",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "offset": {
+     "target": 0,
+     "distance": 2,
+     "side": [
+      5,
+      7
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       2
+      ],
+      [
+       10,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "offset-circle-inwards",
+   "draw": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 5
+     }
+    }
+   ],
+   "operation": {
+    "offset": {
+     "target": 0,
+     "distance": 1,
+     "side": [
+      0,
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 5
+     }
+    },
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "offset-closed-polyline",
+   "draw": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ],
+       [
+        0,
+        10,
+        0
+       ]
+      ],
+      "closed": true
+     }
+    }
+   ],
+   "operation": {
+    "offset": {
+     "target": 0,
+     "distance": 1,
+     "side": [
+      5,
+      5
+     ]
+    }
+   },
+   "expected": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ],
+       [
+        0,
+        10,
+        0
+       ]
+      ],
+      "closed": true
+     }
+    },
+    {
+     "polyline": {
+      "points": [
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ],
+       [
+        9,
+        9,
+        0
+       ],
+       [
+        1,
+        9,
+        0
+       ]
+      ],
+      "closed": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "offset-open-polyline",
+   "draw": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ],
+   "operation": {
+    "offset": {
+     "target": 0,
+     "distance": 2,
+     "side": [
+      12,
+      -2
+     ]
+    }
+   },
+   "expected": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    },
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        -2,
+        0
+       ],
+       [
+        12,
+        -2,
+        0
+       ],
+       [
+        12,
+        10,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "trim-line-middle",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       3,
+       -1
+      ],
+      [
+       3,
+       1
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       7,
+       -1
+      ],
+      [
+       7,
+       1
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "trim": {
+     "target": 0,
+     "cutters": [
+      1,
+      2
+     ],
+     "pick": [
+      5,
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       3,
+       -1
+      ],
+      [
+       3,
+       1
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       7,
+       -1
+      ],
+      [
+       7,
+       1
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       7,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "trim-line-end",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "circle": {
+      "center": [
+       10,
+       0
+      ],
+      "radius": 4
+     }
+    }
+   ],
+   "operation": {
+    "trim": {
+     "target": 0,
+     "cutters": [
+      1
+     ],
+     "pick": [
+      9,
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ]
+    },
+    {
+     "circle": {
+      "center": [
+       10,
+       0
+      ],
+      "radius": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "trim-circle",
+   "draw": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 5
+     }
+    },
+    {
+     "line": [
+      [
+       -10,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "trim": {
+     "target": 0,
+     "cutters": [
+      1
+     ],
+     "pick": [
+      0,
+      5
+     ]
+    }
+   },
+   "expected": [
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 5,
+      "start": 180,
+      "end": 360
+     }
+    },
+    {
+     "line": [
+      [
+       -10,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "trim-closed-polyline",
+   "draw": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ],
+       [
+        0,
+        10,
+        0
+       ]
+      ],
+      "closed": true
+     }
+    },
+    {
+     "line": [
+      [
+       5,
+       -5
+      ],
+      [
+       5,
+       15
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "trim": {
+     "target": 0,
+     "cutters": [
+      1
+     ],
+     "pick": [
+      0,
+      5
+     ]
+    }
+   },
+   "expected": [
+    {
+     "polyline": {
+      "points": [
+       [
+        5,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ],
+       [
+        5,
+        10,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    },
+    {
+     "line": [
+      [
+       5,
+       -5
+      ],
+      [
+       5,
+       15
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "extend-line",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       10,
+       -5
+      ],
+      [
+       10,
+       5
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "extend": {
+     "target": 0,
+     "boundaries": [
+      1
+     ],
+     "pick": [
+      4,
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       10,
+       -5
+      ],
+      [
+       10,
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "extend-arc",
+   "draw": [
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 5,
+      "start": 0,
+      "end": 45
+     }
+    },
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "extend": {
+     "target": 0,
+     "boundaries": [
+      1
+     ],
+     "pick": [
+      3.6,
+      3.5
+     ]
+    }
+   },
+   "expected": [
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 5,
+      "start": 0,
+      "end": 90
+     }
+    },
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fillet-lines",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "fillet": {
+     "first": 0,
+     "firstPick": [
+      8,
+      0
+     ],
+     "second": 1,
+     "secondPick": [
+      0,
+      8
+     ],
+     "radius": 2
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    },
+    {
+     "arc": {
+      "center": [
+       2,
+       2
+      ],
+      "radius": 2,
+      "start": 180,
+      "end": 270
+     }
+    }
+   ]
+  },
+  {
+   "name": "fillet-zero-radius",
+   "draw": [
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "fillet": {
+     "first": 0,
+     "firstPick": [
+      8,
+      0
+     ],
+     "second": 1,
+     "secondPick": [
+      0,
+      8
+     ],
+     "radius": 0
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fillet-polyline-corner",
+   "draw": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ],
+   "operation": {
+    "fillet": {
+     "first": 0,
+     "firstPick": [
+      5,
+      0
+     ],
+     "second": 0,
+     "secondPick": [
+      10,
+      5
+     ],
+     "radius": 2
+    }
+   },
+   "expected": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        8,
+        0,
+        0.4142135623730951
+       ],
+       [
+        10,
+        2,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "chamfer-lines",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "chamfer": {
+     "first": 0,
+     "firstPick": [
+      8,
+      0
+     ],
+     "second": 1,
+     "secondPick": [
+      0,
+      8
+     ],
+     "distances": [
+      1,
+      2
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       1,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "break-line",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "break": {
+     "target": 0,
+     "first": [
+      3,
+      0
+     ],
+     "second": [
+      6,
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       6,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join-lines",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "join": {
+     "targets": [
+      0,
+      1
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join-into-polyline",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       10,
+       10
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "join": {
+     "targets": [
+      0,
+      1
+     ]
+    }
+   },
+   "expected": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        10,
+        10,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "join-arcs",
+   "draw": [
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 3,
+      "start": 0,
+      "end": 90
+     }
+    },
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 3,
+      "start": 90,
+      "end": 200
+     }
+    }
+   ],
+   "operation": {
+    "join": {
+     "targets": [
+      0,
+      1
+     ]
+    }
+   },
+   "expected": [
+    {
+     "arc": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 3,
+      "start": 0,
+      "end": 200
+     }
+    }
+   ]
+  },
+  {
+   "name": "explode-polyline",
+   "draw": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        4,
+        0,
+        1
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ],
+   "operation": {
+    "explode": {
+     "targets": [
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "arc": {
+      "center": [
+       4,
+       2
+      ],
+      "radius": 2,
+      "start": 270,
+      "end": 90
+     }
+    }
+   ]
+  },
+  {
+   "name": "reverse",
+   "draw": [
+    {
+     "polyline": {
+      "points": [
+       [
+        0,
+        0,
+        0.4142135623730951
+       ],
+       [
+        2,
+        2,
+        0
+       ],
+       [
+        5,
+        2,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ],
+   "operation": {
+    "reverse": {
+     "targets": [
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "polyline": {
+      "points": [
+       [
+        5,
+        2,
+        0
+       ],
+       [
+        2,
+        2,
+        -0.4142135623730951
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "closed": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "array-rectangular",
+   "draw": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 1
+     }
+    }
+   ],
+   "operation": {
+    "arrayRectangular": {
+     "targets": [
+      0
+     ],
+     "rows": 2,
+     "columns": 2,
+     "spacing": [
+      5,
+      3
+     ]
+    }
+   },
+   "expected": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 1
+     }
+    },
+    {
+     "circle": {
+      "center": [
+       3,
+       0
+      ],
+      "radius": 1
+     }
+    },
+    {
+     "circle": {
+      "center": [
+       0,
+       5
+      ],
+      "radius": 1
+     }
+    },
+    {
+     "circle": {
+      "center": [
+       3,
+       5
+      ],
+      "radius": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "array-polar",
+   "draw": [
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "arrayPolar": {
+     "targets": [
+      0
+     ],
+     "center": [
+      0,
+      0
+     ],
+     "count": 4,
+     "angle": 360
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       -2,
+       0
+      ],
+      [
+       -3,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       -2
+      ],
+      [
+       0,
+       -3
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "align",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       2,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "align": {
+     "targets": [
+      0
+     ],
+     "source": [
+      [
+       0,
+       0
+      ],
+      [
+       2,
+       0
+      ]
+     ],
+     "target": [
+      [
+       5,
+       5
+      ],
+      [
+       5,
+       9
+      ]
+     ],
+     "scale": true
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       5,
+       5
+      ],
+      [
+       5,
+       9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grip-line-end",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       2,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "grip": {
+     "target": 0,
+     "vertex": 1,
+     "to": [
+      4,
+      4
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "erase",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 1
+     }
+    },
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "erase": {
+     "targets": [
+      1
+     ]
+    }
+   },
+   "expected": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "draw-order-front",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 1
+     }
+    },
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "front": {
+     "targets": [
+      0
+     ]
+    }
+   },
+   "expected": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 1
+     }
+    },
+    {
+     "line": [
+      [
+       2,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "faults": [
+  {
+   "name": "offset-collapses",
+   "draw": [
+    {
+     "circle": {
+      "center": [
+       0,
+       0
+      ],
+      "radius": 1
+     }
+    }
+   ],
+   "operation": {
+    "offset": {
+     "target": 0,
+     "distance": 2,
+     "side": [
+      0,
+      0
+     ]
+    }
+   },
+   "fault": "degenerate"
+  },
+  {
+   "name": "trim-without-cut",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       5,
+       5
+      ],
+      [
+       6,
+       6
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "trim": {
+     "target": 0,
+     "cutters": [
+      1
+     ],
+     "pick": [
+      0,
+      0
+     ]
+    }
+   },
+   "fault": "no-intersection"
+  },
+  {
+   "name": "fillet-too-large",
+   "draw": [
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    }
+   ],
+   "operation": {
+    "fillet": {
+     "first": 0,
+     "firstPick": [
+      8,
+      0
+     ],
+     "second": 1,
+     "secondPick": [
+      0,
+      8
+     ],
+     "radius": 50
+    }
+   },
+   "fault": "out-of-range"
+  },
+  {
+   "name": "move-nothing",
+   "draw": [],
+   "operation": {
+    "move": {
+     "targets": [],
+     "delta": [
+      1,
+      1
+     ]
+    }
+   },
+   "fault": "empty-selection"
+  }
+ ]
+}

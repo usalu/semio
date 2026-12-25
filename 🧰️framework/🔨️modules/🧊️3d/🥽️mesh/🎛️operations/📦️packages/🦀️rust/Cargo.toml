@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-3d-mesh-operations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Pure mesh editing operations over selections"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "framework"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-3d-mesh-contract = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-document = { path = "../../../📄️document/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-operations-kernel = { path = "../../🫀️kernel/📦️packages/🦀️rust" }
+semio-framework-value.workspace = true

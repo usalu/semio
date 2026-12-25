@@ -96,6 +96,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let draft_references = self.time_travel.draft_references();
         let interaction_hover_owners = self.interaction.interaction_hover_owners.clone();
         let interaction = InteractionView::new(&interaction_state, &interaction_hover, interaction_peers.as_ref(), &draft_references).with_hover_owners(&interaction_hover_owners);
+        let operation_progress = self.tools.operation_progress_snapshot();
         let render_operation = self.tools.live_render_operation(&self.mounted_policy, &self.stores);
         let parent_document_id = self.stores.store.envelope().id.clone();
         let RenderCtx { stores, history: command_history, child_composition, tool_runs, time_travel, tool_machines, .. } = self;
@@ -111,7 +112,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         .await
         .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref()))
         .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
-        .with_instance(self.tools.instance_operation_owner.clone());
+        .with_instance(self.tools.instance_operation_owner.clone())
+        .with_operations(&operation_progress);
         let mut engagements = HashMap::new();
         for window in view_state.window_instances.iter().take(UI_RESIDENT_SLOTS) {
             let Some(window_view_state) = view_state.scope_window_instance(&window.id) else { continue };
@@ -168,8 +170,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                 Ok(snapshot) => snapshot,
                 Err(_) => continue,
             };
+            let window_transient = match stores.window_transient_store.capture(Some(&window_view_state)) {
+                Ok(snapshot) => snapshot,
+                Err(_) => continue,
+            };
             let cfg = ConfigView { snapshot: tool_machines.config_overlay_or(config).as_ref(), window: window_config.as_ref().map(|authority| stores.window_config_store.preview_or(&authority.snapshot)) };
-            let mut projected = A::window_measures_with_request_context(&doc, &cfg, &window_view_state, &interaction).await;
+            let transient_root = stores.transient_store.current_root();
+            let transient = TransientView { snapshot: transient_root.as_ref(), window: window_transient.as_ref().map(|authority| &authority.snapshot) };
+            let mut projected = A::window_measures_with_request_context(&doc, &cfg, &window_view_state, &transient, &interaction).await;
             if let Some(window_measures) = projected.remove(&window.id).or_else(|| projected.remove(&window.window_kind_id)) {
                 measures.insert(window.id.clone(), window_measures);
             }

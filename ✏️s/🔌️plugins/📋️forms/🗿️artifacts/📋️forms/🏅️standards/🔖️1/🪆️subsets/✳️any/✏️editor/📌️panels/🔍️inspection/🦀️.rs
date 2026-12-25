@@ -5,6 +5,8 @@ pub use semio_s_artifact_forms_forms_tests::editor::forms::panels::inspection::s
 pub use semio_s_artifact_forms_forms_tests_2::editor::forms::panels::inspection::controls;
 #[path = "🫥️visibility/🦀️.rs"]
 mod visibility;
+#[path = "../../../🎨️theme/🦀️.rs"]
+mod theme;
 
 /// 🎛️ Editable question fields in their presentation order.
 pub fn question_fields(kind: &str) -> Vec<&'static str> {
@@ -25,8 +27,11 @@ pub fn question_fields(kind: &str) -> Vec<&'static str> {
         "note" => &["text"],
         "image" => &["src", "alt"],
         "file" => &["accept"],
+        "calculated" => &["expression", "unit"],
         _ => &["exampleId", "params"],
     });
+    if kind == "calculated" { fields.retain(|field| *field != "required"); }
+    if crate::schema::definition::is_scorable(kind) { fields.extend(["score.points", "score.correct"]); }
     fields.push("condition");
     fields
 }
@@ -72,6 +77,43 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
+/// 🔗️ The names of `target` that will not work, when there are any.
+fn reference_section(
+    panel: PanelTreeBuilder,
+    windows: &semio_plugin::TreeWindows<'_>,
+    steps: &[crate::FormStep],
+    target: crate::schema::definition::references::ReferenceTarget<'_>,
+    labels: &crate::editor::forms::terminology::FormsLabels,
+) -> semio_plugin::UiAssemblyResult<PanelTreeBuilder> {
+    const ID: &str = "forms-play-inspector.references";
+    let issues = crate::schema::definition::references::reference_issues(steps, target);
+    if issues.is_empty() { return Ok(panel); }
+    let rows: Vec<(usize, &crate::schema::definition::references::ReferenceIssue)> = issues.iter().enumerate().collect();
+    panel.window_section(windows, ID, Some(ui_label(labels.reference_issues.as_str())?), true, &rows, |(position, issue)| {
+        let source = match issue.source.as_str() { "formula" => labels.reference_formula.as_str(), "text" => labels.reference_text.as_str(), _ => labels.reference_condition.as_str() };
+        let message = match issue.code.as_str() { "missing" => labels.reference_missing.as_str(), "later" => labels.reference_later.as_str(), _ => labels.reference_hidden.as_str() };
+        tree_item_desc(format!("{ID}.{position}"), format!("{source}: {{{{{}}}}}", issue.name.chars().take(60).collect::<String>()).as_str(), Some(message.to_string()))
+    })
+}
+
+/// 🪈️ The names that insert an earlier answer into the texts of `target`.
+fn piping_section(
+    panel: PanelTreeBuilder,
+    windows: &semio_plugin::TreeWindows<'_>,
+    steps: &[crate::FormStep],
+    target: crate::editor::forms::questions::visibility::ConditionTarget<'_>,
+    labels: &crate::editor::forms::terminology::FormsLabels,
+) -> semio_plugin::UiAssemblyResult<PanelTreeBuilder> {
+    const ID: &str = "forms-play-inspector.piping";
+    let mut entries: Vec<Option<&crate::FormQuestion>> = crate::editor::forms::questions::visibility::earlier_questions(steps, target).into_iter().map(Some).collect();
+    if entries.is_empty() { return Ok(panel); }
+    entries.insert(0, None);
+    panel.window_section(windows, ID, Some(ui_label(labels.insert_answers.as_str())?), false, &entries, |entry| match entry {
+        Some(question) => tree_item_desc(format!("{ID}.{}", question.id), question.label.chars().take(80).collect::<String>().as_str(), Some(format!("{{{{{}}}}}", question.id))),
+        None => tree_item_desc(format!("{ID}.hint"), labels.insert_answers_hint.as_str(), None),
+    })
+}
+
 /// 🛠️ Every editable row emits an existing typed command; selection stays ephemeral and framework-owned.
 pub fn render(
     spec: &FormsSnapshot,
@@ -81,7 +123,7 @@ pub fn render(
     windows: &semio_plugin::TreeWindows<'_>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     use controls::*;
-    use crate::editor::forms::support::{ui_value_map, ui_value_text};
+    use crate::editor::forms::support::{ui_admit, ui_text_value, ui_value_map, ui_value_text};
     let labels = crate::editor::forms::terminology::forms_play_labels(view);
     const ROOT: &str = "forms-play-inspector";
     let steps = forms_steps(spec);
@@ -119,16 +161,48 @@ pub fn render(
         let setting_rows = ui_node_list([
             form_row("submitLabel", labels.submit_label.as_str(), Text, settings.submit_label.as_deref().unwrap_or("")),
             flag_row("showProgress", labels.show_progress.as_str(), settings.show_progress != Some(false)),
+            flag_row("showAnswers", labels.show_answers.as_str(), settings.show_answers == Some(true)),
             flag_row("review", labels.review_step.as_str(), settings.review == Some(true)),
             flag_row("closed", labels.closed_form.as_str(), settings.closed == Some(true)),
             form_row("responseLimit", labels.response_limit.as_str(), Number, &settings.response_limit.map(|limit| limit.to_string()).unwrap_or_default()),
+            form_row("results", labels.result_ranges.as_str(), LongText, &definition.results.as_deref().map(crate::schema::definition::result_ranges_text).unwrap_or_default()),
         ])?;
+        let look = definition.theme.clone().unwrap_or_default();
+        let choose = |field: &str, label: &str, value: &Option<String>, options: &[(&str, &str)]| -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+            let mut select = ui_admit(semio_ui_contract::select(ui_text_value(value.as_deref().unwrap_or(""))?).try_item(ui_text_value("")?, ui_label(labels.theme_default.as_str())?))?;
+            for (option, text) in options { select = ui_admit(select.try_item(ui_text_value(option)?, ui_label(text)?))?; }
+            row(&format!("{ROOT}.form.{field}"), label, select, "patchForm", arguments(vec![("field", ui_value_text(field)?)])?)
+        };
+        let picture = |field: &str, label: &str, held: &Option<crate::schema::definition::FormsPicture>| -> semio_plugin::UiAssemblyResult<Vec<semio_plugin::BuiltNode>> {
+            let mut input = semio_ui_contract::input(semio_ui_contract::InputKind::File).value(ui_text_value("")?).max_bytes(crate::schema::definition::FORMS_PICTURE_MAXIMUM_BYTES as u32 / 4 * 3 - 64);
+            input = input.accept(ui_text_value("image/png,image/jpeg,image/webp,image/gif")?);
+            let mut rows = vec![row(&format!("{ROOT}.form.{field}"), label, input, "patchForm", arguments(vec![("field", ui_value_text(field)?)])?)?];
+            if let Some(held) = held {
+                rows.push(form_row(&format!("{field}.alt"), labels.theme_picture_alt.as_str(), Text, &held.alt)?);
+                rows.push(button(&format!("{ROOT}.form.{field}.remove"), labels.remove.as_str(), "patchForm", arguments(vec![("field", ui_value_text(field)?), ("payload", ui_value_text("")?)])?)?);
+            }
+            Ok(rows)
+        };
+        let mut theme_rows = vec![
+            form_row("theme.accent", labels.theme_accent.as_str(), semio_ui_contract::InputKind::Color, look.accent.as_deref().unwrap_or("")),
+        ];
+        if let Some(accent) = &look.accent {
+            let [light, dark] = theme::BACKGROUNDS;
+            let changed = match look.scheme.as_deref() { Some("light") => theme::adjusted(accent, light), Some("dark") => theme::adjusted(accent, dark), _ => theme::adjusted(accent, light) || theme::adjusted(accent, dark) };
+            if changed { theme_rows.push(tree_item_desc(format!("{ROOT}.form.theme.contrast"), labels.theme_accent_adjusted.as_str(), None)); }
+        }
+        theme_rows.push(choose("theme.scheme", labels.theme_scheme.as_str(), &look.scheme, &[("light", labels.theme_scheme_light.as_str()), ("dark", labels.theme_scheme_dark.as_str()), ("auto", labels.theme_scheme_auto.as_str())]));
+        theme_rows.push(choose("theme.font", labels.theme_font.as_str(), &look.font, &[("sans", "Anta"), ("serif", "Kelly Slab"), ("mono", "Share Tech Mono")]));
+        theme_rows.push(choose("theme.corners", labels.theme_corners.as_str(), &look.corners, &[("square", labels.theme_corners_square.as_str()), ("rounded", labels.theme_corners_rounded.as_str()), ("round", labels.theme_corners_round.as_str())]));
+        theme_rows.extend(picture("theme.logo", labels.theme_logo.as_str(), &look.logo)?.into_iter().map(Ok));
+        theme_rows.extend(picture("theme.cover", labels.theme_cover.as_str(), &look.cover)?.into_iter().map(Ok));
+        theme_rows.push(Ok(tree_item_desc(format!("{ROOT}.form.theme.limit"), labels.theme_picture_limit.as_str(), None)?));
+        panel = panel.section(format!("{ROOT}.theme"), Some(ui_label(labels.theme_section.as_str())?), false, ui_node_list(theme_rows)?)?;
         panel = panel
             .section(format!("{ROOT}.welcome"), Some(ui_label(labels.welcome_screen.as_str())?), true, welcome_rows)?
             .section(format!("{ROOT}.thanks"), Some(ui_label(labels.thanks_screen.as_str())?), false, thanks_rows)?
             .section(format!("{ROOT}.settings"), Some(ui_label(labels.form_settings.as_str())?), false, setting_rows)?;
-    } else if model.scope == "step" {
-        let step = steps.iter().find(|step| step.id == model.ids[0]).unwrap();
+    } else if let Some(step) = steps.iter().find(|step| model.scope == "step" && model.ids.first() == Some(&step.id)) {
         let args = |field: &str| arguments(vec![("field", ui_value_text(field)?), ("stepId", ui_value_text(&step.id)?)]);
         let rows = ui_node_list([
             text_row(&format!("{ROOT}.step.title"), labels.title.as_str(), &step.title, "patchStep", args("title")?),
@@ -137,12 +211,15 @@ pub fn render(
         ])?;
         panel = panel.section(format!("{ROOT}.step"), Some(ui_label(&step.title)?), true, rows)?;
         panel = visibility::section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Step(&step.id), view)?;
-    } else if model.scope == "question" {
-        let question = steps.iter().flat_map(|step| &step.blocks).find(|question| question.id == model.ids[0]).unwrap();
+        panel = reference_section(panel, windows, &steps, crate::schema::definition::references::ReferenceTarget::Step(&step.id), labels)?;
+        panel = piping_section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Step(&step.id), labels)?;
+    } else if let Some(question) = steps.iter().flat_map(|step| &step.blocks).find(|question| model.scope == "question" && model.ids.first() == Some(&question.id)) {
         let fields: Vec<&str> = model.fields.iter().map(String::as_str).filter(|field| !["options", "fields", "condition", "params"].contains(field)).filter(|field| model.ids.len() == 1 || !["optionLines", "rowLines"].contains(field)).collect();
         panel = panel.window_section(windows, &format!("{ROOT}.question"), Some(ui_label(&question.label)?), true, &fields, |field| scalar_row(question, &model.ids, field, view, config))?;
         if model.ids.len() == 1 {
             panel = visibility::section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Question(&question.id), view)?;
+            panel = reference_section(panel, windows, &steps, crate::schema::definition::references::ReferenceTarget::Question(&question.id), labels)?;
+            panel = piping_section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Question(&question.id), labels)?;
             if let Some(options) = &question.options {
                 if options.is_empty() { panel = panel.section(format!("{ROOT}.options.empty"), None, true, ui_node_list([tree_item_desc(format!("{ROOT}.options.hint"), labels.empty_options.as_str(), None)])?)?; }
                 panel = panel.window_section(windows, &format!("{ROOT}.options"), Some(ui_label(labels.options.as_str())?), true, options, |option| option_row(question, option, labels))?;
@@ -150,7 +227,7 @@ pub fn render(
             }
             if let Some(fields) = &question.fields {
                 panel = panel.window_section(windows, &format!("{ROOT}.vector"), Some(ui_label(labels.kind_vector.as_str())?), true, fields, |field| vector_row(question, field, labels))?;
-                let key = (1..).map(|index| format!("v{index}")).find(|key| !fields.iter().any(|field| &field.key == key)).unwrap();
+                let key = format!("v{}", (1..=fields.len()).find(|index| !fields.iter().any(|field| field.key == format!("v{index}"))).unwrap_or(fields.len() + 1));
                 panel = panel.section(format!("{ROOT}.vector.actions"), None, true, ui_node_list([button(&format!("{ROOT}.vector.add"), labels.add_vector_field.as_str(), "addVectorField", arguments(vec![("fieldKey", ui_value_text(key)?), ("questionId", ui_value_text(&question.id)?)])?)])?)?;
             }
             if crate::schema::is_extension_question_kind(&question.kind) {

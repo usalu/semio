@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
+import stallPolicy from "../../../../../../🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🔣️.json" with { type: "json" };
+import { COMMAND_STALL_CONTRACT_V1, commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
 
 const clock = () => {
   const timers: Array<() => void> = [];
@@ -64,4 +65,29 @@ test("a guest that answers more work without visible progress is stopped at the 
   expect(message).toContain("plugin.command-no-progress");
   expect(message).toContain("without any visible progress and was stopped at: continuation 7/64");
   expect(message).toContain("ohne sichtbaren Fortschritt");
+});
+
+test("a ten minute sleep between two turns is not a stall", () => {
+  let at = 0;
+  const noProgress = createNoProgressWatchV1(() => at);
+  for (at = 1_000; at <= 60_000; at += 1_000) expect(noProgress.observe(false)).toBeUndefined();
+  at += 600_000;
+  expect(noProgress.observe(false)).toBeUndefined();
+});
+
+test("a guest that really hangs while the machine is awake is stopped at the bound, a sleep in between or not", () => {
+  expect(COMMAND_STALL_CONTRACT_V1.noProgressCreditMs * 1_000).toBe(stallPolicy.ceilings.creditUs);
+  for (const slept of [0, 600_000]) {
+    let at = 0;
+    let turns = 0;
+    let quiet: number | undefined;
+    const noProgress = createNoProgressWatchV1(() => at);
+    while (quiet === undefined && turns < 1_000) {
+      turns += 1;
+      at += turns === 100 && slept > 0 ? slept : 1_000;
+      quiet = noProgress.observe(false);
+    }
+    expect(quiet).toBeGreaterThanOrEqual(COMMAND_STALL_CONTRACT_V1.noProgressBoundMs);
+    expect(turns).toBe(slept > 0 ? 296 : 300);
+  }
 });

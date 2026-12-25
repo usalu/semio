@@ -254,12 +254,11 @@ fn keep_row(facts: &Facts<'_>) -> Row {
     run_row("keep", facts.text("Keep result", "Ergebnis übernehmen"), "keep-preview")
 }
 
-fn action_rows(facts: &Facts<'_>) -> Vec<Row> {
-    vec![
-        run_row("collapse", facts.text("Collapse selected", "Auswahl kollabieren"), "collapse-selected"),
-        keep_row(facts),
-        run_row("release", facts.text("Release pins and restrictions", "Anheftungen und Einschränkungen lösen"), "release-cells"),
-    ]
+fn action_rows(facts: &Facts<'_>, cells: &[BitmapPixel]) -> Vec<Row> {
+    let solved = facts.search.as_ref().is_some_and(|search| search.decided > 0) || facts.shown.as_ref().is_some_and(|shown| cells.iter().any(|cell| shown.get(facts.index(*cell)).copied().flatten().is_some()));
+    let collapse = run_row("collapse", facts.text("Collapse selected", "Auswahl kollabieren"), "collapse-selected");
+    let release = run_row("release", facts.text("Release pins and restrictions", "Anheftungen und Einschränkungen lösen"), "release-cells");
+    [Some(collapse), (solved && !facts.contradiction).then(|| keep_row(facts)), Some(release)].into_iter().flatten().collect()
 }
 
 /// ☑️ Every palette colour as a candidate of the selected pixels, with the pin and the restriction toggle acting on all of them.
@@ -269,12 +268,17 @@ fn candidate_rows(facts: &Facts<'_>, cells: &[BitmapPixel]) -> Vec<Row> {
     let shared = cells.first().map(&held).filter(|first| !first.is_empty() && cells.iter().all(|cell| held(cell) == *first));
     let restriction: BTreeSet<u32> = shared.map_or_else(|| all.clone(), |colors| colors.into_iter().collect());
     let mut possible: BTreeMap<u32, (usize, f64, u32)> = BTreeMap::new();
-    for cell in cells.iter().take(MERGED_MAXIMUM) {
-        for share in facts.shares(*cell) {
-            let row = possible.entry(share.color).or_default();
-            row.0 += 1;
-            row.1 += share.share;
-            row.2 = row.2.max(share.patterns);
+    for (at, cell) in cells.iter().take(MERGED_MAXIMUM).enumerate() {
+        match facts.search.as_ref().and_then(|search| search.cells.get(at)?.colors.as_ref()) {
+            Some(left) => left.iter().for_each(|color| possible.entry(*color).or_default().0 += 1),
+            None => {
+                for share in facts.shares(*cell) {
+                    let row = possible.entry(share.color).or_default();
+                    row.0 += 1;
+                    row.1 += share.share;
+                    row.2 = row.2.max(share.patterns);
+                }
+            }
         }
     }
     all.iter()
@@ -284,6 +288,7 @@ fn candidate_rows(facts: &Facts<'_>, cells: &[BitmapPixel]) -> Vec<Row> {
                 _ if excluding > 0 && cells.len() == 1 => facts.text("Excluded by restriction", "Durch Einschränkung ausgeschlossen").to_owned(),
                 _ if excluding > 0 => format!("{} {excluding}/{}", facts.text("Excluded in", "Ausgeschlossen in"), cells.len()),
                 None => facts.text("Not possible here", "Hier nicht möglich").to_owned(),
+                Some(_) if cells.len() == 1 && facts.search.is_some() => facts.text("Still possible", "Noch möglich").to_owned(),
                 Some((_, share, patterns)) if cells.len() == 1 => format!("{:.0} % · {patterns} {}", share * 100.0, facts.text("patterns", "Muster")),
                 Some((count, ..)) => format!("{} {count}/{}", facts.text("Candidate in", "Kandidat in"), cells.len()),
             };
@@ -332,6 +337,8 @@ fn neighbour_rows(facts: &Facts<'_>, cell: BitmapPixel) -> Vec<Row> {
         .collect()
 }
 
+/// 🧩️ The selected pixels. While a run is shown its own rows replace the ones computed from the document, so the panel
+/// never tells two states of one pixel.
 fn pixel_sections(facts: &Facts<'_>, cells: &[BitmapPixel]) -> Vec<Section> {
     let mut identity = Vec::new();
     let heading = match cells {
@@ -356,11 +363,11 @@ fn pixel_sections(facts: &Facts<'_>, cells: &[BitmapPixel]) -> Vec<Section> {
             format!("{} {}", cells.len(), facts.text("pixels", "Pixel"))
         }
     };
-    let mut sections = vec![("identity", heading, identity), ("actions", facts.text("Actions", "Aktionen").to_owned(), action_rows(facts)), ("candidates", candidates_heading(facts).to_owned(), candidate_rows(facts, cells))];
     if let Some(search) = &facts.search {
-        sections.insert(0, ("search", facts.text("Running solve", "Laufende Lösung").to_owned(), search_rows(facts, search)));
+        identity = search_rows(facts, search);
     }
-    if let [cell] = cells {
+    let mut sections = vec![("identity", heading, identity), ("actions", facts.text("Actions", "Aktionen").to_owned(), action_rows(facts, cells)), ("candidates", candidates_heading(facts).to_owned(), candidate_rows(facts, cells))];
+    if let ([cell], None) = (cells, &facts.search) {
         sections.push(("neighbours", facts.text("Neighbours", "Nachbarn").to_owned(), neighbour_rows(facts, *cell)));
     }
     sections
@@ -398,7 +405,12 @@ fn problem_sections(facts: &Facts<'_>) -> Vec<Section> {
     let document = facts.document;
     let yes = |flag: bool| if flag { facts.text("yes", "ja") } else { facts.text("no", "nein") };
     let cells = (document.output.width as usize) * (document.output.height as usize);
-    let decided = facts.shown.as_ref().map_or(0, |shown| shown.iter().flatten().count());
+    let previewed = facts.shown.as_ref().map_or(0, |shown| shown.iter().flatten().count());
+    let decided = match &facts.search {
+        Some(search) => search.decided,
+        None if document.pinned.len() == cells => cells,
+        None => previewed,
+    };
     let status = if facts.contradiction || facts.found.as_ref().is_some_and(|found| found.contradiction.is_some()) {
         facts.text("Contradiction", "Widerspruch")
     } else if decided == cells {
@@ -416,6 +428,9 @@ fn problem_sections(facts: &Facts<'_>) -> Vec<Section> {
         Row::new("pins", facts.text("Pinned pixels", "Angeheftete Pixel"), document.pinned.len().to_string()),
         Row::new("restrictions", facts.text("Restriction entries", "Einschränkungseinträge"), document.restricted.len().to_string()),
     ];
+    if facts.contradiction || facts.found.as_ref().is_some_and(|found| found.contradiction.is_some()) {
+        problem.push(Row::new("contradiction", facts.text("Cause", "Ursache"), facts.text("No colouring fits: release or change pins and restrictions", "Keine Färbung passt: Anheftungen und Einschränkungen lösen oder ändern")));
+    }
     if let Some(search) = &facts.search {
         problem.push(Row::new("search.progress", facts.text("Running solve", "Laufende Lösung"), format!("{} {}/{}", facts.text("decided", "entschieden"), search.decided, search.total)));
     }
@@ -434,7 +449,7 @@ fn problem_sections(facts: &Facts<'_>) -> Vec<Section> {
     }
     let legend = LEGEND.iter().map(|row| Row::new(format!("legend.{}", row.key), facts.text(row.shape[0], row.shape[1]), facts.text(row.meaning[0], row.meaning[1]))).collect();
     let mut sections = vec![("problem", facts.text("Problem", "Aufgabe").to_owned(), problem), ("patterns", facts.text("Extracted patterns", "Extrahierte Muster").to_owned(), patterns), (LEGEND_SECTION, facts.text("Reading the grid", "Das Raster lesen").to_owned(), legend)];
-    if facts.search.as_ref().map_or(decided, |search| search.decided) > 0 && !facts.contradiction {
+    if facts.search.as_ref().map_or(previewed, |search| search.decided) > 0 && !facts.contradiction {
         sections.insert(0, ("actions", facts.text("Actions", "Aktionen").to_owned(), vec![keep_row(facts)]));
     }
     sections
@@ -443,8 +458,8 @@ fn problem_sections(facts: &Facts<'_>) -> Vec<Section> {
 
 //#region 🔖️Render
 /// 🪟️ Every section is windowed; the tree shares the `cell` domain, so its rows select the same things as the canvases.
-pub fn render(document: &BitmapSnapshot, transient: &BitmapTransient, revision: Option<[u8; 32]>, run: Option<semio_framework_tool_run::ToolRunId>, selection: Option<&DomainSelection>, view: &ViewModel) -> UiAssemblyResult<BuiltNode> {
-    let shown = propagation::shown_assignment(document, transient, revision);
+pub fn render(document: &BitmapSnapshot, transient: &BitmapTransient, revision: Option<[u8; 32]>, kept: Option<Vec<Option<u32>>>, run: Option<semio_framework_tool_run::ToolRunId>, selection: Option<&DomainSelection>, view: &ViewModel) -> UiAssemblyResult<BuiltNode> {
+    let shown = kept.or_else(|| propagation::shown_assignment(document, transient, revision));
     let found = propagation::candidates(document, shown.as_deref(), revision);
     let pixels = interaction::selected_pixels(document, selection);
     let indices: Vec<u32> = pixels.iter().take(MERGED_MAXIMUM).map(|cell| cell.y * document.output.width + cell.x).collect();

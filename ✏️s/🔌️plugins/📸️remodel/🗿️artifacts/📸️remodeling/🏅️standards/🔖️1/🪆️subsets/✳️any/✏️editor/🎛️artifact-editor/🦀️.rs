@@ -2,22 +2,93 @@
 
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
+use super::file_work::{self, MeshFileWork, RemodelingMeshFileJobFactory};
+use semio_s_artifact_remodel_remodeling_mesh_edit::editor::remodeling::mesh_edit_session;
+use semio_s_artifact_remodel_remodeling_mesh_export::editor::remodeling::mesh_export;
 
 //#region 🔖️RemodelingPlayApp
+/// 🚪️ Largest staged import of the picking verbs: `MEDIA_IMPORT_STAGED_MAXIMUM_BYTES` of the shell, so that every file the shell
+/// admits arrives, whatever the framework default is.
+pub(super) const REMODELING_IMPORT_MAXIMUM_BYTES: usize = 1792 * semio_framework::kernel::IMPORT_CHUNK_BYTES;
+
+#[cfg(test)]
+#[path="🧪️import-limit/🦀️.rs"]
+mod import_limit_tests;
+
 #[cfg(test)]
 #[path="🧪️host-event/🦀️.rs"]
 mod host_event_birth_tests;
+
+/// 🧾️ Proof owner of the retained command routes.
+struct RemodelingRetainedProofs;
+
+impl RemodelingRetainedProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<RemodelingPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.remodel.remodeling@1/*#editor",
+        artifact_schema: "remodeling.scene",
+        factory: "RemodelingRetainedCommandJobFactory",
+        factory_type: RemodelingRetainedCommandJobFactory,
+        contract: remodeling_retained_contract(),
+        tools: [
+            "importFramePayload", "importVideoFramePayload", "importVideoDone", "importVideoBytesPayload",
+            "addStream", "removeStream", "setStreamSync",
+            "editCalibration", "calibrateCameras", "addGcp", "removeGcp", "placeGcpObservation",
+            "setIngestParams", "setFeatureParams", "setMatchParams", "setSfmParams", "setDenseParams", "setMeshParams", "setMotionParams", "setGeoParams",
+            "resetPlaceholderMesh", "clearSparse", "clearDense", "clearMeshResult", "clearTracks", "clearGeoProducts", "clearResult",
+            "setCamera", "setLayerVisibility", "setFrameCursor", "setReportTable", "importFrames", "importVideo", "exportQcReport",
+            "setActiveExample", "importAbort", "playFrames", "applyPreset", "setMeshEdit", "setInspection", "faceSelection", "worldPointerDown", "worldPointerMove", "worldPointerUp",
+            "setDisplayMode", "worldPick", "previousCamera", "nextCamera", "viewCamera",
+            "alignTool", "worldToolPick", "alignScale", "alignUnit", "alignGround", "resetPlacement", "setPlacement", "proposeRegion", "clearRegion", "setRegion", "relocateTargetVolume",
+            "importModel", "importModelFile", "exportModel"
+        ]
+    }
+}
+
+/// 🧾️ Proof owner of the mesh file export.
+struct RemodelingMeshFileProofs;
+
+impl RemodelingMeshFileProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<RemodelingPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.remodel.remodeling@1/*#editor",
+        artifact_schema: "remodeling.scene",
+        factory: "RemodelingMeshFileJobFactory",
+        factory_type: RemodelingMeshFileJobFactory,
+        contract: file_work::contract(),
+        tools: ["exportMeshFile"]
+    }
+}
 
 impl ArtifactEditor for RemodelingPlayApp {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 5]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 22]> = std::sync::LazyLock::new(|| {
             [
             ("remodeling.import.open", LocalizedLabel::native("An import is still running in this window.", "In diesem Fenster läuft noch ein Import.")),
             ("remodeling.import.window-required", LocalizedLabel::native("A streamed import needs an open window.", "Ein gestreamter Import braucht ein geöffnetes Fenster.")),
             ("remodeling.stream.unknown-camera", LocalizedLabel::native("This camera is not calibrated in the document.", "Diese Kamera ist im Dokument nicht kalibriert.")),
             ("remodeling.qc-report.missing", LocalizedLabel::native("There is no quality report to export yet.", "Es gibt noch keinen Qualitätsbericht zum Exportieren.")),
+            ("remodeling.mesh-file.empty", LocalizedLabel::native("There is no mesh to export yet. Run a reconstruction first.", "Noch kein Netz zum Exportieren. Zuerst eine Rekonstruktion starten.")),
+            ("remodeling.mesh-file.too-large", LocalizedLabel::native("This file would be larger than one download (32 MiB). Lower the target triangle or point count.", "Diese Datei wäre größer als ein Download (32 MiB). Die Ziel-Dreiecks- oder Punktzahl senken.")),
+            ("remodeling.mesh-file.texture-too-large", LocalizedLabel::native("This file would be larger than one download (32 MiB). Choose a smaller texture size, such as 2048 or 1024.", "Diese Datei wäre größer als ein Download (32 MiB). Eine kleinere Texturgröße wählen, etwa 2048 oder 1024.")),
+            ("remodeling.mesh-file.no-cloud", LocalizedLabel::native("There is no point cloud to export yet. Run a reconstruction first.", "Noch keine Punktwolke zum Exportieren. Zuerst eine Rekonstruktion starten.")),
+            ("remodeling.mesh-file.texture", LocalizedLabel::native("The texture cannot be resized. Export it at its original size.", "Die Textur lässt sich nicht verkleinern. In Originalgröße exportieren.")),
+            ("remodeling.mesh-file.options", LocalizedLabel::native("This file kind does not offer the chosen option.", "Diese Dateiart bietet die gewählte Option nicht.")),
+            ("remodeling.faces.none", LocalizedLabel::native("No face is selected. Click faces or draw a rectangle first.", "Keine Fläche ausgewählt. Zuerst Flächen anklicken oder ein Rechteck aufziehen.")),
+            ("remodeling.faces.utility", LocalizedLabel::native("Choose Select faces in the Model window first.", "Zuerst im Modellfenster Flächen wählen aktivieren.")),
+            ("remodeling.align.no-mesh", LocalizedLabel::native("Points are picked on the mesh. Reconstruct or import a mesh first.", "Punkte werden auf dem Netz gewählt. Zuerst ein Netz rekonstruieren oder importieren.")),
+            ("remodeling.align.no-cloud", LocalizedLabel::native("A region needs a sparse point cloud. Run a reconstruction first.", "Ein Arbeitsbereich braucht eine dünne Punktwolke. Zuerst eine Rekonstruktion starten.")),
+            ("remodeling.align.no-region", LocalizedLabel::native("There is no region yet. Propose one first.", "Noch kein Arbeitsbereich. Zuerst einen vorschlagen lassen.")),
+            ("remodeling.align.no-ground", LocalizedLabel::native("No ground plane was found automatically. Pick three points on the ground instead.", "Keine Bodenebene gefunden. Stattdessen drei Punkte auf dem Boden wählen.")),
+            ("remodeling.align.collinear", LocalizedLabel::native("The three points lie on one line. Pick them again.", "Die drei Punkte liegen auf einer Geraden. Bitte neu wählen.")),
+            ("remodeling.align.no-points", LocalizedLabel::native("Pick the two points first.", "Zuerst die zwei Punkte wählen.")),
+            ("remodeling.align.number", LocalizedLabel::native("This is not a number.", "Das ist keine Zahl.")),
+            ("remodeling.align.value", LocalizedLabel::native("This value is not allowed here.", "Dieser Wert ist hier nicht erlaubt.")),
+            ("remodeling.faces.too-many", LocalizedLabel::native("More than 131,072 faces are selected. Select a smaller area or simplify the mesh first.", "Mehr als 131.072 Flächen sind ausgewählt. Einen kleineren Bereich wählen oder das Netz zuerst vereinfachen.")),
             ("remodeling.retained.extent", LocalizedLabel::native("The document is too large for this action.", "Das Dokument ist für diese Aktion zu groß.")),
             ]
         });
@@ -32,8 +103,8 @@ impl ArtifactEditor for RemodelingPlayApp {
     type DraftMutation = NoDraftMutation;
     type Presence = semio_plugin::NoPresence;
     type PresenceMutation = semio_plugin::NoPresenceMutation;
-    type Transient = semio_plugin::NoTransient;
-    type TransientMutation = semio_plugin::NoTransientMutation;
+    type Transient = transient::RemodelingTransient;
+    type TransientMutation = transient::RemodelingTransientMutation;
 
     type Command = RemodelingCommand;
 
@@ -91,11 +162,15 @@ impl ArtifactEditor for RemodelingPlayApp {
     }
 
     fn build_transient_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::TransientStore<Self::Transient, Self::TransientMutation>>>> {
-        Some(semio_plugin::no_transient_store_disposer())
+        Some(semio_plugin::bounded_transient_store_disposer::<Self::Transient, Self::TransientMutation>())
     }
 
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> {
-        Some(semio_plugin::no_transient_local_root_retirement_factory())
+        Some(semio_plugin::bounded_transient_root_retirement_factory::<Self::Transient>())
+    }
+
+    fn build_transient_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<Self::Transient, Self::TransientMutation>>> {
+        Some(semio_plugin::bounded_transient_preparation_factory::<Self::Transient, Self::TransientMutation>())
     }
 
     /// 🫧️ Every window kind's transient partition — where the import a window started lives between its dispatches.
@@ -121,28 +196,53 @@ impl ArtifactEditor for RemodelingPlayApp {
         registry.register::<analyze::windows::report::config::RemodelingReportWindowConfigOwner>()
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<RemodelingPlayApp>,
-        owner_file: "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.remodel.remodeling@1/*#editor",
-        artifact_schema: "remodeling.scene",
-        factory: "RemodelingRetainedCommandJobFactory",
-        factory_type: RemodelingRetainedCommandJobFactory,
-        contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
-        tools: [
-            "importFramePayload", "importVideoFramePayload", "importVideoDone", "importVideoBytesPayload",
-            "addStream", "removeStream", "setStreamSync",
-            "editCalibration", "calibrateCameras", "addGcp", "removeGcp", "placeGcpObservation",
-            "setIngestParams", "setFeatureParams", "setMatchParams", "setSfmParams", "setDenseParams", "setMeshParams", "setMotionParams", "setGeoParams",
-            "resetPlaceholderMesh", "clearSparse", "clearDense", "clearMeshResult", "clearTracks", "clearGeoProducts", "clearResult",
-            "setCamera", "setLayerVisibility", "setFrameCursor", "setReportTable", "importFrames", "importVideo", "exportQcReport",
-            "setActiveExample", "importAbort", "importModel", "importModelFile", "exportModel"
-        ]
+    /// 🧾️ The proofs of the retained command routes and of the resumable mesh file export.
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        let mut proofs = RemodelingRetainedProofs::bounded_first_step_tool_proofs();
+        proofs.extend(RemodelingMeshFileProofs::bounded_first_step_tool_proofs());
+        proofs
     }
 
+    fn tool_run_blocker(tool_id: &str, snapshot: &Self::Snapshot) -> Option<LocalizedLabel> {
+        if tool_id == model::tools::mesh_edit::TOOL_ID {
+            return (snapshot.results.mesh.source == semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MeshSource::Placeholder).then(|| LocalizedLabel::native("Reconstruct or import a mesh first", "Zuerst ein Netz rekonstruieren oder importieren"));
+        }
+        (tool_id == model::tools::reconstruction::TOOL_ID && snapshot.streams.is_empty()).then(|| LocalizedLabel::native("Import photos or a video first", "Zuerst Fotos oder ein Video importieren"))
+    }
     /// ⏯️ The reconstruction tool's run job over the run's base, and its finalize revalidation over the head
     /// (`📋️tool-run-contract.md` §3.7).
+    fn operation_progress_total(tool_id: &str) -> Option<u64> {
+        (tool_id == "exportMeshFile").then_some(100)
+    }
+
+    /// 🔄️ An advancing operation refreshes the Export tab, which shows it with its Cancel button.
+    fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope {
+        semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![export_panel::REMODELING_PLAY_BODY_EXPORT.into()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
+    }
+
+    /// 🤝️ The Frames measures show the picture selected anywhere, like the window body.
+    fn window_measures_with_request_context(doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, transient: &semio_plugin::TransientView<'_, Self::Transient>, _interaction: &semio_plugin::app::InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
+        let mut measures = Self::window_measures(doc, cfg, view_state);
+        if let Some(shown) = measures.get_mut(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES) {
+            let mut config = capture::windows::frames::config::current(cfg);
+            let cursor = transient.snapshot;
+            config.frame_cursor = capture::windows::frames::followed(&config.frame_cursor, cursor.stream_id.as_deref(), cursor.frame_index);
+            *shown = capture::windows::frames::window_measures(doc.snapshot, &config, remodeling_labels(view_state));
+        }
+        measures
+    }
+
     fn build_tool_run_job(request: ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<ToolRunJob>, Fault> {
+        if request.tool_id == model::tools::mesh_edit::TOOL_ID {
+            let provisional = u32::try_from(request.provisional.len()).map_err(|_| Fault::from("remodeling.mesh-edit.provisional-count"))?;
+            return Ok(Some(match request.purpose {
+                ToolRunJobPurpose::Run => {
+                    let plan = model::windows::model::config::from_snapshot(request.window_config.as_ref()).mesh_edit.plan(request.snapshot.region.as_ref());
+                    Box::new(mesh_edit_session::MeshEditRunJob::new(request.identity, request.snapshot, plan, provisional))
+                }
+                ToolRunJobPurpose::Revalidate => Box::new(mesh_edit_session::MeshEditRevalidateJob::new(request.identity, request.snapshot, request.checkpoint, provisional)),
+            }));
+        }
         if request.tool_id != model::tools::reconstruction::TOOL_ID {
             return Ok(None);
         }
@@ -153,9 +253,28 @@ impl ArtifactEditor for RemodelingPlayApp {
         }))
     }
 
+    /// 📏️ Photo, video-frame and video-bytes picks may stage a whole camera file; every other verb keeps the default.
+    fn import_maximum_bytes(action: &str) -> usize {
+        match action {
+            "importFramePayload" | "importVideoFramePayload" | "importVideoBytesPayload" | "importModelFile" => REMODELING_IMPORT_MAXIMUM_BYTES,
+            _ => semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES,
+        }
+    }
+
+    /// 📨️ The picking verbs carry whole files, so their command wire may be as large as one retained import; every other
+    /// verb keeps the runtime's bound.
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
+        static PROVIDER: semio_plugin::OriginalActionCommandBridge<RemodelingCommand> = semio_plugin::OriginalActionCommandBridge(<RemodelingPlayApp as ArtifactEditor>::command_from_action, |command| match command.command_id() {
+            "importFramePayload" | "importVideoFramePayload" | "importVideoBytesPayload" | "importModelFile" => REMODELING_RETAINED_RAW_BYTES,
+            _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+        });
+        Some(&PROVIDER)
+    }
+
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(RemodelingRetainedCommandJobFactory::new(&controller))?;
+        registry.register(RemodelingMeshFileJobFactory::new(&controller))?;
         registry.register(mesh_export::MeshExportFactory::<EditorApp<Self>>::new(&controller))?;
         registry.register(semio_plugin::native_snapshot_export::NativeSnapshotPackExportFactory::<EditorApp<Self>>::new(&controller))
     }
@@ -170,6 +289,12 @@ impl ArtifactEditor for RemodelingPlayApp {
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+        if original.tool_id == file_work::TOOL_ID {
+            if original.command.command_id() != file_work::TOOL_ID {
+                return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Remodeling command does not match its exact registered tool").into());
+            }
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RemodelingCommand::command_id, file_work::RAW_BYTES, REMODELING_RETAINED_WORK_ITEMS, false, |_| MeshFileWork::default());
+        }
         if !REMODELING_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
@@ -200,8 +325,16 @@ impl ArtifactEditor for RemodelingPlayApp {
     fn export_media(port: &str, doc: &ArtifactView<'_, RemodelingSnapshot>) -> Result<Media, MediaError> {
         match port {
             "mesh:out" => {
-                let mesh =
-                    semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh(&doc.snapshot.durable_artifacts, &doc.snapshot.results.mesh.mesh).ok_or_else(|| MediaError::Payload(port.to_string(), "mesh:out: bounded composed mesh content is unavailable".into()))?;
+                let mut mesh =
+                    semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_remodeling_result_mesh(&doc.snapshot).ok_or_else(|| MediaError::Payload(port.to_string(), "mesh:out: no reconstructed or imported mesh is available".into()))?;
+                let placement = &doc.snapshot.placement;
+                let turn = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::Placement { rotation_wxyz: placement.rotation_wxyz, ..Default::default() };
+                for point in mesh.positions.as_chunks_mut::<3>().0 {
+                    *point = placement.world(point.map(f64::from)).map(|value| value as f32);
+                }
+                for normal in mesh.normals.as_chunks_mut::<3>().0 {
+                    *normal = turn.world(normal.map(f64::from)).map(|value| value as f32);
+                }
                 let bytes = MeshExporter::export(&GlbExporter, &mesh).map_err(|error| MediaError::Payload(port.to_string(), error))?;
                 Ok(Media { media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh }, payload: MediaPayload::Structured { schema: "3d.mesh".into(), json: base64_codec::base64_standard_encode(bytes) } })
             }
@@ -233,13 +366,15 @@ impl ArtifactEditor for RemodelingPlayApp {
                 } else {
                     return Err(MediaError::Payload(port.to_string(), "photos:in requires PNG or JPEG image bytes".into()));
                 };
-                let image = decode_still_image(mime, &bytes).map_err(|error| MediaError::Payload(port.to_string(), format!("photos:in cannot decode the image payload: {error}")))?;
-                if image.width == 0 || image.height == 0 {
-                    return Err(MediaError::Payload(port.to_string(), "photos:in requires nonzero image dimensions".into()));
-                }
-                let (width, height) = (image.width, image.height);
                 let scene = doc.snapshot;
-                let stream_id = REMODELING_WORKFLOW_PHOTOS_STREAM_ID;
+                let photo = prepare_photo(bytes, mime, scene.params.ingest.downscale_long_edge_px, MAX_STILL_PIXELS as usize).map_err(|error| MediaError::Payload(port.to_string(), format!("photos:in cannot decode the image payload: {error}")))?;
+                let base = REMODELING_WORKFLOW_PHOTOS_STREAM_ID;
+                let ordinal = |id: &str| id.strip_prefix(base).and_then(|rest| if rest.is_empty() { Some(1) } else { rest.strip_prefix('-')?.parse::<u32>().ok() });
+                let candidates: Vec<String> = scene.streams.iter().filter(|stream| ordinal(&stream.id).is_some()).map(|stream| stream.id.clone()).collect();
+                let stream_id = matching_photo_stream(scene, &candidates, (photo.width, photo.height), photo.focal_pixels).unwrap_or_else(|| match candidates.iter().filter_map(|id| ordinal(id)).max() {
+                    Some(last) => format!("{base}-{}", last.saturating_add(1)),
+                    None => base.to_string(),
+                });
                 let asset_prefix = format!("{stream_id}-frame-");
                 let reserved = scene.streams.iter().filter(|stream| stream.id == stream_id).flat_map(|stream| stream.frames.iter().map(|frame| frame.index))
                     .chain(scene.assets.iter().filter_map(|(id, _)| id.strip_prefix(&asset_prefix)?.parse::<u32>().ok())).max();
@@ -247,22 +382,16 @@ impl ArtifactEditor for RemodelingPlayApp {
                     Some(index) => index.checked_add(1).ok_or_else(|| MediaError::Payload(port.to_string(), "photos:in exhausted the frame index range".into()))?,
                     None => 0,
                 };
-                let asset_key = format!("{stream_id}-frame-{frame_index}");
-                let asset = ImageAsset { mime: mime.into(), data: json.clone(), width, height };
-                let mut mutations = vec![semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_asset::create_asset(asset_key.clone(), asset)];
-                match scene.streams.iter().any(|stream| stream.id == stream_id) {
-                    true => mutations.push(semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::add_stream_frame::add_stream_frame(stream_id.to_string(), FrameRef { index: frame_index, timestamp_ms: f64::from(frame_index) * 1000.0 / 30.0, asset_id: asset_key }, MediaKind::ImageSequence)),
-                    false => mutations.push(semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_stream::create_stream(MediaStream {
-                        id: stream_id.to_string(),
-                        name: "Workflow Photos".into(),
-                        kind: MediaKind::ImageSequence,
-                        camera_id: None,
-                        sync_offset_ms: 0.0,
-                        fps_hint: 30.0,
-                        frames: vec![FrameRef { index: frame_index, timestamp_ms: f64::from(frame_index) * 1000.0 / 30.0, asset_id: asset_key }],
-                        source: None,
-                    })),
+                let position: u32 = scene.streams.iter().filter(|stream| ordinal(&stream.id).is_some()).map(|stream| stream.frames.len() as u32).sum();
+                let frame = FrameRef { index: frame_index, timestamp_ms: f64::from(position.max(frame_index)) * 1000.0 / 30.0, asset_id: format!("{stream_id}-frame-{frame_index}") };
+                let camera = photo.focal_pixels.filter(|_| !candidates.contains(&stream_id)).map(|focal_pixels| photo_calibration(format!("{stream_id}-camera"), &PhotoCamera { name: photo.camera_name.clone(), focal_pixels, width: photo.width, height: photo.height }));
+                let asset = ImageAsset { mime: photo.mime, data: base64_codec::base64_standard_encode(&photo.bytes), width: photo.width, height: photo.height };
+                let mut mutations = stored_asset_mutations(scene, &frame.asset_id, &asset);
+                if mutations.is_empty() {
+                    return Err(MediaError::Payload(port.to_string(), "photos:in carries no base64 image".into()));
                 }
+                let creates = !candidates.contains(&stream_id);
+                mutations.extend(frame_mutations(&stream_id, "Workflow Photos", frame, creates, camera));
                 Ok(Emit::mutations(mutations))
             }
             _ => Err(MediaError::NotImplemented),
@@ -280,7 +409,7 @@ impl ArtifactEditor for RemodelingPlayApp {
     /// (the media drop zone, the layer toggles, every command-palette entry) fell through to the
     /// framework's reserved-action error and could only be reached by a direct `dispatch_typed` —
     /// i.e. the whole manifest surface was dead from the host's side. Arg keys are the camelCase ids
-    /// declared in `🔖️Manifest`; each is read leniently (missing → the manifest's own default) because
+    /// declared in `🔖️Manifest`; each is read leniently (a missing setting keeps the document's value) because
     /// `effective_action_args` stages defaults before dispatch and select-typed args arrive as strings.
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<RemodelingCommand, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
@@ -297,7 +426,7 @@ impl ArtifactEditor for RemodelingPlayApp {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<RemodelingMutation, NoConfigMutation, Self::DraftMutation>, Fault> {
-        let mut emit = command.dispatch(doc, cfg)?;
+        let mut emit = remodeling_dispatch(command, doc, cfg, _view_state)?;
         if let Some(view) = _view_state {
             if let Some(mutation) = remodeling_window_config_mutation(command, cfg.window, view)? { emit.window_config_mutations.push(mutation); }
         }
@@ -305,37 +434,73 @@ impl ArtifactEditor for RemodelingPlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        let scene = doc.snapshot;
-        let labels = remodeling_labels(view_state);
-        let built = match body_key {
-            model::windows::model::REMODELING_PLAY_BODY_MAIN => model::windows::model::render(scene, &model::windows::model::config::current(cfg), view_state.locale),
-            capture::windows::frames::REMODELING_PLAY_BODY_FRAMES => capture::windows::frames::render(scene, &capture::windows::frames::config::current(cfg), view_state.locale),
-            analyze::windows::report::REMODELING_PLAY_BODY_REPORT => analyze::windows::report::render(scene, &analyze::windows::report::config::current(cfg), view_state.locale),
-            media::REMODELING_PLAY_BODY_MEDIA => media::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, media::REMODELING_PLAY_BODY_MEDIA)),
-            document::REMODELING_PLAY_BODY_ARTIFACT => document::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, document::REMODELING_PLAY_BODY_ARTIFACT)),
-            results::REMODELING_PLAY_BODY_RESULTS => results::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, results::REMODELING_PLAY_BODY_RESULTS)),
-            parameters::REMODELING_PLAY_BODY_PARAMETERS => parameters::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, parameters::REMODELING_PLAY_BODY_PARAMETERS)),
-            calibration_panel::REMODELING_PLAY_BODY_CALIBRATION => calibration_panel::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, calibration_panel::REMODELING_PLAY_BODY_CALIBRATION)),
-            tracks::REMODELING_PLAY_BODY_TRACKS => tracks::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, tracks::REMODELING_PLAY_BODY_TRACKS)),
-            quality::REMODELING_PLAY_BODY_QC => quality::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, quality::REMODELING_PLAY_BODY_QC)),
-            _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
-        };
-        built.map(semio_plugin::built_to_component_tree)
+        remodeling_render_body(body_key, doc, cfg, view_state, &transient::RemodelingTransient::default(), None)
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, RemodelingSnapshot>,
+        cfg: &ConfigView<'_, NoConfig>,
+        view_state: &semio_plugin::ViewModel,
+        transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        _interaction: &semio_plugin::app::InteractionView<'_>,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        let faces = face_commands::face_utility(view_state);
+        let rendered = remodeling_render_body(body_key, doc, cfg, view_state, transient.snapshot, faces);
+        rendered.map(Some).map_err(Into::into)
     }
 
     /// 👁️ Dynamic per-render window measures — the Model window's layer toggles must reflect the LIVE
     /// config, so they are supplied here rather than frozen into the manifest.
+    fn retained_typed_window_config_target<'a>(verb: &str, command: &'a Self::Command, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, semio_plugin::Fault> {
+        if let RemodelingCommand::PlayFrames(play) = command {
+            if let Some(window_id) = play.window_id.as_deref() {
+                return Ok(Some((window_id, capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES)));
+            }
+        }
+        Self::retained_window_config_target(verb, view)
+    }
+
     fn window_measures(doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         let labels = remodeling_labels(view_state);
         let Some(kind) = view_state.window_id.as_deref().and_then(|id| view_state.window_instances.iter().find(|window| window.id == id)).map(|window| window.window_kind_id.as_str()) else { return HashMap::new() };
         let measures = match kind {
-            model::windows::model::REMODELING_PLAY_WINDOW_MAIN => model::windows::model::window_measures(&model::windows::model::config::current(cfg), labels),
+            model::windows::model::REMODELING_PLAY_WINDOW_MAIN => model::windows::model::window_measures(doc.snapshot, &model::windows::model::config::current(cfg), labels),
             capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES => capture::windows::frames::window_measures(doc.snapshot, &capture::windows::frames::config::current(cfg), labels),
             analyze::windows::report::REMODELING_PLAY_WINDOW_REPORT => analyze::windows::report::window_measures(&analyze::windows::report::config::current(cfg), labels),
             _ => return HashMap::new(),
         };
         HashMap::from([(kind.to_string(), measures)])
     }
+}
+
+/// 🖼️ One window or panel body over the document, the window's config and the time cursor.
+fn remodeling_render_body(body_key: &str, doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, cursor: &transient::RemodelingTransient, faces: Option<bool>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        let scene = doc.snapshot;
+        let labels = remodeling_labels(view_state);
+        let built = match body_key {
+            model::windows::model::REMODELING_PLAY_BODY_MAIN => model::windows::model::render_picking_faces(scene, &model::windows::model::config::current(cfg), cursor, view_state.locale, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), faces),
+            capture::windows::frames::REMODELING_PLAY_BODY_FRAMES => capture::windows::frames::render_inspected(scene, &{
+                let mut shown = capture::windows::frames::config::current(cfg);
+                shown.frame_cursor = capture::windows::frames::followed(&shown.frame_cursor, cursor.stream_id.as_deref(), cursor.frame_index);
+                shown
+            }, view_state.window_id.as_deref().is_some_and(|window| cursor.playing_window.as_deref() == Some(window)), cursor, view_state.locale, labels),
+            analyze::windows::report::REMODELING_PLAY_BODY_REPORT => analyze::windows::report::render(scene, &analyze::windows::report::config::current(cfg), cursor, labels, view_state.locale),
+            media::REMODELING_PLAY_BODY_MEDIA => media::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, media::REMODELING_PLAY_BODY_MEDIA)),
+            document::REMODELING_PLAY_BODY_ARTIFACT => document::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, document::REMODELING_PLAY_BODY_ARTIFACT)),
+            results::REMODELING_PLAY_BODY_RESULTS => results::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, results::REMODELING_PLAY_BODY_RESULTS)),
+            align_panel::REMODELING_PLAY_BODY_ALIGN => align_panel::render(scene, cursor, view_state.locale),
+            mesh_panel::REMODELING_PLAY_BODY_MESH => mesh_panel::render(scene, &model::windows::model::config::current(cfg).mesh_edit, view_state.locale),
+            export_panel::REMODELING_PLAY_BODY_EXPORT => export_panel::render(scene, doc.operations(), view_state.locale),
+            parameters::REMODELING_PLAY_BODY_PARAMETERS => parameters::render(scene, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, parameters::REMODELING_PLAY_BODY_PARAMETERS)),
+            calibration_panel::REMODELING_PLAY_BODY_CALIBRATION => calibration_panel::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, calibration_panel::REMODELING_PLAY_BODY_CALIBRATION)),
+            tracks::REMODELING_PLAY_BODY_TRACKS => tracks::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, tracks::REMODELING_PLAY_BODY_TRACKS)),
+            quality::REMODELING_PLAY_BODY_QC => quality::render(scene, labels, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, quality::REMODELING_PLAY_BODY_QC)),
+            _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+        };
+        built.map(semio_plugin::built_to_component_tree)
 }
 //#endregion 🔖️RemodelingPlayApp
 

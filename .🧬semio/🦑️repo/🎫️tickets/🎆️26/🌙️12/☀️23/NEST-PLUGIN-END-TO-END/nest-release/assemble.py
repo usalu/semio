@@ -6,7 +6,7 @@ if out.exists() and any(p.name not in ('.git', 'README.md') for p in out.iterdir
     sys.exit(f'{out} holds more than .git and README.md')
 UNUSED = ('🖼️assets/🖼️images', '🖼️assets/🌱️metabolism', '🖼️assets/🗺️tile-proxy', '🖼️assets/🏚️abbau-aufbau', '🖼️assets/🏗️builder', '🖼️assets/📦️packages', '🖼️assets/🔍️resolver',
           '🖼️assets/🌐️published-page', '🔌️plugin-modules/🪺️nest/🧾️sources.json', '🔌️plugin-modules/🪺️nest/interfaces')
-PAGES = ('index.html', '🌐️.html')
+PAGES = ('index.html', '404.html', '🌐️.html')
 conflicts = []
 for source, name in ((two, '2d'), (three, '3d'))[: 1 if str(sys.argv[2]) == '-' else 2]:
     if not (source / 'index.html').is_file():
@@ -25,7 +25,8 @@ for source, name in ((two, '2d'), (three, '3d'))[: 1 if str(sys.argv[2]) == '-' 
     page = (source / 'index.html').read_text(encoding='utf-8')
     page = re.sub(r'\s*<script type="module">import \{ injectIntoGlobalHook \}.*?</script>', '', page, flags=re.S)
     page, titles = re.subn(r'<title>.*?</title>', f'<title>semio · Nest {name.upper()}</title>', page)
-    if titles != 1 or 'injectIntoGlobalHook' in page:
+    page, bases = re.subn(r'(<meta charset="UTF-8" />)', r'\1\n    <base href="/" />', page)
+    if titles != 1 or bases != 1 or 'injectIntoGlobalHook' in page:
         sys.exit(f'{source}/index.html: unexpected page')
     (out / name).mkdir(parents=True, exist_ok=True)
     (out / name / 'index.html').write_text(page, encoding='utf-8')

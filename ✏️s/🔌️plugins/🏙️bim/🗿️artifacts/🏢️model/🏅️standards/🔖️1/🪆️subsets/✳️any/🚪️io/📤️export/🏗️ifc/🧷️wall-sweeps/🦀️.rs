@@ -45,8 +45,9 @@ fn extruded(x: &mut Export<'_>, row: &WallSweep, wall: &Wall, layout: &WallLayou
     Some(x.ifc.definition(&[body]))
 }
 
-pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
+pub fn sweep(x: &mut Export<'_>, id: &str, authored: &WallSweep) {
     let (model, inferred) = (x.model, x.inferred);
+    let row = &*semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::FamilyProfiles::of(inferred.families.iter().map(|(id, family)| (id.as_str(), family))).resolve_sweep(authored);
     let (Some(wall), Some(layout)) = (model.walls.get(&row.host), inferred.wall_layout.get(&row.host)) else {
         x.skip("wall-sweep", id, "host-wall-no-layout");
         return;
@@ -118,7 +119,7 @@ pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
             ("Height", number(row.height)),
             ("Inset", number(row.inset)),
             ("Material", label(&row.material)),
-            ("Profile", label(&semio_framework_pack_json::to_json_string(&row.profile))),
+            ("Profile", label(&semio_framework_pack_json::to_json_string(&authored.profile))),
         ];
         describe(x, &format!("{key}:sweep"), member, SWEEP_SET, rows);
     }

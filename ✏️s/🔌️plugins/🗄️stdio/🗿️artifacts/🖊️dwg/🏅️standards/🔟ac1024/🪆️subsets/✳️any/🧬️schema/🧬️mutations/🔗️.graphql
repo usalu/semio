@@ -11,4 +11,5 @@ type DwgSetAuxiliaryHeaderMutation { kind: DwgMutationKind!, auxiliaryHeader: Dw
 type DwgSetRevisionHistoryMutation { kind: DwgMutationKind!, revisionHistory: DwgRevisionHistory! }
 type DwgSetPreviewMutation { kind: DwgMutationKind!, preview: DwgIndexedPreview! }
 type DwgSetApplicationHistoryMutation { kind: DwgMutationKind!, applicationHistory: DwgApplicationHistory! }
-union DwgMutation = DwgSetVersionInfoMutation | DwgSetDrawingMutation | DwgSetHeaderMutation | DwgSetClassesMutation | DwgSetDependenciesMutation | DwgSetSummaryMutation | DwgSetApplicationMutation | DwgSetTemplateMutation | DwgSetAuxiliaryHeaderMutation | DwgSetRevisionHistoryMutation | DwgSetPreviewMutation | DwgSetApplicationHistoryMutation
+type DwgEditObjectsMutation { kind: DwgMutationKind!, put: [DwgObjectPut!]!, removed: [Float!]!, owned: [DwgOwnedSplice!]!, layers: [DwgLogicalLayer!], handleSeed: Float, currentLayer: Float }
+union DwgMutation = DwgSetVersionInfoMutation | DwgSetDrawingMutation | DwgSetHeaderMutation | DwgSetClassesMutation | DwgSetDependenciesMutation | DwgSetSummaryMutation | DwgSetApplicationMutation | DwgSetTemplateMutation | DwgSetAuxiliaryHeaderMutation | DwgSetRevisionHistoryMutation | DwgSetPreviewMutation | DwgSetApplicationHistoryMutation | DwgEditObjectsMutation

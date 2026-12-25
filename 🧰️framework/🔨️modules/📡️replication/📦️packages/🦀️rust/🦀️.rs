@@ -79,7 +79,7 @@ pub mod causal {
 }
 
 pub mod codec {
-    pub use semio_framework_replication_codec::{ByteRange, ByteReader, ByteSpan, ByteWriter, ChunkId, CodecId, CompressionCodec, ContentHash, Crc32cCursor, DeflateRetainedStep, HistoryReadLimits, KIND_CHUNK, KIND_CHUNK_TABLE, KIND_DOCUMENT, KIND_END, KIND_FIELD_INDEX, KIND_MANIFEST, KIND_PADDING, KIND_SCHEMA, KIND_SNAPSHOT, KIND_SYMBOLS, NoCompression, PackDecodeOptions, PackEncodeOptions, PackLimits, PackVerificationLevel, SegmentKind, crc32c, deflate_compress, deflate_compress_controlled, deflate_decompress, is_minimal_varint, read_varint_i64, read_varint_u64, write_varint_i64, write_varint_u64};
+    pub use semio_framework_replication_codec::{HISTORY_MINIMUM_FRAME_BYTES, ByteRange, ByteReader, ByteSpan, ByteWriter, ChunkId, CodecId, CompressionCodec, ContentHash, Crc32cCursor, DeflateRetainedStep, HistoryReadLimits, KIND_CHUNK, KIND_CHUNK_TABLE, KIND_DOCUMENT, KIND_END, KIND_FIELD_INDEX, KIND_MANIFEST, KIND_PADDING, KIND_SCHEMA, KIND_SNAPSHOT, KIND_SYMBOLS, NoCompression, PackDecodeOptions, PackEncodeOptions, PackLimits, PackVerificationLevel, SegmentKind, crc32c, deflate_compress, deflate_compress_controlled, deflate_decompress, is_minimal_varint, read_varint_i64, read_varint_u64, write_varint_i64, write_varint_u64};
     #[cfg(feature = "deflate")]
     pub use semio_framework_replication_codec::{DeflateCodec, DeflateRetainedCursor};
     pub use semio_framework_replication_wire_core::{OriginalWireSourceIdentity, RetainedWireByteSource, RetainedWireFieldDecode, RetainedWireBytesDecode, RetainedWireFieldStep};

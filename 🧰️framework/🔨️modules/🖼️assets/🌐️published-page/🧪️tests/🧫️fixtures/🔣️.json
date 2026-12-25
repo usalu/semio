@@ -1,0 +1,82 @@
+{
+  "routes": {
+    "/vt": { "upstream": "https://tiles.example/planet", "maxZoom": 14 },
+    "/dem": { "upstream": "https://dem.example/{z}/{x}/{y}.png", "maxZoom": 15 }
+  },
+  "paths": [
+    { "name": "a template route", "base": "/", "path": "/dem/3/4/5.png", "tile": ["3", "4", "5"], "url": "https://dem.example/3/4/5.png", "published": "https://dem.example/3/4/5.png" },
+    { "name": "a template below the runtime base", "base": "/terrain/", "path": "/terrain/dem/{z}/{x}/{y}.png", "tile": ["{z}", "{x}", "{y}"], "url": "https://dem.example/{z}/{x}/{y}.png", "published": "https://dem.example/{z}/{x}/{y}.png" },
+    { "name": "a level beyond the deepest", "base": "/", "path": "/dem/16/4/5.png", "tile": ["16", "4", "5"], "url": null, "published": "/dem/16/4/5.png" },
+    { "name": "a TileJSON route", "base": "/map/", "path": "/vt/3/4/5.pbf", "tile": ["3", "4", "5"], "url": null, "published": "/vt/3/4/5.pbf" },
+    { "name": "a TileJSON template below the runtime base", "base": "/map/", "path": "/map/vt/{z}/{x}/{y}.pbf", "tile": ["{z}", "{x}", "{y}"], "url": null, "published": "/map/vt/{z}/{x}/{y}.pbf" },
+    { "name": "a path of another route", "base": "/map/", "path": "/vtx/3/4/5.pbf", "tile": null, "url": null, "published": "/map/vtx/3/4/5.pbf" }
+  ],
+  "templates": {
+    "admitted": ["https://tiles.example/planet/20261220_080001_pt/{z}/{x}/{y}.pbf", "https://tiles.example/{z}/{x}/{y}.pbf?key=1"],
+    "refused": ["http://tiles.example/{z}/{x}/{y}.pbf", "https://tiles.example/{z}/{x}.pbf", "https://tiles.example/planet", "https://tiles.example/a b/{z}/{x}/{y}.pbf", "/{z}/{x}/{y}.pbf"]
+  },
+  "sessions": [
+    {
+      "name": "one TileJSON request is shared by every tile",
+      "endpoint": ["https://tiles.example/a/{z}/{x}/{y}.pbf"],
+      "gone": [],
+      "steps": [
+        { "at": 0, "paths": ["/vt/3/4/5.pbf", "/map/vt/3/4/6.pbf"], "statuses": [200, 200], "requests": ["https://tiles.example/planet", "https://tiles.example/a/3/4/5.pbf", "https://tiles.example/a/3/4/6.pbf"] },
+        { "at": 7200000, "paths": ["/vt/14/1/2.pbf"], "statuses": [200], "requests": ["https://tiles.example/a/14/1/2.pbf"] }
+      ]
+    },
+    {
+      "name": "levels beyond the deepest are never requested",
+      "endpoint": ["https://tiles.example/a/{z}/{x}/{y}.pbf"],
+      "gone": [],
+      "steps": [{ "at": 0, "paths": ["/vt/15/0/0.pbf", "/dem/16/0/0.png"], "statuses": [404, 404], "requests": [] }]
+    },
+    {
+      "name": "a template upstream is requested without TileJSON",
+      "endpoint": [],
+      "gone": [],
+      "steps": [{ "at": 0, "paths": ["/dem/15/0/0.png"], "statuses": [200], "requests": ["https://dem.example/15/0/0.png"] }]
+    },
+    {
+      "name": "a failure holds for a bounded pause and is not cached",
+      "endpoint": [500, "offline", "https://tiles.example/a/{z}/{x}/{y}.pbf"],
+      "gone": [],
+      "steps": [
+        { "at": 0, "paths": ["/vt/1/0/0.pbf"], "statuses": [503], "requests": ["https://tiles.example/planet"] },
+        { "at": 4999, "paths": ["/vt/1/0/0.pbf"], "statuses": [503], "requests": [] },
+        { "at": 5000, "paths": ["/vt/1/0/0.pbf"], "statuses": [503], "requests": ["https://tiles.example/planet"] },
+        { "at": 10000, "paths": ["/vt/1/0/0.pbf"], "statuses": [200], "requests": ["https://tiles.example/planet", "https://tiles.example/a/1/0/0.pbf"] }
+      ]
+    },
+    {
+      "name": "an inadmissible or oversized TileJSON is a failure",
+      "endpoint": ["http://tiles.example/{z}/{x}/{y}.pbf", "oversized", "not json"],
+      "gone": [],
+      "steps": [
+        { "at": 0, "paths": ["/vt/1/0/0.pbf"], "statuses": [503], "requests": ["https://tiles.example/planet"] },
+        { "at": 5000, "paths": ["/vt/1/0/0.pbf"], "statuses": [503], "requests": ["https://tiles.example/planet"] },
+        { "at": 10000, "paths": ["/vt/1/0/0.pbf"], "statuses": [503], "requests": ["https://tiles.example/planet"] }
+      ]
+    },
+    {
+      "name": "an expired template is resolved again once",
+      "endpoint": ["https://tiles.example/a/{z}/{x}/{y}.pbf", "https://tiles.example/b/{z}/{x}/{y}.pbf"],
+      "gone": ["https://tiles.example/a/2/"],
+      "steps": [
+        { "at": 0, "paths": ["/vt/1/0/0.pbf"], "statuses": [200], "requests": ["https://tiles.example/planet", "https://tiles.example/a/1/0/0.pbf"] },
+        { "at": 1000, "paths": ["/vt/2/0/0.pbf"], "statuses": [404], "requests": ["https://tiles.example/a/2/0/0.pbf"] },
+        { "at": 60000, "paths": ["/vt/2/0/0.pbf", "/vt/2/0/1.pbf"], "statuses": [200, 200], "requests": ["https://tiles.example/a/2/0/0.pbf", "https://tiles.example/a/2/0/1.pbf", "https://tiles.example/planet", "https://tiles.example/b/2/0/0.pbf", "https://tiles.example/b/2/0/1.pbf"] }
+      ]
+    },
+    {
+      "name": "a tile that is gone from the current template stays gone",
+      "endpoint": ["https://tiles.example/a/{z}/{x}/{y}.pbf"],
+      "gone": ["https://tiles.example/a/2/"],
+      "steps": [
+        { "at": 0, "paths": ["/vt/2/0/0.pbf"], "statuses": [404], "requests": ["https://tiles.example/planet", "https://tiles.example/a/2/0/0.pbf"] },
+        { "at": 60000, "paths": ["/vt/2/0/0.pbf"], "statuses": [404], "requests": ["https://tiles.example/a/2/0/0.pbf", "https://tiles.example/planet"] },
+        { "at": 60001, "paths": ["/vt/2/0/0.pbf"], "statuses": [404], "requests": ["https://tiles.example/a/2/0/0.pbf"] }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 //! 📊️ Readable answers, column layout, timestamps and incrementally computed statistics over stored responses.
 
+#[path = "🪈️piping/🦀️.rs"]
+pub mod piping;
+#[path = "💯️scoring/🦀️.rs"]
+pub mod scoring;
+
 use super::FormsResponse;
 use crate::schema::definition::FormsDefinition;
 use semio_framework_value::DslValue;
@@ -7,6 +12,7 @@ use std::collections::HashMap;
 
 pub const LATEST_TEXTS: usize = 5;
 pub const BAR_LIMIT: usize = 64;
+pub const HISTOGRAM_BINS: usize = 8;
 
 /// 🗣️ The locale words and date order a readable answer needs; the caller supplies them, there is no default language.
 #[derive(Clone, Copy, Debug)]
@@ -39,7 +45,7 @@ impl ReportColumn {
     }
 
     fn summarises_numbers(&self) -> bool {
-        matches!(self.kind.as_str(), "number" | "slider" | "rating" | "scale")
+        matches!(self.kind.as_str(), "number" | "slider" | "rating" | "scale" | "calculated")
     }
 
     fn lists_texts(&self) -> bool {
@@ -49,10 +55,13 @@ impl ReportColumn {
 
 /// 🏛️ The answerable questions of the current definition in form order.
 pub fn definition_columns(definition: &FormsDefinition) -> Vec<ReportColumn> {
-    definition.steps.iter().flat_map(|step| &step.blocks).filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(|question| {
-        let options = |list: &Option<Vec<_>>| list.iter().flatten().map(|option: &semio_framework_artifact_playbook_playbook::PlaybookBlockOption| (option.value.clone(), option.label.clone())).collect();
-        ReportColumn { id: question.id.clone(), label: question.label.clone(), kind: question.kind.clone(), options: options(&question.options), rows: options(&question.rows), minimum: question.min, maximum: question.max }
-    }).collect()
+    definition.steps.iter().flat_map(|step| &step.blocks).filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(|question| ReportColumn { label: piping::preview(definition, &question.label), ..question_column(question) }).collect()
+}
+
+/// 🏛️ One question as a column.
+pub fn question_column(question: &crate::FormQuestion) -> ReportColumn {
+    let options = |list: &Option<Vec<_>>| list.iter().flatten().map(|option: &semio_framework_artifact_playbook_playbook::PlaybookBlockOption| (option.value.clone(), option.label.clone())).collect();
+    ReportColumn { id: question.id.clone(), label: question.label.clone(), kind: question.kind.clone(), options: options(&question.options), rows: options(&question.rows), minimum: question.min, maximum: question.max }
 }
 
 /// ➕️ Appends the questions a response answered that the current definition no longer has.
@@ -95,6 +104,7 @@ pub fn answer_text(column: &ReportColumn, value: &DslValue, words: &ReportWords<
         DslValue::Bool(flag) => if *flag { words.yes } else { words.no }.to_string(),
         DslValue::String(text) if matches!(column.kind.as_str(), "date" | "dateTime") => date_text(text, words.day_first),
         DslValue::String(text) => column.option_label(text).to_string(),
+        DslValue::Number(_) if column.kind == "calculated" => value.as_f64().map(crate::playbook::playbook_number_text).unwrap_or_default(),
         DslValue::Number(_) => number_text(value).unwrap_or_default(),
         DslValue::Array(items) => items.iter().map(|item| answer_text(column, item, words)).filter(|text| !text.is_empty()).collect::<Vec<_>>().join(match column.kind.as_str() { "ranking" => " > ", "vector" => ", ", _ => "; " }),
         DslValue::Object(entries) if column.kind == "matrix" => entries.iter().map(|(row, choice)| format!("{}: {}", column.row_label(row), answer_text(column, choice, words))).collect::<Vec<_>>().join("; "),
@@ -185,6 +195,29 @@ struct Tally {
     bars: Vec<ReportBar>,
     numbers: Vec<f64>,
     latest: Vec<(u64, String)>,
+    months: std::collections::BTreeMap<String, u32>,
+    day_first: bool,
+}
+
+fn rounded(value: f64) -> f64 {
+    (value * 100.0 + 0.5).floor() / 100.0
+}
+
+/// 📶️ One bar per distinct number while there are few, else equal-width intervals; `sorted` is ascending.
+fn histogram(sorted: &[f64]) -> Vec<ReportBar> {
+    let (Some(&low), Some(&high)) = (sorted.first(), sorted.last()) else { return Vec::new() };
+    let text = |value: f64| number_text(&DslValue::Number(semio_framework_value::Number::Float(rounded(value)))).unwrap_or_default();
+    let mut distinct = sorted.to_vec();
+    distinct.dedup();
+    if distinct.len() <= HISTOGRAM_BINS {
+        return distinct.iter().map(|value| ReportBar { label: text(*value), count: sorted.iter().filter(|number| *number == value).count() as u32 }).collect();
+    }
+    let width = (high - low) / HISTOGRAM_BINS as f64;
+    let mut counts = [0u32; HISTOGRAM_BINS];
+    for value in sorted {
+        counts[(((value - low) / width) as usize).min(HISTOGRAM_BINS - 1)] += 1;
+    }
+    counts.iter().enumerate().map(|(bin, count)| ReportBar { label: format!("{} – {}", text(low + width * bin as f64), text(low + width * (bin + 1) as f64)), count: *count }).collect()
 }
 
 impl Tally {
@@ -200,7 +233,7 @@ impl Tally {
             }
             _ => Vec::new(),
         };
-        Self { bars: labels.into_iter().take(BAR_LIMIT).map(|label| ReportBar { label, count: 0 }).collect(), ..Default::default() }
+        Self { bars: labels.into_iter().take(BAR_LIMIT).map(|label| ReportBar { label, count: 0 }).collect(), day_first: words.day_first, ..Default::default() }
     }
 
     fn count(&mut self, label: String) {
@@ -217,6 +250,9 @@ impl Tally {
         self.answered += 1;
         if column.summarises_numbers() {
             if let Some(number) = value.as_f64() { self.numbers.push(number); }
+        }
+        if let ("date" | "dateTime", Some(month)) = (column.kind.as_str(), value.as_str().and_then(|date| date.get(..7))) {
+            *self.months.entry(month.to_string()).or_default() += 1;
         }
         match (column.kind.as_str(), value) {
             ("single" | "boolean" | "rating" | "scale", _) => self.count(text),
@@ -240,6 +276,14 @@ impl Tally {
             let count = self.numbers.len();
             NumberSummary { average: self.numbers.iter().sum::<f64>() / count as f64, median: (self.numbers[(count - 1) / 2] + self.numbers[count / 2]) / 2.0, min: self.numbers[0], max: self.numbers[count - 1] }
         });
+        if matches!(column.kind.as_str(), "number" | "slider") {
+            self.bars = histogram(&self.numbers);
+        }
+        if !self.months.is_empty() {
+            let skipped = self.months.len().saturating_sub(BAR_LIMIT);
+            let day_first = self.day_first;
+            self.bars = std::mem::take(&mut self.months).into_iter().skip(skipped).map(|(month, count)| ReportBar { label: match month.split_once('-') { Some((year, month)) if day_first => format!("{month}.{year}"), _ => month }, count }).collect();
+        }
         QuestionSummary { id: column.id.clone(), label: column.label.clone(), kind: column.kind.clone(), answered: self.answered, bars: self.bars, number, latest: self.latest.into_iter().map(|(_, text)| text).collect() }
     }
 }

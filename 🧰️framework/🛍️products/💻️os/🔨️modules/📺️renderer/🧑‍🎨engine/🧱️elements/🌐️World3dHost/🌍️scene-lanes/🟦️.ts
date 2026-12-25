@@ -68,6 +68,7 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   const liveFitRevisionRef = useRef(0);
   const noteUserMovedCamera = useCallback(() => setUserMovedFitRevision(liveFitRevisionRef.current), []);
   const [detachEpoch, setDetachEpoch] = useState(retainedViewport?.detachEpoch ?? 0);
+  const [attachEpoch, setAttachEpoch] = useState(0);
   /** 📷️ First content-frame remounts orbit controls; later tool-driven bound expansions only soft-update the camera. */
   const projectionContentFrameSeededRef = useRef(retainedViewport?.projectionContentFrameSeeded ?? false);
   const previousSceneCameraJsonRef = useRef(retainedViewport?.observedSceneCameraJson ?? sceneCameraJson);
@@ -127,6 +128,7 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
     retainViewport({ observedSceneCameraJson: sceneCameraJson });
     if (!shouldReattachWorldViewportCamera(previousSceneCameraJson, sceneCameraJson, lastDispatchedWorldCameraRef.current)) return;
     setSceneCameraAttachJson(sceneCameraJson);
+    setAttachEpoch((epoch) => epoch + 1);
     setViewportCamera(null);
     setViewportOwned(false);
     setUserMovedFitRevision(null);
@@ -137,7 +139,7 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   }, [retainViewport, sceneCameraJson]);
   const cameraState = viewportCamera ?? sceneCamera;
 
-  const cameraSeedKey = world3dViewportCameraSeedKey(sceneCameraAttachJson, detachEpoch);
+  const cameraSeedKey = world3dViewportCameraSeedKey(sceneCameraAttachJson, detachEpoch, attachEpoch);
 
   const cameraStateRef = useRef(cameraState);
   cameraStateRef.current = cameraState;

@@ -1,0 +1,43 @@
+{
+ "start": [2026, 1, 1],
+ "hours": 48,
+ "basis": {
+  "heating": {"name": "Winter Design", "month": 1, "day": 21, "dryBulbMaxC": -10.0},
+  "cooling": {"name": "Summer Design", "month": 7, "day": 21, "dryBulbMaxC": 35.0},
+  "sizingFactor": 1.0,
+  "safetyFactor": 1.15,
+  "defaultConditions": true
+ },
+ "zones": [
+  {"name": "Büro, Süd", "sizing": {"heating": [1234.4, 0.0424], "cooling": [987.6, 0.0815]}, "heatingPeak": [1100.2, 5], "coolingPeak": [0.0, 0]},
+  {"name": "Lager", "sizing": null, "heatingPeak": [250.0, 30], "coolingPeak": [75.4, 47]}
+ ],
+ "expected": {
+  "en": {
+   "columns": ["Zone", "Heating design load [W]", "Heating supply flow [m³/s]", "Simulated heating peak [W]", "Time of heating peak", "Cooling design load [W]", "Cooling supply flow [m³/s]", "Simulated cooling peak [W]", "Time of cooling peak"],
+   "rows": [["Büro, Süd", "1234", "0.042", "1100", "1 Jan 06:00", "988", "0.082", "–", "–"], ["Lager", "–", "–", "250", "2 Jan 07:00", "–", "–", "75", "2 Jan 24:00"]],
+   "notes": [
+    "Estimated from surface area, volume and design temperatures; the design days are not simulated.",
+    "Default design conditions, not read from the model. Default sizing settings were used.",
+    "Heating design condition: Winter Design, 21 Jan, -10.0 °C",
+    "Cooling design condition: Summer Design, 21 Jul, 35.0 °C",
+    "Sizing factor: 1.00 · Safety factor: 1.15",
+    "A design load has no time. The times belong to the peaks the simulation reached (hourly means).",
+    "All values are for one zone, its multiplier not applied."
+   ]
+  },
+  "de": {
+   "columns": ["Zone", "Heizlast [W]", "Zuluftstrom Heizen [m³/s]", "Simulierte Heizlastspitze [W]", "Zeitpunkt der Heizlastspitze", "Kühllast [W]", "Zuluftstrom Kühlen [m³/s]", "Simulierte Kühllastspitze [W]", "Zeitpunkt der Kühllastspitze"],
+   "rows": [["Büro, Süd", "1234", "0,042", "1100", "1 Jan 06:00", "988", "0,082", "–", "–"], ["Lager", "–", "–", "250", "2 Jan 07:00", "–", "–", "75", "2 Jan 24:00"]],
+   "notes": [
+    "Aus Oberfläche, Volumen und Auslegungstemperaturen geschätzt; die Auslegungstage werden nicht simuliert.",
+    "Standard-Auslegungsbedingungen, nicht aus dem Modell gelesen. Es wurden die Standard-Auslegungseinstellungen verwendet.",
+    "Auslegungsbedingung Heizen: Winter Design, 21 Jan, -10,0 °C",
+    "Auslegungsbedingung Kühlen: Summer Design, 21 Jul, 35,0 °C",
+    "Auslegungsfaktor: 1,00 · Sicherheitsfaktor: 1,15",
+    "Eine Auslegungslast hat keinen Zeitpunkt. Die Zeitpunkte gehören zu den in der Simulation erreichten Spitzen (Stundenmittel).",
+    "Alle Werte gelten für eine Zone, ohne ihren Multiplikator."
+   ]
+  }
+ }
+}

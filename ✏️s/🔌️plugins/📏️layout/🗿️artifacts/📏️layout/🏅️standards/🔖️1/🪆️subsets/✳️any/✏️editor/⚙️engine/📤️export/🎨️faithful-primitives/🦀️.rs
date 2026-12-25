@@ -1,6 +1,7 @@
 //! 🎨️ Shared faithful vector paths and bounded nonzero scan conversion for layout exports.
 use super::*;
 use super::original_image::PagedSvgImage;
+use super::reduce::{self, ImagePlan, Reduction};
 use semio_framework_pixels::image_decoding::PagedImageDecodeJob;
 #[path="📐️affine/🦀️.rs"]
 pub(super) mod affine;
@@ -13,7 +14,7 @@ use semio_framework_value_persistent::list::PagedList;
 use semio_framework_pixels::image_decoding::{ImageDecodeInput, ImageDecodeJob};
 use semio_framework_pixels::RasterImage;
 
-const SEGMENT_LIMIT: usize = MAX_LAYOUT_EXPORT_DECODED_ITEMS * 8;
+const SEGMENT_LIMIT: usize = MAX_LAYOUT_EXPORT_PLAN_ITEMS * 32;
 const SAMPLE_OFFSETS: [f64; 4] = [0.125, 0.375, 0.625, 0.875];
 #[derive(semio_framework_value::RetireOwned)]
 pub(super) struct PaintPath {
@@ -62,6 +63,7 @@ pub(super) struct PaintOwners {
     pub(super) pending_raster: Option<PagedImageDecodeJob>,
     shapes: PagedList<PaintShape, { usize::MAX }>,
     build: Option<BuildPath>,
+    reduction: Option<Reduction>,
 }
 pub(super) struct FidelityState {
     pub(super) owners: PaintOwners,
@@ -73,12 +75,12 @@ pub(super) struct FidelityState {
     phase: u8,
     segments: usize,
     edge_count: usize,
-    image_bytes: usize,
     image_pixels: usize,
     image_count: usize,
     image_decoder: Option<usize>,
     pub(super) original_decoder: Option<usize>,
     pub prepared: bool,
+    pub scale: f64,
     pub svg_phase: u8,
     pub svg_segment: usize,
     pub svg_byte: usize,
@@ -99,28 +101,43 @@ fn draw_color(color: Option<[f64; 4]>) -> Option<[f32; 4]> {
 }
 
 impl FidelityState {
-    pub fn new() -> Self { Self { owners: PaintOwners { decoders: PagedList::new(), original_decoders: PagedList::new(), pending_svg: None, pending_raster: None, shapes: PagedList::new(), build: None }, item: 0, source_segment: 0, flatten: 0, current: [0.0; 2], first: [0.0; 2], phase: 0, segments: 0, edge_count: 0, image_bytes: 0, image_pixels: 0, image_count: 0, image_decoder: None, original_decoder: None, prepared: false, svg_phase: 0, svg_segment: 0, svg_byte: 0, sampling:Default::default() } }
+    pub fn new() -> Self { Self { owners: PaintOwners { decoders: PagedList::new(), original_decoders: PagedList::new(), pending_svg: None, pending_raster: None, shapes: PagedList::new(), build: None, reduction: None }, item: 0, source_segment: 0, flatten: 0, current: [0.0; 2], first: [0.0; 2], phase: 0, segments: 0, edge_count: 0, image_pixels: 0, image_count: 0, image_decoder: None, original_decoder: None, prepared: false, scale: 1.0, svg_phase: 0, svg_segment: 0, svg_byte: 0, sampling:Default::default() } }
     pub fn shape(&self, index: usize) -> Option<&PaintShape> { self.owners.shapes.get(index) }
     
     pub fn image_count(&self) -> usize { self.image_count }
     fn next_item(&mut self) { self.item += 1; self.source_segment = 0; self.image_decoder = None; self.original_decoder = None; self.flatten = 0; self.current = [0.0; 2]; self.first = [0.0; 2]; self.phase = 0; }
-    pub fn prepare_image_one(&mut self, items: &mut PlanItems, snapshot:&LayoutSnapshot,context: &mut StepContext<'_>) -> Result<bool, String> {
-        let Some(PdfItem::Image { proxy, link,raster, placeholder, .. }) = items.get_mut(self.item) else { return Ok(true); };
+    /// 🎯️ What the output asks of the picture at the cursor, its share of the pixel budget left over the pictures to come.
+    pub(super) fn image_plan(&self, kind: LayoutExportKind, pictures: usize) -> ImagePlan {
+        let remaining = pictures.saturating_sub(self.image_count).max(1) as u64;
+        ImagePlan { kind, scale: self.scale, budget: (MAX_LAYOUT_EXPORT_PIXELS.saturating_sub(self.image_pixels as u64) / remaining).max(1) }
+    }
+    pub(super) fn reduction_demand(&self, items: &PlanItems, kind: LayoutExportKind, pictures: usize) -> Result<Option<RetirementDemand>, semio_framework_value::ValueError> {
+        if self.prepared { return Ok(None); }
+        items.get(self.item).map_or(Ok(None), |item| reduce::reduction_demand(&self.owners.reduction, item, self.image_plan(kind, pictures)))
+    }
+    pub fn prepare_image_one(&mut self, items: &mut PlanItems, snapshot:&LayoutSnapshot, plan: ImagePlan, discarded: &mut Option<RasterStorage>, context: &mut StepContext<'_>) -> Result<bool, String> {
+        if let Some(item) = items.get_mut(self.item) {
+            if matches!(&*item, PdfItem::Image { raster: Some(raster), placeholder: false, .. } if raster.resource.is_none()) && !reduce::reduce_one(&mut self.owners.reduction, item, plan, discarded, context)? {
+                return Ok(false);
+            }
+        }
+        let Some(PdfItem::Image { proxy, link,raster, placeholder, mark, .. }) = items.get_mut(self.item) else { return Ok(true); };
         if *placeholder || self.owners.pending_svg.is_some() { return Ok(true); }
         if let Some(image) = raster.as_mut() {
             super::pdf_png_and_package_encoding::raster::raster_length(image.width, image.height, &image.rgba, super::pdf_png_and_package_encoding::raster::RasterPlane::Alpha)?;
             if image.resource.is_none() {
                 self.image_pixels = self.image_pixels.checked_add(image.rgba.byte_len() / 4).ok_or("layout-export-image-pixel-limit")?;
-                if self.image_pixels > MAX_LAYOUT_EXPORT_PIXELS as usize { return Err("layout-export-image-pixel-limit".into()); }
                 image.resource = Some(self.image_count); self.image_count += 1;
             }
             return Ok(true);
         }
+        if plan.kind == LayoutExportKind::Svg {
+            *raster = Some(PdfRaster { reduced: false, width: 1, height: 1, resource: None, rgba: RasterStorage::Contiguous(vec![0; 4]) });
+            return Ok(false);
+        }
         let proxy = image_proxy_fields(proxy.as_deref(),*link,snapshot)?;
-        let mime = if proxy.starts_with("data:image/png;") { "image/png" } else if proxy.starts_with("data:image/jpeg;") { "image/jpeg" } else { return Err("layout-export-image-media-unsupported".into()); };
+        let mime = if proxy.starts_with("data:image/png;") { "image/png" } else if proxy.starts_with("data:image/jpeg;") { "image/jpeg" } else { unreadable(placeholder, mark); return Ok(false); };
         let Some(index) = self.image_decoder else {
-            let bytes = self.image_bytes.checked_add(proxy.len()).ok_or("layout-export-image-source-limit")?;
-            if bytes > MAX_LAYOUT_EXPORT_RAW_BYTES { return Err("layout-export-image-source-limit".into()); }
             let list = &mut self.owners.decoders;
             let demand = RetainedWorkLedger::slot_demand(list)?;
             if !context.admit_work_step(demand).map_err(|error| error.to_string())? { return Ok(false); }
@@ -129,16 +146,17 @@ impl FidelityState {
             let Some((result, performed)) = context.with_original_effect(grant, |_, effect| -> Result<Option<usize>, String> {
                 if !work.slot(list, effect).map_err(|error| error.to_string())? { return Ok(None); }
                 semio_s_artifact_layout_layout_engine::scene::metadata_index::record_native_step(effect).map_err(|error| error.to_string())?;
-                let decoder = ImageDecodeJob::new(ImageDecodeInput { mime, data: proxy, max_source_bytes: MAX_LAYOUT_EXPORT_RAW_BYTES, max_bytes: MAX_LAYOUT_EXPORT_OUTPUT_BYTES.min(64 << 20), max_pixels: MAX_LAYOUT_EXPORT_PIXELS as usize, max_chunks: 512 }).map_err(|error| error.to_string())?;
+                let Ok(decoder) = ImageDecodeJob::new(ImageDecodeInput { mime, data: proxy, max_source_bytes: MAX_LAYOUT_EXPORT_CONTENT_BYTES, max_bytes: MAX_LAYOUT_EXPORT_IMAGE_PIXELS as usize * 4, max_pixels: MAX_LAYOUT_EXPORT_IMAGE_PIXELS as usize, max_chunks: 65_536 }) else { return Ok(Some(usize::MAX)) };
                 let index = list.len();
                 work.push(list, decoder).map_err(|(error, _)| error)?;
                 Ok(Some(index))
             }).map_err(|error| error.to_string())? else { return Ok(false); };
             context.consume_work(performed);
             context.consume_retained(work.receipt()).map_err(|error| error.to_string())?;
-            if let Some(index) = result? {
-                self.image_bytes = bytes;
-                self.image_decoder = Some(index);
+            match result? {
+                Some(usize::MAX) => unreadable(placeholder, mark),
+                Some(index) => self.image_decoder = Some(index),
+                None => {}
             }
             return Ok(false);
         };
@@ -161,12 +179,15 @@ impl FidelityState {
             if !complete { return decoder.advance(proxy, effect).map(|(_, receipt)| receipt).map_err(|error| error.to_string()); }
             if !effect.performed(1).map_err(|error| error.to_string())? { return Err("layout-export-image-work-limit".into()); }
             let (image, mut receipt) = decoder.take_result(effect.grant()).map_err(|error| error.to_string())?.ok_or("layout-export-image-handoff-refused")?;
-            *raster = Some(PdfRaster { width: image.width, height: image.height, resource: None, rgba: RasterStorage::Contiguous(image.pixels) });
+            *raster = Some(PdfRaster { reduced: false, width: image.width, height: image.height, resource: None, rgba: RasterStorage::Contiguous(image.pixels) });
             receipt.copied_bytes += size_of::<Option<PdfRaster>>();
             Ok(receipt)
         }).map_err(|error| error.to_string())? else { return Ok(false); };
         context.consume_work(performed);
-        context.consume_retained(result?).map_err(|error| error.to_string())?;
+        match result {
+            Ok(receipt) => context.consume_retained(receipt).map_err(|error| error.to_string())?,
+            Err(_) => { unreadable(placeholder, mark); self.image_decoder = None; }
+        }
         Ok(false)
     }
     pub fn prepare_one(&mut self, items: &PlanItems, text: Option<&ExportTextState>, drawing:Option<&DrawingCompositionState>,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>) -> Result<(), String> {
@@ -209,6 +230,13 @@ impl FidelityState {
                 PdfItem::Stroke { fill, color, width, .. } => self.owners.build = Some(BuildPath { path: PaintPath::new(*fill, Some(*color), f64::from(*width)), curves: CurveStack::new() }),
                 
             }
+            if self.scale != 1.0 {
+                if let Some(build) = self.owners.build.as_mut() {
+                    let matrix = affine::compose([self.scale, 0.0, 0.0, self.scale, 0.0, 0.0], build.path.affine);
+                    build.path.affine = matrix;
+                    build.path.inverse = affine::inverse_linear(matrix);
+                }
+            }
             affine::validate_paint(self.owners.build.as_ref().ok_or("layout-export-paint-path-missing")?.path.stroke_width).map_err(str::to_string)?;self.phase = 1; return Ok(());
         }
         if self.phase == 1 {
@@ -219,7 +247,7 @@ impl FidelityState {
             let n = self.source_segment;
             let segment = match item {
                 PdfItem::DrawingPath{index}=>drawing.ok_or("layout-export-drawing-source-missing")?.path(*index)?.segments.get(n).cloned(),
-                PdfItem::DrawingOutline{label,glyph,..}=>drawing.ok_or("layout-export-drawing-source-missing")?.segment(*label,*glyph,n)?.cloned(),
+                PdfItem::DrawingOutline{label,glyph,..}=>drawing.ok_or("layout-export-drawing-source-missing")?.segment(*label,*glyph,n)?,
                 PdfItem::Outline { source, glyph, italic, rotation, center, .. } => text.ok_or("layout-export-paragraph-source-missing")?.mapped_segment(*source,*glyph,n,*italic,*rotation,*center)?, 
                 PdfItem::Rect { x, y, width, height, rotation, .. } => { let points = [[*x, *y], [x + width, *y], [x + width, y + height], [*x, y + height]]; match n { 0..=3 => { let p = affine::point(affine::rotation(*rotation,[x + width * 0.5,y + height * 0.5]),points[n]); Some(if n == 0 { PathSegment::Move { to: p } } else { PathSegment::Line { to: p } }) }, 4 => Some(PathSegment::Close), _ => None } }
                 PdfItem::Image { x, y, width, height, rotation, placeholder: true, mark, .. } => placeholder_segment(n, *x, *y, *width, *height, *rotation, mark),
@@ -269,16 +297,25 @@ impl std::fmt::Display for SvgSegment<'_>{fn fmt(&self,f:&mut std::fmt::Formatte
 #[path="🎨️svg-paint/🦀️.rs"]mod svg_paint;
 pub(super) fn svg_color(color:Option<[f32;4]>,slot:&str)->Result<svg_paint::PaintAttributes,&'static str>{svg_paint::attributes(slot,color)}
 
+/// 🩹️ The mark of a picture drawn as a placeholder because no export could read it.
+pub(super) const UNREADABLE_IMAGE: &str = "unreadable";
+fn unreadable(placeholder: &mut bool, mark: &mut String) {
+    *placeholder = true;
+    *mark = UNREADABLE_IMAGE.to_owned();
+}
+
 fn image_proxy_fields<'a>(proxy:Option<&'a str>,link:Option<usize>,snapshot:&'a LayoutSnapshot)->Result<&'a str,String>{proxy.or_else(||link.and_then(|at|snapshot.links.get(at)).and_then(|link|link.proxy_data_url.as_deref())).ok_or_else(||"layout-export-image-unavailable".into())}
 /// 🧷️ Borrows the original inline or snapshot-linked proxy under the immutable source lease.
 pub(super) fn image_proxy<'a>(item:&'a PdfItem,snapshot:&'a LayoutSnapshot)->Result<&'a str,String>{let PdfItem::Image{proxy,link,..}=item else{return Err("layout-export-image-missing".into())};image_proxy_fields(proxy.as_deref(),*link,snapshot)}
 pub(super) fn image_affine(item:&PdfItem)->Option<[f64;6]>{let PdfItem::Image{x,y,width,height,rotation,affine:outer,..}=item else{return None};let center=[f64::from(*x)+f64::from(*width)*0.5,f64::from(*y)+f64::from(*height)*0.5];Some(affine::compose(outer.unwrap_or(affine::IDENTITY),affine::rotation(f64::from(*rotation),center)))}
-pub(super) fn image_bounds(item:&PdfItem)->Option<[f64;4]>{let PdfItem::Image{x,y,width,height,..}=item else{return None};affine::bounds(image_affine(item)?,[f64::from(*x),f64::from(*y),f64::from(*x)+f64::from(*width),f64::from(*y)+f64::from(*height)],0.0)}
+/// 🔍️ [`image_affine`] in output pixels: card pictures are planned there already.
+fn output_affine(item:&PdfItem,scale:f64)->Option<[f64;6]>{let matrix=image_affine(item)?;Some(match item{PdfItem::Image{card:None,..}if scale!=1.0=>affine::compose([scale,0.0,0.0,scale,0.0,0.0],matrix),_=>matrix})}
+pub(super) fn image_bounds(item:&PdfItem,scale:f64)->Option<[f64;4]>{let PdfItem::Image{x,y,width,height,..}=item else{return None};affine::bounds(output_affine(item,scale)?,[f64::from(*x),f64::from(*y),f64::from(*x)+f64::from(*width),f64::from(*y)+f64::from(*height)],0.0)}
 
-pub(super) fn image_sample(item: &PdfItem, px: u32, py: u32) -> [f32; 4] {
+pub(super) fn image_sample(item: &PdfItem, scale: f64, px: u32, py: u32) -> [f32; 4] {
     let PdfItem::Image { x, y, width, height, raster: Some(raster), .. } = item else { return [0.0; 4]; };
     if *width <= 0.0 || *height <= 0.0 || raster.width == 0 || raster.height == 0 { return [0.0; 4]; }
-    let Some(matrix)=image_affine(item) else{return [0.0;4]};let Some(inverse)=affine::inverse_linear(matrix) else{return [0.0;4]};let mut sum = [0.0f64; 4];
+    let Some(matrix)=output_affine(item,scale) else{return [0.0;4]};let Some(inverse)=affine::inverse_linear(matrix) else{return [0.0;4]};let mut sum = [0.0f64; 4];
     for sy in SAMPLE_OFFSETS { for sx in SAMPLE_OFFSETS {
         let p = affine::unmap(matrix,inverse,[f64::from(px)+sx,f64::from(py)+sy]);
         let u = (p[0] - f64::from(*x)) / f64::from(*width); let v = (p[1] - f64::from(*y)) / f64::from(*height);

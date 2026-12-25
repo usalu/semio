@@ -1,7 +1,7 @@
 /** 📐️ The projection gumball plane, pose, transition, field of view, ortho zoom, matrices, gizmo hover, framing, orbit constraints and curvilinear suites of the infinite world r3f module. */
 
 export async function registerProjectionPoseAndMatrixTests(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: import("../../../🟦️.tsx").WorldR3fTestDependencies): Promise<void> {
-  const { HalfFloatType, LinearFilter, LinearSRGBColorSpace, Matrix4, ThreeOrthographicCamera, ThreePerspectiveCamera, WORLD_CURVILINEAR_CAPTURE_TARGET_OPTIONS, WORLD_CURVILINEAR_FRAGMENT_SHADER, WORLD_ORBIT_CAMERA_MIN_FAR, computeWorldProjectionPose, frameWorldProjectionPose, orbitCameraDistance, orbitCameraViewGumballPlane, projectionGizmoHeadFillColor, projectionGizmoHitVisualState, resolveProjectionGizmoVisualPalette, worldCurvilinearUnproject, worldObliqueShearMatrix, worldProjectionGoalMatrix, worldProjectionGumballPlane, worldProjectionMatchedOrthoZoom, worldProjectionMatchedPerspectiveDistance, worldProjectionMorphMatrix, worldProjectionOrbitConstraints, worldProjectionPerspectiveFov, worldProjectionSnapZoom, worldProjectionTransitionPose, worldSceneContentBounds, worldSceneContentBoundsKey } = dependencies;
+  const { HalfFloatType, LinearFilter, LinearSRGBColorSpace, Matrix4, ThreeOrthographicCamera, ThreePerspectiveCamera, WORLD_CURVILINEAR_CAPTURE_TARGET_OPTIONS, WORLD_CURVILINEAR_FRAGMENT_SHADER, WORLD_ORBIT_CAMERA_MIN_FAR, computeWorldProjectionPose, frameWorldProjectionPose, orbitCameraDistance, orbitCameraViewGumballPlane, projectionGizmoHeadFillColor, projectionGizmoHitVisualState, resolveProjectionGizmoVisualPalette, worldCurvilinearUnproject, worldObliqueShearMatrix, worldProjectionGoalMatrix, worldProjectionGumballPlane, worldParallelMountState, worldProjectionMatchedOrthoZoom, worldProjectionMatchedPerspectiveDistance, worldProjectionMorphMatrix, worldProjectionOrbitConstraints, worldProjectionPerspectiveFov, worldProjectionSnapZoom, worldProjectionTransitionPose, worldSceneContentBounds, worldSceneContentBoundsKey } = dependencies;
   const { describe, expect, it } = vitest;
 
   type ProjectionGizmoHit = import("../../../🟦️.tsx").ProjectionGizmoHit;
@@ -186,6 +186,14 @@ export async function registerProjectionPoseAndMatrixTests(vitest: NonNullable<I
       expect(worldProjectionPerspectiveFov({ mode: { kind: "threePoint", fov: 50 }, orientation: { type: "free" } })).toBe(50);
       expect(worldProjectionPerspectiveFov({ mode: { kind: "curvilinear", fov: 120, strength: 1, mapping: "fisheye" }, orientation: { type: "free" } })).toBe(120);
       expect(worldProjectionPerspectiveFov({ mode: { kind: "curvilinear", fov: 200, strength: 1, mapping: "fisheye" }, orientation: { type: "free" } })).toBe(160);
+    });
+  });
+
+  describe("worldParallelMountState", () => {
+    it("gives a pose without a zoom the scale a perspective camera shows from there, and keeps a stated zoom", () => {
+      const pose = { position: [0, -18, 0], target: [0, 0, 0], zoom: 1 } as const;
+      expect(worldParallelMountState(pose, 720).zoom).toBeCloseTo(worldProjectionMatchedOrthoZoom(45, 18, 720), 6);
+      expect(worldParallelMountState({ ...pose, zoom: 40 }, 720).zoom).toBe(40);
     });
   });
 

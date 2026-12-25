@@ -26,7 +26,7 @@ mod subject {
             "patch-object" => Some(LowpolyCommand::PatchObject(patch_object::PatchObject { object_id: "obj-1".into(), field: "name".into(), value_json: Some("\"Renamed\"".into()) })),
             "add-primitive" => Some(LowpolyCommand::AddPrimitive(add_primitive::AddPrimitive { kind: Some("box".into()) })),
             "sun" => Some(LowpolyCommand::SetSunAzimuth(sun::set_sun_azimuth::SetSunAzimuth { value: 45.0 })),
-            "camera" => Some(LowpolyCommand::SetCamera(camera::set_camera::SetCamera { position: [1.0, 2.0, 3.0], target: [0.0, 0.0, 0.0], fov: 45.0 })),
+            "camera" => Some(LowpolyCommand::SetCamera(camera::set_camera::SetCamera { position: Some([1.0, 2.0, 3.0]), target: Some([0.0, 0.0, 0.0]), fov: Some(45.0), plane: None })),
             "chrome" => Some(LowpolyCommand::ToggleShowEdges(chrome::toggle_show_edges::ToggleShowEdges {})),
             "engagement" => Some(LowpolyCommand::EngagementInput(engagement::engagement_input::EngagementInput { value: "ext".into() })),
             "document" => Some(LowpolyCommand::ReplaceSnapshotJson(fixture::replace_snapshot_json::ReplaceSnapshotJson { json: "{}".into() })),

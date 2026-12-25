@@ -6,11 +6,11 @@
       {"engagementSessionActive": false}
     ],
     "pointer": [
-      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false},
-      {"surfaceId": "cad.world/shape", "windowId": "window-1", "pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false},
-      {"pane": "shape", "position": [], "unitsPerPixel": 0.02, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false},
-      {"surfaceId": "cad.world/shape", "windowId": "window-1", "pane": "shape", "position": [], "unitsPerPixel": 0, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false},
-      {"pane": "shape", "position": [0, 0, 2.5], "unitsPerPixel": 0, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false}
+      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}},
+      {"surfaceId": "cad.world/shape", "windowId": "window-1", "pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}},
+      {"pane": "shape", "position": [], "unitsPerPixel": 0.02, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}},
+      {"surfaceId": "cad.world/shape", "windowId": "window-1", "pane": "shape", "position": [], "unitsPerPixel": 0, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}},
+      {"pane": "shape", "position": [0, 0, 2.5], "unitsPerPixel": 0, "revision": 3, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}}
     ],
     "toolPick": [
       {"pane": "shape", "id": "line-1", "granularity": "object", "position": [1, 0, 0]},
@@ -23,9 +23,12 @@
       {"toolPick": {"accept": []}}
     ],
     "pointer": [
-      {"pane": "shape", "position": [1, 2], "unitsPerPixel": 0.02, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false},
-      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": -1, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false},
-      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false}
+      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false},
+      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "fisheye"}},
+      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "up": [0, 0, 1], "projection": "perspective"}},
+      {"pane": "shape", "position": [1, 2], "unitsPerPixel": 0.02, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}},
+      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": -1, "revision": 0, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}},
+      {"pane": "shape", "position": [1, 2, 0], "unitsPerPixel": 0.02, "shiftKey": false, "ctrlKey": false, "altKey": false, "metaKey": false, "camera": {"position": [4, -4, 3], "target": [0, 0, 0], "up": [0, 0, 1], "projection": "perspective"}}
     ],
     "toolPick": [
       {"pane": "shape", "id": "line-1", "granularity": "wire", "position": [1, 0, 0]},

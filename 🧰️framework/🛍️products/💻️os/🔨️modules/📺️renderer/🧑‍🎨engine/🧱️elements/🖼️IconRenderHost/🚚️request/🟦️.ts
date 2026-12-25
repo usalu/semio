@@ -4,6 +4,8 @@ import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
 import { iconRenderPort, type IconRenderRequest } from "@semio-tech/ui-react";
 import { meshAssetTransportUrl } from "@semio-tech/framework/assets/mesh";
 import { MESH_DELIVERY_CATALOG } from "@semio-tech/framework/assets/mesh";
+import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { pageByteFileSources } from "../../🌐️World3dHost/🫙️byte-file-source/🟦️.ts";
 
 /** 🖼️ Renders preview and exported shots through one asset transport boundary. */
 export async function renderIconRequest(request: IconRenderRequest, signal?: AbortSignal, progress?: Parameters<typeof iconRenderPort.render>[2]) {
@@ -11,5 +13,7 @@ export async function renderIconRequest(request: IconRenderRequest, signal?: Abo
   const errors = validateJsonSchemaSubset(schema, request);
   const sources = request.drawing?.layerMappings?.map((mapping) => mapping.source) ?? [];
   if (errors.length || new Set(sources).size !== sources.length) throw new Error("Icon render request does not match the export schema");
-  return iconRenderPort.render({ ...request, assetUrl: publishedPageUrl(meshAssetTransportUrl(request.assetUrl, MESH_DELIVERY_CATALOG)) }, signal, progress);
+  const assetUrl = parseByteFileUrl(request.assetUrl) ? await pageByteFileSources.load(request.assetUrl) : publishedPageUrl(meshAssetTransportUrl(request.assetUrl, MESH_DELIVERY_CATALOG));
+  signal?.throwIfAborted();
+  return iconRenderPort.render({ ...request, assetUrl }, signal, progress);
 }

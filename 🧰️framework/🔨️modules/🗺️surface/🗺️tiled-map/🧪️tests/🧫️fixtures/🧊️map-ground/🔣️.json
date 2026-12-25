@@ -1,0 +1,10 @@
+{
+  "_comment": "🧊️ Language-agnostic vectors of the map ground: the ice tint of a land colour, and the fills of a vector tile holding water, land cover and ice.",
+  "ice": [
+    { "land": [46, 60, 61], "ice": [143, 157, 161] },
+    { "land": [176, 177, 171], "ice": [201, 209, 210] },
+    { "land": [0, 0, 0], "ice": [122, 130, 133] }
+  ],
+  "theme": { "surfaceClear": [1, 2, 3], "landFill": [46, 60, 61], "regionFill": [10, 90, 200], "iceFill": [240, 248, 255] },
+  "coloredFills": [[46, 60, 61], [10, 90, 200], [240, 248, 255]]
+}

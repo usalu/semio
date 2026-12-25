@@ -1,4 +1,5 @@
 import {preparedLayoutListenerPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/📸️layout.ts";
+import { BOOT_READY_SHELL } from "../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import {OWNED_CAD_SERVE_NONCE_ENV_V1,ownedCadServeReceiptPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
 import type {SourceCutProductIdentityV1} from "../../♻️activation/📂️paths/📸️source-cut/🟦️.ts";
 import type { ShellBrand } from "@semio-tech/framework";
@@ -21,7 +22,8 @@ import { semioBlobVitePlugin } from "../../🔌️vite-plugins/🫧️blob-vite-
 import { semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVitePlugins } from "../../🔌️vite-plugins/🔖️source-freshness/🟦️.ts";
 import { semioAgentBridgeRendezvousVitePlugin } from "../../🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts";
 import { semioAgentCredentialInstallVitePlugin } from "../../🔌️vite-plugins/🔐️agent-credential-install/🟦️.ts";
-import { omittedEnginesV1, omittedEnginesVitePluginV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
+import { distributionEngineModulesV1 } from "../../🚚️distribution/🧩️engines/🟦️.ts";
+import { declaredEnginesV1, omittedEnginesV1, omittedEnginesVitePluginV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
 import { playgroundOptimizerEntryV1 } from "./📥️entry/🟦️.ts";
 import {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
 export {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
@@ -39,7 +41,7 @@ const repoRoot = path.resolve(playDir, "../../../../..");
 export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean }) {
 return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
 const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = options.inventory;
-const { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioReferencedAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
+const { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, distributionSourceName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioReferencedAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
 const sourceEngineFacet=frameworkOsEngineFacetV1(options.browserSessionFactories);
 
 const renderer = process.env.SEMIO_RENDERER ?? "react";
@@ -56,7 +58,7 @@ const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
 const cutPaths = await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href);
 const productsRoot = sourceCut === undefined ? await cutPaths.ownedSourceProductsRootV1(products, repoRoot) : cutPaths.sourceCutProductsRootV1(products, sourceCut);
 const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command});
-const omittedEngines=omittedEnginesV1(options.engines);
+const omittedEngines=omittedEnginesV1(options.engines ?? declaredEnginesV1(process.env));
 const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
 const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
 const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
@@ -81,7 +83,7 @@ const playgroundTarget = playgrounds.find((target) => target.variant === plugin 
 const brandId = process.env.SEMIO_BRAND ?? playgroundTarget?.brand;
 const brand = resolveShellBrandById(options.brands, brandId);
 const playgroundDistDir = playgroundTarget?.distDir;
-const distributionSource = (source: string) => source === "\0vite/preload-helper.js" ? "virtual/vite/preload-helper.js" : path.relative(repoRoot, path.resolve(playDir, source)).replaceAll("\\", "/");
+const distributionSource = (source: string) => distributionSourceName(repoRoot, playDir, source);
 const distributionRollupOutput = distributionLayout && {
   entryFileNames: (chunk: { facadeModuleId: string | null; moduleIds: string[] }) => distributionChunkName(distributionLayout, { facadeModuleId: chunk.facadeModuleId === null ? null : distributionSource(chunk.facadeModuleId), moduleIds: chunk.moduleIds.map(distributionSource) }),
   chunkFileNames: (chunk: { facadeModuleId: string | null; moduleIds: string[] }) => distributionChunkName(distributionLayout, { facadeModuleId: chunk.facadeModuleId === null ? null : distributionSource(chunk.facadeModuleId), moduleIds: chunk.moduleIds.map(distributionSource) }),
@@ -207,7 +209,7 @@ return {
     watch: null,
   },
   plugins: [
-      omittedEnginesVitePluginV1(omittedEngines),
+      omittedEnginesVitePluginV1(omittedEngines, distributionEngineModulesV1(productsRoot, buildMode)),
       ...ownedSourceVitePlugins(repoRoot, process.env.SEMIO_OWNED_SOURCE_SNAPSHOT),
       ...(lazyPuzzle?[lazyPuzzle]:[]),
       managedWasmPackagesVitePluginV1(managedEngineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
@@ -221,6 +223,7 @@ return {
     ...semioHostHtmlVitePlugin(repoRoot, {
       title: "semio · os",
       entry: options.browserEntry,
+      boot: { requirements: ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"], ready: BOOT_READY_SHELL },
     }),
     semioEmojiIndexHtmlVitePlugin(playDir),
     playgroundFlowWasmDevStubPlugin(repoRoot,flowDelivery),

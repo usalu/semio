@@ -11,8 +11,11 @@ import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../../🪟�
 import { causalOrderKeyV1, faultRefusalDetailV1, inputCommitReceiptV1, inputDiagnosticV1, inputOriginNotifiesV1, type InputOriginV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { historyRefreshNeededV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { HISTORY_VERB_CHORDS_V1 } from "../../../⌨️window-scope/🟦️.ts";
 import { dispatchFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+import { EMPTY_SHELL_HISTORY_PROJECTION_V1, type ShellHistoryProjectionV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+import { localizedLabelTextV1 } from "../../../📣️replay-refusal/🟦️.ts";
+import historyLabels from "./🔣️.json" with { type: "json" };
 import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
@@ -149,6 +152,19 @@ const STALE_FAULT_CODE = "interactive-job.stale";
 const STALE_RETRY_LIMIT = 8;
 const staleLanes = new Map<string, Promise<void>>();
 
+type HistoryVerbV1 = keyof typeof HISTORY_VERB_CHORDS_V1;
+
+/** ⏪️ The history verb a stale fault answers: undo and redo move the document root before their operation publishes, so the fault alone does not say whether the step happened, and a rerun could traverse a second one. */
+function staleHistoryVerbV1(action: ShellInputActionV1, code: string | undefined): HistoryVerbV1 | null {
+  const verb = action.commandAddress?.commandId ?? action.action;
+  return code === STALE_FAULT_CODE && Object.hasOwn(HISTORY_VERB_CHORDS_V1, verb) ? (verb as HistoryVerbV1) : null;
+}
+
+/** 🧭️ Whether the history shows the step: after an undo a row not known as undone before is undone (a row the projection had not shown yet counts), after a redo an undone row is live again. @see ./🧪️tests/🟦️.ts */
+export function historyTraversedV1(verb: HistoryVerbV1, before: ShellHistoryProjectionV1["entries"], after: ShellHistoryProjectionV1["entries"]): boolean {
+  return Object.entries(after).some(([key, row]) => (verb === "undo" ? row.applied === false && before[key]?.applied !== false : row.applied !== false && before[key]?.applied === false));
+}
+
 /** 🛤️ Reruns of stale commands of one program instance take turns, each against the latest root, so concurrent stale commands cannot keep refusing one another. */
 async function enterStaleLane(session: ActiveSession): Promise<() => void> {
   const key = `${session.pluginId}#${session.instanceId}`;
@@ -191,6 +207,13 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       void writeSystemClipboardText(fragment, (notice) => core.showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, core.uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)));
       return true;
     }) : undefined;
+  const historyRows = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries;
+  const settleStaleTraversal = async (verb: HistoryVerbV1, before: ShellHistoryProjectionV1["entries"], commit?: InputCommitReceiptV1): Promise<InputOutcomeV1> => {
+    await refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+    if (historyTraversedV1(verb, before, historyRows())) return applied(commit);
+    if (inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(localizedLabelTextV1(historyLabels.notTraversed[verb], uiLocale), "warning", historyLabels.code);
+    return refuse("not-applied", historyLabels.code, true);
+  };
   try {
     for (let attempt = 0; ; attempt += 1) {
       const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
@@ -202,10 +225,13 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         current: () => isCurrentEffectOwner(actionOwner),
         subscribe: listener => plugin.subscribeOperationCompletions(targetSession.instanceId, listener),
       });
+      const rowsBefore = historyRows();
       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
       try {
         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
       } catch (invokeError) {
+        const verb = invokeError instanceof SemioFaultError ? staleHistoryVerbV1(action, invokeError.fault.code) : null;
+        if (verb !== null) return await settleStaleTraversal(verb, rowsBefore);
         if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
         throw invokeError;
       }
@@ -234,6 +260,8 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       task?.settle(completion);
       if (startedOperation !== undefined && completion !== null) settleShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, completion.fault !== undefined);
       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+      const staleVerb = staleHistoryVerbV1(action, completion?.fault?.fault.code);
+      if (staleVerb !== null && completion !== null) return programInputResultV1(await settleStaleTraversal(staleVerb, rowsBefore, inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
         releaseSourceWork?.finish();
         releaseSourceWork = holdSourceRevision(core, targetSession, plugin);

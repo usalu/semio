@@ -23,7 +23,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "delete", entity: "object", kind: "delete-object", record: "DeletedObject" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Delete object \"{}\"", self.id), &format!("Objekt \"{}\" löschen", self.id))
+        semio_ui_locale::LocalizedLabel::native("Delete object", "Objekt löschen")
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone()]

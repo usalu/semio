@@ -1,0 +1,20 @@
+{
+  "matches": [
+    { "name": "case is folded", "text": "Cat cat CAT", "query": "cat", "found": [[0, 3], [4, 3], [8, 3]] },
+    { "name": "case is kept", "text": "Cat cat CAT", "query": "cat", "matchCase": true, "found": [[4, 3]] },
+    { "name": "whole words stop at letters, digits and underscores", "text": "concat cat_ cat9 cat.", "query": "cat", "wholeWord": true, "found": [[17, 3]] },
+    { "name": "umlauts fold", "text": "Über über ÜBER", "query": "über", "found": [[0, 4], [5, 4], [10, 4]] },
+    { "name": "the three sigmas are one", "text": "ΟΔΟΣ οδος", "query": "οδοσ", "found": [[0, 4], [5, 4]] },
+    { "name": "sharp s is not two letters", "text": "STRASSE Straße", "query": "straße", "found": [[8, 6]] },
+    { "name": "offsets count scalars", "text": "a😀a", "query": "a", "found": [[0, 1], [2, 1]] },
+    { "name": "matches do not overlap", "text": "aaaaa", "query": "aa", "found": [[0, 2], [2, 2]] },
+    { "name": "a letter keeps its combining mark", "text": "cafe\u0301 cafe", "query": "cafe", "found": [[6, 4]] },
+    { "name": "punctuation is literal", "text": "axb a.b", "query": "a.b", "found": [[4, 3]] }
+  ],
+  "replaceAll": [
+    { "name": "each replacement takes the style at its match's start", "content": "foo bar foo", "runs": [[0, 3, "bold"], [8, 11, "italic"]], "query": "foo", "replacement": "longer", "result": "longer bar longer", "resultRuns": [[0, 6, "bold"], [11, 17, "italic"]] },
+    { "name": "a match across two runs keeps the first", "content": "abcdef", "runs": [[0, 3, "bold"], [3, 6, "italic"]], "query": "cd", "replacement": "XYZ", "result": "abXYZef", "resultRuns": [[0, 5, "bold"], [5, 7, "italic"]] },
+    { "name": "run offsets stay byte offsets", "content": "ü foo ü", "runs": [[3, 6, "bold"]], "query": "foo", "replacement": "é", "result": "ü é ü", "resultRuns": [[3, 5, "bold"]] },
+    { "name": "an empty replacement deletes", "content": "a-b-c", "runs": [], "query": "-", "replacement": "", "result": "abc", "resultRuns": [] }
+  ]
+}

@@ -1,0 +1,919 @@
+--- a/🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/📋️project.json
++++ b/🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/📋️project.json
+@@ -253,6 +253,7 @@
+         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️document-port-control-turn/**/*",
+         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-archive-persistence/**/*",
+         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/**/*",
++        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/**/*",
+         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts",
+         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🧪️tests/🧫️fixtures/**/*",
+         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🧫️document-archive-load-host/**/*",
+--- a/🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/📜️script.ts
++++ b/🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/📜️script.ts
+@@ -63,12 +63,13 @@
+   }
+ }
+ 
+-/** 🗃️ Runs the archive-load host twin against the channel's language-neutral corpus, the attached-document replacement law, the document-port control turn law, the folder archive persistence law and the folder read-back law under `bun:test`. */
++/** 🗃️ Runs the archive-load host twin against the channel's language-neutral corpus, the attached-document replacement law, the document-port control turn law, the folder archive persistence law, the folder read-back law and the kept stored document law under `bun:test`. */
+ class ChannelOraclesTestScript extends BundleScript {
+   async run(segments: string[]): Promise<void> {
+     if (segments.length) throw new Error("test-channel-oracles accepts no arguments");
+     const oracles = ["🧪️document-archive-load-host", "🧪️attached-document-replacement", "🧪️document-port-control-turn", "🧪️folder-archive-persistence", "🧪️folder-read-back"].map((oracle) => join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🧪️tests", oracle, "🟦️.ts"));
+-    await runOwnedCommand(process.execPath, ["test", ...oracles], this.repoRoot, "os-channel-oracles", TEST_LEVEL_BUDGET_MS.fundamental);
++    const kept = join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🧪️tests/🟦️.ts");
++    await runOwnedCommand(process.execPath, ["test", ...oracles, kept], this.repoRoot, "os-channel-oracles", TEST_LEVEL_BUDGET_MS.fundamental);
+   }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -35,6 +35,7 @@
+ const uiSuite = (name: string, extension = "ts") => resolve(repoRoot, `./🧰️framework/🔨️modules/🖱️ui/🧪️tests/${name}/🟦️.${extension}`);
+ const engineTestSuites = [
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🧪️tests/🟦️.tsx"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🧪️tests/🐚️shell/🟦️.ts"),
+   engineSuite("🔏️folder-archive-owner"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🧪️tests/🧷️shell-wiring/🟦️.tsx"),
+   engineSuite("🪆️embedded-mount"),
+@@ -288,6 +289,7 @@
+   elementSuite("🌐️World3dHost", "🤏️multi-touch", "tsx"),
+   elementSuite("🌐️World3dHost", "🧲️marquee-frame", "tsx"),
+   elementSuite("🌐️World3dHost", "🧭️engagement-schema"),
++  elementSuite("🌐️World3dHost", "⏳️fit-arrival"),
+   elementSuite("🌐️World3dHost", "🌫️marquee-abort"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/hover-publication-order.test.ts"),
+   elementSuite("🌐️World3dHost/⏯️tool-run-trace", "🧩️component"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts
+@@ -10,7 +10,7 @@
+ //#region FrameworkOsShell
+ export type ShellCoreAfterIdentityAndDocumentPorts = ShellCoreAfterShellCoreState & ReturnType<typeof useIdentityAndDocumentPorts>;
+ export function useIdentityAndDocumentPorts(core: ShellCoreAfterShellCoreState) {
+-  const { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, flushShellNotesRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen } = useIdentityAgentBridgeAndDirectoryState({ core });
++  const { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, keptDocumentFolderRef, flushShellNotesRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen } = useIdentityAgentBridgeAndDirectoryState({ core });
+   const { captureDialogOrigin, loadDocumentArchive, isCurrentDialogOrigin, openDocumentSessionsRef, hubConnectionPort, spaceAdministrationRef, spaceAdministrationEpochRef, spaceAdministrationMessageRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey, inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef, localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef, presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair } = useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, core });
+   const { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents } = useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess });
+   return {
+@@ -24,7 +24,7 @@
+     handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef,
+     retireDirectoryHomeOwner, dispatchDirectoryEventsRef, applyRemoteMergeRef, showTransientNoticeRef,
+     dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef,
+-    persistProgramDocumentRef, flushShellNotesRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, documentAttachmentLanesRef, documentAttachmentLane, retireDocumentAttachment,
++    persistProgramDocumentRef, keptDocumentFolderRef, flushShellNotesRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, documentAttachmentLanesRef, documentAttachmentLane, retireDocumentAttachment,
+     openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef,
+     openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi,
+     setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
+@@ -10,7 +10,7 @@
+ import { type DirectorySessionAuthorityV1 } from "@semio-tech/framework/directory/schema/session-authority-v1";
+ import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
+ import { shellIdentityResolutionV1 } from "../../🔀️surface-switch/🟦️.ts";
+-import { type Identity } from "@semio-tech/framework/config/mutations";
++import { type Identity, type LocalFolderBinding } from "@semio-tech/framework/config/mutations";
+ import { builtinUiThemes, type ElementsSurfaceDevice, resolveUiDriver, semioTheme, type UiDriver, type UiTheme } from "@semio-tech/ui-react";
+ import { type DocumentOpeningReference } from "../../🧭️opening/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+@@ -240,6 +240,7 @@
+   const backgroundSpaceIndexSessionsRef = useRef(new BackgroundDocumentSessionsV1<BackgroundSpaceIndexSession>());
+   const openDocumentRef = useRef<(ref: DocumentOpeningReference, bindings?: readonly PersistenceBinding[], target?: OpenDocumentSessionTarget) => Promise<DocumentOpeningReceiptV1 | null>>(async () => null);
+   const persistProgramDocumentRef = useRef<(owner: ProgramRetirementOwnerV1, signal: AbortSignal) => Promise<void>>(async () => { throw new Error("program-retirement.persistence-unavailable"); });
++  const keptDocumentFolderRef = useRef<(binding: LocalFolderBinding, replacedDocumentId: string) => void>(() => {});
+   const flushShellNotesRef = useRef<() => Promise<unknown> | null>(() => null);
+   const admitProgramRetirementRef = useRef<ProgramRetirementRequestV1>(async () => null);
+   /** 🪦️ The program retirements running now (instance retired, documents closed, attachment drained). A document open waits for them: opening the same kept document while its previous program is still retiring re-focused or raced the retiring instance. */
+@@ -317,5 +318,5 @@
+    * already erased, so an unmount, identity change, 401/403 or scoped 4401 clears the pane. */
+   const [spaceAdministration, setSpaceAdministration] = useState<ShellSpaceAdministrationStateV1 | null>(null);
+   const [hubWorkspaceOpen, setHubWorkspaceOpen] = useState(false);
+-  return { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, flushShellNotesRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen };
++  return { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, keptDocumentFolderRef, flushShellNotesRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
+@@ -148,6 +148,10 @@
+     },
+     [loadedPlugins, openDocument, rememberLocalFolder, resolveSyncTargetSession],
+   );
++  core.keptDocumentFolderRef.current = (binding, replacedDocumentId) => {
++    if (binding.documentId !== replacedDocumentId) forgetLocalFolder(replacedDocumentId);
++    rememberLocalFolder(binding);
++  };
+   /** 📎️ Attaches the focused program's document to a sync target as the person's gesture. Every gesture goes through here —
+    * the card's Attach, the attach action, the reconnect offer — so a failure is told and logged
+    * ({@link tellSyncAttachFailureV1}) and never dropped as an unhandled rejection (live fault F9: the card's `onAttach`
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🟦️.ts
+@@ -1,7 +1,19 @@
+ /** 🚫️ Documents whose stored archive a program did not take. None is written into that folder again until a load takes it completely, and the person is told until then. @see ./🧪️tests/🟦️.tsx */
+-export type UnloadedDocumentV1 = Readonly<{ documentId: string; folders: readonly string[]; name: string; cancelled: boolean; dismissed?: boolean; copy?: () => void; reload?: () => void }>;
++export type UnloadedDocumentV1 = Readonly<{
++  documentId: string;
++  folders: readonly string[];
++  name: string;
++  cancelled: boolean;
++  dismissed?: boolean;
++  keeping?: boolean;
++  keepFailed?: boolean;
++  kept?: Readonly<{ name: string; download: () => void }>;
++  keep?: () => void;
++  copy?: () => void;
++  reload?: () => void;
++}>;
+ 
+-/** 📒️ The shell's one record of unloaded documents. A row is keyed by its document and folders, so the same document loaded from another folder unblocks nothing; a hub document holds no folder. */
++/** 📒️ The shell's one record of unloaded documents. A row is keyed by its document and folders, so the same document loaded from another folder unblocks nothing; a hub document holds no folder. A row whose stored file was kept aside blocks nothing and stays, with its download, until it is hidden. */
+ export class UnloadedDocumentsV1 {
+   #rows: readonly UnloadedDocumentV1[] = [];
+   readonly #listeners = new Set<() => void>();
+@@ -18,14 +30,23 @@
+   }
+ 
+   loaded(documentId: string, folders: readonly string[]): void {
+-    const others = this.#others(documentId, folders);
++    const others = this.#rows.filter((row) => row.kept !== undefined || this.#others(documentId, folders).includes(row));
+     if (others.length !== this.#rows.length) this.#publish(others);
+   }
+ 
+   holds(folder: string, documentId: string): boolean {
+-    return this.#rows.some((row) => row.documentId === documentId && row.folders.includes(folder));
++    return this.#rows.some((row) => row.kept === undefined && row.documentId === documentId && row.folders.includes(folder));
+   }
+ 
++  find(key: Pick<UnloadedDocumentV1, "documentId" | "folders">): UnloadedDocumentV1 | undefined {
++    return this.#rows.find((row) => row.documentId === key.documentId && row.folders.join("\n") === key.folders.join("\n"));
++  }
++
++  patch(key: Pick<UnloadedDocumentV1, "documentId" | "folders">, change: Partial<Omit<UnloadedDocumentV1, "documentId" | "folders">>): void {
++    const found = this.find(key);
++    if (found !== undefined) this.#publish(this.#rows.map((row) => (row === found ? { ...row, ...change } : row)));
++  }
++
+   dismiss(dismissed: UnloadedDocumentV1): void {
+     this.#publish(this.#rows.map((row) => (row === dismissed ? { ...row, dismissed: true } : row)));
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🧪️tests/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🧪️tests/🟦️.tsx
+@@ -52,6 +52,33 @@
+       expect(host.querySelector('[role="alert"]')).toBeNull();
+     });
+ 
++  for (const [locale, keep, copy, download] of [
++    ["en", "Keep the stored file and go on here", "Save a copy of what you see", "Download the kept file"],
++    ["de", "Gespeicherte Datei behalten und hier weiterarbeiten", "Angezeigtes als Kopie speichern", "Behaltene Datei herunterladen"],
++  ] as const)
++    it(`offers keeping the stored file first and then its download in ${locale}`, () => {
++      const documents = new UnloadedDocumentsV1();
++      let downloads = 0;
++      const host = render(documents, locale);
++      act(() => documents.mark({ ...row("a", ["/one"]), keep: () => {}, copy: () => {}, reload: () => {} }));
++      const actions = () => [...host.querySelectorAll<HTMLButtonElement>("button[data-semio-unloaded-action]")];
++      expect(actions().map((button) => button.dataset.semioUnloadedAction)).toEqual(["keep", "copy", "reload", "dismiss"]);
++      expect(actions()[0]!.textContent).toContain(keep);
++      expect(actions()[1]!.textContent).toContain(copy);
++      act(() => documents.patch(row("a", ["/one"]), { keeping: true }));
++      expect(actions()[0]!.disabled).toBe(true);
++      act(() => documents.patch(row("a", ["/one"]), { keeping: false, keepFailed: true }));
++      expect(host.querySelector('[data-semio-unloaded-state="keepFailed"]')).not.toBeNull();
++      act(() => documents.patch(row("a", ["/one"]), { keepFailed: false, keep: undefined, copy: undefined, reload: undefined, kept: { name: "a.kept-2026-12-24", download: () => void (downloads += 1) } }));
++      act(() => documents.loaded("a", ["/one"]));
++      expect(host.querySelector('[data-semio-unloaded-kept="a.kept-2026-12-24"]')!.textContent).toContain("a.kept-2026-12-24");
++      expect(actions().map((button) => button.dataset.semioUnloadedAction)).toEqual(["download-kept", "dismiss"]);
++      expect(actions()[0]!.textContent).toContain(download);
++      act(() => actions()[0]!.click());
++      expect(downloads).toBe(1);
++      expect(documents.holds("/one", "a")).toBe(false);
++    });
++
+   it("hiding it keeps the folder unwritable", () => {
+     const documents = new UnloadedDocumentsV1();
+     const host = render(documents, "en");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🪧️notice/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🪧️notice/🟦️.tsx
+@@ -14,7 +14,26 @@
+     en: "“{name}” is not being saved: loading its stored document did not finish, and nothing stored was changed. Save a copy of what you see, then load it again (loading replaces what you see).",
+     de: "„{name}“ wird nicht gespeichert: Das Laden des gespeicherten Dokuments wurde nicht abgeschlossen, und nichts Gespeichertes wurde geändert. Speichere eine Kopie des Angezeigten und lade es dann erneut (das Laden ersetzt das Angezeigte).",
+   },
+-  copy: { en: "Save a copy", de: "Kopie speichern" },
++  keepHint: {
++    en: "Or keep the stored file and go on here: it stays unchanged under another name, and what you see is saved.",
++    de: "Oder behalte die gespeicherte Datei und arbeite hier weiter: Sie bleibt unverändert unter anderem Namen, und das Angezeigte wird gespeichert.",
++  },
++  keeping: { en: "“{name}”: keeping the stored file…", de: "„{name}“: Die gespeicherte Datei wird beiseitegelegt …" },
++  keepFailed: {
++    en: "“{name}”: the stored file could not be kept under another name. It is as it was, and nothing was saved over it.",
++    de: "„{name}“: Die gespeicherte Datei konnte nicht unter anderem Namen behalten werden. Sie ist unverändert, und nichts wurde darüber gespeichert.",
++  },
++  kept: {
++    en: "“{name}” is being saved again. The stored file that did not load is kept unchanged as “{kept}”.",
++    de: "„{name}“ wird wieder gespeichert. Die gespeicherte Datei, die sich nicht laden ließ, ist unverändert als „{kept}“ erhalten.",
++  },
++  unattached: {
++    en: "“{name}”: the stored file is kept unchanged as “{kept}”, but saving has not started. Load again to go on.",
++    de: "„{name}“: Die gespeicherte Datei ist unverändert als „{kept}“ erhalten, aber das Speichern hat nicht begonnen. Lade erneut, um weiterzuarbeiten.",
++  },
++  keep: { en: "Keep the stored file and go on here", de: "Gespeicherte Datei behalten und hier weiterarbeiten" },
++  downloadKept: { en: "Download the kept file", de: "Behaltene Datei herunterladen" },
++  copy: { en: "Save a copy of what you see", de: "Angezeigtes als Kopie speichern" },
+   reload: { en: "Load again", de: "Erneut laden" },
+   dismiss: { en: "Hide notice", de: "Hinweis ausblenden" },
+ } as const;
+@@ -25,24 +44,40 @@
+   const text = (label: keyof typeof LABELS_V1): string => localizedLabelTextV1(LABELS_V1[label], locale);
+   return (
+     <NoticeStack role="alert" data-semio-unloaded-documents={rows.length} className="bottom-double left-1/2 max-w-[90vw] -translate-x-1/2">
+-      {rows.map((row) => (
+-        <NoticeCell key={`${row.documentId}\n${row.folders.join("\n")}`}>
+-          <span>{text(row.cancelled ? "cancelled" : "failed").replaceAll("{name}", row.name)}</span>
+-          {row.copy ? (
+-            <Button icon="download" type="button" variant="outline" data-semio-unloaded-action="copy" onClick={row.copy}>
+-              {text("copy")}
++      {rows.map((row) => {
++        const state = row.keeping ? "keeping" : row.kept ? (row.reload ? "unattached" : "kept") : row.keepFailed ? "keepFailed" : row.cancelled ? "cancelled" : "failed";
++        const hinted = row.keep && (state === "failed" || state === "cancelled");
++        return (
++          <NoticeCell key={`${row.documentId}\n${row.folders.join("\n")}`}>
++            <span data-semio-unloaded-state={state} data-semio-unloaded-kept={row.kept?.name}>
++              {[text(state), ...(hinted ? [text("keepHint")] : [])].join(" ").replaceAll("{name}", row.name).replaceAll("{kept}", row.kept?.name ?? "")}
++            </span>
++            {row.keep ? (
++              <Button icon="save" type="button" variant="outline" data-semio-unloaded-action="keep" disabled={row.keeping} aria-busy={row.keeping} onClick={row.keep}>
++                {text("keep")}
++              </Button>
++            ) : null}
++            {row.kept ? (
++              <Button icon="download" type="button" variant="outline" data-semio-unloaded-action="download-kept" onClick={row.kept.download}>
++                {text("downloadKept")}
++              </Button>
++            ) : null}
++            {row.copy ? (
++              <Button icon="download" type="button" variant="outline" data-semio-unloaded-action="copy" onClick={row.copy}>
++                {text("copy")}
++              </Button>
++            ) : null}
++            {row.reload ? (
++              <Button icon="rotate-cw" type="button" variant="outline" data-semio-unloaded-action="reload" disabled={row.keeping} onClick={row.reload}>
++                {text("reload")}
++              </Button>
++            ) : null}
++            <Button icon="x" type="button" variant="outline" data-semio-unloaded-action="dismiss" onClick={() => documents.dismiss(row)}>
++              {text("dismiss")}
+             </Button>
+-          ) : null}
+-          {row.reload ? (
+-            <Button icon="rotate-cw" type="button" variant="outline" data-semio-unloaded-action="reload" onClick={row.reload}>
+-              {text("reload")}
+-            </Button>
+-          ) : null}
+-          <Button icon="x" type="button" variant="outline" data-semio-unloaded-action="dismiss" onClick={() => documents.dismiss(row)}>
+-            {text("dismiss")}
+-          </Button>
+-        </NoticeCell>
+-      ))}
++          </NoticeCell>
++        );
++      })}
+     </NoticeStack>
+   );
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -9,8 +9,9 @@
+ import { publishArtifactPresenceRosterV1 } from "../../../👕️canvas-presence/🟦️.ts";
+ import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { folderPathsV1, unloadedDocumentsV1 } from "../../🚫️unloaded-document/🟦️.ts";
++import { folderStoredDocumentsV1, keepUnloadedDocumentV1, keptDocumentFileNameV1 } from "../../🚫️unloaded-document/🗄️keep-stored/🟦️.ts";
+ import { downloadMediaExportBytes } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+-import { DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { foldIdentityEvent } from "@semio-tech/framework/backbone/config-lane";
+ import { decodeLocalCatalogArchiveV1, foldLocalCatalogEnvelopesV1 } from "../../🗂️local-catalog/🟦️.ts";
+ import { decodeIdentityValue } from "@semio-tech/framework/config/mutations";
+@@ -21,8 +22,9 @@
+ import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { reduceBootstrapUiState, type BootstrapUiState } from "../../🪪️host-bootstrap/🟦️.tsx";
+-import { shownSyncStatusV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { encodeSavableArchiveV1, shownSyncStatusV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { canonicalSurfaceId, scopeRuntimeKey } from "../../🔐️identity-binding/🟦️.ts";
++import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+ import type { ShellCoreAfterIdentityAndDocumentPorts } from "../../🔒️identity-document-ports/🟦️.ts";
+ import type { Dispatch, RefObject, SetStateAction } from "../../../⚛️react-port/🟦️.ts";
+ import { notePendingEdits } from "../../../../../../🏪️store/👷️worker/📮️hub-outbox/📄️page/🟦️.ts";
+@@ -89,6 +91,62 @@
+   return;
+ }
+ 
++/** 🚫️ Records a document whose stored archive the program did not take, with the ways out its owner offers. */
++function tellUnloadedDocumentV1(core: ShellCoreAfterIdentityAndDocumentPorts, sessions: ShellCoreAfterIdentityAndDocumentPorts["openDocumentSessionsRef"], runtimeKey: string, entry: OpenDocumentSession, file: string, cancelled: boolean): void {
++  const { readAppDocumentArchive: read, readAppDocumentIdentity: identify } = entry.plugin;
++  const folders = folderPathsV1(entry.persistenceBindings);
++  const key = { documentId: entry.documentId, folders };
++  const keep = (folder: string): void =>
++    void keepUnloadedDocumentV1(unloadedDocumentsV1, key, {
++      stored: folderStoredDocumentsV1(folder),
++      present: async () => {
++        if (sessions.current.get(runtimeKey) === entry) core.closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
++        const documentId = (await identify(entry.session.instanceId)).parent_document_id;
++        const bytes = documentId === null ? null : encodeSavableArchiveV1(await read!(entry.session.instanceId));
++        if (documentId === null || bytes === null) throw new Error("stored-document.present-unsavable");
++        return { documentId, bytes };
++      },
++      attach: async (documentId) => {
++        const receipt = await core.openDocumentRef.current({ ...entry.openingReference, documentId }, entry.persistenceBindings, { plugin: entry.plugin, session: entry.session, programHoldsDocument: true });
++        if (receipt === null) return false;
++        core.keptDocumentFolderRef.current({ documentId, pluginId: entry.session.pluginId, appId: entry.session.app.id, folder: { kind: "path", path: folder } }, entry.documentId);
++        return true;
++      },
++      download: (keptId, bytes) => downloadMediaExportBytes(keptDocumentFileNameV1(keptId, DOCUMENT_ARCHIVE_FILE_EXTENSION), DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes),
++      now: () => new Date(),
++    });
++  unloadedDocumentsV1.mark({
++    ...key, name: folders.length === 0 ? file : `${file} (${folders.join(", ")})`, cancelled,
++    ...(read && entry.scope === undefined && folders[0] !== undefined ? { keep: () => keep(folders[0]!) } : {}),
++    ...(read ? { copy: () => void read(entry.session.instanceId).then(value => downloadMediaExportBytes(documentArchiveFileNameV1(entry.session.app.id, new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, encodeDocumentArchiveBytes(value))).catch(error => console.error("[os-shell] a copy of an unsaved document could not be saved", error)) } : {}),
++    reload: () => void core.openDocumentRef.current(entry.openingReference, entry.persistenceBindings, { plugin: entry.plugin, session: entry.session }),
++  });
++}
++
++const probedStoredDocumentsV1 = new WeakSet<OpenDocumentSession>();
++
++/** 🧾️ A folder read failed: when the stored bytes themselves are no document archive, the document is unloaded like one its program refused, not left waiting. */
++async function tellUnreadableStoredDocumentV1(core: ShellCoreAfterIdentityAndDocumentPorts, sessions: ShellCoreAfterIdentityAndDocumentPorts["openDocumentSessionsRef"], runtimeKey: string, entry: OpenDocumentSession, file: string): Promise<void> {
++  const folder = folderPathsV1(entry.persistenceBindings)[0];
++  if (folder === undefined || probedStoredDocumentsV1.has(entry)) return;
++  probedStoredDocumentsV1.add(entry);
++  try {
++    const bytes = await folderStoredDocumentsV1(folder).read(entry.documentId);
++    if (bytes === null || sessions.current.get(runtimeKey) !== entry) return;
++    try {
++      decodeDocumentArchiveBytes(bytes);
++    } catch {
++      entry.persistence.suspend();
++      tellUnloadedDocumentV1(core, sessions, runtimeKey, entry, file, false);
++      core.closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
++    }
++  } catch (error) {
++    console.warn("[os-shell] a stored document could not be probed", entry.documentId, error);
++  } finally {
++    probedStoredDocumentsV1.delete(entry);
++  }
++}
++
+ /** 📨️ Routes a document event to its open session: status, presence, backbone, archive, command outcome and conflict. */
+ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, receiveDocumentBackbone, uiTerminologyRef, uiLocaleRef, showTransientNoticeRef, closeDocumentRef, documentArchivePorts, failDocumentBackbone, historyStore, sessionRef, message, setPresencePeersByRuntimeKey, core, rebootstrapDiscardedSessionsRef, setBootstrapUiByDocument }: Pick<ShellCoreAfterIdentityAndDocumentPorts, "openDocumentSessionsRef" | "dispatch" | "receiveDocumentBackbone" | "uiTerminologyRef" | "uiLocaleRef" | "showTransientNoticeRef" | "closeDocumentRef" | "documentArchivePorts" | "failDocumentBackbone" | "historyStore" | "sessionRef"> & {
+   readonly message: BackboneWorkerResponse;
+@@ -116,6 +174,7 @@
+     (window as unknown as { semioWgpuHubProjection?: { publishDocumentStatus: (documentKey: string, remote: typeof status.remote | null) => boolean } }).semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote);
+     entry.status = { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }) };
+     dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, entry.tooLarge) });
++    if (event.writeFailure?.code === "folder-unreadable") void tellUnreadableStoredDocumentV1(core, openDocumentSessionsRef, runtimeKey, entry, resolveManifestLabel(entry.session.app.label, uiTerminologyRef.current, uiLocaleRef.current) || entry.session.app.id);
+   } else if (event.kind === "presence") {
+     const peers = entry.scope === undefined ? [] : scopedPresencePeersV1(message, entry.scope, entry.session.app.dialect ? canonicalSurfaceId(entry.session.app.dialect, entry.session.app.role) : null);
+     setPresencePeersByRuntimeKey((current) => {
+@@ -155,15 +214,7 @@
+             dispatch({ type: "SET_SYNC_CARD_KIND", value: null });
+           }
+         };
+-        const tellUnsaved = (cancelled: boolean): void => {
+-          const read = entry.plugin.readAppDocumentArchive;
+-          const folders = folderPathsV1(entry.persistenceBindings);
+-          unloadedDocumentsV1.mark({
+-            documentId: entry.documentId, folders, name: folders.length === 0 ? file : `${file} (${folders.join(", ")})`, cancelled,
+-            ...(read ? { copy: () => void read(entry.session.instanceId).then(value => downloadMediaExportBytes(documentArchiveFileNameV1(entry.session.app.id, new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, encodeDocumentArchiveBytes(value))).catch(error => console.error("[os-shell] a copy of an unsaved document could not be saved", error)) } : {}),
+-            reload: () => void core.openDocumentRef.current(entry.openingReference, entry.persistenceBindings, { plugin: entry.plugin, session: entry.session }),
+-          });
+-        };
++        const tellUnsaved = (cancelled: boolean): void => tellUnloadedDocumentV1(core, openDocumentSessionsRef, runtimeKey, entry, file, cancelled);
+         const refuse = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
+           if (held()) tellUnsaved(failure === null);
+           await detach(failure);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🗄️backbone-storage/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🗄️backbone-storage/🟦️.ts
+@@ -5,6 +5,7 @@
+ import { backboneKindFromUri, decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
+ import { appendArchive, eventLogPath, readLatestArchive } from "./📜️event-log/🟦️.ts";
+ import { backboneDatabaseCtorLazy, type BackboneSqliteHandle } from "../🗃️sqlite-constructor/🟦️.ts";
++import { isKeptDocumentIdV1 } from "../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🏷️name/🟦️.ts";
+ 
+ //#region BackboneVitePlugin
+ export function canonicalBootstrapMirrorError(code: "invalid" | "conflict" | "too-large"): Error {
+@@ -64,16 +65,14 @@
+       if (canonical.stagedAggregate !== canonical.expectedAggregate || createHash("sha256").update(pack).update(spr).digest("hex") !== canonical.expectedAggregate) return null;
+       return bytes;
+     }
+-    const bytes = readLatestArchive(eventLogPath(folder), id);
+-    if (bytes !== null) decodeDocumentArchiveBytes(bytes);
+-    return bytes;
++    return readLatestArchive(eventLogPath(folder), id);
+   }
+   return null;
+ }
+ 
+ export async function writeBackbonePayload(uri: string, documentId: string | null, schema: string | null, payload: Uint8Array): Promise<void> {
+   const kind = backboneKindFromUri(uri);
+-  decodeDocumentArchiveBytes(payload);
++  if (kind !== "folder" || documentId === null || !isKeptDocumentIdV1(documentId)) decodeDocumentArchiveBytes(payload);
+   if (kind === "file") {
+     const path = uri.slice("file://".length);
+     mkdirSync(dirname(path), { recursive: true });
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🏷️name/🟦️.ts
+@@ -0,0 +1,9 @@
++/** 🏷️ The name of the second entry a stored document is kept under: `<documentId>.kept-<UTC day>`, numbered from the second on that day. @see ../🧪️tests/🟦️.ts */
++export function keptDocumentIdV1(documentId: string, at: Date, ordinal: number): string {
++  return `${documentId}.kept-${at.toISOString().slice(0, 10)}${ordinal > 1 ? `-${ordinal}` : ""}`;
++}
++
++/** 🔎️ Whether a folder entry is a kept one; its bytes are stored as they are, readable by a program or not. */
++export function isKeptDocumentIdV1(documentId: string): boolean {
++  return /\.kept-\d{4}-\d{2}-\d{2}(-\d+)?$/u.test(documentId);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🟦️.ts
+@@ -0,0 +1,111 @@
++/** 🗄️ The way out of a stored document no program can read: its bytes are kept, unchanged, under a second dated name in the
++ * same folder before the shown document is stored and saved from there on. Nothing is deleted, no kept entry is ever
++ * written over, and a stored entry is replaced only once its copy was read back. @see ./🧪️tests/🟦️.ts */
++import { FOLDER_ENDPOINT_PATH, FOLDER_FETCH_TIMEOUT_MS } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
++import type { UnloadedDocumentV1, UnloadedDocumentsV1 } from "../🟦️.ts";
++import { keptDocumentIdV1 } from "./🏷️name/🟦️.ts";
++
++const KEPT_PER_DAY_MAXIMUM_V1 = 1_000;
++
++/** 📇️ The entries of one folder; `read` answers `null` for an entry nothing was stored under. */
++export type StoredDocumentsPortV1 = Readonly<{
++  read: (documentId: string) => Promise<Uint8Array | null>;
++  write: (documentId: string, bytes: Uint8Array) => Promise<void>;
++}>;
++
++/** 🌉️ A folder's entries through the folder endpoint: the data root of a desktop or dev serve, or the browser data of a static site. */
++export function folderStoredDocumentsV1(folder: string, request: (input: string, init?: RequestInit) => Promise<Response> = (input, init) => fetch(input, init)): StoredDocumentsPortV1 {
++  const url = (documentId: string): string => `${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder}`)}&documentId=${encodeURIComponent(documentId)}`;
++  return {
++    read: async (documentId) => {
++      const response = await request(url(documentId), { cache: "no-store", signal: AbortSignal.timeout(FOLDER_FETCH_TIMEOUT_MS) });
++      if (response.status === 204 || response.status === 404) return null;
++      if (!response.ok) throw new Error(`stored-document.read-failed (${response.status})`);
++      return new Uint8Array(await response.arrayBuffer());
++    },
++    write: async (documentId, bytes) => {
++      const response = await request(url(documentId), { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: bytes.slice().buffer as ArrayBuffer, signal: AbortSignal.timeout(FOLDER_FETCH_TIMEOUT_MS) });
++      if (!response.ok) throw new Error(`stored-document.write-failed (${response.status})`);
++      await response.arrayBuffer();
++    },
++  };
++}
++
++function sameBytes(left: Uint8Array | null, right: Uint8Array | null): boolean {
++  return left === null || right === null ? left === right : left.length === right.length && left.every((byte, index) => byte === right[index]);
++}
++
++/** 🧷️ Copies one entry to the first name of the day that is free or already holds these very bytes, and reads the copy back; `null` when there is nothing to copy. */
++async function keepCopyV1(stored: StoredDocumentsPortV1, documentId: string, at: Date): Promise<Readonly<{ keptId: string; bytes: Uint8Array }> | null> {
++  const bytes = await stored.read(documentId);
++  if (bytes === null) return null;
++  for (let ordinal = 1; ordinal <= KEPT_PER_DAY_MAXIMUM_V1; ordinal += 1) {
++    const keptId = keptDocumentIdV1(documentId, at, ordinal);
++    const held = await stored.read(keptId);
++    if (held !== null && !sameBytes(held, bytes)) continue;
++    if (held === null) await stored.write(keptId, bytes);
++    if (!sameBytes(await stored.read(keptId), bytes)) throw new Error("stored-document.copy-unverified");
++    return { keptId, bytes };
++  }
++  throw new Error("stored-document.no-free-name");
++}
++
++/** 🔁️ Keeps the stored entry of `documentId` aside and stores the shown document. A program whose document has another
++ * identity is stored under its own, the unreadable entry staying where it is beside its copy; whatever that identity
++ * already stored is kept aside the same way. */
++export async function replaceStoredDocumentV1(
++  stored: StoredDocumentsPortV1,
++  replacement: Readonly<{ documentId: string; present: () => Promise<Readonly<{ documentId: string; bytes: Uint8Array }>>; at: Date }>,
++): Promise<Readonly<{ keptId: string; documentId: string }>> {
++  const kept = await keepCopyV1(stored, replacement.documentId, replacement.at);
++  if (kept === null) throw new Error("stored-document.absent");
++  const present = await replacement.present();
++  const other = present.documentId === replacement.documentId ? kept : await keepCopyV1(stored, present.documentId, replacement.at);
++  if (!sameBytes(await stored.read(present.documentId), other?.bytes ?? null)) throw new Error("stored-document.changed");
++  await stored.write(present.documentId, present.bytes);
++  return { keptId: kept.keptId, documentId: present.documentId };
++}
++
++/** 📄️ The file name a kept entry is downloaded as. */
++export function keptDocumentFileNameV1(keptId: string, extension: string): string {
++  return `${keptId.replace(/[^A-Za-z0-9._-]+/gu, "-")}${extension}`;
++}
++
++/** 🔌️ What keeping a stored document drives: the folder, the program's shown document, its attachment to the folder under the identity it was stored as, and a download of the kept bytes. */
++export type KeepStoredDocumentPortsV1 = Readonly<{
++  stored: StoredDocumentsPortV1;
++  present: () => Promise<Readonly<{ documentId: string; bytes: Uint8Array }>>;
++  attach: (documentId: string) => Promise<boolean>;
++  download: (keptId: string, bytes: Uint8Array) => void;
++  now: () => Date;
++}>;
++
++/** 🗝️ The person's choice on one unloaded row: the row says what happens while it happens and how it ended. */
++export async function keepUnloadedDocumentV1(documents: UnloadedDocumentsV1, row: Pick<UnloadedDocumentV1, "documentId" | "folders">, ports: KeepStoredDocumentPortsV1): Promise<void> {
++  const current = documents.find(row);
++  if (current === undefined || current.keeping || current.kept) return;
++  documents.patch(row, { keeping: true, keepFailed: false });
++  let replaced: Readonly<{ keptId: string; documentId: string }>;
++  try {
++    replaced = await replaceStoredDocumentV1(ports.stored, { documentId: row.documentId, present: ports.present, at: ports.now() });
++  } catch (error) {
++    console.error("[os-shell] a stored document could not be kept aside", row.documentId, error);
++    documents.patch(row, { keeping: false, keepFailed: true });
++    return;
++  }
++  const download = (): void =>
++    void ports.stored.read(replaced.keptId).then((bytes) => {
++      if (bytes === null) throw new Error("stored-document.absent");
++      ports.download(replaced.keptId, bytes);
++    }).catch((error: unknown) => console.error("[os-shell] a kept document could not be downloaded", replaced.keptId, error));
++  documents.patch(row, { kept: { name: replaced.keptId, download }, copy: undefined, keep: undefined, reload: undefined });
++  const attach = async (): Promise<void> => {
++    documents.patch(row, { keeping: true, reload: undefined });
++    const attached = await ports.attach(replaced.documentId).catch((error: unknown) => {
++      console.error("[os-shell] a kept document's successor could not be attached", replaced.documentId, error);
++      return false;
++    });
++    documents.patch(row, { keeping: false, reload: attached ? undefined : () => void attach() });
++  };
++  await attach();
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🧪️tests/🐚️shell/🟦️.ts
+@@ -0,0 +1,159 @@
++/** 🐚️ The person's way on, through the real shell event handler and read-back route: unreadable, choice, edit, reload. @see ../../🟦️.ts */
++import { decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
++import { afterEach, beforeEach, describe, expect, test } from "vitest";
++import { FolderArchivePersistenceV1, FolderReadBackRouteV1 } from "../../../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
++import { handleDocumentEventMessage } from "../../../../🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
++import { unloadedDocumentsV1 } from "../../../🟦️.ts";
++import { folderStoredDocumentsV1 } from "../../🟦️.ts";
++import { archiveOf, contentOf, FakeFolder } from "../🫙️folder/🟦️.ts";
++
++/** 🐚️ One visit of the shell: a program, its documents and the real event handler over the folder. */
++class Visit {
++  content: string;
++  readonly sessions = { current: new Map<string, any>() };
++  readonly remembered: string[] = [];
++  #clients = 0;
++
++  readonly folder: FakeFolder;
++  identity: string;
++
++  constructor(folder: FakeFolder, identity: string, content: string) {
++    this.folder = folder;
++    this.identity = identity;
++    this.content = content;
++  }
++
++  readonly plugin = {
++    readAppDocumentArchive: async () => decodeDocumentArchiveBytes(archiveOf(this.content)),
++    readAppDocumentIdentity: async () => ({ app_instance_id: 1, parent_document_id: this.identity }),
++    mergeAppDocumentArchive: async () => ({ kind: "merged" as const, merged: 0, ahead: 1 }),
++  };
++
++  readonly session = { pluginId: "bim", instanceId: 1, app: { id: "s.bim.house@1/*#editor", label: { en: "House" } } };
++
++  readonly core = {
++    localDocumentOwnerRegistry: { acquire: () => ({}) },
++    localSourceRevisions: { acquire: () => null },
++    documentTransferRef: { current: { notifyDocumentTransfer: () => {} } },
++    shellStateRef: { current: { sync: { syncBackboneUri: null } } },
++    closeDocumentRef: { current: (key: string) => void this.sessions.current.delete(key) },
++    openDocumentRef: { current: async (reference: { documentId: string }, _bindings?: unknown, target?: { programHoldsDocument?: boolean }) => this.open(reference.documentId, target?.programHoldsDocument === true) },
++    keptDocumentFolderRef: { current: (binding: { documentId: string }) => void this.remembered.push(binding.documentId) },
++  };
++
++  async open(documentId: string, holdsDocument = false) {
++    const clientInstanceId = `client-${(this.#clients += 1)}`;
++    const stored = folderStoredDocumentsV1("/data", this.folder.request);
++    const persistence = new FolderArchivePersistenceV1(async () => {
++      await stored.read(documentId);
++      await stored.write(documentId, archiveOf(this.content));
++    });
++    const entry = { documentId, clientInstanceId, plugin: this.plugin, session: this.session, openingReference: { documentId, schema: "s" }, persistenceBindings: [{ kind: "folder", dataClass: "persistedLocalOnly", path: "/data" }], persistence, readBack: new FolderReadBackRouteV1(persistence, holdsDocument), creationMount: null, rejectReady: () => {} };
++    this.sessions.current.set(documentId, entry);
++    const archive = await stored.read(documentId);
++    if (archive === null) await entry.readBack.absent();
++    else this.deliver(entry, archive);
++    await settle();
++    return { committed: true as const, runtimeKey: documentId, clientInstanceId };
++  }
++
++  deliver(entry: { documentId: string; clientInstanceId: string }, archive: Uint8Array): void {
++    handleDocumentEventMessage({
++      openDocumentSessionsRef: this.sessions,
++      message: { kind: "event", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, event: { kind: "documentArchiveReplaced", archive } },
++      core: this.core,
++      uiTerminologyRef: { current: "native" },
++      uiLocaleRef: { current: "en" },
++      showTransientNoticeRef: { current: () => {} },
++      closeDocumentRef: this.core.closeDocumentRef,
++      documentArchivePorts: () => ({
++        load: async (archived: { parent_pack: ArrayLike<number> }) => {
++          const content = new TextDecoder().decode(new Uint8Array(archived.parent_pack));
++          if (content.startsWith("old:")) throw new Error("plugin.document-load.history-invalid");
++          this.content = content;
++          return true;
++        },
++        history: async () => {},
++        refresh: async () => {},
++      }),
++      rebootstrapDiscardedSessionsRef: { current: new Map() },
++      setBootstrapUiByDocument: () => {},
++      dispatch: () => {},
++    } as unknown as Parameters<typeof handleDocumentEventMessage>[0]);
++  }
++}
++
++const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
++const rows = () => unloadedDocumentsV1.rows();
++
++describe("the person's way on", () => {
++  const originalFetch = globalThis.fetch;
++  const originalError = console.error;
++  beforeEach(() => void (console.error = () => {}));
++  afterEach(() => {
++    globalThis.fetch = originalFetch;
++    console.error = originalError;
++    for (const row of rows()) unloadedDocumentsV1.patch(row, { kept: undefined });
++    for (const row of rows()) unloadedDocumentsV1.loaded(row.documentId, row.folders);
++  });
++
++  for (const identity of ["house", "fresh"])
++    test(`unreadable, choice, edit and reload (shown document ${identity})`, async () => {
++      const folder = new FakeFolder({ house: "old:A" });
++      globalThis.fetch = folder.request;
++      const first = new Visit(folder, identity, "new");
++      await first.open("house");
++      expect(rows()).toHaveLength(1);
++      expect(folder.writes).toEqual([]);
++      expect(unloadedDocumentsV1.holds("/data", "house")).toBe(true);
++
++      first.content = "new, gathered";
++      rows()[0]!.keep!();
++      await settle();
++      await settle();
++      expect(rows()).toHaveLength(1);
++      expect(rows()[0]).toMatchObject({ keeping: false, kept: { name: "house.kept-2026-12-24".replace("2026-12-24", new Date().toISOString().slice(0, 10)) } });
++      expect(rows()[0]!.keep).toBeUndefined();
++      expect(unloadedDocumentsV1.holds("/data", "house")).toBe(false);
++      expect(first.remembered).toEqual([identity]);
++      expect(folder.contents()[identity]).toBe("new, gathered");
++
++      first.content = "new, gathered, edited";
++      await first.sessions.current.get(identity).persistence.published();
++      expect(folder.contents()[identity]).toBe("new, gathered, edited");
++      expect(folder.contents()[rows()[0]!.kept!.name]).toBe("old:A");
++
++      for (const row of rows()) unloadedDocumentsV1.dismiss(row);
++      for (const row of rows()) unloadedDocumentsV1.patch(row, { kept: undefined });
++      unloadedDocumentsV1.loaded("house", ["/data"]);
++      const second = new Visit(folder, "boot", "empty");
++      await second.open(identity);
++      expect(second.content).toBe("new, gathered, edited");
++      expect(rows()).toEqual([]);
++    });
++
++  test("stored bytes that are no archive at all are offered the same way out", async () => {
++    const folder = new FakeFolder({});
++    folder.entries.set("house", { bytes: new Uint8Array([1, 2, 3]), version: 1 });
++    globalThis.fetch = folder.request;
++    const visit = new Visit(folder, "house", "new");
++    const persistence = new FolderArchivePersistenceV1(async () => {});
++    const entry = { documentId: "house", clientInstanceId: "c", plugin: visit.plugin, session: visit.session, openingReference: { documentId: "house", schema: "s" }, persistenceBindings: [{ kind: "folder", dataClass: "persistedLocalOnly", path: "/data" }], persistence, creationMount: null };
++    visit.sessions.current.set("house", entry);
++    handleDocumentEventMessage({
++      openDocumentSessionsRef: visit.sessions,
++      message: { kind: "event", documentId: "house", clientInstanceId: "c", event: { kind: "status", persisted: false, pendingMutations: 0, remote: { kind: "detached" }, writeFailure: { code: "folder-unreadable" } } },
++      core: visit.core,
++      uiTerminologyRef: { current: "native" },
++      uiLocaleRef: { current: "en" },
++      dispatch: () => {},
++    } as unknown as Parameters<typeof handleDocumentEventMessage>[0]);
++    await settle();
++    expect(rows()).toHaveLength(1);
++    rows()[0]!.keep!();
++    await settle();
++    await settle();
++    expect(contentOf(folder.entries.get("house")!.bytes)).toBe("new");
++    expect([...folder.entries.get(rows()[0]!.kept!.name)!.bytes]).toEqual([1, 2, 3]);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🧪️tests/🟦️.ts
+@@ -0,0 +1,93 @@
++/** 🗄️ A stored document no program reads is kept aside byte for byte and is never lost at any step: the real folder port over a folder that answers like the browser data of a static site, decided again by SQLite. @see ../🟦️.ts */
++import { Database } from "bun:sqlite";
++import { describe, expect, test } from "bun:test";
++import { mkdtempSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import Ajv2020 from "ajv/dist/2020";
++import { readBackbonePayload, writeBackbonePayload } from "../../../../../../../🧑‍💻dev/🔌️vite-plugins/🗄️backbone-storage/🟦️.ts";
++import { UnloadedDocumentsV1 } from "../../🟦️.ts";
++import { folderStoredDocumentsV1, keepUnloadedDocumentV1, replaceStoredDocumentV1 } from "../🟦️.ts";
++import { isKeptDocumentIdV1 } from "../🏷️name/🟦️.ts";
++import { archiveOf, contentOf, FakeFolder, type Folder } from "./🫙️folder/🟦️.ts";
++import corpus from "./🧫️fixtures/🔣️.json";
++
++const at = new Date(corpus.day);
++
++/** 🧮️ The same rule decided by SQLite: a kept name is taken by a primary key, never replaced. */
++function model(folder: Folder, present: readonly string[]): Folder {
++  const db = new Database(":memory:");
++  db.run("CREATE TABLE entry (id TEXT PRIMARY KEY, content TEXT NOT NULL)");
++  const insert = db.prepare("INSERT OR IGNORE INTO entry VALUES (?1, ?2)");
++  for (const [id, content] of Object.entries(folder)) insert.run(id, content);
++  const read = (id: string): string | null => (db.query("SELECT content FROM entry WHERE id = ?1").get(id) as { content: string } | null)?.content ?? null;
++  for (const id of new Set([Object.keys(folder)[0]!, present[0]!])) {
++    const content = read(id);
++    for (let ordinal = 1; content !== null; ordinal += 1) {
++      const name = `${id}.kept-${corpus.day.slice(0, 10)}${ordinal > 1 ? `-${ordinal}` : ""}`;
++      insert.run(name, content);
++      if (read(name) === content) break;
++    }
++  }
++  db.run("INSERT INTO entry VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET content = excluded.content", [present[0]!, present[1]!]);
++  return Object.fromEntries((db.query("SELECT id, content FROM entry").all() as { id: string; content: string }[]).map((row) => [row.id, row.content]));
++}
++
++test("the corpus is valid", () => expect(new Ajv2020().validate(corpus.schema, corpus)).toBe(true));
++
++describe("keeping a stored entry aside", () => {
++  for (const row of corpus.replacements)
++    test(row.id, async () => {
++      const folder = new FakeFolder(row.folder as unknown as Folder);
++      const stored = folderStoredDocumentsV1("/data", folder.request);
++      const result = await replaceStoredDocumentV1(stored, { documentId: Object.keys(row.folder)[0]!, present: async () => ({ documentId: row.present[0]!, bytes: archiveOf(row.present[1]!) }), at });
++      expect(result).toEqual({ keptId: row.kept, documentId: row.present[0]! });
++      expect(folder.contents()).toEqual(row.after as unknown as Folder);
++      expect(model(row.folder as unknown as Folder, row.present)).toEqual(row.after as unknown as Folder);
++    });
++});
++
++describe("a move that fails changes no stored entry and says so", () => {
++  for (const row of corpus.failures)
++    test(row.id, async () => {
++      const folder = new FakeFolder(row.folder as unknown as Folder);
++      const before = folder.entries.get("house")!.bytes.slice();
++      folder.fault = row.fault;
++      const documents = new UnloadedDocumentsV1();
++      documents.mark({ documentId: "house", folders: ["/data"], name: "House", cancelled: false, keep: () => {} });
++      let attached = 0;
++      await keepUnloadedDocumentV1(documents, { documentId: "house", folders: ["/data"] }, {
++        stored: folderStoredDocumentsV1("/data", folder.request),
++        present: async () => {
++          if (row.fault === "no-present") throw new Error("the program is gone");
++          if (row.fault === "other-writer") folder.other("house", "old:other");
++          return { documentId: row.present[0]!, bytes: archiveOf(row.present[1]!) };
++        },
++        attach: async () => ((attached += 1), true),
++        download: () => {},
++        now: () => at,
++      });
++      folder.fault = null;
++      const expected = row.fault === "other-writer" ? archiveOf("old:other") : before;
++      expect([...folder.entries.get("house")!.bytes]).toEqual([...expected]);
++      expect(folder.writes.filter((id) => !isKeptDocumentIdV1(id))).toEqual([]);
++      if (row.fault === "other-writer") expect(contentOf(folder.entries.get("house.kept-2026-12-24")!.bytes)).toBe("old:A");
++      expect(attached).toBe(0);
++      expect(documents.rows()[0]).toMatchObject({ keepFailed: true, keeping: false });
++      expect(documents.rows()[0]!.kept).toBeUndefined();
++      expect(documents.holds("/data", "house")).toBe(true);
++    });
++});
++
++test("the desktop folder keeps and reads back bytes no program reads, under a kept name only", async () => {
++  const folder = mkdtempSync(join(tmpdir(), "semio-kept-"));
++  const bytes = new Uint8Array([1, 2, 3]);
++  try {
++    await writeBackbonePayload(`folder://${folder}`, "house.kept-2026-12-24", null, bytes);
++    expect([...(await readBackbonePayload(`folder://${folder}`, "house.kept-2026-12-24"))!]).toEqual([...bytes]);
++    await expect(writeBackbonePayload(`folder://${folder}`, "house", null, bytes)).rejects.toThrow();
++    expect(await readBackbonePayload(`folder://${folder}`, "house")).toBeNull();
++  } finally {
++    rmSync(folder, { recursive: true, force: true });
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,63 @@
++{
++  "day": "2026-12-24T09:00:00.000Z",
++  "schema": {
++    "type": "object",
++    "required": ["replacements", "failures"],
++    "properties": {
++      "replacements": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "folder", "present", "kept", "after"] } },
++      "failures": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "folder", "present", "fault"] } }
++    }
++  },
++  "replacements": [
++    {
++      "id": "the stored entry is kept and the shown document takes its place",
++      "folder": { "house": "old:A" },
++      "present": ["house", "new"],
++      "kept": "house.kept-2026-12-24",
++      "after": { "house": "new", "house.kept-2026-12-24": "old:A" }
++    },
++    {
++      "id": "a second unreadable file of the same day gets its own name",
++      "folder": { "house": "old:B", "house.kept-2026-12-24": "old:A" },
++      "present": ["house", "new"],
++      "kept": "house.kept-2026-12-24-2",
++      "after": { "house": "new", "house.kept-2026-12-24": "old:A", "house.kept-2026-12-24-2": "old:B" }
++    },
++    {
++      "id": "a third one too",
++      "folder": { "house": "old:C", "house.kept-2026-12-24": "old:A", "house.kept-2026-12-24-2": "old:B" },
++      "present": ["house", "new"],
++      "kept": "house.kept-2026-12-24-3",
++      "after": { "house": "new", "house.kept-2026-12-24": "old:A", "house.kept-2026-12-24-2": "old:B", "house.kept-2026-12-24-3": "old:C" }
++    },
++    {
++      "id": "the same bytes are not copied twice",
++      "folder": { "house": "old:A", "house.kept-2026-12-24": "old:A" },
++      "present": ["house", "new"],
++      "kept": "house.kept-2026-12-24",
++      "after": { "house": "new", "house.kept-2026-12-24": "old:A" }
++    },
++    {
++      "id": "a shown document of another identity is stored under its own and the unreadable entry stays",
++      "folder": { "house": "old:A" },
++      "present": ["fresh", "new"],
++      "kept": "house.kept-2026-12-24",
++      "after": { "house": "old:A", "house.kept-2026-12-24": "old:A", "fresh": "new" }
++    },
++    {
++      "id": "what the other identity already stored is kept too",
++      "folder": { "house": "old:A", "fresh": "older" },
++      "present": ["fresh", "new"],
++      "kept": "house.kept-2026-12-24",
++      "after": { "house": "old:A", "house.kept-2026-12-24": "old:A", "fresh": "new", "fresh.kept-2026-12-24": "older" }
++    }
++  ],
++  "failures": [
++    { "id": "the copy cannot be written", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "refuse-copy" },
++    { "id": "the copy reads back differently", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "damage-copy" },
++    { "id": "the replacement cannot be written", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "refuse-replace" },
++    { "id": "the shown document cannot be read", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "no-present" },
++    { "id": "another writer changed the entry meanwhile", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "other-writer" },
++    { "id": "the folder cannot be read", "folder": { "house": "old:A" }, "present": ["house", "new"], "fault": "refuse-read" }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚫️unloaded-document/🗄️keep-stored/🧪️tests/🫙️folder/🟦️.ts
+@@ -0,0 +1,46 @@
++/** 🫙️ The folder the laws of kept documents share: it answers like the static site's browser data and writes an existing entry only for a caller who read its latest state. */
++import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
++import { isKeptDocumentIdV1 } from "../../🏷️name/🟦️.ts";
++
++export type Folder = Record<string, string>;
++export const archiveOf = (content: string): Uint8Array => encodeDocumentArchiveBytes({ parent_pack: new TextEncoder().encode(content), parent_spr: new Uint8Array(), members: [] });
++export const contentOf = (bytes: Uint8Array): string => new TextDecoder().decode(new Uint8Array(decodeDocumentArchiveBytes(bytes).parent_pack));
++
++/** 🫙️ One folder of entries, with the fault a law injects. */
++export class FakeFolder {
++  readonly entries = new Map<string, { bytes: Uint8Array; version: number }>();
++  readonly #seen = new Map<string, number>();
++  fault: string | null = null;
++  writes: string[] = [];
++
++  constructor(folder: Folder) {
++    for (const [id, content] of Object.entries(folder)) this.entries.set(id, { bytes: archiveOf(content), version: 1 });
++  }
++
++  readonly request = (async (input: string, init?: RequestInit): Promise<Response> => {
++    const id = new URL(input, "http://folder").searchParams.get("documentId")!;
++    const held = this.entries.get(id);
++    if (init?.method !== "PUT") {
++      if (this.fault === "refuse-read") return new Response("no", { status: 500 });
++      if (held === undefined) return new Response(null, { status: 204 });
++      this.#seen.set(id, held.version);
++      const bytes = this.fault === "damage-copy" && isKeptDocumentIdV1(id) ? held.bytes.slice(0, -1) : held.bytes;
++      return new Response(bytes.slice(), { status: 200 });
++    }
++    if ((this.fault === "refuse-copy" && isKeptDocumentIdV1(id)) || (this.fault === "refuse-replace" && !isKeptDocumentIdV1(id))) return new Response("no", { status: 500 });
++    if (held !== undefined && this.#seen.get(id) !== held.version) return new Response("document.changed", { status: 409 });
++    const version = (held?.version ?? 0) + 1;
++    this.entries.set(id, { bytes: new Uint8Array(init.body as ArrayBuffer), version });
++    this.#seen.set(id, version);
++    this.writes.push(id);
++    return new Response(new Uint8Array(), { status: 200 });
++  }) as unknown as typeof fetch;
++
++  other(id: string, content: string): void {
++    this.entries.set(id, { bytes: archiveOf(content), version: (this.entries.get(id)?.version ?? 0) + 1 });
++  }
++
++  contents(): Folder {
++    return Object.fromEntries([...this.entries].map(([id, entry]) => [id, contentOf(entry.bytes)]));
++  }
++}

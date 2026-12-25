@@ -1,0 +1,470 @@
+{
+ "quiet": {
+  "id": "chart",
+  "role": "meta",
+  "hover": false
+ },
+ "charts": [
+  {
+   "case": "monthly-columns-de",
+   "input": {
+    "kind": "columns",
+    "name": "Monatlicher Verbrauch",
+    "yTitle": "Energie [kWh]",
+    "locale": "de",
+    "width": 640.0,
+    "height": 320.0,
+    "at": [
+     "Jan",
+     "Feb",
+     "Mär"
+    ],
+    "series": [
+     {
+      "name": "Heizen",
+      "values": [
+       40.0,
+       25.5,
+       0.0
+      ]
+     },
+     {
+      "name": "Kühlen",
+      "values": [
+       0.0,
+       12.345,
+       60.0
+      ]
+     }
+    ]
+   },
+   "records": [
+    {
+     "id": "readout",
+     "role": "meta",
+     "hover": false,
+     "chartReadout": {
+      "plot": [
+       64.0,
+       52.0,
+       624.0,
+       276.0
+      ],
+      "label": "Werte des Diagramms „Monatlicher Verbrauch“",
+      "hint": "Pfeiltasten links und rechts wechseln die Werte, oben und unten die Datenreihen, Escape schließt."
+     }
+    },
+    {
+     "id": "readout-0",
+     "role": "meta",
+     "chartSeries": {
+      "name": "Heizen",
+      "points": [
+       [
+        157.3,
+        126.7,
+        276.0,
+        "Jan",
+        "40 kWh"
+       ],
+       [
+        344.0,
+        180.8,
+        276.0,
+        "Feb",
+        "25,5 kWh"
+       ],
+       [
+        530.7,
+        276.0,
+        276.0,
+        "Mär",
+        "0 kWh"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "readout-1",
+     "role": "meta",
+     "chartSeries": {
+      "name": "Kühlen",
+      "points": [
+       [
+        157.3,
+        126.7,
+        126.7,
+        "Jan",
+        "0 kWh"
+       ],
+       [
+        344.0,
+        134.7,
+        180.8,
+        "Feb",
+        "12,35 kWh"
+       ],
+       [
+        530.7,
+        52.0,
+        276.0,
+        "Mär",
+        "60 kWh"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "case": "hourly-line-en",
+   "input": {
+    "kind": "lines",
+    "name": "Cooling load",
+    "yTitle": "Cooling load [kW]",
+    "locale": "en",
+    "width": 640.0,
+    "height": 320.0,
+    "at": [
+     "1 Jan 01:00",
+     "1 Jan 02:00",
+     "1 Jan 03:00",
+     "1 Jan 04:00",
+     "1 Jan 05:00"
+    ],
+    "series": [
+     {
+      "name": "Cooling load [kW]",
+      "values": [
+       -7.5,
+       3.0,
+       21.25,
+       0.002345,
+       12345.6
+      ]
+     }
+    ]
+   },
+   "records": [
+    {
+     "id": "readout",
+     "role": "meta",
+     "hover": false,
+     "chartReadout": {
+      "plot": [
+       64.0,
+       34.0,
+       624.0,
+       276.0
+      ],
+      "label": "Values of chart “Cooling load”",
+      "hint": "Left and right arrows move between values, Escape closes."
+     }
+    },
+    {
+     "id": "readout-0",
+     "role": "meta",
+     "chartSeries": {
+      "name": "Cooling load [kW]",
+      "points": [
+       [
+        64.0,
+        215.6,
+        215.6,
+        "1 Jan 01:00",
+        "-7.5 kW"
+       ],
+       [
+        204.0,
+        215.5,
+        215.5,
+        "1 Jan 02:00",
+        "3 kW"
+       ],
+       [
+        344.0,
+        215.2,
+        215.2,
+        "1 Jan 03:00",
+        "21.25 kW"
+       ],
+       [
+        484.0,
+        215.5,
+        215.5,
+        "1 Jan 04:00",
+        "0.002345 kW"
+       ],
+       [
+        624.0,
+        66.1,
+        66.1,
+        "1 Jan 05:00",
+        "12346 kW"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "case": "step-line-en",
+   "input": {
+    "kind": "lines",
+    "name": "Time series profile",
+    "yTitle": "Value",
+    "locale": "en",
+    "width": 360.0,
+    "height": 300.0,
+    "at": [
+     "0–1 h",
+     "0–1 h",
+     "1–2 h",
+     "1–2 h"
+    ],
+    "series": [
+     {
+      "name": "Profile",
+      "values": [
+       1.0,
+       1.0,
+       0.5,
+       0.5
+      ]
+     }
+    ]
+   },
+   "records": [
+    {
+     "id": "readout",
+     "role": "meta",
+     "hover": false,
+     "chartReadout": {
+      "plot": [
+       64.0,
+       34.0,
+       344.0,
+       256.0
+      ],
+      "label": "Values of chart “Time series profile”",
+      "hint": "Left and right arrows move between values, Escape closes."
+     }
+    },
+    {
+     "id": "readout-0",
+     "role": "meta",
+     "chartSeries": {
+      "name": "Profile",
+      "points": [
+       [
+        110.7,
+        34.0,
+        34.0,
+        "0–1 h",
+        "1"
+       ],
+       [
+        297.3,
+        256.0,
+        256.0,
+        "1–2 h",
+        "0.5"
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "pointer": [
+  {
+   "chart": "monthly-columns-de",
+   "at": [
+    160,
+    250
+   ],
+   "cursor": {
+    "series": 0,
+    "point": 0
+   },
+   "sentence": "Heizen, Jan: 40 kWh"
+  },
+  {
+   "chart": "monthly-columns-de",
+   "at": [
+    350,
+    60
+   ],
+   "cursor": {
+    "series": 1,
+    "point": 1
+   },
+   "sentence": "Kühlen, Feb: 12,35 kWh"
+  },
+  {
+   "chart": "monthly-columns-de",
+   "at": [
+    540,
+    200
+   ],
+   "cursor": {
+    "series": 1,
+    "point": 2
+   },
+   "sentence": "Kühlen, Mär: 60 kWh"
+  },
+  {
+   "chart": "monthly-columns-de",
+   "at": [
+    10,
+    10
+   ],
+   "cursor": null,
+   "sentence": null
+  },
+  {
+   "chart": "hourly-line-en",
+   "at": [
+    64,
+    270
+   ],
+   "cursor": {
+    "series": 0,
+    "point": 0
+   },
+   "sentence": "1 Jan 01:00: -7.5 kW"
+  },
+  {
+   "chart": "hourly-line-en",
+   "at": [
+    300,
+    100
+   ],
+   "cursor": {
+    "series": 0,
+    "point": 2
+   },
+   "sentence": "1 Jan 03:00: 21.25 kW"
+  },
+  {
+   "chart": "hourly-line-en",
+   "at": [
+    636,
+    40
+   ],
+   "cursor": {
+    "series": 0,
+    "point": 4
+   },
+   "sentence": "1 Jan 05:00: 12346 kW"
+  },
+  {
+   "chart": "hourly-line-en",
+   "at": [
+    700,
+    150
+   ],
+   "cursor": null,
+   "sentence": null
+  }
+ ],
+ "keyboard": [
+  {
+   "chart": "monthly-columns-de",
+   "keys": [
+    "Enter",
+    "Escape",
+    "ArrowRight",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowRight",
+    "ArrowRight",
+    "ArrowDown",
+    "Home",
+    "End",
+    "ArrowUp",
+    "Escape"
+   ],
+   "cursors": [
+    "ignored",
+    "ignored",
+    {
+     "series": 0,
+     "point": 0
+    },
+    {
+     "series": 0,
+     "point": 1
+    },
+    {
+     "series": 1,
+     "point": 1
+    },
+    {
+     "series": 1,
+     "point": 2
+    },
+    {
+     "series": 1,
+     "point": 2
+    },
+    {
+     "series": 0,
+     "point": 2
+    },
+    {
+     "series": 0,
+     "point": 0
+    },
+    {
+     "series": 0,
+     "point": 2
+    },
+    {
+     "series": 1,
+     "point": 2
+    },
+    null
+   ]
+  },
+  {
+   "chart": "hourly-line-en",
+   "keys": [
+    "End",
+    "ArrowLeft",
+    "ArrowUp",
+    "ArrowDown",
+    "Shift+ArrowLeft",
+    "PageUp",
+    "Tab"
+   ],
+   "cursors": [
+    {
+     "series": 0,
+     "point": 4
+    },
+    {
+     "series": 0,
+     "point": 3
+    },
+    {
+     "series": 0,
+     "point": 4
+    },
+    {
+     "series": 0,
+     "point": 3
+    },
+    {
+     "series": 0,
+     "point": 0
+    },
+    {
+     "series": 0,
+     "point": 4
+    },
+    "ignored"
+   ]
+  }
+ ]
+}

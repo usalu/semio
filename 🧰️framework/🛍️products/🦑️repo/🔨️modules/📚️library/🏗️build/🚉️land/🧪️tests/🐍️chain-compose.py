@@ -1,5 +1,21 @@
+import difflib
 import json
 import sys
+
+
+def hunks(base, other):
+    matcher = difflib.SequenceMatcher(a=base, b=other, autojunk=False)
+    return [(i1, i2, other[j1:j2]) for tag, i1, i2, j1, j2 in matcher.get_opcodes() if tag != "equal"]
+
+
+def merge(base, ours, theirs):
+    lines = base.splitlines(True)
+    mine, other = hunks(lines, ours.splitlines(True)), hunks(lines, theirs.splitlines(True))
+    if any(a != b and a[0] <= b[1] and b[0] <= a[1] for a in mine for b in other):
+        return None
+    for start, end, replacement in sorted(mine + [hunk for hunk in other if hunk not in mine], reverse=True):
+        lines[start:end] = replacement
+    return "".join(lines)
 
 
 def order(stages):
@@ -39,6 +55,13 @@ def compose(case):
         if any(not writers.get(path, set()) <= mine for path in files):
             status[name] = "overlap"
             continue
+        if case.get("rebase"):
+            merged = {}
+            for path, change in files.items():
+                base, content, now = change["base"], change["content"], state.get(path)
+                if now != base and None not in (base, content, now) and (result := merge(base, content, now)) is not None:
+                    merged[path] = {"base": now, "content": result}
+            files = {**files, **merged}
         if any(state.get(path) != change["base"] for path, change in files.items()):
             status[name] = "stale"
             continue

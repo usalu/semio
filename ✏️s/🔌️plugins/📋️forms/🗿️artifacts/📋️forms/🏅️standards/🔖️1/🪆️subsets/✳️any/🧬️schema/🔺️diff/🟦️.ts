@@ -1,7 +1,7 @@
 /** 🔺️ Forms sparse durable delta: scalar slots, positional step and response row deltas (steps carry nested positional question deltas); the derived child handles are re-derived by the central applier, and omitted slots are untouched. */
 import { parseSchemaRecord } from "@semio-tech/framework/schema/record";
 import { parseFormsArtifact, type FormsArtifact } from "../🟦️.ts";
-import { parseCondition, parseFormsDefinition, parseSettings, parseThanks, parseWelcome, type FormsSettings, type FormsThanks, type FormsWelcome } from "../📝️definition/🟦️.ts";
+import { parseCondition, parseFormsDefinition, parseResults, parseSettings, parseThanks, parseTheme, parseWelcome, type FormsResultRange, type FormsSettings, type FormsThanks, type FormsTheme, type FormsWelcome } from "../📝️definition/🟦️.ts";
 import { parseFormsResponse, type FormsResponse } from "../📨️response/🟦️.ts";
 import type { FormExpr, FormQuestion, FormStep } from "../🧱️form-model/🟦️.ts";
 import { applyBlockField, parseChangeBlockField, type BlockField } from "../🧬️mutations/🎛️change-block-field/🦠️mutation/🟦️.ts";
@@ -28,7 +28,9 @@ export interface FormsDiff {
   /** 🗒️ @state artifact */ description?: FormsOptionalText;
   /** 👋️ @state artifact */ welcome?: FormsOptional<FormsWelcome>;
   /** 🙏️ @state artifact */ thanks?: FormsOptional<FormsThanks>;
+  /** 🎨️ @state artifact */ theme?: FormsOptional<FormsTheme>;
   /** ⚙️ @state artifact */ settings?: FormsOptional<FormsSettings>;
+  /** 🏆️ @state artifact */ results?: FormsOptional<FormsResultRange[]>;
   /** 📬️ @state artifact */ responses?: FormsResponsesDelta;
 }
 
@@ -79,7 +81,7 @@ const optionalSlot = <Value>(value: unknown, at: string, read: (item: unknown) =
   return { value: slot.value == null ? null : read(slot.value) };
 };
 const optionalText = (value: unknown, at: string): FormsOptionalText => optionalSlot(value, at, (item) => text(item, `${at}.value`));
-const settingSlots = { description: (item: unknown) => text(item, "$.description.value"), welcome: parseWelcome, thanks: parseThanks, settings: parseSettings } as const;
+const settingSlots = { description: (item: unknown) => text(item, "$.description.value"), welcome: parseWelcome, thanks: parseThanks, settings: parseSettings, results: parseResults, theme: parseTheme } as const;
 
 export function parseFormsQuestionPatch(value: unknown, at = "$"): FormsQuestionPatch {
   const row = record(value, at, ["kind", "changes"]);
@@ -121,7 +123,7 @@ export function parseFormsResponsesDelta(value: unknown, at = "$"): FormsRespons
 
 /** 🔎️ Keeps absent, set and clear operations distinct at the wire boundary. */
 export function parseFormsDiff(value: unknown, at = "$"): FormsDiff {
-  const row = parseSchemaRecord(value, ["schema", "id", "version", "title", "steps", "responses", "description", "welcome", "thanks", "settings"], at);
+  const row = parseSchemaRecord(value, ["schema", "id", "version", "title", "steps", "responses", "description", "welcome", "thanks", "settings", "results", "theme"], at);
   const diff: FormsDiff = {};
   if (Object.hasOwn(row, "schema")) {
     if (row.schema !== "forms.form") throw new Error(`${at}.schema: invalid Forms marker`);
@@ -131,7 +133,7 @@ export function parseFormsDiff(value: unknown, at = "$"): FormsDiff {
   if (Object.hasOwn(row, "title")) diff.title = optionalText(row.title, `${at}.title`);
   if (Object.hasOwn(row, "steps")) diff.steps = parseFormsStepsDelta(row.steps, `${at}.steps`);
   if (Object.hasOwn(row, "responses")) diff.responses = parseFormsResponsesDelta(row.responses, `${at}.responses`);
-  for (const field of ["description", "welcome", "thanks", "settings"] as const) if (Object.hasOwn(row, field)) Object.assign(diff, { [field]: optionalSlot<unknown>(row[field], `${at}.${field}`, settingSlots[field]) });
+  for (const field of ["description", "welcome", "thanks", "settings", "results", "theme"] as const) if (Object.hasOwn(row, field)) Object.assign(diff, { [field]: optionalSlot<unknown>(row[field], `${at}.${field}`, settingSlots[field]) });
   return diff;
 }
 
@@ -174,14 +176,14 @@ const foldStep = (step: FormStep, patch: FormsStepPatch): FormStep => {
 export function applyFormsDiff(base: FormsArtifact, value: unknown): FormsArtifact {
   parseFormsArtifact(base);
   const diff = parseFormsDiff(value);
-  const { steps, responses, title, description, welcome, thanks, settings, ...fields } = diff;
+  const { steps, responses, title, description, welcome, thanks, settings, results, ...fields } = diff;
   const next: FormsArtifact = { ...base, ...fields };
   if (title !== undefined) {
     if (title.value === null) delete next.title;
     else next.title = title.value;
   }
   if (steps !== undefined) next.definition = { ...base.definition, steps: applyRows(base.definition.steps, steps, foldStep) };
-  for (const [field, slot] of Object.entries({ description, welcome, thanks, settings })) {
+  for (const [field, slot] of Object.entries({ description, welcome, thanks, settings, results })) {
     if (slot === undefined) continue;
     const definition: Record<string, unknown> = { ...next.definition };
     if (slot.value === null) delete definition[field];

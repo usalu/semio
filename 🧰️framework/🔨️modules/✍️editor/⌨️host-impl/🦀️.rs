@@ -548,19 +548,6 @@ impl EditorHost {
         (self.caret.min(self.anchor), self.caret.max(self.anchor))
     }
 
-    fn text_fill_for_abs_range(&self, start: usize, end: usize) -> Color {
-        let (sel_s, sel_e) = self.selection_range();
-        if sel_s != sel_e && ranges_overlap(start, end, sel_s, sel_e) {
-            return self.theme.label_fill_hovered;
-        }
-        if let (Some(hs), Some(he)) = (self.hover_token_start, self.hover_token_end) {
-            if ranges_overlap(start, end, hs, he) {
-                return self.theme.label_fill_hovered;
-            }
-        }
-        self.theme.label_fill
-    }
-
     fn render_abs_range_highlight(&self, scene: &mut Scene, start: usize, end: usize, color: Color) {
         if start >= end {
             return;
@@ -731,17 +718,10 @@ impl EditorHost {
             spans.push((cursor, line.len(), "plain"));
         }
         if spans.is_empty() {
-            canvas_text::append_label(scene, line, Point::new(self.line_origin_x(), y), self.font_px, self.theme.label_fill, self.theme.label_halo);
+            canvas_text::append_label(scene, line, Point::new(self.line_origin_x(), y), self.font_px, self.theme.label_fill_hovered, self.theme.label_halo);
             return;
         }
-        let color_spans: Vec<(usize, usize, Color)> = spans
-            .iter()
-            .map(|(start, end, _class)| {
-                let abs_s = line_start + start;
-                let abs_e = line_start + end;
-                (*start, *end, self.text_fill_for_abs_range(abs_s, abs_e))
-            })
-            .collect();
+        let color_spans: Vec<(usize, usize, Color)> = spans.iter().map(|(start, end, _class)| (*start, *end, self.theme.label_fill_hovered)).collect();
         canvas_text::append_label_tspans(scene, line, &color_spans, Point::new(self.line_origin_x(), y), self.font_px, self.theme.label_halo);
     }
 
@@ -756,7 +736,7 @@ impl EditorHost {
         let (x, y) = offset_to_world(self, offset);
         let lh = self.line_height;
         let rect = Rect::new(x, y - lh * 0.8, x + 1.5, y + lh * 0.2);
-        scene.fill(FillRule::NonZero, Affine::IDENTITY, self.theme.label_fill, None, &rect);
+        scene.fill(FillRule::NonZero, Affine::IDENTITY, self.theme.label_fill_hovered, None, &rect);
     }
 
     fn render_caret(&self, scene: &mut Scene, offset: usize) {

@@ -143,8 +143,8 @@ pub fn visual_layout_id(device: crate::viewport3d::config::DeviceClass) -> Strin
 
 fn named_device_layout(device: &str, layout: impl Fn(crate::viewport3d::config::DeviceClass) -> WindowLayout) -> semio_plugin::NamedLayout {
     use crate::viewport3d::config::DeviceClass;
-    let (class, en) = match device { "mobile" => (DeviceClass::Mobile, "Mobile"), "tablet" => (DeviceClass::Tablet, "Tablet"), _ => (DeviceClass::Desktop, "Desktop") };
-    semio_plugin::create_named_layout(visual_layout_id(class), en, layout(class), "builtin", None, None)
+    let (class, en, de) = match device { "mobile" => (DeviceClass::Mobile, "Mobile", "Mobil"), "tablet" => (DeviceClass::Tablet, "Tablet", "Tablet"), _ => (DeviceClass::Desktop, "Desktop", "Desktop") };
+    semio_plugin::create_named_layout(visual_layout_id(class), semio_ui_locale::LocalizedLabel::native(en, de), layout(class), "builtin", None, None)
 }
 
 /// 📱️ The editor layout of `device` (`desktop`, `mobile` or `tablet`) at the default preferences, declared as a named layout so a shell can switch by device class.

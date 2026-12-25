@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Renderer Wgpu Dock Laws Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-renderer-wgpu-dock-laws` (Cargo.toml) no longer compiles its tests check at revision tree-20261224T1200: E0433 cannot find module or crate `semio_renderer_wgpu_shell_dock` in this scope (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🧪️tests/🔬️laws/../🔬️wgpu-unit/🛠️actions-utilities-and-tab-actions/🦀️.rs:52). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-renderer-wgpu-shell-view-chrome-overlays -p semio-renderer-wgpu-shell-surfaces -p semio-renderer-wgpu-program-exchange -p semio-renderer-wgpu-hub-first-run -p semio-renderer-camera -p semio-os-node-graph -p semio-os-node-graph-component -p semio-renderer-wgpu-icon-export-vector -p semio-renderer-wgpu-icon-export -p semio-renderer-projected-linework -p semio-renderer-wgpu-dock-laws -p semio-framework-artifact-workflow-run-admission -p semio-framework-artifact-workflow-run -p semio-framework-artifact-workflow-run-tests -p semio-framework-artifact-workflow-workflow -p semio-framework-artifact-workflow-workflow-snapshot -p semio-framework-artifact-workflow-workflow-graph -p semio-framework-artifact-workflow-workflow-schema-laws -p semio-framework-artifact-workflow-workflow-schema -p semio-plugin-time-travel -p semio-plugin-time-travel-turns -p semio-plugin-time-travel-panel -p semio-plugin-tool-run-operations -p semio-plugin-tool-run`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-renderer-wgpu-dock-laws` compiles its tests check again at revision stage-receive-only-20261225T080302-9670c0 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
       "prompt": "`semio-renderer-wgpu-dock-laws` (Cargo.toml) no longer compiles its tests check at revision tree-20261224T1200: E0433 cannot find module or crate `semio_renderer_wgpu_shell_dock` in this scope (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🧪️tests/🔬️laws/../🔬️wgpu-unit/🛠️actions-utilities-and-tab-actions/🦀️.rs:52). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-renderer-wgpu-shell-view-chrome-overlays -p semio-renderer-wgpu-shell-surfaces -p semio-renderer-wgpu-program-exchange -p semio-renderer-wgpu-hub-first-run -p semio-renderer-camera -p semio-os-node-graph -p semio-os-node-graph-component -p semio-renderer-wgpu-icon-export-vector -p semio-renderer-wgpu-icon-export -p semio-renderer-projected-linework -p semio-renderer-wgpu-dock-laws -p semio-framework-artifact-workflow-run-admission -p semio-framework-artifact-workflow-run -p semio-framework-artifact-workflow-run-tests -p semio-framework-artifact-workflow-workflow -p semio-framework-artifact-workflow-workflow-snapshot -p semio-framework-artifact-workflow-workflow-graph -p semio-framework-artifact-workflow-workflow-schema-laws -p semio-framework-artifact-workflow-workflow-schema -p semio-plugin-time-travel -p semio-plugin-time-travel-turns -p semio-plugin-time-travel-panel -p semio-plugin-tool-run-operations -p semio-plugin-tool-run`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-25 11:51:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-renderer-wgpu-dock-laws` compiles its tests check again at revision stage-receive-only-20261225T080302-9670c0 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/REPAIR-SEMIO-RENDERER-WGPU-DOCK-LAWS-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

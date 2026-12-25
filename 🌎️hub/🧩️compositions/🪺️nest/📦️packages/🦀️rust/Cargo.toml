@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../.."
+name = "semio-hub-nest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Nest plugin composition for the independently packaged nest2d and nest3d artifacts"
+
+[package.metadata.semio]
+role = "hub"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-hub-nest-apps = { workspace = true }
+semio-hub-nest-nest2d-registration = { workspace = true }
+semio-hub-nest-nest3d-registration = { workspace = true }
+semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-async = { path = "../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-s-artifact-nest-2d = { workspace = true }
+semio-s-artifact-nest-3d = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+# ⏯️ `dyn_enum_close!` copies `PluginApp::tool_run_trace_delta`'s signature into the generated impl here.
+semio-framework-tool-run = { workspace = true }
+semio-framework = { path = "../../../../../🧰️framework/📦️packages/🦀️rust" }

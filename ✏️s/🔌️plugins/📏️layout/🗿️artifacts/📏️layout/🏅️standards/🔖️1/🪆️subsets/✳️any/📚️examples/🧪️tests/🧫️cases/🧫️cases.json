@@ -3,10 +3,16 @@
   "examples": [
     { "id": "demo", "fixture": "🖼️assets/🎬️demo/🗣️.dsl.semio" },
     { "id": "demo-session", "fixture": "✏️editor/📚️examples/🎬️demo-session/🖼️assets/🎮️.cmd.semio" },
-    { "id": "linked-asset", "fixture": "🖼️assets/🔗️linked-asset/🗣️.dsl.semio" }
+    { "id": "linked-asset", "fixture": "🖼️assets/🔗️linked-asset/🗣️.dsl.semio" },
+    { "id": "brochure", "fixture": "🖼️assets/📖️brochure/🗣️.dsl.semio" },
+    { "id": "poster", "fixture": "🖼️assets/🪧️poster/🗣️.dsl.semio" },
+    { "id": "performance", "fixture": "🖼️assets/🏋️performance/🗣️.dsl.semio" }
   ],
   "documents": [
-    { "id": "linked-asset", "fixture": "🖼️assets/🔗️linked-asset/🗣️.dsl.semio", "pages": 2, "frames": 6, "cardKinds": ["image", "model", "shape", "text", "vector"], "allowedWarnings": ["image-low-resolution"] }
+    { "id": "linked-asset", "fixture": "🖼️assets/🔗️linked-asset/🗣️.dsl.semio", "pages": 2, "frames": 6, "cardKinds": ["image", "model", "shape", "text", "vector"], "allowedWarnings": ["image-low-resolution"] },
+    { "id": "brochure", "fixture": "🖼️assets/📖️brochure/🗣️.dsl.semio", "pages": 6, "frames": 45, "cardKinds": ["image", "model", "shape", "text", "vector"], "allowedWarnings": [] },
+    { "id": "poster", "fixture": "🖼️assets/🪧️poster/🗣️.dsl.semio", "pages": 1, "frames": 14, "cardKinds": ["image", "model", "shape", "text", "vector"], "allowedWarnings": [] },
+    { "id": "performance", "fixture": "🖼️assets/🏋️performance/🗣️.dsl.semio", "pages": 20, "frames": 200, "cardKinds": ["image", "model", "shape", "text", "vector"], "allowedWarnings": [] }
   ],
   "bootQuery": [
     { "search": "?example=demo", "fallback": null, "resolved": "demo", "offered": true },

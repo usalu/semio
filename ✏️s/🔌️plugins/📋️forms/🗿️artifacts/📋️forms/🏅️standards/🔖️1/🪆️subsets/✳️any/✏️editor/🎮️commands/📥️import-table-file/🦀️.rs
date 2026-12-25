@@ -43,7 +43,7 @@ pub fn import_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutati
     let mut current = base.definition.steps.clone();
     let mut mutations = Vec::new();
     if merged.title != base.title {
-        mutations.push(FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: merged.title.clone() }));
+        mutations.push(FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: merged.title.clone(), expected: None }));
     }
     for step in &merged.steps {
         match current.iter_mut().find(|existing| existing.id == step.id) {
@@ -55,11 +55,11 @@ pub fn import_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutati
             Some(existing) => {
                 if existing.title != step.title {
                     existing.title.clone_from(&step.title);
-                    mutations.push(FormMutation::RenameStep(rename_step::mutation::RenameStep { id: step.id.clone(), new_title: step.title.clone() }));
+                    mutations.push(FormMutation::RenameStep(rename_step::mutation::RenameStep { id: step.id.clone(), new_title: step.title.clone(), expected: None }));
                 }
                 if existing.description != step.description {
                     existing.description.clone_from(&step.description);
-                    mutations.push(FormMutation::ChangeStepDescription(change_step_description::mutation::ChangeStepDescription { id: step.id.clone(), new_description: step.description.clone() }));
+                    mutations.push(FormMutation::ChangeStepDescription(change_step_description::mutation::ChangeStepDescription { id: step.id.clone(), new_description: step.description.clone(), expected: None }));
                 }
             }
         }
@@ -75,8 +75,7 @@ pub fn import_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutati
                 Some(from) => {
                     let before = current.iter().flat_map(|step| &step.blocks).find(|block| block.id == question.id).expect("the question was just found").clone();
                     if from != step.id {
-                        let index = current.iter().find(|existing| existing.id == step.id).map_or(0, |existing| existing.blocks.len());
-                        mutations.push(FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: from, block_id: question.id.clone(), to_step_id: step.id.clone(), index }));
+                        mutations.push(FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: from, block_id: question.id.clone(), to_step_id: step.id.clone(), before_id: None }));
                         current.iter_mut().for_each(|existing| existing.blocks.retain(|block| block.id != question.id));
                         current.iter_mut().filter(|existing| existing.id == step.id).for_each(|existing| existing.blocks.push(before.clone()));
                     }
@@ -91,21 +90,23 @@ pub fn import_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutati
         for (index, question) in step.blocks.iter().enumerate() {
             let Some(at) = existing.blocks.iter().position(|block| block.id == question.id) else { continue };
             if at != index {
+                let before_id = existing.blocks.get(index).map(|block| block.id.clone());
                 let block = existing.blocks.remove(at);
                 existing.blocks.insert(index, block);
-                mutations.push(FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: step.id.clone(), block_id: question.id.clone(), to_step_id: step.id.clone(), index }));
+                mutations.push(FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: step.id.clone(), block_id: question.id.clone(), to_step_id: step.id.clone(), before_id }));
             }
         }
     }
     for (index, step) in merged.steps.iter().enumerate() {
         let Some(at) = current.iter().position(|existing| existing.id == step.id) else { continue };
         if at != index {
+            let before_id = current.get(index).map(|existing| existing.id.clone());
             let moved = current.remove(at);
             current.insert(index, moved);
-            mutations.push(FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: step.id.clone(), to_index: index }));
+            mutations.push(FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: step.id.clone(), before_id }));
         }
     }
-    mutations.extend(merged.responses.iter().map(|response| FormMutation::CommitResponse(commit_response::mutation::CommitResponse { response: response.clone(), index: None })));
+    mutations.extend(merged.responses.iter().map(|response| FormMutation::CommitResponse(commit_response::mutation::CommitResponse { response: response.clone(), index: None, restore: Some(true) })));
     mutations
 }
 

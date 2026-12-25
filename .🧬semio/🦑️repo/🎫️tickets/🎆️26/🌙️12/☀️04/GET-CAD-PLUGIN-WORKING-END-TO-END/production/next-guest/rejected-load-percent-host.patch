@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 📎️ The hub connection port, the inference port and the document backbone ports of the identity and document ports hook. */
++import { documentOpeningPercentV1 } from "../../🛟️browser-recovery/🟦️.ts";
+ import { BROWSER_DATA_DIR } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
+ import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
+@@ -312,6 +313,7 @@
+    * stepped load through the document's attachment lane — every polled status is the program's `load` status outside the
+    * History panel until the load ends, as for a file-open load — the program's history re-read and a full refresh of
+    * every surface it renders, through the live session when the program is the primary one. */
++  const bytes = (archive: DocumentArchivePack): number => archive.members.reduce((total, member) => total + member.envelope_pack.length, archive.parent_pack.length + archive.parent_spr.length);
+   const documentArchivePorts = useCallback((plugin: PluginWasmHandle, program: ActiveSession, current: () => boolean, heard?: (percent: number) => void) => {
+     const live = (): ActiveSession => {
+       const primary = sessionRef.current;
+@@ -319,7 +321,7 @@
+     };
+     const showLoad = (load: { readonly completed: number; readonly total: number } | null) => historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, programHistoryKeyV1(program), load));
+     return {
+-      load: (value: DocumentArchivePack) => loadDocumentArchive(plugin, program.instanceId, value, current, { progress: (status) => { showLoad(status); if (status.total > 0) heard?.(Math.min(99, (100 * status.completed) / status.total)); } }).finally(() => showLoad(null)),
++      load: (value: DocumentArchivePack) => { let started: number | undefined; return loadDocumentArchive(plugin, program.instanceId, value, current, { progress: (status) => { showLoad(status); heard?.(documentOpeningPercentV1(performance.now() - (started ??= performance.now()), bytes(value))); } }).finally(() => showLoad(null)); },
+       history: () => refreshHistorySnapshot(program),
+       refresh: () => core.applyHostEffectsRef.current([], live(), { kind: "full" }, captureProgramEffectOwner(live())),
+     };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.ts
+@@ -54,6 +54,17 @@
+   create: { en: "New document", de: "Neues Dokument" },
+ } as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
+ 
++/** ⏱️ How long opening takes per saved byte, measured on documents of drawn solids; the percent is paced by it. */
++export const DOCUMENT_OPENING_MILLIS_PER_BYTE_V1 = 0.022;
++
++/** ⏱️ The percent an opening shows after `elapsedMillis` of a load of `bytes` saved bytes, weighted by time: the count of
++ * records the program reports is complete after a tenth of a load. It passes 90 when the expected time has passed and
++ * nears 99 without reaching the end by itself; only the finished load ends the opening. */
++export function documentOpeningPercentV1(elapsedMillis: number, bytes: number): number {
++  const expected = Math.max(1_000, bytes * DOCUMENT_OPENING_MILLIS_PER_BYTE_V1);
++  return Math.floor(99 * (1 - Math.exp((-2.4 * Math.max(0, elapsedMillis)) / expected)));
++}
++
+ /** 📖️ What the screen may show of a saved document: nothing until its load has ended whole, and the choices when it did not. */
+ export type DocumentOpeningV1 = Readonly<{ kind: "loading"; documentId: string; percent: number } | { kind: "failed"; documentId: string; original: Uint8Array }> | null;
+ 

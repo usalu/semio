@@ -1,0 +1,4 @@
+{
+  "problem": {"parts": [{"shape": {"box": {"size": [50, 50, 50]}}, "quantity": 8}], "containers": [{"shape": {"box": {"size": [100, 100, 200]}}, "quantity": 1}], "rules": {"workLimit": 2000}},
+  "expect": {"placed": 8, "maxHeight": 100}
+}

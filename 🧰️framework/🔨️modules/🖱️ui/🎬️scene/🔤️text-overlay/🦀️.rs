@@ -53,6 +53,19 @@ pub struct TextOverlayActions {
     pub input: String,
     pub commit: String,
     pub cancel: String,
+    /// 🎹️ The mod chords the application has a command for; a live field sends it with its value and selection and stays open.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub chords: Vec<TextOverlayChord>,
+}
+
+/// 🎹️ One mod chord of a live field: the key pressed with the platform modifier and the action it sends.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TextOverlayChord {
+    pub key: String,
+    pub action: String,
 }
 
 /// 📍️ One caret position of a laid-out line: the UTF-16 offset in the value and `x`, its arc length along the line. `frame`
@@ -242,6 +255,14 @@ impl TextOverlaySession {
     pub fn refuse(&mut self) -> Option<TextOverlayEvent> {
         let (overlay, current, _) = self.open.as_ref()?;
         Some(self.event(overlay, overlay.actions.input.clone(), Some(current.clone()), true))
+    }
+
+    /// 🎹️ The event of the mod chord `key` while a live field holds it; `None` leaves the key to the field. It names no typing
+    /// run, so the application settles the run before it acts, and the session stays open.
+    pub fn chord(&mut self, key: &str) -> Option<TextOverlayEvent> {
+        let (overlay, value, _) = self.open.as_ref().filter(|(overlay, ..)| overlay.live)?;
+        let chord = overlay.actions.chords.iter().find(|chord| chord.key.eq_ignore_ascii_case(key))?;
+        Some(TextOverlayEvent { typing: None, ..self.event(overlay, chord.action.clone(), Some(value.clone()), false) })
     }
 
     pub fn commit(&mut self) -> Option<TextOverlayEvent> {

@@ -1,11 +1,11 @@
-import {example, memory, shows, start, weather, ABORTED, COMPLETE, DENVER, MODEL, MOD, type Scenario} from "../lib.ts";
+import {example, memory, shows, start, weather, ABORTED, COMPLETE, DENVER, RUNNING, MODEL, MOD, type Scenario} from "../lib.ts";
 
 export const scenario: Scenario = {id: "run", title: "Cancel a run, complete annual runs, show results", async run(context) {
   context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null);
   context.check("weather choice in the simulation window", await context.page.locator(`[id$="/${DENVER}"]`).count(), "rows outside the tree section are not rendered");
   context.check("weather selected", await weather(context));
   await start(context);
-  context.check("run starts", await shows(context, /(Run|Lauf): [^\n]*Generation/u, 30_000));
+  context.check("run starts", await shows(context, RUNNING, 30_000));
   await context.page.keyboard.press(MOD + "+.");
   context.check("cancel", await shows(context, ABORTED, 30_000));
   await context.shot("cancelled");

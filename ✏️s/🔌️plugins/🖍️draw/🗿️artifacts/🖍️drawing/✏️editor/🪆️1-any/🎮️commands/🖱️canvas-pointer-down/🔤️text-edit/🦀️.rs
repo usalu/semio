@@ -91,7 +91,7 @@ impl DrawingTextEdit {
             limit: Some(DRAFT_TEXT_BYTES as u32),
             live: false,
             revision: 0,
-            actions: TextOverlayActions { input: "textEditInput".into(), commit: "textEditCommit".into(), cancel: "textEditCancel".into() },
+            actions: TextOverlayActions { input: "textEditInput".into(), commit: "textEditCommit".into(), cancel: "textEditCancel".into(), chords: Vec::new() },
         })
     }
 }

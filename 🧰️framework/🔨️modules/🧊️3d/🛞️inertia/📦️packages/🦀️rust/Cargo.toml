@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../.."
+name = "semio-framework-3d-inertia"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Symmetric 3x3 eigen solver, principal inertia and parallel-axis algebra"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "framework"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value.workspace = true
+semio-framework-value-derive = { path = "../../../../🌱️value/✨️derive/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+parry3d = "0.17"

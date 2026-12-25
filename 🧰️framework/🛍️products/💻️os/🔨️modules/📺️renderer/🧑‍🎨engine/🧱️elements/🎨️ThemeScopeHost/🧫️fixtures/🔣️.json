@@ -1,0 +1,72 @@
+[
+ {
+  "name": "a strong colour stays",
+  "input": "#0a7d5c",
+  "background": "#f7f3e3",
+  "expect": {
+   "accent": "#0a7d5c",
+   "foreground": "#ffffff",
+   "adjusted": false
+  }
+ },
+ {
+  "name": "yellow on light is darkened",
+  "input": "#ffee00",
+  "background": "#f7f3e3",
+  "expect": {
+   "accent": "#998f00",
+   "foreground": "#000000",
+   "adjusted": true
+  }
+ },
+ {
+  "name": "navy on dark is lightened",
+  "input": "#000080",
+  "background": "#001117",
+  "expect": {
+   "accent": "#5959ac",
+   "foreground": "#ffffff",
+   "adjusted": true
+  }
+ },
+ {
+  "name": "the background itself",
+  "input": "#f7f3e3",
+  "background": "#f7f3e3",
+  "expect": {
+   "accent": "#88867d",
+   "foreground": "#000000",
+   "adjusted": true
+  }
+ },
+ {
+  "name": "white on dark stays",
+  "input": "#FFFFFF",
+  "background": "#001117",
+  "expect": {
+   "accent": "#ffffff",
+   "foreground": "#000000",
+   "adjusted": false
+  }
+ },
+ {
+  "name": "mid grey",
+  "input": "#777777",
+  "background": "#f7f3e3",
+  "expect": {
+   "accent": "#777777",
+   "foreground": "#000000",
+   "adjusted": false
+  }
+ },
+ {
+  "name": "brand red on dark",
+  "input": "#ff344f",
+  "background": "#001117",
+  "expect": {
+   "accent": "#ff344f",
+   "foreground": "#000000",
+   "adjusted": false
+  }
+ }
+]

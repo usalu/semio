@@ -20,6 +20,7 @@ import { uiDataLabel } from "../../../🎗️UiLabel/🟦️.tsx";
 import rowExtentFixture from "../../../../🧪️tests/🧫️fixtures/🌳️tree-window-row-extent/🔣️.json";
 import disclosureCases from "../🧫️fixtures/♿️disclosure/🔣️.json";
 import actionCases from "../🧫️fixtures/♿️actions/🔣️.json";
+import rowTitleCases from "../🧫️fixtures/💁️row-title/🔣️.json";
 import focusCases from "../🧫️fixtures/♿️focus-retention/🔣️.json";
 import rowKeyCases from "../🧫️fixtures/🔑️row-keys/🔣️.json";
 import disabledActionCases from "../../../../🧪️tests/🧫️fixtures/♿️disabled-row-action/🔣️.json";
@@ -1193,10 +1194,48 @@ describe("Tree value column", () => {
     }
   });
 
+  it("gives a property row's name the whole label width and keeps its description for the tooltip and assistive tech", () => {
+    const view = render(<TreeItem id="stride" label="Frame Sample Stride" layoutKind="property" expandable={false} description={longValue}><input type="number" /></TreeItem>);
+    const label = view.container.querySelector<HTMLElement>('[data-slot="tree-label"]')!;
+    const description = view.container.querySelector<HTMLElement>('[data-slot="tree-description"]')!;
+    expect(label.getAttribute("title")).toContain(longValue);
+    expect(description.className).toBe("sr-only");
+    expect(view.container.querySelector("input")!.getAttribute("aria-describedby")).toContain(description.id);
+  });
+
+  it("shows a property row's description on a tap, never on a mouse click", () => {
+    const view = render(<TreeItem id="stride" label="Frame Sample Stride" layoutKind="property" expandable={false} description={longValue}><input type="number" /></TreeItem>);
+    const label = view.container.querySelector<HTMLElement>('[data-slot="tree-label"]')!;
+    const told = () => document.querySelector('[data-slot="tree-description-popover"]')?.textContent ?? null;
+    const press = (pointerType: string) => {
+      const event = new MouseEvent("pointerdown", { bubbles: true });
+      Object.defineProperty(event, "pointerType", { value: pointerType });
+      act(() => void label.dispatchEvent(event));
+      act(() => label.click());
+    };
+    press("mouse");
+    expect(told()).toBeNull();
+    press("touch");
+    expect(told()).toBe(longValue);
+    press("touch");
+    expect(told()).toBeNull();
+  });
+
   it("pads the row content trailing edge so a value or control never sits flush against the panel edge", () => {
     const view = mount();
     for (const id of ["row", "toggle"]) {
       expect(view.container.querySelector<HTMLElement>(`[id="${id}"] [data-slot="tree-row-content"]`)!.style.paddingInlineEnd, id).not.toBe("");
+    }
+  });
+});
+
+describe("Tree row label titles", () => {
+  it("names every row label in full, with its description, however narrow the panel is", () => {
+    for (const row of rowTitleCases.cases) {
+      const view = render(<TreeItem id={row.id} label={row.label} layoutKind={row.layout as "property" | "default"} description={row.description ?? undefined} />);
+      try {
+        expect(view.container.querySelector('[data-slot="tree-label"]')!.getAttribute("title"), row.id).toBe(row.title);
+      } finally { view.unmount(); }
     }
   });
 });

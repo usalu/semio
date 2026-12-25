@@ -5,6 +5,7 @@ struct Opening {
     spent: std::time::Duration,
     phases: std::collections::BTreeMap<String, (u64, std::time::Duration)>,
     stopped: Option<String>,
+    decode_marks: std::collections::BTreeSet<Vec<u64>>,
 }
 
 /// 🎛️ The turn grants and history lengths to measure: the law's own, or those `SEMIO_LOAD_GRANT` (a grant name or `items,copy,capacity,release,depth`) and `SEMIO_LOAD_EDITS` (`3,50`) choose for a built test program.
@@ -27,13 +28,13 @@ fn load_cases(law: &serde_json::Value, edits: &serde_json::Value) -> (Vec<(Strin
 }
 
 /// 🚪️ Saves a pair of `count` edits and opens it under one turn grant, printing the units and time of every phase it reached.
-async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, by_head: bool) -> Opening {
+async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, batch: usize, by_head: bool) -> Opening {
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.test.member".into(), standard: "1".into(), subset: "*".into() };
     let mut envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "load-units", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     envelope.dialect = Some(dialect.clone());
     let mut store = ArtifactStore::new(envelope, &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
     for _ in 0..count {
-        apply(&mut store, vec![add(1)]).await;
+        apply(&mut store, (0..batch).map(|_| add(1)).collect()).await;
     }
     let files = if by_head { store.snapshot_pack().await } else { print_document_pack(store.envelope()).await }.expect("pair prints");
     let history = semio_os_spr::decode_history(&files.spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes");
@@ -55,6 +56,9 @@ async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, by_h
         let before = std::time::Instant::now();
         let step = caller.turn(grant, |cx| Ok(hydration.step(cx, grant)));
         opening.units += 1;
+        if phase.starts_with("DecodeForward") || phase.starts_with("DecodeInverse") {
+            opening.decode_marks.insert(hydration.progress_mark().to_vec());
+        }
         idle = if caller.receipt() == semio_framework_value::retained_clone::RetainedCloneProgress::default() { idle + 1 } else { 0 };
         let row = opening.phases.entry(phase.clone()).or_default();
         row.0 += 1;
@@ -78,7 +82,7 @@ async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, by_h
         Some(hydrated) => {
             caller.retire(grant);
             let hydrated = ArtifactStore(hydrated, Some(close_test_store::<DemoSnapshot, DemoMutation>));
-            if hydrated.snapshot_ref().n != Some(i32::try_from(count).unwrap()) || hydrated.0.content_revision() != store.0.content_revision() {
+            if hydrated.snapshot_ref().n != Some(i32::try_from(count).unwrap() * i32::try_from(batch).unwrap()) || hydrated.0.content_revision() != store.0.content_revision() {
                 opening.stopped = Some("the opened document differs from the saved one".into());
             }
         }
@@ -106,7 +110,7 @@ async fn load_units_per_phase_of_a_saved_pair() {
         for by_head in [false, true] {
             for &count in &edits {
                 let label = if by_head { format!("{turn} by head") } else { format!("{turn} by replay") };
-                let opening = open_saved_pair(&turn, grant, count, by_head).await;
+                let opening = open_saved_pair(&turn, grant, count, 1, by_head).await;
                 eprintln!("{label}: edits {count}: {} units in {:?}", opening.units, opening.spent);
                 match opening.stopped {
                     Some(reason) => failures.push(format!("{label}: {count} edits: {reason}")),
@@ -132,7 +136,7 @@ async fn opening_a_saved_pair_costs_nearly_the_same_for_any_history_length() {
     let (turn, grant) = grants.into_iter().find(|(turn, _)| turn != "minimum").expect("a production grant");
     let mut openings = Vec::new();
     for &count in &edits {
-        openings.push(open_saved_pair(&turn, grant, count, true).await);
+        openings.push(open_saved_pair(&turn, grant, count, 1, true).await);
     }
     assert!(openings.iter().all(|opening| opening.stopped.is_none()), "every length opens");
     let totals = openings.iter().map(|opening| opening.units).collect::<Vec<_>>();
@@ -147,10 +151,45 @@ async fn hydration_by_head_equals_hydration_by_replay_for_fewer_units() {
     let (grants, edits) = load_cases(&law, &law["headAgainstReplay"]);
     for (turn, grant) in grants {
         for &count in &edits {
-            let replayed = open_saved_pair(&turn, grant, count, false).await;
-            let headed = open_saved_pair(&turn, grant, count, true).await;
+            let replayed = open_saved_pair(&turn, grant, count, 1, false).await;
+            let headed = open_saved_pair(&turn, grant, count, 1, true).await;
             assert_eq!((replayed.stopped.as_deref(), headed.stopped.as_deref()), (None, None), "{turn}: {count} edits");
             assert!(headed.units < replayed.units, "{turn}: {count} edits open in {} units by head and {} by replay", headed.units, replayed.units);
+        }
+    }
+}
+
+/// 🧍️ The progress witness moves while one mutation is received, so a long edit never reads as standing still.
+#[semio_framework_async_macros::async_test]
+async fn the_progress_mark_moves_while_one_mutation_is_received() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let (grants, _) = load_cases(&law, &law["edits"]);
+    let minimum = usize::try_from(law["receivingMarksPerEdit"].as_u64().unwrap()).unwrap();
+    for (turn, grant) in grants {
+        let opening = open_saved_pair(&turn, grant, 1, 1, false).await;
+        assert_eq!(opening.stopped, None, "{turn}");
+        assert!(opening.decode_marks.len() >= minimum, "{turn}: one edit was received under {} progress marks", opening.decode_marks.len());
+    }
+}
+
+/// 📚️ One edit of many mutations opens in units proportional to its mutations: a tenfold batch costs at most the bounded
+/// multiple of the units per mutation of the small one.
+#[semio_framework_async_macros::async_test]
+async fn opening_one_batched_edit_costs_units_linear_in_its_mutations() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let (grants, _) = load_cases(&law, &law["edits"]);
+    let batches = law["batches"]["mutations"].as_array().unwrap().iter().map(|batch| usize::try_from(batch.as_u64().unwrap()).unwrap()).collect::<Vec<_>>();
+    let bound = law["batches"]["perMutationGrowthBound"].as_f64().unwrap();
+    for (turn, grant) in grants {
+        for by_head in [false, true] {
+            let mut per_mutation = Vec::new();
+            for &batch in &batches {
+                let opening = open_saved_pair(&turn, grant, 1, batch, by_head).await;
+                assert_eq!(opening.stopped, None, "{turn}: one edit of {batch} mutations");
+                eprintln!("{turn} by_head={by_head}: batch {batch}: {:.1} units per mutation", opening.units as f64 / batch as f64);
+                per_mutation.push(opening.units as f64 / batch as f64);
+            }
+            assert!(per_mutation.last() <= per_mutation.first().map(|first| first * bound).as_ref(), "{turn} by_head={by_head}: units per mutation {per_mutation:?}");
         }
     }
 }

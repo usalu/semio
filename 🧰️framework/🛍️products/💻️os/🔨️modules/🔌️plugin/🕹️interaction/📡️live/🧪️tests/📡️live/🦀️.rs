@@ -27,7 +27,7 @@ async fn stores() -> ([TestStore; 3],crate::io::control::NativeSnapshotBodyWalle
 
 fn query(stores: &[TestStore; 3], generation: u64) -> Query {
     let identity = LocalInteractionIdentity { app_instance_id: 7, generation: stores[2].generation_now(), revision: stores[2].content_revision_now(), document_revision: stores[0].content_revision_now(), topology_revision: [8; 32] };
-    Query::new(13, generation, identity, Some(stores[0].snapshot_read().unwrap()), Some(stores[1].snapshot_read().unwrap()), Some(stores[2].snapshot_read().unwrap()))
+    Query::new(13, generation, 7, stores[0].generation_now(), identity, Some(stores[0].snapshot_read().unwrap()), Some(stores[1].snapshot_read().unwrap()), Some(stores[2].snapshot_read().unwrap()))
 }
 
 fn advance_original<D,C,Q:LocalInteractionQueryCapture>(query:&mut LocalInteractionLiveQuery<D,C,Q>,recipient:&mut crate::io::control::NativeSnapshotBodyWallet,width:usize)->LocalInteractionLiveStep{
@@ -54,6 +54,31 @@ fn finish_close(stores:&mut[TestStore;3],query:&mut Query,recipient:&mut crate::
 }
 fn close_stores(stores:&mut[TestStore;3],recipient:&mut crate::io::control::NativeSnapshotBodyWallet){
     for store in stores{for _ in 0..1_000_000{let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||store.close_owned_step_cold(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();crate::query::tests::assert_receipt_covers(physical,progress);if matches!(step,RetainedCloneStep::Complete(_)){break}}assert!(store.close_owned_terminal_is_empty())}
+}
+
+#[semio_framework_async_macros::async_test]
+async fn incarnation_fence_cancels_the_exact_retained_query_and_returns_its_leases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("incarnation-fence.json")).unwrap();
+    assert_eq!(fixture["captured"].as_u64(), Some(7));
+    for row in fixture["cases"].as_array().unwrap() {
+        let (mut stores, mut recipient) = stores().await;
+        let mut query = query(&stores, 41);
+        let before = stores[0].content_revision_now();
+        if row["started"].as_bool().unwrap() { assert!(matches!(query.take_reply(), Some(LocalInteractionQueryReply::Started { .. }))); }
+        let current_generation = stores[0].generation_now() + row["generationOffset"].as_u64().unwrap();
+        let changed = query.cancel_if_document_changed(row["current"].as_u64().unwrap(), current_generation);
+        assert_eq!(changed, row["cancel"].as_bool().unwrap(), "{}", row["id"]);
+        assert_eq!(stores[0].content_revision_now(), before, "the fixture keeps identical document bytes");
+        if !changed { query.begin_close(); }
+        assert!(query.take_reply().is_none(), "retained leases must retire before the terminal response");
+        let reply = finish_close(&mut stores, &mut query, &mut recipient);
+        if changed && !row["started"].as_bool().unwrap() {
+            assert!(matches!(reply, LocalInteractionQueryReply::Rejected { code: LocalInteractionQueryRejection::SourceFailed, .. }));
+        } else {
+            assert!(matches!(reply, LocalInteractionQueryReply::Closed { cancelled: true, .. }));
+        }
+        close_stores(&mut stores, &mut recipient);
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -119,7 +144,7 @@ async fn local_interaction_live_reopened_request_rejects_old_started_cancel() {
 async fn local_interaction_live_partial_admission_retains_successful_roots() {
     let(mut stores,mut recipient)=stores().await;
     let identity = LocalInteractionIdentity { app_instance_id: 7, generation: 0, revision: [1; 32], document_revision: stores[0].content_revision_now(), topology_revision: [3; 32] };
-    let mut query = Query::new(13, 41, identity, Some(stores[0].snapshot_read().unwrap()), None, Some(stores[2].snapshot_read().unwrap()));
+    let mut query = Query::new(13, 41, 7, stores[0].generation_now(), identity, Some(stores[0].snapshot_read().unwrap()), None, Some(stores[2].snapshot_read().unwrap()));
     assert!(query.take_reply().is_none());
     assert_eq!(query.advance(ArtifactStoreOneItemGrant::from_retained(RetainedCloneGrant{maximum_items:0,..recipient.remaining_grant()}),4096).unwrap(), LocalInteractionLiveStep::Blocked);
     assert!(matches!(finish_close(&mut stores,&mut query,&mut recipient), LocalInteractionQueryReply::Rejected { code: LocalInteractionQueryRejection::SourceFailed, .. }));
@@ -205,6 +230,8 @@ fn local_interaction_live_empty_capture_reaches_its_terminal_closed_reply() {
     let mut query = LocalInteractionLiveQuery {
         owned: ManuallyDrop::new(LiveState { query: Some(LocalInteractionQuery::new(crate::query::tests::empty_capture_for_live_law(), 3, 8)), inputs, error: None, error_close:None }),
         request_id: 3,
+        document_incarnation: 7,
+        document_generation: 0,
         started: false,
         page_sent: false,
         closing: false,
@@ -256,6 +283,8 @@ fn local_interaction_live_partial_error_preserves_wrapper_emission_and_retiremen
         let mut query = LocalInteractionLiveQuery {
             owned: ManuallyDrop::new(LiveState { query: Some(LocalInteractionQuery::new(source, 13, 41)), inputs, error: None, error_close:None }),
             request_id: 13,
+            document_incarnation: 7,
+            document_generation: 0,
             started: false,
             page_sent: false,
             closing: false,

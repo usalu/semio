@@ -161,7 +161,7 @@ impl HistoryLogGen {
             for _ in 0..op_count {
                 ops.push(crate::OpPayload { text: Some(next_text(&mut rng, profile.adversarial).await), binary: None });
             }
-            edits.push(crate::HistoryEdit { line: None, id, actor:actor.map(Into::into), started_at, finished_at, verb: None, ops, inverse: Vec::new(), meta: None, lane: None });
+            edits.push(crate::HistoryEdit { line: None, id, actor:actor.map(Into::into), started_at, finished_at, verb: None, ops: ops.into(), inverse: Default::default(), meta: None, lane: None });
         }
 
         let mut transitions: Vec<crate::HistoryTransitionRecord> = Vec::new();

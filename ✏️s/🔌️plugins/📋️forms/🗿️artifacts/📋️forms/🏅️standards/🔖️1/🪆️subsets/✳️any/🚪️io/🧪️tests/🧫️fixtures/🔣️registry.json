@@ -26,9 +26,27 @@
   },
   {
    "from": "s.forms.forms@1/*",
+   "into": "s.stdio.tsv@iana/*",
+   "fidelity": "Lossy",
+   "sniffs": false
+  },
+  {
+   "from": "s.stdio.tsv@iana/*",
+   "into": "s.forms.forms@1/*",
+   "fidelity": "Lossy",
+   "sniffs": true
+  },
+  {
+   "from": "s.forms.forms@1/*",
    "into": "s.stdio.xlsx@ecma-376/*",
    "fidelity": "Lossy",
    "sniffs": false
+  },
+  {
+   "from": "s.stdio.xlsx@ecma-376/*",
+   "into": "s.forms.forms@1/*",
+   "fidelity": "Lossy",
+   "sniffs": true
   },
   {
    "from": "s.forms.forms@1/*",

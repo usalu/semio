@@ -6,7 +6,7 @@ use super::{leave_groups, outermost, refuse_locked, select_objects};
 use semio_framework::kernel::{ClipboardError, ClipboardFragment, PastePlacement};
 use semio_framework_3d::mesh::operations::{self, MeshSelection};
 use semio_plugin::{Emit, Fault, MediaClass, MediaForm, MediaType};
-use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit};
+use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 use semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState;
@@ -135,7 +135,8 @@ fn unused(wanted: &str, taken: &mut std::collections::BTreeSet<String>) -> Strin
     name
 }
 
-/// 📥️ One edit adding the fragment's objects and groups under fresh ids, selecting what arrived. `seed` is the authoring seed of
+/// 📥️ One edit adding the fragment's objects and groups under fresh ids, selecting what arrived, which makes it the active
+/// object: a paste may publish no config mutation. `seed` is the authoring seed of
 /// the paste; a position in `placement` moves the fragment there, otherwise it lands where it was copied.
 pub fn paste(snapshot: &LowpolySnapshot, seed: &str, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Edit, ClipboardError> {
     if fragment.media_type != LOWPOLY_CLIPBOARD_MEDIA || fragment.schema != LOWPOLY_DOCUMENT_SCHEMA {
@@ -176,6 +177,5 @@ pub fn paste(snapshot: &LowpolySnapshot, seed: &str, fragment: &ClipboardFragmen
         let members = group.members.iter().filter_map(|member| renamed.get(member).cloned()).collect();
         leaves.push(LowpolyMutation::CreateGroup(CreateGroup { index: snapshot.groups.len() + offset, group: LowpolyGroup { id, name: group.name, members } }));
     }
-    let active = arrived.first().cloned().unwrap_or_default();
-    Ok(Emit { artifact_mutations: leaves, config_mutations: vec![LowpolyConfigMutation::SetActiveObject(SetActiveObjectEdit { object_id: active })], effects: vec![select_objects(&arrived)], ..Default::default() })
+    Ok(Emit { artifact_mutations: leaves, effects: vec![select_objects(&arrived)], ..Default::default() })
 }

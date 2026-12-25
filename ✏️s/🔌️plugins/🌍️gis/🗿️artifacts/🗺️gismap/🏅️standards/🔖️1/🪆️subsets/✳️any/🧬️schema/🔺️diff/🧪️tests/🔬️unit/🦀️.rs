@@ -32,7 +32,8 @@ async fn repeated_feature_patches_match_the_neutral_serde_oracle() {
         assert_eq!(oracle, case["expected"], "{id}: independent replacement oracle");
         let snapshot = protocol::apply_diff_cold(&diff, &base).expect("composed patch applies");
         assert_eq!(snapshot.regions[0].data, semio_framework_value::DslValue::from(&oracle), "{id}: composed payload");
-        assert_eq!(diff.regions.expect("region delta").modified.len(), 1, "{id}: one patch per feature");
+        let patched = case["patches"].as_array().expect("patch sequence").iter().any(|patch| patch.get("data").is_some());
+        assert_eq!(diff.regions.map(|delta| delta.modified.len()), patched.then_some(1), "{id}: one patch per patched feature, no delta for empty patches");
     }
 }
 
@@ -54,14 +55,15 @@ fn patch_to(id: &str, data: &str) -> GisMapFeaturesDelta {
     GisMapFeaturesDelta::modification(id, crate::MapFeaturePatch { data: Some(semio_framework_value::DslValue::String(data.into())), ..Default::default() })
 }
 
-/// ➕️ insert∘remove of one feature cancels, insert∘patch stays an insertion plus its own modification, remove∘insert keeps the replacement.
+/// ➕️ insert∘remove of one feature cancels, insert∘patch folds into the insertion, remove∘insert keeps the replacement.
 #[semio_framework_async_macros::async_test]
 async fn absorb_coalesces_same_key_rows() {
     let created = GisMapDiff { positions: Some(GisMapFeaturesDelta { inserted: vec![GisMapFeatureInsertion { index: 0, row: feature("p2") }, GisMapFeatureInsertion { index: 1, row: feature("p3") }], ..Default::default() }), ..Default::default() };
     let mut sum = created.clone();
     sum.absorb(GisMapDiff { positions: Some(patch_to("p2", "renamed")), ..Default::default() });
-    assert_eq!(sum.positions.as_ref().expect("positions").inserted[0].row, feature("p2"), "the framework keeps a patch of an inserted row as its own modified entry");
-    assert_eq!(sum.positions.as_ref().expect("positions").modified, vec![GisMapFeatureModification { id: "p2".into(), patch: crate::MapFeaturePatch { data: Some(semio_framework_value::DslValue::String("renamed".into())), ..Default::default() } }]);
+    let renamed = MapFeature { id: "p2".into(), data: semio_framework_value::DslValue::String("renamed".into()) };
+    assert_eq!(sum.positions.as_ref().expect("positions").inserted[0].row, renamed, "a patch of an inserted row folds into the insertion");
+    assert!(sum.positions.as_ref().expect("positions").modified.is_empty(), "no separate modification of an inserted row");
     assert_eq!(protocol::apply_diff_cold(&sum, &GisMapSnapshot::default()).expect("composed diff applies").positions[0].data, semio_framework_value::DslValue::String("renamed".into()), "inserted then patched applies in order");
     sum.absorb(GisMapDiff { positions: Some(GisMapFeaturesDelta { removed: vec![GisMapFeatureRemoval { id: "p2".into(), index: 0 }], ..Default::default() }), ..Default::default() });
     assert_eq!(sum.positions.as_ref().expect("positions").inserted.iter().map(|insertion| insertion.row.clone()).collect::<Vec<_>>(), vec![feature("p3")]);

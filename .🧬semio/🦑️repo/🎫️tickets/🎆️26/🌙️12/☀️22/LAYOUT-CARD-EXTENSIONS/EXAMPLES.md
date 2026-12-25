@@ -4,26 +4,15 @@
 - `🖼️assets/🔗️linked-asset/🗣️.dsl.semio`: the four `content="{}"` cards now have real content.
 - New, never run: `📚️examples/🧪️tests/🦀️.rs` (round trip, validate, preflight; linked-asset only), its mount in `📚️examples/🦀️.rs`, dev-deps `editor-panels` and `serde_json`, `documents` rows in the cases JSON, one added case in `🟦️.test.ts`.
 
-## Open
-- brochure, poster, performance are NOT listed. Uncanonical inputs: `T/examples-unfinished/{brochure,poster,performance}.dsl` (generator counts: 6 pages / 41 frames, 1 / 14, 20 / 200; PNG, SVG and OBJ assets made here, embedded).
-- Never parsed, validated or preflighted. `examples verify layout` passed before these changes only.
-- To finish each: copy to `A/🖼️assets/<📖️brochure|🪧️poster|🏋️performance>/🗣️.dsl.semio`, add the leaf `📚️examples/<same>/{🦀️.rs,🟦️.ts}` (as `🔗️linked-asset`), mount it, list it in `📚️examples/🛂️manifest.json`, `LayoutPlayApp::examples()`, the cases JSON and the TS id list, and add it to `source()` in the Rust test.
-- Both TS and Rust tests still need a first run. `allowedWarnings` `image-low-resolution` for linked-asset is an assumption.
-- Languages: `ExampleSource` holds one document, so only labels are localized; the drafts are bilingual EN/DE in content.
+## 24 December, lane `examples` (second pass)
 
-## Canonicalise
-No command exists. Add temporarily to `📚️examples/🧪️tests/🦀️.rs`, run, remove:
+brochure (6 pages, 45 page frames), poster (1, 14) and performance (20, 200) are written to `A/🖼️assets`, listed and wired; the site opens `brochure`. `examples-unfinished/build-examples.mjs` wrote them from the drafts and estimates text fit; rerunning it overwrites the canonical assets.
+`📚️examples/🧪️tests/🟦️.test.ts`: 18 pass. No Rust compiled or run; assets are not yet canonical.
 
-```rust
-#[test]
-fn zz_temporary_canonicalize() {
-    for id in ["linked-asset", "brochure", "poster", "performance"] {
-        let document = parse_dsl(&source(id)).unwrap();
-        std::fs::write(format!("<scratch>/{id}.out"), print_dsl(&document)).unwrap();
-    }
-}
-```
+### Canonicalise
 
-`repo --language=en cargo --store=shared --configuration=prototype -- test --manifest-path '<L>/Cargo.toml' -p semio-s-artifact-layout-layout-examples -- zz_temporary`
+`SEMIO_LAYOUT_EXAMPLES_OUT=<folder> repo --language=en cargo --store=shared --configuration=prototype -- test --manifest-path '<L>/Cargo.toml' -p semio-s-artifact-layout-layout-examples -- canonical_examples`
 
-Copy each `.out` over its asset. The one attempt waited over 10 minutes for a cargo lane (blocker g1-m17-348) and was cancelled.
+Copy each `<folder>/<id>.dsl.semio` over `A/🖼️assets/<emoji id>/🗣️.dsl.semio` (`demo` 🎬️, `linked-asset` 🔗️, `brochure` 📖️, `poster` 🪧️, `performance` 🏋️), then run the crate without the filter.
+
+Generated files still list the old examples: `🌎️hub/🧩️compositions/📏️layout/🧩️component/🔣️.json` and `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated`.

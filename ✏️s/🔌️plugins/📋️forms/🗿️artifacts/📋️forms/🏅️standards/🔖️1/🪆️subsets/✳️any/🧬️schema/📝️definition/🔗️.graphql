@@ -68,7 +68,42 @@ type FormExprContains {
   right: FormExpr!
 }
 
-union FormExpr = FormExprConst | FormExprVar | FormExprEq | FormExprAnd | FormExprOr | FormExprTruthy | FormExprNot | FormExprGreater | FormExprLess | FormExprContains
+type FormExprAdd {
+  left: FormExpr!
+  right: FormExpr!
+}
+
+type FormExprSubtract {
+  left: FormExpr!
+  right: FormExpr!
+}
+
+type FormExprMultiply {
+  left: FormExpr!
+  right: FormExpr!
+}
+
+type FormExprDivide {
+  left: FormExpr!
+  right: FormExpr!
+}
+
+type FormExprConcat {
+  items: [FormExpr!]!
+}
+
+union FormExpr = FormExprConst | FormExprVar | FormExprEq | FormExprAnd | FormExprOr | FormExprTruthy | FormExprNot | FormExprGreater | FormExprLess | FormExprContains | FormExprAdd | FormExprSubtract | FormExprMultiply | FormExprDivide | FormExprConcat
+
+type FormQuestionScore {
+  points: Int!
+  correct: DslValue!
+}
+
+type FormsResultRange {
+  min: Int!
+  max: Int!
+  text: String!
+}
 
 type FormQuestion {
   id: String!
@@ -96,6 +131,8 @@ type FormQuestion {
   allowOther: Boolean
   rows: [FormQuestionOption!]
   alt: String
+  expression: FormExpr
+  score: FormQuestionScore
 }
 
 type FormStep {
@@ -123,6 +160,21 @@ type FormsSettings {
   review: Boolean
   closed: Boolean
   responseLimit: Int
+  showAnswers: Boolean
+}
+
+type FormsPicture {
+  src: String!
+  alt: String!
+}
+
+type FormsTheme {
+  accent: String
+  scheme: String
+  font: String
+  corners: String
+  cover: FormsPicture
+  logo: FormsPicture
 }
 
 type FormsDefinition {
@@ -131,4 +183,6 @@ type FormsDefinition {
   welcome: FormsWelcome
   thanks: FormsThanks
   settings: FormsSettings
+  results: [FormsResultRange!]
+  theme: FormsTheme
 }

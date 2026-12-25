@@ -1,5 +1,6 @@
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model::windows::model::*;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, ByteBuffer, CameraPosePreview, CameraTrajectory, DenseCloud, Float32Buffer, RemodelingSnapshot, SparseCloud};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, ByteBuffer, CameraPosePreview, CameraTrajectory, DenseCloud, Float32Buffer, MediaKind, MediaStream, RemodelingSnapshot, SparseCloud};
+use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingTransient;
 use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::seed_remodeling_mesh;
 use crate::editor::remodeling::unit_tests::context::{app, render as render_body};
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model::windows::model::config::RemodelingModelWindowConfig;
@@ -37,9 +38,76 @@ async fn without_a_mesh_the_window_states_why_and_shows_no_placeholder() {
     let mut children = node.children.iter();
     let reason = semio_plugin::artifact_app_laws::built_carrier_text(children.next().expect("reason"));
     assert!(reason.contains("Noch nichts rekonstruiert"), "{reason}");
+    for command in ["importFrames", "importVideo", "importModel"] {
+        let button = format!("{:?}", children.next().expect("import button"));
+        assert!(button.contains(command), "{button}");
+    }
     let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(children.next().expect("surface")).expect("model scene");
     assert!(!scene.meshes_json.contains("remodeling-result"));
     assert_eq!(scene.instances_json, "[]");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_display_mode_selects_shading_and_vertex_colours() {
+    let mut config = RemodelingModelWindowConfig::default();
+    assert!(view(&scene_with_a_box(), &config).selection_json.contains(r#""shading":"solid""#));
+    config.view.display = "wireframe".into();
+    assert!(view(&scene_with_a_box(), &config).selection_json.contains(r#""shading":"wireframe""#));
+    config.view.display = "normals".into();
+    let meshes = view(&scene_with_a_box(), &config).meshes_json;
+    let result = meshes.split("remodeling-result").nth(1).expect("result mesh");
+    assert!(!result.contains(r#""colors":[]"#), "{result}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn recovered_cameras_are_pickable_frustums_and_can_be_looked_through() {
+    let mut scene = scene_with_a_box();
+    scene.results.trajectory = Some(CameraTrajectory { poses: (0..3).map(|at| CameraPosePreview { camera_id: format!("cam-{at}"), translation: [at as f32, 0.0, -4.0], ..Default::default() }).collect() });
+    let mut config = RemodelingModelWindowConfig::default();
+    config.layers.cameras = Some(true);
+    let shown = view(&scene, &config);
+    assert!(shown.instances_json.contains(r#""id":"cam-2""#) && shown.meshes_json.contains("edgePositions"));
+    scene.streams.push(MediaStream { id: "left".into(), name: "Left".into(), kind: MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 0.0, frames: Vec::new(), source: None });
+    let cursor = RemodelingTransient { stream_id: Some("left".into()), frame_index: 1, ..Default::default() };
+    config.view.viewing = true;
+    let node = render(&scene, &config, &cursor, semio_plugin::Locale::En).expect("model surface");
+    let surface = node.children.iter().last().expect("surface beside the camera note");
+    let through: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(surface).expect("model scene");
+    assert!(through.camera_json.contains(r#""fov":"#), "{}", through.camera_json);
+    assert!(through.fit_json.expect("fit").contains(r#""enabled":false"#));
+    config.layers.cameras = Some(false);
+    assert!(!view(&scene, &config).instances_json.contains(r#""id":"cam-"#));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_result_mesh_takes_the_clouds_and_cameras_off_until_the_user_turns_them_on() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let table: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/👓️layer-defaults/🔣️.json")).expect("fixture");
+    for case in table["cases"].as_array().expect("cases") {
+        let mut scene = if case["mesh"] == true { scene_with_a_box() } else { default_remodeling_scene() };
+        let points = Float32Buffer::from_f32_slice(&[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]);
+        scene.results.sparse = Some(SparseCloud { points: points.clone(), colors: None });
+        scene.results.dense = Some(DenseCloud { positions: points, ..Default::default() });
+        scene.results.trajectory = Some(CameraTrajectory { poses: vec![CameraPosePreview { camera_id: "cam-0".into(), ..Default::default() }] });
+        let mut config = RemodelingModelWindowConfig::default();
+        config.layers.dense = case["choices"]["dense"].as_bool();
+        config.layers.sparse = case["choices"]["sparse"].as_bool();
+        config.layers.cameras = case["choices"]["cameras"].as_bool();
+        let node = render(&scene, &config, &Default::default(), semio_plugin::Locale::En).expect("model surface");
+        let surface = if case["mesh"] == true { node } else { node.children.into_iter().last().expect("surface beside the reason") };
+        let shown: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&surface).expect("model scene");
+        let points = shown.points_json.unwrap_or_default();
+        for (layer, id) in [("dense", "remodeling-dense"), ("sparse", "remodeling-sparse"), ("cameras", "remodeling-camera-poses")] {
+            assert_eq!(points.contains(id), case["shown"][layer] == true, "{case}: {layer}");
+        }
+        assert_eq!(shown.instances_json.contains(r#""id":"cam-0""#), case["shown"]["cameras"] == true, "{case}");
+        let measures = format!("{:?}", window_measures(&scene, &config, semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::remodeling_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))));
+        for layer in ["dense", "sparse", "cameras"] {
+            let toggle = measures.split(&format!("remodeling-measure-layer-{layer}")).nth(1).expect("toggle");
+            let pressed = toggle.split("pressed: ").nth(1).expect("pressed").starts_with("true");
+            assert_eq!(pressed, case["shown"][layer] == true, "{case}: {layer}");
+        }
+    }
 }
 
 /// 🕸️ A flat grid of 2·`cells`² triangles, far beyond what one inline publication holds.

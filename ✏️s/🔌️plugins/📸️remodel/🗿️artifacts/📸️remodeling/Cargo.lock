@@ -10807,6 +10807,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-pixels",
  "semio-framework-tool-run",
+ "semio-framework-trace",
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-os-kernel",

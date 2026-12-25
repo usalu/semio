@@ -13,6 +13,6 @@ pub fn definition() -> ModeDefinition {
 }
 
 pub fn layout() -> NamedLayout {
-    create_named_layout(LAYOUT, "Responses", create_default_layout(&[results::WINDOW.into()], Axis::Horizontal, None, None), "builtin", Some("list-checks".into()), None)
+    create_named_layout(LAYOUT, LocalizedLabel::native("Responses", "Antworten"), create_default_layout(&[results::WINDOW.into()], Axis::Horizontal, None, None), "builtin", Some("list-checks".into()), None)
 }
 

@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/set-placements/schema.json",
+  "title": "SetPlacements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "placements"
+  ],
+  "properties": {
+    "placements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Placement"
+      },
+      "x-semio-ui": {
+        "widget": "record",
+        "role": "value",
+        "label": {
+          "en": "Placements",
+          "de": "Platzierungen"
+        },
+        "group": "value",
+        "order": 10
+      }
+    }
+  },
+  "definitions": {
+    "Placement": {
+      "type": "object",
+      "description": "One placed copy.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "stockId",
+        "stockCopy",
+        "pose",
+        "pinned"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "stockId": {
+          "type": "string"
+        },
+        "stockCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pose": {
+          "$ref": "#/definitions/Pose"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Pose": {
+      "type": "object",
+      "description": "Where a copy lies.",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "angle",
+        "mirrored"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "mirrored": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -24,6 +24,18 @@ pub mod editor {
         pub mod terminology;
         #[path = "../../🦀️.rs"]
         pub mod kit;
+        #[path = "../../📐️alignment/🦀️.rs"]
+        pub mod alignment;
+        #[path = "../../🧭️align-edits/🦀️.rs"]
+        pub mod align_edits;
+        #[path = "../../✂️mesh-edit/🦀️.rs"]
+        pub mod mesh_edit;
+        #[path = "../../✂️mesh-edit-run/🦀️.rs"]
+        pub mod mesh_edit_run;
+        #[path = "../../🔺️face-selection/🦀️.rs"]
+        pub mod face_selection;
+        #[path = "../../🧭️guidance/🦀️.rs"]
+        pub mod guidance;
         #[path = "../../🔭️lens-estimates/🦀️.rs"]
         pub mod lens_estimates;
         #[path = "../../🛤️motion-paths/🦀️.rs"]

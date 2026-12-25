@@ -68,6 +68,11 @@ fn remap(expression: &FormExpr, names: &HashMap<String, String>) -> FormExpr {
         FormExpr::Or { items } => FormExpr::Or { items: all(items) },
         FormExpr::Not { expr } => FormExpr::Not { expr: next(expr) },
         FormExpr::Truthy { expr } => FormExpr::Truthy { expr: next(expr) },
+        FormExpr::Add { left, right } => FormExpr::Add { left: next(left), right: next(right) },
+        FormExpr::Subtract { left, right } => FormExpr::Subtract { left: next(left), right: next(right) },
+        FormExpr::Multiply { left, right } => FormExpr::Multiply { left: next(left), right: next(right) },
+        FormExpr::Divide { left, right } => FormExpr::Divide { left: next(left), right: next(right) },
+        FormExpr::Concat { items } => FormExpr::Concat { items: all(items) },
     }
 }
 
@@ -78,6 +83,7 @@ fn fresh_questions(questions: &[&FormQuestion], names: &mut HashMap<String, Stri
         let mut copy = (*question).clone();
         copy.id = id;
         copy.condition = copy.condition.as_ref().map(|condition| remap(condition, names));
+        copy.expression = copy.expression.as_ref().map(|expression| remap(expression, names));
         copy
     }).collect()
 }

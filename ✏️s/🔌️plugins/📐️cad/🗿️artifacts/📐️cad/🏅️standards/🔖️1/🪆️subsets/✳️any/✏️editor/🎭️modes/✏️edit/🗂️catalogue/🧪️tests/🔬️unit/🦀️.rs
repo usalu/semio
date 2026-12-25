@@ -54,3 +54,16 @@ fn the_draw_category_lists_curves_before_surfaces_before_solids() {
     assert!(ranks.windows(2).all(|pair| pair[0] <= pair[1]), "{ranks:?}");
     assert!(ranks.contains(&0) && ranks.contains(&1) && ranks.contains(&2));
 }
+
+#[test]
+fn every_export_format_has_one_row_in_both_languages_that_asks_for_it() {
+    for (locale, word) in [(Locale::En, "Export "), (Locale::De, " exportieren")] {
+        let listed = rows(&cad_window_catalogue(CadPaneId::Shape, &CadWindowView::default(), Terminology::Native, locale));
+        for format in cad_export_formats() {
+            let found: Vec<_> = listed.iter().filter(|row| row.1 == cad_catalogue_row_id(&format!("saveCurrent.{}", format.id))).collect();
+            assert_eq!(found.len(), 1, "{}", format.id);
+            assert_eq!(found[0].0, cad_catalogue_row_id("file"));
+            assert!(found[0].2.contains(word), "{}", found[0].2);
+        }
+    }
+}

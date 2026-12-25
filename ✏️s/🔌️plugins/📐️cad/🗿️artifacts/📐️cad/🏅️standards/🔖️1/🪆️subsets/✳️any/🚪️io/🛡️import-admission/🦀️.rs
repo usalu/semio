@@ -168,6 +168,7 @@ impl CadImportRefusal {
     pub const OVERSIZE_CODE: &'static str = "cad.import.oversize";
     pub const UNKNOWN_FORMAT_CODE: &'static str = "cad.import.unknown-format";
     pub const UNREADABLE_CODE: &'static str = "cad.import.unreadable";
+    pub const OPEN_MESH_CODE: &'static str = "cad.import.open-mesh";
     pub const MEMORY_CODE: &'static str = "cad.import.memory";
     pub const TRUNCATED_CODE: &'static str = "cad.import.truncated";
 
@@ -176,6 +177,7 @@ impl CadImportRefusal {
         match self {
             Self::Oversize { .. } => Self::OVERSIZE_CODE,
             Self::UnknownFormat => Self::UNKNOWN_FORMAT_CODE,
+            Self::Unreadable(CadImportFormat::Obj | CadImportFormat::Stl | CadImportFormat::Ply | CadImportFormat::Glb | CadImportFormat::Gltf) => Self::OPEN_MESH_CODE,
             Self::Unreadable(_) => Self::UNREADABLE_CODE,
             Self::Memory { .. } => Self::MEMORY_CODE,
             Self::Truncated { .. } => Self::TRUNCATED_CODE,

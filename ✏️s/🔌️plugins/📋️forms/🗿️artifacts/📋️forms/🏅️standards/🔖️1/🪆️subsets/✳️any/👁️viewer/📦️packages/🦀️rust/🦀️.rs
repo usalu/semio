@@ -34,4 +34,5 @@ pub mod viewer {
         }
     }
 }
+pub use semio_s_artifact_forms_forms_snapshot::{FormsMembers, FormsMembersOpen};
 pub use semio_s_artifact_forms_forms_snapshot::forms_child_restore_projection;

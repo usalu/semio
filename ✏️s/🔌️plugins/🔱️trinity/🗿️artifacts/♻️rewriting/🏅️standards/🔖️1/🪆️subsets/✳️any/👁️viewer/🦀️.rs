@@ -55,7 +55,7 @@ pub struct TrinityRewritingViewer;
 
 impl ArtifactViewer for TrinityRewritingViewer {
     /// 🧩️ The same member roster the editor declares — see `TrinityRewritingPlayApp`'s `Members`.
-    type Members = semio_s_artifact_stdio_semio::SemioMembers;
+    type Members = semio_s_artifact_stdio_semio_graph_member::SemioGraphMember;
     type Snapshot = RewritingSnapshot;
     type Mutation = RewriteRuleMutation;
     type Config = NoConfig;

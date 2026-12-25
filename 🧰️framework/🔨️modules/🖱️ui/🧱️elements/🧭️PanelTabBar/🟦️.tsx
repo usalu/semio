@@ -28,7 +28,7 @@ import { type TreePanelSource } from "../🖼️Panel/🌲️tree-source/🟦️
 import { usePanelDockContext, PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelTreeUnitDragActive, type PanelDockContextValue } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { type Anchor, anchorHorizontal, flowFromAnchor, ANCHORS } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { type DropPlaceState, dragSourceAttributes, dropPlaceAttributes, insertSlot, useNativeDropOver } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
-import { panelTabIconSlotClass, panelTabLabelClass, panelTabButtonClass, panelTabBarClass, panelTabBarScrollRowClass, panelTabBarEdge, panelTabButtonDividerClass, panelWindowInactiveTabClass, modeDockInactiveTabBeforeGapClass, modeDockInactiveTabClass, modeDockActiveTabClass, modeDockActiveTabFillClass, modeDockTabLabelClassName, panelAnchorTabBarClass, mobilePanelTabBarClass, mobilePanelTabButtonClass, panelAnchorTabButtonClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
+import { panelTabIconSlotClass, panelTabLabelClass, panelTabButtonClass, panelTabBarClass, panelTabBarScrollRowClass, panelTabBarEdge, panelTabButtonDividerClass, panelWindowInactiveTabClass, modeDockInactiveTabBeforeGapClass, modeDockInactiveTabClass, modeDockActiveTabClass, modeDockActiveTabFillClass, modeDockTabLabelClassName, panelAnchorTabBarClass, mobilePanelTabBarClass, mobilePanelTabButtonClass, panelAnchorTabButtonClass, panelWrappedTabBarClass, panelWrappedTabRowClass, panelWrappedTabButtonClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 // #endregion 🔌️Adapters
 
 // #region 📑️PanelTabBar
@@ -370,9 +370,10 @@ const PanelTabInsertSlot: React.FC<{ readonly index: number; readonly excluded: 
       .filter((button) => !excluded?.has(button.dataset.tabId ?? "") && button.closest("[data-slot$='-tabs']") === row)
       .map((button) => {
         const rect = button.getBoundingClientRect();
-        return { left: rect.left - bounds.left + row.scrollLeft, top: 0, right: rect.right - bounds.left + row.scrollLeft, bottom: bounds.height };
+        return { left: rect.left - bounds.left + row.scrollLeft, top: rect.top - bounds.top, right: rect.right - bounds.left + row.scrollLeft, bottom: rect.bottom - bounds.top };
       });
-    const found = insertSlot({ left: 0, top: 0, right: Math.max(bounds.width, row.scrollWidth), bottom: bounds.height }, items, index);
+    const line = items[Math.min(Math.max(0, index), items.length - 1)] ?? { top: 0, bottom: bounds.height };
+    const found = insertSlot({ left: 0, top: line.top, right: Math.max(bounds.width, row.scrollWidth), bottom: line.bottom }, items, index);
     setSlot({ left: found.left, top: found.top, width: found.right - found.left, height: found.bottom - found.top });
   }, [index, excluded]);
   return <div ref={self} data-slot="panel-tab-insert-preview" aria-hidden="true" {...dropPlaceAttributes("active")} className="pointer-events-none absolute" style={slot ? { left: slot.left, top: slot.top, width: slot.width, height: slot.height } : { display: "none" }} />;
@@ -406,7 +407,8 @@ const PanelTabButton: React.FC<{
   readonly onSelect: (tabId: string) => void;
   readonly compactLabels: boolean;
   readonly grouped: boolean;
-}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels, grouped }) => {
+  readonly wrap: boolean;
+}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels, grouped, wrap }) => {
   const Icon = tab.icon;
   const inlineText = useControlInlineText(tab.id, tab.name);
   const surfaceDrag = useUiDriverDragSurface();
@@ -458,11 +460,12 @@ const PanelTabButton: React.FC<{
         }
         className={cn(
           windowTabChrome ? modeDockTabClassName : buttonClass,
-          windowTabChrome && "h-full",
+          windowTabChrome && !wrap && "h-full",
           windowTabChrome && !isActive && inactiveTabChromeClass,
           windowTabChrome && isActive && showActiveColor && modeDockActiveTabClass,
           !windowTabChrome && isActive && showActiveColor && modeDockActiveTabFillClass,
           windowTabChrome && panelTabButtonDividerClass,
+          wrap && panelWrappedTabButtonClass,
         )}
       >
         {windowTabChrome ? (
@@ -509,12 +512,14 @@ interface PanelTabRowProps {
   readonly fullWidth?: boolean;
   /** 🗜️ Icon-only chips whose names stay the buttons' accessible names — see {@link PanelTabBarProps.compactLabels}. */
   readonly compactLabels?: boolean;
+  /** 🪜️ See {@link PanelTabBarProps.wrap}. */
+  readonly wrap?: boolean;
   /** 🏷️ Name of the open parent tab — present only for nested rows, which are exposed as a labelled `tablist` of `tab`s so their names stay distinct from same-named root toggles. */
   readonly parentName?: string;
 }
 
 /** 🗂️ One row of sibling tabs; stacked by {@link PanelTabBar} into a {@link Ribbon}. Tab rows keep declared left-to-right order independently of a right anchor's spatially mirrored panel flow, so folding and unfolding never reverses visual or keyboard progression. */
-const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName }) => {
+const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName, wrap = false }) => {
   const groupLabel = useLabel("ui.tree.tabGroups", { target: parentName ?? "" });
   const barRef = reactHostPort.useRef<HTMLDivElement>(null);
   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
@@ -545,7 +550,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
   if (sortedTabs.length === 0) return null;
 
   const resolvedVariant = variant === "chrome" ? "panel" : variant;
-  const frameClass = resolvedVariant === "panel" ? panelAnchorTabBarClass : mobilePanelTabBarClass;
+  const frameClass = resolvedVariant !== "panel" ? mobilePanelTabBarClass : wrap ? panelWrappedTabBarClass : panelAnchorTabBarClass;
   const edge = panelTabBarEdge(resolvedVariant, direction, showActiveColor);
   const buttonClass = resolvedVariant === "mobile" ? mobilePanelTabButtonClass : panelAnchorTabButtonClass;
   const dropTarget = dock?.dropTarget;
@@ -558,7 +563,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
 
   return (
     <div ref={frameRef} data-slot={`${tabSlot}-tab-frame`} {...(edge ? { "data-shared-border-frame": "", "data-shared-border-edges": edge } : {})} className={cn(frameClass, variant === "panel" && anchor && anchorHorizontal(anchor) === "middle" && "mx-auto max-w-full", fullWidth && "w-full")}>
-    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={panelTabBarScrollRowClass}>
+    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={wrap ? panelWrappedTabRowClass : panelTabBarScrollRowClass}>
       {sortedTabs.map((tab, index) => {
         const isActive = tab.id === resolvedActiveId;
         const isDragSource = Boolean(anchor && dock?.dragTabId === tab.id);
@@ -584,6 +589,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
               dock={dock}
               onSelect={onSelect}
               compactLabels={compactLabels}
+              wrap={wrap}
               grouped={parentName !== undefined}
             />
           </React.Fragment>
@@ -615,10 +621,12 @@ export interface PanelTabBarProps {
    * dropped) — the tablet footer, whose full labelled chrome is wider than a 768–1023 px viewport and would clip its
    * trailing tabs out of reach (measured live at 768×1024, ticket 26/09/18 session 11 U5). */
   readonly compactLabels?: boolean;
+  /** 🪜️ Keeps the strip to its host's width and continues the tabs on further rows — the open floating {@link Panel}; a strip in a shell band stays on one scrolling row. */
+  readonly wrap?: boolean;
 }
 
 /** 🦓️ Panel tab strip shared by {@link Panel}, {@link PanelChromeTabBar}, and Layout's private mobile panel — one {@link PanelTabRow} per tree level (within `[startDepth, startDepth + maxRows)`), stacked in a {@link Ribbon}. */
-export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs, activePath, onActivePathChange, direction = "down", startDepth = 0, maxRows = Infinity, showActiveColor = true, compactLabels = false }) => {
+export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs, activePath, onActivePathChange, direction = "down", startDepth = 0, maxRows = Infinity, showActiveColor = true, compactLabels = false, wrap = false }) => {
   const rows: RibbonRow[] = [];
   let level = tabs;
   let depth = 0;
@@ -644,6 +652,7 @@ export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs,
             fullWidth={startDepth > 0}
             compactLabels={compactLabels}
             parentName={parentName}
+            wrap={wrap}
           />
         ),
       });

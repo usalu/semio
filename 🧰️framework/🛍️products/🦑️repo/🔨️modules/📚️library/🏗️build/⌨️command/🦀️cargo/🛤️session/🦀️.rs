@@ -331,7 +331,7 @@ pub(super) struct Launch {
 pub(super) struct Placed { pub target: PathBuf, pub build: PathBuf, pub temporaries: PathBuf }
 
 /// 🔐️ A lane held for one run: the claim, where the pool lives and whether the lane dies with the run.
-pub(super) struct LaneHold { lane: lanes::PooledLane, root: PathBuf, fresh: bool }
+pub(super) struct LaneHold { lane: lanes::PooledLane, root: PathBuf, fresh: bool, sources: Option<String> }
 
 impl LaneHold {
     pub(super) fn id(&self) -> &str { &self.lane.paths.id }
@@ -339,7 +339,8 @@ impl LaneHold {
     pub(super) fn placed(&self) -> Placed {
         let temporaries = self.lane.paths.base.join("z");
         let _ = std::fs::create_dir_all(&temporaries);
-        Placed { target: self.lane.paths.target.clone(), build: self.lane.paths.build.clone(), temporaries }
+        let own = |folder: &Path| self.sources.as_ref().map_or_else(|| folder.to_path_buf(), |name| folder.join(name));
+        Placed { target: own(&self.lane.paths.target), build: own(&self.lane.paths.build), temporaries }
     }
 
     /// 🔓️ Records the size of the lane, gives it back and removes it when it was built for one run only; `retire` removes it as well.
@@ -394,7 +395,7 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
             }
         };
         match lanes::acquire_pooled_lane_prepared(&cache, &request, &mut prepare, cancelled, &mut report) {
-            Ok(Some(lane)) => return Some(LaneHold { lane, root: cache, fresh }),
+            Ok(Some(lane)) => return Some(LaneHold { lane, root: cache, fresh, sources: lanes::source_folder(root, cargo) }),
             Ok(None) => return None,
             Err(error) if error.kind() == std::io::ErrorKind::StorageFull => {
                 if waited.is_none() { eprintln!("{}", message("laneRefused", &[("reason", error.to_string())])); }

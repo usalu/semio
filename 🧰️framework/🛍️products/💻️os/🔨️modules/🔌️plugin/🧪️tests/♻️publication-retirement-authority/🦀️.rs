@@ -1053,3 +1053,88 @@ async fn typed_genesis_replacement_refusal_keeps_the_live_frontier_and_original_
     assert_eq!((app.stores.store.generation_now(),app.stores.store.content_revision_now()),frontier);
     caller.turn(grant,|cx|{close_registered_fixture_app(&mut app,artifact_app_laws::fixture_mounted_policy(),cx).expect("terminal fixture close");Ok(())}).unwrap();
 }
+
+/// 🕊️ Publication A begins, B begins on the same generation and commits, then A advances through the typed-operation unit: the actor stays alive and A starts again on the new generation. An older B leaves A owed and A publishes; a newer B of the same kind stays the last position. Both ephemeral lanes, both orders.
+#[semio_framework_async_macros::async_test]
+async fn an_overtaken_publication_advances_through_the_unit_without_ending_the_actor() {
+    macro_rules! overtaken {
+        ($lane:ident, $store:ident, $factory:ident, $retirement:ident, $mutation:ident, $field:ident, $($read:tt)+) => {
+            for newer_winner in [false, true] {
+                let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let source_grant=cx.retained_grant();let result=async{
+                let fixture = fixture();
+                let grant = grant(&fixture);
+                let policy = artifact_app_laws::fixture_mounted_policy();
+                let mut app = artifact_app_laws::new_app::<RetirementApp>(protocol::ActorId("fixture".into()), policy, &mut artifact_app_laws::fixture_identity()).await;
+                let factory = app.stores.$factory.clone().expect("ephemeral preparation factory");
+                let retirement = app.stores.$retirement.clone();
+                let start = app.stores.$store.generation_now();
+                let winner_operation = semio_framework_job::OperationId(if newer_winner { 2 } else { 0 });
+                let loser = app.stores.$store.begin_publish_one(semio_framework_job::OperationId(1), start, $mutation { revision: 1 }.into(), Some(factory.as_ref()), retirement.clone()).unwrap_or_else(|rejected| panic!("publication admitted: {}", rejected.into_owners().0));
+                let mut winner = app.stores.$store.begin_publish_one(winner_operation, start, $mutation { revision: 2 }.into(), Some(factory.as_ref()), retirement).unwrap_or_else(|rejected| panic!("publication admitted: {}", rejected.into_owners().0));
+                let mut mounted = mounted_rejection(&mut app, PendingArtifactStorePublication::$lane(loser), cx);
+                mounted.publication_lanes = &[semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane::$lane];
+                mounted.publication = Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::Emit(Ok(semio_plugin_decl_emission::Emit::default()), semio_plugin_decl_app::app_emission::EphemeralEmit { $field: vec![$mutation { revision: 1 }.into()], ..Default::default() }));
+                publish_ephemeral(&mut winner, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.$store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
+                app.stores.$store.record_published(winner_operation, &$mutation { revision: 2 }.into());
+                for _ in 0..8192 {
+                    publish_retirement_unit(&mut app, &mut mounted, cx).expect("an overtaken publication never ends the actor");
+                    if mounted.result_page.is_some() { break; }
+                }
+                assert!(mounted.terminal_fault.is_none());
+                assert_eq!(app.stores.$store.generation_now(), start + if newer_winner { 1 } else { 2 });
+                assert_eq!(app.stores.$store.$($read)+.revision, if newer_winner { 2 } else { 1 });
+                let mut page = artifact_app_laws::present_fixture_mounted_page(&mut mounted, policy.preparation, cx).expect("financed public projection").expect("the operation answers");
+                assert_ne!(page.lane, semio_plugin_decl_app::tool_contract::TypedOperationResultLane::Fault);
+                assert!(mounted.acknowledge_result_page(artifact_app_laws::close_fixture_result_page(&mut page, policy.close, cx).expect("original page closes")).unwrap());
+                assert!(artifact_app_laws::retire_fixture_acknowledged_mounted_page(&mut mounted, policy.close, cx).expect("financed public producer retirement"));
+                mounted.stage = semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Retiring;
+                app.tools.tool_operations.insert_admitted(1, Box::new(mounted));
+                retire_accepted(&mut PendingArtifactStorePublication::$lane(winner), grant);
+                close_registered_fixture_app(&mut app, policy, cx).expect("original fixture terminal close");
+                }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result
+            }
+        };
+    }
+    overtaken!(Presence, presence_store, presence_one_item_factory, presence_local_root_retirement_factory, ChangePublicationPresence, presence, local());
+    overtaken!(Transient, transient_store, transient_one_item_factory, transient_local_root_retirement_factory, ChangePublicationTransient, transient, current().await);
+}
+
+/// 🕊️ An overtaken cursor publication ends quietly, however often it happens: it is withdrawn without a fault, starts again on the current generation and the last position wins, while only a later operation's commit of the same kind makes it obsolete; every withdrawn owner retires.
+#[semio_framework_async_macros::async_test]
+async fn an_overtaken_publication_is_withdrawn_and_the_last_position_wins() {
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let source_grant=cx.retained_grant();let result=async{
+    let fixture = fixture();
+    let grant = grant(&fixture);
+    let policy = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
+    let mut app = semio_plugin_testing_laws::artifact_app_laws::new_app::<RetirementApp>(protocol::ActorId("fixture".into()), policy, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
+    let factory = app.stores.presence_one_item_factory.clone().expect("presence preparation factory");
+    let retirement = app.stores.presence_local_root_retirement_factory.clone();
+    let (older, latest) = (semio_framework_job::OperationId(1), semio_framework_job::OperationId(2));
+    let begin = |app: &semio_plugin_instance_app::VcsArtifactApp<RetirementApp>, operation, revision| app.stores.presence_store.begin_publish_one(operation, app.stores.presence_store.generation_now(), ChangePublicationPresence { revision }.into(), Some(factory.as_ref()), retirement.clone()).unwrap_or_else(|rejected| panic!("presence publication admitted: {}", rejected.into_owners().0));
+    let mut pending = begin(&app, latest, 9);
+    let mut winners = Vec::new();
+    for revision in [1, 2] {
+        let mut winner = begin(&app, older, revision);
+        publish_ephemeral(&mut winner, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.presence_store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
+        winners.push(PendingArtifactStorePublication::Presence(winner));
+        app.stores.presence_store.record_published(older, &ChangePublicationPresence { revision }.into());
+        assert!(!app.stores.presence_store.supersedes(latest, &ChangePublicationPresence { revision: 9 }.into()), "an older winner leaves the latest position owed");
+        assert!(app.stores.presence_store.withdraw_overtaken(&mut pending));
+        assert!(!app.stores.presence_store.withdraw_overtaken(&mut pending), "a withdrawn publication is withdrawn once");
+        assert!(pending.fault().is_none());
+        let withdrawn = std::mem::replace(&mut pending, begin(&app, latest, 9));
+        winners.push(PendingArtifactStorePublication::Presence(withdrawn));
+    }
+    assert!(!app.stores.presence_store.withdraw_overtaken(&mut pending), "a current publication stays");
+    publish_ephemeral(&mut pending, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.presence_store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
+    assert_eq!(app.stores.presence_store.local().revision, 9);
+    app.stores.presence_store.record_published(latest, &ChangePublicationPresence { revision: 9 }.into());
+    assert!(app.stores.presence_store.supersedes(older, &ChangePublicationPresence { revision: 1 }.into()));
+    assert!(!app.stores.presence_store.supersedes(latest, &ChangePublicationPresence { revision: 9 }.into()));
+    winners.push(PendingArtifactStorePublication::Presence(pending));
+    for mut owner in winners.into_iter().rev() {
+        retire_accepted(&mut owner, grant);
+    }
+    close_registered_fixture_app(&mut app, policy, cx).expect("original fixture terminal close");
+    }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result
+}

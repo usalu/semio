@@ -273,7 +273,7 @@ fn counted_png(_: u32, _: u32, pixels: &[u8]) -> Option<Vec<u8>> {
 struct Picture(usize);
 
 fn picture_drawing() -> CardDrawing {
-    CardDrawing { size: [10.0, 10.0], nodes: vec![CardNode::Image(CardImage { at: [0.0, 0.0], size: [10.0, 10.0], columns: 8, rows: 8, pixels: vec![7; 256] })] }
+    CardDrawing { size: [10.0, 10.0], nodes: vec![CardNode::Image(CardImage { at: [0.0, 0.0], size: [10.0, 10.0], columns: 8, rows: 8, pixels: vec![7; 256], window: [0.0, 0.0, 1.0, 1.0] })] }
 }
 
 impl CardJob for Picture {

@@ -378,7 +378,7 @@
                             let concrete = DemoMutation::parse_op(text).unwrap_or_else(|error| panic!("fixture {} parse_op {text:?}: {error}", fixture.name));
                             ops.push(semio_os_spr::OpPayload { text: None, binary: Some(concrete.encode_op().expect("encode demo op")) });
                         }
-                        new_edits.push(semio_os_spr::HistoryEdit { ops, meta: None, ..edit });
+                        new_edits.push(semio_os_spr::HistoryEdit { ops: ops.into(), meta: None, ..edit });
                     }
                     archive.parent_spr = semio_os_store_text_io::text_format::append_history_events_to_spr(&archive.parent_spr, &new_edits, &[]).await.expect("append fixture edits");
                     let archive_bytes = semio_os_spr::encode_document_archive_bytes(&archive).expect("encode fixture archive");

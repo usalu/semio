@@ -1,5 +1,25 @@
 [
   {
+    "name": "disabled before blocked and pending",
+    "evaluation": {
+      "add": {
+        "disabled": true
+      }
+    },
+    "remaining": [
+      "add"
+    ],
+    "wave": [
+      "add"
+    ],
+    "blocked": [
+      "a"
+    ],
+    "expected": {
+      "status": "disabled"
+    }
+  },
+  {
     "name": "error before blocked and pending",
     "evaluation": {
       "add": {

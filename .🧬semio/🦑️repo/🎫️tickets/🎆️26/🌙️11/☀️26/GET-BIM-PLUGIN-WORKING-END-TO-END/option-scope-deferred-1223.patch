@@ -1,0 +1,255 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧭️options/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧭️options/🔣️.json
+@@ -215,6 +215,23 @@
+       "w-south"
+     ]
+   },
++  "per_option": {
++    "a": ["w-east", "w-south"],
++    "b": ["w-first", "w-south"]
++  },
++  "first_picture": {
++    "group": "g-law",
++    "options": ["o-law-a", "o-law-b"],
++    "member": "w-g-south",
++    "plan": "v-plan-st-ground",
++    "storey": "st-ground",
++    "section": "v-section-a",
++    "never": {
++      "plan": ["solid", "quantity", "totals", "zone", "scheme"],
++      "section": ["quantity", "totals", "zone", "scheme"],
++      "world": ["quantity", "totals", "zone", "scheme"]
++    }
++  },
+   "cases": [
+     {
+       "kind": "create-design-option",
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs
+@@ -194,7 +194,7 @@
+         use NodeKind::*;
+         match self {
+             StructuralAnalysis => &[Storey, WallLayout, Solid],
+-            Storey | Band | Cut | PhaseVisibility | Family => &[],
++            Storey | Band | Cut | PhaseVisibility | Family | OptionScope => &[],
+             Surface => &[Storey],
+             Properties => &[Properties],
+             WallLayout => &[Storey, Band, Surface],
+@@ -223,7 +223,6 @@
+             Component => &[Storey, Family, WallLayout],
+             Mep => &[Storey],
+             MepClash => &[Mep],
+-            OptionScope => &[Quantity],
+         }
+     }
+ }
+@@ -545,7 +544,7 @@
+             Data::Component(entry) => 256 + entry.value.parameters.len() * 128 + entry.value.issues.len() * 192 + if Arc::strong_count(&entry.family) == 1 { entry.family.solids.values().map(|solid| 160 + 8 * (solid.positions.len() + solid.normals.len()) + 4 * solid.indices.len()).sum::<usize>() } else { 0 },
+             Data::Mep(mep) => 256 + (mep.path.len() + mep.segments.len()) * 64 + mep.issues.len() * 96,
+             Data::MepClashes(found) => 64 + found.pairs.len() * 96,
+-            Data::OptionScope(scope) => 512 + scope.elements.len() * 128 + scope.options.values().map(|ids| ids.len() * 32).sum::<usize>() + scope.takeoff.len() * 256,
++            Data::OptionScope(scope) => 512 + scope.elements.len() * 128 + scope.options.values().map(|ids| ids.len() * 32).sum::<usize>(),
+             Data::Clashes(found) => 128 + found.clashes.len() * 224 + found.groups.iter().map(|group| 48 + group.members.len() * 4).sum::<usize>(),
+             Data::Rule(found) => 64 + found.violations.len() * 112,
+             Data::Phases(phases) => phases.visible.values().map(|ids| 48 + ids.iter().map(|id| id.len() + 24).sum::<usize>()).sum(),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🎯️demand/🟦️.ts
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🎯️demand/🟦️.ts
+@@ -47,3 +47,21 @@
+     db.close();
+   }
+ });
++
++test("what a design option or a hidden workset shows follows from the authored memberships alone", () => {
++  const options = JSON.parse(readFileSync(join(subset, "🧪️tests/🧫️fixtures/🧭️options/🔣️.json"), "utf8"));
++  const db = new Database(":memory:");
++  try {
++    db.exec("CREATE TABLE options(id TEXT PRIMARY KEY, grp TEXT, preferred INTEGER); CREATE TABLE elements(id TEXT PRIMARY KEY, choice TEXT, workset TEXT)");
++    for (const [id, option] of Object.entries(options.snapshot.design_options as Record<string, { group: string; primary: boolean }>)) db.run("INSERT INTO options VALUES(?,?,?)", [id, option.group, Number(option.primary)]);
++    for (const id of Object.keys(options.snapshot.walls)) db.run("INSERT INTO elements VALUES(?,?,?)", [id, options.snapshot.element_options[id]?.target ?? null, options.snapshot.element_worksets[id]?.target ?? null]);
++    const shown = (selected: string, hidden: string) =>
++      (db.query("SELECT e.id FROM elements e LEFT JOIN options o ON o.id = e.choice WHERE (o.id IS NULL OR o.id = COALESCE((SELECT id FROM options WHERE id = ?1 AND grp = o.grp), (SELECT id FROM options WHERE grp = o.grp ORDER BY preferred DESC, id LIMIT 1))) AND e.workset IS NOT ?2 ORDER BY e.id").all(selected, hidden) as { id: string }[]).map((row) => row.id);
++    expect(shown("", "")).toEqual(options.expected.primary);
++    expect(shown("b", "")).toEqual(options.expected.alternate);
++    expect(shown("", "structure")).toEqual(options.expected.hidden);
++    for (const [option, listed] of Object.entries(options.per_option)) expect(shown(option, "")).toEqual(listed);
++  } finally {
++    db.close();
++  }
++});
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs
+@@ -1034,3 +1034,82 @@
+         assert_eq!(session.inference(), &ModelInference::infer(&after).expect("infers"));
+     }
+ }
++
++mod options {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, try_infer_selected, Demand, ModelInferenceSession, SnapshotStamp};
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
++    use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::option_scope::OptionScope;
++    use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::totals_of;
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::parse_dsl;
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{DesignOption, ElementMembership, ModelSnapshot, OptionGroup};
++    use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
++    use protocol::Inference;
++    use std::collections::{BTreeMap, BTreeSet};
++
++    static LAW: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🧭️options/🔣️.json"));
++
++    fn law() -> serde_json::Value {
++        serde_json::from_str(*LAW).expect("the law decodes")
++    }
++
++    fn strings(value: &serde_json::Value) -> Vec<String> {
++        value.as_array().expect("a list").iter().map(|item| item.as_str().expect("a name").to_string()).collect()
++    }
++
++    fn text<'a>(value: &'a serde_json::Value) -> &'a str {
++        value.as_str().expect("a name")
++    }
++
++    fn demanded(snapshot: &ModelSnapshot, demand: &Demand) -> (BTreeMap<&'static str, usize>, OptionScope) {
++        let mut session = ModelInferenceSession::new();
++        assert!(session.try_toward(Some(SnapshotStamp([1; 32])), snapshot, demand, usize::MAX).expect("demands"));
++        (session.report().computed_by_kind.clone(), session.inference().option_scope.clone())
++    }
++
++    /// 🧭️ What an option or a hidden workset shows is decided from the memberships alone; the takeoff is the sum of quantities that are already there.
++    #[test]
++    fn option_visibility_needs_no_quantity_and_stays_what_the_law_lists() {
++        let law = law();
++        let snapshot: ModelSnapshot = from_json_str(&law["snapshot"].to_string(), JsonMemberPolicy::Reject).expect("the snapshot decodes");
++        let (computed, scope) = demanded(&snapshot, &Demand::of(kinds::OPTIONS));
++        assert_eq!(computed, BTreeMap::from([("option-scope", 1)]));
++        let uncached = try_infer_selected::<{ kinds::OPTIONS }>(&snapshot).expect("infers");
++        assert!(uncached.quantities.elements.is_empty());
++        assert_eq!(uncached.option_scope, scope);
++        assert_eq!(scope.visible, strings(&law["expected"]["primary"]));
++        let alternate = BTreeMap::from([("g".to_string(), "b".to_string())]);
++        assert_eq!(scope.visible_for(&alternate, &BTreeSet::new()), strings(&law["expected"]["alternate"]));
++        assert_eq!(scope.visible_for(&BTreeMap::new(), &BTreeSet::from(["structure".to_string()])), strings(&law["expected"]["hidden"]));
++        let full = ModelInference::infer(&snapshot).expect("infers");
++        assert_eq!(full.option_scope, scope);
++        let takeoff = full.option_scope.takeoff(&full.quantities.elements);
++        for (option, listed) in law["per_option"].as_object().expect("the elements of each option") {
++            let listed = strings(listed);
++            assert_eq!(scope.options.get(option), Some(&listed), "{option}");
++            assert_eq!(takeoff[option], totals_of(listed.iter().map(|id| &full.quantities.elements[id])), "{option}");
++        }
++    }
++
++    /// 🚦️ Design options add nothing to what the first picture of the plan, the section and the 3D window computes.
++    #[test]
++    fn design_options_add_no_work_to_the_first_picture() {
++        let law = law();
++        let first = &law["first_picture"];
++        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
++        let mut authored = house.clone();
++        let group = text(&first["group"]).to_string();
++        authored.option_groups.cold_insert(group.clone(), OptionGroup { name: group.clone() });
++        for (index, option) in strings(&first["options"]).into_iter().enumerate() {
++            authored.design_options.cold_insert(option.clone(), DesignOption { group: group.clone(), name: option, primary: index == 0 });
++        }
++        authored.element_options.cold_insert(text(&first["member"]).to_string(), ElementMembership { target: strings(&first["options"])[1].clone() });
++        let plan = Demand::plan(text(&first["plan"]), text(&first["storey"]));
++        for (window, demand) in [("plan", plan), ("section", Demand::section(text(&first["section"]))), ("world", Demand::world(false, false))] {
++            let (computed, _) = demanded(&authored, &demand);
++            assert_eq!(computed, demanded(&house, &demand).0, "{window}");
++            for kind in strings(&first["never"][window]) {
++                assert!(!computed.contains_key(kind.as_str()), "{window} computed {computed:?}");
++            }
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧭️plan/🦀️.rs
+@@ -395,8 +395,7 @@
+         Vec::new()
+     };
+     if has(NodeKind::OptionScope) {
+-        let parents = steps.iter().filter(|_| !snapshot.design_options.is_empty()).filter_map(|step| matches!(step.key, ModelNode::Quantity(_)).then(|| step.key.clone())).collect();
+-        steps.push(step(ModelNode::OptionScope, parents));
++        steps.push(step(ModelNode::OptionScope, Vec::new()));
+     }
+     if has(NodeKind::Diagnostics) {
+         let buildings: BTreeSet<&String> = snapshot.storeys.values().map(|storey| &storey.building).collect();
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs
+@@ -309,7 +309,7 @@
+     count(key);
+     let index = Index::of(parents);
+     let data = match key {
+-        ModelNode::OptionScope => Data::OptionScope(Arc::new(semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::option_scope::scope_of(snapshot, parents.iter().filter_map(|parent| match (&parent.node, &parent.data) { (ModelNode::Quantity(id), Data::Quantity(Some(quantity))) => Some((id.as_str(), quantity.as_ref())), _ => None })))),
++        ModelNode::OptionScope => Data::OptionScope(Arc::new(semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::option_scope::scope_of(snapshot))),
+         ModelNode::Storey(id) => Data::Level(resolve(snapshot, id, index.levels.values().next())),
+         ModelNode::Band(id) => Data::Band(snapshot.walls.get(id).and_then(|wall| band_of(snapshot, wall))),
+         ModelNode::Cut(id) => Data::Cut(snapshot.openings.get(id).map(|opening| cut_rect(snapshot, opening)).unwrap_or_else(|| CutRect { size: semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::authored::sizes::Resolved { width: 0.0, height: 0.0, sill: 0.0, type_found: false }, cut: OpeningCut::default() })),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧭️option-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧭️option-scope/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🧭️ Inferred option visibility and takeoff from authored membership and quantity parents.
++//! 🧭️ Inferred option visibility from authored membership alone; the takeoff of the options is a query over quantities somebody else computed.
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, ElementMembership};
+ use crate::standards::v1::subsets::any::schema::inferences::quantities::{ElementQuantity, QuantityTotals, totals_of};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::{element_ids, host};
+@@ -7,7 +7,7 @@
+ 
+ pub const READS: &[&str] = &["option_groups", "design_options", "worksets", "element_options", "element_worksets", "walls", "curtain_walls", "columns", "beams", "slabs", "ceilings", "roofs", "openings", "stairs", "ramps", "railings", "spaces", "components", "mep_elements", "wall_sweeps"];
+ 
+-/// 🧭️ Derived references, visibility sets and quantity totals; no ownership or active choice is persisted here.
++/// 🧭️ Derived references and visibility sets; no ownership or active choice is persisted here.
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone)]
+ pub struct OptionScope {
+     pub elements: Vec<String>,
+@@ -20,12 +20,15 @@
+     pub visible: Vec<String>,
+     pub options: RetainedOrderedMap<String, Vec<String>>,
+     pub worksets: RetainedOrderedMap<String, Vec<String>>,
+-    pub takeoff: RetainedOrderedMap<String, QuantityTotals>,
+ }
+ fn effective(base: &ModelSnapshot, memberships: &RetainedOrderedMap<String, ElementMembership>, id: &str) -> Option<String> {
+     memberships.get(id).or_else(|| host(base, id).and_then(|parent| memberships.get(parent))).map(|record| record.target.clone())
+ }
+ impl OptionScope {
++    /// 🧾️ The quantity totals of every design option over `quantities`, summed in element id order.
++    pub fn takeoff(&self, quantities: &BTreeMap<String, ElementQuantity>) -> BTreeMap<String, QuantityTotals> {
++        self.options.iter().map(|(option, visible)| (option.clone(), totals_of(visible.iter().filter_map(|id| quantities.get(id))))).collect()
++    }
+     /// 👁️ Visible physical ids for local option choices and hidden worksets, including hosted visibility.
+     pub fn visible_for(&self, selected: &BTreeMap<String, String>, hidden: &BTreeSet<String>) -> Vec<String> {
+         let accepts = |id: &str| {
+@@ -36,8 +39,8 @@
+         self.elements.iter().filter(|id| accepts(id) && self.hosts.get(*id).is_none_or(|parent| accepts(parent))).cloned().collect()
+     }
+ }
+-/// 🧮️ One pure projection; quantities are parent values and never recomputed.
+-pub fn scope_of<'a>(base: &ModelSnapshot, quantities: impl IntoIterator<Item = (&'a str, &'a ElementQuantity)>) -> OptionScope {
++/// 🧮️ One pure projection of the authored records; no geometry and no quantity is read.
++pub fn scope_of(base: &ModelSnapshot) -> OptionScope {
+     let ids = element_ids(base);
+     let mut result = OptionScope { elements: ids.iter().cloned().collect(), groups: base.design_options.iter().map(|(id, option)| (id.clone(), option.group.clone())).collect(), hidden_worksets: base.worksets.iter().filter(|(_, workset)| !workset.default_visible).map(|(id, _)| id.clone()).collect(), ..Default::default() };
+     for (id, option) in &base.design_options { if option.primary || !result.defaults.contains_key(&option.group) { result.defaults.cold_insert(option.group.clone(), id.clone()); } }
+@@ -48,18 +51,17 @@
+     }
+     let hidden = result.hidden_worksets.iter().cloned().collect();
+     result.visible = result.visible_for(&BTreeMap::new(), &hidden);
+-    let quantities: BTreeMap<_, _> = quantities.into_iter().collect();
+     for (id, option) in &base.design_options {
+-        let selected = BTreeMap::from([(option.group.clone(), id.clone())]);
+-        let visible = result.visible_for(&selected, &BTreeSet::new());
+-        result.takeoff.cold_insert(id.clone(), totals_of(visible.iter().filter_map(|id| quantities.get(id.as_str()).copied())));
++        let visible = result.visible_for(&BTreeMap::from([(option.group.clone(), id.clone())]), &BTreeSet::new());
+         result.options.cold_insert(id.clone(), visible);
+     }
+     for id in base.worksets.keys() { result.worksets.cold_insert(id.clone(), result.effective_worksets.iter().filter(|(_, workset)| *workset == id).map(|(element, _)| element.clone()).collect()); }
+     result
+ }
+-/// 🔗️ Authored inputs of the visibility node; quantity changes arrive through graph parents.
++/// 🔗️ Authored inputs of the visibility node, which has no graph parents.
+ pub fn dependency(base: &ModelSnapshot) -> semio_framework_value::DslValue {
+     use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value};
+-    dep_object([("option_groups", dep_value(&base.option_groups)), ("design_options", dep_value(&base.design_options)), ("worksets", dep_value(&base.worksets)), ("element_options", dep_value(&base.element_options)), ("element_worksets", dep_value(&base.element_worksets)), ("elements", dep_value(&element_ids(base).into_iter().collect::<Vec<_>>())), ("hosts", dep_value(&element_ids(base).iter().filter_map(|id| host(base, id).map(|parent| (id.clone(), parent.to_owned()))).collect::<BTreeMap<_, _>>()))])
++    let ids = element_ids(base);
++    let hosts: BTreeMap<_, _> = ids.iter().filter_map(|id| host(base, id).map(|parent| (id.clone(), parent.to_owned()))).collect();
++    dep_object([("option_groups", dep_value(&base.option_groups)), ("design_options", dep_value(&base.design_options)), ("worksets", dep_value(&base.worksets)), ("element_options", dep_value(&base.element_options)), ("element_worksets", dep_value(&base.element_worksets)), ("elements", dep_value(&ids.into_iter().collect::<Vec<_>>())), ("hosts", dep_value(&hosts))])
+ }

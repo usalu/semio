@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="title">
+<title id="title">Spreadsheet · Tabelle</title>
+<style>:root{color:#001117}@media (prefers-color-scheme:dark){:root{color:#f7f3e3}}</style>
+<g stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+<rect x="6" y="8" width="52" height="48" fill="#f7f3e3"/>
+<rect x="6" y="8" width="52" height="12" fill="#ff344f"/>
+<rect x="6" y="32" width="18" height="12" fill="#34d1bf"/>
+<path fill="none" d="M6 32H58M6 44H58M24 20V56M41 20V56"/>
+</g>
+</svg>

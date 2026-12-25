@@ -534,6 +534,29 @@ async fn collapsing_a_selection_during_a_paused_solve_takes_over_that_run() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn collapsing_from_the_other_window_goes_on_with_the_paused_run_in_both_directions() {
+    let document = stretched();
+    for (solving, collapsing) in [("preview-1", "grid-1"), ("grid-1", "preview-1")] {
+        let mut mounted = Mounted::open(&document).await;
+        mounted.focus(solving);
+        mounted.send("solve", None).await.unwrap_or_else(|fault| panic!("solve from {solving}: {fault:?}"));
+        mounted.focus("preview-1");
+        mounted.watch().await;
+        mounted.pause().await;
+        let run = mounted.run_arguments().await.get("runId").cloned();
+        let shown = mounted.shown_decided().await;
+        mounted.focus(collapsing);
+        mounted.collapse(half_of(&document, true)).await;
+        mounted.until("the resume", |mounted| mounted.state() == Some("running")).await;
+        assert_eq!(mounted.run_arguments().await.get("runId").cloned(), run, "{solving} then {collapsing}: the same run goes on");
+        let decided = mounted.finish().await;
+        assert_eq!(upper_cells(&document, &decided), document.width * document.height * (document.depth / 2), "the selection is decided: {decided:?}");
+        assert!(decided.len() as u64 >= shown, "the {shown} shown cells stay: {decided:?}");
+        mounted.close();
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn solving_during_a_paused_collapse_widens_it_to_every_cell() {
     let document = stretched();
     let mut mounted = Mounted::open(&document).await;

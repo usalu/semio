@@ -1,7 +1,7 @@
 //! 📇️ Bounded source-qualified scalar frame metadata and exact borrowed-key indexing.
 use crate::metadata_index::{post_release,post_reservation};
-use super::{FlowBounds,FlowFrame,FlowFrameContext,FlowFrameSource,flow_frame_from_model};
-use semio_s_artifact_layout_layout_model::{Frame,FrameBoundsPreview,snapshot::LayoutSnapshot};
+use super::{FlowBounds,FlowFrame,FlowFrameContext,FlowFrameSource,FlowObstacle,flow_frame_from_model};
+use semio_s_artifact_layout_layout_model::{Frame,FrameBoundsPreview,LayoutBounds,snapshot::LayoutSnapshot};
 use semio_framework_value::{RetainedAllocationEffect,numeric_scratch::NumericIndex,RetirementDemand,ValueError,ValueRefusalKind};
 use super::super::metadata_index::{MetadataIndex,MetadataKey as Key,MetadataSource,MetadataLookup};
 #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
@@ -99,7 +99,27 @@ impl FlowProjection{
 }
 /// 🧭️ Borrows the prepared owner and original snapshot for one fixed scalar lookup.
 pub struct FlowProjectionView<'a>{owner:&'a FlowProjection,doc:&'a LayoutSnapshot,preview:Option<&'a FrameBoundsPreview>}
-impl FlowFrameSource for FlowProjectionView<'_>{fn len(&self)->usize{self.owner.len()}fn get(&self,index:usize)->Option<FlowFrame>{self.owner.rows.get(&index)?;self.owner.resolved(self.doc,index,self.preview).ok()}}
+impl FlowFrameSource for FlowProjectionView<'_>{
+ fn len(&self)->usize{self.owner.len()}
+ fn get(&self,index:usize)->Option<FlowFrame>{self.owner.rows.get(&index)?;self.owner.resolved(self.doc,index,self.preview).ok()}
+ fn line_height(&self,index:usize)->f64{self.get(index).and_then(|frame|self.doc.stories.get(frame.story_index)).and_then(|story|story.style_runs.first()).and_then(|run|run.paragraph_style_id.as_deref()).and_then(|id|self.doc.paragraph_styles.iter().find(|style|style.id==id)).or_else(||self.doc.paragraph_styles.first()).map_or(14.4,|style|style.leading)}
+ fn obstacle_count(&self,index:usize)->usize{let Some(row)=self.owner.rows.get(&index)else{return 0};let Ok(Frame::Text{wrap_mode,..})=self.owner.original(self.doc,*row)else{return 0};if wrap_mode=="none"{return 0}row.parent.map_or(0,|parent|self.doc.parent_pages[parent].frames.len())+self.doc.pages[row.page].frames.len()}
+ fn obstacle(&self,index:usize,at:usize)->Option<FlowObstacle>{let row=*self.owner.rows.get(&index)?;let Ok(Frame::Text{wrap_mode,..})=self.owner.original(self.doc,row)else{return None};let parents=row.parent.map_or(0,|parent|self.doc.parent_pages[parent].frames.len());let(parent,frame)=if at<parents{(row.parent,at)}else{(None,at-parents)};let(below,held,_)=self.placed(row.page,row.parent,row.frame)?;let(order,bounds,shown)=self.placed(row.page,parent,frame)?;(shown&&order>below).then(||obstacle_quad(bounds,wrap_mode=="contour",held))}
+}
+impl<'a> FlowProjectionView<'a>{
+ /// 📍️ Where a frame stands on its page: its painting order (parent frames below local ones, then layer and list order),
+ /// its effective bounds and whether it is shown.
+ fn placed(&self,page:usize,parent:Option<usize>,at:usize)->Option<((usize,usize,usize),&'a LayoutBounds,bool)>{let doc:&'a LayoutSnapshot=self.doc;let preview:Option<&'a FrameBoundsPreview>=self.preview;let(frames,layers)=match parent{Some(parent)=>(&doc.parent_pages[parent].frames,&doc.parent_pages[parent].layers),None=>(&doc.pages[page].frames,&doc.pages[page].layers)};let frame=frames.get(at)?;let over=parent.and_then(|_|doc.pages[page].overrides.iter().find(|over|over.object_id==frame.id()));let rank=layers.iter().position(|layer|layer.id==frame.layer_id());let shown=over.and_then(|over|over.visible).unwrap_or_else(||frame.visible())&&rank.is_none_or(|rank|layers[rank].visible);let planned=if parent.is_none(){preview.and_then(|preview|preview.bounds(doc,page,at))}else{over.and_then(|over|over.bounds.as_ref())};Some(((usize::from(parent.is_none()),rank.unwrap_or(layers.len()),at),planned.unwrap_or_else(||frame.bounds()),shown))}
+}
+/// 🧭️ The corners of `obstacle` as the text frame `text` sees them: its turned outline, or for a box wrap the upright box
+/// around it, both turned back into the text frame's own space.
+pub fn obstacle_quad(obstacle:&LayoutBounds,contour:bool,text:&LayoutBounds)->FlowObstacle{
+ let turn=|point:[f64;2],center:[f64;2],angle:f64|{let(sin,cos)=angle.sin_cos();let(x,y)=(point[0]-center[0],point[1]-center[1]);[center[0]+x*cos-y*sin,center[1]+x*sin+y*cos]};
+ let b=obstacle;
+ let mut quad=[[b.x,b.y],[b.x+b.width,b.y],[b.x+b.width,b.y+b.height],[b.x,b.y+b.height]].map(|point|turn(point,[b.x+b.width*0.5,b.y+b.height*0.5],b.rotation));
+ if !contour{let[mut low,mut high]=[quad[0],quad[0]];for point in quad{low=[low[0].min(point[0]),low[1].min(point[1])];high=[high[0].max(point[0]),high[1].max(point[1])];}quad=[low,[high[0],low[1]],high,[low[0],high[1]]];}
+ quad.map(|point|turn(point,[text.x+text.width*0.5,text.y+text.height*0.5],-text.rotation))
+}
 
 
 semio_framework_value::artifact_retire_leaf!(Row,PageRange,FlowProjectionReceipt);

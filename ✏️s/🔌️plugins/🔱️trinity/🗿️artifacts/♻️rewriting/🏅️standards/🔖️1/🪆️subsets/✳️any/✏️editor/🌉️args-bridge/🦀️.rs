@@ -1,6 +1,7 @@
 //! 🌉️ Rewriting action bridge: folds the shell `{action, args}` vocabulary (camelCase keys, JSON floats, control values, the node-graph host operations array) into the typed `TrinityRewritingCommand`.
 
 //#region 🔖️ActionBridge
+use crate::editor::rewriting::ids::elements_of_targets;
 use super::TrinityRewritingCommand;
 use semio_os_kernel::Viewport2d;
 use semio_plugin::{DslValue, Fault, FaultCode, FaultOrigin};
@@ -33,12 +34,13 @@ fn required(action: &str, args: Option<&DslValue>, keys: &[&str]) -> Result<Stri
 /// 🔡️ Ids arrive as a list, a JSON-array string, or a text field listing ids separated by commas or whitespace. An empty
 /// field means the current selection.
 fn ids(args: Option<&DslValue>) -> Vec<String> {
-    match field(args, &["ids", "nodeIds", "node_ids"]) {
+    let targets: Vec<String> = match field(args, &["ids", "nodeIds", "node_ids"]) {
         Some(DslValue::Array(items)) => items.iter().filter_map(|item| item.as_str().map(str::to_string)).collect(),
         Some(DslValue::String(text)) if text.trim_start().starts_with('[') => semio_framework_pack_json::from_json_str::<Vec<String>>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default(),
         Some(DslValue::String(text)) => text.split(|character: char| character == ',' || character.is_whitespace()).filter(|id| !id.is_empty()).map(str::to_string).collect(),
         _ => Vec::new(),
-    }
+    };
+    elements_of_targets(&targets)
 }
 
 /// 📷️ The node-graph host nests its pose under `viewport`; a flat `{x, y, zoom}` payload is the pose itself.
@@ -67,21 +69,30 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Trin
             let coordinate = |key: &str| field(args, &[key]).and_then(DslValue::as_f64).ok_or_else(|| invalid(action, format!("missing numeric {key}")));
             Command::AddWorkingNode { kind: text(args, &["kind"]), name: text(args, &["name"]), x: coordinate("x")?, y: coordinate("y")? }
         }
-        "addRuleNode" => Command::AddRuleNode { kind: word("kind") },
-        "addConnectedNode" => Command::AddConnected { kind: word("kind"), ids: ids(args) },
-        "connectSelected" => Command::ConnectSelected { ids: ids(args) },
+        "addRuleNode" => Command::AddRuleNode { kind: word("kind"), side: word("side") },
+        "addConnectedNode" => Command::AddConnected { kind: word("kind"), side: word("side"), ids: ids(args) },
+        "connectSelected" => Command::ConnectSelected { side: word("side"), ids: ids(args) },
         "setRole" => Command::SetRole { role: required(action, args, &["role", "value"])?, ids: ids(args) },
         "deleteRuleElements" => Command::DeleteElements { side: word("side"), ids: ids(args) },
         "renameVariable" => Command::RenameVariable { var: word("var"), name: required(action, args, &["name", "value"])? },
-        "changeKind" => Command::ChangeKind { kind: text(args, &["kind", "value"]).unwrap_or_default(), ids: ids(args) },
-        "toggleDirected" => Command::ToggleDirected { var: need("var")? },
-        "toggleEnsure" => Command::ToggleEnsure { var: need("var")? },
-        "addPort" => Command::AddPort { var: need("var")?, name: required(action, args, &["name", "value"])?, direction: text(args, &["direction"]).unwrap_or_else(|| "in".into()) },
-        "removePort" => Command::RemovePort { var: need("var")?, port: need("port")? },
-        "setAssignment" => Command::SetAssignment { var: need("var")?, value: need("value")? },
-        "removeAssignment" => Command::RemoveAssignment { var: need("var")?, property: need("property")? },
-        "setCondition" => Command::SetCondition { value: word("value") },
-        "setStrategy" => Command::SetStrategy { field: need("field")?, value: need("value")? },
+        "changeKind" => Command::ChangeKind { kind: text(args, &["kind", "value"]).unwrap_or_default(), ids: ids(args), after: text(args, &["after"]).as_deref() == Some("true") },
+        "toggleDirected" => Command::ToggleDirected { var: word("var") },
+        "toggleEnsure" => Command::ToggleEnsure { var: word("var") },
+        "addPort" => Command::AddPort { var: word("var"), name: required(action, args, &["name", "value"])?, direction: text(args, &["direction"]).unwrap_or_else(|| "in".into()) },
+        "removePort" => Command::RemovePort { var: word("var"), port: need("port")? },
+        "setPort" => Command::SetPort { var: word("var"), port: need("port")?, field: need("field")?, value: word("value") },
+        "setAssignment" => Command::SetAssignment { var: word("var"), value: need("value")? },
+        "removeAssignment" => Command::RemoveAssignment { var: word("var"), property: need("property")? },
+        "editExpression" => Command::EditExpression { var: word("var"), property: word("property"), group: text(args, &["group"]) },
+        "textEdit" => Command::TextEdit { text: text(args, &["text", "value"]).unwrap_or_default() },
+        "textSelect" => {
+            let offset = |key: &str| text(args, &[key]).and_then(|value| value.parse().ok()).ok_or_else(|| invalid(action, format!("missing {key}")));
+            Command::TextSelect { start: offset("start")?, end: offset("end")? }
+        }
+        "submit" => Command::CommitExpression,
+        "revertExpression" => Command::RevertExpression,
+        "setCondition" => Command::SetCondition { group: text(args, &["group"]), value: word("value") },
+        "setStrategy" => Command::SetStrategy { field: need("field")?, value: required(action, args, &["choice", "value"])? },
         "setParameter" => Command::SetParameter { name: need("name")?, value: text(args, &["value", "pressed"]).unwrap_or_default(), commit: text(args, &["commit"]).as_deref() != Some("false") },
         "addParameter" => Command::AddParameter { name: required(action, args, &["name", "value"])?, kind: word("kind") },
         "removeParameter" => Command::RemoveParameter { name: need("name")? },

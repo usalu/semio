@@ -14,3 +14,7 @@
 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence
 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu
 ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf
+🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️gesture-keys
+🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🧰️utilities-commands-and-tools
+🧰️framework/🔨️modules/🧊️3d/🛞️inertia

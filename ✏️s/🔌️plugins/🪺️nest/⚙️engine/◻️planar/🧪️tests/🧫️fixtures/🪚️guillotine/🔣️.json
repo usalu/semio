@@ -1,0 +1,9 @@
+{"description":"Guillotine rectangles; the pinwheel cannot be cut by full straight cuts.","seed":21,
+"parts":[{"outline":{"rectangle":[59,39]},"quantity":4,"rotation":{"step":90}},{"outline":{"rectangle":[25,17]},"quantity":8,"rotation":{"step":90}},{"outline":{"rectangle":[11,31]},"quantity":6,"rotation":{"step":90}}],
+"stock":[{"outline":{"rectangle":[100,100]},"quantity":null}],
+"rules":{"guillotine":true},
+"expect":{"placed":18,"unplaced":0},
+"checks":[
+{"name":"rows","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":0,"y":40}],"violations":[]},
+{"name":"pinwheel","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":99.5,"y":0,"angle":90},{"part":0,"copy":2,"x":40.5,"y":60},{"part":0,"copy":3,"x":39,"y":40,"angle":90}],"violations":["guillotine"]}
+]}

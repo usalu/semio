@@ -79,15 +79,15 @@ pub const VECTOR_STYLES: [(&str, &str, &str); 3] = [("colored", "Colored", "Farb
 /// VIEWER may own it. It declares its `camera` argument so the host's `{surfaceId, camera:{x,y,zoom}}`
 /// survives `effective_action_args`, which keeps ONLY declared arg ids once an action declares any.
 pub fn set_camera_action() -> ActionDefinition {
-    let mut action = ActionDefinition::bounded_catalog(SET_CAMERA_ACTION_ID, LocalizedLabel::native("Set camera", "Kamera setzen"), ActionKind::View)
+    let mut action = ActionDefinition::new(SET_CAMERA_ACTION_ID, LocalizedLabel::native("Set camera", "Kamera setzen"), ActionKind::View, "camera")
         .describe(LocalizedLabel::native("Sets the map window camera position and zoom.", "Legt Position und Zoom der Kamera im Kartenfenster fest."))
         .with_args(vec![ActionArgDef::text("camera", LocalizedLabel::native("Map camera", "Kartenkamera")).required()]);
     action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
     action
 }
 
-fn view_action(id: &str, label: LocalizedLabel, description: LocalizedLabel, args: Vec<ActionArgDef>) -> ActionDefinition {
-    let mut action = ActionDefinition::bounded_catalog(id, label, ActionKind::View).describe(description).with_args(args);
+fn view_action(id: &str, icon: &str, label: LocalizedLabel, description: LocalizedLabel, args: Vec<ActionArgDef>) -> ActionDefinition {
+    let mut action = ActionDefinition::new(id, label, ActionKind::View, icon).describe(description).with_args(args);
     action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
     action
 }
@@ -109,21 +109,24 @@ pub fn actions() -> Vec<ActionDefinition> {
     let lods = lod_modes(semio_plugin::Locale::En).into_iter().zip(lod_modes(semio_plugin::Locale::De)).map(|((value, english), (_, german))| ActionArgOption::new(value, LocalizedLabel::native(&english, &german))).collect();
     vec![
         set_camera_action(),
-        view_action(FIT_WORLD_ACTION_ID, LocalizedLabel::native("Fit world", "Welt einpassen"), LocalizedLabel::native("Shows the whole world in the map window.", "Zeigt die ganze Welt im Kartenfenster."), Vec::new()),
+        view_action(FIT_WORLD_ACTION_ID, "maximize-2", LocalizedLabel::native("Fit world", "Welt einpassen"), LocalizedLabel::native("Shows the whole world in the map window.", "Zeigt die ganze Welt im Kartenfenster."), Vec::new()),
         view_action(
             FOCUS_FEATURE_ACTION_ID,
+            "target",
             LocalizedLabel::native("Focus feature", "Objekt fokussieren"),
             LocalizedLabel::native("Centres the map window on a position or route; without an id on the selected one.", "Zentriert das Kartenfenster auf eine Position oder Route; ohne Id auf die ausgewählte."),
             vec![ActionArgDef::text("featureId", LocalizedLabel::native("Feature", "Objekt")).default_value(&"")],
         ),
         view_action(
             TOGGLE_LAYER_VISIBILITY_ACTION_ID,
+            "layers",
             LocalizedLabel::native("Toggle layer visibility", "Ebenensichtbarkeit umschalten"),
             LocalizedLabel::native("Shows or hides one layer in this map window.", "Blendet eine Ebene in diesem Kartenfenster ein oder aus."),
             vec![ActionArgDef::select("layerId", LocalizedLabel::native("Layer", "Ebene"), layers).required()],
         ),
         view_action(
             MOVE_LAYER_ACTION_ID,
+            "layers",
             LocalizedLabel::native("Move layer", "Ebene verschieben"),
             LocalizedLabel::native("Draws the positions, routes or regions layer above or below its neighbour in this map window.", "Zeichnet die Ebene der Orte, Routen oder Gebiete in diesem Kartenfenster über oder unter ihre Nachbarebene."),
             vec![
@@ -131,9 +134,9 @@ pub fn actions() -> Vec<ActionDefinition> {
                 ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), vec![ActionArgOption::new("up", LocalizedLabel::native("Up", "Nach oben")), ActionArgOption::new("down", LocalizedLabel::native("Down", "Nach unten"))]).required(),
             ],
         ),
-        view_action(SET_RENDER_MODE_ACTION_ID, LocalizedLabel::native("Set render mode", "Darstellungsmodus festlegen"), LocalizedLabel::native("Draws image tiles, vector tiles or both.", "Zeichnet Bildkacheln, Vektorkacheln oder beide."), vec![ActionArgDef::select("value", LocalizedLabel::native("Render mode", "Darstellungsmodus"), options(&RENDER_MODES)).required()]),
-        view_action(SET_VECTOR_STYLE_ACTION_ID, LocalizedLabel::native("Set vector style", "Vektorstil festlegen"), LocalizedLabel::native("Paints the vector tiles colored or as figure-ground.", "Malt die Vektorkacheln farbig oder als Figur-Grund."), vec![ActionArgDef::select("value", LocalizedLabel::native("Vector style", "Vektorstil"), options(&VECTOR_STYLES)).required()]),
-        view_action(SET_LOD_MODE_ACTION_ID, LocalizedLabel::native("Set level of detail", "Detailstufe festlegen"), LocalizedLabel::native("Pins a level of detail or follows the zoom.", "Fixiert eine Detailstufe oder folgt dem Zoom."), vec![ActionArgDef::select("value", LocalizedLabel::native("Level of detail", "Detailstufe"), lods).required()]),
+        view_action(SET_RENDER_MODE_ACTION_ID, "image", LocalizedLabel::native("Set render mode", "Darstellungsmodus festlegen"), LocalizedLabel::native("Draws image tiles, vector tiles or both.", "Zeichnet Bildkacheln, Vektorkacheln oder beide."), vec![ActionArgDef::select("value", LocalizedLabel::native("Render mode", "Darstellungsmodus"), options(&RENDER_MODES)).required()]),
+        view_action(SET_VECTOR_STYLE_ACTION_ID, "palette", LocalizedLabel::native("Set vector style", "Vektorstil festlegen"), LocalizedLabel::native("Paints the vector tiles colored or as figure-ground.", "Malt die Vektorkacheln farbig oder als Figur-Grund."), vec![ActionArgDef::select("value", LocalizedLabel::native("Vector style", "Vektorstil"), options(&VECTOR_STYLES)).required()]),
+        view_action(SET_LOD_MODE_ACTION_ID, "layers", LocalizedLabel::native("Set level of detail", "Detailstufe festlegen"), LocalizedLabel::native("Pins a level of detail or follows the zoom.", "Fixiert eine Detailstufe oder folgt dem Zoom."), vec![ActionArgDef::select("value", LocalizedLabel::native("Level of detail", "Detailstufe"), lods).required()]),
     ]
 }
 

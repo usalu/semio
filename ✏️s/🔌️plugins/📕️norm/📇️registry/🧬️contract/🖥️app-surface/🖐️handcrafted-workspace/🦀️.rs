@@ -203,7 +203,7 @@ impl Workspace {
     pub fn named_layouts(&self) -> Vec<NamedLayout> {
         self.modes
             .iter()
-            .flat_map(|mode| DEVICES.into_iter().filter_map(move |device| self.layout(mode.id, device).map(|layout| semio_plugin::create_named_layout(self.layout_id(mode.id, device), format!("{} · {}", mode.en, device_name(device)), layout, "builtin", None, None))))
+            .flat_map(|mode| DEVICES.into_iter().filter_map(move |device| self.layout(mode.id, device).map(|layout| semio_plugin::create_named_layout(self.layout_id(mode.id, device), LocalizedLabel::native(&format!("{} · {}", mode.en, device_name(device)), &format!("{} · {}", mode.de, match device { DeviceClass::Mobile => "Mobil", DeviceClass::Tablet => "Tablet", DeviceClass::Desktop => "Desktop" })), layout, "builtin", None, None))))
             .collect()
     }
 

@@ -37,6 +37,9 @@ pub fn diff(payload: &super::CreateFenestration, base: &EnergyModelSnapshot) -> 
     if !payload.sill_height_m.is_finite() || payload.sill_height_m < 0.0 {
         return protocol::MutationOutcome::fatal("mutation.invariant", format!("Fenestration {} needs a non-negative finite sill height.", payload.id.0), [payload.id.0.to_string()]);
     }
+    if ![payload.frame_conductance_w_k, payload.divider_conductance_w_k, payload.overhang_depth_m, payload.overhang_offset_m, payload.fin_depth_m, payload.fin_offset_m].iter().all(|value| value.is_finite() && *value >= 0.0) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Fenestration {} needs non-negative finite frame, divider and shading values.", payload.id.0), [payload.id.0.to_string()]);
+    }
     let position = payload.index.map_or_else(|| base.model.fenestrations.iter().position(|item| item.id > payload.id).unwrap_or(base.model.fenestrations.len()), |index| index as usize);
     if position > base.model.fenestrations.len() {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Index {} is past the end of the model's {} fenestrations.", position, base.model.fenestrations.len()), [payload.id.0.to_string()]);

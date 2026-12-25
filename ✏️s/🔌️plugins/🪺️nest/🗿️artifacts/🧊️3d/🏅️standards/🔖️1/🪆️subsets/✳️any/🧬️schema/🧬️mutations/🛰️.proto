@@ -1,0 +1,36 @@
+syntax = "proto3";
+package semio.s.nest.nest3d.v1;
+
+import "../📸️snapshot/🛰️.proto";
+
+message Nest3dCreatePart { Part3d part = 1; }
+message Nest3dDeletePart { string id = 1; }
+message Nest3dChangePart { Part3d part = 1; }
+message Nest3dCreateContainer { Container3d container = 1; }
+message Nest3dDeleteContainer { string id = 1; }
+message Nest3dChangeContainer { Container3d container = 1; }
+message Nest3dChangeRules { Rules3d rules = 1; }
+message Nest3dMovePlacements { repeated Placement3d placements = 1; }
+message Nest3dSetPlacements { repeated Placement3d placements = 1; }
+message Nest3dPinPlacements { repeated PlacementKey keys = 1; }
+message Nest3dUnpinPlacements { repeated PlacementKey keys = 1; }
+message Nest3dUnplacePlacements { repeated PlacementKey keys = 1; }
+message Nest3dReplaceContent { Nest3dSnapshot content = 1; }
+
+message Nest3dMutation {
+  oneof mutation {
+    Nest3dCreatePart create_part = 1;
+    Nest3dDeletePart delete_part = 2;
+    Nest3dChangePart change_part = 3;
+    Nest3dCreateContainer create_container = 4;
+    Nest3dDeleteContainer delete_container = 5;
+    Nest3dChangeContainer change_container = 6;
+    Nest3dChangeRules change_rules = 7;
+    Nest3dMovePlacements move_placements = 8;
+    Nest3dSetPlacements set_placements = 9;
+    Nest3dPinPlacements pin_placements = 10;
+    Nest3dUnpinPlacements unpin_placements = 11;
+    Nest3dUnplacePlacements unplace_placements = 12;
+    Nest3dReplaceContent replace_content = 13;
+  }
+}

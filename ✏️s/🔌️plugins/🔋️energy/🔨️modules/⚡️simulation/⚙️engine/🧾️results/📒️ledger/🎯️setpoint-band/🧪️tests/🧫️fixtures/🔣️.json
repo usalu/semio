@@ -1,0 +1,76 @@
+{
+ "series": [
+  {
+   "name": "Office",
+   "hours": 48,
+   "airC": {
+    "base": 18,
+    "step": 0.25
+   },
+   "heatingSetpointC": 20,
+   "coolingSetpointC": 26,
+   "belowHeatingSetpointHours": 8,
+   "aboveCoolingSetpointHours": 15
+  },
+  {
+   "name": "Lager Süd",
+   "hours": 48,
+   "airC": {
+    "base": 34,
+    "step": -0.5
+   },
+   "heatingSetpointC": 20,
+   "coolingSetpointC": 26,
+   "belowHeatingSetpointHours": 19,
+   "aboveCoolingSetpointHours": 16
+  },
+  {
+   "name": "no thermostat",
+   "hours": 48,
+   "airC": {
+    "base": 0,
+    "step": 1
+   },
+   "heatingSetpointC": null,
+   "coolingSetpointC": null,
+   "belowHeatingSetpointHours": 0,
+   "aboveCoolingSetpointHours": 0
+  },
+  {
+   "name": "heating only",
+   "hours": 48,
+   "airC": {
+    "base": 15,
+    "step": 0.5
+   },
+   "heatingSetpointC": 20,
+   "coolingSetpointC": null,
+   "belowHeatingSetpointHours": 10,
+   "aboveCoolingSetpointHours": 0
+  },
+  {
+   "name": "inside the tolerance below",
+   "hours": 48,
+   "airC": {
+    "base": 19.9,
+    "step": 0
+   },
+   "heatingSetpointC": 20,
+   "coolingSetpointC": 26,
+   "belowHeatingSetpointHours": 0,
+   "aboveCoolingSetpointHours": 0
+  },
+  {
+   "name": "inside the tolerance above",
+   "hours": 48,
+   "airC": {
+    "base": 26.1,
+    "step": 0
+   },
+   "heatingSetpointC": 20,
+   "coolingSetpointC": 26,
+   "belowHeatingSetpointHours": 0,
+   "aboveCoolingSetpointHours": 0
+  }
+ ]
+}

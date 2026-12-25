@@ -65,6 +65,7 @@ export type ShellAction =
   | { readonly type: "SET_DIALOG"; readonly value: OverlayState["dialog"] }
   | { readonly type: "CLOSE_DIALOG"; readonly openingId: number }
   | { readonly type: "SET_TRANSIENT_NOTICE"; readonly value: TransientNotice | null }
+  | { readonly type: "WITHDRAW_TRANSIENT_NOTICE"; readonly id: number }
   | { readonly type: "SET_OPEN_WITH_FOCUS_ROLE"; readonly value: AppRole | null }
   | { readonly type: "SET_TUTORIAL"; readonly value: string | null }
   | { readonly type: "SET_TUTORIAL_PLAYING"; readonly value: Updatable<boolean> }

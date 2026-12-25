@@ -114,5 +114,5 @@ pub(super) fn render_flow_params(payload: &ModuleRenderPayload, labels: &ModuleL
 }
 
 fn empty_flow_question() -> PlaybookBlock {
-    PlaybookBlock { id: String::new(), label: String::new(), kind: "text".into(), description: None, required: None, placeholder: None, default: None, min: None, max: None, step: None, unit: None, text: None, options: None, fields: None, schema: None, src: None, accept: None, example_id: None, params: None, condition: None, rules: None, appearance: None, allow_other: None, rows: None, alt: None }
+    PlaybookBlock { id: String::new(), label: String::new(), kind: "text".into(), description: None, required: None, placeholder: None, default: None, min: None, max: None, step: None, unit: None, text: None, options: None, fields: None, schema: None, src: None, accept: None, example_id: None, params: None, condition: None, rules: None, appearance: None, allow_other: None, rows: None, alt: None, expression: None, score: None }
 }

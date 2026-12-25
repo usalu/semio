@@ -95,7 +95,7 @@ pub(crate) fn complete_rule(mut rule: Rule, snapshot: &Puzzle2dSnapshot) -> Rule
                 id.push('-');
             }
             let kind = template.kind();
-            node.ports.push(PatternPort { id, kind: (!kind.is_empty()).then_some(kind), direction: Some(PortDirection::Undirected) });
+            node.ports.push(PatternPort { id, kind: (!kind.is_empty()).then_some(kind), direction: Some(PortDirection::Undirected), any: false, free: false });
         }
     }
     rule

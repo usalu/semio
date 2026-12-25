@@ -52,9 +52,26 @@
     "properties": { "staticDelivery": { "const": "direct" } }
   },
   "then": {
-    "properties": { "upstream": { "type": "string", "pattern": "^https://(?=[^\\s]*\\{z\\})(?=[^\\s]*\\{x\\})(?=[^\\s]*\\{y\\})[^\\s]+$" } }
+    "properties": { "upstream": { "type": "string", "pattern": "^https://(?:(?=[^\\s]*\\{z\\})(?=[^\\s]*\\{x\\})(?=[^\\s]*\\{y\\})[^\\s]+|[^\\s{}]+)$" } }
   },
   "definitions": {
+    "DirectTileTemplateV1": {
+      "type": "string",
+      "maxLength": 4096,
+      "pattern": "^https://(?=[^\\s]*\\{z\\})(?=[^\\s]*\\{x\\})(?=[^\\s]*\\{y\\})[^\\s]+$"
+    },
+    "DirectRoutesV1": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["upstream", "maxZoom"],
+        "properties": {
+          "upstream": { "type": "string", "maxLength": 4096, "pattern": "^https://[^\\s]+$" },
+          "maxZoom": { "type": "integer", "minimum": 0, "maximum": 30 }
+        }
+      }
+    },
     "TileProxyTransportLimitsV1": {
       "type": "object",
       "additionalProperties": false,

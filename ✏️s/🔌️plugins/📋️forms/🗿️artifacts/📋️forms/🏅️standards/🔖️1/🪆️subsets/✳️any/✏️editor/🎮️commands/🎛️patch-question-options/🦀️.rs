@@ -43,7 +43,7 @@ pub fn handle(payload: &PatchQuestionOptions, doc: &ArtifactView<'_, FormsSnapsh
 fn dependent_rule_mutations(snapshot: &FormsSnapshot, question_id: &str, old: &str, new: &str) -> Vec<FormMutation> {
     let steps = forms_steps(snapshot);
     renamed_option_conditions(&steps, question_id, old, new).into_iter().flat_map(|(target, condition)| match target {
-        ConditionTarget::Step(id) => vec![FormMutation::ChangeStepCondition(crate::mutations::change_step_condition::mutation::ChangeStepCondition { id: id.into(), new_condition: Some(condition) })],
+        ConditionTarget::Step(id) => vec![FormMutation::ChangeStepCondition(crate::mutations::change_step_condition::mutation::ChangeStepCondition { id: id.into(), new_condition: Some(condition), expected: None })],
         ConditionTarget::Question(id) => locate_question(snapshot, id).map_or_else(Vec::new, |location| {
             let mut next = location.question.clone();
             next.condition = Some(condition);

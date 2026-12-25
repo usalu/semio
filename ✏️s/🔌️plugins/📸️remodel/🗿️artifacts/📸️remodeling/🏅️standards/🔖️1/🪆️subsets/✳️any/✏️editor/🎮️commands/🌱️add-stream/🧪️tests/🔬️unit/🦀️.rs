@@ -9,17 +9,17 @@ use semio_plugin::artifact_app_laws;
 /// publication lands, so the settle is what makes the stream visible — to the snapshot AND to the Media
 /// panel rendered afterwards.
 #[semio_framework_async_macros::async_test]
-async fn a_settled_add_stream_appends_one_uncalibrated_stream_the_media_panel_counts() {
+async fn a_settled_add_stream_appends_one_uncalibrated_stream_the_media_panel_lists() {
     let mut app = app_with_registry().await;
     let before = render_json(&mut app, media::REMODELING_PLAY_BODY_MEDIA).await.to_string();
-    assert!(before.contains("Streams: 0"), "the boot document carries no stream: {before}");
+    assert!(before.contains("No photos or video imported yet") && !before.contains("remodeling-media.stream."), "the boot document carries no stream: {before}");
     let dispatched = dispatch(&mut app, RemodelingCommand::AddStream(AddStream { name: "Clip".into(), kind: "video".into(), camera_id: String::new() })).await;
     assert!(dispatched.edited_document(), "the document lane published: {:?}", dispatched.lanes);
     let after = app.snapshot().expect("snapshot after");
     let stream = after.streams.last().expect("the new stream");
     assert_eq!((after.streams.len(), stream.name.as_str(), stream.kind, stream.camera_id.as_deref(), stream.frames.len()), (1, "Clip", MediaKind::Video, None, 0));
     let panel = render_json(&mut app, media::REMODELING_PLAY_BODY_MEDIA).await.to_string();
-    assert!(panel.contains("Streams: 1"), "the Media panel counts the settled stream: {panel}");
+    assert!(panel.contains(&format!("remodeling-media.stream.{}", stream.id)) && panel.contains("Clip · 0 frames"), "the Media panel lists the settled stream: {panel}");
 }
 
 /// 🚫️ The manifest's Actions form used to default `cameraId` to `cam-0`: on a document without that

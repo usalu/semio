@@ -11,10 +11,10 @@ import { admitPluginCatalogV1, pluginCatalogV1 } from "../🔌️plugin/📇️r
 import type { PluginCatalogRowsV1, PluginCatalogAdmissionV1 } from "@semio-tech/framework/plugin-catalog";
 import { resolveShellBrandById } from "./🏷️brand/🟦️.ts";
 import { resolveBootQueryAppRole, resolveBootQueryExampleId } from "./🔗️boot-query/🟦️.ts";
-import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteNavigationV1 } from "./🌐️site/🟦️.ts";
+import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavigationV1 } from "./🌐️site/🟦️.ts";
 
 /** 🚀️ Boots the selected playground with its owner's browser contributions. */
-export async function bootFrameworkOsDev(options: { readonly catalogRows: PluginCatalogRowsV1; readonly variant: string; readonly admission: PluginCatalogAdmissionV1; readonly backboneWorkerFactory?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["backboneWorkerFactory"]; readonly documentServices?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["documentServices"]; readonly brands: readonly import("@semio-tech/framework").ShellBrand[]; readonly formatCatalog?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["formatCatalog"]; readonly surfaceSessionFactories?: import("@semio-tech/framework-renderer-react").FrameworkOsBootOptions["surfaceSessionFactories"] }) {
+export async function bootFrameworkOsDev(options: { readonly catalogRows: PluginCatalogRowsV1; readonly variant: string; readonly admission: PluginCatalogAdmissionV1; readonly backboneWorkerFactory?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["backboneWorkerFactory"]; readonly documentServices?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["documentServices"]; readonly brands: readonly import("@semio-tech/framework").ShellBrand[]; readonly formatCatalog?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["formatCatalog"]; readonly samples?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["samples"]; readonly surfaceSessionFactories?: import("@semio-tech/framework-renderer-react").FrameworkOsBootOptions["surfaceSessionFactories"] }) {
 const renderer = import.meta.env.VITE_SEMIO_RENDERER ?? import.meta.env.SEMIO_RENDERER ?? "react";
 const rows = admitPluginCatalogV1(options.catalogRows, options.admission), catalog = pluginCatalogV1(rows);
 const site = typeof document === "undefined" ? undefined : readEmbeddedSiteV1(document);
@@ -52,9 +52,10 @@ const locks = {
 /** 🎛️ Boot-time shell preference defaults — seed values that keep their in-app switcher visible.
  * `?example=` is the per-navigation axis over the `VITE_SEMIO_DEFAULT_EXAMPLE` per-server seed, the
  * React half of the axis the wgpu browser boot reads into its own `active_example_id`, so one url opens
- * the same document on 6018 and 6118. It seeds a DEFAULT, never a lock: the picker stays live. */
+ * the same document on 6018 and 6118. A static site's editor page seeds the example its declaration names.
+ * It seeds a DEFAULT, never a lock: the picker stays live. */
 const defaults = {
-  exampleId: typeof window === "undefined" ? import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined : resolveBootQueryExampleId(window.location.search, import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined),
+  exampleId: typeof window === "undefined" ? import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined : resolveBootQueryExampleId(window.location.search, siteExampleV1(site) || import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined),
 };
 
 if (typeof document !== "undefined" && document.getElementById("root") != null ) {
@@ -64,7 +65,7 @@ if (typeof document !== "undefined" && document.getElementById("root") != null )
       import("@semio-tech/framework-renderer-react"),
       import("./🪝️host-ports/🟦️.ts"),
     ]);
-    return bootFrameworkOs({ catalog: rows, plugin: pluginFilter, plugins, surfaceSessionFactories: options.surfaceSessionFactories, appId, appRole, locks, defaults, brand, siteNavigation: site && siteNavigationV1(site) }, { backboneWorkerFactory: options.backboneWorkerFactory, documentServices: options.documentServices, hostPorts: createFrameworkOsHostPortsV1(options.formatCatalog === undefined ? {} : { formatCatalog: options.formatCatalog }) }).catch((error) => {
+    return bootFrameworkOs({ catalog: rows, plugin: pluginFilter, plugins, surfaceSessionFactories: options.surfaceSessionFactories, appId, appRole, locks, defaults, brand, siteNavigation: site && siteNavigationV1(site) }, { backboneWorkerFactory: options.backboneWorkerFactory, documentServices: options.documentServices, hostPorts: createFrameworkOsHostPortsV1({ ...(options.formatCatalog === undefined ? {} : { formatCatalog: options.formatCatalog }), ...(options.samples === undefined ? {} : { samples: options.samples }) }) }).catch((error) => {
       console.error("[TRACE] os-dev react boot failed", error);
       throw error;
     });

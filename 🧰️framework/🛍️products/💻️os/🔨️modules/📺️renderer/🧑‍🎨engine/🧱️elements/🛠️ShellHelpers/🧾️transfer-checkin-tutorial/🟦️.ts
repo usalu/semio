@@ -234,6 +234,8 @@ export type DocumentTransferNoticeV1 =
   | "file-chooser-blocked"
   | "import-cancelled"
   | "import-size-limit"
+  | "import-storage-full"
+  | "import-original-not-kept"
   | "import-files-too-large"
   | "import-read-only"
   | "import-interrupted"
@@ -269,6 +271,8 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
   "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+  "import-original-not-kept": { en: "“{file}” was placed as a preview. This browser could not keep the full picture because its storage is full or refused.", de: "„{file}“ wurde als Vorschau eingefügt. Dieser Browser konnte das volle Bild nicht behalten, weil sein Speicher voll ist oder verweigert wurde." },
+  "import-storage-full": { en: "This browser has not enough storage left to keep “{file}”.", de: "Dieser Browser hat nicht genug Speicherplatz, um „{file}“ zu behalten." },
   "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
   "import-read-only": { en: "You can only view this document, so “{file}” was not imported.", de: "Dieses Dokument darf nur angesehen werden, daher wurde „{file}“ nicht importiert." },

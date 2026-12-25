@@ -58,7 +58,8 @@ fn entity(value:&DwgEntityBody,b:&mut Bound<'_,'_>)->Result<(),ValueError>{b.add
  DwgEntityBody::Spline(v)=>{b.add(4096)?;common(&v.common,b)?;for values in [&v.knots,&v.control_points,&v.weights]{reals(values,b)?;}Ok(())},
  DwgEntityBody::Face3d(v)=>{b.add(1024)?;common(&v.common,b)?;reals(&v.corners,b)},
  DwgEntityBody::Polyline3d(v)=>{b.add(1024)?;common(&v.common,b)?;handles(&v.vertex_handles,b)},DwgEntityBody::PolyfaceMesh(v)=>{b.add(1024)?;common(&v.common,b)?;handles(&v.vertex_handles,b)},
- DwgEntityBody::Vertex(v)=>{common(&v.common,b)?;reals(&v.point,b)},DwgEntityBody::PolyfaceFace(v)=>{common(&v.common,b)?;for _ in &v.indices{b.add(96)?;}Ok(())}
+ DwgEntityBody::Vertex(v)=>{common(&v.common,b)?;reals(&v.point,b)},DwgEntityBody::PolyfaceFace(v)=>{common(&v.common,b)?;for _ in &v.indices{b.add(96)?;}Ok(())},
+ other=>{common(other.common(),b)?;b.add(16384)?;text(&semio_framework_pack_json::to_json_string(other),b)}
 }}
 fn control_body(value:&DwgTableControlBody,b:&mut Bound<'_,'_>)->Result<(),ValueError>{b.add(2048)?;for _ in value.entry_handles(){b.add(192)?;}if let DwgTableControlBody::DimensionStyle(value)=value{handles(&value.additional_handles,b)?;}Ok(())}
 fn table_common(value:&DwgTableRecordCommon,b:&mut Bound<'_,'_>)->Result<(),ValueError>{b.add(512)?;text(&value.name,b)}
@@ -123,7 +124,8 @@ fn body(value:&DwgLogicalObjectBody,b:&mut Bound<'_,'_>)->Result<(),ValueError>{
  DwgLogicalObjectBody::BlockFlipAction(v)=>{b.add(256)?;block_action(&v.action,b)?;for value in [&v.flip_connection,&v.updated_flip_connection,&v.updated_base_connection,&v.updated_end_connection]{connection(value,b)?;}Ok(())},
  DwgLogicalObjectBody::BlockBasePointParameter(v)=>{b.add(512)?;element(&v.parameter.element,b)?;reals(&v.parameter.definition_point,b)?;properties(&v.parameter.properties,b)?;reals(&v.point,b)?;reals(&v.base_point,b)},
  DwgLogicalObjectBody::BlockVerticalConstraintParameter(v)|DwgLogicalObjectBody::BlockHorizontalConstraintParameter(v)=>{b.add(2048)?;two_point(&v.parameter,b)?;text(&v.expression_name,b)?;text(&v.expression_description,b)?;reals(&v.allowed_values.values,b)},
- DwgLogicalObjectBody::Layout(v)=>{b.add(12288)?;for value in [&v.page_setup_name,&v.printer_configuration,&v.canonical_media_name,&v.stylesheet,&v.name]{text(value,b)?;}for values in [&v.margins,&v.paper_size,&v.plot_origin,&v.plot_window_lower_left,&v.plot_window_upper_right,&v.paper_image_origin,&v.insertion_base,&v.limits_minimum,&v.limits_maximum,&v.ucs_origin,&v.ucs_x_axis,&v.ucs_y_axis,&v.extents_minimum,&v.extents_maximum]{reals(values,b)?;}handles(&v.viewport_handles,b)}
+ DwgLogicalObjectBody::Layout(v)=>{b.add(12288)?;for value in [&v.page_setup_name,&v.printer_configuration,&v.canonical_media_name,&v.stylesheet,&v.name]{text(value,b)?;}for values in [&v.margins,&v.paper_size,&v.plot_origin,&v.plot_window_lower_left,&v.plot_window_upper_right,&v.paper_image_origin,&v.insertion_base,&v.limits_minimum,&v.limits_maximum,&v.ucs_origin,&v.ucs_x_axis,&v.ucs_y_axis,&v.extents_minimum,&v.extents_maximum]{reals(values,b)?;}handles(&v.viewport_handles,b)},
+ DwgLogicalObjectBody::Opaque(v)=>{b.add(16384)?;text(&semio_framework_pack_json::to_json_string(v),b)}
 }}
 fn space(value:&DwgHeaderSpaceGeometry,b:&mut Bound<'_,'_>)->Result<(),ValueError>{b.add(2048)?;for values in [&value.insertion_base,&value.extents_minimum,&value.extents_maximum,&value.limits_minimum,&value.limits_maximum,&value.ucs_origin,&value.ucs_x_axis,&value.ucs_y_axis,&value.ucs_origin_top,&value.ucs_origin_bottom,&value.ucs_origin_left,&value.ucs_origin_right,&value.ucs_origin_front,&value.ucs_origin_back]{reals(values,b)?;}Ok(())}
 pub fn preflight(value:&DwgSnapshot,control:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{

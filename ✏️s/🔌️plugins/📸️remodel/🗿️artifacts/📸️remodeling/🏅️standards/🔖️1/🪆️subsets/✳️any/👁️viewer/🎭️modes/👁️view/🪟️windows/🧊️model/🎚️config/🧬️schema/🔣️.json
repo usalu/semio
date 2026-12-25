@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/viewer/config/schema.json",
+  "title": "RemodelingViewerWindowConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "show"
+  ],
+  "properties": {
+    "show": {
+      "$ref": "#/$defs/RemodelingViewerShow",
+      "x-semio-state": "config"
+    }
+  },
+  "$defs": {
+    "RemodelingViewerShow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mesh",
+        "dense",
+        "sparse",
+        "cameras",
+        "gcps",
+        "display",
+        "selectedCamera",
+        "viewing",
+        "pointColours",
+        "framePicture",
+        "depthView",
+        "matchPair",
+        "matchNumber"
+      ],
+      "properties": {
+        "mesh": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "dense": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "sparse": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "cameras": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "gcps": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "display": {
+          "enum": [
+            "solid",
+            "wireframe",
+            "textured",
+            "normals"
+          ],
+          "x-semio-state": "config"
+        },
+        "selectedCamera": {
+          "type": "string",
+          "x-semio-state": "config"
+        },
+        "viewing": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "pointColours": {
+          "enum": ["photo", "error", "views"],
+          "x-semio-state": "config"
+        },
+        "framePicture": {
+          "enum": ["photo", "depth", "confidence", "matches"],
+          "x-semio-state": "config"
+        },
+        "depthView": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-state": "config"
+        },
+        "matchPair": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-state": "config"
+        },
+        "matchNumber": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-state": "config"
+        }
+      },
+      "x-semio-state": "config"
+    },
+    "Mutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "show"
+      ],
+      "properties": {
+        "kind": {
+          "const": "set-show"
+        },
+        "show": {
+          "$ref": "#/$defs/RemodelingViewerShow"
+        }
+      }
+    }
+  }
+}

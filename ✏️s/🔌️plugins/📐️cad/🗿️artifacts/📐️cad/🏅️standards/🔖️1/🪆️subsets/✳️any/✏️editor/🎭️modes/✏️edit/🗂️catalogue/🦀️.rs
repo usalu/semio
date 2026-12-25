@@ -6,14 +6,14 @@
 use semio_s_artifact_cad_cad_config::CadWindowView;
 use semio_s_artifact_cad_cad_interaction::{list_interactions_for_model_definition, InteractionCatalogEntry};
 use semio_s_artifact_cad_cad_kit::{cad_window_action, cad_pane_suffix};
-use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
+use semio_s_artifact_cad_cad_model::snapshot::{cad_export_formats, CadPaneId};
 use semio_s_artifact_cad_cad_typology::presented_model_definition_ids;
 use semio_framework_value::DslValue;
 use semio_plugin::{ActionDescriptor, WindowEngagementControl, WindowMeasure, CATALOGUE_MEASURE_ID};
 use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 
 /// 🗂️ The categories in the order the panel shows them.
-pub const CAD_CATALOGUE_GROUPS: [(&str, &str, &str); 6] = [("draw", "Draw", "Zeichnen"), ("edit", "Edit", "Bearbeiten"), ("transform", "Transform", "Transformieren"), ("measure", "Measure", "Messen"), ("view", "View", "Ansicht"), ("more", "More", "Weiteres")];
+pub const CAD_CATALOGUE_GROUPS: [(&str, &str, &str); 7] = [("draw", "Draw", "Zeichnen"), ("edit", "Edit", "Bearbeiten"), ("transform", "Transform", "Transformieren"), ("measure", "Measure", "Messen"), ("view", "View", "Ansicht"), ("file", "Import and Export", "Import und Export"), ("more", "More", "Weiteres")];
 
 /// ⌨️ The `shift+` chords that start a tool, as the manifest declares them.
 pub const CAD_TOOL_CHORDS: [(&str, &str); 10] = [("curve.line", "shift+l"), ("curve.polyline", "shift+p"), ("curve.circle", "shift+c"), ("curve.arc", "shift+a"), ("surface.plane", "shift+e"), ("primitive.box", "shift+b"), ("building.building.placeWall", "shift+w"), ("building.building.placeSlab", "shift+s"), ("building.building.placeColumn", "shift+o"), ("building.building.placeBeam", "shift+m")];
@@ -146,9 +146,8 @@ const COMMANDS: &[Command] = &[
     choice("setDisplayMode", "mode", "wireframe", "box", ("Wireframe", "Drahtgitter"), Some("mod+alt+shift+v")),
     choice("setDisplayMode", "mode", "xray", "box", ("X-ray", "Röntgen"), Some("mod+alt+x")),
     command("toggleSun", "view", "sun", ("Sun", "Sonne"), None, false),
-    command("loadRawRequest", "more", "upload", ("Import CAD File", "CAD-Datei importieren"), None, false),
-    command("saveCurrent", "more", "download", ("Export Model", "Modell exportieren"), None, false),
-    command("saveSelected", "more", "download", ("Export Selected", "Auswahl exportieren"), None, true),
+    command("loadRawRequest", "file", "upload", ("Import CAD File", "CAD-Datei importieren"), None, false),
+    command("saveSelected", "file", "download", ("Export Selected", "Auswahl exportieren"), None, true),
 ];
 
 fn words((english, german): (&str, &str), terminology: Terminology, locale: Locale) -> String {
@@ -193,6 +192,11 @@ pub fn cad_window_catalogue(pane: CadPaneId, view: &CadWindowView, terminology: 
         let action = cad_window_action(command.action, command.argument.map(|(key, value)| DslValue::object([(key.to_string(), DslValue::String(value.to_string()))])));
         let pressed = command.argument == Some(("mode", view.display_mode.as_str()));
         (command.group, row(&command.entry(), command.icon, words(command.label, terminology, locale), pressed, command.chord, action))
+    }));
+    rows.extend(cad_export_formats().map(|format| {
+        let action = cad_window_action("saveCurrent", Some(DslValue::object([("format".to_string(), DslValue::String(format.id.to_string()))])));
+        let label = LocalizedLabel::native(&format!("Export {}", format.label_en), &format!("{} exportieren", format.label_de)).resolve(terminology, locale).to_string();
+        ("file", row(&format!("saveCurrent.{}", format.id), "download", label, false, None, action))
     }));
     let groups = CAD_CATALOGUE_GROUPS
         .iter()

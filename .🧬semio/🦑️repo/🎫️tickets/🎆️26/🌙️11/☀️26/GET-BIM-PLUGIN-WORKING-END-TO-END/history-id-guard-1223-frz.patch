@@ -1,0 +1,1159 @@
+--- a/🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🌍️copy/🟦️.ts
++++ b/🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🌍️copy/🟦️.ts
+@@ -27,7 +27,7 @@
+     remotePaused: "Remote history change paused",
+     noticeReplaying: "History is still replaying — wait for it or cancel it first.",
+     noticeLoading: "The document is still loading — wait for it or cancel it first.",
+-    historyFull: /^This document's history is full \((\d+) edits\)\.$/,
++    historyFull: /^This document's history is full \((\d+) edits\), so the change was not made\./,
+     replayFaulted: "Replay failed: later mutations could not be checked",
+     channelMismatch: /^This plugin was built for app channel \d+, but this app speaks app channel \d+ — rebuild the plugin\.$/,
+     pending: "Not applied while editing",
+@@ -75,7 +75,7 @@
+     remotePaused: "Entfernte Verlaufsänderung pausiert",
+     noticeReplaying: "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen.",
+     noticeLoading: "Das Dokument wird noch geladen — abwarten oder zuerst abbrechen.",
+-    historyFull: /^Der Verlauf dieses Dokuments ist voll \((\d+) Bearbeitungen\)\.$/,
++    historyFull: /^Der Verlauf dieses Dokuments ist voll \((\d+) Bearbeitungen\), daher wurde die Änderung nicht vorgenommen\./,
+     replayFaulted: "Erneutes Anwenden fehlgeschlagen: Spätere Mutationen konnten nicht geprüft werden",
+     channelMismatch: /^Dieses Plugin wurde für App-Kanal \d+ gebaut, diese App spricht aber App-Kanal \d+ — Plugin neu bauen\.$/,
+     pending: "Beim Bearbeiten nicht angewendet",
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -13,7 +13,8 @@
+ export const HISTORY_NOTICE_LABELS = [
+   { code: "toolTransaction.open", en: "A tool is still recording — finish or cancel it first.", de: "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen." },
+   { code: "toolTransaction.unknown", en: "The tool's recording has already ended.", de: "Die Aufzeichnung des Werkzeugs ist bereits beendet." },
+-  { code: "history.full", en: "This document's history is full ({n} edits).", de: "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)." },
++  { code: "history.full", en: "This document's history is full ({n} edits), so the change was not made. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history.", de: "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen), daher wurde die Änderung nicht vorgenommen. Wo „Kopie ohne Verlauf speichern“ angeboten wird, führen Sie den Befehl aus und öffnen die Kopie mit „Dokument importieren…“. Wo er fehlt und dieser Editor den Inhalt als Datei speichern und wieder öffnen kann, tun Sie das, solange dieses Dokument geöffnet ist. Das neue Dokument beginnt ohne den Verlauf." },
++  { code: "history.gesture-stopped", en: "This document's history is full, so the tool stopped. What it had done up to then is kept, and one Undo takes all of it back. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history.", de: "Der Verlauf dieses Dokuments ist voll, daher wurde das Werkzeug angehalten. Was es bis dahin getan hat, bleibt erhalten und lässt sich mit einem einzigen Rückgängig vollständig zurücknehmen. Wo „Kopie ohne Verlauf speichern“ angeboten wird, führen Sie den Befehl aus und öffnen die Kopie mit „Dokument importieren…“. Wo er fehlt und dieser Editor den Inhalt als Datei speichern und wieder öffnen kann, tun Sie das, solange dieses Dokument geöffnet ist. Das neue Dokument beginnt ohne den Verlauf." },
+   { code: "history.replaying", en: "History is still replaying — wait for it or cancel it first.", de: "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen." },
+   { code: "document.loading", en: "The document is still loading — wait for it or cancel it first.", de: "Das Dokument wird noch geladen — abwarten oder zuerst abbrechen." },
+   { code: "pure.history-unavailable", en: "This is a head-only evaluation without history — open the document in a live instance to use its history.", de: "Dies ist eine Auswertung nur des aktuellen Stands ohne Verlauf — für den Verlauf das Dokument in einer laufenden Instanz öffnen." },
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -394,13 +394,22 @@
+     #[serde(default)]
+     #[value(default)]
+     pub edit_count: u32,
++    /// 🪪️ The identities opening the document seeds, the figure the shell's fill warning shows beside the bytes.
++    #[serde(default)]
++    #[value(default)]
++    pub identity_count: u32,
++    /// 🧱️ The identities a local edit may take the history to (`MUTATION_DAG_EDIT_CAPACITY`).
++    #[serde(default)]
++    #[value(default)]
++    pub identity_maximum: u32,
+ }
+ 
+ /// 📢️ Framework-owned EN/DE notices of the store and runtime refusals a dispatch answers outside a history-edit session [Design notes](README.md#source-notes-406).
+-pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 14] = [
++pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 15] = [
+     ("toolTransaction.open", "A tool is still recording — finish or cancel it first.", "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen."),
+     ("toolTransaction.unknown", "The tool's recording has already ended.", "Die Aufzeichnung des Werkzeugs ist bereits beendet."),
+-    ("history.full", "This document's history is full ({n} edits).", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."),
++    ("history.full", "This document's history is full ({n} edits), so the change was not made. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history.", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen), daher wurde die Änderung nicht vorgenommen. Wo „Kopie ohne Verlauf speichern“ angeboten wird, führen Sie den Befehl aus und öffnen die Kopie mit „Dokument importieren…“. Wo er fehlt und dieser Editor den Inhalt als Datei speichern und wieder öffnen kann, tun Sie das, solange dieses Dokument geöffnet ist. Das neue Dokument beginnt ohne den Verlauf."),
++    ("history.gesture-stopped", "This document's history is full, so the tool stopped. What it had done up to then is kept, and one Undo takes all of it back. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history.", "Der Verlauf dieses Dokuments ist voll, daher wurde das Werkzeug angehalten. Was es bis dahin getan hat, bleibt erhalten und lässt sich mit einem einzigen Rückgängig vollständig zurücknehmen. Wo „Kopie ohne Verlauf speichern“ angeboten wird, führen Sie den Befehl aus und öffnen die Kopie mit „Dokument importieren…“. Wo er fehlt und dieser Editor den Inhalt als Datei speichern und wieder öffnen kann, tun Sie das, solange dieses Dokument geöffnet ist. Das neue Dokument beginnt ohne den Verlauf."),
+     ("history.replaying", "History is still replaying — wait for it or cancel it first.", "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen."),
+     ("document.loading", "The document is still loading — wait for it or cancel it first.", "Das Dokument wird noch geladen — abwarten oder zuerst abbrechen."),
+     ("pure.history-unavailable", "This is a head-only evaluation without history — open the document in a live instance to use its history.", "Dies ist eine Auswertung nur des aktuellen Stands ohne Verlauf — für den Verlauf das Dokument in einer laufenden Instanz öffnen."),
+--- a/🧰️framework/🔨️modules/🎠️kernel/🕰️history/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🕰️history/🟦️.ts
+@@ -214,6 +214,10 @@
+   readonly reprojection?: HistoryReprojection;
+   /** 🧮️ How many edits the document's history holds — the `{n}` of the `history.full` notice (absent = 0). */
+   readonly editCount?: number;
++  /** 🪪️ The identities opening the document seeds (absent = 0). */
++  readonly identityCount?: number;
++  /** 🧱️ The identities a local edit may take the history to (absent = unknown). */
++  readonly identityMaximum?: number;
+ };
+ //#endregion InvocationResponse
+ // #endregion 🎠️Kernel
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json
+@@ -13,10 +13,15 @@
+     },
+     {
+       "code": "history.full",
+-      "en": "This document's history is full ({n} edits).",
+-      "de": "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."
++      "en": "This document's history is full ({n} edits), so the change was not made. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history.",
++      "de": "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen), daher wurde die Änderung nicht vorgenommen. Wo „Kopie ohne Verlauf speichern“ angeboten wird, führen Sie den Befehl aus und öffnen die Kopie mit „Dokument importieren…“. Wo er fehlt und dieser Editor den Inhalt als Datei speichern und wieder öffnen kann, tun Sie das, solange dieses Dokument geöffnet ist. Das neue Dokument beginnt ohne den Verlauf."
+     },
+     {
++      "code": "history.gesture-stopped",
++      "en": "This document's history is full, so the tool stopped. What it had done up to then is kept, and one Undo takes all of it back. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history.",
++      "de": "Der Verlauf dieses Dokuments ist voll, daher wurde das Werkzeug angehalten. Was es bis dahin getan hat, bleibt erhalten und lässt sich mit einem einzigen Rückgängig vollständig zurücknehmen. Wo „Kopie ohne Verlauf speichern“ angeboten wird, führen Sie den Befehl aus und öffnen die Kopie mit „Dokument importieren…“. Wo er fehlt und dieser Editor den Inhalt als Datei speichern und wieder öffnen kann, tun Sie das, solange dieses Dokument geöffnet ist. Das neue Dokument beginnt ohne den Verlauf."
++    },
++    {
+       "code": "history.replaying",
+       "en": "History is still replaying — wait for it or cancel it first.",
+       "de": "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen."
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-patch/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-patch/🔣️.json
+@@ -368,6 +368,12 @@
+           "$ref": "#/definitions/HistoryReprojection"
+         },
+         "editCount": {
++          "$ref": "#/definitions/U32"
++        },
++        "identityCount": {
++          "$ref": "#/definitions/U32"
++        },
++        "identityMaximum": {
+           "$ref": "#/definitions/U32"
+         }
+       }
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -68,6 +68,7 @@
+     pub use semio_framework_replication_causal::RetainedMutationPayloadComparison;
+     pub use semio_framework_replication_causal::binary::retained::RetainedCausalBatchReceiver;
+     pub use semio_framework_replication_causal::original_seeds;
++    pub use semio_framework_replication_causal::{MUTATION_DAG_EDIT_CAPACITY, MUTATION_DAG_HISTORY_STEP_RESERVE, edit_causal_identities, prospective_edit_identities};
+     pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
+     pub use semio_framework_replication_history::{EffectiveSupersession, FoldAlternative, FoldChange, FoldCheckpoint, FoldEdit, HISTORY_TRANSITION_SCHEMA, HistoryFold, HistoryFoldAdmission, HistoryFoldControl, HistoryTransitionEvents, HistoryTransitionWireCursor, HistoryTransitionBorrowedIdentity, HistoryTransitionCommitView, HistoryTransitionBranchView,HistoryTransitionEditMode,HistoryTransitionEditsView,HistoryTransitionPinSource,HistoryTransitionRepinView, HistoryFoldJob, HistoryFoldJobStep, HistoryFoldOwned, HistoryInputDrafts, HistoryShape, HistoryTransition, HistoryTransitionKind, InputReplacement, SUPERSEDE_PAYLOAD_MAX_BYTES, SUPERSEDE_SCOPE_MAX_BYTES, SharedActorAdmission, SharedActorLease, SupersededInput, Author, TransitionCheckpoint, TransitionPin, TransitionSupersede, ViewerHead, copy_history_bytes, copy_history_payload, copy_history_trunk, copy_history_text, copy_history_text_parts, decode_history_envelope_controlled, decode_history_transition, decode_history_transition_controlled, encode_history_transition, fold_history, fold_history_for, fold_history_for_controlled, history_envelope_id_controlled, history_transition_envelope, history_transition_from_envelope, history_transition_id, is_history_transition, trunk_alternative_id};
+     pub use semio_framework_replication_history_index::{HistoryFoldIndexRead, HistoryFoldIndex, HistoryFoldIndexInsert, HistoryFoldIndexIntoIter, HistoryFoldIndexIter, HistoryFoldSet, HistoryFoldSetIntoIter, HistoryFoldSetIter};
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
+@@ -130,7 +130,25 @@
+ /// dependencies are applied.
+ pub const MUTATION_DAG_CAPACITY: usize = 8_192;
+ pub const MUTATION_DAG_IDENTIFIER_BYTES: usize = 256;
++/// 🔙️ Identities of [`MUTATION_DAG_CAPACITY`] kept free of edits, so that a document full of edits can still be undone.
++pub const MUTATION_DAG_HISTORY_STEP_RESERVE: usize = 256;
++/// 🧱️ The identities a history may hold after a local edit.
++pub const MUTATION_DAG_EDIT_CAPACITY: usize = MUTATION_DAG_CAPACITY - MUTATION_DAG_HISTORY_STEP_RESERVE;
+ 
++/// 🧮️ The identities a new edit of `operations` adds to what opening its document seeds: a single operation is named after
++/// its edit, several keep their own names beside the edit's.
++pub const fn prospective_edit_identities(operations: usize) -> usize {
++    match operations {
++        0 | 1 => operations,
++        _ => operations.saturating_add(1),
++    }
++}
++
++/// 🪪️ The identities opening a document seeds for `edit`: the edit's own and every operation's that differs from it.
++pub fn edit_causal_identities<P, Op: semio_framework_replication_mutation::Mutation<P>>(edit: &semio_framework_replication_edit::Edit<Op>) -> usize {
++    1 + edit.forwards.iter().enumerate().filter(|(index, op)| edit.mutation_meta.get(*index).and_then(|meta| meta.mutation_id.as_ref()).or_else(|| op.mutation_id()).is_none_or(|id| id.0 != edit.id)).count()
++}
++
+ struct MutationDagFixedSlots<T> {
+     slots: Box<[Option<Box<[std::mem::MaybeUninit<T>; MUTATION_DAG_PAGE_SLOTS]>>]>,
+     close_page: usize,
+@@ -617,6 +635,11 @@
+     /// stays `Pending` forever, since `insert` only recognizes a dependency as satisfied through
+     /// this dag's own `envelopes`/`applied` bookkeeping, never through edits a peer adopted by some
+     /// other route.
++    /// 📏️ How many identities the applied set holds, seeded ones included.
++    pub fn applied_len(&self) -> usize {
++        self.visible_applied_len()
++    }
++
+     /// 🔎️ Checks the actual borrowed seed identity before any original string is copied.
+     pub fn validate_seed(&self,id:&str)->Result<(),MutationDagError>{
+         if self.original_seed_stage.is_some(){return Err(MutationDagError::OriginalSeedActive)}
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/🦀️.rs
+@@ -302,3 +302,26 @@
+  for cutoff in [0,1,2,65,130,260,usize::MAX]{let mut dag=MutationDag::empty();let mut born=0;let mut turns=0;while dag.backing_admission_demands().capacity_bytes!=0&&turns<cutoff{let d=dag.backing_admission_demands();assert!(d.capacity_bytes<=law["admissionBytes"].as_u64().unwrap()as usize);let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};for axis in 0..3{let mut denied=grant;match axis{0=>denied.maximum_items=0,1=>denied.maximum_capacity_bytes-=1,_=>denied.maximum_depth=0};let(progress,requested,released)=semio_framework_trace_memory_testing::observe_backing(||dag.admit_backing_step(denied));assert_eq!(progress,Default::default());assert_eq!((requested,released),(0,0));assert_eq!(dag.backing_admission_demands(),d);}let(progress,requested,released)=semio_framework_trace_memory_testing::observe_backing(||dag.admit_backing_step(grant));assert_eq!(requested,d.capacity_bytes);assert_eq!(requested,progress.retained_capacity_bytes);assert_eq!(released,0);born+=requested;turns+=1;}
+  if cutoff==usize::MAX{assert_eq!(born,reference_bytes);}let mut freed=0;while !dag.backing_is_empty(){let d=dag.next_backing_release_byte_demand();let(step,requested,released)=semio_framework_trace_memory_testing::observe_backing(||dag.close_backing_step(1,d));assert_eq!(requested,0);assert_eq!(released,d);assert_eq!(step.1,d);freed+=released;}assert_eq!(born,freed);}
+ }
++
++/// 🧱️ LAW: opening refuses exactly the identity past the capacity, and the edit budget of `🧫️fixtures/🧫️identity-budget`
++/// keeps every admitted history below it.
++#[test]
++fn opening_seeds_no_more_identities_than_the_capacity() {
++    let budget: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️identity-budget/🔣️.json")).expect("identity budget corpus");
++    let number = |value: &serde_json::Value| value.as_u64().expect("number") as usize;
++    assert_eq!((number(&budget["capacity"]), number(&budget["historyStepReserve"]), number(&budget["editCapacity"])), (MUTATION_DAG_CAPACITY, MUTATION_DAG_HISTORY_STEP_RESERVE, MUTATION_DAG_EDIT_CAPACITY));
++    for edit in budget["edits"].as_array().expect("edits") {
++        assert_eq!(prospective_edit_identities(number(&edit["operations"])), number(&edit["identities"]));
++    }
++    for document in budget["documents"].as_array().expect("documents") {
++        let identities: usize = document["gestures"].as_array().expect("gestures").iter().map(|gesture| prospective_edit_identities(number(&gesture[0])) * number(&gesture[1])).sum();
++        assert_eq!(identities, number(&document["identities"]), "{}", document["name"]);
++        assert_eq!(identities <= MUTATION_DAG_EDIT_CAPACITY, document["admitted"].as_bool().expect("admitted"), "{}", document["name"]);
++    }
++    for row in budget["opening"].as_array().expect("opening") {
++        let mut dag = MutationDag::new();
++        let opens = (0..number(&row["identities"])).all(|index| dag.seed_applied(semio_framework_replication_ids::MutationId(index.to_string())).is_ok());
++        assert_eq!(opens, row["opens"].as_bool().expect("opens"), "{}", row["identities"]);
++        while dag.take_one_close_owner().is_some() {}
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️identity-budget/🔣️.json
+@@ -0,0 +1,24 @@
++{
++  "capacity": 8192,
++  "historyStepReserve": 256,
++  "editCapacity": 7936,
++  "edits": [
++    { "operations": 1, "identities": 1 },
++    { "operations": 2, "identities": 3 },
++    { "operations": 500, "identities": 501 },
++    { "operations": 3000, "identities": 3001 }
++  ],
++  "documents": [
++    { "name": "limit minus one", "gestures": [[511, 15], [254, 1]], "identities": 7935, "admitted": true },
++    { "name": "limit", "gestures": [[511, 15], [255, 1]], "identities": 7936, "admitted": true },
++    { "name": "limit plus one", "gestures": [[511, 15], [256, 1]], "identities": 7937, "admitted": false }
++  ],
++  "wholeGesture": { "held": [[511, 15], [200, 1]], "refused": 100, "admitted": 54, "identities": 7936 },
++  "opening": [
++    { "identities": 8191, "opens": true },
++    { "identities": 8192, "opens": true },
++    { "identities": 8193, "opens": false }
++  ],
++  "waitingRemote": { "held": [[6938, 1], [2, 299]], "waiting": 280, "identities": 8116 },
++  "stoppedGesture": { "held": [[7920, 1]], "ticks": [5, 5, 5], "kept": 2, "later": 1, "refusedFirst": 20, "identities": 7932 }
++}
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json
+@@ -575,7 +575,7 @@
+       "locale": "en",
+       "expected": {
+         "code": "history.full",
+-        "text": "This document's history is full (64 edits)."
++        "text": "This document's history is full (64 edits), so the change was not made. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history."
+       }
+     },
+     {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚨️vcs-errors/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚨️vcs-errors/🦀️.rs
+@@ -58,6 +58,9 @@
+     UnknownTransaction(String),
+     /// 🧱️ The document's edit history holds `capacity` edits and is full: the edit was refused before anything was recorded.
+     HistoryFull { capacity: usize },
++    /// 🛑️ The history reached `capacity` while a tool transaction streamed: the transaction is closed with what it had
++    /// recorded, as one edit, and takes no more.
++    GestureStopped { capacity: usize },
+     /// 🐢️ A history replay must finish or be discarded before another history step is authored.
+     HistoryReplaying,
+     /// 🐘️ Forward and inverse rows exceed the admitted capacity; refuse before recording them.
+@@ -99,7 +102,8 @@
+             Self::HistoryShape { shape, kind } => write!(formatter, "a {} history holds no {} transition", shape.name(), kind.name()),
+             Self::TransactionOpen { transaction_id } => write!(formatter, "tool transaction {transaction_id} is open on this store"),
+             Self::UnknownTransaction(transaction_id) => write!(formatter, "tool transaction {transaction_id} is not open on this store"),
+-            Self::HistoryFull { capacity } => write!(formatter, "the edit history holds at most {capacity} edits and is full"),
++            Self::HistoryFull { capacity } => write!(formatter, "the edit history is full at {capacity} and takes no more"),
++            Self::GestureStopped { capacity } => write!(formatter, "the edit history is full at {capacity}: the tool transaction stopped and keeps what it recorded"),
+             Self::HistoryReplaying => formatter.write_str("a history step still replays on this store"),
+             Self::TooLarge { rows, capacity } => write!(formatter, "the edit needs {rows} staged rows where at most {capacity} are admitted"),
+             Self::EditTooLarge { bytes, capacity } => write!(formatter, "the edit or one of its operations has {bytes} bytes where at most {capacity} sync"),
+@@ -131,7 +135,7 @@
+ }
+ 
+ /// 🚨️ Every `VcsError` is a module fault; the refusals a runtime surfaces as their own notices carry their own codes:
+-/// `toolTransaction.open`, `toolTransaction.unknown`, `history.full` (its capacity the notice's `{n}` param),
++/// `toolTransaction.open`, `toolTransaction.unknown`, `history.full` and `history.gesture-stopped` (their capacity the `{n}` param),
+ /// `history.replaying`, `mutation.too-large`, `sync.edit-too-large` and `history.unit-spans-documents`.
+ impl semio_framework_diagnostic::FaultFrom for VcsError {
+     fn fault_origin(&self) -> semio_framework_diagnostic::FaultOrigin {
+@@ -143,6 +147,7 @@
+             Self::TransactionOpen { .. } => "toolTransaction.open",
+             Self::UnknownTransaction(_) => "toolTransaction.unknown",
+             Self::HistoryFull { .. } => "history.full",
++            Self::GestureStopped { .. } => "history.gesture-stopped",
+             Self::HistoryReplaying => "history.replaying",
+             Self::TooLarge { .. } => "mutation.too-large",
+             Self::EditTooLarge { .. } => "sync.edit-too-large",
+@@ -161,7 +166,7 @@
+ 
+     fn fault_params(&self) -> semio_framework_diagnostic::FaultParams {
+         match self {
+-            Self::HistoryFull { capacity } => semio_framework_diagnostic::FaultParams(vec![("n".to_string(), capacity.to_string())]),
++            Self::HistoryFull { capacity } | Self::GestureStopped { capacity } => semio_framework_diagnostic::FaultParams(vec![("n".to_string(), capacity.to_string())]),
+             _ => semio_framework_diagnostic::FaultParams::default(),
+         }
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/⏳️deferred-reprojection-and-supersede-reports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/⏳️deferred-reprojection-and-supersede-reports/🦀️.rs
+@@ -221,6 +221,15 @@
+             self.refuse_local_step(store_owners, PendingReprojection { transitions, local: Some(local), replay: None });
+             return Err(VcsError::Rejected { policy: semio_os_spr::MergePolicy::Normal, messages });
+         }
++        let full = store_log.causal_identities().saturating_add(transitions.len()).saturating_add(local.envelopes.len()) > semio_os_spr::causal::MUTATION_DAG_CAPACITY;
++        let refused = full.then_some(VcsError::HistoryFull { capacity: semio_os_spr::causal::MUTATION_DAG_CAPACITY }).or_else(|| local.envelopes.iter().find_map(|envelope| store_log.dag.validate_seed(&envelope.mutation_id.0).err()).map(|error| VcsError::ValidationFailed(error.to_string())));
++        if let Some(error) = refused {
++            if let Some(replayed) = replayed {
++                let _ = store_owners.retire_replay_result(replayed);
++            }
++            self.refuse_local_step(store_owners, PendingReprojection { transitions, local: Some(local), replay: None });
++            return Err(error);
++        }
+         let PendingLocalStep { envelopes, head, finalizing } = local;
+         let saved = store_log.viewer_head_now();
+         let remote: Vec<MutationId> = transitions.iter().map(|envelope| envelope.mutation_id.clone()).collect();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs
+@@ -141,6 +141,12 @@
+             }
+             store_log.clock.merge(&envelope.timestamp);
+             fresh.push(envelope);
++        }
++        if !fresh.is_empty() {
++            let waiting = self.waiting_transitions();
++            if store_log.causal_identities().saturating_add(fresh.len()).saturating_add(waiting) > semio_os_spr::causal::MUTATION_DAG_CAPACITY {
++                return Err(VcsError::HistoryFull { capacity: semio_os_spr::causal::MUTATION_DAG_CAPACITY });
++            }
+         }
+         if self.pending_reprojection.is_none() && (self.replay_budget.is_none() || fresh.is_empty()) {
+             return store_live.adopt_remote_transitions(store_log, store_owners, store_cursor, fresh, None).await;
+@@ -304,6 +310,10 @@
+         if mutations.is_empty() {
+             return Err(VcsError::EmptyApply);
+         }
++        if let Err(error) = self.admit_gesture_identities(store_log, store_owners, store_cursor, store_live, Some(&transaction), mutations.len(), true) {
++            retire_operations::<P, Mutation>(mutations);
++            return Err(error);
++        }
+         let Some(open) = store_log.envelope.open_transaction.clone() else {
+             return self.open_transaction_edit(store_log, store_owners, store_cursor, store_live, mutations, transaction, identity).await;
+         };
+@@ -331,6 +341,35 @@
+         Ok(())
+     }
+ 
++    /// ⏳️ The remote transitions admitted whose deferred replay has not adopted them yet.
++    pub fn waiting_transitions(&self) -> usize {
++        self.pending_reprojection.as_ref().map_or(0, |pending| pending.transitions.len())
++    }
++
++    /// ⛽️ Admits `operations` of one local gesture, a tick of the open transaction or a new edit ([`StoreLog::admit_edit_identities`]).
++    /// A refused tick closes its open transaction with the ticks it kept, so one undo takes the whole gesture back, and every
++    /// later publication under that ref is refused ([`VcsError::GestureStopped`]). A `streams`ing gesture whose first tick is
++    /// refused keeps nothing and stays refused ([`VcsError::HistoryFull`]), so no later part of it is recorded.
++    pub fn admit_gesture_identities(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, transaction: Option<&protocol::TransactionRef>, operations: usize, streams: bool) -> Result<(), VcsError> {
++        let capacity = semio_os_spr::causal::MUTATION_DAG_EDIT_CAPACITY;
++        if let Some((_, kept)) = self.stopped_transaction.as_ref().filter(|(id, _)| transaction.is_some_and(|transaction| *id == transaction.id)) {
++            return Err(if *kept { VcsError::GestureStopped { capacity } } else { VcsError::HistoryFull { capacity } });
++        }
++        let open = store_log.envelope.open_transaction.as_ref().filter(|open| transaction.is_some_and(|transaction| open.transaction.id == transaction.id));
++        let Err(error) = store_log.admit_edit_identities(open.map(|open| open.edit_id.as_str()), operations, self.waiting_transitions()) else {
++            return Ok(());
++        };
++        let Some(transaction_id) = open.map(|open| open.transaction.id.clone()) else {
++            if streams {
++                self.stopped_transaction = transaction.map(|transaction| (transaction.id.clone(), false));
++            }
++            return Err(error);
++        };
++        self.commit_open_transaction(store_log, store_owners, store_cursor, store_live, &transaction_id)?;
++        self.stopped_transaction = Some((transaction_id, true));
++        Err(VcsError::GestureStopped { capacity })
++    }
++
+     /// 🧵️ A tick appended to the open transaction's edit — the applied tail — changes nothing a waiting replay already
+     /// replayed and nothing it reads by id before the tail: the waiting replay started against the revision `before` the tick
+     /// keeps running against the grown edit instead of restarting, so a tool streaming every turn never starves a waiting
+@@ -429,6 +468,10 @@
+     /// their inverses and messages against the merged head (keep-and-record: nothing is quarantined or refused). When the
+     /// ledger can no longer hold it the transaction is aborted — zero trace — and the refusal is answered.
+     pub async fn restore_open_transaction(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, open: OpenToolTransaction, mut edit: Edit<Mutation>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
++        if let Err(error) = store_log.admit_causal_identities(semio_os_spr::causal::prospective_edit_identities(edit.forwards.len()), self.waiting_transitions(), semio_os_spr::causal::MUTATION_DAG_CAPACITY) {
++            retire_scratch_edits::<P, Mutation>([edit]);
++            return Err(error);
++        }
+         for meta in edit.mutation_meta.iter_mut() {
+             store_log.clock.tick(now_ms());
+             meta.timestamp = store_log.clock;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
+@@ -82,6 +82,10 @@
+             retire_operations::<P, Mutation>(mutations);
+             return Err(VcsError::TransactionOpen { transaction_id });
+         }
++        if let Err(error) = self.admit_gesture_identities(store_log, store_owners, store_cursor, store_live, transaction.as_ref(), mutations.len(), false) {
++            retire_operations::<P, Mutation>(mutations);
++            return Err(error);
++        }
+         let started_at = now_iso();
+         let pre_snapshot = Arc::clone(&*store_live.current);
+         let (forwards, inverse, mutation_meta, post, messages, unit_flags) = store_owners.replay_mutations(store_log, &pre_snapshot, mutations, transaction.as_ref(), identity).await?;
+@@ -235,6 +239,11 @@
+                 retire_scratch_edits::<P, Mutation>([edit]);
+             }
+         }
++        let growth: usize = admitted.iter().map(|edit| semio_os_spr::causal::edit_causal_identities::<P, Mutation>(edit)).sum();
++        if let Err(error) = store_log.admit_causal_identities(growth, self.waiting_transitions(), semio_os_spr::causal::MUTATION_DAG_CAPACITY) {
++            retire_scratch_edits::<P, Mutation>(admitted);
++            return Err(error);
++        }
+         let mut conflicts = store_log.envelope.conflicts.clone();
+         conflicts[index].status = semio_os_spr::ConflictStatus::Accepted;
+         let mut edits: Vec<&Edit<Mutation>> = store_log.envelope.vcs.edits.iter().collect();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🧱️live-fold-and-parts-types/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🧱️live-fold-and-parts-types/🦀️.rs
+@@ -73,6 +73,9 @@
+     pub local_replay_budget: Option<ReplayTurnBudget>,
+     /// 🐢️ The history change admitted but not adopted yet ([`Self::step_reprojection`]).
+     pub pending_reprojection: Option<PendingReprojection<P, Mutation>>,
++    /// 🛑️ The tool transaction the history limit refused, and whether earlier ticks of it are kept
++    /// ([`Self::admit_gesture_identities`]).
++    pub stopped_transaction: Option<(String, bool)>,
+     pub pending_report: std::mem::ManuallyDrop<PendingCommandReport>,
+ }
+ //#endregion 🔖️ArtifactStore
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🌱️runtime-seed-construction-and-owned-close/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🌱️runtime-seed-construction-and-owned-close/🦀️.rs
+@@ -196,6 +196,7 @@
+                 replay_budget: None,
+                 local_replay_budget: None,
+                 pending_reprojection: None,
++                stopped_transaction: None,
+                 pending_report: std::mem::ManuallyDrop::new(PendingCommandReport::default()),
+             },
+         })
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
+@@ -295,6 +295,13 @@
+     /// 🪞️ Delegates to [`StoreLog::checkpoint_origin`].
+     #[inline] pub fn checkpoint_origin(&self, checkpoint_id: &str) -> Option<MutationId> { self.log.checkpoint_origin(checkpoint_id) }
+ 
++    /// 🪞️ Delegates to [`StoreLog::causal_identities`].
++    #[inline] pub fn causal_identities(&self) -> usize { self.log.causal_identities() }
++
++    /// 🔭️ The identities this replica knows its history will hold: [`Self::causal_identities`] and the remote transitions
++    /// still waiting for their replay ([`StoreReplay::waiting_transitions`]).
++    #[inline] pub fn known_identities(&self) -> usize { self.log.causal_identities().saturating_add(self.replay.waiting_transitions()) }
++
+     /// 🪞️ Delegates to [`StoreLog::seed_known_events`].
+     #[inline] pub(super) fn seed_known_events(&mut self) -> Result<(), VcsError> { self.log.seed_known_events() }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🗒️draft-config-store-and-checkpoint-identity/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🗒️draft-config-store-and-checkpoint-identity/🦀️.rs
+@@ -115,6 +115,7 @@
+             replay_budget: None,
+             local_replay_budget: None,
+             pending_reprojection: None,
++            stopped_transaction: None,
+             pending_report: std::mem::ManuallyDrop::new(PendingCommandReport::default()),
+         },
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🚦️cursor-admission-dispatch-and-apply-batch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🚦️cursor-admission-dispatch-and-apply-batch/🦀️.rs
+@@ -88,7 +88,11 @@
+         let projection_cause = command.projection_cause().await;
+         let before = self.log.applied_edit_ids.len();
+         self.replace_pending_report_retained(PendingCommandReport::default())?;
+-        self.dispatch_inner(command, identity).await?;
++        let applied = self.dispatch_inner(command, identity).await;
++        if matches!(applied, Err(VcsError::GestureStopped { .. })) {
++            self.flush_outbound().await?;
++        }
++        applied?;
+         self.cursor.last_projection_cause = projection_cause;
+         self.flush_outbound().await?;
+         let (edit_ids, messages, worst) = self.replay.pending_report.take_receipt(|| if self.log.applied_edit_ids.len() >= before { self.log.applied_edit_ids.cloned_from(before) } else { Vec::new() });
+@@ -159,7 +163,7 @@
+     /// longer than one budget waits for later turns). All of them leave in this dispatch's outbound batch, or none is
+     /// recorded.
+     pub(super) async fn install_transitions(&mut self, envelopes: Vec<semio_os_spr::MutationEnvelope>, clock: HybridLogicalTimestamp, replayed: Option<EditReplayResult<P, Mutation>>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+-        if let Err(error) = self.admit_history_shape(&envelopes) {
++        if let Err(error) = self.admit_history_shape(&envelopes).and_then(|()| self.log.admit_causal_identities(envelopes.len(), self.replay.waiting_transitions(), semio_os_spr::causal::MUTATION_DAG_CAPACITY)).and_then(|()| envelopes.iter().try_for_each(|envelope| self.log.dag.validate_seed(&envelope.mutation_id.0).map_err(|error| VcsError::ValidationFailed(error.to_string())))) {
+             if let Some(replayed) = replayed {
+                 let _ = self.retire_replay_result(replayed);
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs
+@@ -37,6 +37,32 @@
+ 
+     pub fn envelope(&self) -> &ArtifactEnvelope<P, Mutation> {
+         &self.envelope
++    }
++
++    /// 🪪️ The identities opening this history seeds: every edit's ([`semio_os_spr::causal::edit_causal_identities`]) and
++    /// every transition's.
++    pub fn causal_identities(&self) -> usize {
++        self.envelope.vcs.edits.iter().map(|edit| semio_os_spr::causal::edit_causal_identities::<P, Mutation>(edit)).sum::<usize>().saturating_add(self.envelope.transitions.iter().count())
++    }
++
++    /// 🚪️ Refuses, before anything is recorded, `growth` identities that would take the history past `capacity`, so that
++    /// nothing is saved which does not open again. The `waiting` remote transitions a deferred replay has not adopted yet
++    /// count as held. The causal graph's own occupancy counts too, so a history step is never refused after it has moved
++    /// the head.
++    pub fn admit_causal_identities(&self, growth: usize, waiting: usize, capacity: usize) -> Result<(), VcsError> {
++        if growth == 0 || self.causal_identities().saturating_add(waiting).max(self.dag.applied_len()).saturating_add(growth) <= capacity {
++            return Ok(());
++        }
++        Err(VcsError::HistoryFull { capacity })
++    }
++
++    /// ✍️ [`Self::admit_causal_identities`] for a local edit of `operations`, new or appended to the edit `amended`.
++    pub fn admit_edit_identities(&self, amended: Option<&str>, operations: usize, waiting: usize) -> Result<(), VcsError> {
++        let growth = match amended.and_then(|id| self.envelope.vcs.edits.iter().find(|edit| edit.id == id)) {
++            Some(edit) => semio_os_spr::causal::prospective_edit_identities(edit.forwards.len().saturating_add(operations)).saturating_sub(semio_os_spr::causal::edit_causal_identities::<P, Mutation>(edit)),
++            None => semio_os_spr::causal::prospective_edit_identities(operations),
++        };
++        self.admit_causal_identities(growth, waiting, semio_os_spr::causal::MUTATION_DAG_EDIT_CAPACITY)
+     }
+ 
+     /// 👁️ Read-only envelope view — prefer this over mutating through public fields.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/📚️metadata/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/📚️metadata/🦀️.rs
+@@ -12,6 +12,7 @@
+         let mut ownership=RetainedCloneProgress{copied_items:1,..Default::default()};
+         if metadata.displaced.is_none(){metadata.demand=0;metadata.displaced=Some(store.owners.displaced_retirements.reserve_owner_slots(12).map_err(|error|error.to_string())?);}
+         else if metadata.history.is_none(){
++            store.log.admit_edit_identities(None,edit.forwards.len(),store.replay.waiting_transitions()).map_err(|error|error.to_string())?;
+             metadata.demand=store.log.envelope.vcs.edits.next_reservation_allocation_bytes();
+             if grant.maximum_capacity_bytes<metadata.demand{return Ok(BatchCommitMetadataStep::Blocked);}
+             ownership.retained_capacity_bytes=metadata.demand;metadata.history=Some(reserve_edit_history_slot(store).map_err(|error|error.to_string())?);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+@@ -385,6 +385,7 @@
+             if store.owners.snapshot_retirement_factory.is_none() || store.owners.mutation_retirement_factory.is_none() {
+                 return Err(VcsError::ValidationFailed("batched commit lacks exact snapshot or mutation retirement authority".into()));
+             }
++            store.replay.admit_gesture_identities(&mut *store.log, &mut *store.owners, &mut *store.cursor, &mut *store.live, publication.transaction.as_ref(), stage.edit.as_ref().expect("live staged edit owner").forwards.len(), publication.transaction_open)?;
+             publication.phase = ArtifactStoreOneItemPublicationPhase::Publishing;
+             Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))
+         }
+@@ -747,6 +748,11 @@
+ where P: semio_os_spr::StoreState, Mutation: semio_os_spr::StoreMutationFor<P> {
+     let edit_hlc = |edit: &Edit<Mutation>| edit.mutation_meta.first().map_or_else(|| HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, |meta| meta.timestamp);
+     batch.sort_by_key(|edit| edit_hlc(edit).cmp_key());
++    let growth = batch.iter().map(|edit| semio_os_spr::causal::edit_causal_identities::<P, Mutation>(edit)).sum::<usize>().saturating_add(ready_transitions.len());
++    if let Err(error) = store.log.admit_causal_identities(growth, store.replay.waiting_transitions(), semio_os_spr::causal::MUTATION_DAG_CAPACITY) {
++        retire_scratch_edits::<P, Mutation>(batch);
++        return refuse_with_candidate_dag(store, candidate_dag, error);
++    }
+     let batch_keys: Vec<(u64, u64, u64)> = batch.iter().map(|edit| edit_hlc(edit).cmp_key()).collect();
+     let known_hlc = |edit_id: &str, edits: &ArtifactHistoryLedger<Edit<Mutation>>| edits.find_near(|edit| edit.id == *edit_id).map(edit_hlc);
+     let min_batch_key = batch_keys[0];
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📬️publication/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📬️publication/🦀️.rs
+@@ -30,7 +30,7 @@
+  fn advance_input<P>(&mut self,store:&mut ArtifactStore<P,M>,mut result:Option<&mut EditReplayResult<P,M>>,output:&mut OriginalHistoryTransitionBatchOutput,generation:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>where P: semio_os_spr::StoreState,M:Clone+ToValue+FromValue+Mutation<P>+semio_os_spr::ColdMutation<P>+OpBinary+OpText+semio_os_spr::StoreMutationFor<P>{
+   if self.resident.constructing(){self.resident.settle(cx)?;return Ok(self.prepared())}if self.closing||self.published{return Err(invalid("closing replay decision cannot stage another source").into())}if self.prepared(){return Ok(true)}
+   match self.phase{
+-   0=>{let d=RetirementDemand{capacity_bytes:ArtifactGroupVisibilityOwner::allocation_bytes(),..fixed(size_of::<ArtifactGroupVisibilityOwner>()+size_of::<Arc<ArtifactGroupVisibility>>())};self.resident.action(cx,d,|_|{let owner=ArtifactGroupVisibilityOwner::new();*self.view=Some(owner.view());self.gate=Some(owner);self.phase=1;Ok(progress(d))})?;},
++   0=>{store.parts_ref().log.admit_causal_identities(output.envelopes.len(),store.parts_ref().replay.waiting_transitions(),semio_os_spr::causal::MUTATION_DAG_CAPACITY).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original causal seed capacity is exhausted"))?;let d=RetirementDemand{capacity_bytes:ArtifactGroupVisibilityOwner::allocation_bytes(),..fixed(size_of::<ArtifactGroupVisibilityOwner>()+size_of::<Arc<ArtifactGroupVisibility>>())};self.resident.action(cx,d,|_|{let owner=ArtifactGroupVisibilityOwner::new();*self.view=Some(owner.view());self.gate=Some(owner);self.phase=1;Ok(progress(d))})?;},
+    1=>{if output.applies_to_head{let result=result.as_deref_mut().ok_or_else(||invalid("head publication requires its actual original replay"))?;let factory=store.parts_ref().owners.owned_mutation_retirement_factory()?;let d=ArtifactReplayInverseSettlement::<M>::capture_demands();let reinstated=result.original_selection.filter(|selection|selection.restoring).map(|selection|selection.key);self.resident.action(cx,d,|grant|{let p=self.inverses.capture_selected(&store.parts_ref().log.envelope.vcs.edits,&mut result.rebased_inverse,factory,self.view.as_ref().unwrap(),reinstated,grant)?;if p.copied_items!=0{self.phase=2;}Ok(p)})?;}else{self.resident.action(cx,fixed(1),|_|{self.phase=3;Ok(progress(fixed(1)))})?;}},
+    2=>{if !self.inverses.prepared(){let parts=store.parts();let d=self.inverses.preparation_demands();self.resident.action(cx,d,|grant|self.inverses.prepare_next(&mut parts.log.envelope.vcs.edits,&parts.cursor.revision_accumulator,grant))?;}if self.inverses.prepared(){self.phase=3;}},
+    3=>{let d=RetirementDemand{capacity_bytes:size_of::<OriginalHistoryBatchMessage>(),..fixed(2*size_of::<OriginalHistoryBatchMessage>())};self.resident.built(cx,&mut self.wire,construction(d),||Ok((Box::new(OriginalHistoryBatchMessage::new(semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES,16*1024*1024)?),progress(d))))?;if self.wire.is_some(){self.phase=4;}},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs
+@@ -81,7 +81,7 @@
+ pub use semio_os_store_space_schema::space_history_document::{S_SPACE_HISTORY_SCHEMA, SpaceAlternative, SpaceCheckpoint, SpaceHistorySnapshot, SpaceMemberPin};
+ pub use semio_framework_value_snapshot_read::{snapshot_registry_alias_close_step, SnapshotReadRegistryAliasRetirement, SnapshotReadRegistryHandle};
+ pub use semio_os_store_space::lifted_store::{create_member_store, install_unscheduled_catalog, open_member_store, SpaceHost};
+-pub use semio_framework_diagnostic::{TextError, TextSpan};
++pub use semio_framework_diagnostic::{FaultFrom, TextError, TextSpan};
+ pub use semio_os_store_space_member::lifted_operation::{UnsupportedMemberFactoryOpen, UnsupportedMemberSnapshotOpen};
+ pub use semio_framework_value::retirement::frame::admit_retirement_frame as admit_artifact_retirement;
+ pub use semio_os_store_codec_factory::lifted_store::{artifact_codec, bare_artifact_codec, replay_envelopes_onto_pair};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌲️bin-07/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌲️bin-07/🦀️.rs
+@@ -27,3 +27,5 @@
+ pub(crate) mod original_close;
+ #[path = "../../📜️space-history/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
+ mod sqlite_snapshot_space_history_baseline;
++#[path = "../🧱️identity-limit/🦀️.rs"]
++mod identity_limit_tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧱️identity-limit/🦀️.rs
+@@ -0,0 +1,266 @@
++//! 🧱️ LAW: nothing is saved that does not open again: the identity budget of a history (`🧫️identity-budget`).
++
++use super::*;
++
++type DemoStore = ArtifactStore<DemoSnapshot, DemoMutation>;
++
++/// 🧱️ LAW: at one identity below the edit limit, at it and past it (`🧫️identity-budget`), what the store holds saves,
++/// opens in a fresh store and reads the same; past it the gesture is refused before anything is recorded, and the full
++/// document can still be undone.
++#[semio_framework_async_macros::async_test]
++async fn what_is_saved_at_the_identity_limit_opens_again() {
++    let budget: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️identity-budget/🔣️.json")).expect("identity budget corpus");
++    let number = |value: &serde_json::Value| value.as_u64().expect("number") as usize;
++    for document in budget["documents"].as_array().expect("documents") {
++        let name = document["name"].as_str().expect("name");
++        let admitted = document["admitted"].as_bool().expect("admitted");
++        let mut store = counter_store().await;
++        let gestures: Vec<usize> = document["gestures"].as_array().expect("gestures").iter().flat_map(|gesture| std::iter::repeat_n(number(&gesture[0]), number(&gesture[1]))).collect();
++        let mut next_value = 0i32;
++        for (index, operations) in gestures.iter().enumerate() {
++            let mutations = (0..*operations).map(|_| { next_value += 1; DemoMutation::SetN(SetN { n: next_value }) }).collect();
++            let (generation, identities) = (store.generation_now(), store.causal_identities());
++            let outcome = test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations, transaction: None }).await;
++            if admitted || index + 1 < gestures.len() {
++                outcome.unwrap_or_else(|error| panic!("{name}: gesture {index} refused: {error}"));
++            } else {
++                assert!(matches!(outcome, Err(semio_os_vcs::VcsError::HistoryFull { capacity }) if capacity == number(&budget["editCapacity"])), "{name}: the gesture past the limit is refused");
++                assert_eq!((store.generation_now(), store.causal_identities()), (generation, identities), "{name}: the refused gesture recorded something");
++            }
++        }
++        if admitted {
++            assert_eq!(store.causal_identities(), number(&document["identities"]), "{name}");
++        }
++        saves_and_opens_the_same(&store, name).await;
++        test_support::dispatch_test_command(&mut store, ArtifactCommand::Undo).await.unwrap_or_else(|error| panic!("{name}: a full document cannot be undone: {error}"));
++        saves_and_opens_the_same(&store, name).await;
++        if document["identities"] == budget["editCapacity"] {
++            refused_history_step_changes_nothing(&mut store, number(&budget["capacity"]), name).await;
++        }
++    }
++}
++
++/// ↩️ Undoes and redoes until the reserve is used up: the refused step leaves the head, the history and the generation.
++async fn refused_history_step_changes_nothing(store: &mut DemoStore, capacity: usize, name: &str) {
++    let mut undo = false;
++    while store.causal_identities() < capacity {
++        let command = if undo { ArtifactCommand::Undo } else { ArtifactCommand::Redo };
++        test_support::dispatch_test_command(store, command).await.unwrap_or_else(|error| panic!("{name}: a history step inside the reserve is refused: {error}"));
++        undo = !undo;
++    }
++    let held = (store.generation_now(), store.causal_identities(), store.snapshot_ref().n, store.applied_edit_ids().len());
++    let command = if undo { ArtifactCommand::Undo } else { ArtifactCommand::Redo };
++    let outcome = test_support::dispatch_test_command(store, command).await;
++    assert!(matches!(outcome, Err(semio_os_vcs::VcsError::HistoryFull { capacity: refused }) if refused == capacity), "{name}: the history step past the capacity is refused");
++    assert_eq!((store.generation_now(), store.causal_identities(), store.snapshot_ref().n, store.applied_edit_ids().len()), held, "{name}: the refused step changed something");
++    saves_and_opens_the_same(store, name).await;
++}
++
++/// 🫙️ A demo store with an empty history.
++async fn counter_store() -> DemoStore {
++    let mut store: DemoStore = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
++    store.install_document_store_owners_exact(demo_closable_store_owners());
++    store.closes_on_drop();
++    store
++}
++
++/// 📮️ Saves `store` as pack and history, opens the pair in a fresh store and compares what both show.
++async fn saves_and_opens_the_same(store: &DemoStore, name: &str) {
++    let files = print_document_pack(store.envelope()).await.unwrap_or_else(|error| panic!("{name}: the document does not save: {error:?}"));
++    let parsed = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.unwrap_or_else(|error| panic!("{name}: the saved document does not parse: {error:?}"));
++    let mut reopened = counter_store().await;
++    reopened.reset(parsed.into_envelope()).await.unwrap_or_else(|error| panic!("{name}: the saved document does not open: {error:?}"));
++    assert_eq!(reopened.snapshot_ref().n, store.snapshot_ref().n, "{name}");
++    assert_eq!(reopened.causal_identities(), store.causal_identities(), "{name}");
++}
++
++/// 🧱️ LAW: opening a document takes exactly the capacity of identities and refuses one more.
++#[test]
++fn opening_takes_the_capacity_of_identities_and_refuses_one_more() {
++    let budget: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️identity-budget/🔣️.json")).expect("identity budget corpus");
++    for row in budget["opening"].as_array().expect("opening") {
++        let identities: Vec<MutationId> = (0..row["identities"].as_u64().expect("identities")).map(|index| MutationId(index.to_string())).collect();
++        let opens = semio_os_store_testing_prelude::ArtifactStore::<DemoSnapshot, DemoMutation>::preflight_runtime_seed(&identities).is_ok();
++        assert_eq!(opens, row["opens"].as_bool().expect("opens"), "{}", row["identities"]);
++    }
++}
++
++/// 🧱️ LAW: a gesture that starts below the edit limit and would end past it is refused as a whole on the batched path an
++/// editor publishes through, before anything is recorded; the gesture that ends at the limit publishes and reopens.
++#[semio_framework_async_macros::async_test]
++async fn what_is_saved_at_the_identity_limit_never_holds_part_of_a_gesture() {
++    let budget: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️identity-budget/🔣️.json")).expect("identity budget corpus");
++    let number = |value: &serde_json::Value| value.as_u64().expect("number") as usize;
++    let row = &budget["wholeGesture"];
++    let mut store = counter_store().await;
++    let mut next_value = 0i32;
++    let mut gesture = |operations: usize| (0..operations).map(|_| { next_value += 1; DemoMutation::SetN(SetN { n: next_value }) }).collect::<Vec<_>>();
++    for held in row["held"].as_array().expect("held") {
++        for _ in 0..number(&held[1]) {
++            test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: gesture(number(&held[0])), transaction: None }).await.expect("a gesture below the limit");
++        }
++    }
++    let shown = |store: &DemoStore| (store.generation_now(), store.causal_identities(), store.snapshot_ref().n, store.applied_edit_ids().len(), store.envelope().vcs.edits.len());
++    let held = shown(&store);
++    let outcome = publish_gesture(&mut store, 1, gesture(number(&row["refused"])));
++    assert!(matches!(outcome, Err(semio_os_vcs::VcsError::HistoryFull { capacity }) if capacity == number(&budget["editCapacity"])), "the gesture past the limit is refused: {outcome:?}");
++    assert_eq!(shown(&store), held, "a part of the refused gesture stayed");
++    saves_and_opens_the_same(&store, "after the refusal").await;
++    publish_gesture(&mut store, 2, gesture(number(&row["admitted"]))).expect("the gesture that ends at the limit");
++    assert_eq!(store.causal_identities(), number(&row["identities"]));
++    saves_and_opens_the_same(&store, "at the limit").await;
++}
++
++/// 🧱️ LAW: remote transitions whose replay still waits count against the room for local edits as soon as they are known,
++/// also beyond the reserve: the edit that would fit without them is refused and records nothing, and the adopted history
++/// saves and opens again.
++#[semio_framework_async_macros::async_test]
++async fn remote_transitions_that_wait_for_their_replay_count_against_the_room_for_local_edits() {
++    let budget: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️identity-budget/🔣️.json")).expect("identity budget corpus");
++    let number = |value: &serde_json::Value| value.as_u64().expect("number") as usize;
++    let row = &budget["waitingRemote"];
++    let waiting = number(&row["waiting"]);
++    assert!(waiting > number(&budget["capacity"]) - number(&budget["editCapacity"]), "the waiting transitions pass the reserve");
++    let mut store = holding(&row["held"]).await;
++    let target = store.mutation_ops().expect("operations")[0].mutation_id.clone();
++    store.defer_remote_replays(Some(ReplayTurnBudget::operations(1)));
++    for logical in 0..waiting as u64 {
++        let replacement = semio_os_spr::InputReplacement::Input { schema: "demo/v1".into(), payload: DemoMutation::SetN(SetN { n: logical as i32 }).encode_op().expect("demo operations encode") };
++        let supersede = semio_os_spr::HistoryTransition::Supersede(semio_os_spr::TransitionSupersede { scope: None, inputs: vec![semio_os_spr::SupersededInput { target: target.clone(), replacement }] });
++        let clock = HybridLogicalTimestamp { actor: 9, physical_ms: u64::MAX / 2, logical };
++        store.ingest_remote(semio_os_spr::history_transition_envelope(&supersede, &ArtifactId("demo".into()), &ActorId("peer".into()), vec![target.clone()], clock)).await.expect("a remote change is admitted");
++    }
++    assert!(store.reprojection_progress().is_some(), "the replay still waits");
++    assert_eq!(store.known_identities(), number(&row["identities"]));
++    let shown = (store.generation_now(), store.causal_identities(), store.applied_edit_ids().len());
++    let outcome = test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: None }).await;
++    assert!(matches!(outcome, Err(semio_os_vcs::VcsError::HistoryFull { capacity }) if capacity == number(&budget["editCapacity"])), "the edit past the known room is refused");
++    assert_eq!((store.generation_now(), store.causal_identities(), store.applied_edit_ids().len()), shown, "the refused edit recorded something");
++    store.defer_remote_replays(Some(ReplayTurnBudget::operations(usize::MAX)));
++    while store.step_reprojection(None).await.expect("a deferred step").is_some() {}
++    assert_eq!(store.causal_identities(), number(&row["identities"]));
++    saves_and_opens_the_same(&store, "after the adoption").await;
++}
++
++/// 🧱️ LAW: the tick of a streaming tool transaction that would pass the edit limit stops the gesture: the earlier ticks
++/// close as one edit, later publications under the ref are refused with the notice `history.gesture-stopped`, and ONE undo
++/// takes the whole gesture back, on the appending path and on the batched one. The kept edit is announced with the refusal,
++/// and a gesture whose first tick is refused records none of its later ticks.
++#[semio_framework_async_macros::async_test]
++async fn a_gesture_the_identity_limit_stops_is_taken_back_by_one_undo() {
++    let budget: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️identity-budget/🔣️.json")).expect("identity budget corpus");
++    let number = |value: &serde_json::Value| value.as_u64().expect("number") as usize;
++    let row = &budget["stoppedGesture"];
++    let kept = number(&row["kept"]);
++    for batched in [false, true] {
++        let mut store = holding(&row["held"]).await;
++        let before = (store.snapshot_ref().n, store.applied_edit_ids().len());
++        let transaction = semio_os_spr::TransactionRef { id: "drag".into(), tool: "demo#drag".into() };
++        let mut next_value = 100_000i32;
++        let mut tick = |operations: usize| (0..operations).map(|_| { next_value += 1; DemoMutation::SetN(SetN { n: next_value }) }).collect::<Vec<_>>();
++        let remote = if batched {
++            None
++        } else {
++            let (channel, remote) = ChannelBackbone::pair("stopped-gesture").await;
++            store.attach_backbone(Backbones::Channel(channel)).await.expect("attach");
++            drain_channel_for_test(&remote).expect("drain the attach announcement");
++            Some(remote)
++        };
++        let early = semio_os_spr::TransactionRef { id: "stroke".into(), tool: "demo#drag".into() };
++        let untouched = (store.generation_now(), store.causal_identities());
++        for (index, operations) in [&row["refusedFirst"], &row["later"]].into_iter().enumerate() {
++            let mutations = tick(number(operations));
++            let outcome = if batched {
++                publish_tick(&mut store, index as u64 + 10, mutations, Some(early.clone()))
++            } else {
++                test_support::dispatch_test_command(&mut store, ArtifactCommand::AppendTransaction { mutations, transaction: early.clone() }).await.map(|_| ())
++            };
++            assert!(matches!(outcome, Err(semio_os_vcs::VcsError::HistoryFull { .. })), "batched {batched}: a gesture refused at its start stays refused: {outcome:?}");
++        }
++        assert!(store.open_transaction().is_none(), "batched {batched}");
++        assert_eq!((store.generation_now(), store.causal_identities()), untouched, "batched {batched}: the refused gesture recorded something");
++        for (index, operations) in row["ticks"].as_array().expect("ticks").iter().enumerate() {
++            let mutations = tick(number(operations));
++            let outcome = if batched {
++                publish_tick(&mut store, index as u64 + 1, mutations, Some(transaction.clone()))
++            } else {
++                test_support::dispatch_test_command(&mut store, ArtifactCommand::AppendTransaction { mutations, transaction: transaction.clone() }).await.map(|_| ())
++            };
++            if index < kept {
++                outcome.unwrap_or_else(|error| panic!("batched {batched}: tick {index} refused: {error}"));
++            } else {
++                assert!(matches!(&outcome, Err(semio_os_vcs::VcsError::GestureStopped { .. })), "batched {batched}: {outcome:?}");
++                assert_eq!(outcome.expect_err("stopped").into_fault().code.0, "history.gesture-stopped");
++            }
++        }
++        assert!(store.open_transaction().is_none(), "batched {batched}: the stopped gesture is closed");
++        if let Some(remote) = remote.as_ref() {
++            let announced: usize = drain_channel_for_test(remote).expect("drain").into_iter().map(|message| match message {
++                BackboneMessage::Mutations { envelopes } => semio_os_spr::decode_envelopes(&envelopes).expect("announced envelopes decode").len(),
++                _ => 0,
++            }).sum();
++            assert_eq!(announced, row["ticks"].as_array().expect("ticks").iter().take(kept).map(number).sum::<usize>(), "the kept ticks are announced with the refusal");
++        }
++        assert_eq!((store.applied_edit_ids().len(), store.causal_identities()), (before.1 + 1, number(&row["identities"])), "batched {batched}: the kept ticks are one edit");
++        let held = (store.generation_now(), store.snapshot_ref().n);
++        let later = test_support::dispatch_test_command(&mut store, ArtifactCommand::AppendTransaction { mutations: tick(number(&row["later"])), transaction: transaction.clone() }).await;
++        assert!(matches!(later, Err(semio_os_vcs::VcsError::GestureStopped { .. })), "batched {batched}: a later tick that would fit starts no second edit");
++        assert_eq!((store.generation_now(), store.snapshot_ref().n), held, "batched {batched}");
++        saves_and_opens_the_same(&store, "stopped gesture").await;
++        test_support::dispatch_test_command(&mut store, ArtifactCommand::Undo).await.expect("one undo");
++        assert_eq!((store.snapshot_ref().n, store.applied_edit_ids().len()), before, "batched {batched}: one undo takes the whole gesture back");
++        saves_and_opens_the_same(&store, "after the undo").await;
++    }
++}
++
++/// 🫙️ A demo store holding the gestures `[operations, count]` of `held`.
++async fn holding(held: &serde_json::Value) -> DemoStore {
++    let number = |value: &serde_json::Value| value.as_u64().expect("number") as usize;
++    let mut store = counter_store().await;
++    let mut next_value = 0i32;
++    for gesture in held.as_array().expect("held") {
++        for _ in 0..number(&gesture[1]) {
++            let mutations = (0..number(&gesture[0])).map(|_| { next_value += 1; DemoMutation::SetN(SetN { n: next_value }) }).collect();
++            test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations, transaction: None }).await.expect("a gesture below the limit");
++        }
++    }
++    store
++}
++
++/// 🧺️ Publishes one gesture as one batched publication and closes it, whether it published or was refused.
++fn publish_gesture(store: &mut DemoStore, operation: u64, mutations: Vec<DemoMutation>) -> Result<(), semio_os_vcs::VcsError> {
++    publish_tick(store, operation, mutations, None)
++}
++
++/// 🎞️ [`publish_gesture`] for one tick of the streaming tool transaction `transaction`, when named.
++fn publish_tick(store: &mut DemoStore, operation: u64, mutations: Vec<DemoMutation>, transaction: Option<semio_os_spr::TransactionRef>) -> Result<(), semio_os_vcs::VcsError> {
++    let streams = transaction.is_some();
++    let mut receiving_fixture = FixtureStoreReceiving::new(physical_test_close_grant());
++    let factory: Arc<dyn ArtifactStoreOneItemPreparationFactory<DemoSnapshot, DemoMutation>> = Arc::new(DemoOneItemPreparationFactory::admissible());
++    let mut publication = store
++        .begin_apply_batch(semio_framework_job::OperationId(operation), store.generation_now(), store.content_revision_now(), store.local_actor_id().0.clone(), mutations, HistoryLane::Document, Some(&factory), transaction)
++        .unwrap_or_else(|rejected| panic!("batch admission: {}", rejected.reason));
++    publication.set_transaction_open(streams);
++    let grant = batch_turn_grant();
++    let mut outcome = None;
++    for _ in 0..4_194_304 {
++        match receiving_fixture.receive_with_work(|receiving| store.advance_apply_batch(&mut publication, physical_test_close_grant().maximum_copy_bytes, grant, receiving)) {
++            Ok(ArtifactStoreOneItemAdvance::Published(_, _)) => {
++                assert!(publication.acknowledge(), "a published batch acknowledges");
++                outcome = Some(Ok(()));
++                break;
++            }
++            Ok(ArtifactStoreOneItemAdvance::PreparationRefused) => panic!("batch preparation refused: {:?}", publication.fault().map(ToString::to_string)),
++            Ok(_) => {}
++            Err(error) => {
++                outcome = Some(Err(error));
++                break;
++            }
++        }
++    }
++    publication.begin_close();
++    let close = physical_test_close_grant();
++    let closed = (0..4_194_304).any(|_| matches!(semio_os_store_testing_doubles::store::closed_with(close, |effect| publication.close_step(effect)).expect("the batch publication closes"), semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)));
++    assert!(closed && publication.terminal_is_empty(), "a closed publication keeps nothing");
++    outcome.expect("the batch neither published nor was refused")
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
+@@ -7,7 +7,7 @@
+ import { handleDocumentEventMessage } from "../../🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
+ import { OpenWithPromptHostV1 } from "../../🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx";
+ import { deriveSavedStateV1, saveFailureTextV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+-import { archiveExcessV1, DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, SAVED_MEMBER_MAXIMUM_BYTES_V1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { archiveExcessV1, DOCUMENT_FILLING_LABEL_V1, DOCUMENT_FILLING_WAY_LABEL_V1, DocumentFillWatchV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, SAVED_MEMBER_MAXIMUM_BYTES_V1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ 
+ const archive = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(bytes), members: [] });
+ 
+@@ -88,20 +88,41 @@
+     const watch = new DocumentFillWatchV1();
+     const told = [10, 74, 75, 76, 79, 80, 78, 91, 94, 95, 100, 100].map((percent) => watch.due(percent * 1000, 100_000));
+     expect(told).toEqual([null, null, 75, null, null, 80, null, 91, null, 95, 100, null]);
+-    expect(documentFillingTextV1(80, "en")).toBe(DOCUMENT_FILLING_LABEL_V1.en.replace("{percent}", "80"));
+-    expect(documentFillingTextV1(80, "de")).toBe(DOCUMENT_FILLING_LABEL_V1.de.replace("{percent}", "80"));
+-    expect(documentFillingTextV1(80, "fr")).toContain(" | ");
++    const fill = { bytes: 6_553_600, maximumBytes: 8_388_608, changes: 500, maximumChanges: 7_936, reopens: true };
++    const said = (label: string, changes: string, size: string, limit: string, room: string) => label.replace("{percent}", "78").replace("{size}", size).replace("{limit}", limit).replace("{room}", room).replace("{changes}", changes).replace("{way}", label.startsWith("Dieses") ? DOCUMENT_FILLING_WAY_LABEL_V1.reopens.de : DOCUMENT_FILLING_WAY_LABEL_V1.reopens.en);
++    expect(documentFillingTextV1(78, fill, "en")).toBe(said(DOCUMENT_FILLING_LABEL_V1.en, "; 500 of 7936 recorded changes, 7436 left", "6.25 MiB", "8 MiB", "1.75 MiB"));
++    expect(documentFillingTextV1(78, fill, "de")).toBe(said(DOCUMENT_FILLING_LABEL_V1.de, "; 500 von 7936 verzeichneten Änderungen, noch 7436 frei", "6,25 MiB", "8 MiB", "1,75 MiB"));
++    expect(documentFillingTextV1(78, { ...fill, maximumChanges: 0 }, "en")).not.toContain("recorded changes");
++    expect(documentFillingTextV1(78, fill, "fr")).toContain(" | ");
++    expect(documentFillingTextV1(78, { ...fill, reopens: false }, "en")).toContain(DOCUMENT_FILLING_WAY_LABEL_V1.other.en);
+   });
+ 
++  it("counts the identities opening seeds and warns by the nearer limit", () => {
++    const budget = JSON.parse(readFileSync(new URL("../../../../../../../🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️identity-budget/🔣️.json", import.meta.url), "utf8")) as {
++      editCapacity: number;
++      edits: { operations: number; identities: number }[];
++      documents: { gestures: [number, number][]; identities: number; admitted: boolean }[];
++    };
++    const identities = (operations: number): number => new Set(["edit", ...Array.from({ length: operations }, (_, index) => (operations === 1 ? "edit" : `edit#${index}`))]).size;
++    for (const edit of budget.edits) expect(identities(edit.operations)).toBe(edit.identities);
++    for (const document of budget.documents) {
++      const total = document.gestures.reduce((sum, [operations, times]) => sum + identities(operations) * times, 0);
++      expect(total).toBe(document.identities);
++      expect(total <= budget.editCapacity).toBe(document.admitted);
++      expect(new DocumentFillWatchV1().due(0, 100, total, budget.editCapacity)).toBe(Math.floor((total * 100) / budget.editCapacity));
++    }
++  });
++
+   it("leaves the notice of the import on screen and warns afterwards, unless the document closed", () => {
+     vi.useFakeTimers();
+     try {
+       const show = vi.fn();
+-      for (const open of [true, false]) tellDocumentFillingV1(80, () => open, { current: "de" }, { current: show });
++      const fill = { bytes: 80, maximumBytes: 100, changes: 0, maximumChanges: 0, reopens: false };
++      for (const open of [true, false]) tellDocumentFillingV1(80, fill, () => open, { current: "de" }, { current: show });
+       vi.advanceTimersByTime(3_999);
+       expect(show).not.toHaveBeenCalled();
+       vi.advanceTimersByTime(1);
+-      expect(show).toHaveBeenCalledExactlyOnceWith(documentFillingTextV1(80, "de"), "warning", "shell.document-filling");
++      expect(show).toHaveBeenCalledExactlyOnceWith(documentFillingTextV1(80, fill, "de"), "warning", "shell.document-filling");
+     } finally {
+       vi.useRealTimers();
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
+@@ -5,7 +5,10 @@
+ import { type DocumentScope } from "@semio-tech/framework/document/scope";
+ import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type PersistenceBinding, documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
+-import { archiveExcessV1, DocumentFillWatchV1, documentTooLargeReasonV1, encodeSavableArchiveV1, shownSyncStatusV1, tellDocumentFillingV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { archiveExcessV1, DocumentFillWatchV1, documentTooLargeReasonV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, shownSyncStatusV1, tellDocumentFillingV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { naturalFileConvertsV1, naturalFileFormatV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { saveFailureTextV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+ import { readOwnedDocumentArchiveV1 } from "./🔏️archive-owner/🟦️.ts";
+ import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
+@@ -19,7 +22,7 @@
+ import { hubActorConnectingTextV1, hubActorOfInstanceV1, reopenUnderHubActorV1, type HubActorReopeningV1 } from "../../🪪️hub-actor/🟦️.ts";
+ 
+ /** 🔹 Builds openDocument of useShellUriAndDocuments. */
+-export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef, refreshUiRef, showTransientNoticeRef, uiLocaleRef }: Pick<ReturnType<typeof useScopeState>, "resolveSyncTargetSession" | "loadedPlugins" | "ensureBackboneWorker" | "identityRef" | "hubEnv" | "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "retireBrowserActorUi" | "shellActorIdRef" | "socketActorReadyRef" | "postBrowserActorViewState" | "retireDocumentAttachment" | "spaceDirectoryHistoriesRef" | "directoryScopedOwnersRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "documentAttachmentLane" | "bindDocumentBackbone" | "dispatch" | "backboneWorkerRef" | "closeDocumentRef" | "openDocumentRef" | "sessionRef" | "activeToolId" | "activeUtilityByWindowId" | "extraWindowInstances" | "session"> & Pick<ShellCoreAfterApplyHostEffects, "sealedInstancesRef" | "refreshUiRef" | "showTransientNoticeRef" | "uiLocaleRef">) {
++export function useOpenDocument({ historyStore, resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef, refreshUiRef, showTransientNoticeRef, uiLocaleRef }: Pick<ShellCoreAfterApplyHostEffects, "historyStore"> & Pick<ReturnType<typeof useScopeState>, "resolveSyncTargetSession" | "loadedPlugins" | "ensureBackboneWorker" | "identityRef" | "hubEnv" | "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "retireBrowserActorUi" | "shellActorIdRef" | "socketActorReadyRef" | "postBrowserActorViewState" | "retireDocumentAttachment" | "spaceDirectoryHistoriesRef" | "directoryScopedOwnersRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "documentAttachmentLane" | "bindDocumentBackbone" | "dispatch" | "backboneWorkerRef" | "closeDocumentRef" | "openDocumentRef" | "sessionRef" | "activeToolId" | "activeUtilityByWindowId" | "extraWindowInstances" | "session"> & Pick<ShellCoreAfterApplyHostEffects, "sealedInstancesRef" | "refreshUiRef" | "showTransientNoticeRef" | "uiLocaleRef">) {
+   /** 🧵️ Opens this exact document and optional shared space in its captured plugin session.
+    * Shared requests require a signed-in identity and carry only a requested surface; the worker
+    * verifies the Hub plan and catalog assets before acquiring socket authority. Explicit bindings
+@@ -71,8 +74,12 @@
+           if (tooLarge) showTransientNoticeRef.current(`${saveFailureTextV1({ code: "document-too-large" }, uiLocaleRef.current)} ${documentTooLargeReasonV1(archiveExcessV1(archive)!, uiLocaleRef.current)}`, "error", "shell.document-too-large");
+         }
+         if (archiveBytes === null) return;
+-        const percent = filling.due(archiveBytes.length);
+-        if (percent !== null) tellDocumentFillingV1(percent, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
++        const history = programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(entry.session), EMPTY_SHELL_HISTORY_PROJECTION_V1);
++        const format = naturalFileFormatV1(entry.session.app);
++        const reopens = format !== null && !naturalFileConvertsV1(entry.session.app, format);
++        const fill = { bytes: archiveBytes.length, maximumBytes: SAVED_DOCUMENT_MAXIMUM_BYTES_V1, changes: history.identityCount ?? 0, maximumChanges: history.identityMaximum ?? 0, reopens };
++        const percent = filling.due(fill.bytes, fill.maximumBytes, fill.changes, fill.maximumChanges);
++        if (percent !== null) tellDocumentFillingV1(percent, fill, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
+         if (!persistToFolder) return;
+         const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes } });
+         worker.postMessage({ wire }, [wire.buffer]);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts
+@@ -16,7 +16,7 @@
+  */
+ export function useShellUriAndDocuments(core: ShellCoreAfterApplyHostEffects) {
+   const { resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, cancelSpaceArtifactCreationsForRuntime, backgroundSpaceIndexSessionsRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, tutorialDrivenRef, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, scope, showTransientNoticeRef, syncBackboneUri, uiLocaleRef, hostApp, updateSpacePanel, updateSpacePanelFrom, loadedPluginsRef } = useScopeState({ core });
+-  const { openDocument } = useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef: core.sealedInstancesRef, refreshUiRef: core.refreshUiRef, showTransientNoticeRef, uiLocaleRef });
++  const { openDocument } = useOpenDocument({ historyStore: core.historyStore, resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef: core.sealedInstancesRef, refreshUiRef: core.refreshUiRef, showTransientNoticeRef, uiLocaleRef });
+   const { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath } = useCloseDocumentState({ shellStateRef: core.shellStateRef, openDocumentSessionsRef, cancelSpaceArtifactCreationsForRuntime, backboneWorkerRef, backgroundSpaceIndexSessionsRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, socketActorReadyRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, dispatch, retireDocumentAttachment, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, core, tutorialDrivenRef, retireBrowserActorUi, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, closeDocumentRef, scope, resolveSyncTargetSession, loadedPlugins, showTransientNoticeRef, openDocument, syncBackboneUri });
+   const { spawnProgram } = useSpawnProgram({ pluginOpInFlightRef: core.pluginOpInFlightRef, showTransientNoticeRef, uiLocaleRef, loadedPluginsRef, sessionRef, hostApp, updateSpacePanelFrom });
+   return {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/🧺️list-notices-and-document-load/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/🧺️list-notices-and-document-load/🟦️.tsx
+@@ -76,7 +76,7 @@
+       }
+     }
+     syncShellLabelLocale("en");
+-    expect(historyLaneNoticeV1({ code: "history.full" }, 12)?.text, "the count is the projection's, never digits read from a fault message").toBe("This document's history is full (12 edits).");
++    expect(historyLaneNoticeV1({ code: "history.full" }, 12)?.text, "the count is the projection's, never digits read from a fault message").toBe("This document's history is full (12 edits), so the change was not made. Where “Save Copy Without History” is listed, run it and open the copy with “Import Document…”. Where it is not listed, if this editor can save the content as a file and open it again, do that while this document is open. The new document starts without the history.");
+     expect(fixture.notices.find((row) => row.code === "document.loading")).toEqual({ code: "document.loading", en: "The document is still loading — wait for it or cancel it first.", de: "Das Dokument wird noch geladen — abwarten oder zuerst abbrechen." });
+     expect([historyFaultNoticeV1({ code: "module.vcs" }, 0), historyOutputNoticeV1({ rejected: "app.unknown" }, 0), historyLaneNoticeV1({ code: "timeTravel.frozen" }, 0), historyFaultNoticeV1({ code: "timeTravel.frozen", severity: "warning" }, 0)?.code]).toEqual([null, null, null, "timeTravel.frozen"]);
+   });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
+@@ -114,9 +114,9 @@
+ export class DocumentFillWatchV1 {
+   #told = FIRST_STEP_PERCENT - STEP_PERCENT;
+ 
+-  /** 📈️ The percent in use when a new step is reached, else `null`. */
+-  due(bytes: number, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): number | null {
+-    const percent = Math.floor((bytes * 100) / maximumBytes);
++  /** 📈️ The percent in use of the nearer limit, bytes or recorded changes, when a new step is reached, else `null`. */
++  due(bytes: number, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1, changes = 0, maximumChanges = 0): number | null {
++    const percent = Math.max(Math.floor((bytes * 100) / maximumBytes), maximumChanges > 0 ? Math.floor((changes * 100) / maximumChanges) : 0);
+     const step = percent - (percent % STEP_PERCENT);
+     if (step <= this.#told) return null;
+     this.#told = step;
+@@ -125,19 +125,46 @@
+ }
+ 
+ export const DOCUMENT_FILLING_LABEL_V1 = {
+-  en: "This document is {percent} % full. Its whole history counts, so deleting frees nothing. Before it is full, export the content and go on in a new document.",
+-  de: "Dieses Dokument ist zu {percent} % voll. Der ganze Verlauf zählt mit, daher schafft Löschen keinen Platz. Exportieren Sie den Inhalt, bevor es voll ist, und arbeiten Sie in einem neuen Dokument weiter.",
++  en: "This document is {percent} % full: {size} of {limit}, {room} left{changes}. Its whole history counts, so deleting frees nothing. {way}",
++  de: "Dieses Dokument ist zu {percent} % voll: {size} von {limit}, noch {room} frei{changes}. Der ganze Verlauf zählt mit, daher schafft Löschen keinen Platz. {way}",
+ } as const;
+ 
++/** 🚪️ What to do before the limit: `reopens` when the editor saves a file it opens again as the same kind of document. */
++export const DOCUMENT_FILLING_WAY_LABEL_V1 = {
++  reopens: {
++    en: "To go on past the limit, save the content as a file while this document is open, open that file as a new document and continue there; the history stays behind.",
++    de: "Um über die Grenze hinaus weiterzuarbeiten, speichern Sie den Inhalt als Datei, solange dieses Dokument geöffnet ist, öffnen diese Datei als neues Dokument und arbeiten dort weiter; der Verlauf bleibt zurück.",
++  },
++  other: {
++    en: "To go on past the limit, run “Save Copy Without History” and open the copy with “Import Document…”; the history stays behind.",
++    de: "Um über die Grenze hinaus weiterzuarbeiten, führen Sie „Kopie ohne Verlauf speichern“ aus und öffnen die Kopie mit „Dokument importieren…“; der Verlauf bleibt zurück.",
++  },
++} as const;
++
++export const DOCUMENT_FILLING_CHANGES_LABEL_V1 = {
++  en: "; {count} of {countLimit} recorded changes, {countRoom} left",
++  de: "; {count} von {countLimit} verzeichneten Änderungen, noch {countRoom} frei",
++} as const;
++
++/** 🧮️ What a document takes of its two limits: the bytes of its archive and the recorded changes of its history; `maximumChanges` 0 while unknown. */
++export type DocumentFillV1 = Readonly<{ bytes: number; maximumBytes: number; changes: number; maximumChanges: number; reopens: boolean }>;
++
+ /** 🗣️ The warning of {@link DocumentFillWatchV1}; an unknown locale renders every language. */
+-export function documentFillingTextV1(percent: number, locale: string): string {
+-  return localizedLabelTextV1(DOCUMENT_FILLING_LABEL_V1, locale).replaceAll("{percent}", String(percent));
++export function documentFillingTextV1(percent: number, fill: DocumentFillV1, locale: string): string {
++  const changes = fill.maximumChanges > 0 ? localizedLabelTextV1(DOCUMENT_FILLING_CHANGES_LABEL_V1, locale).replaceAll("{count}", String(fill.changes)).replaceAll("{countLimit}", String(fill.maximumChanges)).replaceAll("{countRoom}", String(Math.max(0, fill.maximumChanges - fill.changes))) : "";
++  return localizedLabelTextV1(DOCUMENT_FILLING_LABEL_V1, locale)
++    .replaceAll("{percent}", String(percent))
++    .replaceAll("{size}", sizeTextV1(fill.bytes, locale, Math.ceil))
++    .replaceAll("{limit}", sizeTextV1(fill.maximumBytes, locale, Math.floor))
++    .replaceAll("{room}", sizeTextV1(Math.max(0, fill.maximumBytes - fill.bytes), locale, Math.floor))
++    .replaceAll("{changes}", changes)
++    .replaceAll("{way}", localizedLabelTextV1(DOCUMENT_FILLING_WAY_LABEL_V1[fill.reopens ? "reopens" : "other"], locale));
+ }
+ 
+ /** 📣️ Shows the warning once the notice of the edit that filled the document has been read: only one notice shows at a time, and an import tells there what it left out. */
+-export function tellDocumentFillingV1(percent: number, current: () => boolean, locale: Readonly<{ current: string }>, show: Readonly<{ current: (message: string, kind: "warning", code: string) => void }>): void {
++export function tellDocumentFillingV1(percent: number, fill: DocumentFillV1, current: () => boolean, locale: Readonly<{ current: string }>, show: Readonly<{ current: (message: string, kind: "warning", code: string) => void }>): void {
+   setTimeout(() => {
+-    if (current()) show.current(documentFillingTextV1(percent, locale.current), "warning", "shell.document-filling");
++    if (current()) show.current(documentFillingTextV1(percent, fill, locale.current), "warning", "shell.document-filling");
+   }, SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS);
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts
+@@ -58,6 +58,8 @@
+   readonly timeTravel: HistoryTimeTravel | null;
+   readonly reprojection: HistoryReprojection | null;
+   readonly editCount: number;
++  readonly identityCount?: number;
++  readonly identityMaximum?: number;
+ };
+ 
+ /** 🧾️ What a program whose history has not been read yet projects: no rows, no session. */
+@@ -68,7 +70,7 @@
+ export function shellHistoryProjectionAfterPatchV1(current: ShellHistoryProjectionV1, patch: HistoryPatch, replace: boolean): ShellHistoryProjectionV1 {
+   const entries: Record<string, HistoryEntry> = replace ? {} : { ...current.entries };
+   for (const entry of patch.upserts ?? []) entries[historyEntryKey(entry)] = entry;
+-  return { cursor: patch.cursor, entries, canUndo: patch.canUndo ?? false, canRedo: patch.canRedo ?? false, currentCheckpointId: replace ? patch.currentCheckpointId : (patch.currentCheckpointId ?? current.currentCheckpointId), activeAlternativeId: replace ? patch.activeAlternativeId : (patch.activeAlternativeId ?? current.activeAlternativeId), timeTravel: patch.timeTravel ?? null, reprojection: patch.reprojection ?? null, editCount: patch.editCount ?? 0 };
++  return { cursor: patch.cursor, entries, canUndo: patch.canUndo ?? false, canRedo: patch.canRedo ?? false, currentCheckpointId: replace ? patch.currentCheckpointId : (patch.currentCheckpointId ?? current.currentCheckpointId), activeAlternativeId: replace ? patch.activeAlternativeId : (patch.activeAlternativeId ?? current.activeAlternativeId), timeTravel: patch.timeTravel ?? null, reprojection: patch.reprojection ?? null, editCount: patch.editCount ?? 0, identityCount: patch.identityCount, identityMaximum: patch.identityMaximum };
+ }
+ 
+ /** 🚛️ One program's projection while its document loads in steps: the host's own polled progress as the `load`
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/⚠️configuration/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/⚠️configuration/🦀️.rs
+@@ -18,7 +18,7 @@
+ #[doc(hidden)]
+ pub fn number(value:usize)->V<'static>{V::IntrinsicNumber(Number::UInt(value as u64))}
+ fn store_kind(source:&VcsError)->&'static str{match source{
+- VcsError::UnknownEdit(_)=>"unknownEdit",VcsError::UnknownChange(_)=>"unknownChange",VcsError::UnknownAlternative(_)=>"unknownAlternative",VcsError::NoCheckpoint=>"noCheckpoint",VcsError::EmptyApply=>"emptyApply",VcsError::MutationApply(_)=>"mutationApply",VcsError::InverseRefused(_)=>"inverseRefused",VcsError::NativeEncoding(_)=>"nativeEncoding",VcsError::OriginalRetirement(_)=>"originalRetirement",VcsError::NothingToUndo=>"nothingToUndo",VcsError::ForeignEdit(_)=>"foreignEdit",VcsError::NothingToRedo=>"nothingToRedo",VcsError::Serialize(_)=>"serialize",VcsError::Deserialize(_)=>"deserialize",VcsError::Backbone(_)=>"backbone",VcsError::DialectMismatch(_)=>"dialectMismatch",VcsError::MigrationRequired(_)=>"migrationRequired",VcsError::MigrationFailed(_)=>"migrationFailed",VcsError::CompositionCycle(_)=>"compositionCycle",VcsError::OwnershipViolation(_)=>"ownershipViolation",VcsError::ValidationFailed(_)=>"validationFailed",VcsError::CompensationFailed(_)=>"compensationFailed",VcsError::Rejected{..}=>"rejected",VcsError::UnknownConflict(_)=>"unknownConflict",VcsError::Stale{..}=>"stale",VcsError::HistoryShape{..}=>"historyShape",VcsError::TransactionOpen{..}=>"transactionOpen",VcsError::UnknownTransaction(_)=>"unknownTransaction",VcsError::HistoryFull{..}=>"historyFull",VcsError::HistoryReplaying=>"historyReplaying",VcsError::TooLarge{..}=>"tooLarge",VcsError::EditTooLarge{..}=>"editTooLarge",VcsError::UnitSpansDocuments{..}=>"unitSpansDocuments"}}
++ VcsError::UnknownEdit(_)=>"unknownEdit",VcsError::UnknownChange(_)=>"unknownChange",VcsError::UnknownAlternative(_)=>"unknownAlternative",VcsError::NoCheckpoint=>"noCheckpoint",VcsError::EmptyApply=>"emptyApply",VcsError::MutationApply(_)=>"mutationApply",VcsError::InverseRefused(_)=>"inverseRefused",VcsError::NativeEncoding(_)=>"nativeEncoding",VcsError::OriginalRetirement(_)=>"originalRetirement",VcsError::NothingToUndo=>"nothingToUndo",VcsError::ForeignEdit(_)=>"foreignEdit",VcsError::NothingToRedo=>"nothingToRedo",VcsError::Serialize(_)=>"serialize",VcsError::Deserialize(_)=>"deserialize",VcsError::Backbone(_)=>"backbone",VcsError::DialectMismatch(_)=>"dialectMismatch",VcsError::MigrationRequired(_)=>"migrationRequired",VcsError::MigrationFailed(_)=>"migrationFailed",VcsError::CompositionCycle(_)=>"compositionCycle",VcsError::OwnershipViolation(_)=>"ownershipViolation",VcsError::ValidationFailed(_)=>"validationFailed",VcsError::CompensationFailed(_)=>"compensationFailed",VcsError::Rejected{..}=>"rejected",VcsError::UnknownConflict(_)=>"unknownConflict",VcsError::Stale{..}=>"stale",VcsError::HistoryShape{..}=>"historyShape",VcsError::TransactionOpen{..}=>"transactionOpen",VcsError::UnknownTransaction(_)=>"unknownTransaction",VcsError::HistoryFull{..}=>"historyFull",VcsError::GestureStopped{..}=>"gestureStopped",VcsError::HistoryReplaying=>"historyReplaying",VcsError::TooLarge{..}=>"tooLarge",VcsError::EditTooLarge{..}=>"editTooLarge",VcsError::UnitSpansDocuments{..}=>"unitSpansDocuments"}}
+ fn retirement_message(mut failure:&semio_framework_value::OriginalRetirementFailure)->Option<&str>{loop{if let Some(error)=failure.primary().or(failure.work_refusal()).or(failure.receipt_refusal()){return Some(error.message.as_ref())}failure=failure.child()?}}
+ fn store_message(source:&VcsError)->&str{match source{
+  VcsError::UnknownEdit(text)|VcsError::UnknownChange(text)|VcsError::UnknownAlternative(text)|VcsError::ForeignEdit(text)|VcsError::Serialize(text)|VcsError::Deserialize(text)|VcsError::Backbone(text)|VcsError::DialectMismatch(text)|VcsError::MigrationRequired(text)|VcsError::MigrationFailed(text)|VcsError::CompositionCycle(text)|VcsError::OwnershipViolation(text)|VcsError::ValidationFailed(text)|VcsError::CompensationFailed(text)|VcsError::UnknownConflict(text)|VcsError::UnknownTransaction(text)=>text,
+@@ -35,7 +35,7 @@
+  VcsError::Stale{expected_generation,generation}=>match path{[]=>V::IntrinsicObject(2),[0]=>V::IntrinsicNumber(Number::UInt(*expected_generation)),[1]=>V::IntrinsicNumber(Number::UInt(*generation)),_=>return Err(invalid())},
+  VcsError::HistoryShape{shape,kind}=>match path{[]=>V::IntrinsicObject(2),[0]=>V::IntrinsicText(shape.name()),[1]=>V::IntrinsicText(kind.name()),_=>return Err(invalid())},
+  VcsError::TransactionOpen{transaction_id}=>match path{[]=>V::IntrinsicText(transaction_id),_=>return Err(invalid())},
+- VcsError::HistoryFull{capacity}=>match path{[]=>number(*capacity),_=>return Err(invalid())},
++ VcsError::HistoryFull{capacity}|VcsError::GestureStopped{capacity}=>match path{[]=>number(*capacity),_=>return Err(invalid())},
+  VcsError::TooLarge{rows,capacity}=>match path{[]=>V::IntrinsicObject(2),[0]=>number(*rows),[1]=>number(*capacity),_=>return Err(invalid())},
+   VcsError::EditTooLarge{bytes,capacity}=>match path{[]=>V::IntrinsicObject(2),[0]=>number(*bytes),[1]=>number(*capacity),_=>return Err(invalid())},
+  VcsError::UnitSpansDocuments{mutation_id,unit}=>match path{[]=>V::IntrinsicObject(2),[0]=>V::IntrinsicText(mutation_id),[1]=>V::IntrinsicText(unit),_=>return Err(invalid())},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+@@ -321,13 +321,15 @@
+     }
+ }
+ 
+-/// 📐️ What the document archive takes, in bytes: the model the document began with, its history and the owned members with the framing; `maximum` is the largest archive that can be saved and opened again.
++/// 📐️ What the document archive takes, in bytes: the model the document began with, its history and the owned members with the framing; `maximum` is the largest archive that can be saved and opened again. `identities` are those opening the history seeds, of at most `identity_maximum` after an edit.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct DocumentExtent {
+     pub model: usize,
+     pub history: usize,
+     pub members: usize,
+     pub maximum: usize,
++    pub identities: usize,
++    pub identity_maximum: usize,
+ }
+ 
+ impl DocumentExtent {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/⚠️failure/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/⚠️failure/🦀️.rs
+@@ -7,7 +7,7 @@
+ pub struct OriginalMemberPublicationFailure{pub source:E,pub effects:RetainedCloneProgress,pub receipt_refusal:Option<ValueError>}
+ fn retirement_message(mut failure:&OriginalRetirementFailure)->&str{loop{if let Some(error)=failure.primary().or(failure.work_refusal()).or(failure.receipt_refusal()){return &error.message}match failure.child(){Some(child)=>failure=child,None=>return "Original member publication retirement refused"}}}
+ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"original member failure projection path changed")}
+-fn kind(e:&E)->&'static str{match e{E::UnknownEdit(_)=>"unknownEdit",E::UnknownChange(_)=>"unknownChange",E::UnknownAlternative(_)=>"unknownAlternative",E::NoCheckpoint=>"noCheckpoint",E::EmptyApply=>"emptyApply",E::MutationApply(_)=>"mutationApply",E::InverseRefused(_)=>"inverseRefused",E::NativeEncoding(_)=>"nativeEncoding",E::OriginalRetirement(_)=>"originalRetirement",E::NothingToUndo=>"nothingToUndo",E::ForeignEdit(_)=>"foreignEdit",E::NothingToRedo=>"nothingToRedo",E::Serialize(_)=>"serialize",E::Deserialize(_)=>"deserialize",E::Backbone(_)=>"backbone",E::DialectMismatch(_)=>"dialectMismatch",E::MigrationRequired(_)=>"migrationRequired",E::MigrationFailed(_)=>"migrationFailed",E::CompositionCycle(_)=>"compositionCycle",E::OwnershipViolation(_)=>"ownershipViolation",E::ValidationFailed(_)=>"validationFailed",E::CompensationFailed(_)=>"compensationFailed",E::Rejected{..}=>"rejected",E::UnknownConflict(_)=>"unknownConflict",E::Stale{..}=>"stale",E::HistoryShape{..}=>"historyShape",E::TransactionOpen{..}=>"transactionOpen",E::UnknownTransaction(_)=>"unknownTransaction",E::HistoryFull{..}=>"historyFull",E::HistoryReplaying=>"historyReplaying",E::TooLarge{..}=>"tooLarge",E::EditTooLarge{..}=>"editTooLarge",E::UnitSpansDocuments{..}=>"unitSpansDocuments"}}
++fn kind(e:&E)->&'static str{match e{E::UnknownEdit(_)=>"unknownEdit",E::UnknownChange(_)=>"unknownChange",E::UnknownAlternative(_)=>"unknownAlternative",E::NoCheckpoint=>"noCheckpoint",E::EmptyApply=>"emptyApply",E::MutationApply(_)=>"mutationApply",E::InverseRefused(_)=>"inverseRefused",E::NativeEncoding(_)=>"nativeEncoding",E::OriginalRetirement(_)=>"originalRetirement",E::NothingToUndo=>"nothingToUndo",E::ForeignEdit(_)=>"foreignEdit",E::NothingToRedo=>"nothingToRedo",E::Serialize(_)=>"serialize",E::Deserialize(_)=>"deserialize",E::Backbone(_)=>"backbone",E::DialectMismatch(_)=>"dialectMismatch",E::MigrationRequired(_)=>"migrationRequired",E::MigrationFailed(_)=>"migrationFailed",E::CompositionCycle(_)=>"compositionCycle",E::OwnershipViolation(_)=>"ownershipViolation",E::ValidationFailed(_)=>"validationFailed",E::CompensationFailed(_)=>"compensationFailed",E::Rejected{..}=>"rejected",E::UnknownConflict(_)=>"unknownConflict",E::Stale{..}=>"stale",E::HistoryShape{..}=>"historyShape",E::TransactionOpen{..}=>"transactionOpen",E::UnknownTransaction(_)=>"unknownTransaction",E::HistoryFull{..}=>"historyFull",E::GestureStopped{..}=>"gestureStopped",E::HistoryReplaying=>"historyReplaying",E::TooLarge{..}=>"tooLarge",E::EditTooLarge{..}=>"editTooLarge",E::UnitSpansDocuments{..}=>"unitSpansDocuments"}}
+ impl OriginalDomainFailure for OriginalMemberPublicationFailure{
+  fn domain_code(&self)->&str{"member.publication"}
+  fn domain_message(&self)->&str{if let E::Rejected{messages,..}=&self.source{if let Some(message)=messages.iter().max_by_key(|message|message.level){return &message.message}}match payload(&self.source){Node::Text(s)=>s,Node::Value(e)=>&e.message,Node::Apply(e)=>&e.message,Node::Retirement(e)=>retirement_message(e),_=>"Original member publication refused"}}
+@@ -16,7 +16,7 @@
+ #[derive(Clone,Copy)]enum Node<'a>{Error(&'a E),Text(&'a str),Value(&'a ValueError),Retirement(&'a OriginalRetirementFailure),Apply(&'a MutationApplyError),Targets(&'a[String]),Rejected(&'a MergePolicy,&'a[MutationMessage]),Messages(&'a[MutationMessage]),Message(&'a MutationMessage),Number(u64),TextPair(&'static[&'static str;2],&'a str,&'a str),Numbers(&'static[&'static str;2],u64,u64),Null}
+ fn payload(e:&E)->Node<'_>{match e{
+  E::UnknownEdit(s)|E::UnknownChange(s)|E::UnknownAlternative(s)|E::ForeignEdit(s)|E::Serialize(s)|E::Deserialize(s)|E::Backbone(s)|E::DialectMismatch(s)|E::MigrationRequired(s)|E::MigrationFailed(s)|E::CompositionCycle(s)|E::OwnershipViolation(s)|E::ValidationFailed(s)|E::CompensationFailed(s)|E::UnknownConflict(s)|E::UnknownTransaction(s)=>Node::Text(s),
+- E::TransactionOpen{transaction_id}=>Node::Text(transaction_id),E::InverseRefused(e)|E::NativeEncoding(e)=>Node::Value(e),E::OriginalRetirement(e)=>Node::Retirement(e),E::MutationApply(e)=>Node::Apply(e),E::Rejected{policy,messages}=>Node::Rejected(policy,messages),E::Stale{expected_generation,generation}=>Node::Numbers(&["expectedGeneration","generation"],*expected_generation,*generation),E::HistoryShape{shape,kind}=>Node::TextPair(&["shape","kind"],shape.name(),kind.name()),E::HistoryFull{capacity}=>Node::Number(*capacity as u64),E::TooLarge{rows,capacity}=>Node::Numbers(&["rows","capacity"],*rows as u64,*capacity as u64),E::EditTooLarge{bytes,capacity}=>Node::Numbers(&["bytes","capacity"],*bytes as u64,*capacity as u64),E::UnitSpansDocuments{mutation_id,unit}=>Node::TextPair(&["mutationId","unit"],mutation_id,unit),E::NoCheckpoint|E::EmptyApply|E::NothingToUndo|E::NothingToRedo|E::HistoryReplaying=>Node::Null}}
++ E::TransactionOpen{transaction_id}=>Node::Text(transaction_id),E::InverseRefused(e)|E::NativeEncoding(e)=>Node::Value(e),E::OriginalRetirement(e)=>Node::Retirement(e),E::MutationApply(e)=>Node::Apply(e),E::Rejected{policy,messages}=>Node::Rejected(policy,messages),E::Stale{expected_generation,generation}=>Node::Numbers(&["expectedGeneration","generation"],*expected_generation,*generation),E::HistoryShape{shape,kind}=>Node::TextPair(&["shape","kind"],shape.name(),kind.name()),E::HistoryFull{capacity}|E::GestureStopped{capacity}=>Node::Number(*capacity as u64),E::TooLarge{rows,capacity}=>Node::Numbers(&["rows","capacity"],*rows as u64,*capacity as u64),E::EditTooLarge{bytes,capacity}=>Node::Numbers(&["bytes","capacity"],*bytes as u64,*capacity as u64),E::UnitSpansDocuments{mutation_id,unit}=>Node::TextPair(&["mutationId","unit"],mutation_id,unit),E::NoCheckpoint|E::EmptyApply|E::NothingToUndo|E::NothingToRedo|E::HistoryReplaying=>Node::Null}}
+ fn child(n:Node<'_>,i:usize)->Result<Node<'_>,ValueError>{Ok(match n{
+  Node::Error(e)=>match i{0=>Node::Text(kind(e)),1=>payload(e),_=>return Err(invalid())},Node::Apply(e)=>match i{0=>Node::Text(&e.code),1=>Node::Text(&e.message),2=>Node::Targets(&e.target),_=>return Err(invalid())},Node::Targets(v)=>Node::Text(v.get(i).ok_or_else(invalid)?),Node::Messages(v)=>Node::Message(v.get(i).ok_or_else(invalid)?),Node::Rejected(p,m)=>match i{0=>Node::Text(match p{MergePolicy::LaissezFaire=>"LaissezFaire",MergePolicy::Normal=>"Normal",MergePolicy::Vigilant=>"Vigilant"}),1=>Node::Messages(m),_=>return Err(invalid())},Node::Message(m)=>match i{0=>Node::Text(match m.level{semio_framework_diagnostic::Severity::Info=>"info",semio_framework_diagnostic::Severity::Warning=>"warning",semio_framework_diagnostic::Severity::Error=>"error",semio_framework_diagnostic::Severity::Fatal=>"fatal"}),1=>Node::Text(&m.code.0),2=>Node::Text(&m.message),3=>Node::Targets(&m.target),4=>m.op_index.map_or(Node::Null,|n|Node::Number(n as u64)),_=>return Err(invalid())},Node::TextPair(_,a,b)=>match i{0=>Node::Text(a),1=>Node::Text(b),_=>return Err(invalid())},Node::Numbers(_,a,b)=>match i{0=>Node::Number(a),1=>Node::Number(b),_=>return Err(invalid())},_=>return Err(invalid())})}
+ fn view<'a>(mut n:Node<'a>,path:&[usize])->Result<V<'a>,ValueError>{for(i,p)in path.iter().enumerate(){if let Node::Value(e)=n{return semio_framework_job::project_original_value_error(e,&path[i..])}if let Node::Retirement(e)=n{return semio_framework_job::project_original_retirement_failure(e,&path[i..])}n=child(n,*p)?}Ok(match n{Node::Value(e)=>return semio_framework_job::project_original_value_error(e,&[]),Node::Retirement(e)=>return semio_framework_job::project_original_retirement_failure(e,&[]),Node::Error(_)|Node::Rejected(..)|Node::TextPair(..)|Node::Numbers(..)=>V::IntrinsicObject(2),Node::Apply(_)=>V::IntrinsicObject(3),Node::Message(_)=>V::IntrinsicObject(5),Node::Targets(v)=>V::IntrinsicArray(v.len()),Node::Messages(v)=>V::IntrinsicArray(v.len()),Node::Text(s)=>V::IntrinsicText(s),Node::Number(n)=>V::IntrinsicNumber(Number::UInt(n)),Node::Null=>V::IntrinsicNull})}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
+@@ -138,7 +138,7 @@
+         let members = protocol::DocumentArchivePack { members: self.child_composition.archive_member_entries().await?, ..Default::default() };
+         let members = protocol::encode_document_archive_bytes(&members).map_err(|error| plugin_sdk_fault(error.to_string()))?.len();
+         let maximum = protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.min(semio_framework::kernel::COMMAND_MAXIMUM_BYTES - COMMAND_HEADER_BYTES);
+-        Ok(semio_plugin_decl_app::DocumentExtent { model: semio_framework_value::ByteReadSource::byte_len(envelope.vcs.genesis.pack()), history, members, maximum })
++        Ok(semio_plugin_decl_app::DocumentExtent { model: semio_framework_value::ByteReadSource::byte_len(envelope.vcs.genesis.pack()), history, members, maximum, identities: self.stores.store.known_identities(), identity_maximum: protocol::causal::MUTATION_DAG_EDIT_CAPACITY })
+     }
+     /// 🧾️ Prepares the original clipboard action request, then mounts its producer through the stepped reserved mount until the receipt settles.
+     pub async fn advance_original_reserved_action(&mut self,action:&str,args:&mut Option<DslValue>,meta:&ActionMeta,contract:semio_framework::ToolExecutionContract,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/📜️history-view/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/📜️history-view/🦀️.rs
+@@ -286,6 +286,8 @@
+             time_travel: time_travel.map(|panel| panel.status),
+             reprojection: self.shared().reprojection_status(),
+             edit_count: u32::try_from(self.stores.store.envelope().vcs.edits.len()).unwrap_or(u32::MAX),
++            identity_count: u32::try_from(self.stores.store.known_identities()).unwrap_or(u32::MAX),
++            identity_maximum: u32::try_from(protocol::causal::MUTATION_DAG_EDIT_CAPACITY).unwrap_or(u32::MAX),
+         })
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🧵️instance-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🧵️instance-root/🦀️.rs
+@@ -19,7 +19,7 @@
+ /// every other one is the SDK's publication fault.
+ pub(crate) fn store_publication_fault(error: vcs::VcsError) -> Fault {
+     match error {
+-        vcs::VcsError::TransactionOpen { .. } | vcs::VcsError::UnknownTransaction(_) | vcs::VcsError::HistoryFull { .. } | vcs::VcsError::TooLarge { .. } => error.into_fault(),
++        vcs::VcsError::TransactionOpen { .. } | vcs::VcsError::UnknownTransaction(_) | vcs::VcsError::HistoryFull { .. } | vcs::VcsError::GestureStopped { .. } | vcs::VcsError::TooLarge { .. } => error.into_fault(),
+         error => plugin_sdk_fault(error.to_string()),
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
+@@ -163,7 +163,7 @@
+ pub struct OriginalPublicationFailure{pub inner:semio_plugin_composition_publication::group::member_publication_failure::OriginalMemberPublicationFailure}
+ impl OriginalPublicationFailure{pub fn new(source:store::VcsError,effects:RetainedCloneProgress,receipt_refusal:Option<ValueError>)->Self{Self{inner:semio_plugin_composition_publication::group::member_publication_failure::OriginalMemberPublicationFailure{source,effects,receipt_refusal}}}}
+ impl semio_framework_job::OriginalDomainFailure for OriginalPublicationFailure{
+-    fn domain_code(&self)->&str{match &self.inner.source{store::VcsError::Rejected{messages,..} if !messages.is_empty()=>&*messages.iter().max_by_key(|message|message.level).expect("a rejection carries a message").code.0,store::VcsError::TransactionOpen{..}=>"toolTransaction.open",store::VcsError::UnknownTransaction(_)=>"toolTransaction.unknown",store::VcsError::HistoryFull{..}=>"history.full",store::VcsError::TooLarge{..}=>"mutation.too-large",_=>"member.publication"}}
++    fn domain_code(&self)->&str{match &self.inner.source{store::VcsError::Rejected{messages,..} if !messages.is_empty()=>&*messages.iter().max_by_key(|message|message.level).expect("a rejection carries a message").code.0,store::VcsError::TransactionOpen{..}=>"toolTransaction.open",store::VcsError::UnknownTransaction(_)=>"toolTransaction.unknown",store::VcsError::HistoryFull{..}=>"history.full",store::VcsError::GestureStopped{..}=>"history.gesture-stopped",store::VcsError::TooLarge{..}=>"mutation.too-large",_=>"member.publication"}}
+     fn domain_message(&self)->&str{semio_framework_job::OriginalDomainFailure::domain_message(&self.inner)}
+     fn domain_retained_progress(&self)->RetainedCloneProgress{self.inner.effects}
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/⚠️failure/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/⚠️failure/🦀️.rs
+@@ -9,7 +9,7 @@
+ impl ArtifactOriginalVcsFailure{
+  /// 👁️ Borrows the complete original domain cause before its paid retirement.
+  pub fn source(&self)->&VcsError{&self.source}
+- fn kind(&self)->&'static str{match &self.source{VcsError::UnknownEdit(_)=>"unknownEdit",VcsError::UnknownChange(_)=>"unknownChange",VcsError::UnknownAlternative(_)=>"unknownAlternative",VcsError::ForeignEdit(_)=>"foreignEdit",VcsError::Serialize(_)=>"serialize",VcsError::Deserialize(_)=>"deserialize",VcsError::Backbone(_)=>"backbone",VcsError::DialectMismatch(_)=>"dialectMismatch",VcsError::MigrationRequired(_)=>"migrationRequired",VcsError::MigrationFailed(_)=>"migrationFailed",VcsError::CompositionCycle(_)=>"compositionCycle",VcsError::OwnershipViolation(_)=>"ownershipViolation",VcsError::ValidationFailed(_)=>"validationFailed",VcsError::CompensationFailed(_)=>"compensationFailed",VcsError::UnknownConflict(_)=>"unknownConflict",VcsError::UnknownTransaction(_)=>"unknownTransaction",VcsError::NoCheckpoint=>"noCheckpoint",VcsError::EmptyApply=>"emptyApply",VcsError::NothingToUndo=>"nothingToUndo",VcsError::NothingToRedo=>"nothingToRedo",VcsError::HistoryReplaying=>"historyReplaying",VcsError::MutationApply(_)=>"mutationApply",VcsError::InverseRefused(_)=>"inverseRefused",VcsError::NativeEncoding(_)=>"nativeEncoding",VcsError::OriginalRetirement(_)=>"originalRetirement",VcsError::Rejected{..}=>"rejected",VcsError::Stale{..}=>"stale",VcsError::HistoryShape{..}=>"historyShape",VcsError::TransactionOpen{..}=>"transactionOpen",VcsError::HistoryFull{..}=>"historyFull",VcsError::TooLarge{..}=>"tooLarge",VcsError::EditTooLarge{..}=>"editTooLarge",VcsError::UnitSpansDocuments{..}=>"unitSpansDocuments"}}
++ fn kind(&self)->&'static str{match &self.source{VcsError::UnknownEdit(_)=>"unknownEdit",VcsError::UnknownChange(_)=>"unknownChange",VcsError::UnknownAlternative(_)=>"unknownAlternative",VcsError::ForeignEdit(_)=>"foreignEdit",VcsError::Serialize(_)=>"serialize",VcsError::Deserialize(_)=>"deserialize",VcsError::Backbone(_)=>"backbone",VcsError::DialectMismatch(_)=>"dialectMismatch",VcsError::MigrationRequired(_)=>"migrationRequired",VcsError::MigrationFailed(_)=>"migrationFailed",VcsError::CompositionCycle(_)=>"compositionCycle",VcsError::OwnershipViolation(_)=>"ownershipViolation",VcsError::ValidationFailed(_)=>"validationFailed",VcsError::CompensationFailed(_)=>"compensationFailed",VcsError::UnknownConflict(_)=>"unknownConflict",VcsError::UnknownTransaction(_)=>"unknownTransaction",VcsError::NoCheckpoint=>"noCheckpoint",VcsError::EmptyApply=>"emptyApply",VcsError::NothingToUndo=>"nothingToUndo",VcsError::NothingToRedo=>"nothingToRedo",VcsError::HistoryReplaying=>"historyReplaying",VcsError::MutationApply(_)=>"mutationApply",VcsError::InverseRefused(_)=>"inverseRefused",VcsError::NativeEncoding(_)=>"nativeEncoding",VcsError::OriginalRetirement(_)=>"originalRetirement",VcsError::Rejected{..}=>"rejected",VcsError::Stale{..}=>"stale",VcsError::HistoryShape{..}=>"historyShape",VcsError::TransactionOpen{..}=>"transactionOpen",VcsError::HistoryFull{..}=>"historyFull",VcsError::GestureStopped{..}=>"gestureStopped",VcsError::TooLarge{..}=>"tooLarge",VcsError::EditTooLarge{..}=>"editTooLarge",VcsError::UnitSpansDocuments{..}=>"unitSpansDocuments"}}
+  fn text(&self)->Option<&str>{match &self.source{VcsError::UnknownEdit(text)|VcsError::UnknownChange(text)|VcsError::UnknownAlternative(text)|VcsError::ForeignEdit(text)|VcsError::Serialize(text)|VcsError::Deserialize(text)|VcsError::Backbone(text)|VcsError::DialectMismatch(text)|VcsError::MigrationRequired(text)|VcsError::MigrationFailed(text)|VcsError::CompositionCycle(text)|VcsError::OwnershipViolation(text)|VcsError::ValidationFailed(text)|VcsError::CompensationFailed(text)|VcsError::UnknownConflict(text)|VcsError::UnknownTransaction(text)=>Some(text),VcsError::MutationApply(source)=>Some(&source.message),VcsError::InverseRefused(source)|VcsError::NativeEncoding(source)=>Some(&source.message),VcsError::OriginalRetirement(source)=>retirement_message(source),VcsError::TransactionOpen{transaction_id}=>Some(transaction_id),_=>None}}
+ }
+ fn retirement_message(mut failure:&semio_framework_value::OriginalRetirementFailure)->Option<&str>{loop{if let Some(error)=failure.primary().or(failure.work_refusal()).or(failure.receipt_refusal()){return Some(error.message.as_ref())}failure=failure.child()?}}
+@@ -26,10 +26,10 @@
+ enum Node<'a>{Root(&'a ArtifactOriginalVcsFailure),Record(&'a VcsError),Apply(&'a protocol::MutationApplyError),Value(&'a ValueError),Retirement(&'a semio_framework_value::OriginalRetirementFailure),Messages(&'a[protocol::MutationMessage]),Message(&'a protocol::MutationMessage),Strings(&'a[String]),Text(&'a str),UInt(u64),Null}
+ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"original VCS failure projection changed its field")}
+ impl<'a> Node<'a>{
+- fn keys(self)->&'static[&'static str]{match self{Self::Root(_)=>&["kind","original"],Self::Record(source)=>match source{VcsError::Rejected{..}=>&["policy","messages"],VcsError::Stale{..}=>&["expectedGeneration","generation"],VcsError::HistoryShape{..}=>&["shape","kind"],VcsError::TransactionOpen{..}=>&["transactionId"],VcsError::HistoryFull{..}=>&["capacity"],VcsError::TooLarge{..}=>&["rows","capacity"],VcsError::EditTooLarge{..}=>&["bytes","capacity"],VcsError::UnitSpansDocuments{..}=>&["mutationId","unit"],_=>&[]},Self::Apply(_)=>&["code","message","target"],Self::Message(_)=>&["level","code","message","target","opIndex"],_=>&[]}}
++ fn keys(self)->&'static[&'static str]{match self{Self::Root(_)=>&["kind","original"],Self::Record(source)=>match source{VcsError::Rejected{..}=>&["policy","messages"],VcsError::Stale{..}=>&["expectedGeneration","generation"],VcsError::HistoryShape{..}=>&["shape","kind"],VcsError::TransactionOpen{..}=>&["transactionId"],VcsError::HistoryFull{..}|VcsError::GestureStopped{..}=>&["capacity"],VcsError::TooLarge{..}=>&["rows","capacity"],VcsError::EditTooLarge{..}=>&["bytes","capacity"],VcsError::UnitSpansDocuments{..}=>&["mutationId","unit"],_=>&[]},Self::Apply(_)=>&["code","message","target"],Self::Message(_)=>&["level","code","message","target","opIndex"],_=>&[]}}
+  fn child(self,index:usize)->Result<Self,ValueError>{Ok(match self{
+   Self::Root(owner)=>match index{0=>Self::Text(owner.kind()),1=>match &owner.source{VcsError::UnknownEdit(text)|VcsError::UnknownChange(text)|VcsError::UnknownAlternative(text)|VcsError::ForeignEdit(text)|VcsError::Serialize(text)|VcsError::Deserialize(text)|VcsError::Backbone(text)|VcsError::DialectMismatch(text)|VcsError::MigrationRequired(text)|VcsError::MigrationFailed(text)|VcsError::CompositionCycle(text)|VcsError::OwnershipViolation(text)|VcsError::ValidationFailed(text)|VcsError::CompensationFailed(text)|VcsError::UnknownConflict(text)|VcsError::UnknownTransaction(text)=>Self::Text(text),VcsError::MutationApply(source)=>Self::Apply(source),VcsError::InverseRefused(source)|VcsError::NativeEncoding(source)=>Self::Value(source),VcsError::OriginalRetirement(source)=>Self::Retirement(source),VcsError::NoCheckpoint|VcsError::EmptyApply|VcsError::NothingToUndo|VcsError::NothingToRedo|VcsError::HistoryReplaying=>Self::Null,source=>Self::Record(source)},_=>return Err(invalid())},
+-  Self::Record(source)=>match(source,index){(VcsError::Rejected{policy,..},0)=>Self::Text(match policy{protocol::MergePolicy::LaissezFaire=>"LaissezFaire",protocol::MergePolicy::Normal=>"Normal",protocol::MergePolicy::Vigilant=>"Vigilant"}),(VcsError::Rejected{messages,..},1)=>Self::Messages(messages),(VcsError::Stale{expected_generation,..},0)=>Self::UInt(*expected_generation),(VcsError::Stale{generation,..},1)=>Self::UInt(*generation),(VcsError::HistoryShape{shape,..},0)=>Self::Text(shape.name()),(VcsError::HistoryShape{kind,..},1)=>Self::Text(kind.name()),(VcsError::TransactionOpen{transaction_id},0)=>Self::Text(transaction_id),(VcsError::HistoryFull{capacity},0)=>Self::UInt(*capacity as u64),(VcsError::TooLarge{rows,..},0)=>Self::UInt(*rows as u64),(VcsError::TooLarge{capacity,..},1)=>Self::UInt(*capacity as u64),(VcsError::EditTooLarge{bytes,..},0)=>Self::UInt(*bytes as u64),(VcsError::EditTooLarge{capacity,..},1)=>Self::UInt(*capacity as u64),(VcsError::UnitSpansDocuments{mutation_id,..},0)=>Self::Text(mutation_id),(VcsError::UnitSpansDocuments{unit,..},1)=>Self::Text(unit),_=>return Err(invalid())},
++  Self::Record(source)=>match(source,index){(VcsError::Rejected{policy,..},0)=>Self::Text(match policy{protocol::MergePolicy::LaissezFaire=>"LaissezFaire",protocol::MergePolicy::Normal=>"Normal",protocol::MergePolicy::Vigilant=>"Vigilant"}),(VcsError::Rejected{messages,..},1)=>Self::Messages(messages),(VcsError::Stale{expected_generation,..},0)=>Self::UInt(*expected_generation),(VcsError::Stale{generation,..},1)=>Self::UInt(*generation),(VcsError::HistoryShape{shape,..},0)=>Self::Text(shape.name()),(VcsError::HistoryShape{kind,..},1)=>Self::Text(kind.name()),(VcsError::TransactionOpen{transaction_id},0)=>Self::Text(transaction_id),(VcsError::HistoryFull{capacity}|VcsError::GestureStopped{capacity},0)=>Self::UInt(*capacity as u64),(VcsError::TooLarge{rows,..},0)=>Self::UInt(*rows as u64),(VcsError::TooLarge{capacity,..},1)=>Self::UInt(*capacity as u64),(VcsError::EditTooLarge{bytes,..},0)=>Self::UInt(*bytes as u64),(VcsError::EditTooLarge{capacity,..},1)=>Self::UInt(*capacity as u64),(VcsError::UnitSpansDocuments{mutation_id,..},0)=>Self::Text(mutation_id),(VcsError::UnitSpansDocuments{unit,..},1)=>Self::Text(unit),_=>return Err(invalid())},
+   Self::Apply(source)=>match index{0=>Self::Text(&source.code),1=>Self::Text(&source.message),2=>Self::Strings(&source.target),_=>return Err(invalid())},Self::Messages(rows)=>Self::Message(rows.get(index).ok_or_else(invalid)?),Self::Strings(rows)=>Self::Text(rows.get(index).ok_or_else(invalid)?),Self::Message(source)=>match index{0=>Self::Text(match source.level{semio_framework_diagnostic::Severity::Info=>"info",semio_framework_diagnostic::Severity::Warning=>"warning",semio_framework_diagnostic::Severity::Error=>"error",semio_framework_diagnostic::Severity::Fatal=>"fatal"}),1=>Self::Text(&source.code.0),2=>Self::Text(&source.message),3=>Self::Strings(&source.target),4=>source.op_index.map_or(Self::Null,|value|Self::UInt(value as u64)),_=>return Err(invalid())},_=>return Err(invalid())
+  })}
+  fn locate(mut self,path:&[usize])->Result<(Self,usize),ValueError>{for(position,&index)in path.iter().enumerate(){if matches!(self,Self::Value(_)|Self::Retirement(_)){return Ok((self,position))}self=self.child(index)?;}Ok((self,path.len()))}

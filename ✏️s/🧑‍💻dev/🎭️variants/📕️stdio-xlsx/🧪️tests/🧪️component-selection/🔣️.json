@@ -2,7 +2,6 @@
   "cases": [
     {
       "variant": "stdio-xlsx",
-      "mode": "prototype",
       "scope": "app",
       "plugin": "stdio-office",
       "alternate": true,
@@ -10,7 +9,6 @@
     },
     {
       "variant": "stdio-xlsx-strict",
-      "mode": "prototype",
       "scope": "app",
       "plugin": "stdio-office",
       "alternate": true,
@@ -18,7 +16,6 @@
     },
     {
       "variant": "stdio-xlsx-transitional",
-      "mode": "prototype",
       "scope": "app",
       "plugin": "stdio-office",
       "alternate": true,
@@ -26,15 +23,6 @@
     },
     {
       "variant": "stdio-xlsx",
-      "mode": "release",
-      "scope": "app",
-      "plugin": "stdio-office",
-      "alternate": false,
-      "app": "s.stdio.xlsx@ecma-376/*#editor"
-    },
-    {
-      "variant": "stdio-xlsx",
-      "mode": "prototype",
       "scope": "host",
       "plugin": "stdio-office",
       "alternate": false,
@@ -42,7 +30,6 @@
     },
     {
       "variant": "stdio-docx",
-      "mode": "prototype",
       "scope": "app",
       "plugin": "stdio-office",
       "alternate": false,
@@ -50,7 +37,6 @@
     },
     {
       "variant": "stdio-xlsx",
-      "mode": "prototype",
       "scope": "app",
       "plugin": "stdio",
       "alternate": false,
@@ -58,7 +44,6 @@
     },
     {
       "variant": "stdio-xlsx",
-      "mode": "prototype",
       "scope": "app",
       "plugin": "stdio-office",
       "app": "s.stdio.xlsx@ecma-376/strict#editor",
@@ -66,7 +51,6 @@
     },
     {
       "variant": "stdio-xlsx",
-      "mode": "prototype",
       "scope": "app",
       "plugin": "stdio-office",
       "app": "s.stdio.docx@ecma-376/*#editor",

@@ -11196,6 +11196,42 @@
       "packages": []
     },
     {
+      "name": "semio-framework-3d-inertia",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🛞️inertia/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🛞️inertia/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-triangulation",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🔺️polygon-triangulation/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🔺️polygon-triangulation/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-charts",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎨️surface/📐️charts/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎨️surface/📐️charts/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-modeling-shells",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/🐚️shells/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/🐚️shells/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-operations-kernel",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/🫀️kernel/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/🫀️kernel/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-operations",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-3d-mesh-reconstruction",
       "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/🔁️reconstruction/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/🔁️reconstruction/📦️packages/🦀️rust/Cargo.toml",
@@ -16983,6 +17019,24 @@
       "name": "semio-s-artifact-raster-raster-vocabulary-tests",
       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🥣️vocabulary/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🥣️vocabulary/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-cmd-view",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️view/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️view/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-mesh-edit",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✂️mesh-edit-session/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✂️mesh-edit-session/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-mesh-export",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

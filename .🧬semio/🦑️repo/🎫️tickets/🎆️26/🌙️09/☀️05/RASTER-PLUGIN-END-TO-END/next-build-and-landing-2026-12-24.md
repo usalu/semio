@@ -61,3 +61,38 @@ l2n carries two build-only removals in `♾️infinite/🌍️world` (half of an
 15:52: the l2n plan now builds (content`s scope merge ported, two one-line conflicts in ShellHost resolved by inserting `supersedeGate`): see the landing-l2n manifest. Still not to be applied before version 2 passed the browser test and the type check.
 
 16:02: site found two paint bugs in version 1. Offset: `guideGeometry` wrote `matrix(a b c …)`, which CSS drops; fixed in l2n (`preview-transform-css-on-l2n.patch`, applies to p6 too; live has the same line). Stroke not committed: cause not found yet, asked site for observations.
+
+Store law `bound-transaction-law.patch` (never compiled: l2n has no crate registry; run stopped, the store path is not the stroke fault) is in l2n for the landing. `window-topology-token-release-on-l2n.patch`: a release build never removed the token inside `debug_assert_eq!`; live has the same line.
+
+20:43: take `one-operation-limit-laws-on-l2n.patch` (content; tests and fixture only) at the next opening of l2n, not before the 21:15 build.
+
+## STOP before live: one operation up to 64 MiB is shareable (geometry, 2026-12-24 20:47)
+`one-operation-limit` makes every operation up to 67,108,864 bytes go to the hub; before, one above 256 KiB stayed local with a notice. Do not land until the hub path is shown to take a 64 MiB edit, or large payloads go as blob references, or a transport limit with that notice exists. Read so far: the hub outbox sends a larger edit alone and whole (batch budget 131,072 is for several edits); `🌎️hub` sets no websocket message or frame size (the library's default then applies, not verified here); database row and hub admission budgets not read; the outbox's own earlier failure was `DB I/O aggregate admission exhausted`.
+
+## First items of the freeze AFTER the 21:15 build
+1. `undo-follows-person-on-l2n.patch` (colour; actor identity format: must be in before the site is published; dry run on the final 21:15 freeze clean).
+2. raster-site`s second-tab fix, if it arrives (also identity).
+
+## Added 20:55: contents of the build after the 21:15 one
+
+- `undo-follows-person-on-l2n.patch` (18 files, sha 9b1ad469): undo after a reload. Must be in before the site is published, because it changes the actor identity format. Uncompiled.
+- Second tab: the first tab drops its next stroke (raster-site). Same identity model as above: stable person per browser, session per tab.
+- Import Document trap `out of bounds memory access` (colour, waits for the trap stack).
+- Batched pixel steps on the import path, if content finds any.
+
+## Added 20:55: landing in live
+
+- Stop: `one-operation-limit` needs the hub's accepted message size checked first (websocket, request body, database row, admission budget).
+- Older fault, hub only, not caused by this work (colour, by reading): the worker's pending-edit queue never sends an earlier session's unsent edits. Edits made offline shortly before a reload could therefore never reach others. Verify and fix with the identity patch, before or with the landing.
+
+## Landing batch 0 (its own, small, first): staged births leave fields unwritten
+`staged-birth-missing-fields-on-l2n.patch` (`patch -p1`; dry run clean on l2n, l3 and live per coordinator). `ToolOperations.held_view_lanes`/`held_view_lane_ticket` and `TimeTravelLedger.unfunded_turns` were never written; reused memory then traps the instance on drop. An old framework fault, in live for all plugins. Not yet compiled or applied to live.
+
+## Next l2n freeze (collected, NOT frozen yet: waits for content`s import speed patch)
+In l2n: undo-follows-person-on-l2n, dropped-stroke-notices-on-l2n, every-field-born-law-on-l2n, paint-target-selection-on-l2n.
+Paint target (geometry): a domain with an empty or no selection now reads the app`s fallback (raster: topmost visible unlocked pixel layer), never persisted. Not "nearest" after a delete. A deliberate Clear Selection also shows the fallback, so selection commands (Delete) act on it; existing laws that expect an empty selection may need updating. `document_open_selection` is now redundant for raster: remove in l3.
+
+## FINAL freeze for this build: 22:36, 720 rows (type check of the component graph clean, 805 crates, test crates not checked)
+Waits for the next freeze: `computed-once-on-l2n` and `intent-waits-for-admission-on-l2n` (authors: after 23:00), `jpeg-runs-on-l2n` (content`s revision not arrived), `refused-command-stale-law-on-l2n`, the two distribution patches (+ trimming site-only.patch). Open from geometry: overlay suites not run; many-steps loop; archive budget decision; group/merge "No layer selected".
+
+In l2n after the final freeze, not frozen: `many-steps-per-visit-on-l2n` (design: many-steps-design-2026-12-24.md), `start-on-brush-on-l2n` (guest default tool; the toolbar does not highlight it).

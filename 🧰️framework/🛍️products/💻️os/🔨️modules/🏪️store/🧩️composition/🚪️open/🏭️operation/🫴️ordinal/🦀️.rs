@@ -83,21 +83,32 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
         Ok(step)
     }
 
+    /// 🧹️ Closes the decoder's scratch for as long as this grant and turn fund it: one owner per call left a finished
+    /// member idling through a turn per owner, long enough for the load to read as stalled.
     fn step_retire(
         &mut self,
         cx: &mut StepContext<'_>,
         grant: RetainedCloneGrant,
     ) -> Result<MemberSnapshotOpenStep, OriginalTurnFailure> {
-        let receiver = self.receiver.as_mut().ok_or_else(invalid)?;
-        if !receiver.terminal_is_empty() {
-            let demand = receiver.close_demands(grant.maximum_copy_bytes)?;
-            if !fits(grant, demand) {
-                return Ok(progress_step(Default::default()));
+        let mut spent = RetainedCloneProgress::default();
+        while !self.receiver.as_ref().ok_or_else(invalid)?.terminal_is_empty() {
+            let left = RetainedCloneGrant {
+                maximum_items: grant.maximum_items.saturating_sub(spent.copied_items),
+                maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(spent.copied_bytes),
+                maximum_capacity_bytes: grant.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),
+                maximum_release_bytes: grant.maximum_release_bytes.saturating_sub(spent.released_bytes),
+                ..grant
             }
-            let Some((poll, performed)) = cx.with_original_source_effect(grant, |_, effect| {
-                receiver.close_poll(grant.maximum_copy_bytes, effect)
+            .restricted_by(cx.retained_grant());
+            let receiver = self.receiver.as_mut().ok_or_else(invalid)?;
+            let demand = receiver.close_demands(left.maximum_copy_bytes)?;
+            if !fits(left, demand) || cx.should_yield() {
+                return Ok(progress_step(spent));
+            }
+            let Some((poll, performed)) = cx.with_original_source_effect(left, |_, effect| {
+                receiver.close_poll(left.maximum_copy_bytes, effect)
             })? else {
-                return Ok(progress_step(Default::default()));
+                return Ok(progress_step(spent));
             };
             let turn = match poll {
                 RetainedWorkPoll::Pending { work } => RetainedWorkOutcome {
@@ -109,8 +120,14 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
                     work: turn.work.max(performed),
                 },
             };
-            let step = semio_framework_job::receive_original_receiving_work(cx, turn)?;
-            return Ok(progress_step(step.progress()));
+            let progress = semio_framework_job::receive_original_receiving_work(cx, turn)?.progress();
+            if progress == RetainedCloneProgress::default() {
+                return Ok(progress_step(spent));
+            }
+            spent = spent.saturating_add(progress);
+        }
+        if spent != RetainedCloneProgress::default() {
+            return Ok(progress_step(spent));
         }
 
         let demand = fixed(size_of::<Option<OriginalSnapshotRecordReceiving<S>>>() + size_of::<Phase>());

@@ -37,3 +37,18 @@ fn question_choices_match_shared_vectors() {
         }
     }
 }
+
+#[test]
+fn every_seeded_text_follows_the_authors_language() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️seeds.json")).unwrap();
+    for (english, german) in fixture["german"].as_object().unwrap() {
+        assert_eq!(localized_seed(english, true), german.as_str().unwrap());
+        assert_eq!(&localized_seed(english, false), english);
+    }
+    for kind in ["text", "longText", "email", "url", "phone", "number", "slider", "boolean", "single", "multi", "ranking", "matrix", "rating", "scale", "note", "date", "time", "dateTime", "signature", "color", "image", "file", "vector"] {
+        let mut question = default_question_for_kind(kind, "q".into());
+        let english = question.label.clone();
+        localize_seed_question(&mut question, true);
+        assert_eq!(question.label, fixture["german"][english.as_str()].as_str().unwrap(), "{kind}");
+    }
+}

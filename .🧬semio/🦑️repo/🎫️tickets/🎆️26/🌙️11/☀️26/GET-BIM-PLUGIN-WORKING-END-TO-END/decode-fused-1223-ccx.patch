@@ -1,0 +1,271 @@
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/🦀️.rs
+@@ -118,19 +118,27 @@
+  Ok(end-copied)
+ }
+ 
+-/// 🔤️ Quotes one step of a text leaf: the page copy and, on the first step, the exact byte buffer reservation.
+-fn plan_text_stage<I:NativeValueSource+?Sized>(spec:&RecordSpec,input:RetainedCloneRef<'_,I>,index:usize,body:usize,maximum:u64,copied:Option<usize>)->Result<(RetirementDemand,u64,u8),ValueError>{
++/// 🧲️ Fuses the placement of a value into the quote of the action that produces it, when one turn's body and work ceiling fund both; otherwise the two stay separate actions.
++fn placed(read:(RetirementDemand,u64,u8),place:(RetirementDemand,u64,u8),fused:u8,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>{
++ let mut d=read.0;d.copy_bytes=d.copy_bytes.checked_add(place.0.copy_bytes).ok_or_else(invalid)?;
++ let work=tree::work_sum(read.1,place.1)?;
++ Ok(if d.copy_bytes<=body&&work<=maximum{(d,work,fused)}else{read})
++}
++
++/// 🔤️ Quotes one step of a text leaf: the page copy and, on the first step, the exact byte buffer reservation; the last page also places the finished string.
++fn plan_text_stage<I:NativeValueSource+?Sized>(spec:&RecordSpec,input:RetainedCloneRef<'_,I>,index:usize,body:usize,maximum:u64,copied:Option<usize>,place:(RetirementDemand,u64,u8))->Result<(RetirementDemand,u64,u8),ValueError>{
+  let child=input.try_project::<dyn NativeValueSource,ValueError,_>(index,|original|if spec.tuple{original.sequence_child(index)}else{original.record_child(index)})?;
+  let text=child.get().text()?;let count=text_page(text,copied.unwrap_or(0),body,maximum)?;
+  let copy_bytes=count.checked_add(size_of::<Option<String>>()).ok_or_else(invalid)?;
+- Ok((RetirementDemand{copy_bytes,capacity_bytes:if copied.is_none(){text.len()}else{0},depth:1,..Default::default()},u64::try_from(count).map_err(|_|invalid())?.checked_add(1).ok_or_else(invalid)?,27))
++ let read=(RetirementDemand{copy_bytes,capacity_bytes:if copied.is_none(){text.len()}else{0},depth:1,..Default::default()},u64::try_from(count).map_err(|_|invalid())?.checked_add(1).ok_or_else(invalid)?,27);
++ if copied.unwrap_or(0).checked_add(count)==Some(text.len()){placed(read,place,29,body,maximum)}else{Ok(read)}
+ }
+ 
+ /// 🔤️ Copies one quoted page of a text leaf into its pending string; the first page reserves the whole buffer once under the allocation marker.
+ pub fn field_text<I:NativeValueSource+?Sized,N,const C:usize>(c:&mut NativeRecordCore<I,N,C>,spec:&RecordSpec,i:usize,input:RetainedCloneRef<'_,I>,pending:&mut ManuallyDrop<Option<String>>,effect:&mut RetainedAllocationEffect<'_>,demand:RetirementDemand,work:&mut u128)->Result<(),OriginalReceivingPrimary>{
+  let index=c.positions[i].ok_or_else(invalid)?;
+  let child=input.try_project::<dyn NativeValueSource,ValueError,_>(index,|original|if spec.tuple{original.sequence_child(index)}else{original.record_child(index)})?;
+- let text=child.get().text()?;let count=demand.copy_bytes.checked_sub(size_of::<Option<String>>()).ok_or_else(invalid)?;
++ let text=child.get().text()?;let funded=demand.copy_bytes.checked_sub(size_of::<Option<String>>()).ok_or_else(invalid)?;
+  if pending.is_none(){
+   if !text.is_empty()&&effect.actual().is_some(){return Err(ValueError::invariant("string allocation marker occupied").into())}
+   let mut buffer=String::new();if !text.is_empty(){*effect.actual()=Some(0)}
+@@ -139,7 +147,7 @@
+   if buffer.capacity()!=text.len(){return Err(ValueError::invariant("string byte allocator changed its exact original capacity").into())}
+   **pending=Some(buffer);
+  }
+- let buffer=pending.as_mut().ok_or_else(invalid)?;let copied=buffer.len();
++ let buffer=pending.as_mut().ok_or_else(invalid)?;let copied=buffer.len();let count=funded.min(text.len().checked_sub(copied).ok_or_else(invalid)?);
+  buffer.push_str(text.get(copied..copied+count).ok_or_else(invalid)?);
+  if buffer.len()==text.len(){c.stage=3}
+  *work=u128::try_from(count).map_err(|_|invalid())?+1;Ok(())
+@@ -154,9 +162,10 @@
+ pub fn field_plan<I:NativeValueSource+?Sized,N,T,const C:usize>(c:&NativeRecordCore<I,N,C>,spec:&RecordSpec,shape:FieldShape,i:usize,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64,slot:Option<&dyn NativeFieldPlanSlot>,default:Option<&dyn NativeFieldPlanSlot>,text_copied:Option<usize>)->Result<(RetirementDemand,u64,u8),ValueError>{
+  let option_bytes=size_of::<Option<T>>();let demand=NativeRecordStorage::<N>::field_demand::<T>;
+  let stage=|slot:Option<&dyn NativeFieldPlanSlot>,present:bool,child:Option<RetainedCloneRef<'_,dyn NativeValueSource>>|plan_field_stage(c.stage,present,slot.ok_or_else(invalid)?,&c.source,child,&c.projection,body,maximum,option_bytes,demand);
+- let Some(index)=c.positions[i]else{return if spec.required[i]{Err(invalid())}else{if shape.pure_default&&c.stage==0{Ok((fixed(size_of::<Option<T>>()+size_of::<u8>()),1,13))}else{stage(default,false,None)}}};
+- if shape.text&&c.stage==0{return plan_text_stage(spec,input,index,body,maximum,text_copied)}
+- if shape.leaf{return plan_leaf_stage(c.stage,option_bytes,demand)}
++ let place=||plan_leaf_stage(3,option_bytes,demand);
++ let Some(index)=c.positions[i]else{return if spec.required[i]{Err(invalid())}else{if shape.pure_default&&c.stage==0{let mut settle=place()?;settle.0.copy_bytes=settle.0.copy_bytes.checked_add(size_of::<usize>()+size_of::<u8>()).ok_or_else(invalid)?;placed((fixed(size_of::<Option<T>>()+size_of::<u8>()),1,13),settle,30,body,maximum)}else{stage(default,false,None)}}};
++ if shape.text&&c.stage==0{return plan_text_stage(spec,input,index,body,maximum,text_copied,place()?)}
++ if shape.leaf{let read=plan_leaf_stage(c.stage,option_bytes,demand)?;return if c.stage==0{placed(read,place()?,28,body,maximum)}else{Ok(read)}}
+  if c.stage==0{return Ok((fixed(size_of::<u8>()),1,13))}
+  let child=if c.stage==1{Some(project(input,spec,shape,i,index,true)?)}else{None};
+  stage(slot,true,child)
+@@ -296,8 +305,24 @@
+ 
+ impl<I:NativeValueSource+?Sized,N:'static,const C:usize> NativeRecordCore<I,N,C>{
+  fn new(spec:&RecordSpec)->Self{Self{binding:None,positions:std::array::from_fn(|i|if spec.flatten[i]{Some(usize::MAX)}else{None}),initialized:[false;C],partial:NativeRecordStorage::empty(C),output:ManuallyDrop::new(None),source:ManuallyDrop::new(None),matcher:None,projection:Default::default(),retirement:Default::default(),total:None,scan:0,field:0,close_field:0,phase:0,stage:0,closing:false,subset:false}}
++}
++
++/// 🔎️ Prices one borrowed name against a flat leaf table: every descriptor once, and the bytes of each name of the same length.
++fn name_work(leaves:&[NativeSchemaLeaf],name:&str)->Result<u64,ValueError>{
++ leaves.iter().try_fold(2u64,|work,leaf|{let compared=if leaf.name.len()==name.len(){u64::try_from(name.len()).map_err(|_|invalid())?}else{0};tree::work_sum(work,tree::work_sum(1,compared)?)})
++}
++
++/// 🏷️ Selects the one leaf a name addresses; no leaf is missing and two leaves are refused.
++fn named_leaf(leaves:&[NativeSchemaLeaf],name:&str)->Result<Option<usize>,ValueError>{
++ let mut matches=leaves.iter().enumerate().filter(|(_,leaf)|leaf.name==name);
++ let first=matches.next().map(|(field,_)|field);
++ if matches.next().is_some(){return Err(invalid())}
++ Ok(first)
+ }
+ 
++/// ✅️ The most consecutive required-field checks one action performs.
++const REQUIRED_RUN:usize=16;
++
+ fn scan_plan<I:NativeValueSource+?Sized,N,const C:usize>(c:&NativeRecordCore<I,N,C>,spec:&RecordSpec,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>{
+  if spec.tuple{return Ok((fixed(size_of::<Option<usize>>()+size_of::<usize>()),2,2))}
+  if let Some(matcher)=c.matcher.as_ref(){
+@@ -306,7 +331,11 @@
+   return match matcher.select_advance(input,body,maximum)?{NativeAdvanceSelection::Nested=>Ok((matcher.demands(input,body,maximum)?,matcher.nested_work_demand(input)?,3)),NativeAdvanceSelection::Local{work}=>Ok((matcher.demands(input,body,maximum)?,work,22))}
+  }
+  if spec.any_flatten{return Ok((fixed(size_of::<Option<NativeRecordMatcher<I>>>()),1,2))}
+- match input.get().record_key(c.scan){Ok(NativeRecordKey::Ordinal(_))=>Ok((fixed(size_of::<Option<usize>>()+size_of::<usize>()),2,26)),_=>Ok((fixed(size_of::<Option<NativeRecordMatcher<I>>>()),1,2))}
++ let direct=fixed(size_of::<Option<usize>>()+size_of::<usize>());let matcher=(fixed(size_of::<Option<NativeRecordMatcher<I>>>()),1,2);
++ match input.get().record_key(c.scan){
++  Ok(NativeRecordKey::Ordinal(_))=>Ok((direct,2,26)),
++  Ok(NativeRecordKey::Name(name))=>{let work=name_work(spec.leaves,name)?;Ok(if work<=maximum&&direct.copy_bytes<=body{(direct,work,26)}else{matcher})},
++  Err(_)=>Ok(matcher)}
+ }
+ 
+ fn plan<I:NativeValueSource+?Sized,N:'static,const C:usize>(c:&NativeRecordCore<I,N,C>,a:&dyn NativeRecordArms<I,N,C>,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>{
+@@ -318,7 +347,7 @@
+  match c.phase{
+   1=>if c.scan==c.total.ok_or_else(invalid)?&&c.matcher.is_none(){Ok((fixed(size_of::<u8>()+size_of::<usize>()),2,7))}else{scan_plan(c,spec,input,body,maximum)},
+   2=>match c.stage{
+-   0=>if c.field==spec.count{Ok((fixed(size_of::<u8>()+size_of::<usize>()),2,9))}else{Ok((fixed(size_of::<usize>()),1,8))},
++   0=>if c.field==spec.count{Ok((fixed(size_of::<u8>()+size_of::<usize>()),2,9))}else{let run=spec.count.saturating_sub(c.field).min(REQUIRED_RUN).min(usize::try_from(maximum).unwrap_or(usize::MAX)).max(1);Ok((fixed(size_of::<usize>()),u64::try_from(run).map_err(|_|invalid())?,8))},
+    1=>if c.partial.reserved(){Ok((fixed(size_of::<u8>()),1,19))}else{Ok((NativeRecordStorage::<N>::reserve_demand(),c.partial.reserve_work_demand(),10))},
+    2=>if c.partial.initialized(){Ok((fixed(size_of::<u8>()),1,20))}else{Ok((NativeRecordStorage::<N>::initialize_demand(),1u64,11))},
+    3=>Ok((fixed(2*size_of::<u8>()+size_of::<usize>()),3,12)),_=>Err(invalid())},
+@@ -327,7 +356,7 @@
+   _=>Err(invalid())}
+ }
+ 
+-fn apply<I:NativeValueSource+?Sized,N:'static,const C:usize>(c:&mut NativeRecordCore<I,N,C>,a:&mut dyn NativeRecordArms<I,N,C>,action:u8,input:RetainedCloneRef<'_,I>,effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand)->Result<Option<Step>,OriginalReceivingPrimary>{
++fn apply<I:NativeValueSource+?Sized,N:'static,const C:usize>(c:&mut NativeRecordCore<I,N,C>,a:&mut dyn NativeRecordArms<I,N,C>,action:u8,input:RetainedCloneRef<'_,I>,effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand,quoted:u64)->Result<Option<Step>,OriginalReceivingPrimary>{
+  let spec=a.spec();let mut work:u128=0;
+  let step=(||->Result<Option<Step>,OriginalReceivingPrimary>{match action{
+   0=>{let turn=input.bind(&mut c.binding,effect);work=turn.work;return turn.result.map(|p|Some(Step::Progress(p.unwrap_or_default()))).map_err(Into::into)},
+@@ -335,7 +364,7 @@
+   2=>{if spec.tuple{c.positions[c.scan]=Some(c.scan);c.scan+=1;work=2;}else if spec.any_flatten{c.matcher=Some(NativeRecordMatcher::new(a.schema().0,a.schema().1,NativeSchemaKeySource::Record(c.scan)));work=1;}else{c.matcher=Some(NativeRecordMatcher::new_flat(spec.leaves,NativeSchemaKeySource::Record(c.scan)));work=1;}},
+   4=>{let matcher=c.matcher.as_mut().ok_or_else(invalid)?;match matcher.result().ok_or_else(invalid)?{NativeFieldMatch::Missing if !c.subset=>return Err(invalid().into()),NativeFieldMatch::Ambiguous=>return Err(invalid().into()),NativeFieldMatch::Field(field)=>{let flatten=*spec.flatten.get(field).ok_or_else(invalid)?;if !flatten||matcher.ordinal_key(){if c.positions[field].is_some_and(|position|!flatten||position!=usize::MAX){return Err(invalid().into())}c.positions[field]=Some(c.scan)}work=1},_=>{}}let previous=work;let turn=matcher.begin_close_paid(effect);work=previous+turn.work;turn.result?;c.stage=1;work+=1;},
+   6=>{c.matcher=None;c.scan+=1;c.stage=0;work=3},7=>{c.phase=2;c.field=0;work=2},
+-  8=>{if c.field>=spec.count{return Err(invalid().into())}if spec.required[c.field]&&c.positions[c.field].is_none(){return Err(invalid().into())}c.field+=1;work=1},
++  8=>{for _ in 0..quoted{if c.field>=spec.count{return Err(invalid().into())}if spec.required[c.field]&&c.positions[c.field].is_none(){return Err(invalid().into())}c.field+=1;work+=1}},
+   9=>{c.field=0;c.stage=1;work=2},
+   10=>match c.partial.reserve_empty(effect){RetainedWorkPoll::Pending{..}=>return Ok(None),RetainedWorkPoll::Complete(turn)=>{work=turn.work;return turn.result.map(Some).map_err(Into::into)}},
+   11=>{let turn=c.partial.initialize(effect);work=turn.work;return turn.result.map(Some).map_err(Into::into)},
+@@ -344,8 +373,11 @@
+   17=>{c.phase=4;work=1},
+   18=>{let extra=size_of::<Option<N>>()+size_of::<u8>();match unsafe{c.partial.take_initialized_into(&mut c.output,extra,effect)}{RetainedWorkPoll::Pending{..}=>return Ok(None),RetainedWorkPoll::Complete(turn)=>{work=turn.work;turn.result?;if c.output.is_some(){c.phase=5;work+=2;}}}},
+   19=>{c.stage=2;work=1},20=>{c.stage=3;work=1},
+-  26=>{if spec.tuple||spec.any_flatten{return Err(invalid().into())}let NativeRecordKey::Ordinal(ordinal)=input.get().record_key(c.scan)?else{return Err(invalid().into())};match spec.leaves.iter().position(|leaf|leaf.ordinal==u32::from(ordinal)){Some(field)=>{if c.positions[field].is_some(){return Err(invalid().into())}c.positions[field]=Some(c.scan)},None if c.subset=>{},None=>return Err(invalid().into())}c.scan+=1;work=2;},
++  26=>{if spec.tuple||spec.any_flatten{return Err(invalid().into())}let found=match input.get().record_key(c.scan)?{NativeRecordKey::Ordinal(ordinal)=>spec.leaves.iter().position(|leaf|leaf.ordinal==u32::from(ordinal)),NativeRecordKey::Name(name)=>named_leaf(spec.leaves,name)?};match found{Some(field)=>{if c.positions[field].is_some(){return Err(invalid().into())}c.positions[field]=Some(c.scan)},None if c.subset=>{},None=>return Err(invalid().into())}c.scan+=1;work=u128::from(quoted);},
+   25|27=>{let field=c.field;a.leaf_field(c,field,input,effect,d,&mut work)?},
++  28..=30=>{let field=c.field;
++   if action==30{if let Some(early)=a.apply_field(c,field,effect,&mut work)?{return Ok(early)}}else{a.leaf_field(c,field,input,effect,d,&mut work)?}
++   if c.stage==3{let mut settled=0;if let Some(early)=a.apply_field(c,field,effect,&mut settled)?{return Ok(early)}work+=settled;if action==30&&c.stage==4{c.field+=1;c.stage=0;}}},
+   _=>return Err(invalid().into())}Ok(Some(Step::Progress(receipt(d))))})()?;
+  let Some(step)=step else{return Ok(None)};
+  let recorded=effect.performed_work();
+@@ -495,7 +527,7 @@
+    let(d,q,action)=plan(&self.core,&self.fields,input,body,maximum)?;
+    if q==0||q>maximum||!retained_clone_grant_admits(effect.grant(),d){return Ok(Some(Step::Progress(Default::default())))}
+    if matches!(action,5|15|16|21){return match retire_normal(&mut self.core,&mut self.fields,action,body,effect){RetainedWorkPoll::Pending{..}=>Ok(None),RetainedWorkPoll::Complete(turn)=>turn.result.map(Some).map_err(Into::into)}}
+-   let step=apply(&mut self.core,&mut self.fields,action,input,effect,d)?;
++   let step=apply(&mut self.core,&mut self.fields,action,input,effect,d,q)?;
+    Ok(step.map(|step|if self.output_ready(){Step::Complete(step.progress())}else{step}))
+   })();
+   Ok(match result{Ok(Some(step))=>reply.complete(Ok(step)),Ok(None)=>reply.pending(),Err(error)=>reply.complete(Err(error))})}
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧪️tests/🦀️.rs
+@@ -1,4 +1,5 @@
+ #[path="rows.rs"]mod rows;
++#[path="fused.rs"]mod fused;
+ use semio_framework_test_fixtures::fixture_text;
+ use crate::*;
+ use crate::{DslValue,shared_issuance::SealedShared,retained_clone::RetainedCloneSource};
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧪️tests/fused.rs
+@@ -0,0 +1,79 @@
++//! 🧲️ Fused record actions keep every accept and refusal of a hostile corpus and spend one action per record key, scalar leaf and absent pure default.
++use super::*;
++use super::rows::Ord;
++const TURN_WORK:u128=8192;
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct Spot{x:f64,y:f64}
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct Entry{key:String,rank:u16,open:bool}
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct Sheet{id:String,count:u32,on:bool,note:Option<String>,at:Spot,items:Vec<Entry>}
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct TreeRow{id:String,offset:u32,count:u32}
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct TreeView{tool:String,rows:Vec<TreeRow>}
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct One{a:u32}
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct Four{a:u32,b:u32,c:u32,d:u32}
++#[derive(crate::RetireOwned,crate::NativeReceive)]#[value(crate="crate",native_owned="crate")]struct Spare{a:u32,e:Option<u32>,f:Option<u32>,g:Option<u32>}
++fn law()->serde_json::Value{serde_json::from_str(include_str!("🧫️fixtures/⚔️hostile-records.json")).unwrap()}
++fn document(value:&serde_json::Value)->DslValue{
++ match value{
++  serde_json::Value::Object(map) if map.contains_key("entries")=>DslValue::Object(map["entries"].as_array().unwrap().iter().map(|pair|(pair[0].as_str().unwrap().to_owned(),document(&pair[1]))).collect()),
++  serde_json::Value::Array(items)=>DslValue::Array(items.iter().map(document).collect()),
++  other=>DslValue::from(other)}
++}
++fn wire(sheet:&Sheet)->serde_json::Value{
++ let items=sheet.items.iter().map(|entry|serde_json::json!({"key":entry.key,"rank":entry.rank,"open":entry.open})).collect::<Vec<_>>();
++ let mut value=serde_json::json!({"id":sheet.id,"count":sheet.count,"on":sheet.on,"at":{"x":sheet.at.x,"y":sheet.at.y},"items":items});
++ if let Some(note)=sheet.note.as_ref(){value["note"]=serde_json::Value::String(note.clone());}
++ value
++}
++fn received<I:RetireOwned+Sync+'static,T:NativeReceive<I>+RetireOwned,V>(input:I,view:impl FnOnce(&T)->V)->(Result<V,String>,Trace){
++ let mut bank=driver::bank();let source=driver::admit(&mut bank,input);let mut receiver=T::receiver();let mut trace=Trace::default();
++ let outcome=driver::receive_traced(&mut receiver,source.borrow(),&mut bank,BODY,None,None,&mut trace).map(|output|{let output=output.expect("uncut receive publishes");let seen=view(&output);driver::retire(output,&mut bank);seen});
++ driver::close::<I,T,_>(&mut receiver,&mut bank,BODY);assert!(NativeReceiver::<I,T>::terminal_is_empty(&receiver));drop(receiver);driver::close_source(source,&mut bank);
++ (outcome,trace)
++}
++fn actions<I:RetireOwned+Sync+'static,T:NativeReceive<I>+RetireOwned>(input:I)->usize{let(outcome,trace)=received::<I,T,()>(input,|_|());outcome.expect("counted document is received");trace.advance.len()}
++/// ⚔️ LAW: every document of the corpus is accepted with the value a third-party JSON reader sees, or refused with the pinned kind, in turns of bounded work. The same law passes on the unfused machine.
++#[test]fn fused_receiving_keeps_the_outcome_of_every_hostile_document(){
++ let law=law();
++ for case in law["accepted"].as_array().unwrap(){
++  let name=case["name"].as_str().unwrap();let oracle:serde_json::Value=serde_json::from_str(case["json"].as_str().unwrap()).unwrap();
++  let(outcome,trace)=received::<DslValue,Sheet,_>(DslValue::from(&oracle),wire);
++  assert_eq!(outcome.unwrap_or_else(|error|panic!("{name}: {error}")),oracle,"{name}");
++  assert!(trace.advance.iter().all(|work|*work<=TURN_WORK),"{name}: {:?}",trace.advance.iter().max());
++ }
++ for case in law["refused"].as_array().unwrap(){
++  let name=case["name"].as_str().unwrap();let(outcome,trace)=received::<DslValue,Sheet,_>(document(&case["document"]),wire);
++  let error=outcome.expect_err(name);assert!(error.contains(case["kind"].as_str().unwrap()),"{name}: {error}");
++  assert!(trace.advance.iter().all(|work|*work<=TURN_WORK),"{name}: {:?}",trace.advance.iter().max());
++ }
++}
++/// ✂️ LAW: a receive cancelled after any number of funded turns closes every owner.
++#[test]fn fused_receiving_closes_every_cancelled_prefix(){
++ let law=law();let text=law["accepted"][0]["json"].as_str().unwrap();let input=||DslValue::from(&serde_json::from_str::<serde_json::Value>(text).unwrap());
++ let total=actions::<DslValue,Sheet>(input()) as u64;
++ for cut in 0..=total{
++  let mut bank=driver::bank();let source=driver::admit(&mut bank,input());
++  driver::lifecycle(<Sheet as NativeReceive<DslValue>>::receiver(),source,&mut bank,BODY,Some(cut),|_|{}).unwrap_or_else(|error|panic!("cut {cut}: {error}"));
++ }
++}
++fn named_view(rows:usize)->DslValue{
++ let row=|index:usize|DslValue::Object(vec![("id".into(),DslValue::String(format!("row-{index}"))),("offset".into(),DslValue::Number(crate::Number::UInt(index as u64))),("count".into(),DslValue::Number(crate::Number::UInt(1)))]);
++ DslValue::Object(vec![("tool".into(),DslValue::String("select".into())),("rows".into(),DslValue::Array((0..rows).map(row).collect()))])
++}
++fn ordinal_view(rows:usize)->Ord{
++ let row=|index:usize|Ord::Rec(vec![(0,Ord::Text(format!("row-{index}"))),(1,Ord::Num(index as f64)),(2,Ord::Num(1.0))]);
++ Ord::Rec(vec![(0,Ord::Text("select".into())),(1,Ord::Seq((0..rows).map(row).collect()))])
++}
++/// 🧮️ LAW: a short name key costs what an ordinal key costs, at 0 and at 300 tree rows.
++#[test]fn fused_name_keys_cost_the_actions_of_ordinal_keys(){
++ for rows in law()["treeRows"].as_array().unwrap().iter().map(|rows|rows.as_u64().unwrap() as usize){
++  assert_eq!(actions::<DslValue,TreeView>(named_view(rows)),actions::<Ord,TreeView>(ordinal_view(rows)),"{rows} rows");
++ }
++}
++/// 🧮️ LAW: a further scalar leaf costs one key action and one read-and-place action; a further absent pure default costs one action.
++#[test]fn fused_leaves_and_absent_defaults_cost_one_action_each(){
++ let law=law();let number=|value:u64|DslValue::Number(crate::Number::UInt(value));
++ let one=actions::<DslValue,One>(DslValue::Object(vec![("a".into(),number(1))]));
++ let four=actions::<DslValue,Four>(DslValue::Object(["a","b","c","d"].into_iter().map(|key|(key.into(),number(1))).collect()));
++ let spare=actions::<DslValue,Spare>(DslValue::Object(vec![("a".into(),number(1))]));
++ assert_eq!(four-one,3*law["actionsPerScalarLeaf"].as_u64().unwrap() as usize,"{one} {four}");
++ assert_eq!(spare-one,3*law["actionsPerAbsentDefault"].as_u64().unwrap() as usize,"{one} {spare}");
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧪️tests/🧫️fixtures/⚔️hostile-records.json
+@@ -0,0 +1,34 @@
++{"treeRows":[0,300],"actionsPerScalarLeaf":2,"actionsPerAbsentDefault":1,"accepted":[
++ {"name":"canonical","json":"{\"id\":\"sheet-1\",\"count\":3,\"on\":true,\"at\":{\"x\":1.5,\"y\":-2.5},\"items\":[{\"key\":\"k1\",\"rank\":7,\"open\":true},{\"key\":\"k2\",\"rank\":65535,\"open\":false}]}"},
++ {"name":"reordered","json":"{\"items\":[{\"key\":\"k1\",\"rank\":7,\"open\":true},{\"key\":\"k2\",\"rank\":65535,\"open\":false}],\"at\":{\"x\":1.5,\"y\":-2.5},\"on\":true,\"count\":3,\"id\":\"sheet-1\"}"},
++ {"name":"note present","json":"{\"id\":\"sheet-1\",\"count\":3,\"on\":true,\"at\":{\"x\":1.5,\"y\":-2.5},\"items\":[{\"key\":\"k1\",\"rank\":7,\"open\":true},{\"key\":\"k2\",\"rank\":65535,\"open\":false}],\"note\":\"α🙂 note\"}"},
++ {"name":"empty strings and rows","json":"{\"id\":\"\",\"count\":3,\"on\":true,\"at\":{\"x\":1.5,\"y\":-2.5},\"items\":[]}"},
++ {"name":"text above one page","json":"{\"id\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"count\":3,\"on\":true,\"at\":{\"x\":1.5,\"y\":-2.5},\"items\":[{\"key\":\"k1\",\"rank\":7,\"open\":true},{\"key\":\"k2\",\"rank\":65535,\"open\":false}],\"note\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}"}],"refused":[
++ {"name":"unknown key at root","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]],["extra",1]]},"kind":"InvalidValue"},
++ {"name":"unknown key in record","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5],["z",0.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"unknown key in row","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k"],["rank",1],["open",true],["extra",1]]}]]]},"kind":"InvalidValue"},
++ {"name":"unknown key prefix of a field","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]],["i","x"]]},"kind":"InvalidValue"},
++ {"name":"unknown key longer than every field","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]],["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",1]]},"kind":"InvalidValue"},
++ {"name":"empty key","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]],["",1]]},"kind":"InvalidValue"},
++ {"name":"duplicate key at root","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]],["count",3]]},"kind":"InvalidValue"},
++ {"name":"duplicate key in record","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"duplicate key in row","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k"],["rank",1],["rank",2],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"missing id","document":{"entries":[["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"missing count","document":{"entries":[["id","sheet-1"],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"missing on","document":{"entries":[["id","sheet-1"],["count",3],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"missing at","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"missing items","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}]]},"kind":"InvalidValue"},
++ {"name":"missing key in row","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k"],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"text is a number","document":{"entries":[["id",5],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"count is text","document":{"entries":[["id","sheet-1"],["count","3"],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"count is negative","document":{"entries":[["id","sheet-1"],["count",-1],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"count is fractional","document":{"entries":[["id","sheet-1"],["count",1.5],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"count is above its width","document":{"entries":[["id","sheet-1"],["count",4294967296],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"flag is a number","document":{"entries":[["id","sheet-1"],["count",3],["on",1],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"note is a number","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]],["note",5]]},"kind":"InvalidValue"},
++ {"name":"record is an array","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",[1.5,-2.5]],["items",[{"entries":[["key","k1"],["rank",7],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"rows are a record","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",{"entries":[]}]]},"kind":"InvalidValue"},
++ {"name":"row is text","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",["k"]]]},"kind":"InvalidValue"},
++ {"name":"row key is a flag","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key",true],["rank",1],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"row rank is above its width","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k"],["rank",70000],["open",true]]}]]]},"kind":"InvalidValue"},
++ {"name":"row flag is text","document":{"entries":[["id","sheet-1"],["count",3],["on",true],["at",{"entries":[["x",1.5],["y",-2.5]]}],["items",[{"entries":[["key","k"],["rank",1],["open","x"]]}]]]},"kind":"InvalidValue"}]}

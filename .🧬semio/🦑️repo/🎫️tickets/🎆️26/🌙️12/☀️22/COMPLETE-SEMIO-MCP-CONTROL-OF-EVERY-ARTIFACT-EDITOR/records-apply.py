@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """🧵️Brings the guest and kernel halves of the `records`, `head` and history-digest parts into the build copy, block by block from live; run after
 head-apply.py (the store side they call) and before the set 2 build. `--check` only verifies the anchors, `--list` names the files, `--to DIR` rehearses on copies of them."""
-import pathlib, sys
+import pathlib, re, sys
 
 LIVE = pathlib.Path("/Users/ueli/Documents/semio")
 COPY = pathlib.Path(sys.argv[sys.argv.index("--to") + 1]) if "--to" in sys.argv else LIVE / ".cache/native-mcp/src"
@@ -29,7 +29,12 @@ def plan():
         if text.count(target) != 1:
             sys.exit(f"anchor {text.count(target)} times in {path}: {target[:90]!r}")
         out[path] = text.replace(target, new if replace is not None else new + anchor)
-    put(FACADE, "history_digest, history_head_edit_id", None, "history_digest, history_head_edit_id, history_notice, history_reprojection_status, RunningIds};", replace="history_head_edit_id, history_notice, history_reprojection_status};")
+    exported = next((line for line in (COPY / FACADE).read_text().splitlines() if "pub use semio_framework_kernel_history::{" in line), "")
+    missing = [name for name in ("history_digest", "RunningIds") if not re.search(r"\b%s\b" % name, exported)]
+    if missing:
+        text = (COPY / FACADE).read_text()
+        assert text.count(exported) == 1, "the kernel history export moved"
+        out[FACADE] = text.replace(exported, exported.replace("::{", "::{" + ", ".join(missing) + ", ", 1))
     put(KERNEL, "pub struct RunningIds", "/// 🩹️ Ordered history delta returned", block(KERNEL, "/// 🧬️ FNV-1a 64 of one committed id list", "/// 🩹️ Ordered history delta returned"))
     put(PORT, "HISTORY_MISMATCH_FAULT_CODE: &str", None,
         block(PORT, 'pub const HISTORY_SHORTENED_FAULT_CODE: &str', '\n\n') if False else 'pub const HISTORY_SHORTENED_FAULT_CODE: &str = "document.history-shortened";\n' + block(PORT, "/// ⚠️ A save that found the guest's history", 'HISTORY_MISMATCH_FAULT_CODE: &str') + 'HISTORY_MISMATCH_FAULT_CODE: &str = "document.history-mismatch";\n',

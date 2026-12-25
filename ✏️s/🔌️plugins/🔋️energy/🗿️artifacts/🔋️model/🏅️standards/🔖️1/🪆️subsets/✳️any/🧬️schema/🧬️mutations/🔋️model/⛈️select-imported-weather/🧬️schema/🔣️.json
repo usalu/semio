@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/select-imported-weather/schema.json",
+  "title": "SelectImportedWeather",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "source"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "selectImportedWeather"
+    },
+    "source": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/imported-weather/schema.json#/$defs/ImportedWeatherSource",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Weather file",
+          "de": "Wetterdatei"
+        }
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "weather-source",
+    "field": "imported_weather",
+    "intent": "select",
+    "labels": {
+      "en": "Use imported weather",
+      "de": "Importiertes Wetter verwenden"
+    },
+    "semantics": {
+      "verb": "select",
+      "entity": "weather",
+      "kind": "select-imported-weather",
+      "record": "SelectedImportedWeather"
+    }
+  }
+}

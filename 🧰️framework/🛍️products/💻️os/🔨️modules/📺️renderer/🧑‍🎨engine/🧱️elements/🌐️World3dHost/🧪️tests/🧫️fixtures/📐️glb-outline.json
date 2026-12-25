@@ -1,0 +1,17 @@
+{
+  "rule": [
+    { "triangles": 0, "creaseDegrees": 1 },
+    { "triangles": 20000, "creaseDegrees": 1 },
+    { "triangles": 20001, "creaseDegrees": 30 },
+    { "triangles": 500000, "creaseDegrees": 30 },
+    { "triangles": 500001, "creaseDegrees": null },
+    { "triangles": 1125000, "creaseDegrees": null }
+  ],
+  "models": [
+    { "id": "box keeps its twelve edges", "shape": "box", "meshes": 1, "segments": 12 },
+    { "id": "small wavy field outlines its tessellation", "shape": "field", "side": 50, "meshes": 1, "segments": 7179 },
+    { "id": "dense wavy field outlines its rim only", "shape": "field", "side": 120, "meshes": 1, "segments": 480 },
+    { "id": "dense field cut into small tiles counts as one model", "shape": "field", "side": 60, "meshes": 4, "segments": 960 },
+    { "id": "huge wavy field outlines nothing", "shape": "field", "side": 501, "meshes": 1, "segments": 0 }
+  ]
+}

@@ -1,0 +1,9 @@
+{"description":"The left 60 mm are grade 1; demanding parts stay right of it.","seed":8,
+"parts":[{"outline":{"rectangle":[19,19]},"quantity":4,"minimumGrade":2,"priority":1},{"outline":{"rectangle":[19,19]},"quantity":4,"minimumGrade":1}],
+"stock":[{"outline":{"rectangle":[100,50]},"zones":[{"contour":{"rectangle":[60,50]},"grade":1}]}],
+"expect":{"placed":8,"unplaced":0,"placedPerPart":[4,4]},
+"checks":[
+{"name":"modest part in zone","layout":[{"part":1,"x":5,"y":5}],"violations":[]},
+{"name":"demanding part in zone","layout":[{"part":0,"x":5,"y":5}],"violations":["quality-zone"]},
+{"name":"demanding part beside","layout":[{"part":0,"x":70,"y":5}],"violations":[]}
+]}

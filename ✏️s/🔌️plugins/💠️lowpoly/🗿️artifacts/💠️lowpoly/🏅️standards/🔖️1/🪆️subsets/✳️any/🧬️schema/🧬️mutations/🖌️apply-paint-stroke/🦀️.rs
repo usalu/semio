@@ -108,9 +108,9 @@ where
         let count = self.points.len();
         let (dabs, tupfer) = if count == 1 { ("1 dab".to_string(), "1 Tupfer".to_string()) } else { (format!("{count} dabs"), format!("{count} Tupfern")) };
         if self.eraser {
-            semio_ui_locale::LocalizedLabel::native(&format!("Erase a stroke of {dabs} on layer {} of \"{}\"", self.layer_index, self.object_id), &format!("Einen Strich aus {tupfer} auf Ebene {} von \"{}\" radieren", self.layer_index, self.object_id))
+            semio_ui_locale::LocalizedLabel::native(&format!("Erase a stroke of {dabs} on layer {}", self.layer_index), &format!("Einen Strich aus {tupfer} auf Ebene {} radieren", self.layer_index))
         } else {
-            semio_ui_locale::LocalizedLabel::native(&format!("Paint a stroke of {dabs} on layer {} of \"{}\"", self.layer_index, self.object_id), &format!("Einen Strich aus {tupfer} auf Ebene {} von \"{}\" malen", self.layer_index, self.object_id))
+            semio_ui_locale::LocalizedLabel::native(&format!("Paint a stroke of {dabs} on layer {}", self.layer_index), &format!("Einen Strich aus {tupfer} auf Ebene {} malen", self.layer_index))
         }
     }
     fn target(&self) -> Vec<String> {

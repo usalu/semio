@@ -52,9 +52,9 @@ describe("owned development contributions", () => {
     for (const value of fixture.invalid) { expect(validate(value)).toBe(false); expect(() => parseDevContribution(value)).toThrow(); }
     for (const path of fixture.validPaths) { expect(pathOracle(path)).toBe(true); expect(ownedDevPath(path)).toBe(path); }
     for (const path of fixture.invalidPaths) { expect(pathOracle(path)).toBe(false); expect(() => ownedDevPath(path)).toThrow(); }
-    expect(validate(fixture.validPrototype)).toBe(true);
-    expect(parseDevContribution(fixture.validPrototype)).toEqual(fixture.validPrototype);
-    for (const value of fixture.invalidPrototype) { expect(validate(value)).toBe(false); expect(() => parseDevContribution(value)).toThrow(); }
+    expect(validate(fixture.validComponents)).toBe(true);
+    expect(parseDevContribution(fixture.validComponents)).toEqual(fixture.validComponents);
+    for (const value of fixture.invalidComponents) { expect(validate(value)).toBe(false); expect(() => parseDevContribution(value)).toThrow(); }
     expect(() => parseDevContribution({ ...fixture.valid, browserEntry: "other/app.ts" })).toThrow();
     console.log(`Development contribution oracle cases=${fixture.invalid.length + fixture.validPaths.length + fixture.invalidPaths.length + 2}`);
   });

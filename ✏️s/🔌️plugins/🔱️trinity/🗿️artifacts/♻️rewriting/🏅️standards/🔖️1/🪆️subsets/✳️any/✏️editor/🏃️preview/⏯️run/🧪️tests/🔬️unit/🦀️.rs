@@ -26,30 +26,31 @@ fn the_preview_restarts_after_a_rule_edit_its_undo_redo_and_a_remote_graph_edit(
     let mut owner = RewritingInstanceOwner::default();
     let original = state();
     let held = graph();
-    assert!(refresh_request(&mut owner, &original, &held, 0));
+    assert!(refresh_request(&mut owner, &original, &held));
     settle(&mut owner);
-    assert!(!refresh_request(&mut owner, &original, &held, 0), "an unchanged input never restarts");
+    assert!(!refresh_request(&mut owner, &original, &held), "an unchanged input never restarts");
 
     let mut edited = original.clone();
     let leaf = crate::editor::rewriting::rule_gestures::set_condition(&edited.rule, "a.name = 'x'").remove(0);
     apply_rewrite_rule_mutation(&mut edited, &leaf).unwrap();
     for (name, next) in [("edit", &edited), ("undo", &original), ("redo", &edited)] {
-        assert!(refresh_request(&mut owner, next, &held, 0), "{name}");
+        assert!(refresh_request(&mut owner, next, &held), "{name}");
         assert!(owner.preview.outdated() && owner.preview.shown().is_some(), "{name} keeps the last result");
         settle(&mut owner);
         assert!(!owner.preview.outdated(), "{name}");
     }
 
-    let remote = graph();
-    assert!(refresh_request(&mut owner, &edited, &remote, 0), "a remote edit publishes another working graph");
-    assert!(refresh_request(&mut owner, &edited, &remote, 1), "a provisional generation moves it too");
+    let mut remote = graph();
+    remote.nodes[0].label = "moved on".into();
+    assert!(refresh_request(&mut owner, &edited, &remote), "a remote edit publishes another working graph");
+    assert!(!refresh_request(&mut owner, &edited, &remote.clone()), "equal content at another address is the same graph");
 }
 
 #[test]
 fn the_run_is_started_while_work_is_owed_and_finalized_once_complete() {
     let mut owner = RewritingInstanceOwner::default();
     assert!(run_effects(&mut owner, None, None).is_empty());
-    refresh_request(&mut owner, &state(), &graph(), 0);
+    refresh_request(&mut owner, &state(), &graph());
     let start = run_effects(&mut owner, None, None);
     assert!(matches!(&start[..], [Effect::DispatchAction { action, .. }] if action == TOOL_RUN_START_ACTION_ID));
     assert!(run_effects(&mut owner, None, None).is_empty(), "a request is not asked twice");
@@ -58,4 +59,13 @@ fn the_run_is_started_while_work_is_owed_and_finalized_once_complete() {
     let finalize = run_effects(&mut owner, Some(ToolRunState::Complete), Some((1, 1)));
     assert!(matches!(&finalize[..], [Effect::DispatchAction { action, .. }] if action == TOOL_RUN_FINALIZE_ACTION_ID));
     assert!(run_effects(&mut owner, Some(ToolRunState::Finalized), Some((1, 1))).is_empty(), "a settled input starts nothing");
+}
+
+#[test]
+fn a_start_the_host_lost_is_asked_again() {
+    let mut owner = RewritingInstanceOwner::default();
+    refresh_request(&mut owner, &state(), &graph());
+    assert_eq!(run_effects(&mut owner, None, None).len(), 1);
+    let again = (1..=LOST_AFTER_POLLS).map(|_| run_effects(&mut owner, None, None).len()).collect::<Vec<_>>();
+    assert_eq!(again, [vec![0; usize::from(LOST_AFTER_POLLS) - 1], vec![1]].concat());
 }

@@ -10,7 +10,7 @@ mutation = create-object | delete-object | reorder-objects | rename-object | cha
          | change-paint-layer-visible | change-paint-layer-opacity | change-paint-layer-blend-mode
          | edit-paint-layer | apply-paint-stroke | reorder-paint-layer | duplicate-paint-layer
          | move-selection | rotate-selection | scale-selection | set-vertex-positions
-         | create-group | delete-group | rename-group | change-group-members
+         | create-group | delete-group | rename-group | change-group-members | resize-paint-texture
 
 create-object = "create-object" {"index" "=" INT}? object-block
 delete-object = "delete-object" "id" "=" IDENT
@@ -32,6 +32,7 @@ change-paint-layer-blend-mode = "change-paint-layer-blend-mode" "object-id" "=" 
 edit-paint-layer = "edit-paint-layer" "object-id" "=" IDENT "layer-index" "=" INT runs-table
 reorder-paint-layer = "reorder-paint-layer" "object-id" "=" IDENT "index" "=" INT "new-index" "=" INT
 duplicate-paint-layer = "duplicate-paint-layer" "object-id" "=" IDENT "index" "=" INT "new-name" "=" TEXT
+resize-paint-texture = "resize-paint-texture" "object-id" "=" IDENT "size" "=" INT "smooth" "=" BOOL
 apply-paint-stroke = "apply-paint-stroke" "object-id" "=" IDENT "layer-index" "=" INT "eraser" "=" BOOL "color" "=" "[" FLOAT FLOAT FLOAT "]" "radius" "=" FLOAT "hardness" "=" FLOAT "opacity" "=" FLOAT "spacing" "=" FLOAT "square" "=" BOOL "points" "=" "[" stroke-point+ "]" {"surface" "=" BOOL}?
 stroke-point = "[" FLOAT FLOAT "]"
 move-selection = "move-selection" "object-id" "=" IDENT "vertex-ids" "=" "[" INT* "]" "offset" "=" vector

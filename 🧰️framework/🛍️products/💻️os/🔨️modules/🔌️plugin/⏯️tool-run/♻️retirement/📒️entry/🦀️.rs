@@ -5,16 +5,16 @@ use semio_framework_value::RetirementPollExit;
 use semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage;
 use std::mem::size_of;
 
-struct Metadata{tool_id:String,actor:semio_framework_value::SharedUtf8,definition:ToolRunDefinition,settings_values:ToolRunSettingsValues,window:Option<(String,String)>,window_bodies:Vec<String>,payload:Option<SharedOriginalStorage<Vec<u8>>>,trace_keys:ToolRunTraceKeys,entity_marks:Vec<(u32,u64)>,entities:SharedOriginalStorage<BTreeSet<u64>>,trace:ToolRunTraceStore,recent_trace:std::collections::VecDeque<u64>,counters:Vec<ToolRunCounter>,steps:ToolRunStepRing,checkpoint:ToolRunCheckpoint,announced:Option<(ToolRunState,u64,String)>,port:ToolRunJobPort}
-semio_framework_value::artifact_retire_struct!(Metadata{tool_id,actor,definition,settings_values,window,window_bodies,payload,trace_keys,entity_marks,entities,trace,recent_trace,counters,steps,checkpoint,announced,port});
-pub(super) struct ToolRunEntryRetirement<A:ArtifactApp>{operations:semio_plugin_tool_run_operations::OriginalToolRunOperations<A::Snapshot,A::Mutation>,native:crate::original_native_tick::OriginalToolRunNativeState,job:Option<ToolRunJobSlot<A::Config>>,finalize:Option<ToolRunFinalize<A>>,aliases:[Option<Arc<A::Snapshot>>;2],displaced:Vec<Arc<A::Snapshot>>,running:Option<A::Snapshot>,provisional:Vec<A::Mutation>,operation:Option<A::Mutation>,member:Option<ToolRunMemberRun>,retirement:Option<Box<dyn store::ErasedSnapshotRetirement>>,metadata:Option<ControlledRetirement<Metadata>>}
+struct Metadata{tool_id:String,actor:semio_framework_value::SharedUtf8,definition:ToolRunDefinition,settings_values:ToolRunSettingsValues,window:Option<(String,String)>,window_bodies:Vec<String>,payload:Option<SharedOriginalStorage<Vec<u8>>>,trace_keys:ToolRunTraceKeys,entity_marks:Vec<(u32,u64)>,entities:SharedOriginalStorage<BTreeSet<u64>>,trace:ToolRunTraceStore,recent_trace:std::collections::VecDeque<u64>,kept_trace:Vec<(u64,semio_framework_tool_run::ToolRunTraceRecord)>,counters:Vec<ToolRunCounter>,steps:ToolRunStepRing,checkpoint:ToolRunCheckpoint,announced:Option<(ToolRunState,u64,String)>,port:ToolRunJobPort}
+semio_framework_value::artifact_retire_struct!(Metadata{tool_id,actor,definition,settings_values,window,window_bodies,payload,trace_keys,entity_marks,entities,trace,recent_trace,kept_trace,counters,steps,checkpoint,announced,port});
+pub(super) struct ToolRunEntryRetirement<A:ArtifactApp>{operations:semio_plugin_tool_run_operations::OriginalToolRunOperations<A::Snapshot,A::Mutation>,native:crate::original_native_tick::OriginalToolRunNativeState,job:Option<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>,finalize:Option<ToolRunFinalize<A>>,aliases:[Option<Arc<A::Snapshot>>;2],displaced:Vec<Arc<A::Snapshot>>,running:Option<A::Snapshot>,provisional:Vec<A::Mutation>,operation:Option<A::Mutation>,member:Option<ToolRunMemberRun>,retirement:Option<Box<dyn store::ErasedSnapshotRetirement>>,metadata:Option<ControlledRetirement<Metadata>>}
 fn scalar<T>()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<T>(),depth:1,..Default::default()}}
 impl<A:ArtifactApp> ToolRunEntryRetirement<A>{
  pub(super) fn capture_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Self>()+size_of::<ToolRunEntry<A>>(),capacity_bytes:size_of::<Self>(),release_bytes:size_of::<ToolRunEntry<A>>(),depth:1,..Default::default()}}
  pub(super) fn capture(entry:Box<ToolRunEntry<A>>)->Box<Self>{
-  let ToolRunEntry{retired_next,operations,native,tool_id,actor,definition,slot:_,identity:_,base,base_generation:_,settings_generation:_,settings_values,window,window_bodies,payload,trace_keys,provisional,saving:_,entity_marks,entities,overlay,refold,trace,recent_trace,stage:_,completed:_,total:_,counters,steps,step_sequence:_,sequence:_,conflicts:_,rate_origin:_,units_per_second:_,job,checkpoint,pending_step:_,step_start:_,finalize,announced,port,displaced,member}=*entry;
+  let ToolRunEntry{retired_next,operations,native,tool_id,actor,definition,slot:_,identity:_,base,base_generation:_,settings_generation:_,settings_values,window,window_bodies,payload,trace_keys,provisional,saving:_,entity_marks,entities,overlay,refold,trace,recent_trace,kept_trace,stage:_,completed:_,total:_,counters,steps,step_sequence:_,sequence:_,conflicts:_,rate_origin:_,units_per_second:_,job,checkpoint,pending_step:_,step_start:_,held:_,holding:_,restate:_,finalize,announced,port,displaced,member}=*entry;
   assert!(retired_next.is_none(),"original entry chain is detached before paid capture");
-  let metadata=Metadata{tool_id,actor,definition,settings_values,window,window_bodies,payload,trace_keys,entity_marks,entities,trace,recent_trace,counters,steps,checkpoint,announced,port};
+  let metadata=Metadata{tool_id,actor,definition,settings_values,window,window_bodies,payload,trace_keys,entity_marks,entities,trace,recent_trace,kept_trace,counters,steps,checkpoint,announced,port};
   Box::write(Box::new_uninit(),Self{operations,native,job,finalize,aliases:[Some(base),Some(overlay)],displaced,running:refold.and_then(|refold|refold.running),provisional,operation:None,member,retirement:None,metadata:Some(ControlledRetirement::new(metadata).unwrap_or_else(|_|unreachable!("native run metadata declares every retirement field")))})
  }
  pub(super) fn demand(&self,store:&ArtifactStore<A::Snapshot,A::Mutation>,body:usize)->Result<RetirementDemand,ValueError>{
@@ -22,7 +22,7 @@ impl<A:ArtifactApp> ToolRunEntryRetirement<A>{
   if !self.operations.terminal_is_empty(){return self.operations.close_demands(store,body)}
   if let Some(job)=self.job.as_ref(){
    if !job.closing{return Ok(scalar::<bool>())}
-   if job.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<Option<ToolRunJobSlot<A::Config>>>(),release_bytes:job.scaffold_release_bytes(),depth:1,..Default::default()})}
+   if job.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<Option<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>>(),release_bytes:job.scaffold_release_bytes(),depth:1,..Default::default()})}
    return job.next_demands(body)
   }
   if let Some(finalize)=self.finalize.as_ref(){

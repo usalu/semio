@@ -186,6 +186,23 @@ pub fn text_input_key(kind: InputKind, key: TextInputKey, modifiers: TextInputMo
     }
 }
 
+/// ↔️ What Enter does on a field that opted into reversible submit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReversibleSubmitAction {
+    Commit,
+    Submit,
+    SubmitReverse,
+}
+
+/// ⏎️ The keyboard law of a field whose `submit` binding carries `reversible: true`: Enter commits a changed draft, submits
+/// an unchanged one, and submits it backwards with Shift. `None` for every other key and with Ctrl, ⌘ or Alt held.
+pub fn reversible_submit_key(key: TextInputKey, modifiers: TextInputModifiers, changed: bool) -> Option<ReversibleSubmitAction> {
+    if key != TextInputKey::Enter || modifiers.alt || modifiers.primary {
+        return None;
+    }
+    Some(if changed { ReversibleSubmitAction::Commit } else if modifiers.shift { ReversibleSubmitAction::SubmitReverse } else { ReversibleSubmitAction::Submit })
+}
+
 /// 🖥️ What a numeric control shows for a stored value: `stored × factor` (the factor `1` when absent).
 pub fn ui_number_display(stored: f64, factor: Option<f64>) -> f64 {
     factor.map_or(stored, |factor| stored * factor)

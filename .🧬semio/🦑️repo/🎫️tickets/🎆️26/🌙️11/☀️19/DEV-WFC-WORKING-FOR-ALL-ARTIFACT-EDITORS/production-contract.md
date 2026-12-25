@@ -243,6 +243,13 @@ One rule for all five editors; a request is never dropped silently.
 5. A changed document or setting restarts the run on the new document; a paused run stays paused.
 6. While a cancelled run is still closing, a request is answered with a notice in the person's language (closing, try again in a moment).
 7. What is shown is what counts: window, inspector, Keep, export and the kept slots of rule 2 and 3 read the same state.
+8. **Finalize** stops the run and keeps what is shown: everything decided stays as the result (window, inspector "Partly solved · n/m", Keep, export), undecided slots stay open, no document edit, no notice. **Abort** is the one that discards. A new run replaces the kept result.
+
+How an editor does rule 8 without a framework change (bitmap is the example):
+- One predicate says whether a run is shown: not `Aborting`, and either not terminal or `Finalized`.
+- Window, inspector, Keep and export read the run's payload or folds through that predicate; a finalized run that decided everything has already committed its result and is read from the transient.
+- The job must not drop its folds when it closes: Finalize and Abort close it the same way, only the view state tells them apart. Binding the next run drops the older ones.
+- What a finalized run keeps lives in the run's own entry: it is gone after Dismiss, a new start or a reload. A durable form would need a framework hook that hands the decided state over at Finalize.
 
 ### The run panel, toolbar and chords from another window (24 December, web shell)
 

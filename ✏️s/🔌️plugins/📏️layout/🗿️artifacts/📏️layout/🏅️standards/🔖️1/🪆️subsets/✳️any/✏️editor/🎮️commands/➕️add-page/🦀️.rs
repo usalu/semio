@@ -46,7 +46,7 @@ pub fn handle(payload: &AddPage, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &
         layer_ids: vec![layer_id.clone()],
         layers: vec![semio_s_artifact_layout_layout_model::Layer { id: layer_id, name: "Content".into(), visible: true, locked: false, object_ids: Vec::new() }],
         frames: Vec::new(),
-        overrides: Vec::new(),
+        overrides: Vec::new(), groups: Vec::new(),
     };
     Ok(Emit {
         artifact_mutations: vec![LayoutMutation::CreatePage(CreatePage { page, index: Some(index) })],

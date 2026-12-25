@@ -1,0 +1,32 @@
+{
+  "MovePlacements": {
+    "placements": [
+      {
+        "partId": "bracket",
+        "copy": 0,
+        "stockId": "sheet",
+        "stockCopy": 0,
+        "pose": {
+          "x": 300.0,
+          "y": 100.0,
+          "angle": 180.0,
+          "mirrored": false
+        },
+        "pinned": false
+      },
+      {
+        "partId": "bracket",
+        "copy": 1,
+        "stockId": "sheet",
+        "stockCopy": 0,
+        "pose": {
+          "x": 30.0,
+          "y": 40.0,
+          "angle": 0.0,
+          "mirrored": false
+        },
+        "pinned": false
+      }
+    ]
+  }
+}

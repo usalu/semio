@@ -1,8 +1,5 @@
-/** 🗺️ Static GitHub Pages cannot run Vite tile-proxy middleware — ship builds must bundle cached tiles. */
+/** 🗺️ Static GitHub Pages cannot run Vite tile-proxy middleware: ship builds bundle, so direct routes go to their upstream. */
 export type GisMapTileServeMode = "fetch" | "bundle";
-
-/** 🎚️ Static demonstrator ship: Switzerland vector tiles through z10 (~400 tiles); raster tiles are requested by the visitor's browser. */
-export const DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_VECTOR = 10;
 
 export function demonstratorGisMapTileServeMode(viteCommand: "build" | "serve"): GisMapTileServeMode {
   if (viteCommand === "build") return "bundle";

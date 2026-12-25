@@ -55,6 +55,7 @@ fn lowpoly_artifact_mutation_retained_bytes(mutation: &LowpolyMutation) -> Resul
         LowpolyMutation::ChangePaintLayerOpacity(payload) => Ok(payload.object_id.len()),
         LowpolyMutation::ChangePaintLayerBlendMode(payload) => Ok(payload.object_id.len().saturating_add(payload.new_blend_mode.len())),
         LowpolyMutation::ReorderPaintLayer(payload) => Ok(payload.object_id.len()),
+        LowpolyMutation::ResizePaintTexture(payload) => Ok(payload.object_id.len()),
         LowpolyMutation::DuplicatePaintLayer(payload) => Ok(payload.object_id.len().saturating_add(payload.new_name.len())),
         LowpolyMutation::EditPaintLayer(payload) => {
             Ok(payload.object_id.len().saturating_add(payload.runs.len().saturating_mul(size_of::<semio_s_artifact_lowpoly_lowpoly_model::PixelRun>())).saturating_add(payload.runs.iter().fold(0_usize, |bytes, run| bytes.saturating_add(run.bytes.len()))))
@@ -75,7 +76,7 @@ fn admit_lowpoly_artifact_mutation(mutation: &LowpolyMutation) -> Result<store::
         return Err("Lowpoly Artifact mutation exceeds the store's one-item envelope".into());
     }
     let inverse_bytes = match mutation {
-        LowpolyMutation::ApplyPaintStroke(_) | LowpolyMutation::SpliceMesh(_) | LowpolyMutation::MoveSelection(_) | LowpolyMutation::RotateSelection(_) | LowpolyMutation::ScaleSelection(_) | LowpolyMutation::DeleteGroup(_) | LowpolyMutation::ChangeGroupMembers(_) => store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES.saturating_sub(retained_bytes),
+        LowpolyMutation::ApplyPaintStroke(_) | LowpolyMutation::ResizePaintTexture(_) | LowpolyMutation::SpliceMesh(_) | LowpolyMutation::MoveSelection(_) | LowpolyMutation::RotateSelection(_) | LowpolyMutation::ScaleSelection(_) | LowpolyMutation::DeleteGroup(_) | LowpolyMutation::ChangeGroupMembers(_) => store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES.saturating_sub(retained_bytes),
         _ => retained_bytes,
     };
     Ok(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_leaf(mutation, retained_bytes.saturating_add(inverse_bytes)))

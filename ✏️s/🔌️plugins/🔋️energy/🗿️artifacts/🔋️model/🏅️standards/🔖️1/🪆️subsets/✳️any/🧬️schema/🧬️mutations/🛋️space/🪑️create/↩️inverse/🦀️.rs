@@ -10,7 +10,7 @@ where
     Op: From<super::CreateSpace> + From<crate::DeleteSpace>,
 {
     Ok((|| {
-    if base.model.spaces.iter().any(|item| item.id == payload.id) || payload.name.trim().is_empty() || !base.model.zones.iter().any(|item| item.id == payload.zone_id) || !payload.floor_area_m2.is_finite() || payload.floor_area_m2 < 0.0 || false {
+    if base.model.spaces.iter().any(|item| item.name == payload.name) || base.model.spaces.iter().any(|item| item.id == payload.id) || payload.name.trim().is_empty() || !base.model.zones.iter().any(|item| item.id == payload.zone_id) || !payload.floor_area_m2.is_finite() || payload.floor_area_m2 < 0.0 {
         return Vec::new();
     }
     if payload.index.is_some_and(|index| index as usize > base.model.spaces.len()) {

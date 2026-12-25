@@ -1,0 +1,55 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏁️operation-fault-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏁️operation-fault-settle/🟦️.ts
+@@ -30,8 +30,8 @@
+     subscribeOperationTerminals: () => () => {},
+     subscribeOperationCompletions: (_instance: number, listener: (event: { instanceId: number; operation: bigint }) => void) => { completions.add(listener); return () => { completions.delete(listener); }; },
+   };
+-  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean, lifecycle?: ActionDispatchLifecycleV1) => {
+-    const action = { controllerId: "c", action: "setFilterModule", commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: "setFilterModule" }, args: { operation } } as const;
++  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean, lifecycle?: ActionDispatchLifecycleV1, verb = "setFilterModule") => {
++    const action = { controllerId: "c", action: verb, commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: verb }, args: { operation } } as const;
+     const entry = ledger.issue(action, { windowId: null, origin });
+     const outcomeOf = (outcome: Parameters<typeof ledger.settle>[0]) => { ledger.settle(outcome); return outcome; };
+     return dispatchProgramAction({
+@@ -173,6 +173,20 @@
+     expect(await run).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "interactive-job.stale" });
+   });
+ 
++  test("a tool line's actions take turns, so a typed point is not submitted while a key before it still runs; other commands pass", async () => {
++    const { dispatch, settlers } = harness();
++    const line = (operation: string, verb: string) => dispatch(operation, "user", undefined, undefined, verb);
++    const tick = () => new Promise(resolve => setTimeout(resolve, 0));
++    const [key, submit, other] = [line("610", "engagementInput"), line("611", "engagementSubmit"), dispatch("612")];
++    await tick();
++    expect(settlers.get("611")).toBeUndefined();
++    settlers.get("612")!({ operation: 612n, revision: 1n });
++    settlers.get("610")!({ operation: 610n, revision: 2n });
++    await tick();
++    settlers.get("611")!({ operation: 611n, revision: 3n });
++    expect((await Promise.all([key, submit, other])).map(outcome => outcome.kind)).toEqual(["applied", "applied", "applied"]);
++  });
++
+   test("two back-to-back inputs that both complete settle both as applied", async () => {
+     const { dispatch, settlers } = harness();
+     const [first, second] = [dispatch("1"), dispatch("2")];
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -146,6 +146,9 @@
+ }
+ 
+ /** 🔁️ A command whose base root moved before it published was cancelled unapplied (`interactive-job.stale`): it runs again against the latest root, so back-to-back relative commands such as keyboard nudges chain instead of being lost. */
++/** 🔤️ Actions on a tool's line: each reads what the one before wrote, so each waits for the one before, in the same lane as a stale rerun. Sent while a key before it still runs, a typed point is
++ * committed under that key's feet and the person is told that the document changed. */
++const LINE_TURNS: ReadonlySet<string> = new Set(["engagementInput", "engagementSubmit", "engagementPossibleSelect"]);
+ const STALE_FAULT_CODE = "interactive-job.stale";
+ const STALE_RETRY_LIMIT = 8;
+ const staleLanes = new Map<string, Promise<void>>();
+@@ -199,7 +202,7 @@
+     }) : undefined;
+   try {
+     for (let attempt = 0; ; attempt += 1) {
+-      const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
++      const lane = attempt === 0 && !LINE_TURNS.has(action.action) ? undefined : await enterStaleLane(targetSession);
+       let task: ReturnType<typeof beginDispatchedOperationTaskV1> | undefined;
+       let taskAdmitted = false;
+       try {

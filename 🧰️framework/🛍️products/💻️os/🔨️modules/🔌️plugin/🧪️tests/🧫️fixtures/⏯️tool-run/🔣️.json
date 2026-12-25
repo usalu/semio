@@ -247,6 +247,17 @@
     "generationAfterLower": 2,
     "remoteCount": 100
   },
+  "liveEdits": {
+    "note": "A resident job is told every open interaction and every commit: open leaves arrive on stream, commit and abort without moving the run generation, a release by commit follows the rebind of that commit, the last payload stays lent across a rebind, and an accept right after a move publishes the restated units on the moved document.",
+    "toolId": "toyRetarget",
+    "units": 5,
+    "streamed": [41, 42],
+    "movedCount": 100,
+    "countAfterAccept": 105,
+    "editsAddedByMoveAndAccept": 2,
+    "runningTarget": 100000,
+    "restatedUnits": 200
+  },
   "rebind": {
     "note": "A base change during a run hands every later tick the new identity: a plain job is rebuilt under it from its checkpoint, a retargetable job is rebound in place; either way the run keeps appending after the rebase.",
     "target": 100000,
@@ -293,6 +304,11 @@
     "surfaceId": "board.scene",
     "laneName": "toolRunTrace",
     "units": 5
+  },
+  "commandLane": {
+    "note": "A live run and a waiting typed operation take the publication units in turn, so the operation publishes while the run is still running, the run still advances and completes with its last tick presented; without a waiting operation the run keeps more units than any alternation could give it.",
+    "target": 300,
+    "units": 256
   },
   "windowSettingsReads": {
     "note": "A run started from a window declares the window-config fields its jobs read per window kind: its job request carries that window's config snapshot, a publication on another window of the same kind or an unchanged value never reconfigures, and a changed value on the starting window does.",
@@ -363,12 +379,15 @@
     ]
   },
   "readyTool": [
-    { "id": "no-selection-offers-the-only-run-tool", "activeUtility": null, "activeTool": null, "declared": ["reconstruction"], "expected": "reconstruction" },
-    { "id": "a-tool-without-a-run-keeps-the-only-run-tool", "activeUtility": null, "activeTool": "select", "declared": ["reconstruction"], "expected": "reconstruction" },
-    { "id": "no-selection-among-several-offers-none", "activeUtility": null, "activeTool": null, "declared": ["fill", "solve"], "expected": null },
-    { "id": "the-active-tool-picks-among-several", "activeUtility": null, "activeTool": "solve", "declared": ["fill", "solve"], "expected": "solve" },
-    { "id": "the-active-utility-wins-over-the-tool", "activeUtility": "fill", "activeTool": "solve", "declared": ["fill", "solve"], "expected": "fill" },
-    { "id": "no-run-tool-offers-nothing", "activeUtility": null, "activeTool": "select", "declared": [], "expected": null }
+    { "id": "no-selection-offers-the-only-run-tool", "activeUtility": null, "activeTool": null, "modeTools": [], "declared": ["reconstruction"], "expected": "reconstruction" },
+    { "id": "a-tool-without-a-run-keeps-the-only-run-tool", "activeUtility": null, "activeTool": "select", "modeTools": [], "declared": ["reconstruction"], "expected": "reconstruction" },
+    { "id": "no-selection-and-no-mode-offers-the-first-declared", "activeUtility": null, "activeTool": null, "modeTools": [], "declared": ["solve", "fill"], "expected": "solve" },
+    { "id": "the-mode-s-tool-order-comes-before-the-declaration-order", "activeUtility": null, "activeTool": null, "modeTools": ["fill", "solve"], "declared": ["solve", "fill"], "expected": "fill" },
+    { "id": "a-mode-tool-without-a-run-is-passed-over", "activeUtility": null, "activeTool": null, "modeTools": ["select", "fill"], "declared": ["solve", "fill"], "expected": "fill" },
+    { "id": "a-mode-without-a-run-tool-offers-the-first-declared", "activeUtility": null, "activeTool": null, "modeTools": ["select"], "declared": ["solve", "fill"], "expected": "solve" },
+    { "id": "the-active-tool-wins-over-the-mode", "activeUtility": null, "activeTool": "solve", "modeTools": ["fill", "solve"], "declared": ["fill", "solve"], "expected": "solve" },
+    { "id": "the-active-utility-wins-over-the-tool", "activeUtility": "fill", "activeTool": "solve", "modeTools": ["solve"], "declared": ["fill", "solve"], "expected": "fill" },
+    { "id": "no-run-tool-offers-nothing", "activeUtility": null, "activeTool": "select", "modeTools": ["select"], "declared": [], "expected": null }
   ],
   "readyGroup": {
     "toolId": "toyWait",

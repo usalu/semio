@@ -1,5 +1,7 @@
 //! 🔗️ Associativity object writers: networks, dependencies, variables, constraint groups and evaluation graphs.
 
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relations;
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relation_handles;
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::constraint_node_id;
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::evaluation_graph_indexes;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::bits::DwgBitWriter;
@@ -8,7 +10,6 @@ use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any:
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_constraint_node;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_eed;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::finish_r2010_object_frame;
-use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_handle;
 
 //#region 🔖️DwgStructuralCodec
 //#region DwgRead
@@ -21,8 +22,7 @@ pub fn encode_r2010_associative_dependency_frame(object: &semio_s_artifact_stdio
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bl(0);
     data.write_b(dependency.is_read_dependency);
@@ -38,13 +38,7 @@ pub fn encode_r2010_associative_dependency_frame(object: &semio_s_artifact_stdio
     }
     append_r2010_string_stream(&mut data, &strings, "ACDBASSOCDEPENDENCY", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(extension_dictionary) = object.extension_dictionary_handle {
-        handles.write_handle(4, extension_dictionary);
-    }
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(4, dependency.dependent_on_object_handle);
     handles.write_handle(4, dependency.read_dependency_handle.unwrap_or_default());
     handles.write_handle(4, dependency.dependency_node_handle.unwrap_or_default());
@@ -61,8 +55,7 @@ pub fn encode_r2010_associative_value_dependency_frame(object: &semio_s_artifact
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bl(0);
     data.write_b(dependency.is_read_dependency);
@@ -86,13 +79,7 @@ pub fn encode_r2010_associative_value_dependency_frame(object: &semio_s_artifact
     strings.write_tu(&value.value_name);
     append_r2010_string_stream(&mut data, &strings, "ACDBASSOCVALUEDEPENDENCY", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(extension_dictionary) = object.extension_dictionary_handle {
-        handles.write_handle(4, extension_dictionary);
-    }
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(4, dependency.dependent_on_object_handle);
     handles.write_handle(4, dependency.read_dependency_handle.unwrap_or_default());
     handles.write_handle(4, dependency.dependency_node_handle.unwrap_or_default());
@@ -109,8 +96,7 @@ pub fn encode_r2010_associative_geometry_dependency_frame(object: &semio_s_artif
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bl(0);
     data.write_b(dependency.is_read_dependency);
@@ -130,13 +116,7 @@ pub fn encode_r2010_associative_geometry_dependency_frame(object: &semio_s_artif
     strings.write_tu(&geometry.persistent_subentity_class_name);
     append_r2010_string_stream(&mut data, &strings, "ACDBASSOCGEOMDEPENDENCY", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(extension_dictionary) = object.extension_dictionary_handle {
-        handles.write_handle(4, extension_dictionary);
-    }
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(4, dependency.dependent_on_object_handle);
     handles.write_handle(4, dependency.read_dependency_handle.unwrap_or_default());
     handles.write_handle(4, dependency.dependency_node_handle.unwrap_or_default());
@@ -160,8 +140,7 @@ pub fn encode_r2010_associative_variable_frame(object: &semio_s_artifact_stdio_d
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bl(0);
     data.write_bl(variable.action.action_index as u32);
@@ -193,13 +172,7 @@ pub fn encode_r2010_associative_variable_frame(object: &semio_s_artifact_stdio_d
     }
     append_r2010_string_stream(&mut data, &strings, "ACDBASSOCVARIABLE", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(extension_dictionary) = object.extension_dictionary_handle {
-        handles.write_handle(4, extension_dictionary);
-    }
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(4, variable.action.owning_network_handle.unwrap_or_default());
     handles.write_handle(3, variable.action.action_body_handle.unwrap_or_default());
     for dependency in &variable.action.dependencies {
@@ -219,8 +192,7 @@ pub fn encode_r2010_associative_dimension_dependency_body_frame(object: &semio_s
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bs(1);
     data.write_bs(1);
@@ -228,13 +200,7 @@ pub fn encode_r2010_associative_dimension_dependency_body_frame(object: &semio_s
     strings.write_tu(&body.name);
     append_r2010_string_stream(&mut data, &strings, "ASSOCDIMDEPENDENCYBODY", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(extension_dictionary) = object.extension_dictionary_handle {
-        handles.write_handle(4, extension_dictionary);
-    }
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -242,7 +208,7 @@ pub fn encode_r2010_evaluation_graph_frame(object: &semio_s_artifact_stdio_dwg_s
     let Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::EvaluationGraph(graph)) = object.body.as_ref() else {
         return Err(format!("ACAD_EVALUATION_GRAPH {:#x} body missing", object.handle));
     };
-    if !object.extended_data.is_empty() || object.extension_dictionary_handle.is_some() || object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] || graph.nodes.is_empty() {
+    if graph.nodes.is_empty() {
         return Err(format!("ACAD_EVALUATION_GRAPH {:#x} common or graph state is invalid", object.handle));
     }
     let (node_relations, edge_relations, endpoints) = evaluation_graph_indexes(graph)?;
@@ -251,8 +217,7 @@ pub fn encode_r2010_evaluation_graph_frame(object: &semio_s_artifact_stdio_dwg_s
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bl(watermark);
     data.write_bl(watermark);
     data.write_bl(graph.nodes.len() as u32);
@@ -277,8 +242,7 @@ pub fn encode_r2010_evaluation_graph_frame(object: &semio_s_artifact_stdio_dwg_s
     }
     data.write_b(false);
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     for node in &graph.nodes {
         handles.write_handle(3, node.expression_handle);
     }
@@ -295,19 +259,14 @@ pub fn encode_r2010_assoc_network_frame(object: &semio_s_artifact_stdio_dwg_snap
         || action.maximum_dependency_index != 0
         || !action.dependencies.is_empty()
         || action.action_body_handle.is_some()
-        || object.owner_handle.is_none()
-        || object.reactor_handles.len() != 1
-        || object.extension_dictionary_handle.is_some()
-        || network.actions.iter().any(|member| member.handle == 0)
-    {
+        || network.actions.iter().any(|member| member.handle == 0) {
         return Err(format!("ACDBASSOCNETWORK {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bl(0);
     data.write_bl(action.action_index as u32);
@@ -322,8 +281,7 @@ pub fn encode_r2010_assoc_network_frame(object: &semio_s_artifact_stdio_dwg_snap
     data.write_bl(0);
     append_r2010_string_stream(&mut data, &DwgBitWriter::new(), "ACDBASSOCNETWORK", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(4, action.owning_network_handle.unwrap_or_default());
     handles.write_handle(3, 0);
     for member in &network.actions {
@@ -337,15 +295,11 @@ pub fn encode_r2010_assoc_2d_constraint_group_frame(object: &semio_s_artifact_st
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
     let Some(DwgLogicalObjectBody::Assoc2dConstraintGroup(group)) = object.body.as_ref() else { return Err(format!("ACDBASSOC2DCONSTRAINTGROUP {:#x} body missing", object.handle)) };
     if !matches!(group.action.status, DwgAssociativeActionStatus::UpToDate)
-        || object.owner_handle.is_none()
-        || !object.reactor_handles.is_empty()
-        || object.extension_dictionary_handle.is_some()
         || group.action.action_body_handle.is_some()
         || group.work_plane.len() != 3
         || group.member_action_handles.contains(&0)
         || group.nodes.is_empty()
-        || group.nodes.len() > 10_000
-    {
+        || group.nodes.len() > 10_000 {
         return Err(format!("ACDBASSOC2DCONSTRAINTGROUP {:#x} logical state is invalid", object.handle));
     }
     let work_plane = group.work_plane.iter().enumerate().map(|(index, point)| constraint_point3(point, &format!("work-plane point {index}"))).collect::<Result<Vec<_>, _>>()?;
@@ -353,8 +307,7 @@ pub fn encode_r2010_assoc_2d_constraint_group_frame(object: &semio_s_artifact_st
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(0);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bl(0);
     data.write_bl(group.action.action_index as u32);
@@ -378,7 +331,7 @@ pub fn encode_r2010_assoc_2d_constraint_group_frame(object: &semio_s_artifact_st
     }
     append_r2010_string_stream(&mut data, &strings, "ACDBASSOC2DCONSTRAINTGROUP", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(4, group.action.owning_network_handle.unwrap_or_default());
     handles.write_handle(3, 0);
     for dependency in &group.action.dependencies {

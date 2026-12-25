@@ -23,6 +23,7 @@ import {boundCargoRequestV1,cargoUnitlessPeakV1,cargoAdmittedFloorV1,cargoGrantC
 import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {currentWorkerHostV1,planWorkersV1,readWorkerPolicyV1,workerActionKindV1} from "../👷️workers/🟦️.ts";
 import dashboardInstallation from "../../⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧬️schema/🔣️.json" with {type:"json"};
+import residentServers from "./🛰️resident-servers/🔣️.json";
 import {BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1,refuseCapacityV1} from "./🎛️control/🟦️.ts";
 import {grantJobLimitV1,learnedRunAfterOutcomeV1} from "../🧱️job-limits/🎫️admission/🟦️.ts";
 import type {JobLimitPolicyV1,JobOutcomeV1} from "../🧱️job-limits/🟦️.ts";
@@ -183,7 +184,7 @@ export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<
  if(input.signal){if(input.signal.aborted)cancel();else input.signal.addEventListener("abort",cancel,{once:true});}
  let ended:Promise<void>=Promise.resolve(),taken:HostCapacityHandleV1|undefined;
  const granted=new Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>((accept,reject)=>{
-  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request:admission,...small?{upgrade:request}:{},control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;taken=handle;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>accept(undefined),cause=>{if(input.requireAdmission)reject(cause);else accept(undefined);});
+  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request:admission,...small?{upgrade:request}:{},...input.service===true?{level:residentServers.level}:{},control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;taken=handle;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>accept(undefined),cause=>{if(input.requireAdmission)reject(cause);else accept(undefined);});
  });
  return Object.freeze({granted,release:finish,ended:()=>ended,serve:()=>taken?.serve?.()??Promise.resolve(false),rebuild:signal=>taken?.rebuild?.(signal)??Promise.resolve(false)});
 }

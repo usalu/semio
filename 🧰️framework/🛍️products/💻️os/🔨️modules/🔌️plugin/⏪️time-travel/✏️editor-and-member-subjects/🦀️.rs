@@ -45,6 +45,7 @@ pub struct TimeTravelMemberSubject {
     pub metadata_close: Option<ControlledRetirement<TimeTravelMemberMetadata>>,
     pub metadata_retired: bool,
     pub finalized_projection: bool,
+    pub replay_outbound: std::collections::VecDeque<store::os_store::backbone::BackboneMessage>,
     pub replay_outbound_lane: Option<store::os_store::backbone::original_outbox::OriginalBackboneMemberLane>,
 }
 

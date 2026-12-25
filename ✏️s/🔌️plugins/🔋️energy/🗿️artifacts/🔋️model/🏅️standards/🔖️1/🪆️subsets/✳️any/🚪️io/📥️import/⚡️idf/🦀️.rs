@@ -9,7 +9,7 @@ pub fn import_bytes(bytes: &[u8]) -> Result<crate::epjson::EpJsonImport, String>
     let records = crate::export::idf::parse_records(text)?;
     let converted = crate::export::idf::records_to_epjson(&records, crate::export::idf::DICTIONARY)?;
     let mut notices = converted.notices;
-    let mut import = crate::epjson::decode_model(&converted.value).map_err(|error| if notices.is_empty() { error } else { format!("{error} ({})", notices.iter().map(line).collect::<Vec<_>>().join("; ")) })?;
+    let mut import = crate::epjson::decode_model(&converted.value).map_err(|error| if notices.is_empty() { error } else { format!("{error} ({})", notices.iter().map(|notice| line(notice, false)).collect::<Vec<_>>().join("; ")) })?;
     notices.append(&mut import.diagnostics);
     import.diagnostics = notices;
     Ok(import)
@@ -64,7 +64,7 @@ impl std::error::Error for IdfImportError {}
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<crate::snapshot::EnergyModelSnapshot>, IdfImportError> {
     std::str::from_utf8(bytes).map_err(|error| IdfImportError::NotUtf8(error.to_string()))?;
     let import = import_bytes(bytes).map_err(IdfImportError::Malformed)?;
-    let value = crate::snapshot::EnergyModelSnapshot::from_model(&import.model).map_err(|error| IdfImportError::Unrepresentable(format!("{error} ({})", summary(&import.diagnostics))))?;
+    let value = crate::snapshot::EnergyModelSnapshot::from_model(&import.model).map_err(|error| IdfImportError::Unrepresentable(format!("{error} ({})", summary(&import.diagnostics, false))))?;
     Ok(Noticed { value, notices: import.diagnostics })
 }
 

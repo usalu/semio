@@ -124,16 +124,21 @@ fn text_value(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
     entries
 }
 
-/// 📷️ Accepts `{position, target, fov}` or the World3d host's `{windowId, camera: {position, target, zoom, up}}`.
+/// 📷️ Accepts `{position, target, fov}`, the World3d host's `{windowId, camera: {position, target, zoom, up}}` or the UV
+/// canvas's `{camera: {x, y, zoom}}`, which becomes `plane`.
 pub(super) fn camera(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
     if let Some((_, DslValue::Object(pose))) = entries.iter().find(|(key, _)| key == "camera").cloned() {
+        let flat: Vec<DslValue> = ["x", "y", "zoom"].into_iter().filter_map(|axis| pose.iter().find(|(key, _)| key.as_str() == axis).and_then(|(_, value)| float_of(value)).map(float)).collect();
+        if flat.len() == 3 {
+            entries.push(("plane".to_string(), DslValue::Array(flat)));
+        }
         for (key, value) in pose {
             if matches!(key.as_str(), "position" | "target" | "fov") && !entries.iter().any(|(existing, _)| existing == &key) {
                 entries.push((key, value));
             }
         }
     }
-    entries.retain(|(key, _)| matches!(key.as_str(), "position" | "target" | "fov"));
+    entries.retain(|(key, _)| matches!(key.as_str(), "position" | "target" | "fov" | "plane"));
     let float = |value: &DslValue| match value {
         DslValue::Number(semio_framework_value::Number::Float(v)) => DslValue::Number(semio_framework_value::Number::Float(*v)),
         DslValue::Number(semio_framework_value::Number::UInt(v)) => DslValue::Number(semio_framework_value::Number::Float(*v as f64)),
@@ -243,6 +248,11 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "scaleSelection" => LowpolyCommand::ScaleSelection(decode(action, document_axes(gumball(fold(args, &[("x", "sx"), ("y", "sy"), ("z", "sz")], &[("sx", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sy", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sz", DslValue::Number(semio_framework_value::Number::Float(1.0)))])), ["sx", "sy", "sz"], semio_s_artifact_lowpoly_lowpoly_model::axes::scale_from_view))?),
         "addPaintLayer" => LowpolyCommand::AddPaintLayer(decode(action, plain())?),
         "paintLayer" => LowpolyCommand::PaintLayer(decode(action, value_json(layer_drop(fold(args, &[("layer_index", "index")], &[]))))?),
+        "paintColor" => LowpolyCommand::PaintColor(decode(action, plain())?),
+        "resizePaintTexture" => LowpolyCommand::ResizePaintTexture(decode(action, plain())?),
+        "exportPaintTexture" => LowpolyCommand::ExportPaintTexture(decode(action, plain())?),
+        "loadPaintTextureRequest" => LowpolyCommand::LoadPaintTextureRequest(decode(action, none())?),
+        "importPaintTexture" => LowpolyCommand::ImportPaintTexture(decode(action, fold(args, &[("filename", "name"), ("contents", "payload")], &[]))?),
         "paintFill" => LowpolyCommand::PaintFill(decode(action, plain())?),
         "fillBucket" => LowpolyCommand::FillBucket(decode(action, plain())?),
         "importSnapshotJson" => LowpolyCommand::ImportSnapshotJson(decode(action, fold(args, &[("value", "json")], &[]))?),
@@ -293,7 +303,11 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "setSunElevation" => LowpolyCommand::SetSunElevation(decode(action, fold(args, &[], &[("value", zero())]))?),
         "setSunIntensity" => LowpolyCommand::SetSunIntensity(decode(action, fold(args, &[], &[("value", zero())]))?),
         "startOperation" => LowpolyCommand::StartOperation(decode(action, fold(args, &[], &[]))?),
-        "updateOperation" => LowpolyCommand::UpdateOperation(decode(action, fold(args, &[], &[]))?),
+        "updateOperation" => {
+            let entries = fold(args, &[], &[]);
+            let fielded = entries.iter().any(|(key, _)| key == "field");
+            LowpolyCommand::UpdateOperation(decode(action, if fielded { keyed(entries) } else { entries })?)
+        }
         "confirmOperation" => LowpolyCommand::ConfirmOperation(decode(action, none())?),
         "cancelOperation" => LowpolyCommand::CancelOperation(decode(action, none())?),
         "repeatOperation" => LowpolyCommand::RepeatOperation(decode(action, none())?),

@@ -1,0 +1,151 @@
+{
+  "why": "One law for closed groups, read by the Rust reducer (`closed_group_targets` + `next_selection`) and its TypeScript twin (`closedGroupTargets` + `nextSelection`).",
+  "groups": {
+    "a": "g",
+    "b": "g",
+    "c": "g",
+    "x": "h",
+    "y": "h"
+  },
+  "cases": [
+    {
+      "id": "replace takes the whole group",
+      "seed": [
+        "z"
+      ],
+      "picked": [
+        "b"
+      ],
+      "merge": "replace",
+      "selected": [
+        "a",
+        "c",
+        "b"
+      ]
+    },
+    {
+      "id": "an ungrouped id stands alone",
+      "seed": [
+        "a"
+      ],
+      "picked": [
+        "z"
+      ],
+      "merge": "replace",
+      "selected": [
+        "z"
+      ]
+    },
+    {
+      "id": "shift adds the whole group",
+      "seed": [
+        "z"
+      ],
+      "picked": [
+        "x"
+      ],
+      "merge": "additive",
+      "selected": [
+        "z",
+        "y",
+        "x"
+      ]
+    },
+    {
+      "id": "shift removes the whole group",
+      "seed": [
+        "a",
+        "b",
+        "c",
+        "z"
+      ],
+      "picked": [
+        "b"
+      ],
+      "merge": "subtractive",
+      "selected": [
+        "z"
+      ]
+    },
+    {
+      "id": "an inverting pick removes a selected group",
+      "seed": [
+        "a",
+        "b",
+        "c",
+        "z"
+      ],
+      "picked": [
+        "a"
+      ],
+      "merge": "invertive",
+      "selected": [
+        "z"
+      ]
+    },
+    {
+      "id": "an inverting pick completes a partly selected group",
+      "seed": [
+        "a"
+      ],
+      "picked": [
+        "b"
+      ],
+      "merge": "invertive",
+      "selected": [
+        "a",
+        "c",
+        "b"
+      ]
+    },
+    {
+      "id": "a marquee touching one member of each takes both groups",
+      "seed": [],
+      "picked": [
+        "c",
+        "y"
+      ],
+      "merge": "replace",
+      "selected": [
+        "a",
+        "b",
+        "c",
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "a member pick takes one",
+      "seed": [
+        "a",
+        "b",
+        "c"
+      ],
+      "picked": [
+        "b"
+      ],
+      "granularity": "member",
+      "merge": "replace",
+      "selected": [
+        "b"
+      ]
+    },
+    {
+      "id": "shift member pick removes one",
+      "seed": [
+        "a",
+        "b",
+        "c"
+      ],
+      "picked": [
+        "b"
+      ],
+      "granularity": "member",
+      "merge": "subtractive",
+      "selected": [
+        "a",
+        "c"
+      ]
+    }
+  ]
+}

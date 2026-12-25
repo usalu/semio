@@ -233,7 +233,7 @@ impl TypedJsonCursor {
             }
             TypedJsonNode::String { source, mut cursor } => {
                 self.account_node()?;
-                let maximum = MAX_LAYOUT_EXPORT_STRING_BYTES;
+                let maximum = if matches!(source, StringSource::StoryContent(_) | StringSource::LinkPath(_) | StringSource::LinkProxy(_) | StringSource::FrameContent { .. }) { MAX_LAYOUT_EXPORT_CONTENT_BYTES } else { MAX_LAYOUT_EXPORT_STRING_BYTES };
                 let value = Self::resolve_string(&source, snapshot)?;
                 if value.len() > maximum {
                     return Err("layout-export-json-string-limit".into());
@@ -254,7 +254,7 @@ impl TypedJsonCursor {
             }
             TypedJsonNode::OwnedString { value, mut cursor } => {
                 self.account_node()?;
-                if value.len() > MAX_LAYOUT_EXPORT_STRING_BYTES {
+                if value.len() > MAX_LAYOUT_EXPORT_CONTENT_BYTES {
                     return Err("layout-export-json-string-limit".into());
                 }
                 let (bytes, done) = Self::escaped_string_step(&value, &mut cursor);

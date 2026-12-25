@@ -141,6 +141,25 @@ use crate::standards::v1::subsets::any::map_composition::{gis_map_snapshot_with_
         }
     }
 
+    /// 🧭️ A region payload with the RFC 7946 winding its export writes: `geo` judges each ring, an exterior turns counter-clockwise
+    /// and a hole clockwise, and the first vertex stays.
+    // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+    fn right_handed(mut data: Value) -> Value {
+        fn wind(ring: &mut Value, counter_clockwise: bool) {
+            let points = ring.as_array_mut().expect("ring");
+            let mut line = geo::LineString::from(points.iter().map(|point| (point[0].as_f64().expect("lon"), point[1].as_f64().expect("lat"))).collect::<Vec<_>>());
+            line.close();
+            if geo::algorithm::Winding::is_ccw(&line) != counter_clockwise {
+                points[1..].reverse();
+            }
+        }
+        wind(&mut data["ring"], true);
+        if let Some(holes) = data.get_mut("holes").and_then(Value::as_array_mut) {
+            holes.iter_mut().for_each(|hole| wind(hole, false));
+        }
+        data
+    }
+
     /// 🔮️ The third-party `geojson` crate reads the export of the bundled Liège example — 152 points
     /// and 149 routes — with the coordinates the map holds, and the sibling import restores the map.
     #[test]
@@ -164,7 +183,8 @@ use crate::standards::v1::subsets::any::map_composition::{gis_map_snapshot_with_
             assert_eq!(coordinates.iter().map(|position| position.as_slice().to_vec()).collect::<Vec<_>>(), expected);
         }
         let back = geojson_in::deserialize_bytes(&bytes).expect("our import reads our export");
-        assert_eq!((json_of(&back.positions), json_of(&back.routes), json_of(&back.regions)), (json_of(&example.positions), json_of(&example.routes), json_of(&example.regions)));
+        let regions: Vec<(String, Value)> = json_of(&example.regions).into_iter().map(|(id, data)| (id, right_handed(data))).collect();
+        assert_eq!((json_of(&back.positions), json_of(&back.routes), json_of(&back.regions)), (json_of(&example.positions), json_of(&example.routes), regions));
     }
 
     /// 🔮️ A FeatureCollection the `geojson` crate writes (a region with a hole, a 3D point) imports as
@@ -214,7 +234,7 @@ mod import_refusals {
     use semio_s_artifact_gis_gismap_mutations::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any as json_in;
     use serde_json::Value;
 
-    static VECTORS: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../🧫️fixtures/🚫️import-refusals/🔣️.json"));
+    static VECTORS: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../🚪️io/🧪️tests/🧫️fixtures/🚫️import-refusals/🔣️.json"));
 
     fn json_source(families: &Value) -> String {
         let mut document: Value = serde_json::from_slice(&json_out::serialize_bytes(&crate::GisMapSnapshot::default()).expect("export")).expect("exported JSON");

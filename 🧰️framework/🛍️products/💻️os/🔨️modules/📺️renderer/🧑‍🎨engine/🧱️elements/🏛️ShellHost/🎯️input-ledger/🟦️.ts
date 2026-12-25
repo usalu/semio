@@ -234,8 +234,18 @@ export function inputOriginNotifiesV1(origin: InputOriginV1): boolean {
   return origin === "user" || origin === "tutorial" || origin === "replay";
 }
 
-export function inputRefusalNotifiesV1(outcome: Extract<InputOutcomeV1, { kind: "refused" }>, provenance: InputProvenanceV1): boolean {
-  return inputOriginNotifiesV1(provenance.origin) && INPUT_REFUSAL_NOTIFIED_V1[outcome.reason];
+export function inputRefusalNotifiesV1(outcome: Extract<InputOutcomeV1, { kind: "refused" }>, provenance: InputProvenanceV1, action = ""): boolean {
+  return (inputOriginNotifiesV1(provenance.origin) || COMMITTING_GESTURES_V1.has(action)) && INPUT_REFUSAL_NOTIFIED_V1[outcome.reason];
+}
+
+/** ✍️ Gestures whose release commits: a refused one is a lost edit, so it is shown like a refused command. */
+const COMMITTING_GESTURES_V1: ReadonlySet<string> = new Set(["worldPointerDown", "worldPointerUp", "engagementSubmit", "previewResult"]);
+
+/** 🧯️ What a person is told when an operation ends in a fault, whoever started it; `null` for one that did not. */
+export function refusedCompletionNoticeV1(completion: { readonly fault?: { readonly fault: { readonly code: string } } } | null, locale: string): string | null {
+  const code = completion?.fault?.fault.code;
+  if (code === undefined) return null;
+  return locale.toLowerCase().startsWith("de") ? `Die letzte Änderung wurde nicht durchgeführt (${code}).` : `The last change was not made (${code}).`;
 }
 //#endregion 🚦️Outcome
 

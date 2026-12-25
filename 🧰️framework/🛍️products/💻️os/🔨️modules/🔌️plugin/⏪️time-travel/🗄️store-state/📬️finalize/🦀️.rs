@@ -100,7 +100,7 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
    }Ok(TimeTravelCommit::Pending)
   })();match result{Ok(outcome)=>Ok(outcome),Err(failure)=>{self.retain_commit_failure(failure)?;Ok(TimeTravelCommit::Pending)}}
  }
- /// 🪆️ Transfers the original replay bytes on the parent's exact member lane before acknowledging the commit.
+ /// 🪆️ Hands the original replay bytes to the composing document's queue before acknowledging the commit.
  fn advance_member_outbound(store: &mut ArtifactStore<P, Mu>, target: TimeTravelMemberOutbound<'_>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
    use store::os_store::backbone::original_outbox::OriginalBackboneMemberLane;
    let mut parts = store.parts();
@@ -135,7 +135,7 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
        }
        return Ok(false);
    }
-   let Some((result, work)) = cx.with_original_effect(grant, |_, effect| target.parent.send_original_member(outbox, target.lane, effect))? else {
+   let Some((result, work)) = cx.with_original_effect(grant, |_, effect| if effect.performed(1)? { outbox.transfer_member_to_channel_step(target.queue, target.lane, grant) } else { Ok(None) })? else {
        return Ok(false);
    };
    cx.consume_work(work);

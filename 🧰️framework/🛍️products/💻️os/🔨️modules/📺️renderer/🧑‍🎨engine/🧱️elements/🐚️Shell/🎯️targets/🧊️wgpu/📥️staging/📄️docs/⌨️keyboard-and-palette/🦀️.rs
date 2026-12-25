@@ -18,7 +18,7 @@ impl DocumentState {
     /// continue`), so a binding whose second chord is the shell's still fires on its first.
     pub fn match_app_keybinding(&self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, chrome: &ChromeState) -> Option<ActionDescriptor> {
         let session = self.session.as_ref()?;
-        let reserved = reserved_shell_chords_v1(&chrome.shortcut_table(), &[]);
+        let reserved = reserved_shell_chords_v1(&chrome.shortcut_table_for(&session.app.keybindings), &[]);
         session
             .app
             .keybindings

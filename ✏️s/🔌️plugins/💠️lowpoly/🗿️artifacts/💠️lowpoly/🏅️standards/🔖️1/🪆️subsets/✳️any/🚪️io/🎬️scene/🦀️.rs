@@ -325,9 +325,34 @@ fn unused_name(wanted: &str, used: &mut std::collections::HashSet<String>) -> St
     name
 }
 
-/// 📥️ Document objects for a scene, with ids and names unused by `existing`. `seed` is the authoring seed of the import, so two users importing at once
-/// never mint the same id; without one the ids count up. Parts beyond the object ceiling are merged into the last one.
+/// 📥️ Document objects for a scene, with ids and names unused by `existing`. Every id is minted from `seed`, the authoring
+/// seed of the import, so two users importing at once never mint the same id; an empty seed is refused. Parts beyond the
+/// object ceiling are merged into the last one.
 pub fn objects_from_scene(scene: Scene, existing: &[LowpolyObject], seed: &str) -> Result<Vec<LowpolyObject>, SceneError> {
+    let mut ids = existing.iter().map(|object| object.id.clone()).collect();
+    let mut mint = import_ids(seed)?;
+    build_objects(scene, existing, &mut |index| mint(index, &mut ids))
+}
+
+/// 🪪️ The id minter of one import: `new_object_id` of the authoring seed and the object's place in the file.
+pub(crate) fn import_ids(seed: &str) -> Result<impl FnMut(usize, &mut std::collections::HashSet<String>) -> String + '_, SceneError> {
+    if seed.is_empty() {
+        return Err(SceneError::new(LowpolyFaultKind::Internal, "an import needs the authoring seed of its operation"));
+    }
+    let unseeded = LowpolySnapshot::default();
+    Ok(move |index: usize, taken: &mut std::collections::HashSet<String>| {
+        let id = new_object_id(&format!("{seed}/{index}"), &unseeded);
+        let mut unique = id.clone();
+        let mut ordinal = 2;
+        while !taken.insert(unique.clone()) {
+            unique = format!("{id}-{ordinal}");
+            ordinal += 1;
+        }
+        unique
+    })
+}
+
+fn build_objects(scene: Scene, existing: &[LowpolyObject], mint: &mut dyn FnMut(usize) -> String) -> Result<Vec<LowpolyObject>, SceneError> {
     let mut parts = scene.objects;
     let mut faces = 0usize;
     for part in &mut parts {
@@ -361,29 +386,9 @@ pub fn objects_from_scene(scene: Scene, existing: &[LowpolyObject], seed: &str) 
         parts.push(merged);
     }
     let mut names: std::collections::HashSet<String> = existing.iter().map(|object| object.name.clone()).collect();
-    let mut ids: std::collections::HashSet<String> = existing.iter().map(|object| object.id.clone()).collect();
-    let unseeded = LowpolySnapshot::default();
-    let mut next = 0;
     let mut objects = Vec::with_capacity(parts.len());
     for (index, part) in parts.into_iter().enumerate() {
-        let id = if seed.is_empty() {
-            loop {
-                next += 1;
-                let id = format!("obj-{next}");
-                if ids.insert(id.clone()) {
-                    break id;
-                }
-            }
-        } else {
-            let id = new_object_id(&format!("{seed}/{index}"), &unseeded);
-            let mut unique = id.clone();
-            let mut ordinal = 2;
-            while !ids.insert(unique.clone()) {
-                unique = format!("{id}-{ordinal}");
-                ordinal += 1;
-            }
-            unique
-        };
+        let id = mint(index);
         let state = mesh_state(&part)?;
         let mut layer = LowpolyPaintLayer::new("Base");
         let side = part.texture.as_ref().map_or(LOWPOLY_PAINT_DEFAULT_SIDE, paint_side_of);
@@ -405,9 +410,10 @@ pub fn objects_from_scene(scene: Scene, existing: &[LowpolyObject], seed: &str) 
     Ok(objects)
 }
 
-/// 📥️ A whole new document holding the scene.
+/// 📥️ A whole new document holding the scene, its objects numbered `obj-1`, `obj-2`, … within it: an asset built alone,
+/// never an edit beside another author's.
 pub fn snapshot_from_scene(scene: Scene) -> Result<LowpolySnapshot, SceneError> {
-    Ok(LowpolySnapshot { objects: objects_from_scene(scene, &[], "")?, ..LowpolySnapshot::default() })
+    Ok(LowpolySnapshot { objects: build_objects(scene, &[], &mut |index| format!("obj-{}", index + 1))?, ..LowpolySnapshot::default() })
 }
 //#endregion 🔖️Import
 

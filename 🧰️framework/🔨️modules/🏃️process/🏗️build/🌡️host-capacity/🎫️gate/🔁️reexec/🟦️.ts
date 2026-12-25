@@ -36,6 +36,28 @@ export function hostReexecPlanV1(environment:Readonly<Record<string,string|undef
  return exists(binary)?Object.freeze({binary,args:Object.freeze(args as string[]),environment:Object.freeze({...environment,[protocol.reexecEnvironment]:String(used+1)})}):undefined;
 }
 
+/** 🧷️ `search` (a PATH value) with every entry that pins one generation of the installation (`<root>/g/<sha256>`) replaced by the public directory, whose launcher every install replaces, so a long-lived process resolves the current `repo` at each spawn; without that launcher by the directory of the generation `current.json` names; unchanged when neither exists. Later duplicates are dropped.
+ * @see ../../🧪️tests/🔁️reexec/🧫️follow/🐍️.py */
+export function followRepoInstallationV1(search:string,platform:NodeJS.Platform,environment:Readonly<Record<string,string|undefined>>,home:string,exists:(path:string)=>boolean=existsSync,read:(path:string)=>string=path=>readFileSync(path,"utf8")):string{
+ const windows=platform==="win32",path=windows?win32:posix,root=hostInstallRootV1(platform,environment,home);
+ if(root===undefined)return search;
+ const generations=path.join(root,"g")+path.sep,entries=search.split(path.delimiter);
+ const pinned=(entry:string):boolean=>{const full=path.normalize(entry);return full.startsWith(generations)&&/^[0-9a-f]{64}[\\/]?$/u.test(full.slice(generations.length));};
+ if(!entries.some(pinned))return search;
+ const launcher=windows?path.join(root,layout.windowsPublicDirectory):path.join(home,...layout.unixDirectory),binary=windows?layout.binaryName+layout.windowsExecutableSuffix:layout.binaryName;
+ let current:string|undefined;
+ if(exists(path.join(launcher,binary)))current=launcher;
+ else try{const generation=(JSON.parse(read(path.join(root,"current.json"))) as {generation?:unknown}).generation;if(typeof generation==="string"&&/^[0-9a-f]{64}$/u.test(generation)&&exists(path.join(generations,generation,binary)))current=path.join(generations,generation);}catch{}
+ return current===undefined?search:[...new Set(entries.map(entry=>pinned(entry)?current:entry))].join(path.delimiter);
+}
+
+/** 🧷️ [[followRepoInstallationV1]] applied to the PATH variable of an environment (`Path` on Windows), in place. */
+export function followRepoInstallationEnvironmentV1<T extends Record<string,string|undefined>>(environment:T,platform:NodeJS.Platform=process.platform,home:string=homedir()):T{
+ const name=Object.keys(environment).find(key=>platform==="win32"?key.toUpperCase()==="PATH":key==="PATH");
+ if(name!==undefined&&environment[name]!==undefined)(environment as Record<string,string|undefined>)[name]=followRepoInstallationV1(environment[name]!,platform,environment,home);
+ return environment;
+}
+
 /** 🚀️ Runs the plan to its end and returns its exit status (the caller exits with it); `undefined` when there is no plan. */
 export function reexecOutdatedV1(environment:Readonly<Record<string,string|undefined>>=process.env,plan:HostReexecPlanV1|undefined=hostReexecPlanV1(environment)):number|undefined{
  if(plan===undefined)return undefined;

@@ -3,10 +3,10 @@
 
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation};
-use semio_s_artifact_lowpoly_lowpoly_io::exchange::{export_file, import_objects, ExportLoss, ExportedFile, ImportLoss, IMPORT_EXTENSIONS};
+use semio_s_artifact_lowpoly_lowpoly_io::exchange::{export_file, place_import, read_import, ExportLoss, ExportedFile, ImportLoss, Parsed, IMPORT_EXTENSIONS};
 use semio_s_artifact_lowpoly_lowpoly_io::scene::{ExportOptions, SceneError, UpAxis};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
-use semio_s_artifact_lowpoly_lowpoly_mut_objects::{create_object::CreateObject, delete_object::DeleteObject};
+use semio_s_artifact_lowpoly_lowpoly_mut_objects::{create_object::CreateObject, delete_group::DeleteGroup, delete_object::DeleteObject};
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::LowpolyScratch;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::{lowpoly_play_labels, LowpolyLabels};
@@ -28,7 +28,7 @@ pub fn mesh_file_accept() -> String {
     IMPORT_EXTENSIONS.join(",")
 }
 
-fn media_fault(error: SceneError) -> Fault {
+pub(crate) fn media_fault(error: SceneError) -> Fault {
     error.problem.fault(error.to_string())
 }
 
@@ -52,12 +52,19 @@ pub fn download_effect(file: ExportedFile) -> Effect {
     Effect::DownloadMediaExport { filename: file.name, mime_type: file.mime.to_string(), data, encoding }
 }
 
-/// 📥️ The edit that imports `name` (new objects beside the existing ones, or in place of them when `replace`) and what it left out.
-pub fn import_mutations(snapshot: &LowpolySnapshot, name: &str, bytes: &[u8], replace: bool) -> Result<(Vec<LowpolyMutation>, Vec<ImportLoss>), SceneError> {
-    let existing = if replace { &[][..] } else { &snapshot.objects[..] };
-    let imported = import_objects(name, bytes, existing)?;
-    let removed = if replace { snapshot.objects.as_slice() } else { &[] };
-    let mut mutations: Vec<LowpolyMutation> = removed.iter().rev().map(|object| LowpolyMutation::DeleteObject(DeleteObject { id: object.id.clone() })).collect();
+/// 📥️ The edit that imports `name` (new objects beside the existing ones, or in place of them and their groups when
+/// `replace`) and what it left out; `seed` is the authoring seed the new ids are minted from.
+pub fn import_mutations(snapshot: &LowpolySnapshot, name: &str, bytes: &[u8], replace: bool, seed: &str) -> Result<(Vec<LowpolyMutation>, Vec<ImportLoss>), SceneError> {
+    parsed_mutations(snapshot, read_import(name, bytes)?, replace, seed)
+}
+
+/// 📥️ [`import_mutations`] of an already read file.
+pub fn parsed_mutations(snapshot: &LowpolySnapshot, parsed: Parsed, replace: bool, seed: &str) -> Result<(Vec<LowpolyMutation>, Vec<ImportLoss>), SceneError> {
+    let (removed, existing): (&[_], &[_]) = if replace { (snapshot.objects.as_slice(), &[]) } else { (&[], snapshot.objects.as_slice()) };
+    let imported = place_import(parsed, existing, seed)?;
+    let emptied = if replace { snapshot.groups.as_slice() } else { &[] };
+    let mut mutations: Vec<LowpolyMutation> = emptied.iter().rev().map(|group| LowpolyMutation::DeleteGroup(DeleteGroup { id: group.id.clone() })).collect();
+    mutations.extend(removed.iter().rev().map(|object| LowpolyMutation::DeleteObject(DeleteObject { id: object.id.clone() })));
     mutations.extend(imported.objects.into_iter().enumerate().map(|(offset, object)| LowpolyMutation::CreateObject(CreateObject { index: existing.len() + offset, object })));
     Ok((mutations, imported.losses))
 }
@@ -143,14 +150,18 @@ pub mod export_mesh {
         Ok(ExportOptions { selection, scale: payload.scale.unwrap_or(1.0), up_axis, triangulate: payload.triangulate.unwrap_or(false), apply_transforms: payload.apply_transforms.unwrap_or(false) })
     }
 
-    pub fn handle(payload: &ExportMesh, doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        handle_in_view(payload, doc, ctx, None)
+    pub fn handle(payload: &ExportMesh, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        export_drawn(payload, &semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(doc.snapshot, cfg.snapshot), ctx, None)
     }
 
     /// 📤️ The download, and in a window the notice of what the format does not hold.
     pub fn handle_in_view(payload: &ExportMesh, doc: &ArtifactView<'_, LowpolySnapshot>, ctx: &mut LowpolyScratch, view: Option<&ViewModel>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        export_drawn(payload, doc.snapshot, ctx, view)
+    }
+
+    fn export_drawn(payload: &ExportMesh, drawn: &LowpolySnapshot, ctx: &mut LowpolyScratch, view: Option<&ViewModel>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let options = options(payload, ctx.selected_object_ids(), ctx.selection_object_id()).map_err(media_fault)?;
-        let file = export_file(doc.snapshot, payload.format.trim().to_ascii_lowercase().as_str(), &options).map_err(media_fault)?;
+        let file = export_file(drawn, payload.format.trim().to_ascii_lowercase().as_str(), &options).map_err(media_fault)?;
         let notice = export_notice(&file, view);
         let mut emit = Emit::effect(download_effect(file));
         emit.effects.extend(notice);
@@ -208,7 +219,8 @@ pub mod import_mesh_file {
     /// 📥️ The import edit, and in a window the notice of what did not survive it.
     pub fn handle_in_view(payload: &ImportMeshFile, doc: &ArtifactView<'_, LowpolySnapshot>, view: Option<&ViewModel>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let bytes = opened_file_bytes(&payload.payload)?;
-        let (mutations, losses) = import_mutations(doc.snapshot, &payload.name, &bytes, payload.mode.as_deref() == Some("replace")).map_err(media_fault)?;
+        let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+        let (mutations, losses) = import_mutations(doc.snapshot, &payload.name, &bytes, payload.mode.as_deref() == Some("replace"), seed).map_err(media_fault)?;
         Ok(Emit { artifact_mutations: mutations, effects: import_notice(&payload.name, &losses, view).into_iter().collect(), ..Default::default() })
     }
 }

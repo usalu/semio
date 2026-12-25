@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { hopTrace } from "@semio-tech/framework-trace";
 
 // #region 🔌️Adapters
-import { reactHostPort, type GumballHandleKind, type GumballPose, type UnifiedGumballProps, BufferGeometry, EdgesGeometry, Group } from "@semio-tech/ui-react";
+import { reactHostPort, type GumballHandleKind, type GumballPose, type UnifiedGumballProps, BufferGeometry, Group } from "@semio-tech/ui-react";
 
 // #endregion 🔌️Adapters
 import { type World3dSubElementPaint } from "../📏️modelling/🟦️.tsx";
@@ -21,31 +21,47 @@ import { useThree } from "../🎨️mesh-render/🟦️.tsx";
 import { type MeshStylePalette } from "../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { buildMeshVisuals, disposeMeshVisuals, type MeshVisuals, type VertexPickData } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { world3dAuthoredComponents, world3dComponentInteractionTarget, world3dInstanceHoverGroups } from "../🔗️instance-selection/🟦️.ts";
-import { applyGumballLivePreviewDeltaToPose, applyGumballLivePreviewPoseToObject3D, clearWorldGumballTransformPreview, GUMBALL_TRANSFORM_EPSILON, gumballLivePreviewDeltaBetweenPoses, isWorldInstanceRootObject3D, isWorldTransformGumballMode, setWorldGumballTransformPreview, worldGumballConfigForProjection, type WorldGumballLivePose, type WorldGumballTransformPreview, type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
+import { applyGumballLivePreviewDeltaToPose, gumballCommitAnsweredV1, applyGumballLivePreviewPoseToObject3D, clearWorldGumballTransformPreview, gumballLivePreviewDeltaBetweenPoses, isWorldInstanceRootObject3D, isWorldTransformGumballMode, setWorldGumballTransformPreview, worldGumballConfigForProjection, type WorldGumballLivePose, type WorldGumballTransformPreview, type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
 import { componentPickMergeMode, resolveWorldMergeMode } from "../🎯️marquee-and-bridges/🟦️.tsx";
 import { SceneGumball } from "./🎛️scene-gumball/🟦️.tsx";
+import { WorldBrushOutline, type WorldBrushOutlineHandle } from "./🖌️brush-outline/🟦️.tsx";
 import type { WorldGumballReadoutStateV1 } from "../🔐️gumball-lock/🟦️.ts";
 import { WORLD_INSTANCE_UNIT_SCALE, WORLD_NO_COMPONENT_IDS, WorldInstanceNode, worldInstancePosition, worldInstanceQuaternion } from "./🧊️instance-node/🟦️.tsx";
 import { createWorldInstanceChromeStore, worldHoverPaintIdV1, WorldInstanceChromeContext } from "./🪟️instance-chrome-store/🟦️.ts";
-import { partitionWorldInstances, WORLD_INSTANCE_BATCH_THRESHOLD, type WorldBatchStatus } from "./🧩️instance-batches/🟦️.ts";
+import { planWorldInstanceDraws, worldComponentSplitIds, WORLD_INSTANCE_BATCH_THRESHOLD, type WorldBatchStatus } from "./🧩️instance-batches/🟦️.ts";
+import { WorldMergedLayer } from "./🧩️merged-layer/🟦️.tsx";
+import { useCelebratingWorldInstanceIds } from "../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { WorldInstanceBatchLayer } from "./🧩️instance-batch-layer/🟦️.tsx";
 import { ToolRunProvisionalIdsContext } from "../⏯️tool-run-trace/🟦️.tsx";
 
 //#region 🔖️World3dHost
 //#region WorldInstancesLayer
-/** 🧊️ Retains the viewport's existing visual leases for both drawing and accessible publication status. */
+/** 📏️ Above this many meshes their visuals are built in slices of {@link WORLD_MESH_BUILD_SLICE_MS}, so a large document draws as it arrives. */
+export const WORLD_MESH_BUILD_THRESHOLD = 512;
+const WORLD_MESH_BUILD_SLICE_MS = 8;
+
+/** 🧊️ Retains the viewport's existing visual leases for both drawing and accessible publication status. A mesh still waiting for its slice is absent, or keeps its previous visual; a newer mesh list replaces what was waiting. */
 export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[]):Map<string,MeshVisuals>{
   const meshVisualsRef = useRef(new Map<string, MeshVisuals>());
   const retiredMeshVisualsRef = useRef<MeshVisuals[]>([]);
+  const pendingRef = useRef(false);
+  const [slice, setSlice] = useState(0);
   const meshVisuals = useMemo(() => {
     const held = meshVisualsRef.current;
     const next = new Map<string, MeshVisuals>();
     const closeSpan = hopTrace.open("mesh.decode", { meshes: meshes.length });
+    const deadline = meshes.length > WORLD_MESH_BUILD_THRESHOLD ? performance.now() + WORLD_MESH_BUILD_SLICE_MS : Infinity;
     let built = 0;
+    let waiting = 0;
     for (const mesh of meshes) {
       const existing = held.get(mesh.id);
       if (existing && existing.record === mesh) {
         next.set(mesh.id, existing);
+        continue;
+      }
+      if (built > 0 && performance.now() >= deadline) {
+        waiting += 1;
+        if (existing) next.set(mesh.id, existing);
         continue;
       }
       if (existing) retiredMeshVisualsRef.current.push(existing);
@@ -54,13 +70,17 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[]):Map<strin
     }
     for (const [meshId, existing] of held) if (!next.has(meshId)) retiredMeshVisualsRef.current.push(existing);
     meshVisualsRef.current = next;
-    closeSpan({ built, kept: meshes.length - built });
+    pendingRef.current = waiting > 0;
+    closeSpan({ built, kept: meshes.length - built - waiting });
     return next;
-  }, [meshes]);
+  }, [meshes, slice]);
   useEffect(() => {
     const retired = retiredMeshVisualsRef.current;
     retiredMeshVisualsRef.current = [];
     for (const entry of retired) disposeMeshVisuals(entry);
+    if (!pendingRef.current) return undefined;
+    const timer = setTimeout(() => setSlice((count) => count + 1));
+    return () => clearTimeout(timer);
   }, [meshVisuals]);
   useEffect(
     () => () => {
@@ -180,12 +200,6 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     for (const [meshId, entry] of meshVisuals) if (entry.geometry) map.set(meshId, entry.geometry);
     return map;
   }, [meshVisuals]);
-  /** 🎨️ Per-meshId border outline geometry, shared by every instance of that mesh — never rebuilt per instance. */
-  const borderGeometries = useMemo(() => {
-    const map = new Map<string, EdgesGeometry>();
-    for (const [meshId, entry] of meshVisuals) if (entry.border) map.set(meshId, entry.border);
-    return map;
-  }, [meshVisuals]);
   const vertexPickByMeshId = useMemo(() => {
     const map = new Map<string, VertexPickData | null>();
     for (const [meshId, entry] of meshVisuals) if (entry.record.data) map.set(meshId, entry.vertexPick);
@@ -198,6 +212,8 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   }, [meshVisuals]);
   const targets = useMemo(() => selection.targets ?? { mesh: true, vertex: false, edge: false, face: false }, [selection.targets]);
   const selectionMode = selection.selectionMode ?? selection.granularity ?? "mesh";
+  const componentMode = (selectionMode !== "mesh" && selectionMode !== "object") || targets.vertex || targets.edge || targets.face;
+  const [pointedInstance, setPointedInstance] = useState<string | null>(null);
   const currentComponentIds = useMemo(() => new Set(selection.componentIds ?? []), [selection.componentIds]);
   const mergedComponentIdsSet = useMemo(() => (mergedComponentIds ? new Set(mergedComponentIds) : null), [mergedComponentIds]);
   const selectedComponentIds = useMemo(
@@ -257,9 +273,10 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   const handleLocalInstancePointerMove = useCallback(
     (id: string | null) => {
       instanceChromeStore.setLocalHover(id);
+      if (componentMode && id !== null) setPointedInstance(id);
       onInstancePointerMove(id);
     },
-    [instanceChromeStore, onInstancePointerMove],
+    [componentMode, instanceChromeStore, onInstancePointerMove],
   );
   reactHostPort.useEffect(() => {
     if (!onLocalHoverRelease) return undefined;
@@ -285,24 +302,61 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   const gumballVisible = Boolean(selection.gumballActive) && transformGumballMode && !paintMode;
   const invalidate = useThree((state) => state.invalidate);
   const provisionalIds = reactHostPort.useContext(ToolRunProvisionalIdsContext);
+  const componentSplit = useMemo(
+    () => worldComponentSplitIds({ componentMode, held: selection.ids ?? [], hovered: [selection.hoveredId, pointedInstance], shown: [analyticComponentIdsByInstance.keys(), authoredComponentIdsByInstance.keys()] }),
+    [analyticComponentIdsByInstance, authoredComponentIdsByInstance, componentMode, pointedInstance, selection.hoveredId, selection.ids],
+  );
   const partition = useMemo(() => {
     const activeId = selectionMode === "mesh" || selectionMode === "object" ? undefined : selection.activeObjectId;
     const dragged = gumballVisible && (selection.ids?.length ?? 0) <= WORLD_INSTANCE_BATCH_THRESHOLD ? new Set(selection.ids ?? []) : null;
-    return partitionWorldInstances(instances, (instance) => {
+    const waiting = (instance: WorldInstanceRecord) => {
       const meshId = instance.meshId ?? instance.id;
-      const data = meshById.get(meshId)?.data;
-      return !data || data.indices.length === 0 || data.paintTextureBase64 !== undefined || !meshVisuals.get(meshId)?.geometry
-        || instance.componentSource !== undefined || instance.provisional === true
+      return !meshVisuals.has(meshId) && (meshById.get(meshId)?.data?.indices.length ?? 0) > 0;
+    };
+    const drawable = instances.some(waiting) ? instances.filter((instance) => !waiting(instance)) : instances;
+    const plan = planWorldInstanceDraws(drawable, {
+      structural: (instance) => {
+        const meshId = instance.meshId ?? instance.id;
+        const data = meshById.get(meshId)?.data;
+        return paintMode || !data || data.indices.length === 0 || data.paintTextureBase64 !== undefined || !meshVisuals.get(meshId)?.geometry;
+      },
+      transient: (instance) =>
+        instance.provisional === true
+        || (instance.componentSource !== undefined && componentSplit.has(instance.id))
         || provisionalIds.has(instance.id) || (instance.interactionId !== undefined && provisionalIds.has(instance.interactionId))
         || (activeId != null && (instance.id === activeId || instance.interactionId === activeId))
-        || dragged?.has(instance.id) === true;
+        || dragged?.has(instance.id) === true,
+      bakeable: (meshId) => (meshVisuals.get(meshId)?.appearance?.textures.size ?? 0) === 0,
     });
-  }, [gumballVisible, instances, meshById, meshVisuals, provisionalIds, selection.activeObjectId, selection.ids, selectionMode]);
+    return { ...plan, drawable, waiting: instances.length - drawable.length };
+  }, [componentSplit, gumballVisible, instances, meshById, meshVisuals, paintMode, provisionalIds, selection.activeObjectId, selection.ids, selectionMode]);
+  const celebrating = useCelebratingWorldInstanceIds();
+  const statusRef = useRef<{ batches: WorldBatchStatus | null; merged: WorldBatchStatus | null; waiting: number }>({ batches: null, merged: null, waiting: 0 });
+  const onBatchStatusRef = useRef(onBatchStatus);
+  onBatchStatusRef.current = onBatchStatus;
+  const publishStatus = useCallback(() => {
+    const { batches, merged, waiting } = statusRef.current;
+    const total = (batches?.total ?? 0) + (merged?.total ?? 0) + waiting;
+    onBatchStatusRef.current?.(total === 0 ? null : { drawn: (batches?.drawn ?? 0) + (merged?.drawn ?? 0), total, outlined: (batches?.outlined ?? 0) + (merged?.outlined ?? 0), outlinable: (batches?.outlinable ?? 0) + (merged?.outlinable ?? 0) });
+  }, []);
+  const publishBatchStatus = useCallback((status: WorldBatchStatus | null) => {
+    statusRef.current.batches = status;
+    publishStatus();
+  }, [publishStatus]);
+  const publishMergedStatus = useCallback((status: WorldBatchStatus | null) => {
+    statusRef.current.merged = status;
+    publishStatus();
+  }, [publishStatus]);
+  useLayoutEffect(() => {
+    statusRef.current.waiting = partition.waiting;
+    publishStatus();
+  }, [partition.waiting, publishStatus]);
   const meshDataById = useMemo(() => new Map(meshes.flatMap((mesh) => (mesh.data ? [[mesh.id, mesh.data] as const] : []))), [meshes]);
   const instanceRootsRef = useRef(new Map<string, Group>());
   const gumballLiveBasesRef = useRef(new Map<string, WorldGumballLivePose>());
-  /** ⚡️ Final local poses held across the post-drag React frame(s) until `instancesJson` catches up — prevents a one-frame snap-back to the pre-drag pose. */
+  /** ⚡️ Final local poses held across the post-drag React frame(s) until `instancesJson` answers — prevents a one-frame snap-back to the pre-drag pose. */
   const gumballCommitHoldRef = useRef(new Map<string, WorldGumballLivePose>());
+  const gumballCommitStartRef = useRef(new Map<string, WorldGumballLivePose>());
   const gumballLiveStartPoseRef = useRef<GumballPose | null>(null);
   const gumballLivePoseRef = useRef<GumballPose | null>(null);
   const gumballLiveKindRef = useRef<GumballHandleKind | null>(null);
@@ -410,33 +464,20 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     }
     const hold = gumballCommitHoldRef.current;
     if (hold.size === 0) return;
-    writeGumballPreviewPoses(hold);
-    let allMatch = true;
-    for (const [id, pose] of hold) {
+    const answered = [...gumballCommitStartRef.current].some(([id, start]) => {
       const instance = instances.find((entry) => entry.id === id);
-      if (!instance) {
-        allMatch = false;
-        continue;
-      }
-      const position = instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0];
-      const scale = instance.scale ?? [1, 1, 1];
-      const rotation = instance.rotation ?? [0, 0, 0, 1];
-      if (
-        Math.abs(position[0] - pose.position[0]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(position[1] - pose.position[1]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(position[2] - pose.position[2]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(scale[0] - pose.scale[0]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(scale[1] - pose.scale[1]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(scale[2] - pose.scale[2]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(rotation[0] - pose.quaternion[0]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(rotation[1] - pose.quaternion[1]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(rotation[2] - pose.quaternion[2]) > GUMBALL_TRANSFORM_EPSILON ||
-        Math.abs(rotation[3] - pose.quaternion[3]) > GUMBALL_TRANSFORM_EPSILON
-      ) {
-        allMatch = false;
-      }
+      return instance !== undefined && gumballCommitAnsweredV1(start, {
+        position: instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0],
+        quaternion: instance.rotation ?? [0, 0, 0, 1],
+        scale: instance.scale ?? [1, 1, 1],
+      });
+    });
+    if (!answered) {
+      writeGumballPreviewPoses(hold);
+      return;
     }
-    if (allMatch) hold.clear();
+    hold.clear();
+    resetGumballPreviewPosesFromInstances();
   }, [applyGumballLivePreview, applySharedGumballPreview, gumballDragActive, gumballPreviewSourceId, instances, resetGumballPreviewPosesFromInstances, sharedGumballPreview, writeGumballPreviewPoses]);
 
   useEffect(
@@ -509,6 +550,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       const start = gumballLiveStartPoseRef.current ?? before;
       const finals = applyGumballLivePreview(start, after, kind);
       gumballCommitHoldRef.current = finals;
+      gumballCommitStartRef.current = new Map(gumballLiveBasesRef.current);
       gumballLiveBasesRef.current.clear();
       gumballLiveStartPoseRef.current = null;
       gumballLivePoseRef.current = null;
@@ -537,6 +579,8 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     [selection.selectionMergeMode, persistentSelectionMode],
   );
 
+  const brushOutlineRef = useRef<WorldBrushOutlineHandle | null>(null);
+  const onPaintHover = useCallback<WorldBrushOutlineHandle["show"]>((hit) => brushOutlineRef.current?.show(hit), []);
   const paintFromHit = useCallback((objectId: string, mesh: WorldMeshData, event: { faceIndex?: number | null; uv?: { x: number; y: number } }, origin: WorldPaintOrigin) => {
     if (!onPaintAt) return;
     let u = event.uv?.x;
@@ -558,12 +602,12 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     <WorldLayerStack>
       <group>
         {partition.detailed.map((index) => {
-          const instance = instances[index]!;
+          const instance = partition.drawable[index]!;
           const meshId = instance.meshId ?? instance.id;
           const meshRecord = meshById.get(meshId);
           const meshData = meshRecord?.data;
           const geometry = geometries.get(meshId);
-          const position = worldInstancePosition(instance, index);
+          const place = worldInstancePosition(instance, index);
           const scale = instance.scale ?? WORLD_INSTANCE_UNIT_SCALE;
           const quaternion = worldInstanceQuaternion(instance);
           const isActiveObject = instance.id === selection.activeObjectId || (instance.interactionId != null && instance.interactionId === selection.activeObjectId);
@@ -580,12 +624,12 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
               meshData={meshData}
               geometry={geometry}
               appearance={meshVisuals.get(meshId)?.appearance}
-              borderGeometry={borderGeometries.get(meshId)}
+              borderGeometry={meshVisuals.get(meshId)?.border ?? undefined}
               palette={palette}
               vertexPick={vertexPickByMeshId.get(meshId) ?? null}
               edgeGeometry={edgeGeometryByMeshId.get(meshId) ?? null}
               paintTextureBase64={meshData?.paintTextureBase64}
-              position={position as [number, number, number]}
+              position={place as [number, number, number]}
               scale={scale as [number, number, number]}
               quaternion={quaternion}
               targets={targets}
@@ -599,6 +643,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
               pickEnabled={pickEnabled}
               onPaintAt={onPaintAt}
               paintFromHit={paintFromHit}
+              onPaintHover={onPaintHover}
               flatShading={instance.smoothShading === false}
               onInstancePointerDown={onInstancePointerDown}
               onInstancePointerMove={handleLocalInstancePointerMove}
@@ -619,7 +664,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
         <WorldInstanceBatchLayer
           shading={selection.shading}
           batches={partition.batches}
-          instances={instances}
+          instances={partition.drawable}
           meshVisuals={meshVisuals}
           meshDataById={meshDataById}
           palette={palette}
@@ -627,7 +672,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
           targets={targets}
           pickEnabled={pickEnabled}
           showEdges={selection.showEdges ?? true}
-          onStatus={onBatchStatus}
+          onStatus={publishBatchStatus}
           onInstancePointerDown={onInstancePointerDown}
           onInstancePointerMove={handleLocalInstancePointerMove}
           onWorldPick={onWorldPick}
@@ -635,6 +680,29 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
           mergeMode={mergeMode}
         />
       ) : null}
+      {partition.merged.length > 0 ? (
+        <WorldMergedLayer
+          indexes={partition.merged}
+          suppressed={partition.suppressed}
+          instances={partition.drawable}
+          meshVisuals={meshVisuals}
+          meshDataById={meshDataById}
+          palette={palette}
+          chrome={instanceChromeStore}
+          celebrating={celebrating}
+          targets={targets}
+          pickEnabled={pickEnabled}
+          showEdges={selection.showEdges ?? true}
+          shading={selection.shading}
+          onStatus={publishMergedStatus}
+          onInstancePointerDown={onInstancePointerDown}
+          onInstancePointerMove={handleLocalInstancePointerMove}
+          onWorldPick={onWorldPick}
+          onComponentHover={onComponentHoverPainted}
+          mergeMode={mergeMode}
+        />
+      ) : null}
+      {paintMode && selection.paintBrush ? <WorldBrushOutline brush={selection.paintBrush} handle={brushOutlineRef} /> : null}
       <SceneGumball
         target={selection.gumballTarget}
         frame={selection.gumballFrame}

@@ -34,8 +34,11 @@ fn direct_owners_descriptors_surfaces_and_catalog_correspond() {
         assert_eq!(descriptor["binaryTag"], tag);
         assert_eq!(descriptor["outcomeClasses"], serde_json::json!(outcomes));
         assert_eq!(descriptor["requiredLanguageSurfaces"], serde_json::json!(["rust", "typescript", "graphql", "protobuf", "json-schema", "text", "binary"]));
-        for surface in ["🧬️schema/🔣️.json", "🟦️.ts", "🔗️.graphql", "🛰️.proto", "📝️text/🦀️.rs", "💾️binary/🦀️.rs"] {
+        for surface in ["🧬️schema/🔣️.json", "🟦️.ts", "🔗️.graphql", "🛰️.proto"] {
             assert!(owner.join(surface).is_file(), "{kind}: {surface}");
+        }
+        for codec in ["📝️text", "💾️binary"] {
+            assert!(mutation_root.join("../../🚪️io").join(codec).join("🧬️mutations").join(directory).join("🦀️.rs").is_file(), "{kind}: {codec}");
         }
         assert!(vectors.iter().any(|vector| vector["mutationId"] == kind && vector["mutationDirectoryName"] == directory));
     }

@@ -1,3 +1,4 @@
+import { noteStartedOperationV1 } from "../📬️typed-result/🟦️.ts";
 import ingress from "../../../../../🔌️plugin/🏇️mounted-owner/🧬️schema/command-ingress.json";
 import { TYPED_OPERATION_DIAGNOSTIC } from "../📬️typed-result/🟦️.ts";
 import type { Diagnostic as OwnedOperationDiagnostic } from "@semio-tech/framework/diagnostic/controlled";
@@ -165,6 +166,8 @@ export async function performInvocation(client: AppChannelClient, instanceId: nu
     const leftover = pendingTurnEffects.get(instanceId) ?? [];
     pendingTurnEffects.delete(instanceId);
     response = hopTrace.time("decode", { ...hopDetail, frames: frames.length }, () => invocationFromFrames(frames, leftover, invocationKind));
+    const started = (response.output as { readonly operationId?: unknown } | null)?.operationId;
+    if (typeof started === "string" && /^(0|[1-9][0-9]{0,19})$/u.test(started)) noteStartedOperationV1(instanceId, BigInt(started));
   } catch (error) {
     closeInvoke({ failed: true });
     throw error;

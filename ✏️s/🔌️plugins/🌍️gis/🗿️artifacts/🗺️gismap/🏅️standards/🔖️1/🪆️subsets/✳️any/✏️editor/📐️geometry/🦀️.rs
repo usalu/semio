@@ -140,21 +140,44 @@ pub fn document_measures(document: &GisMapSnapshot) -> DocumentMeasures {
     DocumentMeasures { total: summed_measures(collection_members(document)), bounds }
 }
 
-/// 📏️ Metres below one kilometre, else kilometres with two decimals, using the locale's `decimal` separator.
+/// 🔢️ A non-negative `value` with `places` decimals, the locale's `decimal` separator and thousands grouped by the other mark.
+fn grouped(value: f64, places: usize, decimal: &str) -> String {
+    let text = format!("{value:.places$}");
+    let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
+    let mut out = String::new();
+    for (index, digit) in whole.chars().enumerate() {
+        if index > 0 && (whole.len() - index) % 3 == 0 {
+            out.push(if decimal == "," { '.' } else { ',' });
+        }
+        out.push(digit);
+    }
+    if !fraction.is_empty() {
+        out.push_str(decimal);
+        out.push_str(fraction);
+    }
+    out
+}
+
+/// 🧮️ Two decimals below a thousand, else none.
+fn measure(value: f64, decimal: &str) -> String {
+    grouped(value, if value < 1_000.0 { 2 } else { 0 }, decimal)
+}
+
+/// 📏️ Whole metres below one kilometre, else kilometres.
 pub fn format_length(metres: f64, decimal: &str) -> String {
     if metres < 1_000.0 {
-        format!("{metres:.0} m")
+        format!("{} m", grouped(metres, 0, decimal))
     } else {
-        format!("{:.2} km", metres / 1_000.0).replace('.', decimal)
+        format!("{} km", measure(metres / 1_000.0, decimal))
     }
 }
 
-/// 🔲️ Square metres below one square kilometre, else square kilometres with two decimals.
+/// 🔲️ Whole square metres below one square kilometre, else square kilometres.
 pub fn format_area(square_metres: f64, decimal: &str) -> String {
     if square_metres < 1_000_000.0 {
-        format!("{square_metres:.0} m²")
+        format!("{} m²", grouped(square_metres, 0, decimal))
     } else {
-        format!("{:.2} km²", square_metres / 1_000_000.0).replace('.', decimal)
+        format!("{} km²", measure(square_metres / 1_000_000.0, decimal))
     }
 }
 

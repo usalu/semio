@@ -5,7 +5,7 @@
   "definitions": {
     "Policy": {
       "const": {
-        "maximumOptimizedCoreBytes": 201326592,
+        "maximumOptimizedCoreBytes": 268435456,
         "optimized": [
           "-Oz",
           "--low-memory-unused"

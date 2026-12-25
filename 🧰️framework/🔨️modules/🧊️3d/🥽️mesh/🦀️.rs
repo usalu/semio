@@ -8,7 +8,7 @@ pub use recon::PolygonCombine;
 pub type MeshAuthoredIntersection=recon::MeshAuthoredIntersection<clip::MeshConvexIntersection>;
 pub type MeshAuthoredDifference=recon::MeshAuthoredIntersection<clip::MeshConvexDifference>;
 pub type MeshAuthoredUnion=recon::MeshAuthoredIntersection<clip::MeshConvexUnion>;
-#[path = "🎛️operations/🦀️.rs"]
+#[path = "🎛️operations/🔗️assembly/🦀️.rs"]
 pub mod operations;
 #[path = "🛠️modeling/🦀️.rs"]
 mod modeling;

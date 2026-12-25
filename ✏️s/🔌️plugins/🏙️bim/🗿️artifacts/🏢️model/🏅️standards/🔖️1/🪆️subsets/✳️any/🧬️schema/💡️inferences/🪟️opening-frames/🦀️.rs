@@ -16,14 +16,13 @@
 //! host that has its full thickness (the join-trimmed extent) and strictly below the top, with the one tolerance [`LENGTH_EPS`]; a hole that touches the
 //! border of the face is [`OpeningIssue::OutsideTrimmedExtent`].
 
-use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::{CurtainLayout, DEFAULT_MULLION_DEPTH};
-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::depth_of;
+use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::CurtainLayout;
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::{mark, segment_of};
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::authored::sizes::{resolve_size, Resolved};
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel;
 use crate::standards::v1::subsets::any::schema::inferences::wall_layout::attach::{elevation_at, ElevationPoint};
 use crate::standards::v1::subsets::any::schema::inferences::wall_layout::{face_ends, WallLayout};
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, DoorLeaves, OpeningKind, Point2, Profile, Swing};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, DoorLeaves, OpeningKind, Point2, Swing};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{CurtainWall, DoorType, ModelSnapshot, Opening, Wall, WindowType};
 use semio_framework_geometry::placement::Affine3;
 use semio_framework_geometry::vector::{perp, LENGTH_EPS};
@@ -191,9 +190,8 @@ impl HostExtent {
         Self { axis: wall.axis.clone(), base_z: layout.base_z, height: layout.height, thickness: layout.thickness, length: layout.length, face_left: layout.offset_left, face_right: layout.offset_right, datum: own.absolute_elevation - own.elevation, origin: placement.0, rotation: placement.1, trim, base_profile: layout.base_profile.clone(), top_profile: layout.top_profile.clone() }
     }
 
-    /// 🪞️ The host a curtain wall is, from its layout and the interior mullion of its type: the mullion depth (a default while the type is missing) is the thickness, centred on the axis, and it has its full thickness along the whole axis.
-    pub fn of_curtain(curtain: &CurtainWall, mullion: Option<&Profile>, layout: &CurtainLayout, own: &StoreyLevel, placement: (Point2, f64)) -> Self {
-        let thickness = mullion.map_or(DEFAULT_MULLION_DEPTH, depth_of);
+    /// 🪞️ The host a curtain wall is, from its layout and the depth of the interior mullion of its type (a default while the type is missing), which is its thickness, centred on the axis, and it has its full thickness along the whole axis.
+    pub fn of_curtain(curtain: &CurtainWall, thickness: f64, layout: &CurtainLayout, own: &StoreyLevel, placement: (Point2, f64)) -> Self {
         Self { axis: curtain.axis.clone(), base_z: layout.base_z, height: layout.height, thickness, length: layout.length, face_left: thickness / 2.0, face_right: thickness / 2.0, datum: own.absolute_elevation - own.elevation, origin: placement.0, rotation: placement.1, trim: (0.0, layout.length), base_profile: Vec::new(), top_profile: Vec::new() }
     }
 

@@ -1,0 +1,7 @@
+[
+  { "picked": true, "painted": false, "disabled": false, "provisional": false, "answers": true },
+  { "picked": false, "painted": true, "disabled": false, "provisional": false, "answers": true },
+  { "picked": false, "painted": false, "disabled": false, "provisional": false, "answers": false },
+  { "picked": false, "painted": true, "disabled": true, "provisional": false, "answers": false },
+  { "picked": false, "painted": true, "disabled": false, "provisional": true, "answers": false }
+]

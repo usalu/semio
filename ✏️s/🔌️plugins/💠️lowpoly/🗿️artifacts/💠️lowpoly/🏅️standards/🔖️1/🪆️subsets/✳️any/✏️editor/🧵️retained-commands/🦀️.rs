@@ -1,8 +1,10 @@
 //! 🧵️ Lowpoly retained commands: the migrated tool ids, the retained payload limits, the command disposition and admission, the resumable reducer, the command work cursor and the owned tool job factory.
 
 use super::*;
+use semio_s_artifact_lowpoly_lowpoly_commands::paint::{anchor_edit, armed_config, brush_size_steps};
 use crate::{lowpoly_paint_publish, lowpoly_paint_step, lowpoly_paint_window, lowpoly_uv_step};
 use semio_s_artifact_lowpoly_lowpoly_commands::staged::{self, StagedWork};
+use semio_s_artifact_lowpoly_lowpoly_kit::running::RunningJob;
 use semio_s_artifact_lowpoly_lowpoly_commands::uv::UvWork;
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 
@@ -13,7 +15,7 @@ pub(super) const LOWPOLY_RETAINED_RAW_BYTES: usize = 16_384;
 /// 🧱️ Variant, record, two field ids and two raw UTF-8 string lengths fit this Pack framing bound.
 const LOWPOLY_IMPORT_WIRE_FRAMING_BYTES: usize = 32;
 pub(super) const LOWPOLY_IMPORT_RAW_BYTES: usize = media::LOWPOLY_MESH_FILE_BYTES + LOWPOLY_RETAINED_FIELD_BYTES + LOWPOLY_IMPORT_WIRE_FRAMING_BYTES;
-pub(super) const LOWPOLY_IMPORT_TOOL_IDS: &[&str] = &["importMeshFile", "importSnapshotJson", "replaceSnapshotJson"];
+pub(super) const LOWPOLY_IMPORT_TOOL_IDS: &[&str] = &["importMeshFile", "importPaintTexture", "importSnapshotJson", "replaceSnapshotJson"];
 pub(super) const LOWPOLY_SNAPSHOT_JSON_BYTES: usize = semio_s_artifact_lowpoly_lowpoly_commands::document::LOWPOLY_SNAPSHOT_JSON_BYTES;
 pub(super) const LOWPOLY_SNAPSHOT_JSON_RAW_BYTES: usize = LOWPOLY_SNAPSHOT_JSON_BYTES + LOWPOLY_IMPORT_WIRE_FRAMING_BYTES;
 
@@ -25,6 +27,10 @@ pub(super) const LOWPOLY_MIGRATED_TOOL_IDS: &[&str] = &[
     "patchObject",
     "addPaintLayer",
     "paintLayer",
+    "paintColor",
+    "resizePaintTexture",
+    "exportPaintTexture",
+    "loadPaintTextureRequest",
     "setActiveObject",
     "setActivePaintLayer",
     "setUtilityParam",
@@ -143,30 +149,34 @@ pub(super) fn lowpoly_command_disposition(tool_id: &str) -> Option<LowpolyComman
         "selectGroup" => LowpolyCommandDisposition::HostOnly,
         "selectNone" | "selectInvert" | "selectGrow" | "selectShrink" | "selectLoop" | "selectRing" | "selectLinked" | "selectSimilar" => LowpolyCommandDisposition::HostOnly,
         "knife" | "knifePath" | "fillHoles" | "bridge" | "recalculateNormals" | "joinObjects" | "separateSelection" | "setObjectOrigin" | "applyTransform" => LowpolyCommandDisposition::ArtifactTransient,
-        "patchObject" | "addPaintLayer" | "paintLayer" | "paintFill" | "fillBucket" | "translateSelection" | "rotateSelection" | "scaleSelection" => LowpolyCommandDisposition::Artifact,
+        "patchObject" | "addPaintLayer" | "paintLayer" | "resizePaintTexture" | "paintFill" | "fillBucket" | "translateSelection" | "rotateSelection" | "scaleSelection" => LowpolyCommandDisposition::Artifact,
         "extrude" | "inset" | "bevel" | "loopCut" | "subdivide" | "triangulate" | "mirror" | "decimate" | "flipFaces" | "merge" | "dissolve" | "snap" | "toggleSmooth" | "unwrapActive" | "markUvSeam" | "clearSeam" | "deleteSelection" => LowpolyCommandDisposition::ArtifactTransient,
         "packUvIslands" | "averageUvScale" | "projectUv" | "seamByAngle" | "snapUv" | "alignUv" | "distributeUv" => LowpolyCommandDisposition::ArtifactTransient,
         "transformUv" => LowpolyCommandDisposition::ArtifactConfigTransient,
-        "importSnapshotJson" | "replaceSnapshotJson" | "exportMesh" | "loadMeshRequest" => LowpolyCommandDisposition::HostOnly,
-        "importMeshFile" => LowpolyCommandDisposition::Artifact,
-        "paintStroke" | "paintAt" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" => LowpolyCommandDisposition::ArtifactConfigTransient,
+        "importSnapshotJson" | "replaceSnapshotJson" | "exportMesh" | "loadMeshRequest" | "exportPaintTexture" | "loadPaintTextureRequest" => LowpolyCommandDisposition::HostOnly,
+        "importMeshFile" | "importPaintTexture" => LowpolyCommandDisposition::Artifact,
+        "paintStroke" | "paintAt" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasEscape" => LowpolyCommandDisposition::ArtifactConfigTransient,
         "addPrimitive" | "updatePrimitive" | "duplicateObject" | "confirmOperation" | "engagementSubmit" => LowpolyCommandDisposition::ArtifactConfigTransient,
         tool_id if LOWPOLY_MIGRATED_TOOL_IDS.contains(&tool_id) => LowpolyCommandDisposition::Config,
         _ => return None,
     })
 }
 
+/// ⚙️ Fuel of one worker step: a staged command floods up to this many pixels or runs as many kernel chunks as its deadline
+/// admits before it yields.
+pub(super) const LOWPOLY_WORK_UNITS_PER_STEP: u64 = 4_096;
+
 pub(super) fn lowpoly_contract() -> ToolExecutionContract {
-    ToolExecutionContract::resumable(LOWPOLY_RETAINED_RAW_BYTES, LOWPOLY_RETAINED_WORK_ITEMS, 1, 32 * 1024 * 1024, 7_500, 1, 1)
+    ToolExecutionContract::resumable(LOWPOLY_RETAINED_RAW_BYTES, LOWPOLY_RETAINED_WORK_ITEMS, LOWPOLY_WORK_UNITS_PER_STEP, 32 * 1024 * 1024, 7_500, 1, 1)
 }
 
 pub(super) fn lowpoly_import_contract() -> ToolExecutionContract {
-    ToolExecutionContract::resumable(LOWPOLY_IMPORT_RAW_BYTES, LOWPOLY_RETAINED_WORK_ITEMS, 1, 32 * 1024 * 1024, 7_500, 1, 1)
+    ToolExecutionContract::resumable(LOWPOLY_IMPORT_RAW_BYTES, LOWPOLY_RETAINED_WORK_ITEMS, LOWPOLY_WORK_UNITS_PER_STEP, 32 * 1024 * 1024, 7_500, 1, 1)
 }
 
 pub(super) fn lowpoly_command_maximum_raw_bytes(command: &LowpolyCommand) -> usize {
     match command {
-        LowpolyCommand::ImportMeshFile(_) => LOWPOLY_IMPORT_RAW_BYTES,
+        LowpolyCommand::ImportMeshFile(_) | LowpolyCommand::ImportPaintTexture(_) => LOWPOLY_IMPORT_RAW_BYTES,
         LowpolyCommand::ImportSnapshotJson(_) | LowpolyCommand::ReplaceSnapshotJson(_) => LOWPOLY_SNAPSHOT_JSON_RAW_BYTES,
         _ => LOWPOLY_RETAINED_RAW_BYTES,
     }
@@ -189,6 +199,11 @@ pub(super) fn lowpoly_command_admitted(command: &LowpolyCommand, snapshot: &Lowp
         && match command {
             LowpolyCommand::PatchObject(payload) => field(&payload.object_id) && field(&payload.field) && payload.value_json.as_deref().is_none_or(field),
             LowpolyCommand::AddPaintLayer(payload) => payload.object_id.as_deref().is_none_or(field) && payload.name.as_deref().is_none_or(field),
+            LowpolyCommand::PaintColor(payload) => field(&payload.value),
+            LowpolyCommand::ExportPaintTexture(payload) => payload.object_id.as_deref().is_none_or(field),
+            LowpolyCommand::LoadPaintTextureRequest(_) => true,
+            LowpolyCommand::ImportPaintTexture(payload) => field(&payload.name) && payload.object_id.as_deref().is_none_or(field) && payload.payload.len() <= media::LOWPOLY_MESH_FILE_BYTES,
+            LowpolyCommand::ResizePaintTexture(payload) => payload.object_id.as_deref().is_none_or(field) && field(&payload.value),
             LowpolyCommand::PaintLayer(payload) => field(&payload.op) && payload.object_id.as_deref().is_none_or(field) && payload.value_json.as_deref().is_none_or(field),
             LowpolyCommand::SetActiveObject(payload) => field(&payload.object_id),
             LowpolyCommand::SetUtilityParam(payload) => field(&payload.key) && field(&payload.value_json),
@@ -374,8 +389,8 @@ fn lowpoly_staged_work(command: &LowpolyCommand, doc: &ArtifactView<'_, LowpolyS
         LowpolyCommand::PackUvIslands(_) => staged::unwrap(UvWork::Pack, doc, cfg, scratch),
         LowpolyCommand::AverageUvScale(_) => staged::unwrap(UvWork::AverageScale, doc, cfg, scratch),
         LowpolyCommand::JoinObjects(_) => staged::join(doc, cfg, scratch),
-        LowpolyCommand::PaintFill(payload) => staged::fill("paintFill", payload.object_id.as_deref(), payload.u, payload.v, payload.x, payload.y, doc, cfg),
-        LowpolyCommand::FillBucket(payload) => staged::fill("fillBucket", payload.object_id.as_deref(), payload.u, payload.v, payload.x, payload.y, doc, cfg),
+        LowpolyCommand::PaintFill(payload) => staged::fill("paintFill", payload.object_id.as_deref().or(scratch.selection_object_id()), payload.u, payload.v, payload.x, payload.y, doc, cfg),
+        LowpolyCommand::FillBucket(payload) => staged::fill("fillBucket", payload.object_id.as_deref().or(scratch.selection_object_id()), payload.u, payload.v, payload.x, payload.y, doc, cfg),
         LowpolyCommand::ImportMeshFile(payload) => Ok(staged::import(&payload.name, &payload.payload, payload.mode.as_deref())),
         _ => Err(LowpolyFaultKind::Internal.fault("lowpoly-command-not-staged")),
     }
@@ -391,7 +406,8 @@ struct LowpolyOpeningFill {
 
 /// 🔎️ Whether `command` computes a flood: a fill press or one-shot fill click. A move or release of an open fill computes nothing.
 fn lowpoly_opening_fill(command: &LowpolyCommand, snapshot: &LowpolySnapshot, config: &LowpolyConfig, context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>) -> Option<LowpolyOpeningFill> {
-    if config.paint_utility != "fill" {
+    let utility = context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref());
+    if armed_config(config, utility).paint_utility != "fill" {
         return None;
     }
     let (phase, reason, object_id, points) = match command {
@@ -440,6 +456,11 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::PatchObject(payload) => patch_object::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::AddPaintLayer(payload) => add_paint_layer::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::PaintLayer(payload) => paint_layer::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::PaintColor(payload) => paint_color::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::ExportPaintTexture(payload) => export_paint_texture::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::LoadPaintTextureRequest(payload) => load_paint_texture_request::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::ImportPaintTexture(payload) => import_paint_texture::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::ResizePaintTexture(payload) => resize_paint_texture::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::SetActiveObject(payload) => set_active_object::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::SetActivePaintLayer(payload) => set_active_paint_layer::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::SetUtilityParam(payload) => set_utility_param::handle(payload, &doc, &cfg, &mut bounded),
@@ -452,12 +473,20 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::SetCamera(payload) => set_camera::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::CameraView(payload) => camera_view::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::AdjustOperation(payload) => adjust_operation::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::CanvasEscape(_) if context.transient.paint(&lowpoly_paint_window(context)).is_some() => return lowpoly_paint_step(Some("abort"), Some("captureLost"), None, &[], false, false, snapshot, config, context, operation),
         LowpolyCommand::CanvasEscape(payload) => canvas_escape::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::WorldPointerDown(payload) => world_pointer_down::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::WorldPointerMove(payload) => world_pointer_move::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::WorldPointerUp(payload) => world_pointer_up::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::CancelOperation(payload) => cancel_operation::handle(payload, &doc, &cfg, &mut bounded),
-        LowpolyCommand::UpdateOperation(payload) => update_operation::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::UpdateOperation(payload) => {
+            let utility = context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref());
+            let operating = semio_s_artifact_lowpoly_lowpoly_kit::operation::LowpolyOperation::read(&semio_s_artifact_lowpoly_lowpoly_view::utility_params_value(config), semio_s_artifact_lowpoly_lowpoly_kit::operation::OPERATION_PARAM).is_some();
+            if let Some(mutation) = brush_size_steps(config, utility, payload.steps, operating) {
+                return Ok(ArtifactCommandWorkStep::Complete(Emit::config(vec![mutation])));
+            }
+            read_threaded!(|doc, cfg, ctx| update_operation::handle(payload, doc, cfg, ctx))
+        }
         LowpolyCommand::ToggleSnapping(payload) => toggle_snapping::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::StartOperation(payload) => read_threaded!(|doc, cfg, ctx| start_operation::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::RepeatOperation(payload) => read_threaded!(|doc, cfg, ctx| repeat_operation::handle(payload, doc, cfg, ctx)),
@@ -502,11 +531,23 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::CanvasPointerDown(_) | LowpolyCommand::CanvasPointerMove(_) | LowpolyCommand::CanvasPointerUp(_) if context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref()).is_some_and(semio_s_artifact_lowpoly_lowpoly_commands::uv::is_uv_utility) => {
             return lowpoly_uv_step(command, snapshot, config, interaction, context)?.ok_or_else(|| LowpolyFaultKind::Internal.fault("lowpoly-uv-pointer-unrouted"));
         }
-        LowpolyCommand::CanvasPointerDown(payload) => return lowpoly_paint_step(Some("stream"), None, payload.object_id.as_deref(), &payload.points(), true, false, snapshot, config, context, operation),
+        LowpolyCommand::CanvasPointerDown(payload) => {
+            let utility = context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref());
+            let points = payload.line_points(snapshot, &armed_config(config, utility));
+            return lowpoly_paint_step(Some("stream"), None, payload.object_id.as_deref(), &points, true, false, snapshot, config, context, operation);
+        }
         LowpolyCommand::CanvasPointerMove(payload) => return lowpoly_paint_step(Some("stream"), None, payload.object_id.as_deref(), &payload.points(), false, false, snapshot, config, context, operation),
         LowpolyCommand::CanvasPointerUp(payload) => {
             let (phase, reason) = payload.phase();
-            return lowpoly_paint_step(Some(phase), reason, None, &[], false, false, snapshot, config, context, operation);
+            let mut step = lowpoly_paint_step(Some(phase), reason, None, &[], false, false, snapshot, config, context, operation)?;
+            if let ArtifactCommandWorkStep::Complete(emit) | ArtifactCommandWorkStep::CompleteWithEphemeral { emit, .. } = &mut step {
+                let end = emit.artifact_mutations.iter().find_map(|mutation| match mutation {
+                    LowpolyMutation::ApplyPaintStroke(stroke) => stroke.points.last().map(|point| anchor_edit(config, &stroke.object_id, *point)),
+                    _ => None,
+                });
+                emit.config_mutations.extend(end);
+            }
+            return Ok(step);
         }
         LowpolyCommand::AddPrimitive(payload) => threaded!(|doc, cfg, ctx| add_primitive::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::DeleteSelection(payload) => threaded!(|doc, cfg, ctx| delete_selection::handle(payload, doc, cfg, ctx)),
@@ -578,6 +619,7 @@ pub(super) struct LowpolyRetainedCommandWork {
     stage: u8,
     replay_target: Option<u8>,
     staged: Option<Box<dyn StagedWork>>,
+    running: Option<RunningJob>,
     units: u64,
     replay_units: u64,
     complete: bool,
@@ -586,7 +628,7 @@ pub(super) struct LowpolyRetainedCommandWork {
 
 impl LowpolyRetainedCommandWork {
     pub(super) fn new(tool_id: &'static str, disposition: LowpolyCommandDisposition, operation_id: u64, generation: u64, base_revision: [u8; 32], context_identity: u64) -> Self {
-        Self { tool_id, disposition, operation_id, generation, base_revision, context_identity, stage: 0, replay_target: None, staged: None, units: 0, replay_units: 0, complete: false, closing: false }
+        Self { tool_id, disposition, operation_id, generation, base_revision, context_identity, stage: 0, replay_target: None, staged: None, running: None, units: 0, replay_units: 0, complete: false, closing: false }
     }
 }
 
@@ -619,6 +661,7 @@ impl LowpolyRetainedCommandWork {
                 Some(fill) => staged::fill_at(&fill.object_id, fill.point, &doc, &cfg)?,
                 None => lowpoly_staged_work(command, &doc, &cfg, &mut scratch)?,
             });
+            self.running = Some(RunningJob::begin(self.operation_id, self.generation));
             return Ok(self.turn("lowpoly-command-prepare", b"{\"en\":\"Preparing Lowpoly command\",\"de\":\"Lowpoly-Befehl wird vorbereitet\"}"));
         };
         if work.pending().is_some() {
@@ -634,6 +677,7 @@ impl LowpolyRetainedCommandWork {
             return Ok(self.turn(stage, preview));
         }
         let work = self.staged.take().ok_or_else(|| LowpolyFaultKind::Internal.fault("lowpoly-staged-work-absent"))?;
+        self.running = None;
         if let Some(fill) = opening {
             let step = lowpoly_paint_publish(&fill.window, fill.phase, work.leaf()?, None, doc.snapshot, context, operation)?;
             if let ArtifactCommandWorkStep::Complete(emit) | ArtifactCommandWorkStep::CompleteWithEphemeral { emit, .. } = &step {
@@ -742,6 +786,7 @@ impl ArtifactCommandWork<EditorApp<LowpolyPlayApp>> for LowpolyRetainedCommandWo
             return Err(Fault::from("lowpoly-retained-checkpoint-identity-mismatch"));
         }
         self.staged = None;
+        self.running = None;
         self.units = 0;
         self.replay_units = u64::from_le_bytes(checkpoint[72..80].try_into().map_err(|_| Fault::from("lowpoly-retained-checkpoint-units"))?);
         self.stage = 0;
@@ -752,6 +797,7 @@ impl ArtifactCommandWork<EditorApp<LowpolyPlayApp>> for LowpolyRetainedCommandWo
 
     fn begin_close(&mut self) {
         self.staged = None;
+        self.running = None;
         self.closing = true;
     }
 
@@ -796,6 +842,7 @@ impl ArtifactOwnedToolJobFactory for LowpolyImportJobFactory {
     const DOCUMENT_SCHEMA: &'static str = LOWPOLY_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[
         semio_plugin::ArtifactToolPublicationContract { tool_id: "importMeshFile", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "importPaintTexture", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "importSnapshotJson", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "replaceSnapshotJson", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     ];
@@ -815,6 +862,10 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "patchObject", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "addPaintLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "paintLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "resizePaintTexture", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "exportPaintTexture", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "loadPaintTextureRequest", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "paintColor", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveObject", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setActivePaintLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setUtilityParam", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
@@ -833,7 +884,7 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "frameCamera", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "confirmOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config, semio_plugin::ArtifactToolPublicationLane::Transient], },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "adjustOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "canvasEscape", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "canvasEscape", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "worldPointerMove", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "worldPointerUp", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },

@@ -127,6 +127,7 @@ const ModeDockTabBar = reactHostPort.forwardRef<HTMLDivElement, ModeDockTabBarPr
         className={cn(
           "pointer-events-auto flex items-stretch",
           modeDockTabClassName,
+          "max-w-none",
           tabActive ? modeDockActiveTabClass : modeDockInactiveTabClass,
           activeWindowId === tab.id && modeDockActiveTabFillClass,
         )}
@@ -142,7 +143,7 @@ const ModeDockTabBar = reactHostPort.forwardRef<HTMLDivElement, ModeDockTabBarPr
             if (element) tabRefs.current.set(tab.id, element);
             else tabRefs.current.delete(tab.id);
           }}
-          className="flex min-w-0 flex-1 items-center border-0 bg-transparent px-0 text-inherit"
+          className="flex min-w-0 max-w-[12rem] flex-1 items-center border-0 bg-transparent px-0 text-inherit"
           onClick={() => onSelectTab(tab.id)}
           onKeyDown={(event) => onTabKeyDown(event, stackIndex, tab.id)}
           onPointerUp={(event) => {

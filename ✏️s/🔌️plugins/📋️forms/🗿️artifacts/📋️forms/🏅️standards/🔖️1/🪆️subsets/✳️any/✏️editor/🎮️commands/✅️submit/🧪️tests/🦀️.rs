@@ -68,7 +68,7 @@ async fn mounted_submission_persists_reopens_exports_and_discards() {
             semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &FormsCommand::SetTryValueStep(command), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
             receipt = settle(&mut app).await;
         }
-        let submit = || FormsCommand::Submit(Submit { window_id: "responses-try".into(), window_kind_id: kind.clone() });
+        let submit = || FormsCommand::Submit(Submit { window_id: "responses-try".into(), window_kind_id: kind.clone(), retry: None });
         semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &submit(), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
         settle(&mut app).await;
         let snapshot = app.snapshot().map_err(|error| format!("{error:?}"))?;
@@ -121,7 +121,7 @@ fn a_long_form_submits_in_several_turns_with_every_answer() {
     let mut work = SubmitWork::default();
     let mut turns = 1;
     let (emit, _) = loop {
-        match work.advance(&spec, &config, &transient, "revision-a", false).unwrap() {
+        match work.advance(&spec, &config, &transient, "revision-a", false, &[]).unwrap() {
             Some(submitted) => break submitted,
             None => turns += 1,
         }

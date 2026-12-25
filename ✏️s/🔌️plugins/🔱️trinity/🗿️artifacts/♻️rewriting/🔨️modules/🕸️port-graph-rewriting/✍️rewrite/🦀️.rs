@@ -3,10 +3,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::diagnose::{Diagnostic, DiagnosticCode, Severity};
+use crate::expression::Expression;
 use crate::graph::PortGraph;
 use crate::isomorphism::{same_node, Isomorphism};
-use crate::model::{Edge, Effect, Endpoint, Match, Mode, Node, Port, PortDirection, Properties, Rule, Target, Value};
-use crate::search::{Component, edge_property, node_property, Link, Matcher, Program, Search, SearchEnd, Tick, View};
+use crate::model::{Domain, Edge, Effect, Match, Mode, Node, Port, PortDirection, Properties, Rule, Target, Value};
+use crate::search::{ignores, edge_property, Binding, Link, Program, Reuse, Search, SearchEnd};
 
 /// 🔂️ One committed step: the applied matches and their effects in order.
 #[derive(Clone, Debug, PartialEq)]
@@ -101,7 +102,7 @@ impl Shadow {
 }
 
 enum Stage {
-    Evaluate(usize),
+    Evaluate,
     DeleteEdges(usize),
     Dangling(usize),
     Ports { entry: usize, port: usize },
@@ -111,73 +112,139 @@ enum Stage {
     Nodes(usize),
     Edges(usize),
     Assign(usize),
+    Resolve,
+    Revert,
     Done,
 }
 
-/// 🔁️ The search for one ensured group among existing elements.
-struct Reuse {
-    matcher: Matcher,
-    best: Option<(Vec<String>, Vec<Option<String>>, Vec<Option<String>>)>,
+/// 🤼️ What the kept matches of a step use and change, so a later one can be told apart from them.
+#[derive(Default)]
+struct Claims {
+    used: BTreeSet<(bool, String)>,
+    changed: BTreeSet<(bool, String)>,
+    ports: BTreeSet<(String, String)>,
+    free: BTreeSet<(String, String)>,
+    attached: BTreeSet<(String, String)>,
+}
+
+impl Claims {
+    fn images(found: &Match) -> impl Iterator<Item = (bool, String)> + '_ {
+        found.nodes.values().map(|id| (true, id.clone())).chain(found.edges.values().map(|id| (false, id.clone())))
+    }
+
+    /// 🔌️ The ports the left side of a match names, and those it needs free.
+    fn declared(program: &Program, found: &Match) -> (Vec<(String, String)>, Vec<(String, String)>) {
+        let (mut ports, mut free) = (Vec::new(), Vec::new());
+        for pattern in &program.left.nodes {
+            let Some(node) = found.nodes.get(&pattern.var) else { continue };
+            for port in &pattern.ports {
+                let entry = (node.clone(), Program::port(&found.ports, &pattern.var, &port.id).to_string());
+                if port.free {
+                    free.push(entry.clone());
+                }
+                ports.push(entry);
+            }
+        }
+        (ports, free)
+    }
+
+    fn written(effect: &Effect) -> Option<(bool, &String)> {
+        match effect {
+            Effect::CreateNode(_) | Effect::CreateEdge(_) => None,
+            Effect::DeleteEdge(id) | Effect::SetProperty { target: Target::Edge(id), .. } => Some((false, id)),
+            Effect::DeleteNode(id)
+            | Effect::SetProperty { target: Target::Node(id), .. }
+            | Effect::Rename { node: id, .. }
+            | Effect::Move { node: id, .. }
+            | Effect::Resize { node: id, .. }
+            | Effect::SetKind { node: id, .. }
+            | Effect::SetPorts { node: id, .. } => Some((true, id)),
+        }
+    }
+
+    fn attaches(effects: &[Effect]) -> impl Iterator<Item = (String, String)> + '_ {
+        effects
+            .iter()
+            .filter_map(|effect| match effect {
+                Effect::CreateEdge(edge) => Some(edge),
+                _ => None,
+            })
+            .flat_map(|edge| [&edge.source, &edge.target])
+            .filter_map(|end| Some((end.node.clone(), end.port.clone()?)))
+    }
+
+    /// 🚦️ Whether a match cannot even be tried next to the kept ones.
+    fn blocks(&self, program: &Program, found: &Match) -> bool {
+        let exclusive = program.domain.as_ref().is_some_and(|domain| domain.exclusive_ports);
+        let (ports, free) = Self::declared(program, found);
+        Self::images(found).any(|image| self.changed.contains(&image)) || (exclusive && ports.iter().any(|port| self.ports.contains(port))) || free.iter().any(|port| self.attached.contains(port))
+    }
+
+    /// 💥️ Whether what a match did changes something the kept ones use or takes a port of theirs.
+    fn clashes(&self, program: &Program, effects: &[Effect]) -> bool {
+        let exclusive = program.domain.as_ref().is_some_and(|domain| domain.exclusive_ports);
+        effects.iter().filter_map(Self::written).any(|(node, id)| {
+            let element = (node, id.clone());
+            self.used.contains(&element) || self.changed.contains(&element)
+        }) || Self::attaches(effects).any(|port| self.free.contains(&port) || (exclusive && self.ports.contains(&port)))
+    }
+
+    fn keep(&mut self, program: &Program, binding: &Binding, effects: &[Effect]) {
+        let (ports, free) = Self::declared(program, &binding.current);
+        self.used.extend(Self::images(&binding.current));
+        self.used.extend(binding.reused.iter().filter_map(|(node, var)| {
+            let ids = if *node { &binding.nodes } else { &binding.edges };
+            Some((*node, ids.get(var)?.clone()))
+        }));
+        self.ports.extend(ports);
+        self.free.extend(free);
+        for effect in effects {
+            match effect {
+                Effect::CreateNode(node) => self.changed.insert((true, node.id.clone())),
+                Effect::CreateEdge(edge) => self.changed.insert((false, edge.id.clone())),
+                effect => Self::written(effect).is_some_and(|(node, id)| self.changed.insert((node, id.clone()))),
+            };
+        }
+        for port in Self::attaches(effects) {
+            self.ports.insert(port.clone());
+            self.attached.insert(port);
+        }
+    }
 }
 
 /// 🧱️ One step being built: the applied matches, their effects and the state of the match at hand.
 struct Application {
     matches: Vec<Match>,
-    used: BTreeSet<(bool, String)>,
+    claims: Claims,
     effects: Vec<Effect>,
     inverses: Vec<Effect>,
     ignored: BTreeSet<usize>,
-    current: Match,
+    binding: Binding,
     before: usize,
+    counter: u64,
     stage: Stage,
-    nodes: BTreeMap<String, String>,
-    edges: BTreeMap<String, String>,
-    reused: BTreeSet<(bool, String)>,
-    values: Vec<Value>,
 }
 
 impl Application {
     fn new() -> Self {
-        Self {
-            matches: Vec::new(),
-            used: BTreeSet::new(),
-            effects: Vec::new(),
-            inverses: Vec::new(),
-            ignored: BTreeSet::new(),
-            current: Match::default(),
-            before: 0,
-            stage: Stage::Done,
-            nodes: BTreeMap::new(),
-            edges: BTreeMap::new(),
-            reused: BTreeSet::new(),
-            values: Vec::new(),
-        }
+        Self { matches: Vec::new(), claims: Claims::default(), effects: Vec::new(), inverses: Vec::new(), ignored: BTreeSet::new(), binding: Binding::default(), before: 0, counter: 0, stage: Stage::Done }
     }
 
-    fn images(found: &Match) -> impl Iterator<Item = (bool, String)> + '_ {
-        found.nodes.values().map(|id| (true, id.clone())).chain(found.edges.values().map(|id| (false, id.clone())))
-    }
-
-    fn overlaps(&self, found: &Match) -> bool {
-        Self::images(found).any(|image| self.used.contains(&image))
-    }
-
-    fn begin(&mut self, found: Match) {
-        self.nodes.clone_from(&found.nodes);
-        self.edges.clone_from(&found.edges);
-        self.current = found;
+    fn begin(&mut self, found: Match, counter: u64) {
+        self.binding = Binding::new(found);
         self.before = self.effects.len();
-        self.reused.clear();
-        self.values.clear();
-        self.stage = Stage::Evaluate(0);
+        self.counter = counter;
+        self.stage = Stage::Evaluate;
     }
 
     /// 🏷️ Records the finished match when it changed something.
-    fn finish(&mut self) -> bool {
+    fn finish(&mut self, program: &Program) -> bool {
         let changed = self.effects.len() > self.before;
         if changed {
-            self.used.extend(Self::images(&self.current));
-            self.matches.push(std::mem::take(&mut self.current));
+            if program.rule.strategy.mode == Mode::All {
+                self.claims.keep(program, &self.binding, &self.effects[self.before..]);
+            }
+            self.matches.push(std::mem::take(&mut self.binding.current));
         }
         changed
     }
@@ -202,26 +269,17 @@ impl Application {
         let done = self.effects.len();
         let mut cost = 1;
         match std::mem::replace(&mut self.stage, Stage::Done) {
-            Stage::Evaluate(index) => match program.rule.assignments.get(index) {
-                Some(assignment) => {
-                    let node = |var: &str| self.current.nodes.get(var).cloned();
-                    let edge = |var: &str| self.current.edges.get(var).cloned();
-                    let value = assignment.value.evaluate(&program.bindings, &View { graph: front, node: &node, edge: &edge });
-                    self.values.push(value);
-                    self.stage = Stage::Evaluate(index + 1);
-                }
-                None => self.stage = Stage::DeleteEdges(0),
-            },
+            Stage::Evaluate => self.stage = if self.binding.evaluate(program, front) { Stage::Evaluate } else { Stage::DeleteEdges(0) },
             Stage::DeleteEdges(index) => match program.deleted_edges.get(index) {
                 Some(&edge) => {
-                    self.drop_edge(shadow, &image(&self.edges, &left.edges[edge].var))?;
+                    self.drop_edge(shadow, &image(&self.binding.edges, &left.edges[edge].var))?;
                     self.stage = Stage::DeleteEdges(index + 1);
                 }
                 None => self.stage = Stage::Dangling(0),
             },
             Stage::Dangling(index) => match program.deleted_nodes.get(index) {
                 Some(&node) => {
-                    let id = image(&self.nodes, &left.nodes[node].var);
+                    let id = image(&self.binding.nodes, &left.nodes[node].var);
                     match shadow.next_link(&id, None, None).map(|(_, edge)| edge.to_string()) {
                         Some(edge) => {
                             self.drop_edge(shadow, &edge)?;
@@ -235,7 +293,9 @@ impl Application {
             Stage::Ports { entry, port } => match program.removed_ports.get(entry) {
                 Some((node, ports)) => match ports.get(port) {
                     Some(name) => {
-                        let id = image(&self.nodes, &left.nodes[*node].var);
+                        let var = &left.nodes[*node].var;
+                        let id = image(&self.binding.nodes, var);
+                        let name = Program::port(&self.binding.current.ports, var, name);
                         match shadow.next_link(&id, Some(name), None).map(|(_, edge)| edge.to_string()) {
                             Some(edge) => {
                                 self.drop_edge(shadow, &edge)?;
@@ -250,7 +310,7 @@ impl Application {
             },
             Stage::DeleteNodes(index) => match program.deleted_nodes.get(index) {
                 Some(&node) => {
-                    let id = image(&self.nodes, &left.nodes[node].var);
+                    let id = image(&self.binding.nodes, &left.nodes[node].var);
                     if shadow.node(&id).is_some() {
                         self.emit(shadow, Effect::DeleteNode(id))?;
                     }
@@ -261,21 +321,24 @@ impl Application {
             Stage::Preserve(index) => match right.nodes.get(index) {
                 Some(after) => {
                     if let Some(before) = left.node(&after.var) {
-                        let id = image(&self.nodes, &after.var);
+                        let id = image(&self.binding.nodes, &after.var);
                         let node = shadow.node(&id).cloned().ok_or_else(|| Diagnostic::error(DiagnosticCode::UnknownElement, Some(id.clone())))?;
                         if let Some(kind) = after.kind.as_ref().filter(|kind| **kind != node.kind) {
                             cost += shadow.degree(&id);
                             self.emit(shadow, Effect::SetKind { node: id.clone(), kind: kind.clone() })?;
                         }
+                        let bound = |name: &str| Program::port(&self.binding.current.ports, &after.var, name).to_string();
+                        let kept: Vec<String> = after.ports.iter().map(|port| bound(&port.id)).collect();
+                        let matched: Vec<String> = left.nodes[before].ports.iter().map(|port| bound(&port.id)).collect();
                         let mut ports = node.ports.clone();
-                        ports.retain(|port| after.ports.iter().any(|other| other.id == port.id) || !left.nodes[before].ports.iter().any(|other| other.id == port.id));
-                        for wanted in &after.ports {
-                            match ports.iter_mut().find(|port| port.id == wanted.id) {
+                        ports.retain(|port| kept.contains(&port.id) || !matched.contains(&port.id));
+                        for (wanted, id) in after.ports.iter().zip(&kept) {
+                            match ports.iter_mut().find(|port| &port.id == id) {
                                 Some(port) => {
                                     wanted.kind.iter().for_each(|kind| port.kind.clone_from(kind));
                                     wanted.direction.iter().for_each(|&direction| port.direction = direction);
                                 }
-                                None => ports.push(new_port(&wanted.id, wanted.kind.as_deref(), wanted.direction)),
+                                None => ports.push(new_port(id, wanted.kind.as_deref(), wanted.direction)),
                             }
                         }
                         if ports != node.ports {
@@ -288,12 +351,15 @@ impl Application {
                 None => self.stage = Stage::Reuse { index: 0, search: None },
             },
             Stage::Reuse { index, search } => match program.ensured.get(index) {
-                Some(component) => self.stage = self.reuse(program, shadow, index, component, search),
+                Some(component) => {
+                    let search = self.binding.reuse(program, shadow, component, search);
+                    self.stage = Stage::Reuse { index: index + usize::from(search.is_none()), search };
+                }
                 None => self.stage = Stage::Nodes(0),
             },
             Stage::Nodes(index) => match right.nodes.get(index) {
                 Some(after) => {
-                    if left.node(&after.var).is_none() && !self.nodes.contains_key(&after.var) {
+                    if left.node(&after.var).is_none() && !self.binding.nodes.contains_key(&after.var) {
                         self.create_node(program, front, shadow, counter, index)?;
                     }
                     self.stage = Stage::Nodes(index + 1);
@@ -302,7 +368,7 @@ impl Application {
             },
             Stage::Edges(index) => match right.edges.get(index) {
                 Some(link) => {
-                    if !self.reused.contains(&(false, link.var.clone())) {
+                    if !self.binding.reused.contains(&(false, link.var.clone())) {
                         self.edge(program, front, shadow, counter, link)?;
                     }
                     self.stage = Stage::Edges(index + 1);
@@ -312,9 +378,9 @@ impl Application {
             Stage::Assign(index) => match program.rule.assignments.get(index) {
                 Some(assignment) => {
                     let var = &assignment.var;
-                    let value = self.values[index].clone();
+                    let value = self.binding.values[index].clone();
                     if left.node(var).is_some() {
-                        let id = image(&self.nodes, var);
+                        let id = image(&self.binding.nodes, var);
                         if let Some(node) = shadow.node(&id) {
                             match node_effect(node, &assignment.property, value) {
                                 Ok(Some(effect)) => {
@@ -328,7 +394,7 @@ impl Application {
                             }
                         }
                     } else if left.edge(var).is_some() {
-                        let id = image(&self.edges, var);
+                        let id = image(&self.binding.edges, var);
                         let value = (value != Value::Null).then_some(value);
                         if shadow.edge(&id).is_some() && edge_property(shadow, &id, &assignment.property) != value {
                             self.emit(shadow, Effect::SetProperty { target: Target::Edge(id), property: assignment.property.clone(), value })?;
@@ -336,70 +402,35 @@ impl Application {
                     }
                     self.stage = Stage::Assign(index + 1);
                 }
-                None => return Ok(None),
+                None => self.stage = Stage::Resolve,
             },
+            Stage::Resolve => {
+                let effects = &self.effects[self.before..];
+                if program.rule.strategy.mode != Mode::All || !self.claims.clashes(program, effects) {
+                    return Ok(None);
+                }
+                cost += effects.len();
+                self.stage = Stage::Revert;
+            }
+            Stage::Revert => {
+                if self.effects.len() == self.before {
+                    *counter = self.counter;
+                    self.ignored.clear();
+                    return Ok(None);
+                }
+                self.effects.pop();
+                if let Some(inverse) = self.inverses.pop() {
+                    if let Effect::SetProperty { target: Target::Node(id), .. } | Effect::Rename { node: id, .. } | Effect::Move { node: id, .. } | Effect::Resize { node: id, .. } | Effect::SetKind { node: id, .. } | Effect::SetPorts { node: id, .. } = &inverse {
+                        cost += shadow.degree(id);
+                    }
+                    shadow.apply(&inverse)?;
+                }
+                self.stage = Stage::Revert;
+                return Ok(Some(cost));
+            }
             Stage::Done => return Ok(None),
         }
-        Ok(Some(cost + self.effects.len() - done))
-    }
-
-    fn holds(&self, program: &Program, var: &str, read: impl Fn(&str) -> Option<Value>) -> bool {
-        let node = program.right.node(var).is_some();
-        let wanted = program.rule.assignments.iter().zip(&self.values).filter(|(assignment, value)| assignment.var == var && !(node && ignores(&assignment.property, value)));
-        wanted.into_iter().all(|(assignment, value)| read(&assignment.property).unwrap_or_default() == *value)
-    }
-
-    /// ♻️ One unit of looking for an ensured group; the smallest images win.
-    fn reuse(&mut self, program: &Program, shadow: &PortGraph, index: usize, component: &Component, search: Option<Box<Reuse>>) -> Stage {
-        let next = Stage::Reuse { index: index + 1, search: None };
-        let injective = program.rule.strategy.injective;
-        let pattern = &component.pattern;
-        let mut search = match search {
-            Some(search) => search,
-            None => {
-                let seeds: Vec<Option<String>> = pattern.nodes.iter().enumerate().map(|(own, node)| (own >= component.nodes.len()).then(|| self.nodes.get(&node.var).cloned()).flatten()).collect();
-                if seeds.iter().enumerate().any(|(own, seed)| own >= component.nodes.len() && seed.is_none()) {
-                    return next;
-                }
-                let mut matcher = Matcher::new(pattern, shadow, seeds, vec![None; pattern.edges.len()]);
-                if injective {
-                    let taken = |ids: &BTreeMap<String, String>, matched: &BTreeMap<String, String>| ids.values().cloned().chain(matched.values().cloned()).collect();
-                    matcher.exclude(taken(&self.nodes, &self.current.nodes), taken(&self.edges, &self.current.edges));
-                }
-                Box::new(Reuse { matcher, best: None })
-            }
-        };
-        let best = search.best.as_ref().map(|best| best.0.as_slice());
-        match search.matcher.tick(pattern, shadow, injective, best) {
-            Tick::Exhausted => {
-                let Some((_, nodes, edges)) = search.best.take() else { return next };
-                for (node, id) in pattern.nodes.iter().zip(nodes).take(component.nodes.len()) {
-                    self.reused.insert((true, node.var.clone()));
-                    self.nodes.extend(id.map(|id| (node.var.clone(), id)));
-                }
-                for (link, id) in pattern.edges.iter().zip(edges) {
-                    self.reused.insert((false, link.var.clone()));
-                    self.edges.extend(id.map(|id| (link.var.clone(), id)));
-                }
-                return next;
-            }
-            Tick::Found => {
-                let (nodes, edges) = (&search.matcher.nodes, &search.matcher.edges);
-                let nodes_hold = pattern.nodes.iter().zip(nodes).take(component.nodes.len()).all(|(node, id)| {
-                    let found = id.as_ref().and_then(|id| shadow.node(id));
-                    found.is_some_and(|found| self.holds(program, &node.var, |property| node_property(found, property)))
-                });
-                let edges_hold = pattern.edges.iter().zip(edges).all(|(link, id)| {
-                    id.as_ref().is_some_and(|id| self.holds(program, &link.var, |property| edge_property(shadow, id, property)))
-                });
-                let key: Vec<String> = nodes.iter().chain(edges).flatten().cloned().collect();
-                if nodes_hold && edges_hold && search.best.as_ref().is_none_or(|best| key < best.0) {
-                    search.best = Some((key, nodes.clone(), edges.clone()));
-                }
-            }
-            Tick::Working | Tick::Branch => {}
-        }
-        Stage::Reuse { index, search: Some(search) }
+        Ok(Some(cost + self.effects.len().saturating_sub(done)))
     }
 
     fn create_node(&mut self, program: &Program, front: &PortGraph, shadow: &mut PortGraph, counter: &mut u64, index: usize) -> Result<(), Diagnostic> {
@@ -407,13 +438,21 @@ impl Application {
         let pattern = &right.nodes[index];
         let id = fresh(counter, &pattern.var, |id| shadow.node(id).is_some());
         let position = right.nodes[..index].iter().filter(|node| left.node(&node.var).is_none()).count();
-        let original = |var: &str| self.current.nodes.get(var).and_then(|id| front.node(id));
-        let mut node = Node {
-            id: id.clone(),
-            kind: pattern.kind.clone().unwrap_or_default(),
-            ports: pattern.ports.iter().map(|port| new_port(&port.id, port.kind.as_deref(), port.direction)).collect(),
-            ..Node::default()
-        };
+        let original = |var: &str| self.binding.current.nodes.get(var).and_then(|id| front.node(id));
+        let kind = pattern.kind.clone().unwrap_or_default();
+        let template = program.domain.as_ref().and_then(|domain| domain.nodes.get(&kind));
+        let mut ports = template.map(|template| template.ports.clone()).unwrap_or_default();
+        for wanted in &pattern.ports {
+            match ports.iter_mut().find(|port| port.id == wanted.id) {
+                Some(port) => {
+                    wanted.kind.iter().for_each(|kind| port.kind.clone_from(kind));
+                    wanted.direction.iter().for_each(|&direction| port.direction = direction);
+                }
+                None => ports.push(new_port(&wanted.id, wanted.kind.as_deref(), wanted.direction)),
+            }
+        }
+        let properties = template.map(|template| template.properties.clone()).unwrap_or_default();
+        let mut node = Node { id: id.clone(), kind, ports, properties, ..Node::default() };
         if let Some(replaced) = program.deleted_nodes.get(position).and_then(|&gone| original(&left.nodes[gone].var)) {
             (node.x, node.y, node.width, node.height) = (replaced.x, replaced.y, replaced.width, replaced.height);
         } else {
@@ -424,7 +463,13 @@ impl Application {
             node.x = x + 80.0 * (position - program.deleted_nodes.len() + 1) as f64;
             node.y = y + 80.0;
         }
-        for (at, (assignment, value)) in program.rule.assignments.iter().zip(&self.values).enumerate().filter(|(_, (assignment, _))| assignment.var == pattern.var) {
+        if let Some((offset, anchor)) = pattern.offset.as_ref().and_then(|offset| original(&offset.from).map(|anchor| (offset, anchor))) {
+            (node.x, node.y) = (anchor.x + offset.x, anchor.y + offset.y);
+        }
+        if let Some(template) = template {
+            (node.width, node.height) = (template.width, template.height);
+        }
+        for (at, (assignment, value)) in program.rule.assignments.iter().zip(&self.binding.values).enumerate().filter(|(_, (assignment, _))| assignment.var == pattern.var) {
             if ignores(&assignment.property, value) {
                 self.ignored.insert(at);
                 continue;
@@ -443,36 +488,17 @@ impl Application {
                 }
             }
         }
-        self.nodes.insert(pattern.var.clone(), id);
+        self.binding.nodes.insert(pattern.var.clone(), id);
         self.emit(shadow, Effect::CreateNode(node))
-    }
-
-    /// 🪡️ Where a right endpoint lands, inheriting the port the matched edge had on the same variable.
-    fn endpoint(&self, program: &Program, link: &Link, side: usize, matched: Option<&(usize, [Endpoint; 2])>) -> Endpoint {
-        let var = &program.right.nodes[link.ends[side]].var;
-        let inherited = matched.and_then(|(before, ends)| {
-            let old = &program.left.edges[*before];
-            let from = [side, 1 - side].into_iter().find(|&at| &program.left.nodes[old.ends[at]].var == var)?;
-            let port = ends[from].port.clone()?;
-            let node = program.left.nodes[old.ends[from]].var.as_str();
-            let removed = program.removed_ports.iter().any(|(index, ports)| program.left.nodes[*index].var == node && ports.contains(&port));
-            (!removed).then_some(port)
-        });
-        Endpoint { node: self.nodes.get(var).cloned().unwrap_or_default(), port: link.ports[side].clone().or(inherited) }
     }
 
     /// 🔀️ Creates a right edge, or re-routes and re-kinds a preserved one.
     fn edge(&mut self, program: &Program, front: &PortGraph, shadow: &mut PortGraph, counter: &mut u64, link: &Link) -> Result<(), Diagnostic> {
         if let Some(before) = program.left.edge(&link.var) {
-            let id = self.edges.get(&link.var).cloned().unwrap_or_default();
+            let id = self.binding.edges.get(&link.var).cloned().unwrap_or_default();
             let Some(old) = front.edge(&id) else { return Ok(()) };
-            let pattern = &program.left.edges[before];
-            let fits = [&old.source, &old.target].into_iter().enumerate().all(|(side, end)| {
-                self.current.nodes.get(&program.left.nodes[pattern.ends[side]].var) == Some(&end.node) && pattern.ports[side].as_ref().is_none_or(|port| Some(port) == end.port.as_ref())
-            });
-            let ends = if fits { [old.source.clone(), old.target.clone()] } else { [old.target.clone(), old.source.clone()] };
-            let matched = (before, ends);
-            let (source, target) = (self.endpoint(program, link, 0, Some(&matched)), self.endpoint(program, link, 1, Some(&matched)));
+            let matched = (before, program.oriented(before, old, &self.binding.current));
+            let [source, target] = [0, 1].map(|side| program.endpoint(link, side, &self.binding.nodes, &self.binding.current, Some(&matched)));
             let kind = link.kind.clone().unwrap_or_else(|| old.kind.clone());
             let kept = source == old.source && target == old.target;
             let swapped = !link.directed && source == old.target && target == old.source;
@@ -484,17 +510,17 @@ impl Application {
             self.drop_edge(shadow, &id)?;
             return self.emit(shadow, Effect::CreateEdge(Edge { id, kind, source, target, properties }));
         }
-        let (source, target) = (self.endpoint(program, link, 0, None), self.endpoint(program, link, 1, None));
+        let [source, target] = [0, 1].map(|side| program.endpoint(link, side, &self.binding.nodes, &self.binding.current, None));
         let id = fresh(counter, &link.var, |id| shadow.edge(id).is_some());
         let mut properties = Properties::new();
-        for (assignment, value) in program.rule.assignments.iter().zip(&self.values).filter(|(assignment, _)| assignment.var == link.var) {
+        for (assignment, value) in program.rule.assignments.iter().zip(&self.binding.values).filter(|(assignment, _)| assignment.var == link.var) {
             if *value == Value::Null {
                 properties.remove(&assignment.property);
             } else {
                 properties.insert(assignment.property.clone(), value.clone());
             }
         }
-        self.edges.insert(link.var.clone(), id.clone());
+        self.binding.edges.insert(link.var.clone(), id.clone());
         self.emit(shadow, Effect::CreateEdge(Edge { id, kind: link.kind.clone().unwrap_or_default(), source, target, properties }))
     }
 }
@@ -510,15 +536,6 @@ fn fresh(counter: &mut u64, var: &str, used: impl Fn(&str) -> bool) -> String {
         if !used(&id) {
             return id;
         }
-    }
-}
-
-/// 🙈️ Whether a node field cannot take the value, so the write is ignored.
-fn ignores(property: &str, value: &Value) -> bool {
-    match property {
-        "name" => !matches!(value, Value::String(_)),
-        "x" | "y" | "width" | "height" => !matches!(value, Value::Number(_)),
-        _ => false,
     }
 }
 
@@ -554,6 +571,80 @@ struct Verification {
     identical: bool,
 }
 
+/// 🔭️ One property an expression reads of the elements a variable may stand for.
+#[derive(PartialEq)]
+struct Read {
+    var: String,
+    node: bool,
+    port: bool,
+    kind: Option<String>,
+    property: String,
+}
+
+/// 📚️ The properties a rule reads that are not built in.
+fn reads(rule: &Rule) -> Vec<Read> {
+    let mut found: Vec<Read> = Vec::new();
+    let plain = rule.condition.iter().chain(rule.assignments.iter().map(|assignment| &assignment.value)).map(|expression| (expression, None));
+    let grouped = rule.forbidden.iter().filter_map(|forbidden| Some((forbidden.condition.as_ref()?, Some(&forbidden.pattern))));
+    for (expression, own) in plain.chain(grouped) {
+        expression.walk(&mut |part| {
+            let (var, property, port) = match part {
+                Expression::Property { var, property } => (var, property, false),
+                Expression::PortProperty { var, property, .. } => (var, property, true),
+                _ => return,
+            };
+            let sides = || std::iter::once(&rule.left).chain(own);
+            let node = sides().flat_map(|side| &side.nodes).find(|node| &node.var == var).map(|node| (true, node.kind.clone()));
+            let edge = || sides().flat_map(|side| &side.edges).find(|edge| &edge.var == var).map(|edge| (false, edge.kind.clone()));
+            let Some((node, kind)) = node.or_else(edge) else { return };
+            let built_in: &[&str] = match (port, node) {
+                (true, _) => &["id", "kind", "direction"],
+                (false, true) => &["id", "kind", "name", "x", "y", "width", "height"],
+                (false, false) => &["id", "kind"],
+            };
+            let read = Read { var: var.clone(), node, port, kind, property: property.clone() };
+            if !built_in.contains(&property.as_str()) && !found.contains(&read) {
+                found.push(read);
+            }
+        });
+    }
+    found
+}
+
+/// 🧐️ The budgeted look, before the first step, for properties no element of the right kind has.
+struct Survey {
+    reads: Vec<Read>,
+    at: usize,
+    cursor: Option<String>,
+    next: State,
+}
+
+impl Read {
+    fn templated(&self, domain: Option<&Domain>) -> bool {
+        self.node
+            && domain.is_some_and(|domain| {
+                domain.nodes.iter().filter(|(kind, _)| self.kind.as_ref().is_none_or(|wanted| wanted == *kind)).any(|(_, template)| {
+                    if self.port { template.ports.iter().any(|port| port.properties.contains_key(&self.property)) } else { template.properties.contains_key(&self.property) }
+                })
+            })
+    }
+
+    /// 👀️ Looks at one element after the cursor: whether it has the property, or `None` past the last.
+    fn look(&self, graph: &PortGraph, cursor: &mut Option<String>) -> Option<bool> {
+        if self.node {
+            let id = graph.next_node(self.kind.as_deref(), cursor.as_deref())?.to_string();
+            let node = graph.node(&id)?;
+            let has = if self.port { node.ports.iter().any(|port| port.properties.contains_key(&self.property)) } else { node.properties.contains_key(&self.property) };
+            *cursor = Some(id);
+            Some(has)
+        } else {
+            let edge = graph.next_edge(cursor.as_deref())?;
+            *cursor = Some(edge.id.clone());
+            Some(!self.port && self.kind.as_ref().is_none_or(|kind| kind == &edge.kind) && edge.properties.contains_key(&self.property))
+        }
+    }
+}
+
 /// 🔎️ A search whose matches are consumed one by one while a step is built.
 struct Matching {
     search: Search,
@@ -562,6 +653,7 @@ struct Matching {
 }
 
 enum State {
+    Survey(Box<Survey>),
     Find(Box<Matching>),
     Apply(Box<Matching>),
     Rewind(Vec<usize>),
@@ -598,7 +690,17 @@ impl Rewrite {
         let state = if strategy.mode == Mode::Exhaustive && strategy.times == Some(0) { State::Done(Outcome::Completed) } else { state };
         let seen = BTreeMap::from([(key(&graph, program.counted), vec![0])]);
         let shadow = Shadow { graph: PortGraph::new(), copied: false, copy_node: None, copy_edge: None, at: Position::default() };
+        let state = State::Survey(Box::new(Survey { reads: reads(&program.rule), at: 0, cursor: None, next: state }));
         Ok(Self { program, front: graph, shadow, log: Log { steps: Vec::new(), inverses: Vec::new() }, seen, warnings: Vec::new(), warned: BTreeSet::new(), counter: 0, isomorphism_bound: None, state })
+    }
+
+    /// 🏛️ Gives created nodes their templates and leaves out matches the domain does not admit; set before the first `advance`.
+    #[must_use]
+    pub fn with_domain(mut self, domain: Domain) -> Self {
+        if let Some(program) = Arc::get_mut(&mut self.program) {
+            program.domain = Some(domain);
+        }
+        self
     }
 
     /// 🎛️ Overrides how many units one isomorphism check may take before it gives up.
@@ -660,6 +762,18 @@ impl Rewrite {
     fn step(&mut self, state: State) -> Result<(State, usize), Diagnostic> {
         let mode = self.program.rule.strategy.mode;
         Ok(match state {
+            State::Survey(mut survey) => {
+                let Some(read) = survey.reads.get(survey.at) else { return Ok((survey.next, 1)) };
+                let found = if read.templated(self.program.domain.as_ref()) { Some(true) } else { read.look(&self.front, &mut survey.cursor) };
+                if found != Some(false) {
+                    let warning = Diagnostic { code: DiagnosticCode::UnknownProperty, element: Some(read.var.clone()), severity: Severity::Warning };
+                    if found.is_none() && !self.warnings.contains(&warning) {
+                        self.warnings.push(warning);
+                    }
+                    (survey.at, survey.cursor) = (survey.at + 1, None);
+                }
+                (State::Survey(survey), 1)
+            }
             State::Find(mut matching) => {
                 let ready = mode != Mode::All || matching.search.end.is_some();
                 if ready && matching.search.end == Some(SearchEnd::Truncated) {
@@ -671,10 +785,10 @@ impl Rewrite {
                     }
                     let found = matching.search.found[matching.next].clone();
                     matching.next += 1;
-                    if matching.application.overlaps(&found) {
+                    if mode == Mode::All && matching.application.claims.blocks(&self.program, &found) {
                         return Ok((State::Find(matching), 1));
                     }
-                    matching.application.begin(found);
+                    matching.application.begin(found, self.counter);
                     (State::Apply(matching), 1)
                 } else if matching.search.end.is_none() {
                     matching.search.tick(&self.program, &self.front);
@@ -690,7 +804,7 @@ impl Rewrite {
             State::Apply(mut matching) => match matching.application.tick(&self.program, &self.front, &mut self.shadow.graph, &mut self.counter)? {
                 Some(cost) => (State::Apply(matching), cost),
                 None => {
-                    let changed = matching.application.finish();
+                    let changed = matching.application.finish(&self.program);
                     for index in std::mem::take(&mut matching.application.ignored) {
                         if self.warned.insert(index) {
                             let element = Some(self.program.rule.assignments[index].var.clone());

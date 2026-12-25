@@ -190,6 +190,11 @@ export const TYPED_OPERATION_DIAGNOSTIC = "typed-operation-diagnostic";
 
 export function typedOperationOwnerKey(token: TypedOperationToken): string { return `${token.receiver}/${token.operation}/${token.generation}`; }
 
+type ParkedTypedOperationFault = { readonly call: TypedOperationCall; readonly receiver: number; readonly operation: bigint; readonly message: string; readonly settled: boolean };
+
+/** 🗿️ Fault code of an operation the document overtook: its waiter ends as soon as the page is accepted, whichever call observes it. */
+const TYPED_OPERATION_STALE_FAULT = "interactive-job.stale";
+
 export class TypedOperationCall {
   readonly diagnostics: OwnedOperationDiagnostic[] = [];
   diagnosticProgress: { readonly bytes: number; readonly nodes: number } | null = null;
@@ -201,6 +206,7 @@ export class TypedOperationCall {
   accept(effects: readonly WireVariant[]): Promise<void> { return this.router.accept(this, effects); }
   takeDiagnosticEffects(): WireVariant[] { return this.diagnostics.splice(0).map(val => ({ tag: TYPED_OPERATION_DIAGNOSTIC, val })); }
   takeFault(): string | null { return this.router.takeFault(this); }
+  handled(effect: WireVariant): boolean { return this.router.handled(effect); }
   close(): void { this.router.close(this); }
 }
 
@@ -233,7 +239,8 @@ export class TypedOperationRouter {
     return { syntax: { maximumBytes: 65536, maximumNodes: 4096, maximumDepth: 8, chunk: 256, cancelled: () => this.closed, progress: value => { if (original) original.diagnosticProgress = value; }, yield: yieldPluginUiContinuation }, ownership };
   });
   private readonly live = new Set<TypedOperationCall>();
-  private readonly parked: { readonly call: TypedOperationCall; readonly receiver: number; readonly operation: bigint; readonly message: string }[] = [];
+  private readonly parked: ParkedTypedOperationFault[] = [];
+  private readonly acceptedFaults = new WeakSet<WireVariant>();
   private readonly report: (code: string, message: string) => void;private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void;private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean;private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean;
   constructor(report: (code: string, message: string) => void = reportTypedOperationFault, publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault) {this.report=report;this.publishDiagnostic=publishDiagnostic;this.publishFault=publishFault;this.settleFault=settleFault;}
   open(label: string, adopts = true): TypedOperationCall {
@@ -258,14 +265,34 @@ export class TypedOperationRouter {
       if (!this.announce(token.receiver, BigInt(operation), error) && !settled) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
       return false;
     }
+    this.park({ call: owner, receiver: token.receiver, operation, message, settled: false });
+    return false;
+  }
+  private park(entry: ParkedTypedOperationFault): void {
     if (this.parked.length >= TYPED_OPERATION_PARK_CAPACITY) {
       const evicted = this.parked.shift()!;
       this.report(TYPED_OPERATION_PARK_EVICTION_FAULT, `${evicted.message} (operation ${evicted.operation} parked for ${evicted.call.label} evicted at capacity ${TYPED_OPERATION_PARK_CAPACITY})`);
-      this.announce(evicted.receiver, BigInt(evicted.operation), typedOperationFaultError(evicted.message));
+      this.abandon(evicted);
     }
-    this.parked.push({ call: owner, receiver: token.receiver, operation, message });
-    return false;
+    this.parked.push(entry);
   }
+  private abandon(entry: ParkedTypedOperationFault): void {
+    const error = typedOperationFaultError(entry.message);
+    if (!entry.settled) this.settleFault(entry.receiver, BigInt(entry.operation), error);
+    this.announce(entry.receiver, BigInt(entry.operation), error);
+  }
+  private acceptFault(call: TypedOperationCall, token: TypedOperationToken, effect: WireVariant, payload: Uint8Array): void {
+    if (this.acceptedFaults.has(effect)) return;
+    const message = new TextDecoder().decode(payload), error = typedOperationFaultError(message);
+    const stale = error.fault.code === TYPED_OPERATION_STALE_FAULT, owner = this.owners.get(typedOperationOwnerKey(token));
+    if (owner === call && !stale) return;
+    this.acceptedFaults.add(effect);
+    if (stale && owner && this.live.has(owner)) {
+      this.settleFault(token.receiver, BigInt(token.operation), error);
+      this.park({ call: owner, receiver: token.receiver, operation: token.operation, message, settled: true });
+    } else this.fault(call, token, message);
+  }
+  handled(effect: WireVariant): boolean { return this.acceptedFaults.has(effect); }
   isLive(call: TypedOperationCall): boolean { return this.live.has(call); }
   async accept(call: TypedOperationCall, effects: readonly WireVariant[]): Promise<void> {
     for (const effect of effects) {
@@ -277,6 +304,7 @@ export class TypedOperationRouter {
         if (pending?.token.generation === page.token.generation) this.downloads.delete(key);
       }
       this.observe(call, page.token);
+      if (page.lane === TYPED_OPERATION_LANE_FAULT) this.acceptFault(call, page.token, effect, page.payload);
       if (page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) operationTerminalFanouts.get(page.token.receiver)?.publish(page.token);
       const key = typedOperationOwnerKey(page.token), owner = this.owners.get(key);
       const fragment = typedOperationDiagnosticFragment(page);
@@ -346,7 +374,7 @@ export class TypedOperationRouter {
       if (this.parked[index]!.call !== call) continue;
       const dropped = this.parked.splice(index, 1)[0]!;
       this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${dropped.message} (operation ${dropped.operation} outlived ${call.label})`);
-      this.announce(dropped.receiver, BigInt(dropped.operation), typedOperationFaultError(dropped.message));
+      this.abandon(dropped);
     }
   }
 }
@@ -388,6 +416,7 @@ export function consumeTypedOperationEffects(effects: readonly WireVariant[], ca
   const consumed: WireVariant[] = call?.takeDiagnosticEffects() ?? [];
   let terminal = false;
   let terminalOutput: unknown = undefined;
+  let ownedFault: TypedOperationFaultError | undefined;
   for (const effect of effects) {
     if (effect.tag === TYPED_OPERATION_PENDING_OUTPUT) {
       if (terminalOutput !== undefined) throw new Error("typed-operation emitted more than one directory projection receipt");
@@ -410,8 +439,10 @@ export function consumeTypedOperationEffects(effects: readonly WireVariant[], ca
       continue;
     }
     if (page.lane === TYPED_OPERATION_LANE_FAULT) {
+      if (call?.handled(effect)) continue;
       const message = new TextDecoder().decode(page.payload);
-      if (!call || call.fault(page.token, message)) throw typedOperationFaultError(message);
+      if (!call) throw typedOperationFaultError(message);
+      if (call.fault(page.token, message)) ownedFault ??= typedOperationFaultError(message);
       continue;
     }
     call?.observe(page.token);
@@ -434,6 +465,7 @@ export function consumeTypedOperationEffects(effects: readonly WireVariant[], ca
       consumed.push(download.effect);
     }
   }
+  if (ownedFault) throw ownedFault;
   if (terminalOutput !== undefined) {
     consumed.push({ tag: terminal ? TYPED_OPERATION_TERMINAL_OUTPUT : TYPED_OPERATION_PENDING_OUTPUT, val: terminalOutput });
   } else if (terminal) {

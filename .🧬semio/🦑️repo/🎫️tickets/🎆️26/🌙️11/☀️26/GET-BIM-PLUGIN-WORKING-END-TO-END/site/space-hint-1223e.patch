@@ -1,0 +1,16 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx
+@@ -221,10 +221,11 @@
+  * An empty line confirms (repeat-last when idle, step submit during a session) and a live engagement
+  * session keeps the step-value grammar where each Space commits the typed number. A typed line with no
+  * session is prose the program tokenizes itself (`move 50 25`), so Space belongs in the text. A keyed tool takes a
+- * value by its name (`width 1.2`), so there only a bare number is confirmed.
++ * value by its name (`width 1.2`), so there only a bare number is confirmed. A line that ends in a separator
++ * (`0,`, `5<`, `@`) still waits for its next value, so there Space is text in every session.
+  */
+ export function searchSpaceConfirmsLine(draft: string, sessionActive: boolean, keyed = false): boolean {
+-  return !draft.trim() || (sessionActive && (!keyed || engagementNumber(draft) !== null));
++  return !draft.trim() || (sessionActive && !/[,;<@]\s*$/u.test(draft) && (!keyed || engagementNumber(draft) !== null));
+ }
+ 
+ /** 📱️ ␣️ Applies Space on a window search action line (step submit vs repeat-last when idle). */

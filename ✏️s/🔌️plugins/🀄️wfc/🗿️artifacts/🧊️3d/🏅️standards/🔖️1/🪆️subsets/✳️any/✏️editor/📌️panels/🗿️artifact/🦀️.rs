@@ -127,7 +127,8 @@ fn restart_label(locale: Locale, kind: Wfc3dRestartKind) -> &'static str {
     }
 }
 
-/// ⚙️ The read-only solver settings plus one button row that opens the `change-solver` command form; the settings are authored only through that command.
+/// ⚙️ The read-only solver settings. They are authored through the `change-solver` command, whose form the command panel
+/// shows; a row here would dispatch it without its arguments.
 pub fn solver_rows(solver: &Wfc3dSolver, locale: Locale) -> UiAssemblyResult<semio_plugin::UiFixedList<semio_plugin::BuiltNode>> {
     let row = |key: &str, en: &'static str, de: &'static str, value: String| semio_plugin::tree_item_desc(format!("{WFC_3D_TREE_SOLVER}.{key}"), ui_label(text(locale, en, de))?, Some(value));
     let unlimited = text(locale, "unlimited", "unbegrenzt");
@@ -136,13 +137,11 @@ pub fn solver_rows(solver: &Wfc3dSolver, locale: Locale) -> UiAssemblyResult<sem
         (Some(base), None) => format!("{} ({base})", restart_label(locale, solver.restart.kind)),
         _ => restart_label(locale, solver.restart.kind).to_owned(),
     };
-    let open = semio_plugin::tree_item_with_action(format!("{WFC_3D_TREE_SOLVER}.change"), ui_label(text(locale, "Change solver…", "Solver ändern …"))?, None, semio_plugin::ActionFactory::new(WFC_3D_CONTROLLER_ID).action(WFC_3D_SOLVER_COMMAND, None)?);
     semio_plugin::ui_node_list(vec![
         row("heuristic", "Heuristic", "Heuristik", heuristic_label(locale, solver.heuristic).to_owned()),
         row("max-backtracks", "Max backtracks", "Max. Rückschritte", solver.max_backtracks.map_or_else(|| unlimited.to_owned(), |budget| budget.to_string())),
         row("restart", "Restart", "Neustart", restart),
         row("max-attempts", "Max attempts", "Max. Versuche", solver.max_attempts.to_string()),
-        open,
     ])
 }
 //#endregion ⚙️Solver

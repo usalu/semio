@@ -2,6 +2,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, EdgesGeometry, MeshStandardMaterial, Texture, ClampToEdgeWrapping, RepeatWrapping, MirroredRepeatWrapping, NearestFilter, LinearFilter, NearestMipmapNearestFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, LinearMipmapLinearFilter, TextureLoader, FrontSide, SRGBColorSpace, NoColorSpace } from "@semio-tech/ui-react";
 import { type WorldMeshAttribute, type WorldMeshData, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
 import { surfaceAttributes, surfaceSample, surfaceTuple } from "../🧱️mesh-parsing-and-residency/🟦️.ts";
+import { splitWorldBlendedGroups, WORLD_SURFACE_DEPTH_OFFSET } from "../🪟️surface-look/🟦️.ts";
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
@@ -94,7 +95,7 @@ export function worldSurfaceMaterial(name:string,source:Record<string,unknown>,v
   const normalScale=surfaceTuple(Array.isArray(source.normalScale)?source.normalScale:[source.normalScale ?? 1,source.normalScale ?? 1],2,"normalScale");if(normalScale.some(value=>Math.abs(value)>3.4028234663852886e38))throw new Error("surface material normalScale requires finite coefficients");
   const occlusionStrength=coefficient("occlusionStrength",1);
   const coordinates=source.textureCoordinates;if(coordinates!==undefined && (typeof coordinates!=="object"||coordinates===null||Array.isArray(coordinates)||Object.entries(coordinates).some(([key,value])=>!["baseColorTexture","metallicRoughnessTexture","normalTexture","occlusionTexture","emissiveTexture"].includes(key)||!Number.isInteger(value)||(value as number)<0||(value as number)>63)))throw new Error("surface material has invalid UV selectors");
-  const material=new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,name,vertexColors,metalness:coefficient("metallic",1),roughness:coefficient("roughness",1),opacity:alpha === "OPAQUE" ? 1 : base[3],transparent:alpha === "BLEND",alphaTest:alpha === "MASK" ? coefficient("alphaCutoff",.5,3.4028234663852886e38) : 0,depthWrite:alpha !== "BLEND",side:source.doubleSided === true ? DoubleSide : FrontSide});
+  const material=new MeshStandardMaterial({...WORLD_SURFACE_DEPTH_OFFSET,name,vertexColors,metalness:coefficient("metallic",1),roughness:coefficient("roughness",1),opacity:alpha === "OPAQUE" ? 1 : base[3],transparent:alpha === "BLEND",alphaTest:alpha === "MASK" ? coefficient("alphaCutoff",.5,3.4028234663852886e38) : 0,depthWrite:alpha !== "BLEND",side:source.doubleSided === true ? DoubleSide : FrontSide});
   material.color.setRGB(base[0]!,base[1]!,base[2]!);
   material.emissive.setRGB(emissive[0]!,emissive[1]!,emissive[2]!);
   material.normalScale.set(normalScale[0]!,normalScale[1]!);material.aoMapIntensity=occlusionStrength;
@@ -154,23 +155,29 @@ export function disposeWorldMeshAppearance(appearance:WorldMeshAppearance):void 
   for(const url of appearance.urls)URL.revokeObjectURL(url);appearance.urls.clear();
 }
 
-/** 🧊️ One existing mesh visual lease owns every draw buffer, material and decoded texture. */
+/** 🧊️ One existing mesh visual lease owns every draw buffer, material and decoded texture. The crease outline `border` is built the first time it is read, so a large document pays for it in the slices that draw it. */
 export type MeshVisuals = { readonly record:WorldMeshRecord;readonly geometry:BufferGeometry|null;readonly border:EdgesGeometry|null;readonly vertexPick:VertexPickData|null;readonly edge:BufferGeometry|null;readonly appearance:WorldMeshAppearance|null;readonly fault?:string;closed:boolean; };
+
+const BUILT_BORDERS = new WeakMap<MeshVisuals, EdgesGeometry>();
 
 /** 🧊️ Builds authored visuals at the existing retained record boundary. */
 export function buildMeshVisuals(record:WorldMeshRecord):MeshVisuals {
   if(!record.data)return {record,geometry:null,border:null,vertexPick:null,edge:null,appearance:null,closed:false};
   const geometry=geometryFromMesh(record.data);
   if(record.data.heatmap)geometry.userData.world3dHeatmap=true;
-  let border:EdgesGeometry|null=null;let vertexPick:VertexPickData|null=null;let edge:BufferGeometry|null=null;let appearance:WorldMeshAppearance|null=null;
-  try {appearance=buildWorldMeshAppearance(record.data,geometry);border=new EdgesGeometry(geometry);vertexPick=buildVertexPickData(record.data);edge=buildEdgeGeometry(record.data);return {record,geometry,border,vertexPick,edge,appearance,closed:false};}
-  catch(error){geometry.dispose();border?.dispose();vertexPick?.geometry.dispose();edge?.dispose();if(appearance)disposeWorldMeshAppearance(appearance);throw error;}
+  let vertexPick:VertexPickData|null=null;let edge:BufferGeometry|null=null;let appearance:WorldMeshAppearance|null=null;
+  try {
+    appearance=buildWorldMeshAppearance(record.data,geometry);if(!appearance)splitWorldBlendedGroups(geometry);vertexPick=buildVertexPickData(record.data);edge=buildEdgeGeometry(record.data);
+    const visuals:MeshVisuals={record,geometry,vertexPick,edge,appearance,closed:false,get border(){let border=BUILT_BORDERS.get(visuals);if(!border&&!visuals.closed)BUILT_BORDERS.set(visuals,border=new EdgesGeometry(geometry));return border??null;}};
+    return visuals;
+  }
+  catch(error){geometry.dispose();vertexPick?.geometry.dispose();edge?.dispose();if(appearance)disposeWorldMeshAppearance(appearance);throw error;}
 }
 
 /** 🧹️ Retires each visual-owned resource exactly once; loader-shared GLB assets remain owned by their loader. */
 export function disposeMeshVisuals(visuals:MeshVisuals):void {
   if(visuals.closed)return;visuals.closed=true;
-  visuals.geometry?.dispose();visuals.border?.dispose();visuals.vertexPick?.geometry.dispose();visuals.edge?.dispose();
+  visuals.geometry?.dispose();BUILT_BORDERS.get(visuals)?.dispose();visuals.vertexPick?.geometry.dispose();visuals.edge?.dispose();
   if(visuals.appearance)disposeWorldMeshAppearance(visuals.appearance);
 }
 

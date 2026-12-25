@@ -1,0 +1,424 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️rule-results/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️rule-results/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️rule-results/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️rule-results/🦀️.rs	2026-12-24 14:07:34
+@@ -25,7 +25,7 @@
+ use std::collections::BTreeMap;
+ 
+ /// 🗺️ The snapshot collections the rules read, directly or through the runs, frames, rooms and zones they measure.
+-pub const READS: &[&str] = &["rules", "stairs", "ramps", "spaces", "zones", "openings", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
++pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "rules", "stairs", "ramps", "spaces", "zones", "openings", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
+ 
+ /// 📏️ How far past the limit a measure must be to violate: a nanometre.
+ pub const EPSILON: f64 = 1e-9;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs	2026-12-24 13:58:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚠️diagnostics/🦀️.rs	2026-12-24 14:02:02
+@@ -347,7 +347,7 @@
+ //#region 🔖️Dependency
+ /// 📖️ The snapshot collections the diagnostics read: all of them.
+ pub const READS: &[&str] = &[
+-    "project", "materials", "wall_types", "slab_types", "ceiling_types", "ceilings", "roof_types", "column_types", "beam_types", "window_types", "door_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "wall_sweeps", "stairs", "railings", "ramps", "spaces", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "sheets", "viewports", "sheet_revisions", "views", "properties", "classifications", "property_templates", "classification_systems", "terrains", "building_pads", "families",
++    "family_parameters", "family_solids", "project", "materials", "wall_types", "slab_types", "ceiling_types", "ceilings", "roof_types", "column_types", "beam_types", "window_types", "door_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "wall_sweeps", "stairs", "railings", "ramps", "spaces", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "sheets", "viewports", "sheet_revisions", "views", "properties", "classifications", "property_templates", "classification_systems", "terrains", "building_pads", "families",
+ ];
+ 
+ /// 🔑️ What the findings of `storey` read of the snapshot besides the values of their parents (levels, wall layouts, opening frames, stair runs, rooms, solids; wall and opening records are inside those):
+@@ -422,6 +422,7 @@
+         ("levels", DslValue::object(levels)),
+         ("numbers", DslValue::object(numbers)),
+         ("curtain_walls", dep_records(snapshot.curtain_walls.iter().filter(|(_, row)| of(&row.storey)))),
++        ("mullions", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_dependency(snapshot, snapshot.curtain_walls.values().filter(|row| of(&row.storey)).map(|row| &row.curtain_wall_type))),
+         ("columns", dep_records(columns())),
+         ("column_types", dep_types(columns().map(|(_, row)| &row.column_type), &snapshot.column_types)),
+         ("beams", dep_records(beams())),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs	2026-12-24 14:07:34
+@@ -42,7 +42,7 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::inferences::energy_envelope::thermal;
+ 
+ /// 🗺️ The snapshot collections the envelope and its aggregates read, directly or through the rooms and frames they stand on.
+-pub const READS: &[&str] = &["spaces", "space_conditions", "zones", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "slabs", "slab_types", "roofs", "roof_types", "columns", "column_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
++pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "spaces", "space_conditions", "zones", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "slabs", "slab_types", "roofs", "roof_types", "columns", "column_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
+ 
+ /// 🌡️ The flat allowance for thermal bridges added to every transmittance of the envelope in `H'_T`, in watts per square metre and kelvin (DIN V 4108-6, GEG).
+ pub const BRIDGE_ALLOWANCE: f64 = 0.05;
+@@ -417,6 +417,7 @@
+     regions: Vec<(&'a str, Region)>,
+     obstacles: Vec<Obstacle>,
+     conditions: Option<&'a SpaceConditions>,
++    mullions: BTreeMap<&'a str, f64>,
+     bearing: f64,
+     floor_z: f64,
+     height: f64,
+@@ -424,7 +425,7 @@
+ 
+ impl Context<'_> {
+     fn thickness(&self, element: &str) -> f64 {
+-        self.inputs.layouts.get(element).map_or(DEFAULT_MULLION_DEPTH, |layout| layout.thickness)
++        self.inputs.layouts.get(element).map_or_else(|| self.mullions.get(element).copied().unwrap_or(DEFAULT_MULLION_DEPTH), |layout| layout.thickness)
+     }
+ 
+     fn classify(&self, point: Vec2, normal: Vec2) -> Class {
+@@ -792,8 +793,10 @@
+     let building = snapshot.storeys.get(&space.storey).and_then(|storey| snapshot.buildings.get(&storey.building));
+     let north = building.and_then(|building| snapshot.sites.get(&building.site)).map_or(0.0, |site| site.true_north);
+     let regions: Vec<(&str, Region)> = inputs.rooms.get(space.storey.as_str()).into_iter().flat_map(|rooms| rooms.iter()).filter_map(|(other, room)| region_of(room).map(|region| (other.as_str(), region))).collect();
++    let mullions = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == space.storey).filter_map(|(curtain_id, curtain)| snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| (curtain_id.as_str(), semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1))).collect();
+     let context = Context {
+         snapshot,
++        mullions,
+         inputs,
+         space: id,
+         regions,
+@@ -928,6 +931,7 @@
+         ("slabs", slabs),
+         ("roofs", roofs),
+         ("levels", levels),
++        ("mullions", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_dependency(snapshot, snapshot.curtain_walls.values().filter(|curtain| curtain.storey == storey).map(|curtain| &curtain.curtain_wall_type))),
+         ("rotation", dep_value(&building.map(|row| row.rotation))),
+         ("true_north", dep_value(&building.and_then(|row| snapshot.sites.get(&row.site)).map(|site| site.true_north))),
+         ("authored", dep_value(&!snapshot.space_conditions.is_empty())),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏘️zones/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏘️zones/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏘️zones/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏘️zones/🦀️.rs	2026-12-24 14:07:34
+@@ -20,7 +20,7 @@
+ use std::collections::BTreeMap;
+ 
+ /// 🗺️ The snapshot collections the zone and scheme totals read, directly or through the take-off rows of the spaces.
+-pub const READS: &[&str] = &["spaces", "zones", "area_schemes", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
++pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "spaces", "zones", "area_schemes", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
+ 
+ //#region 🔖️Values
+ /// 🏘️ What one zone adds up over the spaces that belong to it.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🦀️.rs	2026-12-24 14:07:34
+@@ -12,7 +12,7 @@
+ use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::ceilings;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::element_solids::columns::profile_loop;
+-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{depth_of, Regions};
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::Regions;
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::segment_of;
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value, Anonymous};
+ use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel;
+@@ -127,7 +127,7 @@
+         (!outline.is_empty()).then(|| Obstacle::new(id, flat(&outline))).flatten()
+     });
+     let curtains = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == storey).filter_map(|(id, curtain)| {
+-        let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| depth_of(&kind.interior_mullion));
++        let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1);
+         let outline = band_loop(&segment_of(&curtain.axis), depth / 2.0, depth / 2.0, None, None)?;
+         let outline: Vec<loops::Vertex> = outline.iter().map(|(point, bulge)| loops::Vertex::new(*point, *bulge)).collect();
+         Obstacle::new(id, flat(&outline))
+@@ -333,7 +333,7 @@
+ pub fn dependency(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
+     let above = above_of(snapshot, storey);
+     let spaces = snapshot.spaces.iter().filter(|(_, space)| space.storey == storey).map(|(id, space)| (id.clone(), dep_value(&space.boundary)));
+-    let curtains = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == storey).map(|(id, curtain)| (id.clone(), dep_object([("axis", dep_value(&curtain.axis)), ("mullion", dep_value(&snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| kind.interior_mullion.clone())))])));
++    let curtains = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == storey).map(|(id, curtain)| (id.clone(), dep_object([("axis", dep_value(&curtain.axis)), ("mullion", snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DslValue::Null, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_input(snapshot, &kind.interior_mullion)))])));
+     let slabs = snapshot.slabs.iter().filter(|(_, slab)| above.as_ref() == Some(&slab.storey)).map(|(id, slab)| {
+         (id.clone(), dep_object([("boundary", dep_value(&slab.boundary)), ("holes", dep_value(&slab.holes)), ("offset", dep_value(&slab.offset)), ("thickness", dep_value(&slab_thickness(snapshot, &slab.slab_type)))]))
+     });
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️schedules/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️schedules/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️schedules/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️schedules/🦀️.rs	2026-12-24 14:07:34
+@@ -24,7 +24,7 @@
+ pub use rows::{AuthoredView, Facts};
+ 
+ /// 🗺️ The snapshot collections the schedules read, directly or through the quantities they are computed from.
+-pub const READS: &[&str] = &["schedules", "properties", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "slabs", "slab_types", "ceilings", "roofs", "roof_types", "columns", "column_types", "beams", "beam_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "materials", "storeys", "buildings", "sites", "foundations", "foundation_types", "keynotes", "keynote_assignments"];
++pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "schedules", "properties", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "slabs", "slab_types", "ceilings", "roofs", "roof_types", "columns", "column_types", "beams", "beam_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "materials", "storeys", "buildings", "sites", "foundations", "foundation_types", "keynotes", "keynote_assignments"];
+ 
+ //#region 🔖️Values
+ /// 🧾️ One cell of a schedule table: nothing, a text (a stable token for enumerations, localized only when shown) or a number in the unit of its field (metres, square metres, cubic metres, kilograms, a count).
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️bodies/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️bodies/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️bodies/🦀️.rs	2026-12-23 22:21:59
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️bodies/🦀️.rs	2026-12-24 14:02:02
+@@ -7,7 +7,7 @@
+ use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::ceilings;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::element_solids::columns::{footprint, profile_loop, section_at};
+-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged, depth_of, extents_of, placed_parts, FlatRegion, Regions};
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged, extents_of, placed_parts, FlatRegion, Regions};
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::coverage::{covered, Part};
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::{point, segment_of};
+ use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::stair_runs::StairRun;
+@@ -228,7 +228,7 @@
+ 
+ /// 🪟️ The body of a curtain wall: its axis thickened by the interior mullion depth of its type (a default depth while the type is missing).
+ pub fn curtain_body(snapshot: &ModelSnapshot, id: &str, curtain: &CurtainWall, own: &StoreyLevel, target: Option<&StoreyLevel>) -> Option<Body> {
+-    let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| depth_of(&kind.interior_mullion));
++    let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1);
+     let (base, top) = vertical_of(curtain.base_offset, &curtain.top, own, target);
+     let rows = semio_framework_geometry::bulge::band_loop(&segment_of(&curtain.axis), depth / 2.0, depth / 2.0, None, None)?;
+     let outline: Vec<Corner> = rows.iter().map(|(p, b)| Corner::new(*p, *b)).collect();
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs	2026-12-24 13:52:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs	2026-12-24 14:02:02
+@@ -127,7 +127,7 @@
+ }
+ 
+ fn hosting(regions: &Regions<'_>, snapshot: &ModelSnapshot, id: &str) -> bool {
+-    regions.row("walls", id) || regions.row("curtain_walls", id) || snapshot.walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey)) || snapshot.curtain_walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey) || regions.row("curtain_wall_types", &row.curtain_wall_type))
++    regions.row("walls", id) || regions.row("curtain_walls", id) || snapshot.walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey)) || snapshot.curtain_walls.get(id).is_some_and(|row| placement(regions, snapshot, &row.storey) || regions.row("curtain_wall_types", &row.curtain_wall_type) || regions.collection("families") || regions.collection("family_parameters") || regions.collection("family_solids"))
+ }
+ 
+ /// 🎯️ Whether the regions `touched` may change the dependency of `key` in `snapshot` (the snapshot after the diff).
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs	2026-12-24 13:58:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/🧬️families/🦀️.rs	2026-12-24 14:02:02
+@@ -362,3 +362,35 @@
+     assert_eq!(lines(&served, "sh-own"), ["Own line", "MK", ""]);
+     assert_eq!(served, ModelInference::infer(&after).expect("infers"));
+ }
++
++#[test]
++fn the_family_of_a_mullion_gives_hosted_openings_rooms_and_the_plan_its_depth() {
++    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanKind;
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, OpeningKind, Phase, Point2, SpaceBoundary};
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Opening, Space};
++    let mut snapshot = trim();
++    snapshot.openings.cold_insert("o-facade".into(), Opening { host: "cw-rhs".into(), kind: OpeningKind::Void { width: 0.5, height: 1.0 }, offset: 3.0, sill_override: None, width: None, height: None, flip_hand: false, flip_facing: false, name: "Hatch".into(), reveal_depth: None, reveal_material: None });
++    for (id, from, to) in [("cw-south", (20.0, 0.0), (26.0, 0.0)), ("cw-east", (26.0, 0.0), (26.0, 4.0)), ("cw-north", (26.0, 4.0), (20.0, 4.0)), ("cw-west", (20.0, 4.0), (20.0, 0.0))] {
++        let mut side = snapshot.curtain_walls["cw-rhs"].clone();
++        side.axis = Axis::Line { start: Point2 { x: from.0, y: from.1 }, end: Point2 { x: to.0, y: to.1 } };
++        snapshot.curtain_walls.cold_insert(id.into(), side);
++    }
++    snapshot.spaces.cold_insert("sp-atrium".into(), Space { storey: "st-first".into(), number: "1".into(), name: "Atrium".into(), boundary: SpaceBoundary::Bounded { seed: Point2 { x: 23.0, y: 2.0 } }, usage: String::new(), phase: Phase::New, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None });
++    let holds = |inference: &ModelInference, depth: f64| {
++        let frame = &inference.opening_frames["o-facade"];
++        close(frame.face_front, depth / 2.0);
++        close(frame.face_back, depth / 2.0);
++        close(inference.spaces["sp-atrium"].area, (6.0 - depth) * (4.0 - depth));
++        let drawn: Vec<f64> = inference.plan_linework["st-first"].regions.iter().filter(|region| region.element == "cw-rhs" && region.kind == PlanKind::CurtainMullion).map(|region| region.outer.iter().map(|vertex| vertex.y).fold(f64::NEG_INFINITY, f64::max) - region.outer.iter().map(|vertex| vertex.y).fold(f64::INFINITY, f64::min)).collect();
++        assert_eq!(drawn.len(), 4, "one section per grid line");
++        drawn.into_iter().for_each(|through| close(through, depth));
++    };
++    let mut session = ModelInferenceSession::new();
++    settle(&mut session, &snapshot);
++    holds(session.inference(), 0.06);
++    let edit = ModelDiff::family_parameters("fam-rhs.depth", Entry::Patched(FamilyParameterPatch { value: Some("120 mm".into()), ..Default::default() }));
++    let after = protocol::apply_diff_cold(&edit, &snapshot).expect("applies");
++    let incremental = session.update(&after, &edit).clone();
++    holds(&incremental, 0.12);
++    assert_eq!(incremental, ModelInference::infer(&after).expect("infers"));
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 13:58:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧮️compute/🦀️.rs	2026-12-24 14:07:34
+@@ -281,7 +281,7 @@
+         ModelNode::CurtainLayout(id) => snapshot.curtain_walls.get(id).map_or(DslValue::Null, |curtain| semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::dependency(snapshot, id, curtain)),
+         ModelNode::Host(id) => match (snapshot.walls.get(id), snapshot.curtain_walls.get(id)) {
+             (Some(wall), _) => dep_object([("placement", placement(snapshot, &wall.storey))]),
+-            (None, Some(curtain)) => dep_object([("placement", placement(snapshot, &curtain.storey)), ("axis", dep_value(&curtain.axis)), ("mullion", dep_value(&snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| kind.interior_mullion.clone())))]),
++            (None, Some(curtain)) => dep_object([("placement", placement(snapshot, &curtain.storey)), ("axis", dep_value(&curtain.axis)), ("mullion", snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DslValue::Null, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_input(snapshot, &kind.interior_mullion)))]),
+             (None, None) => DslValue::Null,
+         },
+         ModelNode::OpeningFrame(id) => snapshot.openings.get(id).map_or(DslValue::Null, |opening| semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::dependency(snapshot, &opening.anonymous())),
+@@ -463,7 +463,7 @@
+     }
+     let curtain = snapshot.curtain_walls.get(id)?;
+     let layout = index.curtains.get(id)?;
+-    Some(HostExtent::of_curtain(curtain, snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| &kind.interior_mullion), layout, &index.level(&curtain.storey), semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::building_placement(snapshot, &curtain.storey)))
++    Some(HostExtent::of_curtain(curtain, snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1), layout, &index.level(&curtain.storey), semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::building_placement(snapshot, &curtain.storey)))
+ }
+ 
+ fn frame_value(snapshot: &ModelSnapshot, id: &str, index: &Index<'_>) -> OpeningFrame {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs	2026-12-24 13:52:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs	2026-12-24 14:07:34
+@@ -176,7 +176,7 @@
+ }
+ 
+ /// 📖️ The snapshot collections the drawing of a view reads.
+-pub const READS: &[&str] = &["views", "materials", "wall_types", "slab_types", "column_types", "foundation_types", "view_templates", "view_filters", "category_overrides", "filter_overrides", "element_overrides", "line_styles", "object_styles", "project", "properties", "storeys", "buildings", "sites", "walls", "wall_sweeps", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "spaces", "openings", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "grids", "viewports", "sheets", "details", "spots", "sites", "terrains", "building_pads", "scope_boxes", "revision_clouds"];
++pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "views", "materials", "wall_types", "slab_types", "column_types", "foundation_types", "view_templates", "view_filters", "category_overrides", "filter_overrides", "element_overrides", "line_styles", "object_styles", "project", "properties", "storeys", "buildings", "sites", "walls", "wall_sweeps", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "spaces", "openings", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "grids", "viewports", "sheets", "details", "spots", "sites", "terrains", "building_pads", "scope_boxes", "revision_clouds"];
+ //#endregion 🔖️Dependency
+ 
+ //#region 🔖️Metrics
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs	2026-12-24 13:52:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs	2026-12-24 14:02:02
+@@ -483,6 +483,7 @@
+         ("storey", dep_value(&snapshot.storeys.get(storey).cloned())),
+         ("curtain_walls", dep_records(snapshot.curtain_walls.iter().filter(|(_, row)| row.storey == storey))),
+         ("curtain_wall_types", dep_types(snapshot.curtain_walls.values().filter(|row| row.storey == storey).map(|row| &row.curtain_wall_type), &snapshot.curtain_wall_types)),
++        ("mullions", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_dependency(snapshot, snapshot.curtain_walls.values().filter(|row| row.storey == storey).map(|row| &row.curtain_wall_type))),
+         ("columns", dep_records(columns())),
+         ("column_types", dep_types(columns().map(|(_, row)| &row.column_type), &snapshot.column_types)),
+         ("beams", dep_records(beams())),
+@@ -506,7 +507,7 @@
+ 
+ /// 📖️ The snapshot collections the plan reads.
+ pub const READS: &[&str] = &[
+-    "storeys", "buildings", "sites", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "stairs", "ramps", "railings", "spaces", "grids", "materials", "foundations", "foundation_types", "terrains", "building_pads", "scope_boxes", "revision_clouds", "details", "spots", "annotation_styles",
++    "families", "family_parameters", "family_solids", "storeys", "buildings", "sites", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "stairs", "ramps", "railings", "spaces", "grids", "materials", "foundations", "foundation_types", "terrains", "building_pads", "scope_boxes", "revision_clouds", "details", "spots", "annotation_styles",
+ ];
+ //#endregion 🔖️Dependency
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🧱️walls/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🧱️walls/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🧱️walls/🦀️.rs	2026-12-23 22:22:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🧱️walls/🦀️.rs	2026-12-24 14:07:34
+@@ -1,7 +1,7 @@
+ //! 🧱️ Walls, curtain walls and the openings they host in the plan: poché with opening gaps, layer lines, door and window symbols.
+ 
+ use crate::standards::v1::subsets::any::schema::inferences::plan_linework::{classify, outline_style, Context, Cutting, PlanKind, PlanStyle, PlanVertex, Sheet};
+-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged as corners, extents_of};
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::bulged as corners;
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::segment_of;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::{OpeningFrame, PlanRole as Stroke, PlanShape};
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::WallLayout;
+@@ -177,8 +177,9 @@
+     if cutting == Cutting::Cut {
+         let Some(kind) = cx.snapshot.curtain_wall_types.get(&curtain.curtain_wall_type) else { return };
+         let last = layout.u_edges.len().saturating_sub(1);
++        let (border, interior) = (semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(cx.snapshot, &kind.border_mullion), semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(cx.snapshot, &kind.interior_mullion));
+         for (k, s) in layout.u_edges.iter().copied().enumerate().take(10_001) {
+-            let (width, depth) = extents_of(if k == 0 || k == last { &kind.border_mullion } else { &kind.interior_mullion });
++            let (width, depth) = if k == 0 || k == last { border } else { interior };
+             let (centre, tangent) = (axis.point_at_length(s), axis.tangent_at_length(s));
+             let (half, normal) = (Point::new(tangent.x * width / 2.0, tangent.y * width / 2.0), Point::new(-tangent.y * depth / 2.0, tangent.x * depth / 2.0));
+             let corner = |a: f64, b: f64| Corner::corner(centre.x + a * half.x + b * normal.x, centre.y + a * half.y + b * normal.y);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-23 22:22:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-24 14:07:34
+@@ -150,7 +150,7 @@
+             protocol::InferenceFieldSpec { id: "s.bim.model.inference.mep", reads: semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::mep::READS },
+             protocol::InferenceFieldSpec { id: "s.bim.model.inference.quantities", reads: semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::READS },
+             protocol::InferenceFieldSpec { id: "s.bim.model.inference.phase-visibility", reads: semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::READS },
+-            protocol::InferenceFieldSpec { id: "s.bim.model.inference.spaces", reads: &["spaces", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "columns", "column_types", "slabs", "slab_types", "storeys", "buildings", "sites"] },
++            protocol::InferenceFieldSpec { id: "s.bim.model.inference.spaces", reads: &["families", "family_parameters", "family_solids", "spaces", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "columns", "column_types", "slabs", "slab_types", "storeys", "buildings", "sites"] },
+             protocol::InferenceFieldSpec { id: "s.bim.model.inference.opening-frames", reads: &["openings", "walls", "curtain_walls", "curtain_wall_types", "wall_types", "window_types", "door_types", "storeys", "buildings", "sites"] },
+             protocol::InferenceFieldSpec { id: "s.bim.model.inference.element-solids", reads: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::READS },
+             protocol::InferenceFieldSpec { id: "s.bim.model.inference.plan-linework", reads: semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::READS },
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🦀️.rs	2026-12-24 07:19:21
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🦀️.rs	2026-12-24 14:07:34
+@@ -305,7 +305,7 @@
+ 
+ //#region 🔖️Families
+ /// 🗺️ The snapshot collections the field reads (material colours are deliberately absent: a solid names its materials by id).
+-pub const READS: &[&str] = &["walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "components", "component_overrides", "mep_elements", "foundations", "foundation_types", "terrains", "building_pads", "materials", "storeys", "buildings", "sites"];
++pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "components", "component_overrides", "mep_elements", "foundations", "foundation_types", "terrains", "building_pads", "materials", "storeys", "buildings", "sites"];
+ //#endregion 🔖️Families
+ 
+ //#region 🔖️Fixtures
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🫧️stand-ins/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🫧️stand-ins/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🫧️stand-ins/🦀️.rs	2026-12-23 22:22:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🫧️stand-ins/🦀️.rs	2026-12-24 14:02:02
+@@ -10,7 +10,7 @@
+ use semio_framework_geometry::triangulation::ring_defect;
+ use semio_framework_geometry::vector::perp;
+ use semio_framework_geometry::{Point, Vec2};
+-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged, depth_of, extents_of, layer_thicknesses, placed, raise};
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::{bulged, extents_of, layer_thicknesses, placed, raise};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{parts, ElementSolid, SolidBuilder, SolidFamily};
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::coverage::{encloses, hull, Part};
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::{point, segment_of};
+@@ -150,7 +150,7 @@
+         SolidFamily::CurtainWall => {
+             let curtain = snapshot.curtain_walls.get(id)?;
+             let (low, high) = vertical_of(curtain.base_offset, &curtain.top, own, (frame.target)(&curtain.top).as_ref());
+-            Trace { path: along(&curtain.axis), width: snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(0.0, |kind| depth_of(&kind.interior_mullion)), low, high, ..floor }
++            Trace { path: along(&curtain.axis), width: snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(0.0, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1), low, high, ..floor }
+         }
+         SolidFamily::WallSweep => {
+             let sweep = snapshot.wall_sweeps.get(id)?;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧨️clash-sets/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧨️clash-sets/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧨️clash-sets/🦀️.rs	2026-12-23 22:22:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧨️clash-sets/🦀️.rs	2026-12-24 14:07:34
+@@ -22,7 +22,7 @@
+ use std::collections::BTreeMap;
+ 
+ /// 🗺️ The snapshot collections the clash sets read, directly or through the solids of the elements.
+-pub const READS: &[&str] = &["clash_sets", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "storeys", "buildings", "sites"];
++pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "clash_sets", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "storeys", "buildings", "sites"];
+ 
+ //#region 🔖️Values
+ /// 💥️ How two solids clash: they interpenetrate (hard) or stay closer than the clearance (soft).
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs	2026-12-24 13:58:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧬️families/🦀️.rs	2026-12-24 14:07:34
+@@ -9,6 +9,8 @@
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value, SolidBounds};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{FamilyCategory, ParameterKind, Profile, Vertex};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing, WallSweep};
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::extents_of;
++use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH;
+ use semio_framework_value::DslValue;
+ use std::borrow::Cow;
+ use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
+@@ -198,6 +200,28 @@
+             other => Cow::Borrowed(other),
+         }
+     }
++}
++
++/// 🪞️ The size `(across, through)` of a mullion section in its own axes: the bounding box of the profile, a family profile evaluated from the snapshot. An extent a family leaves empty (missing or without a body) is the default mullion depth.
++pub fn mullion_size(snapshot: &ModelSnapshot, profile: &Profile) -> (f64, f64) {
++    let Some(family) = family_of_profile(profile) else { return extents_of(profile) };
++    let (across, through) = extents_of(&Profile::Custom { outline: family_of(snapshot, family, &BTreeMap::new()).outline });
++    let or_default = |extent: f64| if extent > 0.0 { extent } else { DEFAULT_MULLION_DEPTH };
++    (or_default(across), or_default(through))
++}
++
++/// 🔑️ What `mullion_size` reads of the snapshot for `profile`: the profile itself and, for a family profile, the inputs of its family. No family is evaluated for it.
++pub fn mullion_input(snapshot: &ModelSnapshot, profile: &Profile) -> DslValue {
++    dep_object([("profile", dep_value(profile)), ("family", family_of_profile(profile).map_or(DslValue::Null, |family| dependency(snapshot, family)))])
++}
++
++/// 🔑️ The inputs of the interior and the border mullion of the curtain wall types named.
++pub fn mullion_dependency<'a>(snapshot: &ModelSnapshot, types: impl IntoIterator<Item = &'a String>) -> DslValue {
++    let types: std::collections::BTreeSet<&String> = types.into_iter().collect();
++    DslValue::object(types.into_iter().filter_map(|id| {
++        let kind = snapshot.curtain_wall_types.get(id)?;
++        Some((id.clone(), dep_object([("interior", mullion_input(snapshot, &kind.interior_mullion)), ("border", mullion_input(snapshot, &kind.border_mullion))])))
++    }))
+ }
+ 
+ /// 🔗️ The family a profile stands for, if it is a family profile.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪟️opening-frames/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪟️opening-frames/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪟️opening-frames/🦀️.rs	2026-12-23 22:22:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪟️opening-frames/🦀️.rs	2026-12-24 14:02:02
+@@ -15,14 +15,13 @@
+ //! opening, with the one tolerance [`LENGTH_EPS`]. Edits refuse what is not, diagnostics report it. [`OpeningFrame::cuts`] says whether the opening is cut out of its host all the same: every opening with a type and a size does that
+ //! touches the host, as a file or an import can hold it. Solids, plans, quantities, finishes and energy follow this one rule: the host loses the union of its openings, once, as far as they lie inside it, and every window and door is built.
+ 
+-use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::{CurtainLayout, DEFAULT_MULLION_DEPTH};
+-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::depth_of;
++use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::CurtainLayout;
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::{mark, segment_of};
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::authored::sizes::{resolve_size, Resolved};
+ use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel;
+ use crate::standards::v1::subsets::any::schema::inferences::wall_layout::attach::{elevation_at, ElevationPoint};
+ use crate::standards::v1::subsets::any::schema::inferences::wall_layout::{face_ends, WallLayout};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, DoorLeaves, OpeningKind, Point2, Profile, Swing};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, DoorLeaves, OpeningKind, Point2, Swing};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{CurtainWall, DoorType, ModelSnapshot, Opening, Wall, WindowType};
+ use semio_framework_geometry::placement::Affine3;
+ use semio_framework_geometry::vector::{perp, LENGTH_EPS};
+@@ -230,9 +229,8 @@
+         Self { axis: wall.axis.clone(), base_z: layout.base_z, height: layout.height, thickness: layout.thickness, length: layout.length, face_left: layout.offset_left, face_right: layout.offset_right, datum: own.absolute_elevation - own.elevation, origin: placement.0, rotation: placement.1, trim, base_profile: layout.base_profile.clone(), top_profile: layout.top_profile.clone() }
+     }
+ 
+-    /// 🪞️ The host a curtain wall is, from its layout and the interior mullion of its type: the mullion depth (a default while the type is missing) is the thickness, centred on the axis, and it has its full thickness along the whole axis.
+-    pub fn of_curtain(curtain: &CurtainWall, mullion: Option<&Profile>, layout: &CurtainLayout, own: &StoreyLevel, placement: (Point2, f64)) -> Self {
+-        let thickness = mullion.map_or(DEFAULT_MULLION_DEPTH, depth_of);
++    /// 🪞️ The host a curtain wall is, from its layout and the depth of the interior mullion of its type (a default while the type is missing), which is its thickness, centred on the axis, and it has its full thickness along the whole axis.
++    pub fn of_curtain(curtain: &CurtainWall, thickness: f64, layout: &CurtainLayout, own: &StoreyLevel, placement: (Point2, f64)) -> Self {
+         Self { axis: curtain.axis.clone(), base_z: layout.base_z, height: layout.height, thickness, length: layout.length, face_left: thickness / 2.0, face_right: thickness / 2.0, datum: own.absolute_elevation - own.elevation, origin: placement.0, rotation: placement.1, trim: (0.0, layout.length), base_profile: Vec::new(), top_profile: Vec::new() }
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs	2026-12-24 13:52:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs	2026-12-24 14:07:34
+@@ -355,7 +355,7 @@
+ 
+ /// 📖️ The snapshot collections the annotations read.
+ pub const READS: &[&str] = &[
+-    "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "keynotes", "keynote_assignments", "ceilings", "ceiling_types", "foundations", "foundation_types", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "ramps", "wall_sweeps", "components", "families", "mep_elements", "project", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "roofs", "roof_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "grids",
++    "family_parameters", "family_solids", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "keynotes", "keynote_assignments", "ceilings", "ceiling_types", "foundations", "foundation_types", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "ramps", "wall_sweeps", "components", "families", "mep_elements", "project", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "roofs", "roof_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "grids",
+ ];
+ //#endregion 🔖️Dependency
+ 

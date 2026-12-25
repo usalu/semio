@@ -15,7 +15,7 @@ fn retained_step_wire_pages_match_the_prepared_request() {
         let page_id = row["page"].as_str().map(str::to_owned);
         let command = match row["command"].as_str().unwrap() {
             "exportStep" => LayoutCommand::ExportStep(ExportStep { page_id }),
-            "exportSvg" => LayoutCommand::ExportSvg(ExportSvg { page_id }),
+            "exportSvg" => LayoutCommand::ExportSvg(ExportSvg { page_id, pages: None }),
             command => panic!("unexpected fixture command {command}"),
         };
         let wire = <LayoutCommand as protocol::OpBinary>::encode_op(&command).unwrap();
@@ -40,8 +40,8 @@ fn production_retained_wire_factory_decodes_before_reducer_and_closes_cancel_fau
     bus.register(super::LayoutExportJobFactory::new("layout-original-test")).expect("registered original producer");
     let dispatch = |raw_verb: &str, kind: LayoutExportKind| {
         let command = match raw_verb {
-            "exportSvg" => LayoutCommand::ExportSvg(ExportSvg { page_id: None }),
-            "exportPdf" => LayoutCommand::ExportPdf(semio_s_artifact_layout_layout_editor_commands::export_pdf::ExportPdf { page_id: None }),
+            "exportSvg" => LayoutCommand::ExportSvg(ExportSvg{page_id:None,pages:None}),
+            "exportPdf" => LayoutCommand::ExportPdf(semio_s_artifact_layout_layout_editor_commands::export_pdf::ExportPdf{page_id:None,pages:None}),
             other => panic!("fixture verb {other}"),
         };
         let raw = <LayoutCommand as protocol::OpBinary>::encode_op(&command).expect("fixture wire");

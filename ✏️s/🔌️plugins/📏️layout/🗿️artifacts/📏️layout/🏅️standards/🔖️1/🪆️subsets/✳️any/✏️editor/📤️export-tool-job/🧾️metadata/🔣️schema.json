@@ -54,7 +54,8 @@
               "pdf",
               "step",
               "idml",
-              "package"
+              "package",
+              "json"
             ]
           },
           "pageId": {

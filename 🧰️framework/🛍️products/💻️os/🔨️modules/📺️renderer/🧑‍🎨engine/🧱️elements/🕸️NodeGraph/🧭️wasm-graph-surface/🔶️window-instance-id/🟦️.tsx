@@ -8,6 +8,7 @@ import { WindowInstanceIdContext } from "@semio-tech/framework-os/modules/render
 import { createGraphSession } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { DEFAULT_NODE_GRAPH_VIEWPORT, type FrameworkGraphSession, publishNodeGraphSelection, syncOptionalGraphCanvasTheme } from "../../🧰️graph-core/🟦️.ts";
 import { computeDagMarqueeOverlay, dagIntroductionResolver, paintDagLabelOverlays, parseDagSelectionUnionBoundsScreen, sceneToSyncPack, useGraphSliderLanes } from "../../🖼️dag-overlays/🟦️.tsx";
+import { openingGraphCameraV1 } from "../../🎯️fit-graph/🟦️.ts";
 
 /** 🔷 Builds windowInstanceId, sessionRef, labelCanvasRef, containerRef of WasmGraphSurface. */
 export function useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId }: { readonly scene: NodeGraphScene; readonly onAction: (action: ActionDescriptor) => void; readonly controllerId: string; readonly surfaceId: string }) {
@@ -24,6 +25,11 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
   const scenePack = useMemo(() => sceneToSyncPack(scene), [scene]);
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+  const syncScene = useCallback(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    const opening = openingGraphCameraV1(sceneRef.current.viewport, sceneRef.current.nodes, rect?.width ?? 0, rect?.height ?? 0);
+    sessionRef.current?.syncFromScenePack?.(opening ? sceneToSyncPack({ ...sceneRef.current, viewport: opening }) : scenePack);
+  }, [scenePack]);
 
   const dispatch = useCallback((action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: { surfaceId, ...args } }), [controllerId, onAction, surfaceId]);
   const dispatchRef = useRef(dispatch);
@@ -58,25 +64,29 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     } catch {}
   }, []);
 
+  const syncSceneRef = useRef(syncScene);
+  syncSceneRef.current = syncScene;
   useEffect(() => {
     try {
-      sessionRef.current?.syncFromScenePack?.(scenePack);
+      syncScene();
       paintOverlays();
     } catch (error) {
+      console.error("[os-shell] the node graph engine refused a scene", error);
     }
-  }, [scenePack, paintOverlays]);
+  }, [syncScene, paintOverlays]);
 
   const onSessionReady = useCallback(
     (session: WasmCanvasSession) => {
       sessionRef.current = session as FrameworkGraphSession;
       syncOptionalGraphCanvasTheme(sessionRef.current);
       try {
-        sessionRef.current.syncFromScenePack?.(scenePack);
+        syncSceneRef.current();
         paintOverlays();
       } catch (error) {
+        console.error("[os-shell] the node graph engine refused a scene", error);
       }
     },
-    [scenePack, paintOverlays],
+    [paintOverlays],
   );
 
   const wasmGraphSurfaceShellScope = useShellScopeOptional();
@@ -133,7 +143,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
       hoveredNodeId: () => null,
       hoveredChannelJson: () => '{"channel":null,"refusal":null}',
       syncInteraction: () => {},
-      viewport: () => scene.viewport ?? DEFAULT_NODE_GRAPH_VIEWPORT,
+      viewport: () => sceneRef.current.viewport ?? DEFAULT_NODE_GRAPH_VIEWPORT,
       pickTargetsAtScreenJson: () => "[]",
       setHover: () => {},
       setHoverChannel: () => {},
@@ -141,7 +151,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
       takeGraphEditsJson: () => '{"operations":[]}',
       takePendingOpenInstanceId: () => null,
     } satisfies FrameworkGraphSession;
-  }, [scene.viewport, wasmSession]);
+  }, [wasmSession]);
 
   const emitInteractionState = useCallback(() => {
     const session = sessionRef.current;

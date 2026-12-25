@@ -69,12 +69,23 @@ impl ToolRunTraceKeys {
     }
 }
 
-/// 🎯️ The in-place retarget hooks of the tool run job protocol (§3.3). A job built through
-/// `ArtifactApp::build_retargetable_tool_run_job` stays resident across a base change and a settings change —
-/// and while its run is `complete` — instead of being closed and rebuilt from its checkpoint.
-pub trait ToolRunRetargetableJob<C>: semio_framework_job::InteractiveJob + Send {
-    /// 🪢️ Every tick after this call carries `identity` (base changed: new generation and base revision).
-    fn rebind(&mut self, identity: ToolRunIdentity);
+/// 🎯️ The in-place retarget hooks of the tool run job protocol (§3.3), over the app's config `C`, snapshot `S` and
+/// mutation `M`. A job built through `ArtifactApp::build_retargetable_tool_run_job` stays resident across a base
+/// change and a settings change — and while its run is `complete` — instead of being closed and rebuilt from its
+/// checkpoint. The driver calls these hooks only between ticks and wakes the job's [`ToolRunJobPort`] after each.
+pub trait ToolRunRetargetableJob<C, S, M>: semio_framework_job::InteractiveJob + Send {
+    /// 🪢️ The committed document changed: every later tick carries `identity`, `base` is the new committed head.
+    fn rebind(&mut self, identity: ToolRunIdentity, base: Arc<S>);
+    /// ✊️ The complete set of uncommitted leaves of the user's open interactions on the document (gestures,
+    /// continuous-control presses and typing runs), replacing the previous set; empty once released. A release
+    /// that committed arrives after that commit's [`Self::rebind`]; a leaf that leaves the set without one was
+    /// abandoned. The run identity does not change.
+    fn hold(&mut self, held: &[&M]);
+    /// 🔄️ Whether the provisional ops still owe a restatement: they depend on what the last [`Self::rebind`] or
+    /// [`Self::hold`] changed and the tick completing their replacement has not been returned yet. An accept waits
+    /// while this holds, so a job answering `true` must go on stepping until it answers `false`: parking or
+    /// completing first refuses the accept.
+    fn restating(&self) -> bool;
     /// 🎚️ Retargets the job to `config` under `identity`; `false` when it cannot continue in place, and the
     /// driver then closes it and rebuilds it from its checkpoint.
     fn reconfigure(&mut self, identity: ToolRunIdentity, config: Arc<C>) -> bool;

@@ -4,7 +4,7 @@ const NAME = "zone.name.input", renamed = "Acceptance zone";
 const listed = async (context: Parameters<Scenario["run"]>[0], name: string) => (await rows(context, ARTIFACT)).some(row => row.text.includes(name));
 
 export const scenario: Scenario = {id: "edit", title: "Edit a value, undo, redo, reload", async run(context) {
-  const row = await select(context, "zone", /m³$/u);
+  const row = await select(context, "zone", /m³/u);
   if (!context.check("zone selected", row !== null, row ?? "no tree row opened a zone form")) return;
   const original = await value(context, NAME);
   if (!context.check("name field", original !== null, String(original))) return;

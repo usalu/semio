@@ -1,0 +1,9 @@
+{
+  "start": { "position": [0, 0, 0], "quaternion": [0, 0, 0, 1], "scale": [1, 1, 1] },
+  "cases": [
+    { "name": "the document has not answered yet", "document": { "position": [0, 0, 0], "quaternion": [0, 0, 0, 1], "scale": [1, 1, 1] }, "answered": false },
+    { "name": "a move is committed", "document": { "position": [3, 0, 0], "quaternion": [0, 0, 0, 1], "scale": [1, 1, 1] }, "answered": true },
+    { "name": "a turn about the handles also moves the origin", "document": { "position": [-2.5, 6.1, 0], "quaternion": [0, 0, -0.353709933415, 0.935355164097], "scale": [1, 1, 1] }, "answered": true },
+    { "name": "only the size changed", "document": { "position": [0, 0, 0], "quaternion": [0, 0, 0, 1], "scale": [2, 2, 2] }, "answered": true }
+  ]
+}

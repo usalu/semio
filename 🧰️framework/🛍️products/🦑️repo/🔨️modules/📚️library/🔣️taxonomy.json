@@ -34520,7 +34520,11 @@
         "🪞️visible-back": "change-glazing-material-visible-reflectance-back",
         "🔆️solar-back": "change-glazing-material-solar-reflectance-back",
         "🔅️solar-front": "change-glazing-material-solar-reflectance-front",
-        "🔎️visible-front": "change-glazing-material-visible-reflectance-front"
+        "🔎️visible-front": "change-glazing-material-visible-reflectance-front",
+        "🫧️create-gas": "create-gas-material",
+        "🧊️create-glazing": "create-glazing-material",
+        "💨️delete-gas": "delete-gas-material",
+        "🫗️delete-glazing": "delete-glazing-material"
       },
       "🏗️construction": {
         "🏗️create": "create-construction",

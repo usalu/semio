@@ -1,0 +1,96 @@
+{
+  "format": "lines of one edit in, one row of counters out",
+  "edits": [
+    {
+      "name": "no trace lines",
+      "lines": [
+        "vite connected"
+      ],
+      "expected": {
+        "seen": false,
+        "refreshes": 0,
+        "renders": 0,
+        "frameworkRenders": 0,
+        "runs": 0,
+        "probes": 0,
+        "outcomes": {},
+        "sessions": [],
+        "stamps": 0,
+        "computed": 0,
+        "computedAfterFirstRefresh": 0,
+        "computedByKind": {},
+        "carried": 0,
+        "confirmed": 0,
+        "stepUs": 0,
+        "computeUs": 0,
+        "unparsed": 0
+      }
+    },
+    {
+      "name": "two refreshes, the second computing again",
+      "lines": [
+        "[TRACE] bim-run render=4 session=document outcome=done stamp=a1b2c3d4 demand=0x3f+{\"wall\": 2} fuel=64 steps=1 gated=false held=false changed=true stale=false compared=3 computed_by_kind={\"wall\": 2, \"join\": 1} foreign=0 diff_us=10 prepare_us=20 plan_us=30 step_us=4000 compute_us=1500 finish_us=5 carried=5 confirmed=1 completed=9 total=9 epoch=1 settled_before=00aa11bb snapshot=0x1f",
+        "[TRACE] count ui.render bim.window.plan",
+        "[TRACE] bim-render render=5 body=bim.window.plan",
+        "[TRACE] bim-render render=6 body=bim.panel.outliner",
+        "host: [TRACE] bim-run render=6 session=document outcome=dropped stamp=none demand=unnamed fuel=64 steps=1 gated=false held=false changed=true stale=false compared=0 computed_by_kind={} foreign=0 diff_us=10 prepare_us=20 plan_us=30 step_us=4000 compute_us=1500 ",
+        "[TRACE] bim-render render=7 body=bim.window.plan",
+        "[TRACE] bim-run render=7 session=preview outcome=probe stamp=none demand=unnamed fuel=64 steps=1 gated=false held=false changed=true stale=false compared=0 computed_by_kind={\"wall\": 1} foreign=0 diff_us=10 prepare_us=20 plan_us=30 step_us=4000 compute_us=1500 snapshot=0x2a"
+      ],
+      "expected": {
+        "seen": true,
+        "refreshes": 2,
+        "renders": 3,
+        "frameworkRenders": 1,
+        "runs": 2,
+        "probes": 1,
+        "outcomes": {
+          "done": 1,
+          "dropped": 1,
+          "probe": 1
+        },
+        "sessions": [
+          "document",
+          "preview"
+        ],
+        "stamps": 1,
+        "computed": 4,
+        "computedAfterFirstRefresh": 1,
+        "computedByKind": {
+          "wall": 3,
+          "join": 1
+        },
+        "carried": 5,
+        "confirmed": 1,
+        "stepUs": 12000,
+        "computeUs": 4500,
+        "unparsed": 0
+      }
+    },
+    {
+      "name": "a cut line is counted as unparsed",
+      "lines": [
+        "[TRACE] bim-run render=1 session=document outcome=do"
+      ],
+      "expected": {
+        "seen": true,
+        "refreshes": 0,
+        "renders": 0,
+        "frameworkRenders": 0,
+        "runs": 0,
+        "probes": 0,
+        "outcomes": {},
+        "sessions": [],
+        "stamps": 0,
+        "computed": 0,
+        "computedAfterFirstRefresh": 0,
+        "computedByKind": {},
+        "carried": 0,
+        "confirmed": 0,
+        "stepUs": 0,
+        "computeUs": 0,
+        "unparsed": 1
+      }
+    }
+  ]
+}

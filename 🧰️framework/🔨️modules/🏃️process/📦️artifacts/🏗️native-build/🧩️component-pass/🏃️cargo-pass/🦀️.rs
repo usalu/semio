@@ -65,7 +65,8 @@ impl CargoPass<'_> {
         let refused = |error: String| Stop::Refused(Refusal::plain(format!("Cargo pass {} has no profile policy: {error}", pass.id), format!("Der Cargo-Durchlauf {} hat keine Profilrichtlinie: {error}", pass.id)));
         let owner = pass.manifest.strip_prefix(&format!("{}/", self.limits.workspace_root.trim_end_matches('/'))).unwrap_or(&pass.manifest);
         let request = profile::Request::new(&pass.profile, &pass.target, "artifact", "build").with_compositions(pass.packages.iter().map(|row| row.name.as_str()));
-        let rendered = profile::render(&request, owner, profile::Kind::Repository).map_err(refused)?;
+        let compute = semio_framework_repo_cargo_request::package_manifest::compute_packages(std::path::Path::new(&self.limits.workspace_root), owner);
+        let rendered = profile::render(&request, owner, profile::Kind::Repository, &compute).map_err(refused)?;
         let mut args = pass_args(pass);
         let Some(configuration) = self.launcher.configuration() else { return profile::invocation_arguments(&args, &pass.profile, &rendered.selectors, None, &self.limits.build_directory).map_err(refused) };
         if configuration != pass.profile { return Err(refused(format!("the launcher builds the {configuration} configuration, the pass the {} one", pass.profile))); }
@@ -128,7 +129,6 @@ impl RepoCargoLauncher {
 impl CargoLauncher for RepoCargoLauncher {
     fn configuration(&self) -> Option<&str> { self.prefix.iter().find_map(|row| row.strip_prefix("--configuration=")) }
     fn launch(&self, arguments: &[String], directory: &str, line: &mut dyn FnMut(&str), cancelled: &dyn Fn() -> bool) -> Result<Exit, Stop> {
-        if std::env::var_os("SEMIO_PASS_TRACE").is_some() { eprintln!("[pass] {} {} {}", self.program, self.prefix.join(" "), arguments.join(" ")); }
         let failed = |error: std::io::Error| Stop::Refused(Refusal::plain(format!("Cargo could not be started: {error}"), format!("Cargo konnte nicht gestartet werden: {error}")));
         let mut child = Command::new(&self.program).args(&self.prefix).args(arguments).current_dir(directory).envs(self.environment.iter().cloned()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(failed)?;
         let pid = u64::from(child.id());

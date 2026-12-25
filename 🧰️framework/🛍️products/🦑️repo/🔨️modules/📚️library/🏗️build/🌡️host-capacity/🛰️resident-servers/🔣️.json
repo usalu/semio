@@ -94,6 +94,7 @@
       "background": "[capacity] {label} antwortet zuerst; die eigene Kapazitätszusage wartet noch im Hintergrund, die später gestartete Arbeit fragt selbst nach Kapazität"
     }
   },
+  "level": {"marginMegabytes": 128},
   "learning": {
     "stepMegabytes": 256
   }

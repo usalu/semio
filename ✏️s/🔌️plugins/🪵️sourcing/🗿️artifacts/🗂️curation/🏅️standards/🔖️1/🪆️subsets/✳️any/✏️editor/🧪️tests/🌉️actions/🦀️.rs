@@ -380,7 +380,7 @@ fn the_grid_declares_the_rectangle_and_the_lasso_selection_utility_in_both_langu
 fn operation_controls_are_offered_in_the_window_that_started_the_operation() {
     use semio_plugin::ArtifactOperationProgress;
     use semio_plugin::plugin_app_close_prelude::UiDirtyScope;
-    let operation = |id: u64, window: Option<&str>| ArtifactOperationProgress { tool_id: "stockFromCatalogue".into(), actor: "dev".into(), app_instance_id: 1, window_id: window.map(Into::into), operation_id: id, generation: 1, label: semio_ui_locale::LocalizedLabel::native("Stock From Catalogue", "Bestand aus Katalog"), completed_units: 3, cancelling: false };
+    let operation = |id: u64, window: Option<&str>| ArtifactOperationProgress { tool_id: "stockFromCatalogue".into(), actor: "dev".into(), app_instance_id: 1, window_id: window.map(Into::into), operation_id: id, generation: 1, label: semio_ui_locale::LocalizedLabel::native("Stock From Catalogue", "Bestand aus Katalog"), completed_units: 3, total_units: None, cancelling: false };
     let operations = [operation(1, Some("pool-1")), operation(2, Some("grid-1")), operation(3, None)];
     let ids = |window: Option<&str>, body: &str| crate::editor::sourcing::operations_for_window(&operations, window, body).iter().map(|operation| operation.operation_id).collect::<Vec<_>>();
     assert_eq!(ids(Some("pool-1"), pool::SOURCING_CURATION_BODY_POOL), [1, 3]);

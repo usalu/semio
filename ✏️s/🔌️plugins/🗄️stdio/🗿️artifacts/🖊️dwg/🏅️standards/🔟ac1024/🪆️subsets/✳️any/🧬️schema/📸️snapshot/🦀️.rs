@@ -12,6 +12,7 @@ use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::
 use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgApplicationInfo;
 use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgAuxiliaryHeader;
 use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass;
+use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgCustomProperty;
 use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgDependency;
 use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgIndexedPreview;
 use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgJulianDate;
@@ -328,6 +329,41 @@ impl DwgSnapshot {
     }
 }
 //#endregion 🔖️Snapshot
+//#region 🔖️NotLoaded
+/// 🧯️ Prefix of the custom document properties that record content the source file holds but the reader did not load, one per
+/// kind with its count. As document metadata the fact survives reloads and every representation of the document.
+pub const NOT_LOADED_PROPERTY: &str = "semio.not-loaded:";
+
+impl DwgSnapshot {
+    /// 📝️ Records one missing thing per entry of `kinds`.
+    pub fn record_not_loaded<'a>(&mut self, kinds: impl IntoIterator<Item = &'a str>) {
+        let mut counts = std::collections::BTreeMap::<&str, u64>::new();
+        for kind in kinds {
+            *counts.entry(kind).or_default() += 1;
+        }
+        for (kind, count) in counts {
+            let key = format!("{NOT_LOADED_PROPERTY}{kind}");
+            let value = count.to_string();
+            match self.summary.custom_properties.iter_mut().find(|property| property.key == key) {
+                Some(property) => property.value = value,
+                None => self.summary.custom_properties.push(DwgCustomProperty { key, value }),
+            }
+        }
+    }
+
+    /// 🕳️ What is missing from this document compared to its source file: kind and count.
+    pub fn not_loaded(&self) -> Vec<(String, u64)> {
+        self.summary.custom_properties.iter().filter_map(|property| Some((property.key.strip_prefix(NOT_LOADED_PROPERTY)?.to_string(), property.value.parse().unwrap_or(1)))).collect()
+    }
+
+    /// ✂️ The document as its own complete content, for an explicitly requested copy that drops the record of what is missing.
+    pub fn without_not_loaded(&self) -> Self {
+        let mut copy = self.clone();
+        copy.summary.custom_properties.retain(|property| !property.key.starts_with(NOT_LOADED_PROPERTY));
+        copy
+    }
+}
+//#endregion 🔖️NotLoaded
 //#region 🔖️DwgCodec
 /// 📏️ The plain file-header PREAMBLE every AC1015+ DWG shares — `0x00`..=`0x15`: six ASCII version
 /// characters, the application maintenance-release byte at `0x12`, the codepage `RS` at

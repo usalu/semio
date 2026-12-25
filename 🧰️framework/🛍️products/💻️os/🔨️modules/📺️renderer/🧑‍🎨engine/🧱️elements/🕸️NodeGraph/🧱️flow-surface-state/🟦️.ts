@@ -50,6 +50,7 @@ export type FlowGraphCanvasHostProps = {
   readonly keyboardPort: React.MutableRefObject<GraphKeyboardPort | null>;
   readonly onOpenCluster?: (nodeId: string) => void;
   readonly functions?: readonly DocumentFunction[];
+  readonly overlay?: React.ReactNode;
 };
 
 export type FlowCoreAfterFlowSurfaceState = FlowForwardSlots & ReturnType<typeof useFlowSurfaceState>;

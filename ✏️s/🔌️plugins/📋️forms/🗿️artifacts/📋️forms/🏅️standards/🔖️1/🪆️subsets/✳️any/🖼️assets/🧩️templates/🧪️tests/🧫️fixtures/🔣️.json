@@ -260,6 +260,7 @@
    },
    "submitted": [
     "sides",
+    "angles",
     "closest",
     "statements",
     "order"
@@ -354,6 +355,62 @@
     "quantity",
     "name",
     "email"
+   ]
+  },
+  {
+   "name": "workshop registration of a first-time guest",
+   "template": "workshop",
+   "answers": {
+    "name": "Alex Example",
+    "email": "alex@example.com",
+    "firstTime": true,
+    "source": "friend",
+    "interests": [
+     "research",
+     "prototyping",
+     "testing"
+    ],
+    "seats": 2,
+    "lunches": 1,
+    "confidence": {
+     "interviews": "new",
+     "sketching": "some",
+     "testing": "new"
+    },
+    "excitement": 4,
+    "signature": {
+     "width": 320,
+     "height": 120,
+     "strokes": [
+      [
+       20,
+       80,
+       90,
+       30
+      ]
+     ]
+    }
+   },
+   "submitted": [
+    "name",
+    "email",
+    "firstTime",
+    "source",
+    "interests",
+    "seats",
+    "lunches",
+    "total",
+    "confidence",
+    "excitement",
+    "signature"
+   ],
+   "missing": [
+    "name",
+    "email",
+    "firstTime",
+    "seats",
+    "lunches",
+    "signature"
    ]
   }
  ]

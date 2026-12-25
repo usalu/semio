@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { SHELL_KEYBINDINGS } from "../../../🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx";
 import { APP_YIELDING_SHELL_CONTROL_IDS } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts";
-import { appShortcutRowsV1, canonicalShortcutChordV1, keybindingControlIdV1, shortcutConflictsV1, shortcutOverviewV1, type ShortcutRowV1 } from "../🟦️.ts";
+import { appFindV1, appShortcutRowsV1, canonicalShortcutChordV1, declaredAppFindV1, shellOverridesForAppV1, keybindingControlIdV1, shortcutConflictsV1, shortcutOverviewV1, type ShortcutRowV1 } from "../🟦️.ts";
 import shell from "../🔣️shell.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
@@ -15,6 +15,14 @@ test("control ids, chords and conflicts follow the neutral cases", () => {
     const rows = item.rows.map((row): ShortcutRowV1 => ({ label: { en: row.controlId, de: row.controlId }, topic: "edit", yields: false, contexts: [], ...(row as Pick<ShortcutRowV1, "controlId" | "keys" | "scope">) }));
     expect<unknown>(shortcutConflictsV1(rows, item.apple)).toEqual(item.expected);
   }
+});
+
+test("an app's declared find and the shell chord that yields to it follow the neutral cases", () => {
+  for (const row of fixture.appFind.declarations) {
+    expect<unknown>(appFindV1(row.action, row.args)).toEqual(row.expected);
+    expect<unknown>(declaredAppFindV1({ keybindings: [{ action: { action: row.action, args: row.args } }] })).toEqual(row.expected);
+  }
+  for (const row of fixture.appFind.overrides) expect<unknown>(shellOverridesForAppV1(row.user as Record<string, string>, row.declaresFind)).toEqual(row.expected);
 });
 
 test("the shell rows are React's shell table", () => {

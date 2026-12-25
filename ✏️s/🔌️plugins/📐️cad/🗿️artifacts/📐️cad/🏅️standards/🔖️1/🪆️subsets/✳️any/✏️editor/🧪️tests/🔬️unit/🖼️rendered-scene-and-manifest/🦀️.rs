@@ -223,7 +223,9 @@ fn engagement_chrome_preserves_pane_session_and_locale() {
         let action = building.input.as_ref().and_then(|input| input.on_change.as_ref()).expect("building input route");
         assert_eq!(action.action, "engagementInput");
         assert_eq!(semio_framework_pack_json::to_json_string(action.args.as_ref().unwrap()), "{\"pane\":\"building\"}");
-        assert!(building.status.as_ref().unwrap().iter().any(|row| row.id == "cad-status" && row.text.starts_with('2')));
+        assert!(building.status.as_ref().unwrap().iter().any(|row| row.id == "engagement-step"));
+        assert!(!building.status.as_ref().unwrap().iter().any(|row| row.id == "cad-status"), "a running tool shows its step instead of the selection count");
+        assert!(shape.status.as_ref().unwrap().iter().any(|row| row.id == "cad-status" && row.text.starts_with('2')));
         assert!(shape.possible_engagements.as_ref().is_some_and(|rows| !rows.is_empty()));
     }
 }
@@ -340,7 +342,7 @@ async fn declared_shortcuts_collide_with_nothing() {
                 assert_eq!(other, what, "{chord} is bound twice");
             }
             assert!(!taken.iter().any(|kept| kept == chord), "{chord} belongs to the system or the browser");
-            assert!(!held.iter().any(|kept| kept == chord), "{chord} belongs to the shell");
+            assert!(!held.iter().any(|kept| kept == chord), "{chord} belongs to the shell, bound to {what}");
             let parts: Vec<&str> = chord.split('+').collect();
             if parts.contains(&"alt") && !parts.contains(&"shift") {
                 assert!(!alt_gr.iter().any(|key| parts.last() == Some(&key.as_str())), "{chord} types another character with AltGr");

@@ -12,6 +12,7 @@ import type {LineBreakData} from "../../../../../../../../../../../../../🧰️
 import type {PathSegment} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📐️drawing-contract/🟦️.ts";
 import {RetainedWorkBuffer,RetainedWorkLedger,RetainedWorkRetirement,retireRetainedWorkBuffer,retireRetainedWorkBuffers,popRetainedWorkBuffer,retainedWorkChildRetirement,type RetainedWorkRetirementCursor,type RetainedWorkDemand,type RetainedWorkInputSequence} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
+import {EMBOLDEN,weightOffsets} from "../../../../../../../../🔨️modules/🃏️card/✒️synthesis/🟦️.ts";
 import {TextFlowCursor,type FlowFrameSource,type FlowRegion} from "../🧵️flow/🟦️.ts";
 function utf8End(source:Uint8Array,at:number,scalar:number):number{
  const byte=(offset:number,value:number)=>{if(source[at+offset]!==value)throw Error("Layout flow UTF-8 source differs");};
@@ -121,4 +122,26 @@ export class LayoutLinkLabelJob{
   if(this.#moved)throw Error("Layout label was transferred");this.#moved=true;const output=!this.#cancelled&&!this.#failed?this.#output:null,child=retainedWorkChildRetirement(this.#paragraph,(value,work,turn)=>output!==null||retireRetainedWorkBuffers(work,turn,value.glyphs,value.segments,value.lines)),empty=this.#empty&&output===null?this.#output:null;this.#paragraph=null;let cleared=false;
   return{output,job:new RetainedWorkRetirement((work,turn)=>{if(!child(work,turn))return false;if(empty&&!retireRetainedWorkBuffers(work,turn,empty.glyphs,empty.segments,empty.lines))return false;if(!cleared){this.snapshot=null;this.#text=null;this.#output=null;cleared=true;turn.commitActualWork();return false;}return true;})};
  }
+}
+/** 🅱️ The lightest weight a regular face is thickened for. */
+/** #️⃣ The reserved story characters showing the page number and the number of pages. */
+export const PAGE_NUMBER="\uE000",PAGE_COUNT="\uE001";
+/** 🔖️ The text a story with page fields is shaped from on page `page` of `pages`, and the story bytes its own bytes stand for. */
+export function resolvePageFields(content:string,page:number,pages:number):{text:string;story(at:number,end:boolean):number}{
+ const encoder=new TextEncoder(),marks:{storyAt:number;resolvedAt:number;length:number}[]=[];let text="",storyAt=0,resolvedAt=0;
+ for(const scalar of content){const value=scalar===PAGE_NUMBER?String(page+1):scalar===PAGE_COUNT?String(pages):scalar,length=encoder.encode(value).length,width=encoder.encode(scalar).length;if(value!==scalar)marks.push({storyAt,resolvedAt,length});text+=value;storyAt+=width;resolvedAt+=length;}
+ return{text,story(at,end){let story=at;for(const mark of marks){if(mark.resolvedAt>=at)break;if(at<mark.resolvedAt+mark.length)return end?mark.storyAt+3:mark.storyAt;story+=3-mark.length;}return story;}};
+}
+/** 🔘️ The text a story with lists is drawn as, paragraph by paragraph: each listed paragraph behind its marker. */
+export function listedText(content:string,paragraphs:readonly{readonly listKind?:string;readonly listMarker?:string}[]):string{
+ let number=0;
+ return content.split(/(?<=\r\n|[\n\u0085\u2029]|\r(?!\n))/).concat(/[\n\r\u0085\u2029]$/.test(content)||content===""?[""]:[]).map((paragraph,at)=>{const{listKind,listMarker}=paragraphs[at]??{};number=listKind==="number"?number+1:0;return(listKind==="number"?`${number}${listMarker??"."}\u00a0`:listKind==="bullet"?`${listMarker??"•"}\u00a0`:"")+paragraph;}).join("");
+}
+const BOLD_WEIGHT=600;
+/** 🖋️ Step `at` of a glyph's outline as painted: its `count` steps as drawn, repeated once per shifted copy when the authored weight asks for bold. */
+export function weightedSegment(count:number,size:number,weight:number,at:number,drawn:(step:number)=>PathSegment|undefined):PathSegment|undefined{
+  const offset=count>0?weightOffsets(weight>=BOLD_WEIGHT)[Math.floor(at/count)]:undefined,segment=offset&&drawn(at%count);
+  if(!offset||!segment)return undefined;
+  const map=(point:readonly[number,number]):[number,number]=>[point[0]+offset[0]*EMBOLDEN*size,point[1]+offset[1]*EMBOLDEN*size];
+  switch(segment.kind){case"move":case"line":return{...segment,to:map(segment.to)};case"quad":return{...segment,ctrl:map(segment.ctrl),to:map(segment.to)};case"cubic":return{...segment,ctrl1:map(segment.ctrl1),ctrl2:map(segment.ctrl2),to:map(segment.to)};default:return segment;}
 }

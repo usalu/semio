@@ -23,6 +23,9 @@ pub struct MapPolicyDescriptor {
     pub layers: Vec<MapSourceLayer>,
     pub default_draw_rank: u8,
     pub feature_keys: MapFeatureKeys,
+    /// Land cover classes painted as ice.
+    #[serde(default)]
+    pub ice_classes: Vec<String>,
     pub road_spans: MapClassSpans,
     pub road_widths: MapClassWidths,
     pub boundary_widths: MapLevelWidths,
@@ -285,6 +288,13 @@ pub struct MapOverlayLayer {
     pub fill: MapPaletteSlot,
     pub stroke: MapPaletteSlot,
     pub style_fills: Vec<MapOverlayStyleFill>,
+    /// Whether markers closer than one diameter merge into a counted cluster; only point layers cluster.
+    #[serde(default = "clusters_by_default")]
+    pub cluster: bool,
+}
+
+fn clusters_by_default() -> bool {
+    true
 }
 
 /// 🖍️ A feature whose `style` equals `style` fills with `fill` instead of the layer fill.
@@ -311,6 +321,7 @@ pub enum MapPaletteSlot {
     PositionStroke,
     SelectionStroke,
     HoverStroke,
+    IceFill,
 }
 
 /// 🖼️ How a vector style preset paints the tiles: the full-colour roles, or a two-tone figure-ground silhouette.
@@ -445,6 +456,7 @@ impl MapPolicyDescriptor {
             layers: Vec::new(),
             default_draw_rank: 0,
             feature_keys: MapFeatureKeys { class: String::new(), admin_level: String::new(), maritime: String::new(), label: Vec::new() },
+            ice_classes: Vec::new(),
             road_spans: open.clone(),
             road_widths: MapClassWidths { rows: Vec::new(), fallback: 1.0, min: 0.0, max: f64::MAX },
             boundary_widths: MapLevelWidths { rows: Vec::new(), fallback: 1.0, min: 0.0, max: f64::MAX },

@@ -47,7 +47,12 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["input", "commit", "cancel"],
-      "properties": { "input": { "type": "string" }, "commit": { "type": "string" }, "cancel": { "type": "string" } }
+      "properties": {
+        "input": { "type": "string" },
+        "commit": { "type": "string" },
+        "cancel": { "type": "string" },
+        "chords": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["key", "action"], "properties": { "key": { "type": "string", "minLength": 1 }, "action": { "type": "string" } } } }
+      }
     }
   }
 }

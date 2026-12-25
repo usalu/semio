@@ -1,0 +1,28 @@
+{
+  "floorMegabytes": 3276,
+  "cases": [
+    {"name": "recorded g1-m02 components describe: 2048 booked, 1364 resident, never measured", "availableMegabytes": 6162,
+     "processes": [{"pid": 100, "parent": 1, "megabytes": 669}, {"pid": 101, "parent": 100, "megabytes": 695}],
+     "grants": [{"pid": 100, "bookedMegabytes": 2048, "measuredMegabytes": null, "same": true}], "resident": [1364]},
+    {"name": "recorded hub repo cargo: 1472 booked, tree 513", "availableMegabytes": 9000,
+     "processes": [{"pid": 200, "parent": 1, "megabytes": 16}, {"pid": 201, "parent": 200, "megabytes": 54}, {"pid": 202, "parent": 201, "megabytes": 443}],
+     "grants": [{"pid": 200, "bookedMegabytes": 1472, "measuredMegabytes": null, "same": true}], "resident": [513]},
+    {"name": "tree larger than the booking is charged once, never negative", "availableMegabytes": 9000,
+     "processes": [{"pid": 300, "parent": 1, "megabytes": 3000}],
+     "grants": [{"pid": 300, "bookedMegabytes": 1024, "measuredMegabytes": null, "same": true}], "resident": [3000]},
+    {"name": "reused pid is not credited", "availableMegabytes": 9000,
+     "processes": [{"pid": 400, "parent": 1, "megabytes": 900}],
+     "grants": [{"pid": 400, "bookedMegabytes": 1024, "measuredMegabytes": null, "same": false}], "resident": [0]},
+    {"name": "dead holder is not credited", "availableMegabytes": 9000, "processes": [],
+     "grants": [{"pid": 500, "bookedMegabytes": 1024, "measuredMegabytes": null, "same": true}], "resident": [0]},
+    {"name": "nested unmeasured grants split the tree", "availableMegabytes": 9000,
+     "processes": [{"pid": 600, "parent": 1, "megabytes": 200}, {"pid": 601, "parent": 600, "megabytes": 500}],
+     "grants": [{"pid": 600, "bookedMegabytes": 2048, "measuredMegabytes": null, "same": true}, {"pid": 601, "bookedMegabytes": 1024, "measuredMegabytes": null, "same": true}], "resident": [200, 500]},
+    {"name": "a grant below a measured grant is not credited again", "availableMegabytes": 9000,
+     "processes": [{"pid": 700, "parent": 1, "megabytes": 200}, {"pid": 701, "parent": 700, "megabytes": 500}],
+     "grants": [{"pid": 700, "bookedMegabytes": 2048, "measuredMegabytes": 700, "same": true}, {"pid": 701, "bookedMegabytes": 1024, "measuredMegabytes": null, "same": true}], "resident": [0, 0]},
+    {"name": "one process with two grants is credited once", "availableMegabytes": 9000,
+     "processes": [{"pid": 800, "parent": 1, "megabytes": 600}],
+     "grants": [{"pid": 800, "bookedMegabytes": 1024, "measuredMegabytes": null, "same": true}, {"pid": 800, "bookedMegabytes": 512, "measuredMegabytes": null, "same": true}], "resident": [600, 0]}
+  ]
+}

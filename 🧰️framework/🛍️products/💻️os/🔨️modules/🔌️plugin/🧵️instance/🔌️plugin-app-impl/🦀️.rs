@@ -422,7 +422,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             if stepped.is_err()||!self.host_events.resumes.in_flight()&&!self.original_typed_command.pending(){self.original_command_scope.release(cx);}
             return stepped.map_err(Into::into);
         }
-        if resolve_ready(std::pin::pin!(InstanceExtensions::drive_turn(&mut self.extension_ctx(), &mut retained, identity, cx)))? {
+        let command_waiting = !self.tools.latest_wins_commands.is_empty() || self.tools.has_runnable_tool_operation();
+        self.maintenance.extension_turn = !(command_waiting && self.maintenance.extension_turn) && resolve_ready(std::pin::pin!(InstanceExtensions::drive_turn(&mut self.extension_ctx(), &mut retained, identity, cx)))?;
+        if self.maintenance.extension_turn {
             return Ok(());
         }
         if self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()) {
@@ -714,7 +716,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     async fn handle_response_action(&mut self, action: &str, args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, meta:&mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>) -> Result<Option<InvocationResult>, OriginalTurnFailure> {
-        let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
+        let outcome=match self.original_typed_command.refused_turn(cx){Some(turn)=>turn,None=>{let turn:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-response-action#host-event-route-pending"),None);return Ok(None)}
         if self.original_typing.pending(){match self.command_ctx().capture_original_direct_tool_tag(action,args.as_ref(),meta,identity,cx).await?{None=>{cx.note_silent_gate("handle-response-action#pending-typing-direct-tag-pending",None);return Ok(None)},Some(true)=>{self.command_ctx().original_emission.admit_empty(action,meta,cx)?;cx.note_silent_gate("handle-response-action#pending-typing-tag-settled",None);return Ok(None)},Some(false)=>{}}}
         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){
@@ -736,7 +738,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         self.host_events.invocation_kind = previous_kind;
         let Some(result)=result?else{cx.note_silent_gate("handle-response-action#typed-dispatch-pending",None);return Ok(None)};
         Ok(Some(self.render_ctx().finish_recorded(log_generation_before, action, result).await))
-        }.await;
+        }.await;self.original_typed_command.settle_refusal(turn)}};
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
         outcome
     }
@@ -784,7 +786,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     /// 🎯️ The retained intent source donates its original converted arguments and selected metadata to the same declared native command ingress.
     async fn handle_intent_frame(&mut self,intent:&UiIntent,args:&mut Option<DslValue>,original_fault:&mut Option<Fault>,meta:&mut Option<ActionMeta>,origin:Option<semio_framework::kernel::MountedUiActionOrigin>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure>{
-        let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
+        let outcome=match self.original_typed_command.refused_turn(cx){Some(turn)=>turn,None=>{let turn:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
         if intent.action.version!=1{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"intent action version must match the declared native command producer").into())}
         if self.host_events.resumes.in_flight(){return Ok(None)}
@@ -803,7 +805,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if !context.prepare_original_typed_action(intent.action.name.as_str(),args,original_fault,cx).await?{return Ok(None)}
         if !context.original_typed_command.bind_mounted_origin(origin,cx)?{return Ok(None)}
         context.drive_original_direct_typed_command(meta,identity,cx).await
-        }.await;
+        }.await;self.original_typed_command.settle_refusal(turn)}};
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
         outcome
     }
@@ -1353,9 +1355,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     async fn advance_original_media_format(
-        &mut self, picker: &mut RawMediaPicker, _identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>,
+        &mut self, picker: &mut RawMediaPicker, _identity: &mut EntityIdentityAuthority<'_>, view: Option<&ViewModel>, cx: &mut StepContext<'_>,
     ) -> Result<(), OriginalTurnFailure> {
-        self.advance_picker_publication(picker, cx).await
+        self.advance_picker_publication(picker, view, cx).await
     }
 
     fn accepts_original_structured_media(&self,port:&str,schema:&str,media_type:&semio_framework::MediaType)->bool{A::accepts_original_structured_media(port,schema,media_type)}

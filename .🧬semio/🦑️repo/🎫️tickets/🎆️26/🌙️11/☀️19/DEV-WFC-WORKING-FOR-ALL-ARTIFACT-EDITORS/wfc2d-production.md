@@ -158,3 +158,7 @@ Tests: the step law now asserts that graph, preview and inspector each gain exac
 - `a_pick_anywhere_…`: the tree does list edges, but its sections are windowed (48 rows on first paint, the 96 slots take them all). The case now opens the Edges window as the host does on scrolling. A picked edge is not scrolled into view.
 - `a_request_while_a_cancelled_run_closes_…`: the mounted case raced the abort, which finished before the request was evaluated. Replaced, as in grid2d, by a direct test of `wfc2d_closing_refusal` and the declared notice. No mounted test shows the notice arriving any more.
 - The rectangle case read `localDrag` from the encoded body; it now reads the decoded layers.
+
+## Zoomed preview (run wfc2d-4)
+
+The web shell sends both screen (`x`, `y`, `path`) and world (`worldX`, `worldY`) positions; the preview geometry matches that. The zoomed release left the selection unchanged, which wrong coordinates cannot do here. Cause not determined: the case now waits for the published zoom, asserts no refusal, and adds a plain click. Not compiled, not run.

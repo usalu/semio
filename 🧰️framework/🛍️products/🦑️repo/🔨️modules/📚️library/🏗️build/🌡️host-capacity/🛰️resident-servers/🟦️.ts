@@ -4,7 +4,7 @@ import table from "./🔣️.json" with {type:"json"};
 import {hostCapacityDirectoryV1,learnableHostRunV1,recordHostOutcomeV1,updateHostEstimateStoreV1,type HostRunV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 
 /** 📋️ The authored table of resident servers: the argument prefixes (and optional flag) of root commands that serve interactively for a long time. */
-export type ResidentServerTableV1=Readonly<{version:1;orchestrators?:readonly Readonly<{segments:readonly string[];megabytes:number}>[];rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;observedPeakMegabytes?:number;priorMegabytes?:number;serviceMegabytes?:number}>[];learning:Readonly<{stepMegabytes:number}>;messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
+export type ResidentServerTableV1=Readonly<{version:1;orchestrators?:readonly Readonly<{segments:readonly string[];megabytes:number}>[];rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;observedPeakMegabytes?:number;priorMegabytes?:number;serviceMegabytes?:number}>[];learning:Readonly<{stepMegabytes:number}>;level:Readonly<{marginMegabytes:number}>;messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
 
 /** 🛰️ Whether a root command is a resident interactive server (`dev mcp stdio …`, `dev hub`, `dev playground`, `dev storybook`, `os run … --watch`): its handshake or first answer must never wait for the capacity gate, so its own grant is requested in the background. Pure.
  * @see ./🧬️schema/🔣️.json

@@ -119,3 +119,129 @@ Writer: the cad-io library test binary (`semio-s-artifact-cad-cad-io`, `--lib`),
 
 Expected: box 2×3×4 m "Walls" #336699 (volume 24, 6 STEP faces, 12 IFC triangles) and cylinder r1 h2 "Posts" #cc3333 (volume 2π, 3 STEP faces); IFC4 in metres; OpenCASCADE reads millimetres (24e9 mm³, extent 2000×3000×4000).
 Tried (run): the OpenCASCADE script on the third-party sample STEP (10 mm box, reads 1000 mm³, 6 faces); the IFC script on an IfcOpenShell-made stand-in (all checks on the box pass; the stand-in's second body is not a cylinder). Neither has read a file of ours. GLB and STL are written but no script reads them. Colours and layers of STEP are not checked by the OpenCASCADE script.
+
+## Round 4 (export and import in the browser, 19:05 site and a rebuilt one in `~/.sbc/site-io`)
+
+### SVG did nothing (fixed, run in the browser)
+Cause: the effect was emitted and handled; the host drawing failed with `Cannot read properties of undefined (reading 'ambientColor')` in a short notice. The CAD request names no `lights`; the export schema and the wgpu reader allow that, the React port did not. PNG was never affected (it is a `DownloadMediaExport`).
+Fix (`~/.sbc/w` and live): `lights` optional in `IconRenderRequest`, `ICON_RENDER_DEFAULT_LIGHTS` used by `buildIconScene` and `drawIconSvg`. New vitest case in `IconRenderHost/🧪️tests/📤️svg-export` (in `~/.sbc/w`: svg-export 5/5, export-batch 6/6, request 2/2; png-export and download need a Playwright Chromium that is not installed). The test file was copied whole to the live tree; vitest not run there.
+
+### Feedback after export (fixed, run)
+Every export now says `Exported “file”.` (icon batch with one image too). One response's notices are joined into one notice: the shell shows only one at a time, so loss notices replaced each other (the unit notice of OBJ/STL was never visible). A failed or cancelled delivery says so in en/de. Files: `⚡️host-effects/🟦️.ts`, `📤️export-effects/🟦️.ts`, `🖼️IconRenderHost/📤️export/🟦️.ts`. German not looked at in the browser; no new test for the joining; no `tsc`.
+
+### All exports (run on `site-io`)
+12 formats and Export Selected produce a file in about 1.5 s. 15 objects in STEP (15 solids), IFC (15 proxies), glTF (15 meshes), OBJ (15 groups); OBJ and STL bounds agree (x -0.3..6.3, y -1.5..4.3, z -0.25..3); STL 312 triangles; SVG 34 paths, seen rendered: correct framing, hidden lines dashed. Export Selected wrote the selected slab (extents 6.6 x 5.8 x 0.2, as in the inspector) as spatial JSON with `geometry: none` and `breps: []`, so it carries box extents only. GLB, PLY, DWG, DXF contents not inspected.
+
+### Re-import (run; broken)
+- One object works: a binary STL box 2x3x4 made in the page imports (36 -> 37 objects, re-exported size 2x3x4).
+- Several objects stop the plugin: STEP, OBJ, DWG tried; trap `plugin.internal: private intermediate view lacks its exact known frontier retainer`. The older `~/.sbc/site-good` also traps on OBJ. Restart plugin did not recover it the second time. IFC, glTF, GLB, DXF not tried.
+- Cause (read, not reproduced natively): `close_displaced_view_step` looks for the pages of an intermediate child view only in the live and the future view; with three or more entries the intermediate views share pages among themselves. Fixed in the live tree and `~/.sbc/s` (`🔌️plugin/📜️declaration/🪆️child` `prepared_structure_retainer` takes all held views; `📬️publication/🤝️group/📦️owner`). Parse check only. **Needs a new guest build and then this round again.** No native test yet for a group of three or more entries.
+- Our own STL and PLY of the house are refused (`the file cannot be read as stl/ply`). Assumed: the kernel refuses the one welded mesh of 15 touching solids. Open.
+- After the successful STL import no loss notice appeared, though `cad_import_losses` should give two. Open.
+- JSON of the selected object: no change, no notice (probably the same ids). Not conclusive.
+
+## Round 5 (re-import on `~/.sbc/site-v4`, guest 20:07, in the browser; pane hidden, so times include timer throttling)
+
+The house is 15 objects, 36 in the document, bounds x -0.3..6.3, y -1.5..4.3, z -0.25..3. Counts from the inspector, bounds from an OBJ export of the pane.
+
+| Format | Import of our own export | New objects and bounds | Undo / redo |
+| --- | --- | --- | --- |
+| STEP | ok, about 9 s | 15, exact | 36 / 51 |
+| IFC | ok | 15, exact | 36 / 51 |
+| GLB | ok, 21 s | 15, exact | 36 / 51 |
+| OBJ | ok, 34 s | 15, exact | 36 / 51 |
+| DWG | ok (landed late, together with the DXF run) | 15, exact | ok |
+| DXF | ok, 72 s to over 2 min | 15, exact | **undo refused** `interactive-job.child-root-retirement-span: one child publication span exceeds the fixed retirement authority` |
+| glTF | **plugin trapped** after about 2 min `WorkLimit: retained clone byte progress overflow` | none | |
+| JSON (model space) | **plugin trapped** the same way | none | |
+| STL | refused, `the file cannot be read as stl` | none | |
+| PLY | refused, `the file cannot be read as ply` | none | |
+
+- Reload: the document with the DXF import came back with 51 objects; loading replayed about 37 000 events and took 1 to 2 minutes.
+- Polar array, 12 items of the roof slab: 36 -> 47, undo 36, redo 47. Grid array 4 x 3: the same. No trap.
+- The polar array's status line shows `Angle: 20626.5°` for the 360° in its field (radians converted twice, assumed).
+- No import showed a loss notice.
+
+### Fixes after this round (live tree and `~/.sbc/s`; parse check only, not compiled, not built into a site)
+- STL and PLY: a file whose one mesh the kernel refuses is split into its closed shells in file order (`closed_shells`), so our touching solids come back as 15 objects. Binary STL goes through stdio's mesh reader in that case. Law `touching_solids_come_back_apart_from_stl_and_ply`. A refused file that does not consist of whole shells is still refused; there is no mesh-object fallback, the document has no mesh object to put it in.
+- Loss notices: assumed cause is that the picker route carries no view state (`ui_axes` is `None`), so nothing was emitted. The import now says `en | de` in that case, as the shell does for an unknown language. The clean fix is to give the picker's `ActionMeta` the instance's view; not done (framework runtime, untestable here).
+- Open: the `WorkLimit` trap of glTF and JSON import (a per-job byte counter overflows on the 32-bit guest; assumed quadratic re-copying while the edit is qualified), the DXF undo refusal and its import time.
+
+## Round 6 (live tree and `~/.sbc/s`; Rust parse-checked only, nothing compiled or run unless said)
+
+1. Trap and import time.
+   - glTF and JSON: both were routed to the JSON probe because the picker decided on the first byte `{`. The probe decodes the whole file into a value tree and that is where the per-job byte counter overflowed (read, not profiled). The route is now decided from the head: glTF takes the mesh reader, a model space is recognised by `"spatial.modelspace"` in its head, and the probe is no longer used by the picker. Whether the archive route of a model space (the decode behind `spatial:in`) is fast enough is unknown.
+   - Mesh imports merge coplanar triangles into faces (`merge_coplanar_faces_sync`, `model_element_from_mesh_handle`), so the house is about 90 faces instead of 312 triangles. Expected to cut mesh import time; not measured.
+   - **Not done:** the underlying cost per turn in the framework's child edit (STEP with exact faces still took 9 s), the 64-bit or per-piece counter, percent progress of the conversion, the 3 s target.
+2. Angles: draft, revolve and polar array keep degrees and their readouts now pass them through `radians()`. Rotate already did, column keeps radians, dimensions compute radians. Slot and helix declare no angle readout. Table `🧫️fixtures/📐️angle-readouts` with oracle `🌐️languages/🧮️angle-readouts/🐍️.py` (en/de, run: 0 defects).
+3. Picker language: `advance_original_media_format` receives the instance's view and the pick's `ActionMeta` keeps it; the `en | de` text is gone. The drag-and-drop (natural file) route still has no view.
+4. An unreadable OBJ, STL, PLY, glTF or GLB is `cad.import.open-mesh` (en/de: damaged or not closed; close it or export STEP). STEP, IFC, scene, DXF and DWG keep `cad.import.unreadable`.
+
+## Round 7 (`~/.sbc/site-v5`, headless Chrome, a fresh store per file; `reimport-run.mjs`)
+
+The house is 15 objects, bounds x -0.3..6.3, y -1.5..4.3, z -0.25..3. Every successful import gave 15 new objects with those bounds; undo went back to 15 and redo to 30 (each about 0.3 to 0.5 s); the reload showed 30.
+
+| Format | Import | Reload | Notices |
+| --- | --- | --- | --- |
+| STEP | 7.5 s | 16.5 s | none |
+| IFC | 15.4 s | 20.8 s | properties and structure not imported |
+| glTF | 11.2 s | 14.4 s | faceted |
+| GLB | 10.9 s | 12.7 s | faceted |
+| OBJ | 9.0 s | 12.1 s | no unit; faceted |
+| STL | 8.4 s | 11.4 s | no unit; faceted |
+| PLY | 9.2 s | 11.4 s | no unit; faceted |
+| DWG | 8.5 s | 11.7 s | faces only; no unit; faceted |
+| DXF | 8.7 s | 10.6 s | faces only; no unit; faceted |
+| JSON (model space) | **plugin trapped**, `WorkLimit: retained clone byte progress overflow` | | refusal notice |
+
+- DXF undo now works.
+- 200 boxes, OBJ: 102 s, 200 objects, undo and redo ok, **reload lost the import** (15 objects): `document archive parent SPR was rejected: original edit op count exceeds declared fields`. The live tree already bounds the count by the protocol (`📡️spr/📜️history/🛬️decode/🧵️edit`); `~/.sbc/s` did not and now has the same file.
+- 200 boxes, STEP (3.3 MB, written by OpenCASCADE, `write-box-field.mjs`): **failed**, `SurfaceReconcileLimits` of the Shape window (items 4098 of 4097, bytes 7.6 of 8 MiB). Renderer lane; not changed.
+- Worker CPU profile of the OBJ import: 94 % in wasm, no function above 4 %; the guest has no name section. A build with names (`cargo rustc … -- -C strip=none`) was stopped on request; the stripped guest in `~/.sbc/t` is untouched. Profile after stage 2.
+
+Tests added for the next build (not compiled here):
+- editor `📥️import-and-progress`: `a_file_of_many_objects_imports_in_one_commit_and_reopens` (150 objects, one commit, reopened from its archive: intermediate child views and more than 128 operations).
+- cad-io `📥️sample-files`: `meshes_import_as_faces_and_open_ones_say_so` (6 faces from STL and PLY, `cad.import.open-mesh`, `cad.import.unreadable`, glTF head), and from before `touching_solids_come_back_apart_from_stl_and_ply`.
+- oracle `🌐️languages/🧮️angle-readouts` (run: pass).
+
+## Round 8 (`~/.sbc/site-v9`, headless Chrome, fresh store per file)
+
+House: every format gave 15 new objects with exact bounds, undo to 15, redo to 30 (0.3 to 0.7 s), reload showed 30.
+
+| File | Import | Reload |
+| --- | --- | --- |
+| STEP | 7.6 s | 14.4 s |
+| IFC | 10.7 s | 15.1 s |
+| glTF | 10.9 s | 15.6 s |
+| GLB | 11.0 s | 15.3 s |
+| OBJ | 10.8 s | 16.6 s |
+| STL | 10.6 s | 16.1 s |
+| PLY | 11.3 s | 15.9 s |
+| DWG | 11.5 s | 20.2 s |
+| DXF | 10.6 s | 12.8 s |
+| JSON | plugin trapped, `WorkLimit: retained clone byte progress overflow` | |
+| 200 boxes OBJ | 88 s, 200 objects, undo 0.8 s, redo 2.2 s | 97 s, whole |
+| 200 boxes STEP (3.3 MB) | 89 s, 200 objects, undo 0.8 s, redo 2.3 s | 99 s, whole |
+| 500 boxes OBJ (106 kB) | **failed**: guest memory past 60 % of 512 MiB, then `memory allocation of 57600 bytes failed` | |
+| 500 boxes STEP (8.5 MB) | **refused** by the host's size limit; the notice read `exceeds the {limit} limit` | |
+
+- `{limit}`: the picked-media refusal passed no byte count. Fixed in `📥️document-load-effects` (live and `~/.sbc/w`), not rebuilt, not tested.
+- JSON: waiting for a61a4575d9650d7e2 to run `the_house_model_space_export_imports_and_names_its_copy_sites` (editor suite `📥️import-media`, prints af25's per-site byte counter; fixture `🧫️fixtures/🏠️house-modelspace` is the site's own export). `next-guest/07-json-import.patch` is **not written**, and the overflow still stops the plugin.
+- 500 OBJ: the import must be refused before the memory runs out; the admission only weighs the file's bytes, not the solids it becomes. Open.
+- Waiting loops of the form `while pgrep -f 'long-session-run|…'` match their own shell and never end.
+
+## Round 9: edit verbs (`next-guest/15-edit-verbs.patch`, on `~/.sbc/s` + 11 + 13 + 14; applies exactly; not compiled)
+
+Causes found (site-v11, `edit-phases-run.mjs` and a trace of the page's messages):
+- Width, position, label, colour: the inspector bound its fields to `Change`; a text, number or colour field fires `Commit`, so the page sent nothing. Pickers and switches fire `Change`, which is why layer, hide and lock worked through the same `patchSelection`. The declared routes were not the problem.
+- Delete key: bound to `deleteAnnotation`. Now `deleteObject`, which takes the selected dimension or note when no object is selected.
+- Paste (and cut): the framework's reserved clipboard job does not qualify edits of existing children. CAD now runs `cut` and `paste` in its own job through the child-edit work (`📋️clipboard-job`); `copy` is unchanged.
+- Group: no verb existed. `groupSelection` / `ungroupSelection` (menu, Actions catalogue, `mod+g` / `mod+shift+g`) create and dissolve a node of the model tree as one step; node rows of the artifact panel show their member count (not a member list).
+- Refusals with en/de notices: nothing selected (patch, delete, group), not grouped, everything locked (delete, group, ungroup).
+- Law `every_verb_the_page_can_send_has_a_route` (keys and panel verbs are declared, have a tool and parse; delete keys; fields fire `Commit`).
+Untested: all of it. Paste between two windows and after a reload is not covered by a test.
+
+- `18-edit-verbs-followup.patch` (on 11, 13, 14, 15, 16, 17): the three failures of a61a's run of 15 (group/ungroup moved into the clipboard submenu; the law knows the framework's keyed verbs; the JSON copy-site test now drives the archive producer in cad-io). Applies exactly, parse check only.
+
+- JSON import, measured (a61a, `the_house_export_archives_and_names_its_copy_sites`): the archive producer did not finish in 1,000,000 turns at about 16 copied bytes a turn, so the staged decoder makes no progress; the browser's counter overflow is the same spin. `19-spatial-archive-producer.patch` (on 15–18) replaces the producer's stages by one parse and `modelspace_archive`; the staged modules it used are now unused and should be removed. Parse check only.
+- 19 compiled and both producer tests pass (a61a); spatial-archive lib 11 pass, 11 fail, none from these patches. Six of the failures loop in staged modules that are mostly unused after 19; removing them is open.

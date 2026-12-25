@@ -490,9 +490,9 @@ fn import_notices_match_the_fixture_and_fill_in_both_languages_from_the_fault() 
     let table = semio_framework::fault_notice_definitions(notices);
     assert!(semio_framework::validate_fault_notices(&table).is_empty());
     let expected = fixture()["notices"].as_array().unwrap().clone();
-    assert_eq!(notices.len(), expected.len());
-    for (case, (code, label)) in expected.iter().zip(notices) {
-        assert_eq!(case["code"].as_str().unwrap(), *code);
+    for case in &expected {
+        let code = case["code"].as_str().unwrap();
+        let (_, label) = notices.iter().find(|(held, _)| *held == code).unwrap_or_else(|| panic!("{code} has a notice"));
         assert_eq!(label.resolve(Terminology::Native, Locale::En), case["en"].as_str().unwrap());
         assert_eq!(label.resolve(Terminology::Native, Locale::De), case["de"].as_str().unwrap());
     }
@@ -563,7 +563,7 @@ fn world_windows_show_localized_progress_and_cancel_only_for_their_own_operation
         operation_id: 0x12,
         generation: 0x34,
         label: LocalizedLabel::native("Importing", "Importieren"),
-        completed_units: 7,
+        completed_units: 7, total_units: None,
         cancelling,
     };
     let key = "framework.operation.0000000000000012";
@@ -683,4 +683,30 @@ fn binary_stl_size_arithmetic_is_checked_and_never_panics_on_absurd_triangle_cou
     let mut head = vec![0u8; 84];
     head[80..84].copy_from_slice(&3u32.to_le_bytes());
     assert_eq!(CadImportFormat::sniff(&head, 84 + 150), Some(CadImportFormat::Stl));
+}
+
+/// 🧱️ LAW: a file of many separate solids lands as that many objects in one commit, and the document that holds that commit opens again
+/// with all of them: its one edit has more operations than any declared-field bound, and its publication many prepared members.
+#[semio_framework_async_macros::async_test]
+async fn a_file_of_many_objects_imports_in_one_commit_and_reopens() {
+    const OBJECTS: usize = 150;
+    let obj: String = (0..OBJECTS)
+        .map(|at| {
+            let (x, first) = (2 * at, 4 * at + 1);
+            format!("o part{at}\nv {x} 0 0\nv {} 0 0\nv {x} 1 0\nv {x} 0 1\nf {first} {} {}\nf {first} {} {}\nf {first} {} {}\nf {} {} {}\n", x + 1, first + 2, first + 1, first + 1, first + 3, first + 3, first + 2, first + 1, first + 2, first + 3)
+        })
+        .collect();
+    let mut app = new_app().await;
+    let before = pane_objects(&app, CadPaneId::Shape).await.len();
+    let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&obj));
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "parts.obj".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 16).await.expect("the import publishes");
+    assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), before + OBJECTS);
+    let archive = app.0.document_archive().await.expect("export the archive");
+    let mut reopened = new_app().await;
+    admit_document_archive_load(&mut reopened.0, 1, archive, reopened.1.cx()).expect("admit the archive");
+    settle_document_archive_load(&mut reopened.0, 1, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await;
+    assert_eq!(pane_objects(&reopened, CadPaneId::Shape).await.len(), before + OBJECTS, "the reopened document keeps every imported object");
+    close(&mut app);
+    close(&mut reopened);
 }

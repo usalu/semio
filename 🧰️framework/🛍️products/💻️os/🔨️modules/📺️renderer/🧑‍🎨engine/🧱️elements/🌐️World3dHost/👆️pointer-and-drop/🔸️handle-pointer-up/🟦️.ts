@@ -56,7 +56,7 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
       const releaseLocal = toLocalPoint(event);
       const orbitDragged = pressStart !== null && world3dLeftReleaseIsDrag(pressStart.x, pressStart.y, releaseLocal.x, releaseLocal.y);
       if (orbitDragged) wasMarqueeDragRef.current = true;
-      if (wholePickEnabled && !orbitDragged && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
+      if (wholePickEnabled && !wasMarqueeDragRef.current && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
         const host = hostRef.current;
         const camera = cameraRef.current;
         if (host && camera) {

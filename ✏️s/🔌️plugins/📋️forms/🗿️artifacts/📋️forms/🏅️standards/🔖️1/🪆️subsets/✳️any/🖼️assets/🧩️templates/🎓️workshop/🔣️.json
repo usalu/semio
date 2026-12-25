@@ -1,0 +1,333 @@
+{
+ "id": "workshop",
+ "title": {
+  "en": "Design workshop registration",
+  "de": "Anmeldung zum Design-Workshop"
+ },
+ "definition": {
+  "description": {
+   "en": "A one-day design workshop. It takes about a minute. The saved responses are made-up examples.",
+   "de": "Ein eintägiger Design-Workshop. Dauert etwa eine Minute. Die gespeicherten Antworten sind erfundene Beispiele."
+  },
+  "welcome": {
+   "title": {
+    "en": "Save your seat",
+    "de": "Sichern Sie sich Ihren Platz"
+   },
+   "text": {
+    "en": "Register for our one-day design workshop on 12 May. Three short pages, about one minute.",
+    "de": "Melden Sie sich für unseren eintägigen Design-Workshop am 12. Mai an. Drei kurze Seiten, etwa eine Minute."
+   },
+   "button": {
+    "en": "Register",
+    "de": "Anmelden"
+   }
+  },
+  "thanks": {
+   "title": {
+    "en": "Thank you, {{name}}!",
+    "de": "Vielen Dank, {{name}}!"
+   },
+   "text": {
+    "en": "We reserved {{seats}} seat(s) for you. Total: CHF {{total}}. We will write to {{email}}.",
+    "de": "Wir haben {{seats}} Platz/Plätze für Sie reserviert. Gesamtbetrag: CHF {{total}}. Wir schreiben an {{email}}."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Register now",
+    "de": "Jetzt anmelden"
+   },
+   "showProgress": true,
+   "review": true
+  },
+  "theme": {
+   "accent": "#0f766e",
+   "corners": "rounded",
+   "font": "sans"
+  },
+  "steps": [
+   {
+    "id": "about",
+    "title": {
+     "en": "About you",
+     "de": "Über Sie"
+    },
+    "blocks": [
+     {
+      "id": "name",
+      "label": {
+       "en": "Your name",
+       "de": "Ihr Name"
+      },
+      "kind": "text",
+      "required": true,
+      "placeholder": {
+       "en": "Alex Example",
+       "de": "Alex Beispiel"
+      },
+      "rules": {
+       "minLength": 2,
+       "maxLength": 80,
+       "message": {
+        "en": "Please enter at least two characters.",
+        "de": "Bitte geben Sie mindestens zwei Zeichen ein."
+       }
+      }
+     },
+     {
+      "id": "email",
+      "label": {
+       "en": "Email",
+       "de": "E-Mail"
+      },
+      "kind": "email",
+      "required": true,
+      "placeholder": {
+       "en": "name@example.com",
+       "de": "name@example.com"
+      }
+     },
+     {
+      "id": "firstTime",
+      "label": {
+       "en": "Is this your first workshop with us?",
+       "de": "Ist dies Ihr erster Workshop bei uns?"
+      },
+      "kind": "boolean",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "newcomers",
+    "title": {
+     "en": "Welcome, {{name}}",
+     "de": "Willkommen, {{name}}"
+    },
+    "description": {
+     "en": "Only first-time guests see this page.",
+     "de": "Diese Seite sehen nur Erstgäste."
+    },
+    "condition": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "firstTime"
+     },
+     "right": {
+      "kind": "const",
+      "value": true
+     }
+    },
+    "blocks": [
+     {
+      "id": "source",
+      "label": {
+       "en": "How did you hear about us?",
+       "de": "Wie haben Sie von uns erfahren?"
+      },
+      "kind": "single",
+      "appearance": "buttons",
+      "options": [
+       {
+        "value": "friend",
+        "label": {
+         "en": "A friend",
+         "de": "Von Bekannten"
+        }
+       },
+       {
+        "value": "web",
+        "label": {
+         "en": "The web",
+         "de": "Im Internet"
+        }
+       },
+       {
+        "value": "event",
+        "label": {
+         "en": "An event",
+         "de": "Bei einem Anlass"
+        }
+       }
+      ]
+     },
+     {
+      "id": "interests",
+      "label": {
+       "en": "Order the topics by your interest",
+       "de": "Ordnen Sie die Themen nach Ihrem Interesse"
+      },
+      "kind": "ranking",
+      "options": [
+       {
+        "value": "research",
+        "label": {
+         "en": "Research",
+         "de": "Recherche"
+        }
+       },
+       {
+        "value": "prototyping",
+        "label": {
+         "en": "Prototyping",
+         "de": "Prototyping"
+        }
+       },
+       {
+        "value": "testing",
+        "label": {
+         "en": "Testing",
+         "de": "Testen"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "day",
+    "title": {
+     "en": "Your day",
+     "de": "Ihr Tag"
+    },
+    "blocks": [
+     {
+      "id": "seats",
+      "label": {
+       "en": "Seats (CHF 120 each)",
+       "de": "Plätze (je CHF 120)"
+      },
+      "kind": "number",
+      "required": true,
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 1
+     },
+     {
+      "id": "lunches",
+      "label": {
+       "en": "Lunches (CHF 18 each)",
+       "de": "Mittagessen (je CHF 18)"
+      },
+      "kind": "number",
+      "required": true,
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "default": 1
+     },
+     {
+      "id": "total",
+      "label": {
+       "en": "Total",
+       "de": "Gesamtbetrag"
+      },
+      "kind": "calculated",
+      "unit": "CHF",
+      "expression": {
+       "kind": "add",
+       "left": {
+        "kind": "multiply",
+        "left": {
+         "kind": "var",
+         "name": "seats"
+        },
+        "right": {
+         "kind": "const",
+         "value": 120
+        }
+       },
+       "right": {
+        "kind": "multiply",
+        "left": {
+         "kind": "var",
+         "name": "lunches"
+        },
+        "right": {
+         "kind": "const",
+         "value": 18
+        }
+       }
+      }
+     },
+     {
+      "id": "confidence",
+      "label": {
+       "en": "How confident are you with these methods?",
+       "de": "Wie sicher sind Sie mit diesen Methoden?"
+      },
+      "kind": "matrix",
+      "rows": [
+       {
+        "value": "interviews",
+        "label": {
+         "en": "Interviews",
+         "de": "Interviews"
+        }
+       },
+       {
+        "value": "sketching",
+        "label": {
+         "en": "Sketching",
+         "de": "Skizzieren"
+        }
+       },
+       {
+        "value": "testing",
+        "label": {
+         "en": "User tests",
+         "de": "Nutzertests"
+        }
+       }
+      ],
+      "options": [
+       {
+        "value": "new",
+        "label": {
+         "en": "New to me",
+         "de": "Neu für mich"
+        }
+       },
+       {
+        "value": "some",
+        "label": {
+         "en": "Some practice",
+         "de": "Etwas Übung"
+        }
+       },
+       {
+        "value": "solid",
+        "label": {
+         "en": "Confident",
+         "de": "Sicher"
+        }
+       }
+      ]
+     },
+     {
+      "id": "excitement",
+      "label": {
+       "en": "How much are you looking forward to it?",
+       "de": "Wie sehr freuen Sie sich darauf?"
+      },
+      "kind": "rating",
+      "appearance": "heart",
+      "max": 5
+     },
+     {
+      "id": "signature",
+      "label": {
+       "en": "Sign to confirm your registration",
+       "de": "Bestätigen Sie Ihre Anmeldung mit Unterschrift"
+      },
+      "kind": "signature",
+      "required": true
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -15,4 +15,5 @@ for variant in $variants; do
 done
 third=-
 case "$variants" in (*3d*) third="$ticket/🗑️generated/site-3d" ;; esac
+rm -rf "$ticket/🗑️generated/site"
 python3 -I "$ticket/nest-release/assemble.py" "$ticket/🗑️generated/site-2d" "$third" "$ticket/🗑️generated/site"

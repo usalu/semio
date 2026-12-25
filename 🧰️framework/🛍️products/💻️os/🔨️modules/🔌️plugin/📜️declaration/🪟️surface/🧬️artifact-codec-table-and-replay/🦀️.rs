@@ -241,5 +241,5 @@ pub fn artifact_codec_table<A: ArtifactApp>() -> ArtifactCodecTableV1 {
 }
 
 #[cfg(test)]
-#[path = "🧪️tests/🌳️child-read/🦀️.rs"]
+#[path = "🧪️tests/👶️child-read/🦀️.rs"]
 mod child_read_tests;

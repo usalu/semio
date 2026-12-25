@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "s.nest.nest2d.nest.tick.v1",
+  "title": "Nest2dRunView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "phase",
+    "live",
+    "best",
+    "placed",
+    "unplaced",
+    "utilisation",
+    "iterations",
+    "history",
+    "usedStock",
+    "usedLength",
+    "workUnits",
+    "unplacedKeys",
+    "overlapping",
+    "conflicts"
+  ],
+  "properties": {
+    "phase": {
+      "enum": [
+        "constructing",
+        "improving",
+        "compressing",
+        "done"
+      ]
+    },
+    "live": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/Placement"
+      }
+    },
+    "best": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/Placement"
+      }
+    },
+    "placed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unplaced": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "utilisation": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "iterations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "history": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "number"
+      }
+    },
+    "usedStock": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "usedLength": {
+      "type": "number"
+    },
+    "workUnits": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unplacedKeys": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/InstanceKey"
+      }
+    },
+    "overlapping": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/InstanceKey"
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "instances"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "instances": {
+            "type": "array",
+            "items": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/InstanceKey"
+            }
+          }
+        }
+      }
+    },
+    "refusal": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

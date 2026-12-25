@@ -141,7 +141,7 @@ pub fn definition() -> WindowKindDefinition {
         options: WindowOptions::default(),
         actions,
         utilities: vec![UTILITY_SELECT.into(), UTILITY_PIN.into(), UTILITY_MASK.into()],
-        interactions: Vec::new(),
+        interactions: vec![semio_plugin::InteractionRef::new(cells::DOMAIN)],
         params_schema: None,
         artifact_snapshot_schema: None,
         input_event_schema: None,

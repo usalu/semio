@@ -1,0 +1,315 @@
+{
+  "calls": [
+    {
+      "action": "viewportSetCamera",
+      "args": {
+        "preset": "plan"
+      },
+      "call": {
+        "act": "viewportSetCamera",
+        "text": "plan",
+        "number": null
+      }
+    },
+    {
+      "action": "viewportOrbit",
+      "args": {
+        "axis": "yaw",
+        "degrees": 15
+      },
+      "call": {
+        "act": "viewportOrbitYaw",
+        "text": null,
+        "number": 15
+      }
+    },
+    {
+      "action": "viewportOrbit",
+      "args": {
+        "axis": "pitch",
+        "degrees": -10
+      },
+      "call": {
+        "act": "viewportOrbitPitch",
+        "text": null,
+        "number": -10
+      }
+    },
+    {
+      "action": "viewportPan",
+      "args": {
+        "axis": "horizontal",
+        "amount": 0.1
+      },
+      "call": {
+        "act": "viewportPanHorizontal",
+        "text": null,
+        "number": 0.1
+      }
+    },
+    {
+      "action": "viewportPan",
+      "args": {
+        "axis": "vertical",
+        "amount": -0.1
+      },
+      "call": {
+        "act": "viewportPanVertical",
+        "text": null,
+        "number": -0.1
+      }
+    },
+    {
+      "action": "viewportZoom",
+      "args": {
+        "factor": 2
+      },
+      "call": {
+        "act": "viewportZoom",
+        "text": null,
+        "number": 2
+      }
+    },
+    {
+      "action": "viewportResetView",
+      "args": {},
+      "call": {
+        "act": "viewportResetView",
+        "text": null,
+        "number": null
+      }
+    },
+    {
+      "action": "viewportFrame",
+      "args": {
+        "target": "worst"
+      },
+      "call": {
+        "act": "viewportFrame",
+        "text": "worst",
+        "number": null
+      }
+    },
+    {
+      "action": "viewportToggleLayer",
+      "args": {
+        "layer": "loads"
+      },
+      "call": {
+        "act": "viewportToggleLayer",
+        "text": "loads",
+        "number": null
+      }
+    },
+    {
+      "action": "viewportSetColourMap",
+      "args": {
+        "ramp": "inferno"
+      },
+      "call": {
+        "act": "viewportSetColourMap",
+        "text": "inferno",
+        "number": null
+      }
+    },
+    {
+      "action": "viewportSetSection",
+      "args": {
+        "offset": 1.5
+      },
+      "call": {
+        "act": "viewportSetSection",
+        "text": null,
+        "number": 1.5
+      }
+    },
+    {
+      "action": "viewportSetSection",
+      "args": {},
+      "call": {
+        "act": "viewportSetSection",
+        "text": null,
+        "number": null
+      }
+    },
+    {
+      "action": "viewportSetDeformationScale",
+      "args": {
+        "scale": 50
+      },
+      "call": {
+        "act": "viewportSetDeformationScale",
+        "text": null,
+        "number": 50
+      }
+    },
+    {
+      "action": "viewportSetLoadCase",
+      "args": {
+        "loadCase": "ULS 1"
+      },
+      "call": {
+        "act": "viewportSetLoadCase",
+        "text": "ULS 1",
+        "number": null
+      }
+    },
+    {
+      "action": "viewportSetActiveField",
+      "args": {
+        "field": "deflection"
+      },
+      "call": {
+        "act": "viewportSetActiveField",
+        "text": "deflection",
+        "number": null
+      }
+    },
+    {
+      "action": "viewportSelectTrack",
+      "args": {
+        "track": "fire"
+      },
+      "call": {
+        "act": "viewportSelectTrack",
+        "text": "fire",
+        "number": null
+      }
+    },
+    {
+      "action": "viewportSeek",
+      "args": {
+        "value": 1800
+      },
+      "call": {
+        "act": "viewportSeek",
+        "text": null,
+        "number": 1800
+      }
+    },
+    {
+      "action": "viewportTogglePlay",
+      "args": {},
+      "call": {
+        "act": "viewportTogglePlay",
+        "text": null,
+        "number": null
+      }
+    },
+    {
+      "action": "viewportStep",
+      "args": {
+        "direction": -1
+      },
+      "call": {
+        "act": "viewportStep",
+        "text": null,
+        "number": -1
+      }
+    },
+    {
+      "action": "viewportSetPlaybackSpeed",
+      "args": {
+        "speed": 2
+      },
+      "call": {
+        "act": "viewportSetPlaybackSpeed",
+        "text": null,
+        "number": 2
+      }
+    },
+    {
+      "action": "viewportAct",
+      "args": {
+        "action": "viewportSetUnits",
+        "text": "si"
+      },
+      "call": {
+        "act": "viewportSetUnits",
+        "text": "si",
+        "number": null
+      }
+    },
+    {
+      "action": "norm.shortcut.orbit-left",
+      "args": {},
+      "call": {
+        "act": "viewportOrbitYaw",
+        "text": null,
+        "number": -15
+      }
+    },
+    {
+      "action": "norm.shortcut.zoom-in",
+      "args": {},
+      "call": {
+        "act": "viewportZoom",
+        "text": null,
+        "number": 1.25
+      }
+    },
+    {
+      "action": "norm.shortcut.reset-view",
+      "args": {},
+      "call": {
+        "act": "viewportResetView",
+        "text": null,
+        "number": 0
+      }
+    },
+    {
+      "action": "norm.shortcut.next-check",
+      "args": {},
+      "call": {
+        "act": "viewportStepCheck",
+        "text": null,
+        "number": 1
+      }
+    },
+    {
+      "action": "norm.touch.frame-selection",
+      "args": {},
+      "call": {
+        "act": "viewportTouchFrame",
+        "text": null,
+        "number": 1
+      }
+    }
+  ],
+  "refused": [
+    {
+      "action": "viewportSetCamera",
+      "args": {
+        "preset": "bird"
+      }
+    },
+    {
+      "action": "viewportOrbit",
+      "args": {
+        "axis": "roll",
+        "degrees": 5
+      }
+    },
+    {
+      "action": "viewportZoom",
+      "args": {
+        "factor": 0
+      }
+    },
+    {
+      "action": "viewportSeek",
+      "args": {}
+    },
+    {
+      "action": "viewportAct",
+      "args": {
+        "action": "nothing"
+      }
+    }
+  ],
+  "foreign": [
+    "norm.shortcut.copy",
+    "setFields",
+    "undeclared"
+  ]
+}

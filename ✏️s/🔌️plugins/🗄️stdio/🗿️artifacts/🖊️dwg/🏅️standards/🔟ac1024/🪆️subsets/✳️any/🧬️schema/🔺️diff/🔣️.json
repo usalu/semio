@@ -69,6 +69,92 @@
     "applicationHistory": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/artifact.json#/$defs/DwgApplicationHistory",
       "x-semio-state": "artifact"
+    },
+    "objects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "put",
+        "removed",
+        "owned"
+      ],
+      "properties": {
+        "put": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "object"
+            ],
+            "properties": {
+              "at": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "object": {
+                "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/artifact.json#/definitions/object"
+              }
+            }
+          }
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "owned": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "owner",
+              "at",
+              "remove",
+              "insert"
+            ],
+            "properties": {
+              "owner": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "at": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "remove": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "insert": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/artifact.json#/definitions/layer"
+          }
+        },
+        "handleSeed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "currentLayer": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "x-semio-state": "artifact"
     }
   },
   "definitions": {

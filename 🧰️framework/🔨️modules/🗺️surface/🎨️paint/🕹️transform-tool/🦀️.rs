@@ -122,7 +122,7 @@ pub(super) struct TransformTool {
     selection_json: Option<String>,
     session: Option<Session>,
     crop: Option<(CropRect, CropRect, Option<(CropHandle, Point2, CropRect)>)>,
-    modifiers: Modifiers,
+    pub(crate) modifiers: Modifiers,
     focus: usize,
     tab_released: bool,
     hidden: Vec<String>,

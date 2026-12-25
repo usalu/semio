@@ -33,13 +33,18 @@ pub fn cell_extent(snapshot: &Grid3dSnapshot, x: u32, y: u32, z: u32) -> [f64; 3
     [axis_size(&snapshot.cell_sizes_x, x as usize), axis_size(&snapshot.cell_sizes_y, y as usize), axis_size(&snapshot.cell_sizes_z, z as usize)]
 }
 
+/// 🌍️ A document vector `(x, y, z)` in the renderer's world: the document stacks along `y`, the world's up axis is `z`.
+pub fn world_axes<T: Copy>([x, y, z]: [T; 3]) -> [T; 3] {
+    [x, z, y]
+}
+
 /// 📐️ The whole grid's world extent, for camera framing.
 pub fn grid_extent(snapshot: &Grid3dSnapshot) -> [f64; 3] {
-    [
+    world_axes([
         (0..snapshot.width).map(|index| axis_size(&snapshot.cell_sizes_x, index as usize)).sum(),
         (0..snapshot.height).map(|index| axis_size(&snapshot.cell_sizes_y, index as usize)).sum(),
         (0..snapshot.depth).map(|index| axis_size(&snapshot.cell_sizes_z, index as usize)).sum(),
-    ]
+    ])
 }
 //#endregion 📐️Geometry
 
@@ -47,6 +52,13 @@ pub fn grid_extent(snapshot: &Grid3dSnapshot) -> [f64; 3] {
 const BOX_CORNERS: [[f32; 3]; 8] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0]];
 const BOX_TRIANGLES: [u32; 36] = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
 const BOX_EDGES: [[usize; 2]; 12] = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+
+/// 🌈️ An authored sRGB colour as the linear vertex colour the renderer shades; alpha is linear already.
+/// @see https://www.w3.org/TR/css-color-4/#color-conversion-code
+pub fn linear_color([r, g, b, a]: [f32; 4]) -> [f32; 4] {
+    let channel = |value: f32| if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) };
+    [channel(r), channel(g), channel(b), a]
+}
 
 /// 🧊️ The unit box in tile space `0..1`, tinted with one RGBA colour — the geometry every grid cell
 /// and every media-less tile instances. `edge_positions` carries the twelve wireframe edges, so a
@@ -58,7 +70,7 @@ pub fn unit_box_mesh(color: [f32; 4]) -> semio_framework::MeshData {
         let normal = [corner[0] * 2.0 - 1.0, corner[1] * 2.0 - 1.0, corner[2] * 2.0 - 1.0];
         let length = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt().max(f32::EPSILON);
         mesh.normals.extend_from_slice(&[normal[0] / length, normal[1] / length, normal[2] / length]);
-        mesh.colors.extend_from_slice(&color);
+        mesh.colors.extend_from_slice(&linear_color(color));
     }
     mesh.indices.extend_from_slice(&BOX_TRIANGLES);
     for [from, to] in BOX_EDGES {
@@ -84,8 +96,10 @@ pub fn float_color(color: Option<&Grid3dColor>, fallback: [f32; 4]) -> [f32; 4] 
 pub fn tile_mesh(tile: &Grid3dTile) -> semio_framework::MeshData {
     match &tile.media {
         Grid3dTileMedia::Mesh { mesh } if !mesh.indices.is_empty() && mesh.positions.len() >= 9 => {
-            let color = float_color(mesh.color.as_ref(), [0.72, 0.74, 0.78, 1.0]);
-            let mut data = semio_framework::MeshData { positions: mesh.positions.iter().map(|value| *value as f32).collect(), indices: mesh.indices.clone(), ..Default::default() };
+            let color = linear_color(float_color(mesh.color.as_ref(), [0.72, 0.74, 0.78, 1.0]));
+            let positions = mesh.positions.chunks_exact(3).flat_map(|corner| world_axes([corner[0] as f32, corner[1] as f32, corner[2] as f32])).collect();
+            let indices = mesh.indices.chunks_exact(3).flat_map(|face| [face[0], face[2], face[1]]).collect();
+            let mut data = semio_framework::MeshData { positions, indices, ..Default::default() };
             let vertices = data.positions.len() / 3;
             for _ in 0..vertices {
                 data.normals.extend_from_slice(&[0.0, 0.0, 1.0]);
@@ -110,9 +124,9 @@ fn instance_record(id: String, mesh_id: String, position: [f64; 3], scale: [f64;
     object([
         ("id".to_string(), DslValue::String(id)),
         ("meshId".to_string(), DslValue::String(mesh_id)),
-        ("position".to_string(), vector3(position)),
+        ("position".to_string(), vector3(world_axes(position))),
         ("rotation".to_string(), DslValue::Array(vec![DslValue::float(0.0), DslValue::float(0.0), DslValue::float(0.0), DslValue::float(1.0)])),
-        ("scale".to_string(), vector3(scale)),
+        ("scale".to_string(), vector3(world_axes(scale))),
         ("label".to_string(), DslValue::String(label)),
     ])
 }

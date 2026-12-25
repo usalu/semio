@@ -1,0 +1,8 @@
+{
+  "windowKind": "nest3d-layout",
+  "hostActions": [
+    { "id": "setCamera", "kind": "view" },
+    { "id": "translateSelection", "kind": "mutation" },
+    { "id": "rotateSelection", "kind": "mutation" }
+  ]
+}

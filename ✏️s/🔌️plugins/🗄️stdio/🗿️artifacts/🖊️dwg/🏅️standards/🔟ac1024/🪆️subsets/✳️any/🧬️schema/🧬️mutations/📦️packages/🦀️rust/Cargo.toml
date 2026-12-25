@@ -32,6 +32,7 @@ semio-s-artifact-stdio-dwg-diff = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot-document = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot-drawing = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects = { workspace = true }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }

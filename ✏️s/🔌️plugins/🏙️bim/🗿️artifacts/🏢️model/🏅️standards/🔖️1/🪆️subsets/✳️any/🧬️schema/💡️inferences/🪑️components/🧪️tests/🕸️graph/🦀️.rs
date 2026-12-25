@@ -113,7 +113,7 @@ fn an_unrelated_edit_and_a_rename_compute_no_component_and_no_run() {
     let renamed = ModelDiff { project: Some(ProjectPatch { name: Some("Renamed".into()), ..Default::default() }), ..Default::default() };
     let after = protocol::apply_diff_cold(&renamed, &snapshot).expect("applies");
     let served = session.update(&after, &renamed).clone();
-    assert!(session.report().gated && session.report().computed == 0, "{:?}", session.report());
+    assert!(session.report().computed == 0, "{:?}", session.report());
     assert_eq!(served, before);
     let rename = ModelDiff::components("c-table", Entry::Patched(ComponentPatch { name: Some("Dining table".into()), ..Default::default() }));
     let (snapshot, _) = edited(&mut session, &snapshot, rename);

@@ -3,4 +3,5 @@ type LayoutConfig {
   transformRotate: Boolean! @state(class: CONFIG)
   transformScaleAxes: Boolean! @state(class: CONFIG)
   transformScaleUniform: Boolean! @state(class: CONFIG)
+  find: String! @state(class: CONFIG)
 }

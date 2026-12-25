@@ -42,8 +42,8 @@ async fn one_gumball_translate_is_one_edit_one_row_and_one_transaction() {
     let row = rows.last().expect("the gesture's row");
     let transaction = row.transaction.as_ref().expect("the row is keyed by its tool transaction");
     assert!(transaction.id.starts_with("tx-") && transaction.tool == "s.lowpoly.lowpoly@1/*#editor#translateSelection", "the gumball tool authored it: {transaction:?}");
-    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), format!("Move object \"{}\"", before.id));
-    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De).to_string(), format!("Objekt \"{}\" verschieben", before.id));
+    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), "Move object");
+    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De).to_string(), "Objekt verschieben");
     act(&mut a, "undo", serde_json::json!({})).await;
     assert_eq!(a.snapshot().expect("projection").objects[0].transform, before.transform, "one undo reverts the whole gesture");
 }
@@ -79,7 +79,7 @@ async fn a_gumball_move_edited_in_history_replays_its_downstream() {
     }
     let ids: Vec<protocol::MutationId> = store.mutation_ops().expect("applied operations").into_iter().map(|operation| operation.mutation_id).collect();
     let edited = moved([0.0, 0.0, -2.0]);
-    let drafts: std::collections::BTreeMap<protocol::MutationId, protocol::InputReplacement> = [(ids[0].clone(), protocol::InputReplacement::Input { schema: LOWPOLY_DOCUMENT_SCHEMA.into(), payload: edited.encode_op().expect("the edited leaf encodes") })].into_iter().collect();
+    let drafts: protocol::HistoryInputDrafts = [(ids[0].clone(), protocol::InputReplacement::Input { schema: LOWPOLY_DOCUMENT_SCHEMA.into(), payload: edited.encode_op().expect("the edited leaf encodes") })].into_iter().collect();
     let preview = store.state_before(&ids[0], &drafts).expect("the preview base folds").as_ref().clone();
     assert_eq!(preview, base, "the preview base is the state right before the edited move");
     let mut replay = store.begin_report_replay(&drafts, Some(&ids[0])).expect("the replay begins at the edited move");
@@ -160,4 +160,27 @@ fn mesh_rows_name_the_references_of_their_granularity() {
     assert_eq!(pick(&kinds("object"), "lowpoly-document.obj-1"), Some("obj-1".to_string()));
     assert_eq!(pick(&kinds("vertex"), "lowpoly-document.obj-1"), None, "an object row names no vertex");
     assert_eq!(pick(&kinds("object"), "obj-1"), None, "a row outside the mesh domain names nothing");
+}
+
+/// 🔒️ A locked object never moves with the gumball; the rest of the selection does.
+#[test]
+fn the_gumball_leaves_out_locked_objects_and_refuses_a_wholly_locked_selection() {
+    let mut snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let free = snapshot.objects[0].id.clone();
+    let mut twin = snapshot.objects[0].clone();
+    twin.id = "locked-twin".into();
+    if let Some(state) = &twin.mesh_state {
+        twin.mesh = Some(semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&twin.id, state));
+    }
+    snapshot.objects.push(twin);
+    let config = LowpolyConfig { active_object_id: free.clone(), utility_params_json: serde_json::json!({ "lockedObjects": ["locked-twin"] }).to_string(), ..LowpolyConfig::default() };
+    let moved = |selected: &[&str]| {
+        let mut ctx = LowpolyScratch::default();
+        ctx.set_selected_object_ids(selected.iter().map(|id| id.to_string()).collect());
+        lowpoly_gumball_leaves(&snapshot, &config, &ctx, LowpolyGumballMotion::Translate([1.0, 0.0, 0.0]))
+    };
+    let leaves = moved(&[free.as_str(), "locked-twin"]).expect("the free object moves");
+    assert_eq!(leaves.len(), 1);
+    assert!(!format!("{leaves:?}").contains("locked-twin"));
+    assert!(moved(&["locked-twin"]).is_err());
 }

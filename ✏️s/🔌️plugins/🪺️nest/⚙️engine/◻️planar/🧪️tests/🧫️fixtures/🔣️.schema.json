@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Planar nesting fixture",
+  "description": "Millimetres and degrees. A pose mirrors (x to -x), rotates by angle about the part origin, then moves to (x, y). `warm` seeds the solver; `expect` describes the solved best layout; each entry of `checks` is a hand made layout with the exact violation ids `verify` must report.",
+  "type": "object",
+  "required": ["description", "parts", "stock", "expect"],
+  "additionalProperties": false,
+  "properties": {
+    "description": { "type": "string" },
+    "seed": { "type": "integer", "minimum": 0 },
+    "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
+    "stock": { "type": "array", "items": { "$ref": "#/$defs/stock" } },
+    "rules": { "$ref": "#/$defs/rules" },
+    "warm": { "type": "array", "items": { "$ref": "#/$defs/placement" } },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "placed": { "type": "integer" },
+        "unplaced": { "type": "integer" },
+        "usedStock": { "type": "integer" },
+        "stockTypes": { "type": "array", "items": { "type": "integer" }, "description": "Stock indices in use." },
+        "placedPerPart": { "type": "array", "items": { "type": "integer" } },
+        "maxUsedLength": { "type": "number" },
+        "cutLength": { "type": "number" },
+        "sharedLength": { "type": "number" },
+        "pierces": { "type": "integer" },
+        "violations": { "type": "array", "items": { "type": "string" }, "description": "Ids reported for the solved layout; default none." }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "layout", "violations"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "layout": { "type": "array", "items": { "$ref": "#/$defs/placement" } },
+          "violations": { "type": "array", "items": { "type": "string" }, "description": "Sorted violation ids, one per violation." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "contour": {
+      "description": "One of rectangle (with optional `at`), polygon, circle, or a start point with edges.",
+      "type": "object",
+      "properties": {
+        "rectangle": { "$ref": "#/$defs/point" },
+        "at": { "$ref": "#/$defs/point" },
+        "polygon": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "circle": { "type": "object", "required": ["centre", "radius"], "properties": { "centre": { "$ref": "#/$defs/point" }, "radius": { "type": "number" } } },
+        "start": { "$ref": "#/$defs/point" },
+        "edges": { "type": "array", "items": { "type": "object", "description": "{line: point} | {arc: {to, bulge = tan(sweep/4)}} | {quadratic: {control, to}} | {cubic: {first, second, to}}" } }
+      }
+    },
+    "part": {
+      "type": "object",
+      "required": ["outline"],
+      "additionalProperties": false,
+      "properties": {
+        "outline": { "$ref": "#/$defs/contour" },
+        "holes": { "type": "array", "items": { "$ref": "#/$defs/contour" } },
+        "quantity": { "type": "integer" },
+        "priority": { "type": "integer" },
+        "value": { "type": "number" },
+        "rotation": { "description": "\"fixed\" (default) | \"free\" | {step: degrees} | {list: [degrees]}" },
+        "mirrorable": { "type": "boolean" },
+        "grain": { "type": "number" },
+        "material": { "type": "string" },
+        "thickness": { "type": "number" },
+        "spacing": { "type": "number" },
+        "allowedStock": { "type": "array", "items": { "type": "integer" } },
+        "group": { "type": "integer" },
+        "minimumGrade": { "type": "integer", "description": "Least sheet grade accepted (higher is better); absent accepts any. Unzoned area has the top grade; defects are forbidden to all." }
+      }
+    },
+    "stock": {
+      "type": "object",
+      "required": ["outline"],
+      "additionalProperties": false,
+      "properties": {
+        "outline": { "$ref": "#/$defs/contour" },
+        "holes": { "type": "array", "items": { "$ref": "#/$defs/contour" } },
+        "defects": { "type": "array", "items": { "$ref": "#/$defs/contour" } },
+        "zones": { "type": "array", "items": { "type": "object", "required": ["contour", "grade"], "properties": { "contour": { "$ref": "#/$defs/contour" }, "grade": { "type": "integer" } } } },
+        "quantity": { "type": ["integer", "null"], "description": "null means unlimited; default 1." },
+        "cost": { "type": "number" },
+        "material": { "type": "string" },
+        "thickness": { "type": "number" },
+        "grain": { "type": "number" },
+        "remnant": { "type": "boolean" },
+        "margins": { "type": "object", "properties": { "left": { "type": "number" }, "right": { "type": "number" }, "bottom": { "type": "number" }, "top": { "type": "number" } } }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spacing": { "type": "number" },
+        "kerf": { "type": "number" },
+        "objective": { "enum": ["minimise-extent", "minimise-count", "minimise-cost", "maximise-value"] },
+        "partInHole": { "type": "boolean" },
+        "commonLine": { "type": "boolean" },
+        "guillotine": { "type": "boolean" },
+        "corner": { "enum": ["bottom-left", "bottom-right", "top-left", "top-right"] },
+        "workLimit": { "type": "integer" },
+        "tolerance": { "type": "number" },
+        "lanes": { "type": "integer" }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "required": ["part", "x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "part": { "type": "integer" },
+        "copy": { "type": "integer" },
+        "stock": { "type": "integer" },
+        "sheet": { "type": "integer" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "angle": { "type": "number" },
+        "mirrored": { "type": "boolean" },
+        "hold": { "enum": ["free", "pinned", "dragged"] }
+      }
+    }
+  }
+}

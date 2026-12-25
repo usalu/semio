@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package semio.nest.nest3d.transient;
+
+// 🧬️ transient schema of s.nest.nest3d.
+message Nest3dTransient {
+  repeated string held = 1;
+  repeated double measure = 2;
+}

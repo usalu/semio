@@ -1,0 +1,208 @@
+--- a/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🦀️.rs
++++ b/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🦀️.rs
+@@ -8,6 +8,10 @@
+ #[path="🛤️paths/🦀️.rs"]
+ pub mod paths;
+ type Box2=[f64;4];
++/// 🧭️ Inputs that reach no farther than this from the origin are arranged where they are.
++pub const NEAR_ORIGIN:f64=65536.0;
++/// 🏔️ The own origin of an input with bounds `[x0, y0, x1, y1]`: per axis zero near the origin, else the bound nearest to it, so that subtracting it is exact for inputs smaller than their distance.
++pub fn local_origin(bounds:[f64;4])->Vec2 {[0,1].map(|axis|if bounds[axis]>NEAR_ORIGIN{bounds[axis]}else if bounds[axis+2]< -NEAR_ORIGIN{bounds[axis+2]}else{0.0})}
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub enum BooleanOperation {Union,Difference,Intersection,Xor}
+ impl BooleanOperation {
+@@ -106,7 +110,7 @@
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct BooleanJob {
+  input:BooleanInput,phase:BooleanPhase,work:u64,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_work:u64,cancelled:bool,failure:Option<BooleanError>,prepared:usize,vertices:usize,parameters:usize,pairs:u64,
+- operand:usize,contour:usize,at:usize,entering:bool,first:Option<Vec2>,previous:Option<Vec2>,bounds:Box2,source:Vec<Edge>,
++ operand:usize,contour:usize,at:usize,entering:bool,first:Option<Vec2>,previous:Option<Vec2>,bounds:Box2,source:Vec<Edge>,origin:Vec2,shift_at:usize,
+  retired_levels:Vec<Vec<usize>>,index_mode:IndexMode,index_at:usize,index_heap:Heap<IndexItem>,tree:Vec<Node>,level:Vec<usize>,next_level:Vec<usize>,root:usize,query:Vec<usize>,pivot:usize,
+  split_at:usize,split_started:bool,split_heap:Heap<f64>,split_build:bool,split_previous:Option<f64>,nodes:Vec<Vec2>,grid:NumericIndex<(i64,i64),Vec<usize>>,atomic:Vec<(usize,usize)>,atomic_ids:NumericIndex<(usize,usize),()>,
+  classify_at:usize,classify_mode:ClassifyMode,classify_axis:usize,classify_direction:f64,midpoint:Vec2,left_point:Vec2,right_point:Vec2,nearest:f64,left_winding:Vec<i32>,right_winding:Vec<i32>,fold_at:usize,left_filled:bool,right_filled:bool,
+@@ -124,7 +128,7 @@
+  /// 📥️ Invalid contracts retain their original owned operands until caller-funded close.
+  pub fn failure_pending(&self)->bool{self.failure.is_some()}
+  pub fn new(input:BooleanInput)->Self{let failure=Self::validate(&input).err();
+-  Self {intersection_active:false,intersection_actions:[None;4],intersection_at:0,intersection_len:0,parameter_insert:None,parameter_remove:None,split_seed:0,split_parameter:None,split_removed:false,pending_atomic:None,intern_current:None,intern_phase:0,grid_insert:None,atomic_insert:None,outgoing_insert:None,position_insert:None,position_remove:None,input,phase:BooleanPhase::Preparing,work:0,pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_work:0,cancelled:false,failure,prepared:0,vertices:0,parameters:0,pairs:0,operand:0,contour:0,at:0,entering:true,first:None,previous:None,bounds:[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY],source:Vec::new(),retired_levels:Vec::new(),index_mode:IndexMode::Push,index_at:0,index_heap:Heap::new(index_order),tree:Vec::new(),level:Vec::new(),next_level:Vec::new(),root:usize::MAX,query:Vec::new(),pivot:0,split_at:0,split_started:false,split_heap:Heap::new(f64::total_cmp),split_build:true,split_previous:None,nodes:Vec::new(),grid:NumericIndex::new(),atomic:Vec::new(),atomic_ids:NumericIndex::new(),classify_at:0,classify_mode:ClassifyMode::Start,classify_axis:0,classify_direction:1.0,midpoint:[0.0;2],left_point:[0.0;2],right_point:[0.0;2],nearest:f64::INFINITY,left_winding:Vec::new(),right_winding:Vec::new(),fold_at:0,left_filled:false,right_filled:false,boundary:Vec::new(),outgoing:NumericIndex::new(),boundary_at:0,current:None,start:0,raw:Vec::new(),ring:Vec::new(),positions:NumericIndex::new(),selecting:false,choice_at:0,choice_node:0,reverse_angle:0.0,best:None,best_angle:f64::INFINITY,split_ring:None,ring_split_at:0,ring_split_stop:0,ring_split_copy:true,compact_at:0,compact_vertex:0,compact_mode:CompactMode::Scan,compact_points:Vec::new(),area:0.0,lower:0,upper:0,rings:Vec::new(),ring_heap:Heap::new(ring_order),emitting:None,emit_at:0,output:Vec::new()}
++  Self {intersection_active:false,intersection_actions:[None;4],intersection_at:0,intersection_len:0,parameter_insert:None,parameter_remove:None,split_seed:0,split_parameter:None,split_removed:false,pending_atomic:None,intern_current:None,intern_phase:0,grid_insert:None,atomic_insert:None,outgoing_insert:None,position_insert:None,position_remove:None,input,phase:BooleanPhase::Preparing,work:0,pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_work:0,cancelled:false,failure,prepared:0,vertices:0,parameters:0,pairs:0,operand:0,contour:0,at:0,entering:true,first:None,previous:None,bounds:[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY],source:Vec::new(),origin:[0.0;2],shift_at:0,retired_levels:Vec::new(),index_mode:IndexMode::Push,index_at:0,index_heap:Heap::new(index_order),tree:Vec::new(),level:Vec::new(),next_level:Vec::new(),root:usize::MAX,query:Vec::new(),pivot:0,split_at:0,split_started:false,split_heap:Heap::new(f64::total_cmp),split_build:true,split_previous:None,nodes:Vec::new(),grid:NumericIndex::new(),atomic:Vec::new(),atomic_ids:NumericIndex::new(),classify_at:0,classify_mode:ClassifyMode::Start,classify_axis:0,classify_direction:1.0,midpoint:[0.0;2],left_point:[0.0;2],right_point:[0.0;2],nearest:f64::INFINITY,left_winding:Vec::new(),right_winding:Vec::new(),fold_at:0,left_filled:false,right_filled:false,boundary:Vec::new(),outgoing:NumericIndex::new(),boundary_at:0,current:None,start:0,raw:Vec::new(),ring:Vec::new(),positions:NumericIndex::new(),selecting:false,choice_at:0,choice_node:0,reverse_angle:0.0,best:None,best_angle:f64::INFINITY,split_ring:None,ring_split_at:0,ring_split_stop:0,ring_split_copy:true,compact_at:0,compact_vertex:0,compact_mode:CompactMode::Scan,compact_points:Vec::new(),area:0.0,lower:0,upper:0,rings:Vec::new(),ring_heap:Heap::new(ring_order),emitting:None,emit_at:0,output:Vec::new()}
+  }
+  fn add_edge(&mut self,a:Vec2,b:Vec2,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,BooleanError>{if length(a,b)==0.0{return Ok(true);}if self.source.len()>=self.input.max_edges{return Err(BooleanError::Invalid("Boolean exceeds edge budget"));}if self.parameters+2>self.input.max_parameters{return Err(BooleanError::Invalid("Boolean exceeds parameter budget"));}if !slot(&mut self.source,work,effect)?{return Ok(false);}work.vec_push(&mut self.source,Edge{a,b,operand:self.operand,bounds:bounds(a,b),parameters:NumericIndex::new()}).map_err(|(e,_)|BooleanError::Invalid(e))?;self.parameters+=2;Ok(true)}
+  fn add_parameter(&mut self,index:usize,value:f64,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,BooleanError>{let v=value.clamp(0.0,1.0);if v==0.0||v==1.0{return Ok(true);}let bits=v.to_bits();if self.parameter_insert.is_none()&&self.source[index].parameters.contains_key(&bits){return Ok(true);}if self.parameter_insert.is_none()&&self.parameters>=self.input.max_parameters{return Err(BooleanError::Invalid("Boolean exceeds parameter budget"));}if !insert_work(&mut self.parameter_insert,&mut self.source[index].parameters,bits,||(),work,&mut self.step_work,effect)?{return Ok(false);}self.parameter_insert=None;self.parameters+=1;self.step_work=1;Ok(true)}
+@@ -139,7 +143,7 @@
+   let(p,key,index)=self.intern_current.ok_or(BooleanError::Invalid("intern_current absent"))?;if self.intern_phase==0{if(self.grid_insert.is_some()||!self.grid.contains_key(&key))&&!insert_work(&mut self.grid_insert,&mut self.grid,key,Vec::new,work,&mut self.step_work,effect)?{return Ok(None);}self.grid_insert=None;self.intern_phase=1;self.step_work=1;return Ok(None);}let cell=self.grid.get_mut(&key).ok_or(BooleanError::Invalid("get_mut target absent"))?;let needed=cell.len()+1;if cell.len()>=16{return Err(BooleanError::Invalid("Boolean spatial precision exceeded"));}if !slot(&mut self.nodes,work,effect)?||!reserve_for(cell,needed,1,work,effect)?||!work.vec_slot(cell).map_err(BooleanError::Invalid)?{return Ok(None);}work.vec_push(&mut self.nodes,p).map_err(|(e,_)|BooleanError::Invalid(e))?;work.vec_push(cell,index).map_err(|(e,_)|BooleanError::Invalid(e))?;self.intern_current=None;self.intern_phase=0;self.step_work=1;Ok(Some(index))
+  }
+  fn prepare(&mut self,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,BooleanError>{
+-  if self.operand==self.input.operands.len(){let magnitude=self.bounds.into_iter().map(f64::abs).fold(0.0f64,f64::max);if !self.source.is_empty()&&self.input.epsilon<magnitude*f64::EPSILON*16.0{return Err(BooleanError::Invalid("Boolean epsilon is below coordinate precision"));}self.phase=BooleanPhase::Indexing;return Ok(true);}let operand=&self.input.operands[self.operand];if self.entering{if operand.contours.len()>65536{return Err(BooleanError::Invalid("Invalid boolean operand"));}self.prepared+=1;self.entering=false;return Ok(true);}if self.contour==operand.contours.len(){self.operand+=1;self.contour=0;self.entering=true;return Ok(true);}let points=&operand.contours[self.contour];if points.len()>262144{return Err(BooleanError::Invalid("Invalid boolean contour"));}
++  if self.operand==self.input.operands.len(){let magnitude=self.bounds.into_iter().map(f64::abs).fold(0.0f64,f64::max);if !self.source.is_empty()&&self.input.epsilon<magnitude*f64::EPSILON*16.0{return Err(BooleanError::Invalid("Boolean epsilon is below coordinate precision"));}if !self.source.is_empty(){self.origin=local_origin(self.bounds);if self.origin!=[0.0;2]{let[x,y]=self.origin;if let Some(edge)=self.source.get_mut(self.shift_at){edge.a=[edge.a[0]-x,edge.a[1]-y];edge.b=[edge.b[0]-x,edge.b[1]-y];edge.bounds=bounds(edge.a,edge.b);self.shift_at+=1;self.step_work=1;return Ok(true);}self.bounds=[self.bounds[0]-x,self.bounds[1]-y,self.bounds[2]-x,self.bounds[3]-y];}}self.phase=BooleanPhase::Indexing;return Ok(true);}let operand=&self.input.operands[self.operand];if self.entering{if operand.contours.len()>65536{return Err(BooleanError::Invalid("Invalid boolean operand"));}self.prepared+=1;self.entering=false;return Ok(true);}if self.contour==operand.contours.len(){self.operand+=1;self.contour=0;self.entering=true;return Ok(true);}let points=&operand.contours[self.contour];if points.len()>262144{return Err(BooleanError::Invalid("Invalid boolean contour"));}
+   if self.at<points.len(){self.step_work=1;if self.vertices>=self.input.max_edges{return Err(BooleanError::Invalid("Boolean exceeds input vertex budget"));}let p=point(points[self.at])?;let result=if let Some(previous)=self.previous{self.add_edge(previous,p,work,effect)}else{Ok(true)};if matches!(&result,Ok(false)){return Ok(false);}self.at+=1;self.vertices+=1;self.bounds=merge(self.bounds,[p[0],p[1],p[0],p[1]]);result?;if self.previous.is_none(){self.first=Some(p);}self.previous=Some(p);return Ok(true);}if let(Some(previous),Some(first))=(self.previous,self.first){if !self.add_edge(previous,first,work,effect)?{return Ok(false);}}self.contour+=1;self.at=0;self.previous=None;self.first=None;Ok(true)
+  }
+  fn query_replace(&mut self,children:[Option<usize>;2],work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,BooleanError>{let count=children.iter().flatten().count();let needed=self.query.len()-1+count;if !reserve_for(&mut self.query,needed,16,work,effect)?{return Ok(false);}if count>0&&!work.copy_bytes(count*std::mem::size_of::<usize>()){return Ok(false);}self.query.pop();for child in children.into_iter().flatten(){self.query.push(child);}Ok(true)}
+@@ -189,7 +193,7 @@
+   let points=&self.compact_points;let at=self.compact_vertex;if at<points.len(){let(p,l,u)=(points[at],points[self.lower],points[self.upper]);if p[0]<l[0]||p[0]==l[0]&&p[1]<l[1]{self.lower=at;}if p[0]<u[0]||p[0]==u[0]&&p[1]>u[1]{self.upper=at;}if at>0&&at<points.len()-1{self.area+=cross(points[0],p,points[at+1])/2.0;}self.compact_vertex+=1;return Ok(true);}if points.len()>=3&&self.area.abs()>self.input.epsilon*self.input.epsilon{let anchor=if self.area>0.0{self.lower}else{self.upper};let(a,b)=(points[anchor],points[(anchor+1)%points.len()]);let angle=(b[1]-a[1]).atan2(b[0]-a[0]);let ring=self.rings.len();if !slot(&mut self.rings,work,effect)?{return Ok(false);}if !self.ring_heap.push_work(RingItem{key:[a[0],a[1],angle,self.area],ring},work,effect).map_err(BooleanError::Invalid)?{return Ok(false);}if let Err((error,ring))=work.vec_push(&mut self.rings,Ring{points:std::mem::take(&mut self.compact_points),anchor}){self.compact_points=ring.points;return Err(BooleanError::Invalid(error));}}else{self.compact_points.clear();}self.compact_at+=1;self.compact_vertex=0;self.compact_mode=CompactMode::Scan;Ok(true)
+  }
+  fn emit(&mut self,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,BooleanError>{
+-  let Some(index)=self.emitting else{match self.ring_heap.pop_work(work,effect).map_err(BooleanError::Invalid)?{HeapWorkPop::Pending=>return Ok(false),HeapWorkPop::Ready(item)=>{self.emitting=Some(item.ring);self.emit_at=0;return Ok(true);},HeapWorkPop::Empty=>{self.phase=BooleanPhase::Complete;self.step_work=1;return Ok(false);}}};if self.output.len()>=self.input.max_segments{return Err(BooleanError::Invalid("Boolean exceeds output segment budget"));}if !slot(&mut self.output,work,effect)?{return Ok(false);}let ring=&self.rings[index];if self.emit_at==ring.points.len(){work.vec_push(&mut self.output,PathSegment::Close).map_err(|(e,_)|BooleanError::Invalid(e))?;self.emitting=None;return Ok(true);}let p=ring.points[(ring.anchor+self.emit_at)%ring.points.len()];work.vec_push(&mut self.output,if self.emit_at==0{PathSegment::Move{to:p}}else{PathSegment::Line{to:p}}).map_err(|(e,_)|BooleanError::Invalid(e))?;self.emit_at+=1;Ok(true)
++  let Some(index)=self.emitting else{match self.ring_heap.pop_work(work,effect).map_err(BooleanError::Invalid)?{HeapWorkPop::Pending=>return Ok(false),HeapWorkPop::Ready(item)=>{self.emitting=Some(item.ring);self.emit_at=0;return Ok(true);},HeapWorkPop::Empty=>{self.phase=BooleanPhase::Complete;self.step_work=1;return Ok(false);}}};if self.output.len()>=self.input.max_segments{return Err(BooleanError::Invalid("Boolean exceeds output segment budget"));}if !slot(&mut self.output,work,effect)?{return Ok(false);}let ring=&self.rings[index];if self.emit_at==ring.points.len(){work.vec_push(&mut self.output,PathSegment::Close).map_err(|(e,_)|BooleanError::Invalid(e))?;self.emitting=None;return Ok(true);}let q=ring.points[(ring.anchor+self.emit_at)%ring.points.len()];let p=[q[0]+self.origin[0],q[1]+self.origin[1]];work.vec_push(&mut self.output,if self.emit_at==0{PathSegment::Move{to:p}}else{PathSegment::Line{to:p}}).map_err(|(e,_)|BooleanError::Invalid(e))?;self.emit_at+=1;Ok(true)
+  }
+  fn step(&mut self,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,BooleanError>{match self.phase{BooleanPhase::Preparing=>self.prepare(work,effect),BooleanPhase::Indexing=>self.indexing(work,effect),BooleanPhase::Intersections=>self.intersections(work,effect),BooleanPhase::Splitting=>self.splitting(work,effect),BooleanPhase::Classifying=>self.classify(work,effect),BooleanPhase::Contours=>self.contours(work,effect),BooleanPhase::Compacting=>self.compact(work,effect),BooleanPhase::Emitting=>self.emit(work,effect),BooleanPhase::Complete=>Ok(false)}}
+  /// 📊️ Reads the actual arrangement frontier without advancing any owner.
+--- a/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🟦️.ts
++++ b/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🟦️.ts
+@@ -18,6 +18,10 @@
+ const cross=(a:Vec2,b:Vec2,c:Vec2)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const length=(a:Vec2,b:Vec2)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+ const CELL_BIAS=2**25;
++/** 🧭️ Inputs that reach no farther than this from the origin are arranged where they are. */
++const NEAR_ORIGIN=65536;
++/** 🏔️ The own origin of an input: per axis zero near the origin, else the bound nearest to it, so that subtracting it is exact for inputs smaller than their distance. */
++const localOrigin=(b:Box):Vec2=>[b[0]>NEAR_ORIGIN?b[0]:b[2]< -NEAR_ORIGIN?b[2]:0,b[1]>NEAR_ORIGIN?b[1]:b[3]< -NEAR_ORIGIN?b[3]:0];
+ /** 🧱️ Grid cell identity: exact numeric key inside the safe window, textual key beyond it. */
+ const cell=(x:number,y:number):number|string=>x>=-CELL_BIAS&&x<CELL_BIAS&&y>=-CELL_BIAS&&y<CELL_BIAS?(x+CELL_BIAS)*(2*CELL_BIAS)+y+CELL_BIAS:x+":"+y;
+ const box=(a:Vec2,b:Vec2):Box=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+@@ -47,7 +51,7 @@
+ export class BooleanJob {
+  #runtime=new RetainedWorkProducerRuntime();#owner:RetainedWorkProducerOwner<BooleanProgress>|null=null;#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
+  private phase:BooleanProgress["phase"]="preparing";private work=0;private cancelled=false;private transferred=false;private failure:unknown=null;private prepared=0;private vertices=0;private parameters=0;private pairs=0;
+- private operand=0;private contour=0;private at=0;private entering=true;private first:Vec2|null=null;private previous:Vec2|null=null;private bounds:Box=[Infinity,Infinity,-Infinity,-Infinity];private rules:BooleanOperand["fillRule"][]=[];private source:Edge[]=[];
++ private operand=0;private contour=0;private at=0;private entering=true;private first:Vec2|null=null;private previous:Vec2|null=null;private bounds:Box=[Infinity,Infinity,-Infinity,-Infinity];private rules:BooleanOperand["fillRule"][]=[];private source:Edge[]=[];private origin:Vec2=[0,0];private shiftAt=0;
+  private indexMode:"push"|"leaves"|"levels"="push";private indexAt=0;private indexHeap=new Heap<{key:number;edge:number}>((a,b)=>a.key-b.key||a.edge-b.edge);private tree:Node[]=[];private level:number[]=[];private nextLevel:number[]=[];private root=-1;private query:number[]=[];private pivot=0;
+  private splitAt=0;private splitValues:Iterator<number>|null=null;private splitHeap=new Heap<number>((a,b)=>a-b);private splitBuild=true;private splitPrevious:number|null=null;private nodes:Vec2[]=[];private grid=new Map<number|string,number[]>();private atomic:[number,number][]=[];private atomicIds=new Set<string>();
+  private classifyAt=0;private classifyMode:"start"|"nearest"|"ray"|"fold"="start";private classifyAxis:0|1=0;private classifyDirection=1;private midpoint:Vec2=[0,0];private leftPoint:Vec2=[0,0];private rightPoint:Vec2=[0,0];private nearest=Infinity;private leftWinding:number[]=[];private rightWinding:number[]=[];private foldAt=0;private leftFilled=false;private rightFilled=false;
+@@ -81,7 +85,7 @@
+   const index=this.nodes.length;this.nodes.push(p);const key=cell(x,y),bucket=this.grid.get(key)??[];if(bucket.length>=16)bad("Boolean spatial precision exceeded");bucket.push(index);this.grid.set(key,bucket);return index;
+  }
+  private prepare():void {
+-  if(this.operand===this.input.operands.length){const magnitude=Math.max(Math.abs(this.bounds[0]),Math.abs(this.bounds[1]),Math.abs(this.bounds[2]),Math.abs(this.bounds[3]));if(this.source.length&&this.input.epsilon<magnitude*Number.EPSILON*16)bad("Boolean epsilon is below coordinate precision");this.phase="indexing";return;}
++  if(this.operand===this.input.operands.length){const magnitude=Math.max(Math.abs(this.bounds[0]),Math.abs(this.bounds[1]),Math.abs(this.bounds[2]),Math.abs(this.bounds[3]));if(this.source.length&&this.input.epsilon<magnitude*Number.EPSILON*16)bad("Boolean epsilon is below coordinate precision");if(this.source.length){this.origin=localOrigin(this.bounds);const[x,y]=this.origin;if(x||y){const e=this.source[this.shiftAt];if(e){e.a=[e.a[0]-x,e.a[1]-y];e.b=[e.b[0]-x,e.b[1]-y];e.box=box(e.a,e.b);this.shiftAt++;return;}this.bounds=[this.bounds[0]-x,this.bounds[1]-y,this.bounds[2]-x,this.bounds[3]-y];}}this.phase="indexing";return;}
+   const operand=this.input.operands[this.operand]!;
+   if(this.entering){if(!operand||!Array.isArray(operand.contours)||operand.contours.length>65536||!["nonzero","evenodd"].includes(operand.fillRule))bad("Invalid boolean operand");this.rules.push(operand.fillRule);this.prepared++;this.entering=false;return;}
+   if(this.contour===operand.contours.length){this.operand++;this.contour=0;this.entering=true;return;}
+@@ -148,7 +152,7 @@
+  private emit():void {
+   if(this.emitting===null){const item=this.ringHeap.pop();if(!item){this.phase="complete";return;}this.emitting=item.ring;this.emitAt=0;return;}
+   if(this.output.length>=this.input.maxSegments)bad("Boolean exceeds output segment budget");const ring=this.rings[this.emitting]!;
+-  if(this.emitAt===ring.points.length){this.output.push({kind:"close"});this.emitting=null;return;}this.output.push({kind:this.emitAt===0?"move":"line",to:ring.points[(ring.anchor+this.emitAt++)%ring.points.length]!});
++  if(this.emitAt===ring.points.length){this.output.push({kind:"close"});this.emitting=null;return;}const q=ring.points[(ring.anchor+this.emitAt)%ring.points.length]!;this.output.push({kind:this.emitAt===0?"move":"line",to:[q[0]+this.origin[0],q[1]+this.origin[1]]});this.emitAt++;
+  }
+  private step():void {switch(this.phase){case"preparing":this.prepare();break;case"indexing":this.indexing();break;case"intersections":this.intersections();break;case"splitting":this.splitting();break;case"classifying":this.classify();break;case"contours":this.contours();break;case"compacting":this.compact();break;case"emitting":this.emit();break;case"complete":break;}}
+  lastTurnWork():number{return this.#runtime.lastTurnWork();}
+--- a/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! A [`Region`] has a counter-clockwise outer ring and clockwise holes. Every operation is a [`RegionJob`] advanced in work grants of [`GRANT`] steps. A host that must stay responsive advances the job itself; [`region_boolean`] and [`offset_regions`] drive it to the end and call `control` between grants with the current [`BooleanProgress`], where returning `false` cancels and yields [`BooleanError::Cancelled`] without a partial result.
+ //! An offset first merges the input regions (nonzero fill), so overlapping, touching and self-crossing input offsets as the area it fills. It is exact for straight edges: a band is built on the grown/shrunk side of every edge, corner wedges (miter, bevel or round) fill the gaps at corners that turn away from that side, and the union (grow) or difference (shrink) with that area removes all self-overlap. A request that cannot be met is an [`OffsetRefusal`] with an English and a German reason.
+ 
+-use semio_framework_2d_booleans::{BooleanError, BooleanFillRule, BooleanInput, BooleanJob, BooleanOperand, BooleanOperation, BooleanProgress};
++use semio_framework_2d_booleans::{BooleanError, BooleanFillRule, BooleanInput, BooleanJob, BooleanOperand, BooleanOperation, BooleanProgress, local_origin};
+ use semio_framework_2d_engine::{PathSegment, Vec2};
+ use semio_framework_2d_retire::BlockingTurns;
+ use semio_framework_value::{work::RetainedWorkLedger, RetainedAllocationEffect, RetainedCloneGrant, RetainedWorkPoll, ValueError, ValueRefusalKind};
+@@ -100,7 +100,8 @@
+ 
+ fn signed_area(ring: &[Vec2]) -> f64 {
+     let n = ring.len();
+-    (0..n).map(|i| ring[i][0] * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * ring[i][1]).sum::<f64>() / 2.0
++    let [x, y] = ring.first().map_or([0.0; 2], |p| local_origin([p[0], p[1], p[0], p[1]]));
++    (0..n).map(|i| (ring[i][0] - x) * (ring[(i + 1) % n][1] - y) - (ring[(i + 1) % n][0] - x) * (ring[i][1] - y)).sum::<f64>() / 2.0
+ }
+ 
+ fn oriented(ring: &[Vec2], ccw: bool) -> Vec<Vec2> {
+@@ -207,13 +208,18 @@
+ }
+ 
+ fn arrangement(operation: BooleanOperation, mut operands: Vec<BooleanOperand>, eligible: &[bool]) -> BooleanJob {
+-    let magnitude = operands.iter().flat_map(|o| o.contours.iter().flatten()).fold(0.0f64, |m, p| m.max(p[0].abs()).max(p[1].abs()));
++    let all = operands.as_slice();
++    let points = move || all.iter().flat_map(|o| o.contours.iter().flatten());
++    let origin = local_origin(points().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]));
++    let reach = points().fold(0.0f64, |m, p| m.max(p[0].abs()).max(p[1].abs()));
++    let size = points().fold(0.0f64, |m, p| m.max((p[0] - origin[0]).abs()).max((p[1] - origin[1]).abs()));
++    let epsilon = 1e-8f64.max(size * f64::EPSILON * 32.0).max(reach * f64::EPSILON * 16.0);
+     for (operand, &eligible) in operands.iter_mut().zip(eligible) {
+         if eligible {
+             if let Some(contours) = cancel_opposite_edges(&operand.contours) { operand.contours = contours; }
+         }
+     }
+-    BooleanJob::new(BooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 262144, max_parameters: 1048576, max_atomic_edges: 262144, max_segments: 327680, max_work: 1_000_000_000 })
++    BooleanJob::new(BooleanInput { operation, operands, epsilon, max_edges: 262144, max_parameters: 1048576, max_atomic_edges: 262144, max_segments: 327680, max_work: 1_000_000_000 })
+ }
+ 
+ impl RegionJob {
+--- a/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧪️tests/🟦️.ts
+@@ -5,6 +5,10 @@
+ import sharp from "sharp";
+ import schema from "../🧬️schema/🔣️.json";
+ import fixtures from "./🧫️fixtures/🔮️offset-oracle/🔣️.json";
++import originSchema from "../🧬️schema/📍️origin/🔣️.json";
++import origin from "./🧫️fixtures/📍️origin/🔣️.json";
++import {BooleanJob,type BooleanInput} from "../../🔀️booleans/🟦️.ts";
++import {RetainedWorkLedger} from "../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
+ 
+ type Point=[number,number];
+ type Join={kind:string;limit?:number;tolerance?:number};
+@@ -25,3 +29,19 @@
+  for(const p of row.inside!)expect({p,inside:dark(p)}).toEqual({p,inside:true});
+  for(const p of row.outside!)expect({p,inside:dark(p)}).toEqual({p,inside:false});
+ });
++
++const shoelace=(ring:Point[])=>ring.reduce((sum,a,at)=>{const b=ring[(at+1)%ring.length]!,o=ring[0]!;return sum+(a[0]-o[0])*(b[1]-o[1])-(b[0]-o[0])*(a[1]-o[1]);},0)/2;
++const arranged=(operation:BooleanInput["operation"],operands:Point[][][]):Point[][]=>{
++ const reach=Math.max(...operands.flat(2).flat().map(Math.abs)),job=new BooleanJob({operation,operands:operands.map(contours=>({contours,fillRule:"nonzero"})),epsilon:Math.max(1e-8,reach*Number.EPSILON*16),maxEdges:262144,maxParameters:1048576,maxAtomicEdges:262144,maxSegments:327680,maxWork:1e9});
++ while(!job.advance(4096,new RetainedWorkLedger({maximumItems:1000,maximumCopyBytes:2**30,maximumCapacityBytes:2**30,maximumReleaseBytes:2**30,maximumDepth:64})).done){}
++ const rings:Point[][]=[];for(const segment of job.result())if(segment.kind==="move")rings.push([[...segment.to]]);else if(segment.kind==="line")rings.at(-1)!.push([...segment.to]);return rings;
++};
++
++test("origin cases match their schema",()=>{expect(new Ajv({strict:false}).validate(originSchema,origin)).toBe(true);});
++
++for(const row of origin.cases as unknown as {name:string;operation:"difference"|"intersection";subject:Point[][];clip:Point[][];areas:number[]}[])test(row.name+" far from the origin",()=>{
++ const close=(areas:number[])=>{expect(areas.length).toBe(row.areas.length);areas.sort((a,b)=>a-b).forEach((area,at)=>expect(Math.abs(area-row.areas[at]!)).toBeLessThanOrEqual(origin.areaTolerance));};
++ const clipped=pc[row.operation](row.subject.map(ring=>[ring]),row.clip.map(ring=>[ring]));
++ close(clipped.map(polygon=>polygon.reduce((sum,ring,at)=>sum+(at?-1:1)*Math.abs(shoelace(ring.slice(0,-1) as Point[])),0)));
++ for(const [x,y] of origin.offsets as Point[]){const placed=(rings:Point[][])=>rings.map(ring=>ring.map(p=>[p[0]+x,p[1]+y] as Point)),rings=arranged(row.operation,[placed(row.subject),placed(row.clip)]);expect(rings.every(ring=>ring.length===4)).toBe(true);close(rings.map(shoelace));}
++});
+--- a/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧪️tests/🔬️unit/🦀️.rs
+@@ -198,3 +198,24 @@
+     assert!(matches!(abandoned.advance(&mut turns), Ok(RegionStep::Working(_))));
+     drop(abandoned);
+ }
++
++#[test]
++fn regions_far_from_the_origin_are_the_regions_at_the_origin() {
++    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/📍️origin/🔣️.json")).unwrap();
++    let tolerance = fixture["areaTolerance"].as_f64().unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let operation = BooleanOperation::parse(case["operation"].as_str().unwrap()).unwrap();
++        for offset in fixture["offsets"].as_array().unwrap() {
++            let (x, y) = (offset[0].as_f64().unwrap(), offset[1].as_f64().unwrap());
++            let placed = |rings: &Value| rings.as_array().unwrap().iter().map(|r| Region::new(&ring(r).iter().map(|p| [p[0] + x, p[1] + y]).collect::<Vec<_>>(), &[])).collect::<Vec<_>>();
++            let got = region_boolean(operation, &placed(&case["subject"]), &placed(&case["clip"]), &mut |_| true, &mut semio_framework_2d_retire::BlockingTurns::new(TURN_WORK)).unwrap();
++            let label = format!("{} at {x}/{y}", case["name"]);
++            let mut areas: Vec<f64> = got.iter().map(Region::area).collect();
++            areas.sort_by(f64::total_cmp);
++            let expected: Vec<f64> = case["areas"].as_array().unwrap().iter().map(|a| a.as_f64().unwrap()).collect();
++            assert_eq!(areas.len(), expected.len(), "{label}");
++            assert!(areas.iter().zip(&expected).all(|(a, b)| (a - b).abs() <= tolerance), "{label}: {areas:?}");
++            assert!(got.iter().all(|r| r.holes.is_empty() && r.outer.len() == 4), "{label}: {got:?}");
++        }
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧬️schema/📍️origin/🔣️.json
+@@ -0,0 +1 @@
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Region booleans far from the origin","type":"object","additionalProperties":false,"required":["areaTolerance","offsets","cases"],"properties":{"areaTolerance":{"type":"number","exclusiveMinimum":0},"offsets":{"type":"array","items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},"minItems":1},"cases":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","operation","subject","clip","areas"],"properties":{"name":{"type":"string"},"operation":{"enum":["union","difference","intersection","xor"]},"subject":{"type":"array","items":{"type":"array","items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},"minItems":3}},"clip":{"type":"array","items":{"type":"array","items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},"minItems":3}},"areas":{"type":"array","items":{"type":"number","exclusiveMinimum":0}}}}}}}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧪️tests/🧫️fixtures/📍️origin/🔣️.json
+@@ -0,0 +1,10 @@
++{
++ "areaTolerance": 1e-7,
++ "offsets": [[0,0],[1000,1000],[2600000,1200000],[-2600000,-1200000],[12000000,5000000]],
++ "cases": [
++  {"name":"four rooms","operation":"difference","subject":[[[0,0],[10,0],[10,8],[0,8]]],"clip":[[[0,0],[10,0],[10,0.3],[0,0.3]],[[0,7.7],[10,7.7],[10,8],[0,8]],[[0,0.3],[0.3,0.3],[0.3,7.7],[0,7.7]],[[9.7,0.3],[10,0.3],[10,7.7],[9.7,7.7]],[[4.9,0.3],[5.1,0.3],[5.1,7.7],[4.9,7.7]],[[0.3,3.9],[4.9,3.9],[4.9,4.1],[0.3,4.1]],[[5.1,3.9],[9.7,3.9],[9.7,4.1],[5.1,4.1]]],"areas":[16.56,16.56,16.56,16.56]},
++  {"name":"door in the middle wall","operation":"difference","subject":[[[4.9,0.3],[5.1,0.3],[5.1,7.7],[4.9,7.7]]],"clip":[[[4.9,1.2],[5.1,1.2],[5.1,2.1],[4.9,2.1]]],"areas":[0.18,1.12]},
++  {"name":"door in the south wall","operation":"difference","subject":[[[0,0],[10,0],[10,0.3],[0,0.3]]],"clip":[[[2,0],[2.9,0],[2.9,0.3],[2,0.3]]],"areas":[0.6,2.13]},
++  {"name":"wall touching a grown room","operation":"intersection","subject":[[[0.2999,0.2999],[4.9001,0.2999],[4.9001,3.9001],[0.2999,3.9001]]],"clip":[[[4.9,0.3],[5.1,0.3],[5.1,7.7],[4.9,7.7]]],"areas":[0.00036001]}
++ ]
++}

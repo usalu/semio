@@ -19,12 +19,12 @@ pub struct NextStep {
     pub acknowledge: Option<bool>,
 }
 
-pub fn handle_window(payload: &NextStep, spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient) -> Result<FormsTryWindowConfig, Fault> {
+pub fn handle_window(payload: &NextStep, spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient, offered: &[String]) -> Result<FormsTryWindowConfig, Fault> {
     if payload.window_id.is_empty() || payload.window_kind_id != crate::editor::forms::support::FORMS_PLAY_WINDOW_TRY {
         return Err(Fault::from("forms-next-step-window-required"));
     }
     if payload.acknowledge == Some(true) { return Ok(acknowledged(&spec.definition, config)); }
-    Ok(navigate(Command::Next, None, spec, config, transient).unwrap_or_else(|| config.clone()))
+    Ok(navigate(Command::Next, None, spec, config, transient, offered).unwrap_or_else(|| config.clone()))
 }
 
 pub fn handle(_payload: &NextStep, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {

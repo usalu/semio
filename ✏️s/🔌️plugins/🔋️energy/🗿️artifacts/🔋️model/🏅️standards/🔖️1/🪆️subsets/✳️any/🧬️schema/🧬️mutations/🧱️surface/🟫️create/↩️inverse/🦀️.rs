@@ -11,14 +11,13 @@ where
 {
     Ok((|| {
     if base.model.surfaces.iter().any(|item| item.id == payload.id)
-        || crate::model::OutsideBoundary::from_parts(payload.boundary, payload.interzone_surface_id).is_none()
+        || crate::model::OutsideBoundary::from_parts(payload.boundary, payload.interzone_surface_id).is_none_or(|boundary| !super::diff::encloses(&super::diff::built(payload, boundary)))
         || payload.name.trim().is_empty()
         || !base.model.zones.iter().any(|item| item.id == payload.zone_id)
         || !base.model.constructions.iter().any(|item| item.id == payload.construction_id)
         || payload.vertices_m.len() < 3
         || payload.interzone_surface_id.is_some_and(|partner| partner == payload.id || !base.model.surfaces.iter().any(|item| item.id == partner))
         || payload.multiplier == 0
-        || false
     {
         return Vec::new();
     }

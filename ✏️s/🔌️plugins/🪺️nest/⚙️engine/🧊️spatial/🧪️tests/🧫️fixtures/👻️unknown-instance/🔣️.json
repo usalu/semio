@@ -1,0 +1,5 @@
+{
+  "problem": {"parts": [{"shape": {"box": {"size": [40, 40, 40]}}, "quantity": 2, "orientations": "fixed"}], "containers": [{"shape": {"box": {"size": [100, 100, 100]}}, "quantity": 1}], "rules": {"workLimit": 2000}},
+  "layout": [{"part": 0, "copy": 7, "container": 0, "containerCopy": 0, "position": [20, 20, 20], "rotation": [1, 0, 0, 0]}],
+  "expect": {"placed": 2, "violations": ["unknown-instance"]}
+}

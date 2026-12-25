@@ -81,11 +81,11 @@ impl Split<'_, '_> {
         self.texts += 1;
         let key = self.texts;
         let (story_id, paragraph_id, character_id, frame_id) = (format!("story-{key}"), format!("paragraph-{key}"), format!("character-{key}"), format!("text-{key}"));
-        self.document.paragraph_styles.push(ParagraphStyle { id: paragraph_id.clone(), name: format!("Imported {key}"), font_family: family, font_size: size, font_weight: 400, leading: height, tracking: 0.0, alignment: "left".into() });
+        self.document.paragraph_styles.push(ParagraphStyle { id: paragraph_id.clone(), name: format!("Imported {key}"), font_family: family, font_size: size, font_weight: 400, leading: height, tracking: 0.0, alignment: "left".into(), ..Default::default() });
         self.document.character_styles.push(CharacterStyle { id: character_id.clone(), name: None, font_family: None, font_size: None, font_weight: None, italic: None, color: Some(color), tracking: None });
         self.document.stories.push(TextStory { id: story_id.clone(), content: value.into(), style_runs: vec![TextStyleRun { start: 0, end: value.len() as u64, paragraph_style_id: Some(paragraph_id), character_style_id: Some(character_id) }] });
         self.page.layers[0].object_ids.push(frame_id.clone());
-        self.page.frames.push(Frame::Text { id: frame_id, layer_id: self.page.layer_ids[0].clone(), bounds: LayoutBounds { x: center.0 - width * 0.5, y: center.1 - height * 0.5, width, height, rotation }, story_id, thread_next: None, columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, wrap_mode: "none".into(), locked: None, visible: None });
+        self.page.frames.push(Frame::Text { id: frame_id, layer_id: self.page.layer_ids[0].clone(), bounds: LayoutBounds { x: center.0 - width * 0.5, y: center.1 - height * 0.5, width, height, rotation }, story_id, thread_next: None, columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, wrap_mode: "none".into(), locked: None, visible: None, vertical_align: None });
     }
     fn node(&mut self, node: &DrawNode, matrix: &Affine, depth: usize) -> Result<Option<VectorNode>, String> {
         self.nodes += 1;

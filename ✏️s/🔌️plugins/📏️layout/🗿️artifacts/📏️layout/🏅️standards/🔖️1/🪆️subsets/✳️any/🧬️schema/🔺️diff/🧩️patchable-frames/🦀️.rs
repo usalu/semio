@@ -22,6 +22,27 @@ impl Patchable<crate::ParagraphStylePatch> for ParagraphStyle {
         if let Some(tracking) = patch.tracking {
             self.tracking = tracking;
         }
+        if let Some(space_before) = patch.space_before {
+            self.space_before = space_before;
+        }
+        if let Some(space_after) = patch.space_after {
+            self.space_after = space_after;
+        }
+        if let Some(first_line_indent) = patch.first_line_indent {
+            self.first_line_indent = first_line_indent;
+        }
+        if let Some(left_indent) = patch.left_indent {
+            self.left_indent = left_indent;
+        }
+        if let Some(right_indent) = patch.right_indent {
+            self.right_indent = right_indent;
+        }
+        if let Some(list_kind) = &patch.list_kind {
+            self.list_kind = list_kind.clone();
+        }
+        if let Some(list_marker) = &patch.list_marker {
+            self.list_marker = list_marker.clone();
+        }
         if let Some(alignment) = &patch.alignment {
             self.alignment = alignment.clone();
         }
@@ -123,7 +144,10 @@ pub fn apply_frame_field_patch(frame: &mut Frame, patch: &FramePatch) {
                 *stroke = new;
             }
         }
-        Frame::Text { wrap_mode, columns, story_id, thread_next, inset, .. } => {
+        Frame::Text { wrap_mode, columns, story_id, thread_next, inset, vertical_align, .. } => {
+            if let Some(new) = &patch.vertical_align {
+                *vertical_align = new.clone();
+            }
             if let Some(new) = &patch.wrap_mode {
                 *wrap_mode = new.clone();
             }
@@ -261,6 +285,9 @@ pub struct FramePatch {
     pub inset_width: Option<f64>,
     #[value(default)]
     pub inset_height: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub vertical_align: Option<Option<String>>,
     #[value(default)]
     pub layer_id: Option<String>,
     #[value(default)]
@@ -361,6 +388,7 @@ impl PartialEq for FramePatch {
             && self.inset_y.map(f64::to_bits) == other.inset_y.map(f64::to_bits)
             && self.inset_width.map(f64::to_bits) == other.inset_width.map(f64::to_bits)
             && self.inset_height.map(f64::to_bits) == other.inset_height.map(f64::to_bits)
+            && self.vertical_align == other.vertical_align
             && self.layer_id == other.layer_id
             && self.content == other.content
             && self.link_id == other.link_id

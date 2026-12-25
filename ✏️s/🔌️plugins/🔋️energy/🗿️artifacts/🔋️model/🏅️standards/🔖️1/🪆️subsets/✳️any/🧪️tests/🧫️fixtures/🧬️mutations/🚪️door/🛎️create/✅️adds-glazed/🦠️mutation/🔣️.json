@@ -1,0 +1,33 @@
+{
+  "mutation": "createDoor",
+  "id": 7,
+  "name": "DOOR SOUTH",
+  "surfaceId": 3,
+  "constructionId": 6,
+  "areaM2": 1.89,
+  "heightM": 2.1,
+  "sillHeightM": 0.0,
+  "verticesM": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      1.9,
+      0.0,
+      0.0
+    ],
+    [
+      1.9,
+      0.0,
+      2.1
+    ],
+    [
+      1.0,
+      0.0,
+      2.1
+    ]
+  ],
+  "index": null
+}

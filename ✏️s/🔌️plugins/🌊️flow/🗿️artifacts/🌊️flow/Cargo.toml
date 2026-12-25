@@ -52,6 +52,9 @@ path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules
 [workspace.dependencies.semio-framework-artifact-infinite-dag]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-artifact-playbook-flow]
+path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🧩️extensions/🌊️flow/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-artifact-playbook-playbook]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/📦️packages/🦀️rust"
 
@@ -76,32 +79,23 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exch
 [workspace.dependencies.semio-s-artifact-stdio-exchange-graph]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-stdio-csv]
-path = "../../../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust"
-
 [workspace.dependencies.semio-s-artifact-stdio-json]
 path = "../../../🗄️stdio/🗿️artifacts/🧾️json/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-stdio-md]
-path = "../../../🗄️stdio/🗿️artifacts/📝️md/📦️packages/🦀️rust"
-
-[workspace.dependencies.semio-s-artifact-stdio-semio]
-path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-semio-flow-member]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/👥️member/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-base]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-stdio-semio-graph]
-path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-semio-graph-snapshot]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-value-model]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-flow]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/📦️packages/🦀️rust"
-
-[workspace.dependencies.semio-s-artifact-stdio-txt]
-path = "../../../🗄️stdio/🗿️artifacts/🔤️txt/📦️packages/🦀️rust"
 
 [workspace.dependencies.serde]
 version = "1.0.228"

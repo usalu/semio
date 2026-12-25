@@ -65,6 +65,8 @@ fn question(step: usize, index: usize) -> FormQuestion {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     }
 }
 

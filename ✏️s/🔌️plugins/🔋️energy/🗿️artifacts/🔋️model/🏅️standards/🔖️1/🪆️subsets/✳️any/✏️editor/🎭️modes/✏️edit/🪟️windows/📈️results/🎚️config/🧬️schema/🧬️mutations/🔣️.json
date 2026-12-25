@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/energy/model/results-window/config/mutations.json",
+  "title": "EnergyResultsWindowConfigMutation",
+  "oneOf": [
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/app/energy/model/results-window/config/mutation/set-view/schema.json"
+    }
+  ]
+}

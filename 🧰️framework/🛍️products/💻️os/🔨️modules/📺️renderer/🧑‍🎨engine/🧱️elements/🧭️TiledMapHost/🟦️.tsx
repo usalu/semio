@@ -9,7 +9,7 @@ import { Surface } from "@semio-tech/ui-react";
 
 // #region 🔌️Adapters
 import { useId, useMemo } from "../⚛️react-port/🟦️.ts";
-import { Button, cn, floatingMenuSurfaceClass, Icon, ContextMenuController, SelectionMarquee, useLabel } from "@semio-tech/ui-react";
+import { Button, cn, floatingMenuSurfaceClass, Icon, ContextMenuController, SelectionMarquee, useLabel, useWindowChromeInsetVariables } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { useMapState } from "./🧰️map-state/🟦️.ts";
 import { useMapRenderEffects } from "./🎞️map-render-effects/🟦️.ts";
@@ -41,12 +41,14 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
   const drawHelpLabel = useLabel("ui.map.drawHelp");
   const places = useMemo(() => [...overlayIndex.meta].flatMap(([kind, rows]) => [...rows].map(([id, meta]) => ({ id, kind, captions: meta.label ? [meta.label] : [] }))), [overlayIndex]);
 
+  useWindowChromeInsetVariables(containerRef, scene !== undefined && scene !== null);
+
   if (!scene) return <div className="semio-tiled-map-empty text-muted-foreground p-2 text-xs">{emptySceneLabel}</div>;
 
   const drawing = isMapPathTool(parseMapEditing(scene.mapDescriptorJson).tool);
 
   return (
-    <div ref={containerRef} className="semio-tiled-map-host absolute inset-0 box-border min-h-0 min-w-0 overflow-hidden select-none" data-surface-id={node.surfaceId} style={{ touchAction: "none" }}>
+    <div ref={containerRef} className="semio-tiled-map-host @container absolute inset-0 box-border min-h-0 min-w-0 overflow-hidden select-none" data-surface-id={node.surfaceId} style={{ touchAction: "none" }}>
       <canvas key={renderAttempt} ref={canvasRef} role="application" aria-label={mapLabel} aria-describedby={keyboardHelpId} aria-keyshortcuts={drawing ? `${MAP_KEY_SHORTCUTS} Space Backspace` : MAP_KEY_SHORTCUTS} aria-hidden={rendererUnavailable || undefined} tabIndex={rendererUnavailable ? -1 : 0} onKeyDown={(event) => { if (!editingRef.current?.key(event)) onKeyDown(event); }} style={rendererUnavailable ? { visibility: "hidden" } : undefined} className="absolute inset-0 block size-full touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" />
       <p id={keyboardHelpId} className="sr-only">{keyboardHelpLabel}{drawing ? <> · {drawHelpLabel}</> : null}</p>
       <p role="status" aria-live="polite" data-map-announcement="" className="sr-only">{announcement}</p>

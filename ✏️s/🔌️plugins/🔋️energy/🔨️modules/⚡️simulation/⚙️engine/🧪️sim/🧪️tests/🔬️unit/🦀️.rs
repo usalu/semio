@@ -12,6 +12,8 @@ extern crate semio_s_plugin_energy_engine_site as site;
 extern crate semio_s_plugin_energy_engine_sizing as sizing;
 extern crate semio_s_plugin_energy_engine_schedule as schedule;
 extern crate semio_s_plugin_energy_engine_sim_wire as wire;
+extern crate semio_s_plugin_energy_engine_sim_retirement as retirement;
+extern crate semio_s_plugin_energy_engine_units as units;
 use semio_s_plugin_energy_engine_sim::*;
 use semio_s_plugin_energy_engine_sim::testkit::*;
 use crate::wire::{ENERGY_WIRE_HEADER_BYTES, EnergyJobPreview, EnergyJobStage, EnergyNumericalBounds, EnergyNumericalCensus, EnergyNumericalDimension, EnergyQualityTier, EnergyWireKind, EnergyWirePacket, EnergyWireRejection, close_retained_packet, decode_preview_packet};
@@ -846,4 +848,17 @@ fn an_ideal_loads_run_publishes_heating_as_a_load_and_no_heating_or_cooling_elec
     assert_eq!(figures.series[0].spec.quantity, Quantity::AirTemperature);
     assert_eq!(figures.series_values(&source, 0).len(), 1);
     close_owned_job(&mut job);
+}
+
+/// ⏱️ Closing a year of hourly samples takes turns per series, not per sample.
+#[test]
+fn a_year_of_samples_closes_in_turns_independent_of_its_length(){
+ let mut table=output::TimeSeriesTable::default();
+ table.series.admit(1).unwrap();
+ let series=output::TimeSeries{key:"zone".into(),timestamps_hours:(0..8760).map(f64::from).collect(),values:vec![20.0;8760],unit:units::Unit::Dimensionless,admitted_samples:8760};
+ assert!(table.series.insert_stable("zone".into(),series).is_ok());
+ let mut key=String::new();
+ let mut turns=0;
+ while retirement::close_time_series_step(&mut table,&mut key,4).is_some()||retirement::close_string_step(&mut key,4).is_some(){turns+=1;assert!(turns<32,"{turns} turns");}
+ assert!(table.series.is_empty());
 }

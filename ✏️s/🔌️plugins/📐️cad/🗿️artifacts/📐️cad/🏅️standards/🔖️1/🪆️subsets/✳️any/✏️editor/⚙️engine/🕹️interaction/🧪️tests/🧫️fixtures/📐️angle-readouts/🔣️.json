@@ -1,0 +1,10 @@
+{
+  "note": "The unit each interaction keeps the context value its angle readout shows: a readout takes radians. `value` is such a stored value, `en` and `de` the text the readout shows for it.",
+  "rows": [
+    {"interaction": "solid.revolve", "field": "angle", "stored": "degrees", "value": 360, "en": "360.0°", "de": "360,0°"},
+    {"interaction": "transform.arrayPolar", "field": "angle", "stored": "degrees", "value": 360, "en": "360.0°", "de": "360,0°"},
+    {"interaction": "solid.draft", "field": "angle", "stored": "degrees", "value": 5, "en": "5.0°", "de": "5,0°"},
+    {"interaction": "transform.rotate", "field": "angle", "stored": "degrees", "value": -90, "en": "-90.0°", "de": "-90,0°"},
+    {"interaction": "building.building.placeColumn", "field": "angle", "stored": "radians", "value": 1.5707963267948966, "en": "90°", "de": "90°"}
+  ]
+}

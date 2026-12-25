@@ -1,0 +1,19 @@
+{
+  "deployment": {
+    "index.html": "<script>import(\"/🧶️bundles/app.js\")</script><link href=\"./🛡️favicon.svg\"><link href=\"/🧶️bundles/app.css\">",
+    "storage-worker.js": "store",
+    "🧶️bundles/app.js": "const root=\"/🔌️plugin-modules\",shard=`/🔌️plugin-modules/🧵️shard.js`,fonts=\"/renderer-modules/fonts\",deps=[\"🧶️bundles/chunk.js\",\"🧶️bundles/app.css\"],source=\"framework/🖼️assets/list\";import(\"./chunk.js\"),worker=\"/%F0%9F%A7%B6%EF%B8%8Fbundles/chunk.js\"",
+    "🧶️bundles/chunk.js": "export default 1",
+    "🧶️bundles/app.css": "a{cursor:url(\"/🖼️assets/cursor.svg\")}",
+    "🔌️plugin-modules/bim/component.js": "component one",
+    "🔌️plugin-modules/🧵️shard.js": "shard",
+    "renderer-modules/fonts/a.ttf": "font",
+    "🖼️assets/cursor.svg": "<svg/>"
+  },
+  "changes": [
+    { "name": "component", "file": "🔌️plugin-modules/bim/component.js", "to": "component two" },
+    { "name": "shell", "file": "🧶️bundles/chunk.js", "to": "export default 2" },
+    { "name": "picture", "file": "🖼️assets/cursor.svg", "to": "<svg><g/></svg>" },
+    { "name": "page only", "file": "index.html", "to": "<script>import(\"/🧶️bundles/app.js\")</script>" }
+  ]
+}

@@ -1,0 +1,185 @@
+scalar Nest2dScalar
+
+"""The persisted 2D nesting document."""
+type Nest2dSnapshot {
+  parts: [Nest2dPart!]!
+  stock: [Nest2dStock!]!
+  rules: Nest2dRules!
+  placements: [Nest2dPlacement!]!
+}
+
+"""One part to nest."""
+type Nest2dPart {
+  id: String!
+  label: String
+  outline: Nest2dContour!
+  holes: [Nest2dContour!]!
+  quantity: Int!
+  priority: Int!
+  value: Float!
+  orientation: Nest2dOrientation!
+  mirrorable: Boolean!
+  grainDegrees: Float
+  material: String
+  thickness: Float
+  spacing: Float
+  allowedStockIds: [String!]!
+  group: String
+  minimumGrade: Int
+}
+
+"""A closed outline."""
+type Nest2dContour {
+  start: [Float!]!
+  segments: [Nest2dSegment!]!
+}
+
+"""One contour edge. Exactly one member is set."""
+type Nest2dSegment {
+  Line: Nest2dLineSegment
+  Arc: Nest2dArcSegment
+  Cubic: Nest2dCubicSegment
+}
+
+"""A straight edge to `to`."""
+type Nest2dLineSegment {
+  to: [Float!]!
+}
+
+"""A circular arc to `to` with the DXF bulge."""
+type Nest2dArcSegment {
+  to: [Float!]!
+  bulge: Float!
+}
+
+"""A cubic Bezier edge to `to`."""
+type Nest2dCubicSegment {
+  control1: [Float!]!
+  control2: [Float!]!
+  to: [Float!]!
+}
+
+"""The rotations a part may take. Exactly one member is set."""
+type Nest2dOrientation {
+  Fixed: Boolean
+  Step: Nest2dStepOrientation
+  List: Nest2dListOrientation
+  Free: Boolean
+}
+
+"""Rotations in multiples of `degrees`."""
+type Nest2dStepOrientation {
+  degrees: Float!
+}
+
+"""An explicit list of rotations."""
+type Nest2dListOrientation {
+  degrees: [Float!]!
+}
+
+"""One kind of stock sheet."""
+type Nest2dStock {
+  id: String!
+  label: String
+  outline: Nest2dStockOutline!
+  holes: [Nest2dContour!]!
+  zones: [Nest2dZone!]!
+  quantity: Int!
+  cost: Float!
+  material: String
+  thickness: Float
+  grainDegrees: Float
+  remnant: Boolean!
+  margin: Nest2dMargin!
+}
+
+"""The outline of a stock piece. Exactly one member is set."""
+type Nest2dStockOutline {
+  Rectangle: Nest2dRectangle
+  Contour: Nest2dContour
+}
+
+"""A rectangular sheet."""
+type Nest2dRectangle {
+  width: Float!
+  height: Float!
+}
+
+"""One marked area of a stock piece."""
+type Nest2dZone {
+  id: String!
+  kind: Nest2dZoneKind!
+  outline: Nest2dContour!
+}
+
+"""A defect or a quality area. Exactly one member is set."""
+type Nest2dZoneKind {
+  Defect: Boolean
+  Quality: Nest2dQualityZone
+}
+
+"""A quality area; higher grades are better."""
+type Nest2dQualityZone {
+  grade: Int!
+}
+
+"""The unusable border per side."""
+type Nest2dMargin {
+  left: Float!
+  right: Float!
+  top: Float!
+  bottom: Float!
+}
+
+"""The nesting rules."""
+type Nest2dRules {
+  spacing: Float!
+  kerf: Float!
+  objective: Nest2dObjective!
+  partInHole: Boolean!
+  commonLine: Boolean!
+  guillotine: Boolean!
+  startCorner: Nest2dCorner!
+  workLimit: String
+  seed: String!
+}
+
+"""What a solve optimises."""
+enum Nest2dObjective {
+  MinimiseExtent
+  MinimiseCount
+  MinimiseCost
+  MaximiseValue
+}
+
+"""The corner a layout grows from."""
+enum Nest2dCorner {
+  BottomLeft
+  BottomRight
+  TopLeft
+  TopRight
+}
+
+"""One placed copy."""
+type Nest2dPlacement {
+  partId: String!
+  copy: Int!
+  stockId: String!
+  stockCopy: Int!
+  pose: Nest2dPose!
+  pinned: Boolean!
+}
+
+"""Where a copy lies."""
+type Nest2dPose {
+  x: Float!
+  y: Float!
+  angle: Float!
+  mirrored: Boolean!
+}
+
+"""One copy of one part."""
+type Nest2dInstanceKey {
+  partId: String!
+  copy: Int!
+}

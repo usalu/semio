@@ -160,6 +160,42 @@ fn name_declared_ports(widgets:&[semio_framework_artifact_flow_flow::Widget],nod
     }
 }
 
+/// 📴️ Whether a widget is turned off; `None` for a widget that cannot be turned off.
+fn turned_off(widget: &semio_framework_artifact_flow_flow::Widget) -> Option<bool> {
+    use semio_framework_artifact_flow_flow::Widget;
+    match widget {
+        Widget::Cluster { params, .. } | Widget::Neuron { params, .. } => Some(semio_framework_artifact_flow_flow::neural::disables(params)),
+        _ => None,
+    }
+}
+
+/// 📴️ Whether the widget `id` is turned off; `None` for a widget that cannot be turned off.
+pub fn widget_disabled(widgets: &[semio_framework_artifact_flow_flow::Widget], id: &str) -> Option<bool> {
+    widgets.iter().find(|widget| semio_framework_artifact_flow_flow::widget_id_for(widget) == id).and_then(turned_off)
+}
+
+/// 📴️ One dimming mark per node that is turned off, or inactive because it reads from one.
+fn disabled_marks(widgets: &[semio_framework_artifact_flow_flow::Widget], status_json: Option<&str>, locale: semio_plugin::Locale) -> Vec<semio_ui_declaration::ui::NodeGraphMark> {
+    if !widgets.iter().any(|widget| turned_off(widget) == Some(true)) {
+        return Vec::new();
+    }
+    let statuses = status_json.and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok()).unwrap_or_default();
+    widgets
+        .iter()
+        .filter_map(|widget| {
+            let id = semio_framework_artifact_flow_flow::widget_id_for(widget);
+            let (english, german) = if turned_off(widget) == Some(true) {
+                ("Disabled", "Deaktiviert")
+            } else if statuses[id]["status"] == "disabled" {
+                ("Inactive: reads from a disabled node", "Inaktiv: liest von einem deaktivierten Knoten")
+            } else {
+                return None;
+            };
+            Some(semio_ui_declaration::ui::NodeGraphMark { target: id.to_string(), tone: semio_ui_declaration::ui::NodeGraphMarkTone::Muted, label: Some(semio_plugin::surface_name(locale, english, german).to_string()) })
+        })
+        .collect()
+}
+
 /// 🏞️ Renders the already retained execution source.
 pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,annotations:&str,config:&FlowMainWindowConfig,session:&FlowEvalSession,selection:&[String],locale:semio_plugin::Locale)->UiAssemblyResult<BuiltNode>{
     let generation=flow::flow_extension_registry_generation();
@@ -179,6 +215,7 @@ pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotS
     let picks = view.level_picks();
     flow_extras.eval_json=if generation==flow::flow_extension_registry_generation()&&infos.same_original(&current_infos){session.scene_eval_json_for_level(live,&infos,&picks,view.count,match locale{semio_plugin::Locale::En=>"en",semio_plugin::Locale::De=>"de"})}else{None};
     let preview_off_json = if config.preview_off_node_ids.is_empty() { None } else { serde_json::to_string(&config.preview_off_node_ids).ok() };
+    let marks = disabled_marks(live.widgets(), flow_extras.status_json.as_deref(), locale);
     let scene = NodeGraphScene {
         editable: Some(true),
         interaction_domain: Some(NodeGraphInteractionDomain {
@@ -194,6 +231,7 @@ pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotS
         status_json: flow_extras.status_json,
         selection: selection.to_vec(),
         preview_off_json,
+        marks,
         ..NodeGraphScene::base(nodes, edges, viewport)
     };
     scene_surface(FLOW_PLAY_SURFACE_MAIN, ContractSurfaceKind::NodeGraph, &scene, semio_plugin::surface_name(locale, "Flow graph", "Flussgraph"), None)

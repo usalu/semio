@@ -2,6 +2,7 @@
 
 #![allow(async_fn_in_trait)]
 
+extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_value_derive as value_derive;
 
@@ -24,24 +25,6 @@ pub mod editor {
             #[path = "../../🎚️config/🧬️schema/🦀️.rs"]
             pub mod schema;
         }
-        #[path = "."]
-        pub mod modes {
-            #[path = "."]
-            pub mod edit {
-                #[path = "../../🎭️modes/✏️edit/🦀️.rs"]
-                mod component;
-                pub use component::*;
-                #[path = "."]
-                pub mod windows {
-                    #[path = "."]
-                    pub mod main {
-                        #[path = "../../🎭️modes/✏️edit/🪟️windows/🪟️main/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                }
-            }
-        }
     }
 }
 #[path = "."]
@@ -60,24 +43,6 @@ pub mod viewer {
         pub mod config {
             #[path = "../../../👁️viewer/🎚️config/🧬️schema/🦀️.rs"]
             pub mod schema;
-        }
-        #[path = "."]
-        pub mod modes {
-            #[path = "."]
-            pub mod view {
-                #[path = "../../../👁️viewer/🎭️modes/👁️view/🦀️.rs"]
-                mod component;
-                pub use component::*;
-                #[path = "."]
-                pub mod windows {
-                    #[path = "."]
-                    pub mod main {
-                        #[path = "../../../👁️viewer/🎭️modes/👁️view/🪟️windows/🪟️main/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                }
-            }
         }
     }
 }

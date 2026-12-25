@@ -1,0 +1,86 @@
+{
+ "cases": [
+  {
+   "case": "a solution of everything keeps the plain state",
+   "ending": {
+    "verdict": "success",
+    "reason": "Solved"
+   },
+   "resolved": {
+    "decided": 6,
+    "total": 6
+   },
+   "locale": "en",
+   "headline": null
+  },
+  {
+   "case": "a contradiction is named",
+   "ending": {
+    "verdict": "danger",
+    "reason": "Contradiction: no tile fits"
+   },
+   "resolved": {
+    "decided": 4,
+    "total": 6
+   },
+   "locale": "en",
+   "headline": {
+    "text": "Finished · Contradiction: no tile fits",
+    "verdict": "danger"
+   }
+  },
+  {
+   "case": "a contradiction in German",
+   "ending": {
+    "verdict": "danger",
+    "reason": "Widerspruch: keine Kachel passt"
+   },
+   "resolved": {
+    "decided": 6,
+    "total": 6
+   },
+   "locale": "de",
+   "headline": {
+    "text": "Beendet · Widerspruch: keine Kachel passt",
+    "verdict": "danger"
+   }
+  },
+  {
+   "case": "a part is solved",
+   "ending": {
+    "verdict": "success",
+    "reason": "Solved"
+   },
+   "resolved": {
+    "decided": 21,
+    "total": 144
+   },
+   "locale": "en",
+   "headline": {
+    "text": "Finished · partly solved (21 of 144)",
+    "verdict": "warning"
+   }
+  },
+  {
+   "case": "a cancelled part in German",
+   "ending": {
+    "verdict": "warning",
+    "reason": "Abgebrochen"
+   },
+   "resolved": {
+    "decided": 1,
+    "total": 6
+   },
+   "locale": "de",
+   "headline": {
+    "text": "Beendet · teilweise gelöst (1 von 6)",
+    "verdict": "warning"
+   }
+  },
+  {
+   "case": "a tool without counts and without an ending says nothing",
+   "locale": "en",
+   "headline": null
+  }
+ ]
+}

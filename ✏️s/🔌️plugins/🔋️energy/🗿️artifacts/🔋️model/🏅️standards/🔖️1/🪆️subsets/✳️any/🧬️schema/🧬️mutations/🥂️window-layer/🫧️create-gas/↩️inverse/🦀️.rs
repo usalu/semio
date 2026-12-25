@@ -10,7 +10,7 @@ where
     Op: From<super::CreateGasMaterial> + From<crate::DeleteGasMaterial>,
 {
     Ok((|| {
-    if base.model.gas_materials.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.gas_materials.len() {
+    if base.model.gas_materials.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.gas_materials.len() || super::diff::inadmissible(payload) {
         return Vec::new();
     }
     vec![vocabulary::delete_gas_material(payload.id)]

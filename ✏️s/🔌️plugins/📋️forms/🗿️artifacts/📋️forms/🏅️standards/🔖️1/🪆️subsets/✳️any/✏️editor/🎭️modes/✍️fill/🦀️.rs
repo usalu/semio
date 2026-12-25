@@ -14,5 +14,5 @@ pub fn definition() -> ModeDefinition {
 }
 
 pub fn layout() -> NamedLayout {
-    create_named_layout(LAYOUT, "Fill Form", create_default_layout(&[FORMS_PLAY_WINDOW_TRY.into()], Axis::Horizontal, None, None), "builtin", Some("play".into()), None)
+    create_named_layout(LAYOUT, LocalizedLabel::native("Fill Form", "Formular ausfüllen"), create_default_layout(&[FORMS_PLAY_WINDOW_TRY.into()], Axis::Horizontal, None, None), "builtin", Some("play".into()), None)
 }

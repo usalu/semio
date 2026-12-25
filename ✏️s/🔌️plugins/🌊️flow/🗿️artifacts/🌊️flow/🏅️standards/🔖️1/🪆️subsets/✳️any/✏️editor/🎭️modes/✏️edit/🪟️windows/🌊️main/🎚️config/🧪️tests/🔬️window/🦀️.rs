@@ -36,7 +36,7 @@ fn flow_window_ownership_runtime_isolates_restores_and_resets_exact_windows() {
                 }
                 /// 🪪️ The instance this law binds — the SAME id every result page is addressed to.
                 const FLOW_WINDOW_OWNERSHIP_INSTANCE: u32 = 71;
-                type FlowRuntime = VcsArtifactApp<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>;
+                type FlowRuntime = VcsArtifactApp<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>;
                 /// 🧹️ Settles every retained publication through the framework's OWN settle ladder.
                 /// A hand-rolled loop here took result pages for receiver `1` while this runtime binds
                 /// instance `71` (so no page was ever presented or ACKed) and never drained
@@ -70,7 +70,7 @@ fn flow_window_ownership_runtime_isolates_restores_and_resets_exact_windows() {
                 let right = view.for_window_instance(right_id).unwrap();
                 let generation = view.for_window_instance(generation_id).unwrap();
                 let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-                let mut app = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
+                let mut app = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                 app.bind_instance_id(FLOW_WINDOW_OWNERSHIP_INSTANCE).await;
                 let outcome: Result<(), String> = async {
                     let document_before = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
@@ -144,7 +144,7 @@ fn flow_window_ownership_runtime_isolates_restores_and_resets_exact_windows() {
                     for context in [&left, &right] {
                         if app.window_config_generation(context).await.map_err(|error| format!("{error:?}"))?.is_none() { return Err("Flow config was lost during same-byte document reload".into()); }
                     }
-                    let mut reopened = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
+                    let mut reopened = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                     reopened.bind_instance_id(72).await;
                     for pack in config_packs {
                         let envelope_pack = match pack.source { semio_plugin_window_config::WindowConfigPackSource::Pair(files) => semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await, semio_plugin_window_config::WindowConfigPackSource::Framed(bytes) => bytes };
@@ -208,7 +208,7 @@ fn flow_two_window_config_commands_in_one_turn_both_land() {
                     App { definition: create_flow_app(), examples: Vec::new() }
                 }
                 const FLOW_ONE_TURN_INSTANCE: u32 = 73;
-                type FlowRuntime = VcsArtifactApp<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>;
+                type FlowRuntime = VcsArtifactApp<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>;
 
                 let window_id = "flow-one-turn-window";
                 let view = ViewModel {
@@ -217,7 +217,7 @@ fn flow_two_window_config_commands_in_one_turn_both_land() {
                 };
                 let window = view.for_window_instance(window_id).unwrap();
                 let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-                let mut app: Box<FlowRuntime> = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
+                let mut app: Box<FlowRuntime> = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                 app.bind_instance_id(FLOW_ONE_TURN_INSTANCE).await;
                 let outcome: Result<(), String> = async {
                     let meta = ActionMeta { instance_id: FLOW_ONE_TURN_INSTANCE, view_state: Some(std::sync::Arc::new(window.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };

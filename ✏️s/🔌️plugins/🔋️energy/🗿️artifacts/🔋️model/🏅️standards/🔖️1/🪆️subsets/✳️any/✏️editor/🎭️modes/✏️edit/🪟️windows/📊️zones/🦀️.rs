@@ -84,7 +84,7 @@ fn yes_no(value: bool, locale: semio_plugin::Locale) -> String {
 /// conditioning and floor area participation, headers and values in the reader's language.
 pub fn render(document: &EnergyModelSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let model = document.model.read();
-    let rows = model.zones.iter().map(|zone| vec![zone.id.0.to_string(), zone.name.get().clone(), crate::editor_results::report::entry(zone.volume_m3, locale), zone.multiplier.to_string(), yes_no(zone.conditioned, locale), yes_no(zone.part_of_total_floor_area, locale)]).collect();
+    let rows = model.zones.iter().map(|zone| vec![zone.id.0.to_string(), zone.name.get().clone(), crate::editor_results::report::entry((zone.volume_m3 * 100.0).round() / 100.0, locale), zone.multiplier.to_string(), yes_no(zone.conditioned, locale), yes_no(zone.part_of_total_floor_area, locale)]).collect();
     TableWindowKit::render(&TableView { columns: columns(locale), rows }, locale)
 }
 //#endregion 🔖️Render

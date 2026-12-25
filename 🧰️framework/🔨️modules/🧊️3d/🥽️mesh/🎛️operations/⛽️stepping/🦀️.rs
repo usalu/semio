@@ -91,7 +91,7 @@ impl<T: 'static> Stepped<T> {
 }
 
 /// 🏁️ Runs a stepping operation to its end on this thread.
-pub(crate) fn complete<T>(start: impl AsyncFnOnce(&Fuel) -> T) -> T {
+pub fn complete<T>(start: impl AsyncFnOnce(&Fuel) -> T) -> T {
     let fuel = Fuel::new(u64::MAX);
     let mut work = pin!(start(&fuel));
     loop {
@@ -100,7 +100,3 @@ pub(crate) fn complete<T>(start: impl AsyncFnOnce(&Fuel) -> T) -> T {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

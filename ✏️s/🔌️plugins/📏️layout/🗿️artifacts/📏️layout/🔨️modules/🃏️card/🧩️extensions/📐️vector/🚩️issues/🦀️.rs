@@ -20,7 +20,7 @@ const TEXTS: &[(&str, &str, &str)] = &[
     ("vector.script", "Scripts are not run.", "Skripte werden nicht ausgeführt."),
     ("vector.animation", "Animations are not played; the still drawing is shown.", "Animationen werden nicht abgespielt; das Standbild wird gezeigt."),
     ("vector.external", "References outside the file are never loaded.", "Verweise außerhalb der Datei werden nie geladen."),
-    ("vector.image", "Embedded images are not supported; a grey box stands in.", "Eingebettete Bilder werden nicht unterstützt; ein grauer Kasten steht dafür."),
+    ("vector.image", "Embedded images are not supported; a gray box stands in.", "Eingebettete Bilder werden nicht unterstützt; ein grauer Kasten steht dafür."),
     ("vector.foreign-object", "Foreign objects are not supported and were left out.", "Fremdobjekte werden nicht unterstützt und wurden ausgelassen."),
     ("vector.element", "Unsupported elements were left out.", "Nicht unterstützte Elemente wurden ausgelassen."),
     ("vector.css", "Only simple style sheet selectors are supported; other rules were ignored.", "Nur einfache Stylesheet-Selektoren werden unterstützt; andere Regeln wurden ignoriert."),

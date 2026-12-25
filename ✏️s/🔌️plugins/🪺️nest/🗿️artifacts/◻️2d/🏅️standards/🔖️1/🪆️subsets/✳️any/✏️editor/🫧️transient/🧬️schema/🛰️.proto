@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package semio.nest.nest2d.transient;
+
+// 🧬️ transient schema of s.nest.nest2d.
+message Nest2dTransient {
+  repeated string drag_keys = 1;
+  repeated double drag_from = 2;
+  repeated double drag_to = 3;
+  repeated double measure = 4;
+  repeated double turn = 5;
+  repeated double drop = 6;
+}

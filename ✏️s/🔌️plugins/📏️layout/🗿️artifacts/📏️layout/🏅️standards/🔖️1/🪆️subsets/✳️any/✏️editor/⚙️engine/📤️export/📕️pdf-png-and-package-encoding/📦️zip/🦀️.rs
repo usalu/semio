@@ -74,5 +74,36 @@ pub fn asset_central(state:&mut ZipAssetState,entry:AssetEntry,output:&mut Chunk
 pub fn asset_end(state:&mut ZipAssetState,output:&mut ChunkRope,work:&mut OutputWork)->Result<bool,String>{
  let offset=state.central_offset.ok_or("layout-export-package-central-state")?;if state.ended||state.current.is_some()||state.central_count!=state.count+3||state.local_hash!=state.central_hash{return Err("layout-export-package-central-state".into())}let end=u32::try_from(output.len).map_err(|_|"layout-export-output-limit")?;let size=end.checked_sub(offset).ok_or("layout-export-package-central-offset")?;if !asset_admit(output,22,0,work)?{return Ok(false)}output.append(Fragment::end(state.central_count,size,offset).bytes(),work)?;state.ended=true;Ok(true)
 }
+
+/// 📄️ The finished local record of one page file, replayed into the central directory.
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct PageEntry{pub page:u16,crc:u32,size:u32,offset:u32}
+/// 📏️ Bytes of one record in the caller's record buffer.
+pub const PAGE_RECORD_BYTES:usize=16;
+/// 🗂️ The cursor of a download with one stored file per page; the records and the names stay with the caller.
+#[derive(Clone,Debug,Default)]
+pub struct PageZipState{current:PageEntry,count:usize,open:bool,central:usize,central_offset:u32}
+impl PageZipState{
+ pub fn open(&self)->bool{self.open}
+ pub fn count(&self)->usize{self.count}
+ /// 🧭️ The next record the central directory lacks.
+ pub fn pending_central(&self,records:&[u8])->Option<PageEntry>{(self.central<self.count).then(||{let at=self.central*PAGE_RECORD_BYTES;let word=|from:usize|u32::from_le_bytes([records[at+from],records[at+from+1],records[at+from+2],records[at+from+3]]);PageEntry{page:word(0) as u16,crc:word(4),size:word(8),offset:word(12)}})}
+}
+/// 📥️ Starts the stored file of one page; every byte appended until [`page_finish`] belongs to it.
+pub fn page_begin(state:&mut PageZipState,output:&mut ChunkRope,page:u16,name:&[u8],work:&mut OutputWork)->Result<bool,String>{
+ if state.open||state.central!=0||name.len()>80{return Err("layout-export-page-archive-state".into())}let offset=u32::try_from(output.len).map_err(|_|"layout-export-output-limit")?;if !admit(output,30+name.len(),0,work)?{return Ok(false)}output.append(Fragment::local_named(name).bytes(),work)?;state.current=PageEntry{page,crc:0,size:0,offset};state.open=true;output.begin_member();Ok(true)
+}
+/// ✅️ Seals the open page file with its checksum and extent.
+pub fn page_finish(state:&mut PageZipState,records:&mut Vec<u8>,output:&mut ChunkRope,work:&mut OutputWork)->Result<bool,String>{
+ if !state.open||records.len()!=state.count*PAGE_RECORD_BYTES||records.capacity()-records.len()<PAGE_RECORD_BYTES{return Err("layout-export-page-archive-state".into())}if !admit(output,16,0,work)?{return Ok(false)}let(crc,size)=output.end_member()?;for word in [u32::from(state.current.page),crc,size,state.current.offset]{records.extend_from_slice(&word.to_le_bytes());}let mut fragment=Fragment::new();fragment.u32(0x08074b50);fragment.u32(crc);fragment.u32(size);fragment.u32(size);output.append(fragment.bytes(),work)?;state.open=false;state.count+=1;Ok(true)
+}
+/// 🗃️ Writes the next central-directory record under the name its local record used.
+pub fn page_central(state:&mut PageZipState,records:&[u8],output:&mut ChunkRope,name:&[u8],work:&mut OutputWork)->Result<bool,String>{
+ let entry=state.pending_central(records).ok_or("layout-export-page-archive-state")?;if state.open||name.len()>80{return Err("layout-export-page-archive-state".into())}let offset=u32::try_from(output.len).map_err(|_|"layout-export-output-limit")?;if !admit(output,46+name.len(),0,work)?{return Ok(false)}output.append(Fragment::central_named(name,entry.crc,entry.size,entry.offset).bytes(),work)?;if state.central==0{state.central_offset=offset}state.central+=1;Ok(true)
+}
+/// 🏁️ Seals the archive after every record has been replayed.
+pub fn page_end(state:&PageZipState,output:&mut ChunkRope,work:&mut OutputWork)->Result<bool,String>{
+ if state.open||state.count==0||state.central!=state.count{return Err("layout-export-page-archive-state".into())}let end=u32::try_from(output.len).map_err(|_|"layout-export-output-limit")?;let size=end.checked_sub(state.central_offset).ok_or("layout-export-package-central-offset")?;if !admit(output,22,0,work)?{return Ok(false)}output.append(Fragment::end(state.count as u16,size,state.central_offset).bytes(),work)?;Ok(true)
+}
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
 #[cfg(test)]#[path="🧪️tests/🔗️asset.rs"]mod asset_tests;

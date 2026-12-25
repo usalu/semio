@@ -22,5 +22,6 @@ semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-s-artifact-remodel-remodeling-cmd-ingest = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
+semio-s-artifact-remodel-remodeling-mesh-export = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-modes = { workspace = true }

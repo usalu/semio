@@ -93,8 +93,19 @@
       "working": {"type": "boolean"}
     }
   },
+  "TurnGap": {
+    "description": "EN: How long the loop was not running since the previous turn began: `wallMs` since then less `workedMs`, the time that turn spent working on the awake clock, never below 0. DE: Wie lange die Schleife seit Beginn des vorigen Durchlaufs nicht lief: `wallMs` seitdem abzüglich `workedMs`, der auf der Wachzeituhr gearbeiteten Zeit, nie unter 0.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["wallMs", "workedMs", "gapMs"],
+    "properties": {
+      "wallMs": {"type": "integer", "minimum": 0},
+      "workedMs": {"type": "integer", "minimum": 0},
+      "gapMs": {"type": "integer", "minimum": 0}
+    }
+  },
   "ResumeGate": {
-    "description": "EN: Whether the replica engine must be told that the process resumed (`mark_resumed`): the loop was not working before this turn and works now (store back, sync on again, retirement lifted), or the previous turn started `gapMs` or more before this one (a stall or a sleep and wake of the host). `gapLimitMs` 0 turns the gap rule off. DE: Ob dem Replikationsmotor mitgeteilt werden muss, dass der Prozess fortgesetzt wurde.",
+    "description": "EN: Whether the replica engine must be told that the process resumed (`mark_resumed`): the loop was not working before this turn and works now (store back, sync on again, retirement lifted), or the loop was not running for `gapMs` (`TurnGap`), at least the limit (a stall or a sleep and wake of the host). `gapLimitMs` 0 turns the gap rule off. DE: Ob dem Replikationsmotor mitgeteilt werden muss, dass der Prozess fortgesetzt wurde.",
     "type": "object",
     "additionalProperties": false,
     "required": ["wasWorking", "working", "gapMs", "gapLimitMs", "resumed"],

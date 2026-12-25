@@ -202,28 +202,7 @@ pub fn envelopes_from_history_edit(edit: &semio_os_spr::HistoryEdit, document_id
 /// OWNER ops, so this side records exactly what it receives — an owner edit.
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn history_edit_from_envelope(envelope: &MutationEnvelope) -> semio_os_spr::HistoryEdit {
-    semio_os_spr::HistoryEdit {
-        id: envelope.mutation_id.0.clone(),
-        actor: Some(envelope.actor.0.clone()),
-        started_at: now_ms().await.to_string(),
-        finished_at: None, verb: envelope.verb.clone(), line: envelope.line.clone(),
-        ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(envelope.diff.payload.to_vec_owner()) }],
-        inverse: Vec::new(),
-        meta: Some(vec![semio_os_spr::HistoryOpMeta {
-            op_id: Some(envelope.mutation_id.0.clone()),
-            dependencies: envelope.dependencies.iter().map(|dependency| dependency.0.clone()).collect(),
-            base_version: 0,
-            author_id: Some(envelope.actor.0.clone()),
-            hlt: Some((envelope.timestamp.actor, envelope.timestamp.physical_ms as i64, envelope.timestamp.logical)),
-            undo_policy: 0,
-            payload_hash: None,
-            group_id: None,
-            origin: semio_os_spr::command::MutationOrigin::Owner,
-            messages: Vec::new(),
-            transaction: envelope.transaction.clone(),
-        }]),
-        lane: None,
-    }
+    semio_os_spr::HistoryEdit::from_envelope(envelope, now_ms().await.to_string())
 }
 
 /// 🔗️ Derives a semio_hub WebSocket URL: `remote://host:port` (or `http(s)://`, `ws(s)://`) →

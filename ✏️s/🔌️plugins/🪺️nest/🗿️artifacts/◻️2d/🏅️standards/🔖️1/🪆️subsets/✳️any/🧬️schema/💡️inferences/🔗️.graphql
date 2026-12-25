@@ -1,0 +1,43 @@
+"""What a layout violates."""
+enum Nest2dViolationKind {
+  Overlap
+  Spacing
+  OutsideStock
+  Defect
+  QualityZone
+  Rotation
+  Mirroring
+  Grain
+  Material
+  StockNotAllowed
+  Group
+  Guillotine
+  Duplicate
+  UnknownInstance
+  UnknownStock
+}
+
+"""One violation."""
+type Nest2dViolation {
+  kind: Nest2dViolationKind!
+  instances: [Nest2dInstanceKey!]!
+}
+
+"""The figures of one layout."""
+type Nest2dMetrics {
+  utilisation: Float!
+  usedStockCount: Int!
+  usedLength: Float!
+  placedCount: Int!
+  unplacedCount: Int!
+  cutLength: Float!
+  pierceCount: Int!
+}
+
+"""The result of one solve."""
+type Nest2dSolveResult {
+  placements: [Nest2dPlacement!]!
+  unplaced: [Nest2dInstanceKey!]!
+  metrics: Nest2dMetrics!
+  violations: [Nest2dViolation!]!
+}

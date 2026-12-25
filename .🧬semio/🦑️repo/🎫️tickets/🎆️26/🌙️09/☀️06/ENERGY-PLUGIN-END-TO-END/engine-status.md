@@ -58,3 +58,10 @@ Binding order: `mount-plan.md`, section "Engine steps" (X1 ledger rows 5, 7, 13 
 | Airflow, refrigeration, water use, faults | paths in `hvac-inputs-other.md` (e.g. `💧️water/🚰️use`) | same note |
 
 Model inputs for hot water, plant and air loops were deferred (scope decision: the native derive lacks support for 14 of 17 mutations); schema steps are in `hvac-schema-steps.md`. Python oracles ran for these features; no Rust test did.
+
+## Cancel and repeat (code read only, nothing compiled)
+
+- No leak from the unreported `released_bytes`: close drops the ledger and state, Rust frees them; only the accounting is missing.
+- Slow close: the ladder freed hourly samples one per turn (3 series per zone x 8760 x 2, about 50 000 turns per zone per year, plus 3 history vectors). Both production paths call one close step per turn, so a cancelled or finished annual run can look hung and hold its memory. How often the host calls a close step was not measured.
+- Fix applied, not yet compiled: `sim-close-turns.patch` clears the `f64` vectors in one rung each; test `a_year_of_samples_closes_in_turns_independent_of_its_length` (< 32 turns). Next, on energy-main's go: tests of sim, sim-retirement, sim-restore, sim-unit-tests, before the release component is built.
+- Not fixed: a job dropped without close keeps one of 64 `ENERGY_ABANDONMENT_SLOTS` and its memory; no production code calls `recover_abandoned`. Both host paths do close, so this needs a host that drops a route.

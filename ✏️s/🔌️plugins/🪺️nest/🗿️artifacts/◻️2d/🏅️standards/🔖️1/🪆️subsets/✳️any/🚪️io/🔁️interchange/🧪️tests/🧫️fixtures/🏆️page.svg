@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" version="1.1" width="400mm" height="260mm" viewBox="0 0 400 260">
+<defs>
+<path d="M 0 40 C 20 40 40 20 40 0 C 26.666666666666686 0 13.333333333333314 6.666666666666686 0 20 Z" data-nest-part="leaf" data-quantity="1" data-priority="0" data-value="0" data-orientation="fixed" data-mirrorable="false" fill-rule="evenodd"/>
+<path d="M 0 40 L 30 40 L 30 0 L 0 0 Z" data-nest-part="part-001" data-quantity="1" data-priority="0" data-value="0" data-orientation="fixed" data-mirrorable="false" fill-rule="evenodd"/>
+<path d="M 0 30 L 60 30 L 60 0 L 0 0 Z" data-nest-part="plate" data-quantity="1" data-priority="0" data-value="0" data-orientation="fixed" data-mirrorable="false" fill-rule="evenodd"/>
+<path d="M 40 20 A 20 20 0 0 0 0 20 A 20 20 0 0 0 40 20 Z M 25 20 A 5 5 0 0 1 15 20 A 5 5 0 0 1 25 20 Z" data-nest-part="washer" data-quantity="1" data-priority="0" data-value="0" data-orientation="fixed" data-mirrorable="false" fill-rule="evenodd"/>
+<g data-nest-stock="board" data-outline="rectangle" data-quantity="1" data-cost="0" data-remnant="false" data-margin="0 0 0 0"><path d="M 0 0 L 400 0 L 400 200 L 0 200 Z" data-nest-role="outline" data-width="400" data-height="200"/><path d="M 60 150 A 10 10 0 0 0 40 150 A 10 10 0 0 0 60 150 Z" data-nest-zone="zone-001" data-zone-kind="defect"/><path d="M 300 200 L 400 200 L 400 0 L 300 0 Z" data-nest-zone="zone-002" data-zone-kind="quality:2"/></g>
+</defs>
+<g id="stock" inkscape:groupmode="layer" inkscape:label="stock" fill="none" stroke="#000000" stroke-width="0.5">
+<g data-nest-instance="board#0"><title>board#0</title><path d="M 0 200 L 400 200 L 400 0 L 0 0 Z"/><path d="M 60 50 A 10 10 0 0 1 40 50 A 10 10 0 0 1 60 50 Z" stroke="#c00000" stroke-dasharray="4 2"/><path d="M 300 0 L 400 0 L 400 200 L 300 200 Z" stroke="#c00000" stroke-dasharray="4 2"/></g>
+</g>
+<g id="parts" inkscape:groupmode="layer" inkscape:label="parts" fill="none" stroke="#0000ff" stroke-width="0.25">
+<path data-nest-instance="leaf#0" d="M 200 140 C 220 140 240 160 240 180 C 226.66666666666669 180 213.33333333333331 173.33333333333331 200 160 Z" fill-rule="evenodd"><title>leaf#0</title></path>
+<path data-nest-instance="part-001#0" d="M 0 220 L 30 220 L 30 260 L 0 260 Z" fill-rule="evenodd" stroke-dasharray="2 2"><title>part-001#0</title></path>
+<path data-nest-instance="plate#0" d="M 70 100 L 70 40 L 100 40 L 100 100 Z" fill-rule="evenodd"><title>plate#0</title></path>
+<path data-nest-instance="washer#0" d="M 80 160 A 20 20 0 0 0 120 160 A 20 20 0 0 0 80 160 Z M 95 160 A 5 5 0 0 1 105 160 A 5 5 0 0 1 95 160 Z" fill-rule="evenodd"><title>washer#0</title></path>
+</g>
+</svg>

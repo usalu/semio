@@ -99,6 +99,8 @@
           "rules.maxLength",
           "rules.pattern",
           "rules.message",
+          "score.points",
+          "score.correct",
           "condition"
         ]
       }
@@ -124,6 +126,8 @@
           "step",
           "unit",
           "rules.message",
+          "score.points",
+          "score.correct",
           "condition"
         ]
       }
@@ -148,6 +152,8 @@
           "allowOther",
           "options",
           "optionLines",
+          "score.points",
+          "score.correct",
           "condition"
         ]
       }
@@ -170,6 +176,8 @@
           "schema",
           "step",
           "fields",
+          "score.points",
+          "score.correct",
           "condition"
         ]
       }
@@ -216,6 +224,8 @@
           "required",
           "default",
           "rules.message",
+          "score.points",
+          "score.correct",
           "condition"
         ]
       }

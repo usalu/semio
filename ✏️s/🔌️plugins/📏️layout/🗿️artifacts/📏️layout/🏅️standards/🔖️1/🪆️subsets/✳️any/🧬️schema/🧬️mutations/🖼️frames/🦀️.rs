@@ -14,6 +14,16 @@ pub mod change_frame_columns;
 pub mod change_frame_stroke;
 #[path = "../➕create-frame/🦀️.rs"]
 pub mod create_frame;
+#[path = "../🧺group-frames/🦀️.rs"]
+pub mod group_frames;
+#[path = "../🪓ungroup-frames/🦀️.rs"]
+pub mod ungroup_frames;
+#[path = "../🔖rename-group/🦀️.rs"]
+pub mod rename_group;
+#[path = "../🧱set-page-groups/🦀️.rs"]
+pub mod set_page_groups;
+#[path = "../🧷add-group-frames/🦀️.rs"]
+pub mod add_group_frames;
 #[path = "../📑create-layer/🦀️.rs"]
 pub mod create_layer;
 #[path = "../➖delete-frame/🦀️.rs"]

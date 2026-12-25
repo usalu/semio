@@ -137,13 +137,27 @@ export function parseMapHoveredFeature(raw: string): MapHoveredFeature | null {
   if (raw === "null") return null;
   try {
     const v = JSON.parse(raw) as { kind?: string; id?: string };
-    if (typeof v.kind === "string" && v.kind.length > 0 && typeof v.id === "string") {
+    if (typeof v.kind === "string" && v.kind.length > 0 && v.kind !== MAP_CLUSTER_KIND && typeof v.id === "string") {
       return { kind: v.kind, id: v.id };
     }
   } catch {
     return null;
   }
   return null;
+}
+
+/** 🫧️ The hit kind of a marker standing for several features. */
+export const MAP_CLUSTER_KIND = "cluster";
+
+/** 🔭️ The camera that frames the members of a cluster hit; `null` for any other hit. */
+export function parseMapClusterCamera(raw: string): MapCamera | null {
+  try {
+    const hit = JSON.parse(raw) as { kind?: string; camera?: number[] } | null;
+    const [x, y, zoom] = hit?.kind === MAP_CLUSTER_KIND ? (hit.camera ?? []) : [];
+    return typeof x === "number" && typeof y === "number" && typeof zoom === "number" ? { x, y, zoom } : null;
+  } catch {
+    return null;
+  }
 }
 
 export function parseMapScreenPoint(raw: string): { x: number; y: number } | null {

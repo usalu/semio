@@ -1,0 +1,119 @@
+--- 🌎️hub/Cargo.lockte/tmp/claude-501/s/400772887548/scratchpad/hub.lock.pre-edges	2026-12-24 10:32:28
++++ 🌎️hub/Cargo.lock
+@@ -28534,6 +28534,7 @@
+  "semio-s-artifact-bim-model-quantities",
+  "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-sheets",
++ "semio-s-artifact-bim-model-sheets-dxf",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-svg",
+  "semio-s-artifact-bim-model-tests",
+@@ -29142,6 +29143,7 @@
+  "semio-s-artifact-bim-model-examples",
+  "semio-s-artifact-bim-model-family-tests",
+  "semio-s-artifact-bim-model-graphics",
++ "semio-s-artifact-bim-model-ifc-styles",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-modify",
+  "semio-s-artifact-bim-model-quantities",
+@@ -29194,6 +29196,8 @@
+  "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-georeference",
+  "semio-s-artifact-bim-model-ifc",
++ "semio-s-artifact-bim-model-ifc-quantity-check",
++ "semio-s-artifact-bim-model-ifc-styles",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-modify",
+  "semio-s-artifact-bim-model-ramp-runs",
+@@ -29220,6 +29224,23 @@
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-ifc-2x3-base",
+  "semio-s-artifact-stdio-ifc-2x3-base-model",
++]
++
++[[package]]
++name = "semio-s-artifact-bim-model-ifc-quantity-check"
++version = "0.1.0"
++dependencies = [
++ "semio-s-artifact-bim-model-quantities",
++ "semio-s-artifact-stdio-contract",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-s-artifact-bim-model-ifc-styles"
++version = "0.1.0"
++dependencies = [
++ "semio-s-artifact-stdio-contract",
++ "serde_json",
+ ]
+ 
+ [[package]]
+@@ -29465,6 +29486,7 @@
+  "semio-s-artifact-bim-model-examples",
+  "semio-s-artifact-bim-model-family-tests",
+  "semio-s-artifact-bim-model-gbxml",
++ "semio-s-artifact-bim-model-hubs",
+  "semio-s-artifact-bim-model-ifc",
+  "semio-s-artifact-bim-model-ifc-2",
+  "semio-s-artifact-bim-model-inferences",
+@@ -40636,6 +40658,20 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-bim-model-sheets-dxf"
++version = "0.1.0"
++dependencies = [
++ "semio-s-artifact-bim-model-incremental-tests",
++ "semio-s-artifact-bim-model-inferences",
++ "semio-s-artifact-bim-model-plan-linework",
++ "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-sheets",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-stdio-dxf-snapshot",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-s-artifact-bim-model-shell"
+ version = "0.1.0"
+ dependencies = [
+--- ✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lockte/tmp/claude-501/s/400772887548/scratchpad/bridge.lock.pre-edges	2026-12-24 10:32:28
++++ ✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock
+@@ -1926,12 +1926,21 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-2d",
++ "semio-framework-pixels-adjust",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+ ]
+ 
+ [[package]]
++name = "semio-framework-pixels-adjust"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
+ name = "semio-framework-pixels-codecs"
+ version = "0.1.0"
+ dependencies = [
+@@ -1992,6 +2001,14 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-pixels-tiles"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-hash",
++]
++
++[[package]]
+ name = "semio-framework-replication"
+ version = "0.1.0"
+ dependencies = [

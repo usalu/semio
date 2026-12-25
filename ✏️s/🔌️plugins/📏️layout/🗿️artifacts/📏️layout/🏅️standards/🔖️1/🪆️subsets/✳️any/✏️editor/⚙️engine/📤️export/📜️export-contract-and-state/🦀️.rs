@@ -3,7 +3,7 @@
 use super::*;
 
 //#region 🔖️Contract
-pub const LAYOUT_EXPORT_TOOL_IDS: &[&str] = &["exportPng", "exportSvg", "exportPdf", "exportPackage", "exportStep", "exportIdml", "exportDxf", "exportDwg"];
+pub const LAYOUT_EXPORT_TOOL_IDS: &[&str] = &["exportPng", "exportSvg", "exportPdf", "exportPackage", "exportStep", "exportIdml", "exportDxf", "exportDwg", "exportJson"];
 
 pub const LAYOUT_EXPORT_PAYLOAD_SCHEMA: &str = "layout.layout.tool-command.v1";
 
@@ -17,27 +17,35 @@ pub const MAX_LAYOUT_EXPORT_RAW_BYTES: usize = 2 << 20;
 
 pub const MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES: usize = 4_096;
 
-pub const MAX_LAYOUT_EXPORT_PAGES: usize = 64;
+pub const MAX_LAYOUT_EXPORT_PAGES: usize = 512;
 
-pub const MAX_LAYOUT_EXPORT_STORIES: usize = 512;
+pub const MAX_LAYOUT_EXPORT_STORIES: usize = 4_096;
 
 pub const MAX_LAYOUT_EXPORT_LINKS: usize = 512;
 
-pub const MAX_LAYOUT_EXPORT_PARENT_PAGES: usize = 64;
+pub const MAX_LAYOUT_EXPORT_PARENT_PAGES: usize = 512;
 
-pub const MAX_LAYOUT_EXPORT_SPREADS: usize = 64;
+pub const MAX_LAYOUT_EXPORT_SPREADS: usize = 512;
 
-pub const MAX_LAYOUT_EXPORT_STYLES: usize = 256;
+pub const MAX_LAYOUT_EXPORT_STYLES: usize = 1_024;
 
 pub const MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE: usize = 16;
 
 pub const MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE: usize = 64;
 
-pub const MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS: usize = 64;
+pub const MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS: usize = 512;
 
-pub const MAX_LAYOUT_EXPORT_DIMENSION: u32 = 2_048;
+/// 🧾️ The most painted elements of one export, a glyph being one.
+pub const MAX_LAYOUT_EXPORT_PLAN_ITEMS: usize = 1 << 23;
 
+/// 📏️ The longest side the row-streaming PNG encoder takes.
+pub const MAX_LAYOUT_EXPORT_DIMENSION: u32 = 16_384;
+
+/// 🖼️ The pixels all embedded images of one export hold together; larger ones are reduced to fit.
 pub const MAX_LAYOUT_EXPORT_PIXELS: u64 = 4_194_304;
+
+/// 📥️ The largest source image an export decodes before reducing it.
+pub const MAX_LAYOUT_EXPORT_IMAGE_PIXELS: u64 = 67_108_864;
 
 pub const MAX_LAYOUT_EXPORT_FILES: usize = 3;
 
@@ -90,6 +98,7 @@ pub enum LayoutExportKind {
     Idml,
     Dxf,
     Dwg,
+    Json,
 }
 
 impl LayoutExportKind {
@@ -103,6 +112,7 @@ impl LayoutExportKind {
             Self::Idml => "exportIdml",
             Self::Dxf => "exportDxf",
             Self::Dwg => "exportDwg",
+            Self::Json => "exportJson",
         }
     }
 
@@ -116,6 +126,7 @@ impl LayoutExportKind {
             Self::Idml => "application/vnd.adobe.indesign-idml-package",
             Self::Dxf => "image/vnd.dxf",
             Self::Dwg => "image/vnd.dwg",
+            Self::Json => "application/json",
         }
     }
 
@@ -129,11 +140,19 @@ impl LayoutExportKind {
             Self::Idml => "idml",
             Self::Dxf => "dxf",
             Self::Dwg => "dwg",
+            Self::Json => "json",
         }
     }
 
     pub fn binary(self) -> bool {
-        !matches!(self, Self::Svg | Self::Step | Self::Dxf)
+        !matches!(self, Self::Svg | Self::Step | Self::Dxf | Self::Json)
+    }
+}
+
+impl LayoutExportKind {
+    /// 🗃️ Whether the file is the whole document, so it needs no page and is named after the document.
+    pub fn whole_document(self) -> bool {
+        matches!(self, Self::Package | Self::Json)
     }
 }
 
@@ -282,6 +301,7 @@ impl RasterStorage {
 
 #[derive(Debug, semio_framework_value::RetireOwned)]
 pub(super) struct PdfRaster {
+    pub(super) reduced: bool,
     pub(super) width: u32,
     pub(super) height: u32,
     pub(super) resource: Option<usize>,
@@ -314,7 +334,6 @@ pub(super) struct PdfPagePlan {
 pub(super) enum PngRowSection {
     Initialize,
     Fill,
-    Header,
     Data,
 }
 

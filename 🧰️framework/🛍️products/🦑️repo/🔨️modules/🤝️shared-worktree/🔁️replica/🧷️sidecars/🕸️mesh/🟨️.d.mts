@@ -84,6 +84,8 @@ export function meshCallV1(input: MeshRowV1): Promise<MeshRowV1>;
 export function meshProcessCensusV1(directory: string, nowMs?: number, platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>): MeshRowV1;
 /** 📂️ The host capacity directory of the machine. */
 export function meshHostCapacityDirectoryV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>): string;
+/** 🧾️ Removes held-change evidence a marker has named for long enough and reports what it freed. */
+export function meshRemoveHeldEvidenceV1(directory: string, worktree: unknown, nowMs: number, policy?: MeshRowV1): Readonly<{ bytes: number; files: number }>;
 /** 🪪️ The pids the warden of the machine holds stopped on purpose. */
 export function meshWardenHeldV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>, alive?: (pid: number) => boolean): Set<number>;
 /** 🌡️ The memory pressure of the machine: normal, warn, critical or unknown. */

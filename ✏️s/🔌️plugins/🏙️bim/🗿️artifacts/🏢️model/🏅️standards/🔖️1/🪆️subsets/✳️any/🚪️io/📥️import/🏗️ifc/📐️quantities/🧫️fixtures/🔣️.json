@@ -1,0 +1,26 @@
+{
+  "description": "A wall 4 m long, 3 m high and 0.25 m thick with an opening of 1 m by 2 m: its net volume is (4*3-1*2)*0.25 = 2.5, so only a wrong value may be reported; an area within the tolerance and an unknown name pass.",
+  "text": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((''),'2;1');\nFILE_NAME('','',(''),(''),'','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n#1=IFCWALL('w',$,'West',$,$,$,$,'w-west',$);\n#2=IFCQUANTITYLENGTH('Length',$,$,4.,$);\n#3=IFCQUANTITYLENGTH('Height',$,$,3.,$);\n#4=IFCQUANTITYAREA('GrossSideArea',$,$,12.005,$);\n#5=IFCQUANTITYVOLUME('NetVolume',$,$,2.5,$);\n#6=IFCQUANTITYLENGTH('Unknown',$,$,7.,$);\n#7=IFCELEMENTQUANTITY('q',$,'Qto_WallBaseQuantities',$,$,(#2,#3,#4,#5,#6));\n#8=IFCRELDEFINESBYPROPERTIES('r',$,$,$,(#1),#7);\nENDSEC;\nEND-ISO-10303-21;\n",
+  "element": {
+    "ifc": 1,
+    "id": "w-west"
+  },
+  "row": {
+    "length": 4.0,
+    "height": 3.0,
+    "gross_side_area": 12.0,
+    "net_volume": 2.5
+  },
+  "changed": {
+    "field": "net_volume",
+    "value": 3.0
+  },
+  "expected": [
+    {
+      "set": "Qto_WallBaseQuantities",
+      "quantity": "NetVolume",
+      "file": 2.5,
+      "computed": 3.0
+    }
+  ]
+}

@@ -499,9 +499,19 @@ pub fn cad_unreadable_fault(fault: &CadPaneFault) -> Fault {
 pub fn cad_admit_emit<M, C, D>(snapshot: &CadSnapshot, children: &ChildContentView, emit: semio_plugin::Emit<M, C, D>) -> Result<semio_plugin::Emit<M, C, D>, Fault> {
     let guarded = !emit.child_preparations.is_empty() || !emit.child_emits.is_empty() || emit.effects.iter().any(|effect| matches!(effect, Effect::DownloadMediaExport { .. } | Effect::IconRenderExport { .. }));
     match guarded.then(|| cad_unreadable_child(snapshot, children)).flatten() {
-        Some(fault) => Err(cad_unreadable_fault(&fault)),
+        Some(fault) => {
+            cad_release_emit(emit);
+            Err(cad_unreadable_fault(&fault))
+        }
         None => Ok(emit),
     }
+}
+
+/// ♻️ Retires the child preparations of an emit that is not published: dropping one that still owns its edits asserts.
+fn cad_release_emit<M, C, D>(mut emit: semio_plugin::Emit<M, C, D>) {
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
+    let mut wallet = semio_framework_value::AuthoringWallet::self_funded();
+    while wallet.run(grant, u64::MAX, |effect| emit.close_child_original(effect)).ok().flatten().is_some_and(|run| matches!(run.output, Ok(Some(_)))) {}
 }
 //#endregion 🔖️Runtime
 //#region 🔖️Helpers

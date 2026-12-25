@@ -106,3 +106,5 @@ include!("💉️injected-failure/🦀️.rs");
 #[doc(hidden)]
 #[path = "../🧪️tool-run-member/🦀️.rs"]
 pub mod member;
+include!("💾️finalized-run-reload/🦀️.rs");
+include!("👻️finalized-preview-and-dismiss/🦀️.rs");

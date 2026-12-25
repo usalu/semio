@@ -1,0 +1,506 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
+@@ -432,6 +432,11 @@
+     }
+ 
+     pub fn is_empty(&self) -> bool { self.references.is_empty() }
++
++    /// 📇️ Every reference held.
++    pub fn references(&self) -> impl Iterator<Item = &str> {
++        self.references.keys().map(String::as_str)
++    }
+ 
+     /// ➖️ Forgets the text of `reference`.
+     pub fn remove(&mut self, reference: &str) {
+@@ -536,26 +541,26 @@
+ }
+ 
+ /// 🧊️ Splits `scene` once, moving every lane payload out of it, and hashes every resource segment for `window_id`; see [`scene_surface_from_pages`].
++/// A lane longer than a page is cut where [`content_chunks`] cuts it, so an edit leaves every segment it did not touch as it
++/// was and a receiver that kept that text does not ask for it again.
+ pub fn prepare_scene_pages<T: semio_ui_scene::SceneDoc>(id: &str, scene: T, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T>> {
+     let (spine, split) = scene.into_lanes();
+     let lanes: Vec<(&'static str, String)> = split.into_iter().map(|lane| (lane.key, T::carrier_text(lane.key, lane.payload))).collect();
+     let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(&lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
+     let mut segments = Vec::new();
+     for (lane_index, (key, payload)) in lanes.iter().enumerate() {
+-        if T::overlay_lane(key) { continue; }
++        if T::overlay_lane(key) || payload.is_empty() { continue; }
++        let parts = if payload.len() > window_resource::WINDOW_RESOURCE_PAGE_BYTES { content_chunks(payload, window_resource::WINDOW_RESOURCE_MAX_BYTES).into_iter().map(|(_, part)| part).collect() } else { vec![payload.as_str()] };
+         let mut start = 0;
+-        let mut segment = 0;
+-        while start < payload.len() {
++        for (segment, part) in parts.into_iter().enumerate() {
+             if segments.len() >= resource_limit || segment >= UI_BUILT_CHILDREN_MAX {
+                 return Err(ui_assembly_error("scene-resource.metadata-capacity"));
+             }
+-            let mut end = (start + window_resource::WINDOW_RESOURCE_MAX_BYTES).min(payload.len());
+-            while !payload.is_char_boundary(end) { end -= 1; }
++            let end = start + part.len();
+             let owner = format!("{id}/{key}/{segment}");
+-            let resource = window_resource::WindowResource::new(window_id, &owner, &payload[start..end]).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
++            let resource = window_resource::WindowResource::new(window_id, &owner, part).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
+             segments.push(SceneResourceSegment { lane: lane_index, start, end, resource });
+             start = end;
+-            segment += 1;
+         }
+     }
+     Ok(PreparedScenePages { id: id.to_owned(), window_id: window_id.to_owned(), spine, lanes, segments, content: SceneContent::default(), inlined: std::sync::OnceLock::new() })
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -50,6 +50,7 @@
+ use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CadWorkingScene};
+ use semio_framework_value::DslValue;
+ use semio_plugin::scene_surface;
++use semio_plugin::{prepare_scene_pages_with_content, scene_surface_from_pages, SceneContent, WindowResourceRequests};
+ use semio_plugin::world3d_environment_json;
+ use semio_plugin::world3d_fit_json;
+ use semio_plugin::world3d_selection_json;
+@@ -142,7 +143,7 @@
+ pub fn world_instances_json(objects: &[CadObject], geometry: Option<&CadGeometry>, view: &CadPlayView) -> String {
+     let groups = view.runtime.engagement_session.as_ref().and_then(operand_groups);
+     let group_paint = |object: &CadObject| groups.as_ref()?.iter().position(|group| group.contains(&object.id)).map(|at| CAD_OPERAND_GROUP_PAINTS[at].0.to_string());
+-    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, geometry, |object| object_name(object, view.axes), |object| group_paint(object).or_else(|| object.styling.color.clone()).unwrap_or_else(|| resolve_typology_style(&object.typology).color), |object| view.interaction.is_selected(&object.id), |object| instance_is_component_hovered(view, &object.id), |object| view.runtime.engagement_session.as_ref().is_some_and(|session| session.result.consumed().contains(&object.id)), picking::WORLD_LOCKED_OPACITY_SCALE)
++    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, geometry, |object| object_name(object, view.axes), |object| object.styling.color.clone().unwrap_or_else(|| resolve_typology_style(&object.typology).color), |_| false, |_| false, |object| view.runtime.engagement_session.as_ref().is_some_and(|session| session.result.consumed().contains(&object.id)), group_paint, picking::WORLD_LOCKED_OPACITY_SCALE)
+ }
+ 
+ /// 🥽️ The pane's mesh roster: one `{ id, url }` reference per URL-backed asset and one inline
+@@ -161,7 +162,8 @@
+ struct MeshRow {
+     digest: u64,
+     owned: Option<semio_framework_value::retirement::arc_custody::ArcLease<semio_plugin::MeshData>>,
+-    json: std::rc::Rc<str>,
++    text: std::sync::Arc<str>,
++    key: String,
+ }
+ 
+ impl MeshRow {
+@@ -179,9 +181,15 @@
+     stamp: u64,
+     objects_digest: u64,
+     rows: std::collections::HashMap<String, MeshRow>,
+-    json: String,
++    lane: std::rc::Rc<MeshLane>,
+ }
+ 
++/// 🧊️ One pane's mesh lane, naming every mesh an object renders itself by its content key.
++pub struct MeshLane {
++    pub entries: String,
++    pub content: SceneContent,
++}
++
+ /// 🗄️ Four panes, each with the object set it shows plus the one it just left (an edit changes the digest and the old
+ /// lane may still be rendered once by a lagging refresh).
+ const MESH_LANE_CACHE_CAPACITY: usize = 8;
+@@ -215,11 +223,11 @@
+     object.solid_handle.as_ref().and_then(|handle| geometry?.owned_meshes.get(handle))
+ }
+ 
+-/// 🗄️ `world_meshes_json` behind the cache, for the pane composed over `genesis` whose edited topology `stamp` names. A pane
+-/// with no objects renders the fallback roster directly (it is one built-in mesh and never worth an entry).
+-pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>, stamp: u64) -> String {
++/// 🗄️ The mesh lane of the pane composed over `genesis` whose edited topology `stamp` names, from the cache: only the mesh of
++/// an object that changed is tessellated and hashed again, and equal meshes are held once.
++pub fn world_mesh_lane(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>, stamp: u64) -> UiAssemblyResult<std::rc::Rc<MeshLane>> {
+     if objects.is_empty() {
+-        return world_meshes_json(objects, geometry);
++        return Ok(std::rc::Rc::new(MeshLane { entries: world_meshes_json(objects, geometry), content: SceneContent::default() }));
+     }
+     let mut hasher = std::collections::hash_map::DefaultHasher::new();
+     let digests: Vec<u64> = objects.iter().map(mesh_row_digest).collect();
+@@ -234,34 +242,68 @@
+     };
+     MESH_LANE_CACHE.with_borrow_mut(|cache| {
+         if let Some(entry) = cache.iter().find(|entry| entry.pane == pane && entry.stamp == stamp && entry.objects_digest == objects_digest && same_genesis(entry)) {
+-            return entry.json.clone();
++            return Ok(entry.lane.clone());
+         }
+         let previous = cache.iter().rev().find(|entry| entry.pane == pane && same_genesis(entry));
+         let mut rows = std::collections::HashMap::with_capacity(objects.len());
+         let mut host = semio_s_artifact_cad_cad_model::geometry::CadHostImport::default();
+         let positions: std::collections::HashMap<&str, usize> = objects.iter().enumerate().map(|(at, object)| (object.id.as_str(), at)).collect();
+-        let json = semio_s_artifact_cad_cad_kit::world_scene::mesh_roster(objects, CAD_FALLBACK_MESH_KIND, |object| {
++        let mut content = SceneContent::default();
++        let mut refused = None;
++        let entries = semio_s_artifact_cad_cad_kit::world_scene::mesh_roster(objects, CAD_FALLBACK_MESH_KIND, |object| {
+             let owned = owned_mesh(object, geometry);
+             let mut digest = positions.get(object.id.as_str()).map_or_else(|| mesh_row_digest(object), |at| digests[*at]);
+             if owned.is_none() && !object.primitives.is_empty() {
+                 digest ^= stamp;
+             }
+-            let row = previous.and_then(|entry| entry.rows.get(&object.id)).filter(|row| row.holds(digest, owned)).cloned().unwrap_or_else(|| {
+-                MESH_ROWS_BUILT.set(MESH_ROWS_BUILT.get() + 1);
+-                MeshRow { digest, owned: owned.cloned(), json: semio_s_artifact_cad_cad_kit::world_scene::mesh_row(object, geometry, &mut host).into() }
+-            });
+-            let json = row.json.clone();
+-            rows.insert(object.id.clone(), row);
+-            json
++            let held = previous.and_then(|entry| entry.rows.get(&object.id)).filter(|row| row.holds(digest, owned)).cloned();
++            let admitted = match held {
++                Some(row) => content.insert_keyed(row.key.clone(), row.text.clone()).map(|()| row),
++                None => {
++                    MESH_ROWS_BUILT.set(MESH_ROWS_BUILT.get() + 1);
++                    let text: std::sync::Arc<str> = semio_s_artifact_cad_cad_kit::world_scene::mesh_text(object, geometry, &mut host).into();
++                    content.insert(text.clone()).map(|key| MeshRow { digest, owned: owned.cloned(), text, key })
++                }
++            };
++            match admitted {
++                Ok(row) => {
++                    let entry = semio_s_artifact_cad_cad_kit::world_scene::mesh_entry(&object.id, "content", &format!("\"{}\"", row.key));
++                    rows.insert(object.id.clone(), row);
++                    entry
++                }
++                Err(error) => {
++                    refused = Some(error);
++                    String::new()
++                }
++            }
+         });
++        if let Some(error) = refused {
++            return Err(error);
++        }
++        let lane = std::rc::Rc::new(MeshLane { entries, content });
+         cache.retain(|entry| entry.pane != pane || entry.genesis.as_ref().is_none_or(|scene| scene.strong_count() > 0));
+         if cache.len() >= MESH_LANE_CACHE_CAPACITY {
+             cache.remove(0);
+         }
+-        cache.push(MeshLaneCacheEntry { pane, genesis: genesis.map(std::sync::Arc::downgrade), stamp, objects_digest, rows, json: json.clone() });
+-        json
++        cache.push(MeshLaneCacheEntry { pane, genesis: genesis.map(std::sync::Arc::downgrade), stamp, objects_digest, rows, lane: lane.clone() });
++        Ok(lane)
+     })
+ }
++
++/// 🫳️ [`world_mesh_lane`] with every mesh inline, for a receiver that asks for no content.
++pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>, stamp: u64) -> String {
++    let Ok(lane) = world_mesh_lane(pane, genesis, objects, geometry, stamp) else { return world_meshes_json(objects, geometry) };
++    if objects.is_empty() {
++        return lane.entries.clone();
++    }
++    MESH_LANE_CACHE.with_borrow(|cache| {
++        let rows = cache.iter().rev().find(|entry| std::rc::Rc::ptr_eq(&entry.lane, &lane)).map(|entry| &entry.rows);
++        semio_s_artifact_cad_cad_kit::world_scene::mesh_roster(objects, CAD_FALLBACK_MESH_KIND, |object| match rows.and_then(|rows| rows.get(&object.id)) {
++            Some(row) => semio_s_artifact_cad_cad_kit::world_scene::mesh_entry(&object.id, "data", &row.text),
++            None => String::new(),
++        })
++    })
++}
+ //#endregion 🔖️MeshLaneCache
+ 
+ /// 🎯️ Document identity for the pane's auto-fit: the host frames the content once per revision, so the view moves by
+@@ -456,7 +498,7 @@
+     consumed: Vec<String>,
+     groups: Option<[Vec<String>; 2]>,
+     axes: Option<(Terminology, Locale)>,
+-    meshes: String,
++    meshes: std::rc::Rc<MeshLane>,
+     instances: String,
+     fit: u32,
+     pick_targets: std::cell::OnceCell<String>,
+@@ -475,31 +517,34 @@
+     SCENE_LANES_BUILT.get()
+ }
+ 
+-fn scene_lanes(view: &CadPlayView, pane: CadPaneId) -> std::rc::Rc<SceneLanes> {
++fn scene_lanes(view: &CadPlayView, pane: CadPaneId) -> UiAssemblyResult<std::rc::Rc<SceneLanes>> {
+     let composed = view.panes.shared(pane);
+     let consumed = view.runtime.engagement_session.as_ref().map_or(&[][..], |session| session.result.consumed());
+     let groups = view.runtime.engagement_session.as_ref().and_then(operand_groups);
+-    let hit = SCENE_LANES.with_borrow(|cache| cache.iter().find(|lanes| lanes.pane == pane && std::sync::Arc::ptr_eq(&lanes.composed, composed) && lanes.layers == view.document.layers && lanes.selected == view.interaction.ids && lanes.hovered == view.interaction.hovered_ids && lanes.isolated == view.runtime.view.isolation_hidden_ids && lanes.consumed == consumed && lanes.groups == groups && lanes.axes == view.axes).cloned());
++    let picks = view.runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane && accepts_selection(session));
++    let (selected, hovered) = if picks { (view.interaction.ids.clone(), view.interaction.hovered_ids.clone()) } else { Default::default() };
++    let hit = SCENE_LANES.with_borrow(|cache| cache.iter().find(|lanes| lanes.pane == pane && std::sync::Arc::ptr_eq(&lanes.composed, composed) && lanes.layers == view.document.layers && lanes.selected == selected && lanes.hovered == hovered && lanes.isolated == view.runtime.view.isolation_hidden_ids && lanes.consumed == consumed && lanes.groups == groups && lanes.axes == view.axes).cloned());
+     if let Some(lanes) = hit {
+-        return lanes;
++        return Ok(lanes);
+     }
+     SCENE_LANES_BUILT.set(SCENE_LANES_BUILT.get() + 1);
+     let mut shown = cad_presented_objects(&composed.objects, &view.document.layers);
+     let fit = world_fit_revision(&view.document, pane);
+     shown.retain(|object| view.runtime.view.shows(&object.id));
+     let (objects, geometry) = (shown.as_slice(), composed.geometry(pane));
++    let meshes = world_mesh_lane(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp())?;
+     let mut lanes = SceneLanes {
+         pane,
+         composed: composed.clone(),
+         layers: view.document.layers.clone(),
+         shown: Vec::new(),
+-        selected: view.interaction.ids.clone(),
+-        hovered: view.interaction.hovered_ids.clone(),
++        selected,
++        hovered,
+         isolated: view.runtime.view.isolation_hidden_ids.clone(),
+         consumed: consumed.to_vec(),
+         groups,
+         axes: view.axes,
+-        meshes: world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp()),
++        meshes,
+         instances: world_instances_json(objects, geometry, view),
+         fit,
+         pick_targets: std::cell::OnceCell::new(),
+@@ -512,7 +557,7 @@
+         }
+         cache.push(lanes.clone());
+     });
+-    lanes
++    Ok(lanes)
+ }
+ //#endregion 🔖️SceneLaneCache
+ 
+@@ -530,8 +575,59 @@
+ /// raw geometry of the genesis scene its stable child id names (`envelope.panes`, design §20.15) — a pane without a
+ /// handle renders empty, never a fabricated one.
+ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let (scene, _, handled) = world_scene_for_pane(envelope, pane, active_utility, options, terminology, true)?;
++    let surface = scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, world_surface_name(pane, locale), None)?;
++    bound_surface(surface, handled, pane)
++}
++
++/// 🚚️ [`build_world_scene_for_pane`] through the window's scene resources: the lanes leave the surface in pages the renderer
++/// asks for, and every mesh is named by content, so the number of objects a window shows is not bounded by its UI tree and
++/// an unchanged mesh is sent once.
++#[allow(clippy::too_many_arguments)]
++pub fn publish_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
++    let (scene, content, handled) = world_scene_for_pane(envelope, pane, active_utility, options, terminology, false)?;
++    let asked = requests.with_content_pushed(surface_id, newly_named(requests.window_id, surface_id, &content).iter().map(String::as_str));
++    let pushed = WindowResourceRequests { window_id: requests.window_id, body_key: requests.body_key, requests: &asked };
++    let pages = prepare_scene_pages_with_content(surface_id, scene, content, requests.window_id)?;
++    let surface = scene_surface_from_pages(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &pages, world_surface_name(pane, locale), None, &pushed)?;
++    bound_surface(surface, handled, pane)
++}
++
++thread_local! {
++    static NAMED_CONTENT: std::cell::RefCell<std::collections::HashMap<(String, String), std::collections::HashSet<String>>> = Default::default();
++}
++
++/// 🆕️ The content of `content` that the previous publication of this surface in `window` did not name; a first publication
++/// and every new mesh arrive with the scene that names them, without a second turn.
++fn newly_named(window: &str, surface: &str, content: &SceneContent) -> Vec<String> {
++    let named: std::collections::HashSet<String> = content.references().map(str::to_string).collect();
++    NAMED_CONTENT.with_borrow_mut(|held| {
++        let previous = held.insert((window.to_string(), surface.to_string()), named.clone()).unwrap_or_default();
++        named.difference(&previous).cloned().collect()
++    })
++}
++
++fn world_surface_name(pane: CadPaneId, locale: Locale) -> &'static str {
++    match pane {
++        CadPaneId::Shape => semio_plugin::surface_name(locale, "Shape view", "Formansicht"),
++        CadPaneId::Building => semio_plugin::surface_name(locale, "Building view", "Gebäudeansicht"),
++        CadPaneId::Energy => semio_plugin::surface_name(locale, "Energy view", "Energieansicht"),
++        CadPaneId::StructureClassic => semio_plugin::surface_name(locale, "Structure view", "Tragwerkansicht"),
++    }
++}
++
++fn bound_surface(surface: BuiltNode, handled: bool, pane: CadPaneId) -> UiAssemblyResult<BuiltNode> {
++    if handled {
++        annotations::bind_handles(surface, pane)
++    } else {
++        Ok(surface)
++    }
++}
++
++/// 🌍️ The scene of `pane` with the mesh content it names (none when `inline`) and whether its annotations have handles.
++fn world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, inline: bool) -> UiAssemblyResult<(World3dScene, SceneContent, bool)> {
+     let composed = envelope.panes.pane(pane);
+-    let lanes = scene_lanes(envelope, pane);
++    let lanes = scene_lanes(envelope, pane)?;
+     let (objects, geometry) = (lanes.shown.as_slice(), composed.geometry(pane));
+     let camera = camera_json(cad_pane_camera_runtime(&envelope.runtime, pane));
+     let window = &envelope.runtime.view;
+@@ -541,7 +637,7 @@
+             Some(_) => preserving_camera(&camera),
+             None => camera,
+         },
+-        lanes.meshes.clone(),
++        if inline { world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp()) } else { lanes.meshes.entries.clone() },
+         lanes.instances.clone(),
+         world_selection_json(envelope, pane, objects, active_utility, options),
+     );
+@@ -574,18 +670,8 @@
+     scene.modelling_options = (section.is_some() || pick_filter.is_some()).then(|| World3dModellingOptions { pick_filter, section, highlight: None });
+     scene.domain_id = Some(CAD_INTERACTION_DOMAIN.into());
+     scene.domain_granularity_id = Some(window.pick_component().unwrap_or(CAD_WORLD_PICK_GRANULARITY).into());
+-    let name = match pane {
+-        CadPaneId::Shape => semio_plugin::surface_name(locale, "Shape view", "Formansicht"),
+-        CadPaneId::Building => semio_plugin::surface_name(locale, "Building view", "Gebäudeansicht"),
+-        CadPaneId::Energy => semio_plugin::surface_name(locale, "Energy view", "Energieansicht"),
+-        CadPaneId::StructureClassic => semio_plugin::surface_name(locale, "Structure view", "Tragwerkansicht"),
+-    };
+-    let surface = scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, name, None)?;
+-    if handled {
+-        annotations::bind_handles(surface, pane)
+-    } else {
+-        Ok(surface)
+-    }
++    let content = if inline { SceneContent::default() } else { lanes.meshes.content.clone() };
++    Ok((scene, content, handled))
+ }
+ /// 🔤️ How far a text label stands off its anchor on screen, pixels.
+ const CAD_LABEL_OFFSET_PX: [f64; 2] = [16.0, -16.0];
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -280,6 +280,18 @@
+                 let notice = cad_fault_notices().iter().find(|(code, _)| *code == "cad.pane.unreadable").map_or("cad.pane.unreadable", |(_, label)| label.resolve(view_state.terminology, view_state.locale));
+                 return semio_plugin::built_text_to_component_tree(Label::data(notice.replace("{pane}", pane.model_definition_id())));
+             }
++        }
++        let world = CadPaneId::all().into_iter().zip(editor_and_interaction_scope::CAD_WORLD_BODY_KEYS).find(|(_, key)| *key == body_key);
++        if let Some(((pane, _), requests)) = world.zip(semio_plugin::WindowResourceRequests::scene(view_state, body_key)) {
++            let surface_id = match pane {
++                CadPaneId::Shape => shape::SURFACE_ID,
++                CadPaneId::Building => building::SURFACE_ID,
++                CadPaneId::Energy => energy::SURFACE_ID,
++                CadPaneId::StructureClassic => structure_classic::SURFACE_ID,
++            };
++            return edit::publish_world_scene_for_pane(&view, pane, surface_id, active_utility, options, view_state.terminology, view_state.locale, &requests)
++                .and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale))
++                .map(semio_plugin::built_to_component_tree);
+         }
+         match body_key {
+             shape::BODY_KEY => shape::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️geometry-import/🌍️world-scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️geometry-import/🌍️world-scene/🦀️.rs
+@@ -15,8 +15,8 @@
+ const FADED_OPACITY: f64 = 0.35;
+ 
+ /// 🧱️ The shared world instance representation, parameterized by view-specific labels and interaction state.
+-pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, faded: impl Fn(&CadObject) -> bool, locked_opacity: f64) -> String {
+-    let rows: Vec<DslValue> = objects.iter().filter(|object| object.visible).map(|object| with_component_source(object, geometry, DslValue::object([
++pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, faded: impl Fn(&CadObject) -> bool, tint: impl Fn(&CadObject) -> Option<String>, locked_opacity: f64) -> String {
++    let rows: Vec<DslValue> = objects.iter().filter(|object| object.visible).map(|object| with_component_source(object, geometry, with_tint(tint(object), DslValue::object([
+         ("id".into(), DslValue::String(object.id.clone())),
+         ("meshId".into(), DslValue::String(resolve_object_mesh_url(object).map_or_else(|| object.id.clone(), |url| world3d_mesh_id_from_url(&url)))),
+         ("position".into(), array(&object.origin)),
+@@ -29,10 +29,21 @@
+         ("disabled".into(), DslValue::Bool(object.locked)),
+         ("opacity".into(), DslValue::float(if object.locked { locked_opacity } else if faded(object) { FADED_OPACITY } else { 1.0 })),
+         ("pickKind".into(), DslValue::String(pick_kind(object).into())),
+-    ]))).collect();
++    ])))).collect();
+     semio_framework_pack_json::to_json_string(&rows)
+ }
+ 
++/// 🖍️ `row` with the colour a running tool paints the instance in, where it has one.
++fn with_tint(tint: Option<String>, row: DslValue) -> DslValue {
++    match (tint, row) {
++        (Some(tint), DslValue::Object(mut fields)) => {
++            fields.push(("tint".into(), DslValue::String(tint)));
++            DslValue::Object(fields)
++        }
++        (_, row) => row,
++    }
++}
++
+ /// 🎯️ The operand kind a whole object is to a tool.
+ fn pick_kind(object: &CadObject) -> &'static str {
+     if object.typology.starts_with("spatial.shape.curve.") {
+@@ -71,18 +82,24 @@
+ /// 🥽️ The shared mesh roster, with URL assets deduplicated and solid geometry tessellated by object.
+ pub fn meshes(objects: &[CadObject], geometry: Option<&CadGeometry>, fallback: &str) -> String {
+     let mut host = CadHostImport::default();
+-    mesh_roster(objects, fallback, |object| mesh_row(object, geometry, &mut host))
++    mesh_roster(objects, fallback, |object| mesh_entry(&object.id, "data", &mesh_text(object, geometry, &mut host)))
+ }
+ 
+-/// 🧱️ The roster entry of one object that renders its own geometry; `host` imports the raw geometry once for all entries.
+-pub fn mesh_row(object: &CadObject, geometry: Option<&CadGeometry>, host: &mut CadHostImport) -> String {
++/// 🧱️ The mesh of one object that renders its own geometry, as the JSON text a roster entry carries; `host` imports the raw
++/// geometry once for all objects.
++pub fn mesh_text(object: &CadObject, geometry: Option<&CadGeometry>, host: &mut CadHostImport) -> String {
+     let mut data = object_mesh_data_with(object, geometry, host);
+     if labelled_topology(object, geometry).is_none() {
+         data.component_references = Default::default();
+     }
+-    semio_framework_pack_json::to_json_string(&DslValue::object([("id".into(), DslValue::String(object.id.clone())), ("data".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))]))
++    semio_framework_pack_json::to_json_string(&semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))
+ }
+ 
++/// 📇️ The roster entry `{"id":…,"<member>":…}` of `id` over `value`, already JSON text.
++pub fn mesh_entry(id: &str, member: &str, value: &str) -> String {
++    format!("{{\"id\":{},\"{member}\":{value}}}", semio_framework_pack_json::to_json_string(&DslValue::String(id.into())))
++}
++
+ /// 🗂️ The roster over `objects`: one entry per distinct URL asset and `row` for every other visible object, or the
+ /// `fallback` mesh when nothing is visible.
+ pub fn mesh_roster<R: AsRef<str>>(objects: &[CadObject], fallback: &str, mut row: impl FnMut(&CadObject) -> R) -> String {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📐️shape/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📐️shape/🦀️.rs
+@@ -109,7 +109,7 @@
+     let pane = semio_s_artifact_cad_cad_play::CadComposedPane::compose_cached(document, children, window);
+     let shown = cad_presented_objects(&pane.objects, &document.layers);
+     let meshes_json = semio_s_artifact_cad_cad_play::world_scene::meshes(&shown, pane.geometry(window), CAD_VIEW_FALLBACK_MESH_KIND);
+-    let instances_json = semio_s_artifact_cad_cad_play::world_scene::instances(&shown, pane.geometry(window), |object| object_label(object, locale), object_color, |object| marks.selected.contains(&object.id), |object| marks.hovered.contains(&object.id), |_| false, 0.35);
++    let instances_json = semio_s_artifact_cad_cad_play::world_scene::instances(&shown, pane.geometry(window), |object| object_label(object, locale), object_color, |object| marks.selected.contains(&object.id), |object| marks.hovered.contains(&object.id), |_| false, |_| None, 0.35);
+     let selection_json = world3d_selection_json("rectangle", &marks.selected, marks.hovered.first().map(String::as_str));
+     let mut scene = world3d_scene(camera_json, meshes_json, instances_json, selection_json, &WorldSunConfig::default());
+     scene.references_json = semio_s_artifact_cad_cad_play::world_scene::references(document, window);
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -7,9 +7,10 @@
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 33] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 34] = [
+     ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
+     ("cad.object.not-a-number", "Enter a number.", "Gib eine Zahl ein."),
++    ("cad.document.too-many-objects", "This step creates {created} solids and the document would hold {total}; one step creates at most {step} and a document holds at most {document}. Nothing was changed.", "Dieser Schritt erzeugt {created} Körper und das Dokument enthielte {total}; ein Schritt erzeugt höchstens {step} und ein Dokument enthält höchstens {document}. Nichts wurde geändert."),
+     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
+     ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
+     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+@@ -402,7 +402,11 @@
+         return Err(refused("a derived solid requires a fresh topology identity"));
+     }
+     if births.len() > CAD_OBJECTS_PER_COMMIT || doc.snapshot.breps.len() + births.len() > CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT {
+-        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.document.too-many-objects"), format!("EN One step creates at most {CAD_OBJECTS_PER_COMMIT} solids and a document holds at most {CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT}. Nothing was changed. / DE Ein Schritt erzeugt höchstens {CAD_OBJECTS_PER_COMMIT} Körper und ein Dokument enthält höchstens {CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT}. Nichts wurde geändert.")));
++        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.document.too-many-objects"), "cad.document.too-many-objects")
++            .with_param("created", births.len().to_string())
++            .with_param("total", (doc.snapshot.breps.len() + births.len()).to_string())
++            .with_param("step", CAD_OBJECTS_PER_COMMIT.to_string())
++            .with_param("document", CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT.to_string()));
+     }
+     let mut emit = cad_transform_tool_emit(doc, verb, entries);
+     if emit.child_preparations.is_empty() {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
+@@ -46,10 +46,9 @@
+     assert!(other_pane.contains("\"ids\":[]"), "a building selection never leaks into the energy pane's lane: {other_pane}");
+     assert!(other_pane.contains("\"hoveredId\":null"), "a building hover never leaks into the energy pane's lane: {other_pane}");
+     let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(&scene.building_objects, scene.building_geometry.as_ref(), &view)).expect("instances json");
+-    assert_eq!(instances[0]["selected"], serde_json::Value::Bool(true));
+-    assert_eq!(instances[0]["hovered"], serde_json::Value::Bool(false));
+-    assert_eq!(instances[1]["selected"], serde_json::Value::Bool(false));
+-    assert_eq!(instances[1]["hovered"], serde_json::Value::Bool(true));
++    for instance in &instances[..2] {
++        assert_eq!((&instance["selected"], &instance["hovered"]), (&serde_json::Value::Bool(false), &serde_json::Value::Bool(false)), "the host paints both from the selection lane, so selecting and hovering leave the instances lane as it is");
++    }
+     let idle = edit::world_selection_json(&view, CadPaneId::Building, &scene.building_objects, None, CadDislocateOptions::default());
+     assert!(!idle.contains("\"gumballTarget\""));
+     assert!(idle.contains("\"gumballActive\":false"), "no dislocate utility, no gumball even with a selection");
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧠️caches-and-faults/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧠️caches-and-faults/🦀️.rs
+@@ -172,3 +172,21 @@
+         assert!(!format.stdio_kind().is_empty() && !format.extensions().is_empty(), "{}", format.id());
+     }
+ }
++
++/// ⚖️ LAW: a window of many finely tessellated solids publishes through its scene resources in a surface of bounded size,
++/// where the same lanes inline refused the window (`4098 items against 4097` at 20 boxes and 2 spheres).
++#[semio_framework_async_macros::async_test]
++async fn two_hundred_boxes_and_twenty_spheres_publish_within_one_surface() {
++    let mut objects = boxes(200);
++    objects.extend((0..20).map(|at| CadObject { origin: [at as f64 * 4.0, 10.0, 0.0], extent: Some([2.0 + at as f64 * 0.01; 3]), ..make_object_for_typology("spatial.shape.solid.sphere", 200 + at, CadPaneId::Shape) }));
++    let shape_pane = std::sync::Arc::new(CadComposedPane::of_objects(objects));
++    let empty = std::sync::Arc::new(CadComposedPane::default());
++    let view = CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape_pane, empty.clone(), empty.clone(), empty]), runtime: CadPlayRuntime::default(), shapes: Default::default(), interaction: CadInteractionSnapshot::default(), axes: None };
++    let support = [semio_framework::TreeWindowRequest { body_key: shape::BODY_KEY.into(), node_key: "framework.resource.scene.v1".into(), open: None, offset: 1, rows: 0 }];
++    let requests = semio_plugin::WindowResourceRequests { window_id: "cad-window-shape", body_key: shape::BODY_KEY, requests: &support };
++    let surface = edit::publish_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En, &requests).expect("the window shows");
++    fn nodes(node: &semio_plugin::BuiltNode) -> usize {
++        1 + node.children.iter().map(nodes).sum::<usize>()
++    }
++    assert!(nodes(&surface) <= 128, "{} nodes", nodes(&surface));
++}

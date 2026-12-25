@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import type { InputKind } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
-import { uiTextInputKey, uiTextInputKeyOf, type TextInputKey, type TextInputKeyAction } from "../../🧩️component/🟦️.ts";
+import { uiReversibleSubmitKey, uiTextInputKey, uiTextInputKeyOf, type TextInputKey, type TextInputKeyAction } from "../../🧩️component/🟦️.ts";
 
-type Fixture = { readonly keys: readonly { readonly case: string; readonly kind: InputKind; readonly key: TextInputKey; readonly primary: boolean; readonly shift: boolean; readonly alt: boolean; readonly action: TextInputKeyAction | null }[] };
+type Fixture = { readonly reversibleSubmit: readonly { readonly case: string; readonly changed: boolean; readonly primary: boolean; readonly shift: boolean; readonly alt: boolean; readonly action: ReturnType<typeof uiReversibleSubmitKey> }[]; readonly keys: readonly { readonly case: string; readonly kind: InputKind; readonly key: TextInputKey; readonly primary: boolean; readonly shift: boolean; readonly alt: boolean; readonly action: TextInputKeyAction | null }[] };
 
 const read = (path: string): unknown => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
 const PHYSICAL: Readonly<Record<TextInputKey, string>> = { enter: "Enter", escape: "Escape" };
@@ -34,6 +34,11 @@ export function textControlsSelfTests(): number {
   for (const key of ["a", "Tab", "ArrowDown", " ", "NumpadEnter"]) {
     assert.equal(uiTextInputKeyOf({ key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false }), null, `${key} is not a law key`);
     checks += 1;
+  }
+  for (const row of fixture.reversibleSubmit) {
+    assert.equal(uiReversibleSubmitKey("enter", { primary: row.primary, shift: row.shift, alt: row.alt }, row.changed), row.action, row.case);
+    assert.equal(uiReversibleSubmitKey("escape", { primary: row.primary, shift: row.shift, alt: row.alt }, row.changed), null, row.case);
+    checks += 2;
   }
   assert.deepEqual(new Set(fixture.keys.map((row) => row.action)), new Set(["newline", "commit", "revert", null]));
   return checks + 1;

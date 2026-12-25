@@ -198,9 +198,9 @@ fn a_rotate_finish_whose_target_has_no_pivot_clears_the_gesture() {
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&base, &history);
     let first = RotateSelection { ids: vec!["frame-1".into()], angle: 0.5, phase: Some("stream".into()), reason: None };
-    let open = opened(transform(first.verb(), &doc, &[], None, None).expect("open"));
+    let open = opened(transform(first.verb(), &doc, &[], None, None, None).expect("open"));
     let stale = RotateSelection { ids: vec!["removed-frame".into()], angle: 0.0, phase: Some("commit".into()), reason: None };
-    let finished = transform(stale.verb(), &doc, &[], Some(&open), None).expect("finish");
+    let finished = transform(stale.verb(), &doc, &[], Some(&open), None, None).expect("finish");
     assert!(finished.emit.artifact_mutations.is_empty());
     assert!(finished.emit.transaction.is_none());
     assert_eq!(finished.tool, Some(None));

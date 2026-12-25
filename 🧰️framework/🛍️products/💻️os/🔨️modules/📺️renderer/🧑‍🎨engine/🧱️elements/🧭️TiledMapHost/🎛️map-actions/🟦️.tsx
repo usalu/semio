@@ -20,7 +20,7 @@ export function MapActionBar({ actions, coarse }: { actions: readonly MapAction[
   const label = useLabel("ui.map.draftActions");
   if (actions.length === 0) return null;
   return (
-    <Surface overlay level="menu" fill="glass" data-glass-chip="" data-map-actions="" data-map-coarse={coarse ? "" : undefined} role="group" aria-label={label} className={`absolute bottom-8 left-1/2 z-20 flex max-w-[calc(100%-0.5rem)] -translate-x-1/2 flex-wrap justify-center gap-1 p-1 text-xs whitespace-nowrap ${MAP_CHIP_CONTRAST_CLASS} ${coarse ? "[&_button]:min-h-[44px] [&_button]:min-w-[44px]" : ""}`}>
+    <Surface overlay level="menu" fill="glass" data-glass-chip="" data-map-actions="" data-map-coarse={coarse ? "" : undefined} role="group" aria-label={label} className={`absolute bottom-[calc(var(--window-chrome-bottom-start,0px)+2rem)] left-1/2 z-20 flex max-w-[calc(100%-0.5rem)] -translate-x-1/2 flex-wrap justify-center gap-1 p-1 text-xs whitespace-nowrap ${MAP_CHIP_CONTRAST_CLASS} ${coarse ? "[&_button]:min-h-[44px] [&_button]:min-w-[44px]" : ""}`}>
       {actions.map((action) => <ActionButton key={action.id} action={action} />)}
     </Surface>
   );

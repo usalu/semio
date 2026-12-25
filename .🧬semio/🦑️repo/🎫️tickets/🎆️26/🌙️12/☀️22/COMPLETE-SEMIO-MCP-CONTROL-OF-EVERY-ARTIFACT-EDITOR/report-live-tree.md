@@ -1,4 +1,20 @@
-**live-next: free: the fleet session has its copy** (24 December 16:15)
+**live-next: free: the fleet session has its copy** (25 December 05:46)
+
+## The build's copy (25 December, 06:02)
+
+- **Digest:** 385c4ab43128ded3743a8ea7ee8b9166f953a3a41d5be2a8cf314078243dcc85. The view is closed (`freeze.md`) and has not changed since that copy. `live-tree/rehearsal-build.tsv` holds our files in it with their SHA-256: the landing list is made from these.
+- **Tests:** the fleet runs the unit tests from its own folder `.cache/fleet-view-tests`, the view with seven refreshed plugin lock files (never landed).
+- **Only in the view, not in live-next:** the limit laws (`limit-laws/apply.py`).
+- **Only in live, not in the view:** forms' command `openFill`; the landing must not overwrite it.
+
+## State on 25 December, 04:55
+
+- **View:** complete, round view6 runs from the copy of 04:33 (digest 9b89d9f3…). Ten files changed since then, none of which affects compiling (`live-tree/view-changed-since-view6.txt`).
+- **Freeze:** no foreign updates any more; only corrections for faults from view6.
+- **View only, never landed:** the lock files of the raster, cad and trinity workspaces, aligned to the hub's versions for the unit tests (`align-test-locks.py`; raster also has rangemap 1.9.0 and cipher 0.5.2).
+- **Held back from the view until after the build (coordinator, 25 December):** what live-next got at 05:16 or later, first the history preview in the store with its law and fixture key, and the export paging if it lands there. `view-late.py` takes only named paths now. The landing must take its texts from the view that was built, not from a newer live-next; check that before the list is made.
+- **At the landing:** `live-tree/landing-theirs.tsv` (the author's text stays) and `live-tree/view-fixes.json` (our corrections on the author's text) belong to the list.
+- **Import limits and unpacking:** `unbounded-inflate.md`.
 
 # 🌳️ Live tree: coherence and compilation (state 2026-12-23 23:31)
 
@@ -9,6 +25,8 @@
 **The build copy (`.cache/native-mcp/src`) is a different source.** There, all 50 plugin packages of the wave pass `check` for wasm32-wasip2 (21:08). See the last section. That says nothing about live.
 
 ## Resume here
+
+**State 2026-12-24 23:30.** `.cache/live-tree/view` is the source of the final build: live, the publications on their way, 935 unpublished files read from their authors, and our landing (869 files, none held back). It loads in all three workspaces; nothing is compiled. Made by `sh landing-all.sh`; before a new run read the authors' folders again with `origin-group.py`. Details: `landing-plan.md`, commands: `live-tree/view-commands.md`. Everything below is older.
 
 **State 2026-12-24 08:00.** The hold is lifted. The work now happens only in `.cache/native-mcp/live-next`; nothing is written into the live tree and nothing is sent to other machines until the starting session calls the merge.
 
@@ -312,3 +330,42 @@ All 50 pass (21:08), no known error. 49 were checked here, fem by its own agent.
 - The results come from two sources, `f0aac02c6ee0…` (18:32) and `a1daa1b871d3…` (20:01), which differ in 8 files (process, locks, Note descriptor); `process`, `sourcing` and note were checked with the later one.
 - `process` failed at 19:21 (the hub used `SemioMembers` instead of `Process3dMembers`) and passed after the correction at 20:09.
 - Still to do at the end: `fem` and `process` from the final frozen source of set 2.
+
+## Landing dry run of 24 December, 18:43
+
+Table: `live-tree/landing-plan.tsv`. Nothing was written into the live tree.
+
+| Files | What happens |
+|---|---|
+| 785 | written |
+| 65 | merged automatically |
+| 31 | by hand: forms 9, lowpoly 4, architect 3, gis 3, remodel 2, one each in process, playbook, shooting, stdio, `🌎️hub/Cargo.toml` and five framework files |
+| 412 | stay as they are, others have newer text |
+| 181 | lock files, made again afterwards |
+
+**The replica of this Mac is the bottleneck.** About 835 of the 881 files to write, merge or resolve hold text the fleet has never seen, so the replica has to publish them. Since 11:00 CET it published 9 to 38 files an hour (535 in its one good hour, 10:00 to 11:00); a pass takes 3 to 5 minutes. At that rate the landing would take one to four days. 839 files of others, the oldest from 17:49, have not arrived in live here either. Blocker g1-m18-656, confirmed for g1-m14.
+
+Still held (`next-held-groups.tsv`): `🦑️repo`; g1-m01's tool-run change (plugin, puzzle, two test files); the reactor surfaces (`copy_extent`); three lowpoly files; the manifest of `tests-05-4`. Energy and the window kits (chart) are in.
+
+**The numbers of 18:43 are replaced by `landing-plan.md` (dry run of 19:01):** the earlier dry run would have written over 17 newer files of others.
+
+## Copy of the view of 25 December 06:02: all Rust results, but NOT the digest for the build (fleet session, 06:23)
+
+**Do not build from this digest.** The view was opened again for TypeScript (`📇️registry/🎮️playground/🧭️session/🟦️.ts`), and one more correction may follow. The live-tree session says when the view is final; the digest for the build is entered here after that. The Rust results below stay valid as long as only TypeScript changes.
+
+Digest: `385c4ab43128ded3743a8ea7ee8b9166f953a3a41d5be2a8cf314078243dcc85`. Files written in `.cache/live-tree/view` from the copy to 06:14: 0. It replaces the candidate `3449e0e3…` of 04:59; 16 files lie between them (`live-tree/view-closing-files.txt`).
+
+| Part | Result | Last checked from |
+|---|---|---|
+| Gateway, first group, 22 crates with test code | green | this copy |
+| Gateway, second group, 19 crates with test code | green | this copy (8); 11 reused, unchanged since `9b89d9f3…` |
+| `semio-hub-lowpoly` and `semio-hub-stdio-binary`, library and component; stdio's zip and deflate, 4 crates | green | this copy |
+| 31 further plugin components with stdio's ZIP, DWG, one tiled map crate | green | `3449e0e3…` |
+| 16 plugin components without stdio's ZIP, 3 surface crates | green | `9b89d9f3…` |
+| `limits-lowpoly`, 5 import limit laws | passed | this copy |
+| `limits-stdio`, 2 laws against unbounded unpacking | passed (06:17) | this copy |
+
+- What is not checked from this copy does not depend on the files that changed: by the lock files, no plugin component depends on a gateway crate; of zip and deflate only test files changed; lowpoly's artifact root reaches only its own component.
+- Not yet checked in any round: `semio-hub`, `semio-hub-auth-client`, `semio-hub-hostile-input-laws`, `semio-s-artifact-gis-gismap-mcp` (they use the gateway; request `view8-hub` is out).
+- "Green" means checked by the compiler in shared build folders. No component has been linked yet. The final proof is the build from this copy in empty folders.
+- Any later change to the view makes this digest invalid for the build.

@@ -11,9 +11,9 @@ extern crate semio_os_kernel as store;
 mod context;
 
 use crate::context::{action_meta, lowpoly_manifest_for_tests, settle, LowpolyApp, INSTANCE};
-use semio_plugin::artifact_app_laws::{self, dispatch_fixture_action, dispatch_original_fixture_command, fixture_identity, meta, new_app_with_registry, settle_history_verb_as, OriginalFixtureScope, UndoMergePair};
+use semio_plugin::artifact_app_laws::{self, dispatch_fixture_action, dispatch_original_fixture_command, fixture_identity, meta, new_app_with_registry, settle_history_verb_as, OriginalFixtureCaller, OriginalFixtureScope, UndoMergePair};
 use semio_plugin::{ActionMeta, EditorApp, MountedOwnerPolicyV1, PluginApp};
-use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, mesh_edit::extrude, object::delete_selection, paint::{add_paint_layer, fill_bucket, paint_layer, paint_stroke}, selection::set_active_paint_layer, transform::{rotate_selection, scale_selection, translate_selection}};
+use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, mesh_edit::extrude, object::{delete_selection, set_object_transform}, paint::{add_paint_layer, fill_bucket, paint_layer, paint_stroke}, selection::set_active_paint_layer, transform::{rotate_selection, scale_selection, translate_selection}};
 use semio_s_artifact_lowpoly_lowpoly_editor::{LowpolyCommand, LowpolyPlayApp};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use semio_s_artifact_lowpoly_lowpoly_view::{document_target_row_id, MESH_INTERACTION_DOMAIN};
@@ -63,6 +63,32 @@ impl Replica {
         let admitted = dispatch_fixture_action(&mut self.app.0, "interactionSelect", Some(args), &own, &mut fixture_identity(), self.app.1.cx(), POLICY.close).await.expect("the pick is admitted");
         artifact_app_laws::settle_framework_reserved_admission(&mut self.app.0, admitted, self.app.1.cx()).await.expect("the pick settles");
         settle(&mut self.app, "interactionSelect").await;
+    }
+
+    /// 🎚️ One dispatch of a continuous control (the inspector's number field, the gumball): a tick (`commit` false) stays
+    /// provisional and is folded onto the document by the tool follower, a commit publishes one edit.
+    async fn scrub(&mut self, row: &serde_json::Value, gesture: &str, commit: bool) {
+        let mut args = row.clone();
+        args["gesture"] = gesture.into();
+        args["commit"] = commit.into();
+        let own = self.meta();
+        dispatch_fixture_action(&mut self.app.0, "setObjectTransform", Some(semio_framework_value::DslValue::from(&args)), &own, &mut fixture_identity(), self.app.1.cx(), POLICY.close).await.unwrap_or_else(|fault| panic!("{}: scrub refused: {fault:?}", self.actor));
+        settle(&mut self.app, "setObjectTransform").await;
+    }
+
+    /// 🔭️ Drives maintenance until the rendered document (committed plus open provisional leaves) differs from the committed
+    /// one and `stands` accepts it.
+    async fn follow(&mut self, stands: impl Fn(&LowpolySnapshot) -> bool) -> LowpolySnapshot {
+        let (fuel, grant) = (OriginalFixtureCaller::turn_fuel(), self.app.1.cx().original_turn_ceiling().0);
+        for _ in 0..1_048_576 {
+            let shown = self.app.0.rendered_snapshot();
+            if *shown != self.document() && stands(&shown) {
+                return (*shown).clone();
+            }
+            artifact_app_laws::fixture_renew_turn(self.app.1.cx(), fuel, grant).expect("renew the follow turn");
+            let _ = self.app.0.maintenance_step(self.app.1.cx(), POLICY.maintenance).unwrap_or_else(|fault| panic!("{}: the tool follow failed: {fault:?}", self.actor));
+        }
+        panic!("{}: the provisional edit was never shown", self.actor)
     }
 
     async fn history(&mut self, verb: &str) {
@@ -346,3 +372,120 @@ async fn the_undo_merge_law_holds_for_paint_and_objects() {
     }
 }
 //#endregion 🔖️Paint
+
+//#region 🔖️Replay
+/// 🧫️ The language-neutral transform rows: the arguments of `setObjectTransform` as a number field sends them.
+fn transforms() -> Vec<serde_json::Value> {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/⏪️replay/🔣️.json")).expect("replay fixture");
+    fixture["transforms"].as_array().expect("transform rows").clone()
+}
+
+/// ⌨️ The plain command of one fixture row: what a sequential replay without any tool press applies.
+fn plain(row: &serde_json::Value) -> LowpolyCommand {
+    let text = |key: &str| row[key].as_str().expect("row text").to_string();
+    LowpolyCommand::SetObjectTransform(set_object_transform::SetObjectTransform { object_id: None, field: text("field"), axis: text("axis"), value: row["value"].as_f64().expect("row value") as f32 })
+}
+
+/// 🪞️ A document without its minted ids, which differ between two authoring sessions.
+fn shape(snapshot: &LowpolySnapshot) -> Vec<String> {
+    snapshot.objects.iter().map(|object| format!("{} {:?} {} {:?} {:?}", object.name, object.transform, object.smooth_shading, object.mesh_state, object.paint_layers.iter().map(|layer| (&layer.name, &layer.blend_mode, &layer.pixels)).collect::<Vec<_>>())).collect()
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Kind {
+    Transform,
+    Primitive,
+    Mesh,
+    Stroke,
+    Layer,
+}
+
+const KINDS: [Kind; 5] = [Kind::Transform, Kind::Primitive, Kind::Mesh, Kind::Stroke, Kind::Layer];
+
+async fn apply(replica: &mut Replica, kind: Kind) {
+    match kind {
+        Kind::Transform => replica.scrub(&transforms()[1], "press-kind", true).await,
+        Kind::Primitive => replica.edit(add_box()).await,
+        Kind::Mesh => {
+            let active = replica.document().objects.last().expect("an object").id.clone();
+            replica.pick(&[("face", document_target_row_id(&active, "face", 0))]).await;
+            replica.edit(LowpolyCommand::Extrude(extrude::Extrude { extrude_distance: Some(0.25) })).await;
+        }
+        Kind::Stroke => replica.edit(stroke(0.5, 0.5)).await,
+        Kind::Layer => replica.edit(add_layer()).await,
+    }
+}
+
+/// 🧊️ Adding a cube and then entering a number in the inspector keeps the editor alive and applies every row.
+#[semio_framework_async_macros::async_test]
+async fn a_number_entry_after_adding_a_primitive_applies_like_the_plain_command() {
+    let mut scrubbed = Replica::new("actor-a", "mem://lowpoly-entry").await;
+    let mut sequential = Replica::new("actor-a", "mem://lowpoly-entry-plain").await;
+    scrubbed.edit(add_box()).await;
+    sequential.edit(add_box()).await;
+    for (index, row) in transforms().iter().enumerate() {
+        let gesture = format!("press-{index}");
+        let before = shape(&scrubbed.document());
+        scrubbed.scrub(row, &gesture, false).await;
+        let shown = scrubbed.follow(|_| true).await;
+        assert_eq!(shape(&scrubbed.document()), before, "a tick commits nothing");
+        scrubbed.scrub(row, &gesture, true).await;
+        sequential.edit(plain(row)).await;
+        assert_eq!(shape(&shown), shape(&sequential.document()), "the preview of row {index}");
+        assert_eq!(shape(&scrubbed.document()), shape(&sequential.document()), "the commit of row {index}");
+    }
+    scrubbed.assert_clean().await;
+    scrubbed.close().await;
+    sequential.close().await;
+}
+
+/// ↩️ After an undo, and after an undo and redo, an edit of every kind lands exactly as in a session that never undid.
+#[semio_framework_async_macros::async_test]
+async fn an_edit_of_every_kind_after_undo_and_redo_equals_a_sequential_replay() {
+    for kind in KINDS {
+        for redo in [false, true] {
+            let mut edited = Replica::new("actor-a", &format!("mem://lowpoly-replay-{kind:?}-{redo}")).await;
+            let mut sequential = Replica::new("actor-a", &format!("mem://lowpoly-replay-plain-{kind:?}-{redo}")).await;
+            edited.edit(add_box()).await;
+            sequential.edit(add_box()).await;
+            edited.scrub(&transforms()[0], "press-undone", true).await;
+            edited.history("undo").await;
+            if redo {
+                edited.history("redo").await;
+                sequential.edit(plain(&transforms()[0])).await;
+            }
+            apply(&mut edited, kind).await;
+            apply(&mut sequential, kind).await;
+            assert_eq!(shape(&edited.document()), shape(&sequential.document()), "{kind:?}, redo {redo}");
+            edited.assert_clean().await;
+            edited.close().await;
+            sequential.close().await;
+        }
+    }
+}
+
+/// 👯️ A remote edit arrives under an open press; after the commit, undo and redo both replicas still converge.
+#[semio_framework_async_macros::async_test]
+async fn a_remote_edit_under_an_open_press_converges_with_undo_and_redo() {
+    let (mut a, mut b) = session("mem://lowpoly-press-remote", &[add_box()]).await;
+    let row = transforms()[0].clone();
+    a.scrub(&row, "press-remote", false).await;
+    a.follow(|_| true).await;
+    b.edit(stroke(0.5, 0.5)).await;
+    let only_b = b.document();
+    a.receive(&mut b).await;
+    let painted = only_b.objects.last().expect("the box").paint_layers.clone();
+    a.follow(|shown| shown.objects.last().is_some_and(|object| object.paint_layers == painted)).await;
+    a.scrub(&row, "press-remote", true).await;
+    exchange(&mut a, &mut b).await;
+    let merged = a.document();
+    a.history("undo").await;
+    exchange(&mut a, &mut b).await;
+    assert_eq!(a.document(), only_b, "the undo takes back the press only");
+    a.history("redo").await;
+    exchange(&mut a, &mut b).await;
+    assert_eq!(a.document(), merged);
+    a.close().await;
+    b.close().await;
+}
+//#endregion 🔖️Replay

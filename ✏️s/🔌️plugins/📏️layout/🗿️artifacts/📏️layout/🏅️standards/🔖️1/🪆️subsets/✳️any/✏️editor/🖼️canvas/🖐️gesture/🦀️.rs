@@ -1,8 +1,9 @@
-//! 🖐️ The Blueprint pointer gesture: marquee, move, resize and guide drags. It is ephemeral local state in the window
+//! 🖐️ The Blueprint pointer gesture: marquee, move, resize, guide and draw drags. It is ephemeral local state in the window
 //! transient from press to release; the release is the only step that emits, as ONE transaction.
 
 use super::marquee::{intersects, ordered, selectable, visible, MarqueeIndex};
-use super::snap::{candidates, extent, SnapIndex, SNAP_TOLERANCE_PX};
+use super::snap::{candidates, extent, snap_move, SnapIndex, SNAP_TOLERANCE_PX};
+use crate::add_frame::{built, default_size};
 use crate::duplicate_selection::{copy_of, OFFSET};
 use crate::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use semio_framework_surface_paint_rulers::{guide_at, GUIDE_GRAB_DISTANCE};
@@ -10,9 +11,11 @@ use semio_framework_surface_paint_snapping::{Guide, GuideAxis};
 use semio_s_artifact_layout_layout_engine::scene::canvas_layers::{chrome_layer, rect_segments};
 use semio_s_artifact_layout_layout_engine::scene::display_list_and_hit_testing::hit_test_page_frames;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
-use semio_s_artifact_layout_layout_model::{Frame, FrameBoundsPreview, LayoutBounds, LayoutRect, Page};
+use semio_s_artifact_layout_layout_model::{Frame, FrameBoundsPreview, LayoutBounds, LayoutRect, Page, TextStory};
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
+use semio_s_artifact_layout_layout_mutations_content::create_story::CreateStory;
 use semio_s_artifact_layout_layout_mutations_content::set_page_guides::SetPageGuides;
+use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
 use semio_s_artifact_layout_layout_mutations_frames::drag_frames::DragFrames;
 use semio_s_artifact_layout_layout_mutations_frames::move_frame::MoveFrame;
 use semio_s_artifact_layout_layout_mutations_frames::resize_frame::ResizeFrame;
@@ -137,7 +140,7 @@ impl LayoutPointerGesture {
         }
         let frame = <[f64; 4]>::try_from(self.frame.as_slice()).ok();
         match self.kind.as_str() {
-            "marquee" => <[f64; 4]>::try_from(self.marquee.as_slice()).ok().map(|rect| { let [x0, y0, x1, y1] = ordered(rect); [x0, y0, x1 - x0, y1 - y0] }),
+            "marquee" | "draw" => <[f64; 4]>::try_from(self.marquee.as_slice()).ok().map(|rect| { let [x0, y0, x1, y1] = ordered(rect); [x0, y0, x1 - x0, y1 - y0] }),
             "move" => frame.zip(<[f64; 2]>::try_from(self.delta.as_slice()).ok()).map(|([x, y, width, height], [dx, dy])| [x + dx, y + dy, width, height]),
             "resize" => resized(self).and_then(|[x, y, width, height]| extent([&LayoutBounds { x, y, width, height, rotation: self.rotation }])),
             "guide" => {
@@ -165,7 +168,7 @@ impl GestureCache {
         }
     }
 
-    fn snap(&mut self, key: String, build: impl FnOnce() -> SnapIndex) -> Arc<SnapIndex> {
+    pub(crate) fn snap(&mut self, key: String, build: impl FnOnce() -> SnapIndex) -> Arc<SnapIndex> {
         self.keyed(key);
         let builds = &mut self.builds;
         self.snap.get_or_insert_with(|| { *builds += 1; Arc::new(build()) }).clone()
@@ -194,6 +197,16 @@ pub struct GestureContext<'a> {
     pub revision: &'a str,
     /// 🔳️ Whether the selection shows resize handles: under the Select tool only, the Transform tool has its gumball.
     pub resizable: bool,
+    /// 🖊️ The frame the armed draw tool creates, `None` under any other tool.
+    pub draw: Option<FrameDraw<'a>>,
+}
+
+/// 🖊️ The kind a draw tool creates and the identities its frame and, for text, its story take.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrameDraw<'a> {
+    pub kind: &'a str,
+    pub frame_id: &'a str,
+    pub story_id: &'a str,
 }
 
 /// 📤️ What one pointer event publishes: document mutations, host effects and the gesture to keep (`None` ends it).
@@ -202,6 +215,8 @@ pub struct GestureStep {
     pub mutations: Vec<LayoutMutation>,
     pub effects: Vec<semio_framework::kernel::Effect>,
     pub gesture: Option<Box<LayoutPointerGesture>>,
+    /// 🔤️ The `[frame, story]` of a drawn text frame, to open in text editing.
+    pub edit: Option<[String; 2]>,
 }
 
 /// 🚦️ Advances the gesture by one pointer event.
@@ -296,6 +311,9 @@ fn press(context: &GestureContext<'_>, sample: PointerSample) -> GestureStep {
         let position = sample.world[axis.coordinate()].round();
         return keep(LayoutPointerGesture { kind: "guide".into(), axis: axis.name().into(), position, ..base });
     }
+    if let Some(draw) = context.draw {
+        return keep(LayoutPointerGesture { kind: "draw".into(), pressed: draw.kind.into(), marquee: [sample.world, sample.world].concat(), ..base });
+    }
     let chosen = movable(context, context.selected);
     if let Some((area, rotation)) = handle_box(&chosen).filter(|_| context.resizable) {
         if let Some(direction) = handle_at(area, rotation, sample.world, TARGET_PX * 0.5 / zoom) {
@@ -304,18 +322,19 @@ fn press(context: &GestureContext<'_>, sample: PointerSample) -> GestureStep {
     }
     if let Some(hit) = frame_at(context, sample.world, TARGET_PX / zoom) {
         let was_selected = context.selected.contains(&hit);
+        let unit = crate::selection_scope::clicked_unit(context.page, &hit, context.selected);
         if sample.extend {
-            let effect = crate::layout_select_effect(std::slice::from_ref(&hit), "invertive");
+            let effect = crate::layout_select_effect(&unit, "invertive");
             if was_selected {
                 return GestureStep { effects: vec![effect], ..GestureStep::default() };
             }
         }
         let selection: Vec<String> = match (was_selected, sample.extend) {
             (true, _) => context.selected.to_vec(),
-            (false, true) => context.selected.iter().cloned().chain([hit.clone()]).collect(),
-            (false, false) => vec![hit.clone()],
+            (false, true) => context.selected.iter().cloned().chain(unit.iter().cloned()).collect(),
+            (false, false) => unit.clone(),
         };
-        let effects = if was_selected { Vec::new() } else { vec![crate::layout_select_effect(std::slice::from_ref(&hit), if sample.extend { "invertive" } else { "replace" })] };
+        let effects = if was_selected { Vec::new() } else { vec![crate::layout_select_effect(&unit, if sample.extend { "invertive" } else { "replace" })] };
         let targets = movable(context, &selection);
         let gesture = extent(targets.iter().map(|frame| frame.bounds())).filter(|_| targets.iter().any(|frame| frame.id() == hit)).map(|area| Box::new(LayoutPointerGesture { kind: "move".into(), targets: ids(&targets), pressed: hit.clone(), frame: area.into(), ..base }));
         return GestureStep { effects, gesture, ..GestureStep::default() };
@@ -356,15 +375,28 @@ fn advance(context: &GestureContext<'_>, mut gesture: LayoutPointerGesture, samp
         "marquee" => {
             gesture.marquee = [[gesture.press[0], gesture.press[1]], sample.world].concat();
         }
+        "draw" => {
+            let mut ends = [[gesture.press[0], gesture.press[1]], sample.world];
+            let mut lines = Vec::new();
+            if snapping {
+                let index = cache.snap(cache_key(&gesture), || candidates(context.document, context.page, &[], None));
+                ends[0] = snap_point(&index, ends[0], gesture.zoom).0;
+                (ends[1], lines) = snap_point(&index, ends[1], gesture.zoom);
+            }
+            let [x0, y0, x1, y1] = drawn(ends[0], ends[1], sample.extend, sample.duplicate);
+            if sample.extend {
+                let [across, down] = [(ends[1][0] - ends[0][0]).abs(), (ends[1][1] - ends[0][1]).abs()];
+                lines.retain(|line| if across >= down { line[0] == line[2] } else { line[1] == line[3] });
+            }
+            gesture.marquee = [x0, y0, x1, y1].into();
+            gesture.lines = lines;
+        }
         "move" => {
             let mut delta = raw;
             if snapping {
                 let excluded = if gesture.duplicate { Vec::new() } else { gesture.targets.clone() };
                 let index = cache.snap(cache_key(&gesture), || candidates(context.document, context.page, &excluded, None));
-                let [x, y, width, height] = [gesture.frame[0] + delta[0], gesture.frame[1] + delta[1], gesture.frame[2], gesture.frame[3]];
-                let snapped = index.snap_moving([&[x, x + width * 0.5, x + width], &[y, y + height * 0.5, y + height]], Some([x, y, width, height]), None, SNAP_TOLERANCE_PX, gesture.zoom);
-                delta = [delta[0] + snapped.delta[0], delta[1] + snapped.delta[1]];
-                gesture.lines = snapped.guides.iter().map(|line| line.to_vec()).collect();
+                (delta, gesture.lines) = snap_move(&index, [gesture.frame[0], gesture.frame[1], gesture.frame[2], gesture.frame[3]], delta, gesture.zoom);
             }
             gesture.delta = delta.into();
         }
@@ -403,8 +435,65 @@ fn advance(context: &GestureContext<'_>, mut gesture: LayoutPointerGesture, samp
     gesture
 }
 
+fn snap_point(index: &SnapIndex, point: [f64; 2], zoom: f64) -> ([f64; 2], Vec<Vec<f64>>) {
+    let snapped = index.snap([&point[..1], &point[1..]], None, SNAP_TOLERANCE_PX, zoom);
+    ([point[0] + snapped.delta[0], point[1] + snapped.delta[1]], snapped.guides.iter().map(|line| line.to_vec()).collect())
+}
+
+/// 📐️ The box `[x0, y0, x1, y1]` a drag from `press` to `corner` draws: `square` takes the longer side for both, `centred`
+/// grows about `press`.
+pub fn drawn(press: [f64; 2], corner: [f64; 2], square: bool, centred: bool) -> [f64; 4] {
+    let mut reach = [corner[0] - press[0], corner[1] - press[1]];
+    if square {
+        let side = reach[0].abs().max(reach[1].abs());
+        reach = reach.map(|value| if value < 0.0 { -side } else { side });
+    }
+    let from = if centred { [press[0] - reach[0], press[1] - reach[1]] } else { press };
+    ordered([from[0], from[1], press[0] + reach[0], press[1] + reach[1]])
+}
+
+/// 🖊️ The frame a released draw gesture creates: its dragged box, or the default size at the press for a click.
+fn place(context: &GestureContext<'_>, gesture: &LayoutPointerGesture, draw: FrameDraw<'_>, snapping: bool, cache: &mut GestureCache) -> GestureStep {
+    let mut step = GestureStep::default();
+    let Ok([x0, y0, x1, y1]) = <[f64; 4]>::try_from(gesture.marquee.as_slice()) else { return step };
+    let area = if gesture.travelled && (x1 - x0 >= MINIMUM_EXTENT || y1 - y0 >= MINIMUM_EXTENT) {
+        [x0, y0, (x1 - x0).max(MINIMUM_EXTENT), (y1 - y0).max(MINIMUM_EXTENT)]
+    } else {
+        let mut at = [gesture.press[0], gesture.press[1]];
+        if snapping {
+            let index = cache.snap(cache_key(gesture), || candidates(context.document, context.page, &[], None));
+            at = snap_point(&index, at, gesture.zoom).0;
+        }
+        let [width, height] = default_size(draw.kind);
+        [at[0], at[1], width, height]
+    };
+    let source = match draw.kind {
+        "text" => draw.story_id.to_owned(),
+        "image" => match context.document.links.first() {
+            Some(link) => link.id.clone(),
+            None => return step,
+        },
+        _ => String::new(),
+    };
+    let Some(layer_id) = super::owning_layer(context.page, &mut step.mutations) else { return GestureStep::default() };
+    if draw.kind == "text" {
+        step.mutations.push(LayoutMutation::CreateStory(CreateStory { story: TextStory { id: source.clone(), content: String::new(), style_runs: Vec::new() }, index: None }));
+        step.edit = Some([draw.frame_id.to_owned(), source.clone()]);
+    }
+    let frame = built(draw.kind, draw.frame_id.to_owned(), layer_id.clone(), area, source);
+    step.mutations.push(LayoutMutation::CreateFrame(CreateFrame { page_id: context.page.id.clone(), frame, index: Some(context.page.frames.len()), layer_id: Some(layer_id) }));
+    step.effects.push(crate::layout_select_effect(&[draw.frame_id.to_owned()], "replace"));
+    step.effects.push(semio_framework::kernel::Effect::SetActiveTool { tool_id: crate::modes::edit::tools::select::TOOL_ID.into() });
+    step
+}
+
 /// 🔲️ The ids a marquee gesture selects: its seed and the frames the rectangle touches, in page order after the seed.
 pub fn marquee_selection(document: &LayoutSnapshot, page: &Page, gesture: &LayoutPointerGesture, cache: &mut GestureCache) -> Vec<String> {
+    crate::selection_scope::whole_units(page, &marquee_hits(document, page, gesture, cache), None)
+}
+
+/// 🔲️ The frames the marquee itself reaches.
+fn marquee_hits(document: &LayoutSnapshot, page: &Page, gesture: &LayoutPointerGesture, cache: &mut GestureCache) -> Vec<String> {
     let mut selection = gesture.targets.clone();
     let Ok(rect) = <[f64; 4]>::try_from(gesture.marquee.as_slice()) else { return selection };
     if !gesture.travelled {
@@ -511,6 +600,11 @@ fn released_guides(context: &GestureContext<'_>, gesture: &LayoutPointerGesture,
 fn release(context: &GestureContext<'_>, gesture: LayoutPointerGesture, sample: PointerSample) -> GestureStep {
     let mut step = GestureStep::default();
     match gesture.kind.as_str() {
+        "draw" => {
+            if let Some(draw) = context.draw.filter(|draw| draw.kind == gesture.pressed) {
+                return place(context, &gesture, draw, context.config.snapping && !sample.free, &mut GestureCache::default());
+            }
+        }
         "marquee" => {
             let mut cache = GestureCache::default();
             let selection = marquee_selection(context.document, context.page, &gesture, &mut cache);
@@ -521,8 +615,9 @@ fn release(context: &GestureContext<'_>, gesture: LayoutPointerGesture, sample: 
             }
         }
         "move" if !gesture.travelled => {
-            if !gesture.extend && context.selected.len() > 1 {
-                step.effects.push(crate::layout_select_effect(std::slice::from_ref(&gesture.pressed), "replace"));
+            let unit = crate::selection_scope::clicked_unit(context.page, &gesture.pressed, context.selected);
+            if !gesture.extend && context.selected.len() > unit.len() {
+                step.effects.push(crate::layout_select_effect(&unit, "replace"));
             }
         }
         "move" if gesture.duplicate => {
@@ -554,6 +649,11 @@ fn line(id: String, [x0, y0, x1, y1]: [f64; 4], color: [f32; 4]) -> Value {
     chrome_layer(id, &json!([{ "kind": "move", "to": [x0, y0] }, { "kind": "line", "to": [x1, y1] }]), None, Some((color, 1.0, None)))
 }
 
+/// 🧲️ The lines a drag snapped to.
+pub fn snap_layers(lines: &[Vec<f64>]) -> impl Iterator<Item = Value> + '_ {
+    lines.iter().enumerate().filter_map(|(index, ends)| Some(line(format!("layout.gesture.snap.{index}"), <[f64; 4]>::try_from(ends.as_slice()).ok()?, SNAP_COLOR)))
+}
+
 /// 🖌️ The editor chrome of the gesture: marquee rectangle, snap lines, dragged guide, duplicate ghosts and, at rest or
 /// while resizing, the resize handles of the selection.
 pub fn overlay(document: &LayoutSnapshot, page: &Page, zoom: f64, gesture: Option<&LayoutPointerGesture>, selected: &[String]) -> Vec<Value> {
@@ -561,7 +661,7 @@ pub fn overlay(document: &LayoutSnapshot, page: &Page, zoom: f64, gesture: Optio
     let mut layers = Vec::new();
     let dragging = gesture.filter(|gesture| gesture.travelled);
     if let Some(gesture) = dragging {
-        if let (true, Ok(rect)) = (gesture.kind == "marquee", <[f64; 4]>::try_from(gesture.marquee.as_slice())) {
+        if let (true, Ok(rect)) = (matches!(gesture.kind.as_str(), "marquee" | "draw"), <[f64; 4]>::try_from(gesture.marquee.as_slice())) {
             let [x0, y0, x1, y1] = ordered(rect);
             layers.push(chrome_layer("layout.gesture.marquee", &rect_segments(x0, y0, x1 - x0, y1 - y0), Some([0.1, 0.45, 0.95, 0.12]), Some((GESTURE_COLOR, 1.0, Some([4.0, 3.0])))));
         }
@@ -579,7 +679,7 @@ pub fn overlay(document: &LayoutSnapshot, page: &Page, zoom: f64, gesture: Optio
             };
             layers.push(line("layout.gesture.guide".into(), ends, GESTURE_COLOR));
         }
-        layers.extend(gesture.lines.iter().enumerate().filter_map(|(index, ends)| Some(line(format!("layout.gesture.snap.{index}"), <[f64; 4]>::try_from(ends.as_slice()).ok()?, SNAP_COLOR))));
+        layers.extend(snap_layers(&gesture.lines));
     }
     if gesture.is_none_or(|gesture| !gesture.travelled || gesture.kind == "resize") {
         let ids: std::collections::HashSet<&str> = selected.iter().map(String::as_str).collect();

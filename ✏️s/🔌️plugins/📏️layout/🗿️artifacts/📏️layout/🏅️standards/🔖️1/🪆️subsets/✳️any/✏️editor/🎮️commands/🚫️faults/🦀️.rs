@@ -65,6 +65,10 @@ pub const IMPORT_CANCELLED: LayoutFaultNotice = LayoutFaultNotice { code: "layou
 pub const ARRANGEMENT_UNKNOWN: LayoutFaultNotice = LayoutFaultNotice { code: "layout.arrange.unknown", token: "layout-arrange-unknown", en: "This arrangement is not available.", de: "Diese Anordnung ist nicht verfügbar." };
 /// ↔️ A distribution with fewer than three frames that may move.
 pub const DISTRIBUTE_NEEDS_THREE: LayoutFaultNotice = LayoutFaultNotice { code: "layout.arrange.distribute-three", token: "layout-arrange-distribute-three", en: "Select at least three unlocked, visible frames to distribute.", de: "Wähle zum Verteilen mindestens drei entsperrte, sichtbare Rahmen aus." };
+/// 👥️ Grouping needs two things that are not already one.
+pub const GROUP_NEEDS_TWO: LayoutFaultNotice = LayoutFaultNotice { code: "layout.group.needs-two", token: "layout-group-needs-two", en: "Select at least two frames or groups to group.", de: "Wähle zum Gruppieren mindestens zwei Rahmen oder Gruppen aus." };
+/// 🫧️ Ungrouping and renaming need a group.
+pub const GROUP_REQUIRED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.group.required", token: "layout-group-required", en: "Select a group first.", de: "Wähle zuerst eine Gruppe aus." };
 /// 📄️ The only page of a document stays.
 pub const LAST_PAGE: LayoutFaultNotice = LayoutFaultNotice { code: "layout.page.last", token: "layout-page-last", en: "The last page cannot be deleted.", de: "Die letzte Seite kann nicht gelöscht werden." };
 /// ⬆️ The first page cannot move further up.
@@ -95,13 +99,13 @@ pub const PARENT_FRAME_SCOPE: LayoutFaultNotice = LayoutFaultNotice { code: "lay
 /// 🗂️ A shared parent-frame field that does not admit the written value.
 pub const PARENT_FRAME_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "layout.parent-frame.invalid", token: "layout-parent-frame-invalid", en: "The parent-frame field does not accept this value.", de: "Das Feld des Vorlagenrahmens nimmt diesen Wert nicht an." };
 /// ⏳️ A draft of a text span whose content changed meanwhile.
-pub const CHUNK_STALE: LayoutFaultNotice = LayoutFaultNotice { code: "layout.chunk.stale", token: "layout-chunk-stale", en: "Content changed after this span was displayed. Refresh the editor and retry your change.", de: "Der Inhalt hat sich geändert, seit dieser Abschnitt angezeigt wurde. Lade den Editor neu und wiederhole die Änderung." };
+pub const CHUNK_STALE: LayoutFaultNotice = LayoutFaultNotice { code: "layout.chunk.stale", token: "layout-chunk-stale", en: "Content changed after this part of the text was displayed. Refresh the editor and retry your change.", de: "Der Inhalt hat sich geändert, seit dieser Abschnitt angezeigt wurde. Lade den Editor neu und wiederhole die Änderung." };
 /// ✂️ An editing span outside the content or off a character boundary.
 pub const CHUNK_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "layout.chunk.invalid", token: "layout-chunk-invalid", en: "The editing span is invalid. Refresh the editor and retry.", de: "Der Bearbeitungsabschnitt ist ungültig. Lade den Editor neu und versuche es erneut." };
 /// 🧾️ A data field that does not admit the written value.
 pub const DICTIONARY_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "layout.dictionary.invalid", token: "layout-dictionary-invalid", en: "The data field does not accept this value.", de: "Das Datenfeld nimmt diesen Wert nicht an." };
 /// 🧮️ A byte draft that is no sequence of hexadecimal pairs.
-pub const BYTES_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "layout.bytes.invalid", token: "layout-bytes-invalid", en: "A byte draft contains complete hexadecimal byte pairs.", de: "Ein Byte-Entwurf besteht aus vollständigen hexadezimalen Bytepaaren." };
+pub const BYTES_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "layout.bytes.invalid", token: "layout-bytes-invalid", en: "A byte draft must consist of complete hexadecimal byte pairs.", de: "Ein Byte-Entwurf besteht aus vollständigen hexadezimalen Bytepaaren." };
 /// 🕳️ A catalogue drop whose source link the document does not hold.
 pub const SOURCE_MISSING: LayoutFaultNotice = LayoutFaultNotice { code: "layout.catalogue.source-missing", token: "layout-catalogue-source-missing", en: "The source link is unavailable in this Layout document.", de: "Die Quellverknüpfung ist in diesem Layout-Dokument nicht verfügbar." };
 /// 🎨️ A Drawing child change sent as a plain page field.
@@ -132,8 +136,16 @@ pub const IMPORT_FAILED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.i
 /// 📤️ A document that could not be written as a file.
 pub const EXPORT_FAILED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.export.failed", token: "layout-export-failed", en: "This layout could not be exported.", de: "Dieses Layout konnte nicht exportiert werden." };
 
+/// 📏️ A page format or orientation no page takes.
+pub const PAGE_FORMAT_UNKNOWN: LayoutFaultNotice = LayoutFaultNotice { code: "layout.page.format-unknown", token: "layout-page-format-unknown", en: "This page format or orientation does not exist.", de: "Dieses Seitenformat oder diese Ausrichtung gibt es nicht." };
+/// 🔎️ A search without a text to look for.
+pub const FIND_QUERY_REQUIRED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.find.query-required", token: "layout-find-query-required", en: "Enter the text to find first.", de: "Gib zuerst den gesuchten Text ein." };
+
+/// 🔎️ A search field the Find panel does not have.
+pub const FIND_FIELD_UNKNOWN: LayoutFaultNotice = LayoutFaultNotice { code: "layout.find.field-unknown", token: "layout-find-field-unknown", en: "This search option does not exist.", de: "Diese Suchoption gibt es nicht." };
+
 /// 🗣️ Every refusal above, for the notice registry.
-pub const NOTICES: &[LayoutFaultNotice] = &[WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, DRAWING_EXISTS, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED, KIND_UNKNOWN, LINK_REQUIRED, CARD_VALUE_INVALID, MEDIA_UNSUPPORTED, IMPORT_REFUSED, IMPORT_TOO_LARGE, IMPORT_CANCELLED, ARRANGEMENT_UNKNOWN, DISTRIBUTE_NEEDS_THREE, LAST_PAGE, PAGE_AT_START, PAGE_AT_END, NOTHING_SELECTABLE, FRAME_KIND_MISMATCH, NUMBER_INVALID, STORY_UNKNOWN, THREAD_INVALID, WRAP_MODE_INVALID, PARENT_UNKNOWN, LINK_UNKNOWN, LINK_IN_USE, PARENT_FRAME_SCOPE, PARENT_FRAME_INVALID, CHUNK_STALE, CHUNK_INVALID, DICTIONARY_INVALID, BYTES_INVALID, SOURCE_MISSING, DRAWING_CHILD_ROUTE, IMPORT_FAILED, EXPORT_FAILED];
+pub const NOTICES: &[LayoutFaultNotice] = &[PAGE_FORMAT_UNKNOWN, FIND_QUERY_REQUIRED, FIND_FIELD_UNKNOWN, WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, DRAWING_EXISTS, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED, KIND_UNKNOWN, LINK_REQUIRED, CARD_VALUE_INVALID, MEDIA_UNSUPPORTED, IMPORT_REFUSED, IMPORT_TOO_LARGE, IMPORT_CANCELLED, ARRANGEMENT_UNKNOWN, DISTRIBUTE_NEEDS_THREE, LAST_PAGE, PAGE_AT_START, PAGE_AT_END, NOTHING_SELECTABLE, FRAME_KIND_MISMATCH, NUMBER_INVALID, STORY_UNKNOWN, THREAD_INVALID, WRAP_MODE_INVALID, PARENT_UNKNOWN, LINK_UNKNOWN, LINK_IN_USE, PARENT_FRAME_SCOPE, PARENT_FRAME_INVALID, CHUNK_STALE, CHUNK_INVALID, DICTIONARY_INVALID, BYTES_INVALID, SOURCE_MISSING, DRAWING_CHILD_ROUTE, IMPORT_FAILED, EXPORT_FAILED];
 
 /// 🚫️ Fault code of a canvas or authoring verb addressed to a window that is no mounted Blueprint.
 pub const BLUEPRINT_REQUIRED_FAULT: &str = BLUEPRINT_REQUIRED.code;

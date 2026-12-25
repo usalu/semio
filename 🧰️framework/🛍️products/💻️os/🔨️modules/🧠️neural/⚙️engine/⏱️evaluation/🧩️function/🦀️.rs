@@ -104,8 +104,24 @@ pub fn failure_of(output: &Dictionary) -> Option<&str> {
 /// 🧾️ Where a failed answer keeps the code and arguments a host words in its own languages.
 pub const FAULT_KEY: &str = "$fault";
 
+/// 🚫️ The recorded parameter that turns a node off: it is not evaluated and produces no value.
+pub const DISABLED_KEY: &str = "$disabled";
+
+/// 🔕️ The fault code a disabled node answers with and every node that reads from it passes on. It is a state, not an error.
+pub const DISABLED_FAULT: &str = "disabled";
+
+/// 📴️ Whether these recorded parameters turn their node off.
+pub fn disables(params: &Dictionary) -> bool {
+    params.get(DISABLED_KEY).and_then(boolean) == Some(true)
+}
+
+/// 💤️ Whether an answer is the quiet one of a disabled node or of a node that reads from one.
+pub fn is_disabled_answer(output: &Dictionary) -> bool {
+    output.get(FAULT_KEY).and_then(Value::as_dictionary).and_then(|fault| fault.get("code")).and_then(Value::as_atom).and_then(Atom::as_str) == Some(DISABLED_FAULT)
+}
+
 /// 🔖️ Every code the engine gives a failure it words itself. Texts of an operator carry none.
-pub const FAULT_CODES: [&str; 23] = ["sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round", "omitted"];
+pub const FAULT_CODES: [&str; 24] = ["disabled", "sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round", "omitted"];
 
 /// 🏷️ The fault of one `code` with its arguments.
 pub fn fault(code: &str, arguments: &[(&str, &str)]) -> Dictionary {
@@ -181,6 +197,9 @@ pub fn error_fault(error: &EvalError) -> Option<Dictionary> {
 
 /// 🪤️ The value an error-accepting input receives from a failed `source`: the message and the node the failure began at.
 pub fn caught_failure(source: &str, output: &Dictionary) -> Option<Value> {
+    if is_disabled_answer(output) {
+        return None;
+    }
     let message = failure_of(output)?;
     let origin = output.get("source").and_then(Value::as_atom).and_then(Atom::as_str);
     let message = origin.and_then(|origin| message.strip_prefix(&format!("node `{origin}` failed: "))).unwrap_or(message);
@@ -349,6 +368,11 @@ impl Invocation {
     pub fn refused(source: &str, message: &str, cause: Option<&Value>) -> Self {
         let outer = fault("sourceFailed", &[("node", source)]);
         Self::failure(format!("node `{source}` failed: {message}"), Some(caused(outer, message, cause.cloned())), Some(source))
+    }
+
+    /// 📴️ The answer of the disabled node `node`.
+    pub fn disabled(node: &str) -> Self {
+        Self::failure(format!("node `{node}` is disabled"), Some(fault(DISABLED_FAULT, &[("node", node)])), Some(node))
     }
 
     /// 📤️ A node whose answer already exists.
@@ -779,7 +803,7 @@ impl Invocation {
         self.child = Some(channels);
         let mut answers = match answers {
             Ok(answers) => answers,
-            Err(Refused::Failed(output)) if self.mode == Mode::Once => {
+            Err(Refused::Failed(output)) if self.mode == Mode::Once || is_disabled_answer(&output) => {
                 self.trash.push(std::mem::replace(&mut self.result, output));
                 self.phase = Phase::Finish;
                 return;

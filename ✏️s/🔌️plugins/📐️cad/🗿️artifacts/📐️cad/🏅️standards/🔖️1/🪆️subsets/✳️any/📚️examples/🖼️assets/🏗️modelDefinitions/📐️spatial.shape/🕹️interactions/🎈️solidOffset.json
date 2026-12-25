@@ -1003,11 +1003,11 @@
             "text": {
               "native": {
                 "en": "Move from the corner and click, or type the distance (D); negative shrinks, I flips the side",
-                "de": "Von der Ecke wegziehen und klicken oder den Abstand eingeben (D); negativ verkleinert, I wechselt die Seite"
+                "de": "Wegziehen und klicken oder den Abstand eingeben; negativ verkleinert"
               },
               "reuse": {
                 "en": "Move from the corner and click, or type the distance (D); negative shrinks, I flips the side",
-                "de": "Von der Ecke wegziehen und klicken oder den Abstand eingeben (D); negativ verkleinert, I wechselt die Seite"
+                "de": "Wegziehen und klicken oder den Abstand eingeben; negativ verkleinert"
               }
             },
             "position": {

@@ -34,11 +34,15 @@ messages! {
     AddedMark => ("added", "hinzugefügt"),
     ChangedMark => ("changed", "geändert"),
     DeleteOnRight => ("Delete: keep on the left, remove when applied", "Löschen: links behalten, beim Anwenden entfernen"),
-    DeleteOnLeft => ("Delete from the rule", "Aus der Regel löschen"),
+    DeleteOnLeft => ("Remove from the rule", "Aus der Regel entfernen"),
     AnyKind => ("any kind", "beliebige Art"),
     Kind => ("Kind", "Art"),
     Name => ("Name", "Name"),
     Role => ("Role", "Rolle"),
+    Side => ("Rule side", "Regelseite"),
+    LeftSide => ("Find", "Suchen"),
+    RightSide => ("Replace", "Ersetzen"),
+    Direction => ("Direction", "Richtung"),
     Ports => ("Ports", "Anschlüsse"),
     AddPort => ("Add port", "Anschluss hinzufügen"),
     RemovePort => ("Remove port", "Anschluss entfernen"),
@@ -50,6 +54,22 @@ messages! {
     AddAssignment => ("Set property (name=expression)", "Eigenschaft setzen (Name=Ausdruck)"),
     RemoveAssignment => ("Remove assignment", "Zuweisung entfernen"),
     Condition => ("Condition", "Bedingung"),
+    GroupCondition => ("Condition of forbidden group {0}", "Bedingung der Verbotsgruppe {0}"),
+    OnlyIf => ("if {0}", "wenn {0}"),
+    KindMatched => ("Matched kind", "Gesuchte Art"),
+    NewKind => ("New kind", "Neue Art"),
+    PortKind => ("Port kind", "Anschlussart"),
+    PortNewKind => ("New port kind", "Neue Anschlussart"),
+    PortAfterStep => ("After a step: {0}", "Nach einem Schritt: {0}"),
+    PortStays => ("kept", "bleibt"),
+    PortRemoved => ("removed", "wird entfernt"),
+    PortAdded => ("added", "wird hinzugefügt"),
+    AnyPort => ("Any fitting port", "Beliebiger passender Anschluss"),
+    FreePort => ("No edge may use it", "Keine Kante darf ihn verwenden"),
+    AnyShort => ("any", "beliebig"),
+    FreeShort => ("free", "frei"),
+    ChangePort => ("Change port", "Anschluss ändern"),
+    MorePorts => ("{0} more ports have no settings here.", "{0} weitere Anschlüsse haben hier keine Einstellungen."),
     EditExpression => ("Edit expression", "Ausdruck bearbeiten"),
     SaveExpression => ("Save expression", "Ausdruck speichern"),
     RevertExpression => ("Discard changes", "Änderungen verwerfen"),
@@ -58,6 +78,7 @@ messages! {
     Ensure => ("Reuse an existing equal element", "Vorhandenes gleiches Element verwenden"),
     Match => ("Match", "Treffer"),
     MatchCount => ("Match {0} of {1}", "Treffer {0} von {1}"),
+    OneMatch => ("1 match", "1 Treffer"),
     AllMatches => ("{0} matches", "{0} Treffer"),
     NoMatch => ("No match. Change the rule or the graph.", "Kein Treffer. Ändere die Regel oder den Graphen."),
     PreviousMatch => ("Previous match", "Vorheriger Treffer"),
@@ -66,7 +87,9 @@ messages! {
     Searching => ("Searching for matches…", "Treffer werden gesucht…"),
     Running => ("Rewriting… step {0}", "Umschreiben… Schritt {0}"),
     Outdated => ("Outdated: a newer result is being computed.", "Veraltet: ein neueres Ergebnis wird berechnet."),
+    ConvergedOnce => ("Finished after 1 step.", "Nach 1 Schritt beendet."),
     Converged => ("Finished after {0} steps.", "Nach {0} Schritten beendet."),
+    CompletedOnce => ("Completed the requested step.", "Der verlangte Schritt wurde ausgeführt."),
     Completed => ("Completed the requested {0} steps.", "Die verlangten {0} Schritte wurden ausgeführt."),
     StepLimit => ("Stopped at the step limit of {0}. Raise the limit or make the rule consume its match.", "Beim Schrittlimit von {0} angehalten. Erhöhe das Limit oder lass die Regel ihren Treffer verbrauchen."),
     SizeLimit => ("Stopped at the size limit of {0} elements. Raise the limit or make the rule grow less.", "Beim Größenlimit von {0} Elementen angehalten. Erhöhe das Limit oder lass die Regel weniger wachsen."),
@@ -76,6 +99,7 @@ messages! {
     Refused => ("Refused: {0} Fix the rule to continue.", "Abgelehnt: {0} Korrigiere die Regel, um fortzufahren."),
     Invalid => ("The rule cannot run: {0}", "Die Regel kann nicht ausgeführt werden: {0}"),
     Step => ("Step {0} of {1}", "Schritt {0} von {1}"),
+    ShownPart => ("{0} of {1} nodes are shown, the ones closest to the view.", "{0} von {1} Knoten sind sichtbar, die der Ansicht nächsten."),
     PreviousStep => ("Previous step", "Vorheriger Schritt"),
     NextStep => ("Next step", "Nächster Schritt"),
     LatestStep => ("Show result", "Ergebnis zeigen"),
@@ -84,6 +108,8 @@ messages! {
     Apply => ("Apply to graph", "Auf Graph anwenden"),
     ApplyUnfinished => ("Apply unfinished result anyway", "Unfertiges Ergebnis trotzdem anwenden"),
     ApplyNeedsConfirmation => ("This run did not finish. Confirm to apply the last valid graph.", "Dieser Lauf wurde nicht fertig. Bestätige, um den letzten gültigen Graphen anzuwenden."),
+    ApplyTooLarge => ("One step of this rule changes more than fits into one edit. Match fewer elements.", "Ein Schritt dieser Regel ändert mehr, als in eine Bearbeitung passt. Triff weniger Elemente."),
+    AppliedPart => ("The first {0} of {1} steps were applied, as many as fit into one edit. Apply again to continue.", "Die ersten {0} von {1} Schritten wurden angewendet, so viele wie in eine Bearbeitung passen. Wende erneut an, um fortzufahren."),
     ApplyNotReady => ("There is no current result to apply yet.", "Es gibt noch kein aktuelles Ergebnis zum Anwenden."),
     Strategy => ("Strategy", "Strategie"),
     ModeOnce => ("Apply once", "Einmal anwenden"),
@@ -95,6 +121,7 @@ messages! {
     StepLimitField => ("Step limit", "Schrittlimit"),
     ElementLimitField => ("Size limit", "Größenlimit"),
     MatchLimitField => ("Match limit", "Trefferlimit"),
+    TimesField => ("Repetitions (empty: until nothing changes)", "Wiederholungen (leer: bis sich nichts ändert)"),
     Parameters => ("Parameters", "Parameter"),
     NoParameters => ("The rule has no parameters.", "Die Regel hat keine Parameter."),
     NewParameter => ("Add parameter", "Parameter hinzufügen"),
@@ -113,6 +140,8 @@ messages! {
     Examples => ("Example", "Beispiel"),
     NameTaken => ("That name is already used or is not a plain name.", "Dieser Name ist schon vergeben oder kein einfacher Name."),
     EdgeImpossible => ("These two ends cannot be connected.", "Diese beiden Enden lassen sich nicht verbinden."),
+    WholeNumber => ("Enter a whole number greater than zero.", "Eine ganze Zahl größer als null eingeben."),
+    DiagnosticParameter => ("The rule uses the parameter ${0}, which does not exist.", "Die Regel verwendet den Parameter ${0}, den es nicht gibt."),
     Unsupported => ("This gesture is not available on rule canvases.", "Diese Geste ist auf Regelflächen nicht verfügbar."),
     DiagnosticDuplicate => ("{0} is used twice.", "{0} ist doppelt vergeben."),
     DiagnosticUnknown => ("{0} refers to something that does not exist.", "{0} verweist auf etwas, das es nicht gibt."),
@@ -158,4 +187,21 @@ impl Message {
         let (english, german) = self.pair();
         LocalizedLabel::native(english, german)
     }
+
+    /// 🚫️ The fault code under which the shell finds the translated sentence of a refused gesture.
+    pub fn refusal_code(self) -> &'static str {
+        REFUSALS.iter().find(|(message, _)| *message == self).map_or("trinity.rewriting.gesture-refused", |(_, code)| code)
+    }
 }
+
+/// 🚫️ The sentences that refuse a gesture, by fault code.
+pub const REFUSALS: &[(Message, &str)] = &[
+    (Message::Unsupported, "trinity.rewriting.gesture-refused"),
+    (Message::ApplyNeedsConfirmation, "trinity.rewriting.apply-needs-confirmation"),
+    (Message::ApplyNotReady, "trinity.rewriting.apply-not-ready"),
+    (Message::ApplyTooLarge, "trinity.rewriting.apply-too-large"),
+    (Message::EdgeImpossible, "trinity.rewriting.edge-impossible"),
+    (Message::NameTaken, "trinity.rewriting.name-taken"),
+    (Message::SelectionEmpty, "trinity.rewriting.selection-empty"),
+    (Message::WholeNumber, "trinity.rewriting.whole-number-required"),
+];

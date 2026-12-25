@@ -434,8 +434,7 @@ impl ArtifactEditor for CadPlayApp {
             let kind = window.window_kind_id();
             [(shape::WINDOW_KIND_ID, CadPaneId::Shape), (building::WINDOW_KIND_ID, CadPaneId::Building), (energy::WINDOW_KIND_ID, CadPaneId::Energy), (structure_classic::WINDOW_KIND_ID, CadPaneId::StructureClassic)].into_iter().find(|(id, _)| *id == kind).map(|(_, pane)| pane)
         });
-        let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
-        let paste = cad_clipboard_paste(doc.snapshot, &doc.children, fragment, placement, target, seed)?;
+        let paste = cad_clipboard_paste(doc.snapshot, &doc.children, fragment, placement, target)?;
         let mut emit = cad_tool_entries_emit(doc, "paste", paste.entries).map_err(ClipboardError::Refused)?;
         emit.interaction_writes.push(semio_plugin::InteractionWrite::replace(CAD_INTERACTION_DOMAIN, "object", paste.ids));
         Ok(emit)
@@ -524,9 +523,9 @@ impl ArtifactEditor for CadPlayApp {
     fn context_menu(_request: &ContextMenuRequest, _doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
         let words = |english: &str, german: &str| LocalizedLabel::native(english, german).resolve(view_state.terminology, view_state.locale).to_string();
         Menu::of(registry, view_state)
-            .command("translateSelection")
-            .command("rotateSelection")
-            .command("scaleSelection")
+            .action("translateSelection")
+            .action("rotateSelection")
+            .action("scaleSelection")
             .command("duplicateObject")
             .submenu("cad-clipboard", words("Clipboard", "Zwischenablage"), "clipboard", |menu| menu.command("copy").command("cut").command("paste"))
             .submenu("cad-visibility", words("Visibility and lock", "Sichtbarkeit und Sperre"), "eye", |menu| {
@@ -539,8 +538,8 @@ impl ArtifactEditor for CadPlayApp {
                 let menu = cad_menu_choices(menu, "setSectionPlane", "mode", "scissors", &CAD_SECTION_WORDS, &words).separator();
                 cad_menu_choices(menu, "setPickFilter", "filter", "mouse-pointer", &CAD_PICK_FILTER_WORDS, &words)
             })
-            .destructive_command("deleteObject")
             .destructive_command("deleteAnnotation")
+            .destructive_command("deleteObject")
             .build()
     }
 

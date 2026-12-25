@@ -1,0 +1,12 @@
+{"description":"Spacing 2 plus kerf 1; one part asks for spacing 5.","seed":5,
+"parts":[{"outline":{"rectangle":[20,20]},"quantity":6},{"outline":{"rectangle":[10,10]},"quantity":2,"spacing":5}],
+"stock":[{"outline":{"rectangle":[100,60]}}],
+"rules":{"spacing":2,"kerf":1},
+"expect":{"placed":8,"unplaced":0,"usedStock":1},
+"checks":[
+{"name":"exact gap","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":23,"y":0}],"violations":[]},
+{"name":"too close","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":22.5,"y":0}],"violations":["spacing"]},
+{"name":"overlapping","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":19,"y":0}],"violations":["overlap"]},
+{"name":"own spacing kept","layout":[{"part":0,"x":0,"y":0},{"part":1,"x":26,"y":0}],"violations":[]},
+{"name":"own spacing broken","layout":[{"part":0,"x":0,"y":0},{"part":1,"x":24,"y":0}],"violations":["spacing"]}
+]}

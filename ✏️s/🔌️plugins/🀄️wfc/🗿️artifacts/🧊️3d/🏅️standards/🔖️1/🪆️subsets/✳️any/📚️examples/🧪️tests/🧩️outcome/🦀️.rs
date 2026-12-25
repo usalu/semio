@@ -163,3 +163,15 @@ fn regenerate_committed_example_assets() {
         std::fs::write(root.join(slug).join("🧫️fixtures/🧩️example/🔣️.json"), serde_json::to_string_pretty(&outcome).expect("outcome json")).expect("write outcome");
     }
 }
+
+/// 🗼️ Every 3d view is z-up: a slot reached over an `above` edge stands on the one it names, never beside it.
+#[test]
+fn every_above_edge_goes_up_along_z() {
+    for document in [crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
+        let slot = |id: &str| document.slots.iter().find(|slot| slot.id == id).expect("the edge names a slot");
+        for edge in document.edges.iter().filter(|edge| edge.relation == "above") {
+            let (below, above) = (slot(&edge.from_slot_id), slot(&edge.to_slot_id));
+            assert_eq!((above.x, above.y, above.z), (below.x, below.y, below.z + below.depth), "{}", edge.id);
+        }
+    }
+}

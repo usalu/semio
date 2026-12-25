@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<style>:root{color:#001117}@media (prefers-color-scheme:dark){:root{color:#f7f3e3}}</style>
+<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 18V46M40 18H52M52 18V46M24 32H34M29 26L35 32L29 38"/>
+<circle cx="12" cy="14" r="7" fill="#34d1bf"/><circle cx="12" cy="50" r="7"/>
+<circle cx="46" cy="14" r="7" fill="#34d1bf"/><circle cx="52" cy="50" r="7" fill="#ff344f"/>
+</g>
+</svg>

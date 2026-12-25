@@ -60,11 +60,6 @@ impl LinkedWeather {
         Self { receiver: Some(receiver), decoder: None, header_binding:None,row_binding:None,row_close:None, owned: ManuallyDrop::new(Owned { wire: None, fault: None, epw: None, record:None,header:None,rows:Vec::new(),row_source:None,row:None, weather: None, port: Some(port) }), closing: None, phase: 0, units:0, position: 0, hasher: semio_framework_hash::Sha256::new(), digest: None, closed: false, diagnosis: None }
     }
 
-    /// 📚️ A built-in source whose canonical pack is already in hand takes the same hashing, decoding and projection stages.
-    pub(super) fn captured(wire: Vec<u8>, port: ToolRunJobPort) -> Self {
-        Self { receiver: None, decoder: None, header_binding:None,row_binding:None,row_close:None, owned: ManuallyDrop::new(Owned { wire: Some(wire), fault: None, epw: None, record:None,header:None,rows:Vec::new(),row_source:None,row:None, weather: None, port: Some(port) }), closing: None, phase: 1, units:0, position: 0, hasher: semio_framework_hash::Sha256::new(), digest: None, closed: false, diagnosis: None }
-    }
-
     /// 🩺️ The localized reason of a refused source, once it has one.
     pub(super) fn diagnosis(&self) -> Option<super::EnergySimulationRunReason> { self.diagnosis }
 
@@ -261,14 +256,14 @@ fn receive(cx:&mut StepContext<'_>,demand:RetirementDemand,run:impl FnOnce(&mut 
 }
 fn receive_progress(cx:&mut StepContext<'_>,demand:RetirementDemand,run:impl FnOnce(&mut NativeDecodeControl<'_>,u64,RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>)->Result<(),OriginalTurnFailure>{
  if cx.should_yield()||!funds(cx.retained_grant(),demand){return Ok(())}
- let maximum=cx.fuel_remaining();let mut out=None;let mut polled=None;
- cx.with_native_receiving(&mut out,|native,grant|{polled=Some(run(native,maximum,grant));Ok(())})?;
+ let mut out=None;let mut polled=None;
+ cx.with_native_receiving_work(&mut out,demand,|native,grant,maximum|{polled=Some(run(native,maximum,grant));Ok(())})?;
  match polled{Some(RetainedWorkPoll::Complete(turn))=>{semio_framework_job::receive_original_receiving_work(cx,RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress).map_err(primary),work:turn.work})?;Ok(())},Some(RetainedWorkPoll::Pending{work})=>{cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));Ok(())},None=>Ok(())}
 }
 fn receive_effect<E:NativeReceivingEffectError>(cx:&mut StepContext<'_>,demand:RetirementDemand,run:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,E>)->Result<(),OriginalTurnFailure>{
  if cx.should_yield()||!funds(cx.retained_grant(),demand){return Ok(())}
- let maximum=cx.fuel_remaining();let mut out=None;let mut frame=NativeReceivingEffect::<E>::default();let mut done=None;
- cx.with_native_receiving(&mut out,|native,_|{let polled=native.receive_effect(demand,maximum,&mut frame,run)?;if matches!(polled,NativeReceivingEffectPoll::Pending{work:0})&&frame.phase()==NativeReceivingEffectPhase::Granted{frame.cancel_unstarted(native)?}done=Some(polled);Ok(())})?;
+ let mut out=None;let mut frame=NativeReceivingEffect::<E>::default();let mut done=None;
+ cx.with_native_receiving_work(&mut out,demand,|native,_,maximum|{let polled=native.receive_effect(demand,maximum,&mut frame,run)?;if matches!(polled,NativeReceivingEffectPoll::Pending{work:0})&&frame.phase()==NativeReceivingEffectPhase::Granted{frame.cancel_unstarted(native)?}done=Some(polled);Ok(())})?;
  match done{Some(NativeReceivingEffectPoll::Complete(turn))=>{semio_framework_job::receive_original_receiving_work(cx,RetainedWorkOutcome{result:turn.result.map_err(receiving_fault),work:turn.work})?;Ok(())},Some(NativeReceivingEffectPoll::Pending{work:0})|None=>Ok(()),Some(NativeReceivingEffectPoll::Pending{..})=>Err(ValueError::invariant("original weather receiving suspended past its turn").into())}
 }
 fn effected<E>(cx:&mut StepContext<'_>,demand:RetirementDemand,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,E>,fault:fn(E)->ValueError)->Result<RetainedCloneProgress,OriginalTurnFailure>{

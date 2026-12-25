@@ -69,6 +69,7 @@ export function pluginUiIntakeRejectionV1(surfaceId: string, phase: string, fail
 /** 📒️ The rejections of one plugin handle, per instance and surface, until the surface installs or the instance closes. */
 export type PluginUiIntakeRejectionLedgerV1 = Readonly<{
   record: (instanceId: number, rejection: PluginUiIntakeRejectionV1, ownerRetired?: boolean) => Error;
+  read: (instanceId: number, surfaceId: string) => PluginUiIntakeRejectionV1 | undefined;
   clear: (instanceId: number, surfaceId: string) => void;
   forget: (instanceId: number) => void;
   explain: (instanceId: number, surfaceIds: Iterable<string>, error: unknown) => unknown;
@@ -91,6 +92,7 @@ export function createPluginUiIntakeRejectionLedgerV1(report: (error: PluginUiIn
       report(error);
       return error;
     },
+    read: (instanceId, surfaceId) => byInstance.get(instanceId)?.get(surfaceId),
     clear: (instanceId, surfaceId) => { byInstance.get(instanceId)?.delete(surfaceId); },
     forget: (instanceId) => { byInstance.delete(instanceId); },
     explain: (instanceId, surfaceIds, error) => {

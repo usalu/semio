@@ -268,7 +268,13 @@ pub fn canvas_text_key(action: &KeyAction, modifiers: &PointerModifiers, input: 
                 "z" if shift => host.field.redo(),
                 "z" => host.field.undo(),
                 "y" => host.field.redo(),
-                _ => {}
+                chord => {
+                    if !shift && !modifiers.alt {
+                        host.track();
+                        let events = host.session.chord(chord).into_iter().collect();
+                        publish(&host.controller_id, &host.surface_id, events, input);
+                    }
+                }
             },
             KeyAction::Char(key) => fitted = host.field.insert(key),
             _ => {}

@@ -3,13 +3,18 @@
 //!
 //! A mesh revision is the content-addressed `mesh` child handle of its object. A texture revision is a counter that
 //! advances whenever an object's paint layers differ from every composite the cache holds. A live stroke keeps its
-//! coverage and painted buffers, so a tick covers only the new dabs and recomposites only their rectangle. The cache is
-//! per thread, bounded, and least-recently-used.
+//! coverage, painted buffers, composite and a patchable PNG ([`LivePng`]), so a tick covers only the new dabs,
+//! recomposites only their rectangle and re-encodes only the PNG tiles it touched. The cache is per thread, bounded, and
+//! least-recently-used.
 
 use crate::LowpolyCoreError;
+
+#[path = "🖼️live-png/🦀️.rs"]
+mod live_png;
+pub use live_png::*;
 use semio_framework_3d::mesh::HalfedgeMesh;
 use semio_plugin::MeshData;
-use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::{composite_paint_rect, cover_stroke, lay_stroke, BrushStroke, PaintBlend, PaintRect, PaintSheet};
+use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::{composite_paint_rect, cover_stroke, lay_stroke, object_uv_chart, BrushStroke, PaintBlend, PaintRect, PaintSheet, UvChart};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolyPaintLayer, LowpolySnapshot};
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
@@ -50,25 +55,30 @@ impl CachedMesh {
     }
 }
 
-/// 🖼️ One revision of one object's composited paint texture; the PNG is encoded on first use.
+/// 🖼️ One revision of one object's composited paint texture; the PNG is encoded on first use. A live stroke's revision
+/// carries its PNG only, its composite stays with the stroke.
 pub struct CachedTexture {
     pub revision: u64,
     pub composite: Vec<u8>,
-    png_base64: OnceCell<Rc<str>>,
+    png_base64: OnceCell<Arc<str>>,
 }
 
 impl CachedTexture {
     /// 🖼️ The composite as base64 PNG.
-    pub fn png_base64(&self) -> Result<Rc<str>, LowpolyCoreError> {
+    pub fn png_base64(&self) -> Result<Arc<str>, LowpolyCoreError> {
         if let Some(png) = self.png_base64.get() {
-            return Ok(Rc::clone(png));
+            return Ok(Arc::clone(png));
         }
         let side = semio_s_artifact_lowpoly_lowpoly_model::paint_texture::paint_side(self.composite.len()).ok_or_else(|| LowpolyCoreError::Encode("paint composite is no texture".into()))? as u32;
         let image = semio_framework_pixels::RasterImage { width: side, height: side, pixels: self.composite.clone() };
         let png = semio_framework_pixels::encode_png(&image).map_err(|error| LowpolyCoreError::Encode(error.to_string()))?;
-        let png: Rc<str> = base64_codec::base64_standard_encode(png).into();
-        count(|stats| stats.texture_encodes += 1);
-        Ok(Rc::clone(self.png_base64.get_or_init(|| png)))
+        let encoded = (png.len() + self.composite.len()) as u64;
+        let png: Arc<str> = base64_codec::base64_standard_encode(png).into();
+        count(|stats| {
+            stats.texture_encodes += 1;
+            stats.png_bytes += encoded;
+        });
+        Ok(Arc::clone(self.png_base64.get_or_init(|| png)))
     }
 }
 
@@ -83,6 +93,9 @@ pub struct RenderCacheStats {
     pub texture_hits: u64,
     pub texture_encodes: u64,
     pub stroke_points: u64,
+    /// 🔢️ Bytes compressed, checksummed or base64-encoded for paint textures.
+    pub png_bytes: u64,
+    pub chart_builds: u64,
 }
 
 struct MeshSlot {
@@ -106,6 +119,8 @@ struct StrokeSlot {
     base: Vec<u8>,
     painted: Vec<u8>,
     coverage: Vec<f64>,
+    composite: Vec<u8>,
+    png: Option<LivePng>,
     texture: Rc<CachedTexture>,
 }
 
@@ -116,6 +131,7 @@ struct RenderCache {
     meshes: HashMap<String, MeshSlot>,
     textures: HashMap<String, Vec<TextureSlot>>,
     strokes: HashMap<String, StrokeSlot>,
+    charts: HashMap<String, (usize, Rc<UvChart>)>,
     shown: HashMap<String, Rc<CachedTexture>>,
     stats: RenderCacheStats,
 }
@@ -134,6 +150,25 @@ pub fn render_cache_stats() -> RenderCacheStats {
 
 pub fn clear_render_cache() {
     CACHE.with(|cache| *cache.borrow_mut() = RenderCache::default());
+}
+
+/// 🗺️ The surface chart of `object`'s current mesh revision, rebuilt only when the mesh or the texture side changed.
+pub fn cached_chart(object: &LowpolyObject) -> Option<Rc<UvChart>> {
+    let side = object.texture_side();
+    let revision = object.mesh.as_ref().map(|mesh| mesh.child_id.clone())?;
+    if let Some(chart) = CACHE.with(|cache| cache.borrow().charts.get(&revision).filter(|held| held.0 == side).map(|held| Rc::clone(&held.1))) {
+        return Some(chart);
+    }
+    let chart = Rc::new(object_uv_chart(object)?);
+    CACHE.with(|cache| {
+        let cache = &mut *cache.borrow_mut();
+        cache.stats.chart_builds += 1;
+        if cache.charts.len() >= LOWPOLY_CACHE_MESHES {
+            cache.charts.clear();
+        }
+        cache.charts.insert(revision, (side, Rc::clone(&chart)));
+    });
+    Some(chart)
 }
 
 fn mesh_data(mesh: &HalfedgeMesh) -> Result<MeshData, LowpolyCoreError> {
@@ -230,11 +265,12 @@ pub fn stroke_texture(window: &str, object: &LowpolyObject, layer_index: usize, 
     let layer = object.paint_layers.get(layer_index).ok_or(LowpolyCoreError::LayerIndexOutOfRange)?;
     let brush = brush_key(stroke);
     let held = CACHE.with(|cache| cache.borrow_mut().strokes.remove(window));
-    let mut slot = match held.filter(|slot| slot.object_id == object.id && slot.layer_index == layer_index && slot.brush == brush && stroke.points.starts_with(&slot.points) && slot.layers == object.paint_layers && slot.texture.composite.len() == side * side * 4) {
+    let mut slot = match held.filter(|slot| slot.object_id == object.id && slot.layer_index == layer_index && slot.brush == brush && stroke.points.starts_with(&slot.points) && slot.layers == object.paint_layers && slot.composite.len() == side * side * 4) {
         Some(slot) => slot,
         None => {
             let base = layer.materialized_pixels(side)?;
-            StrokeSlot { object_id: object.id.clone(), layer_index, brush, layers: object.paint_layers.clone(), points: Vec::new(), painted: base.clone(), base, coverage: vec![0.0; side * side], texture: cached_texture(object)? }
+            let texture = cached_texture(object)?;
+            StrokeSlot { object_id: object.id.clone(), layer_index, brush, layers: object.paint_layers.clone(), points: Vec::new(), painted: base.clone(), base, coverage: vec![0.0; side * side], composite: texture.composite.clone(), png: None, texture }
         }
     };
     let covered = slot.points.len();
@@ -242,17 +278,17 @@ pub fn stroke_texture(window: &str, object: &LowpolyObject, layer_index: usize, 
         let fresh = &stroke.points[covered.saturating_sub(1)..];
         if let Some(rect) = cover_stroke(&mut slot.coverage, side, &BrushStroke { points: fresh, ..*stroke }) {
             lay_stroke(&slot.base, &mut slot.painted, side, rect, &slot.coverage, stroke);
-            slot.texture = recomposite(&slot, rect);
+            recomposite(&mut slot, side, rect)?;
         }
         count(|stats| stats.stroke_points += (stroke.points.len() - covered) as u64);
-        slot.points = stroke.points.to_vec();
+        slot.points.extend_from_slice(&stroke.points[covered..]);
     }
     let texture = Rc::clone(&slot.texture);
     CACHE.with(|cache| cache.borrow_mut().strokes.insert(window.to_string(), slot));
     Ok(texture)
 }
 
-fn recomposite(slot: &StrokeSlot, rect: PaintRect) -> Rc<CachedTexture> {
+fn recomposite(slot: &mut StrokeSlot, side: usize, rect: PaintRect) -> Result<(), LowpolyCoreError> {
     let sheets: Vec<PaintSheet<'_>> = slot
         .layers
         .iter()
@@ -260,15 +296,28 @@ fn recomposite(slot: &StrokeSlot, rect: PaintRect) -> Rc<CachedTexture> {
         .filter(|(_, layer)| layer.visible)
         .map(|(index, layer)| PaintSheet { pixels: if index == slot.layer_index { &slot.painted } else { &layer.pixels }, opacity: layer.opacity, blend: PaintBlend::from_id(&layer.blend_mode) })
         .collect();
-    let mut composite = slot.texture.composite.clone();
-    if let Some(side) = semio_s_artifact_lowpoly_lowpoly_model::paint_texture::paint_side(composite.len()) {
-        composite_paint_rect(&sheets, side, rect, &mut composite);
-    }
-    CACHE.with(|cache| {
+    composite_paint_rect(&sheets, side, rect, &mut slot.composite);
+    let (png, encoded) = match slot.png.take() {
+        Some(mut png) => {
+            let encoded = png.update(&slot.composite, rect);
+            (png, encoded)
+        }
+        None => {
+            let png = LivePng::new(side, LIVE_PNG_TILE, &slot.composite);
+            let encoded = png.bytes().len() * 2;
+            (png, encoded)
+        }
+    };
+    let text: Arc<str> = png.base64().into();
+    slot.png = Some(png);
+    let revision = CACHE.with(|cache| {
         let cache = &mut *cache.borrow_mut();
         cache.revision += 1;
-        Rc::new(CachedTexture { revision: cache.revision, composite, png_base64: OnceCell::new() })
-    })
+        cache.stats.png_bytes += encoded as u64;
+        cache.revision
+    });
+    slot.texture = Rc::new(CachedTexture { revision, composite: Vec::new(), png_base64: OnceCell::from(text) });
+    Ok(())
 }
 
 /// 👁️ Sets the textures of the open paint gestures, which stand in for their objects' committed ones until the next

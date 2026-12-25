@@ -1,4 +1,5 @@
 import type { Effect } from "@semio-tech/framework";
+import type { DocumentOriginalKeeper } from "../../../🛠️ShellHelpers/🗄️document-originals/🟦️.ts";
 import { decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, type BackboneWorkerRequest, type BackboneWorkerResponse } from "@semio-tech/framework/backbone";
 
 type Request = Extract<BackboneWorkerRequest, { kind: "original-upload-open" | "original-upload-page" | "original-upload-commit" | "original-upload-cancel" }>;
@@ -125,4 +126,38 @@ export class ShellOriginalUploads {
     entry.worker.removeEventListener("error", entry.workerFailed);
     if (!terminal(entry.latest)) this.send(entry, { kind: "original-upload-cancel", ...entry.scope, operationId: entry.operationId });
   }
+}
+
+/** 🗄️ Keeps an original on the hub of one mounted document, over the same upload a guest asks for. */
+export function hubDocumentOriginalKeeper(worker: Worker, scope: Scope, current: () => boolean): DocumentOriginalKeeper {
+  return {
+    async keep(file, mediaType, { signal, progress }) {
+      const uploads = new ShellOriginalUploads();
+      try {
+        const opening = uploads.open(worker, scope, file.size, mediaType, current);
+        if (opening[0] === 5) throw new Error("document-original.upload-refused");
+        const owner = Number(new DataView(opening.buffer, opening.byteOffset).getBigUint64(1, true));
+        const settled = async (tag: number): Promise<Uint8Array> => {
+          for (;;) {
+            signal.throwIfAborted();
+            const receipt = await uploads.poll(worker, scope, owner);
+            if (receipt[0] === tag) return receipt;
+            if (receipt[0] !== 0) throw new Error("document-original.upload-refused");
+          }
+        };
+        await settled(1);
+        for (let offset = 0; offset < file.size; offset += 16_384) {
+          const bytes = Array.from(new Uint8Array(await file.slice(offset, offset + 16_384).arrayBuffer()));
+          uploads.step(worker, scope, owner, { kind: "page", offset, bytes });
+          await settled(2);
+          progress(offset + bytes.length, file.size);
+        }
+        uploads.step(worker, scope, owner, { kind: "commit" });
+        const committed = await settled(3);
+        return Array.from(committed.subarray(17, 49), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      } finally {
+        uploads.dispose();
+      }
+    },
+  };
 }

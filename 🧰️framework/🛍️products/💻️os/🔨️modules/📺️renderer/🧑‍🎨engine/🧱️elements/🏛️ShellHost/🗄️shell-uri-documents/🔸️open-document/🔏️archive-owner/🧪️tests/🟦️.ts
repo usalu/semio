@@ -19,7 +19,7 @@ for (const sample of fixture.cases as Sample[]) test(sample.name, async () => {
         },
         ...(sample.missingIdentity ? {} : { readAppDocumentIdentity:async (_instanceId:number) => sample.identities[Math.min(identities++, sample.identities.length - 1)]! }),
     };
-    const entry = {documentId:fixture.documentId,session:{pluginId:"plugin",instanceId:fixture.instanceId},plugin};
+    const entry = {documentId:fixture.documentId,session:{pluginId:"plugin",instanceId:fixture.instanceId},plugin,persistence:{writable:true}};
     sessions.set("active",entry);
     if (sample.duplicate) sessions.set("other",{documentId:sample.duplicate.documentId,session:{pluginId:sample.duplicate.samePlugin?"plugin":"other",instanceId:fixture.instanceId},plugin:sample.duplicate.samePlugin?plugin:{}});
     const result = await readOwnedDocumentArchiveV1(plugin as unknown as Parameters<typeof readOwnedDocumentArchiveV1>[0],entry,"active",sessions);

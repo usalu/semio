@@ -4,7 +4,7 @@ name = "semio-s-artifact-remodel-remodeling-cmd-workflow"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "remodeling workflow commands: calibration, GCPs, parameters, clearing, view state and QC export."
+description = "remodeling workflow commands: calibration, GCPs, parameters, clearing, frame and report state and QC export."
 
 [package.metadata.semio]
 role = "library"

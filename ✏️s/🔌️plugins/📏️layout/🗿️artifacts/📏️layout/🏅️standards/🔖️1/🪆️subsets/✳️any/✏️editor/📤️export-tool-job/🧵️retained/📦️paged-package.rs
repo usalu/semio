@@ -34,6 +34,7 @@ struct PackageInput {
     pages: Option<Pages>,
     admission: Option<ControlledRetirement<Admission>>,
     source: Option<Source>,
+    missing: bool,
 }
 
 fn has_original(link: &ImageLink) -> bool {
@@ -64,7 +65,7 @@ impl OriginalPackage {
     fn needs_input(&self, parent: &ParentSource, input: &WorkInput<'_>) -> Result<Option<usize>, ValueError> {
         let Some(index) = self.coordinator.required_source() else { return Ok(None) };
         let link = asset::current_link(parent, input.snapshot, input.operation, index)?.ok_or_else(|| invalid("package Original link disappeared"))?;
-        Ok((has_original(link) && self.provider.input.as_ref().is_none_or(|source| !source.ready())).then_some(index))
+        Ok((has_original(link) && self.provider.input.as_ref().is_none_or(|source| !source.ready() && !source.given_up())).then_some(index))
     }
 
     fn old_input(&self) -> bool {
@@ -76,6 +77,7 @@ impl OriginalPackage {
         if let Some(index) = self.needs_input(parent, input)? {
             if let Some(source) = self.provider.input.as_ref() {
                 let link = asset::current_link(parent, input.snapshot, input.operation, index)?.ok_or_else(|| invalid("package Original link disappeared"))?;
+                if source.missing { return source.close_demand(body); }
                 return source.demand(authority(input)?, &link.id, body);
             }
             return PackageInput::birth_demand();
@@ -91,7 +93,14 @@ impl OriginalPackage {
         if let Some(index) = self.needs_input(parent, input)? {
             let link = asset::current_link(parent, input.snapshot, input.operation, index)?.ok_or_else(|| invalid("package Original link disappeared"))?;
             let authority = authority(input)?;
-            if let Some(source) = self.provider.input.as_mut() { source.advance(authority, &link.id, cx)?; }
+            if let Some(source) = self.provider.input.as_mut() {
+                if source.missing { source.close_step(cx)?; }
+                else if let Err(failure) = source.advance(authority, &link.id, cx) {
+                    if cx.is_cancelled() || !source.reading() || link.proxy_data_url.as_deref().is_none_or(str::is_empty) { return Err(failure); }
+                    source.missing = true;
+                    export.reject_original_package_link(&link.id);
+                }
+            }
             else if let Some(source) = PackageInput::new(index, link, authority, cx)? { self.provider.input = Some(source); }
             return Ok(LayoutExportWorkTurn::Pending);
         }
@@ -141,8 +150,14 @@ impl PackageInput {
         let source = asset::qualified_original_address(link)?;
         let Some(reader) = Reader::begin(authority, source.link, source.hash, cx)? else { return Ok(None) };
         LayoutOriginalExportWork::consume(cx, metadata::<usize>(), 0)?;
-        Ok(Some(Self { index, reader, pages: None, admission: None, source: None }))
+        Ok(Some(Self { index, reader, pages: None, admission: None, source: None, missing: false }))
     }
+
+    /// 📖️ Whether the input still reads from its host, so a refusal means the Original is not to be had.
+    fn reading(&self) -> bool { self.pages.is_none() && self.admission.is_none() && self.source.is_none() }
+
+    /// 🕳️ Whether the Original proved unavailable and its read has closed; the package keeps the preview alone.
+    fn given_up(&self) -> bool { self.missing && self.reader.terminal_is_empty() }
 
     fn ready(&self) -> bool { self.reader.terminal_is_empty() && self.admission.is_none() && self.source.is_some() }
 
@@ -230,6 +245,7 @@ impl PackageAssetProvider for Provider {
 
     fn read<'a>(&'a self, request: &PackageAssetRequest<'_>, cx: &mut StepContext<'_>) -> Result<PackageAssetRead<'a, Bytes>, OriginalTurnFailure> {
         if !has_original(request.link()?) { return Ok(PackageAssetRead::Missing); }
+        if self.input.as_ref().is_some_and(|input| input.index == request.link_index && input.given_up()) { return Ok(PackageAssetRead::Missing); }
         let demand = metadata::<RetainedCloneRef<'_, Bytes>>();
         if !LayoutOriginalExportWork::enter(cx, demand, 1) || cx.fuel_remaining() == 0 { return Ok(PackageAssetRead::Pending); }
         let Some(source) = self.source(request)? else { return Ok(PackageAssetRead::Pending) };

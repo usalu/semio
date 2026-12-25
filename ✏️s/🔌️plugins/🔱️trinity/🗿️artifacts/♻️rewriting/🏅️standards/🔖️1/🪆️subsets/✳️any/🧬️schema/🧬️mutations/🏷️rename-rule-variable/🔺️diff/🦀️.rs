@@ -2,7 +2,7 @@
 use crate::standards::v1::subsets::any::schema::diff::{RewritingDiff, RulePatch};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use crate::standards::v1::subsets::any::schema::mutations::support;
-use crate::standards::v1::subsets::any::schema::rule::{Keyed, RuleAssignment, RuleEdge};
+use crate::standards::v1::subsets::any::schema::rule::{Keyed, RuleAssignment, RuleEdge, RuleGroup};
 use replication::MapDelta;
 
 //#region 🔖️Diff
@@ -54,7 +54,15 @@ pub fn diff(payload: &super::RenameRuleVariable, base: &RewritingSnapshot) -> pr
         }
     }
     let condition = rule.condition.as_ref().map(|text| support::rename_references(text, from, to));
+    let mut groups: MapDelta<RuleGroup> = MapDelta::default();
+    for group in &rule.groups {
+        let next = RuleGroup { name: group.name.clone(), condition: group.condition.as_ref().map(|text| support::rename_references(text, from, to)) };
+        if &next != group {
+            groups.absorb(MapDelta::set(next.name.clone(), next));
+        }
+    }
     let patch = RulePatch {
+        groups: (!groups.is_empty()).then_some(groups),
         nodes: (!nodes.is_empty()).then_some(nodes),
         edges: (!edges.is_empty()).then_some(edges),
         condition: (condition != rule.condition).then_some(condition),

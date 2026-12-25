@@ -25,7 +25,7 @@ impl LayoutExportJob {
         self.encoded.append(&encoded[..length],work)?;self.base64_cursor+=take;Ok(())
     }
 
-    pub(super) fn stage_name(&self) -> &'static str {
+    pub fn stage_name(&self) -> &'static str {
         match self.stage {
             ExportStage::Validate => "layout.export.validate",
             ExportStage::Plan => "layout.export.plan",
@@ -38,13 +38,13 @@ impl LayoutExportJob {
         }
     }
 
-    pub(super) fn advance_one(&mut self,context:&mut StepContext<'_>,drawing_read:Option<&semio_framework_io_ports::ChildAdmissionRead<'_>>,package_assets:Option<&mut dyn LayoutPackageAssets>)->Result<(),semio_framework_job::OriginalTurnFailure>{match self.stage{ExportStage::Plan=>self.plan_one_in(context,drawing_read),ExportStage::BeginEncode=>self.begin_encode_one(context).map(|_|()),ExportStage::Encode=>self.encode_one(context,drawing_read,package_assets).map(|_|()),ExportStage::Base64=>self.emit_output_one(context,true,|job,work|job.base64_one(work)).map(|_|()),ExportStage::Validate=>self.validate_one().map_err(|error|Fault::from(error).into()),ExportStage::PackageCommit=>self.package_commit_one(context).map(|_|()),ExportStage::Complete=>Ok(())}}
+    pub(super) fn advance_one(&mut self,context:&mut StepContext<'_>,drawing_read:Option<&semio_framework_io_ports::ChildAdmissionRead<'_>>,package_assets:Option<&mut dyn LayoutPackageAssets>)->Result<(),semio_framework_job::OriginalTurnFailure>{match self.stage{ExportStage::Plan=>self.plan_one_in(context,drawing_read),ExportStage::BeginEncode=>self.begin_encode_one(context).map(|_|()),ExportStage::Encode=>self.encode_one(context,drawing_read,package_assets).map(|_|()),ExportStage::Base64=>self.emit_output_one(context,true,|job,work|job.base64_one(work)).map(|_|()),ExportStage::Validate=>{self.validate_one().map_err(Fault::from)?;if self.stage!=ExportStage::Validate{self.check_raster_selection()?;}Ok(())},ExportStage::PackageCommit=>self.package_commit_one(context).map(|_|()),ExportStage::Complete=>Ok(())}}
 
     pub(super) fn milestone(&self)->checkpoint::ExportMilestone{checkpoint::ExportMilestone{stage:self.stage as u8,raw_bytes:self.output.len,encoded_bytes:self.encoded.len,published_chunks:self.commit_cursor}}
     pub(super) fn commit_work_turn(&mut self,committed:bool,context:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{let mut work_units=self.work_units.checked_add(1).ok_or_else(||Fault::from("layout-export-work-overflow"))?;let committed_units=self.committed_units.checked_add(u64::from(committed)).ok_or_else(||Fault::from("layout-export-work-overflow"))?;let matched=if let Some(target)=self.restore_target.as_ref(){checkpoint::replay_position(committed_units,target.committed_units,self.active_output().len as u64==target.output_bytes&&self.active_output().digest==target.output_digest,self.stage==ExportStage::Complete).map_err(Fault::from)?}else{false};if matched{work_units=work_units.max(self.restore_target.as_ref().unwrap().work_units);self.restore_target=None;}self.work_units=work_units;if committed{self.committed_units=committed_units;}context.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1+usize::from(committed)+usize::from(matched),copied_bytes:size_of::<u64>()*(1+usize::from(committed))+if matched{size_of::<Option<LayoutExportCheckpoint>>()}else{0},..Default::default()})?;Ok(matched)}
 
     fn package_commit_one(&mut self,context:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        let output=if self.request.as_ref().unwrap().kind.binary()||self.projected_media(){&mut self.encoded}else{&mut self.output};
+        let output=if self.binary_output()||self.projected_media(){&mut self.encoded}else{&mut self.output};
         let queue=self.output_chunks.as_ref().unwrap();
         if output.publication_pending(){
             let demand=ArtifactOutputChunks::original_push_demands();let grant=context.retained_grant();let own=std::mem::size_of::<usize>();if grant.maximum_items<2||grant.maximum_copy_bytes<demand.copy_bytes.saturating_add(own)||grant.maximum_depth<demand.depth{return Ok(false);}
@@ -89,7 +89,7 @@ impl LayoutExportJob {
         if self.close_stage==LayoutExportCloseStage::PdfOffsets{return if self.pdf_offsets.terminal_is_empty(){Ok(one)}else{self.pdf_offsets.next_close_demand()};}
         if self.close_stage==LayoutExportCloseStage::PdfItems{return if self.pdf_items.terminal_is_empty(){Ok(one)}else{self.pdf_items.next_close_demand()};}
         if self.close_stage==LayoutExportCloseStage::PdfPages{return if self.pdf_pages.terminal_is_empty(){Ok(one)}else{self.pdf_pages.next_close_demand()};}
-        if self.close_stage==LayoutExportCloseStage::Fidelity { if self.fidelity_retirement.is_some()||self.fidelity.is_some(){return super::plan_storage::owner_close_demand(&self.fidelity,&self.fidelity_retirement)} return Ok(one) }
+        if self.close_stage==LayoutExportCloseStage::Fidelity { if self.discarded.is_some()||self.discarded_retirement.is_some(){return super::plan_storage::owner_close_demand(&self.discarded,&self.discarded_retirement)} if self.fidelity_retirement.is_some()||self.fidelity.is_some(){return super::plan_storage::owner_close_demand(&self.fidelity,&self.fidelity_retirement)} return Ok(one) }
         if matches!(self.close_stage,LayoutExportCloseStage::OutputChunks|LayoutExportCloseStage::MediaCredit){
             if self.close_stage==LayoutExportCloseStage::OutputChunks&&(self.output_chunks.is_some()||self.output_retirement.is_some()){return super::plan_storage::owner_close_demand(&self.output_chunks,&self.output_retirement)}
             if self.close_stage==LayoutExportCloseStage::MediaCredit&&(self.media_output_credit.is_some()||self.output_retirement.is_some()){return super::plan_storage::owner_close_demand(&self.media_output_credit,&self.output_retirement)}return Ok(one)
@@ -110,6 +110,7 @@ impl LayoutExportJob {
             LayoutExportCloseStage::FramePlanning if self.frame_plan.is_some()||self.frame_plan_retirement.is_some()=>return super::plan_storage::close_owner_slot(&mut self.frame_plan,&mut self.frame_plan_retirement,effect),
             LayoutExportCloseStage::Drawing if self.drawing.is_some()||self.drawing_retirement.is_some()=>return super::plan_storage::close_owner_slot(&mut self.drawing,&mut self.drawing_retirement,effect),
             LayoutExportCloseStage::Paragraphs if self.text.is_some()||self.text_retirement.is_some()=>return super::plan_storage::close_owner_slot(&mut self.text,&mut self.text_retirement,effect),
+            LayoutExportCloseStage::Fidelity if self.discarded.is_some()||self.discarded_retirement.is_some()=>return super::plan_storage::close_owner_slot(&mut self.discarded,&mut self.discarded_retirement,effect),
             LayoutExportCloseStage::Fidelity if self.fidelity.is_some()||self.fidelity_retirement.is_some()=>return super::plan_storage::close_owner_slot(&mut self.fidelity,&mut self.fidelity_retirement,effect),
             LayoutExportCloseStage::OutputChunks if self.output_chunks.is_some()||self.output_retirement.is_some()=>return super::plan_storage::close_owner_slot(&mut self.output_chunks,&mut self.output_retirement,effect),
             LayoutExportCloseStage::MediaCredit if self.media_output_credit.is_some()||self.output_retirement.is_some()=>return super::plan_storage::close_owner_slot(&mut self.media_output_credit,&mut self.output_retirement,effect),
@@ -291,6 +292,7 @@ fn checkpoint_kind(kind: LayoutExportKind) -> u8 {
         LayoutExportKind::Idml => 5,
         LayoutExportKind::Dxf => 6,
         LayoutExportKind::Dwg => 7,
+        LayoutExportKind::Json => 8,
     }
 }
 
@@ -393,7 +395,7 @@ pub fn sanitize_filename(value: &str) -> String {
 }
 
 pub fn output_name(request: &LayoutExportRequest) -> String {
-    if matches!(request.kind, LayoutExportKind::Package) {
+    if request.kind.whole_document() {
         sanitize_filename(&request.snapshot.name)
     } else {
         request.page_id.as_deref().map_or_else(|| sanitize_filename(&request.snapshot.name), sanitize_filename)

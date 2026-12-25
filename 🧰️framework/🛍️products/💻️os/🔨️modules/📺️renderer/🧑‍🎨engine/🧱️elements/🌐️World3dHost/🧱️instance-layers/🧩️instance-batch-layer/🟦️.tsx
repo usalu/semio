@@ -1,15 +1,17 @@
 /** 🧊️ World3d instance layers, batch layer: one instanced draw per {@link ../🧩️instance-batches/🟦️.ts | batch}, filled over frames, styled per instance and picked by draw slot. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
-import { Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial } from "@semio-tech/ui-react";
+import { Box3, BufferAttribute, BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial } from "@semio-tech/ui-react";
 import { useFrame, useThree } from "../../🎨️mesh-render/🟦️.tsx";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, worldInstanceHighlighted } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { type MeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { worldFaceOrientationMaterialV1 } from "../../🎨️mesh-render/🧭️face-orientation/🟦️.ts";
+import { WORLD_SOLID_MESH_USER_DATA } from "../../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
+import { applyWorldSurfaceTint, WORLD_BLENDED_SHADOW_HOOKS, WORLD_SURFACE_DEPTH_OFFSET, worldGroupMaterials, worldShadowCastsV1, worldInstanceTintV1, worldSurfaceCopy, type WorldSurfaceTint } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { worldShadingOpacityV1, worldShadingShowsHiddenEdgesV1, type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { WORLD_INSTANCE_UNIT_SCALE, worldInstancePosition } from "../🧊️instance-node/🟦️.tsx";
 import { type createWorldInstanceChromeStore } from "../🪟️instance-chrome-store/🟦️.ts";
-import { advanceWorldBatchFill, createWorldBatchStatusStore, WORLD_INSTANCE_BATCH_SLICE_MS, worldBatchCapacity, worldBatchStatusText, worldOutlineAllowance, writeWorldInstanceMatrix, writeWorldInstanceOutline, type WorldBatchStatus, type WorldInstanceBatch } from "../🧩️instance-batches/🟦️.ts";
+import { advanceWorldBatchFill, createWorldBatchStatusStore, WORLD_INSTANCE_BATCH_SLICE_MS, worldBatchCapacity, worldBatchStatusText, worldOutlineAllowance, WORLD_INSTANCE_OUTLINE_VERTEX_BUDGET, writeWorldInstanceMatrix, writeWorldInstanceOutline, type WorldBatchStatus, type WorldInstanceBatch } from "../🧩️instance-batches/🟦️.ts";
 
 //#region 🔖️World3dHost
 type ChromeStore = ReturnType<typeof createWorldInstanceChromeStore>;
@@ -46,27 +48,52 @@ function outlineVertices(visuals: MeshVisuals): ArrayLike<number> | null {
   return source ? (source.getAttribute("position").array as ArrayLike<number>) : null;
 }
 
-/** 📦️ One instanced draw with its merged outline: refilled when its records change, repainted on chrome changes, picked by draw slot. Instances needing a node of their own (textures, component picking, provisional, gumball preview) never reach it; section caps and per-instance glow are not drawn. */
+/** 🧩️ The mesh's buffers shared by reference under a geometry of their own, which adds the per-instance tint of one batch. */
+function worldBatchGeometry(source: BufferGeometry, capacity: number): BufferGeometry {
+  const geometry = new BufferGeometry();
+  geometry.setIndex(source.index);
+  for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
+  for (const group of source.groups) geometry.addGroup(group.start, group.count, group.materialIndex);
+  geometry.userData = { ...source.userData };
+  geometry.setAttribute("world3dTint", new InstancedBufferAttribute(new Float32Array(capacity * 4), 4));
+  return geometry;
+}
+
+/** 📦️ One instanced draw with its merged outline: refilled when its records change, repainted on chrome changes, picked by draw slot; selected slots are outlined again over everything. Instances needing a node of their own (textures, component picking, provisional, gumball preview) never reach it. */
 function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, chrome, celebrating, targets, pickEnabled, outlines, shading, onDrawn, fills, onInstancePointerDown, onInstancePointerMove, onWorldPick, onComponentHover, mergeMode }: BatchProps) {
   const invalidate = useThree((state) => state.invalidate);
-  const geometry = visuals.geometry!;
   const capacity = worldBatchCapacity(batch.indexes.length);
+  const geometry = useMemo(() => worldBatchGeometry(visuals.geometry!, capacity), [capacity, visuals]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   const vertexColors = geometry.hasAttribute("color");
+  const heatmap = geometry.userData.world3dHeatmap === true;
   const oriented = shading === "orientation";
   const factor = worldShadingOpacityV1(shading);
   const authored = !oriented && factor === 1 && visuals.appearance && !visuals.appearance.closed ? visuals.appearance.materials : null;
   const opacity = (batch.disabled ? palette.disabled.opacity : 1) * factor;
   const mesh = useMemo(() => {
-    const material = authored ?? (oriented ? worldFaceOrientationMaterialV1() : new MeshStandardMaterial({ color: "#ffffff", vertexColors, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity, depthWrite: factor === 1 }));
+    const material = oriented
+      ? worldFaceOrientationMaterialV1()
+      : authored?.map((source) => applyWorldSurfaceTint(worldSurfaceCopy(source), "instance"))
+        ?? worldGroupMaterials(geometry, applyWorldSurfaceTint(new MeshStandardMaterial({ ...WORLD_SURFACE_DEPTH_OFFSET, vertexColors, side: DoubleSide, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity, depthWrite: factor === 1 }), "instance"));
     const next = new InstancedMesh(geometry, material, capacity);
     next.count = 0;
     next.frustumCulled = false;
+    next.userData = { ...WORLD_SOLID_MESH_USER_DATA };
+    next.castShadow = factor === 1 && worldShadowCastsV1(geometry);
+    next.receiveShadow = true;
+    if (geometry.userData.world3dBlended === true) Object.assign(next, WORLD_BLENDED_SHADOW_HOOKS);
     return next;
   }, [authored, batch.flatShading, capacity, factor, geometry, opacity, oriented, vertexColors]);
   useEffect(() => () => {
-    if (!authored) (mesh.material as MeshStandardMaterial).dispose();
+    for (const material of [mesh.material].flat()) material.dispose();
     mesh.dispose();
-  }, [authored, mesh]);
+  }, [mesh]);
+  useEffect(() => {
+    if (oriented || authored) return;
+    for (const material of [mesh.material].flat()) (material as MeshStandardMaterial).color.set(vertexColors ? "#ffffff" : palette[batch.disabled ? "disabled" : "neutral"].meshColor);
+    invalidate();
+  }, [authored, batch.disabled, invalidate, mesh, oriented, palette, vertexColors]);
   const source = outlines > 0 ? outlineVertices(visuals) : null;
   const outlined = source ? Math.min(outlines, capacity) : 0;
   const lines = useMemo(() => {
@@ -81,6 +108,46 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
     next.raycast = () => {};
     return next;
   }, [outlined, shading, source]);
+  const haloSource = outlineVertices(visuals);
+  const halo = useMemo(() => {
+    if (!haloSource) return null;
+    const next = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ depthTest: false }));
+    next.userData = { world3dSelectionHalo: true };
+    next.visible = false;
+    next.frustumCulled = false;
+    next.renderOrder = 3;
+    next.raycast = () => {};
+    return next;
+  }, [haloSource]);
+  useEffect(() => () => {
+    halo?.geometry.dispose();
+    (halo?.material as LineBasicMaterial | undefined)?.dispose();
+  }, [halo]);
+  useEffect(() => {
+    if (!halo) return;
+    (halo.material as LineBasicMaterial).color.set(palette.selected.lineColor);
+    invalidate();
+  }, [halo, invalidate, palette]);
+  const selectedSlotsRef = useRef(new Set<number>());
+  const haloStaleRef = useRef(false);
+  const writeHaloRef = useRef<() => void>(() => {});
+  writeHaloRef.current = () => {
+    if (!halo || !haloSource || !haloStaleRef.current) return;
+    haloStaleRef.current = false;
+    const vertices = haloSource.length / 3;
+    const slots = [...selectedSlotsRef.current].slice(0, Math.floor(WORLD_INSTANCE_OUTLINE_VERTEX_BUDGET / vertices));
+    halo.visible = slots.length > 0;
+    if (slots.length === 0) return;
+    let positions = halo.geometry.getAttribute("position") as BufferAttribute | undefined;
+    if (!positions || positions.array.length < slots.length * haloSource.length) {
+      halo.geometry.dispose();
+      positions = new BufferAttribute(new Float32Array(worldBatchCapacity(slots.length) * haloSource.length), 3);
+      halo.geometry.setAttribute("position", positions);
+    }
+    slots.forEach((slot, position) => writeWorldInstanceOutline(positions.array as Float32Array, position, haloSource, mesh.instanceMatrix.array, slot * 16));
+    positions.needsUpdate = true;
+    halo.geometry.setDrawRange(0, slots.length * vertices);
+  };
   useEffect(() => () => {
     lines?.geometry.dispose();
     (lines?.material as LineBasicMaterial | undefined)?.dispose();
@@ -94,6 +161,9 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
   const cursorRef = useRef(0);
   useLayoutEffect(() => {
     cursorRef.current = 0;
+    selectedSlotsRef.current.clear();
+    haloStaleRef.current = true;
+    writeHaloRef.current();
     mesh.count = Math.min(mesh.count, batch.indexes.length);
     lines?.geometry.setDrawRange(0, Math.min(mesh.count, outlined) * (source?.length ?? 0) / 3);
     invalidate();
@@ -101,26 +171,34 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
 
   const paintRef = useRef<(slot: number) => void>(() => {});
   paintRef.current = useMemo(() => {
-    const colors = new Map<string, Color>();
-    const color = (hex: string) => {
-      let value = colors.get(hex);
-      if (!value) colors.set(hex, value = new Color(hex));
-      return value;
-    };
+    const tints = new Map<string, WorldSurfaceTint>();
+    const attribute = geometry.getAttribute("world3dTint") as BufferAttribute;
     return (slot: number) => {
       const instance = instances[batch.indexes[slot]!]!;
       const kind = resolveMeshSelectionPreviewStyle(
         { disabled: instance.disabled, selected: chrome.isSelected(instance.id), hovered: chrome.isHovered(instance.id), highlighted: worldInstanceHighlighted(chrome.isHighlighted(instance.objectKind), instance), celebrating: celebrating.has(instance.id) },
         chrome.previewSelected(instance.id),
       );
-      const untinted = (vertexColors || authored !== null) && (kind === "neutral" || kind === "disabled");
-      mesh.setColorAt(slot, color(oriented || untinted ? "#ffffff" : palette[kind].meshColor));
+      const paint = `${kind}:${instance.tint ?? ""}`;
+      let tint = tints.get(paint);
+      if (!tint) tints.set(paint, tint = worldInstanceTintV1(kind, palette, heatmap, instance.tint));
+      (attribute.array as Float32Array).set(tint, slot * 4);
+      if (kind === "selected") {
+        selectedSlotsRef.current.add(slot);
+        haloStaleRef.current = true;
+      } else if (selectedSlotsRef.current.delete(slot)) haloStaleRef.current = true;
     };
-  }, [authored, batch, celebrating, chrome, instances, mesh, oriented, palette, vertexColors]);
+  }, [batch, celebrating, chrome, geometry, heatmap, instances, palette]);
+  const publishPaint = () => {
+    geometry.getAttribute("world3dTint").needsUpdate = true;
+    writeHaloRef.current();
+  };
+  const publishPaintRef = useRef(publishPaint);
+  publishPaintRef.current = publishPaint;
 
   const repaint = () => {
     for (let slot = 0; slot < cursorRef.current; slot += 1) paintRef.current(slot);
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    publishPaintRef.current();
     invalidate();
   };
   useEffect(repaint, [celebrating, palette]);
@@ -146,8 +224,8 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
       paintRef.current(slot);
       painted = true;
     }
-    if (!painted || !mesh.instanceColor) return;
-    mesh.instanceColor.needsUpdate = true;
+    if (!painted) return;
+    publishPaintRef.current();
     invalidate();
   }), [chrome, mesh, slotById]);
 
@@ -169,7 +247,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
     cursorRef.current = next;
     mesh.count = Math.max(mesh.count, next);
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    publishPaintRef.current();
     if (positions && source) {
       positions.needsUpdate = true;
       lines!.geometry.setDrawRange(0, Math.min(mesh.count, outlined) * source.length / 3);
@@ -223,6 +301,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
         }}
       />
       {lines ? <primitive object={lines} dispose={null} /> : null}
+      {halo ? <primitive object={halo} dispose={null} /> : null}
     </>
   );
 }

@@ -1,0 +1,8 @@
+{
+  "transforms": [
+    { "field": "position", "axis": "y", "value": 2.25 },
+    { "field": "rotation", "axis": "z", "value": 30.0 },
+    { "field": "scale", "axis": "x", "value": 1.5 },
+    { "field": "dimensions", "axis": "y", "value": 3.5 }
+  ]
+}

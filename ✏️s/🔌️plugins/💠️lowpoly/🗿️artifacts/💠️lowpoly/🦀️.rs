@@ -39,13 +39,19 @@ pub fn artifact<PA: ArtifactApps>() -> ArtifactDeclaration<PA> {
         },
         viewer: viewer_surface::<LowpolyViewer, PA>(semio_s_artifact_lowpoly_lowpoly_viewer::create_lowpoly_viewer()),
         editor: editor_surface::<LowpolyPlayApp, PA>(semio_s_artifact_lowpoly_lowpoly_editor::create_lowpoly_app()),
-        examples: &[],
+        examples: examples(),
     };
     ArtifactDeclaration {
         kind: ArtifactKindId::parse(LOWPOLY_DIALECT.artifact_kind).expect("canonical lowpoly kind"),
         localization: &[],
         standards: vec![StandardDeclaration { id: LOWPOLY_DIALECT.standard, media: MediaDeclaration { mimes: &["application/vnd.semio.lowpoly"], extensions: &["lowpoly"] }, subsets: vec![subset] }],
     }
+}
+
+/// 📚️ The gallery and the concrete forest, in the order the editor offers them.
+fn examples() -> &'static [semio_plugin::ExampleSource] {
+    static EXAMPLES: std::sync::OnceLock<Vec<semio_plugin::ExampleSource>> = std::sync::OnceLock::new();
+    EXAMPLES.get_or_init(|| semio_s_artifact_lowpoly_lowpoly_examples::gallery::sources().into_iter().chain([semio_s_artifact_lowpoly_lowpoly_examples::source()]).collect()).as_slice()
 }
 
 /// 📌️ Handcrafted facet grammars (text) and protocols (binary) for in-process execution — built once

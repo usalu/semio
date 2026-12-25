@@ -1,0 +1,64 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
+@@ -304,11 +304,8 @@
+         let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
+         let id = next_cad_id("node");
+         let mut emit = patch_emit(doc, &ids, "node", Some(&id), None);
+-        if ids.is_empty() {
++        if emit.child_preparations.is_empty() {
+             return Err(refusal("cad.edit.nothing-selected", "no object is named or selected"));
+-        }
+-        if emit.child_emits.is_empty() {
+-            return Err(refusal("cad.object.locked", "every object to group is locked"));
+         }
+         emit.artifact_mutations.push(CadMutation::CreateNode(CreateNode { node: CadNode { id, label: String::new(), kind: "group".into() }, index: None }));
+         Ok(emit)
+@@ -333,9 +330,6 @@
+         }
+         let members: Vec<String> = models.0.iter().flat_map(|(_, _, model)| &model.elements).filter(|element| cad_object_from_model_element(element).styling.node.is_some_and(|node| nodes.contains(&node))).map(|element| element.id.clone()).collect();
+         let mut emit = patch_emit(doc, &members, "node", Some(&"none".to_string()), None);
+-        if emit.child_emits.is_empty() {
+-            return Err(refusal("cad.object.locked", "every member of the group is locked"));
+-        }
+         emit.artifact_mutations.extend(nodes.into_iter().filter(|node| doc.snapshot.nodes.iter().any(|held| &held.id == node)).map(|node_id| CadMutation::DeleteNode(DeleteNode { node_id })));
+         Ok(emit)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🛬️lifted/📦️preparation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🛬️lifted/📦️preparation/🦀️.rs
+@@ -113,8 +113,21 @@
+     }
+     pub fn terminal_is_empty(&self)->bool{self.metadata.is_none()&&self.mutations.is_none()&&self.authority.is_none()}
+ }
++/// ♻️ Retires an owner that is dropped without having been published, as a refused or failed command leaves its
++/// emission: one close step after another on a wallet of its own, until the owner is empty or a step is refused.
++fn retire_unpublished<T>(owner:&mut T,is_empty:fn(&T)->bool,mut close:impl FnMut(&mut T,&mut semio_framework_value::RetainedAllocationEffect<'_>)->bool){
++    let grant=RetainedCloneGrant{maximum_items:usize::MAX,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:usize::MAX};
++    let mut wallet=semio_framework_value::AuthoringWallet::self_funded();
++    while !is_empty(owner){
++        if !wallet.run(grant,u64::MAX,|effect|close(owner,effect)).ok().flatten().is_some_and(|run|run.output){break}
++    }
++}
+ impl Drop for OwnedChildEmit{
+-    fn drop(&mut self){assert!(std::thread::panicking()||(self.terminal_is_empty()),"applying child emission dropped before original typed source and metadata returned");}
++    fn drop(&mut self){
++        if std::thread::panicking(){return}
++        retire_unpublished(self,Self::terminal_is_empty,|owner,effect|owner.close_step(effect).is_ok());
++        assert!(self.terminal_is_empty(),"applying child emission kept its typed source or metadata through retirement");
++    }
+ }
+ trait ChildEmitPreparationOwner: Send {
+     fn as_any(&self)->&dyn std::any::Any;
+@@ -263,7 +276,12 @@
+     }
+ }
+ impl Drop for ChildEmitPreparation {
+-    fn drop(&mut self){assert!(std::thread::panicking()||(self.terminal_is_empty()),"child emission preparation dropped before its exact typed owners and accepted prefix were returned or retired");}
++    fn drop(&mut self){
++        if std::thread::panicking()||self.terminal_is_empty(){return}
++        self.begin_close();
++        retire_unpublished(self,Self::terminal_is_empty,|owner,effect|owner.close_step(effect).is_ok());
++        assert!(self.terminal_is_empty(),"child emission preparation kept its typed owners or accepted prefix through retirement");
++    }
+ }
+ struct TypedChildEmitPreparation<M> {
+     remaining:ManuallyDrop<Option<std::vec::IntoIter<M>>>,

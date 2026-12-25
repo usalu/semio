@@ -118,7 +118,11 @@ include!("../🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs")
 include!("🏭️tool-factory-keys-and-shared-actions/🦀️.rs");
 include!("🧯️retained-proof-and-app-maintenance/🦀️.rs");
 include!("📥️command-ingress-pages/🦀️.rs");
+include!("📥️large-command-ingress/🦀️.rs");
 include!("🔀️merge-heads-and-media-import/🦀️.rs");
 include!("↩️view-action-undo-and-history-delivery/🦀️.rs");
 include!("🧵️spawned-task-resume/🦀️.rs");
 include!("📥️document-load-undo/🦀️.rs");
+include!("🚫️refused-command-routes/🦀️.rs");
+include!("📥️large-document-load/🦀️.rs");
+include!("👻️trace-visibility/🦀️.rs");

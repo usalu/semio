@@ -486,9 +486,9 @@ impl FillReason {
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::Collapsed | Self::Contradiction | Self::HeldContradiction => ToolRunVerdict::Success,
+            Self::Collapsed => ToolRunVerdict::Success,
             Self::Cancelled => ToolRunVerdict::Warning,
-            Self::Fault => ToolRunVerdict::Danger,
+            Self::Contradiction | Self::HeldContradiction | Self::Fault => ToolRunVerdict::Danger,
         }
     }
 
@@ -521,6 +521,14 @@ enum PrepStage {
     Topology,
     Fixed,
     Solve,
+}
+
+/// 🎞️ A run shows its decisions in about this many ticks, so a small grid is watched and a large one is not held back by one repaint per few decisions.
+const VISIBLE_TICKS: u64 = 24;
+
+/// 🎞️ The most visible turns one tick of a grid with this many open cells gathers.
+pub fn tick_burst(open_cells: u64) -> u64 {
+    (open_cells / VISIBLE_TICKS).max(1)
 }
 
 /// 🚦️ What one bounded fill run decided before any outcome is lent.
@@ -729,10 +737,12 @@ impl Grid3dFillRunJob {
         let changed = self.refresh_codes();
         let activity = self.child.as_ref().map(|child| child.activity());
         let node = |id: wfc::ids::NodeId| id.index() as u32;
-        let active = activity.and_then(|activity| activity.active).map(node);
+        let searching = activity.filter(|_| !done);
+        let shown = |index: &u32| self.masked_bits.get(*index as usize / 64).is_none_or(|word| word & (1 << (index % 64)) == 0);
+        let active = searching.and_then(|activity| activity.active).map(node).filter(shown);
         let conflict = activity.and_then(|activity| activity.contradiction).map(node);
-        let wave: Vec<u32> = activity.map_or_else(Vec::new, |activity| activity.wave.iter().take(MARK_LIMIT).copied().map(node).collect());
-        let undone: Vec<u32> = activity.map_or_else(Vec::new, |activity| activity.backtrack.iter().take(MARK_LIMIT).copied().map(node).collect());
+        let wave: Vec<u32> = searching.map_or_else(Vec::new, |activity| activity.wave.iter().copied().map(node).filter(shown).take(MARK_LIMIT).collect());
+        let undone: Vec<u32> = searching.map_or_else(Vec::new, |activity| activity.backtrack.iter().copied().map(node).filter(shown).take(MARK_LIMIT).collect());
         let marked: Vec<u32> = active.iter().chain(&conflict).chain(&wave).chain(&undone).copied().collect();
         let changed = changed.map(|mut cells| {
             cells.extend(self.marked.iter().chain(&marked));
@@ -773,6 +783,7 @@ impl Grid3dFillRunJob {
         let mut fresh = 0usize;
         let mut solved = false;
         let mut unsatisfiable = false;
+        let (burst, started) = (tick_burst(self.open_cells), self.visible_turns);
         loop {
             if context.is_cancelled() {
                 return FillRun::Cancelled;
@@ -806,7 +817,7 @@ impl Grid3dFillRunJob {
                 }
                 wfc::job::SearchPulse::Collapsed { .. } | wfc::job::SearchPulse::Discarded { .. } | wfc::job::SearchPulse::Worked => {}
             }
-            if fresh >= 48 || (fresh > 0 && context.semantic_step_limit().is_some_and(|limit| self.visible_turns >= limit)) {
+            if fresh > 0 && (self.visible_turns - started >= burst || context.semantic_step_limit().is_some_and(|limit| self.visible_turns >= limit)) {
                 break;
             }
         }
@@ -886,14 +897,10 @@ impl Grid3dFillRunJob {
         let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), refusal_reason(refusal_index(code)), None, &[]);
         self.last_payload = self.payload(false, true);
         self.stage = FillStage::Complete;
-        let run = self.publish_tick(ToolRunState::Complete, None, Some(FillSettled::Complete));
-        if matches!(self.settled, Some(FillSettled::Complete)) {
-            self.dispatch_commit();
-        }
-        run
+        self.publish_tick(ToolRunState::Complete, None, Some(FillSettled::Complete))
     }
 
-    /// 📮️ Stores the finished collapse in the editor, once per run: a grid too large for one message goes in equal runs of cells.
+    /// 📮️ Stores the finished collapse in the editor once per run, after its final tick is delivered: a grid too large for one message goes in equal runs of cells.
     fn dispatch_commit(&mut self) {
         if self.committed {
             return;
@@ -923,11 +930,7 @@ impl Grid3dFillRunJob {
         };
         let decided = ToolRunStepArg::Unsigned(u64::from(self.last_payload.decided));
                 self.stage = FillStage::Complete;
-        let run=self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
-        if matches!(self.settled,Some(FillSettled::Complete)) {
-            self.dispatch_commit();
-        }
-        run
+        self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete))
     }
 
     /// 🔗 Binds the child `WfcJob` to the same operation and generation the framework drives this run with.
@@ -1117,6 +1120,7 @@ impl Grid3dFillRunJob {
         if self.publication.is_none() {
             match self.settled.take() {
                 Some(FillSettled::Complete) => {
+                    self.dispatch_commit();
                     let result = JobOutcomeBorrow::admit_complete(context, None, None)?;
                     if result.is_none() {
                         self.settled = Some(FillSettled::Complete);
@@ -1298,7 +1302,7 @@ mod publication_laws {
         job.stop("wfc-backtrack-budget-exhausted");
         assert!(matches!(job.settled, Some(FillSettled::Complete)), "a stopped search settles the run");
         assert!(job.last_payload.done && !job.last_payload.contradiction && job.last_payload.decided > 0);
-        assert!(port.has_effects(), "the partial collapse is stored");
+        assert!((0..4096).any(|_| { driver.step(&mut job, 64, |_| ()); port.has_effects() }), "the partial collapse is stored");
         driver.close(&mut job);
     }
 }

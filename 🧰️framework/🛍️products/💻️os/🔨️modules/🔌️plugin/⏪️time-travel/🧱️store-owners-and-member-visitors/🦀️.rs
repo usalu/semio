@@ -92,10 +92,10 @@ where
     }
 }
 
-/// 🪆️ The admitted parent queue and exact owner edge for original replay transitions.
+/// 🪆️ The queue the composing document records a member's original replay transitions from, and their exact owner edge.
 #[doc(hidden)]
 pub struct TimeTravelMemberOutbound<'a> {
-    pub parent: &'a store::os_store::backbone::Backbones,
+    pub queue: &'a mut std::collections::VecDeque<store::os_store::backbone::BackboneMessage>,
     pub path: &'a MemberPath,
     pub lane: &'a mut Option<store::os_store::backbone::original_outbox::OriginalBackboneMemberLane>,
 }

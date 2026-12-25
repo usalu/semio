@@ -131,11 +131,12 @@ export function createDevPluginSource(registry: readonly PluginRegistryEntry[], 
  * beside the HTML bundle, so there is no dev-server SSE `/watch` endpoint to announce availability.
  * `subscribe` replays one immediate `snapshot` (same shape the dev endpoint sends on connect) so the
  * shell's install pump loads the full expanded registry — plugins and bundled flow extensions — without
- * waiting on `EventSource`. */
-export function createBundledPluginSource(registry: readonly PluginRegistryEntry[]): PluginSource {
+ * waiting on `EventSource`. `announced` narrows the snapshot to the entries this host installs at once; every entry of
+ * `registry` stays acquirable. Each row names its module, so an entry outside the boot plan installs too. */
+export function createBundledPluginSource(registry: readonly PluginRegistryEntry[], announced: readonly PluginRegistryEntry[] = registry): PluginSource {
   const byId = new Map(registry.map((entry) => [entry.pluginId, entry] as const));
   const bootVersion = Date.now();
-  const snapshot: PluginSourceEvent = { kind: "snapshot", plugins: registry.map((entry) => ({ pluginId: entry.pluginId, rebuiltAt: undefined })) };
+  const snapshot: PluginSourceEvent = { kind: "snapshot", plugins: announced.map((entry) => ({ pluginId: entry.pluginId, rebuiltAt: undefined, moduleUrl: entry.moduleUrl })) };
   return {
     id: "bundled",
     async list() {

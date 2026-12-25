@@ -6,7 +6,7 @@ extern crate semio_framework_schema as schema;
 extern crate semio_framework_value_derive as value_derive;
 
 pub use crate::standards::v1::subsets::any::schema::snapshot::ShootingSnapshot;
-pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAsset, ShootingCamera, ShootingShot, active_shot, is_transparent_shooting_background, shooting_asset_scale};
+pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAsset, ShootingCamera, ShootingShot, active_asset, active_shot, is_transparent_shooting_background, shooting_asset_scale};
 pub use semio_s_artifact_shooting_shooting_schema::{ShootingScenePatch};
 
 #[path = "🪞️mirror/🦀️.rs"]

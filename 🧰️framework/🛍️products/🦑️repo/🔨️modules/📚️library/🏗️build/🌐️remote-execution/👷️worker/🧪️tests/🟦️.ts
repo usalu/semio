@@ -377,7 +377,7 @@ test("scheduled retained Rust transport carries signed stdin and sealed reader t
  const request:RetainedRustWorkerRequestV1={version:1,kind:"retained-rust-worker",submitter:"g1-sender",worker:"g1-worker",nonce:"d".repeat(32),
   issuedAtMs:now,expiresAtMs:now+120_000,budgetSeconds:60,platform:"darwin-arm64",language:"en",compilerGeneration:digest("b"),implementationDigest:digest("c"),
   cut:{"g1-sender":{segment:1,bytes:1024}},selector:{version:1,digest:digest("a"),manifest:"Cargo.toml",package:"sample",target:{kind:"lib"},filter:"case"}};
- const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),key:(name,role)=>
+ const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),keys:()=>({status:"ok"}),key:(name,role)=>
   name===request.submitter&&role==="submit"?submit.publicKey:name===request.worker&&role==="worker"?worker.publicKey:undefined};
  const document=(label:string,text:string)=>Buffer.from(["semio-fleet-v1-document",label,text].join("\n"));
  const signature=sign(null,document(RETAINED_RUST_WORKER_REQUEST_LABEL_V1,retainedRustWorkerRequestTextV1(request)),submit.privateKey).toString("base64url");

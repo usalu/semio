@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Stdio Idml Story Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-stdio-idml-story` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.toml) no longer compiles its tests check at revision tree-20261225T0000: E0277 can't compare `str` with `[u8; 7]` (📖️story/🧪️tests/🦀️.rs:27). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.toml --jobs 4 -p semio-s-artifact-stdio-idml-any -p semio-s-artifact-stdio-idml-story -p semio-s-artifact-stdio-idml -p semio-s-artifact-stdio-idml-tests -p semio-s-artifact-stdio-idml-schema`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-25 07:14:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "`semio-s-artifact-stdio-idml-story` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.toml) no longer compiles its tests check at revision tree-20261225T0000: E0277 can't compare `str` with `[u8; 7]` (📖️story/🧪️tests/🦀️.rs:27). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.toml --jobs 4 -p semio-s-artifact-stdio-idml-any -p semio-s-artifact-stdio-idml-story -p semio-s-artifact-stdio-idml -p semio-s-artifact-stdio-idml-tests -p semio-s-artifact-stdio-idml-schema`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

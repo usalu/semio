@@ -7,9 +7,9 @@ fn fold_edit(id: &str, op_id: &str, physical_ms: i64) -> HistoryEdit {
         actor: Some("alice".into()),
         started_at: "2024-01-15T10:30:00Z".to_string(),
         finished_at: None, verb: None,
-        ops: vec![OpPayload { text: Some(format!("set {id}=1")), binary: None }],
-        inverse: Vec::new(),
-        meta: Some(vec![HistoryOpMeta { op_id: Some(op_id.to_string()), hlt: Some((1, physical_ms, 0)), ..HistoryOpMeta::default() }]),
+        ops: vec![OpPayload { text: Some(format!("set {id}=1")), binary: None }].into(),
+        inverse: Default::default(),
+        meta: Some(vec![HistoryOpMeta { op_id: Some(op_id.to_string()), hlt: Some((1, physical_ms, 0)), ..HistoryOpMeta::default() }].into()),
         lane: None,
     }
 }

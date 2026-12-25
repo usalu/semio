@@ -222,15 +222,15 @@ impl TerrainMeasureWord {
             Self::First => ("Click the terrain to set point A.", "Auf das Gelände klicken, um Punkt A zu setzen."),
             Self::Second => ("Click to set point B.", "Klicken, um Punkt B zu setzen."),
             Self::Third => ("Click to start a new measurement. Escape clears.", "Klicken beginnt eine neue Messung. Esc löscht."),
-            Self::Streamed => ("Measuring needs a terrain with an elevation grid.", "Zum Messen wird ein Gelände mit Höhenraster benötigt."),
+            Self::Streamed => ("Measuring needs a terrain with an elevation grid. Create or import a grid.", "Zum Messen wird ein Gelände mit Höhenraster benötigt. Ein Raster erstellen oder importieren."),
             Self::Pointer => ("Pointer", "Zeiger"),
             Self::Unknown => ("unknown", "unbekannt"),
             Self::Distance => ("Distance", "Entfernung"),
             Self::Difference => ("Height difference", "Höhenunterschied"),
             Self::Slope => ("Mean slope", "Mittlere Neigung"),
             Self::Steepest => ("Steepest section", "Steilster Abschnitt"),
-            Self::Minimum => ("Lowest", "Tiefster Wert"),
-            Self::Maximum => ("Highest", "Höchster Wert"),
+            Self::Minimum => ("Lowest point", "Tiefster Punkt"),
+            Self::Maximum => ("Highest point", "Höchster Punkt"),
             Self::Ascent => ("Total ascent", "Gesamtanstieg"),
             Self::Descent => ("Total descent", "Gesamtabstieg"),
             Self::Uncovered => ("Without elevation data", "Ohne Höhendaten"),
@@ -267,7 +267,7 @@ pub fn terrain_measure_point(name: &str, [longitude, latitude]: TerrainMeasurePo
         let (latitude, longitude) = (number(latitude, 5, locale), number(longitude, 5, locale));
         let elevation = terrain_measure_metres(elevation, locale);
         if language == "de" {
-            format!("Punkt {name}: Breite {latitude}, Länge {longitude}, Höhe {elevation}")
+            format!("Punkt {name}: Breitengrad {latitude}, Längengrad {longitude}, Höhe {elevation}")
         } else {
             format!("Point {name}: latitude {latitude}, longitude {longitude}, elevation {elevation}")
         }
@@ -302,9 +302,9 @@ pub fn terrain_measure_summary(result: &TerrainMeasurement, locale: &str) -> Str
     let (distance, from, to, minimum, maximum) = (metres(Some(result.distance)), metres(result.from), metres(result.to), metres(result.minimum), metres(result.maximum));
     each(locale, |language| {
         if language == "de" {
-            format!("Auf {distance} von {from} bei A nach {to} bei B, tiefster Wert {minimum}, höchster Wert {maximum}.")
+            format!("Auf {distance} von {from} bei A nach {to} bei B, tiefster Punkt {minimum}, höchster Punkt {maximum}.")
         } else {
-            format!("Over {distance}, from {from} at A to {to} at B, lowest {minimum}, highest {maximum}.")
+            format!("Over {distance}, from {from} at A to {to} at B, lowest point {minimum}, highest point {maximum}.")
         }
     })
 }

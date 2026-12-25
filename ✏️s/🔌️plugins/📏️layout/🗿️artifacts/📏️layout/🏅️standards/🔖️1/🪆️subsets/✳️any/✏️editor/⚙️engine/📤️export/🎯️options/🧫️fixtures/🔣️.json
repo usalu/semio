@@ -1,0 +1,53 @@
+{
+  "selections": [
+    { "choice": "all", "active": 1, "count": 3, "pages": [1, 2, 3] },
+    { "choice": "Alle", "active": 0, "count": 2, "pages": [1, 2] },
+    { "choice": "active", "active": 2, "count": 4, "pages": [3] },
+    { "choice": "aktiv", "active": 0, "count": 4, "pages": [1] },
+    { "choice": "1-3, 5", "active": 0, "count": 6, "pages": [1, 2, 3, 5] },
+    { "choice": "5, 1–2,2", "active": 0, "count": 5, "pages": [1, 2, 5] },
+    { "choice": " 4 ", "active": 0, "count": 4, "pages": [4] },
+    { "choice": "1-200", "active": 0, "count": 200, "pages": "all" },
+    { "choice": "70, 199-200", "active": 0, "count": 200, "pages": [70, 199, 200] },
+    { "choice": "", "active": 0, "count": 3, "pages": null },
+    { "choice": "0", "active": 0, "count": 3, "pages": null },
+    { "choice": "4", "active": 0, "count": 3, "pages": null },
+    { "choice": "3-1", "active": 0, "count": 3, "pages": null },
+    { "choice": "1,,2", "active": 0, "count": 3, "pages": null },
+    { "choice": "1-2-3", "active": 0, "count": 3, "pages": null },
+    { "choice": "+1", "active": 0, "count": 3, "pages": null },
+    { "choice": "one", "active": 0, "count": 3, "pages": null }
+  ],
+  "resolutions": [
+    { "scale": null, "dpi": null, "pixels": [595, 842] },
+    { "scale": null, "dpi": 72, "pixels": [595, 842] },
+    { "scale": null, "dpi": 150, "pixels": [1240, 1755] },
+    { "scale": 2.0, "dpi": null, "pixels": [1190, 1684] },
+    { "scale": null, "dpi": 96, "pixels": null },
+    { "scale": 2.0, "dpi": 150, "pixels": null },
+    { "scale": 0.0, "dpi": null, "pixels": null },
+    { "scale": 17.0, "dpi": null, "pixels": null }
+  ],
+  "page": [595.0, 842.0],
+  "limits": [
+    { "page": [595.0, 842.0], "dpi": 300, "largest": null },
+    { "page": [595.0, 842.0], "dpi": 600, "largest": null },
+    { "page": [1984.0, 2835.0], "dpi": 300, "largest": null },
+    { "page": [4000.0, 3000.0], "dpi": 600, "largest": 294 },
+    { "page": [20000.0, 100.0], "dpi": 72, "largest": 58 }
+  ],
+  "projections": [
+    { "scale": 8.0, "written": 1000000, "painted": 1000000, "total": 2000000, "projected": 7.6 },
+    { "scale": 8.0, "written": 600481886, "painted": 1000000, "total": 4000000, "projected": 3.811 }
+  ],
+  "progress": [
+    { "page": 3, "total": 12, "en": "Page 3 of 12", "de": "Seite 3 von 12" },
+    { "page": 1, "total": 2, "en": "Page 1 of 2", "de": "Seite 1 von 2" },
+    { "page": 64, "total": 64, "en": "Page 64 of 64", "de": "Seite 64 von 64" }
+  ],
+  "names": [
+    { "document": "Demo", "page": 3, "extension": "png", "name": "Demo-page-03.png" },
+    { "document": "Plan für Ü/1", "page": 12, "extension": "svg", "name": "Plan-f-r---1-page-12.svg" },
+    { "document": "", "page": 1, "extension": "png", "name": "layout-page-01.png" }
+  ]
+}

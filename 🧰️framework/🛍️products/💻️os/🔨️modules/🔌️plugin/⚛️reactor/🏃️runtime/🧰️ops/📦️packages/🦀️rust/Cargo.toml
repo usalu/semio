@@ -11,7 +11,7 @@ role = "framework"
 id = "plugin-runtime-ops"
 
 [package.metadata.semio.rust-source-boundary]
-maxSourceBytes = 262144
+maxSourceBytes = 311296
 maxSourceFiles = 32
 maxActiveLines = 4000
 

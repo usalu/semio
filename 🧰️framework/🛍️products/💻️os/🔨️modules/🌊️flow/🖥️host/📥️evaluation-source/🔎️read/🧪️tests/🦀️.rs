@@ -83,6 +83,15 @@ fn flow_source_read_tick_store_read_keeps_exact_original_issuer_and_full_copy_cl
 fn finish_fixture_geometry(session:&mut FlowEvalSession){session.begin_retain_preview_meshes(Vec::new()).unwrap_or_else(|_|unreachable!());for _ in 0..100000{if session.preview_retention_terminal_is_empty(){break}let d=session.next_preview_retention_demands(512).unwrap();fx(policy(d),|effect|session.retain_preview_meshes_step(effect)).unwrap();}assert!(session.baseline_capture_terminal_is_empty());}
 
 #[test]
+fn flow_source_read_snapshot_intake_yields_instead_of_forcing_an_item_past_its_grant(){
+ use semio_framework_artifact_flow_flow::retained::{FlowHostSnapshotCopy,FlowSnapshotCopyIntakeSource,FlowSnapshotIntakeProducer};
+ let envelope=create_document_envelope(FLOW_DOCUMENT_SCHEMA,"original-intake-single-item",FlowHostSnapshot::default(),None,&::semio_framework_artifact_flow_flow::io::binary::snapshot::FlowSnapshotPackProducer);let mut store=semio_framework_async::poll::resolve_ready(FlowStore::new::<::semio_framework_artifact_flow_flow::io::binary::snapshot::FlowSnapshotPackProducer>(envelope,semio_os_kernel::os_spr::ActorId(semio_os_kernel::os_spr::LOCAL_ACTOR_ID.into()))).unwrap();let revision=store.content_revision();let source_generation=store.generation();let read=store.snapshot_read().unwrap();let producer=FlowSnapshotIntakeProducer::default();let d=FlowEvalSession::tick_snapshot_intake_constructor_demands(&producer).unwrap();let(_,work)=FlowEvalSession::tick_snapshot_intake_constructor_steps(&producer).unwrap();let mut caller=source_caller(23,work);let grant=policy(d);
+ let(mut outcome,first)=bare(&mut caller,grant,|cx|FlowHostSnapshotCopy::from_read(read,revision,source_generation,cx));assert!(first.copied_items<=1);let mut turns=1;
+ let mut copy=loop{match outcome{Ok(copy)=>break copy,Err((_,FlowSnapshotCopyIntakeSource::Admission(staged)))=>{let(next,p)=bare(&mut caller,grant,|cx|FlowHostSnapshotCopy::resume(staged,revision,source_generation,cx));assert!(p.copied_items<=1);outcome=next;turns+=1;assert!(turns<250000);},Err(_)=>panic!("single-item intake must keep its staged admission")}};
+ assert!(turns>1);copy.begin_close();for _ in 0..250000{if copy.terminal_is_empty(){break}let grant=policy(copy.next_close_demands(512).unwrap());let(result,_)=observed(grant,|effect|copy.close_step(grant.maximum_copy_bytes,effect));done(result).unwrap();}assert!(copy.terminal_is_empty());store.close_owned_unscheduled().unwrap();assert!(store.close_owned_terminal_is_empty());drop(store);let stock=caller.stock();caller.retire(stock);
+}
+
+#[test]
 fn flow_source_read_owner_births_its_exact_allocation_and_releases_it_on_close(){
  let mut caller=source_caller(19,1);
  let birth=FlowSourceReadOwner::birth_demand();assert_eq!(birth.capacity_bytes,size_of::<FlowSourceRead>());

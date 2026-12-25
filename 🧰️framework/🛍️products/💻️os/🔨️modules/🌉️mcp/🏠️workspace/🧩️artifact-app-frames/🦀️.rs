@@ -371,7 +371,7 @@ fn keeps_records<'a, T: 'a>(stored: impl Iterator<Item = &'a T>, mut print: impl
 /// place, so it is no part of the history.
 #[cfg(not(target_arch = "wasm32"))]
 fn same_authored_edit(held: &store::os_spr::HistoryEdit, printed: &store::os_spr::HistoryEdit) -> bool {
-    held.id == printed.id && store::os_spr::HistoryEdit { inverse: Vec::new(), ..held.clone() } == store::os_spr::HistoryEdit { inverse: Vec::new(), ..printed.clone() }
+    held.id == printed.id && store::os_spr::HistoryEdit { inverse: Default::default(), ..held.clone() } == store::os_spr::HistoryEdit { inverse: Default::default(), ..printed.clone() }
 }
 
 /// 🛡️ Whether a freshly printed history log may replace the stored one: every stored edit and transition stays, in the same order, and the last
@@ -382,7 +382,7 @@ pub fn keeps_history(stored: &[u8], print: &[u8]) -> bool {
     let decode = |bytes: &[u8]| semio_framework_async::block_on(store::os_spr::decode_history(bytes, &store::os_spr::DecodeOptions::default())).ok();
     let Some(held) = decode(stored) else { return true };
     decode(print).is_some_and(|printed| {
-        keeps_records(held.edits.iter(), printed.edits.iter(), same_authored_edit, |held, printed| held.id == printed.id && printed.ops.starts_with(&held.ops))
+        keeps_records(held.edits.iter(), printed.edits.iter(), same_authored_edit, |held, printed| held.id == printed.id && printed.ops.len() >= held.ops.len() && held.ops.iter().eq(printed.ops.iter().take(held.ops.len())))
             && keeps_records(held.transitions.iter(), printed.transitions.iter(), |held, printed| held == printed, |_, _| false)
     })
 }

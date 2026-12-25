@@ -364,9 +364,15 @@ pub fn scene_from_png_bytes(bytes: &[u8]) -> Result<RemodelingSnapshot, String> 
 }
 //#endregion 🔖️SceneGeometry
 
+#[path = "🎥️views/🦀️.rs"]
+mod views;
+pub use views::{remodeling_compose_wxyz, remodeling_placement_transform, remodeling_camera_axes, remodeling_camera_frame, remodeling_camera_json, remodeling_camera_picture, remodeling_camera_view, remodeling_cameras, remodeling_cursor_camera, remodeling_display_mesh, remodeling_frustum_edges, remodeling_frustums, remodeling_half_tangents, remodeling_picked_camera, remodeling_selection_json, remodeling_step_camera, remodeling_view_from, RemodelingCameraPicture, RemodelingCameraView, RemodelingDisplay, RemodelingFrustums, REMODELING_VIEW_CAMERAS_MAX, REMODELING_VIEW_INLINE_CAMERAS_MAX};
+
 #[path = "🔎️preview/🦀️.rs"]
 mod preview;
-pub use preview::{remodeling_coarser_view_data, remodeling_inline_view_data, remodeling_mesh_data_json, remodeling_mesh_preview, remodeling_mesh_sketch, remodeling_view_data, RemodelingViewData, REMODELING_VIEW_CLOUD_POINTS_MAX, REMODELING_VIEW_TEXTURE_EDGE_MAX, REMODELING_VIEW_TRIANGLES_MAX};
+#[path = "🔎️inspection/🦀️.rs"]
+pub mod inspection;
+pub use preview::{downscaled as remodeling_downscaled_picture, remodeling_display_faces, remodeling_result_faces, RemodelingDisplayFaces, remodeling_recolour_sparse, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX, remodeling_coarser_view_data, remodeling_inline_view_data, remodeling_mesh_data_json, remodeling_mesh_preview, remodeling_mesh_sketch, remodeling_view_data, RemodelingViewData, REMODELING_VIEW_CLOUD_POINTS_MAX, REMODELING_VIEW_TEXTURE_EDGE_MAX, REMODELING_VIEW_TRIANGLES_MAX};
 
 //#region 🔖️SemioBridge
 /// 🌉️ Decodes PNG bytes and converts the typed stdio artifact into a Semio image.
@@ -431,3 +437,7 @@ mod png_bridge_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🗿️textured-mesh/🦀️.rs"]
 mod textured_mesh_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌳️scene-graph/🦀️.rs"]
+mod scene_graph_tests;

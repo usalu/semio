@@ -7,7 +7,7 @@ The play site of semio-tech (`@semio-tech/semio-tech-play`): every semio app liv
 | `📋️project.json` | the neutral manifest: the targets below, their dependencies, ports, cache flags and dashboard metadata (`build` carries the release job graph) |
 | `📜️script.ts` | the router of `test` (vitest, `🧪️tests/🎚️config/🟦️.ts`) |
 | `🔨️modules/🧩️runtime/` | the pane catalog (`🔣️.json`), `prepare`, `activate`, `serve`, `prepare-test` and `serve-test` (`📜️script.ts`) and the activation reader (`♻️activation`) |
-| `🔨️modules/📦️site/` | the release: `build`, `map-tiles`, `bundle`, `pages`, `verify`, `export` (`📜️script.ts`) and the page publication (`📄pages`) |
+| `🔨️modules/📦️site/` | the release: `build`, `bundle`, `pages`, `verify`, `export` (`📜️script.ts`) and the page publication (`📄pages`) |
 | `🔨️modules/🧪️e2e/` | the Playwright runner and its configuration (`🎚️config/🟦️.ts`), the release check (`📦️release`) |
 | `🏗️builder/🌐️vite/`, `🟦️.tsx`, `🌐️.html` | the Vite configuration and the browser entry |
 | `🧪️tests/` | unit and law tests, and `🎭️acceptance/🟦️.ts`, the one spec Playwright runs |

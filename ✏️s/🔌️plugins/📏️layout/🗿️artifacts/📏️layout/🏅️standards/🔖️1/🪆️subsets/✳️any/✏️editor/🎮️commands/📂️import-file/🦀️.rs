@@ -11,6 +11,9 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// 📏️ The largest file a drop or paste hands over.
 pub const MAX_FILE_BYTES: u32 = 8 * 1024 * 1024;
 
+/// 📷️ The largest picture kept with its original; the shell hands over a small preview of it.
+pub const MAX_PICTURE_BYTES: u32 = 64 * 1024 * 1024;
+
 /// 📦️ The longest data URL of an admitted file: its base64 body and header.
 pub const MAX_PAYLOAD_BYTES: usize = (MAX_FILE_BYTES as usize).div_ceil(3) * 4 + 128;
 
@@ -34,7 +37,8 @@ pub fn drop_types() -> Vec<String> {
     types
 }
 
-/// 📨️ A file the shell hands over: its data URL, name and drop point in page coordinates.
+/// 📨️ A file the shell hands over: its data URL, name and drop point in page coordinates. For a picture whose original the
+/// shell keeps, the data URL is its preview and `original`, `width` and `height` name the original.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "import-file")]
 pub struct ImportFile {
@@ -44,6 +48,23 @@ pub struct ImportFile {
     pub x: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub y: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub original: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+}
+
+impl ImportFile {
+    /// 📷️ The original this command names, `None` without one.
+    fn picture_original(&self) -> Result<Option<canvas_drop::PictureOriginal<'_>>, Fault> {
+        match (&self.original, self.width, self.height) {
+            (None, None, None) => Ok(None),
+            (Some(hash), Some(width), Some(height)) if hash.len() == 64 && hash.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) && width > 0 && height > 0 => Ok(Some(canvas_drop::PictureOriginal { hash, width, height })),
+            _ => Err(crate::faults::MEDIA_UNSUPPORTED.fault()),
+        }
+    }
 }
 
 /// 📂️ Whether a handed-over file is opened as the document: no card reads it, it is no picture, and its extension names a document format.
@@ -59,7 +80,7 @@ pub fn handle(command: &ImportFile, doc: &ArtifactView<'_, LayoutSnapshot>, cfg:
     if opens_document(&command.name, &command.payload) {
         return crate::import_document::handle(&crate::import_document::ImportDocument { payload: command.payload.clone(), name: command.name.clone() }, doc, cfg);
     }
-    canvas_drop::place_file(&command.name, &command.payload, command.x.zip(command.y), doc, cfg)
+    canvas_drop::place_file(&command.name, &command.payload, command.picture_original()?, command.x.zip(command.y), doc, cfg)
 }
 
 #[cfg(test)]

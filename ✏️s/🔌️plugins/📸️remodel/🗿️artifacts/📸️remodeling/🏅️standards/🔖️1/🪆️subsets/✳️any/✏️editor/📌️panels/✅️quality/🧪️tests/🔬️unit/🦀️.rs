@@ -30,10 +30,10 @@ fn the_report_reads_in_both_languages_and_the_export_row_needs_a_report() {
     let empty = scene.clone();
     scene.results.qc = Some(serde_json::from_value(fixture["report"].clone()).expect("QC report"));
     for case in fixture["languages"].as_array().expect("languages") {
-        let labels = if case["locale"] == "de" { &RemodelingLabels::NATIVE_DE } else { &RemodelingLabels::NATIVE_EN };
+        let (labels, locale) = if case["locale"] == "de" { (&RemodelingLabels::NATIVE_DE, semio_plugin::Locale::De) } else { (&RemodelingLabels::NATIVE_EN, semio_plugin::Locale::En) };
         let text = |scene: &RemodelingSnapshot| {
             let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-            described(&render(scene, labels, &semio_plugin::TreeWindows::unhosted()).expect("quality tree"))
+            described(&render(scene, labels, locale, &semio_plugin::TreeWindows::unhosted()).expect("quality tree"))
         };
         let (reported, missing) = (text(&scene), text(&empty));
         let expected = ["watertight", "closedFallback", "export"].iter().map(|key| &case[*key]).chain(case["warnings"].as_array().expect("warnings"));

@@ -1,5 +1,6 @@
 import type { FormStep } from "../../../🧬️schema/🧱️form-model/🟦️.ts";
 import type { FormsInspection } from "./🧬️schema/🟦️.ts";
+import { isScorable } from "../../../🧬️schema/📝️definition/🟦️.ts";
 
 /** 🎛️ Ordered property vocabulary for built-in and contributed questions. */
 export function questionFields(kind: string): string[] {
@@ -20,8 +21,10 @@ export function questionFields(kind: string): string[] {
     case "note": fields.push("text"); break;
     case "image": fields.push("src", "alt"); break;
     case "file": fields.push("accept"); break;
+    case "calculated": fields.splice(fields.indexOf("required"), 1); fields.push("expression", "unit"); break;
     default: fields.push("exampleId", "params"); break;
   }
+  if (isScorable(kind)) fields.push("score.points", "score.correct");
   return [...fields, "condition"];
 }
 

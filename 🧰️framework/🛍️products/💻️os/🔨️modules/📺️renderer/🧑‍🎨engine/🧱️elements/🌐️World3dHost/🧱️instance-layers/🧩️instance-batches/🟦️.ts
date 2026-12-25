@@ -123,6 +123,16 @@ export function advanceWorldBatchFill(start: number, total: number, write: (inde
 /** 🧱️ From this many instances of one mesh on they share one instanced draw; fewer are baked into merged chunks. */
 export const WORLD_INSTANCING_MINIMUM = 32;
 
+/** ✂️ The instances that need a node of their own so that their components can be picked or shown: those with selected or previewed components, and while components are picked, the hovered and the selected ones. Every other solid shares a draw, however many there are. */
+export function worldComponentSplitIds({ componentMode, held, hovered, shown }: { readonly componentMode: boolean; readonly held: readonly string[]; readonly hovered: readonly (string | null | undefined)[]; readonly shown: readonly Iterable<string>[] }): ReadonlySet<string> {
+  const split = new Set<string>();
+  for (const ids of shown) for (const id of ids) split.add(id);
+  if (!componentMode) return split;
+  for (const id of held) split.add(id);
+  for (const id of hovered) if (id != null) split.add(id);
+  return split;
+}
+
 export type WorldInstanceDrawPlan = {
   /** 🧩️ Repeated meshes, one instanced draw each. */
   readonly batches: readonly WorldInstanceBatch[];

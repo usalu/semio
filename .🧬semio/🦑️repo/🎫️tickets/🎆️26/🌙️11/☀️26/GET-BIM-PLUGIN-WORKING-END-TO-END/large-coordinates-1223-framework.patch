@@ -1,0 +1,60 @@
+diff --git a/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs
+index a7cd27a..090b296 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs
+@@ -45,13 +45,20 @@ pub fn segments(vertices: &[Vertex]) -> Vec<BulgeSeg> {
+     (0..n).map(|i| BulgeSeg { start: vertices[i].point, end: vertices[(i + 1) % n].point, bulge: vertices[i].bulge }).collect()
+ }
+ 
++/// 🎯️ The segments measured from the first vertex, so no bits are lost far from the origin.
++fn local_segments(vertices: &[Vertex]) -> Vec<BulgeSeg> {
++    let origin = vertices.first().map_or(Point::ZERO, |v| v.point);
++    let local = |p: Point| Point::ZERO + (p - origin);
++    segments(vertices).iter().map(|s| BulgeSeg { start: local(s.start), end: local(s.end), bulge: s.bulge }).collect()
++}
++
+ /// 📐️ Signed area (positive counter-clockwise): shoelace plus the circular-segment areas.
+ pub fn signed_area(vertices: &[Vertex]) -> f64 {
+     let n = vertices.len();
+     if n < 2 {
+         return 0.0;
+     }
+-    segments(vertices).iter().map(|s| 0.5 * (s.start.x * s.end.y - s.end.x * s.start.y) + s.segment_area()).sum()
++    local_segments(vertices).iter().map(|s| 0.5 * (s.start.x * s.end.y - s.end.x * s.start.y) + s.segment_area()).sum()
+ }
+ 
+ /// ▭️ Absolute area.
+@@ -75,7 +82,7 @@ pub fn centroid(vertices: &[Vertex]) -> Point {
+         return Point::new(vertices.iter().map(|v| v.point.x).sum::<f64>() / n, vertices.iter().map(|v| v.point.y).sum::<f64>() / n);
+     }
+     let (mut mx, mut my) = (0.0, 0.0);
+-    for s in segments(vertices) {
++    for s in local_segments(vertices) {
+         let w = s.start.x * s.end.y - s.end.x * s.start.y;
+         mx += (s.start.x + s.end.x) * w / 6.0;
+         my += (s.start.y + s.end.y) * w / 6.0;
+@@ -83,7 +90,7 @@ pub fn centroid(vertices: &[Vertex]) -> Point {
+         mx += moment.x;
+         my += moment.y;
+     }
+-    Point::new(mx / area, my / area)
++    vertices[0].point + Point::new(mx / area, my / area).to_vec2()
+ }
+ 
+ /// 🧮️ Tight bounds including arc extremes; `None` for an empty loop.
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs
+index 3f6ae50..120a66a 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs
+@@ -92,9 +92,10 @@ impl TriMesh {
+ 
+     /// 📦️ Signed volume (positive for outward-wound closed meshes).
+     pub fn signed_volume(&self) -> f64 {
++        let origin = if self.indices.is_empty() { [0.0; 3] } else { self.triangle(0)[0] };
+         (0..self.indices.len())
+             .map(|i| {
+-                let [a, b, c] = self.triangle(i);
++                let [a, b, c] = self.triangle(i).map(|p| sub3(p, origin));
+                 dot3(a, cross3(b, c)) / 6.0
+             })
+             .sum()

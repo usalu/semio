@@ -13,6 +13,7 @@
     "periodicX": {
       "type": "boolean",
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/periodicX" },
         "widget": "toggle",
         "role": "value",
         "label": {
@@ -30,6 +31,7 @@
     "periodicY": {
       "type": "boolean",
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/periodicY" },
         "widget": "toggle",
         "role": "value",
         "label": {
@@ -47,6 +49,7 @@
     "periodicZ": {
       "type": "boolean",
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/periodicZ" },
         "widget": "toggle",
         "role": "value",
         "label": {

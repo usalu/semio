@@ -247,6 +247,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     }
   }, [subjectKey, current.state, current.crop, focus, redraw, page]);
 
+  if (!text || !locale) return null;
   const cancel = () => {
     gesture.current = null;
     change({ state: subjects[0] ? initialState(subjects[0].frame) : null, crop: bounds, committed: false });
@@ -254,16 +255,16 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   };
   const send = (action: string, args: Record<string, unknown>) => {
     change({ committed: true });
-    setAnnouncement(text?.applied ?? "");
+    setAnnouncement(text.applied);
     void Promise.resolve(dispatch(action, args)).then(result => {
       const kind = result && typeof result === "object" && "kind" in result ? result.kind : undefined;
-      if (kind === "refused" || kind === "superseded") { cancel(); setAnnouncement(text?.refused ?? ""); }
-    }, () => { cancel(); setAnnouncement(text?.refused ?? ""); });
+      if (kind === "refused" || kind === "superseded") { cancel(); setAnnouncement(text.refused); }
+    }, () => { cancel(); setAnnouncement(text.refused); });
   };
   const flip = (key: "h" | "v") => {
     const now = latest.current, subject = subjects[0];
     const next = subject && now.state && keyStep(subject.frame, now.state, focus, key, { shift: false, alt: false });
-    if (next) { change({ state: next, committed: false }); setAnnouncement(describe(locale ?? "en", subject.frame, next)); }
+    if (next) { change({ state: next, committed: false }); setAnnouncement(describe(locale, subject.frame, next)); }
   };
   const offset = (subject: Subject, dx: number, dy: number) => {
     if (subject.selection) send("transformSelection", { layerId: subject.layerId, target: subject.selection, controls: translation(dx, dy, [subject.frame.x, subject.frame.y]), filter: "nearest" });
@@ -293,7 +294,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       return;
     }
     const subject = subjects[0], inverse = subject && invert2d(subject.world);
-    if (!subject || !inverse || !now.state) { setAnnouncement(text?.none ?? ""); return; }
+    if (!subject || !inverse || !now.state) { setAnnouncement(text.none); return; }
     const handle = tool === "transformMove" ? ({ kind: "move" } as const) : hitTest(subject.frame, now.state, multiply(screen, subject.world), at, event.ctrlKey || event.metaKey);
     if (handle) gesture.current = { pointerId: event.pointerId, from: apply(inverse, world), handle, start: now.state };
   };
@@ -314,7 +315,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       return;
     }
     const next = drag(subject.frame, active.start, active.handle, active.from, to, modifiers, snapped);
-    if (next) { change({ state: next }); setAnnouncement(describe(locale ?? "en", subject.frame, next)); }
+    if (next) { change({ state: next }); setAnnouncement(describe(locale, subject.frame, next)); }
   };
   const up = (event: PointerEvent<HTMLDivElement>) => {
     const active = gesture.current;
@@ -341,13 +342,13 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       const idle = tool === "transformCrop" ? JSON.stringify(now.crop) === JSON.stringify(bounds) : (!now.state || isIdentity(now.state)) && focus === 0 && !gesture.current;
       tabReleased.current = true;
       if (idle) return;
-      handled(); cancel(); setAnnouncement(text?.cancelled ?? "");
+      handled(); cancel(); setAnnouncement(text.cancelled);
       return;
     }
     if (key === "Enter") { handled(); if (!event.repeat) commit(); return; }
     if (tool === "transformCrop") {
       const next = now.crop && cropKeyStep(now.crop, key, modifiers);
-      if (next) { handled(); change({ crop: next }); setAnnouncement(`${text?.transformCrop}: ${next.x}, ${next.y}, ${next.width} × ${next.height}`); }
+      if (next) { handled(); change({ crop: next }); setAnnouncement(`${text.transformCrop}: ${next.x}, ${next.y}, ${next.width} × ${next.height}`); }
       return;
     }
     if (!subject || !now.state) return;
@@ -363,14 +364,13 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       if (tabReleased.current) return;
       handled();
       const next = cycleFocus(focus, event.shiftKey);
-      setFocus(next); setAnnouncement(focusName(locale ?? "en", next));
+      setFocus(next); setAnnouncement(focusName(locale, next));
       return;
     }
     const next = keyStep(subject.frame, now.state, focus, key, modifiers);
-    if (next) { handled(); tabReleased.current = false; change({ state: next, committed: false }); setAnnouncement(describe(locale ?? "en", subject.frame, next)); }
+    if (next) { handled(); tabReleased.current = false; change({ state: next, committed: false }); setAnnouncement(describe(locale, subject.frame, next)); }
   };
 
-  if (!text) return null;
   return <>
     <canvas ref={overlay} aria-hidden="true" data-paint2d-transform-preview="" className="pointer-events-none absolute inset-0 z-30" />
     <div tabIndex={0} role="application" aria-label={text[tool]} aria-description={text.keys[tool]} data-paint2d-transform={tool} {...sharedBorderlessBoxProps} className="absolute inset-0 z-30 touch-none outline-none"

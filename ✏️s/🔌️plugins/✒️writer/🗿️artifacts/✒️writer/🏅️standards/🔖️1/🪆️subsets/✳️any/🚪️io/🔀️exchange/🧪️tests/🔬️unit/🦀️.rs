@@ -52,14 +52,14 @@ fn assert_words(case: &Case, format: &str, readable: &str) {
 fn markdown_projection(markdown: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
     let arena = comrak::Arena::new();
     let root = comrak::parse_document(&arena, markdown, &comrak::Options::default());
-    let text = |node: &comrak::nodes::AstNode<'_>| {
+    fn text<'a>(node: &'a comrak::nodes::AstNode<'a>) -> String {
         node.descendants()
             .filter_map(|child| match &child.data.borrow().value {
                 comrak::nodes::NodeValue::Text(text) => Some(text.to_string()),
                 _ => None,
             })
-            .collect::<String>()
-    };
+            .collect()
+    }
     let (mut headings, mut items, mut code) = (Vec::new(), Vec::new(), Vec::new());
     for node in root.descendants() {
         match &node.data.borrow().value {
@@ -101,9 +101,9 @@ fn docx_text(bytes: &[u8]) -> String {
             quick_xml::events::Event::Start(start) if start.name().as_ref() == "w:t" => inside = true,
             quick_xml::events::Event::End(end) if end.name().as_ref() == "w:t" => inside = false,
             quick_xml::events::Event::End(end) if end.name().as_ref() == "w:p" => text.push('\n'),
-            quick_xml::events::Event::Text(content) if inside => text.push_str(&content.decode().unwrap()),
+            quick_xml::events::Event::Text(content) if inside => text.push_str(&content.xml10_content()),
             quick_xml::events::Event::GeneralRef(entity) if inside => {
-                let name = entity.decode().unwrap();
+                let name = entity.xml10_content();
                 text.push_str(&quick_xml::escape::unescape(&format!("&{name};")).unwrap());
             }
             quick_xml::events::Event::Eof => return text,

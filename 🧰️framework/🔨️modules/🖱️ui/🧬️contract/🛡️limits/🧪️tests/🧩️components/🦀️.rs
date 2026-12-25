@@ -506,6 +506,22 @@ fn text_controls_fixture_pins_the_draft_key_law() {
 }
 
 #[test]
+fn text_controls_fixture_pins_the_reversible_submit_law() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧫️text-controls/🔣️.json")).expect("text-controls fixture");
+    for row in fixture["reversibleSubmit"].as_array().expect("submit rows") {
+        let flag = |name: &str| row[name].as_bool().expect("flag");
+        let modifiers = crate::TextInputModifiers { primary: flag("primary"), shift: flag("shift"), alt: flag("alt") };
+        let action = crate::reversible_submit_key(crate::TextInputKey::Enter, modifiers, flag("changed")).map(|action| match action {
+            crate::ReversibleSubmitAction::Commit => "commit",
+            crate::ReversibleSubmitAction::Submit => "submit",
+            crate::ReversibleSubmitAction::SubmitReverse => "submitReverse",
+        });
+        assert_eq!(action, row["action"].as_str(), "{}", row["case"]);
+        assert_eq!(crate::reversible_submit_key(crate::TextInputKey::Escape, modifiers, flag("changed")), None, "{}", row["case"]);
+    }
+}
+
+#[test]
 fn color_input_fixture_pins_the_hex_format_and_parse_laws() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧫️color-input/🔣️.json")).expect("color-input fixture");
     for row in fixture["hex"].as_array().expect("hex rows") {

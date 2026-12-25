@@ -17,6 +17,13 @@ path = "🦀️.rs"
 
 [dependencies]
 semio-framework-2d-compute = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-pixels = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+semio-framework-2d-engine = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/⚙️engine/📦️packages/🦀️rust" }
+semio-framework-2d-text-font = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust" }
+semio-framework-2d-text-font-catalog = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/📦️packages/🦀️rust" }
+semio-framework-2d-text-font-run = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust" }
+semio-framework-2d-text-font-shape-unicode = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
@@ -28,7 +35,11 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-dwg-examples = { workspace = true }
+semio-s-artifact-stdio-dwg-geometry = { workspace = true }
 semio-s-artifact-stdio-dwg-model = { workspace = true }
+semio-s-artifact-stdio-dwg-edits = { workspace = true }
+semio-s-artifact-stdio-dwg-scene = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects-entities = { workspace = true }
 semio-s-artifact-stdio-dwg-read = { workspace = true }
 semio-s-artifact-stdio-dwg-write = { workspace = true }
 semio-s-artifact-stdio-dwg-mutations = { workspace = true }
@@ -39,6 +50,7 @@ semio-s-artifact-stdio-dwg-snapshot-objects-tables = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+ttf-parser = "0.25.1"
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

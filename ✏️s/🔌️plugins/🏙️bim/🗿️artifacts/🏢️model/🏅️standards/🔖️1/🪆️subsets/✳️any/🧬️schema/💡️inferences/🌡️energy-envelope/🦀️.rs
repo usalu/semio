@@ -39,7 +39,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::infe
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::inferences::energy_envelope::thermal;
 
 /// 🗺️ The snapshot collections the envelope and its aggregates read, directly or through the rooms and frames they stand on.
-pub const READS: &[&str] = &["spaces", "space_conditions", "zones", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "slabs", "slab_types", "roofs", "roof_types", "columns", "column_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
+pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "spaces", "space_conditions", "zones", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "slabs", "slab_types", "roofs", "roof_types", "columns", "column_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
 
 /// 🌡️ The flat allowance for thermal bridges added to every transmittance of the envelope in `H'_T`, in watts per square metre and kelvin (DIN V 4108-6, GEG).
 pub const BRIDGE_ALLOWANCE: f64 = 0.05;
@@ -404,6 +404,7 @@ struct Context<'a> {
     regions: Vec<(&'a str, Region)>,
     obstacles: Vec<Obstacle>,
     conditions: Option<&'a SpaceConditions>,
+    mullions: BTreeMap<&'a str, f64>,
     bearing: f64,
     floor_z: f64,
     height: f64,
@@ -411,7 +412,7 @@ struct Context<'a> {
 
 impl Context<'_> {
     fn thickness(&self, element: &str) -> f64 {
-        self.inputs.layouts.get(element).map_or(DEFAULT_MULLION_DEPTH, |layout| layout.thickness)
+        self.inputs.layouts.get(element).map_or_else(|| self.mullions.get(element).copied().unwrap_or(DEFAULT_MULLION_DEPTH), |layout| layout.thickness)
     }
 
     fn classify(&self, point: Vec2, normal: Vec2) -> Class {
@@ -749,8 +750,10 @@ pub fn envelope_of(snapshot: &ModelSnapshot, id: &str, inputs: &Inputs<'_>) -> E
     let building = snapshot.storeys.get(&space.storey).and_then(|storey| snapshot.buildings.get(&storey.building));
     let north = building.and_then(|building| snapshot.sites.get(&building.site)).map_or(0.0, |site| site.true_north);
     let regions: Vec<(&str, Region)> = inputs.rooms.get(space.storey.as_str()).into_iter().flat_map(|rooms| rooms.iter()).filter_map(|(other, room)| region_of(room).map(|region| (other.as_str(), region))).collect();
+    let mullions = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == space.storey).filter_map(|(curtain_id, curtain)| snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| (curtain_id.as_str(), semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1))).collect();
     let context = Context {
         snapshot,
+        mullions,
         inputs,
         space: id,
         regions,
@@ -885,6 +888,7 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
         ("slabs", slabs),
         ("roofs", roofs),
         ("levels", levels),
+        ("mullions", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_dependency(snapshot, snapshot.curtain_walls.values().filter(|curtain| curtain.storey == storey).map(|curtain| &curtain.curtain_wall_type))),
         ("rotation", dep_value(&building.map(|row| row.rotation))),
         ("true_north", dep_value(&building.and_then(|row| snapshot.sites.get(&row.site)).map(|site| site.true_north))),
         ("authored", dep_value(&!snapshot.space_conditions.is_empty())),

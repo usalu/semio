@@ -1,0 +1,10 @@
+{"description":"An L shaped sheet with a round hole.","seed":6,
+"parts":[{"outline":{"rectangle":[10,10]},"quantity":20},{"outline":{"polygon":[[0,0],[14,0],[0,14]]},"quantity":6,"rotation":{"step":90}}],
+"stock":[{"outline":{"polygon":[[0,0],[100,0],[100,40],[50,40],[50,90],[0,90]]},"holes":[{"circle":{"centre":[25,25],"radius":8}}]}],
+"expect":{"placed":26,"unplaced":0,"usedStock":1},
+"checks":[
+{"name":"inside","layout":[{"part":0,"x":1,"y":60}],"violations":[]},
+{"name":"in the notch","layout":[{"part":0,"x":70,"y":60}],"violations":["outside-stock"]},
+{"name":"across the notch edge","layout":[{"part":0,"x":45,"y":60}],"violations":["outside-stock"]},
+{"name":"over the hole","layout":[{"part":0,"x":20,"y":20}],"violations":["defect"]}
+]}

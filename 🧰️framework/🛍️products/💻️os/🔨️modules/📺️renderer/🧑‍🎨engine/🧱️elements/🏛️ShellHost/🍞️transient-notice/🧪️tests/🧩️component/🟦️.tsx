@@ -12,7 +12,7 @@ describe("transient notice", () => {
       const close = vi.fn();
       const view = render(<TransientNotice notice={{ id: 1, message: "Die Änderung wurde abgelehnt.", kind }} closeLabel="Schließen" onClose={close} />);
       const notice = view.getByRole(kind === "info" ? "status" : "alert", { hidden: false });
-      expect(notice.className).toContain("bg-background");
+      expect(notice.className).toContain("bg-popover");
       expect(notice.className).toContain("top-[calc(var(--navbar-band-height)+var(--spacing-single))]");
       expect(notice.className).toContain("max-w-[min(90vw,40rem)]");
       fireEvent.click(view.getByRole("button", { name: "Schließen: Die Änderung wurde abgelehnt." }));

@@ -108,7 +108,7 @@ fn overlay_layers_paint_behind_their_toggles() {
     let mut zoom = host.camera.zoom;
     while super::viewport_lon_span_degrees(&host.camera, &host.viewport) > 2.0 && zoom < super::MAP_CAMERA_ZOOM_MAX {
         zoom *= 2.0;
-        host.set_camera(zurich.x, zurich.y, zoom);
+        host.set_camera(zurich.x, -zurich.y, zoom);
     }
     let all = host.build_vector_scene().path_count();
     assert!(all > 0);

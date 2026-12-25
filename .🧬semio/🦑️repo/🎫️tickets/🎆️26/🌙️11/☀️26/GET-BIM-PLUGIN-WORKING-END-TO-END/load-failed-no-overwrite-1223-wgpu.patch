@@ -1,0 +1,324 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🧰️wait-helpers-and-folder-external-edit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🧰️wait-helpers-and-folder-external-edit/🦀️.rs
+@@ -71,6 +71,44 @@
+     }
+ 
+     // 🔬️ External folder edit → RemoteMutations event + the store timeline grows on tick().
++    #[tokio::test]
++    async fn a_detached_document_writer_leaves_the_folder_bytes_identical() {
++    const IDENTITY_CEILING:usize=201*semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
++    let mut identity_observer=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|{assert!(progress.owned_bytes<=IDENTITY_CEILING);true};
++    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
++        ensure_demo_codec_registered().await;
++        let dir = semio_os_store_test_support::tempdir().expect("tempdir");
++        let host = ArtifactHost::new(test_pool());
++        let channels = host.open(ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "doc-a".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Folder { path: dir.path().to_path_buf() }], watch_external: true, actor: "local".into() }).await;
++        let mut store = semio_os_store_test_support::plain_test_store(demo_envelope("doc-a").await).await;
++        store.attach_backbone(Backbones::Channel(channels.channel_backbone)).await.expect("attach");
++
++        store.dispatch(ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN { n: 1 }], transaction: None }, &mut identity).await.expect("apply");
++        channels.cmd_tx.send(ArtifactActorMsg::LocalMutations { envelopes: Vec::new() }).expect("wake");
++
++        let storage = FolderEventLogStorage::new(dir.path().to_path_buf());
++        let original = wait_until_value("persisted edit on disk", || async {
++            let bytes = storage.read_archive("doc-a").await.expect("read archive")?;
++            let archive = semio_os_spr::decode_document_archive_bytes(&bytes).await.ok()?;
++            (!spr_op_ids(&archive.parent_spr).await.ok()?.is_empty()).then_some(bytes)
++        })
++        .await;
++        let mut replacement = semio_os_spr::decode_document_archive_bytes(&original).await.expect("decode");
++        replacement.parent_pack = b"a document that never loaded".to_vec();
++        let replacement = semio_os_spr::encode_document_archive_bytes(&replacement).expect("encode");
++
++        channels.cmd_tx.send(ArtifactActorMsg::Detach).expect("detach");
++        host.close_key(&channels.document_key);
++        let _ = store.dispatch(ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN { n: 2 }], transaction: None }, &mut identity).await;
++        let _ = channels.cmd_tx.send(ArtifactActorMsg::LocalMutations { envelopes: Vec::new() });
++        let _ = channels.cmd_tx.send(ArtifactActorMsg::LocalDocumentArchive { archive: replacement, references: Vec::new() });
++        let _ = channels.cmd_tx.send(ArtifactActorMsg::ExternalChanged);
++        tokio::time::sleep(Duration::from_millis(400)).await;
++        assert_eq!(storage.read_archive("doc-a").await.expect("read archive"), Some(original), "autosave, explicit save and close left the stored bytes identical");
++        semio_os_store_test_support::close_plain_test_store(&mut store);
++    }
++
++
+     /// 📁️ A local apply establishes a persisted edit on disk.
+     ///
+     /// Wait until the actor has persisted the local edit to the folder db as real pack+spr bytes.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
+@@ -85,6 +85,9 @@
+ #[path = "../../../🧱️elements/🐚️Shell/🧪️tests/💓️chrome-maintenance-pressure/🦀️.rs"]
+ mod chrome_maintenance_pressure_tests;
+ #[cfg(all(test, not(target_arch = "wasm32")))]
++#[path = "../../../🧱️elements/🐚️Shell/🧪️tests/🚫️wgpu-unloaded-document/🦀️.rs"]
++mod unloaded_document_tests;
++#[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "../../../🧱️elements/🐚️Shell/🧪️tests/🌓️appearance-tour-and-footer-pills/🦀️.rs"]
+ mod appearance_tour_and_footer_pill_tests;
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/📎️local-folders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/📎️local-folders/🦀️.rs
+@@ -50,10 +50,10 @@
+ //#endregion 🔖️Reconnect
+ impl PrefsState {
+     /// 📐️ This frame's band, localized.
+-    pub fn folder_reconnect_band_plan_for(&self, offer: &LocalFolderBinding, theme: &Theme, chrome: &ChromeState, history: &HistoryState) -> FolderReconnectBandPlan {
++    pub fn folder_reconnect_band_plan_for(&self, offer: &LocalFolderBinding, unloaded: Option<&str>, theme: &Theme, chrome: &ChromeState, history: &HistoryState) -> FolderReconnectBandPlan {
+         let locale = self.active_locale();
+         let below = self.history_reprojection_band_plan_for(theme, chrome, history).map(|(_, plan)| plan.band).or_else(|| history.history_time_travel.as_ref().map(|status| self.time_travel_band_plan_for(status, theme, chrome).band));
+-        let message = local_folder_text(LocalFolderText::Message, local_folder_name(local_folder_path(offer)), locale);
++        let message = local_folder_text(LocalFolderText::of(offer, unloaded), local_folder_name(local_folder_path(offer)), locale);
+         folder_reconnect_band_plan(message, local_folder_text(LocalFolderText::Attach, "", locale), local_folder_text(LocalFolderText::Forget, "", locale), below, chrome.screen_w, chrome.screen_h, theme)
+     }
+ }
+@@ -72,6 +72,8 @@
+         (LocalFolderText::Label, Locale::De) => "Ordner dieses Dokuments".into(),
+         (LocalFolderText::Message, Locale::En) => format!("This document was attached to the folder “{folder}”."),
+         (LocalFolderText::Message, Locale::De) => format!("Dieses Dokument war mit dem Ordner „{folder}“ verbunden."),
++        (LocalFolderText::Unsaved, Locale::En) => format!("Not saved: the document in “{folder}” could not be loaded and is unchanged. Export a copy, then reconnect to load it again."),
++        (LocalFolderText::Unsaved, Locale::De) => format!("Nicht gespeichert: Das Dokument in „{folder}“ konnte nicht geladen werden und ist unverändert. Exportiere eine Kopie und verbinde dann erneut."),
+         (LocalFolderText::Attach, Locale::En) => "Reconnect folder".into(),
+         (LocalFolderText::Attach, Locale::De) => "Ordner wieder verbinden".into(),
+         (LocalFolderText::Forget, Locale::En) => "Forget folder".into(),
+@@ -90,7 +92,15 @@
+     Attach,
+     Forget,
+     Unidentified,
++    Unsaved,
+ }
++
++impl LocalFolderText {
++    /// 🚫️ The band's message: that nothing is saved when the offered document's load failed, else that it was attached.
++    pub fn of(offer: &LocalFolderBinding, unloaded: Option<&str>) -> Self {
++        if unloaded == Some(offer.document_id.as_str()) { Self::Unsaved } else { Self::Message }
++    }
++}
+ //#endregion 🔖️Reconnect
+ 
+ //#region 🔖️LocalFiles
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -203,6 +203,7 @@
+                 sync_channel: None,
+                 next_sync_binding_generation: 1,
+                 sync_terminal_fault: None,
++                unloaded_document: None,
+                 sync_status: None,
+                 close_guard: None,
+                 sync_link: DocumentLinkStatus::Linked,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs
+@@ -193,6 +193,9 @@
+         if let Some(document_key) = self.sync.sync_channel.as_ref().map(|channel| shell_hub_document_key(&channel.document_key)) {
+             self.sync.publish_hub_document_status(document_key, ShellHubRemoteV1::Detached);
+         }
++        if self.sync.sync_channel.as_ref().is_some_and(|channel| self.sync.unloaded_document.as_deref() == Some(channel.document_id.as_str())) {
++            self.sync.unloaded_document = None;
++        }
+         self.sync.sync_card_kind = None;
+         self.as_session().refresh_history_snapshot().await;
+         Ok(())
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
+@@ -30,6 +30,29 @@
+         }
+     }
+ 
++    /// 🚫️ The one way out of a failed document load, whatever failed: the attached document's actor is stopped before
++    /// anything else, so no later edit, close, check-in or checkpoint reaches its stored bytes, and the guest's binding is
++    /// retired with its effects dropped. Only a completed load attaches a writer again.
++    pub async fn release_unloaded_document(&mut self, plugins: &[ProgramBridgeEntry]) {
++        let Some(owner) = self.active_sync_owner() else { return };
++        if let Some(channel) = self.sync_channel.take() {
++            self.hub_documents.remove(&shell_hub_document_key(&channel.document_key));
++            let _ = channel.cmd_tx.send(store_sync::sync::ArtifactActorMsg::Detach);
++            self.document_host.close_key(&channel.document_key);
++            self.unloaded_document = Some(channel.document_id);
++        }
++        self.sync_backbone_uri = None;
++        self.sync_status = None;
++        self.sync_bootstrap_progress = None;
++        self.sync_reseed = None;
++        self.sync_card_kind = Some("conflict".into());
++        if let Some(plugin) = plugins.iter().find(|entry| entry.plugin_id == owner.plugin_id) {
++            if plugin.retire_document_backbone(owner.instance_id, owner.binding_generation, &owner.actor_uri).await.is_err() {
++                debug_log("[TRACE] wgpu shell could not retire the backbone of a document whose load failed");
++            }
++        }
++    }
++
+     pub fn active_sync_owner(&self) -> Option<ShellSyncOwner> {
+         self.sync_channel.as_ref().map(shell_sync_channel_owner)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧬️component/🦀️.rs
+@@ -37,6 +37,8 @@
+     pub sync_channel: Option<ShellSyncChannel>,
+     pub next_sync_binding_generation: u64,
+     pub sync_terminal_fault: Option<String>,
++    /// 🚫️ The document whose load failed and was released, until a load takes it completely; the reconnect band says it is not saved.
++    pub unloaded_document: Option<String>,
+     /// 🚦️ Latest sync health for the active document's status badge.
+     pub sync_status: Option<ArtifactSyncStatus>,
+     /// 🚪️ The window close the shell is holding: waiting for the store to acknowledge, or asking before a discard.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
+@@ -116,6 +116,7 @@
+         let mut changed = directory_changed;
+         let mut document_changed = false;
+         let mut sync_panel_changed = false;
++        let mut unloaded = false;
+         for event in events {
+             match event {
+                 ArtifactEvent::RemoteMutations { envelopes } => {
+@@ -126,7 +127,7 @@
+                                 changed = true;
+                                 document_changed = true;
+                             }
+-                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell apply_mutations failed: {detail}")); },
++                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell apply_mutations failed: {detail}")); unloaded = true; },
+                         }
+                     }
+                 }
+@@ -137,7 +138,9 @@
+                             Ok(archive) => archive,
+                             Err(error) => {
+                                 debug_log(&format!("[TRACE] wgpu shell recursive document archive decode failed: {error}"));
+-                                continue;
++                                self.sync.release_unloaded_document(&self.plugins.plugins).await;
++                                (changed, sync_panel_changed) = (true, true);
++                                break;
+                             }
+                         };
+                         match plugin.load_app_document_archive(instance_id, &archive).await {
+@@ -146,7 +149,7 @@
+                                 changed = true;
+                                 document_changed = true;
+                             }
+-                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell load_app_document_archive failed: {detail}")); },
++                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell load_app_document_archive failed: {detail}")); unloaded = true; },
+                         }
+                     }
+                 }
+@@ -208,7 +211,7 @@
+                             }
+                         }
+                         Ok(_) => {}
+-                        Err(error) => self.sync.sync_terminal_fault = Some(self.prefs.note_refused_open(error, &mut self.chrome)),
++                        Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell receive_document_backbone failed: {detail}")); unloaded = true; }
+                     }
+                 }
+                 ArtifactEvent::Preview { .. } => {
+@@ -225,6 +228,11 @@
+                 ArtifactEvent::CommandOutcome { .. } => {}
+                 ArtifactEvent::DocumentArchiveAbsent => {}
+             }
++            if unloaded {
++                self.sync.release_unloaded_document(&self.plugins.plugins).await;
++                (changed, sync_panel_changed) = (true, true);
++                break;
++            }
+             if self.sync.sync_terminal_fault.is_some() {
+                 break;
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/📎️local-folders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/📎️local-folders/🦀️.rs
+@@ -16,7 +16,7 @@
+     /// dialog.
+     pub fn render_folder_reconnect_band_step(&mut self, cursor: &mut ShellChromeChildCursor, overlay: &mut DrawList, atlas: &mut FontAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme) -> bool {
+         let Some(offer) = self.docs.folder_reconnect_band_offer(&self.history, &self.sync) else { return true };
+-        let plan = self.prefs.folder_reconnect_band_plan_for(&offer, theme, &self.chrome, &self.history);
++        let plan = self.prefs.folder_reconnect_band_plan_for(&offer, self.sync.unloaded_document.as_deref(), theme, &self.chrome, &self.history);
+         let band = plan.band;
+         let hair = theme.stroke_hairline;
+         let baseline = |rect: Rect| rect.y + (rect.h + theme.font_size_small) * 0.5 - 1.0;
+@@ -74,7 +74,7 @@
+     pub fn folder_reconnect_accessibility_node(&self, node_id: u64) -> Option<ui_contract::AccessibilityProjectionNode> {
+         let offer = self.docs.folder_reconnect_band_offer(&self.history, &self.sync)?;
+         let locale = self.prefs.active_locale();
+-        let mut node = chrome_status_accessibility_node(node_id, FOLDER_RECONNECT_STATUS_ID, local_folder_text(LocalFolderText::Message, local_folder_name(local_folder_path(&offer)), locale));
++        let mut node = chrome_status_accessibility_node(node_id, FOLDER_RECONNECT_STATUS_ID, local_folder_text(LocalFolderText::of(&offer, self.sync.unloaded_document.as_deref()), local_folder_name(local_folder_path(&offer)), locale));
+         node.description = Some(local_folder_text(LocalFolderText::Label, "", locale));
+         Some(node)
+     }
+@@ -82,7 +82,7 @@
+     /// 🗂️ The stacked rect the listing band sits above: the folder offer's band when one shows, else the history bands.
+     fn local_files_below(&self, theme: &Theme) -> Option<Rect> {
+         if let Some(offer) = self.docs.folder_reconnect_band_offer(&self.history, &self.sync) {
+-            return Some(self.prefs.folder_reconnect_band_plan_for(&offer, theme, &self.chrome, &self.history).band);
++            return Some(self.prefs.folder_reconnect_band_plan_for(&offer, self.sync.unloaded_document.as_deref(), theme, &self.chrome, &self.history).band);
+         }
+         self.prefs.history_reprojection_band_plan_for(theme, &self.chrome, &self.history).map(|(_, plan)| plan.band).or_else(|| self.history.history_time_travel.as_ref().map(|status| self.prefs.time_travel_band_plan_for(status, theme, &self.chrome).band))
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs
+@@ -82,7 +82,7 @@
+     pub fn subfooter_height(&self, theme: &Theme) -> f32 {
+         let session = self.history.history_time_travel.as_ref().map(|status| self.prefs.time_travel_band_plan_for(status, theme, &self.chrome).band.y);
+         let reprojection = self.prefs.history_reprojection_band_plan_for(theme, &self.chrome, &self.history).map(|(_, plan)| plan.band.y);
+-        let folder = self.docs.folder_reconnect_band_offer(&self.history, &self.sync).map(|offer| self.prefs.folder_reconnect_band_plan_for(&offer, theme, &self.chrome, &self.history).band.y);
++        let folder = self.docs.folder_reconnect_band_offer(&self.history, &self.sync).map(|offer| self.prefs.folder_reconnect_band_plan_for(&offer, self.sync.unloaded_document.as_deref(), theme, &self.chrome, &self.history).band.y);
+         (self.chrome.screen_h - [session, reprojection, folder].into_iter().flatten().fold(self.chrome.screen_h, f32::min)).max(0.0)
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/📨️command-dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/📨️command-dispatch/🦀️.rs
+@@ -47,10 +47,8 @@
+                 if let Err(error) = plugin.load_app_document_pack(owner.instance_id, &pair.pack_bytes, &pair.spr_bytes).await {
+                     let detail = self.prefs.note_refused_open(error, &mut self.chrome);
+                     debug_log(&format!("[TRACE] wgpu shell rebootstrap reseed load failed: {detail}"));
+-                    reseed.pending = None;
+-                    reseed.retry_at_ms = chrome_now_ms() + SYNC_RESEED_RETRY_MS;
+-                    self.sync.sync_reseed = Some(reseed);
+-                    return false;
++                    self.sync.release_unloaded_document(&self.plugins.plugins).await;
++                    return true;
+                 }
+                 let message = ArtifactActorMsg::Reseed { pack: pair.pack_bytes, spr: pair.spr_bytes, baseline: pair.baseline_frontier };
+                 if let Some(channel) = self.sync.sync_channel.as_ref() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/📎️local-folders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/📎️local-folders/🦀️.rs
+@@ -113,6 +113,9 @@
+         let session = self.docs.session.clone().ok_or("session missing")?;
+         let plugin = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned().ok_or("plugin missing")?;
+         plugin.load_app_document_archive(session.instance_id, &archive).await.map_err(|error| error.to_string())?;
++        if self.history.host_route_folder.take().is_some() {
++            self.sync.sync_backbone_uri = None;
++        }
+         self.as_session().refresh_history_snapshot().await;
+         self.refresh_ui(UiDirtyScope::Full).await
+     }
+@@ -132,6 +135,9 @@
+             }
+             None => self.docs.write_host_route_archive(&uri, &identity.document_id, &schema, &self.plugins).await?,
+         };
++        if self.sync.unloaded_document.as_deref() == Some(identity.document_id.as_str()) {
++            self.sync.unloaded_document = None;
++        }
+         self.history.host_route_folder = Some(HostRouteFolder { uri: uri.clone(), document_id: identity.document_id.clone(), schema, written, written_cursor: self.history.history_cursor });
+         self.sync.sync_backbone_uri = Some(uri.clone());
+         if let Some(path) = uri.strip_prefix("folder://") {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🚫️wgpu-unloaded-document/🦀️.rs
+@@ -0,0 +1,20 @@
++//! 🚫️ A document whose load failed is never written again under its own name until it is loaded completely.
++
++use super::*;
++
++/// 🚫️ After a failed load no writer is left: the channel every autosave, close, check-in and checkpoint goes through is gone.
++#[test]
++fn a_document_whose_load_failed_keeps_no_writer() {
++    semio_framework_async::block_on(async {
++        let mut shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
++        let actor = shell.directory.current_shell_actor(1);
++        let channels = shell.sync.document_host.open(semio_os_kernel::sync::ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 }, document_id: "unloaded".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor }).await;
++        let events = shell.sync.document_host.subscribe_key(&channels.document_key).await;
++        shell.sync.sync_channel = Some(semio_renderer_wgpu_shell_sync::ShellSyncChannel { document_id: "unloaded".into(), document_key: channels.document_key, actor_uri: "actor://unloaded".into(), instance_id: 1, plugin_id: "absent".into(), hub_owner: None, binding_generation: 1, cmd_tx: channels.cmd_tx, events, connected_at_ms: 0 });
++        shell.sync.release_unloaded_document(&shell.plugins.plugins).await;
++        assert!(shell.sync.sync_channel.is_none() && shell.sync.active_sync_owner().is_none());
++        assert!(!shell.sync.document_unsaved(), "nothing is held back for a later write");
++        assert_eq!(shell.sync.unloaded_document.as_deref(), Some("unloaded"), "the person is told it is not saved");
++        assert!(shell.sync.sync_backbone_uri.is_none());
++    });
++}

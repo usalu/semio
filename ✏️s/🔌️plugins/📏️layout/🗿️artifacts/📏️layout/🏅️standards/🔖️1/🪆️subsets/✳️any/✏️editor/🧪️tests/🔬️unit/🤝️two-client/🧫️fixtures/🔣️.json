@@ -14,6 +14,19 @@
       "frames": { "frame-1": "absent" }
     },
     {
+      "id": "group-and-delete-a-member",
+      "a": [{ "group": ["frame-1", "frame-text-1"] }],
+      "b": [{ "select": "frame-1", "page": "page-1" }, { "delete": true }],
+      "frames": { "frame-1": "absent", "frame-text-1": "present" }
+    },
+    {
+      "id": "group-and-move-a-member",
+      "a": [{ "group": ["frame-1", "frame-text-1"] }],
+      "b": [{ "move": "frame-1", "dx": 30, "dy": 0 }],
+      "frames": { "frame-1": "present" },
+      "groups": [["frame-1", "frame-text-1"]]
+    },
+    {
       "id": "text-edits-of-the-same-story",
       "a": [{ "frame": "frame-text-1", "field": "storyContent", "value": "Hello layout, world" }],
       "b": [{ "frame": "frame-text-1", "field": "storyContent", "value": "Oh Hello layout" }],

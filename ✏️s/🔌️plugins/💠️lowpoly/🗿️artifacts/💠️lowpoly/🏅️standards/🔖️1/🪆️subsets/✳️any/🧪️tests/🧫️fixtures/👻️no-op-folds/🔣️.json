@@ -239,6 +239,18 @@
     },
     {
       "name": "object-gone",
+      "kind": "resize-paint-texture",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ResizePaintTexture": {
+          "objectId": "obj-ghost",
+          "size": 128,
+          "smooth": true
+        }
+      }
+    },
+    {
+      "name": "object-gone",
       "kind": "apply-paint-stroke",
       "code": "mutation.no-op",
       "mutation": {

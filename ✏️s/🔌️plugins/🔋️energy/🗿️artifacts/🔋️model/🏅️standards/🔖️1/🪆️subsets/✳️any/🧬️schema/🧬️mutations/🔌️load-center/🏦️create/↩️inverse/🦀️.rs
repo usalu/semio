@@ -14,6 +14,9 @@ where
         || payload.index as usize > base.model.electrical_load_centers.len()
         || payload.pv_ids.iter().any(|candidate| !base.model.pv_systems.iter().any(|row| row.id == *candidate))
         || payload.battery_ids.iter().any(|candidate| !base.model.battery_storage.iter().any(|row| row.id == *candidate))
+        || payload.generator_ids.iter().enumerate().any(|(rank, id)| payload.generator_ids[..rank].contains(id))
+        || payload.pv_ids.iter().enumerate().any(|(rank, id)| payload.pv_ids[..rank].contains(id))
+        || payload.battery_ids.iter().enumerate().any(|(rank, id)| payload.battery_ids[..rank].contains(id))
     {
         return Vec::new();
     }

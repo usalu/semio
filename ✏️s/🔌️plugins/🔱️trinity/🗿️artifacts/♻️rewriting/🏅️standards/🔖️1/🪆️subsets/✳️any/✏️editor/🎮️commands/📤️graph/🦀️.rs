@@ -66,7 +66,7 @@ fn replace_content(current: &SemioGraphSnapshot, next: &SemioGraphSnapshot) -> V
 /// 📤️ The download, and the notice of what the format does not hold.
 pub fn export_graph(format: &str, state: &RewritingSnapshot, children: &ChildContentView, view: Option<&ViewModel>) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
     let format = GraphFormat::from_id(format).ok_or_else(|| fault("trinity.rewriting.exchange-format", format!("unknown graph format {format:?}")))?;
-    let content = SemioGraphSnapshot::clone(&read(state, children)?);
+    let content = SemioGraphSnapshot::clone(&*read(state, children)?);
     let exported = export(&to_exchange(&RewritingDocument { snapshot: state.clone(), content }), format).map_err(|error| fault("trinity.rewriting.exchange-unwritable", error))?;
     let (data, encoding) = match String::from_utf8(exported.bytes) {
         Ok(text) if format.is_text() => (text, None),
@@ -105,7 +105,7 @@ pub fn import_graph(name: &str, payload: &str, state: &RewritingSnapshot, childr
     if file.rule != state.rule || file.parameter_bindings != state.parameter_bindings || file.rule_layout != state.rule_layout {
         all.push(Notice::new("rewriting.rule-kept", "Only the example graph was imported; the rule, its parameter values and its layout stay as they are.", "Nur der Beispielgraph wurde importiert; die Regel, ihre Parameterwerte und ihr Layout bleiben unverändert."));
     }
-    let mut emit: Emit<RewriteRuleMutation, NoConfigMutation> = working_child_emit(state, replace_content(&read(state, children)?, &document.content));
+    let mut emit: Emit<RewriteRuleMutation, NoConfigMutation> = working_child_emit(state, replace_content(&*read(state, children)?, &document.content));
     emit.effects.extend(notice_effect(&all, view));
     Ok(emit)
 }

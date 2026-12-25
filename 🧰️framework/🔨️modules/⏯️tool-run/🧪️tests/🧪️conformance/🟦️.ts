@@ -9,6 +9,8 @@ import ticks from "../🧫️fixtures/🎞️ticks.json";
 import tracePages from "../🧫️fixtures/📼️trace-pages.json";
 import schema from "../../🧬️schema/🔣️.json";
 import * as M from "../../🟦️.ts";
+import { toolRunShowsTrace } from "../../🚦️lifecycle/🟦️.ts";
+import traceVisibility from "../🧫️fixtures/👻️trace-visibility.json";
 import { isToolRunTerminal, TOOL_RUN_EVENT_KEYS, TOOL_RUN_STATES, toolRunAdmit, toolRunEffectCommits, type ToolRunEvent, toolRunEventKey, type ToolRunEventKey, ToolRunMachine, type ToolRunSlot, type ToolRunState } from "../../🚦️lifecycle/🟦️.ts";
 import { ToolRunStepRing } from "../../📊️progress/🟦️.ts";
 import { type ToolRunTraceOp, type ToolRunTracePage as MToolRunTracePage, ToolRunTraceStore } from "../../🗄️trace-store/🟦️.ts";
@@ -435,5 +437,13 @@ describe("tool run panel groups", () => {
       const { current, added } = toolRunPanelNewRuns(new Set(row.previous.map(BigInt)), row.keys);
       expect([[...current].sort(), added], row.name).toEqual([row.current.map(BigInt), row.added.map(BigInt)]);
     }
+  });
+});
+
+describe("tool run trace visibility", () => {
+  test("the shared cases hold and match the schema", () => {
+    const validate = new Ajv({ strict: false }).compile({ $defs: schema.$defs, $ref: "#/$defs/ToolRunTraceVisibilityLaw" });
+    expect(validate(traceVisibility), JSON.stringify(validate.errors)).toBe(true);
+    for (const row of traceVisibility.cases) expect(toolRunShowsTrace(row.state as never, row.mutating, row.published), JSON.stringify(row)).toBe(row.shown);
   });
 });

@@ -86,3 +86,24 @@ fn text_admission_batches_keep_original_item_and_work_receipts() {
         retire(state);
     }
 }
+
+#[test]
+fn bold_repeats_the_drawn_contour_once_per_shared_offset(){
+    let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🖋️synthesis.json")).unwrap();
+    let point=|value:&serde_json::Value,offset:&serde_json::Value|[value[0].as_f64().unwrap()+offset[0].as_f64().unwrap(),value[1].as_f64().unwrap()+offset[1].as_f64().unwrap()];
+    let step=|row:&serde_json::Value,offset:&serde_json::Value|match row["kind"].as_str().unwrap(){"move"=>semio_framework_2d_engine::PathSegment::Move{to:point(&row["to"],offset)},"line"=>semio_framework_2d_engine::PathSegment::Line{to:point(&row["to"],offset)},_=>semio_framework_2d_engine::PathSegment::Close};
+    let still=serde_json::json!([0,0]);
+    let contour:Vec<_>=corpus["contour"].as_array().unwrap().iter().map(|row|step(row,&still)).collect();
+    for case in corpus["cases"].as_array().unwrap(){
+        let painted:Vec<_>=(0..).map_while(|at|weighted_segment(contour.len(),corpus["size"].as_f64().unwrap(),case["weight"].as_u64().unwrap() as u32,at,|step|contour.get(step))).collect();
+        let expected:Vec<_>=case["offsets"].as_array().unwrap().iter().flat_map(|offset|corpus["contour"].as_array().unwrap().iter().map(move|row|step(row,offset))).collect();
+        assert_eq!(painted.len(),expected.len(),"{}",case["name"]);
+        for (actual,wanted) in painted.iter().zip(&expected){
+            match (actual,wanted){
+                (semio_framework_2d_engine::PathSegment::Move{to:a},semio_framework_2d_engine::PathSegment::Move{to:b})|(semio_framework_2d_engine::PathSegment::Line{to:a},semio_framework_2d_engine::PathSegment::Line{to:b})=>assert!((a[0]-b[0]).abs()<1e-9&&(a[1]-b[1]).abs()<1e-9,"{}: {a:?} != {b:?}",case["name"]),
+                (a,b)=>assert_eq!(a,b,"{}",case["name"]),
+            }
+        }
+    }
+    assert!(weighted_segment(0,20.0,700,0,|_|None).is_none());
+}

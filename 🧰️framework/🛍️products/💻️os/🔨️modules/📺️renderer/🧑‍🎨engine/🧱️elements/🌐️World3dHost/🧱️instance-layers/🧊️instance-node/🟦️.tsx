@@ -1,18 +1,20 @@
 /** 🧊️ World3d instance layers, instance node: the per-instance node that paints a mesh or primitive with its pose, paint ids and highlight, and the cached orientation quaternion of an instance. */
 import { useCallback, useMemo, Suspense, type ComponentProps } from "../../../⚛️react-port/🟦️.ts";
-import { reactHostPort, sceneHostPort, BufferGeometry, CanvasTexture, DoubleSide, Line, EdgesGeometry, Group, Quaternion } from "@semio-tech/ui-react";
+import { reactHostPort, sceneHostPort, BufferGeometry, DoubleSide, EdgesGeometry, Group, Quaternion } from "@semio-tech/ui-react";
 import { ToolRunProvisionalOutline, useToolRunProvisional } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { world3dGlbHitFaceId, type World3dSubElementPaint } from "../../📏️modelling/🟦️.tsx";
 import { runtimeDiagnosticsEnabled } from "../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
-import { worldShadingOpacityV1, worldShadingShowsHiddenEdgesV1, type WorldEnvironmentMaterialRecord, type WorldHoverComponent, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
+import { worldShadingOpacityV1, type WorldEnvironmentMaterialRecord, type WorldHoverComponent, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { PaintTexturedMesh } from "../../🎨️mesh-render/🟦️.tsx";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, semanticColorsFromPalette, worldInstanceHighlighted, worldMeshMaterialRevision } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { buildEdgeOverlayGeometry, buildFaceOverlayGeometry, buildVertexOverlayGeometry, faceExtentFromMesh, isCurveOnlyWorldMesh, type VertexPickData, type WorldMeshAppearance } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { WORLD_VERTEX_DOT_PX } from "../../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { GlbInstanceMesh, GlbSubElementLayer } from "../../🧩️glb-surface/🟦️.tsx";
-import { world3dLinePick, worldInstanceMeshRaycast } from "../../🔗️instance-selection/🟦️.ts";
+import { WORLD_SURFACE_DEPTH_OFFSET } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
+import { world3dComponentOccluded, world3dLinePick, worldInstanceMeshRaycast, worldInstanceSurfaceAnswers } from "../../🔗️instance-selection/🟦️.ts";
 import { type WorldPaintOrigin } from "../../🧮️gumball-math/🟦️.ts";
+import { type WorldBrushOutlineHandle } from "../🖌️brush-outline/🟦️.tsx";
 import { useWorldInstanceChrome } from "../🪟️instance-chrome-store/🟦️.ts";
 
 //#region 🔖️World3dHost
@@ -43,6 +45,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   pickEnabled,
   onPaintAt,
   paintFromHit,
+  onPaintHover,
   flatShading,
   onInstancePointerDown,
   onInstancePointerMove,
@@ -82,6 +85,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   readonly shading?: string;
   readonly pickEnabled: boolean;
   readonly onPaintAt?: (objectId: string, u: number, v: number, origin: WorldPaintOrigin) => void;
+  readonly onPaintHover: WorldBrushOutlineHandle["show"];
   readonly paintFromHit: (objectId: string, mesh: WorldMeshData, event: { faceIndex?: number | null; uv?: { x: number; y: number } }, origin: WorldPaintOrigin) => void;
   readonly flatShading?: boolean;
   readonly onInstancePointerDown: (id: string, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => void;
@@ -136,8 +140,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
     chrome.previewSelected ?? previewInstanceSelected,
   );
   const opacityFactor = worldShadingOpacityV1(shading);
-  const hiddenEdges = worldShadingShowsHiddenEdgesV1(shading);
-  const style = opacityFactor === 1 ? palette[styleKind] : { ...palette[styleKind], opacity: palette[styleKind].opacity * opacityFactor };
+  const paint = instance.tint && styleKind === "neutral" ? { ...palette.neutral, meshColor: instance.tint } : palette[styleKind];
+  const style = opacityFactor === 1 ? paint : { ...paint, opacity: paint.opacity * opacityFactor };
   const glbUsesEnvironmentColor = styleKind === "neutral" && environmentMaterial?.color != null;
   const glbColor = glbUsesEnvironmentColor ? environmentMaterial!.color! : style.meshColor;
   const glbEmissive = glbUsesEnvironmentColor && environmentMaterial?.emissive ? environmentMaterial.emissive : style.meshColor;
@@ -146,6 +150,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   const meshReachable = !targets.exclusive || targets.mesh === true;
   const instancePickEnabled = pickEnabled && !instance.disabled && !provisional && (componentPickable || meshReachable);
   const wholePickEnabled = instancePickEnabled && meshReachable;
+  const surfaceAnswers = worldInstanceSurfaceAnswers({ picked: instancePickEnabled, painted: onPaintAt !== undefined, disabled: instance.disabled === true, provisional: Boolean(provisional) });
+  const surfaceYieldsToComponents = (targets.vertex || targets.edge) && !targets.face && !targets.mesh;
   const lockedClickClears = instance.disabled === true;
   const hoveredFaceId = componentPickable && hoveredComponent?.mode === "face" && hoveredComponent.objectId === instance.id ? hoveredComponent.id : undefined;
   const hoveredVertexId = componentPickable && hoveredComponent?.mode === "vertex" && hoveredComponent.objectId === instance.id ? hoveredComponent.id : undefined;
@@ -171,6 +177,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   const isPointOnly = Boolean(meshData && geometry && !hasShadedMesh && !edgeGeometry && meshData.positions.length > 0);
   const pointGeometry = targets.vertex && vertexPick ? vertexPick.geometry : isPointOnly ? geometry : undefined;
   const curveLineWidth = styleKind === "neutral" ? 2 : 4;
+  const haloGeometry = styleKind === "selected" ? edgeGeometry ?? borderGeometry : undefined;
 
   return (
     <group ref={rootRef} position={position as [number, number, number]} scale={scale as [number, number, number]} quaternion={quaternion} userData={WORLD_INSTANCE_ROOT_USER_DATA}>
@@ -182,14 +189,16 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             geometry={geometry}
             appearance={appearance}
             style={style}
+            palette={palette}
             seeThrough={opacityFactor < 1}
             orientation={shading === "orientation"}
             styleKind={styleKind}
             textureBase64={paintTextureBase64}
             flatShading={flatShading}
-            raycast={worldInstanceMeshRaycast(instancePickEnabled, sceneHostPort.three.Mesh.prototype.raycast)}
+            raycast={worldInstanceMeshRaycast(surfaceAnswers, sceneHostPort.three.Mesh.prototype.raycast)}
             onPointerDown={(event) => {
               if (onPaintAt) {
+                event.stopPropagation();
                 if (event.button === 0) paintFromHit(instance.id, meshData, event, "press");
                 return;
               }
@@ -209,6 +218,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             }}
             onClick={(event) => {
               if (onPaintAt) {
+                event.stopPropagation();
                 paintFromHit(instance.id, meshData, event, "click");
                 return;
               }
@@ -217,8 +227,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 onInstancePointerDown(instance.id, index, event);
                 return;
               }
-              if (!instancePickEnabled) return;
-              if (!world3dFaceHandles(targets, meshReachable, event.faceIndex, meshData.faceIds)) return;
+              if (!instancePickEnabled || surfaceYieldsToComponents) return;
               event.stopPropagation();
               if (targets.face && event.faceIndex != null && meshData.faceIds?.[event.faceIndex] != null) {
                 onWorldPick({
@@ -233,11 +242,12 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             }}
             onPointerMove={(event) => {
               if (onPaintAt) {
+                event.stopPropagation();
+                if (geometry) onPaintHover({ point: event.point, face: event.face, object: event.object, geometry });
                 if ((event.buttons & 1) !== 0) paintFromHit(instance.id, meshData, event, "drag");
                 return;
               }
-              if (!instancePickEnabled) return;
-              if (!world3dFaceHandles(targets, meshReachable, event.faceIndex, meshData.faceIds)) return;
+              if (!instancePickEnabled || surfaceYieldsToComponents) return;
               event.stopPropagation();
               if (targets.face && event.faceIndex != null && meshData.faceIds?.[event.faceIndex] != null) {
                 onComponentHover({
@@ -250,14 +260,15 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
               }
             }}
             onPointerOut={() => {
+              if (onPaintAt) onPaintHover(null);
               onInstancePointerMove(null);
               onComponentHover(null);
             }}
           ></PaintTexturedMesh>
           ) : null}
           {hasShadedMesh && borderGeometry && (showEdges ?? true) && !edgeGeometry && !provisional ? (
-            <lineSegments geometry={borderGeometry} scale={1.001} raycast={() => null} renderOrder={2}>
-              <lineBasicMaterial color={style.lineColor} depthTest={!hiddenEdges} />
+            <lineSegments geometry={borderGeometry} raycast={() => null} renderOrder={2}>
+              <lineBasicMaterial color={style.lineColor} />
             </lineSegments>
           ) : null}
           {provisional && borderGeometry ? <ToolRunProvisionalOutline geometry={borderGeometry} /> : null}
@@ -273,7 +284,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                   onInstancePointerDown(instance.id, index, event);
                   return;
                 }
-                if (!instancePickEnabled || (!hiddenEdges && world3dHitBehindSurface(event.distance, event.intersections))) return;
+                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 const hit = world3dLinePick(meshData?.edgeIds, event.index, targets.edge === true, isCurveOnly && meshReachable);
                 if (!hit) return;
                 event.stopPropagation();
@@ -284,7 +295,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 }
               }}
               onPointerMove={(event) => {
-                if (!instancePickEnabled || (!hiddenEdges && world3dHitBehindSurface(event.distance, event.intersections))) return;
+                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 const hit = world3dLinePick(meshData?.edgeIds, event.index, targets.edge === true, isCurveOnly && meshReachable);
                 if (!hit) return;
                 event.stopPropagation();
@@ -299,7 +310,12 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 if (targets.edge) onComponentHover(null);
               }}
             >
-              <lineBasicMaterial color={style.lineColor} linewidth={isCurveOnly ? curveLineWidth : 1} depthTest={!hiddenEdges} />
+              <lineBasicMaterial color={style.lineColor} linewidth={isCurveOnly ? curveLineWidth : 1} />
+            </lineSegments>
+          ) : null}
+          {haloGeometry ? (
+            <lineSegments geometry={haloGeometry} raycast={() => null} renderOrder={3} userData={WORLD_SELECTION_HALO_USER_DATA}>
+              <lineBasicMaterial color={palette.selected.lineColor} depthTest={false} />
             </lineSegments>
           ) : null}
           {pointGeometry ? (
@@ -313,10 +329,9 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                   onInstancePointerDown(instance.id, index, event);
                   return;
                 }
-                if (!instancePickEnabled || (!hiddenEdges && world3dHitBehindSurface(event.distance, event.intersections))) return;
-                const vertexId = targets.vertex && event.index !== undefined ? vertexPick?.vertexIds[event.index] : undefined;
-                if (vertexId === undefined && !meshReachable) return;
+                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 event.stopPropagation();
+                const vertexId = targets.vertex && event.index !== undefined ? vertexPick?.vertexIds[event.index] : undefined;
                 if (vertexId !== undefined) {
                   onWorldPick({ granularity: "vertex", id: vertexId, merge: mergeMode(event), objectId: instance.id });
                 } else if (meshReachable) {
@@ -324,10 +339,9 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 }
               }}
               onPointerMove={(event) => {
-                if (!instancePickEnabled || (!hiddenEdges && world3dHitBehindSurface(event.distance, event.intersections))) return;
-                const vertexId = targets.vertex && event.index !== undefined ? vertexPick?.vertexIds[event.index] : undefined;
-                if (vertexId === undefined && !meshReachable) return;
+                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 event.stopPropagation();
+                const vertexId = targets.vertex && event.index !== undefined ? vertexPick?.vertexIds[event.index] : undefined;
                 if (vertexId !== undefined) {
                   onComponentHover({ objectId: instance.id, mode: "vertex", id: vertexId });
                 } else if (meshReachable) {
@@ -355,27 +369,33 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             </mesh>
           ) : null}
           {edgeSelectedOverlay ? (
-            <WideEdges geometry={edgeSelectedOverlay} color={subElementPaint.edgeSelect} width={subElementPaint.edgeWidth} order={3} />
+            <lineSegments geometry={edgeSelectedOverlay} raycast={() => null} renderOrder={3}>
+              <lineBasicMaterial color={subElementPaint.edgeSelect} linewidth={subElementPaint.edgeWidth} depthTest={false} />
+            </lineSegments>
           ) : null}
           {edgeHoveredOverlay ? (
-            <WideEdges geometry={edgeHoveredOverlay} color={subElementPaint.edgeHover} width={subElementPaint.edgeWidth} order={4} />
+            <lineSegments geometry={edgeHoveredOverlay} raycast={() => null} renderOrder={4}>
+              <lineBasicMaterial color={subElementPaint.edgeHover} linewidth={subElementPaint.edgeWidth} depthTest={false} />
+            </lineSegments>
           ) : null}
           {edgePreviewOverlay ? (
-            <WideEdges geometry={edgePreviewOverlay} color={subElementPaint.edgeHover} width={Math.min(2, subElementPaint.edgeWidth)} order={3} />
+            <lineSegments geometry={edgePreviewOverlay} raycast={() => null} renderOrder={3}>
+              <lineBasicMaterial color={subElementPaint.edgeHover} linewidth={Math.min(2, subElementPaint.edgeWidth)} depthTest={false} />
+            </lineSegments>
           ) : null}
           {vertexSelectedOverlay ? (
             <points geometry={vertexSelectedOverlay} raycast={() => null}>
-              <pointsMaterial color={subElementPaint.vertexSelect} size={subElementPaint.vertexMarkPx} sizeAttenuation={false} depthTest={false} map={worldRoundDot()} alphaTest={0.5} />
+              <pointsMaterial color={subElementPaint.vertexSelect} size={subElementPaint.vertexMarkPx} sizeAttenuation={false} depthTest={false} />
             </points>
           ) : null}
           {vertexHoveredOverlay ? (
             <points geometry={vertexHoveredOverlay} raycast={() => null}>
-              <pointsMaterial color={subElementPaint.vertexHover} size={subElementPaint.vertexMarkPx} sizeAttenuation={false} depthTest={false} map={worldRoundDot()} alphaTest={0.5} />
+              <pointsMaterial color={subElementPaint.vertexHover} size={subElementPaint.vertexMarkPx} sizeAttenuation={false} depthTest={false} />
             </points>
           ) : null}
           {vertexPreviewOverlay ? (
             <points geometry={vertexPreviewOverlay} raycast={() => null}>
-              <pointsMaterial color={subElementPaint.vertexHover} size={subElementPaint.vertexMarkPx} sizeAttenuation={false} depthTest={false} map={worldRoundDot()} alphaTest={0.5} />
+              <pointsMaterial color={subElementPaint.vertexHover} size={subElementPaint.vertexMarkPx} sizeAttenuation={false} depthTest={false} />
             </points>
           ) : null}
         </>
@@ -452,6 +472,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
         </group>
       ) : (
         <mesh
+          castShadow
+          receiveShadow
           raycast={worldInstanceMeshRaycast(wholePickEnabled, sceneHostPort.three.Mesh.prototype.raycast)}
           onPointerDown={(event) => {
             if (!wholePickEnabled && !(lockedClickClears && meshReachable)) return;
@@ -460,7 +482,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
           }}
         >
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} key={worldMeshMaterialRevision(styleKind)} color={style.meshColor} metalness={0} roughness={1} emissive={style.meshColor} emissiveIntensity={style.emissiveIntensity} transparent={style.opacity < 1} opacity={style.opacity} />
+          <meshStandardMaterial key={worldMeshMaterialRevision(styleKind)} {...WORLD_SURFACE_DEPTH_OFFSET} color={style.meshColor} metalness={0} roughness={1} emissive={style.meshColor} emissiveIntensity={style.emissiveIntensity} transparent={style.opacity < 1} opacity={style.opacity} />
         </mesh>
       )}
     </group>
@@ -470,45 +492,6 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
 //#endregion WorldSceneParsing
 //#region WorldInstancesLayer
 export const WORLD_INSTANCE_UNIT_SCALE: readonly [number, number, number] = [1, 1, 1];
-
-/** 🔲️ Whether a pointer on a face is the face layer's to take: a face pick with a face under it, or a whole-object pick. Otherwise the event goes on to the edge or vertex behind it. */
-export function world3dFaceHandles(targets: WorldSelectionTargets, meshReachable: boolean, faceIndex: number | null | undefined, faceIds: ArrayLike<number> | undefined): boolean {
-  return meshReachable || (targets.face === true && faceIndex != null && faceIds?.[faceIndex] != null);
-}
-
-/** 🫥️ The world length an edge or vertex may lie behind the nearest surface and still count as on it: the ray threshold of lines. */
-export const WORLD3D_ON_SURFACE_TOLERANCE = 0.15;
-
-/** 🫥️ Whether a hit lies behind a solid's surface on the same ray, so it is hidden and must not be picked. */
-export function world3dHitBehindSurface(distance: number, intersections: readonly { readonly distance: number; readonly object: { readonly userData: Record<string, unknown> } }[]): boolean {
-  return intersections.some((other) => other.object.userData.world3dSolid === true && other.distance < distance - WORLD3D_ON_SURFACE_TOLERANCE);
-}
-
-/** ➖️ Hovered and selected edges, drawn `width` screen pixels wide over the faces (a plain GL line is always one pixel). */
-export function WideEdges({ geometry, color, width, order }: { readonly geometry: BufferGeometry; readonly color: string; readonly width: number; readonly order: number }) {
-  const points = useMemo(() => world3dSegmentPoints(geometry.getAttribute("position").array), [geometry]);
-  return <Line points={points} segments color={color} lineWidth={width} depthTest={false} renderOrder={order} raycast={() => null} />;
-}
-
-/** 🧵️ The segment end points of a flat position array, two per segment. */
-export function world3dSegmentPoints(positions: ArrayLike<number>): [number, number, number][] {
-  return Array.from({ length: Math.floor(positions.length / 6) * 2 }, (_, index) => [positions[index * 3]!, positions[index * 3 + 1]!, positions[index * 3 + 2]!]);
-}
-
-const WORLD_ROUND_DOT: { texture?: InstanceType<typeof CanvasTexture> } = {};
-
-/** ⏺️ The disc every marked vertex is drawn with, so it reads as a dot and not as a square. */
-function worldRoundDot() {
-  if (WORLD_ROUND_DOT.texture) return WORLD_ROUND_DOT.texture;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
-  const paint = canvas.getContext("2d");
-  if (!paint) return null;
-  paint.fillStyle = "#ffffff";
-  paint.arc(32, 32, 31, 0, 2 * Math.PI);
-  paint.fill();
-  return (WORLD_ROUND_DOT.texture = new CanvasTexture(canvas));
-}
 
 /** 🧩️ Shared empty selection for instances without selected components. */
 export const WORLD_NO_COMPONENT_IDS: ReadonlySet<number> = new Set<number>();
@@ -527,6 +510,8 @@ export function worldInstancePosition(instance: WorldInstanceRecord, index: numb
 
 /** ✂️ Marks an instance root: the section plane clips the materials under these groups and nothing else. */
 const WORLD_INSTANCE_ROOT_USER_DATA = { world3dInstanceRoot: true } as const;
+/** 🔦️ Marks the outline of a selected element drawn over everything, so it is found behind other elements. */
+const WORLD_SELECTION_HALO_USER_DATA = { world3dSelectionHalo: true } as const;
 const WORLD_INSTANCE_QUATERNION = new WeakMap<WorldInstanceRecord, Quaternion>();
 
 /** 🪪️ One `Quaternion` per instance record object, so an unchanged record (kept by `advanceWorldInstanceResidency`) hands its

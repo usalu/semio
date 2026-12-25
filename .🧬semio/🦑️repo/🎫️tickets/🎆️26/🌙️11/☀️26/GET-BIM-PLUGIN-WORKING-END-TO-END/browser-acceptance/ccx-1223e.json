@@ -1,0 +1,11 @@
+{
+  "component": "1223e",
+  "note": "1223e: React production on 6332, 24 December 12:30 to 12:46, PROVISIONAL (another build compiling), 10 samples and 20 kept walls; its wall samples are marked invalid only because the delete check fails; it has no counters.",
+  "times": {
+    "open.cold.usable": { "median": "11.4 s (10.8 to 12.5)", "load": "8 to 23, median 16" },
+    "open.cold.complete": { "median": "11.4 s (10.8 to 12.5)", "load": "8 to 23, median 16" },
+    "tool.key": { "median": "452 ms (388 to 533)", "load": "18 to 19" },
+    "wall.draw": { "median": "1.57 s (1.18 to 3.0)", "load": "15 to 25" },
+    "wall.first": { "median": "1.33 s", "load": "15 to 25" }
+  }
+}

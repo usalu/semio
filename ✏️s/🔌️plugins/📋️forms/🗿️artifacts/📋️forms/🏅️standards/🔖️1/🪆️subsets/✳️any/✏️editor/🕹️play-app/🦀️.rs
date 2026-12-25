@@ -19,13 +19,17 @@ const FORMS_DOCUMENT_PREPARATION_CHILDREN: RetainedCloneBirthDemand = RetainedCl
 pub struct FormsPlayApp;
 
 impl ArtifactEditor for FormsPlayApp {
-    /// 📏️ A table file arrives as one base64 payload, larger than the framework's default import extent.
+    /// 📏️ A picked table or form file arrives as one data url, larger than the framework's default import extent.
     fn import_maximum_bytes(action: &str) -> usize {
-        if action == "importTableFile" { crate::editor::forms::commands::import_table_request::FORMS_TABLE_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+        match action {
+            "importTableFile" => crate::editor::forms::commands::import_table_request::FORMS_TABLE_FILE_BYTES,
+            import_form::IMPORT_FORM_ACTION => import_form::plan::IMPORT_PAYLOAD_MAXIMUM_BYTES,
+            _ => semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES,
+        }
     }
 
     type Snapshot = FormsSnapshot;
-    type Members = semio_s_artifact_stdio_semio::SemioMembers;
+    type Members = crate::FormsMembers;
     type Mutation = FormMutation;
     type Config = FormsConfig;
     type ConfigMutation = FormsConfigMutation;
@@ -100,15 +104,21 @@ impl ArtifactEditor for FormsPlayApp {
         Some(semio_plugin::no_transient_local_root_retirement_factory())
     }
 
+    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+        support::fault_notices()
+    }
+
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
         try_window::config::register(registry)
     }
 
     fn register_window_transient_owners(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), Fault> {
-        try_window::transient::register(registry)
+        try_window::transient::register(registry)?;
+        builder::transient::register(registry)?;
+        responses::results::transient::register(registry)
     }
 
-    fn retained_window_transient_target<'a>(command: &'a Self::Command, _view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+    fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         let target = match command {
             FormsCommand::SetTryValue(payload) => (&payload.window_id, &payload.window_kind_id),
             FormsCommand::SetTryValues(payload) => (&payload.window_id, &payload.window_kind_id),
@@ -117,6 +127,8 @@ impl ArtifactEditor for FormsPlayApp {
             FormsCommand::PreviousStep(payload) => (&payload.window_id, &payload.window_kind_id),
             FormsCommand::NextStep(payload) => (&payload.window_id, &payload.window_kind_id),
             FormsCommand::Submit(payload) => (&payload.window_id, &payload.window_kind_id),
+            FormsCommand::ShowResponses(payload) => return Ok((!payload.window_id.is_empty() && payload.window_kind_id == responses::results::WINDOW).then_some((payload.window_id.as_str(), responses::results::WINDOW))),
+            FormsCommand::ShowRows(_) => return Ok(view.and_then(|view| view.window_id.as_deref()).map(|window| (window, builder::FORMS_PLAY_WINDOW_BLUEPRINT))),
             _ => return Ok(None),
         };
         Ok((!target.0.is_empty() && target.1 == support::FORMS_PLAY_WINDOW_TRY).then_some((target.0.as_str(), support::FORMS_PLAY_WINDOW_TRY)))
@@ -125,6 +137,7 @@ impl ArtifactEditor for FormsPlayApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(FormsBoundedCommandJobFactory::new(&controller))?;
+        registry.register(FormsImportCommandJobFactory::new(&controller))?;
         registry.register(FormsPagedValueCommandJobFactory::new(&controller))?;
         registry.register(FormsTableImportJobFactory::new(&controller))
     }
@@ -142,6 +155,10 @@ impl ArtifactEditor for FormsPlayApp {
             FormsCommand::ExportResponses(_) => crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&original.snapshot.responses),
             FormsCommand::ExportTable(_) => TableExport::work_items(&original.snapshot),
             FormsCommand::ImportTableFile(_) => FORMS_TABLE_IMPORT_STEPS,
+            FormsCommand::ExportSnapshot(_) => export_snapshot::BackupExport::work_items(&original.snapshot),
+            FormsCommand::ImportForm(payload) => import_form::ImportRun::work_items(payload.payload.len()),
+            FormsCommand::Submit(_) => submit::SubmitWork::work_items(&original.snapshot),
+            FormsCommand::ShowResponses(_) => original.snapshot.responses.len() / FORMS_REPORT_STEP + 2,
             _ => 1,
         };
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, FormsCommand::command_id, forms_tool_raw_bytes(tool_id), maximum_work_items, false, |request| FormsWindowCommandWork::new(tool_id))
@@ -157,6 +174,28 @@ impl ArtifactEditor for FormsPlayApp {
         Ok(crate::schema::empty_forms_snapshot())
     })}
 
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(MediaType { class: MediaClass::Data, form: MediaForm::Value })
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>, interaction: &InteractionView<'_>) -> Result<semio_framework::kernel::ClipboardFragment, semio_framework::kernel::ClipboardError> {
+        let text = clipboard::fragment_text(&doc.snapshot.definition.steps, &interaction.selection(FORMS_INTERACTION_FIELDS).ids).ok_or(semio_framework::kernel::ClipboardError::EmptySelection)?;
+        Ok(semio_framework::kernel::ClipboardFragment { schema: clipboard::CLIPBOARD_SCHEMA.into(), media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, dsl_text: text, pack_bytes: None, source_app: support::FORMS_PLAY_APP_ID.into(), label: "Forms".into() })
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>, interaction: &InteractionView<'_>) -> Vec<FormMutation> {
+        clipboard::cut_events(&doc.snapshot.definition.steps, &interaction.selection(FORMS_INTERACTION_FIELDS).ids)
+    }
+
+    fn paste_placement(doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>, interaction: &InteractionView<'_>, placement: semio_framework::kernel::PastePlacement) -> semio_framework::kernel::PastePlacement {
+        semio_framework::kernel::PastePlacement { position: clipboard::anchor(&doc.snapshot.definition.steps, &interaction.selection(FORMS_INTERACTION_FIELDS).ids), ..placement }
+    }
+
+    fn paste_operations(doc: &ArtifactView<'_, FormsSnapshot>, fragment: &semio_framework::kernel::ClipboardFragment, placement: &semio_framework::kernel::PastePlacement) -> Result<Vec<FormMutation>, semio_framework::kernel::ClipboardError> {
+        if fragment.schema != clipboard::CLIPBOARD_SCHEMA { return Err(semio_framework::kernel::ClipboardError::ParseFailed(fragment.schema.clone())); }
+        clipboard::paste_events(&doc.snapshot.definition.steps, placement.position, &fragment.dsl_text).map_err(semio_framework::kernel::ClipboardError::ParseFailed)
+    }
+
     fn io() -> Option<semio_plugin::AppIo> {
         Some(forms_io())
     }
@@ -165,6 +204,18 @@ impl ArtifactEditor for FormsPlayApp {
     /// declaration (host-pushed, not user-facing actions).
     fn command_id(command: &FormsCommand) -> &'static str {
         command.command_id()
+    }
+
+    /// 📨️ An answer command carries a whole file or long text, so its wire bound exceeds the runtime default.
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<FormsCommand>> {
+        static PROVIDER: semio_plugin::OriginalActionCommandBridge<FormsCommand> = semio_plugin::OriginalActionCommandBridge(
+            <FormsPlayApp as ArtifactEditor>::command_from_action,
+            |command| match command {
+                FormsCommand::SetTryValue(_) | FormsCommand::SetTryValues(_) => crate::answering::ANSWER_WIRE_BYTES,
+                _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+            },
+        );
+        Some(&PROVIDER)
     }
 
     /// 🎯️ Host-action bridge into the closed `FormsCommand` enum (ticket
@@ -188,13 +239,8 @@ impl ArtifactEditor for FormsPlayApp {
         _engines: &EngineHandles,
     ) -> Result<Emit<FormMutation, FormsConfigMutation, Self::DraftMutation>, Fault> {
         match (command, view_state) {
-            (FormsCommand::PreviousStep(payload), Some(view)) => {
-                forms_try_view(view, &payload.window_id, &payload.window_kind_id)?;
-                let mut emit = Emit::default();
-                emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::current(cfg), previous_step::handle_window(payload, &try_window::config::current(cfg))?)?);
-                Ok(emit)
-            }
             (FormsCommand::NextStep(_), _)
+            | (FormsCommand::PreviousStep(_), _)
             | (FormsCommand::SetTryValue(_), _)
             | (FormsCommand::SetTryValues(_), _)
             | (FormsCommand::SetTryValueStep(_), _)
@@ -244,11 +290,11 @@ impl ArtifactEditor for FormsPlayApp {
         let config = cfg.snapshot;
         let labels = forms_play_labels(view_state);
         let node = match body_key {
-            FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, None),
-            responses::results::BODY => responses::results::render(spec, labels, &semio_plugin::TreeWindows::for_body(view_state, responses::results::BODY)),
+            FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, &[], &Default::default()),
+            responses::results::BODY => responses::results::render(spec, &Default::default(), labels, view_state),
             FORMS_PLAY_BODY_TRY => try_window::render(spec, config, &try_window::config::current(cfg), &try_window::transient::FormsTryWindowTransient::default(), labels, view_state),
-            FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
-            FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
+            FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, config, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
+            FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(spec, config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
             FORMS_PLAY_BODY_INSPECTION => inspection_panel::render(spec, config, &[], view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_INSPECTION)),
             _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }?;
@@ -270,11 +316,11 @@ impl ArtifactEditor for FormsPlayApp {
         let config = cfg.snapshot;
         let labels = forms_play_labels(view_state);
         let node = match body_key {
-            FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, interaction.selection(FORMS_INTERACTION_FIELDS).ids.first().map(String::as_str)),
-            responses::results::BODY => responses::results::render(spec, labels, &semio_plugin::TreeWindows::for_body(view_state, responses::results::BODY)),
+            FORMS_PLAY_BODY_BLUEPRINT => builder::render_with_peers(spec, config, view_state, &interaction.selection(FORMS_INTERACTION_FIELDS).ids, &builder::transient::current(transient), interaction.peers),
+            responses::results::BODY => responses::results::render(spec, &responses::results::transient::current(transient), labels, view_state),
             FORMS_PLAY_BODY_TRY => try_window::render(spec, config, &try_window::config::current(cfg), &try_window::transient::current(transient), labels, view_state),
-            FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
-            FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
+            FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, config, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
+            FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(spec, config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
             FORMS_PLAY_BODY_INSPECTION => inspection_panel::render(spec, config, &interaction.selection(FORMS_INTERACTION_FIELDS).ids, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_INSPECTION)),
             _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }?;

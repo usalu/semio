@@ -22,6 +22,9 @@ semio-framework-3d-mesh-reconstruction = { path = "../../🥽️mesh/🛠️mode
 semio-framework-3d-mesh-document = { path = "../../🥽️mesh/📄️document/📦️packages/🦀️rust" }
 semio-framework-3d-mesh-contract = { path = "../../🥽️mesh/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-3d-mesh-clipping = { path = "../../🥽️mesh/🛠️modeling/✂️clipping/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-modeling-shells = { path = "../../🥽️mesh/🛠️modeling/🐚️shells/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-operations-kernel = { path = "../../🥽️mesh/🎛️operations/🫀️kernel/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-operations = { path = "../../🥽️mesh/🎛️operations/📦️packages/🦀️rust" }
 semio-framework-3d-brep-vector.workspace = true
 semio-framework-value-source-hold = { path = "../../../🌱️value/🔗️source-hold/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../🌱️value/📦️packages/🦀️rust" }

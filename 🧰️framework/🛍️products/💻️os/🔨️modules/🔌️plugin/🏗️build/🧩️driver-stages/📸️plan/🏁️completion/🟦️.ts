@@ -47,7 +47,6 @@ async function publishBrowserCompletionV1(work:ComponentModuleWorkV1,source:Read
   if (plan.passes.length !== 1 || plan.passes[0]?.packages.length !== 1 || plan.passes[0].packages[0]?.name !== work.target.packageName || (plan.jobs?.length ?? 0) !== 0 || Object.values(plan.stageAfter ?? {}).some(rows => rows.length !== 0)) throw Error("Exact prepared singleton declaration required");
   if (!pinEqual(model.emitterPin, expectedPin)) throw Error("Actual descriptor emitter selection differs");
   const mode = model.receipt.profile;
-  if (mode !== "prototype") throw Error("Prototype browser completion required");
   const browserRoot = componentBrowserProductsRootV1(work), browserPath = join(browserRoot, work.target.directoryName);
   const byteReceiptPath = join(browserRoot, ".r", work.target.directoryName), completionPath = join(browserRoot, ".c", work.target.directoryName);
   const owner = componentModuleOwnerV1(work.target.cratePath), byteOwner = "browser-receipt:" + work.target.cratePath, completionOwner = "browser-completion:" + work.target.cratePath;

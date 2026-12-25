@@ -52,7 +52,7 @@ async fn extension_question_falls_back_without_contribution() {
     };
     let node = render_try_question(&building_component_question(), &Object::new(), &[], None, crate::editor::forms::terminology::forms_play_labels(&view), &view);
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node.expect("semantic component"))).expect("component JSON");
-    assert!(json.contains("Extension unavailable"));
+    assert!(json.contains("This question cannot be answered here and is skipped."));
 }
 
 #[semio_framework_async_macros::async_test]

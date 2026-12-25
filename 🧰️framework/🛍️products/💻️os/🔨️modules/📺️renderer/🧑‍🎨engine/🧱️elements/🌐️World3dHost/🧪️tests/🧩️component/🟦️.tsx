@@ -106,6 +106,7 @@ import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scen
 import { loadComponentSelectionMergesFixture, loadSceneComponentSourceFixture } from "@semio-tech/ui/testing/fixtures";
 import { loadEngineVertexProvenanceFixture } from "@semio-tech/framework-3d-js/testing/fixtures";
 import { loadPrimaryGeometryStyleFixture } from "@semio-tech/framework-os/modules/infinite/testing/fixtures";
+import { SurfaceNameContext } from "../../../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 
 type Batch = { readonly mesh: number; readonly verdict: string; readonly count: number };
 
@@ -678,7 +679,7 @@ describe("exact analytic component interaction targets", () => {
       expect(lines).toHaveLength(1);
       const key = Object.keys(lines[0]!).find(name => name.startsWith("__reactProps$"))!;
       const props = (lines[0] as unknown as Record<string, unknown>)[key] as { onClick?: (event: unknown) => void; onPointerMove?: (event: unknown) => void };
-      const hit = { index: 0, buttons: 0, shiftKey: false, ctrlKey: false, metaKey: false, stopPropagation: vi.fn() };
+      const hit = { index: 0, distance: 1, intersections: [], buttons: 0, shiftKey: false, ctrlKey: false, metaKey: false, stopPropagation: vi.fn() };
       await act(async () => { props.onPointerMove!(hit); props.onClick!(hit); });
       const hover = actions.filter(action => action.action === "interactionHover");
       const select = actions.filter(action => action.action === "interactionSelect");
@@ -762,6 +763,13 @@ describe("world compute explicit locale", () => {
       mounted.unmount();
       disposeShellI18nInstance(scope.i18n);
     }
+  });
+  it("takes the focusable viewport's name from the window that surrounds it", () => {
+    const scope = createShellScope({storage:createMemoryStoragePort(),initialLocale:"en"});
+    const mounted = render(<ShellScopeProvider scope={scope}><SurfaceNameContext.Provider value="Model view of the ground floor">{sceneNode(null, {})}</SurfaceNameContext.Provider></ShellScopeProvider>);
+    expect(mounted.getByRole("group", {name: "Model view of the ground floor"}).tabIndex).toBe(0);
+    mounted.unmount();
+    disposeShellI18nInstance(scope.i18n);
   });
   it("requires an explicit supported language without choosing a default", () => {
     for (const locale of computeLocaleFixture.absentLocales) {
@@ -910,7 +918,8 @@ it("paints all coincident authored lines on local viewport pointer moves", async
     expect(lines).toHaveLength(cases.length);
     const painted = (row: number) => new three.Color(lines[row]!.querySelector("linebasicmaterial")!.getAttribute("color")!).getHexString();
     for (const [index, row] of cases.entries()) {
-      act(() => { lines[index]!.dispatchEvent(new MouseEvent("pointermove", { bubbles: true })); });
+      const props = (lines[index] as unknown as Record<string, unknown>)[Object.keys(lines[index]!).find(name => name.startsWith("__reactProps$"))!] as { onPointerMove: (event: unknown) => void };
+      act(() => { props.onPointerMove({ distance: 1, intersections: [], stopPropagation: () => {} }); });
       expect(cases.map((entry, at) => ({ id: entry.instance.id, color: painted(at) })), row.name).toEqual(
         cases.map(entry => ({ id: entry.instance.id, color: paint(row.expectedPaint!.includes(entry.instance.id) ? active.line : neutral.line) })),
       );

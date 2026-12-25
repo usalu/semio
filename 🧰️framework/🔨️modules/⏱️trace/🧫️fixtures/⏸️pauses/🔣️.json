@@ -1,0 +1,23 @@
+{
+  "comment": "⏸️ A whole process pauses (sleeping laptop, stopped or swapped-out process). Every wall limit is judged against these pauses: no single long interval declares anything dead, a true standstill is still found. `afterPause` counts the further observations, one per `cadenceUs`, until a guest witness that saw ten observations before the pause reaches `ceilingUs`.",
+  "cadenceUs": 1000000,
+  "ceilingUs": 30000000,
+  "guestCreditUs": 5000000,
+  "hostCreditUs": 2000000,
+  "hostTickUs": 250000,
+  "hostDeadlineUs": 60000000,
+  "pauses": [
+    {
+      "pauseUs": 2000000,
+      "afterPause": 19
+    },
+    {
+      "pauseUs": 35000000,
+      "afterPause": 16
+    },
+    {
+      "pauseUs": 3600000000,
+      "afterPause": 16
+    }
+  ]
+}

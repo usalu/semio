@@ -1,6 +1,25 @@
 # ⏩️ Continue here (state 2026-12-23 23:32)
 
-State 2026-12-24 14:05, read first:
+State 2026-12-24 19:25, read first:
+- **Freeze of live-next waits only for machine time:** the check of bim, architect, forms, puzzle, trinity (and note, cad, stdio-cad, remodel, lowpoly again), then the rows preview-turns-next3 (applies itself on green), preview-refusal-laws, state-parts-guest, the design B pairs guest/base, decode-batch. 44 of 50 plugins were green before. The plugin framework compiles with the restored state parts (18:47).
+- **Audit done (lost-features.md, freeze-check.sh):** work of ours had got lost at the comparisons and is back: guest state parts records, head, sessions, targets (every save depends on them), preview refusal 13b, 16 argument declarations, declare_item_edits. Nothing unjudged is left. The same check runs on live after the landing.
+- **Design B:** equality law green (18:33). No document is opened by window in this build. Its guest half goes in before the freeze only if the ten neutrality rows hold; the gateway half is written (gateway-window-2/apply.py), for after the build.
+- **Gate before the fifty** (second-build.md): one plugin first, whole live run, then the other 49.
+- **Landing:** landing-plan.md (768 written, 24 automatic, 27 by hand, 47 from g1-m21, 444 live wins, 181 locks); rehearsal in .cache/live-tree/view.
+- **Obstacles outside our work:** no fleet worker has memory or Cargo now; fseventsd holds 17 GB here (41 source clones, no new ones); live itself does not compile (nest and g1-m01's tool-run change are published by halves, blocker g1-m14-698); new source files have not left this Mac since 11:00 (report-replication.md, section 20).
+- **Questions to the user:** `sudo killall fseventsd`; may g1-server build; the macOS grants of the machines; may own builds start although the governor refuses; downloads of test-only crates; at the landing `repo replica intend --revert` for the 273 norm files (an author's command, only this Mac's publications under norm, at most 240 minutes).
+
+Before that, 2026-12-24 17:10, read first:
+- **43 of 50 plugins compile from live-next** (`python3 plugin-state.py`). Missing: architect, forms, puzzle, trinity, playbook-procedural (corrected, not checked), bim and energy (corrected 16:26-16:31, not checked). They decide the freeze.
+- **In live-next now:** digest-bulk, declared arguments, turn-length, replay-batch/-close/-refusal/-floor (14 of 14), message-poll, folder-writers + folder-gate (13 of 13), SEMIO_PREBUILT_COMPONENTS, `generate --complete`. The gateway family's test programs all compile (16:41); their rows `gwtest-*` are queued.
+- **Waiting for their laws:** preview-turns (lane and gate green, row preview-turns-next2; applied by a guard on green), projection-retire (crash at a check-in with a checkpoint, proven red; row projection-twice-green), design B (gateway + store tests compile in design-b-dry; law window-law-design-b: last cause corrected 16:50; 13 scripts, order in merge-state.md; it goes into this build if green by about 17:45 and note + draw compile with it).
+- **Every write into live-next goes behind `next-may-write.py`.**
+- **Fleet is the bottleneck since 16:49:** m02, m17, m18, m22 are on a stage hold (not ours to lift), m07 and m11 refresh, m21 lacks memory, m16 serves with little memory. Repairs of mine in the live tree today: tests-05-4/Cargo.toml, profile.ts, six bun.lock files (the unpublished plugin nest); blockers g1-m14-680, -682, -688, -690.
+- **Component links** need 4,300 MB (lean) to about 8,200 MB (note), no 16 GB worker offered that; g1-server (32 GB) is no build worker. Fallback: this Mac, one after the other.
+- **This Mac** grants small requests at once (512 to 900 MB), hardly ever 1,200: `emitter-ladder.sh` built 534 crates of the emitter in 9 minutes, its last heavy ones wait.
+- **Questions to the user, unanswered:** may g1-server build (and its readiness part be repaired)? may own builds start although the governor refuses? download of test-only crates (comrak, dxf, gltf, tobj, stl_io, ply-rs)? the stage holds of m02, m17, m18, m22?
+
+Before that, 2026-12-24 14:05, read first:
 - **live-next: gateway and note green (13:12); all 21 crates that stopped plugins in round 1 are green** (rounds 13:40 and 14:00). First plugin round: 16 of 48 compiled. The plugins run again from the 14:00 copy. Table with causes and owners: `plugin-errors.md`.
 - **The plugin build has two parts:** a worker builds the component, this Mac describes it (`plugin-step.mjs` with the finished component), then `catalog-final.ts`, gateway, `live-final.py`. Runnable list at the end of `second-build.md`. Trial with draw is scheduled; the link's memory peak decides how many plugins fit on 16 GB workers. 69 descriptors in live-next are on channel 25, the host is on 27: every plugin must be described again.
 - **Test rows** go to g1-m21/g1-m11 by themselves (`fleet-queue.py`, `batch-3.json`, check with `check-rows.py`). Never mix the two source lines on a worker.
@@ -138,3 +157,99 @@ The user restarted the goal. Both guards run again. Memory grants above about 29
 - Decision 2026-12-23 12:34: saved documents additionally hold their current head snapshot (a verified cache of the history); opening no longer replays all edits. Owner: store agent. The full plugin wave waits for this, the decode fix, the light revision query and the refused-command answer.
 - Decision 2026-12-23 12:33: guest jobs on the open document get one general driver (undo, checkpoints and editor commands); design in report-jobs.md.
 - (12:52) Test sets: gateway and plugin models are used only as a matching pair from one state of the copy, .cache/native-mcp/sets/<n>/ (release manager: reliability agent). A change that needs guest and gateway goes into the copy only when both halves compile; nobody edits shared guest or gateway code in the copy between the gateway build and the note build of a set.
+
+## State 2026-12-24 21:05 (newer than the paragraph above)
+
+- Workers fail to promote because g1-m01's changes arrive without files they import. Found and folded into their importers in the live tree: `🗃️census` (checkout-test/🧭️replica) and `📦️dependency-store` (cache-gc/⌨️command). Local promotion green at 21:01; 21:15: `cache-gc/⌨️command` published 21:02; `🗃️census` arrived by itself 21:01, so the folded replica file was taken back. Now missing on workers: `gate/🫙️resident` of g1-server (blocker g1-m14-710), reached g1-m17 at 21:10. New files stay held on this Mac; likely, not proven: the put-without-base check under a backlog of 4,438 files to apply.
+- Describing plugins: not possible on this Mac at present memory (second-build.md, "Emitter on this Mac"). Decided: descriptors are NOT carried back through a test log. Open for the user: free memory or restart this Mac, or let workers return built programs.
+- The landing rehearsal is ready in `.cache/live-tree/view` (806 of 868 files; 62 held back, landing-plan.md).
+
+## State 2026-12-24 22:00 (newest)
+
+- Workers serve again since about 21:30. Round 13: bim green (21:55), architect green, state-parts-guest green: 46 of 50 plugins proven.
+- Open: forms (11 errors, with the merge agent), trinity (corrected 21:58, recheck asked), puzzle, playbook-procedural.
+- `window-position-heads` is still open (16:09: 5 passed, 3 failed; rerun queued).
+- The flow playbook extension crate has arrived; the live-tree session rechecks the 62 held-back landing files.
+
+## State 2026-12-24 22:38 (newest)
+
+- 47 of 50 plugins compile (playbook-procedural green 22:16). Open: puzzle (accepted by g1-m16), trinity (rechecking), forms (15 commands were registered nowhere in live-next, now wired; one manifest correction waits for the write guard).
+- FREEZE BLOCKER: edit replay in live-next never settles in 3 store laws (bounded_history_read_cursors, two hydration laws). Same 4 reds with and without design B's guest half (sync-base 58/4, sync-guest 65/4), so design B is not the cause. Stuck in advance_replacement (engine/derived-replay/replacement); diagnostic row replay-stall-fleet is out. The 4th red (opening cost grows with history) stays red until documents open by window.
+- fleet results are sometimes lost in the 60 s download; the limit stays (a repo change makes every worker promote again).
+
+## State 2026-12-24 23:45 (newest)
+
+- DECISION: final build and live test come from the merged tree `.cache/live-tree/view` (live + our 869 files; 2,445 commands), not from live-next. The fleet session is uploading it; gateway first, then plugins. Nobody writes in it while it is copied.
+- live-next: 48 of 50 compile; forms (a block twice) and trinity (half merge) are proven in the view instead.
+- Freeze blocker, two stalls: history preview (receiver of the replacement never created) and hydration of superseded edits (elsewhere). Fourth probe run `replay-stall-fleet` is on g1-m16 since 23:35.
+- Declared arguments: known gaps closed in live-next (declared-args.md), to go into the next run of the view with 8 more in gis, shooting, cad. Follow-up after the build: framework law per editor (declared arguments must change the payload).
+- 935 files exist only on their authors' machines (g1-m14-719); we do not publish them.
+- User decisions open: memory on this Mac or native outputs from workers (descriptors for all plugins), g1-server as build worker, macOS grants.
+
+## Replay stall: cause (2026-12-24 23:50)
+
+- Proven (probe run 23:40): the history preview never creates the replacement receiver because its birth asks 17,312 copied bytes and the grant has 16,384; the decline is answered as empty progress, so the caller retries for ever.
+- Hydration law retained_hydration_preserves…: endless steps with zero progress under 65,536 (same class, owner not named yet). a_member_document…: open.
+- Correction asked: split the receiver's birth below 16 KiB, and refuse by name whatever exceeds a whole fresh grant, plus one neutral law.
+
+## State 2026-12-25 00:25 (newest)
+
+- preview-refusal-laws green, 4 of 4 (00:24, live-next): a refused command answers and keeps the instance; a violated invariant still ends it.
+- Preview stall: cursor-box.py (receiver 17,296 to about 7,900 bytes), row replay-stall-fleet proves it; the named refusal is a follow-up (needs the turn ceiling). Hydration stall: cause open, same row prints it.
+- Merged tree: first group (18 plugins) on g1-m02; shared build folders allowed with safeguards; the final component build must start from an empty folder.
+- Next run of the view waits for the store correction (live-tree session has everything collected).
+
+## State 2026-12-25 00:52 (newest)
+
+- FREEZE BLOCKER LIFTED: both hydration laws pass under the production grant of 1,048,576 bytes (replay-stall-fleet 00:49, 47 passed). Under the fixture's 65,536 the 74,080-byte retirement box can never be freed; correction wanted, not required.
+- cursor-box.py and fixture-wire.py go into live-next. Preview law now only exceeds maximumWorkPerStep (line 88), open.
+- Eleven registrations encoded JSON and received binary (ten window configs, semio graph member: reachable); wire-encoding/apply.py goes in, with a law. Follow-up: make the mismatch uncompilable.
+- The view is being refreshed by the live-tree session (three faults of the first round: HistoryReadLimits::DOCUMENT undefined, private modifiers in surface paint, tiled-map package ID).
+
+## State 2026-12-25 01:40 (newest)
+
+- Design B guest half: all neutrality pairs match (sync, ledger, history, render; note and draw compile). It goes into this build, not switched on, unless the saved-file question (two head-record fields, old reader against new writer) says otherwise.
+- Guard against lost history: green with it, red without either half. Refusals: 4 of 4 green.
+- Outdated laws corrected in live-next: ledger edit-ID digest (64 bytes per unit since 4 December), history decoder frontier (never reachable since 7 December). Rows ledger-digest-law, history-decoder-law are out.
+- graph-member-green/-red need 29 external packages not in known locks (12 new: parry3d, nalgebra, ...): user's decision; the store agent looks for another home for the law.
+- View: refresh takes until about 01:55 (slow mesh); it also corrects 12 old manifests and 8 old DWG sources that g1-server had announced again.
+
+- MEMORY ON THIS MAC (01:39): fseventsd holds 20 GB, 17 GB of it compressed (`top -l 1 -o mem`; RSS shows only 3 GB and misled me). It is why emitter and descriptors get no memory here. Only the user can end it (`sudo killall fseventsd`; launchd starts it again). No new clones, no mass deletions until then.
+
+- 02:29: head-version-old green (old reader opens a file with tonight's head version, nothing lost): design B's guest half STAYS in this build. View copy 6141141b… is with the fleet since 02:16; faults go directly to the live-tree session.
+
+## State 2026-12-25 02:50 (newest)
+
+- MERGED TREE, round view3: gateway 41 of 41 crates green; group one 18 of 18 plugins green; hot 9 of 14 (forms, remodel, layout, lowpoly, nest red, all five corrections known from the authors' own texts); group two (18 plugins) and surface running.
+- Next: correction round for the five, freeze-check on the view (jobs agent rehearses), pilot component build of draw (fleet session), then freeze and the fifty components from empty folders.
+- Still blocked here: emitter and descriptors, fseventsd holds 20 GB (user: sudo killall fseventsd).
+
+## State 2026-12-25 04:55 (newest)
+
+- History sweep over 2,888 files done: lowpoly's import limits (ZIP, glTF, OBJ) are the only confirmed real loss; restored in the view with laws. Gateway files reviewed: no loss.
+- Round view6 stopped on ZipError::TooLarge not covered in stdio zip; correction in work. After it: full round, unit tests of the merged plugins, freeze check (jobs agent waits), freeze.
+- Export paging (over 131,072 bytes) written, rows export-paging and export-paging-gateway in preview-src.
+- graph member: with the wire fix supersede and replay pass; the law built its document with the wrong schema, corrected, green and red queued again.
+- Pilots draw and note still without a worker (4,300 MB).
+- Follow-ups: conversion path io-mechanism's schema for a graph child (not traced), writing an export to a file, kernel pool's 1,024-event limit, progress of replay initialization, named refusal with turn ceiling.
+
+## State 2026-12-25 05:18 (newest)
+
+- HISTORY PREVIEW PROVEN under the production grant (05:15: 1,018 steps, 12 then 32, head untouched; only a harmless second deadline poll). No open question of behaviour blocks the freeze.
+- View7: gateway 41/41, surface 3/4 new, 18 of 50 plugins; 13 running on g1-m16; 8 with forms/layout/lowpoly/trinity and 11 without ZIP wait for a machine.
+- Still before the freeze: those 32 plugins, unit tests of the merged plugins, the freeze check of the jobs agent. The component pilot does not block the freeze, only the build.
+
+## State 2026-12-25 05:38 (newest)
+
+- MERGED TREE COMPILES: gateway 41/41, plugin components 49/49 (and the extension), surface 3/4 new. Freeze candidate: digest 3449e0e32801f96a587d94013ee2e0d7b5413d4a3412ea315786d551402eb014 (copy of 04:59, written in report-live-tree.md). Nobody writes in the view.
+- Running: unit tests of the merged plugins (2,478 of 9,661 can run; 6,134 need 99 external test packages, asked the user 05:36, report-fleet-unit-tests.md), freeze check of the jobs agent, recheck of the DWG artifact and tiled-map-mvt.
+- Pilot: proposed split into dependencies first, link alone second, so that only a short window of 4,300 MB is needed.
+- Preview-turns rejected (10 turns, 956 calls against 12 and 388); follow-up: worker-session admission, about 2 s per agent action.
+
+## State 2026-12-25 06:12 (newest)
+
+- **VIEW FROZEN since 06:05** (freeze.md). On the frozen state: gateway groups a and b compile again, limits-lowpoly 5 of 5 green; limits-stdio and the two components lowpoly/stdio-binary running.
+- graph-wire-green/-red prove the wire correction (red writes JSON where binary is read).
+- Unit tests so far: trinity 32, layout 81, cad 22 passed, 0 failed; forms commands-exchange's tests lack serde_json (test code, after the build).
+- Split pilot of draw: first half (everything below the component) runs on g1-m16 since 05:56.
+- Next: component build of the fifty from the frozen view, descriptors, gateway, live test; blocked by memory (this Mac: fseventsd; workers: 4,300 MB windows).

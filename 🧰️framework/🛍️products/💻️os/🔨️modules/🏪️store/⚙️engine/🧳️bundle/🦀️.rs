@@ -92,6 +92,19 @@ fn authored<R>(grant:ArtifactStoreOneItemGrant,run:impl FnOnce(&mut semio_framew
     Ok(wallet.run(stock,STEP_WORK,run)?.map(|done|done.output))
 }
 
+/// 🍂️ Retires the intermediate post roots a batch has replaced once no read holds them. None was ever published, so each is
+/// the cold projection its mutation's apply cloned and leaves in one piece like that clone; the stepped snapshot retirement
+/// of every intermediate root would make one gesture cost its mutations times its document.
+fn retire_superseded_roots<P, Mutation>(superseded: &mut Vec<Arc<P>>)
+where P: semio_os_spr::StoreState, Mutation: semio_os_spr::StoreMutationFor<P>,
+{
+    let mut index = 0;
+    while index < superseded.len() {
+        if Arc::strong_count(&superseded[index]) > 1 { index += 1; continue; }
+        if let Some(projection) = Arc::into_inner(superseded.swap_remove(index)) { <Mutation::ReferenceDiff as semio_os_spr::MutationDiff<P>>::retire_projection(projection); }
+    }
+}
+
 /// 🔬️ What one batched-publication branch spent: advances taken and the retained copying their receipts paid, per branch label.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BatchBranchCost {
@@ -229,6 +242,7 @@ where
             }
             if publication.stage.as_ref().is_some_and(|stage|stage.folding.is_some()){return fold_batch_item(store, publication,item_grant);}
             if publication.preparation.is_none() {
+                if let Some(stage) = publication.stage.as_mut() { retire_superseded_roots::<P, Mutation>(&mut stage.superseded); }
                 let staged_root = publication.stage.as_ref().and_then(|stage| stage.post.as_ref());
                 let remaining = publication.source.as_ref().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its admitted item source".into()))?.remaining();
                 if remaining == 0 {

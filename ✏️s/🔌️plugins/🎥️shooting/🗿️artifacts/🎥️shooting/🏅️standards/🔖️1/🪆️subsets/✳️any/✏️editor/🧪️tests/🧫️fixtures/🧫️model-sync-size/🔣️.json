@@ -6,6 +6,13 @@
     "en": "\"chair\" is stored in this document, but it is too large to reach other people working on it.",
     "de": "„chair“ ist in diesem Dokument gespeichert, aber zu groß, um andere Mitwirkende zu erreichen."
   },
+  "kept": {
+    "url": "semio-blob:0000000000000000000000000000000000000000000000000000000000000000:40000000b",
+    "notice": {
+      "en": "\"chair\" is kept in this browser only. Other people, other devices and a downloaded document do not receive the model file.",
+      "de": "„chair“ liegt nur in diesem Browser. Andere Personen, andere Geräte und ein heruntergeladenes Dokument erhalten die Modelldatei nicht."
+    }
+  },
   "cases": [
     {
       "case": "an imported small model",

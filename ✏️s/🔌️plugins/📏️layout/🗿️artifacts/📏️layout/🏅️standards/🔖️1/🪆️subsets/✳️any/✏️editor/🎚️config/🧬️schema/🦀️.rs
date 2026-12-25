@@ -14,6 +14,8 @@ pub struct LayoutConfig {
     pub transform_scale_axes: bool,
     #[state(config)]
     pub transform_scale_uniform: bool,
+    #[state(config)]
+    pub find: String,
 }
 
 //region 📎 App-schema descriptor

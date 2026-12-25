@@ -1,580 +1,658 @@
 {
- "definition": {
-  "steps": [
-   {
-    "id": "s",
-    "title": "S",
-    "blocks": [
-     {
-      "id": "name",
-      "label": "Name",
-      "kind": "text"
-     },
-     {
-      "id": "plan",
-      "label": "Plan",
-      "kind": "single",
-      "options": [
-       {
-        "value": "free",
-        "label": "Free plan"
-       },
-       {
-        "value": "pro",
-        "label": "Pro plan"
-       }
-      ]
-     },
-     {
-      "id": "topics",
-      "label": "Topics",
-      "kind": "multi",
-      "options": [
-       {
-        "value": "a",
-        "label": "Alpha"
-       },
-       {
-        "value": "b",
-        "label": "Beta"
-       }
-      ]
-     },
-     {
-      "id": "score",
-      "label": "Score",
-      "kind": "rating",
-      "max": 5
-     },
-     {
-      "id": "guests",
-      "label": "Guests",
-      "kind": "number"
-     },
-     {
-      "id": "news",
-      "label": "Newsletter",
-      "kind": "boolean"
-     },
-     {
-      "id": "day",
-      "label": "Day",
-      "kind": "date"
-     },
-     {
-      "id": "hint",
-      "label": "Hint",
-      "kind": "note",
-      "text": "ignored"
-     },
-     {
-      "id": "order",
-      "label": "Order",
-      "kind": "ranking",
-      "options": [
-       {
-        "value": "x",
-        "label": "Ex"
-       },
-       {
-        "value": "y",
-        "label": "Why"
-       }
-      ]
-     },
-     {
-      "id": "grid",
-      "label": "Grid",
-      "kind": "matrix",
-      "options": [
-       {
-        "value": "g",
-        "label": "Good"
-       },
-       {
-        "value": "p",
-        "label": "Poor"
-       }
-      ],
-      "rows": [
-       {
-        "value": "food",
-        "label": "Food"
-       },
-       {
-        "value": "room",
-        "label": "Room"
-       }
-      ]
-     }
+  "definition": {
+    "steps": [
+      {
+        "id": "s",
+        "title": "S",
+        "blocks": [
+          {
+            "id": "name",
+            "label": "Name",
+            "kind": "text"
+          },
+          {
+            "id": "plan",
+            "label": "Plan",
+            "kind": "single",
+            "options": [
+              {
+                "value": "free",
+                "label": "Free plan"
+              },
+              {
+                "value": "pro",
+                "label": "Pro plan"
+              }
+            ]
+          },
+          {
+            "id": "topics",
+            "label": "Topics",
+            "kind": "multi",
+            "options": [
+              {
+                "value": "a",
+                "label": "Alpha"
+              },
+              {
+                "value": "b",
+                "label": "Beta"
+              }
+            ]
+          },
+          {
+            "id": "score",
+            "label": "Score",
+            "kind": "rating",
+            "max": 5
+          },
+          {
+            "id": "guests",
+            "label": "Guests",
+            "kind": "number"
+          },
+          {
+            "id": "news",
+            "label": "Newsletter",
+            "kind": "boolean"
+          },
+          {
+            "id": "day",
+            "label": "Day",
+            "kind": "date"
+          },
+          {
+            "id": "hint",
+            "label": "Hint",
+            "kind": "note",
+            "text": "ignored"
+          },
+          {
+            "id": "order",
+            "label": "Order",
+            "kind": "ranking",
+            "options": [
+              {
+                "value": "x",
+                "label": "Ex"
+              },
+              {
+                "value": "y",
+                "label": "Why"
+              }
+            ]
+          },
+          {
+            "id": "grid",
+            "label": "Grid",
+            "kind": "matrix",
+            "options": [
+              {
+                "value": "g",
+                "label": "Good"
+              },
+              {
+                "value": "p",
+                "label": "Poor"
+              }
+            ],
+            "rows": [
+              {
+                "value": "food",
+                "label": "Food"
+              },
+              {
+                "value": "room",
+                "label": "Room"
+              }
+            ]
+          }
+        ]
+      }
     ]
-   }
-  ]
- },
- "responses": [
-  {
-   "id": "r1",
-   "submittedAt": 1790545740000,
-   "definitionVersion": "v",
-   "answers": [
-    {
-     "questionId": "name",
-     "label": "Name",
-     "kind": "text",
-     "value": "Ada"
-    },
-    {
-     "questionId": "plan",
-     "label": "Plan",
-     "kind": "single",
-     "value": "pro"
-    },
-    {
-     "questionId": "topics",
-     "label": "Topics",
-     "kind": "multi",
-     "value": [
-      "a",
-      "b"
-     ]
-    },
-    {
-     "questionId": "score",
-     "label": "Score",
-     "kind": "rating",
-     "value": 5
-    },
-    {
-     "questionId": "guests",
-     "label": "Guests",
-     "kind": "number",
-     "value": 2
-    },
-    {
-     "questionId": "news",
-     "label": "Newsletter",
-     "kind": "boolean",
-     "value": true
-    },
-    {
-     "questionId": "day",
-     "label": "Day",
-     "kind": "date",
-     "value": "2026-10-01"
-    },
-    {
-     "questionId": "order",
-     "label": "Order",
-     "kind": "ranking",
-     "value": [
-      "y",
-      "x"
-     ]
-    },
-    {
-     "questionId": "grid",
-     "label": "Grid",
-     "kind": "matrix",
-     "value": {
-      "food": "g",
-      "room": "p"
-     }
-    }
-   ]
   },
-  {
-   "id": "r2",
-   "submittedAt": 1790545800000,
-   "definitionVersion": "v",
-   "answers": [
+  "responses": [
     {
-     "questionId": "name",
-     "label": "Name",
-     "kind": "text",
-     "value": "Grace"
+      "id": "r1",
+      "submittedAt": 1790545740000,
+      "definitionVersion": "v",
+      "answers": [
+        {
+          "questionId": "name",
+          "label": "Name",
+          "kind": "text",
+          "value": "Ada"
+        },
+        {
+          "questionId": "plan",
+          "label": "Plan",
+          "kind": "single",
+          "value": "pro"
+        },
+        {
+          "questionId": "topics",
+          "label": "Topics",
+          "kind": "multi",
+          "value": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "questionId": "score",
+          "label": "Score",
+          "kind": "rating",
+          "value": 5
+        },
+        {
+          "questionId": "guests",
+          "label": "Guests",
+          "kind": "number",
+          "value": 2
+        },
+        {
+          "questionId": "news",
+          "label": "Newsletter",
+          "kind": "boolean",
+          "value": true
+        },
+        {
+          "questionId": "day",
+          "label": "Day",
+          "kind": "date",
+          "value": "2026-10-01"
+        },
+        {
+          "questionId": "order",
+          "label": "Order",
+          "kind": "ranking",
+          "value": [
+            "y",
+            "x"
+          ]
+        },
+        {
+          "questionId": "grid",
+          "label": "Grid",
+          "kind": "matrix",
+          "value": {
+            "food": "g",
+            "room": "p"
+          }
+        }
+      ]
     },
     {
-     "questionId": "plan",
-     "label": "Plan",
-     "kind": "single",
-     "value": "free"
+      "id": "r2",
+      "submittedAt": 1790545800000,
+      "definitionVersion": "v",
+      "answers": [
+        {
+          "questionId": "name",
+          "label": "Name",
+          "kind": "text",
+          "value": "Grace"
+        },
+        {
+          "questionId": "plan",
+          "label": "Plan",
+          "kind": "single",
+          "value": "free"
+        },
+        {
+          "questionId": "topics",
+          "label": "Topics",
+          "kind": "multi",
+          "value": [
+            "b"
+          ]
+        },
+        {
+          "questionId": "score",
+          "label": "Score",
+          "kind": "rating",
+          "value": 3
+        },
+        {
+          "questionId": "guests",
+          "label": "Guests",
+          "kind": "number",
+          "value": 10
+        },
+        {
+          "questionId": "news",
+          "label": "Newsletter",
+          "kind": "boolean",
+          "value": false
+        },
+        {
+          "questionId": "day",
+          "label": "Day",
+          "kind": "date",
+          "value": "2026-09-30"
+        },
+        {
+          "questionId": "order",
+          "label": "Order",
+          "kind": "ranking",
+          "value": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "questionId": "grid",
+          "label": "Grid",
+          "kind": "matrix",
+          "value": {
+            "food": "g",
+            "room": "g"
+          }
+        }
+      ]
     },
     {
-     "questionId": "topics",
-     "label": "Topics",
-     "kind": "multi",
-     "value": [
-      "b"
-     ]
-    },
-    {
-     "questionId": "score",
-     "label": "Score",
-     "kind": "rating",
-     "value": 3
-    },
-    {
-     "questionId": "guests",
-     "label": "Guests",
-     "kind": "number",
-     "value": 10
-    },
-    {
-     "questionId": "news",
-     "label": "Newsletter",
-     "kind": "boolean",
-     "value": false
-    },
-    {
-     "questionId": "day",
-     "label": "Day",
-     "kind": "date",
-     "value": "2026-09-30"
-    },
-    {
-     "questionId": "order",
-     "label": "Order",
-     "kind": "ranking",
-     "value": [
-      "x",
-      "y"
-     ]
-    },
-    {
-     "questionId": "grid",
-     "label": "Grid",
-     "kind": "matrix",
-     "value": {
-      "food": "g",
-      "room": "g"
-     }
+      "id": "r3",
+      "submittedAt": 1790545860000,
+      "definitionVersion": "v",
+      "answers": [
+        {
+          "questionId": "name",
+          "label": "Name",
+          "kind": "text",
+          "value": ""
+        },
+        {
+          "questionId": "plan",
+          "label": "Plan",
+          "kind": "single",
+          "value": {
+            "other": "Enterprise"
+          }
+        },
+        {
+          "questionId": "topics",
+          "label": "Topics",
+          "kind": "multi",
+          "value": []
+        },
+        {
+          "questionId": "score",
+          "label": "Score",
+          "kind": "rating",
+          "value": 4
+        },
+        {
+          "questionId": "guests",
+          "label": "Guests",
+          "kind": "number",
+          "value": null
+        },
+        {
+          "questionId": "news",
+          "label": "Newsletter",
+          "kind": "boolean",
+          "value": true
+        },
+        {
+          "questionId": "legacy",
+          "label": "Old question",
+          "kind": "text",
+          "value": "kept"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "r3",
-   "submittedAt": 1790545860000,
-   "definitionVersion": "v",
-   "answers": [
+  ],
+  "cases": [
     {
-     "questionId": "name",
-     "label": "Name",
-     "kind": "text",
-     "value": ""
+      "name": "everything by submission time",
+      "words": {
+        "yes": "Yes",
+        "no": "No",
+        "signature": "Signed",
+        "dayFirst": false
+      },
+      "query": {
+        "search": "",
+        "sort": "",
+        "descending": false
+      },
+      "matched": [
+        0,
+        1,
+        2
+      ],
+      "questions": [
+        {
+          "id": "name",
+          "answered": 2,
+          "latest": [
+            "Grace",
+            "Ada"
+          ],
+          "bars": []
+        },
+        {
+          "id": "plan",
+          "answered": 3,
+          "bars": [
+            {
+              "label": "Free plan",
+              "count": 1
+            },
+            {
+              "label": "Pro plan",
+              "count": 1
+            },
+            {
+              "label": "Enterprise",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "topics",
+          "answered": 2,
+          "bars": [
+            {
+              "label": "Alpha",
+              "count": 1
+            },
+            {
+              "label": "Beta",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "score",
+          "answered": 3,
+          "bars": [
+            {
+              "label": "1",
+              "count": 0
+            },
+            {
+              "label": "2",
+              "count": 0
+            },
+            {
+              "label": "3",
+              "count": 1
+            },
+            {
+              "label": "4",
+              "count": 1
+            },
+            {
+              "label": "5",
+              "count": 1
+            }
+          ],
+          "number": {
+            "average": 4,
+            "median": 4,
+            "min": 3,
+            "max": 5
+          }
+        },
+        {
+          "id": "guests",
+          "answered": 2,
+          "number": {
+            "average": 6,
+            "median": 6,
+            "min": 2,
+            "max": 10
+          },
+          "bars": [
+            {
+              "label": "2",
+              "count": 1
+            },
+            {
+              "label": "10",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "news",
+          "answered": 3,
+          "bars": [
+            {
+              "label": "Yes",
+              "count": 2
+            },
+            {
+              "label": "No",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "order",
+          "answered": 2,
+          "bars": [
+            {
+              "label": "Ex",
+              "count": 1
+            },
+            {
+              "label": "Why",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "grid",
+          "answered": 2,
+          "bars": [
+            {
+              "label": "Food: Good",
+              "count": 2
+            },
+            {
+              "label": "Room: Poor",
+              "count": 1
+            },
+            {
+              "label": "Room: Good",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "legacy",
+          "answered": 1,
+          "latest": [
+            "kept"
+          ]
+        },
+        {
+          "id": "day",
+          "answered": 2,
+          "bars": [
+            {
+              "label": "2026-09",
+              "count": 1
+            },
+            {
+              "label": "2026-10",
+              "count": 1
+            }
+          ]
+        }
+      ]
     },
     {
-     "questionId": "plan",
-     "label": "Plan",
-     "kind": "single",
-     "value": {
-      "other": "Enterprise"
-     }
+      "name": "german search over option labels",
+      "words": {
+        "yes": "Ja",
+        "no": "Nein",
+        "signature": "Unterschrieben",
+        "dayFirst": true
+      },
+      "query": {
+        "search": "pro p",
+        "sort": "",
+        "descending": true
+      },
+      "matched": [
+        0
+      ],
+      "questions": [
+        {
+          "id": "news",
+          "answered": 1,
+          "bars": [
+            {
+              "label": "Ja",
+              "count": 1
+            },
+            {
+              "label": "Nein",
+              "count": 0
+            }
+          ]
+        }
+      ]
     },
     {
-     "questionId": "topics",
-     "label": "Topics",
-     "kind": "multi",
-     "value": []
+      "name": "numeric column descending keeps unanswered last",
+      "words": {
+        "yes": "Yes",
+        "no": "No",
+        "signature": "Signed",
+        "dayFirst": false
+      },
+      "query": {
+        "search": "",
+        "sort": "guests",
+        "descending": true
+      },
+      "matched": [
+        1,
+        0,
+        2
+      ],
+      "questions": []
     },
     {
-     "questionId": "score",
-     "label": "Score",
-     "kind": "rating",
-     "value": 4
+      "name": "date column ascending sorts by calendar",
+      "words": {
+        "yes": "Ja",
+        "no": "Nein",
+        "signature": "Unterschrieben",
+        "dayFirst": true
+      },
+      "query": {
+        "search": "",
+        "sort": "day",
+        "descending": false
+      },
+      "matched": [
+        1,
+        0,
+        2
+      ],
+      "questions": []
     },
     {
-     "questionId": "guests",
-     "label": "Guests",
-     "kind": "number",
-     "value": null
-    },
-    {
-     "questionId": "news",
-     "label": "Newsletter",
-     "kind": "boolean",
-     "value": true
-    },
-    {
-     "questionId": "legacy",
-     "label": "Old question",
-     "kind": "text",
-     "value": "kept"
+      "name": "nothing matches",
+      "words": {
+        "yes": "Yes",
+        "no": "No",
+        "signature": "Signed",
+        "dayFirst": false
+      },
+      "query": {
+        "search": "zzz",
+        "sort": "",
+        "descending": false
+      },
+      "matched": [],
+      "questions": [
+        {
+          "id": "score",
+          "answered": 0,
+          "number": null
+        }
+      ]
     }
-   ]
+  ],
+  "timestamps": [
+    {
+      "milliseconds": 0,
+      "iso": "1970-01-01T00:00:00.000Z",
+      "en": "1970-01-01 00:00 UTC",
+      "de": "01.01.1970 00:00 UTC"
+    },
+    {
+      "milliseconds": 951827696789,
+      "iso": "2000-02-29T12:34:56.789Z",
+      "en": "2000-02-29 12:34 UTC",
+      "de": "29.02.2000 12:34 UTC"
+    },
+    {
+      "milliseconds": 1790545740001,
+      "iso": "2026-09-27T21:49:00.001Z",
+      "en": "2026-09-27 21:49 UTC",
+      "de": "27.09.2026 21:49 UTC"
+    }
+  ],
+  "histogram": {
+    "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      16
+    ],
+    "bars": [
+      {
+        "label": "0 – 2",
+        "count": 2
+      },
+      {
+        "label": "2 – 4",
+        "count": 2
+      },
+      {
+        "label": "4 – 6",
+        "count": 2
+      },
+      {
+        "label": "6 – 8",
+        "count": 2
+      },
+      {
+        "label": "8 – 10",
+        "count": 2
+      },
+      {
+        "label": "10 – 12",
+        "count": 2
+      },
+      {
+        "label": "12 – 14",
+        "count": 2
+      },
+      {
+        "label": "14 – 16",
+        "count": 2
+      }
+    ]
   }
- ],
- "cases": [
-  {
-   "name": "everything by submission time",
-   "words": {
-    "yes": "Yes",
-    "no": "No",
-    "signature": "Signed",
-    "dayFirst": false
-   },
-   "query": {
-    "search": "",
-    "sort": "",
-    "descending": false
-   },
-   "matched": [
-    0,
-    1,
-    2
-   ],
-   "questions": [
-    {
-     "id": "name",
-     "answered": 2,
-     "latest": [
-      "Grace",
-      "Ada"
-     ],
-     "bars": []
-    },
-    {
-     "id": "plan",
-     "answered": 3,
-     "bars": [
-      {
-       "label": "Free plan",
-       "count": 1
-      },
-      {
-       "label": "Pro plan",
-       "count": 1
-      },
-      {
-       "label": "Enterprise",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "id": "topics",
-     "answered": 2,
-     "bars": [
-      {
-       "label": "Alpha",
-       "count": 1
-      },
-      {
-       "label": "Beta",
-       "count": 2
-      }
-     ]
-    },
-    {
-     "id": "score",
-     "answered": 3,
-     "bars": [
-      {
-       "label": "1",
-       "count": 0
-      },
-      {
-       "label": "2",
-       "count": 0
-      },
-      {
-       "label": "3",
-       "count": 1
-      },
-      {
-       "label": "4",
-       "count": 1
-      },
-      {
-       "label": "5",
-       "count": 1
-      }
-     ],
-     "number": {
-      "average": 4,
-      "median": 4,
-      "min": 3,
-      "max": 5
-     }
-    },
-    {
-     "id": "guests",
-     "answered": 2,
-     "number": {
-      "average": 6,
-      "median": 6,
-      "min": 2,
-      "max": 10
-     }
-    },
-    {
-     "id": "news",
-     "answered": 3,
-     "bars": [
-      {
-       "label": "Yes",
-       "count": 2
-      },
-      {
-       "label": "No",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "id": "order",
-     "answered": 2,
-     "bars": [
-      {
-       "label": "Ex",
-       "count": 1
-      },
-      {
-       "label": "Why",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "id": "grid",
-     "answered": 2,
-     "bars": [
-      {
-       "label": "Food: Good",
-       "count": 2
-      },
-      {
-       "label": "Room: Poor",
-       "count": 1
-      },
-      {
-       "label": "Room: Good",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "id": "legacy",
-     "answered": 1,
-     "latest": [
-      "kept"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "german search over option labels",
-   "words": {
-    "yes": "Ja",
-    "no": "Nein",
-    "signature": "Unterschrieben",
-    "dayFirst": true
-   },
-   "query": {
-    "search": "pro p",
-    "sort": "",
-    "descending": true
-   },
-   "matched": [
-    0
-   ],
-   "questions": [
-    {
-     "id": "news",
-     "answered": 1,
-     "bars": [
-      {
-       "label": "Ja",
-       "count": 1
-      },
-      {
-       "label": "Nein",
-       "count": 0
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "numeric column descending keeps unanswered last",
-   "words": {
-    "yes": "Yes",
-    "no": "No",
-    "signature": "Signed",
-    "dayFirst": false
-   },
-   "query": {
-    "search": "",
-    "sort": "guests",
-    "descending": true
-   },
-   "matched": [
-    1,
-    0,
-    2
-   ],
-   "questions": []
-  },
-  {
-   "name": "date column ascending sorts by calendar",
-   "words": {
-    "yes": "Ja",
-    "no": "Nein",
-    "signature": "Unterschrieben",
-    "dayFirst": true
-   },
-   "query": {
-    "search": "",
-    "sort": "day",
-    "descending": false
-   },
-   "matched": [
-    1,
-    0,
-    2
-   ],
-   "questions": []
-  },
-  {
-   "name": "nothing matches",
-   "words": {
-    "yes": "Yes",
-    "no": "No",
-    "signature": "Signed",
-    "dayFirst": false
-   },
-   "query": {
-    "search": "zzz",
-    "sort": "",
-    "descending": false
-   },
-   "matched": [],
-   "questions": [
-    {
-     "id": "score",
-     "answered": 0,
-     "number": null
-    }
-   ]
-  }
- ],
- "timestamps": [
-  {
-   "milliseconds": 0,
-   "iso": "1970-01-01T00:00:00.000Z",
-   "en": "1970-01-01 00:00 UTC",
-   "de": "01.01.1970 00:00 UTC"
-  },
-  {
-   "milliseconds": 951827696789,
-   "iso": "2000-02-29T12:34:56.789Z",
-   "en": "2000-02-29 12:34 UTC",
-   "de": "29.02.2000 12:34 UTC"
-  },
-  {
-   "milliseconds": 1790545740001,
-   "iso": "2026-09-27T21:49:00.001Z",
-   "en": "2026-09-27 21:49 UTC",
-   "de": "27.09.2026 21:49 UTC"
-  }
- ]
 }

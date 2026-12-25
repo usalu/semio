@@ -1,0 +1,32 @@
+#!/usr/bin/python3 -I
+"""🧷️ Runs rust-lld as wasm-ld, keeps the core module, and drops a component-type section's repeated identical copy that ThinLTO imports."""
+import os,shutil,subprocess,sys
+S='/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin'; W='/Users/ueli/.frz/energy-link'
+a=sys.argv[1:]
+r=subprocess.run([S+'/rust-lld','-flavor','wasm']+[x for i,x in enumerate(a) if not(x in('-flavor',) or (i and a[i-1]=='-flavor'))]).returncode
+if r: sys.exit(r)
+o=a[a.index('-o')+1] if '-o' in a else [x for x in a if x.startswith('--output=')][0][9:]
+d=open(o,'rb').read(); keep=W+('/core.wasm' if len(d)>10_000_000 else '/core-test.wasm'); shutil.copyfile(o,keep)
+def leb(b,k):
+    v=s=0
+    while True:
+        c=b[k];k+=1;v|=(c&127)<<s;s+=7
+        if not c&128:return v,k
+def enc(v):
+    out=b''
+    while True:
+        c=v&127;v>>=7
+        out+=bytes([c|(128 if v else 0)])
+        if not v:return out
+out=[d[:8]];k=8;log=[]
+while k<len(d):
+    st=k;t=d[k];l,k2=leb(d,k+1);e=k2+l
+    if t==0:
+        n,k3=leb(d,k2);name=d[k3:k3+n];body=d[k3+n:e]
+        if name.startswith(b'component-type:'):
+            starts=[i for i in range(0,len(body)) if body[i:i+4]==b'\0asm' and (i==0 or len(body)%i==0 and body[:i]==body[i:2*i])]
+            u=next((i for i in starts if i and body==body[:i]*(len(body)//i)),None)
+            log.append(f'{name.decode()} {len(body)} bytes'+(f', {len(body)//u} identical copies of {u}' if u else ', single'))
+            if u: p=enc(n)+name+body[:u]; out.append(b'\0'+enc(len(p))+p); k=e; continue
+    out.append(d[st:e]);k=e
+open(W+'/sections.log','a').write('\n'.join(log)+'\n--\n'); open(o,'wb').write(b''.join(out))

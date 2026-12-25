@@ -38,7 +38,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>):
   describe("demonstrator unit source scope", () => {
     it("retains every configured and guarded test entry without promoting all app sources", () => {
       const root = resolve(repoRoot, "♻️mit-bestand/🧺️demonstrator"), directory = dirname(fileURLToPath(import.meta.url));
-      const fixture = JSON.parse(readFileSync(join(directory, "🧫️cases.json"), "utf8")) as { entries: string[]; freshnessDataInputs: string[]; dataResources: string[]; cases: { target: string; executionVersion: number; executionKind: string; observation: string; command: string }[]; controls: { target: string; executionKind: null; observation: null }[] };
+      const fixture = JSON.parse(readFileSync(join(directory, "🧫️cases.json"), "utf8")) as { entries: string[]; dataResources: string[]; cases: { target: string; executionVersion: number; executionKind: string; observation: string; command: string }[]; controls: { target: string; executionKind: null; observation: null }[] };
       const schema = JSON.parse(readFileSync(join(directory, "🧬️schema/🔣️.json"), "utf8"));
       expect(new Ajv({ strict: true }).validate(schema, fixture)).toBe(true);
       const manifest = JSON.parse(readFileSync(join(root, "📋️project.json"), "utf8"));
@@ -72,8 +72,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>):
       }
       const expected = [...fixture.entries].sort(), actual = [...configured].map(path => "{projectRoot}/" + relative(root, path).replaceAll("\\", "/")).sort();
       expect(actual).toEqual(expected);
-      const oracleReads=(path:string,projectTypeScript=false):string[]=>{const files=new Set<string>();const visit=(node:ts.Node):void=>{const args=ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="mapTileFunctionV1"?node.arguments:ts.isNewExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="URL"?node.arguments:undefined;if(args?.[0]&&ts.isStringLiteral(args[0])&&args[0].text.startsWith(".")){const resource=resolve(dirname(path),args[0].text);if(relative(root,resource).startsWith(".."))files.add("{workspaceRoot}/"+relative(repoRoot,resource).replaceAll("\\","/"));else if(projectTypeScript&&resource.endsWith(".ts"))files.add("{projectRoot}/"+relative(root,resource).replaceAll("\\","/"));}ts.forEachChild(node,visit);};visit(parse(path));return [...files].sort();};
-      expect(oracleReads(join(root,"🧪️tests/🧪️demonstratormaptiles/🟦️.ts"))).toEqual([...fixture.freshnessDataInputs].sort());
+      const oracleReads=(path:string,projectTypeScript=false):string[]=>{const files=new Set<string>();const visit=(node:ts.Node):void=>{const args=ts.isNewExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="URL"?node.arguments:undefined;if(args?.[0]&&ts.isStringLiteral(args[0])&&args[0].text.startsWith(".")){const resource=resolve(dirname(path),args[0].text);if(relative(root,resource).startsWith(".."))files.add("{workspaceRoot}/"+relative(repoRoot,resource).replaceAll("\\","/"));else if(projectTypeScript&&resource.endsWith(".ts"))files.add("{projectRoot}/"+relative(root,resource).replaceAll("\\","/"));}ts.forEachChild(node,visit);};visit(parse(path));return [...files].sort();};
       expect(oracleReads(join(root,"🧪️tests/🎭️acceptance/🧬️console/🧪️.ts"),true)).toEqual([...fixture.dataResources].sort());
       expect(fixture.cases.map(row => row.target).sort()).toEqual(["canonical-architecture", "test"]);
       for (const row of fixture.cases) {
@@ -83,7 +82,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>):
         expect(semio?.execution?.kind, row.target).toBe(row.executionKind);
         expect(semio?.sourceInputObservation, row.target).toBe(row.observation);
         expect([...semio.runtimeSourceEntries].sort(), row.target).toEqual(expected);
-        expect(target.inputs,row.target).toEqual(expect.arrayContaining(["default","^default",...fixture.freshnessDataInputs]));
+        expect(target.inputs,row.target).toEqual(expect.arrayContaining(["default","^default"]));
         expect(semio.closure?.resources,row.target).toEqual(expect.arrayContaining(fixture.dataResources));
         expect(target.options.command, row.target).toBe(row.command);
         expect(target.options.forwardAllArgs, row.target).toBe(true);

@@ -117,6 +117,27 @@ impl ToolRunAction {
 }
 //#endregion 🔖️Actions
 
+//#region 🔖️End
+/// 🏁️ The headline of a run that ended without a full solution and the verdict whose tone it takes, or `None` for a full one: `ending`
+/// is the job's own last reason with its verdict, `resolved` its decided and total counts. A dangerous ending names its reason; anything
+/// else short of the total reads as partly solved.
+pub fn tool_run_end_headline(ending: Option<(ToolRunVerdict, &str)>, resolved: Option<(u64, u64)>, locale: Locale) -> Option<(String, ToolRunVerdict)> {
+    let finished = |outcome: &str| tool_run_format(ToolRunLabel::FinishedOutcome.text(locale), |name| (name == "outcome").then(|| outcome.to_string()));
+    match (ending, resolved) {
+        (Some((ToolRunVerdict::Danger, reason)), _) => Some((finished(reason), ToolRunVerdict::Danger)),
+        (_, Some((decided, total))) if decided < total => {
+            let partly = tool_run_format(ToolRunLabel::PartlySolved.text(locale), |name| match name {
+                "n" => Some(decided.to_string()),
+                "m" => Some(total.to_string()),
+                _ => None,
+            });
+            Some((finished(&partly), ToolRunVerdict::Warning))
+        }
+        _ => None,
+    }
+}
+//#endregion 🔖️End
+
 //#region 🔖️Labels
 /// 💬️ Framework-owned EN/DE text of the tool run panel (§2.5), no default locale.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -147,10 +168,12 @@ pub enum ToolRunLabel {
     AcceptStalledStep,
     ProgressValueText,
     SavingValueText,
+    FinishedOutcome,
+    PartlySolved,
 }
 
 impl ToolRunLabel {
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 28] = [
         Self::StateStarting,
         Self::StateRunning,
         Self::StatePaused,
@@ -177,6 +200,8 @@ impl ToolRunLabel {
         Self::AcceptStalledStep,
         Self::ProgressValueText,
         Self::SavingValueText,
+        Self::FinishedOutcome,
+        Self::PartlySolved,
     ];
 
     /// 🔑️ `(key, en, de)` row of this label.
@@ -208,6 +233,8 @@ impl ToolRunLabel {
             Self::AcceptStalledStep => ("acceptStalledStep", "Not accepted: the run did not catch up with your latest edit", "Nicht übernommen: Der Lauf hat deine letzte Änderung nicht eingeholt"),
             Self::ProgressValueText => ("progressValueText", "{stage} ({i}/{n}): {completed} of {total} {unit} ({pct} %)", "{stage} ({i}/{n}): {completed} von {total} {unit} ({pct} %)"),
             Self::SavingValueText => ("savingValueText", "Saving … {pct} %", "Wird gespeichert … {pct} %"),
+            Self::FinishedOutcome => ("finishedOutcome", "Finished · {outcome}", "Beendet · {outcome}"),
+            Self::PartlySolved => ("partlySolved", "partly solved ({n} of {m})", "teilweise gelöst ({n} von {m})"),
         }
     }
 

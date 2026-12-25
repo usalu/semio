@@ -50,3 +50,24 @@ fn assert_bound_commands(value: &serde_json::Value) -> usize {
     }
     count
 }
+
+#[test]
+fn choice_and_vector_rows_are_titled_by_their_labels() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️row-titles.json")).unwrap();
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let labels = crate::editor::forms::terminology::forms_play_labels(&view);
+    let question: crate::FormQuestion = semio_framework_pack_json::from_json_str(r#"{"id":"q","label":"Q","kind":"single"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for row in fixture["rows"].as_array().unwrap() {
+        let (stored, label) = (row["stored"].as_str().unwrap(), row["label"].as_str());
+        let node = if row["kind"] == "option" {
+            controls::option_row(&question, &crate::playbook::PlaybookBlockOption { value: stored.into(), label: label.unwrap().into(), src: None }, labels)
+        } else {
+            controls::vector_row(&question, &crate::playbook::PlaybookVectorField { key: stored.into(), label: label.map(str::to_string), value: None }, labels)
+        }
+        .unwrap();
+        let tree: serde_json::Value = serde_json::from_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap()).unwrap();
+        assert_eq!(tree["component"]["label"], row["title"], "{}", row["name"]);
+        assert_eq!(tree["component"]["description"], row["hint"], "{}", row["name"]);
+    }
+}

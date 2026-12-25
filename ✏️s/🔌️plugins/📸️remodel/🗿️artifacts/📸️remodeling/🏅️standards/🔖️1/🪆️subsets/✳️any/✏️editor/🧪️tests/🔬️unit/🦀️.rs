@@ -49,7 +49,7 @@ pub(crate) mod context {
     use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::{analyze, capture, model};
     use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::*;
     use semio_plugin::app::TypedOperationResultLane;
-    use semio_plugin::artifact_app_laws::{close_registered_fixture_app, meta, new_app_with_registry, settle_registered_typed_operation};
+    use semio_plugin::artifact_app_laws::{close_registered_fixture_app, meta, new_app_with_registry, settle_registered_typed_operation, FixtureDownload};
     use semio_plugin::{App, Effect, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel};
 
     /// ✏️ `RemodelingPlayApp` implements the AUTHORING trait `ArtifactEditor`, not the runtime
@@ -125,6 +125,7 @@ pub(crate) mod context {
     pub struct Dispatched {
         pub result: InvocationResult,
         pub lanes: Vec<TypedOperationResultLane>,
+        pub downloads: Vec<FixtureDownload>,
     }
 
     impl Dispatched {
@@ -162,7 +163,7 @@ pub(crate) mod context {
 
     pub async fn dispatch(app: &mut RemodelingApp, command: RemodelingCommand) -> Dispatched {
         let window_kind = match &command {
-            RemodelingCommand::SetCamera(_) | RemodelingCommand::SetLayerVisibility(_) | RemodelingCommand::ExportQcReport(_) => Some(model::windows::model::REMODELING_PLAY_WINDOW_MAIN),
+            RemodelingCommand::SetCamera(_) | RemodelingCommand::SetLayerVisibility(_) | RemodelingCommand::SetMeshEdit(_) | RemodelingCommand::FaceSelection(_) | RemodelingCommand::WorldPointerDown(_) | RemodelingCommand::WorldPointerMove(_) | RemodelingCommand::WorldPointerUp(_) | RemodelingCommand::SetDisplayMode(_) | RemodelingCommand::PickCamera(_) | RemodelingCommand::PreviousCamera(_) | RemodelingCommand::NextCamera(_) | RemodelingCommand::ViewCamera(_) | RemodelingCommand::SetInspection(_) | RemodelingCommand::ExportQcReport(_) => Some(model::windows::model::REMODELING_PLAY_WINDOW_MAIN),
             RemodelingCommand::SetFrameCursor(_) | RemodelingCommand::PlayFrames(_) => Some(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES),
             RemodelingCommand::SetReportTable(_) => Some(analyze::windows::report::REMODELING_PLAY_WINDOW_REPORT),
             RemodelingCommand::ImportFramePayload(_) | RemodelingCommand::ImportVideoFramePayload(_) | RemodelingCommand::ImportVideoDone(_) | RemodelingCommand::ImportAbort(_) => Some(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES),
@@ -175,7 +176,7 @@ pub(crate) mod context {
         result.requested_effects.extend(settled.effects);
         semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
             .await.expect("test host applies published document loads");
-        Dispatched { result, lanes: settled.lanes }
+        Dispatched { result, lanes: settled.lanes, downloads: settled.downloads }
     }
 
     /// 🖼️ The rendered tree as its JSON projection text (every label, description and surface field) —
@@ -361,6 +362,7 @@ use semio_plugin::{ConfigView, EditorApp, Effect, HistoryView, Media, MediaPortD
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingSnapshot, REMODELING_DOCUMENT_SCHEMA};
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::*;
+use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::*;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::*;
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture;
@@ -372,6 +374,8 @@ use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::cali
 use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::results;
 use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::tracks;
 use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::quality;
+use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::export as export_panel;
+use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::mesh as mesh_panel;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_report_table;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_feature_params;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::add_gcp;
@@ -455,15 +459,15 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
         bounded_ids: bounded_owned.clone(),
         host_only_ids,
     };
-    let expected_host_only = ["exportModel", "exportQcReport", "importFrames", "importModel", "importVideo"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(oracle, RemodelingRetainedCatalogSummary { routes: 40, bounded: 40, resumable: 0, unique: true, bounded_ids: bounded_owned, host_only_ids: expected_host_only });
+    let expected_host_only = ["exportMeshFile", "exportModel", "exportQcReport", "importFrames", "importModel", "importVideo"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(oracle, RemodelingRetainedCatalogSummary { routes: 64, bounded: 64, resumable: 0, unique: true, bounded_ids: bounded_owned, host_only_ids: expected_host_only });
     assert_eq!(subject, oracle);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     let fixture = include_str!("../🧫️fixtures/🚧️retained-command-limits/🔣️.json");
-    let expected = ["exportModel", "exportQcReport", "importFrames", "importModel", "importVideo"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let expected = ["exportMeshFile", "exportModel", "exportQcReport", "importFrames", "importModel", "importVideo"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     let wrong_lane = fixture.replacen("\"HostOnly\"", "\"Artifact\"", 1);
     let wrong_tool = fixture.replacen("\"importFrames\"", "\"forgedImport\"", 1);
     assert_ne!(wrong_lane, fixture, "the hostile lane mutation must actually change the fixture");
@@ -542,6 +546,30 @@ fn every_command() -> Vec<RemodelingCommand> {
         RemodelingCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "demo".into() }),
         RemodelingCommand::ImportAbort(import_abort::ImportAbort { reason: None }),
         RemodelingCommand::PlayFrames(play_frames::PlayFrames { window_id: None, playback: None }),
+        RemodelingCommand::ApplyPreset(apply_preset::ApplyPreset { preset: "fast".into() }),
+        RemodelingCommand::ExportMeshFile(export_mesh_file::ExportMeshFile { format: "stl".into(), unit: "auto".into(), up: "auto".into(), texture: "original".into() }),
+        RemodelingCommand::SetMeshEdit(set_mesh_edit::SetMeshEdit { field: "operation".into(), value: "smooth".into() }),
+        RemodelingCommand::FaceSelection(face_selection::FaceSelection { verb: "grow".into() }),
+        RemodelingCommand::WorldPointerDown(face_pointer::WorldPointerDown { position: vec![0.0, 1.0, 2.0], units_per_pixel: 0.5, shift_key: true, ctrl_key: false, camera: Vec::new() }),
+        RemodelingCommand::WorldPointerMove(face_pointer::WorldPointerMove { position: vec![0.0, 1.0, 2.0], units_per_pixel: 0.5, shift_key: false, ctrl_key: false, camera: Vec::new() }),
+        RemodelingCommand::WorldPointerUp(face_pointer::WorldPointerUp { position: vec![0.0, 1.0, 2.0], units_per_pixel: 0.5, shift_key: false, ctrl_key: true, camera: vec![0.0, 0.0, 9.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0] }),
+        RemodelingCommand::SetInspection(set_inspection::SetInspection { field: "picture".into(), value: "depth".into() }),
+        RemodelingCommand::SetDisplayMode(set_display_mode::SetDisplayMode { display: "normals".into() }),
+        RemodelingCommand::PickCamera(pick_camera::PickCamera { id: Some("cam-0".into()) }),
+        RemodelingCommand::PreviousCamera(previous_camera::PreviousCamera {}),
+        RemodelingCommand::NextCamera(next_camera::NextCamera {}),
+        RemodelingCommand::ViewCamera(view_camera::ViewCamera {}),
+        RemodelingCommand::AlignTool(align::align_tool::AlignTool { tool: "scale".into() }),
+        RemodelingCommand::AlignPick(align::align_pick::AlignPick { id: "remodeling-result".into(), x: 1.0, y: 2.0, z: 3.0 }),
+        RemodelingCommand::AlignScale(align::align_scale::AlignScale { distance: "2.5".into() }),
+        RemodelingCommand::AlignUnit(align::align_unit::AlignUnit { unit: "cm".into() }),
+        RemodelingCommand::AlignGround(align::align_ground::AlignGround {}),
+        RemodelingCommand::ResetPlacement(align::reset_placement::ResetPlacement {}),
+        RemodelingCommand::SetPlacement(align::set_placement::SetPlacement { field: "rz".into(), value: "90".into() }),
+        RemodelingCommand::ProposeRegion(align::propose_region::ProposeRegion {}),
+        RemodelingCommand::ClearRegion(align::clear_region::ClearRegion {}),
+        RemodelingCommand::SetRegion(align::set_region::SetRegion { field: "wx".into(), value: "2".into() }),
+        RemodelingCommand::RelocateRegion(align::relocate_region::RelocateRegion { px: 0.0, py: 0.0, pz: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0, sx: 1.0, sy: 1.0, sz: 1.0 }),
         RemodelingCommand::ImportModel(import_model::ImportModel {}),
         RemodelingCommand::ImportModelFile(import_model_file::ImportModelFile { payload: "data:model/obj;base64,diAwIDAgMAp2IDEgMCAwCnYgMCAxIDAKZiAxIDIgMwo=".into(), name: "triangle.obj".into() }),
         RemodelingCommand::ExportModel(export_model::ExportModel { format: "obj".into() }),
@@ -564,9 +592,12 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(contracts.len(), retained.len());
     assert_eq!(contracts.keys().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), retained);
     let import_routes = ["importFramePayload", "importVideoFramePayload", "importVideoDone", "importAbort"];
-    let time_cursor_routes = ["setFrameCursor", "playFrames"];
+    let time_cursor_routes = ["setFrameCursor", "playFrames", "viewCamera", "faceSelection"];
+    let align_routes = ["worldToolPick", "alignScale"];
     for (id, lanes) in &contracts {
-        if import_routes.contains(&id.as_str()) {
+        if align_routes.contains(&id.as_str()) {
+            assert_eq!(*lanes, [semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient], "picking route '{}' writes the document and the picked points", id);
+        } else if import_routes.contains(&id.as_str()) {
             assert_eq!(*lanes, [semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::WindowTransient], "import route '{}' also writes its window's tool state", id);
         } else if time_cursor_routes.contains(&id.as_str()) {
             assert_eq!(*lanes, [semio_plugin::ArtifactToolPublicationLane::WindowConfig, semio_plugin::ArtifactToolPublicationLane::Transient], "time cursor route '{}' moves its window's cursor and the cursor every other window reads", id);
@@ -732,6 +763,33 @@ async fn every_command_variant_roundtrips_and_prints_its_wire_keyword() {
         "active-example",
         "import-abort",
         "play-frames",
+        "apply-preset",
+        "export-mesh-file",
+        "mesh-edit",
+        "face-selection",
+        "world-pointer-down",
+        "world-pointer-move",
+        "world-pointer-up",
+        "inspection",
+        "display-mode",
+        "world-pick",
+        "previous-camera",
+        "next-camera",
+        "view-camera",
+        "align-tool",
+        "world-tool-pick",
+        "align-scale",
+        "align-unit",
+        "align-ground",
+        "reset-placement",
+        "set-placement",
+        "propose-region",
+        "clear-region",
+        "set-region",
+        "relocate-target-volume",
+        "import-model",
+        "import-model-file",
+        "export-model",
     ];
     let commands = every_command();
     assert_eq!(commands.len(), keywords.len(), "the keyword list must cover every row");
@@ -768,12 +826,12 @@ async fn command_ids_and_wire_keywords_are_unique_per_row() {
     let mut ids: Vec<&str> = every_command().iter().map(RemodelingCommand::command_id).collect();
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids.len(), 37, "37 distinct manifest action ids");
+    assert_eq!(ids.len(), 64, "64 distinct manifest action ids");
 
     let mut keywords: Vec<String> = every_command().iter().map(|command| command.print_op().split_whitespace().next().unwrap_or_default().to_string()).collect();
     keywords.sort();
     keywords.dedup();
-    assert_eq!(keywords.len(), 37, "37 distinct wire keywords");
+    assert_eq!(keywords.len(), 64, "64 distinct wire keywords");
 }
 /// 🌉️ The action bridge covers every action the manifest declares (framework-injected ones aside)
 /// and rejects anything else — the gap this migration closed (see `command_from_action`'s doc).
@@ -830,6 +888,8 @@ async fn render_does_not_panic_for_known_body_keys() {
         calibration_panel::REMODELING_PLAY_BODY_CALIBRATION,
         tracks::REMODELING_PLAY_BODY_TRACKS,
         quality::REMODELING_PLAY_BODY_QC,
+        export_panel::REMODELING_PLAY_BODY_EXPORT,
+        mesh_panel::REMODELING_PLAY_BODY_MESH,
     ] {
         let _ = render(&mut app, body_key).await;
     }
@@ -841,6 +901,81 @@ async fn render_unknown_body_key_reports_it_by_name() {
     assert!(render(&mut app, "remodeling.play.nope").await.contains("Unknown body: remodeling.play.nope"));
 }
 
+/// 📤️ Mesh files are a command with arguments, not ports: the shell admits one declaration per export verb, so the
+/// workflow ports stay GLB `mesh:out` and the snapshot pack.
+#[semio_framework_async_macros::async_test]
+async fn mesh_file_export_adds_a_command_and_no_media_port() {
+    let definition = create_remodeling_app();
+    assert_eq!(definition.media_outputs.iter().map(|port| port.id.as_str()).collect::<Vec<_>>(), ["mesh:out", semio_plugin::native_snapshot_export::SNAPSHOT_PACK_PORT]);
+    let command = definition.commands.iter().find(|command| command.id.as_str() == "exportMeshFile").expect("declared mesh file export");
+    assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
+    for (name, value) in [("format", "stl"), ("unit", "auto"), ("up", "auto"), ("texture", "2048")] {
+        let arguments = semio_plugin::DslValue::object([(name.to_string(), semio_plugin::DslValue::String(value.into()))]);
+        assert!(RemodelingPlayApp::command_from_action("exportMeshFile", &mut Some(arguments), &mut None).is_ok());
+    }
+}
+
+/// 📦️ The default STL of the fixture mesh is millimetres, z up: every written corner is the stored vertex times 1000.
+#[semio_framework_async_macros::async_test]
+async fn mesh_file_export_downloads_the_stored_mesh_as_binary_stl() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎞️mesh-export/🔣️.json")).unwrap();
+    let numbers = |key: &str| fixture[key].as_array().unwrap().iter().map(|value| value.as_f64().unwrap() as f32).collect::<Vec<f32>>();
+    let mesh = semio_framework::MeshData { positions: numbers("positions"), indices: fixture["indices"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect(), uvs: numbers("uvs"), ..Default::default() };
+    let mut app = app().await;
+    let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-mesh-file-law", scene_holding(&mesh), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+    envelope.retire_unadopted();
+    artifact_app_laws::load_document(&mut app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load the document holding a mesh");
+    let before = app.snapshot().expect("original mesh snapshot");
+    let expected = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh(&before.durable_artifacts, &before.results.mesh.mesh).expect("original mesh");
+
+    let exported = dispatch(&mut app, RemodelingCommand::ExportMeshFile(export_mesh_file::ExportMeshFile { format: "stl".into(), unit: "auto".into(), up: "auto".into(), texture: "original".into() })).await;
+
+    assert!(!exported.edited_document());
+    let [download] = exported.downloads.as_slice() else { panic!("expected one segmented download, got {}", exported.downloads.len()) };
+    assert_eq!((download.filename.as_str(), download.mime_type.as_str()), ("remodeling.stl", "model/stl"));
+    let triangles = expected.indices.len() / 3;
+    assert_eq!(download.data.len(), 84 + 50 * triangles);
+    assert_eq!(u32::from_le_bytes(download.data[80..84].try_into().unwrap()) as usize, triangles);
+    let corners = download.data[84..].chunks_exact(50).flat_map(|record| record[12..48].chunks_exact(4).map(|bytes| f32::from_le_bytes(bytes.try_into().unwrap()))).collect::<Vec<_>>();
+    let millimetres = expected.indices.iter().flat_map(|&index| expected.positions[index as usize * 3..][..3].iter().map(|value| (f64::from(*value) * 1000.0) as f32)).collect::<Vec<_>>();
+    assert_eq!(corners, millimetres);
+    assert_eq!(app.snapshot().expect("unchanged snapshot"), before);
+}
+
+/// 📤️ The Export tab offers the command even before there is a mesh, on rows that say why they cannot run.
+#[semio_framework_async_macros::async_test]
+async fn the_export_panel_offers_every_file_kind() {
+    let mut app = app().await;
+    let panel = render(&mut app, export_panel::REMODELING_PLAY_BODY_EXPORT).await;
+    for kind in ["obj", "stl", "ply", "ply-cloud", "3mf", "glb", "las"] {
+        assert!(panel.contains(&format!("remodeling-export.{kind}")), "{kind}");
+    }
+}
+
+/// ☁️ LAS takes the reconstructed cloud: every dense point, z up, with its colour.
+#[semio_framework_async_macros::async_test]
+async fn point_cloud_export_downloads_the_dense_cloud_as_las() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{ByteBuffer, DenseCloud, Float32Buffer};
+    let mut scene = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene();
+    scene.results.dense = Some(DenseCloud { positions: Float32Buffer::from_f32_slice(&[0.0, 0.0, 0.0, 1.0, 2.0, 3.0]), colors: Some(ByteBuffer(vec![255, 0, 0, 0, 128, 255])), confidence: None, classification: None });
+    let mut app = app().await;
+    let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-cloud-file-law", scene, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+    envelope.retire_unadopted();
+    artifact_app_laws::load_document(&mut app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load the document holding a cloud");
+
+    let exported = dispatch(&mut app, RemodelingCommand::ExportMeshFile(export_mesh_file::ExportMeshFile { format: "las".into(), unit: "auto".into(), up: "auto".into(), texture: "original".into() })).await;
+
+    let [download] = exported.downloads.as_slice() else { panic!("expected one segmented download, got {}", exported.downloads.len()) };
+    assert_eq!(download.filename, "remodeling-points.las");
+    assert_eq!(download.data.len(), 227 + 2 * 26);
+    assert_eq!(&download.data[..4], b"LASF");
+    let second = &download.data[227 + 26..];
+    assert_eq!(std::array::from_fn::<_, 3, _>(|axis| i32::from_le_bytes(second[axis * 4..axis * 4 + 4].try_into().unwrap())), [1000, 2000, 3000]);
+    assert_eq!(std::array::from_fn::<_, 3, _>(|axis| u16::from_le_bytes(second[20 + axis * 2..22 + axis * 2].try_into().unwrap())), [0, 128 * 257, 255 * 257]);
+}
+
 //#region 🔖️ManifestSanity
 #[semio_framework_async_macros::async_test]
 async fn the_manifest_declares_three_modes_three_windows_and_this_apps_panel_tabs() {
@@ -848,7 +983,7 @@ async fn the_manifest_declares_three_modes_three_windows_and_this_apps_panel_tab
     assert_eq!(definition.modes.len(), 3);
     assert_eq!(definition.window_kinds.len(), 3);
     for panel_id in
-        [media::REMODELING_PANEL_MEDIA_ID, results::REMODELING_PANEL_RESULTS_ID, parameters::REMODELING_PANEL_PARAMETERS_ID, calibration_panel::REMODELING_PANEL_CALIBRATION_ID, tracks::REMODELING_PANEL_TRACKS_ID, quality::REMODELING_PANEL_QC_ID]
+        [media::REMODELING_PANEL_MEDIA_ID, results::REMODELING_PANEL_RESULTS_ID, parameters::REMODELING_PANEL_PARAMETERS_ID, calibration_panel::REMODELING_PANEL_CALIBRATION_ID, tracks::REMODELING_PANEL_TRACKS_ID, quality::REMODELING_PANEL_QC_ID, export_panel::REMODELING_PANEL_EXPORT_ID, mesh_panel::REMODELING_PANEL_MESH_ID]
     {
         assert!(definition.panel_tabs.iter().any(|tab| tab.id() == panel_id), "panel tab {panel_id} must be present");
     }
@@ -968,7 +1103,6 @@ async fn photos_in_stores_a_camera_jpeg_upright_and_keeps_one_stream_per_camera(
     assert!((camera.fx - 26.0 / 36f64.hypot(24.0) * 80.0).abs() < 1e-6);
     assert_eq!(scene.streams[1].camera_id, None);
 }
-
 
 /// 📐️ A default document holding `mesh` as its imported surface.
 fn scene_holding(mesh: &semio_framework::MeshData) -> RemodelingSnapshot {
@@ -1155,7 +1289,8 @@ fn photo_import_rejects_undecodable_sources_atomically() {
     }
 }
 
-/// 📣️ Invalid input warns in the actual UI language and still settles every file in its batch.
+/// 📣️ Invalid input warns in the actual UI language and still settles every file in its batch; a batch that skipped
+/// several files ends with their summary.
 #[test]
 fn invalid_media_notifies_each_locale_without_editing_or_leaving_a_pending_batch() {
     use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingWindowTransient;
@@ -1174,8 +1309,10 @@ fn invalid_media_notifies_each_locale_without_editing_or_leaving_a_pending_batch
                     let payload = import_frame_payload::ImportFramePayload { payload: format!("data:{};base64,{}", case["mime"].as_str().unwrap(), case["base64"].as_str().unwrap()), name: fixture["notice"]["name"].as_str().unwrap().into(), index, total: fixture["notice"]["batchTotal"].as_u64().unwrap() as u32 };
                     let (emit, next) = import_frame_payload::handle_in_window(&payload, &document, &config, &window, Some(&view)).unwrap();
                     assert_eq!(emit.artifact_mutations.len(), fixture["notice"]["artifactMutations"].as_u64().unwrap() as usize);
-                    assert_eq!(emit.effects.len(), fixture["notice"]["warningCount"].as_u64().unwrap() as usize);
-                    assert!(matches!(&emit.effects[0], Effect::Notify { message } if message == row["message"].as_str().unwrap()));
+                    let warnings = fixture["notice"]["warningCount"].as_u64().unwrap() as usize;
+                    let expected: Vec<&str> = std::iter::repeat_n(row["message"].as_str().unwrap(), warnings).chain((index + 1 == payload.total).then(|| row["summary"].as_str().unwrap())).collect();
+                    let messages: Vec<&str> = emit.effects.iter().map(|effect| match effect { Effect::Notify { message } => message.as_str(), other => panic!("unexpected effect {other:?}") }).collect();
+                    assert_eq!(messages, expected, "{}", case["id"]);
                     window = next;
                     if index + 1 < payload.total { assert_eq!(window.import.as_ref().unwrap().done, index + 1); }
                 }
@@ -1353,4 +1490,27 @@ async fn a_saved_large_photo_document_loads() {
     println!("loading {size}: {} pack bytes, {} history bytes", files.pack.len(), files.spr.len());
     let mut reloaded = crate::editor::remodeling::unit_tests::context::app().await;
     artifact_app_laws::load_document(&mut reloaded.0, &files, &mut artifact_app_laws::fixture_identity(), reloaded.1.cx()).await.unwrap_or_else(|fault| panic!("load of {size}: {fault:?}"));
+}
+
+/// 🛡️ Only verbs that discard content are marked destructive: an export is not, the import that replaces the open document and its history is.
+#[test]
+fn only_verbs_that_discard_content_are_destructive() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🛡️destructive-verbs/🔣️.json")).expect("destructive verbs");
+    let definition = create_remodeling_app();
+    let marks = |id: &str| -> Vec<bool> {
+        definition
+            .actions
+            .iter()
+            .chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter()))
+            .filter(|action| action.id == id)
+            .map(|action| action.semantics.effects.destructive)
+            .chain(definition.commands.iter().filter(|command| command.id == id).map(|command| command.semantics.effects.destructive))
+            .collect()
+    };
+    for (key, destructive) in [("destructive", true), ("harmless", false)] {
+        for id in fixture[key].as_array().expect("verbs") {
+            let found = marks(id.as_str().expect("verb"));
+            assert!(!found.is_empty() && found.contains(&true) == destructive, "{key} {id}: {found:?}");
+        }
+    }
 }

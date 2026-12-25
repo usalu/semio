@@ -30,8 +30,8 @@ async function bundleBrowserSourceV1(invocation:ScriptInvocation,control:Compile
  if(Buffer.byteLength(result.source)>policy.definitions.Protocol.const.maximumOutputBytes)throw Error("Finite Flow browser output required");
  return Object.freeze({source:result.source});
 }
-/** 📤️ Publishes a fixed Flow product while the actual paid compiler package and all consumers remain enrolled. */
-export function publishFlowBrowserPackage(capture:ProducedWasmPackageV1,invocation:ScriptInvocation,cut?:PlaygroundSourceCutV1):Promise<void>{
+/** 📤️ Publishes a fixed Flow product while the actual paid compiler package and all consumers remain enrolled. A caller without a command lease scope passes `bundled`: the open package refuses to open the compiler lease store a second time. */
+export function publishFlowBrowserPackage(capture:ProducedWasmPackageV1,invocation:ScriptInvocation,cut?:PlaygroundSourceCutV1,bundled?:Readonly<{source:string}>):Promise<void>{
  return withProducedWasmPackageTaskV1(capture,async package_=>{
   requireIssuedResourceControlInvocationV1(package_.control,invocation);
   const {repositoryRoot:workspace,original:{buildMode:mode}}=readNativeCallerAuthorityV1(invocation.capabilities);
@@ -58,7 +58,7 @@ export function publishFlowBrowserPackage(capture:ProducedWasmPackageV1,invocati
   const snippets=[...package_.files.keys()].filter(name=>name.startsWith("snippets/")).sort();
   const manifest={...flowBrowserPackageManifestV1(family.version,snippets),semioWasmOwner:owner};
   const tree=cut?.sourceRoot??(await holdOwnedRunSourceV1(process.env,workspace))?.root,source=tree&&join(tree,protocol.sourceOwner,"../..","🕸️wasm");
-  const bundle=await bundleBrowserSourceV1(invocation,package_.control,source?join(source,"🌐️browser/🏃️runtime/🟨️.js"):browserSource);
+  const bundle=bundled??await bundleBrowserSourceV1(invocation,package_.control,source?join(source,"🌐️browser/🏃️runtime/🟨️.js"):browserSource);
   const abi=source&&new TextDecoder("utf-8",{fatal:true}).decode(await readArtifactBytesV1(join(source,"🧬️schema/📡️abi/🔣️.json"),policy.definitions.Protocol.const.maximumManifestBytes,signal));
   const declaration=flowBrowserDeclaration(abi);
   const host=source?join(source,"🖥️host/🏃️runtime/🟨️.js"):hostSource;

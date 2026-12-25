@@ -28,6 +28,7 @@ use semio_s_artifact_cad_cad_commands::visibility::{hide_others, hide_selection,
 use semio_s_artifact_cad_cad_config::{cad_sun_config_to_world, CadConfig, CadConfigMutation, CadDislocateOptions, SetContributionsEdit};
 use semio_s_artifact_cad_cad_interaction::{self, apply_event, can_commit, keyed_transitions, resolve_interaction_key, start_session, CadEngagementScratch};
 use semio_s_artifact_cad_cad_modes as edit;
+use semio_s_artifact_cad_cad_modes::with_group_rows;
 use semio_s_artifact_cad_cad_modes::annotations::with_plane_options;
 use semio_s_artifact_cad_cad_transform::{cad_import_objects_emit, CadPaneModels, CadToolEntry, CadToolLeaf, CadTransformRecord};
 use semio_s_artifact_cad_cad_modes::window_transient;
@@ -250,11 +251,13 @@ impl CadPlayApp {
         let mut runtime = runtime_of(cfg, transient);
         attach_result(&mut runtime, doc, view_state);
         let labels = cad_labels(view_state);
+        let panes = CadComposedPanes::compose(doc.snapshot, &doc.children);
+        let chrome = |engagement, pane| with_group_rows(with_plane_options(engagement, &runtime, &doc.snapshot.construction_planes, &doc.snapshot.layers, pane, labels), &runtime, &panes.pane(pane).objects, pane, view_state.terminology, view_state.locale);
         HashMap::from([
-            (shape::WINDOW_KIND_ID.to_string(), with_plane_options(shape::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), &runtime, &doc.snapshot.construction_planes, &doc.snapshot.layers, CadPaneId::Shape, labels)),
-            (building::WINDOW_KIND_ID.to_string(), with_plane_options(building::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), &runtime, &doc.snapshot.construction_planes, &doc.snapshot.layers, CadPaneId::Building, labels)),
-            (energy::WINDOW_KIND_ID.to_string(), with_plane_options(energy::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), &runtime, &doc.snapshot.construction_planes, &doc.snapshot.layers, CadPaneId::Energy, labels)),
-            (structure_classic::WINDOW_KIND_ID.to_string(), with_plane_options(structure_classic::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), &runtime, &doc.snapshot.construction_planes, &doc.snapshot.layers, CadPaneId::StructureClassic, labels)),
+            (shape::WINDOW_KIND_ID.to_string(), chrome(shape::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), CadPaneId::Shape)),
+            (building::WINDOW_KIND_ID.to_string(), chrome(building::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), CadPaneId::Building)),
+            (energy::WINDOW_KIND_ID.to_string(), chrome(energy::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), CadPaneId::Energy)),
+            (structure_classic::WINDOW_KIND_ID.to_string(), chrome(structure_classic::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), CadPaneId::StructureClassic)),
         ])
     }
 
@@ -277,6 +280,18 @@ impl CadPlayApp {
                 let notice = cad_fault_notices().iter().find(|(code, _)| *code == "cad.pane.unreadable").map_or("cad.pane.unreadable", |(_, label)| label.resolve(view_state.terminology, view_state.locale));
                 return semio_plugin::built_text_to_component_tree(Label::data(notice.replace("{pane}", pane.model_definition_id())));
             }
+        }
+        let world = CadPaneId::all().into_iter().zip(editor_and_interaction_scope::CAD_WORLD_BODY_KEYS).find(|(_, key)| *key == body_key);
+        if let Some(((pane, _), requests)) = world.zip(semio_plugin::WindowResourceRequests::scene(view_state, body_key)) {
+            let surface_id = match pane {
+                CadPaneId::Shape => shape::SURFACE_ID,
+                CadPaneId::Building => building::SURFACE_ID,
+                CadPaneId::Energy => energy::SURFACE_ID,
+                CadPaneId::StructureClassic => structure_classic::SURFACE_ID,
+            };
+            return edit::publish_world_scene_for_pane(&view, pane, surface_id, active_utility, options, view_state.terminology, view_state.locale, &requests)
+                .and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale))
+                .map(semio_plugin::built_to_component_tree);
         }
         match body_key {
             shape::BODY_KEY => shape::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),

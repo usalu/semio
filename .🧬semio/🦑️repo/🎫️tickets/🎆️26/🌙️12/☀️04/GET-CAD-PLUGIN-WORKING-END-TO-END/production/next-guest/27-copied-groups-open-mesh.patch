@@ -1,0 +1,396 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! ⌨️ Action decoding of the CAD play app: the flag value reader and the command from action mapping. See [`super`].
+ 
+ use super::*;
++use semio_framework_tool_machine::{ScrubPhase, SCRUB_ABORT_ARG, SCRUB_COMMIT_ARG, SCRUB_GESTURE_ARG};
+ 
+ //#region 🔖️Commands
+ /// 🙈️ A reference set-verb (`setReferenceHidden{hidden}`, `setReferenceLocked{locked}`) sets exactly the boolean its
+@@ -10,13 +11,16 @@
+ }
+ 
+ /// 🌉️ Converts the host shell's declared action id and JSON arguments into cad's closed typed
+-/// command vocabulary before the app dispatches through the binary command path.
++/// command vocabulary before the app dispatches through the binary command path. A streamed gumball press (`gesture`)
++/// moves nothing until its release: ticks and a cancel decode as the rest motion, the `commit` carries the whole offset.
+ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<CadCommand, Fault> {
+     let str_field = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_str).map(str::to_string);
+     let f64_field = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64);
+     let bool_field = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_bool);
+     let str_vec_field = |key: &str| -> Vec<String> { args.and_then(|value| value.get(key)).and_then(|value| semio_framework_value::FromValue::from_value(value.clone()).ok()).unwrap_or_default() };
+     let gumball_ids = || -> Vec<String> { let named = str_vec_field("objectIds"); if named.is_empty() { str_vec_field("ids") } else { named } };
++    let held = matches!(ScrubPhase::parse(str_field(SCRUB_GESTURE_ARG).as_deref(), bool_field(SCRUB_COMMIT_ARG), str_field(SCRUB_ABORT_ARG).as_deref()), Some(ScrubPhase::Tick { .. } | ScrubPhase::Abort { .. }));
++    let motion = |key: &str, rest: f64| if held { rest } else { f64_field(key).unwrap_or(rest) };
+     let value_string = || -> Option<String> {
+         args.and_then(|value| value.get("value")).and_then(|value| match value {
+             semio_framework_value::DslValue::String(text) => Some(text.clone()),
+@@ -55,16 +59,16 @@
+             param: str_field("param"),
+         }),
+         "translateSelection" => {
+-            CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: gumball_ids(), dx: f64_field("dx").unwrap_or(0.0), dy: f64_field("dy").unwrap_or(0.0), dz: f64_field("dz").unwrap_or(0.0) })
++            CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: gumball_ids(), dx: motion("dx", 0.0), dy: motion("dy", 0.0), dz: motion("dz", 0.0) })
+         }
+         "rotateSelection" => CadCommand::RotateSelection(rotate_selection::RotateSelection {
+             object_ids: gumball_ids(),
+-            ax: f64_field("ax").unwrap_or(0.0),
+-            ay: f64_field("ay").unwrap_or(0.0),
+-            az: f64_field("az").unwrap_or(0.0),
+-            angle: f64_field("angle").unwrap_or(0.0),
++            ax: motion("ax", 0.0),
++            ay: motion("ay", 0.0),
++            az: motion("az", 0.0),
++            angle: motion("angle", 0.0),
+         }),
+-        "scaleSelection" => CadCommand::ScaleSelection(scale_selection::ScaleSelection { object_ids: gumball_ids(), sx: f64_field("sx").unwrap_or(1.0), sy: f64_field("sy").unwrap_or(1.0), sz: f64_field("sz").unwrap_or(1.0) }),
++        "scaleSelection" => CadCommand::ScaleSelection(scale_selection::ScaleSelection { object_ids: gumball_ids(), sx: motion("sx", 1.0), sy: motion("sy", 1.0), sz: motion("sz", 1.0) }),
+         "addObject" => CadCommand::AddObject(add_object::AddObject { typology: str_field("typology") }),
+         "patchObject" => CadCommand::PatchObject(patch_object::PatchObject { object_id: str_field("objectId").unwrap_or_default(), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),
+         "patchSelection" => CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: str_vec_field("objectIds"), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
+@@ -4,7 +4,7 @@
+ use super::*;
+ use semio_framework::kernel::{ClipboardError, ClipboardFragment, PastePlacement, CLIPBOARD_TEXT_MAX_BYTES};
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+-use semio_s_artifact_cad_cad_model::snapshot::{cad_pane_model, cad_pane_topology_child_id, CadLayer};
++use semio_s_artifact_cad_cad_model::snapshot::{cad_pane_model, cad_pane_topology_child_id, CadLayer, CadNode};
+ use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+ use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+ 
+@@ -16,6 +16,8 @@
+ pub struct CadPaste {
+     pub entries: Vec<CadToolEntry>,
+     pub ids: Vec<String>,
++    /// 🫂️ The new node of every group the fragment took whole, created with the pasted objects.
++    pub groups: Vec<CadNode>,
+ }
+ 
+ /// 🔌️ The media type CAD copies and accepts.
+@@ -81,7 +83,8 @@
+             }
+         }
+     }
+-    let value = DslValue::object([("schema".to_string(), DslValue::String(CAD_CLIPBOARD_SCHEMA.to_string())), ("items".to_string(), DslValue::Array(items)), ("breps".to_string(), DslValue::Array(breps))]);
++    let groups = cad_whole_groups(&snapshot.nodes, &models, &chosen).into_iter().map(|node| DslValue::object([("id".to_string(), DslValue::String(node.id)), ("label".to_string(), DslValue::String(node.label))])).collect();
++    let value = DslValue::object([("schema".to_string(), DslValue::String(CAD_CLIPBOARD_SCHEMA.to_string())), ("items".to_string(), DslValue::Array(items)), ("breps".to_string(), DslValue::Array(breps)), ("groups".to_string(), DslValue::Array(groups))]);
+     let dsl_text = semio_framework_pack_json::to_json_string(&value);
+     if dsl_text.len() > CLIPBOARD_TEXT_MAX_BYTES {
+         return Err(refused("cad.clipboard.too-large", "the selection is too large for the clipboard"));
+@@ -116,7 +119,11 @@
+     let origins: Vec<[f64; 3]> = items.iter().map(|(_, _, element, _)| cad_object_from_model_element(element).origin).collect();
+     let offset = placement.point_translation(origins, if stands { [CAD_DUPLICATE_OFFSET, 0.0, 0.0] } else { [0.0; 3] });
+     let owned = |id: &str| snapshot.breps.iter().any(|child| child.child_id == id);
+-    let mut paste = CadPaste { entries: Vec::new(), ids: Vec::new() };
++    let mut groups: Vec<(String, CadNode)> = Vec::new();
++    for row in rows(&value, "groups")? {
++        groups.push((field(row, "id")?, CadNode { id: next_cad_id("node"), label: field(row, "label")?, kind: "group".into() }));
++    }
++    let mut paste = CadPaste { entries: Vec::new(), ids: Vec::new(), groups: Vec::new() };
+     for (pane, child_id, raw, portable) in items {
+         let Some(handle) = cad_pane_model(snapshot, pane).filter(|_| models.model(pane).is_some()) else {
+             return Err(refused("cad.clipboard.uncomposed", "the addressed pane holds no model"));
+@@ -150,6 +157,13 @@
+         if !same_pane {
+             element.spatial_id = None;
+         }
++        if let Some(node) = cad_element_node(&element) {
++            match groups.iter().find(|(held, _)| *held == node) {
++                Some((_, group)) => cad_element_set_node(&mut element, Some(&group.id)),
++                None if snapshot.nodes.iter().all(|held| held.id != node) => cad_element_set_node(&mut element, None),
++                None => {}
++            }
++        }
+         element.id = next_cad_id("object");
+         element.placement.translation.x += offset[0];
+         element.placement.translation.y += offset[1];
+@@ -163,5 +177,6 @@
+     if paste.entries.is_empty() {
+         return Err(ClipboardError::EmptySelection);
+     }
++    paste.groups = groups.into_iter().map(|(_, group)| group).collect();
+     Ok(paste)
+ }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_cad_cad_inferences::next_cad_id;
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+ use semio_s_artifact_cad_cad_interaction::{parameters, reshape_parameter};
+-use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, ids_or_selection, make_object_for_typology, patch_objects_leaves};
++use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, ids_or_selection, make_object_for_typology, patch_objects_leaves};
+ use semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view;
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+ use semio_s_artifact_cad_cad_mut_nodes::{create_node::CreateNode, delete_node::DeleteNode};
+@@ -348,8 +348,21 @@
+ 
+     pub fn handle(payload: &DuplicateObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let models = cad_pane_models(doc.snapshot, &doc.children);
+-        let entries = object_targets(&payload.object_id, &ctx.interaction.ids).iter().flat_map(|id| duplicate_object_entries(&models, id)).collect();
+-        Ok(cad_transform_tool_emit(doc, "duplicateObject", entries))
++        let targets = object_targets(&payload.object_id, &ctx.interaction.ids);
++        let groups: Vec<(String, CadNode)> = cad_whole_groups(&doc.snapshot.nodes, &models, &targets).into_iter().map(|node| (node.id.clone(), CadNode { id: next_cad_id("node"), ..node })).collect();
++        let mut entries: Vec<CadToolEntry> = targets.iter().flat_map(|id| duplicate_object_entries(&models, id)).collect();
++        for entry in &mut entries {
++            if let CadToolEntry::Create { element, .. } = entry {
++                if let Some((_, group)) = cad_element_node(element).and_then(|node| groups.iter().find(|(held, _)| *held == node)) {
++                    cad_element_set_node(element, Some(&group.id));
++                }
++            }
++        }
++        let mut emit = cad_transform_tool_emit(doc, "duplicateObject", entries);
++        if !emit.child_preparations.is_empty() {
++            emit.artifact_mutations.extend(groups.into_iter().map(|(_, node)| CadMutation::CreateNode(CreateNode { node, index: None })));
++        }
++        Ok(emit)
+     }
+ }
+ //#endregion 🔖️DuplicateObject
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
+@@ -86,6 +86,9 @@
+         let pane = cad_pane_from_view(ctx.view_state.as_ref().ok_or_else(|| Fault::from("cad.window.invalid: selected export has no host view context"))?)?;
+         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), ctx.interaction.clone());
+         let export = export_spatial_json(&view, &doc.children, "selected", Some(pane))?;
++        if export.get("models").and_then(semio_framework_value::DslValue::as_array).is_none_or(|models| models.is_empty()) {
++            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.export.empty-selection"), "nothing in the addressed pane is selected"));
++        }
+         Ok(Emit::effect(cad_spatial_export_effect(&export, "cad.selected.spatial.json")))
+     }
+ }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
+@@ -185,7 +185,7 @@
+     ArtifactToolPublicationContract { tool_id: "deleteObject", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+     ArtifactToolPublicationContract { tool_id: "groupSelection", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
+     ArtifactToolPublicationContract { tool_id: "ungroupSelection", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
+-    ArtifactToolPublicationContract { tool_id: "duplicateObject", lanes: &[ArtifactToolPublicationLane::Child] },
++    ArtifactToolPublicationContract { tool_id: "duplicateObject", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
+     ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🧲️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🧲️scene/🦀️.rs
+@@ -5,7 +5,7 @@
+ 
+ use super::results::CreatedObject;
+ use super::{CommitRefusal, RefusalReason};
+-use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle};
++use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, GeometryKind};
+ use semio_s_artifact_cad_cad_model::geometry::{CadGeometry, CadObject};
+ 
+ pub type Point = [f64; 3];
+@@ -278,7 +278,11 @@
+             if operand_kind(object) != OperandKind::Solid {
+                 return Err(RefusalReason::NotSolid.of(id));
+             }
+-            let mut handles = self.solids(kernel, id).into_iter();
++            let handles = self.solids(kernel, id);
++            if handles.iter().any(|handle| matches!(kernel.kind(handle), Ok(GeometryKind::Shell | GeometryKind::Face))) {
++                return Err(RefusalReason::NotSolid.of(id));
++            }
++            let mut handles = handles.into_iter();
+             let first = handles.next().ok_or_else(|| RefusalReason::NoKernelSolid.of(id))?;
+             let fused = handles.try_fold(first, |fused, next| kernel.fuse(&fused, &next)).map_err(CommitRefusal::from)?;
+             operands.push(fused);
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -398,7 +398,7 @@
+ #[cfg(test)]
+ use semio_s_artifact_cad_cad_model::snapshot::cad_format_of_id;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
+-use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, AUTOMATIC_WELD};
++use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, GeometryKind, AUTOMATIC_WELD};
+ use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+ #[cfg(test)]
+ use export::serializers::artifacts::step::v_ap214::any::{semio_brep_snapshot_from_step_text, step_text_from_semio_brep_snapshot};
+@@ -568,7 +568,17 @@
+     let text = String::from_utf8(semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh, SemioMeshFormat::Obj).ok()?).ok()?;
+     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
+     let handle = kernel.import_obj(&text, AUTOMATIC_WELD).ok()?;
+-    Some(model_element_from_mesh_handle(&mut kernel, kind, handle))
++    let open_mesh = BODY_MESH_KINDS.contains(&kind) && !encloses_volume(&kernel, &handle);
++    Some(CadImportedObject { open_mesh, ..model_element_from_mesh_handle(&mut kernel, kind, handle) })
++}
++
++/// 🧊️ The object kinds of the body mesh formats: an open mesh of one of them is imported as a surface and the import says so.
++/// A drawing's faces (DXF, DWG) and the tessellations of IFC are surfaces by nature.
++pub(crate) const BODY_MESH_KINDS: [&str; 5] = ["object-obj", "object-stl", "object-ply", "object-glb", "object-gltf"];
++
++/// 🕳️ Whether the triangles read into `handle` closed up into a solid rather than an open shell.
++pub(crate) fn encloses_volume(kernel: &Brep, handle: &GeometryHandle) -> bool {
++    matches!(kernel.kind(handle), Ok(GeometryKind::Solid))
+ }
+ 
+ /// 📏️ How far a facet corner may leave the plane of its neighbours and still belong to the same face.
+@@ -591,7 +601,7 @@
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::{ElementClass, GeometryRef, SemioModelElement};
+     let geometry = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::snapshot_from_body(kernel.representation());
+     let element = SemioModelElement { id: kind.into(), class: ElementClass::Other { name: "spatial.shape.imported".into() }, placement: SemioTransform::identity(), geometry: GeometryRef::Brep { brep_id: handle.0 }, spatial_id: None, psets: Vec::new() };
+-    CadImportedObject { element, geometry, layer: None, skipped: 0, assumed_unit: false }
++    CadImportedObject { element, geometry, layer: None, skipped: 0, assumed_unit: false, open_mesh: false }
+ }
+ 
+ /// 🧊️ Actual imported topology remains owned until its composed child publishes or cancels.
+@@ -604,6 +614,8 @@
+     pub skipped: usize,
+     /// 📏️ Whether the file should state its length unit and does not, recorded on the file's first object.
+     pub assumed_unit: bool,
++    /// 🕳️ Whether the object's mesh is not closed, so it arrives as a surface instead of a solid.
++    pub open_mesh: bool,
+ }
+ 
+ /// 🗂️ One layer as a foreign file names it, with its `#rrggbb` colour when the file says one.
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import-objects/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import-objects/🦀️.rs
+@@ -426,13 +426,15 @@
+     }
+     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
+     let handle = kernel.import_obj(text, AUTOMATIC_WELD).ok()?;
++    let open_mesh = !crate::encloses_volume(&kernel, &handle);
+     let mut object = crate::model_element_from_solid_handle(&kernel, "object-obj", handle);
++    object.open_mesh = open_mesh;
+     let name = snapshot.as_ref().and_then(|snapshot| snapshot.meshes.first()).map(|mesh| mesh.id.as_str()).filter(|name| !is_placeholder(name));
+     describe(&mut object, name, 1, None);
+     Some(CadObjectImport::converted(vec![object]))
+ }
+ 
+-/// 🔺️ The single solid of an STL file as an import already converted.
++/// 🏗️ The elements of an IFC file as an import already converted.
+ pub(crate) fn ifc_plan(text: &str) -> Option<CadObjectImport> {
+     crate::import::deserializers::artifacts::ifc::v4::any::deserialize_objects(text).map(CadObjectImport::converted)
+ }
+@@ -446,7 +448,9 @@
+ pub(crate) fn stl_objects(bytes: &[u8]) -> Option<Vec<CadImportedObject>> {
+     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
+     let Ok(handle) = kernel.import_stl(bytes, AUTOMATIC_WELD) else { return mesh_file_objects(bytes, SemioMeshFormat::Stl, "object-stl") };
++    let open_mesh = !crate::encloses_volume(&kernel, &handle);
+     let mut object = crate::model_element_from_mesh_handle(&mut kernel, "object-stl", handle);
++    object.open_mesh = open_mesh;
+     let name = std::str::from_utf8(bytes).ok().and_then(|text| text.trim_start().lines().next()?.strip_prefix("solid "));
+     describe(&mut object, name, 1, None);
+     Some(vec![object])
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛡️import-admission/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛡️import-admission/🦀️.rs
+@@ -168,7 +168,6 @@
+     pub const OVERSIZE_CODE: &'static str = "cad.import.oversize";
+     pub const UNKNOWN_FORMAT_CODE: &'static str = "cad.import.unknown-format";
+     pub const UNREADABLE_CODE: &'static str = "cad.import.unreadable";
+-    pub const OPEN_MESH_CODE: &'static str = "cad.import.open-mesh";
+     pub const MEMORY_CODE: &'static str = "cad.import.memory";
+     pub const TRUNCATED_CODE: &'static str = "cad.import.truncated";
+ 
+@@ -177,7 +176,6 @@
+         match self {
+             Self::Oversize { .. } => Self::OVERSIZE_CODE,
+             Self::UnknownFormat => Self::UNKNOWN_FORMAT_CODE,
+-            Self::Unreadable(CadImportFormat::Obj | CadImportFormat::Stl | CadImportFormat::Ply | CadImportFormat::Glb | CadImportFormat::Gltf) => Self::OPEN_MESH_CODE,
+             Self::Unreadable(_) => Self::UNREADABLE_CODE,
+             Self::Memory { .. } => Self::MEMORY_CODE,
+             Self::Truncated { .. } => Self::TRUNCATED_CODE,
+@@ -404,6 +402,10 @@
+     }
+     if objects.iter().any(|object| object.assumed_unit) {
+         say("no readable length unit; numbers were read as metres.", "Keine lesbare Längeneinheit; die Zahlen wurden als Meter gelesen.");
++    }
++    let open = objects.iter().filter(|object| object.open_mesh).count();
++    if open > 0 {
++        say(&format!("{open} object(s) have a mesh that is not closed and were imported as surfaces; union, difference and intersection need a closed body."), &format!("{open} Objekt(e) haben ein nicht geschlossenes Netz und wurden als Flächen importiert; Vereinigung, Differenz und Schnitt brauchen einen geschlossenen Körper."));
+     }
+     let skipped: usize = objects.iter().map(|object| object.skipped).sum();
+     if skipped > 0 {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -21,7 +21,7 @@
+ pub mod fault_notices;
+ //#endregion 🧩️Modules
+ 
+-use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CAD_PRIMITIVE_PSET, geometry::CadObject, geometry::CadObjectName, geometry::CadStyling, geometry::cad_presented_objects, snapshot::cad_color, snapshot::cad_material, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
++use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadNode, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CAD_PRIMITIVE_PSET, geometry::CadObject, geometry::CadObjectName, geometry::CadStyling, geometry::cad_presented_objects, snapshot::cad_color, snapshot::cad_material, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
+ pub use semio_s_artifact_cad_cad_play::{cad_unreadable_child, world_scene, CadComposedPane, CadComposedPanes, CadPaneFault};
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation, CadDislocateOptions, CadWindowView, SetEdit, cad_sun_config_to_world};
+ use semio_s_artifact_cad_cad_interaction::{self, CadEngagementScratch, apply_event, can_commit, keyed_transitions, resolve_interaction_key, start_session};
+@@ -532,6 +532,22 @@
+ /// nothing rather than a fabricated target.
+ pub fn delete_object_leaves(models: &CadPaneModels, object_id: &str) -> Vec<CadToolLeaf> {
+     models.pane_of(object_id).map_or_else(Vec::new, |pane| vec![CadToolLeaf { pane, leaf: SemioModelMutation::RemoveElement(RemoveElement { id: object_id.to_string() }) }])
++}
++/// 🗂️ The node `element` hangs on.
++pub fn cad_element_node(element: &SemioModelElement) -> Option<String> {
++    cad_object_from_model_element(element).styling.node
++}
++/// 🔗️ Hangs `element` on `node`, or on none.
++pub fn cad_element_set_node(element: &mut SemioModelElement, node: Option<&str>) {
++    for set in element.psets.iter_mut().filter(|set| set.name == CAD_OBJECT_PSET) {
++        set.properties.retain(|property| property.key != "node");
++        set.properties.extend(node.map(|node| Property { key: "node".into(), value: PsetValue::Text { value: node.into() } }));
++    }
++}
++/// 🫂️ The groups of the model tree a copy of `ids` takes whole: every member of each is among them.
++pub fn cad_whole_groups(nodes: &[CadNode], models: &CadPaneModels, ids: &[String]) -> Vec<CadNode> {
++    let elements: Vec<(&str, String)> = models.0.iter().flat_map(|(_, _, model)| &model.elements).filter_map(|element| Some((element.id.as_str(), cad_element_node(element)?))).collect();
++    nodes.iter().filter(|node| node.kind == "group").filter(|node| elements.iter().any(|(_, held)| *held == node.id) && elements.iter().filter(|(_, held)| *held == node.id).all(|(member, _)| ids.iter().any(|id| id == member))).cloned().collect()
+ }
+ /// 📄️ `duplicateObject`'s entry: the source object re-inserted in its own pane as [`cad_object_copy`].
+ pub fn duplicate_object_entries(models: &CadPaneModels, object_id: &str) -> Vec<CadToolEntry> {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+@@ -440,6 +440,7 @@
+         });
+         let paste = cad_clipboard_paste(doc.snapshot, &doc.children, fragment, placement, target)?;
+         let mut emit = cad_tool_entries_emit(doc, "paste", paste.entries).map_err(ClipboardError::Refused)?;
++        emit.artifact_mutations.extend(paste.groups.into_iter().map(|node| CadMutation::CreateNode(semio_s_artifact_cad_cad_mut_nodes::create_node::CreateNode { node, index: None })));
+         emit.interaction_writes.push(semio_plugin::InteractionWrite::replace(CAD_INTERACTION_DOMAIN, "object", paste.ids));
+         Ok(emit)
+     }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -18,7 +18,6 @@
+     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
+     ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
+     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
+-    ("cad.import.open-mesh", "This file could not be read as {format}: it is damaged, or its mesh is not closed. A mesh has to be closed to become a solid: close its holes in the program that wrote it, or export STEP from there.", "Diese Datei konnte nicht als {format} gelesen werden: Sie ist beschädigt, oder ihr Netz ist nicht geschlossen. Ein Netz muss geschlossen sein, um ein Körper zu werden: Schließe seine Löcher im Programm, das es geschrieben hat, oder exportiere dort STEP."),
+     ("cad.import.memory", "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.", "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."),
+     ("cad.import.truncated", "The file ended after {received} of {bytes} bytes. Pick it again.", "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."),
+     ("cad.import.object-refused", "This object cannot be placed: the addressed pane has no model or already holds this object.", "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."),
+@@ -33,6 +32,7 @@
+     ("cad.link.models-unlinked", "This edit in \"{origin}\" cannot be carried into \"{model}\": the models are no longer linked.", "Diese Änderung in \"{origin}\" kann nicht in \"{model}\" übernommen werden: Die Modelle sind nicht mehr verknüpft."),
+     ("cad.link.edit-refused", "This edit cannot be carried out: it names a primitive or a model that the model space does not hold.", "Diese Änderung kann nicht ausgeführt werden: Sie nennt ein Primitiv oder ein Modell, das der Modellraum nicht enthält."),
+     ("cad.export.empty-pane", "The current pane has no solid to export.", "Der aktuelle Bereich enthält keinen Volumenkörper zum Exportieren."),
++    ("cad.export.empty-selection", "Nothing is selected in this window. Select objects, or export the whole document.", "In diesem Fenster ist nichts ausgewählt. Wähle Objekte aus oder exportiere das ganze Dokument."),
+     ("cad.export.unknown-format", "\"{format}\" is not an export format this editor offers. Choose one of the listed formats.", "\"{format}\" ist kein Exportformat, das dieser Editor anbietet. Wähle eines der aufgelisteten Formate."),
+     ("cad.export.pdf-unavailable", "PDF export is not available. Export SVG and print it to PDF from your browser or viewer.", "PDF-Export ist nicht verfügbar. Exportiere SVG und drucke es im Browser oder Betrachter als PDF."),
+     ("cad.export.drawing-too-large", "This model is too large for one line drawing. Export fewer objects, or export STEP, IFC or glTF.", "Dieses Modell ist für eine einzelne Strichzeichnung zu groß. Exportiere weniger Objekte oder exportiere STEP, IFC oder glTF."),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -94,6 +94,7 @@
+ semio-framework-dsl-record-derive = { workspace = true }
+ semio-s-artifact-cad-cad-model = { workspace = true }
+ semio-s-artifact-cad-cad-modes = { workspace = true }
++semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
+ semio-s-artifact-cad-cad-mutations = { workspace = true }
+ semio-s-artifact-cad-cad-panels = { workspace = true }
+ semio-s-artifact-cad-cad-play = { workspace = true }
+@@ -102,6 +103,7 @@
+ semio-s-artifact-cad-cad-transient = { workspace = true }
+ semio-s-artifact-stdio-semio = { workspace = true }
+ semio-s-artifact-stdio-semio-model = { workspace = true }
++semio-framework-tool-machine = { workspace = true }
+ semio-framework-trace = { workspace = true }
+ 
+ [dev-dependencies]
+@@ -120,12 +122,10 @@
+ semio-ui-contract = { workspace = true }
+ semio-s-artifact-cad-cad-picking = { workspace = true }
+ machine = { workspace = true }
+-semio-framework-tool-machine = { workspace = true }
+ semio-framework-trace = { workspace = true }
+ semio-s-artifact-cad-cad-testing = { workspace = true }
+ semio-framework-async = { workspace = true }
+ semio-ui-scene = { workspace = true }
+-semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
+ semio-s-artifact-cad-cad-typology = { workspace = true }
+ semio-s-artifact-stdio-semio-brep = { workspace = true }
+ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

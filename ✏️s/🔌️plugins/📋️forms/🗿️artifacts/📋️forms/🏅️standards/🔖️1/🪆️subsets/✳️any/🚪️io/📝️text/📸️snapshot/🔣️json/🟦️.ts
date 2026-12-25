@@ -34,9 +34,9 @@ function mapCondition(input:unknown,map:(value:unknown)=>unknown):unknown{
  let result:unknown;const pending:({input:unknown;put:(value:unknown)=>void}|{close:object})[]=[{input,put:value=>{result=value}}],active=new Set<object>();
  while(pending.length){const frame=pending.pop()!;if("close"in frame){active.delete(frame.close);continue;}const source=frame.input;if(!source||typeof source!=="object"||Array.isArray(source)||active.has(source)||!("kind"in source))throw Error("invalid-condition");active.add(source);pending.push({close:source});const put=frame.put;
   switch(source.kind){case"const":{const row=parseSchemaRecord(source,["kind","value"]);put({kind:"const",value:map(row.value)});break;}case"var":put({...parseSchemaRecord(source,["kind","name"])});break;
-  case"eq":case"greater":case"less":case"contains":{const row=parseSchemaRecord(source,["kind","left","right"]),next:Record<string,unknown>={kind:source.kind};put(next);pending.push({input:row.right,put:value=>{next.right=value}},{input:row.left,put:value=>{next.left=value}});break;}
+  case"eq":case"greater":case"less":case"contains":case"add":case"subtract":case"multiply":case"divide":{const row=parseSchemaRecord(source,["kind","left","right"]),next:Record<string,unknown>={kind:source.kind};put(next);pending.push({input:row.right,put:value=>{next.right=value}},{input:row.left,put:value=>{next.left=value}});break;}
   case"truthy":case"not":{const row=parseSchemaRecord(source,["kind","expr"]),next:Record<string,unknown>={kind:source.kind};put(next);pending.push({input:row.expr,put:value=>{next.expr=value}});break;}
-  case"and":case"or":{const row=parseSchemaRecord(source,["kind","items"]);if(!Array.isArray(row.items))throw Error("invalid-condition");const items:unknown[]=new Array(row.items.length);put({kind:source.kind,items});for(let i=row.items.length-1;i>=0;i--)pending.push({input:row.items[i],put:value=>{items[i]=value}});break;}default:throw Error("invalid-condition");
+  case"and":case"or":case"concat":{const row=parseSchemaRecord(source,["kind","items"]);if(!Array.isArray(row.items))throw Error("invalid-condition");const items:unknown[]=new Array(row.items.length);put({kind:source.kind,items});for(let i=row.items.length-1;i>=0;i--)pending.push({input:row.items[i],put:value=>{items[i]=value}});break;}default:throw Error("invalid-condition");
   }
  }return result;
 }
@@ -45,19 +45,26 @@ export function parseFormsJsonCondition(value:unknown):FormExpr{return parseCond
 /** 🌳️ Project only literal constants into JSON, retaining condition structure. */
 export function formsConditionJson(value:FormExpr):unknown{return mapCondition(value,item=>formsValueJsonProjection(item as DslValue));}
 
+/** 💯️ Decode the literal correct answer of a JSON score. */
+export function parseFormsJsonScore(value:unknown):unknown{const row=parseSchemaRecord(value,["points","correct"]);return{points:row.points,correct:parseFormsJsonValue(row.correct)};}
+/** 💯️ Project the literal correct answer of a score into JSON. */
+export function formsScoreJson(value:{points:number;correct:DslValue}):unknown{return{points:value.points,correct:formsValueJsonProjection(value.correct)};}
+
 function decodeQuestion(value:unknown):Record<string,unknown>{
  if(!value||typeof value!=="object"||Array.isArray(value))throw Error("invalid question");const row={...value}as Record<string,unknown>;
  if(Object.hasOwn(row,"default"))row.default=parseFormsJsonValue(row.default);
  if(Object.hasOwn(row,"params"))row.params=parseFormsJsonValue(row.params);
- if(Object.hasOwn(row,"condition"))row.condition=parseFormsJsonCondition(row.condition);return row;
+ if(Object.hasOwn(row,"condition"))row.condition=parseFormsJsonCondition(row.condition);
+ if(Object.hasOwn(row,"expression"))row.expression=parseFormsJsonCondition(row.expression);
+ if(Object.hasOwn(row,"score"))row.score=parseFormsJsonScore(row.score);return row;
 }
 /** ❓️ Decode a JSON authoring question into the one canonical owned model. */
 export function parseFormsJsonQuestion(value:unknown):FormQuestion{return parseFormsDefinition({steps:[{id:"step",title:"",blocks:[decodeQuestion(value)]}]}).steps[0]!.blocks[0]!;}
 /** ❓️ Project literal question payloads for JSON file transport. */
-export function formsQuestionJson(value:FormQuestion):Record<string,unknown>{return{...value,...(value.default===undefined?{}:{default:formsValueJsonProjection(value.default)}),...(value.params===undefined?{}:{params:formsValueJsonProjection(value.params)}),...(value.condition===undefined?{}:{condition:formsConditionJson(value.condition)})};}
+export function formsQuestionJson(value:FormQuestion):Record<string,unknown>{return{...value,...(value.default===undefined?{}:{default:formsValueJsonProjection(value.default)}),...(value.params===undefined?{}:{params:formsValueJsonProjection(value.params)}),...(value.condition===undefined?{}:{condition:formsConditionJson(value.condition)}),...(value.expression===undefined?{}:{expression:formsConditionJson(value.expression)}),...(value.score===undefined?{}:{score:formsScoreJson(value.score)})};}
 /** 📝️ Decode a declared JSON form definition. */
 export function parseFormsJsonDefinition(value:unknown):FormsDefinition{
- const row=parseSchemaRecord(value,["steps","description","welcome","thanks","settings"]);if(!Array.isArray(row.steps))throw Error("invalid steps");return parseFormsDefinition({...row,steps:row.steps.map(value=>{const step=parseSchemaRecord(value,["id","title","description","blocks","condition"]);if(!Array.isArray(step.blocks))throw Error("invalid blocks");return{...step,...(Object.hasOwn(step,"condition")?{condition:parseFormsJsonCondition(step.condition)}:{}),blocks:step.blocks.map(decodeQuestion)};})});
+ const row=parseSchemaRecord(value,["steps","description","welcome","thanks","settings","results","theme"]);if(!Array.isArray(row.steps))throw Error("invalid steps");return parseFormsDefinition({...row,steps:row.steps.map(value=>{const step=parseSchemaRecord(value,["id","title","description","blocks","condition"]);if(!Array.isArray(step.blocks))throw Error("invalid blocks");return{...step,...(Object.hasOwn(step,"condition")?{condition:parseFormsJsonCondition(step.condition)}:{}),blocks:step.blocks.map(decodeQuestion)};})});
 }
 /** 📝️ Project the definition's literal payloads into JSON. */
 export function formsDefinitionJson(value:FormsDefinition):unknown{return{...value,steps:value.steps.map(formsStepJson)};}
@@ -79,7 +86,7 @@ export function parseFormsJsonArtifact(value:unknown):FormsArtifact{return parse
 /** 🪪️ Project only the authored JSON-bearing document fields. */
 export function formsArtifactJson(value:FormsArtifact):unknown{return{...value,...(value.definition===undefined?{}:{definition:formsDefinitionJson(value.definition)}),...(value.responses===undefined?{}:{responses:value.responses.map(formsResponseJson)})};}
 /** 🔺️ Project one question-field change of a durable delta into JSON. */
-function formsBlockFieldJson(change:BlockField):unknown{if(change.value===null)return change;switch(change.field){case"default":case"params":return{...change,value:formsValueJsonProjection(change.value)};case"condition":return{...change,value:formsConditionJson(change.value)};default:return change;}}
+function formsBlockFieldJson(change:BlockField):unknown{if(change.value===null)return change;switch(change.field){case"default":case"params":return{...change,value:formsValueJsonProjection(change.value)};case"condition":case"expression":return{...change,value:formsConditionJson(change.value)};case"score":return{...change,value:formsScoreJson(change.value)};default:return change;}}
 /** 🔺️ Project the question rows and field changes of a durable question delta into JSON. */
 function formsQuestionsDeltaJson(delta:FormsQuestionsDelta):unknown{return{...delta,inserted:delta.inserted.map(({index,row})=>({index,row:formsQuestionJson(row)})),modified:delta.modified.map(({id,patch})=>({id,patch:{...patch,changes:patch.changes.map(formsBlockFieldJson)}}))};}
 /** 🔺️ Project the literal payloads of a durable Forms delta into JSON. */

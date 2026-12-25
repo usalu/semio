@@ -1,0 +1,7 @@
+{
+  "examples": [
+    { "id": "cabinet-panels", "directory": "🗄️cabinet-panels", "icon": "cabinet", "label": { "en": "Cabinet Panels", "de": "Schrankplatten" }, "partIds": ["back", "bottom", "door", "drawer-front", "kick-plate", "shelf", "side", "top-rail"], "stockIds": ["back-board", "carcass-board", "offcut"], "instanceCount": 48 },
+    { "id": "sweatshirt-marker", "directory": "👕️sweatshirt-marker", "icon": "shirt", "label": { "en": "Sweatshirt Marker", "de": "Sweatshirt-Schnittbild" }, "partIds": ["back", "collar", "cuff", "elbow-patch", "front", "pocket", "sleeve"], "stockIds": ["fleece-strip"], "instanceCount": 30 },
+    { "id": "leather-hide", "directory": "🐄️leather-hide", "icon": "scissors", "label": { "en": "Leather Hide", "de": "Lederhaut" }, "partIds": ["bag-face", "bag-flap", "bag-gusset", "bag-strap", "key-fob", "ring-patch", "tag-frame", "wallet-panel"], "stockIds": ["hide", "remnant"], "instanceCount": 52 }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪭️air-system-design/🔁️replace",
+  "semanticKind": "replace-air-system-design",
+  "displayName": "Replace Air System Design",
+  "emoji": "🔁️",
+  "aggregateVariant": "ReplaceAirSystemDesign",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "replace-air-system-design",
+  "binaryTag": 351,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

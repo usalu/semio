@@ -143,7 +143,7 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_DOMAIN)])
         .window_kind_interactions(preview::WFC_3D_PREVIEW_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_DOMAIN)])
         .window_kind_utilities(preview::WFC_3D_PREVIEW_WINDOW, preview::utilities().into_iter().map(|utility| utility.id.into()).collect())
-        .command(wfc3d_command("exportMedia", "Export…", "Exportieren …", ActionKind::View))
+        .command(wfc3d_command("exportMedia", "Export", "Exportieren", ActionKind::View))
         .command_args("exportMedia", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), ["glb", "gltf", "obj", "stl", "ply", "png", "json", "txt"].into_iter().map(|format| ActionArgOption::new(format, LocalizedLabel::native(format, format))).collect())])
         .command(wfc3d_command("loadMediaRequest", "Import…", "Importieren …", ActionKind::View))
         .command(semio_plugin::CommandDefinition { in_palette: false, ..wfc3d_command("importMediaFile", "Import File", "Datei importieren", ActionKind::Mutation) })

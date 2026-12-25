@@ -1,3 +1,4 @@
+import type { DwgObjectsDiff } from '../🔺️diff/🟦️.ts';
 import type { DwgSnapshot } from '../📸️snapshot/🟦️.ts';
 export type DwgMutation =
   | { mutation: 'setVersionInfo'; version: string; maintenanceVersion: number; codepage: number }
@@ -11,4 +12,5 @@ export type DwgMutation =
   | { mutation: 'setAuxiliaryHeader'; auxiliaryHeader: DwgSnapshot['auxiliaryHeader'] }
   | { mutation: 'setRevisionHistory'; revisionHistory: DwgSnapshot['revisionHistory'] }
   | { mutation: 'setPreview'; preview: DwgSnapshot['preview'] }
-  | { mutation: 'setApplicationHistory'; applicationHistory: DwgSnapshot['applicationHistory'] };
+  | { mutation: 'setApplicationHistory'; applicationHistory: DwgSnapshot['applicationHistory'] }
+  | ({ mutation: 'editObjects' } & DwgObjectsDiff);

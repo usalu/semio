@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚿️shw-system/🚿️change-peak-draw",
+  "semanticKind": "change-shw-system-peak-draw",
+  "displayName": "Change Shw System Peak Draw",
+  "emoji": "🚿️",
+  "aggregateVariant": "ChangeShwSystemPeakDraw",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-shw-system-peak-draw",
+  "binaryTag": 355,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

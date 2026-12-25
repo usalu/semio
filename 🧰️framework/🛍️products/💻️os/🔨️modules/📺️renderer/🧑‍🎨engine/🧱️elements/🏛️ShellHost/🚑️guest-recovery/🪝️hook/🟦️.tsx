@@ -1,4 +1,5 @@
 /** 🪝️ The shell's side of guest recovery: it hears lost instances, restarts them in place and shows what happened. */
+import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "../../../⚛️react-port/🟦️.ts";
 import { Button, useShellScope } from "@semio-tech/ui-react";
 import { onPluginInstancesLost, setPluginRecoveringV1, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -12,6 +13,8 @@ import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
 import { downloadMediaExportBytes } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { FOLDER_CHANGED_AT_HEADER, FOLDER_ENDPOINT_PATH } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
+import { browserDocumentKeyV1, isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+import { sharedBrowserFolderV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
 import { createInstanceUnderActorV1, hubActorOfInstanceV1, hubActorSpawnedEntryV1, rebindSpawnedInstanceV1 } from "../../🪪️hub-actor/🟦️.ts";
 import { NoticeCell, NoticeStack } from "../../🧱️notice-bands/🟦️.tsx";
 import { documentsOfInstanceV1, releasedDocumentsV1 } from "../../🗂️local-documents/🟦️.ts";
@@ -69,10 +72,15 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
         if (entry.scope !== undefined) return true;
         const folder = entry.persistenceBindings.find((binding) => binding.kind === "folder");
         if (!folder) return false;
+        if (isBrowserFolderPathV1(folder.path)) return (await sharedBrowserFolderV1().read(browserDocumentKeyV1(folder.path, documentId))) !== undefined;
         const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder.path}`)}&documentId=${encodeURIComponent(documentId)}`, { method: "HEAD" });
         return response.ok && Number(response.headers.get(FOLDER_CHANGED_AT_HEADER)) > 0;
       },
-      load: async (_document, instanceId, archive) => core.loadDocumentArchive(handle, instanceId, decodeDocumentArchiveBytes(archive), () => true),
+      load: async ({ key }, instanceId, archive) =>
+        core.loadDocumentArchive(handle, instanceId, decodeDocumentArchiveBytes(archive), () => true).catch((error: unknown) => {
+          console.error(`[os-shell] ${key} could not be restored from the archive the shell holds`, error);
+          return false;
+        }),
       open: async ({ entry }, instanceId, holdsDocument) => {
         const session = sessionRef.current?.instanceId === instanceId ? sessionRef.current : { ...entry.session, instanceId };
         return (await ownRef.current.openDocument(entry.openingReference, entry.persistenceBindings, { session, plugin: handle, programHoldsDocument: holdsDocument })) !== null;
@@ -82,7 +90,7 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
         const opened = openDocumentSessionsRef.current.get(key);
         if (opened) ownRef.current.closeDocument(key, opened.clientInstanceId);
       },
-      wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+      wait: unthrottledPause,
     };
     return {
       documents: (instanceId) =>

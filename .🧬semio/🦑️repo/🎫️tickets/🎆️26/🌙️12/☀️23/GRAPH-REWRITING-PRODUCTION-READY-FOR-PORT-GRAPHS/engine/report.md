@@ -1,41 +1,61 @@
 # 🕸️ Engine work package: state on 24 December
 
-**Not verified yet.** The current sources have not been compiled or tested, and no benchmark has run. The coordinator's job `check-all.sh` runs `engine/test.sh locked`, which writes `🗑️generated/engine/test.log` and `bench.log`.
+Crate `semio-s-trinity-port-graph-rewriting` (`✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting`). The first and second wave of the engine are built, tested and benchmarked.
 
-## Built
-
-Crate `semio-s-trinity-port-graph-rewriting` (`✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting`), registered in the rewriting `Cargo.toml`.
-
-- Schema, language-neutral vectors, `README.md` as the definition of the semantics, networkx oracle.
-- `PortGraph` with kind index, port incidence index and an id-independent hash, all updated per change; `apply` returns the inverse effect.
-- Budgeted `MatchSearch` with a selectivity-ordered plan, canonical order and miss explanations.
-- Budgeted `Rewrite` on a double buffer, so a step is atomic; cycle check with a bounded isomorphism test.
-- Settled semantics of `semantics-decisions.md`, points 1 to 16.
-- Changes to the interface are in `engine-interface.md`.
-
-## Commands and results
+## Evidence
 
 | Command | Result |
 |---|---|
-| `uv run --no-project --with networkx==3.6.1 --with 'jsonschema>=4.26.0' python3 -I 🧪️tests/🔮️oracle/🐍️.py check` (in the crate folder) | 251 vectors, 0 mismatched |
-| `sh engine/test.sh`, run of about 04:00 (`repo cargo test -p semio-s-trinity-port-graph-rewriting`) | compiled; index law test passed; 7 of 9 integration tests passed; 4 vector checks and 4 conformance checks failed |
-| benchmark | never run |
+| `sh engine/test.sh` (overlay build, shared lock) | 10 tests passed; benchmark ran |
+| `sh native-test.sh engine -p semio-s-trinity-port-graph-rewriting` (native lane, same sources) | 10 tests passed |
+| `uv run --no-project --with networkx==3.6.1 --with 'jsonschema>=4.26.0' python3 -I 🧪️tests/🔮️oracle/🐍️.py check` (crate folder) | 273 vectors and 204 conformance cases, 0 mismatched |
 
-The failures of that run had three causes, fixed in the sources afterwards and **not yet confirmed**:
+## Added in the second wave
 
-1. An ignored write to a node field gave one warning per variable instead of one per assignment (conformance).
-2. An ignored write also stopped an `ensure` group from ever being reused (`random-002`, `random-188`).
-3. A cycle was only compared with the latest earlier graph of an equal hash (`triangles-are-not-the-ring`). It now compares with up to 8.
+| Feature | Behaviour | Vectors |
+|---|---|---|
+| `any`, `free` ports | bound per match into `Match.ports`; used by edges, right ports, expressions, forbidden and ensured patterns | `second-wave.json`, `random.json` |
+| `with_domain` | templates, `links`, `exclusivePorts`; miss reason `inadmissible` | `second-wave.json`, `random.json` |
+| mode `all` | conflicts only on changed elements, exclusive ports and `free` ports; a conflicting match is reverted | `second-wave.json`, `rewriting.json`, `conformance.json` |
+| `unknown-property` | run warning, budgeted scan before the first step | `second-wave.json`, `random.json` |
+| new kinds | the right `kind` of preserved nodes, edges and ports; no separate field | `preserved-kinds-take-the-right-kind` |
 
-Before that, a partly written `strategy` or `limits` object filled the missing fields with `0` and `false`; this is fixed and was confirmed by the 04:00 run.
+The semantics are in the crate `README.md`, the interface in `engine-interface.md`.
 
-The one compiler warning seen (an unused field) is fixed. Warnings from framework crates are not from this package.
+## Choices made where the documents are silent
 
-## Open
+- The `any` names of one pattern node always bind different ports, also with `injective: false`.
+- `links` are ordered `source` to `target`; a domain for undirected ports lists both directions. An edge end without a port is not restricted.
+- In mode `all`, attaching an edge to a port another match took as `free` is a conflict, with or without a domain.
 
-- **Second wave (`second-wave.md`) is mostly missing.** `any` and `free` ports are accepted and silently ignored. There is no `with_domain`, so `Domain` has no effect. Mode `all` still treats any shared element as overlap. `inadmissible` and `unknown-property` are never produced. Done: `times` with `completed`, forbidden conditions, port properties in expressions, `sin`, `cos`.
-- The benchmark has only placeholder expectations: whether a frame budget of 2,000 units stays under 16 ms is unknown.
-- Not budgeted per unit: a change to a node's content costs its degree.
-- Explanations run an extra budgeted pass after a miss, which `engine-interface.md` now says.
-- `Cargo.lock` of the rewriting workspace was brought up to date by `repo cargo`.
-- Tool output to delete once read: `🗑️generated/engine/`.
+## Changed expectations (the old mode `all` rule and the new warning)
+
+`conformance.json`: `all-overlap-path`, `all-star-overlap`, `symmetric-all-mode` (graphs), `assign-absent-removes`, `assign-null-on-created`, `invalid-field-absent-to-x`, `observed-by-edge-property-name` (warnings). `rewriting.json`: `all-non-overlapping` is now `all-shares-unchanged-nodes-along-a-path`. `random.json` is regenerated.
+
+## For `compile_rule`
+
+Fill `PatternPort.any` and `free`; `newKind.or(kind)` on the right and `kind` on the left; ports by role; `Strategy.times`; `ForbiddenPattern.condition`. Domain adapters call `with_domain` on `Rewrite` and `MatchSearch`, and a `selected` match carries its `ports`.
+
+## Benchmark
+
+2,000 units per turn, bench profile, on a loaded machine. Every turn stayed under 16 ms.
+
+| nodes | edges | pattern | first match ms | all matches ms | matches | longest search turn ms | exhaustive steps | ms per step | first step ms | all-mode matches | all-mode step ms | longest rewrite turn ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1000 | 3300 | edge | 0.708 | 5.8 | 3000 | 0.71 | 200 | 0.043 | 4.81 | 3000 | 29.7 | 2.25 |
+| 1000 | 3300 | triangle | 0.389 | 2.2 | 300 | 0.40 | 100 | 0.576 | 4.69 | 100 | 8.2 | 2.22 |
+| 1000 | 3300 | star | 0.405 | 15.7 | 5610 | 0.48 | 200 | 0.174 | 4.63 | 935 | 43.7 | 2.23 |
+| 1000 | 3300 | any-port edge with domain | 0.475 | 12.5 | 3000 | 0.78 | 200 | 0.067 | 4.85 | 3000 | 41.5 | 2.27 |
+| 10000 | 33000 | edge | 0.362 | 36.9 | 30000 | 0.43 | 200 | 0.042 | 50.90 | 30000 | 323.1 | 9.58 |
+| 10000 | 33000 | triangle | 0.520 | 24.0 | 3000 | 0.52 | 200 | 1.200 | 50.72 | 1000 | 90.5 | 2.70 |
+| 10000 | 33000 | star | 0.428 | 162.7 | 56610 | 0.52 | 200 | 0.177 | 48.02 | 9435 | 459.1 | 12.41 |
+| 10000 | 33000 | any-port edge with domain | 0.571 | 121.3 | 30000 | 0.57 | 200 | 0.062 | 50.63 | 30000 | 422.9 | 10.08 |
+
+`first step ms` and `all-mode step ms` are whole steps spread over many turns.
+
+## Not verified
+
+- Turn times with `exclusivePorts`, `free` ports, ensured groups under a domain, mode `all` with many reverted matches, and rules that read properties (the warning scan). The benchmark has none of these.
+- `Rewrite::new`, cloning and dropping a graph are not timed.
+- Dependents were not built by this package. No public signature changed; `Domain` now reads and writes `exclusivePorts`.
+- `conformance/oracle.py` in this ticket, the separate reference behind `author.py`, still has the old mode `all` rule and no `unknown-property`; the crate oracle is current.

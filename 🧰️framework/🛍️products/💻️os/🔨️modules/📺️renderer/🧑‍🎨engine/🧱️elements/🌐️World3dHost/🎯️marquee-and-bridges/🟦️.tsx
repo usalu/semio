@@ -14,7 +14,7 @@ import {
   useRef,
   useSyncExternalStore
 } from "../../⚛️react-port/🟦️.ts";
-import type { ThreeCamera } from "@semio-tech/ui-react";
+import type { ThreeCamera, ThreePlane } from "@semio-tech/ui-react";
 // #region 🔌️Adapters
 import {
   cn,
@@ -35,7 +35,7 @@ import {
   Quaternion,
   Vector3, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
-import { windowElementId, world3dComputeStatusV1, type ContextMenuItemSpec, type MergeMode } from "@semio-tech/framework";
+import { windowElementId, world3dComputeStatusV1, type ContextMenuItemSpec, type MergeMode, type World3dSection } from "@semio-tech/framework";
 import { cadVec3ToThree } from "@semio-tech/framework/infinite/world/r3f";
 import {
   type WorldAttractionRecord,
@@ -45,10 +45,12 @@ import {
   type WorldSuggestionMenuRecord,
   type WorldVortexRecord
 } from "../🔭️scene-schema/🟦️.ts";
-import { world3dAuthoredComponents, world3dAuthoredReferences, world3dComponentInteractionTarget, type World3dAuthoredComponent } from "../🔗️instance-selection/🟦️.ts";
+import { world3dAuthoredComponents, world3dAuthoredReferences, world3dComponentInteractionTarget, world3dPickThresholdWorld, type World3dAuthoredComponent } from "../🔗️instance-selection/🟦️.ts";
+import { WORLD3D_TOOL_PICK_TOLERANCE_PX } from "../🎯️tool-pick/🟦️.ts";
 import { useFrame, useThree } from "../🎨️mesh-render/🟦️.tsx";
-import { resolveWorld3dToneHex } from "../📏️modelling/🟦️.tsx";
+import { resolveWorld3dToneHex, world3dSectionPlane } from "../📏️modelling/🟦️.tsx";
 import { world3dAxisPointerV1 } from "../🧲️handle-drag/🟦️.ts";
+import { localizedLabelTextV1, localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { buildVertexPickData, disposeWorldMeshAppearance, type MeshVisuals } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { world3dInstanceLocalCorners } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 
@@ -125,6 +127,11 @@ export function worldGhostMeshUrl(preview: { readonly meshUrl?: string }, meshes
   return meshes.find((mesh) => mesh.url === meshUrl)?.url ?? meshUrl;
 }
 
+const SURFACE_STATUS_TEXTS = {
+  en: { loading: "Loading surface textures", failed: "Surface could not be displayed", cancelled: "Surface texture loading cancelled", cancel: "Cancel" },
+  de: { loading: "Oberflächentexturen werden geladen", failed: "Oberfläche konnte nicht dargestellt werden", cancelled: "Laden der Oberflächentexturen abgebrochen", cancel: "Abbrechen" },
+} as const;
+
 /** 🎞️ Demand-frameloop kick when a token changes — box fallbacks and already-cached GLBs otherwise leave a ghost invisible until the next orbit tick. */
 export function DemandInvalidateOnToken({ token }: { readonly token: string }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -149,9 +156,9 @@ export function DemandInvalidateOnToken({ token }: { readonly token: string }) {
 export function WorldSurfaceStatusPane({visuals,locale,glassClass}:{readonly visuals:ReadonlyMap<string,MeshVisuals>;readonly locale?:string;readonly glassClass:string}){
   const snapshot=()=>{let pending=0,failed=0,cancelled=0;for(const visual of visuals.values()){pending+=visual.appearance?.closed?0:visual.appearance?.pending ?? 0;if(visual.fault||visual.appearance?.fault && visual.appearance.fault!=="cancelled")failed++;if(visual.appearance?.fault==="cancelled")cancelled++;}return `${pending}:${failed}:${cancelled}`;};
   const version=useSyncExternalStore(useCallback(listener=>{const appearances=[...visuals.values()].flatMap(visual=>visual.appearance?[visual.appearance]:[]);for(const appearance of appearances)appearance.listeners.add(listener);return()=>{for(const appearance of appearances)appearance.listeners.delete(listener);};},[visuals]),snapshot,snapshot);
-  const [pending,failed,cancelled]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined)throw Error("Complete owned surface status required");const language=locale?.split(/[-_]/)[0];const labels=language==="en"?{loading:"Loading surface textures",failed:"Surface could not be displayed",cancelled:"Surface texture loading cancelled",cancel:"Cancel"}:language==="de"?{loading:"Oberflächentexturen werden geladen",failed:"Oberfläche konnte nicht dargestellt werden",cancelled:"Laden der Oberflächentexturen abgebrochen",cancel:"Abbrechen"}:undefined;
+  const [pending,failed,cancelled]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
   const active=Boolean(pending||failed||cancelled);
-  return <div role="status" aria-live="polite" aria-busy={pending>0 || undefined} data-glass-chip={active?"":undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled} className={active?cn("pointer-events-auto px-single py-half text-xs",glassClass):"sr-only"}>{active&&<><span>{failed?labels?.failed:pending?labels?.loading:labels?.cancelled}</span>{pending>0&&<><progress value={[...visuals.values()].reduce((sum,visual)=>sum+(visual.appearance?.textures.size ?? 0),0)-pending} max={[...visuals.values()].reduce((sum,visual)=>sum+(visual.appearance?.textures.size ?? 0),0)} aria-label={labels?.loading}/><button {...sharedBorderlessBoxProps} type="button" onClick={()=>{for(const visual of visuals.values()){const appearance=visual.appearance;if(appearance&&!appearance.closed&&appearance.pending){appearance.fault="cancelled";disposeWorldMeshAppearance(appearance);}}}}>{labels?.cancel}</button></>}</>}</div>;
+  return <div role="status" aria-live="polite" aria-busy={pending>0 || undefined} data-glass-chip={active?"":undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled} className={active?cn("pointer-events-auto px-single py-half text-xs",glassClass):"sr-only"}>{active&&<><span>{failed?labels.failed:pending?labels.loading:labels.cancelled}</span>{pending>0&&<><progress value={[...visuals.values()].reduce((sum,visual)=>sum+(visual.appearance?.textures.size ?? 0),0)-pending} max={[...visuals.values()].reduce((sum,visual)=>sum+(visual.appearance?.textures.size ?? 0),0)} aria-label={labels.loading}/><button {...sharedBorderlessBoxProps} type="button" onClick={()=>{for(const visual of visuals.values()){const appearance=visual.appearance;if(appearance&&!appearance.closed&&appearance.pending){appearance.fault="cancelled";disposeWorldMeshAppearance(appearance);}}}}>{labels.cancel}</button></>}</>}</div>;
 }
 
 export function WorldComputeStatusPane({
@@ -169,7 +176,7 @@ export function WorldComputeStatusPane({
   const language = locale?.toLowerCase().split(/[-_]/)[0];
   const common = language === "en" || language === "de" ? uiChromeTranslationBundles[language].translation.ui.common : null;
   const labels = common ? {loading: common.loading.label.normal, cancel: common.cancel.label.normal} : null;
-  const phaseText = status.phaseLabel && labels ? (language === "de" ? status.phaseLabel.de : status.phaseLabel.en) : null;
+  const phaseText = status.phaseLabel && labels ? localizedLabelTextV1(status.phaseLabel, language!) : null;
   const percent = status.unitsTotal > 0 ? Math.round(status.ratio * 100) : null;
   if (idle) {
     if (!status.hint) return <div className="sr-only" data-slot="world-compute-status" data-compute-phase={status.phase} role="status" aria-busy={undefined} />;
@@ -436,16 +443,63 @@ export function projectWorldPoint(point: readonly [number, number, number], offs
   };
 }
 
-/** 📽️ Screen position of a mesh-local point under one instance's transform. */
-function instanceScreenProjector(instance: WorldInstanceRecord, camera: ThreeCamera, rect: DOMRect): (point: readonly [number, number, number]) => readonly [number, number] {
-  const position = new Vector3(...((instance.position ?? [0, 0, 0]) as [number, number, number]));
+/** ✂️ The half space the section keeps drawn, as a three.js plane: a point is cut away when its distance is negative. */
+type SectionCut = ThreePlane | null;
+
+const SECTION_CUT_TOLERANCE = 1e-6;
+
+function sectionCut(section: World3dSection | undefined): SectionCut {
+  return section ? world3dSectionPlane(section) : null;
+}
+
+/** 📍️ World position of a mesh-local point under one instance's transform. */
+function instancePlacer(instance: WorldInstanceRecord, fallback: readonly [number, number, number] = [0, 0, 0]): (point: readonly [number, number, number]) => Vector3 {
+  const position = new Vector3(...((instance.position ?? fallback) as [number, number, number]));
   const scale = new Vector3(...((instance.scale ?? [1, 1, 1]) as [number, number, number]));
   const rotation = instance.rotation ? new Quaternion(instance.rotation[0], instance.rotation[1], instance.rotation[2], instance.rotation[3]) : new Quaternion();
-  return (point) => {
-    const world = new Vector3(...(point as [number, number, number])).multiply(scale).applyQuaternion(rotation).add(position);
-    const screen = projectWorldPoint([world.x, world.y, world.z], [0, 0, 0], camera, rect);
-    return [screen.x, screen.y];
-  };
+  return (point) => new Vector3(...(point as [number, number, number])).multiply(scale).applyQuaternion(rotation).add(position);
+}
+
+/** ✂️ What is left of a point, segment or polygon on the kept side of the section; empty when all of it is cut away. */
+function keptPoints(cut: SectionCut, points: readonly Vector3[]): readonly Vector3[] {
+  if (!cut) return points;
+  const distances = points.map((point) => cut.distanceToPoint(point));
+  if (distances.every((distance) => distance >= -SECTION_CUT_TOLERANCE)) return points;
+  const kept: Vector3[] = [];
+  for (let at = 0; at < points.length; at += 1) {
+    const next = (at + 1) % points.length;
+    if (distances[at]! >= -SECTION_CUT_TOLERANCE) kept.push(points[at]!);
+    if (distances[at]! * distances[next]! < 0 && (points.length > 2 || at === 0)) kept.push(points[at]!.clone().lerp(points[next]!, distances[at]! / (distances[at]! - distances[next]!)));
+  }
+  return kept;
+}
+
+/** ✂️ The points that stand for one instance in a marquee or a click: the corners of its box, cut down to the kept side; empty when the mesh lies wholly on the cut-away side. */
+function keptInstanceCorners(instance: WorldInstanceRecord, mesh: WorldMeshRecord | undefined, fallback: readonly [number, number, number], cut: SectionCut): readonly Vector3[] {
+  const place = instancePlacer(instance, fallback);
+  const corners = world3dInstanceLocalCorners(mesh?.data, mesh?.url).map((corner) => place(corner as [number, number, number]));
+  if (!cut || corners.every((corner) => cut.distanceToPoint(corner) >= -SECTION_CUT_TOLERANCE)) return corners;
+  const positions = mesh?.data?.positions;
+  if (positions?.length) {
+    let kept = false;
+    for (let at = 0; !kept && at + 2 < positions.length; at += 3) kept = cut.distanceToPoint(place([positions[at]!, positions[at + 1]!, positions[at + 2]!])) >= -SECTION_CUT_TOLERANCE;
+    if (!kept) return [];
+  }
+  const points = corners.filter((corner) => cut.distanceToPoint(corner) >= -SECTION_CUT_TOLERANCE);
+  for (let a = 0; a < corners.length; a += 1) {
+    for (let b = a + 1; b < corners.length; b += 1) {
+      const from = cut.distanceToPoint(corners[a]!), to = cut.distanceToPoint(corners[b]!);
+      if (from * to < 0) points.push(corners[a]!.clone().lerp(corners[b]!, from / (from - to)));
+    }
+  }
+  return points;
+}
+
+function screenPoints(points: readonly Vector3[], camera: ThreeCamera, rect: DOMRect): readonly (readonly [number, number])[] {
+  return points.map((point) => {
+    const screen = projectWorldPoint([point.x, point.y, point.z], [0, 0, 0], camera, rect);
+    return [screen.x, screen.y] as const;
+  });
 }
 
 /** 🎯️ The component ids of one instance's mesh that the marquee covers; full coverage needs every segment or triangle of a component. */
@@ -458,37 +512,38 @@ function instanceMarqueeComponentIds(
   camera: ThreeCamera,
   method: SelectionMarqueeMethod,
   coverage: SelectionMarqueeCoverage,
+  cut: SectionCut,
 ): readonly number[] {
   const meshData = meshes.find((mesh) => mesh.id === (instance.meshId ?? instance.id))?.data;
   if (!meshData) return [];
-  const project = instanceScreenProjector(instance, camera, rect);
+  const place = instancePlacer(instance);
   const hits = new Set<number>();
   const missed = new Set<number>();
-  const judge = (id: number, points: readonly (readonly [number, number])[]) => (pointsSatisfyMarquee(points, method, marquee, coverage) ? hits : missed).add(id);
+  const judge = (id: number, points: readonly (readonly [number, number, number])[]) => {
+    const kept = keptPoints(cut, points.map(place));
+    if (kept.length > 0) (pointsSatisfyMarquee(screenPoints(kept, camera, rect), method, marquee, coverage) ? hits : missed).add(id);
+  };
   if (selectionMode === "vertex") {
     const pick = buildVertexPickData(meshData);
     if (!pick) return [];
     const positions = pick.geometry.attributes.position!;
     for (let index = 0; index < pick.vertexIds.length; index += 1) {
-      const point = project([positions.getX(index), positions.getY(index), positions.getZ(index)]);
-      judge(pick.vertexIds[index]!, [point]);
+      judge(pick.vertexIds[index]!, [[positions.getX(index), positions.getY(index), positions.getZ(index)]]);
     }
   } else if (selectionMode === "edge" && meshData.edgeIds && meshData.edgePositions) {
     for (let edgeIndex = 0; edgeIndex < meshData.edgeIds.length; edgeIndex += 1) {
       const base = edgeIndex * 6;
-      const a = project([meshData.edgePositions[base]!, meshData.edgePositions[base + 1]!, meshData.edgePositions[base + 2]!]);
-      const b = project([meshData.edgePositions[base + 3]!, meshData.edgePositions[base + 4]!, meshData.edgePositions[base + 5]!]);
-      judge(meshData.edgeIds[edgeIndex]!, [a, b]);
+      judge(meshData.edgeIds[edgeIndex]!, [
+        [meshData.edgePositions[base]!, meshData.edgePositions[base + 1]!, meshData.edgePositions[base + 2]!],
+        [meshData.edgePositions[base + 3]!, meshData.edgePositions[base + 4]!, meshData.edgePositions[base + 5]!],
+      ]);
     }
   } else if (selectionMode === "face" && meshData.faceIds && meshData.indices.length) {
     for (let faceIndex = 0; faceIndex < meshData.faceIds.length; faceIndex += 1) {
       const i0 = meshData.indices[faceIndex * 3] ?? 0;
       const i1 = meshData.indices[faceIndex * 3 + 1] ?? 0;
       const i2 = meshData.indices[faceIndex * 3 + 2] ?? 0;
-      const p0 = project([meshData.positions[i0 * 3]!, meshData.positions[i0 * 3 + 1]!, meshData.positions[i0 * 3 + 2]!]);
-      const p1 = project([meshData.positions[i1 * 3]!, meshData.positions[i1 * 3 + 1]!, meshData.positions[i1 * 3 + 2]!]);
-      const p2 = project([meshData.positions[i2 * 3]!, meshData.positions[i2 * 3 + 1]!, meshData.positions[i2 * 3 + 2]!]);
-      judge(meshData.faceIds[faceIndex]!, [p0, p1, p2]);
+      judge(meshData.faceIds[faceIndex]!, [i0, i1, i2].map((at) => [meshData.positions[at * 3]!, meshData.positions[at * 3 + 1]!, meshData.positions[at * 3 + 2]!] as const));
     }
   }
   return [...hits].filter((id) => coverage === "partial" || !missed.has(id));
@@ -504,10 +559,11 @@ export function resolveMarqueeComponentIds(
   camera: ThreeCamera,
   method: SelectionMarqueeMethod,
   coverage: SelectionMarqueeCoverage,
+  section?: World3dSection,
 ): readonly number[] {
   const active = instances.find((instance) => instance.id === activeObjectId) ?? instances.find((instance) => instance.interactionId === activeObjectId);
   if (!active) return [];
-  return instanceMarqueeComponentIds(active, meshes, selectionMode, marquee, rect, camera, method, coverage);
+  return instanceMarqueeComponentIds(active, meshes, selectionMode, marquee, rect, camera, method, coverage, sectionCut(section));
 }
 
 /** 🏷️ Every authored component of every instance the marquee covers, or `null` when a pickable instance authors no targets at this granularity. */
@@ -520,11 +576,12 @@ export function resolveReferencedMarqueeComponents(
   camera: ThreeCamera,
   method: SelectionMarqueeMethod,
   coverage: SelectionMarqueeCoverage,
+  section?: World3dSection,
 ): readonly World3dAuthoredComponent[] | null {
   const pickable = instances.filter((instance) => instance.componentPickable !== false);
   if (pickable.length === 0 || pickable.some((instance) => !world3dAuthoredReferences(instance, meshes, granularity))) return null;
   return pickable.flatMap((instance) =>
-    instanceMarqueeComponentIds(instance, meshes, granularity, marquee, rect, camera, method, coverage).flatMap((id) => {
+    instanceMarqueeComponentIds(instance, meshes, granularity, marquee, rect, camera, method, coverage, sectionCut(section)).flatMap((id) => {
       const target = world3dComponentInteractionTarget([instance], meshes, instance.id, granularity, id)?.id;
       return target ? [{ objectId: instance.id, id, target }] : [];
     }),
@@ -552,28 +609,14 @@ export function resolveMarqueeInstanceIds(
   camera: ThreeCamera,
   method: SelectionMarqueeMethod,
   coverage: SelectionMarqueeCoverage,
+  section?: World3dSection,
 ): readonly string[] {
   const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
+  const cut = sectionCut(section);
   const hits: string[] = [];
   instances.forEach((instance, index) => {
-    const meshId = instance.meshId ?? instance.id;
-    const meshData = meshById.get(meshId)?.data;
-    const position = (instance.position ?? [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]) as [number, number, number];
-    const scale = (instance.scale ?? [1, 1, 1]) as [number, number, number];
-    const rotation = instance.rotation;
-    const quaternion = rotation ? new Quaternion(rotation[0], rotation[1], rotation[2], rotation[3]) : undefined;
-    const localCorners = world3dInstanceLocalCorners(meshData, meshById.get(meshId)?.url);
-    const worldCorners = localCorners.map((corner) => {
-      const v = new Vector3(corner[0] * scale[0], corner[1] * scale[1], corner[2] * scale[2]);
-      if (quaternion) v.applyQuaternion(quaternion);
-      v.add(new Vector3(position[0], position[1], position[2]));
-      return [v.x, v.y, v.z] as const;
-    });
-    const points = worldCorners.map((corner) => {
-      const screen = projectWorldPoint(corner, [0, 0, 0], camera, rect);
-      return [screen.x, screen.y] as const;
-    });
-    if (pointsSatisfyMarquee(points, method, marquee, coverage)) hits.push(instance.id);
+    const corners = keptInstanceCorners(instance, meshById.get(instance.meshId ?? instance.id), [instance.x ?? index, instance.y ?? 0, instance.z ?? 0], cut);
+    if (pointsSatisfyMarquee(screenPoints(corners, camera, rect), method, marquee, coverage)) hits.push(instance.id);
   });
   return hits;
 }
@@ -632,42 +675,50 @@ export function resolveClickInstanceId(
   click: SelectionMarqueePoint,
   rect: DOMRect,
   camera: ThreeCamera,
+  section?: World3dSection,
 ): string | null {
   const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
+  const cut = sectionCut(section);
   const cam = camera.position;
   const candidates: { id: string; corners: readonly (readonly [number, number])[]; depth: number }[] = [];
   instances.forEach((instance, index) => {
-    const meshId = instance.meshId ?? instance.id;
-    const meshData = meshById.get(meshId)?.data;
     const position = (instance.position ?? [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]) as [number, number, number];
-    const scale = (instance.scale ?? [1, 1, 1]) as [number, number, number];
-    const rotation = instance.rotation;
-    const quaternion = rotation ? new Quaternion(rotation[0], rotation[1], rotation[2], rotation[3]) : undefined;
-    const localCorners = world3dInstanceLocalCorners(meshData, meshById.get(meshId)?.url);
-    const worldCorners = localCorners.map((corner) => {
-      const v = new Vector3(corner[0] * scale[0], corner[1] * scale[1], corner[2] * scale[2]);
-      if (quaternion) v.applyQuaternion(quaternion);
-      v.add(new Vector3(position[0], position[1], position[2]));
-      return [v.x, v.y, v.z] as const;
-    });
-    const points = worldCorners.map((corner) => {
-      const screen = projectWorldPoint(corner, [0, 0, 0], camera, rect);
-      return [screen.x, screen.y] as const;
-    });
     candidates.push({
       id: instance.id,
-      corners: points,
+      corners: screenPoints(keptInstanceCorners(instance, meshById.get(instance.meshId ?? instance.id), position, cut), camera, rect),
       depth: Math.hypot(position[0] - cam.x, position[1] - cam.y, position[2] - cam.z),
     });
   });
   return resolveClickInstanceIdFromProjected(click, candidates);
 }
 
+type OrbitTarget = { readonly target: { toArray(): number[] } };
+const liveCameraTargets = new WeakMap<ThreeCamera, OrbitTarget>();
+
+/** 🔭️ Remembers which orbit controls aim `camera`, so a gesture reads the target the rig holds now. */
+export function trackWorld3dCameraTarget(camera: ThreeCamera, controls: OrbitTarget | null): void {
+  if (controls) liveCameraTargets.set(camera, controls);
+  else liveCameraTargets.delete(camera);
+}
+
+/** 🎥️ The pose of the LIVE camera a gesture was made with: auto-fit moves the camera without a `setCamera`, so no stored pose can stand in for it. `fallbackTarget` serves a camera no controls aim.
+ * @see ../🧬️schema/🧭️engagement/🔣️.json */
+export function world3dPointerCamera(camera: ThreeCamera, fallbackTarget: readonly number[]) {
+  return {
+    position: camera.position.toArray(),
+    target: liveCameraTargets.get(camera)?.target.toArray() ?? [...fallbackTarget],
+    up: camera.up.toArray(),
+    projection: (camera as { readonly isOrthographicCamera?: boolean }).isOrthographicCamera ? "orthographic" as const : "perspective" as const,
+  };
+}
+
 export function CameraRefBridge({ cameraRef }: { readonly cameraRef: React.MutableRefObject<ThreeCamera | null> }) {
   const camera = useThree((state) => state.camera);
+  const controls = useThree((state) => state.controls) as OrbitTarget | null;
   useEffect(() => {
     cameraRef.current = camera;
-  }, [camera, cameraRef]);
+    trackWorld3dCameraTarget(camera, controls);
+  }, [camera, cameraRef, controls]);
   return null;
 }
 
@@ -780,10 +831,14 @@ export function IntroductionWorldResolverBridge({
 /** 🎯️ Widens Line/Points raycast hit area so thin edge/vertex geometry is reliably pickable without stealing face clicks. */
 export function RaycasterPickTuning() {
   const raycaster = useThree((state) => state.raycaster);
-  useEffect(() => {
-    raycaster.params.Line = { threshold: 0.12 };
-    raycaster.params.Points = { threshold: 0.08 };
-  }, [raycaster]);
+  const camera = useThree((state) => state.camera);
+  const height = useThree((state) => state.size.height);
+  const controls = useThree((state) => state.controls as { readonly target?: Vector3 } | null);
+  useFrame(() => {
+    const distance = controls?.target ? camera.position.distanceTo(controls.target) : camera.position.length();
+    raycaster.params.Line = { threshold: world3dPickThresholdWorld(WORLD3D_TOOL_PICK_TOLERANCE_PX.edge, camera, distance, height) };
+    raycaster.params.Points = { threshold: world3dPickThresholdWorld(WORLD3D_TOOL_PICK_TOLERANCE_PX.vertex, camera, distance, height) };
+  });
   return null;
 }
 

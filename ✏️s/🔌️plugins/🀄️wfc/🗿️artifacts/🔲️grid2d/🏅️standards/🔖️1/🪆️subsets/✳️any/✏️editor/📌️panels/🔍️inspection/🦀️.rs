@@ -1,6 +1,6 @@
 //! 🔍️ The grid inspector on the framework's Details tab: what the `cell` selection holds — one cell, several cells, a tile or a rule — and, with nothing selected, the problem and its last solve. Every state is written out in words.
 
-use super::artifact::{action_item, action_text, capacity, direction_name, text, ui_label, ui_text, WFC_GRID2D_CONTROLLER_ID};
+use super::artifact::{action_item, action_text, capacity, direction_name, text, tile_label, ui_label, ui_text, WFC_GRID2D_CONTROLLER_ID};
 use crate::editor::grid2d::cells::{self, CellDomain, Consistent, Hand};
 use crate::editor::grid2d::modes::edit::tools::fill::{Grid2dFillPayload, Grid2dSearchCell, MAXIMUM_UNDONE, MAXIMUM_WAVE};
 use crate::schema::inferences::Grid2dInferenceCommit;
@@ -11,6 +11,8 @@ use semio_ui_locale::{Locale, LocalizedLabel};
 
 pub const BODY_KEY: &str = "wfc.grid2d.inspection";
 const ROOT: &str = "wfc-grid2d-inspector";
+/// 🪞️ The symmetry classes in the order the inspector steps through them.
+const SYMMETRIES: [&str; 7] = ["none", "x", "i", "diagonal", "t", "l", "f"];
 /// ✂️ The most tile names one row lists before it counts the rest.
 const LISTED_NAMES: usize = 8;
 
@@ -116,13 +118,27 @@ fn state_name(hand: &Hand<'_>, domain: Option<&CellDomain>, solved: bool, cell: 
     }
 }
 
-fn selection_actions(locale: Locale) -> Vec<Row> {
-    vec![
+/// 🧰️ What can be done with the selected cells; keeping is offered only where a solve shows a tile to keep.
+fn selection_actions(locale: Locale, keepable: bool) -> Vec<Row> {
+    let mut rows = vec![
         Row::new("release", text(locale, "Release pins and restrictions", "Anheftungen und Einschränkungen lösen"), "Shift+U / Delete").action("run", text(locale, "Release", "Lösen"), "release-cells", Vec::new()),
         Row::new("collapse", text(locale, "Collapse selected cells", "Ausgewählte Zellen kollabieren"), "Shift+Enter").action("run", text(locale, "Collapse", "Kollabieren"), "collapse-selected", Vec::new()),
         Row::new("keep", text(locale, "Keep the shown tiles as pins", "Gezeigte Kacheln als Anheftungen behalten"), "Shift+K").action("run", text(locale, "Keep", "Behalten"), "keep-preview", Vec::new()),
         Row::new("mask", text(locale, "Mask or unmask", "Ausblenden oder einblenden"), "Shift+M").action("run", text(locale, "Toggle", "Umschalten"), "toggle-mask-cells", Vec::new()),
-    ]
+    ];
+    rows.retain(|row| keepable || !row.key.ends_with(".keep"));
+    rows
+}
+
+/// 🩺️ Why no tile fits a cell, and what a person can do about it.
+fn cause(hand: &Hand<'_>, cell: (u32, u32), locale: Locale) -> &'static str {
+    if hand.pinned.contains_key(&cell) {
+        text(locale, "Its pin does not fit the neighbours: release it", "Ihre Anheftung passt nicht zu den Nachbarn: lösen")
+    } else if hand.restricted.contains_key(&cell) {
+        text(locale, "Its restriction leaves no tile: release it", "Ihre Einschränkung lässt keine Kachel: lösen")
+    } else {
+        text(locale, "Pins or restrictions around it: release one", "Anheftungen oder Einschränkungen ringsum: eine lösen")
+    }
 }
 
 /// ☑️ Every tile as a candidate of the selected cells, saying whether all of them still allow it.
@@ -164,12 +180,12 @@ fn candidate_rows(document: &Grid2dSnapshot, consistent: &Consistent, selected: 
         .collect()
 }
 
-/// 🧾️ What the candidate list computes: the rules propagated from pins and restrictions, not a solve; after a contradiction that propagation is incomplete.
+/// 🧾️ What the candidate list computes: the rules propagated from pins and restrictions, whatever a solve shows; a contradiction stops that propagation.
 fn candidates_heading(consistent: &Consistent, locale: Locale) -> &'static str {
     if consistent.contradiction.is_some() || consistent.unsatisfiable {
-        text(locale, "Candidates, incomplete: the rules contradict", "Kandidaten, unvollständig: die Regeln widersprechen sich")
+        text(locale, "Candidates, rules contradict", "Kandidaten, Regelwiderspruch")
     } else {
-        text(locale, "Candidates by the rules, not yet solved", "Kandidaten nach den Regeln, noch nicht gelöst")
+        text(locale, "Candidates by the rules", "Kandidaten nach Regeln")
     }
 }
 
@@ -279,7 +295,11 @@ fn cell_sections(document: &Grid2dSnapshot, selected: &[(u32, u32)], commit: Opt
         [cell] => {
             identity.push(Row::new("state", text(locale, "State", "Zustand"), state_name(&hand, domain(*cell), solved.contains_key(cell), *cell, locale)));
             if let Some(tile) = solved.get(cell) {
-                identity.push(Row::new("solved", text(locale, "Solved tile", "Gelöste Kachel"), *tile));
+                let name = document.tiles.iter().find(|candidate| candidate.id == *tile).map_or_else(|| tile.to_string(), tile_name);
+                identity.push(Row::new("solved", text(locale, "Solved tile", "Gelöste Kachel"), name));
+            }
+            if !hand.masked.contains(cell) && domain(*cell).is_some_and(|domain| domain.count == 0) {
+                identity.push(Row::new("cause", text(locale, "Cause", "Ursache"), cause(&hand, *cell, locale)));
             }
             identity.push(Row::new("count", text(locale, "Candidates left by the rules", "Nach den Regeln mögliche Kandidaten"), domain(*cell).map_or(0, |domain| domain.count).to_string()));
             let entropy = consistent.entropy.get((cell.1 * document.width + cell.0) as usize).copied().unwrap_or(0.0);
@@ -307,15 +327,15 @@ fn cell_sections(document: &Grid2dSnapshot, selected: &[(u32, u32)], commit: Opt
     if let [cell] = selected {
         sections.push(("neighbours", text(locale, "Neighbours", "Nachbarn").to_string(), neighbour_rows(document, &consistent, *cell, locale)));
     }
-    sections.push(("actions", text(locale, "Actions", "Aktionen").to_string(), selection_actions(locale)));
+    sections.push(("actions", text(locale, "Actions", "Aktionen").to_string(), selection_actions(locale, !solved.is_empty())));
     (heading, sections)
 }
 
-fn rule_row(rule: &WfcAdjacencyRule2d, locale: Locale) -> Row {
+fn rule_row(document: &Grid2dSnapshot, rule: &WfcAdjacencyRule2d, locale: Locale) -> Row {
     let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_token(rule.direction);
     let toggle = if rule.allowed { text(locale, "Forbid pair", "Paar verbieten") } else { text(locale, "Allow pair", "Paar erlauben") };
     let value = format!("{} · {}", direction_name(rule.direction, locale), if rule.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") });
-    Row::new(format!("rule.{}", rule.id), format!("{} → {}", rule.tile_a_id, rule.tile_b_id), value)
+    Row::new(format!("rule.{}", rule.id), format!("{} → {}", tile_label(document, &rule.tile_a_id), tile_label(document, &rule.tile_b_id)), value)
         .pick(cells::rule_target_id(&rule.id), cells::GRANULARITY_RULE)
         .action("toggle", toggle, "change-rule", vec![("id", rule.id.clone()), ("direction", direction.to_string()), ("allowed", (!rule.allowed).to_string())])
         .action("delete", text(locale, "Delete rule", "Regel löschen"), "delete-rule", vec![("id", rule.id.clone())])
@@ -324,11 +344,17 @@ fn rule_row(rule: &WfcAdjacencyRule2d, locale: Locale) -> Row {
 fn tile_sections(document: &Grid2dSnapshot, index: usize, locale: Locale) -> Vec<Section> {
     let tile = &document.tiles[index];
     let id = vec![("id", tile.id.clone())];
+    let weighted = |weight: f64| vec![("id", tile.id.clone()), ("weight", weight.to_string())];
+    let mut weight = Row::new("weight", text(locale, "Weight", "Gewicht"), tile.weight.to_string()).action("more", text(locale, "Heavier (+1)", "Schwerer (+1)"), "change-tile-weight", weighted(tile.weight + 1.0));
+    if tile.weight > 1.0 {
+        weight = weight.action("less", text(locale, "Lighter (−1)", "Leichter (−1)"), "change-tile-weight", weighted(tile.weight - 1.0));
+    }
+    let next = SYMMETRIES[(SYMMETRIES.iter().position(|symmetry| *symmetry == tile.symmetry.label()).unwrap_or(0) + 1) % SYMMETRIES.len()];
     let fields = vec![
-        Row::new("label", text(locale, "Label", "Bezeichnung"), tile_name(tile)).action("edit", text(locale, "Rename…", "Umbenennen …"), "change-tile-label", id.clone()),
-        Row::new("weight", text(locale, "Weight", "Gewicht"), tile.weight.to_string()).action("edit", text(locale, "Change weight…", "Gewicht ändern …"), "change-tile-weight", id.clone()),
-        Row::new("symmetry", text(locale, "Symmetry", "Symmetrie"), tile.symmetry.label()).action("edit", text(locale, "Change symmetry…", "Symmetrie ändern …"), "change-tile-symmetry", id.clone()),
-        Row::new("media", text(locale, "Media", "Medien"), media_name(&tile.media, locale)).action("edit", text(locale, "Change colour…", "Farbe ändern …"), "change-tile-media", id.clone()),
+        Row::new("label", text(locale, "Label", "Bezeichnung"), tile_name(tile)),
+        weight,
+        Row::new("symmetry", text(locale, "Symmetry", "Symmetrie"), tile.symmetry.label()).action("next", &format!("{} {next}", text(locale, "Change to", "Ändern zu")), "change-tile-symmetry", vec![("id", tile.id.clone()), ("symmetry", next.to_string())]),
+        Row::new("media", text(locale, "Media", "Medien"), media_name(&tile.media, locale)),
         Row::new("delete", text(locale, "Tile", "Kachel"), tile.id.clone()).action("run", text(locale, "Delete tile", "Kachel löschen"), "delete-tile", id),
     ];
     let neighbours = cells::allowed_neighbours(document, index).map_or_else(Vec::new, |sides| {
@@ -338,7 +364,7 @@ fn tile_sections(document: &Grid2dSnapshot, index: usize, locale: Locale) -> Vec
             .map(|(direction, tiles)| Row::new(format!("side.{}", crate::standards::v1::subsets::any::io::text::snapshot::direction_token(direction)), direction_name(direction, locale), names(document, &tiles, locale)))
             .collect()
     });
-    let rules = document.rules.iter().filter(|rule| rule.tile_a_id == tile.id || rule.tile_b_id == tile.id).map(|rule| rule_row(rule, locale)).collect();
+    let rules = document.rules.iter().filter(|rule| rule.tile_a_id == tile.id || rule.tile_b_id == tile.id).map(|rule| rule_row(document, rule, locale)).collect();
     vec![
         ("tile", format!("{} {}", text(locale, "Tile", "Kachel"), tile_name(tile)), fields),
         ("sides", text(locale, "Allowed neighbours", "Erlaubte Nachbarn").to_string(), neighbours),
@@ -346,7 +372,7 @@ fn tile_sections(document: &Grid2dSnapshot, index: usize, locale: Locale) -> Vec
     ]
 }
 
-fn summary_sections(document: &Grid2dSnapshot, commit: Option<&Grid2dInferenceCommit>, locale: Locale) -> Vec<Section> {
+fn summary_sections(document: &Grid2dSnapshot, commit: Option<&Grid2dInferenceCommit>, live: Option<&Grid2dFillPayload>, locale: Locale) -> Vec<Section> {
     let consistent = cells::consistent(document);
     let hand = Hand::of(document);
     let yes_no = |flag: bool| if flag { text(locale, "yes", "ja") } else { text(locale, "no", "nein") };
@@ -368,17 +394,26 @@ fn summary_sections(document: &Grid2dSnapshot, commit: Option<&Grid2dInferenceCo
             },
         ),
     ];
+    let running = live.filter(|payload| !payload.done);
     let result = match commit {
+        _ if running.is_some() => {
+            let decided = running.map_or(0, Grid2dFillPayload::decided_count);
+            let total = consistent.domains.len().saturating_sub(hand.masked.len());
+            format!("{} · {decided}/{total}", text(locale, "Partly solved", "Teilweise gelöst"))
+        }
         Some(commit) if commit.contradiction => text(locale, "Contradiction", "Widerspruch").to_string(),
         Some(commit) => format!("{} {}", commit.assignments.len(), text(locale, "cells decided", "Zellen festgelegt")),
+        None if open == 0 && consistent.contradiction.is_none() && !consistent.unsatisfiable => text(locale, "Solved, every cell decided", "Gelöst, jede Zelle festgelegt").to_string(),
         None => text(locale, "Not solved yet", "Noch nicht gelöst").to_string(),
     };
-    let run = vec![
+    let keepable = commit.is_some_and(|commit| !commit.contradiction && !commit.assignments.is_empty());
+    let mut run = vec![
         Row::new("result", text(locale, "Last solve", "Letzte Lösung"), result),
         Row::new("solve", text(locale, "Solve the whole grid", "Ganzes Raster lösen"), "").action("run", text(locale, "Solve", "Lösen"), "solve", Vec::new()),
         Row::new("keep-all", text(locale, "Keep the shown tiles as pins", "Gezeigte Kacheln als Anheftungen behalten"), "Shift+K").action("run", text(locale, "Keep", "Behalten"), "keep-preview", Vec::new()),
         Row::new("select-all", text(locale, "Select every cell", "Alle Zellen auswählen"), "").action("run", text(locale, "Select", "Auswählen"), "select-all-cells", Vec::new()),
     ];
+    run.retain(|row| keepable || !row.key.ends_with(".keep-all"));
     vec![("problem", text(locale, "Problem", "Problem").to_string(), problem), ("run", text(locale, "Solve", "Lösen").to_string(), run), ("legend", text(locale, "Reading the grid", "Das Raster lesen").to_string(), legend_rows(locale))]
 }
 
@@ -411,8 +446,8 @@ pub fn render(document: &Grid2dSnapshot, view: &ViewModel, selected: &[String], 
     let sections = match (cells.is_empty(), tile, rule) {
         (false, ..) => cell_sections(document, &cells, commit, live, locale).1,
         (true, Some(index), _) => tile_sections(document, index, locale),
-        (true, None, Some(rule)) => vec![("rule", format!("{} {}", text(locale, "Rule", "Regel"), rule.id), vec![rule_row(rule, locale)])],
-        (true, None, None) => summary_sections(document, commit, locale),
+        (true, None, Some(rule)) => vec![("rule", format!("{} {}", text(locale, "Rule", "Regel"), rule.id), vec![rule_row(document, rule, locale)])],
+        (true, None, None) => summary_sections(document, commit, live, locale),
     };
     let windows = TreeWindows::for_body(view, BODY_KEY);
     let mut panel = PanelTreeBuilder::new(ROOT)?;

@@ -1,0 +1,270 @@
+{
+  "cases": [
+    {
+      "id": "face-traction-on-face-foundation",
+      "document": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          {
+            "id": "o",
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          }
+        ],
+        "elements": [],
+        "materials": [
+          {
+            "id": "m",
+            "name": "m",
+            "e": 1000.0,
+            "g": 400.0,
+            "nu": 0.25,
+            "rho": 1.0,
+            "alpha": 1e-05
+          }
+        ],
+        "sections": [],
+        "solids": [
+          {
+            "id": "b",
+            "name": "b",
+            "outline": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                2.0,
+                1.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ],
+            "holes": [],
+            "baseZ": 0.0,
+            "height": 1.0,
+            "layers": 1,
+            "meshSize": 0.5,
+            "materialId": "m",
+            "axis": "z"
+          }
+        ],
+        "supports": [
+          {
+            "id": "f",
+            "nodeId": "",
+            "fixed": [],
+            "face": {
+              "solidId": "b",
+              "index": 5
+            },
+            "spring": {
+              "tx": 40.0,
+              "ty": 0.0,
+              "tz": 0.0,
+              "rx": 0.0,
+              "ry": 0.0,
+              "rz": 0.0
+            }
+          },
+          {
+            "id": "pa",
+            "nodeId": "a",
+            "fixed": [
+              "Ty",
+              "Tz"
+            ]
+          },
+          {
+            "id": "po",
+            "nodeId": "o",
+            "fixed": [
+              "Tz"
+            ]
+          }
+        ],
+        "loadCases": [
+          {
+            "id": "c",
+            "name": "c",
+            "loads": [
+              {
+                "kind": "face",
+                "id": "t",
+                "solidId": "b",
+                "face": 3,
+                "fx": 2.0,
+                "fy": 0.0,
+                "fz": 0.0
+              }
+            ],
+            "selfWeight": false
+          }
+        ],
+        "combinations": [],
+        "analysis": {
+          "modalCount": 0,
+          "bucklingCount": 0,
+          "deformationScale": 50.0
+        }
+      },
+      "probe": [
+        2.0,
+        1.0,
+        1.0
+      ],
+      "displacement": [
+        0.054000000000000006,
+        -0.0005,
+        -0.0005
+      ],
+      "reactionXAtStart": 0.0
+    },
+    {
+      "id": "restrained-thermal-bar",
+      "document": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          {
+            "id": "o",
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          }
+        ],
+        "elements": [],
+        "materials": [
+          {
+            "id": "m",
+            "name": "m",
+            "e": 1000.0,
+            "g": 400.0,
+            "nu": 0.25,
+            "rho": 1.0,
+            "alpha": 1e-05
+          }
+        ],
+        "sections": [],
+        "solids": [
+          {
+            "id": "b",
+            "name": "b",
+            "outline": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                2.0,
+                1.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ],
+            "holes": [],
+            "baseZ": 0.0,
+            "height": 1.0,
+            "layers": 1,
+            "meshSize": 0.5,
+            "materialId": "m",
+            "axis": "z"
+          }
+        ],
+        "supports": [
+          {
+            "id": "l",
+            "nodeId": "",
+            "fixed": [
+              "Tx"
+            ],
+            "face": {
+              "solidId": "b",
+              "index": 5
+            }
+          },
+          {
+            "id": "r",
+            "nodeId": "",
+            "fixed": [
+              "Tx"
+            ],
+            "face": {
+              "solidId": "b",
+              "index": 3
+            }
+          },
+          {
+            "id": "pa",
+            "nodeId": "a",
+            "fixed": [
+              "Ty",
+              "Tz"
+            ]
+          },
+          {
+            "id": "po",
+            "nodeId": "o",
+            "fixed": [
+              "Tz"
+            ]
+          }
+        ],
+        "loadCases": [
+          {
+            "id": "c",
+            "name": "c",
+            "loads": [
+              {
+                "kind": "thermal",
+                "id": "t",
+                "solidId": "b",
+                "deltaT": 20.0
+              }
+            ],
+            "selfWeight": false
+          }
+        ],
+        "combinations": [],
+        "analysis": {
+          "modalCount": 0,
+          "bucklingCount": 0,
+          "deformationScale": 50.0
+        }
+      },
+      "probe": [
+        2.0,
+        1.0,
+        1.0
+      ],
+      "displacement": [
+        0.0,
+        0.00025,
+        0.00025
+      ],
+      "reactionXAtStart": 0.2
+    }
+  ]
+}

@@ -70,8 +70,8 @@ async fn every_engagement_step_is_window_transient_state_never_config() {
     let (emit, aborted) = drive_engagement(&app, &scene, "engagementAbort", None, &config, &moved).expect("abort");
     window_only(&emit, "an abort");
     assert!(aborted.engagement_session_json.is_none() && aborted.engagement_step == "Idle");
-    let (_, imported) = drive_engagement(&app, &scene, "importCadFile", Some(spatial_scene_import_args()), &config, &started).expect("import");
-    assert!(imported.engagement_session_json.is_none(), "a scene import resets the window's engagement");
+    let refused = drive_engagement(&app, &scene, "importCadFile", Some(spatial_scene_import_args()), &config, &started).err().expect("an inline spatial document is refused: it needs the archive import route");
+    assert_eq!(refused.code.0, "cad.import.unreadable");
     let (emit, switched) = drive_engagement(&app, &scene, "setActiveExample", Some(json!({ "exampleId": "" })), &config, &started).expect("example switch");
     assert!(switched.engagement_session_json.is_none(), "an example switch resets the window's engagement");
     assert_eq!(emit.config_mutations.len(), 1, "the example switch records the active example in config");
@@ -113,19 +113,31 @@ async fn engagement_repeat_last_restarts_the_last_finalized_interaction() {
 /// and commits. Letting go where the pointer was pressed leaves the tool waiting for its second click.
 #[semio_framework_async_macros::async_test]
 async fn a_drag_commits_on_release_and_a_click_does_not() {
-    let app = CadPlayApp::default();
-    let scene = default_document();
-    let config = CadConfig::default();
-    let step = |action: &str, position: [f64; 3], transient: &CadWorldWindowTransient| drive_engagement(&app, &scene, action, Some(json!({ "pane": "shape", "position": position, "unitsPerPixel": 0.01, "shiftKey": false })), &config, transient).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
-    let (_, started) = drive_engagement(&app, &scene, "engagementPossibleSelect", Some(json!({ "pane": "shape", "possibleId": "curve.line" })), &config, &CadWorldWindowTransient::default()).expect("start");
-    let (_, pressed) = step("worldPointerDown", [0.0, 0.0, 0.0], &started);
-    let (_, waiting) = step("worldPointerUp", [0.0, 0.0, 0.0], &pressed);
-    assert!(cad_runtime_from(&config, &waiting).engagement_session.is_some(), "a click keeps the tool");
-    let (_, stray) = step("worldPointerUp", [4.0, 3.0, 0.0], &waiting);
-    assert!(cad_runtime_from(&config, &stray).engagement_session.is_some(), "a release without its press does nothing");
-    let (_, moved) = step("worldPointerMove", [4.0, 3.0, 0.0], &pressed);
-    let (_, released) = step("worldPointerUp", [4.0, 3.0, 0.0], &moved);
-    assert_eq!(cad_runtime_from(&config, &released).last_finalized_interaction_id.as_deref(), Some("curve.line"), "the release finished the line");
+    let mut app = new_app().await;
+    let lines = pane_objects(&app, CadPaneId::Shape).await.len();
+    let step = async |app: &mut CadFixtureApp, action: &str, args: Value| {
+        let command = command_from_action(action, Some(&args));
+        dispatch_original_fixture_command(&mut app.0, &command, &window_meta("cad-window-shape", shape::WINDOW_KIND_ID), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+        settle(app).await;
+    };
+    let at = |x: f64| json!({ "pane": "shape", "position": [x, 100.0, 0.0], "unitsPerPixel": 0.01 });
+    step(&mut app, "engagementPossibleSelect", json!({ "pane": "shape", "possibleId": "curve.line" })).await;
+    step(&mut app, "worldPointerDown", at(100.0)).await;
+    step(&mut app, "worldPointerUp", at(100.0)).await;
+    assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), lines, "letting go where the pointer was pressed commits nothing");
+    step(&mut app, "engagementAbort", json!({ "pane": "shape" })).await;
+    step(&mut app, "engagementPossibleSelect", json!({ "pane": "shape", "possibleId": "curve.line" })).await;
+    step(&mut app, "worldPointerDown", at(100.0)).await;
+    step(&mut app, "worldPointerUp", at(104.0)).await;
+    for _ in 0..4096 {
+        if pane_objects(&app, CadPaneId::Shape).await.len() > lines {
+            break;
+        }
+        step(&mut app, "previewResult", json!({ "windowId": "cad-window-shape" })).await;
+        step(&mut app, "engagementSubmit", json!({ "pane": "shape" })).await;
+    }
+    assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), lines + 1, "the release takes the last point and commits");
+    close(&mut app);
 }
 /// 🚪️ LAW: `cancel`, typed or chosen, ends the tool completely, and saying it again puts no word into the action line.
 #[semio_framework_async_macros::async_test]
@@ -174,7 +186,7 @@ async fn import_spatial_modelspace_round_trips() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn import_cad_file_action_accepts_spatial_json_text_string_payload() {
+async fn an_inline_spatial_document_is_refused_by_name() {
     let app = CadPlayApp::default();
     let scene = default_document();
     let file_text = json!({
@@ -192,12 +204,8 @@ async fn import_cad_file_action_accepts_spatial_json_text_string_payload() {
         }]
     })
     .to_string();
-    let emit = drive(&app, &scene, "importCadFile", Some(json!({ "payload": file_text, "name": "cad.spatial.json" })));
-    let Effect::LoadDocument { pack, .. } = emit.effects.first().expect("importCadFile must emit a LoadDocument effect for a spatial JSON string payload") else {
-        panic!("expected a LoadDocument effect");
-    };
-    let next = <CadSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).expect("decode loaded document pack");
-    assert!(next.shape_model.is_some(), "a real imported object must mint a shape-model child");
+    let refused = drive_result(&app, &scene, "importCadFile", Some(json!({ "payload": file_text, "name": "cad.spatial.json" })), &CadConfig::default()).err().expect("an inline spatial document is refused: only the archive import route keeps its model and topology");
+    assert_eq!(refused.code.0, "cad.import.unreadable");
 }
 
 /// 📥️ A single object file lands as ONE `insert-element` on the shape pane's model child (design §20.15); where no model
@@ -215,7 +223,11 @@ async fn import_cad_file_action_imports_obj_by_extension() {
     dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "triangle.obj".into(), payload: obj_data_url }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import dispatch");
     settle(&mut app).await;
     assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), before + 1, "the imported object is one more element of the shape pane's model child");
-    assert_eq!(app.snapshot().expect("snapshot"), parent, "an object import never moves the parent document");
+    let mut imported = app.snapshot().expect("snapshot");
+    assert!(parent.breps.iter().all(|held| imported.breps.contains(held)), "an import keeps every topology the document held");
+    imported.breps = parent.breps.clone();
+    imported.layers = parent.layers.clone();
+    assert_eq!(imported, parent, "an object import adds only its topology and its layers to the parent document");
     close(&mut app);
 }
 //#endregion 🔖️Import

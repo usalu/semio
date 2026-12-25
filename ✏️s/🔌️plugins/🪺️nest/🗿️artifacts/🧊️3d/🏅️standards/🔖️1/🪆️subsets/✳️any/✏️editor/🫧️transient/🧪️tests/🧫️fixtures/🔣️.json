@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "id": "hold",
+      "before": {
+        "held": [],
+        "measure": []
+      },
+      "mutation": {
+        "SetGesture": {
+          "held": [
+            "a#0"
+          ],
+          "measure": []
+        }
+      },
+      "after": {
+        "held": [
+          "a#0"
+        ],
+        "measure": []
+      }
+    },
+    {
+      "id": "measure",
+      "before": {
+        "held": [],
+        "measure": []
+      },
+      "mutation": {
+        "SetGesture": {
+          "held": [],
+          "measure": [
+            0,
+            0,
+            0,
+            100,
+            0,
+            50
+          ]
+        }
+      },
+      "after": {
+        "held": [],
+        "measure": [
+          0,
+          0,
+          0,
+          100,
+          0,
+          50
+        ]
+      }
+    }
+  ]
+}

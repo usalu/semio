@@ -1,0 +1,54 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-s-artifact-energy-model-editor-window-model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Energy model editor: the 3D model window of the edit mode"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+pack = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-diagnostic = { workspace = true }
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+semio-os-store-mutation-report = { path = "../../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📑️mutation-report/📦️packages/🦀️rust" }
+semio-framework-schema-state = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
+semio-os-command = { path = "../../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+semio-os-store-one-item = { path = "../../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
+semio-framework = { path = "../../../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
+serde = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
+semio-s-artifact-energy-model-editor-window-model-gestures = { workspace = true }
+semio-s-artifact-energy-model-editor-commands = { workspace = true }
+semio-s-artifact-energy-model-editor-config = { workspace = true }
+semio-s-artifact-energy-model-editor-interaction = { workspace = true }
+semio-s-artifact-energy-model-editor-results = { workspace = true }
+semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-plugin-energy-engine-scene = { workspace = true }
+semio-ui-contract = { workspace = true }
+
+[dev-dependencies]
+semio-framework-async-macros = { workspace = true }
+semio-os-store-test-support = { path = "../../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+semio-framework-tool-run-entities = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏯️tool-run/👥️entities/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+semio-s-artifact-energy-model-examples = { workspace = true }
+semio-s-plugin-energy-engine-geometry = { workspace = true }
+serde_json = { workspace = true }

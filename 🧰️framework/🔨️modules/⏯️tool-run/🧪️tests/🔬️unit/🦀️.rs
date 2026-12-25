@@ -901,3 +901,24 @@ fn original_tool_run_progress_metadata_tick_source_keeps_actual_operation_and_tr
  for heap in if order.as_str().unwrap()=="operationFirst"{[drain(operation),drain(trace)]}else{let first=drain(trace);[first,drain(operation)]}{born+=heap.0;released+=heap.1;}for axis in [0,1,3,4]{let denied=match axis{0=>RetainedCloneGrant{maximum_items:0,..grant},1=>RetainedCloneGrant{maximum_copy_bytes:0,..grant},3=>RetainedCloneGrant{maximum_release_bytes:0,..grant},_=>RetainedCloneGrant{maximum_depth:0,..grant}};let(result,heap)=measured(||source.try_into_tick(denied));assert_eq!(heap,(0,0));let(_,returned)=result.err().unwrap();source=returned;}let((returned,receipt),heap)=measured(||source.try_into_tick(grant).unwrap_or_else(|_|panic!("same original tick returns after genuine child close")));assert!(receipt.fits(grant));assert_eq!(heap,(0,receipt.released_bytes));released+=heap.1;assert_eq!(returned.append_ops[1].as_ptr(),operation_pointer);assert_eq!(returned.trace[0].ops.as_ptr(),trace_pointer);let heap=drain(returned);born+=heap.0;released+=heap.1;assert_eq!(original+born,released);let _:RetainedCloneProgress=receipt;
  }
 }
+
+#[test]
+fn a_trace_is_drawn_as_the_shared_cases_say() {
+    let law: Value = serde_json::from_str(crate::fixture_text("🧪️tests/🧫️fixtures/👻️trace-visibility.json")).expect("trace visibility cases");
+    for row in law["cases"].as_array().expect("cases") {
+        let state = ToolRunState::parse(row["state"].as_str().expect("state")).expect("a lifecycle state");
+        assert_eq!(tool_run_shows_trace(state, row["mutating"].as_bool().expect("mutating"), row["published"].as_bool().expect("published")), row["shown"].as_bool().expect("shown"), "{row}");
+    }
+}
+
+#[test]
+fn end_headline_follows_the_shared_cases() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🏁️end-headline.json")).unwrap();
+    for case in cases["cases"].as_array().unwrap() {
+        let locale = if case["locale"] == "de" { Locale::De } else { Locale::En };
+        let ending = case["ending"]["verdict"].as_str().map(|verdict| (ToolRunVerdict::ALL.into_iter().find(|known| known.as_str() == verdict).unwrap(), case["ending"]["reason"].as_str().unwrap()));
+        let resolved = case["resolved"]["decided"].as_u64().zip(case["resolved"]["total"].as_u64());
+        let headline = tool_run_end_headline(ending, resolved, locale).map(|(text, verdict)| serde_json::json!({ "text": text, "verdict": verdict.as_str() }));
+        assert_eq!(headline.unwrap_or(serde_json::Value::Null), case["headline"], "{}", case["case"]);
+    }
+}

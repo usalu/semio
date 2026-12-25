@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-store-text-io",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "stage-resume-gap-20261225T034240-990aab",
+ "origin": "g1-server",
+ "atMs": 1798182691126,
+ "digest": "76e873d119fd1775",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_os_store_text_io",
+  "message": "cannot find module or crate `semio_framework_async_macros` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🩹️salvage/🦀️.rs",
+  "line": 108
+ }
+}

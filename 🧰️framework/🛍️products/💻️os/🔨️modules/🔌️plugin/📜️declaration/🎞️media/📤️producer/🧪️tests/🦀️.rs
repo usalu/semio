@@ -104,20 +104,20 @@ fn large_original_queue_funds_one_slot_page_at_a_time() {
     assert!(ArtifactOutputChunks::original_birth_admit(max,&mut born,&mut cx).unwrap());
     let mut paid=cx.retained_progress().retained_capacity_bytes-initial;
     assert_eq!(paid,ArtifactOutputChunks::original_birth_demands(max).unwrap().capacity_bytes);
-    assert!(paid<4096);
+    assert!(paid<16384);
     let chunks=born.unwrap();
     let credit=ArtifactMediaExportCredit::new(max);
     let header=ArtifactOutputChunks::original_push_demands().copy_bytes;
-    let page=64*size_of::<Option<Vec<u8>>>();
-    for index in 0..65u8{
-        let mut source=Some(vec![index;4096]);
+    let page=512*size_of::<Option<Vec<u8>>>();
+    for index in 0..513usize{
+        let mut source=Some(vec![index as u8;4096]);
         let borrowed=source.as_ref().unwrap().as_ptr();
         expected.push(borrowed);
         let before=cx.retained_progress();
         let quote=chunks.next_original_push_demands().unwrap();
-        assert_eq!(quote.capacity_bytes,if matches!(index,0|64){page}else{0});
+        assert_eq!(quote.capacity_bytes,if matches!(index,0|512){page}else{0});
         assert_eq!(quote.copy_bytes,header+quote.capacity_bytes);
-        if matches!(index,0|64) {
+        if matches!(index,0|512) {
             let denied=RetainedCloneGrant{maximum_capacity_bytes:page-1,..stock()};
             assert!(!cx.with_retained_loan(denied,|cx|chunks.push_original(&mut source,Some(&credit),cx)).unwrap());
             assert_eq!(cx.retained_progress(),before);
@@ -135,8 +135,8 @@ fn large_original_queue_funds_one_slot_page_at_a_time() {
         assert!(source.is_none());
     }
     assert_eq!(cx.retained_progress().retained_capacity_bytes-initial,paid);
-    assert_eq!(chunks.bytes(),65*4096);
-    assert_eq!(credit.bytes(),65*4096);
+    assert_eq!(chunks.bytes(),513*4096);
+    assert_eq!(credit.bytes(),513*4096);
     assert!(chunks.seal_original(&mut cx).unwrap());
     for(index,pointer)in expected.into_iter().enumerate(){
         let mut result=None;

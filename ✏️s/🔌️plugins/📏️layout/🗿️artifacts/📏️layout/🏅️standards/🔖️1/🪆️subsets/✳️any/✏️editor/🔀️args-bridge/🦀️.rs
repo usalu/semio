@@ -84,6 +84,28 @@ fn nest_camera(mut folded: DslValue) -> DslValue {
     folded
 }
 
+/// 🔢️ Reads what a form filled in: an empty field is left out, and the text of a number field becomes its number.
+fn export_choices(mut folded: DslValue) -> DslValue {
+    if let DslValue::Object(entries) = &mut folded {
+        entries.retain(|(key, value)| !matches!((key.as_str(), value), ("pages" | "range" | "scale" | "dpi", DslValue::String(text)) if text.trim().is_empty()));
+        if let Some(at) = entries.iter().position(|(key, _)| key == "range") {
+            let (_, range) = entries.remove(at);
+            put(entries, "pages", range);
+        }
+        if entries.iter().any(|(key, _)| key == "scale") {
+            entries.retain(|(key, value)| !(key == "dpi" && matches!(value, DslValue::String(text) if text == "72")));
+        }
+        for (key, value) in entries.iter_mut().filter(|(key, _)| matches!(key.as_str(), "scale" | "dpi")) {
+            if let DslValue::String(text) = value {
+                if let Ok(number) = text.trim().parse::<f64>() {
+                    *value = if key == "dpi" { integral(DslValue::Number(semio_framework_value::Number::Float(number))) } else { DslValue::Number(semio_framework_value::Number::Float(number)) };
+                }
+            }
+        }
+    }
+    folded
+}
+
 fn with_text_value(mut folded: DslValue) -> DslValue {
     if let DslValue::Object(entries) = &mut folded {
         if let Some(slot) = entries.iter_mut().find(|(key, _)| key == "value") {
@@ -195,13 +217,15 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "textEditCommit" => LayoutCommand::TextEditCommit(decode(action, plain())?),
         "textEditCancel" => LayoutCommand::TextEditCancel(decode(action, plain())?),
         "styleTextSelection" => LayoutCommand::StyleTextSelection(decode(action, plain())?),
+        "toggleBold" => LayoutCommand::ToggleBold(decode(action, plain())?),
+        "toggleItalic" => LayoutCommand::ToggleItalic(decode(action, plain())?),
         "importDocument" => LayoutCommand::ImportDocument(decode(action, plain())?),
         "importDocumentRequest" => LayoutCommand::ImportDocumentRequest(decode(action, plain())?),
         "exportJson" => LayoutCommand::ExportJson(decode(action, plain())?),
         "canvasDrop" => LayoutCommand::CanvasDrop(decode(action, catalogue_args(action, args)?)?),
-        "exportPng" => LayoutCommand::ExportPng(decode(action, fold(args, PAGE, &[]))?),
-        "exportSvg" => LayoutCommand::ExportSvg(decode(action, fold(args, PAGE, &[]))?),
-        "exportPdf" => LayoutCommand::ExportPdf(decode(action, fold(args, PAGE, &[]))?),
+        "exportPng" => LayoutCommand::ExportPng(decode(action, export_choices(fold(args, PAGE, &[])))?),
+        "exportSvg" => LayoutCommand::ExportSvg(decode(action, export_choices(fold(args, PAGE, &[])))?),
+        "exportPdf" => LayoutCommand::ExportPdf(decode(action, export_choices(fold(args, PAGE, &[])))?),
         "exportStep" => LayoutCommand::ExportStep(decode(action, fold(args, PAGE, &[]))?),
         "exportIdml" => LayoutCommand::ExportIdml(decode(action, plain())?),
         "exportDxf" => LayoutCommand::ExportDxf(decode(action, plain())?),
@@ -221,6 +245,12 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "createPageDrawing" => LayoutCommand::CreatePageDrawing(decode(action, fold(args, PAGE, &[]))?),
         "nudgeSelection" => LayoutCommand::NudgeSelection(decode(action, fold(args, &[], &[("large", DslValue::Bool(false))]))?),
         "duplicateSelection" => LayoutCommand::DuplicateSelection(decode(action, plain())?),
+        "groupSelection" => LayoutCommand::GroupSelection(decode(action, plain())?),
+        "ungroupSelection" => LayoutCommand::UngroupSelection(decode(action, plain())?),
+        "leaveGroup" => LayoutCommand::LeaveGroup(decode(action, plain())?),
+        "renamePageGroup" => LayoutCommand::RenamePageGroup(decode(action, with_text_value(fold(args, &[], &[])))?),
+        "insertPageNumber" => LayoutCommand::InsertPageNumber(decode(action, plain())?),
+        "insertPageCount" => LayoutCommand::InsertPageCount(decode(action, plain())?),
         "alignSelection" => LayoutCommand::AlignSelection(decode(action, plain())?),
         "distributeSelection" => LayoutCommand::DistributeSelection(decode(action, plain())?),
         "orderSelection" => LayoutCommand::OrderSelection(decode(action, plain())?),
@@ -232,6 +262,13 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "pickImportFile" => LayoutCommand::PickImportFile(decode(action, plain())?),
         "selectNextFrame" => LayoutCommand::SelectNextFrame(decode(action, plain())?),
         "selectPreviousFrame" => LayoutCommand::SelectPreviousFrame(decode(action, plain())?),
+        "setPageFormat" => LayoutCommand::SetPageFormat(decode(action, fold(args, &[("id", "page_id"), ("value", "format")], &[]))?),
+        "setPageOrientation" => LayoutCommand::SetPageOrientation(decode(action, fold(args, &[("id", "page_id"), ("value", "orientation")], &[]))?),
+        "findNext" => LayoutCommand::FindNext(decode(action, with_text_value(fold(args, &[("value", "query")], &[])))?),
+        "setFind" => LayoutCommand::SetFind(decode(action, with_text_value(fold(args, &[], &[("value", text(""))])))?),
+        "findPrevious" => LayoutCommand::FindPrevious(decode(action, plain())?),
+        "replaceText" => LayoutCommand::ReplaceText(decode(action, plain())?),
+        "replaceAllText" => LayoutCommand::ReplaceAllText(decode(action, plain())?),
         "zoomToPage" => LayoutCommand::ZoomToPage(decode(action, plain())?),
         "zoomToSelection" => LayoutCommand::ZoomToSelection(decode(action, plain())?),
         "patchDocument" => LayoutCommand::PatchDocument(decode(action, with_text_value(fold(args, &[], &[("value", text(""))])))?),

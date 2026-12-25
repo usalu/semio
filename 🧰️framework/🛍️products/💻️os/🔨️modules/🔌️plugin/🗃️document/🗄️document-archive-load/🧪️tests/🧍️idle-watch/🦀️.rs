@@ -7,7 +7,7 @@ fn a_load_that_only_burns_fuel_faults() {
     for run in law["runs"].as_array().unwrap() {
         let mut watch = LoadIdleWatch::default();
         for turn in run["turns"].as_array().unwrap() {
-            let mut mark = [0; 9];
+            let mut mark = [0; 10];
             mark[1] = turn["cursor"].as_u64().unwrap();
             assert_eq!(watch.observe(mark, turn["at"].as_u64().unwrap()), turn["faults"].as_bool().unwrap(), "{}", run["id"]);
         }

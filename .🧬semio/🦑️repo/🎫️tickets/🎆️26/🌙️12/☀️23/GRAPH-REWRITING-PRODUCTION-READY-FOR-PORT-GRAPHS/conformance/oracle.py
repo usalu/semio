@@ -793,7 +793,7 @@ def diagnostics(case):
     left, right = sides["left"], sides["right"]
     for tree in walk([rule.get("condition"), [a["value"] for a in rule["assignments"]]]):
         if set(tree) == {"parameter"} and tree["parameter"] not in case["bindings"]:
-            report("unbound-parameter", None)
+            report("unbound-parameter", tree["parameter"])
         for tag in ("property", "degree"):
             if set(tree) == {tag} and tree[tag]["var"] not in left:
                 report("unbound-variable", tree[tag]["var"])

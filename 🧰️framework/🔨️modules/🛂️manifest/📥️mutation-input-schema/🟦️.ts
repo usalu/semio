@@ -32,7 +32,10 @@ type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
 type ResolvedInput = { readonly document: string | null; readonly node: JsonObject; readonly ui: ReadonlyMap<string, Json>; readonly refs: readonly string[]; readonly nullable: boolean };
 
-const INPUT_UI_KEYS = new Set(["widget", "role", "label", "description", "step", "precision", "softMin", "softMax", "snaps", "snapSource", "optionSource", "unit", "displayUnit", "displayFactor", "scale", "group", "order", "options", "ref"]);
+const INPUT_UI_KEYS = new Set(["widget", "role", "label", "description", "step", "precision", "softMin", "softMax", "snaps", "snapSource", "optionSource", "valueSource", "unit", "displayUnit", "displayFactor", "scale", "group", "order", "options", "ref"]);
+/** 📸️ Whether an `x-semio-ui.valueSource` names the document value an argument presents — the Rust `input_value_source` twin. */
+const isValueSource = (source: Json): boolean =>
+  isObject(source) && typeof source.snapshot === "string" && source.snapshot.startsWith("/") && Object.entries(source).every(([name, value]) => name === "snapshot" || (name === "argument" && typeof value === "string" && value !== ""));
 const INPUT_UI_NUMBER_KEYS = new Set(["step", "precision", "softMin", "softMax", "snaps", "snapSource", "displayUnit", "displayFactor", "scale"]);
 /** ⌨️ The number facets a vector shares across its components — the Rust `INPUT_UI_VECTOR_KEYS` twin. */
 const INPUT_UI_VECTOR_KEYS = new Set(["step", "precision", "snaps", "snapSource", "displayUnit", "displayFactor"]);
@@ -444,6 +447,8 @@ function inputSchemaReader(schema: string | unknown, resolver: InputSchemaResolv
     if (input.ui.has("unit") && kind !== "integer" && kind !== "number" && kind !== "array") recover(() => fail("uiInvalid", pointer, "unit only applies to a number or a vector"), () => undefined);
     if (input.ui.has("optionSource") && (kind !== "string" || input.node.enum !== undefined)) recover(() => fail("uiInvalid", pointer, "optionSource only sources the options of a string without an enum"), () => undefined);
     if (widget === "hidden" && (kind === "object" || kind === "array")) return { kind: "any" };
+    const valueSource = input.ui.get("valueSource");
+    if (valueSource !== undefined && !isValueSource(valueSource)) recover(() => fail("uiInvalid", pointer, "valueSource is {snapshot: pointer, argument?: name}"), () => undefined);
     const many = kind === "array";
     const items = many && input.node.items !== undefined ? recover((): ResolvedInput | undefined => resolve(input.document, input.node.items!, `${pointer}/-`), () => undefined) : undefined;
     const itemKind = items === undefined ? undefined : inputType(items.node);

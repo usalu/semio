@@ -9,6 +9,9 @@ mod descriptor;
 pub use descriptor::*;
 
 // #region 🔖️MapPolicy
+/// 🔠️ How much a label may grow between the coarse and the fine end of its band.
+const LABEL_GROWTH_MAX: f64 = 1.3;
+
 /// 📶️ Window LOD select value: the viewport span picks the band.
 pub const MAP_LOD_MODE_AUTOMATIC: &str = "automatic";
 
@@ -70,7 +73,12 @@ pub trait MapPolicy: Send + Sync {
         if coarse {
             return band_tile_z;
         }
-        view.ideal_tile_z.min(self.vector_zoom_cap(view.span_deg))
+        view.ideal_tile_z
+    }
+
+    /// 🧊️ Whether land cover of `class` is ice.
+    fn ice_class(&self, class: &str) -> bool {
+        self.descriptor().ice_classes.iter().any(|candidate| candidate == class)
     }
 
     fn vector_zoom_cap(&self, span_deg: f64) -> u32 {
@@ -163,7 +171,7 @@ pub trait MapPolicy: Send + Sync {
         let labels = &self.descriptor().labels;
         let span = span_deg.max(labels.min_span_deg);
         let floor = if band == 0 { labels.span_floor_deg } else { self.band(band - 1).max_span_deg.max(labels.min_span_deg) };
-        self.band(band).label_px * floor / span * weight
+        self.band(band).label_px * (floor / span).min(LABEL_GROWTH_MAX) * weight
     }
 
     fn slider_keys(&self, band_id: &str, mode: MapTileMode) -> Vec<&str> {

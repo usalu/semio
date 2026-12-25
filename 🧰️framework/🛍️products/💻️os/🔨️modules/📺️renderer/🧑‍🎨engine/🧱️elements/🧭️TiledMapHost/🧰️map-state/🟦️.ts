@@ -100,43 +100,20 @@ export function useMapState({ node, onAction, requestContextMenu }: ComponentSce
     [selectionMethod],
   );
 
-  const queryHitFeature = useCallback((point: SelectionMarqueePoint): MapHoveredFeature | null => {
-    const session = rendererRef.current?.session;
-    if (!session) return null;
-    return parseMapHoveredFeature(session.hitTestFeatureJson(point.x, point.y));
-  }, []);
+  const queryHit = useCallback((point: SelectionMarqueePoint): string => rendererRef.current?.session.hitTestFeatureJson(point.x, point.y) ?? "null", []);
 
-  const resolveMapPaneElement = useCallback((container: HTMLElement): HTMLElement => {
-    let el: HTMLElement | null = container;
-    while (el) {
-      const slot = el.dataset.slot;
-      if (slot === "window" || slot === "mode-dock-stack-body") return el;
-      el = el.parentElement;
-    }
-    return container;
-  }, []);
+  const queryHitFeature = useCallback((point: SelectionMarqueePoint): MapHoveredFeature | null => parseMapHoveredFeature(queryHit(point)), [queryHit]);
 
   const readContainerSize = useCallback((): { w: number; h: number } => {
     const container = containerRef.current;
-    if (!container) return { w: 1, h: 1 };
-    const pane = resolveMapPaneElement(container);
-    const rect = pane.getBoundingClientRect();
-    const style = globalThis.getComputedStyle(pane);
-    const padX = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
-    const padY = Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
-    const innerW = rect.width - (Number.isFinite(padX) ? padX : 0);
-    const innerH = rect.height - (Number.isFinite(padY) ? padY : 0);
-    return {
-      w: Math.max(1, Math.round(innerW || pane.clientWidth || container.clientWidth)),
-      h: Math.max(1, Math.round(innerH || pane.clientHeight || container.clientHeight)),
-    };
-  }, [resolveMapPaneElement]);
+    return { w: Math.max(1, container?.clientWidth ?? 0), h: Math.max(1, container?.clientHeight ?? 0) };
+  }, []);
 
   const mirrorSessionCameraToReactRef = useRef(mirrorSessionCameraToReact);
   mirrorSessionCameraToReactRef.current = mirrorSessionCameraToReact;
   const dispatchCameraRef = useRef(dispatchCamera);
   dispatchCameraRef.current = dispatchCamera;
-  return { canvasRef, clampCamera, clientToLocal, containerRef, contextMenu, contextMenuTitleLabel, dispatch, dispatchCameraRef, editingRef, emptySceneLabel, frameListenersRef, mapTiledContextMenu, marqueeOverlay, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, movePreview, node, overlayIndex, panningRef, popupFeature, popupRef, queryFeatureHits, queryHitFeature, readContainerSize, rendererRef, requestContextMenu, resolveMapPaneElement, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, setTileStatus, shellContextMenuFallback, shellScope, sourceAvailableLabel, tileStatus, userAdjustedCameraRef };
+  return { canvasRef, clampCamera, clientToLocal, containerRef, contextMenu, contextMenuTitleLabel, dispatch, dispatchCameraRef, editingRef, emptySceneLabel, frameListenersRef, mapTiledContextMenu, marqueeOverlay, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, movePreview, node, overlayIndex, panningRef, popupFeature, popupRef, queryFeatureHits, queryHit, queryHitFeature, readContainerSize, rendererRef, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, setTileStatus, shellContextMenuFallback, shellScope, sourceAvailableLabel, tileStatus, userAdjustedCameraRef };
 }
 
 export type MapCore1 = ReturnType<typeof useMapState>;

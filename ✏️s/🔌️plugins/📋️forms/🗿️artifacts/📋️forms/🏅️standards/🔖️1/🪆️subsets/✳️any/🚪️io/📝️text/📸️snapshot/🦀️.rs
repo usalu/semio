@@ -108,7 +108,7 @@ fn repeated_identity(body: &str) -> Option<usize> {
 //#endregion 🔖️Reading
 
 /// 📄️ The building-component fixture, handcrafted in the `.forms` DSL.
-pub const BUILDING_COMPONENT_EXAMPLE_TEXT: &str = include_str!("../../../🖼️assets/🎬️demo/🗣️.dsl.semio");
+pub const BUILDING_COMPONENT_EXAMPLE_TEXT: &str = include_str!("../../../🖼️assets/🏛️column/🗣️.dsl.semio");
 
 /// 📇️ The Contact codec fixture in the native saved-document format.
 pub const DEFAULT_EXAMPLE_TEXT: &str = include_str!("../../../🖼️assets/📇️contact/🗣️.dsl.semio");
@@ -202,8 +202,7 @@ mod snapshot_wire_codec {
 use crate::standards::v1::subsets::any::io::text::snapshot as forms_dsl;
 use crate::FormsSnapshot;
 
-/// 🌱️ The forms app's default document — the building-component fixture, seeded from its derive-
-/// generated `.forms` DSL text.
+/// 🏛️ The column form, seeded from its derive-generated `.forms` DSL text.
 pub fn building_component_spec() -> FormsSnapshot {
     forms_dsl::parse_dsl(forms_dsl::BUILDING_COMPONENT_EXAMPLE_TEXT).expect("bundled Forms template must be valid")
 }

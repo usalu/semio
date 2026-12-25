@@ -163,6 +163,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏗️ifc-
 [workspace.dependencies.semio-s-artifact-stdio-epw]
 path = "../../../🗄️stdio/🗿️artifacts/🌦️epw/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-bim-model-examples]
+path = "../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏡️house/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-bim-model-ifc]
 path = "../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/📦️packages/🦀️rust"
 

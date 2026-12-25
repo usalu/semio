@@ -27,11 +27,28 @@ fn a_cell_sits_at_the_cumulative_offsets_of_its_own_axes() {
     assert_eq!(cell_origin(&snapshot, 0, 0, 0), [0.0, 0.0, 0.0]);
     assert_eq!(cell_origin(&snapshot, 2, 1, 3), [3.0, 3.0, 3.0]);
     assert_eq!(cell_extent(&snapshot, 2, 1, 3), [2.0, 1.5, 2.0]);
-    assert_eq!(grid_extent(&snapshot), [6.0, 6.0, 5.0]);
+    assert_eq!(grid_extent(&snapshot), [6.0, 5.0, 6.0]);
 }
 
 fn drawn(snapshot: &Grid3dSnapshot, layers: Layers, marks: &Marks) -> (String, String) {
     volume_json(&volume(snapshot, &document_states(snapshot), layers, marks))
+}
+
+#[test]
+fn the_stacking_axis_stands_upright_and_authored_colours_reach_the_shader_as_linear_light() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌐️world.json")).expect("fixture parses");
+    let snapshot = document();
+    let instances: serde_json::Value = serde_json::from_str(&drawn(&snapshot, Layers::default(), &Marks::default()).1).expect("instances parse");
+    for case in fixture["cells"].as_array().expect("cells") {
+        let record = instances.as_array().expect("records").iter().find(|record| record["id"] == case["id"]).expect("the cell is drawn");
+        let numbers = |value: &serde_json::Value| value.as_array().expect("vector").iter().filter_map(serde_json::Value::as_f64).collect::<Vec<_>>();
+        assert_eq!((numbers(&record["position"]), numbers(&record["scale"])), (numbers(&case["position"]), numbers(&case["scale"])), "{}", case["id"]);
+    }
+    for case in fixture["colours"].as_array().expect("colours") {
+        let channel = |key: &str, at: usize| case[key][at].as_f64().expect("channel") as f32;
+        let linear = linear_color([0, 1, 2, 3].map(|at| channel("authored", at) / 255.0));
+        assert!((0..4).all(|at| (linear[at] - channel("linear", at)).abs() < 1e-4), "{}: {linear:?}", case["name"]);
+    }
 }
 
 #[test]

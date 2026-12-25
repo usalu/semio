@@ -1,0 +1,12 @@
+{
+  "document": {
+    "parts": [
+      { "id": "cube", "shape": { "kind": "box", "width": 20, "depth": 20, "height": 20 }, "quantity": 2, "mass": 1, "orientation": "Upright", "stackable": true },
+      { "id": "slab", "shape": { "kind": "box", "width": 40, "depth": 30, "height": 20 }, "quantity": 3, "mass": 2, "orientation": "Upright", "stackable": true }
+    ],
+    "containers": [{ "id": "bin", "shape": { "kind": "box", "width": 100, "depth": 60, "height": 40 }, "quantity": 2 }],
+    "rules": { "clearance": 0, "objective": "MinimiseCount", "minSupportRatio": 0.5, "gravity": true, "lifoUnload": false, "noInterlocking": false, "cavityNesting": false, "workLimit": 400, "seed": 7 },
+    "placements": [{ "partId": "cube", "copy": 0, "containerId": "bin", "containerCopy": 0, "pose": { "x": 80, "y": 40, "z": 0, "qx": 0, "qy": 0, "qz": 0, "qw": 1 }, "pinned": true }]
+  },
+  "expected": { "placed": 5, "usedContainers": 1 }
+}

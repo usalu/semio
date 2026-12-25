@@ -71,7 +71,7 @@ async fn display_list_hit_test_matches_image_bounds_and_misses_elsewhere() {
         text_runs: Vec::new(),
         strokes: Vec::new(),
         frame_strokes: Vec::new(),
-        images: vec![DisplayImage { drawing_bounds:None, object_id: "img-1".into(), x: 10.0, y: 10.0, width: 20.0, height: 20.0, rotation: 0.0, placeholder: false, proxy_data_url: None, preview: String::new(), stack: 0 }],
+        images: vec![DisplayImage { drawing_bounds:None, object_id: "img-1".into(), x: 10.0, y: 10.0, width: 20.0, height: 20.0, rotation: 0.0, placeholder: false, proxy_data_url: None, original: None, preview: String::new(), stack: 0 }],
         guides: Vec::new(),
         cards: Vec::new(),
     };
@@ -167,12 +167,12 @@ async fn layout_story_in_frame_resolves_alignment_variants_and_detects_overset()
     let mut engine = LayoutEngine::new();
     let story = TextStory { id: "story-1".into(), content: "Hello layout engine, this line should wrap across several lines of text.".into(), style_runs: Vec::new() };
     for alignment in ["left", "center", "middle", "right", "justify", "justified", "unrecognized"] {
-        let paragraph = ParagraphStyle { id: "p".into(), name: "Body".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: alignment.into() };
+        let paragraph = ParagraphStyle { id: "p".into(), name: "Body".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: alignment.into(), ..Default::default() };
         let (shaped, overset) = layout_story_in_frame(&mut engine, &story, &paragraph, 80.0, 10.0);
         assert!(shaped.height > 0.0, "alignment {alignment} should still measure a positive height");
         assert!(overset, "narrow/short frame with long content should overset for alignment {alignment}");
     }
-    let paragraph = ParagraphStyle { id: "p".into(), name: "Body".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into() };
+    let paragraph = ParagraphStyle { id: "p".into(), name: "Body".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into(), ..Default::default() };
     let (_, not_overset) = layout_story_in_frame(&mut engine, &story, &paragraph, 2000.0, 2000.0);
     assert!(!not_overset);
 }
@@ -209,7 +209,7 @@ async fn display_list_to_scene_handles_drop_preview_variants_and_rect_styles() {
         text_runs: vec![DisplayTextRun { deferred: None, rotation: 0.0, center: [0.0; 2], object_id: "text-1".into(), glyphs: vec![DisplayGlyph { font, glyph_id: 1, font_size: 12.0, x: 0.0, y: 12.0, color: DisplayColor([0.0, 0.0, 0.0, 1.0]), italic: false }], content: "Hi".into(), origin_x: 0.0, origin_y: 0.0, font_size: 12.0, stack: 0, color: [0.0, 0.0, 0.0, 1.0] }],
         strokes: Vec::new(),
         frame_strokes: Vec::new(),
-        images: vec![DisplayImage { drawing_bounds:None, object_id: "img-1".into(), x: 0.0, y: 60.0, width: 10.0, height: 10.0, rotation: 0.0, placeholder: true, proxy_data_url: None, preview: String::new(), stack: 0 }],
+        images: vec![DisplayImage { drawing_bounds:None, object_id: "img-1".into(), x: 0.0, y: 60.0, width: 10.0, height: 10.0, rotation: 0.0, placeholder: true, proxy_data_url: None, original: None, preview: String::new(), stack: 0 }],
         guides: vec![DisplayGuide { rect: LayoutRect { x: 0.0, y: 0.0, width: 10.0, height: 0.0 }, kind: "unrecognized".into() }],
         cards: Vec::new(),
     };

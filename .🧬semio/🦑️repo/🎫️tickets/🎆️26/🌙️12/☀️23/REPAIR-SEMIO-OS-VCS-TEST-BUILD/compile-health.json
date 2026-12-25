@@ -3,15 +3,9 @@
  "crate": "semio-os-vcs",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "sidecar-lease-stage-20261223T091550-360085",
- "origin": "g1-server",
- "atMs": 1798024053000,
- "digest": "c9ddd41f09a06876",
- "firstError": {
-  "target": "lib:semio_os_vcs",
-  "message": "couldn't find file `🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🌊️edit-identity/🦀️.rs`",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🦀️.rs",
-  "line": 70
- }
+ "status": "ok",
+ "revision": "tree-20261224T1200",
+ "origin": "g1-m17",
+ "atMs": 1798142777038,
+ "digest": ""
 }

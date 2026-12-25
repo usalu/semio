@@ -27,6 +27,7 @@ use protocol::Inference;
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{shown_under, Shown};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene_cached, scene_over, MeshCache, MeshCensus};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::empty_world;
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::shows;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::looks_at;
 use serde_json::Value;
 
@@ -220,4 +221,16 @@ fn a_kept_camera_looks_at_the_model_only_while_its_target_lies_within_the_solids
         assert_eq!(looks_at(&camera, &solids), case["looks"].as_bool(), "{case}");
     }
     assert_eq!(looks_at(&INITIAL_CAMERA, &[]), None);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_section_box_meets_an_element_where_its_building_stands() {
+    let (mut snapshot, _) = demo();
+    for building in snapshot.buildings.clone().keys() {
+        snapshot.buildings.get_mut(building).expect("a building").origin.x += 1000.0;
+    }
+    let wall = snapshot.walls.keys().next().expect("a wall").clone();
+    let cut = |low: f64| BimWorldWindowConfig { section_box: vec![low, -500.0, -500.0, low + 200.0, 500.0, 500.0], ..BimWorldWindowConfig::default() };
+    assert!(shows(&snapshot, &cut(900.0))(&wall));
+    assert!(!shows(&snapshot, &cut(-100.0))(&wall));
 }

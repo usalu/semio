@@ -44,10 +44,11 @@ function independent(hex: string): Database {
       default:throw Error("Neutral rule property variant");
     }
   }
-  db.query("INSERT INTO rewriting_rule VALUES(1,1,?,?,?,?,?,?,?)").run(rule.condition,strategy.mode,strategy.dangling,strategy.injective?1:0,strategy.limits.steps,strategy.limits.elements,strategy.limits.matches);
+  db.query("INSERT INTO rewriting_rule VALUES(1,1,?,?,?,?,?,?,?,?)").run(rule.condition,strategy.mode,strategy.dangling,strategy.injective?1:0,strategy.limits.steps,strategy.limits.elements,strategy.limits.matches,strategy.times??null);
+  for(const[ordinal,g]of (rule.groups as any[]??[]).entries())db.query("INSERT INTO rewriting_group VALUES(?,1,?,?,?)").run(ordinal+1,ordinal,g.name,g.condition??null);
   let ports = 0;
-  for(const[ordinal,n]of (rule.nodes as any[]).entries()){db.query("INSERT INTO rewriting_node VALUES(?,1,?,?,?,?,?,?)").run(ordinal+1,ordinal,n.var,n.kind??null,n.role,n.group??null,n.ensure?1:0);for(const[slot,p]of n.ports.entries())db.query("INSERT INTO rewriting_port VALUES(?,?,?,?,?,?)").run(++ports,ordinal+1,slot,p.id,p.kind??null,p.direction??null);}
-  for(const[ordinal,e]of (rule.edges as any[]).entries())db.query("INSERT INTO rewriting_edge VALUES(?,1,?,?,?,?,?,?,?,?,?,?,?)").run(ordinal+1,ordinal,e.var,e.kind??null,e.role,e.group??null,e.ensure?1:0,e.directed?1:0,e.source.node,e.source.port??null,e.target.node,e.target.port??null);
+  for(const[ordinal,n]of (rule.nodes as any[]).entries()){db.query("INSERT INTO rewriting_node VALUES(?,1,?,?,?,?,?,?,?)").run(ordinal+1,ordinal,n.var,n.kind??null,n.role,n.group??null,n.ensure?1:0,n.newKind??null);for(const[slot,p]of n.ports.entries())db.query("INSERT INTO rewriting_port VALUES(?,?,?,?,?,?,?,?,?,?)").run(++ports,ordinal+1,slot,p.id,p.kind??null,p.direction??null,p.newKind??null,p.role??null,p.any===undefined?null:p.any?1:0,p.free===undefined?null:p.free?1:0);}
+  for(const[ordinal,e]of (rule.edges as any[]).entries())db.query("INSERT INTO rewriting_edge VALUES(?,1,?,?,?,?,?,?,?,?,?,?,?,?)").run(ordinal+1,ordinal,e.var,e.kind??null,e.role,e.group??null,e.ensure?1:0,e.directed?1:0,e.source.node,e.source.port??null,e.target.node,e.target.port??null,e.newKind??null);
   for(const[ordinal,a]of rule.assignments.entries())db.query("INSERT INTO rewriting_assignment VALUES(?,1,?,?,?,?)").run(ordinal+1,ordinal,a.var,a.property,a.expression);
   for(const[ordinal,p]of rule.parameters.entries())db.query("INSERT INTO rewriting_parameter VALUES(?,1,?,?,?,?)").run(ordinal+1,ordinal,p.name,p.kind,insert(property(p.default)));
   const graph=document.workingGraph;
@@ -58,10 +59,10 @@ function independent(hex: string): Database {
   db.query("INSERT INTO jack_content_child VALUES(1,1,?,?,?,?,?)").run(child.childId,child.target.artifactId,child.target.dialect.artifactKind,child.target.dialect.standard,child.target.dialect.subset);
   return db;
 }
-test("Rewriting eighteen authored tables preserve every persisted domain relationship", () => {
+test("Rewriting nineteen authored tables preserve every persisted domain relationship", () => {
   const db = independent(corpus.binary64Bits[0]!);
   try {
-    expect(db.query("SELECT name FROM sqlite_schema WHERE type='table'").all().length).toBe(18);
+    expect(db.query("SELECT name FROM sqlite_schema WHERE type='table'").all().length).toBe(19);
     for (const [table, width] of Object.entries(corpus.tableWidths)) expect(db.query("PRAGMA table_info(" + table + ")").all().length).toBe(width);
     for (const [table, count] of Object.entries(corpus.tableRowCounts)) expect((db.query("SELECT count(*) AS n FROM " + table).get() as { n: bigint }).n).toBe(BigInt(count));
     expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);

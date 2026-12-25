@@ -9,6 +9,11 @@ description = "Layout editor commands: the canvas, frame, page, document, export
 [package.metadata.semio]
 role = "library"
 
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 327680
+maxSourceFiles = 56
+maxActiveLines = 5888
+
 [lints]
 workspace = true
 

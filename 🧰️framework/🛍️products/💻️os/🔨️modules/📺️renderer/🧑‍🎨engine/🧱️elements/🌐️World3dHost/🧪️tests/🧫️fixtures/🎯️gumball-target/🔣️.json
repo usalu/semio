@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "the document answered for the picked id", "ids": ["a"], "target": [1, 2, 3], "picked": ["a"], "local": [0, 0, 0], "expected": [1, 2, 3] },
+    { "name": "the document answered for both ids in another order", "ids": ["b", "a"], "target": [1, 2, 3], "picked": ["a", "b"], "local": [0, 0, 0], "expected": [1, 2, 3] },
+    { "name": "the document still answers for the previous id", "ids": ["b"], "target": [1, 2, 3], "picked": ["a"], "local": [0, 0, 0], "expected": [0, 0, 0] },
+    { "name": "the document names no point", "ids": ["a"], "target": null, "picked": ["a"], "local": [4, 5, 6], "expected": [4, 5, 6] },
+    { "name": "neither the picked instance nor the ids are known", "ids": [], "target": [1, 2, 3], "picked": ["a"], "local": null, "expected": [1, 2, 3] }
+  ]
+}

@@ -476,6 +476,7 @@ impl PublishSteps for Replica {
             }
             let origin = self.settings.origin.clone();
             let revert = reasserted.as_ref().is_some_and(|row| row.0 == sha256) || current.as_ref().is_some_and(|known| matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held != sha256)) && self.gate.revert_covers(&self.settings, &origin, wall_ms as u64, path);
+            if !revert && self.echo_restores.contains(path) && self.queue.contains(path) && history::path_contents(&self.settings.store, &mut path_history, path).any(|(_, held)| held == Some(sha256.as_str())) { report.retry.push(path.clone()); continue; }
             let echo = if revert { EchoVerdict::Publish } else { self.echo_verdict(path, &sha256, mtime_ms as u64, wall_ms as u64) };
             if echo != EchoVerdict::Publish {
                 if let (EchoVerdict::Hold, Some(record)) = (echo, self.echoes.get(path)) { report.echo.push((path.clone(), record.replaced.clone(), record.applied.clone())); }
@@ -506,7 +507,7 @@ impl PublishSteps for Replica {
                 let head_sha = head.as_ref().and_then(|entry| match &entry.operation { Operation::Put { sha256: held, .. } => Some(held.as_str()), _ => None });
                 let register = current.as_ref().map(|known| (known.mtime_ms as u64, known.seen_ms.map(|seen| seen as u64)));
                 let applied_digest = self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_some()) || current.as_ref().is_some_and(|known| !known.unverified && matches!(&known.entry.operation, Operation::Put { sha256: applied, .. } if *applied != sha256) && applied_run_continuous(known.seen_ms.map(|seen| seen as u64), self.watching_ms, self.jump_ms));
-                let unproven = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && content_order(history::path_contents(&self.settings.store, &mut path_history, path), head.as_ref().map_or("", |entry| entry.hlc.as_str()), &sha256) == "earlier";
+                let unproven = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (self.unwatched_ms..self.watching_ms).contains(&(mtime_ms as u64))) && content_order(history::path_contents(&self.settings.store, &mut path_history, path), head.as_ref().map_or("", |entry| entry.hlc.as_str()), &sha256) == "earlier";
                 if applied_digest && unproven && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) { stamp_override = true; }
                 if let Some(head) = head.as_ref().filter(|_| !applied_digest && unproven) {
                     if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, head_sha.unwrap_or_default(), None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
@@ -937,6 +938,8 @@ impl PublishSteps for Replica {
             self.files.insert(event.path.clone(), Known { entry: event.entry(), mtime_ms: 0.0, seen_ms: None, unverified: true });
             follow::prune(&self.settings.worktree, &event.path);
         }
+        if !report.stale.is_empty() { self.stats.unsaved_events += 1; }
+        self.alive_ms = wall(&self.settings);
         Ok(report)
     }
     fn publish_reasserted(&mut self) -> Result<(), Error> {

@@ -1,0 +1,2008 @@
+{
+ "definitions": {
+  "foot": "1 ft = 0.3048 m, international yard and pound agreement of 1959 (NIST SP 811, appendix B.6)",
+  "inch": "1 in = 0.0254 m, international yard and pound agreement of 1959",
+  "pound": "1 lb = 0.45359237 kg, international yard and pound agreement of 1959",
+  "btu": "1 Btu_IT = 1055.05585262 J, from 1 cal_IT = 4.1868 J (5th International Conference on the Properties of Steam, 1956) as 4.1868 x 453.59237 x 5/9 (NIST SP 811)",
+  "fahrenheit": "t/degF = t/degC x 9/5 + 32, a difference of 1 degF = 5/9 K (NIST SP 811, section B.8)",
+  "gallon": "1 US gallon = 231 in3 (NIST Handbook 44, appendix C)",
+  "mile": "1 mi = 5280 ft",
+  "inch of water": "1 conventional inH2O = 249.08891 Pa = 25.4 mm x 9.80665 Pa/mm (NIST SP 811)",
+  "kilowatt hour": "1 kWh = 3 600 000 J (SI)"
+ },
+ "units": [
+  {
+   "id": "length",
+   "variant": "Length",
+   "si": "m",
+   "ip": "ft",
+   "siPerIp": "381/1250",
+   "siPerIpF64": 0.3048,
+   "ipZero": 0.0
+  },
+  {
+   "id": "thickness",
+   "variant": "Thickness",
+   "si": "m",
+   "ip": "in",
+   "siPerIp": "127/5000",
+   "siPerIpF64": 0.0254,
+   "ipZero": 0.0
+  },
+  {
+   "id": "millimetre",
+   "variant": "Millimetre",
+   "si": "mm",
+   "ip": "in",
+   "siPerIp": "127/5",
+   "siPerIpF64": 25.4,
+   "ipZero": 0.0
+  },
+  {
+   "id": "area",
+   "variant": "Area",
+   "si": "m²",
+   "ip": "ft²",
+   "siPerIp": "145161/1562500",
+   "siPerIpF64": 0.09290304,
+   "ipZero": 0.0
+  },
+  {
+   "id": "leakageArea",
+   "variant": "LeakageArea",
+   "si": "m²",
+   "ip": "in²",
+   "siPerIp": "16129/25000000",
+   "siPerIpF64": 0.00064516,
+   "ipZero": 0.0
+  },
+  {
+   "id": "squareCentimetre",
+   "variant": "SquareCentimetre",
+   "si": "cm²",
+   "ip": "in²",
+   "siPerIp": "16129/2500",
+   "siPerIpF64": 6.4516,
+   "ipZero": 0.0
+  },
+  {
+   "id": "volume",
+   "variant": "Volume",
+   "si": "m³",
+   "ip": "ft³",
+   "siPerIp": "55306341/1953125000",
+   "siPerIpF64": 0.028316846592,
+   "ipZero": 0.0
+  },
+  {
+   "id": "litre",
+   "variant": "Litre",
+   "si": "L",
+   "ip": "gal",
+   "siPerIp": "473176473/125000000",
+   "siPerIpF64": 3.785411784,
+   "ipZero": 0.0
+  },
+  {
+   "id": "temperature",
+   "variant": "Temperature",
+   "si": "°C",
+   "ip": "°F",
+   "siPerIp": "5/9",
+   "siPerIpF64": 0.5555555555555556,
+   "ipZero": 32.0
+  },
+  {
+   "id": "temperatureDifference",
+   "variant": "TemperatureDifference",
+   "si": "K",
+   "ip": "°F",
+   "siPerIp": "5/9",
+   "siPerIpF64": 0.5555555555555556,
+   "ipZero": 0.0
+  },
+  {
+   "id": "perTemperature",
+   "variant": "PerTemperature",
+   "si": "1/K",
+   "ip": "1/°F",
+   "siPerIp": "9/5",
+   "siPerIpF64": 1.8,
+   "ipZero": 0.0
+  },
+  {
+   "id": "energy",
+   "variant": "Energy",
+   "si": "kWh",
+   "ip": "kBtu",
+   "siPerIp": "52752792631/180000000000",
+   "siPerIpF64": 0.2930710701722222,
+   "ipZero": 0.0
+  },
+  {
+   "id": "energyPerArea",
+   "variant": "EnergyPerArea",
+   "si": "kWh/m²",
+   "ip": "kBtu/ft²",
+   "siPerIp": "52752792631/16722547200",
+   "siPerIpF64": 3.154590745063049,
+   "ipZero": 0.0
+  },
+  {
+   "id": "load",
+   "variant": "Load",
+   "si": "kW",
+   "ip": "kBtu/h",
+   "siPerIp": "52752792631/180000000000",
+   "siPerIpF64": 0.2930710701722222,
+   "ipZero": 0.0
+  },
+  {
+   "id": "capacity",
+   "variant": "Capacity",
+   "si": "W",
+   "ip": "Btu/h",
+   "siPerIp": "52752792631/180000000000",
+   "siPerIpF64": 0.2930710701722222,
+   "ipZero": 0.0
+  },
+  {
+   "id": "electricPowerDensity",
+   "variant": "ElectricPowerDensity",
+   "si": "W/m²",
+   "ip": "W/ft²",
+   "siPerIp": "1562500/145161",
+   "siPerIpF64": 10.763910416709722,
+   "ipZero": 0.0
+  },
+  {
+   "id": "transmittance",
+   "variant": "Transmittance",
+   "si": "W/(m²·K)",
+   "ip": "Btu/(h·ft²·°F)",
+   "siPerIp": "52752792631/9290304000",
+   "siPerIpF64": 5.678263341113488,
+   "ipZero": 0.0
+  },
+  {
+   "id": "conductance",
+   "variant": "Conductance",
+   "si": "W/K",
+   "ip": "Btu/(h·°F)",
+   "siPerIp": "52752792631/100000000000",
+   "siPerIpF64": 0.52752792631,
+   "ipZero": 0.0
+  },
+  {
+   "id": "conductivity",
+   "variant": "Conductivity",
+   "si": "W/(m·K)",
+   "ip": "Btu·in/(h·ft²·°F)",
+   "siPerIp": "52752792631/365760000000",
+   "siPerIpF64": 0.1442278888642826,
+   "ipZero": 0.0
+  },
+  {
+   "id": "density",
+   "variant": "Density",
+   "si": "kg/m³",
+   "ip": "lb/ft³",
+   "siPerIp": "28349523125/1769802912",
+   "siPerIpF64": 16.018463373960138,
+   "ipZero": 0.0
+  },
+  {
+   "id": "specificHeat",
+   "variant": "SpecificHeat",
+   "si": "J/(kg·K)",
+   "ip": "Btu/(lb·°F)",
+   "siPerIp": "20934/5",
+   "siPerIpF64": 4186.8,
+   "ipZero": 0.0
+  },
+  {
+   "id": "airFlow",
+   "variant": "AirFlow",
+   "si": "m³/s",
+   "ip": "cfm",
+   "siPerIp": "18435447/39062500000",
+   "siPerIpF64": 0.0004719474432,
+   "ipZero": 0.0
+  },
+  {
+   "id": "airFlowHourly",
+   "variant": "AirFlowHourly",
+   "si": "m³/h",
+   "ip": "cfm",
+   "siPerIp": "165919023/97656250",
+   "siPerIpF64": 1.69901079552,
+   "ipZero": 0.0
+  },
+  {
+   "id": "flowPerArea",
+   "variant": "FlowPerArea",
+   "si": "m³/(s·m²)",
+   "ip": "cfm/ft²",
+   "siPerIp": "127/25000",
+   "siPerIpF64": 0.00508,
+   "ipZero": 0.0
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "variant": "FlowPerAreaHourly",
+   "si": "m³/(h·m²)",
+   "ip": "cfm/ft²",
+   "siPerIp": "2286/125",
+   "siPerIpF64": 18.288,
+   "ipZero": 0.0
+  },
+  {
+   "id": "waterFlow",
+   "variant": "WaterFlow",
+   "si": "L/s",
+   "ip": "gpm",
+   "siPerIp": "157725491/2500000000",
+   "siPerIpF64": 0.0630901964,
+   "ipZero": 0.0
+  },
+  {
+   "id": "massFlow",
+   "variant": "MassFlow",
+   "si": "kg/s",
+   "ip": "lb/h",
+   "siPerIp": "45359237/360000000000",
+   "siPerIpF64": 0.00012599788055555556,
+   "ipZero": 0.0
+  },
+  {
+   "id": "pressure",
+   "variant": "Pressure",
+   "si": "Pa",
+   "ip": "inH₂O",
+   "siPerIp": "24908891/100000",
+   "siPerIpF64": 249.08891,
+   "ipZero": 0.0
+  },
+  {
+   "id": "peoplePerArea",
+   "variant": "PeoplePerArea",
+   "si": "1/m²",
+   "ip": "1/(1000 ft²)",
+   "siPerIp": "3125/290322",
+   "siPerIpF64": 0.010763910416709722,
+   "ipZero": 0.0
+  },
+  {
+   "id": "mass",
+   "variant": "Mass",
+   "si": "kg",
+   "ip": "lb",
+   "siPerIp": "45359237/100000000",
+   "siPerIpF64": 0.45359237,
+   "ipZero": 0.0
+  },
+  {
+   "id": "emissions",
+   "variant": "Emissions",
+   "si": "kg CO2e",
+   "ip": "lb CO2e",
+   "siPerIp": "45359237/100000000",
+   "siPerIpF64": 0.45359237,
+   "ipZero": 0.0
+  },
+  {
+   "id": "emissionFactor",
+   "variant": "EmissionFactor",
+   "si": "g CO2e/kWh",
+   "ip": "lb CO2e/MWh",
+   "siPerIp": "45359237/100000000",
+   "siPerIpF64": 0.45359237,
+   "ipZero": 0.0
+  },
+  {
+   "id": "speed",
+   "variant": "Speed",
+   "si": "m/s",
+   "ip": "mph",
+   "siPerIp": "1397/3125",
+   "siPerIpF64": 0.44704,
+   "ipZero": 0.0
+  },
+  {
+   "id": "perSpeed",
+   "variant": "PerSpeed",
+   "si": "s/m",
+   "ip": "1/mph",
+   "siPerIp": "3125/1397",
+   "siPerIpF64": 2.2369362920544025,
+   "ipZero": 0.0
+  },
+  {
+   "id": "perSpeedSquared",
+   "variant": "PerSpeedSquared",
+   "si": "s²/m²",
+   "ip": "1/mph²",
+   "siPerIp": "9765625/1951609",
+   "siPerIpF64": 5.0038839747100985,
+   "ipZero": 0.0
+  }
+ ],
+ "conversions": [
+  {
+   "id": "length",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "length",
+   "si": 1.0,
+   "ip": 3.2808398950131235,
+   "back": 1.0
+  },
+  {
+   "id": "length",
+   "si": -17.5,
+   "ip": -57.41469816272966,
+   "back": -17.5
+  },
+  {
+   "id": "length",
+   "si": 0.003,
+   "ip": 0.00984251968503937,
+   "back": 0.003
+  },
+  {
+   "id": "length",
+   "si": 21.0,
+   "ip": 68.89763779527559,
+   "back": 21.0
+  },
+  {
+   "id": "length",
+   "si": 1000.0,
+   "ip": 3280.839895013123,
+   "back": 1000.0
+  },
+  {
+   "id": "length",
+   "si": 123456.789,
+   "ip": 405041.9586614173,
+   "back": 123456.789
+  },
+  {
+   "id": "thickness",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "thickness",
+   "si": 1.0,
+   "ip": 39.37007874015748,
+   "back": 1.0
+  },
+  {
+   "id": "thickness",
+   "si": -17.5,
+   "ip": -688.9763779527559,
+   "back": -17.5
+  },
+  {
+   "id": "thickness",
+   "si": 0.003,
+   "ip": 0.11811023622047244,
+   "back": 0.003
+  },
+  {
+   "id": "thickness",
+   "si": 21.0,
+   "ip": 826.7716535433071,
+   "back": 21.0
+  },
+  {
+   "id": "thickness",
+   "si": 1000.0,
+   "ip": 39370.07874015748,
+   "back": 1000.0
+  },
+  {
+   "id": "thickness",
+   "si": 123456.789,
+   "ip": 4860503.503937008,
+   "back": 123456.789
+  },
+  {
+   "id": "millimetre",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "millimetre",
+   "si": 1.0,
+   "ip": 0.03937007874015748,
+   "back": 1.0
+  },
+  {
+   "id": "millimetre",
+   "si": -17.5,
+   "ip": -0.6889763779527559,
+   "back": -17.5
+  },
+  {
+   "id": "millimetre",
+   "si": 0.003,
+   "ip": 0.00011811023622047244,
+   "back": 0.003
+  },
+  {
+   "id": "millimetre",
+   "si": 21.0,
+   "ip": 0.8267716535433071,
+   "back": 21.0
+  },
+  {
+   "id": "millimetre",
+   "si": 1000.0,
+   "ip": 39.37007874015748,
+   "back": 1000.0
+  },
+  {
+   "id": "millimetre",
+   "si": 123456.789,
+   "ip": 4860.503503937008,
+   "back": 123456.789
+  },
+  {
+   "id": "area",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "area",
+   "si": 1.0,
+   "ip": 10.763910416709722,
+   "back": 1.0
+  },
+  {
+   "id": "area",
+   "si": -17.5,
+   "ip": -188.36843229242015,
+   "back": -17.5
+  },
+  {
+   "id": "area",
+   "si": 0.003,
+   "ip": 0.032291731250129165,
+   "back": 0.003
+  },
+  {
+   "id": "area",
+   "si": 21.0,
+   "ip": 226.04211875090417,
+   "back": 21.0
+  },
+  {
+   "id": "area",
+   "si": 1000.0,
+   "ip": 10763.910416709723,
+   "back": 1000.0
+  },
+  {
+   "id": "area",
+   "si": 123456.789,
+   "ip": 1328877.8171306343,
+   "back": 123456.789
+  },
+  {
+   "id": "leakageArea",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "leakageArea",
+   "si": 1.0,
+   "ip": 1550.0031000062,
+   "back": 1.0
+  },
+  {
+   "id": "leakageArea",
+   "si": -17.5,
+   "ip": -27125.0542501085,
+   "back": -17.5
+  },
+  {
+   "id": "leakageArea",
+   "si": 0.003,
+   "ip": 4.6500093000186,
+   "back": 0.003
+  },
+  {
+   "id": "leakageArea",
+   "si": 21.0,
+   "ip": 32550.0651001302,
+   "back": 21.0
+  },
+  {
+   "id": "leakageArea",
+   "si": 1000.0,
+   "ip": 1550003.1000062,
+   "back": 1000.0
+  },
+  {
+   "id": "leakageArea",
+   "si": 123456.789,
+   "ip": 191358405.66681135,
+   "back": 123456.789
+  },
+  {
+   "id": "squareCentimetre",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "squareCentimetre",
+   "si": 1.0,
+   "ip": 0.15500031000062,
+   "back": 1.0
+  },
+  {
+   "id": "squareCentimetre",
+   "si": -17.5,
+   "ip": -2.7125054250108502,
+   "back": -17.5
+  },
+  {
+   "id": "squareCentimetre",
+   "si": 0.003,
+   "ip": 0.00046500093000186,
+   "back": 0.003
+  },
+  {
+   "id": "squareCentimetre",
+   "si": 21.0,
+   "ip": 3.25500651001302,
+   "back": 21.0
+  },
+  {
+   "id": "squareCentimetre",
+   "si": 1000.0,
+   "ip": 155.00031000062,
+   "back": 1000.0
+  },
+  {
+   "id": "squareCentimetre",
+   "si": 123456.789,
+   "ip": 19135.840566681134,
+   "back": 123456.789
+  },
+  {
+   "id": "volume",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "volume",
+   "si": 1.0,
+   "ip": 35.31466672148859,
+   "back": 1.0
+  },
+  {
+   "id": "volume",
+   "si": -17.5,
+   "ip": -618.0066676260503,
+   "back": -17.5
+  },
+  {
+   "id": "volume",
+   "si": 0.003,
+   "ip": 0.10594400016446577,
+   "back": 0.003
+  },
+  {
+   "id": "volume",
+   "si": 21.0,
+   "ip": 741.6080011512604,
+   "back": 21.0
+  },
+  {
+   "id": "volume",
+   "si": 1000.0,
+   "ip": 35314.66672148859,
+   "back": 1000.0
+  },
+  {
+   "id": "volume",
+   "si": 123456.789,
+   "ip": 4359835.358040139,
+   "back": 123456.789
+  },
+  {
+   "id": "litre",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "litre",
+   "si": 1.0,
+   "ip": 0.2641720523581484,
+   "back": 1.0
+  },
+  {
+   "id": "litre",
+   "si": -17.5,
+   "ip": -4.623010916267598,
+   "back": -17.5
+  },
+  {
+   "id": "litre",
+   "si": 0.003,
+   "ip": 0.0007925161570744452,
+   "back": 0.003
+  },
+  {
+   "id": "litre",
+   "si": 21.0,
+   "ip": 5.547613099521117,
+   "back": 21.0
+  },
+  {
+   "id": "litre",
+   "si": 1000.0,
+   "ip": 264.1720523581484,
+   "back": 1000.0
+  },
+  {
+   "id": "litre",
+   "si": 123456.789,
+   "ip": 32613.833327676883,
+   "back": 123456.789
+  },
+  {
+   "id": "temperature",
+   "si": 0.0,
+   "ip": 32.0,
+   "back": 0.0
+  },
+  {
+   "id": "temperature",
+   "si": 1.0,
+   "ip": 33.8,
+   "back": 1.0
+  },
+  {
+   "id": "temperature",
+   "si": -17.5,
+   "ip": 0.5,
+   "back": -17.5
+  },
+  {
+   "id": "temperature",
+   "si": 0.003,
+   "ip": 32.0054,
+   "back": 0.003
+  },
+  {
+   "id": "temperature",
+   "si": 21.0,
+   "ip": 69.8,
+   "back": 21.0
+  },
+  {
+   "id": "temperature",
+   "si": 1000.0,
+   "ip": 1832.0,
+   "back": 1000.0
+  },
+  {
+   "id": "temperature",
+   "si": 123456.789,
+   "ip": 222254.2202,
+   "back": 123456.789
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 1.0,
+   "ip": 1.8,
+   "back": 1.0
+  },
+  {
+   "id": "temperatureDifference",
+   "si": -17.5,
+   "ip": -31.5,
+   "back": -17.5
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 0.003,
+   "ip": 0.0054,
+   "back": 0.003
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 21.0,
+   "ip": 37.8,
+   "back": 21.0
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 1000.0,
+   "ip": 1800.0,
+   "back": 1000.0
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 123456.789,
+   "ip": 222222.2202,
+   "back": 123456.789
+  },
+  {
+   "id": "perTemperature",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "perTemperature",
+   "si": 1.0,
+   "ip": 0.5555555555555556,
+   "back": 1.0
+  },
+  {
+   "id": "perTemperature",
+   "si": -17.5,
+   "ip": -9.722222222222221,
+   "back": -17.5
+  },
+  {
+   "id": "perTemperature",
+   "si": 0.003,
+   "ip": 0.0016666666666666668,
+   "back": 0.003
+  },
+  {
+   "id": "perTemperature",
+   "si": 21.0,
+   "ip": 11.666666666666666,
+   "back": 21.0
+  },
+  {
+   "id": "perTemperature",
+   "si": 1000.0,
+   "ip": 555.5555555555555,
+   "back": 1000.0
+  },
+  {
+   "id": "perTemperature",
+   "si": 123456.789,
+   "ip": 68587.105,
+   "back": 123456.789
+  },
+  {
+   "id": "energy",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "energy",
+   "si": 1.0,
+   "ip": 3.4121416331279417,
+   "back": 1.0
+  },
+  {
+   "id": "energy",
+   "si": -17.5,
+   "ip": -59.712478579738985,
+   "back": -17.5
+  },
+  {
+   "id": "energy",
+   "si": 0.003,
+   "ip": 0.010236424899383825,
+   "back": 0.003
+  },
+  {
+   "id": "energy",
+   "si": 21.0,
+   "ip": 71.65497429568678,
+   "back": 21.0
+  },
+  {
+   "id": "energy",
+   "si": 1000.0,
+   "ip": 3412.141633127942,
+   "back": 1000.0
+  },
+  {
+   "id": "energy",
+   "si": 123456.789,
+   "ip": 421252.0496391917,
+   "back": 123456.789
+  },
+  {
+   "id": "energyPerArea",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "energyPerArea",
+   "si": 1.0,
+   "ip": 0.3169983306281505,
+   "back": 1.0
+  },
+  {
+   "id": "energyPerArea",
+   "si": -17.5,
+   "ip": -5.547470785992634,
+   "back": -17.5
+  },
+  {
+   "id": "energyPerArea",
+   "si": 0.003,
+   "ip": 0.0009509949918844516,
+   "back": 0.003
+  },
+  {
+   "id": "energyPerArea",
+   "si": 21.0,
+   "ip": 6.656964943191161,
+   "back": 21.0
+  },
+  {
+   "id": "energyPerArea",
+   "si": 1000.0,
+   "ip": 316.99833062815054,
+   "back": 1000.0
+  },
+  {
+   "id": "energyPerArea",
+   "si": 123456.789,
+   "ip": 39135.59601771182,
+   "back": 123456.789
+  },
+  {
+   "id": "load",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "load",
+   "si": 1.0,
+   "ip": 3.4121416331279417,
+   "back": 1.0
+  },
+  {
+   "id": "load",
+   "si": -17.5,
+   "ip": -59.712478579738985,
+   "back": -17.5
+  },
+  {
+   "id": "load",
+   "si": 0.003,
+   "ip": 0.010236424899383825,
+   "back": 0.003
+  },
+  {
+   "id": "load",
+   "si": 21.0,
+   "ip": 71.65497429568678,
+   "back": 21.0
+  },
+  {
+   "id": "load",
+   "si": 1000.0,
+   "ip": 3412.141633127942,
+   "back": 1000.0
+  },
+  {
+   "id": "load",
+   "si": 123456.789,
+   "ip": 421252.0496391917,
+   "back": 123456.789
+  },
+  {
+   "id": "capacity",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "capacity",
+   "si": 1.0,
+   "ip": 3.4121416331279417,
+   "back": 1.0
+  },
+  {
+   "id": "capacity",
+   "si": -17.5,
+   "ip": -59.712478579738985,
+   "back": -17.5
+  },
+  {
+   "id": "capacity",
+   "si": 0.003,
+   "ip": 0.010236424899383825,
+   "back": 0.003
+  },
+  {
+   "id": "capacity",
+   "si": 21.0,
+   "ip": 71.65497429568678,
+   "back": 21.0
+  },
+  {
+   "id": "capacity",
+   "si": 1000.0,
+   "ip": 3412.141633127942,
+   "back": 1000.0
+  },
+  {
+   "id": "capacity",
+   "si": 123456.789,
+   "ip": 421252.0496391917,
+   "back": 123456.789
+  },
+  {
+   "id": "electricPowerDensity",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "electricPowerDensity",
+   "si": 1.0,
+   "ip": 0.09290304,
+   "back": 1.0
+  },
+  {
+   "id": "electricPowerDensity",
+   "si": -17.5,
+   "ip": -1.6258032,
+   "back": -17.5
+  },
+  {
+   "id": "electricPowerDensity",
+   "si": 0.003,
+   "ip": 0.00027870912,
+   "back": 0.003
+  },
+  {
+   "id": "electricPowerDensity",
+   "si": 21.0,
+   "ip": 1.95096384,
+   "back": 21.0
+  },
+  {
+   "id": "electricPowerDensity",
+   "si": 1000.0,
+   "ip": 92.90304,
+   "back": 1000.0
+  },
+  {
+   "id": "electricPowerDensity",
+   "si": 123456.789,
+   "ip": 11469.51100673856,
+   "back": 123456.789
+  },
+  {
+   "id": "transmittance",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "transmittance",
+   "si": 1.0,
+   "ip": 0.17611018368230585,
+   "back": 1.0
+  },
+  {
+   "id": "transmittance",
+   "si": -17.5,
+   "ip": -3.081928214440352,
+   "back": -17.5
+  },
+  {
+   "id": "transmittance",
+   "si": 0.003,
+   "ip": 0.0005283305510469175,
+   "back": 0.003
+  },
+  {
+   "id": "transmittance",
+   "si": 21.0,
+   "ip": 3.6983138573284227,
+   "back": 21.0
+  },
+  {
+   "id": "transmittance",
+   "si": 1000.0,
+   "ip": 176.11018368230583,
+   "back": 1000.0
+  },
+  {
+   "id": "transmittance",
+   "si": 123456.789,
+   "ip": 21741.997787617674,
+   "back": 123456.789
+  },
+  {
+   "id": "conductance",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "conductance",
+   "si": 1.0,
+   "ip": 1.8956342406266344,
+   "back": 1.0
+  },
+  {
+   "id": "conductance",
+   "si": -17.5,
+   "ip": -33.1735992109661,
+   "back": -17.5
+  },
+  {
+   "id": "conductance",
+   "si": 0.003,
+   "ip": 0.005686902721879903,
+   "back": 0.003
+  },
+  {
+   "id": "conductance",
+   "si": 21.0,
+   "ip": 39.80831905315932,
+   "back": 21.0
+  },
+  {
+   "id": "conductance",
+   "si": 1000.0,
+   "ip": 1895.6342406266344,
+   "back": 1000.0
+  },
+  {
+   "id": "conductance",
+   "si": 123456.789,
+   "ip": 234028.91646621763,
+   "back": 123456.789
+  },
+  {
+   "id": "conductivity",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "conductivity",
+   "si": 1.0,
+   "ip": 6.933471798515978,
+   "back": 1.0
+  },
+  {
+   "id": "conductivity",
+   "si": -17.5,
+   "ip": -121.33575647402961,
+   "back": -17.5
+  },
+  {
+   "id": "conductivity",
+   "si": 0.003,
+   "ip": 0.020800415395547934,
+   "back": 0.003
+  },
+  {
+   "id": "conductivity",
+   "si": 21.0,
+   "ip": 145.60290776883554,
+   "back": 21.0
+  },
+  {
+   "id": "conductivity",
+   "si": 1000.0,
+   "ip": 6933.471798515978,
+   "back": 1000.0
+  },
+  {
+   "id": "conductivity",
+   "si": 123456.789,
+   "ip": 855984.1648668376,
+   "back": 123456.789
+  },
+  {
+   "id": "density",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "density",
+   "si": 1.0,
+   "ip": 0.06242796057614461,
+   "back": 1.0
+  },
+  {
+   "id": "density",
+   "si": -17.5,
+   "ip": -1.0924893100825308,
+   "back": -17.5
+  },
+  {
+   "id": "density",
+   "si": 0.003,
+   "ip": 0.00018728388172843384,
+   "back": 0.003
+  },
+  {
+   "id": "density",
+   "si": 21.0,
+   "ip": 1.310987172099037,
+   "back": 21.0
+  },
+  {
+   "id": "density",
+   "si": 1000.0,
+   "ip": 62.42796057614461,
+   "back": 1000.0
+  },
+  {
+   "id": "density",
+   "si": 123456.789,
+   "ip": 7707.155556549404,
+   "back": 123456.789
+  },
+  {
+   "id": "specificHeat",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "specificHeat",
+   "si": 1.0,
+   "ip": 0.00023884589662749594,
+   "back": 1.0
+  },
+  {
+   "id": "specificHeat",
+   "si": -17.5,
+   "ip": -0.004179803190981179,
+   "back": -17.5
+  },
+  {
+   "id": "specificHeat",
+   "si": 0.003,
+   "ip": 7.165376898824878e-07,
+   "back": 0.003
+  },
+  {
+   "id": "specificHeat",
+   "si": 21.0,
+   "ip": 0.005015763829177415,
+   "back": 21.0
+  },
+  {
+   "id": "specificHeat",
+   "si": 1000.0,
+   "ip": 0.23884589662749595,
+   "back": 1000.0
+  },
+  {
+   "id": "specificHeat",
+   "si": 123456.789,
+   "ip": 29.487147463456576,
+   "back": 123456.789
+  },
+  {
+   "id": "airFlow",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "airFlow",
+   "si": 1.0,
+   "ip": 2118.8800032893155,
+   "back": 1.0
+  },
+  {
+   "id": "airFlow",
+   "si": -17.5,
+   "ip": -37080.40005756302,
+   "back": -17.5
+  },
+  {
+   "id": "airFlow",
+   "si": 0.003,
+   "ip": 6.356640009867946,
+   "back": 0.003
+  },
+  {
+   "id": "airFlow",
+   "si": 21.0,
+   "ip": 44496.480069075624,
+   "back": 21.0
+  },
+  {
+   "id": "airFlow",
+   "si": 1000.0,
+   "ip": 2118880.0032893154,
+   "back": 1000.0
+  },
+  {
+   "id": "airFlow",
+   "si": 123456.789,
+   "ip": 261590121.48240831,
+   "back": 123456.789
+  },
+  {
+   "id": "airFlowHourly",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "airFlowHourly",
+   "si": 1.0,
+   "ip": 0.5885777786914765,
+   "back": 1.0
+  },
+  {
+   "id": "airFlowHourly",
+   "si": -17.5,
+   "ip": -10.30011112710084,
+   "back": -17.5
+  },
+  {
+   "id": "airFlowHourly",
+   "si": 0.003,
+   "ip": 0.0017657333360744296,
+   "back": 0.003
+  },
+  {
+   "id": "airFlowHourly",
+   "si": 21.0,
+   "ip": 12.360133352521007,
+   "back": 21.0
+  },
+  {
+   "id": "airFlowHourly",
+   "si": 1000.0,
+   "ip": 588.5777786914765,
+   "back": 1000.0
+  },
+  {
+   "id": "airFlowHourly",
+   "si": 123456.789,
+   "ip": 72663.92263400232,
+   "back": 123456.789
+  },
+  {
+   "id": "flowPerArea",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "flowPerArea",
+   "si": 1.0,
+   "ip": 196.8503937007874,
+   "back": 1.0
+  },
+  {
+   "id": "flowPerArea",
+   "si": -17.5,
+   "ip": -3444.8818897637793,
+   "back": -17.5
+  },
+  {
+   "id": "flowPerArea",
+   "si": 0.003,
+   "ip": 0.5905511811023622,
+   "back": 0.003
+  },
+  {
+   "id": "flowPerArea",
+   "si": 21.0,
+   "ip": 4133.858267716535,
+   "back": 21.0
+  },
+  {
+   "id": "flowPerArea",
+   "si": 1000.0,
+   "ip": 196850.3937007874,
+   "back": 1000.0
+  },
+  {
+   "id": "flowPerArea",
+   "si": 123456.789,
+   "ip": 24302517.51968504,
+   "back": 123456.789
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "si": 1.0,
+   "ip": 0.05468066491688539,
+   "back": 1.0
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "si": -17.5,
+   "ip": -0.9569116360454943,
+   "back": -17.5
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "si": 0.003,
+   "ip": 0.00016404199475065617,
+   "back": 0.003
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "si": 21.0,
+   "ip": 1.1482939632545932,
+   "back": 21.0
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "si": 1000.0,
+   "ip": 54.68066491688539,
+   "back": 1000.0
+  },
+  {
+   "id": "flowPerAreaHourly",
+   "si": 123456.789,
+   "ip": 6750.699311023622,
+   "back": 123456.789
+  },
+  {
+   "id": "waterFlow",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "waterFlow",
+   "si": 1.0,
+   "ip": 15.850323141488905,
+   "back": 1.0
+  },
+  {
+   "id": "waterFlow",
+   "si": -17.5,
+   "ip": -277.38065497605584,
+   "back": -17.5
+  },
+  {
+   "id": "waterFlow",
+   "si": 0.003,
+   "ip": 0.04755096942446672,
+   "back": 0.003
+  },
+  {
+   "id": "waterFlow",
+   "si": 21.0,
+   "ip": 332.856785971267,
+   "back": 21.0
+  },
+  {
+   "id": "waterFlow",
+   "si": 1000.0,
+   "ip": 15850.323141488905,
+   "back": 1000.0
+  },
+  {
+   "id": "waterFlow",
+   "si": 123456.789,
+   "ip": 1956829.9996606128,
+   "back": 123456.789
+  },
+  {
+   "id": "massFlow",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "massFlow",
+   "si": 1.0,
+   "ip": 7936.6414386555925,
+   "back": 1.0
+  },
+  {
+   "id": "massFlow",
+   "si": -17.5,
+   "ip": -138891.2251764729,
+   "back": -17.5
+  },
+  {
+   "id": "massFlow",
+   "si": 0.003,
+   "ip": 23.80992431596678,
+   "back": 0.003
+  },
+  {
+   "id": "massFlow",
+   "si": 21.0,
+   "ip": 166669.47021176745,
+   "back": 21.0
+  },
+  {
+   "id": "massFlow",
+   "si": 1000.0,
+   "ip": 7936641.4386555925,
+   "back": 1000.0
+  },
+  {
+   "id": "massFlow",
+   "si": 123456.789,
+   "ip": 979832267.46076,
+   "back": 123456.789
+  },
+  {
+   "id": "pressure",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "pressure",
+   "si": 1.0,
+   "ip": 0.004014630759755623,
+   "back": 1.0
+  },
+  {
+   "id": "pressure",
+   "si": -17.5,
+   "ip": -0.0702560382957234,
+   "back": -17.5
+  },
+  {
+   "id": "pressure",
+   "si": 0.003,
+   "ip": 1.204389227926687e-05,
+   "back": 0.003
+  },
+  {
+   "id": "pressure",
+   "si": 21.0,
+   "ip": 0.08430724595486808,
+   "back": 21.0
+  },
+  {
+   "id": "pressure",
+   "si": 1000.0,
+   "ip": 4.014630759755623,
+   "back": 1000.0
+  },
+  {
+   "id": "pressure",
+   "si": 123456.789,
+   "ip": 495.63342262005966,
+   "back": 123456.789
+  },
+  {
+   "id": "peoplePerArea",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "peoplePerArea",
+   "si": 1.0,
+   "ip": 92.90304,
+   "back": 1.0
+  },
+  {
+   "id": "peoplePerArea",
+   "si": -17.5,
+   "ip": -1625.8032,
+   "back": -17.5
+  },
+  {
+   "id": "peoplePerArea",
+   "si": 0.003,
+   "ip": 0.27870912,
+   "back": 0.003
+  },
+  {
+   "id": "peoplePerArea",
+   "si": 21.0,
+   "ip": 1950.96384,
+   "back": 21.0
+  },
+  {
+   "id": "peoplePerArea",
+   "si": 1000.0,
+   "ip": 92903.04,
+   "back": 1000.0
+  },
+  {
+   "id": "peoplePerArea",
+   "si": 123456.789,
+   "ip": 11469511.00673856,
+   "back": 123456.789
+  },
+  {
+   "id": "mass",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "mass",
+   "si": 1.0,
+   "ip": 2.2046226218487757,
+   "back": 1.0
+  },
+  {
+   "id": "mass",
+   "si": -17.5,
+   "ip": -38.58089588235357,
+   "back": -17.5
+  },
+  {
+   "id": "mass",
+   "si": 0.003,
+   "ip": 0.006613867865546327,
+   "back": 0.003
+  },
+  {
+   "id": "mass",
+   "si": 21.0,
+   "ip": 46.29707505882429,
+   "back": 21.0
+  },
+  {
+   "id": "mass",
+   "si": 1000.0,
+   "ip": 2204.622621848776,
+   "back": 1000.0
+  },
+  {
+   "id": "mass",
+   "si": 123456.789,
+   "ip": 272175.6298502111,
+   "back": 123456.789
+  },
+  {
+   "id": "emissions",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "emissions",
+   "si": 1.0,
+   "ip": 2.2046226218487757,
+   "back": 1.0
+  },
+  {
+   "id": "emissions",
+   "si": -17.5,
+   "ip": -38.58089588235357,
+   "back": -17.5
+  },
+  {
+   "id": "emissions",
+   "si": 0.003,
+   "ip": 0.006613867865546327,
+   "back": 0.003
+  },
+  {
+   "id": "emissions",
+   "si": 21.0,
+   "ip": 46.29707505882429,
+   "back": 21.0
+  },
+  {
+   "id": "emissions",
+   "si": 1000.0,
+   "ip": 2204.622621848776,
+   "back": 1000.0
+  },
+  {
+   "id": "emissions",
+   "si": 123456.789,
+   "ip": 272175.6298502111,
+   "back": 123456.789
+  },
+  {
+   "id": "emissionFactor",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "emissionFactor",
+   "si": 1.0,
+   "ip": 2.2046226218487757,
+   "back": 1.0
+  },
+  {
+   "id": "emissionFactor",
+   "si": -17.5,
+   "ip": -38.58089588235357,
+   "back": -17.5
+  },
+  {
+   "id": "emissionFactor",
+   "si": 0.003,
+   "ip": 0.006613867865546327,
+   "back": 0.003
+  },
+  {
+   "id": "emissionFactor",
+   "si": 21.0,
+   "ip": 46.29707505882429,
+   "back": 21.0
+  },
+  {
+   "id": "emissionFactor",
+   "si": 1000.0,
+   "ip": 2204.622621848776,
+   "back": 1000.0
+  },
+  {
+   "id": "emissionFactor",
+   "si": 123456.789,
+   "ip": 272175.6298502111,
+   "back": 123456.789
+  },
+  {
+   "id": "speed",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "speed",
+   "si": 1.0,
+   "ip": 2.2369362920544025,
+   "back": 1.0
+  },
+  {
+   "id": "speed",
+   "si": -17.5,
+   "ip": -39.14638511095204,
+   "back": -17.5
+  },
+  {
+   "id": "speed",
+   "si": 0.003,
+   "ip": 0.006710808876163207,
+   "back": 0.003
+  },
+  {
+   "id": "speed",
+   "si": 21.0,
+   "ip": 46.97566213314245,
+   "back": 21.0
+  },
+  {
+   "id": "speed",
+   "si": 1000.0,
+   "ip": 2236.936292054402,
+   "back": 1000.0
+  },
+  {
+   "id": "speed",
+   "si": 123456.789,
+   "ip": 276164.97181460273,
+   "back": 123456.789
+  },
+  {
+   "id": "perSpeed",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "perSpeed",
+   "si": 1.0,
+   "ip": 0.44704,
+   "back": 1.0
+  },
+  {
+   "id": "perSpeed",
+   "si": -17.5,
+   "ip": -7.8232,
+   "back": -17.5
+  },
+  {
+   "id": "perSpeed",
+   "si": 0.003,
+   "ip": 0.00134112,
+   "back": 0.003
+  },
+  {
+   "id": "perSpeed",
+   "si": 21.0,
+   "ip": 9.38784,
+   "back": 21.0
+  },
+  {
+   "id": "perSpeed",
+   "si": 1000.0,
+   "ip": 447.04,
+   "back": 1000.0
+  },
+  {
+   "id": "perSpeed",
+   "si": 123456.789,
+   "ip": 55190.12295456,
+   "back": 123456.789
+  },
+  {
+   "id": "perSpeedSquared",
+   "si": 0.0,
+   "ip": 0.0,
+   "back": 0.0
+  },
+  {
+   "id": "perSpeedSquared",
+   "si": 1.0,
+   "ip": 0.1998447616,
+   "back": 1.0
+  },
+  {
+   "id": "perSpeedSquared",
+   "si": -17.5,
+   "ip": -3.497283328,
+   "back": -17.5
+  },
+  {
+   "id": "perSpeedSquared",
+   "si": 0.003,
+   "ip": 0.0005995342848,
+   "back": 0.003
+  },
+  {
+   "id": "perSpeedSquared",
+   "si": 21.0,
+   "ip": 4.1967399936,
+   "back": 21.0
+  },
+  {
+   "id": "perSpeedSquared",
+   "si": 1000.0,
+   "ip": 199.8447616,
+   "back": 1000.0
+  },
+  {
+   "id": "perSpeedSquared",
+   "si": 123456.789,
+   "ip": 24672.192565606503,
+   "back": 123456.789
+  }
+ ],
+ "display": [
+  {
+   "id": "length",
+   "si": "1",
+   "shown": "3.28084"
+  },
+  {
+   "id": "length",
+   "si": "3.5",
+   "shown": "11.48294"
+  },
+  {
+   "id": "thickness",
+   "si": "0.1",
+   "shown": "3.937008"
+  },
+  {
+   "id": "area",
+   "si": "48",
+   "shown": "516.6677"
+  },
+  {
+   "id": "temperature",
+   "si": "21",
+   "shown": "69.8"
+  },
+  {
+   "id": "temperature",
+   "si": "-6.7",
+   "shown": "19.94"
+  },
+  {
+   "id": "conductivity",
+   "si": "0.16",
+   "shown": "1.109355"
+  },
+  {
+   "id": "transmittance",
+   "si": "3",
+   "shown": "0.5283306"
+  },
+  {
+   "id": "capacity",
+   "si": "15000",
+   "shown": "51182.12"
+  },
+  {
+   "id": "density",
+   "si": "950",
+   "shown": "59.30656"
+  },
+  {
+   "id": "leakageArea",
+   "si": "0.05",
+   "shown": "77.50016"
+  }
+ ],
+ "typed": [
+  {
+   "id": "length",
+   "typed": "1",
+   "held": "",
+   "si": "0.3048"
+  },
+  {
+   "id": "length",
+   "typed": "10",
+   "held": "",
+   "si": "3.048"
+  },
+  {
+   "id": "thickness",
+   "typed": "4",
+   "held": "",
+   "si": "0.1016"
+  },
+  {
+   "id": "temperature",
+   "typed": "68",
+   "held": "",
+   "si": "20"
+  },
+  {
+   "id": "temperature",
+   "typed": "32",
+   "held": "",
+   "si": "0"
+  },
+  {
+   "id": "temperatureDifference",
+   "typed": "9",
+   "held": "",
+   "si": "5"
+  },
+  {
+   "id": "area",
+   "typed": "100",
+   "held": "",
+   "si": "9.290304"
+  },
+  {
+   "id": "capacity",
+   "typed": "12000",
+   "held": "",
+   "si": "3516.85284206667"
+  },
+  {
+   "id": "transmittance",
+   "typed": "0.35",
+   "held": "",
+   "si": "1.98739216938972"
+  },
+  {
+   "id": "length",
+   "typed": "3.28084",
+   "held": "1",
+   "si": "1"
+  },
+  {
+   "id": "length",
+   "typed": "11.48294",
+   "held": "3.5",
+   "si": "3.5"
+  },
+  {
+   "id": "thickness",
+   "typed": "3.937008",
+   "held": "0.1",
+   "si": "0.1"
+  },
+  {
+   "id": "area",
+   "typed": "516.6677",
+   "held": "48",
+   "si": "48"
+  },
+  {
+   "id": "temperature",
+   "typed": "69.8",
+   "held": "21",
+   "si": "21"
+  },
+  {
+   "id": "temperature",
+   "typed": "19.94",
+   "held": "-6.7",
+   "si": "-6.7"
+  },
+  {
+   "id": "conductivity",
+   "typed": "1.109355",
+   "held": "0.16",
+   "si": "0.16"
+  },
+  {
+   "id": "transmittance",
+   "typed": "0.5283306",
+   "held": "3",
+   "si": "3"
+  },
+  {
+   "id": "capacity",
+   "typed": "51182.12",
+   "held": "15000",
+   "si": "15000"
+  },
+  {
+   "id": "density",
+   "typed": "59.30656",
+   "held": "950",
+   "si": "950"
+  },
+  {
+   "id": "leakageArea",
+   "typed": "77.50016",
+   "held": "0.05",
+   "si": "0.05"
+  }
+ ],
+ "lists": [
+  {
+   "id": "length",
+   "typed": "0,0,0; 10,0,0; 10,0,8",
+   "si": "0,0,0; 3.048,0,0; 3.048,0,2.4384"
+  }
+ ],
+ "electric": [
+  "maxChargeW",
+  "max_charge_w",
+  "newMaxDischargeW",
+  "max_discharge_w",
+  "capacityKwh",
+  "capacity_kwh"
+ ],
+ "notices": [
+  {
+   "system": "si",
+   "en": null,
+   "de": null
+  },
+  {
+   "system": "ip",
+   "en": "Messages and command forms stay in SI units.",
+   "de": "Meldungen und Befehlsformulare bleiben in SI-Einheiten."
+  }
+ ]
+}

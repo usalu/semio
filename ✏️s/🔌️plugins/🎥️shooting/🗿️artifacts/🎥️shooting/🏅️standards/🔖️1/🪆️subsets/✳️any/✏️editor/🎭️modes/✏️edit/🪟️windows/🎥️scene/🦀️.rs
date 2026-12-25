@@ -2,9 +2,9 @@
 
 use crate::editor::shooting::config::ShootingConfig;
 use crate::editor::shooting::modes::edit::windows::scene::options;
-use crate::editor::shooting::ui_helpers_and_io::standard_view_args;
+use crate::editor::shooting::ui_helpers_and_io::{gumball_pivot, standard_view_args, CAMERA_POSED, SHOOTING_ASSET_GRANULARITY, SHOOTING_INTERACTION_DOMAIN};
 use crate::editor::shooting::terminology::ShootingLabels;
-use crate::editor::shooting::transient::{layers_token, ShootingTransient};
+use crate::editor::shooting::transient::{layers_token, ShootingModelLayers, ShootingTransient};
 use crate::is_transparent_shooting_background;
 use crate::{shooting_asset_scale, ShootingAsset, ShootingShot, ShootingSnapshot};
 use semio_framework_pack_json::json;
@@ -100,7 +100,7 @@ fn scene_views(labels: &ShootingLabels) -> [(&'static str, String); 8] {
 /// 🖱️ The scene's context menu: import, the camera views alone in their submenu because a longer one folds, the ways between scene and shot, and the active asset.
 pub fn context_menu(snapshot: &ShootingSnapshot, labels: &ShootingLabels, menu: Menu<'_>) -> Vec<ContextMenuItemSpec> {
     let row = |id: String, label: String, icon: &str, action: &str, args: Option<semio_plugin::DslValue>| ContextMenuItemSpec { id, label: Some(label), icon: Some(icon.into()), action: Some(action.into()), args, ..Default::default() };
-    menu.item(row("importAssetRequest".into(), labels.glb_asset.into(), "box", "importAssetRequest", None))
+    menu.item(row("importAssetRequest".into(), labels.model_asset.into(), "box", "importAssetRequest", None))
         .submenu("shooting.menu.views", labels.camera_views.as_str(), "camera", |menu| {
             scene_views(labels)
                 .into_iter()
@@ -209,20 +209,19 @@ pub fn asset_mesh_id(asset: &ShootingAsset) -> String {
     else { world3d_mesh_id_from_url(&asset.url) }
 }
 
-/// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: asset selection AND hover are the
-/// framework-owned `"assets"` interaction domain now, unreachable at this render boundary
-/// (`ArtifactApp::render` has no `InteractionView` parameter, unlike `handle`/`copy_fragment`/
-/// `cut_operations`) — `selected` only reflects `active_asset_id` (a real document field) and `hovered`
-/// is always `false`. Documented reduced-fidelity gap, matching this wave's other apps (e.g. `cad`'s
-/// `instance_is_component_hovered`/`gumball_active`).
-fn world_instances_json(snapshot: &ShootingSnapshot) -> String {
-    let instances: Vec<Value> = snapshot
-        .assets
-        .iter()
+/// 👁️ The assets the scene shows: the active one, which the drawing shows, and with it the picked ones. Every other
+/// asset is left out, so that the fit of the scene and the drawing frame the same model.
+pub fn shown_assets<'a>(snapshot: &'a ShootingSnapshot, selected: &[String]) -> Vec<&'a ShootingAsset> {
+    let active = crate::active_asset(snapshot).map(|asset| asset.id.as_str());
+    snapshot.assets.iter().filter(|asset| active == Some(asset.id.as_str()) || (selected.contains(&asset.id))).collect()
+}
+
+/// 🕹️ Hover is the framework-owned `"assets"` interaction domain's, so `hovered` is always `false`.
+fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> String {
+    let instances: Vec<Value> = shown_assets(snapshot, selected)
+        .into_iter()
         .map(|asset| {
-            let active = snapshot.active_asset_id == asset.id || (snapshot.active_asset_id.is_empty() && snapshot.assets.first().map(|entry| &entry.id) == Some(&asset.id));
-            let selected = active;
-            let hovered = false;
+            let marked = selected.contains(&asset.id);
             let mesh_id = asset_mesh_id(asset);
             json!({
                 "id": asset.id.as_str(),
@@ -235,9 +234,9 @@ fn world_instances_json(snapshot: &ShootingSnapshot) -> String {
                 "rotation": vec4(asset.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0])),
                 "scale": vec3(shooting_asset_scale(asset)),
                 "label": asset.name.as_str(),
-                "color": if selected { "#9aa0ab" } else { "#6b7280" },
-                "selected": selected,
-                "hovered": hovered,
+                "color": if marked { "#9aa0ab" } else { "#6b7280" },
+                "selected": marked,
+                "hovered": false,
             })
         })
         .collect();
@@ -264,18 +263,20 @@ fn world_meshes_json(snapshot: &ShootingSnapshot, transient: &ShootingTransient)
     Value::from(meshes).to_string()
 }
 
-/// 🕹️ Same render-has-no-`InteractionView` gap as `world_instances_json` above: `gumballActive` is
-/// always `false` and no `gumballTarget` is emitted, since the current asset selection (and thus
-/// whether the gumball should show, and where) is unreachable here. The world-3d client dispatches
-/// `interactionSelect`/`interactionHover` directly against the `"assets"` domain declared on this
-/// window kind (client-side hit-testing against the mesh instance ids already in this payload) — it no
-/// longer needs `selectionMethod`/`selectionMode`/`targets` from this payload either.
-fn world_selection_json(snapshot: &ShootingSnapshot, active_utility: &str) -> String {
-    let mut value: Value = parse(&world3d_selection_json("pick", &[], None), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| json!({}));
+/// 🕹️ The transform handles show while assets are picked and a transform utility is active; picks and hover go
+/// directly to the `"assets"` domain. The payload answers with the picked ids, which retires the host's own cover over a
+/// pick, so that a cleared selection clears and the handles stay where this payload puts them.
+pub(crate) fn world_selection_json(snapshot: &ShootingSnapshot, active_utility: &str, selected: &[String], models: &[ShootingModelLayers]) -> String {
+    let pivot = gumball_pivot(snapshot, selected, models).filter(|_| matches!(active_utility, "move" | "rotate" | "scale"));
+    let picked: Vec<String> = snapshot.assets.iter().map(|asset| asset.id.clone()).filter(|id| selected.contains(id)).collect();
+    let mut value: Value = parse(&world3d_selection_json("pick", &picked, None), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| json!({}));
     if let Some(object) = value.as_object_mut() {
         object.insert("transformMode", json!(active_utility));
         object.insert("activeObjectId", json!(snapshot.active_asset_id.as_str()));
-        object.insert("gumballActive", json!(false));
+        object.insert("gumballActive", json!(pivot.is_some()));
+        if let Some(pivot) = pivot {
+            object.insert("gumballTarget", vec3(pivot));
+        }
     }
     value.to_string()
 }
@@ -300,20 +301,29 @@ fn shooting_frame_json(shot: &ShootingShot) -> String {
     json!({ "width": shot.width, "height": shot.height, "shape": shot.shape.as_str(), "badge": true }).to_string()
 }
 
-fn shooting_fit_json(cfg: &ShootingConfig) -> String {
-    json!({ "enabled": cfg.center_model, "revision": cfg.fit_revision, "padding": 1.25 }).to_string()
+/// 🔑️ The framing the scene window owes: it changes with the active model, so opening a document or activating an
+/// asset frames it, and with every explicit request; unrelated edits and the user's own camera moves keep it.
+fn framing_revision(snapshot: &ShootingSnapshot, cfg: &ShootingConfig) -> u32 {
+    let model = crate::active_asset(snapshot).into_iter().flat_map(|asset| asset.id.bytes().chain(asset.url.bytes()));
+    model.fold(0x811c_9dc5_u32, |digest, byte| (digest ^ u32::from(byte)).wrapping_mul(0x0100_0193)).wrapping_add(cfg.fit_revision & !CAMERA_POSED)
 }
 
-pub fn render(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, active_utility: &str, locale: semio_plugin::Locale, transient: &ShootingTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+fn shooting_fit_json(snapshot: &ShootingSnapshot, cfg: &ShootingConfig) -> String {
+    json!({ "enabled": cfg.center_model, "revision": framing_revision(snapshot, cfg), "padding": 1.25 }).to_string()
+}
+
+pub fn render(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, active_utility: &str, locale: semio_plugin::Locale, transient: &ShootingTransient, selected_assets: &[String]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     semio_plugin::scene_surface(
         SHOOTING_PLAY_SURFACE_SCENE,
         semio_ui_contract::SurfaceKind::World3d,
         &World3dScene {
             environment_json: Some(shooting_environment_json(snapshot)),
             frame_json: crate::active_shot(snapshot).map(shooting_frame_json),
-            fit_json: Some(shooting_fit_json(cfg)),
+            fit_json: Some(shooting_fit_json(snapshot, cfg)),
+            domain_id: Some(SHOOTING_INTERACTION_DOMAIN.into()),
+            domain_granularity_id: Some(SHOOTING_ASSET_GRANULARITY.into()),
             modelling_options: crate::active_shot(snapshot).and_then(section_options),
-            ..world3d_scene(camera_json(&cfg.camera), world_meshes_json(snapshot, transient), world_instances_json(snapshot), world_selection_json(snapshot, active_utility), &WorldSunConfig::default())
+            ..world3d_scene(camera_json(&cfg.camera), world_meshes_json(snapshot, transient), world_instances_json(snapshot, selected_assets), world_selection_json(snapshot, active_utility, selected_assets, &transient.models), &WorldSunConfig::default())
         },
         semio_plugin::surface_name(locale, "Scene", "Szene"),
         None,

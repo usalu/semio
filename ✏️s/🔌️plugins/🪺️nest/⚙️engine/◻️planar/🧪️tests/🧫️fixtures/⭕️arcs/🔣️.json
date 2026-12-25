@@ -1,0 +1,12 @@
+{"description":"Circles, a slot bounded by half circles and a part with Bezier edges.","seed":4,
+"parts":[{"outline":{"circle":{"centre":[15,15],"radius":15}},"quantity":8},
+{"outline":{"start":[10,0],"edges":[{"line":[40,0]},{"arc":{"to":[40,20],"bulge":1}},{"line":[10,20]},{"arc":{"to":[10,0],"bulge":1}}]},"quantity":3,"rotation":{"step":90}},
+{"outline":{"start":[0,0],"edges":[{"line":[30,0]},{"quadratic":{"control":[30,20],"to":[15,20]}},{"cubic":{"first":[5,20],"second":[0,10],"to":[0,0]}}]},"quantity":3,"rotation":{"step":90}}],
+"stock":[{"outline":{"rectangle":[200,120]},"quantity":null}],
+"expect":{"placed":14,"unplaced":0,"usedStock":1},
+"checks":[
+{"name":"circles clear","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":30.5,"y":0}],"violations":[]},
+{"name":"circles almost touching","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":30.05,"y":0}],"violations":[]},
+{"name":"circles overlapping","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":29,"y":0}],"violations":["overlap"]},
+{"name":"diagonal circles clear","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"x":22,"y":22}],"violations":[]}
+]}

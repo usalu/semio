@@ -1,0 +1,4 @@
+"""A nesting document has no ambient state beyond its snapshot."""
+type Nest2dArtifact {
+  snapshot: Nest2dSnapshot!
+}

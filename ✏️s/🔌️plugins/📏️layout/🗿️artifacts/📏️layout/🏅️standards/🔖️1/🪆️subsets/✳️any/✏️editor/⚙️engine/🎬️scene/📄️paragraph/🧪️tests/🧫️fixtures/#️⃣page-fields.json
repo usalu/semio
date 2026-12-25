@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "name": "number and count on the second of two pages",
+      "content": "Page  of ",
+      "pages": 2,
+      "page": 1,
+      "text": "Page 2 of 2",
+      "ranges": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          12,
+          15
+        ]
+      ]
+    },
+    {
+      "name": "every digit of a two digit number stands for its one marker",
+      "content": "",
+      "pages": 12,
+      "page": 11,
+      "text": "1212",
+      "ranges": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "bytes behind a shorter number keep their story place",
+      "content": "äx",
+      "pages": 3,
+      "page": 0,
+      "text": "ä1x",
+      "ranges": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ]
+    }
+  ]
+}

@@ -134,8 +134,8 @@ describe("package assets in the browser kernel", () => {
     await expect(fetchPackageAssets(declared, BASE, async () => new Response("no", { status: 404 }), nodeDigest)).rejects.toThrow("404");
   });
 
-  it("opens an extension first with the shared font pack and reuses it for the editor", async () => {
-    const fixture = JSON.parse(readFileSync(join(here, "🔤️guest-fonts.json"), "utf8"));
+  it("activates without fetching anything a plugin did not declare", async () => {
+    const fixture = JSON.parse(readFileSync(join(here, "🧫️undeclared-assets.json"), "utf8"));
     const requested: string[] = [], posted: any[] = [];
     const registry = new ActivationRegistry({ shardClient: capturingShardClient(posted), defaultBudget: BUDGET });
     const original = globalThis.fetch;
@@ -149,9 +149,8 @@ describe("package assets in the browser kernel", () => {
         registry.registerManifest({ pluginId, moduleUrl, caps: [] });
         await registry.activate(pluginId, "actor-" + ordinal, "manual");
       }
-      expect(requested).toEqual([fixture.url]);
-      const opened = posted.filter(event => event.kind === "activate");
-      expect(opened.map(event => Array.from(new Uint8Array(event.assets[0][1])))).toEqual([[31, 41], [31, 41]]);
+      expect(requested).toEqual(fixture.requested);
+      expect(posted.filter(event => event.kind === "activate").map(event => event.assets)).toEqual(fixture.modules.map(() => []));
     } finally { globalThis.fetch = original; }
   });
 

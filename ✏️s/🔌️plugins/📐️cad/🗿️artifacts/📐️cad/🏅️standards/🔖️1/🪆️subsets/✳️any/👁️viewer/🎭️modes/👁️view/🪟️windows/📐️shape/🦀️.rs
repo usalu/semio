@@ -109,7 +109,7 @@ fn pane_scene(window: CadPaneId, document: &CadSnapshot, children: &semio_plugin
     let pane = semio_s_artifact_cad_cad_play::CadComposedPane::compose_cached(document, children, window);
     let shown = cad_presented_objects(&pane.objects, &document.layers);
     let meshes_json = semio_s_artifact_cad_cad_play::world_scene::meshes(&shown, pane.geometry(window), CAD_VIEW_FALLBACK_MESH_KIND);
-    let instances_json = semio_s_artifact_cad_cad_play::world_scene::instances(&shown, pane.geometry(window), |object| object_label(object, locale), object_color, |object| marks.selected.contains(&object.id), |object| marks.hovered.contains(&object.id), |_| false, 0.35);
+    let instances_json = semio_s_artifact_cad_cad_play::world_scene::instances(&shown, pane.geometry(window), |object| object_label(object, locale), object_color, |object| marks.selected.contains(&object.id), |object| marks.hovered.contains(&object.id), |_| false, |_| None, 0.35);
     let selection_json = world3d_selection_json("rectangle", &marks.selected, marks.hovered.first().map(String::as_str));
     let mut scene = world3d_scene(camera_json, meshes_json, instances_json, selection_json, &WorldSunConfig::default());
     scene.references_json = semio_s_artifact_cad_cad_play::world_scene::references(document, window);

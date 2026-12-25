@@ -53,7 +53,8 @@ fn rows_are_pick_targets_keyed_by_raw_feature_id_under_one_tree_binding() {
 #[test]
 fn empty_document_has_exactly_one_hint_and_no_rows() {
     let json = body(&GisTerrainSnapshot::default(), Vec::new());
-    assert_eq!(json.matches("No features").count(), 1, "{json}");
+    assert_eq!(json.matches(r#""component":{"label":"No features","type":"treeItem"}"#).count(), 1, "{json}");
+    assert_eq!(json.matches(r#""type":"treeItem""#).count(), 1, "{json}");
     assert!(!json.contains("\"granularity\""), "{json}");
 }
 
@@ -61,7 +62,7 @@ fn empty_document_has_exactly_one_hint_and_no_rows() {
 fn oversized_groups_stamp_totals_and_materialise_one_viewport() {
     let json = body(&snapshot(240, 0, 0), Vec::new());
     assert!(json.contains("\"total\":240"), "{json}");
-    assert!(json.matches("\"pos-").count() <= TREE_WINDOW_DEFAULT_ROWS as usize, "{json}");
+    assert_eq!(json.matches(r#""key":"pos-"#).count(), TREE_WINDOW_DEFAULT_ROWS as usize, "{json}");
 }
 
 #[test]

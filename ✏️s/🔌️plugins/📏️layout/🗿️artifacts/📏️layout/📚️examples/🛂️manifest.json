@@ -5,6 +5,9 @@
   "examples": [
     { "id": "demo", "name": "Demo", "fixture": "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🎬️demo/🗣️.dsl.semio" },
     { "id": "demo-session", "name": "Demo Session", "fixture": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🖼️assets/🎮️.cmd.semio" },
-    { "id": "linked-asset", "name": "Linked Asset", "fixture": "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🔗️linked-asset/🗣️.dsl.semio" }
+    { "id": "linked-asset", "name": "Linked Asset", "fixture": "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🔗️linked-asset/🗣️.dsl.semio" },
+    { "id": "brochure", "name": "Brochure", "fixture": "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/📖️brochure/🗣️.dsl.semio" },
+    { "id": "poster", "name": "Poster", "fixture": "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🪧️poster/🗣️.dsl.semio" },
+    { "id": "performance", "name": "Performance", "fixture": "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏋️performance/🗣️.dsl.semio" }
   ]
 }

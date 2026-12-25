@@ -1,0 +1,1 @@
+[{"placement":"file","digest":"exact","accepted":true},{"placement":"file","digest":"other","accepted":false},{"placement":"missing","digest":"exact","accepted":false},{"placement":"symlink","digest":"exact","accepted":false},{"placement":"hardlink","digest":"exact","accepted":false}]

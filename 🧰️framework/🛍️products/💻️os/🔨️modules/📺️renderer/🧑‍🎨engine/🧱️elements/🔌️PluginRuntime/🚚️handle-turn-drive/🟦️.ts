@@ -24,7 +24,7 @@ import {
 } from "../🪝️wire-codec/🟦️.ts";
 import { createOriginalMediaExchange, withOriginalMediaDocumentTurnV1 } from "./original-media-exchange.ts";
 import { originalMediaRequest } from "./original-media-wire.ts";
-import { commandIngressFaultError, consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+import { commandIngressFaultError, consumeTypedOperationEffects, noteStartedOperationV1, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import {
   beginIsolatedJobDrive,
   DEFAULT_SHARD_BUDGET,
@@ -49,6 +49,7 @@ import {
   PLUGIN_OPERATION_EFFECT_CAPACITY
 } from "../🏁️operation-completion/🟦️.ts";
 import { encodedFrameReplySequence, inspectEncodedAppCommand, noteGuestIngressV1, promoteShellSendMessages } from "../📥️invocation-frames/🟦️.ts";
+import { createStartedOperationObserverV1 } from "../📥️invocation-frames/started-operation.ts";
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
 import { wireEffectToFriendly } from "../🪟️retained-ui-patch/🟦️.ts";
 import { createRetainedUiIntake } from "../🧺️handle-ui-intake/🟦️.ts";
@@ -382,7 +383,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
   };
 
     /** 🚦 The one choke point every consumer of a turn's `effects` passes through: backbone
-   * `send-message`s go to the document port, `spawn-job`/`cancel-job` go to {@link driveSpawnedJob}
+   * `send-message`s go to the document port (a caller that queued before the document was bound passes the port bound since), `spawn-job`/`cancel-job` go to {@link driveSpawnedJob}
    * (they are host WORK, never a `requestedEffects` entry for `applyHostEffects` to branch on), and
    * everything else is returned for the caller's own shell-frame/leftover split. */
   const routeHostEffects = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route = "other", activation?:JobActivation): WireVariant[] => effects.filter(effect => {
@@ -522,6 +523,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
             command: events[commandIndex]!,
           });
           const crossingStartedMs = performance.now();
+        const pageWall = createNoProgressWatchV1(() => performance.now(), COMMAND_INGRESS_IDLE_WALL_MS);
           const observedStatuses = new Set<string>();
           let collected = results.length;
           const foldIngress = (): string | undefined => {
@@ -540,7 +542,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           let offeredStatus = "";
           for (let pageIndex = 0; pageIndex < pages.length;) {
             if (importSignal?.aborted) await cancelImportAtBoundary();
-            if (performance.now() - crossingStartedMs >= COMMAND_INGRESS_IDLE_WALL_MS) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-stalled: page ${pageIndex}/${pages.length} stayed refused (action=${inspected.actionId ?? "none"})`);
+            if (pageWall.observe(false) !== undefined) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-stalled: page ${pageIndex}/${pages.length} stayed refused (action=${inspected.actionId ?? "none"})`);
             stage = `offering ingress page ${pageIndex + 1}/${pages.length}${offeredStatus}`;
             const offered = await submitTurn(actorId, acknowledgements, { commandPage: pages[pageIndex]!, activation });
             await acceptTurn(offered);
@@ -607,6 +609,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
         stage = "settling the acknowledged turns";
         if (exportTiming) exportTiming.settling = performance.now();
         const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => acceptUiPatches(instanceId, turn), activation, call);
+        createStartedOperationObserverV1(instanceId, inspected.seq, ({ operationId }) => noteStartedOperationV1(instanceId, BigInt(operationId)), () => true)(settled.effects);
         importSignal?.throwIfAborted();
         await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined, activation);
         if (exportTiming) exportTiming.settled = performance.now();
@@ -687,7 +690,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           );
           const frames: Uint8Array[] = [];
           const leftover = pendingCompletionEffects.get(instanceId) ?? [];
-          for (const effect of routeHostEffects(instanceId, settled.effects, documentPort, "other", activation)) {
+          for (const effect of routeHostEffects(instanceId, settled.effects, documentPort ?? documentBindings.get(instanceId)?.port, "other", activation)) {
             const frame = shellFrameBytes(effect, instanceId);
             if (frame) frames.push(frame);
             else leftover.push(effect);

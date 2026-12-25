@@ -1,6 +1,6 @@
 //! 🧬️ Shared Generation2d generation-command state transition.
 
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
 use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
 use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;

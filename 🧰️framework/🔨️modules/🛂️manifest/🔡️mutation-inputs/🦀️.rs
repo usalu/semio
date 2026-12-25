@@ -228,11 +228,14 @@ const INPUT_QUESTION_DICTIONARY_SCHEMA_JSON: &str = include_str!("../../🌱️v
 /// 🏷️ The manifest property value schema (`framework/graph/manifest/property-value.json`).
 const INPUT_PROPERTY_VALUE_SCHEMA_JSON: &str = include_str!("../../🕸️graph/🛂️manifest/🌱️value/🧬️schema/🔣️.json");
 
+/// 🧷️ The value type schema (`framework/value/type/schema.json`).
+const INPUT_VALUE_TYPE_SCHEMA_JSON: &str = include_str!("../../🌱️value/🏷️type/🧬️schema/🔣️.json");
+
 /// 🪣️ The shared schema documents of the framework's own namespace an input schema of any plugin may `$ref`:
 /// [`registered_input_schema_document`] always holds them, so publishing them is never a plugin's duty (design §23).
-/// The framework value schema, the artifact reference closure (reference, link, blob, child), bytes, the question dictionary and
-/// the manifest property value; the OS adds its own at every app construction.
-pub const FRAMEWORK_INPUT_SCHEMA_DOCUMENTS: [&str; 8] = [
+/// The framework value schema, the artifact reference closure (reference, link, blob, child), bytes, the question dictionary, the
+/// manifest property value and the value type; the OS adds its own at every app construction.
+pub const FRAMEWORK_INPUT_SCHEMA_DOCUMENTS: [&str; 9] = [
     INPUT_NUMERIC_TRANSPORT_SCHEMA_JSON,
     INPUT_ARTIFACT_REFERENCE_SCHEMA_JSON,
     INPUT_ARTIFACT_LINK_SCHEMA_JSON,
@@ -241,6 +244,7 @@ pub const FRAMEWORK_INPUT_SCHEMA_DOCUMENTS: [&str; 8] = [
     INPUT_BYTES_SCHEMA_JSON,
     INPUT_QUESTION_DICTIONARY_SCHEMA_JSON,
     INPUT_PROPERTY_VALUE_SCHEMA_JSON,
+    INPUT_VALUE_TYPE_SCHEMA_JSON,
 ];
 
 /// 🏷️ Schema keys that annotate without constraining; a shape comparison ignores them (and every `x-` key).
@@ -290,7 +294,7 @@ struct InputVariant {
     discriminator: ResolvedInput,
 }
 
-const INPUT_UI_KEYS: [&str; 19] = ["widget", "role", "label", "description", "step", "precision", "softMin", "softMax", "snaps", "snapSource", "optionSource", "unit", "displayUnit", "displayFactor", "scale", "group", "order", "options", "ref"];
+const INPUT_UI_KEYS: [&str; 20] = ["widget", "role", "label", "description", "step", "precision", "softMin", "softMax", "snaps", "snapSource", "optionSource", "valueSource", "unit", "displayUnit", "displayFactor", "scale", "group", "order", "options", "ref"];
 
 const INPUT_UI_NUMBER_KEYS: [&str; 9] = ["step", "precision", "softMin", "softMax", "snaps", "snapSource", "displayUnit", "displayFactor", "scale"];
 
@@ -717,6 +721,9 @@ impl<'r> InputSchemaReader<'r> {
         if input.ui("unit").is_some() && !matches!(kind, Some("integer" | "number" | "array")) {
             self.recover(Err(input_error(InputSchemaErrorCode::UiInvalid, pointer, "unit only applies to a number or a vector")), || ())?;
         }
+        if input.ui("valueSource").is_some_and(|source| !input_value_source(source)) {
+            self.recover(Err(input_error(InputSchemaErrorCode::UiInvalid, pointer, "valueSource is {snapshot: pointer, argument?: name}")), || ())?;
+        }
         if input.ui("optionSource").is_some() && (kind != Some("string") || input.node.get("enum").is_some()) {
             self.recover(Err(input_error(InputSchemaErrorCode::UiInvalid, pointer, "optionSource only sources the options of a string without an enum")), || ())?;
         }
@@ -890,6 +897,14 @@ fn input_options(input: &ResolvedInput, pointer: &str) -> Result<Vec<ActionArgOp
             Ok(ActionArgOption { value: value.to_string(), label })
         })
         .collect()
+}
+
+/// 📸️ Whether an `x-semio-ui.valueSource` names the document value an argument presents: `{snapshot: "/…", argument?: name}`.
+fn input_value_source(source: &DslValue) -> bool {
+    source.as_object().is_some_and(|entries| {
+        entries.iter().any(|(name, _)| name == "snapshot")
+            && entries.iter().all(|(name, value)| value.as_str().is_some_and(|text| (name == "snapshot" && text.starts_with('/')) || (name == "argument" && !text.is_empty())))
+    })
 }
 
 /// 🗝️ A string input's `x-semio-ui.optionSource`: `{snapshot: "<pointer template>"}`, an RFC 6901 template (`/…`) whose

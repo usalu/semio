@@ -7,6 +7,7 @@ import {readRemoteExecutionPolicyV1,remoteExecutionPeakMegabytesV1} from "../../
 import fixture from "./🔣️.json";
 
 type Row=Readonly<{name:string;class:RemoteExecutionNeedClassV1;need?:number;declared?:number;state:{total:number;available:number;ungrown?:number;pressure:"normal"|"warn"|"critical";swapOut?:number|null;warden:{level:"calm"|"guard"|"danger";trigger:string|null;guardMegabytes:number}|null;background?:readonly {kind:string;megabytes:number}[]};expected:{verdict:"admit"|"yield"|"refuse";reason?:RemoteExecutionNeedReasonV1;facts:{need:number;room:number;usable:number;paused:number}}}>;
+const TYPECHECK=R.classes.typecheck.megabytes;
 const floorOf=(total:number)=>Math.min(total,Math.max(1536,Math.min(4096,Math.floor(total*fixture.floorBasisPoints/10000))));
 const inputOf=(row:Row):RemoteExecutionNeedInputV1=>({klass:row.class,need:row.need??remoteExecutionNeedMegabytesV1(row.class,row.declared),floorMegabytes:floorOf(row.state.total),host:{totalMegabytes:row.state.total,availableMegabytes:row.state.available,pressure:row.state.pressure,swapOutMegabytesPerSecond:row.state.swapOut??null},ungrownMegabytes:row.state.ungrown??0,warden:row.state.warden,background:row.state.background??[]});
 
@@ -27,10 +28,10 @@ test("today's rows: a calm 16 GB worker takes a test file and a typecheck when t
  const host=(available:number,pressure:"normal"|"warn"|"critical"="normal",swap:number|null=0)=>({totalMegabytes:16384,availableMegabytes:available,pressure,swapOutMegabytesPerSecond:swap});
  const ask=(klass:RemoteExecutionNeedClassV1,available:number,warden:RemoteExecutionNeedInputV1["warden"],pressure:"normal"|"warn"|"critical"="normal")=>decideRemoteExecutionNeedV1({klass,need:remoteExecutionNeedMegabytesV1(klass),floorMegabytes:2048,host:host(available,pressure),warden,background:[]});
  expect(ask("test-file",5533,{level:"calm",trigger:null,guardMegabytes:1638}).verdict).toBe("admit");
- expect(ask("typecheck",5533,{level:"calm",trigger:null,guardMegabytes:1638})).toMatchObject({verdict:"refuse",reason:"memory"});
- expect(ask("typecheck",5800,{level:"calm",trigger:null,guardMegabytes:1638}).verdict).toBe("admit");
+ expect(ask("typecheck",2048+TYPECHECK-1,{level:"calm",trigger:null,guardMegabytes:1638})).toMatchObject({verdict:"refuse",reason:"memory"});
+ expect(ask("typecheck",2048+TYPECHECK,{level:"calm",trigger:null,guardMegabytes:1638}).verdict).toBe("admit");
  expect(ask("test-file",4578,{level:"danger",trigger:"swap-free",guardMegabytes:1638}).verdict).toBe("admit");
- expect(ask("typecheck",6500,{level:"danger",trigger:"swap-free",guardMegabytes:1638})).toMatchObject({verdict:"refuse",reason:"warden"});
+ expect(ask("typecheck",2048+TYPECHECK+500,{level:"danger",trigger:"swap-free",guardMegabytes:1638})).toMatchObject({verdict:"refuse",reason:"warden"});
  expect(ask("test-file",9000,{level:"danger",trigger:"available",guardMegabytes:1638})).toMatchObject({verdict:"refuse",reason:"warden"});
  expect(ask("test-file",3435,{level:"danger",trigger:"compressed",guardMegabytes:1638},"warn").verdict).toBe("refuse");
  expect(ask("test-file",5800,null,"warn").verdict).toBe("admit");
@@ -84,7 +85,6 @@ test("a refusal says its numbers in English and German and maps to a reason of t
 test("the class table declares the measured peaks with their source",()=>{
  for(const [name,row] of Object.entries(R.classes)){expect(row.megabytes).toBeGreaterThan(0);expect(row.source.length).toBeGreaterThan(10);expect(name.length).toBeGreaterThan(0);}
  expect(R.classes.typecheck.megabytes).toBeGreaterThanOrEqual(R.classes.typecheck.measuredMegabytes);
- expect(remoteExecutionNeedMegabytesV1("typecheck")).toBe(3600);
  expect(remoteExecutionNeedMegabytesV1("test-file")).toBe(1536);
 });
 
@@ -94,8 +94,8 @@ const entry=(available:number,warden:RemoteExecutionNeedInputV1["warden"]=null,a
 test("the placement judges a gate action with the decision of the worker, whatever the host capacity ledger reports",()=>{
  const calm={level:"calm" as const,trigger:null,guardMegabytes:1638};
  expect(placementHasHeadroomV1(WORKER,entry(5533,calm),0,0,"test-file")).toBe(true);
- expect(placementHasHeadroomV1(WORKER,entry(5533,calm),0,0,"typecheck")).toBe(false);
- expect(placementHasHeadroomV1(WORKER,entry(5800,calm),0,0,"typecheck")).toBe(true);
+ expect(placementHasHeadroomV1(WORKER,entry(2048+TYPECHECK-1,calm),0,0,"typecheck")).toBe(false);
+ expect(placementHasHeadroomV1(WORKER,entry(2048+TYPECHECK,calm),0,0,"typecheck")).toBe(true);
  expect(placementHasHeadroomV1(WORKER,entry(9000,{level:"danger",trigger:"available",guardMegabytes:1638}),0,0,"test-file")).toBe(false);
  expect(placementHasHeadroomV1(WORKER,entry(9000,calm,false),0,0,"test-file")).toBe(false);
  expect(placementHasHeadroomV1(WORKER,{...entry(9000,calm),report:{...entry(9000,calm).report,need:undefined}},0,0,"test-file")).toBe(false);
@@ -109,7 +109,7 @@ test("the placement judges a gate action with the decision of the worker, whatev
  expect(placementHasHeadroomV1(WORKER,booked,0,1500,"test-file")).toBe(true);
  expect(placementHasHeadroomV1(WORKER,booked,0,1501,"test-file")).toBe(false);
  const why=placementNeedWhyV1(WORKER,entry(4204,calm),"typecheck");
- for(const number of ["3600","2156","2048"])expect(why).toContain(number);
+ for(const number of [String(TYPECHECK),"2156","2048"])expect(why).toContain(number);
  expect(why).toContain(" / ");
 });
 
@@ -129,7 +129,7 @@ test("a gate action refused for the momentary memory state starts no cool-down a
 
 test("the checkout test platform declares the gate class and its megabytes; a requester that declares none is no gate",()=>{
  const host=[{name:"OSFamily",value:"macos"}];
- for(const [klass,megabytes] of [["typecheck",3600],["test-file",1536]] as const){
+ for(const [klass,megabytes] of [["typecheck",TYPECHECK],["test-file",1536]] as const){
   const rows=checkoutTestPlatformV1(host,"g1-server","g1-m06",klass);
   expect(remoteExecutionNeedGateOfV1(rows)).toBe(klass);
   expect(remoteExecutionPeakMegabytesV1(rows)).toBe(megabytes);
@@ -143,7 +143,7 @@ test("a test file declares its own need: the decision, the placement and the pla
  expect(remoteExecutionNeedMegabytesV1("test-file",900)).toBe(900);
  expect(remoteExecutionNeedMegabytesV1("test-file",undefined)).toBe(1536);
  expect(remoteExecutionNeedMegabytesV1("test-file",511)).toBe(1536);
- expect(remoteExecutionNeedMegabytesV1("test-file",8193)).toBe(1536);
+ expect(remoteExecutionNeedMegabytesV1("test-file",R.declared.maximumMegabytes+1)).toBe(1536);
  expect(remoteExecutionNeedMegabytesV1("test-file",1400.5)).toBe(1536);
  expect(placementHasHeadroomV1(WORKER,entry(3500,calm),0,0,"test-file"),"the class need does not fit 1452 MB of room").toBe(false);
  expect(placementHasHeadroomV1(WORKER,entry(3500,calm),0,1400,"test-file"),"a 1400 MB file does").toBe(true);

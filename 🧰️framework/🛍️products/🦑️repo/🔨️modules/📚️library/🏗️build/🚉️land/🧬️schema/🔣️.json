@@ -47,7 +47,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "verify", "overlay", "gates", "limits", "refusedSegments"],
+      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "recheck", "verify", "overlay", "gates", "limits", "refusedSegments"],
       "properties": {
         "version": {"const": 1},
         "areas": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/AreaRule"}},
@@ -99,6 +99,7 @@
           "required": ["attempts", "backoffMilliseconds"],
           "properties": {"attempts": {"type": "integer", "minimum": 1}, "backoffMilliseconds": {"type": "integer", "minimum": 0}}
         },
+        "recheck": {"description": "Which gates a later round repeats: with narrow, those whose listed inputs a change touches (anything unlisted depends on every changed file); without it every gate. Changes below the ignored globs are no input of anything.", "type": "object", "additionalProperties": false, "required": ["narrow", "ignored", "shadowLandings"], "properties": {"narrow": {"type": "boolean"}, "shadowLandings": {"description": "For how many landings the skipped checks are run once after the landing and compared.", "type": "integer", "minimum": 0}, "ignored": {"type": "array", "items": {"type": "string", "minLength": 1}}}},
         "rechecks": {
           "description": "How often a landing whose staged files moved on the live tree while its gates ran merges again and checks only what the change touches, before it refuses.",
           "type": "object",
@@ -229,6 +230,7 @@
         "verdict": {"description": "The one typed verdict of a gate that ran: passed, caused (failed because of the stage, or too large to verify), live-red (passed, every red fails on the live tree too) or unverified (an infrastructure cause, see cause); a skipped gate has none.", "enum": ["passed", "caused", "live-red", "unverified"]},
         "cause": {"description": "Why an unverified gate is unverified: capacity (test files waited past the capacity bound), baseline (the baseline of the live tree did not complete), fleet (no fleet worker verified it and this machine did not either) or host (the host budget or machinery ended the run).", "enum": ["capacity", "baseline", "fleet", "host"]},
         "notVerified": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "blame": {"description": "The files the caused failures of a failed gate are in, typed from the check itself (never read from its text and never a red the live tree has too); a batch blames the stages that wrote them. Absent when the check cannot name them.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later), its Rust scope exceeds the crate cap (too-large: split the stage), or the baseline of the live tree for its reds did not complete (baseline: no red is proven to be the stage's, retry later without restaging).", "enum": ["capacity", "too-large", "baseline"]},
         "ran": {"description": "Where the gate ran: on a fleet worker (the detail names it) or on this machine (the detail names why no worker verified it, empty when no worker was asked); absent for a gate that is always local or skipped.", "type": "object", "additionalProperties": false, "required": ["kind", "detail"], "properties": {"kind": {"enum": ["fleet", "local"]}, "detail": {"type": "string"}}}
       }

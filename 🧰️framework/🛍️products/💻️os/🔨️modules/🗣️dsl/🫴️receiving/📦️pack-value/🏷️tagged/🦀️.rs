@@ -238,6 +238,44 @@ impl<M: SourceReceived<TaggedValue>> OriginalTaggedPackValueReceiving<M> {
     }
 }
 
+impl<M> OriginalTaggedPackValueReceiving<M>
+where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueError, Receiving = Self>,
+{
+    /// 🧺️ Repeats the binding's own steps inside one funded scope until its grant, its work or the binding ends: a typed operation takes
+    /// many tiny steps, and a scope of its own for each of them made a stored graph of 1,000 nodes load for most of a minute.
+    fn batch_binding(&mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize, grant: RetainedCloneGrant, maximum_work_units: u64) -> Turn {
+        let mut turn = self.step(source, native, body, grant);
+        let mut progress = match &turn.result { Ok(progress) => *progress, Err(_) => return turn };
+        let mut last = progress;
+        let mut left = grant;
+        while last != RetainedCloneProgress::default() && !self.is_ready() {
+            left = RetainedCloneGrant {
+                maximum_items: left.maximum_items.saturating_sub(last.copied_items),
+                maximum_copy_bytes: left.maximum_copy_bytes.saturating_sub(last.copied_bytes),
+                maximum_capacity_bytes: left.maximum_capacity_bytes.saturating_sub(last.retained_capacity_bytes),
+                maximum_release_bytes: left.maximum_release_bytes.saturating_sub(last.released_bytes),
+                ..left
+            };
+            let body = body.min(left.maximum_copy_bytes);
+            let funded = self.step_item_demand(source, body).and_then(|items| Ok((items, self.step_work_demand(source, body)?)));
+            let (items, work) = match funded {
+                Ok(funded) => funded,
+                Err(error) => { self.failed = true; return RetainedWorkOutcome { result: Err(error.with_retained_progress(progress).into()), work: turn.work } }
+            };
+            let needed = turn.work.saturating_add(u128::from(work)).saturating_add(u128::from(semio_framework_value::ORIGINAL_INVOCATION_WORK));
+            if left.maximum_items < items || needed > u128::from(maximum_work_units) { break; }
+            let next = self.step(source, native, body, left);
+            turn.work = turn.work.saturating_add(next.work);
+            last = match next.result {
+                Ok(step) => step,
+                Err(mut error) => { error.progress = progress.saturating_add(error.progress); return RetainedWorkOutcome { result: Err(error), work: turn.work } }
+            };
+            progress = progress.saturating_add(last);
+        }
+        RetainedWorkOutcome { result: Ok(progress), work: turn.work }
+    }
+}
+
 impl<M> OpBinaryReceivingCursor<M> for OriginalTaggedPackValueReceiving<M>
 where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueError, Receiving = Self>,
 {
@@ -296,7 +334,7 @@ where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueEr
                 return turn;
             }
         }
-        self.step(source, native, body, grant)
+        self.batch_binding(source, native, body, grant, maximum_work_units)
     }
 
     fn domain_failure(&self) -> Option<&ValueError> { None }

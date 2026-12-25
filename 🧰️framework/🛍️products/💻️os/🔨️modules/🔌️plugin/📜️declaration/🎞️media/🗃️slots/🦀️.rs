@@ -2,7 +2,7 @@
 
 use std::collections::TryReserveError;
 
-const SLOTS_PER_PAGE: usize = 64;
+const SLOTS_PER_PAGE: usize = 512;
 type Chunk = Vec<u8>;
 type Page = Vec<Option<Chunk>>;
 

@@ -1,6 +1,7 @@
 //! 🧭️ The hand-authored language-neutral rule vectors run through this implementation: apply, inverse, codecs, refusals, commuting edits and the shipped examples.
 
 use crate::standards::v1::subsets::any::io::binary::mutations::{decode_op, encode_op};
+use crate::standards::v1::subsets::any::schema::diff::RewritingDiff;
 use crate::standards::v1::subsets::any::io::text::diff::{decode_rewriting_diff_json, encode_rewriting_diff_json};
 use crate::standards::v1::subsets::any::io::text::mutations::{apply_rewriting_mutation_reporting, decode_rewriting_mutation_json, encode_rewriting_mutation_json, inverse_rewriting_mutation_steps};
 use crate::standards::v1::subsets::any::io::text::snapshot::{decode_rewriting_snapshot_json, encode_rewriting_snapshot_json, parse_rewriting_dsl, print_rewriting_dsl};
@@ -70,8 +71,8 @@ fn every_mutation_vector_applies_inverts_and_round_trips() {
         let outcome = ColdMutation::diff(&edit, &before);
         assert_eq!(outcome.diff(), &expected_diff, "{name}: diff");
         assert_eq!(json(&encode_rewriting_diff_json(&expected_diff).unwrap()), read(&case.join("🔺️diff/🔣️.json")), "{name}: diff json");
-        assert_eq!(&<_ as DiffText>::parse_diff(&expected_diff.print_diff()).unwrap(), &expected_diff, "{name}: diff text");
-        assert_eq!(&<_ as DiffBinary>::decode_diff(&expected_diff.encode_diff().unwrap()).unwrap(), &expected_diff, "{name}: diff binary");
+        assert_eq!(&<RewritingDiff as DiffText>::parse_diff(&expected_diff.print_diff()).unwrap(), &expected_diff, "{name}: diff text");
+        assert_eq!(&<RewritingDiff as DiffBinary>::decode_diff(&expected_diff.encode_diff().unwrap()).unwrap(), &expected_diff, "{name}: diff binary");
 
         let mut state = before.clone();
         let reported = apply_rewriting_mutation_reporting(&mut state, &edit);

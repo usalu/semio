@@ -94,14 +94,16 @@ export function createCommandStallWatchV1(clock: CommandStallClockV1, boundMs: n
 //#endregion ⏱️Watch
 
 //#region 🥀️NoProgress
-/** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. */
-export function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs): { observe(observable: boolean): number | undefined } {
-  let since = now();
+/** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. Only awake time counts, by the maintenance ladder's `StallWait` rule: one observation adds at most `noProgressCreditMs`, so a suspended machine or a frozen tab is not a stall. @see ./🧪️tests/🟦️.ts */
+export function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs, creditMs: number = contract.noProgressCreditMs): { observe(observable: boolean): number | undefined } {
+  let last = now();
+  let quiet = 0;
   return Object.freeze({
     observe(observable: boolean): number | undefined {
       const at = now();
-      if (observable) since = at;
-      return at - since >= boundMs ? at - since : undefined;
+      quiet = observable ? 0 : quiet + Math.min(at - last, creditMs);
+      last = at;
+      return quiet >= boundMs ? quiet : undefined;
     },
   });
 }

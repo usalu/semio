@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hatch pattern library",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["patterns"],
+  "properties": { "patterns": { "type": "array", "items": { "$ref": "#/$defs/pattern" } } },
+  "$defs": {
+    "point": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["angle", "origin", "shift", "spacing", "dashes"],
+      "properties": {
+        "angle": { "type": "number", "description": "Degrees counter-clockwise from the x axis." },
+        "origin": { "$ref": "#/$defs/point", "description": "A point of line 0." },
+        "shift": { "type": "number", "description": "Offset along the line from one line to the next." },
+        "spacing": { "type": "number", "exclusiveMinimum": 0, "description": "Distance between neighbouring lines." },
+        "dashes": { "type": "array", "items": { "type": "number" }, "description": "Positive dash, negative gap, zero dot; empty is continuous." }
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "scale", "solid", "families"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["en", "de"],
+          "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+        },
+        "scale": { "enum": ["model", "paper"], "description": "model: metres in the model; paper: millimetres on the sheet." },
+        "solid": { "type": "boolean" },
+        "families": { "type": "array", "items": { "$ref": "#/$defs/family" } }
+      }
+    }
+  }
+}

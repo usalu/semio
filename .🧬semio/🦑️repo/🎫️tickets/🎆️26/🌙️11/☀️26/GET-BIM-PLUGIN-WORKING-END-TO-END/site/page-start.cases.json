@@ -1,0 +1,8 @@
+[
+  { "name": "controlled", "worker": "controls", "languages": ["de-CH", "en"], "documents": 200, "loads": [{ "reload": false, "app": true, "notice": null, "link": "de" }] },
+  { "name": "controlled, nothing saved", "worker": "controls", "languages": ["en-US"], "documents": 204, "loads": [{ "reload": false, "app": true, "notice": null, "link": null }] },
+  { "name": "never controlling", "worker": "idle", "languages": ["en-GB"], "documents": 204, "loads": [{ "reload": true, "app": false, "notice": null, "link": null }, { "reload": false, "app": true, "notice": "en", "link": null }, { "reload": false, "app": true, "notice": "en", "link": null }] },
+  { "name": "registration refused", "worker": "refused", "languages": ["de"], "documents": 204, "loads": [{ "reload": true, "app": false, "notice": null, "link": null }, { "reload": false, "app": true, "notice": "de", "link": null }] },
+  { "name": "no service worker, another language", "worker": "missing", "languages": ["fr-CH"], "documents": 204, "loads": [{ "reload": true, "app": false, "notice": null, "link": null }, { "reload": false, "app": true, "notice": "en de", "link": null }] },
+  { "name": "no session storage never reloads", "worker": "missing", "session": "refused", "languages": ["en"], "documents": 204, "loads": [{ "reload": false, "app": true, "notice": "en", "link": null }] }
+]

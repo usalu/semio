@@ -12,6 +12,7 @@
       "type": "integer",
       "minimum": 0,
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/seed" },
         "widget": "stepper",
         "role": "value",
         "label": {

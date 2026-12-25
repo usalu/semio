@@ -33,6 +33,9 @@ test("readout, values, profile alternative and clearing in both languages", () =
     expect(queries.getByText(words.distance)).toBeTruthy();
     expect(queries.getByText(words.difference)).toBeTruthy();
     expect(queries.getByRole("img").querySelector("desc")!.textContent).toContain("180");
+    const order = [view.container.querySelector("dl")!, view.container.querySelector("figure")!, view.container.querySelector("form")!];
+    order.slice(1).forEach((next, at) => expect(order[at]!.compareDocumentPosition(next) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+    expect(view.container.querySelector("form")!.closest("details")!.open).toBe(false);
     expect(view.container.querySelectorAll("tbody tr").length).toBe(11);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(store.get().from).toBeNull();

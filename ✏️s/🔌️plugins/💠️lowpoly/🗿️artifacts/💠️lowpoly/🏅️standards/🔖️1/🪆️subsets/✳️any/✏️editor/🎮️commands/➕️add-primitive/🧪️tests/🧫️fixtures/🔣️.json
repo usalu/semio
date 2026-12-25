@@ -1,0 +1,4 @@
+{
+  "added": ["box", "cone"], "width": 3.0, "widthExtent": [-1.5, 1.5],
+  "named": { "added": ["cone", "cone", "torus", "cone"], "names": ["cone", "cone 2", "torus", "cone 3"] }
+}

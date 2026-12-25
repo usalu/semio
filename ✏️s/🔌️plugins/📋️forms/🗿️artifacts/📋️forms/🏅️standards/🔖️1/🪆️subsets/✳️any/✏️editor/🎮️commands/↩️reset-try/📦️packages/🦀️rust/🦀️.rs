@@ -1,6 +1,7 @@
 //! ▶️ The try-wizard commands of `semio-s-artifact-forms-forms`: stepping, submitting and the staged try values, read through the same `crate::` namespace the other commands use.
 
 extern crate semio_os_kernel as dsl;
+use semio_framework_artifact_playbook_playbook as playbook;
 
 pub use crate::schema::snapshot::FormsSnapshot;
 pub mod mutations {

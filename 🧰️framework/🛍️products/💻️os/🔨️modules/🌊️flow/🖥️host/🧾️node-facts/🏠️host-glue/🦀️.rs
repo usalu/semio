@@ -104,7 +104,7 @@ impl FlowHost {
             }
             let error = match status {
                 DagNodeEvaluationStatus::Error { message } => Some(semio_os_flow_host_node_facts::flow_evaluation_error(message)),
-                DagNodeEvaluationStatus::Ok {} => None,
+                DagNodeEvaluationStatus::Ok {} | DagNodeEvaluationStatus::Disabled {} => None,
                 _ => continue,
             };
             if facts.error != error {

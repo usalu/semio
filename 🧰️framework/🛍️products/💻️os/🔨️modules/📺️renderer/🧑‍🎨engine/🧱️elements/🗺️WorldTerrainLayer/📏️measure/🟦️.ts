@@ -181,6 +181,24 @@ export function terrainProfileElevation(profile: readonly TerrainProfileSegment[
   return b > a ? low + (high - low) * Math.min(Math.max((distance - a) / (b - a), 0), 1) : low;
 }
 
+/** 📍️ A geographic point in the metres of a grid mesh, whose first vertex is the north-west and whose last is the south-east corner of `grid`. */
+export function terrainLocalPoint({ bounds: [west, south, east, north] }: Pick<TerrainMeasureGrid, "bounds">, positions: ArrayLike<number>, [longitude, latitude]: TerrainMeasurePoint): [number, number] {
+  const [eastward, southward] = [(longitude - west) / (east - west), (north - latitude) / (north - south)];
+  const last = positions.length - 3;
+  return [positions[0]! + (positions[last]! - positions[0]!) * eastward, positions[1]! + (positions[last + 1]! - positions[1]!) * southward];
+}
+
+/** 🪡️ The pieces of the measured line lying on the drawn surface, two mesh points each. */
+export function terrainMeasureLine(grid: TerrainMeasureGrid, positions: ArrayLike<number>, exaggeration: number, from: TerrainMeasurePoint, to: TerrainMeasurePoint): [number, number, number][] {
+  const { distance, profile } = terrainMeasurement(grid, from, to);
+  if (!(distance > 0)) return [];
+  const at = (along: number, elevation: number): [number, number, number] => {
+    const fraction = along / distance;
+    return [...terrainLocalPoint(grid, positions, [from[0] + (to[0] - from[0]) * fraction, from[1] + (to[1] - from[1]) * fraction]), elevation * exaggeration];
+  };
+  return profile.flatMap(([start, low, end, high]) => [at(start, low), at(end, high)]);
+}
+
 /** ⌨️ Reads typed degrees with a decimal point or comma; `null` when out of range. */
 export function parseTerrainDegrees(text: string, limit: 90 | 180): number | null {
   const trimmed = text.trim();

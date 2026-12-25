@@ -1,0 +1,6 @@
+dialect grammar
+grammar nest.nest2d.diff
+extension nest2d
+start diff
+
+diff = OCTET+

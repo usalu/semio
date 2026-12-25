@@ -12,7 +12,7 @@ pub(crate) fn preflight(snapshot:&FormsSnapshot,encoding:SnapshotEncoding,contro
  let mut bound=NativeEncodingBound::new(control)?;
  bound.add(prefix.checked_add(38*FIELD_BYTES+10*RECORD_BYTES).ok_or_else(||ValueError::new(ValueRefusalKind::OwnershipLimit,"Forms native fixed syntax bound overflow"))?)?;
  bound.repeated(counts.bytes,6)?;
- for(count,fields)in[(counts.steps,5),(counts.questions,40),(counts.options,3),(counts.fields,3),(counts.responses,4),(counts.answers,4),(counts.values,9),(counts.conditions,7),(counts.object_members,2)]{bound.repeated(count,fields*FIELD_BYTES+RECORD_BYTES)?;}
+ for(count,fields)in[(counts.steps,5),(counts.questions,43),(counts.options,3),(counts.fields,3),(counts.responses,4),(counts.answers,4),(counts.values,9),(counts.conditions,7),(counts.object_members,2)]{bound.repeated(count,fields*FIELD_BYTES+RECORD_BYTES)?;}
  for count in[counts.array_elements,counts.condition_items]{bound.repeated(count,21)?;}
  bound.finish()
 }

@@ -316,6 +316,18 @@
         "userAgent": "Fixture/1",
         "staticDelivery": "direct"
       },
+      "accepted": true
+    },
+    {
+      "id": "direct-partial-template",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "staticDelivery": "direct"
+      },
       "accepted": false
     },
     {

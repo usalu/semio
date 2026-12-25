@@ -1,0 +1,16 @@
+{
+  "modeIds": ["edit", "paint"],
+  "windows": [{ "id": "model", "windowKindId": "model" }, { "id": "uv", "windowKindId": "uv" }],
+  "kinds": [{ "id": "model", "utilities": ["move", "brush", "eraser"] }, { "id": "uv", "utilities": ["uvMove", "brush", "eraser"] }],
+  "utilities": [{ "id": "move", "group": "transform" }, { "id": "uvMove", "group": "uv" }, { "id": "brush", "group": "paint" }, { "id": "eraser", "group": "paint" }],
+  "steps": [
+    { "id": "edit keeps its own tool", "mode": "edit", "set": { "model": "move" }, "held": { "model": "move", "uv": null } },
+    { "id": "entering paint arms the first paint tool in both", "mode": "paint", "set": {}, "held": { "model": "brush", "uv": "brush" } },
+    { "id": "a choice in one window arms both", "mode": "paint", "set": { "uv": "eraser" }, "held": { "model": "eraser", "uv": "eraser" } },
+    { "id": "another tool stays in its window", "mode": "paint", "set": { "uv": "uvMove" }, "held": { "model": "eraser", "uv": "uvMove" } },
+    { "id": "releasing releases every holder", "mode": "paint", "set": { "model": null }, "held": { "model": null, "uv": "uvMove" } },
+    { "id": "choosing again arms both", "mode": "paint", "set": { "model": "eraser" }, "held": { "model": "eraser", "uv": "eraser" } },
+    { "id": "leaving paint releases it", "mode": "edit", "set": {}, "held": { "model": null, "uv": null } },
+    { "id": "entering again arms the last one", "mode": "paint", "set": {}, "held": { "model": "eraser", "uv": "eraser" } }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "forms": {
+    "host": "forms.semio-tech.com",
+    "panes": ["forms"],
+    "engines": ["editor", "graph"],
+    "packages": ["react", "react-dom"],
+    "omit": ["🖼️assets/🌱️metabolism/", "🖼️assets/🏚️abbau-aufbau/", "🖼️assets/👋️introduction/", "🖼️assets/📦️packages/", "🖼️assets/🖼️images/", "🖼️assets/🥽️mesh/", "*.3dm"],
+    "name": "semio",
+    "title": { "en": "Forms · semio", "de": "Formulare · semio" },
+    "description": { "en": "Design forms with fields and validation and fill them in, right in your browser.", "de": "Formulare mit Feldern und Prüfregeln gestalten und ausfüllen, direkt im Browser." },
+    "image": "🧰️framework/🔨️modules/🖼️assets/🪧️logos/🛡️emblem/⚪️round/🖼️raster.png",
+    "imageAlt": { "en": "semio emblem", "de": "semio-Emblem" }
+  },
+  "flow": {
+    "host": "flow.semio-tech.com",
+    "panes": ["flow"],
+    "omit": ["🖼️assets/📦️packages/"],
+    "name": "semio",
+    "title": { "en": "Flow · semio", "de": "Flow · semio" },
+    "description": { "en": "Visual programming in the browser: wire nodes into graphs that compute values, geometry and building data.", "de": "Visuelle Programmierung im Browser: Knoten zu Graphen verbinden, die Werte, Geometrie und Gebäudedaten berechnen." },
+    "image": "🧰️framework/🔨️modules/🖼️assets/🪧️logos/🛡️emblem/⚪️round/🖼️raster.png",
+    "imageAlt": { "en": "semio emblem", "de": "semio-Emblem" }
+  }
+}

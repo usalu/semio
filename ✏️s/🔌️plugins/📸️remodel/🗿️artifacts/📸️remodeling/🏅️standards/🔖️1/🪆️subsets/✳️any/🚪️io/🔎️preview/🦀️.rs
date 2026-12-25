@@ -1,15 +1,16 @@
 //! 🔎️ A display-sized copy of a large textured mesh for an interactive view; storage and export keep the original.
-use super::{jpg_engine, png_bytes_from_semio_image, semio_image_from_png_bytes, SemioImageFromJpg};
+use super::views::placed_point;
+use super::{jpg_engine, png_bytes_from_semio_image, remodeling_display_mesh, semio_image_from_png_bytes, RemodelingDisplay, SemioImageFromJpg};
 use semio_plugin::MeshData;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_texture_layout, resolve_remodeling_result_mesh, sparse_cloud_colours, RemodelingSnapshot};
 use semio_plugin::ArtifactDeserializer;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-/// 🔺️ Triangles of the displayed mesh: its wire form stays inside one window payload.
-pub const REMODELING_VIEW_TRIANGLES_MAX: usize = 20_000;
+/// 🔺️ Triangles of the displayed mesh, delivered as content in window resource pages.
+pub const REMODELING_VIEW_TRIANGLES_MAX: usize = 60_000;
 /// 🖼️ Longest edge of the displayed colour texture.
-pub const REMODELING_VIEW_TEXTURE_EDGE_MAX: u32 = 384;
+pub const REMODELING_VIEW_TEXTURE_EDGE_MAX: u32 = 1024;
 /// ☁️ Points of one displayed cloud; a larger cloud is shown evenly thinned.
 pub const REMODELING_VIEW_CLOUD_POINTS_MAX: usize = 20_000;
 /// 🔺️ Triangles of the coarse mesh a receiver without window resources gets inline in the surface itself.
@@ -49,6 +50,29 @@ fn bounds_of(points: &[f32]) -> Option<Bounds> {
     Some((low, high))
 }
 
+/// 📍️ Packed points where the placement puts them.
+fn placed_points(mut points: Vec<f32>, scene: &RemodelingSnapshot) -> Vec<f32> {
+    if !scene.placement.is_default() {
+        for point in points.as_chunks_mut::<3>().0 {
+            *point = placed_point(&scene.placement, *point);
+        }
+    }
+    points
+}
+
+/// 📦️ The axis-aligned box of the placed corners of `bounds`.
+fn placed_bounds((low, high): Bounds, scene: &RemodelingSnapshot) -> Bounds {
+    let mut out = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    for corner in 0..8 {
+        let point = scene.placement.world(std::array::from_fn(|axis| if corner & (1 << axis) == 0 { low[axis] } else { high[axis] }));
+        for axis in 0..3 {
+            out.0[axis] = out.0[axis].min(point[axis]);
+            out.1[axis] = out.1[axis].max(point[axis]);
+        }
+    }
+    out
+}
+
 fn point_layer(id: &str, points: &[f32], colors: Option<&[u8]>, size: f64, points_max: usize) -> Option<String> {
     let count = points.len() / 3;
     if count == 0 {
@@ -65,16 +89,20 @@ pub fn remodeling_mesh_data_json(mesh: &MeshData) -> String {
     let floats = |values: &[f32]| serde_json::to_string(values).unwrap_or_else(|_| "[]".into());
     let indices = serde_json::to_string(&mesh.indices).unwrap_or_else(|_| "[]".into());
     let texture = serde_json::to_string(&mesh.paint_texture_base64).unwrap_or_else(|_| "null".into());
-    format!(r#"{{"positions":{},"normals":{},"colors":{},"indices":{indices},"uvs":{},"paintTextureBase64":{texture}}}"#, floats(&mesh.positions), floats(&mesh.normals), floats(&mesh.colors), floats(&mesh.uvs))
+    let faces = match mesh.face_ids.is_empty() {
+        true => String::new(),
+        false => format!(r#","faceIds":{}"#, serde_json::to_string(&mesh.face_ids).unwrap_or_else(|_| "[]".into())),
+    };
+    format!(r#"{{"positions":{},"normals":{},"colors":{},"indices":{indices},"uvs":{},"paintTextureBase64":{texture}{faces}}}"#, floats(&mesh.positions), floats(&mesh.normals), floats(&mesh.colors), floats(&mesh.uvs))
 }
 
-/// 🗃️ The displayed forms of the latest result mesh, the windowed one and the coarse inline one, derived once per stored content.
-fn view_mesh(scene: &RemodelingSnapshot) -> Option<(Arc<str>, Arc<str>, Bounds)> {
-    static LATEST: Mutex<Option<(String, Arc<str>, Arc<str>, Bounds)>> = Mutex::new(None);
+/// 🗃️ The displayed forms of the latest result mesh, the windowed one and the coarse inline one, derived once per stored content and display mode.
+fn view_mesh(scene: &RemodelingSnapshot, display: RemodelingDisplay) -> Option<(Arc<str>, Arc<str>, Bounds)> {
+    static LATEST: [Mutex<Option<(String, Arc<str>, Arc<str>, Bounds)>>; 4] = [const { Mutex::new(None) }; 4];
     let result = &scene.results.mesh;
     let texture = result.texture_asset_id.as_deref().and_then(|id| scene.assets.get(id)).map_or("", |handle| handle.child_id.as_str());
     let key = format!("{}|{texture}", result.mesh.child_id);
-    let mut latest = LATEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut latest = LATEST[display as usize].lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((_, json, sketch, bounds)) = latest.as_ref().filter(|(cached, ..)| *cached == key) {
         return Some((json.clone(), sketch.clone(), *bounds));
     }
@@ -86,42 +114,60 @@ fn view_mesh(scene: &RemodelingSnapshot) -> Option<(Arc<str>, Arc<str>, Bounds)>
             bounds.1[axis] = bounds.1[axis].max(f64::from(position[axis]));
         }
     }
-    let json: Arc<str> = remodeling_mesh_data_json(&remodeling_mesh_preview(&mesh, REMODELING_VIEW_TRIANGLES_MAX, REMODELING_VIEW_TEXTURE_EDGE_MAX)).into();
-    let sketch: Arc<str> = remodeling_mesh_data_json(&remodeling_mesh_sketch(&mesh, REMODELING_VIEW_INLINE_TRIANGLES_MAX)).into();
+    let mut preview = remodeling_mesh_preview(&mesh, REMODELING_VIEW_TRIANGLES_MAX, REMODELING_VIEW_TEXTURE_EDGE_MAX);
+    preview.face_ids = (0..(preview.indices.len() / 3) as u32).collect();
+    let json = displayed_json(preview, display);
+    let sketch = displayed_json(remodeling_mesh_sketch(&mesh, REMODELING_VIEW_INLINE_TRIANGLES_MAX), display);
     *latest = Some((key, json.clone(), sketch.clone(), bounds));
     Some((json, sketch, bounds))
 }
 
+/// 🎨️ The wire form of `mesh` as `display` shows it.
+fn displayed_json(mut mesh: MeshData, display: RemodelingDisplay) -> Arc<str> {
+    remodeling_display_mesh(&mut mesh, display);
+    remodeling_mesh_data_json(&mesh).into()
+}
+
 /// 👁️ The view data of `scene` for a receiver with window resources; the placeholder mesh is never part of it.
-pub fn remodeling_view_data(scene: &RemodelingSnapshot) -> RemodelingViewData {
-    view_data(scene, REMODELING_VIEW_CLOUD_POINTS_MAX, false)
+pub fn remodeling_view_data(scene: &RemodelingSnapshot, display: RemodelingDisplay) -> RemodelingViewData {
+    view_data(scene, display, REMODELING_VIEW_CLOUD_POINTS_MAX, false)
 }
 
 /// 🫳️ The view data a receiver without window resources gets inline: the coarse mesh and thinned clouds.
-pub fn remodeling_inline_view_data(scene: &RemodelingSnapshot) -> RemodelingViewData {
-    view_data(scene, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX, true)
+pub fn remodeling_inline_view_data(scene: &RemodelingSnapshot, display: RemodelingDisplay) -> RemodelingViewData {
+    view_data(scene, display, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX, true)
 }
 
 /// 🪶️ [`remodeling_inline_view_data`] made `steps` times coarser, each step a quarter of the triangles and points, for a view that does not fit one publication.
-pub fn remodeling_coarser_view_data(scene: &RemodelingSnapshot, steps: u32) -> RemodelingViewData {
-    let mut view = view_data(scene, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX >> (2 * steps), true);
+pub fn remodeling_coarser_view_data(scene: &RemodelingSnapshot, display: RemodelingDisplay, steps: u32) -> RemodelingViewData {
+    let mut view = view_data(scene, display, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX >> (2 * steps), true);
     if steps > 0 && view.mesh_json.is_some() {
-        view.mesh_json = resolve_remodeling_result_mesh(scene).map(|mesh| remodeling_mesh_data_json(&remodeling_mesh_sketch(&mesh, REMODELING_VIEW_INLINE_TRIANGLES_MAX >> (2 * steps))).into());
+        view.mesh_json = resolve_remodeling_result_mesh(scene).map(|mesh| displayed_json(remodeling_mesh_sketch(&mesh, REMODELING_VIEW_INLINE_TRIANGLES_MAX >> (2 * steps)), display));
     }
     view
 }
 
-fn view_data(scene: &RemodelingSnapshot, points_max: usize, inline: bool) -> RemodelingViewData {
+/// 🎨️ Redraws the sparse layer of `view` in `colours`, one RGB triple per stored point, thinned to `points_max` like
+/// the layer it replaces; colours of another count leave the view as it is.
+pub fn remodeling_recolour_sparse(view: &mut RemodelingViewData, scene: &RemodelingSnapshot, colours: &[u8], points_max: usize) {
+    let Some(cloud) = scene.results.sparse.as_ref() else { return };
+    let points = cloud.points.to_f32_vec_from(&scene.durable_artifacts);
+    if colours.len() == points.len() {
+        view.sparse_layer = point_layer("remodeling-sparse", &points, Some(colours), 3.0, points_max);
+    }
+}
+
+fn view_data(scene: &RemodelingSnapshot, display: RemodelingDisplay, points_max: usize, inline: bool) -> RemodelingViewData {
     let store = &scene.durable_artifacts;
     let results = &scene.results;
     let colours = sparse_cloud_colours(scene);
-    let sparse = results.sparse.as_ref().map(|cloud| (cloud.points.to_f32_vec_from(store), colours.as_deref()));
-    let dense = results.dense.as_ref().map(|cloud| (cloud.positions.to_f32_vec_from(store), cloud.colors.as_ref().map(|colors| colors.0.as_slice())));
-    let cameras: Vec<f32> = results.trajectory.iter().flat_map(|trajectory| &trajectory.poses).flat_map(|pose| pose.translation).collect();
+    let sparse = results.sparse.as_ref().map(|cloud| (placed_points(cloud.points.to_f32_vec_from(store), scene), colours.as_deref()));
+    let dense = results.dense.as_ref().map(|cloud| (placed_points(cloud.positions.to_f32_vec_from(store), scene), cloud.colors.as_ref().map(|colors| colors.0.as_slice())));
+    let cameras: Vec<f32> = results.trajectory.iter().flat_map(|trajectory| &trajectory.poses).flat_map(|pose| placed_point(&scene.placement, pose.translation)).collect();
     let gcps: Vec<f32> = scene.gcps.iter().flat_map(|gcp| gcp.world_position.map(|coordinate| coordinate as f32)).collect();
-    let mesh = view_mesh(scene);
+    let mesh = view_mesh(scene, display);
     let clouds: Vec<f32> = sparse.iter().chain(&dense).flat_map(|(points, _)| points.iter().copied()).collect();
-    let bounds = mesh.as_ref().map(|(.., bounds)| *bounds).or_else(|| bounds_of(&clouds)).or_else(|| bounds_of(&[cameras.as_slice(), gcps.as_slice()].concat()));
+    let bounds = mesh.as_ref().map(|(.., bounds)| placed_bounds(*bounds, scene)).or_else(|| bounds_of(&clouds)).or_else(|| bounds_of(&[cameras.as_slice(), gcps.as_slice()].concat()));
     let identity = format!("{}{bounds:?}", mesh.as_ref().map_or("", |_| results.mesh.mesh.child_id.as_str()));
     let revision = identity.bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193));
     RemodelingViewData {
@@ -155,7 +201,9 @@ fn charts(mesh: &MeshData) -> Vec<u32> {
 }
 
 /// 🕸️ Vertex clustering on a `resolution`-cell grid: positions are shared per cell so charts stay closed, texture coordinates per cell and chart.
-fn clustered(mesh: &MeshData, chart: &[u32], resolution: u32) -> MeshData {
+/// Beside the clustered mesh: for every triangle of `mesh` the clustered triangle that stands for it, `u32::MAX` for a
+/// triangle that collapsed to a line or a point.
+fn clustered(mesh: &MeshData, chart: &[u32], resolution: u32) -> (MeshData, Vec<u32>) {
     let mut low = [f32::INFINITY; 3];
     let mut high = [f32::NEG_INFINITY; 3];
     for position in mesh.positions.as_chunks::<3>().0 {
@@ -191,15 +239,20 @@ fn clustered(mesh: &MeshData, chart: &[u32], resolution: u32) -> MeshData {
     let coloured = mesh.colors.len() == mesh.positions.len();
     let mut out = MeshData::default();
     let mut vertices: HashMap<(u32, u32), u32> = HashMap::new();
-    let mut faces: HashSet<[u32; 3]> = HashSet::new();
+    let mut faces: HashMap<[u32; 3], u32> = HashMap::new();
+    let mut owners = Vec::with_capacity(mesh.indices.len() / 3);
     for triangle in mesh.indices.as_chunks::<3>().0 {
         let corners = triangle.map(|index| cell_of[index as usize]);
         if corners[0] == corners[1] || corners[1] == corners[2] || corners[2] == corners[0] {
+            owners.push(u32::MAX);
             continue;
         }
         let mut key = corners;
         key.sort_unstable();
-        if !faces.insert(key) {
+        let next_face = (out.indices.len() / 3) as u32;
+        let face = *faces.entry(key).or_insert(next_face);
+        owners.push(face);
+        if face != next_face {
             continue;
         }
         for &index in triangle {
@@ -221,7 +274,93 @@ fn clustered(mesh: &MeshData, chart: &[u32], resolution: u32) -> MeshData {
         }
     }
     out.compute_normals();
+    (out, owners)
+}
+
+/// 🪜️ [`clustered`] on ever coarser grids until at most `max_triangles` triangles remain or the grid cannot get coarser.
+fn reduced(mesh: &MeshData, chart: &[u32], max_triangles: usize) -> (MeshData, Vec<u32>) {
+    let mut resolution = (max_triangles as f32).sqrt().ceil() as u32;
+    let mut out = clustered(mesh, chart, resolution);
+    while out.0.indices.len() / 3 > max_triangles && resolution > 2 {
+        resolution = resolution * 4 / 5;
+        out = clustered(mesh, chart, resolution);
+    }
     out
+}
+
+/// 🧩️ Gives every collapsed triangle the displayed face of the nearest triangle it reaches over shared corner positions;
+/// a part that collapsed as a whole keeps `u32::MAX` and cannot be picked.
+fn adopted(mesh: &MeshData, mut owners: Vec<u32>) -> Vec<u32> {
+    let mut points: HashMap<[u32; 3], usize> = HashMap::new();
+    let point: Vec<usize> = mesh
+        .positions
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|position| {
+            let next = points.len();
+            *points.entry(position.map(|value| (value + 0.0).to_bits())).or_insert(next)
+        })
+        .collect();
+    let triangles = mesh.indices.as_chunks::<3>().0;
+    let mut around: Vec<Vec<u32>> = vec![Vec::new(); points.len()];
+    for (face, corners) in triangles.iter().enumerate() {
+        for &corner in corners {
+            around[point[corner as usize]].push(face as u32);
+        }
+    }
+    let mut queue: std::collections::VecDeque<usize> = (0..triangles.len()).filter(|&face| owners[face] != u32::MAX).collect();
+    let mut spent = vec![false; points.len()];
+    while let Some(face) = queue.pop_front() {
+        for &corner in &triangles[face] {
+            let at = point[corner as usize];
+            if std::mem::replace(&mut spent[at], true) {
+                continue;
+            }
+            for &neighbour in &around[at] {
+                if owners[neighbour as usize] == u32::MAX {
+                    owners[neighbour as usize] = owners[face];
+                    queue.push_back(neighbour as usize);
+                }
+            }
+        }
+    }
+    owners
+}
+
+/// 🪞️ The geometry of the displayed copy of the result mesh and, for every stored triangle, the displayed face that stands
+/// for it.
+pub struct RemodelingDisplayFaces {
+    pub positions: Vec<f32>,
+    pub indices: Vec<u32>,
+    pub owners: Vec<u32>,
+}
+
+/// 🔺️ The faces of [`remodeling_mesh_preview`] of `mesh` at [`REMODELING_VIEW_TRIANGLES_MAX`], without its texture.
+pub fn remodeling_display_faces(mesh: &MeshData) -> RemodelingDisplayFaces {
+    let count = mesh.indices.len() / 3;
+    if count <= REMODELING_VIEW_TRIANGLES_MAX {
+        return RemodelingDisplayFaces { positions: mesh.positions.clone(), indices: mesh.indices.clone(), owners: (0..count as u32).collect() };
+    }
+    let bare = MeshData { positions: mesh.positions.clone(), indices: mesh.indices.clone(), ..Default::default() };
+    let (mut shown, mut owners) = reduced(&bare, &charts(&bare), REMODELING_VIEW_TRIANGLES_MAX);
+    if shown.indices.len() / 3 > REMODELING_VIEW_TRIANGLES_MAX {
+        (shown, owners) = reduced(&bare, &vec![0; bare.positions.len() / 3], REMODELING_VIEW_TRIANGLES_MAX);
+    }
+    RemodelingDisplayFaces { owners: adopted(&bare, owners), positions: shown.positions, indices: shown.indices }
+}
+
+/// 🗂️ [`remodeling_display_faces`] of the stored result mesh, derived once per stored content.
+pub fn remodeling_result_faces(scene: &RemodelingSnapshot) -> Option<Arc<RemodelingDisplayFaces>> {
+    static LATEST: Mutex<Option<(String, Arc<RemodelingDisplayFaces>)>> = Mutex::new(None);
+    let key = &scene.results.mesh.mesh.child_id;
+    let mut latest = LATEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, faces)) = latest.as_ref().filter(|(cached, _)| cached == key) {
+        return Some(faces.clone());
+    }
+    let faces = Arc::new(remodeling_display_faces(&resolve_remodeling_result_mesh(scene)?));
+    *latest = Some((key.clone(), faces.clone()));
+    Some(faces)
 }
 
 /// 🎨️ The pixels of a PNG or JPEG texture.
@@ -233,18 +372,8 @@ fn texture_pixels(bytes: &[u8]) -> Option<semio_s_artifact_stdio_semio_image::sc
     }
 }
 
-/// 🖼️ Box-filters a PNG or JPEG down until neither edge exceeds `max_edge`, in its own format; a texture that cannot
-/// be read is dropped.
-fn downscaled(data: &str, max_edge: u32) -> Option<String> {
-    let bytes = base64_codec::base64_standard_decode(data.as_bytes()).ok()?;
-    let (mime, width, height) = remodeling_texture_layout(&bytes)?;
-    let factor = width.max(height).div_ceil(max_edge) as usize;
-    if factor <= 1 {
-        return Some(data.into());
-    }
-    let mut image = texture_pixels(&bytes)?;
-    let (width, height) = (image.width as usize, image.height as usize);
-    let frame = image.frames.first_mut()?;
+/// 🧮️ RGBA pixels averaged over squares of `factor` pixels, with the new width and height; `None` for short pixels.
+pub(super) fn box_filtered(source: &[u8], width: usize, height: usize, factor: usize) -> Option<(usize, usize, Vec<u8>)> {
     let (columns, rows) = (width.div_ceil(factor), height.div_ceil(factor));
     let mut pixels = vec![0u8; columns * rows * 4];
     for row in 0..rows {
@@ -254,7 +383,7 @@ fn downscaled(data: &str, max_edge: u32) -> Option<String> {
             for y in row * factor..((row + 1) * factor).min(height) {
                 for x in column * factor..((column + 1) * factor).min(width) {
                     let at = (y * width + x) * 4;
-                    let pixel = frame.rgba8.get(at..at + 4)?;
+                    let pixel = source.get(at..at + 4)?;
                     for channel in 0..4 {
                         sum[channel] += u32::from(pixel[channel]);
                     }
@@ -266,6 +395,22 @@ fn downscaled(data: &str, max_edge: u32) -> Option<String> {
             }
         }
     }
+    Some((columns, rows, pixels))
+}
+
+/// 🖼️ Box-filters a PNG or JPEG down until neither edge exceeds `max_edge`, in its own format; a texture that cannot
+/// be read is dropped.
+pub fn downscaled(data: &str, max_edge: u32) -> Option<String> {
+    let bytes = base64_codec::base64_standard_decode(data.as_bytes()).ok()?;
+    let (mime, width, height) = remodeling_texture_layout(&bytes)?;
+    let factor = width.max(height).div_ceil(max_edge) as usize;
+    if factor <= 1 {
+        return Some(data.into());
+    }
+    let mut image = texture_pixels(&bytes)?;
+    let (width, height) = (image.width as usize, image.height as usize);
+    let frame = image.frames.first_mut()?;
+    let (columns, rows, pixels) = box_filtered(&frame.rgba8, width, height, factor)?;
     let encoded = if mime == "image/jpeg" {
         let snapshot = semio_s_artifact_stdio_jpg::JpgSnapshot { image: semio_s_artifact_stdio_jpg::JpgImage { width: columns as u32, height: rows as u32, pixels, ..Default::default() }, ..Default::default() };
         jpg_engine::encode_jpg(&snapshot, &jpg_engine::JpgEncodeOptions { quality: 90, ..Default::default() }).ok()?
@@ -284,13 +429,7 @@ pub fn remodeling_mesh_preview(mesh: &MeshData, max_triangles: usize, max_textur
     let mut preview = if mesh.indices.len() / 3 <= max_triangles {
         mesh.clone()
     } else {
-        let chart = charts(mesh);
-        let mut resolution = (max_triangles as f32).sqrt().ceil() as u32;
-        let mut preview = clustered(mesh, &chart, resolution);
-        while preview.indices.len() / 3 > max_triangles && resolution > 2 {
-            resolution = resolution * 4 / 5;
-            preview = clustered(mesh, &chart, resolution);
-        }
+        let mut preview = reduced(mesh, &charts(mesh), max_triangles).0;
         if preview.indices.len() / 3 > max_triangles {
             return remodeling_mesh_sketch(mesh, max_triangles);
         }
@@ -309,14 +448,7 @@ pub fn remodeling_mesh_sketch(mesh: &MeshData, max_triangles: usize) -> MeshData
         source.compute_normals();
         return source;
     }
-    let chart = vec![0; source.positions.len() / 3];
-    let mut resolution = (max_triangles as f32).sqrt().ceil() as u32;
-    let mut sketch = clustered(&source, &chart, resolution);
-    while sketch.indices.len() / 3 > max_triangles && resolution > 2 {
-        resolution = resolution * 4 / 5;
-        sketch = clustered(&source, &chart, resolution);
-    }
-    sketch
+    reduced(&source, &vec![0; source.positions.len() / 3], max_triangles).0
 }
 
 /// 🎨️ One colour per vertex: the texture at its coordinates (`v` counted from the bottom), else the mesh's own colours.

@@ -4,6 +4,7 @@ import { useCanvas } from "./🔸️canvas/🟦️.tsx";
 import { useFooterItemsState } from "./🟠️footer-items/🟦️.tsx";
 import { useBuildShellContext } from "./🟢️build-shell-context/🟦️.tsx";
 import { useAgentShellPortV1 } from "../🪞️agent-shell-state/🪝️port/🟦️.ts";
+import { useLaunchLink } from "../../🛠️ShellHelpers/🔗️launch-link/🪝️hook/🟦️.ts";
 
 export type ShellCoreAfterCanvasAndFooter = ShellCoreAfterPanelHosting & ReturnType<typeof useCanvasAndFooter>;
 
@@ -35,9 +36,17 @@ export type ShellCoreAfterCanvasAndFooter = ShellCoreAfterPanelHosting & ReturnT
 export function useCanvasAndFooter(core: ShellCoreAfterPanelHosting) {
   const { hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, uiDevice, buildPanelSelectionProps, brand, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, registry, pluginStatusById, appRouter, spacePrograms, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, keysByActionId, hasOpenArtifactSurfaces, setShellContextMenu, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom } = buildPluginFilterState({ core });
   const { canvas } = useCanvas({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom });
-  const { dispatchShellMenuAction, footerItems, buildPanelProps } = useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction });
+  const { dispatchShellMenuAction, footerItems, buildPanelProps } = useFooterItemsState({ expandedCommandId: core.expandedCommandId, uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction });
   const { buildShellContextMenuItems } = useBuildShellContext({ session, activeWindowId, appLabelsOverlay, uiTerminology, uiLocale, keysByActionId, hasOpenArtifactSurfaces, dispatchShellMenuAction, setShellContextMenu });
   useAgentShellPortV1(core);
+  useLaunchLink({
+    ready: initialExampleReady,
+    locale: uiLocale,
+    program: session ? { controllerId: session.app.controllerId, actionIds: [...(session.app.actions ?? []), ...(session.app.commands ?? [])].map((entry) => entry.id), modeIds: session.app.modes.map((mode) => mode.id) } : null,
+    dispatch: onAction,
+    changeMode: applyModeChange,
+    notify: (words, kind) => core.showTransientNoticeRef.current(words, kind, "launch-link"),
+  });
   return { canvas, footerItems, buildPanelProps, buildShellContextMenuItems };
 }
 

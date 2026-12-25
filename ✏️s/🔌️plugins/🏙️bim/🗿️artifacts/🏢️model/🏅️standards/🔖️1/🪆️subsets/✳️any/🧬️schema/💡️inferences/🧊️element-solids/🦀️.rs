@@ -284,7 +284,7 @@ pub fn placement_of(snapshot: &ModelSnapshot, storey: &str, own: Option<&StoreyL
 
 //#region 🔖️Families
 /// 🗺️ The snapshot collections the field reads (material colours are deliberately absent: a solid names its materials by id).
-pub const READS: &[&str] = &["walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "components", "component_overrides", "mep_elements", "storeys", "buildings", "sites"];
+pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "components", "component_overrides", "mep_elements", "storeys", "buildings", "sites"];
 //#endregion 🔖️Families
 
 //#region 🔖️Fixtures

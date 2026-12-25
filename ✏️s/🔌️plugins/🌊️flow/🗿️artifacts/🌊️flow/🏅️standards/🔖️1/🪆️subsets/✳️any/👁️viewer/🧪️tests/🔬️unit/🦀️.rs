@@ -42,7 +42,7 @@ use semio_plugin_reactor_app::__semio_dispatch_PluginApp;
 
 semio_framework_dispatch_macros::dyn_enum_close! {
     enum FlowViewerTestApps: semio_plugin::PluginApp {
-        FlowViewer(VcsArtifactApp<ViewerApp<FlowViewer>, semio_s_artifact_stdio_semio::SemioMembers>),
+        FlowViewer(VcsArtifactApp<ViewerApp<FlowViewer>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>),
     }
 }
 

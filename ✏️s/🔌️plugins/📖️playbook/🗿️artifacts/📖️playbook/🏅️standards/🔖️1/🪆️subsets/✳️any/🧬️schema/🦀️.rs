@@ -154,6 +154,8 @@ pub fn default_block(id: String, kind: &str) -> crate::PlaybookBlock {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     }
 }
 

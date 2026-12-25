@@ -51,9 +51,7 @@ impl MemberStoreProducer<SemioGraphSnapshot, SemioGraphMutation> for SemioMember
 
     fn member_store_owners(&self, grant: RetainedCloneGrant) -> Result<(DocumentStoreOwners<SemioGraphSnapshot, SemioGraphMutation>, RetainedCloneProgress), DocumentStoreOwnersAdmissionError<SemioGraphSnapshot, SemioGraphMutation>> {
         bounded_artifact_store_owners_with_shared_semantic_preparation(grant, GRAPH_PREPARATION_CHILDREN, 0, GraphPreparation::default).map(|(mut owners, progress)| {
-            owners.operation_wire = store::os_store::ArtifactOperationWire::semantic::<SemioGraphSnapshot>()
-                .with_batch_digest()
-                .with_original_binary_receiving()
+            owners.operation_wire = <SemioGraphMutation as store::os_store::ArtifactPersistedOperation>::install_persisted_receiving(store::os_store::ArtifactOperationWire::semantic::<SemioGraphSnapshot>().with_batch_digest())
                 .with_original_target(store::os_store::whole_document_target::<SemioGraphMutation>);
             (owners, progress)
         })

@@ -137,8 +137,9 @@ export interface TreeItemProps {
   contextMenu?: ContextMenuItem[];
   /** 🎚️ Control rendered on the header row of expandable property groups (label left, control right). */
   headerControl?: React.ReactNode;
-  /** 💬️ A property row's description (a refused value's reason, the unit, an item count): always shown beside the label and
-   * named by the row's control through `aria-describedby` ({@link useTreeRowDescribedControls}). */
+  /** 💬️ A row's description (a refused value's reason, the unit, an item count): a property row keeps its whole label width
+   * for the name and carries the description in the label's tooltip, a plain row shows it beside the label. A property row's
+   * description is named by the row's control through `aria-describedby` ({@link useTreeRowDescribedControls}). */
   description?: React.ReactNode;
   /** 🔰️ `"handle"` restricts native drag start to the trailing grip (arms `draggable` only while the grip is pressed); `"surface"` keeps the whole row draggable. */
   dragInitiation?: "handle" | "surface";

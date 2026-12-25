@@ -136,5 +136,13 @@
       "alt": false,
       "action": "revert"
     }
+  ],
+  "reversibleSubmit": [
+    {"case": "enter on unchanged text submits", "changed": false, "primary": false, "shift": false, "alt": false, "action": "submit"},
+    {"case": "shift+enter on unchanged text submits backwards", "changed": false, "primary": false, "shift": true, "alt": false, "action": "submitReverse"},
+    {"case": "enter on a changed draft commits it", "changed": true, "primary": false, "shift": false, "alt": false, "action": "commit"},
+    {"case": "shift+enter on a changed draft commits it", "changed": true, "primary": false, "shift": true, "alt": false, "action": "commit"},
+    {"case": "ctrl or command keeps the field still", "changed": false, "primary": true, "shift": false, "alt": false, "action": null},
+    {"case": "alt keeps the field still", "changed": false, "primary": false, "shift": false, "alt": true, "action": null}
   ]
 }

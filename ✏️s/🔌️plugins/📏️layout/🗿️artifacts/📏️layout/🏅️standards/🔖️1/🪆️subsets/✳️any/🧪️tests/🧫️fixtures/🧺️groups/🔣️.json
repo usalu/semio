@@ -1,0 +1,5005 @@
+{
+ "schema": "layout.groups",
+ "cases": [
+  {
+   "name": "group two loose frames",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "name": "Header",
+     "parentId": null,
+     "targets": [
+      "f-b",
+      "f-a"
+     ]
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "Header",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group a group with a loose frame",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "targets": [
+      "f-a",
+      "f-b",
+      "f-c"
+     ]
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": "g2",
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    },
+    {
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-c"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group frames inside a group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b",
+         "f-c"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g2",
+     "name": "",
+     "parentId": "g1",
+     "targets": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-c"
+     ]
+    },
+    {
+     "id": "g2",
+     "name": "",
+     "parentId": "g1",
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group sorts the new row between existing rows",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a"
+        ]
+       },
+       {
+        "id": "g3",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "targets": [
+      "f-c",
+      "f-d"
+     ]
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a"
+     ]
+    },
+    {
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-c",
+      "f-d"
+     ]
+    },
+    {
+     "id": "g3",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ungroup a root group releases its frames",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "UngroupFrames": {
+     "pageId": "page-1",
+     "id": "g1"
+    }
+   },
+   "accepted": true,
+   "groups": []
+  },
+  {
+   "name": "ungroup an enclosing group keeps the inner group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": "g2",
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       },
+       {
+        "id": "g2",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-c"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "UngroupFrames": {
+     "pageId": "page-1",
+     "id": "g2"
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ungroup an inner group moves its frames up",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": "g2",
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       },
+       {
+        "id": "g2",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-c"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "UngroupFrames": {
+     "pageId": "page-1",
+     "id": "g1"
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b",
+      "f-c"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ungroup a group of groups",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": "g3",
+        "frameIds": [
+         "f-a"
+        ]
+       },
+       {
+        "id": "g2",
+        "name": "",
+        "parentId": "g3",
+        "frameIds": [
+         "f-b"
+        ]
+       },
+       {
+        "id": "g3",
+        "name": "",
+        "parentId": null,
+        "frameIds": []
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "UngroupFrames": {
+     "pageId": "page-1",
+     "id": "g3"
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a"
+     ]
+    },
+    {
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rename a group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "RenameGroup": {
+     "pageId": "page-1",
+     "id": "g1",
+     "name": "Masthead"
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "Masthead",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "set page groups replaces the list",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "SetPageGroups": {
+     "pageId": "page-1",
+     "groups": [
+      {
+       "id": "g9",
+       "name": "",
+       "parentId": null,
+       "frameIds": [
+        "f-d"
+       ]
+      }
+     ]
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g9",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-d"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "delete a grouped frame",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "DeleteFrame": {
+     "pageId": "page-1",
+     "frameId": "f-b"
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "delete the last member drops the group and its empty parent",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": "g2",
+        "frameIds": [
+         "f-a"
+        ]
+       },
+       {
+        "id": "g2",
+        "name": "",
+        "parentId": null,
+        "frameIds": []
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "DeleteFrame": {
+     "pageId": "page-1",
+     "frameId": "f-a"
+    }
+   },
+   "accepted": true,
+   "groups": []
+  },
+  {
+   "name": "delete a loose frame keeps the groups",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "DeleteFrame": {
+     "pageId": "page-1",
+     "frameId": "f-d"
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group part of a group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "targets": [
+      "f-a",
+      "f-c"
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-mismatch",
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group across enclosing groups",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       },
+       {
+        "id": "g2",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-c",
+         "f-d"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g3",
+     "name": "",
+     "parentId": "g2",
+     "targets": [
+      "f-a"
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-mismatch",
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    },
+    {
+     "id": "g2",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-c",
+      "f-d"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group with a taken id",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "targets": [
+      "f-c",
+      "f-d"
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-mismatch",
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group a missing frame",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "targets": [
+      "f-a",
+      "f-x"
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-missing",
+   "groups": []
+  },
+  {
+   "name": "group inside a missing group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "name": "",
+     "parentId": "g9",
+     "targets": [
+      "f-a"
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-missing",
+   "groups": []
+  },
+  {
+   "name": "group nothing",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "GroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "targets": []
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": []
+  },
+  {
+   "name": "ungroup a missing group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "UngroupFrames": {
+     "pageId": "page-1",
+     "id": "g1"
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-missing",
+   "groups": []
+  },
+  {
+   "name": "rename a missing group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "RenameGroup": {
+     "pageId": "page-1",
+     "id": "g1",
+     "name": "x"
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-missing",
+   "groups": []
+  },
+  {
+   "name": "set groups with a cycle",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "SetPageGroups": {
+     "pageId": "page-1",
+     "groups": [
+      {
+       "id": "g1",
+       "name": "",
+       "parentId": "g2",
+       "frameIds": [
+        "f-a"
+       ]
+      },
+      {
+       "id": "g2",
+       "name": "",
+       "parentId": "g1",
+       "frameIds": [
+        "f-b"
+       ]
+      }
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": []
+  },
+  {
+   "name": "set groups with a frame twice",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "SetPageGroups": {
+     "pageId": "page-1",
+     "groups": [
+      {
+       "id": "g1",
+       "name": "",
+       "parentId": null,
+       "frameIds": [
+        "f-a"
+       ]
+      },
+      {
+       "id": "g2",
+       "name": "",
+       "parentId": null,
+       "frameIds": [
+        "f-a"
+       ]
+      }
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": []
+  },
+  {
+   "name": "set groups with an empty group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "SetPageGroups": {
+     "pageId": "page-1",
+     "groups": [
+      {
+       "id": "g1",
+       "name": "",
+       "parentId": null,
+       "frameIds": []
+      }
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": []
+  },
+  {
+   "name": "set groups with a foreign frame",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "SetPageGroups": {
+     "pageId": "page-1",
+     "groups": [
+      {
+       "id": "g1",
+       "name": "",
+       "parentId": null,
+       "frameIds": [
+        "f-x"
+       ]
+      }
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": []
+  },
+  {
+   "name": "set groups with a missing parent",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "SetPageGroups": {
+     "pageId": "page-1",
+     "groups": [
+      {
+       "id": "g1",
+       "name": "",
+       "parentId": "g9",
+       "frameIds": [
+        "f-a"
+       ]
+      }
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": []
+  },
+  {
+   "name": "set groups out of order",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": []
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "SetPageGroups": {
+     "pageId": "page-1",
+     "groups": [
+      {
+       "id": "g2",
+       "name": "",
+       "parentId": null,
+       "frameIds": [
+        "f-a"
+       ]
+      },
+      {
+       "id": "g1",
+       "name": "",
+       "parentId": null,
+       "frameIds": [
+        "f-b"
+       ]
+      }
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": []
+  },
+  {
+   "name": "join loose frames to a group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "AddGroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "targets": [
+      "f-d",
+      "f-c"
+     ]
+    }
+   },
+   "accepted": true,
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b",
+      "f-c",
+      "f-d"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join a grouped frame",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "AddGroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "targets": [
+      "f-a"
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-mismatch",
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join a missing group",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "AddGroupFrames": {
+     "pageId": "page-1",
+     "id": "g7",
+     "targets": [
+      "f-c"
+     ]
+    }
+   },
+   "accepted": false,
+   "code": "mutation.target-missing",
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join nothing",
+   "before": {
+    "schema": "layout.layout",
+    "name": "Groups",
+    "grid": {
+     "baselineGrid": 12,
+     "baselineOffset": 0,
+     "snapToBaseline": false
+    },
+    "paragraphStyles": [],
+    "characterStyles": [],
+    "stories": [],
+    "links": [],
+    "parentPages": [],
+    "spreads": [
+     {
+      "id": "spread-1",
+      "name": "One",
+      "pageIds": [
+       "page-1"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "id": "page-1",
+      "name": "Cover",
+      "spreadId": "spread-1",
+      "parentPageId": null,
+      "width": 200,
+      "height": 300,
+      "margins": {
+       "top": 0,
+       "right": 0,
+       "bottom": 0,
+       "left": 0
+      },
+      "columns": {
+       "count": 1,
+       "gutter": 0
+      },
+      "guides": [],
+      "layerIds": [
+       "layer-1"
+      ],
+      "layers": [
+       {
+        "id": "layer-1",
+        "name": "Content",
+        "visible": true,
+        "locked": false,
+        "objectIds": [
+         "f-a",
+         "f-b",
+         "f-c",
+         "f-d"
+        ]
+       }
+      ],
+      "frames": [
+       {
+        "kind": "rect",
+        "id": "f-a",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-b",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-c",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       },
+       {
+        "kind": "rect",
+        "id": "f-d",
+        "layerId": "layer-1",
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "w": 10,
+         "h": 10,
+         "rotation": 0
+        },
+        "visible": null,
+        "locked": null,
+        "fill": null,
+        "stroke": null
+       }
+      ],
+      "overrides": [],
+      "groups": [
+       {
+        "id": "g1",
+        "name": "",
+        "parentId": null,
+        "frameIds": [
+         "f-a",
+         "f-b"
+        ]
+       }
+      ]
+     }
+    ],
+    "printTarget": null
+   },
+   "mutation": {
+    "AddGroupFrames": {
+     "pageId": "page-1",
+     "id": "g1",
+     "targets": []
+    }
+   },
+   "accepted": false,
+   "code": "mutation.invariant",
+   "groups": [
+    {
+     "id": "g1",
+     "name": "",
+     "parentId": null,
+     "frameIds": [
+      "f-a",
+      "f-b"
+     ]
+    }
+   ]
+  }
+ ]
+}

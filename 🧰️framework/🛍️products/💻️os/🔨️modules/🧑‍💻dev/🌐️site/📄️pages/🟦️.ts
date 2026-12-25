@@ -5,7 +5,7 @@ import { semioHostBootHeadTags } from "../../../../../../🔨️modules/🖱️u
 import { RUNTIME_BASE_META } from "../../../../../../🔨️modules/🖼️assets/🌐️published-page/🟦️.ts";
 import texts from "../🔣️.json" with { type: "json" };
 import { browserSupportV1, UNSUPPORTED_BROWSER_TEXTS_V1, unsupportedBrowserScriptV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
-import { SITE_ELEMENT_ID, type EmbeddedSiteV1, type SiteTextsV1 } from "../🟦️.ts";
+import { SITE_ELEMENT_ID, siteEditorAddressV1, type EmbeddedSiteV1, type SiteTextsV1 } from "../🟦️.ts";
 
 export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
 export type SiteLocaleV1 = keyof SiteTextsV1;
@@ -91,14 +91,15 @@ const sized = (text: SiteTextsV1, bytes: number): string => {
 
 const bootHead = (): string => semioHostBootHeadTags().map((tag) => (tag.tag === "style" ? `<style>${tag.children}</style>` : `<script>${tag.children}</script>`)).join("\n");
 
-/** 🚪️ The start page: every editor as a link with its picture, name and purpose, and the language choice. */
+/** 🚪️ The start page: every editor as a link with its picture, name and purpose, and the language choice.
+ * A site with one editor serves it only as the answer to an unknown address. */
 export function renderStartPageV1(site: PlaygroundSiteV1, options: Readonly<{ notFound?: boolean; fontPath?: string; firstOpeningBytes?: number }> = {}): string {
   const font = options.fontPath === undefined ? "" : `@font-face{font-family:Anta;src:url("/${encodeURI(options.fontPath)}") format("woff2");font-display:swap}\n`;
   const size = sized(texts.firstOpening, options.firstOpeningBytes ?? 0);
   const cards = site.editors
-    .map((editor) => `<li><a href="/${editor.variant}/${editor.example ? `?example=${editor.example}` : ""}"${size ? ' aria-describedby="first-opening"' : ""}><img src="/${sitePicturePath(editor.variant)}" alt="" width="128" height="96"><span><span class="name">${spans(editor.name)}</span><span class="purpose">${spans(editor.purpose)}</span></span></a></li>`)
+    .map((editor) => `<li><a href="${siteEditorAddressV1(site.editors, editor.variant)}${editor.example ? `?example=${editor.example}` : ""}"${size ? ' aria-describedby="first-opening"' : ""}><img src="/${sitePicturePath(editor.variant)}" alt="" width="128" height="96"><span><span class="name">${spans(editor.name)}</span><span class="purpose">${spans(editor.purpose)}</span></span></a></li>`)
     .join("\n");
-  const page = { locales: LOCALES, editors: site.editors.map((editor) => editor.variant), title: site.title, description: site.purpose };
+  const page = { locales: LOCALES, editors: site.editors.length === 1 ? [] : site.editors.map((editor) => editor.variant), title: site.title, description: site.purpose };
   return `<!doctype html>
 <html>
 <head>
@@ -137,16 +138,17 @@ ${cards}
 `;
 }
 
-/** 🚪️ One editor's page: the built shell page with its own title, description, icon and the declaration the entry reads. */
+/** 🚪️ One editor's page: the built shell page with its own title, description, icon and the declaration the entry reads.
+ * The only editor of a site carries the site's title and offers no way to a start page. */
 export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, variant: string, options: Readonly<{ firstOpeningBytes?: number }> = {}): string {
   const editor = site.editors.find((entry) => entry.variant === variant);
   if (!editor) throw new Error(`Unknown site editor: ${variant}`);
   if (!/<title>[^<]*<\/title>/u.test(shellHtml) || !shellHtml.includes("</head>")) throw new Error("Built shell page lacks a title or a head");
   const mount = /<div id="root">\s*<\/div>/u;
   if (!mount.test(shellHtml)) throw new Error("Built shell page lacks an empty mount point");
-  const embedded: EmbeddedSiteV1 = { version: 1, current: variant, title: site.title, home: texts.home, switcher: texts.editors, recovery: { title: texts.stoppedTitle, message: texts.stopped, reload: texts.reload, back: texts.back }, editors: site.editors.map(({ variant, name, purpose }) => ({ variant, name, purpose })) };
-  const title = editorTitle(editor.name, site.title), size = sized(texts.firstVisit, options.firstOpeningBytes ?? 0);
-  const loading = `<div id="root"><style>[data-site-loading]{display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] p{margin:0}[data-site-loading] a{color:inherit;padding:.5rem}[data-site-loading] span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><h1>${spans(editor.name)}</h1><p role="status">${spans(texts.loading)}</p>${size ? `<p>${size}</p>` : ""}<p><a href="/">${spans(texts.home)}</a></p></main></div>`;
+  const embedded: EmbeddedSiteV1 = { version: 1, current: variant, title: site.title, home: texts.home, switcher: texts.editors, recovery: { title: texts.stoppedTitle, message: texts.stopped, reload: texts.reload, back: texts.back }, editors: site.editors.map(({ variant, name, purpose, example }) => ({ variant, name, purpose, ...(example === undefined ? {} : { example }) })) };
+  const single = site.editors.length === 1, title = single ? site.title : editorTitle(editor.name, site.title), size = sized(texts.firstVisit, options.firstOpeningBytes ?? 0);
+  const loading = `<div id="root"><style>[data-site-loading]{display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] p{margin:0}[data-site-loading] a{color:inherit;padding:.5rem}[data-site-loading] span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><h1>${spans(editor.name)}</h1><p role="status">${spans(texts.loading)}</p>${size ? `<p>${size}</p>` : ""}${single ? "" : `<p><a href="/">${spans(texts.home)}</a></p>`}</main></div>`;
   const script = `<script type="application/json" id="semio-site-page">${data({ title, description: editor.purpose })}</script>\n<script>${SITE_EDITOR_SCRIPT}</script>`;
   return shellHtml
     .replace(mount, () => `${loading}\n${script}`)

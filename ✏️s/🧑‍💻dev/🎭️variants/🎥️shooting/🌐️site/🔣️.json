@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "title": {
+    "en": "semio · 3D to 2D",
+    "de": "semio · 3D to 2D"
+  },
+  "purpose": {
+    "en": "Turn 3D models into clean vector drawings right in your browser.",
+    "de": "Aus 3D-Modellen saubere Vektorzeichnungen machen, direkt im Browser."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "editors": [
+    {
+      "variant": "shooting",
+      "name": {
+        "en": "3D to 2D",
+        "de": "3D zu 2D"
+      },
+      "purpose": {
+        "en": "Turn 3D models into clean vector drawings right in your browser.",
+        "de": "Aus 3D-Modellen saubere Vektorzeichnungen machen, direkt im Browser."
+      },
+      "picture": "shooting.svg"
+    }
+  ]
+}

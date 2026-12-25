@@ -223,9 +223,6 @@ path = "../../../🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/�
 [workspace.dependencies.semio-s-artifact-draw-drawing-model]
 path = "../../../🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-forms-forms]
-path = "../../../📋️forms/🗿️artifacts/📋️forms/📦️packages/🦀️rust"
-
 [workspace.dependencies.semio-s-artifact-layout-layout-diff]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust"
 

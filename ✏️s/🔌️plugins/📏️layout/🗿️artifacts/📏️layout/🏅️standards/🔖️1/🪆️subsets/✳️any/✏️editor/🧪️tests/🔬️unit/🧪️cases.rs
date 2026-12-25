@@ -26,8 +26,14 @@ fn layout_history_manifest() -> semio_plugin::App {
 }
 semio_plugin::history_edit_acceptance_law!("layout", LayoutPlayApp, layout_history_manifest, "../../../../..");
 
+#[path = "📶️activity.rs"]
+mod activity;
+
 #[path = "📦️archive.rs"]
 mod archive;
+
+#[path = "🖱️canvas-gestures.rs"]
+mod canvas_gestures;
 
 #[path = "🤝️two-client/🦀️.rs"]
 mod two_client;
@@ -126,6 +132,30 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "zoomOut" => "zoom-out",
             "zoomActual" => "zoom-actual",
             "pickImportFile" => "pick-import-file",
+            "canvasDoubleClick" => "canvas-double-click",
+            "editText" => "edit-text",
+            "textEditInput" => "text-edit-input",
+            "textEditCommit" => "text-edit-commit",
+            "textEditCancel" => "text-edit-cancel",
+            "styleTextSelection" => "style-text-selection",
+            "toggleBold" => "toggle-bold",
+            "toggleItalic" => "toggle-italic",
+            "importDocument" => "import-document",
+            "importDocumentRequest" => "import-document-request",
+            "exportJson" => "export-json",
+            "setPageFormat" => "set-page-format",
+            "setPageOrientation" => "set-page-orientation",
+            "findNext" => "find-next",
+            "findPrevious" => "find-previous",
+            "replaceText" => "replace-text",
+            "replaceAllText" => "replace-all-text",
+            "setFind" => "set-find",
+            "groupSelection" => "group-selection",
+            "ungroupSelection" => "ungroup-selection",
+            "leaveGroup" => "leave-group",
+            "renamePageGroup" => "rename-page-group",
+            "insertPageNumber" => "insert-page-number",
+            "insertPageCount" => "insert-page-count",
             other => panic!("every_command() row {other} missing from this test's expected-keyword table"),
         }
     };
@@ -145,7 +175,7 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
 async fn optional_field_rows_round_trip_text_and_binary_either_way() {
     use semio_s_artifact_layout_layout_model::LayoutCamera;
     let cases: [(LayoutCommand, &str); 3] = [
-        (LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: None, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: Vec::new(), ..Default::default() }), "canvas-pointer-move x=1 y=2 width=800 height=600 samples=[ ]"),
+        (LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: None, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: Vec::new(), ..Default::default() }), "canvas-pointer-move x=1 y=2 width=800 height=600 shift=false alt=false ctrl=false meta=false samples=[ ]"),
         (LayoutCommand::AddFrame(semio_s_artifact_layout_layout_editor_commands::add_frame::AddFrame { kind: "rect".into(), x: Some(1.0), y: None, page_id: None }), "add-frame kind=rect x=1"),
         (LayoutCommand::SetCamera(semio_s_artifact_layout_layout_editor_commands::set_camera::SetCamera { surface_id: None, camera: LayoutCamera { x: 1.0, y: 2.0, zoom: 1.5 } }), "camera camera { x=1 y=2 zoom=1.5 }"),
     ];
@@ -172,23 +202,23 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::PatchPage(semio_s_artifact_layout_layout_editor_commands::patch_page::PatchPage { page_id: Some("page-1".into()), field: "width".into(), value: "300".into() }),
         LayoutCommand::PatchFrame(semio_s_artifact_layout_layout_editor_commands::patch_frame::PatchFrame { frame_id: "frame-1".into(), page_id: Some("page-1".into()), field: "fill".into(), value: "0.5, 0.4, 0.3, 1".into() }),
         LayoutCommand::CanvasDrop(semio_s_artifact_layout_layout_editor_commands::canvas_drop::CanvasDrop { surface_id: Some("layout.play.blueprint".into()), kind: "rect".into(), x: 1.0, y: 2.0, width: 800.0, height: 600.0, artifact_ref: String::new(), proxy_data_url: String::new(), source_document_id: None, source_link_id: None }),
-        LayoutCommand::ExportPng(semio_s_artifact_layout_layout_editor_commands::export_png::ExportPng { page_id: Some("page-1".into()) }),
-        LayoutCommand::ExportSvg(semio_s_artifact_layout_layout_editor_commands::export_svg::ExportSvg { page_id: None }),
-        LayoutCommand::ExportPdf(semio_s_artifact_layout_layout_editor_commands::export_pdf::ExportPdf { page_id: None }),
+        LayoutCommand::ExportPng(semio_s_artifact_layout_layout_editor_commands::export_png::ExportPng { page_id: Some("page-1".into()), pages: None, scale: None, dpi: None }),
+        LayoutCommand::ExportSvg(semio_s_artifact_layout_layout_editor_commands::export_svg::ExportSvg { page_id: None, pages: None }),
+        LayoutCommand::ExportPdf(semio_s_artifact_layout_layout_editor_commands::export_pdf::ExportPdf { page_id: None, pages: None }),
         LayoutCommand::ExportStep(semio_s_artifact_layout_layout_editor_commands::export_step::ExportStep { page_id: None }),
         LayoutCommand::ExportIdml(semio_s_artifact_layout_layout_editor_commands::export_idml::ExportIdml {}),
         LayoutCommand::ExportDxf(semio_s_artifact_layout_layout_editor_commands::export_dxf::ExportDxf {}),
         LayoutCommand::ExportDwg(semio_s_artifact_layout_layout_editor_commands::export_dwg::ExportDwg {}),
         LayoutCommand::ExportPackage(semio_s_artifact_layout_layout_editor_commands::export_package::ExportPackage {}),
         LayoutCommand::DeleteSelection(semio_s_artifact_layout_layout_editor_commands::delete_selection::DeleteSelection {}),
-        LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None }),
+        LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None, free: false }),
         LayoutCommand::RotateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::RotateSelection { ids: vec!["frame-1".into()], angle: 0.25, phase: None, reason: None }),
         LayoutCommand::ScaleSelection(semio_s_artifact_layout_layout_editor_commands::gumball::ScaleSelection { ids: vec!["frame-1".into()], sx: 1.5, sy: 1.25, phase: Some("abort".into()), reason: Some("captureLost".into()) }),
         LayoutCommand::PatchDocument(semio_s_artifact_layout_layout_editor_commands::patch_document::PatchDocument { field: "name".into(), value: "Press sheet".into() }),
-        LayoutCommand::StreamTranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None }),
+        LayoutCommand::StreamTranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None, free: false }),
         LayoutCommand::StreamRotateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::RotateSelection { ids: vec!["frame-1".into()], angle: 0.25, phase: Some("stream".into()), reason: None }),
         LayoutCommand::StreamScaleSelection(semio_s_artifact_layout_layout_editor_commands::gumball::ScaleSelection { ids: vec!["frame-1".into()], sx: 1.5, sy: 1.25, phase: Some("stream".into()), reason: None }),
-        LayoutCommand::AbortTransform(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 0.0, dy: 0.0, phase: Some("abort".into()), reason: Some("captureLost".into()) }),
+        LayoutCommand::AbortTransform(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 0.0, dy: 0.0, phase: Some("abort".into()), reason: Some("captureLost".into()), free: false }),
         LayoutCommand::ZoomToPage(semio_s_artifact_layout_layout_editor_commands::zoom_to_page::ZoomToPage { surface_id: Some("layout.play.blueprint".into()) }),
         LayoutCommand::ZoomToSelection(semio_s_artifact_layout_layout_editor_commands::zoom_to_selection::ZoomToSelection { surface_id: None }),
         LayoutCommand::SetWindowOption(semio_s_artifact_layout_layout_editor_commands::set_window_option::SetWindowOption { surface_id: None, option: "guides".into(), enabled: false }),
@@ -209,7 +239,31 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::SelectNextFrame(semio_s_artifact_layout_layout_editor_commands::select_frame::SelectNextFrame {}),
         LayoutCommand::SelectPreviousFrame(semio_s_artifact_layout_layout_editor_commands::select_frame::SelectPreviousFrame {}),
         LayoutCommand::PickImage(semio_s_artifact_layout_layout_editor_commands::pick_image::PickImage {}),
-        LayoutCommand::ImportFile(semio_s_artifact_layout_layout_editor_commands::import_file::ImportFile { payload: "data:image/png;base64,AA==".into(), name: "photo.png".into(), x: Some(1.0), y: None }),
+        LayoutCommand::ImportFile(semio_s_artifact_layout_layout_editor_commands::import_file::ImportFile { payload: "data:image/png;base64,AA==".into(), name: "photo.png".into(), x: Some(1.0), y: None, original: None, width: None, height: None }),
+        LayoutCommand::SetPageFormat(semio_s_artifact_layout_layout_editor_commands::patch_page::page_format::SetPageFormat { format: "a4".into(), page_id: Some("page-1".into()) }),
+        LayoutCommand::SetPageOrientation(semio_s_artifact_layout_layout_editor_commands::patch_page::page_format::SetPageOrientation { orientation: "landscape".into(), page_id: None }),
+        LayoutCommand::FindNext(semio_s_artifact_layout_layout_editor_commands::find_text::FindNext { query: Some("a".into()), ..Default::default() }),
+        LayoutCommand::FindPrevious(semio_s_artifact_layout_layout_editor_commands::find_text::FindPrevious::default()),
+        LayoutCommand::ReplaceText(semio_s_artifact_layout_layout_editor_commands::find_text::ReplaceText { query: Some("a".into()), replacement: Some("b".into()), ..Default::default() }),
+        LayoutCommand::ReplaceAllText(semio_s_artifact_layout_layout_editor_commands::find_text::ReplaceAllText { query: Some("a".into()), replacement: Some("b".into()), match_case: Some(true), whole_word: Some(false) }),
+        LayoutCommand::SetFind(semio_s_artifact_layout_layout_editor_commands::find_text::SetFind { field: "replacement".into(), value: "b".into() }),
+        LayoutCommand::CanvasDoubleClick(semio_s_artifact_layout_layout_editor_commands::text_edit::CanvasDoubleClick { x: 1.0, y: 2.0, width: 800.0, height: 600.0 }),
+        LayoutCommand::EditText(semio_s_artifact_layout_layout_editor_commands::text_edit::EditText {}),
+        LayoutCommand::TextEditInput(semio_s_artifact_layout_layout_editor_commands::text_edit::TextEditInput { id: "t".into(), value: "a".into(), refused: false, selection: vec![0, 1], revision: 0 }),
+        LayoutCommand::TextEditCommit(semio_s_artifact_layout_layout_editor_commands::text_edit::TextEditCommit { id: "t".into(), selection: vec![0, 1] }),
+        LayoutCommand::TextEditCancel(semio_s_artifact_layout_layout_editor_commands::text_edit::TextEditCancel { id: "t".into() }),
+        LayoutCommand::StyleTextSelection(semio_s_artifact_layout_layout_editor_commands::text_edit::StyleTextSelection { style_id: Some("character-1".into()) }),
+        LayoutCommand::ToggleBold(semio_s_artifact_layout_layout_editor_commands::text_edit::ToggleBold::default()),
+        LayoutCommand::ToggleItalic(semio_s_artifact_layout_layout_editor_commands::text_edit::ToggleItalic::default()),
+        LayoutCommand::ImportDocument(semio_s_artifact_layout_layout_editor_commands::import_document::ImportDocument { payload: "data:,".into(), name: "a.svg".into() }),
+        LayoutCommand::ImportDocumentRequest(semio_s_artifact_layout_layout_editor_commands::import_document_request::ImportDocumentRequest {}),
+        LayoutCommand::ExportJson(semio_s_artifact_layout_layout_editor_commands::export_json::ExportJson {}),
+        LayoutCommand::GroupSelection(semio_s_artifact_layout_layout_editor_commands::group_selection::GroupSelection { ids: vec!["frame-1".into()] }),
+        LayoutCommand::UngroupSelection(semio_s_artifact_layout_layout_editor_commands::group_selection::UngroupSelection { ids: Vec::new() }),
+        LayoutCommand::LeaveGroup(semio_s_artifact_layout_layout_editor_commands::group_selection::LeaveGroup {}),
+        LayoutCommand::RenamePageGroup(semio_s_artifact_layout_layout_editor_commands::group_selection::RenamePageGroup { page_id: "page-1".into(), group_id: "g1".into(), value: "Head".into() }),
+        LayoutCommand::InsertPageNumber(semio_s_artifact_layout_layout_editor_commands::text_edit::InsertPageNumber::default()),
+        LayoutCommand::InsertPageCount(semio_s_artifact_layout_layout_editor_commands::text_edit::InsertPageCount::default()),
     ]
 }
 
@@ -398,8 +452,7 @@ async fn context_menu_on_preflight_row_addresses_one_available_layout_window() {
     let mut app = layout_app_with_registry().await;
     let snapshot = app.snapshot().expect("projection");
     let labels = layout_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let issue = run_layout_preflight(&snapshot, &labels).into_iter().next().expect("demo preflight issue");
-    let row_id = format!("layout-preflight.{}.{}", issue.code, issue.object_id.clone().unwrap_or_else(|| issue.message.clone()));
+    let (row_id, issue) = semio_s_artifact_layout_layout_editor_panels::preflight::preflight_rows(run_layout_preflight(&snapshot, &labels)).into_iter().next().expect("demo preflight issue");
     let request = semio_plugin::ContextMenuRequest {
         menu: semio_plugin::UiMenuRef { id: "layout".into(), args: None },
         surface: Some(semio_plugin::ContextMenuSurfaceTarget {
@@ -1033,7 +1086,7 @@ mod package_fonts {
         assert!(text_font_asset_declarations().iter().all(|declaration| package_asset(&declaration.name).is_some_and(|bytes| bytes.len() as u64 == declaration.size_bytes)), "every declared font must read back through the SDK accessor");
         let _app = LayoutPlayApp::default();
         let mut engine = LayoutEngine::new();
-        let shaped = engine.layout_story(&semio_s_artifact_layout_layout_model::TextStory { id: "story".into(), content: "Hello".into(), style_runs: Vec::new() }, &semio_s_artifact_layout_layout_model::ParagraphStyle { id: "p".into(), name: "p".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into() }, 200.0, 100.0);
+        let shaped = engine.layout_story(&semio_s_artifact_layout_layout_model::TextStory { id: "story".into(), content: "Hello".into(), style_runs: Vec::new() }, &semio_s_artifact_layout_layout_model::ParagraphStyle { id: "p".into(), name: "p".into(), font_family: "Layout Sans".into(), font_size: 12.0, font_weight: 400, leading: 14.4, tracking: 0.0, alignment: "left".into(), ..Default::default() }, 200.0, 100.0);
         assert_eq!(shaped.0.glyphs.len(), 5);
         assert!(shaped.0.glyphs.iter().all(|glyph| glyph.glyph_id != 0), "the layout font and the delivered built-in families shape real glyphs");
     }
@@ -1158,7 +1211,7 @@ async fn original_media_projection_reads_the_genuinely_registered_drawing_child(
     assert_eq!(child_id,child_law["childId"].as_str().unwrap());app.register_child(child_law["slot"].as_str().unwrap().to_string(),child_id.clone(),dialect,LayoutDrawingMembers::Drawing(Box::new(child)),&mut identity).await.unwrap_or_else(|_|panic!("real parent reference admits its actual child"));
     let before=app.snapshot().unwrap();
     let handle=submit_fixture_media_export(&mut app,"layout:out",caller.cx()).await.unwrap();let mut complete=false;let mut cancellation_bytes=None;
-    for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){semio_framework_async::yield_once().await;match poll_fixture_media_export(&mut app,&handle,caller.cx()).await.unwrap(){semio_plugin::ArtifactMediaExportPoll::Running{..}=>{if cancel_after_output&&cancellation_bytes.is_none(){let bytes=app.media.media_exports.get(handle.operation_id.0).map_or(0,|active|active.output_credit.bytes());if bytes>=child_law["cancelAfterOutputBytes"].as_u64().unwrap()as usize{cancellation_bytes=Some(bytes);app.cancel_media_export(&handle).await.unwrap();assert!(poll_fixture_media_export(&mut app,&handle,caller.cx()).await.is_err(),"a cancelled handle transfers to the bounded close lane");let bytes=cancellation_bytes.expect("cancel only after actual child export output was credited");println!("[media-child-cancel] {}",serde_json::json!({"childId":child_id,"creditedBytes":bytes,"cancelled":true,"unchanged":app.snapshot().unwrap()==before}));complete=true;break}}},semio_plugin::ArtifactMediaExportPoll::Cancelled=>panic!("a live uncancelled export cannot answer cancelled"),semio_plugin::ArtifactMediaExportPoll::Complete(result)=>{assert!(!cancel_after_output,"cancellation cut must occur after actual child source use and before completion");let json=retained_media_json(&mut app,&handle,result,caller.cx()).await;let value:serde_json::Value=serde_json::from_str(&json).unwrap();assert_eq!(value["source"]["documentId"],handle.parent_document_id);assert!(value["svg"].as_str().unwrap().contains(child_law["expectedSvgCommand"].as_str().unwrap()),"genuine child quadratic marker must survive composition");println!("[media-child] {}",serde_json::json!({"childId":child_id,"documentId":handle.parent_document_id,"projection":value,"unchanged":app.snapshot().unwrap()==before}));complete=true;break},other=>panic!("actual Drawing media unexpectedly terminated: {other:?}")}}
+    for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){semio_framework_async::yield_once().await;semio_framework_job::testkit::issue_initiating_event(caller.cx(),artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("the initiating event stock is issued");match poll_fixture_media_export(&mut app,&handle,caller.cx()).await.unwrap(){semio_plugin::ArtifactMediaExportPoll::Running{..}=>{if cancel_after_output&&cancellation_bytes.is_none(){let bytes=app.media.media_exports.get(handle.operation_id.0).map_or(0,|active|active.output_credit.bytes());if bytes>=child_law["cancelAfterOutputBytes"].as_u64().unwrap()as usize{cancellation_bytes=Some(bytes);app.cancel_media_export(&handle).await.unwrap();assert!(poll_fixture_media_export(&mut app,&handle,caller.cx()).await.is_err(),"a cancelled handle transfers to the bounded close lane");let bytes=cancellation_bytes.expect("cancel only after actual child export output was credited");println!("[media-child-cancel] {}",serde_json::json!({"childId":child_id,"creditedBytes":bytes,"cancelled":true,"unchanged":app.snapshot().unwrap()==before}));complete=true;break}}},semio_plugin::ArtifactMediaExportPoll::Cancelled=>panic!("a live uncancelled export cannot answer cancelled"),semio_plugin::ArtifactMediaExportPoll::Complete(result)=>{assert!(!cancel_after_output,"cancellation cut must occur after actual child source use and before completion");let json=retained_media_json(&mut app,&handle,result,caller.cx()).await;let value:serde_json::Value=serde_json::from_str(&json).unwrap();assert_eq!(value["source"]["documentId"],handle.parent_document_id);assert!(value["svg"].as_str().unwrap().contains(child_law["expectedSvgCommand"].as_str().unwrap()),"genuine child quadratic marker must survive composition");println!("[media-child] {}",serde_json::json!({"childId":child_id,"documentId":handle.parent_document_id,"projection":value,"unchanged":app.snapshot().unwrap()==before}));complete=true;break},other=>panic!("actual Drawing media unexpectedly terminated: {other:?}")}}
     assert!(complete);assert_eq!(app.snapshot().unwrap(),before);
     close_registered_fixture_app(&mut app,policy,caller.cx()).unwrap();caller.retire();
     }
@@ -1206,6 +1259,7 @@ async fn host_gumball_gestures_move_the_document_in_one_row_each() {
     for case in corpus["cases"].as_array().expect("cases") {
         let name = case["name"].as_str().expect("name");
         let mut app = layout_app_with_registry().await;
+        dispatch(&mut app, LayoutCommand::SetWindowOption(semio_s_artifact_layout_layout_editor_commands::set_window_option::SetWindowOption { surface_id: None, option: semio_s_artifact_layout_layout_editor_commands::set_window_option::SNAPPING.into(), enabled: false })).await;
         let (before, head) = (origin(&app), app.0.snapshot().expect("head"));
         for tick in case["ticks"].as_array().expect("ticks") {
             dispatch(&mut app, command(tick)).await;

@@ -200,7 +200,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
 
     fn build_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
         Some(bounded_artifact_store_owners_with_shared_semantic_preparation(grant, JACK_DOCUMENT_PREPARATION_CHILDREN, 0, JackDocumentPreparation::default).map(|(mut owners, progress)| {
-            owners.operation_wire = ArtifactOperationWire::semantic::<Self::Snapshot>().with_batch_digest().with_original_binary_receiving().with_original_target(store::os_store::whole_document_target::<Self::Mutation>);
+            owners.operation_wire = <Self::Mutation as store::os_store::ArtifactPersistedOperation>::install_persisted_receiving(ArtifactOperationWire::semantic::<Self::Snapshot>().with_batch_digest()).with_original_target(store::os_store::whole_document_target::<Self::Mutation>);
             (owners, progress)
         }))
     }

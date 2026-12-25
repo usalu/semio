@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
  */
 
+import { widgetDisabled } from "../⌨️keymap/🟦️.ts";
 import { type NodeGraphEdgeRecord, type NodeGraphNodeRecord, type NodeGraphOperatorRecord, type NodeGraphPortRecord, type NodeGraphScene } from "@semio-tech/framework";
 
 type Json = Record<string, unknown>;
@@ -205,14 +206,20 @@ export function clusterLevel(scene: NodeGraphScene, path: readonly string[], ope
   const edges = wires.map((wire): NodeGraphEdgeRecord => ({ id: wire.id, sourceNodeId: wire.from, sourcePortId: wire.fromPort, targetNodeId: wire.to, targetPortId: wire.toPort }));
   const hostSnapshot = { ...root, camera: { x: 0, y: 0, zoom: 1 }, widgets, synapses: wires, layout: Object.fromEntries(places) };
   const { rows, page } = levelRows(scene, path);
-  const faults = Object.entries(rows).flatMap(([id, row]) => (typeof (row as Json).error === "string" ? [[id, { status: "error", message: (row as Json).error }]] : []));
-  const values = Object.keys(rows).length ? { evalJson: JSON.stringify(rows), statusJson: JSON.stringify(Object.fromEntries(faults)) } : {};
+  const off = new Set(widgets.flatMap((widget) => (widgetDisabled(widget) ? [String((widget as Json).id)] : [])));
+  const inactive = Object.entries(rows).flatMap(([id, row]) => ((row as Json).disabled === true && !off.has(id) ? [id] : []));
+  const marks = [...off, ...inactive].map((target) => ({ target, tone: "muted" as const }));
+  const faults = [
+    ...Object.entries(rows).flatMap(([id, row]) => (typeof (row as Json).error === "string" ? [[id, { status: "error", message: (row as Json).error }]] : [])),
+    ...[...off, ...inactive].map((id) => [id, { status: "disabled" }]),
+  ];
+  const values = { ...(Object.keys(rows).length ? { evalJson: JSON.stringify(rows) } : {}), ...(faults.length ? { statusJson: JSON.stringify(Object.fromEntries(faults)) } : {}) };
   const capabilities = parseObject(scene.capabilitiesJson);
   const provisional = Object.entries(rows).flatMap(([id, row]) => ((row as Json).provisional === true ? [id] : []));
   const marked = { capabilitiesJson: JSON.stringify({ ...capabilities, evaluation: { ...(capabilities.evaluation as Json | undefined), provisional } }) };
-  const { interactionDomain: domain, evalJson: _eval, statusJson: _status, computingJson: _computing, previewOffJson, ...rest } = scene;
+  const { interactionDomain: domain, evalJson: _eval, statusJson: _status, computingJson: _computing, previewOffJson, marks: _marks, ...rest } = scene;
   const hidden = JSON.parse(previewOffJson || "[]") as readonly string[];
   const level = path.map((id) => `${id}${CLUSTER_LEVEL_SEPARATOR}`).join("");
   const interaction = domain ? { interactionDomain: { ...domain, nodeTargetPrefix: `${domain.nodeTargetPrefix}${level}`, edgeTargetPrefix: `${domain.edgeTargetPrefix}${level}`, handleTargetPrefix: `${domain.handleTargetPrefix}${level}` } } : {};
-  return { crumbs, page, ports: { inputs: boundaryPorts(tree, "input"), outputs: boundaryPorts(tree, "output") }, scene: { ...rest, ...marked, ...interaction, ...values, selection: levelSelection(scene.selection, path), previewOffJson: JSON.stringify(levelSelection(hidden, path)), nodes, edges, hostSnapshotJson: JSON.stringify(hostSnapshot), viewport: { x: 0, y: 0, zoom: 1 } } };
+  return { crumbs, page, ports: { inputs: boundaryPorts(tree, "input"), outputs: boundaryPorts(tree, "output") }, scene: { ...rest, ...marked, ...interaction, ...values, marks, selection: levelSelection(scene.selection, path), previewOffJson: JSON.stringify(levelSelection(hidden, path)), nodes, edges, hostSnapshotJson: JSON.stringify(hostSnapshot), viewport: { x: 0, y: 0, zoom: 1 } } };
 }

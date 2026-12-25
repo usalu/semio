@@ -34,7 +34,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "create", entity: "mesh", kind: "create-mesh", record: "CreatedMesh" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Create mesh on object \"{}\"", self.id), &format!("Netz auf Objekt \"{}\" erstellen", self.id))
+        semio_ui_locale::LocalizedLabel::native("Create mesh", "Netz erstellen")
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone()]

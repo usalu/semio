@@ -277,13 +277,6 @@ impl BitmapFillFolds {
         let ended = fold.shown.head.done || fold.next.iter().any(|part| part.done);
         (fold.shown.revision != 0 && !ended).then(|| fold.shown.board.cells.iter().map(|cell| cell.decided.then_some(u32::from(cell.color))).collect())
     }
-
-    /// 🗑️ Drops the fold of a run that closed without a result.
-    pub fn retire(id: ToolRunId) {
-        if let Ok(mut folds) = FOLDS.lock() {
-            folds.remove(&(u64::from(id.app_instance_id), u64::from(id.run)));
-        }
-    }
 }
 
 /// 🙋️ What a run was last asked to search: the listed row-major pixels, or every pixel.

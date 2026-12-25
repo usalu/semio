@@ -1,0 +1,49 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -11,6 +11,7 @@
+ import { causalOrderKeyV1, faultRefusalDetailV1, inputCommitReceiptV1, inputDiagnosticV1, inputOriginNotifiesV1, type InputOriginV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
+ import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { historyRefreshNeededV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
++import { HISTORY_VERB_CHORDS_V1 } from "../../../⌨️window-scope/🟦️.ts";
+ import { dispatchFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+@@ -148,6 +149,11 @@
+ const STALE_FAULT_CODE = "interactive-job.stale";
+ const STALE_RETRY_LIMIT = 8;
+ const staleLanes = new Map<string, Promise<void>>();
++
++/** ⏪️ Whether a stale fault is the trace of a history verb's own traversal: undo and redo move the document root before their operation publishes, so the fault reports an applied traversal and a rerun would traverse a second step. */
++function staleByOwnTraversalV1(action: ShellInputActionV1, code: string | undefined): boolean {
++  return code === STALE_FAULT_CODE && Object.hasOwn(HISTORY_VERB_CHORDS_V1, action.commandAddress?.commandId ?? action.action);
++}
+ 
+ /** 🛤️ Reruns of stale commands of one program instance take turns, each against the latest root, so concurrent stale commands cannot keep refusing one another. */
+ async function enterStaleLane(session: ActiveSession): Promise<() => void> {
+@@ -206,6 +212,10 @@
+       try {
+         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
+       } catch (invokeError) {
++        if (invokeError instanceof SemioFaultError && staleByOwnTraversalV1(action, invokeError.fault.code)) {
++          refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
++          return applied();
++        }
+         if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
+         throw invokeError;
+       }
+@@ -233,12 +243,13 @@
+       const completion = await awaitOperationSettle(plugin, targetSession.instanceId, startedOperation?.operation);
+       task?.settle(completion);
+       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+-      if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
++      const traversed = staleByOwnTraversalV1(action, completion?.fault?.fault.code);
++      if (!traversed && completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
+         releaseSourceWork?.finish();
+         releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
+         continue;
+       }
+-      if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
++      if (!traversed && completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
+       if (startedOperation !== undefined && completion === null) return programInputResultV1(refuse("completion-unconfirmed"), settledProgramOutputV1(response.output, true, null));
+       if (!ownsEffects) return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
+       const loadRefusal = documentLoadRefusalDetailV1(actionOwner);

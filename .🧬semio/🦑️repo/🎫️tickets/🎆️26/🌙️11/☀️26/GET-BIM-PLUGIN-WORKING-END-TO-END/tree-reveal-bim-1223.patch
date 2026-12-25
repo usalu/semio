@@ -1,0 +1,349 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🦀️.rs
+index de5ecd8..1a87904 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🦀️.rs
+@@ -17,6 +17,7 @@ use semio_plugin::{row_action, row_target, RowActionPlacement};
+ use semio_plugin::ViewModel;
+ use semio_plugin::TreeWindows;
+ use semio_plugin::UiAssemblyResult;
++use std::collections::BTreeSet;
+ 
+ /// 🗂️ The browser group of a kind: plans, ceiling plans, sections, elevations, cameras.
+ pub fn group_of(kind: ViewKind) -> usize {
+@@ -64,18 +65,19 @@ fn openable(builder: semio_ui_contract::TreeItemBuilder, view: &ViewModel, snaps
+ }
+ 
+ /// 🗺️ The row of one view, with the underlays drawn in it as its children.
+-fn view_row(windows: &TreeWindows<'_>, view: &ViewModel, snapshot: &ModelSnapshot, id: &str) -> UiAssemblyResult<BuiltNode> {
++fn view_row(windows: &TreeWindows<'_>, way: &BTreeSet<String>, view: &ViewModel, snapshot: &ModelSnapshot, id: &str) -> UiAssemblyResult<BuiltNode> {
+     let (Some(row), Some(underlay)) = (kind_of("view"), kind_of("underlay")) else { return Err(ui_capacity_error()) };
+     let builder = openable(entity_item(snapshot, row, id, scale_text(snapshot, id).as_deref())?, view, snapshot, id)?;
+     let drawn = drawn_on(snapshot, &AnnotationHost::View { view: id.to_string() });
+     if drawn.is_empty() {
+         return leaf(builder);
+     }
+-    semio_plugin::tree_window_indexed_item(windows, builder, id, false, drawn.len(), |position| leaf(entity_item(snapshot, underlay, drawn[position].0, None)?))
++    let held = || drawn.iter().enumerate().find(|(_, (underlay, _))| way.contains(*underlay)).map(|(index, (underlay, _))| (index, (*underlay).clone()));
++    crate::editor::bim::panels::outliner::branch(windows, way, builder, id, false, drawn.len(), held, |position| leaf(entity_item(snapshot, underlay, drawn[position].0, None)?))
+ }
+ 
+ /// 🖼️ The `Views` node of one building, none when it has no view.
+-pub fn views_row(windows: &TreeWindows<'_>, view: &ViewModel, snapshot: &ModelSnapshot, labels: &BimLabels, building: &str) -> Option<UiAssemblyResult<BuiltNode>> {
++pub fn views_row(windows: &TreeWindows<'_>, way: &BTreeSet<String>, view: &ViewModel, snapshot: &ModelSnapshot, labels: &BimLabels, building: &str) -> Option<UiAssemblyResult<BuiltNode>> {
+     let groups = groups(snapshot, building);
+     if groups.is_empty() {
+         return None;
+@@ -84,11 +86,13 @@ pub fn views_row(windows: &TreeWindows<'_>, view: &ViewModel, snapshot: &ModelSn
+     let node_id = format!("{building}::views");
+     let count = groups.iter().map(|(_, ids)| ids.len()).sum::<usize>().to_string();
+     Some(item(&node_id, labels.group_views.as_str(), row.icon, None, Some(&count)).and_then(|builder| {
+-        semio_plugin::tree_window_indexed_item(windows, builder, &node_id, true, groups.len(), |index| {
++        let held = || groups.iter().map(|(group, _)| format!("{building}::views::{group}")).enumerate().find(|(_, group)| way.contains(group));
++        crate::editor::bim::panels::outliner::branch(windows, way, builder, &node_id, true, groups.len(), held, |index| {
+             let (group, ids) = &groups[index];
+             let group_id = format!("{building}::views::{group}");
+             let builder = item(&group_id, group_label(labels, *group), row.icon, None, Some(&ids.len().to_string()))?;
+-            semio_plugin::tree_window_indexed_item(windows, builder, &group_id, true, ids.len(), |position| view_row(windows, view, snapshot, &ids[position]))
++            let held = || ids.iter().enumerate().find(|(_, id)| way.contains(*id)).map(|(index, id)| (index, id.clone()));
++            crate::editor::bim::panels::outliner::branch(windows, way, builder, &group_id, true, ids.len(), held, |position| view_row(windows, way, view, snapshot, &ids[position]))
+         })
+     }))
+ }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🧪️tests/🔬️unit/🦀️.rs
+index 1a2d39c..b6207d7 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🖼️views/🧪️tests/🔬️unit/🦀️.rs
+@@ -72,11 +72,11 @@ async fn only_the_views_of_the_building_count_and_no_view_means_no_row() {
+     let windows = semio_plugin::TreeWindows::for_body(&windows_view, BODY_KEY);
+     let labels = semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&windows_view);
+     assert!(groups(&snapshot, &building).is_empty());
+-    assert!(views_row(&windows, &windows_view, &snapshot, labels, &building).is_none());
++    assert!(views_row(&windows, &Default::default(), &windows_view, &snapshot, labels, &building).is_none());
+     snapshot.views.cold_insert("v-elsewhere".into(), View::standard("another-building", "Elsewhere", ViewKind::Perspective));
+-    assert!(groups(&snapshot, &building).is_empty() && views_row(&windows, &windows_view, &snapshot, labels, &building).is_none());
++    assert!(groups(&snapshot, &building).is_empty() && views_row(&windows, &Default::default(), &windows_view, &snapshot, labels, &building).is_none());
+     snapshot.views.cold_insert("v-here".into(), View::standard(&building, "Here", ViewKind::Perspective));
+-    let row = views_row(&windows, &windows_view, &snapshot, labels, &building).expect("the building has a views row").expect("the views row builds");
++    let row = views_row(&windows, &Default::default(), &windows_view, &snapshot, labels, &building).expect("the building has a views row").expect("the views row builds");
+     assert!(semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(row)).is_ok());
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs
+index 5f1c00b..f99caac 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! say, each storey holds one group per element kind, and openings and wall sweeps sit under the wall that hosts them. Every container is a windowed node that stamps its full extent and builds only the
+ //! slice the host scrolled to, so a model of thousands of elements costs the first paint one slice. Rows are the element ids, so a click selects the same element the plan and the world do.
+ 
+-use semio_s_artifact_bim_model_entities::editor::bim::entities::{fields_of, kind_of, ENTITIES};
++use semio_s_artifact_bim_model_entities::editor::bim::entities::{fields_of, kind_holding, kind_of, ENTITIES};
+ use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
+ use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind;
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+@@ -25,7 +25,7 @@ use semio_plugin::UiText;
+ use semio_plugin::UiAssemblyResult;
+ use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
+ use std::cell::OnceCell;
+-use std::collections::BTreeMap;
++use std::collections::{BTreeMap, BTreeSet};
+ 
+ //#region 🔖️Constants
+ pub const BODY_KEY: &str = "bim.edit.outliner";
+@@ -148,6 +148,53 @@ impl<'a> Children<'a> {
+     }
+ }
+ 
++/// 🔦️ The selected rows and every row, group and host that holds one.
++fn way_to(snapshot: &ModelSnapshot, selected: &[&str]) -> BTreeSet<String> {
++    let mut way = BTreeSet::new();
++    for id in selected {
++        let mut next = Some(id.to_string());
++        while let Some(id) = next.take() {
++            next = holder(snapshot, &id, &mut way);
++            way.insert(id);
++        }
++    }
++    way
++}
++
++/// 🔦️ The row that holds the row `id`; the group rows between the two join `way`.
++fn holder(snapshot: &ModelSnapshot, id: &str, way: &mut BTreeSet<String>) -> Option<String> {
++    let hosted = snapshot.openings.get(id).map(|row| &row.host).or_else(|| snapshot.wall_sweeps.get(id).map(|row| &row.host)).or_else(|| snapshot.curtain_panel_overrides.get(id).map(|row| &row.curtain));
++    let above = hosted.or_else(|| snapshot.grids.get(id).map(|row| &row.building)).or_else(|| snapshot.storeys.get(id).map(|row| &row.building)).or_else(|| snapshot.buildings.get(id).map(|row| &row.site));
++    if let Some(above) = above {
++        return Some(above.clone());
++    }
++    if let Some(view) = snapshot.views.get(id) {
++        way.insert(format!("{}::views", view.building));
++        way.insert(format!("{}::views::{}", view.building, views::group_of(view.kind)));
++        return Some(view.building.clone());
++    }
++    let row = kind_holding(snapshot, id)?;
++    if PROJECT_KINDS.contains(&row.kind) {
++        way.insert(format!("project::{}", row.kind));
++        return None;
++    }
++    let parent = (row.parent)(snapshot, id)?;
++    if snapshot.storeys.contains_key(&parent) {
++        way.insert(format!("{parent}::{}", row.kind));
++    }
++    Some(parent)
++}
++
++/// 🔦️ A windowed container of the outliner. `held` finds the child on the way to a selected row: the container then opens
++/// and names that child for the host to scroll to, and while the user keeps it closed it is marked instead.
++#[allow(clippy::too_many_arguments)]
++pub(crate) fn branch(windows: &TreeWindows<'_>, way: &BTreeSet<String>, builder: semio_ui_contract::TreeItemBuilder, id: &str, default_open: bool, total: usize, held: impl FnOnce() -> Option<(usize, String)>, row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
++    let held = way.contains(id).then(held).flatten();
++    windows.reveal(id, held.as_ref().map(|(index, child)| (*index, child)));
++    let builder = if held.is_some() && !windows.is_open(id, true) { builder.highlighted(true) } else { builder };
++    semio_plugin::tree_window_indexed_item(windows, builder, id, default_open || held.is_some(), total, row)
++}
++
+ /// 🖐️ The payload a drag of the element row `id` carries.
+ fn drag_data(id: &str) -> UiAssemblyResult<UiFixedMap<UiText>> {
+     let mut data = UiFixedMap::default();
+@@ -191,7 +238,7 @@ fn sheet_children(snapshot: &ModelSnapshot, sheet: &str) -> Vec<(&'static Entity
+     viewports.chain(revisions).collect()
+ }
+ 
+-fn element_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, row: &'static EntityKind, id: &str) -> UiAssemblyResult<BuiltNode> {
++fn element_row(windows: &TreeWindows<'_>, way: &BTreeSet<String>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, row: &'static EntityKind, id: &str) -> UiAssemblyResult<BuiltNode> {
+     let length = inference.wall_layout.get(id).map(|layout| format!("{:.2} m", layout.length)).or_else(|| snapshot.sheets.get(id).map(|sheet| format!("{} · {}", sheet.number, sheet.paper.name()))).or_else(|| inference.zone_totals.get(id).filter(|_| children.totals).map(|zone| format!("{} · {:.2} m²", zone.spaces, zone.net_area))).or_else(|| inference.scheme_totals.get(id).filter(|_| children.totals).map(|scheme| format!("{} · {:.2} m²", scheme.spaces, scheme.area)));
+     let mut builder = entity_item(snapshot, row, id, length.as_deref())?;
+     if movable(row) {
+@@ -203,22 +250,25 @@ fn element_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &Mo
+         if nested.is_empty() {
+             return leaf(builder);
+         }
+-        return semio_plugin::tree_window_indexed_item(windows, builder, id, true, nested.len(), |index| leaf(entity_item(snapshot, nested[index].0, &nested[index].1, None)?));
++        let held = || nested.iter().enumerate().find(|(_, (_, child))| way.contains(child)).map(|(index, (_, child))| (index, child.clone()));
++        return branch(windows, way, builder, id, true, nested.len(), held, |index| leaf(entity_item(snapshot, nested[index].0, &nested[index].1, None)?));
+     }
+     if hosted.is_empty() {
+         return leaf(builder);
+     }
+-    semio_plugin::tree_window_indexed_item(windows, builder, id, false, hosted.len(), |index| leaf(entity_item(snapshot, hosted[index].0, hosted[index].1, None)?))
++    let held = || hosted.iter().enumerate().find(|(_, (_, child))| way.contains(*child)).map(|(index, (_, child))| (index, (*child).clone()));
++    branch(windows, way, builder, id, false, hosted.len(), held, |index| leaf(entity_item(snapshot, hosted[index].0, hosted[index].1, None)?))
+ }
+ 
+-fn group_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, storey: &str, row: &'static EntityKind, ids: &[String]) -> UiAssemblyResult<BuiltNode> {
++fn group_row(windows: &TreeWindows<'_>, way: &BTreeSet<String>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, storey: &str, row: &'static EntityKind, ids: &[String]) -> UiAssemblyResult<BuiltNode> {
+     let group_id = format!("{storey}::{}", row.kind);
+     let count = ids.len().to_string();
+     let builder = item(&group_id, (row.group)(labels).as_str(), row.icon, None, Some(&count))?;
+-    semio_plugin::tree_window_indexed_item(windows, builder, &group_id, ids.len() <= OPEN_GROUP_LIMIT, ids.len(), |index| element_row(windows, children, snapshot, inference, labels, row, &ids[index]))
++    let held = || ids.iter().enumerate().find(|(_, id)| way.contains(*id)).map(|(index, id)| (index, id.clone()));
++    branch(windows, way, builder, &group_id, ids.len() <= OPEN_GROUP_LIMIT, ids.len(), held, |index| element_row(windows, way, children, snapshot, inference, labels, row, &ids[index]))
+ }
+ 
+-fn storey_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
++fn storey_row(windows: &TreeWindows<'_>, way: &BTreeSet<String>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+     let storey = kind_of("storey").unwrap_or(&ENTITIES[0]);
+     let elevation = inference.storey_levels.get(id).map(|level| format!("{:+.2} m", level.elevation));
+     let builder = drop_onto(entity_item(snapshot, storey, id, elevation.as_deref())?, id)?;
+@@ -226,10 +276,11 @@ fn storey_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &Mod
+     if groups.is_empty() {
+         return leaf(builder);
+     }
+-    semio_plugin::tree_window_indexed_item(windows, builder, id, true, groups.len(), |index| group_row(windows, children, snapshot, inference, labels, id, groups[index].0, &groups[index].1))
++    let held = || groups.iter().map(|(kind, _)| format!("{id}::{}", kind.kind)).enumerate().find(|(_, group)| way.contains(group));
++    branch(windows, way, builder, id, true, groups.len(), held, |index| group_row(windows, way, children, snapshot, inference, labels, id, groups[index].0, &groups[index].1))
+ }
+ 
+-fn building_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
++fn building_row(windows: &TreeWindows<'_>, way: &BTreeSet<String>, view: &semio_plugin::ViewModel, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+     let building = kind_of("building").unwrap_or(&ENTITIES[0]);
+     let grid = kind_of("grid").unwrap_or(building);
+     let builder = add_storey_action(entity_item(snapshot, building, id, None)?, labels, id)?;
+@@ -239,26 +290,31 @@ fn building_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, child
+     if total == 0 {
+         return leaf(builder);
+     }
+-    semio_plugin::tree_window_indexed_item(windows, builder, id, true, total, |index| match storeys.get(index) {
+-        Some(storey) => storey_row(windows, children, snapshot, inference, labels, storey),
++    let held = || {
++        let listed = storeys.iter().chain(grids.iter().copied()).cloned().chain(std::iter::once(format!("{id}::views")));
++        listed.enumerate().find(|(_, child)| way.contains(child))
++    };
++    branch(windows, way, builder, id, true, total, held, |index| match storeys.get(index) {
++        Some(storey) => storey_row(windows, way, children, snapshot, inference, labels, storey),
+         None if index < storeys.len() + grids.len() => leaf(entity_item(snapshot, grid, grids[index - storeys.len()], None)?),
+-        None => views::views_row(windows, view, snapshot, labels, id).unwrap_or_else(|| Err(semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error())),
++        None => views::views_row(windows, way, view, snapshot, labels, id).unwrap_or_else(|| Err(semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error())),
+     })
+ }
+ 
+-fn site_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
++fn site_row(windows: &TreeWindows<'_>, way: &BTreeSet<String>, view: &semio_plugin::ViewModel, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+     let site = kind_of("site").unwrap_or(&ENTITIES[0]);
+     let builder = entity_item(snapshot, site, id, None)?;
+     let buildings: Vec<&String> = snapshot.buildings.iter().filter(|(_, building)| building.site == id).map(|(building, _)| building).collect();
+     if buildings.is_empty() {
+         return leaf(builder);
+     }
+-    semio_plugin::tree_window_indexed_item(windows, builder, id, true, buildings.len(), |index| building_row(windows, view, children, snapshot, inference, labels, buildings[index]))
++    let held = || buildings.iter().enumerate().find(|(_, building)| way.contains(**building)).map(|(index, building)| (index, (*building).clone()));
++    branch(windows, way, builder, id, true, buildings.len(), held, |index| building_row(windows, way, view, children, snapshot, inference, labels, buildings[index]))
+ }
+ 
+-fn project_group(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, kind: &str) -> UiAssemblyResult<BuiltNode> {
++fn project_group(windows: &TreeWindows<'_>, way: &BTreeSet<String>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, kind: &str) -> UiAssemblyResult<BuiltNode> {
+     let row = kind_of(kind).unwrap_or(&ENTITIES[0]);
+-    group_row(windows, children, snapshot, inference, labels, "project", row, &(row.ids)(snapshot))
++    group_row(windows, way, children, snapshot, inference, labels, "project", row, &(row.ids)(snapshot))
+ }
+ 
+ fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
+@@ -271,14 +327,23 @@ fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
+ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>, checking: bool) -> UiAssemblyResult<BuiltNode> {
+     let model = roster(snapshot);
+     let children = Children::new(snapshot, !checking);
++    let way = way_to(snapshot, windows.selected());
+     let title = if snapshot.project.name.is_empty() { labels.panel_outliner.as_str() } else { snapshot.project.name.as_str() };
+     let build = |row: &Row<'_>| match row {
+         Row::Empty => empty_row(labels),
+-        Row::Site(id) => site_row(windows, view, &children, snapshot, inference, labels, id),
+-        Row::Project(kind) => project_group(windows, &children, snapshot, inference, labels, kind),
++        Row::Site(id) => site_row(windows, &way, view, &children, snapshot, inference, labels, id),
++        Row::Project(kind) => project_group(windows, &way, &children, snapshot, inference, labels, kind),
+     };
+     let mut builder = PanelTreeBuilder::new(ROOT)?;
+     if !model.is_empty() {
++        windows.reveal(SECTION, model.iter().enumerate().find_map(|(index, row)| {
++            let child = match row {
++                Row::Site(id) => (*id).to_string(),
++                Row::Project(kind) => format!("project::{kind}"),
++                Row::Empty => return None,
++            };
++            way.contains(&child).then_some((index, child))
++        }));
+         builder = builder.window_section(windows, SECTION, Some(ui_label(title)?), true, &model, &build)?;
+     }
+     builder.interaction_domain(BIM_EDITOR_CONTROLLER_ID, BIM_ELEMENT_DOMAIN)?.build()
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🧪️tests/🔬️unit/🦀️.rs
+index e08637f..7a85da1 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🧪️tests/🔬️unit/🦀️.rs
+@@ -163,3 +163,21 @@ async fn zone_totals_are_left_out_while_the_model_is_being_checked() {
+         assert!(rendered.contains("Law Zone") && rendered.contains("3 · 42.50 m²") == shown, "checking {checking}: {rendered}");
+     }
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn picking_a_hosted_opening_opens_the_way_to_its_row() {
++    let (mut snapshot, inference) = demo();
++    let host = snapshot.walls.keys().next().expect("the demo has a wall").clone();
++    let kind = semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind::Void { width: 0.9, height: 2.1 };
++    let opening = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Opening { host, kind, offset: 1.0, sill_override: None, width: None, height: None, flip_hand: false, flip_facing: false, reveal_depth: None, reveal_material: None, name: "Picked door".into() };
++    snapshot.openings.cold_insert("opening-way".into(), opening);
++    let view = ViewModel { tree_viewport_rows: Some(96), ..ViewModel::new(Locale::En, Terminology::Native) };
++    let labels = semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view);
++    let shown = |selected: &[String]| {
++        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++        let node = render(&snapshot, &inference, labels, &view, &TreeWindows::for_body(&view, BODY_KEY).revealing(selected), false).expect("the outliner renders");
++        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
++    };
++    assert!(!shown(&[]).contains("Picked door"), "the hosting wall is closed");
++    assert!(shown(&["opening-way".to_string()]).contains("Picked door"), "the hosting wall opens over its selected opening");
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️classification/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️classification/🦀️.rs
+index f9e74a7..f331009 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️classification/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️classification/🦀️.rs
+@@ -88,7 +88,9 @@ pub fn render(snapshot: &ModelSnapshot, labels: &BimLabels, elements: &[String],
+         }
+         rows.extend(entries(id, system, &matches, &holders, snapshot));
+         let title = format!("{} {}", system.name, system.edition).trim().to_string();
+-        builder = builder.window_section(windows, &format!("{ROOT}.{id}"), Some(ui_label(&title)?), true, &rows, |row| match row {
++        let section = format!("{ROOT}.{id}");
++        windows.reveal(&section, rows.iter().enumerate().find_map(|(index, row)| match row { Row::Entry { code, assigned: true, .. } => Some((index, code)), _ => None }));
++        builder = builder.window_section(windows, &section, Some(ui_label(&title)?), true, &rows, |row| match row {
+             Row::Search => search_row(id, labels),
+             Row::Hits(count) => hits_row(id, *count, labels),
+             Row::Entry { depth, code, title, assigned } => entry_row(id, *depth, code, title, *assigned, labels),
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs
+index 79f5611..9c0be20 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs
+@@ -89,7 +89,9 @@ pub fn render(snapshot: &ModelSnapshot, labels: &BimLabels, windows: &TreeWindow
+     let mut builder = PanelTreeBuilder::new(ROOT)?;
+     for family in ENTITIES.iter().filter(|row| row.library) {
+         let rows = roster(snapshot, family);
+-        builder = builder.window_section(windows, &format!("{ROOT}.{}", family.kind), Some(ui_label((family.group)(labels).as_str())?), true, &rows, |row| match row {
++        let section = format!("{ROOT}.{}", family.kind);
++        windows.reveal(&section, rows.iter().enumerate().find_map(|(index, row)| match row { Row::Entry(id) if windows.is_selected(id) => Some((index, id)), _ => None }));
++        builder = builder.window_section(windows, &section, Some(ui_label((family.group)(labels).as_str())?), true, &rows, |row| match row {
+             Row::Add(family) => add_row(family, labels),
+             Row::Preset(key) => preset_row(key, labels),
+             Row::Entry(id) => entry_row(snapshot, family, id, labels),
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🦀️.rs
+index 00e8d41..822ce33 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🦀️.rs
+@@ -131,7 +131,9 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &Bim
+         }
+         rows.extend(list.iter().filter(|(_, known)| *known == category).map(|(id, _)| Row::Entry(id.as_str())));
+         let title = format!("{}{}", category_label(labels, category), if wall_mounted(category) { " ⌂" } else { "" });
+-        builder = builder.window_section(windows, &format!("{ROOT}.{category:?}"), Some(ui_label(&title)?), true, &rows, |row| match row {
++        let section = format!("{ROOT}.{category:?}");
++        windows.reveal(&section, rows.iter().enumerate().find_map(|(index, row)| match row { Row::Entry(id) if windows.is_selected(id) => Some((index, id)), _ => None }));
++        builder = builder.window_section(windows, &section, Some(ui_label(&title)?), true, &rows, |row| match row {
+             Row::Search => input_row(&format!("{ROOT}.search"), labels.browser_search.as_str(), "", Some(labels.browser_search.as_str()), ui_value_map([("category", ui_value_text("")?)]).and_then(|args| bim_action("searchFamilies", Some(args)))),
+             Row::Hits(count) => ui_label(labels.browser_hits.as_str()).and_then(|label| tree_item_desc(format!("{ROOT}.hits"), label, Some(count.to_string()))),
+             Row::Entry(id) => entry_row(snapshot, id),
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+index 2dfbc56..120b91b 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -166,7 +166,7 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
+     let snapshot = doc.snapshot;
+     let labels = bim_labels(view_state);
+     let utility = semio_s_artifact_bim_model_kit::editor::bim::utilities::active(view_state);
+-    let windows = || TreeWindows::for_body(view_state, body_key);
++    let windows = || TreeWindows::for_body(view_state, body_key).revealing(elements).revealing(library);
+     if let Some(checks) = awaited(body_key) {
+         prefer_panel(instance, &Demand::of(checks));
+     }

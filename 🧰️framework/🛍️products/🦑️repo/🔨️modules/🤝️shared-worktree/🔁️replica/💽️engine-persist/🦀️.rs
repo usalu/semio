@@ -9,7 +9,7 @@ use semio_framework_replica_state::{checkpoint::write_checkpoint_kept, wal::{sel
 use std::{collections::{BTreeMap, HashMap}, fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc}};
 
 /// 🧾️ What a saved state held; `recovered` names the older checkpoint it was read from when the newest one was unreadable (none while only the newest is ever tried).
-pub struct Loaded { pub files: BTreeMap<String, Known>, pub manifest: HashMap<String, Entry>, pub cursors: BTreeMap<String, Cursor>, pub clock: Clock, pub memos: BTreeMap<String, Vec<u8>>, pub generation: u32, pub recovered: Option<String> }
+pub struct Loaded { pub files: BTreeMap<String, Known>, pub manifest: HashMap<String, Entry>, pub queue: std::collections::BTreeSet<String>, pub cursors: BTreeMap<String, Cursor>, pub clock: Clock, pub memos: BTreeMap<String, Vec<u8>>, pub generation: u32, pub recovered: Option<String> }
 
 fn bytes_of(hex: &str) -> [u8; 32] {
     let mut out = [0u8; 32];
@@ -80,7 +80,8 @@ fn load_slot(paths: &StatePaths, previous: bool) -> Result<Option<Loaded>, Strin
     let cursors = json("cursors").and_then(|value| value.as_object().cloned()).map(|map| map.iter().filter_map(|(origin, cursor)| Some((origin.clone(), Cursor { segment: cursor["segment"].as_u64()?, bytes: cursor["bytes"].as_u64()? }))).collect()).unwrap_or_default();
     let clock = json("clock").map_or(Clock { ms: 0, counter: 0 }, |value| Clock { ms: value["ms"].as_u64().unwrap_or(0), counter: value["counter"].as_u64().unwrap_or(0) });
     let memos = memo.iter().filter(|(name, _)| !matches!(name.as_str(), "clock" | "cursors")).map(|(name, bytes)| (name.clone(), bytes.clone())).collect();
-    Ok(Some(Loaded { files, manifest, cursors, clock, memos, generation: loaded.generation, recovered: None }))
+    let queue = held.iter().map(|id| tables.book.name(*id)).collect();
+    Ok(Some(Loaded { files, manifest, queue, cursors, clock, memos, generation: loaded.generation, recovered: None }))
 }
 
 /// 📸️ A copy of the state to save, owned so that the heavy part of the save (the tables and the write of the checkpoint) runs on another thread while the replica keeps serving.

@@ -49,11 +49,19 @@ pub(super) struct ExportCards {
     pub(super) forms: Vec<CardForm>,
     open: Vec<usize>,
     page: [f64; 2],
+    scale: f64,
+    frame: String,
     /// 🧻️ The PNG row as it was below each open group.
     pub(super) below: Vec<Vec<u8>>,
 }
 
 impl ExportCards {
+    /// 🔍️ Plans the next cards' primitives in pixels of `scale` per page unit.
+    pub(super) fn scaled(&mut self, scale: f64) -> &mut Self {
+        self.scale = scale;
+        self
+    }
+
     pub(super) fn begin(&mut self, card: DisplayCard, page: [f64; 2], doc: &LayoutSnapshot, originals: bool) {
         self.page = page;
         self.collecting = false;
@@ -72,6 +80,7 @@ impl ExportCards {
 
     fn draw(&mut self, mut card: DisplayCard, doc: &LayoutSnapshot, originals: bool) {
         self.original = None;
+        self.frame.clone_from(&card.object_id);
         if let Some((index, link)) = card.link_index.filter(|_| originals).and_then(|index| Some((index, doc.links.get(index)?))) {
             if let Some(hex) = link.hash.strip_prefix("blake3:") {
                 if hex.len() == 64 && link.state.as_deref() == Some("ready") && link.artifact_kind.is_empty() && link.artifact_ref.is_empty() {
@@ -85,7 +94,7 @@ impl ExportCards {
         self.pending = Some(card);
     }
 
-    fn fell_back(&mut self, link: String) {
+    pub(super) fn fell_back(&mut self, link: String) {
         if !self.fallbacks.contains(&link) {
             self.fallbacks.push(link);
         }
@@ -155,6 +164,7 @@ impl ExportCards {
                 self.drawings.insert(drawing_key(card), finished.drawing.clone());
             } else {
                 let [x, y, width, height, rotation] = card.bounds;
+                let [x, y, width, height] = [x, y, width, height].map(|value| value * self.scale);
                 self.queue = paint::paints(&finished.drawing, &placement(finished.drawing.size, x, y, width, height, rotation)).into();
             }
             (self.pending, self.original) = (None, None);
@@ -178,7 +188,7 @@ impl ExportCards {
             }
             CardShape::Image(image) => {
                 let png = semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage { width: image.columns, height: image.rows, pixels: image.pixels.clone() }).map_err(|error| error.to_string())?;
-                PdfItem::Image { x: 0.0, y: 0.0, width: image.size[0], height: image.size[1], rotation: 0.0, affine: Some(image_map(&paint.map, image)), link: None, placeholder: false, mark: String::new(), proxy: Some(format!("data:image/png;base64,{}", base64(&png))), raster: Some(PdfRaster { width: image.columns, height: image.rows, resource: None, rgba: RasterStorage::Contiguous(image.pixels.clone()) }), card: Some(index) }
+                PdfItem::Image { x: 0.0, y: 0.0, width: image.size[0], height: image.size[1], rotation: 0.0, affine: Some(image_map(&paint.map, image)), link: None, placeholder: false, mark: self.frame.clone(), proxy: Some(format!("data:image/png;base64,{}", base64(&png))), raster: Some(PdfRaster { reduced: false, width: image.columns, height: image.rows, resource: None, rgba: RasterStorage::Contiguous(image.pixels.clone()) }), card: Some(index) }
             }
         };
         let raster = CardRaster::new(&paint);

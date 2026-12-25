@@ -1,5 +1,7 @@
 //! 📦️ The object-record writer: per-class dispatch, layouts, scales, sort tables, dictionaries, xrecords and the handle map.
 
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relations;
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relation_handles;
 use semio_s_artifact_stdio_dwg_snapshot_objects::{DwgLogicalObject, DwgLogicalObjectBody};
 use semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgTableRecordBody;
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,7 +13,7 @@ use crate::standards::v_ac1024::subsets::any::io::export::objects::blocks::{enco
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::encode_r2010_arc_frame;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::encode_r2010_block_begin_frame;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::encode_r2010_block_end_frame;
-use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::encode_r2010_dimension_linear_frame;
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::extended::{encode_r2010_extended_entity_frame, encode_r2010_opaque_object_frame};
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::encode_r2010_entity_body_frame;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::encode_r2010_insert_frame;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::entities::encode_r2010_line_frame;
@@ -22,7 +24,6 @@ use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any:
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_eed;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_xrecord_values;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::finish_r2010_object_frame;
-use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_handle;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_r2004_signed_modular_char;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_r2004_unsigned_modular_char;
 use crate::standards::v_ac1024::subsets::any::io::export::objects::styles::{encode_r2010_material_frame, encode_r2010_mleader_style_frame, encode_r2010_mline_style_frame, encode_r2010_table_style_frame, encode_r2010_visual_style_frame};
@@ -49,21 +50,14 @@ fn encode_r2010_xrecord_frame(object: &semio_s_artifact_stdio_dwg_snapshot_objec
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bl(xdata.bytes.len() as u32);
     data.append_bits(&xdata);
     data.write_bs(xrecord.cloning_flag);
     data.write_b(false);
 
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(handle) = object.extension_dictionary_handle {
-        handles.write_handle(4, handle);
-    }
+    write_object_relation_handles(&mut handles, object);
     for reference in &xrecord.object_id_handles {
         handles.write_handle(4, *reference);
     }
@@ -81,8 +75,7 @@ fn encode_r2010_dictionary_frame(object: &semio_s_artifact_stdio_dwg_snapshot_ob
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bl(dictionary.entries.len() as u32);
     data.write_bs(dictionary.cloning_flag);
     data.write_rc(u8::from(dictionary.hard_owner));
@@ -90,55 +83,32 @@ fn encode_r2010_dictionary_frame(object: &semio_s_artifact_stdio_dwg_snapshot_ob
     for entry in &dictionary.entries {
         strings.write_tu(&entry.name);
     }
-    let string_bits = strings.bit_len();
-    if string_bits == 0 {
-        data.write_b(false);
-    } else {
-        data.append_bits(&strings);
-        if string_bits > 0x7fff {
-            return Err(format!("dictionary {:#x} string stream exceeds compact R2010 size", object.handle));
-        }
-        data.write_rs(string_bits as u16);
-        data.write_b(true);
-    }
+    append_r2010_string_stream(&mut data, &strings, "DICTIONARY", object.handle)?;
 
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(handle) = object.extension_dictionary_handle {
-        handles.write_handle(4, handle);
-    }
+    write_object_relation_handles(&mut handles, object);
     for entry in &dictionary.entries {
         handles.write_handle(2, entry.handle);
     }
-    if let Some(default_entry) = dictionary.default_entry_handle {
-        handles.write_handle(5, default_entry);
+    if dictionary.default_entry_handle.is_some() || object.class_name == "ACDBDICTIONARYWDFLT" {
+        handles.write_handle(5, dictionary.default_entry_handle.unwrap_or_default());
     }
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn encode_r2010_placeholder_frame(object: &semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<Vec<u8>, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
-    if !matches!(object.body, Some(DwgLogicalObjectBody::Placeholder(_)))
-        || !object.extended_data.is_empty()
-        || object.owner_handle.is_none()
-        || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()]
-        || object.extension_dictionary_handle.is_some()
-    {
+    if !matches!(object.body, Some(DwgLogicalObjectBody::Placeholder(_))) {
         return Err(format!("ACDBPLACEHOLDER {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_b(false);
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -147,22 +117,17 @@ fn encode_r2010_dictionary_variable_frame(object: &semio_s_artifact_stdio_dwg_sn
     let Some(DwgLogicalObjectBody::DictionaryVariable(body)) = object.body.as_ref() else {
         return Err(format!("DICTIONARYVAR {:#x} body missing", object.handle));
     };
-    if !object.extended_data.is_empty() || object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] || object.extension_dictionary_handle.is_some() {
-        return Err(format!("DICTIONARYVAR {:#x} common state is invalid", object.handle));
-    }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_rc(0);
     let mut strings = DwgBitWriter::new();
     strings.write_tu(&body.value);
     append_r2010_string_stream(&mut data, &strings, "DICTIONARYVAR", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -176,20 +141,14 @@ fn encode_r2010_annotation_scale_frame(object: &semio_s_artifact_stdio_dwg_snaps
         || body.paper_units <= 0.0
         || !body.drawing_units.is_finite()
         || body.drawing_units <= 0.0
-        || body.is_unit_scale && (body.name != "1:1" || body.paper_units != 1.0 || body.drawing_units != 1.0)
-        || !object.extended_data.is_empty()
-        || object.owner_handle.is_none()
-        || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()]
-        || object.extension_dictionary_handle.is_some()
-    {
+        || body.is_unit_scale && (body.name != "1:1" || body.paper_units != 1.0 || body.drawing_units != 1.0) {
         return Err(format!("SCALE {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bs(0);
     data.write_bd(body.paper_units);
     data.write_bd(body.drawing_units);
@@ -198,8 +157,7 @@ fn encode_r2010_annotation_scale_frame(object: &semio_s_artifact_stdio_dwg_snaps
     strings.write_tu(&body.name);
     append_r2010_string_stream(&mut data, &strings, "SCALE", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -214,28 +172,21 @@ fn encode_r2010_sort_entities_table_frame(object: &semio_s_artifact_stdio_dwg_sn
         || body.entries.len() > 50_000
         || body.entries.iter().any(|entry| entry.entity_handle == 0)
         || entity_handles.len() != body.entries.len()
-        || sort_handles.len() != body.entries.len()
-        || !object.extended_data.is_empty()
-        || object.owner_handle.is_none()
-        || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()]
-        || object.extension_dictionary_handle.is_some()
-    {
+        || sort_handles.len() != body.entries.len() {
         return Err(format!("SORTENTSTABLE {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bl(body.entries.len() as u32);
     for entry in &body.entries {
         data.write_handle(0, entry.sort_handle);
     }
     data.write_b(false);
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(4, body.block_header_handle);
     for entry in &body.entries {
         handles.write_handle(4, entry.entity_handle);
@@ -270,9 +221,6 @@ fn encode_r2010_layout_frame(object: &semio_s_artifact_stdio_dwg_snapshot_object
         (&layout.extents_maximum, 3),
     ];
     if object.type_code != 82
-        || object.owner_handle.is_none()
-        || object.reactor_handles.len() != 1
-        || object.extension_dictionary_handle.is_none()
         || layout.block_header_handle == 0
         || dimensions.iter().any(|(values, length)| values.len() != *length || values.iter().any(|value| !value.is_finite()))
         || layout.viewport_handles.contains(&0)
@@ -280,16 +228,14 @@ fn encode_r2010_layout_frame(object: &semio_s_artifact_stdio_dwg_snapshot_object
         || !layout.paper_units.is_finite()
         || !layout.drawing_units.is_finite()
         || !layout.standard_scale_factor.is_finite()
-        || !layout.ucs_elevation.is_finite()
-    {
+        || !layout.ucs_elevation.is_finite() {
         return Err(format!("LAYOUT {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(false);
+    write_object_relations(&mut data, object);
     let mut strings = DwgBitWriter::new();
     strings.write_tu(&layout.page_setup_name);
     strings.write_tu(&layout.printer_configuration);
@@ -369,9 +315,7 @@ fn encode_r2010_layout_frame(object: &semio_s_artifact_stdio_dwg_snapshot_object
     data.write_bl(layout.viewport_handles.len() as u32);
     append_r2010_string_stream(&mut data, &strings, "LAYOUT", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
-    handles.write_handle(3, object.extension_dictionary_handle.unwrap());
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(5, layout.plot_view_handle.unwrap_or_default());
     handles.write_handle(4, layout.visual_style_handle.unwrap_or_default());
     handles.write_handle(4, layout.block_header_handle);
@@ -396,15 +340,16 @@ fn encode_r2010_object_frame(object: &semio_s_artifact_stdio_dwg_snapshot_object
             DwgEntityBody::Line(_) => encode_r2010_line_frame(object),
             DwgEntityBody::Arc(_) => encode_r2010_arc_frame(object),
             DwgEntityBody::LwPolyline(_) => encode_r2010_lwpolyline_frame(object),
-            DwgEntityBody::BlockBegin(_) => encode_r2010_block_begin_frame(object, block_names.get(&object.handle).ok_or_else(|| format!("BLOCK {:#x} has no logical block-header name", object.handle))?),
+            DwgEntityBody::BlockBegin(_) => encode_r2010_block_begin_frame(object, block_names.get(&object.handle).map_or("", String::as_str)),
             DwgEntityBody::BlockEnd(_) => encode_r2010_block_end_frame(object),
             DwgEntityBody::Insert(_) => encode_r2010_insert_frame(object),
-            DwgEntityBody::DimensionLinear(_) => encode_r2010_dimension_linear_frame(object),
             DwgEntityBody::Viewport(_) => encode_r2010_viewport_frame(object),
             DwgEntityBody::Point(_) | DwgEntityBody::Circle(_) | DwgEntityBody::Ellipse(_) | DwgEntityBody::Text(_) | DwgEntityBody::Spline(_) | DwgEntityBody::Face3d(_) | DwgEntityBody::Polyline3d(_) | DwgEntityBody::PolyfaceMesh(_) | DwgEntityBody::Vertex(_) | DwgEntityBody::PolyfaceFace(_) | DwgEntityBody::SequenceEnd(_) => {
                 encode_r2010_entity_body_frame(object)
             }
+            other => encode_r2010_extended_entity_frame(object, other),
         },
+        DwgLogicalObjectBody::Opaque(record) => encode_r2010_opaque_object_frame(object, record),
         DwgLogicalObjectBody::AssociativeDependency(_) => encode_r2010_associative_dependency_frame(object),
         DwgLogicalObjectBody::AssociativeValueDependency(_) => encode_r2010_associative_value_dependency_frame(object),
         DwgLogicalObjectBody::AssociativeGeometryDependency(_) => encode_r2010_associative_geometry_dependency_frame(object),

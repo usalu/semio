@@ -1,0 +1,215 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧱️walls/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧱️walls/🦀️.rs
+@@ -194,28 +194,37 @@
+ 
+ /// 🧱️ Reads every wall, then every opening of those walls.
+ pub async fn read(i: &mut Import<'_>) {
++    let mut walls: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.walls).into_entries().collect();
++    let mut opened: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.openings).into_entries().collect();
+     for entity in ["IFCWALLSTANDARDCASE", "IFCWALL"] {
+         for (index, (instance, args)) in i.doc.rows(entity).into_iter().enumerate() {
+             pace(index).await;
+             wall(i, instance.id, args, entity);
++            walls.extend(std::mem::take(&mut i.model.walls).into_entries());
+         }
+     }
++    i.model.walls = walls.into_iter().collect();
+     let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().map(|(host, openings)| (*host, openings.clone())).collect();
+     for (index, (host, openings)) in voids.into_iter().enumerate() {
+         pace(index).await;
+         for opening_ifc in openings {
+             opening(i, host, opening_ifc);
++            opened.extend(std::mem::take(&mut i.model.openings).into_entries());
+         }
+     }
++    i.model.openings = opened.into_iter().collect();
+ }
+ 
+ /// 🪟️ Reads openings after their curtain wall hosts have been imported.
+ pub async fn read_curtain_openings(i: &mut Import<'_>) {
++    let mut opened: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.openings).into_entries().collect();
+     let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().filter(|(host, _)| i.ids.get(host).is_some_and(|id| i.model.curtain_walls.contains_key(id))).map(|(host, openings)| (*host, openings.clone())).collect();
+     for (index, (host, openings)) in voids.into_iter().enumerate() {
+         pace(index).await;
+         for opening_ifc in openings {
+             opening(i, host, opening_ifc);
++            opened.extend(std::mem::take(&mut i.model.openings).into_entries());
+         }
+     }
++    i.model.openings = opened.into_iter().collect();
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏗️elements/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏗️elements/🦀️.rs
+@@ -230,26 +230,38 @@
+ 
+ /// 🏗️ Reads slabs, columns, beams, spaces and grids.
+ pub async fn read(i: &mut Import<'_>) {
++    let mut slabs: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.slabs).into_entries().collect();
++    let mut columns: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.columns).into_entries().collect();
++    let mut beams: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.beams).into_entries().collect();
++    let mut spaces: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.spaces).into_entries().collect();
+     for (index, (instance, args)) in i.doc.rows("IFCSLAB").into_iter().enumerate() {
+         pace(index).await;
+         slab(i, instance.id, args);
++        slabs.extend(std::mem::take(&mut i.model.slabs).into_entries());
+     }
+     for (index, (instance, args)) in i.doc.rows("IFCCOLUMN").into_iter().enumerate() {
+         pace(index).await;
+         column(i, instance.id, args);
++        columns.extend(std::mem::take(&mut i.model.columns).into_entries());
+     }
+     for (index, (instance, args)) in i.doc.rows("IFCBEAM").into_iter().enumerate() {
+         pace(index).await;
+         beam(i, instance.id, args);
++        beams.extend(std::mem::take(&mut i.model.beams).into_entries());
+     }
+     for (index, (instance, args)) in i.doc.rows("IFCSPACE").into_iter().enumerate() {
+         pace(index).await;
+         space(i, instance.id, args);
++        spaces.extend(std::mem::take(&mut i.model.spaces).into_entries());
+     }
+     for (index, (instance, args)) in i.doc.rows("IFCGRID").into_iter().enumerate() {
+         pace(index).await;
+         grid(i, instance.id, args);
+     }
++    i.model.slabs = slabs.into_iter().collect();
++    i.model.columns = columns.into_iter().collect();
++    i.model.beams = beams.into_iter().collect();
++    i.model.spaces = spaces.into_iter().collect();
+ }
+ 
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪑️components/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪑️components/🦀️.rs
+@@ -222,6 +222,8 @@
+     read_types(i);
+     let systems = assignments(i);
+     let mut known: BTreeMap<String, String> = BTreeMap::new();
++    let mut components: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.components).into_entries().collect();
++    let mut component_overrides: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.component_overrides).into_entries().collect();
+     for class in OCCURRENCES {
+         for (index, (instance, args)) in i.doc.rows(class).into_iter().enumerate() {
+             pace(index).await;
+@@ -252,8 +254,12 @@
+             }
+             i.model.components.cold_insert(id.clone(), component);
+             i.ids.insert(instance.id, id);
++            components.extend(std::mem::take(&mut i.model.components).into_entries());
++            component_overrides.extend(std::mem::take(&mut i.model.component_overrides).into_entries());
+         }
+     }
++    i.model.components = components.into_iter().collect();
++    i.model.component_overrides = component_overrides.into_iter().collect();
+ }
+ 
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌀️mep/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌀️mep/🦀️.rs
+@@ -51,6 +51,7 @@
+ /// 🌀️ Reads the routed elements of the file into the model.
+ pub async fn read(i: &mut Import<'_>) {
+     let systems = assignments(i);
++    let mut mep_elements: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.mep_elements).into_entries().collect();
+     for class in SEGMENTS {
+         for (index, (instance, args)) in i.doc.rows(class).into_iter().enumerate() {
+             pace(index).await;
+@@ -82,8 +83,10 @@
+             };
+             i.model.mep_elements.cold_insert(id.clone(), element);
+             i.ids.insert(instance.id, id);
++            mep_elements.extend(std::mem::take(&mut i.model.mep_elements).into_entries());
+         }
+     }
++    i.model.mep_elements = mep_elements.into_iter().collect();
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧬️data/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧬️data/🦀️.rs
+@@ -251,6 +251,7 @@
+ /// 🏷️ Reads the user property sets of every imported element and of every imported type object (the sets listed in its `HasPropertySets`); the sets the export writes for its own bookkeeping are not user data.
+ pub async fn read_attached(i: &mut Import<'_>) {
+     let imported: Vec<(u64, String)> = i.ids.iter().map(|(ifc, id)| (*ifc, id.clone())).collect();
++    let mut properties: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.properties).into_entries().collect();
+     for (index, (ifc, id)) in imported.into_iter().enumerate() {
+         pace(index).await;
+         let derived = crate::standards::v1::subsets::any::io::import::ifc::energy::derived_rows(&i.doc, ifc);
+@@ -263,12 +264,7 @@
+             let mut rows = user_rows(&i.doc, set);
+             rows.cold_retain(|property, value| !derived.contains(&format!("{name}.{property}")) && !(name == "Pset_ZoneCommon" && property == "Reference" && matches!(value, PropertyValue::Text { value: text } if *text == id)));
+             if !rows.is_empty() {
+-                if !i.model.properties.contains_key(&id) {
+-                    i.model.properties.cold_insert(id.clone(), Default::default());
+-                }
+-                if let Some(sets) = i.model.properties.get_mut(&id) {
+-                    sets.cold_insert(name, rows);
+-                }
++                properties.entry(id.clone()).or_insert_with(Default::default).cold_insert(name, rows);
+             }
+         }
+     }
+@@ -280,15 +276,11 @@
+             let name = text(set, 2);
+             let rows = user_rows(&i.doc, set);
+             if name != "Semio_Authoring" && !rows.is_empty() {
+-                if !i.model.properties.contains_key(&id) {
+-                    i.model.properties.cold_insert(id.clone(), Default::default());
+-                }
+-                if let Some(sets) = i.model.properties.get_mut(&id) {
+-                    sets.cold_insert(name, rows);
+-                }
++                properties.entry(id.clone()).or_insert_with(Default::default).cold_insert(name, rows);
+             }
+         }
+     }
++    i.model.properties = properties.into_iter().collect();
+     read_classifications(i);
+ }
+ //#endregion 🔖️Attached
+@@ -418,6 +410,7 @@
+         i.skip("classification", &id, &format!("the parent column is dropped: {problem}"));
+     }
+     let attached: Vec<(u64, Vec<u64>)> = i.doc.index.classifications.iter().map(|(object, references)| (*object, references.clone())).collect();
++    let mut classifications: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.classifications).into_entries().collect();
+     for (object, references) in attached {
+         let Some(holder) = i.ids.get(&object).or_else(|| i.type_ids.get(&object)).cloned() else { continue };
+         for reference in references {
+@@ -427,10 +420,7 @@
+                 }
+                 continue;
+             };
+-            if !i.model.classifications.contains_key(&holder) {
+-                i.model.classifications.cold_insert(holder.clone(), Default::default());
+-            }
+-            let Some(held) = i.model.classifications.get_mut(&holder) else { continue };
++            let held = classifications.entry(holder.clone()).or_insert_with(Default::default);
+             if !held.contains_key(&system) {
+                 held.cold_insert(system.clone(), code.clone());
+             }
+@@ -440,6 +430,7 @@
+             }
+         }
+     }
++    i.model.classifications = classifications.into_iter().collect();
+ }
+ //#endregion 🔖️Classifications
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs
+@@ -91,6 +91,16 @@
+     assert!((free.base_offset - 0.1).abs() < 1e-9);
+     assert!(matches!(back.walls["w-arc"].axis, Axis::Arc { bulge, .. } if (bulge - 0.4).abs() < 1e-8));
+     assert_eq!(back.wall_types, model.wall_types, "layer sets, materials and layer functions come back");
++}
++
++#[test]
++fn a_file_without_a_curtain_wall_keeps_every_window_door_and_row() {
++    let model = importable();
++    assert!(model.curtain_walls.is_empty() && !model.openings.is_empty());
++    let (back, notes) = imported(&model);
++    assert!(notes.is_empty(), "{notes:?}");
++    let counts = |model: &ModelSnapshot| [model.walls.len(), model.openings.len(), model.slabs.len(), model.columns.len(), model.beams.len(), model.spaces.len(), model.components.len(), model.component_overrides.len(), model.mep_elements.len(), model.properties.len(), model.classifications.len()];
++    assert_eq!(counts(&back), counts(&model));
+ }
+ 
+ #[test]

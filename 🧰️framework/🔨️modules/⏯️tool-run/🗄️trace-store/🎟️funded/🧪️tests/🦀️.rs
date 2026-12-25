@@ -7,6 +7,40 @@ use semio_framework_value_testing_effect_bank::EffectBank;
 #[path = "../../../🧪️tests/⏱️effect/🦀️.rs"]
 mod effect_harness;
 
+/// ⚖️ LAW: the preview of a published run, 265852 records, is released in at most 512 portions under the turn grant of the
+/// interactive component, every released byte receipted and none left.
+#[test]
+fn a_released_preview_leaves_in_portions_and_returns_every_byte() {
+    let mut store = ToolRunTraceStore::new(identity());
+    for key in 0..265_852_u64 {
+        store.data.replace(key, ToolRunTraceRecord { verdict: ToolRunVerdict::Success, reason: 1, subject: ToolRunTraceSubject::Entity { entity: key }, stamp: key }, false);
+    }
+    let mut bank = effect_harness::bank();
+    let (mut turns, mut released) = (0_usize, 0_usize);
+    while store.release_demand().unwrap() != RetirementDemand::default() {
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+        let ((poll, _), heap) = effect_harness::measured(|| {
+            bank.run(grant, 1 << 20, |effect| {
+                let boundary = effect.performed_boundary();
+                let result = store.release_portion(effect, &mut || true);
+                let work = effect.performed_since(boundary).unwrap();
+                semio_framework_value::retained_clone::RetainedWorkPoll::Complete(semio_framework_value::retained_clone::RetainedWorkOutcome { result, work })
+            })
+        });
+        let semio_framework_value::retained_clone::RetainedWorkPoll::Complete(turn) = poll else { panic!("a portion is one turn") };
+        assert_ne!(bank.take_admitted(), Some(false));
+        let progress = turn.result.expect("portion");
+        assert!(progress != RetainedCloneProgress::default(), "portion {turns} released nothing");
+        assert_eq!(heap, (0, progress.released_bytes));
+        bank.post(progress, grant, heap);
+        released += progress.released_bytes;
+        turns += 1;
+        assert!(turns <= 512, "after {turns} portions records are left");
+    }
+    eprintln!("265852 records released in {turns} portions, {released} bytes");
+    assert_eq!(effect_harness::measured(|| drop(store)).1, (0, 0));
+}
+
 fn identity() -> ToolRunIdentity {
     ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 5 }, [0; 32])
 }

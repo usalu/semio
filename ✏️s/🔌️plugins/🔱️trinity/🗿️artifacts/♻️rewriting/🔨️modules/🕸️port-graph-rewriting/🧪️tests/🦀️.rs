@@ -5,12 +5,13 @@ use semio_framework_value::ToValue;
 use semio_framework_value_derive::FromValue;
 use semio_s_trinity_port_graph_rewriting::*;
 
-const FILES: [(&str, &str); 5] = [
+const FILES: [(&str, &str); 6] = [
     ("matching", include_str!("../🧫️vectors/matching.json")),
     ("rewriting", include_str!("../🧫️vectors/rewriting.json")),
     ("termination", include_str!("../🧫️vectors/termination.json")),
     ("diagnostics", include_str!("../🧫️vectors/diagnostics.json")),
     ("random", include_str!("../🧫️vectors/random.json")),
+    ("second-wave", include_str!("../🧫️vectors/second-wave.json")),
 ];
 
 #[derive(FromValue)]
@@ -27,6 +28,8 @@ struct Vector {
     bindings: Properties,
     #[value(default)]
     selected: Option<Match>,
+    #[value(default)]
+    domain: Option<Domain>,
     expected: Expected,
 }
 
@@ -42,6 +45,10 @@ struct Expected {
     graph: Option<PortGraph>,
     #[value(default)]
     diagnostics: Option<Vec<Diagnostic>>,
+    #[value(default)]
+    warnings: Vec<Diagnostic>,
+    #[value(default)]
+    miss: Option<String>,
 }
 
 #[derive(Debug, PartialEq, FromValue)]
@@ -91,11 +98,23 @@ fn run(rewrite: &mut Rewrite, budget: u32) -> Outcome {
 }
 
 fn start(vector: &Vector) -> Rewrite {
-    Rewrite::new(vector.graph.clone(), vector.rule.clone(), vector.bindings.clone(), vector.selected.clone()).unwrap_or_else(|problems| panic!("{}: {problems:?}", vector.name))
+    let rewrite = Rewrite::new(vector.graph.clone(), vector.rule.clone(), vector.bindings.clone(), vector.selected.clone()).unwrap_or_else(|problems| panic!("{}: {problems:?}", vector.name));
+    match &vector.domain {
+        Some(domain) => rewrite.with_domain(domain.clone()),
+        None => rewrite,
+    }
+}
+
+fn searcher(vector: &Vector) -> MatchSearch {
+    let search = MatchSearch::new(&vector.rule, &vector.bindings).unwrap();
+    match &vector.domain {
+        Some(domain) => search.with_domain(domain.clone()),
+        None => search,
+    }
 }
 
 fn search(vector: &Vector, graph: &PortGraph, budget: u32) -> (Vec<Match>, SearchEnd) {
-    let mut search = MatchSearch::new(&vector.rule, &vector.bindings).unwrap();
+    let mut search = searcher(vector);
     loop {
         if let Poll::Ready(end) = search.advance(graph, budget) {
             return (search.matches().to_vec(), end);
@@ -143,6 +162,18 @@ fn vectors_give_the_expected_matches_outcomes_and_graphs() {
         }
         if Some(rewrite.graph()) != vector.expected.graph.as_ref() {
             failures.push(format!("{}: graph {}", vector.name, to_json_string(rewrite.graph())));
+        }
+        let unknown: Vec<_> = rewrite.warnings().iter().filter(|warning| warning.code == DiagnosticCode::UnknownProperty).cloned().collect();
+        if sorted(unknown) != sorted(vector.expected.warnings.clone()) {
+            failures.push(format!("{}: warnings {:?}", vector.name, rewrite.warnings()));
+        }
+        if let Some(miss) = &vector.expected.miss {
+            let mut explaining = searcher(&vector);
+            while explaining.advance(&vector.graph, 64).is_pending() {}
+            let found = explaining.explanation().map(|explanation| reason(&explanation.reason).0);
+            if found != Some(miss.as_str()) {
+                failures.push(format!("{}: miss {found:?}", vector.name));
+            }
         }
     }
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.iter().take(12).cloned().collect::<Vec<_>>().join("\n"));

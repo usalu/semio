@@ -11,7 +11,7 @@ import { sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️u
 import { encodeWindowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
 import { announceV1 } from "../../../../📢️announce/🟦️.ts";
 import { noteAuthorUtilityV1 } from "../../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
-import { localizedLabelTextV1 } from "../../../📣️replay-refusal/🟦️.ts";
+import { resolveManifestLabel } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 
 /** 🔧️ Compare-and-sets a window's utility register and forwards the resolved utility to the owning program. */
@@ -39,7 +39,7 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
   if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === "utility" && interaction.on.id === next);
   const { spawnedId: utilitySpawnedId, session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId, spawnedWindows: utilityWindows } = target;
   const spoken = viewInputsChanged && next ? (utilitySession.app.utilities ?? []).find((utility) => utility.id === next) : undefined;
-  if (spoken) announceV1(localizedLabelTextV1(spoken.label as Readonly<Record<string, string>>, uiLocaleRef.current));
+  if (spoken) announceV1(resolveManifestLabel(spoken.label, uiTerminologyRef.current, uiLocaleRef.current));
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === utilitySession.pluginId);
   const program = pluginEntry?.handle;
   if (program) {

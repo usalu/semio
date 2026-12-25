@@ -1,0 +1,37 @@
+{
+  "quantityUnit": "K",
+  "catalogue": {
+    "entry": "C93-13",
+    "inputs": {
+      "e_fi_d": 200000.0,
+      "r_fi_d_0": 600000.0,
+      "k_sh": 1.0,
+      "am_over_v": 200.0,
+      "t_fire": 30.0,
+      "eps_m": 0.7,
+      "eps_f": 1.0
+    },
+    "computed": 1101.4047805409818,
+    "limit": 920.9108415005699,
+    "utilisation": 1.1959950202630993,
+    "celsiusRatio": 1.2786428685968247
+  },
+  "check": [
+    {
+      "mu0": 0.5,
+      "designTemperature": 750.0,
+      "computed": 857.8152558771837,
+      "limit": 1023.15,
+      "utilisation": 1.1927393375089237,
+      "status": "fail"
+    },
+    {
+      "mu0": 0.2,
+      "designTemperature": 700.0,
+      "computed": 998.1315877753437,
+      "limit": 973.15,
+      "utilisation": 0.9749716489475869,
+      "status": "pass"
+    }
+  ]
+}

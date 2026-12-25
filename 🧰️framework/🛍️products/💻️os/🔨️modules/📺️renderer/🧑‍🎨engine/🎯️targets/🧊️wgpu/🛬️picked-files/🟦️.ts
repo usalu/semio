@@ -1,6 +1,6 @@
 import { requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
-import type { BrowserFramePickedFile } from "../🚚️browser-frame-transport/📋️contract/🟦️.ts";
+import type { BrowserFrameDroppedFile, BrowserFramePickedFile } from "../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 
 /** 🛬️ How many OS files the page holds for the Worker at once; the oldest is released first. */
 export const WGPU_PICKED_FILE_CAPACITY = 64;
@@ -47,6 +47,11 @@ export function createWgpuPickedFiles(): WgpuPickedFiles {
     },
     release: (token) => void held.delete(token),
   };
+}
+
+/** 🎯️ Holds every file of one drop with its point relative to the canvas `origin`, the shape `semioWgpuHostFileDrop` reads. */
+export function holdDroppedFilesV1(pickedFiles: WgpuPickedFiles, files: readonly File[], client: Readonly<{ x: number; y: number }>, origin: Readonly<{ left: number; top: number }>): BrowserFrameDroppedFile[] {
+  return files.map((file) => ({ ...pickedFiles.hold(file), at: [client.x - origin.left, client.y - origin.top] }));
 }
 
 /** 🧭️ The Open file format catalog as the Worker reads it: every claim with its owner dialect, each revision's content check and every package claim, the product port's answers flattened into one JSON document. */

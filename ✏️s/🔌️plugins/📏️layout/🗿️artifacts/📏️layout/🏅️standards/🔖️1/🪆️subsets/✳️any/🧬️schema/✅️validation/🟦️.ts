@@ -2,7 +2,8 @@ import {VectorSceneCursor} from "../../../../../../../../../../../🧰️framewo
 import {parseLayoutDrawingMember} from '../🟦️.ts';
 import { canonicalCardContent, parseCardContent } from '../../../../../../🔨️modules/🃏️card/🟦️.ts';
 import { binary64Value, binary32Value, type Binary64, type Binary32 } from '@semio-tech/framework/value/ieee754';
-import type { LayoutArtifact, Frame, Layer, LayoutBounds, LayoutRect, Page, ParentPage, TextStory, TextStyleRun } from '../🟦️.ts';
+import type { LayoutArtifact, Frame, FrameGroup, Layer, LayoutBounds, LayoutRect, Page, ParentPage, TextStory, TextStyleRun } from '../🟦️.ts';
+import { paragraphLayoutValid, verticalAlignValid } from '../🟦️.ts';
 
 class GraphRefusal extends Error {}
 const check = (valid: boolean, message: string): void => { if (!valid) throw new GraphRefusal(message); };
@@ -36,6 +37,7 @@ function content(document: LayoutArtifact, layers: readonly Layer[], frames: rea
     if (frame.kind === 'text') {
       check(stories.has(frame.storyId), 'Text frames must name an existing story.');
       check(frame.columns > 0 && rectValid(frame.inset), 'Text columns must be positive and inset sizes finite and non-negative.');
+      check(verticalAlignValid(frame.verticalAlign), 'Vertical alignment must be top, center, or bottom.');
     }
     if (frame.kind === 'image') check(links.has(frame.linkId), 'Image frames must name an existing link.');
     if (frame.kind === 'card') {
@@ -85,11 +87,38 @@ function runs(document: LayoutArtifact, text: string, source: readonly TextStyle
   }
 }
 
+function pageGroups(groups: readonly FrameGroup[], frames: readonly Frame[]): void {
+  const frameIds = new Set(frames.map(frame => frame.id)), listed = new Set<string>();
+  groups.forEach((held, at) => {
+    check(held.id.trim() !== '' && (at === 0 || ascending(groups[at - 1]!.id, held.id)), 'Group ids must be non-empty, unique and ascending.');
+    check(held.frameIds.every((id, index) => index === 0 || ascending(held.frameIds[index - 1]!, id)), 'A group lists each frame once, in ascending order.');
+    check(held.frameIds.length > 0 || groups.some(child => child.parentId === held.id), 'Groups must not be empty.');
+    check(held.frameIds.every(id => frameIds.has(id)), 'Groups hold frames of their own page.');
+    check(held.frameIds.every(id => !listed.has(id)), 'A frame is in at most one group.');
+    held.frameIds.forEach(id => listed.add(id));
+    let cursor = held.parentId;
+    for (let step = 0; step < groups.length && cursor !== null; step++) {
+      const parent = groups.find(candidate => candidate.id === cursor);
+      check(parent !== undefined, 'Enclosing groups must exist.');
+      cursor = parent!.parentId;
+    }
+    check(cursor === null, 'Groups must not enclose each other.');
+  });
+}
+/** 🧺️ Admits the groups of one page. */
+export function validatePageGroups(groups: readonly FrameGroup[], frames: readonly Frame[]): string | null { return admission(() => pageGroups(groups, frames)); }
+const ascending = (left: string, right: string): boolean => {
+  const a = [...left], b = [...right];
+  for (let at = 0; at < Math.min(a.length, b.length); at++) if (a[at] !== b[at]) return a[at]!.codePointAt(0)! < b[at]!.codePointAt(0)!;
+  return a.length < b.length;
+};
+
 function pageContent(document: LayoutArtifact, page: Page): void {
   if(page.backgroundDrawing!==undefined)check(validatePageDrawingChild(page.backgroundDrawing)===null,'Drawing children must have a valid identity, drawing dialect, and admitted owner content.');
   check(positive(page.width) && positive(page.height), 'Pages need positive finite dimensions.');
   check(Object.values(page.margins).every(finite) && page.columns.count > 0 && nonnegative(page.columns.gutter) && page.guides.every(rectValid), 'Page margins must be finite, columns positive, and gutter and guide sizes finite and non-negative.');
   content(document, page.layers, page.frames); membership(page.layerIds, page.layers, page.frames);
+  pageGroups(page.groups ?? [], page.frames);
   const parent = page.parentPageId === null ? null : document.parentPages.find(parent => parent.id === page.parentPageId);
   check(page.parentPageId === null || parent !== undefined, 'Page parents must exist.');
   unique(page.overrides.map(entry => entry.objectId));
@@ -164,6 +193,7 @@ export function validateDocument(document: LayoutArtifact): string | null {
     for (const rows of [document.paragraphStyles, document.characterStyles, document.stories, document.links, document.parentPages, document.spreads, document.pages]) unique(rows.map(row => row.id));
     unique(localFrames(document).map(frame => frame.id));
     for (const style of document.paragraphStyles) check(nonempty(style.name) && nonempty(style.fontFamily) && positive(style.fontSize) && positive(style.leading) && finite(style.tracking) && style.fontWeight > 0 && ['left', 'center', 'right', 'justify'].includes(style.alignment), 'Paragraph typography must have valid names, sizes, weight, tracking, and alignment.');
+    for (const style of document.paragraphStyles) check(paragraphLayoutValid(style), 'Paragraph spacing and side indents must be finite and non-negative, the first line indent finite, the list kind bullet or number, and the marker at most 32 bytes.');
     for (const style of document.characterStyles) check((style.fontSize === null || positive(style.fontSize)) && (style.fontWeight === null || style.fontWeight > 0) && (style.tracking === null || finite(style.tracking)) && colorValid(style.color), 'Character typography must have positive sizes and weight and finite tracking and colors.');
     for (const story of document.stories) runs(document, story.content, story.styleRuns);
     for (const parent of document.parentPages) {

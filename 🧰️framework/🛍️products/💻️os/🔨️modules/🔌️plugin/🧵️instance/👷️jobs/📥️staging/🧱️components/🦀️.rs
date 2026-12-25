@@ -8,7 +8,7 @@ use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle;
 pub use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerAliasRetirement;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
-use semio_plugin_decl_tool_records::{ArtifactToolPublicContract,ArtifactToolRegistration};
+use semio_plugin_decl_tool_records::{ArtifactToolPublicContract,ArtifactToolPublicationLane,ArtifactToolRegistration};
 use std::collections::BTreeMap;
 use semio_ui_runtime::ComponentTree;
 use semio_plugin_composition_publication::ComposedGestureResult;
@@ -24,6 +24,8 @@ use std::mem::ManuallyDrop;
 use store::{MemberFactory, Mutation, SpaceMember};
 use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
 use protocol::OpText;
+use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue;
+use semio_plugin_composition_publication::PendingArtifactStorePublication;
 use crate::jobs_instance_root::OriginalRenderTreeIdentity;
 use crate::jobs_lease::OriginalToolLeaseAdmission;
 use semio_plugin_command::command_admission::{PendingLatestWinsCommand, ToolLatestWinsRegistry};
@@ -253,6 +255,23 @@ unsafe fn initialize_manual_absent_at<T:'static>(target:*mut ManuallyDrop<Option
 
 
 impl<A: ArtifactApp> ToolOperations<A> {
+    /// 🚚️ Whether an accepted document edit has not landed in the store yet: a settlement or publication of artifact
+    /// mutations is still under way.
+    pub fn document_publication_in_flight(&self) -> bool {
+        self.original_press_settlement.is_some()
+            || self.original_typing_settlement.is_some()
+            || self.tool_operations.entries_from(0).any(|(_, (_, mounted))| {
+                matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) if emit.has_artifact_mutations())
+                    || matches!(mounted.pending_artifact_publication, Some(PendingArtifactStorePublication::Artifact(_)))
+            })
+    }
+
+    /// ⏳️ [`Self::document_publication_in_flight`], or a mounted operation of the artifact lane that has not answered yet.
+    pub fn document_edit_pending(&self) -> bool {
+        self.document_publication_in_flight()
+            || self.tool_operations.entries_from(0).any(|(_, (_, mounted))| mounted.publication.is_none() && !mounted.user_cancel_requested && mounted.completion_retirement.is_none() && mounted.publication_lanes.contains(&ArtifactToolPublicationLane::Artifact))
+    }
+
     /// 🎞️ Quotes this component frame and its fixed original backing; input roots remain separately admitted.
     pub fn birth_demands()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_ownership::bounded_ownership::original_component_birth::<Self>(&[semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.tool_operations,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.latest_wins_commands,64)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_effect_outbox,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_event_outbox,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_ui_outbox,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_completion_outbox,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_composed_outbox,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.latest_wins_order,64)?])}
 

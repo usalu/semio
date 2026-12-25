@@ -1,0 +1,8 @@
+{
+  "problem": {"parts": [{"shape": {"box": {"size": [60, 60, 60]}}, "quantity": 1, "orientations": "fixed", "stackable": false}, {"shape": {"box": {"size": [100, 60, 30]}}, "quantity": 1, "orientations": "fixed", "mass": 10}], "containers": [{"shape": {"box": {"size": [100, 60, 100]}}, "quantity": 1}], "rules": {"workLimit": 2000}},
+  "warm": [{"part": 0, "copy": 0, "container": 0, "containerCopy": 0, "position": [30, 30, 30], "rotation": [1, 0, 0, 0], "hold": "pinned"}],
+  "layout": [{"part": 0, "copy": 0, "container": 0, "containerCopy": 0, "position": [30, 30, 30], "rotation": [1, 0, 0, 0]}, {"part": 1, "copy": 0, "container": 0, "containerCopy": 0, "position": [50, 30, 75], "rotation": [1, 0, 0, 0]}],
+  "expect": {"placed": 1, "violations": ["stackable"]},
+  "relax": {"/parts/0/stackable": true},
+  "relaxedExpect": {"placed": 2, "violations": []}
+}

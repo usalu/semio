@@ -2,7 +2,6 @@
 //! piece; [`import_part`] reads a glTF file back into the geometry of one part. Geometry is in glTF's Y-up frame, poses are in the Z-up
 //! world frame (the renderer's own convention, `(x, y, z) -> (x, -z, y)`). glTF, GLB and OBJ files are written Y-up; STL, PLY and PNG Z-up.
 
-use semio_plugin::ArtifactDeserializer;
 use semio_plugin::ArtifactSerializer;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::{encode_glb, serialize_gltf_document};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
@@ -206,7 +205,7 @@ struct Geometry {
 
 fn geometry(bytes: &[u8]) -> Result<Geometry, String> {
     let gltf = read_gltf(bytes)?;
-    let mesh = semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&gltf)).map_err(|error| error.to_string())?;
+    let mesh = SemioMeshFromGltf::local(&gltf).map_err(|error| error.to_string())?;
     let document = &gltf.document;
     let roots: Vec<usize> = match document.scene.or_else(|| (!document.scenes.is_empty()).then_some(0)).and_then(|scene| document.scenes.get(scene)) {
         Some(scene) => scene.nodes.clone(),

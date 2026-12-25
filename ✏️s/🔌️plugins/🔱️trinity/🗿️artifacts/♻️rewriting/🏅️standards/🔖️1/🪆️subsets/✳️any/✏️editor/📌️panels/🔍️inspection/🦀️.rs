@@ -4,8 +4,8 @@ use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::outcome::diagnostic_words;
 use crate::editor::rewriting::rule_views::role_mark;
 use crate::editor::rewriting::ui::{button, field, line};
-use crate::standards::v1::subsets::any::schema::rule::{Rule, RulePortDirection};
-use semio_plugin::{BuiltNode, Locale, PanelTreeBuilder, UiAssemblyResult};
+use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleNode, RulePort, RulePortDirection, RulePortRole, RuleRole};
+use semio_plugin::{BuiltNode, HasBase, Locale, PanelTreeBuilder, UiAssemblyResult};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
 use semio_s_trinity_port_graph_rewriting::{Diagnostic, Match};
 use semio_ui_contract::InputKind;
@@ -20,9 +20,13 @@ pub struct Inspected<'a> {
     pub warnings: &'a [Diagnostic],
 }
 
+/// 🔢️ How many ports of a node get their own settings; the panel's node budget holds no more.
+const DETAILED_PORTS: usize = 6;
+
 struct Rows {
     nodes: Vec<BuiltNode>,
     next: usize,
+    ports: Vec<(String, Vec<BuiltNode>)>,
 }
 
 impl Rows {
@@ -74,15 +78,16 @@ fn rule_element(rows: &mut Rows, rule: &Rule, var: &str, warnings: &[Diagnostic]
     rows.control(Message::Name.text(locale), |id| field(id, Message::Name.text(locale), var, InputKind::Text, "renameVariable", &[("var", var)]))?;
     rows.control(Message::Kind.text(locale), |id| field(id, Message::Kind.text(locale), &kind, InputKind::Text, "changeKind", &[("ids", var)]))?;
     rows.text(&format!("{}: {}", Message::Role.text(locale), role_mark(role).1.text(locale)))?;
+    if role == RuleRole::Preserve {
+        let after = node.and_then(|node| node.new_kind.clone()).or_else(|| edge.and_then(|edge| edge.new_kind.clone())).unwrap_or_default();
+        rows.control(Message::NewKind.text(locale), |id| field(id, Message::NewKind.text(locale), &after, InputKind::Text, "changeKind", &[("ids", var), ("after", "true")]))?;
+    }
     if let Some(node) = node {
-        for port in &node.ports {
-            let direction = match port.direction {
-                Some(RulePortDirection::In) => Message::PortIn,
-                Some(RulePortDirection::Out) => Message::PortOut,
-                _ => Message::PortUndirected,
-            };
-            let label = format!("{} {} ({})", Message::Ports.text(locale), port.id, direction.text(locale));
-            rows.control(&label, |id| button(id, Message::RemovePort.text(locale), "trash", true, "removePort", &[("var", var), ("port", &port.id)]))?;
+        for port in node.ports.iter().take(DETAILED_PORTS) {
+            port_section(rows, node, port, locale)?;
+        }
+        if node.ports.len() > DETAILED_PORTS {
+            rows.text(&Message::MorePorts.fill(locale, &[&(node.ports.len() - DETAILED_PORTS).to_string()]))?;
         }
         for (direction, message) in [("in", Message::PortIn), ("out", Message::PortOut), ("undirected", Message::PortUndirected)] {
             let label = format!("{} ({})", Message::AddPort.text(locale), message.text(locale));
@@ -93,7 +98,7 @@ fn rule_element(rows: &mut Rows, rule: &Rule, var: &str, warnings: &[Diagnostic]
         let directed = edge.is_some_and(|edge| edge.directed);
         rows.control(Message::Directed.text(locale), |id| button(id, Message::Directed.text(locale), if directed { "check" } else { "minus" }, true, "toggleDirected", &[("var", var)]))?;
     }
-    if role == crate::standards::v1::subsets::any::schema::rule::RuleRole::Create {
+    if role == RuleRole::Create {
         let ensure = node.map(|node| node.ensure).or_else(|| edge.map(|edge| edge.ensure)).unwrap_or(false);
         rows.control(Message::Ensure.text(locale), |id| button(id, Message::Ensure.text(locale), if ensure { "check" } else { "minus" }, true, "toggleEnsure", &[("var", var)]))?;
     }
@@ -105,10 +110,58 @@ fn rule_element(rows: &mut Rows, rule: &Rule, var: &str, warnings: &[Diagnostic]
         }
         rows.control(&format!("{} {}", Message::EditExpression.text(locale), assignment.property), |id| button(id, Message::EditExpression.text(locale), "pencil", true, "editExpression", &[("var", var), ("property", &assignment.property)]))?;
     }
+    if role == RuleRole::Forbid {
+        let group = node.map(|node| node.group.clone()).unwrap_or_else(|| edge.and_then(|edge| edge.group.clone())).unwrap_or_default();
+        let condition = rule.group_condition(&group).unwrap_or_default();
+        let label = Message::GroupCondition.fill(locale, &[&group]);
+        rows.control(&label, |id| field(id, &label, condition, InputKind::Text, "setCondition", &[("group", &group)]))?;
+        if let Some(mark) = crate::editor::rewriting::expression_editor::marked(condition) {
+            rows.text(&Message::ExpressionAt.fill(locale, &[&mark]))?;
+        }
+        rows.control(&format!("{} {group}", Message::EditExpression.text(locale)), |id| button(id, Message::EditExpression.text(locale), "pencil", true, "editExpression", &[("group", &group)]))?;
+    }
     for warning in warnings.iter().filter(|warning| warning.element.as_deref() == Some(var)) {
         rows.text(&diagnostic_words(warning, locale))?;
     }
     rows.control(Message::AddAssignment.text(locale), |id| field(id, Message::AddAssignment.text(locale), "", InputKind::Text, "setAssignment", &[("var", var)]))
+}
+
+fn port_section(rows: &mut Rows, node: &RuleNode, port: &RulePort, locale: Locale) -> UiAssemblyResult<()> {
+    let outer = std::mem::take(&mut rows.nodes);
+    let (var, id) = (node.var.as_str(), port.id.as_str());
+    let (kept, matched) = (node.role == RuleRole::Preserve, node.role != RuleRole::Create);
+    let text = |rows: &mut Rows, message: Message, value: Option<&str>, name: &'static str| {
+        rows.control(message.text(locale), |control| field(control, message.text(locale), value.unwrap_or_default(), InputKind::Text, "setPort", &[("var", var), ("port", id), ("field", name)]))
+    };
+    let toggle = |rows: &mut Rows, message: Message, set: bool, name: &'static str| {
+        rows.control(message.text(locale), |control| button(control, message.text(locale), if set { "check" } else { "minus" }, true, "setPort", &[("var", var), ("port", id), ("field", name), ("value", if set { "false" } else { "true" })]))
+    };
+    text(rows, Message::PortKind, port.kind.as_deref(), "kind")?;
+    if kept {
+        let (current, next) = match port.role {
+            None => (Message::PortStays, "delete"),
+            Some(RulePortRole::Delete) => (Message::PortRemoved, "create"),
+            Some(RulePortRole::Create) => (Message::PortAdded, "preserve"),
+        };
+        if port.role.is_none() {
+            text(rows, Message::PortNewKind, port.new_kind.as_deref(), "newKind")?;
+        }
+        let label = Message::PortAfterStep.fill(locale, &[current.text(locale)]);
+        rows.control(&label, |control| button(control, &label, "arrow-right", true, "setPort", &[("var", var), ("port", id), ("field", "role"), ("value", next)]))?;
+    }
+    if matched {
+        toggle(rows, Message::AnyPort, port.is_any(), "any")?;
+        toggle(rows, Message::FreePort, port.is_free(), "free")?;
+    }
+    rows.control(Message::RemovePort.text(locale), |control| button(control, Message::RemovePort.text(locale), "trash", true, "removePort", &[("var", var), ("port", id)]))?;
+    let direction = match port.direction {
+        Some(RulePortDirection::In) => Message::PortIn,
+        Some(RulePortDirection::Out) => Message::PortOut,
+        _ => Message::PortUndirected,
+    };
+    let items = std::mem::replace(&mut rows.nodes, outer);
+    rows.ports.push((format!("{} {id} ({})", Message::Ports.text(locale), direction.text(locale)), items));
+    Ok(())
 }
 
 fn graph_element(rows: &mut Rows, graph: &SemioGraphSnapshot, id: &str, locale: Locale) -> UiAssemblyResult<()> {
@@ -128,7 +181,7 @@ fn graph_element(rows: &mut Rows, graph: &SemioGraphSnapshot, id: &str, locale: 
 
 /// 🖼️ The panel body.
 pub fn render(inspected: &Inspected<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let mut rows = Rows { nodes: Vec::new(), next: 0 };
+    let mut rows = Rows { nodes: Vec::new(), next: 0, ports: Vec::new() };
     if let [var] = inspected.rule_selection {
         rule_element(&mut rows, inspected.rule, var, inspected.warnings, locale)?;
     } else if let [id] = inspected.graph_selection {
@@ -143,5 +196,10 @@ pub fn render(inspected: &Inspected<'_>, locale: Locale) -> UiAssemblyResult<Bui
     }
     condition_rows(&mut rows, inspected.rule, inspected.warnings, locale)?;
     let items = semio_plugin::ui_node_list(rows.nodes.into_iter().map(Ok))?;
-    PanelTreeBuilder::new("trinity-inspector")?.section("trinity-inspector.selection", Some(crate::editor::rewriting::ui::ui_label(Message::Role.text(locale))?), true, items)?.build()
+    let mut tree = PanelTreeBuilder::new("trinity-inspector")?.section("trinity-inspector.selection", Some(crate::editor::rewriting::ui::ui_label(Message::Role.text(locale))?), true, items)?;
+    for (index, (label, nodes)) in rows.ports.into_iter().enumerate() {
+        let items = semio_plugin::ui_node_list(nodes.into_iter().map(Ok))?;
+        tree = tree.section(&format!("trinity-inspector.port.{index}"), Some(crate::editor::rewriting::ui::ui_label(label)?), true, items)?;
+    }
+    tree.build()
 }

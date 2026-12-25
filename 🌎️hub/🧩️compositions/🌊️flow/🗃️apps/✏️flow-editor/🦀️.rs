@@ -6,6 +6,6 @@ use semio_plugin::plugin_app_close_prelude::*;
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The one-app fleet of the flow editor surface, routed by the composition's own fleet enum.
     pub enum FlowEditorApps: PluginApp {
-        FlowEditor(VcsArtifactApp<EditorApp<semio_s_artifact_flow_flow::editor::flow::FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>),
+        FlowEditor(VcsArtifactApp<EditorApp<semio_s_artifact_flow_flow::editor::flow::FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>),
     }
 }

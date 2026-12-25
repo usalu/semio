@@ -1,3 +1,5 @@
+import {decideRemoteExecutionOverGrantV1,type RemoteExecutionOverGrantSampleV1} from "../../🌡️load/🧮️need/🟦️.ts";
+import needSchema from "../../🌡️load/🧮️need/🧬️schema/🔣️.json" with { type: "json" };
 import {observeTreeMegabytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 
 /** 👁️ How a worker reads the memory of the process tree of one task root: its footprint in megabytes now, or `null` when the host cannot say (the pid is gone, or no reader exists on this platform). */
@@ -32,4 +34,26 @@ export function createRemoteExecutionMeterV1(observe:RemoteExecutionTreeObserver
   finish(task){const peak=tasks.get(task)?.peak;tasks.delete(task);if(tasks.size===0)stop();return peak;},
   close(){tasks.clear();stop();},
  });
+}
+
+/** 🫀️ What the supervisor reads about the machine at one sample. */
+export type RemoteExecutionSupervisedHostV1=Readonly<Pick<RemoteExecutionOverGrantSampleV1,"availableMegabytes"|"floorMegabytes"|"pressure">>;
+
+/** 🚨️ Supervises one running task against its grant: samples it every `intervalMilliseconds` and calls `stop` once, with the sample that decided it, when {@link decideRemoteExecutionOverGrantV1} says so. A sample without a footprint or a host reading that fails counts for nothing. The returned function ends the supervision.
+ * @see ../../🧪️tests/✋️over-grant/🟦️.ts */
+export function superviseRemoteExecutionGrantV1(input:Readonly<{grantMegabytes:number;usedMegabytes:()=>number|undefined;host:()=>Promise<RemoteExecutionSupervisedHostV1>;stop:(sample:RemoteExecutionOverGrantSampleV1)=>void;intervalMilliseconds?:number}>):()=>void{
+ let strikes=0,reading=false,ended=false;
+ const timer=setInterval(()=>{
+  const used=input.usedMegabytes();
+  if(reading||used===undefined)return;
+  reading=true;
+  void input.host().then(host=>{
+   if(ended)return;
+   const sample={grantMegabytes:input.grantMegabytes,usedMegabytes:used,availableMegabytes:host.availableMegabytes,floorMegabytes:host.floorMegabytes,pressure:host.pressure,strikes},verdict=decideRemoteExecutionOverGrantV1(sample);
+   strikes=verdict.strikes;
+   if(verdict.stop){end();input.stop(sample);}
+  }).catch(()=>{}).finally(()=>{reading=false;});
+ },input.intervalMilliseconds??needSchema.definitions.OverGrant.const.sampleMilliseconds);
+ const end=():void=>{ended=true;clearInterval(timer);};
+ return end;
 }

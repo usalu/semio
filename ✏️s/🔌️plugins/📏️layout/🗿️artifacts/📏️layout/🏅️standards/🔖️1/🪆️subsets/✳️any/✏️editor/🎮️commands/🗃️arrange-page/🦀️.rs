@@ -44,6 +44,10 @@ fn page_copy(page: &Page, mint: &impl Fn(&str, &str) -> Result<String, Fault>) -
             crate::duplicate_selection::copy_of(frame, id, (0.0, 0.0), thread)
         })
         .collect();
+    for group in &mut copy.groups {
+        group.frame_ids = group.frame_ids.iter().filter_map(|id| copy_id(id)).collect();
+        group.frame_ids.sort();
+    }
     derive_page_layers(&mut copy);
     Ok(copy)
 }
@@ -56,7 +60,7 @@ fn cut_incoming_threads(document: &LayoutSnapshot, page: &Page) -> Vec<LayoutMut
         .filter(|other| other.id != page.id)
         .flat_map(|other| other.frames.iter().map(move |frame| (other, frame)))
         .filter_map(|(other, frame)| match frame {
-            Frame::Text { id, story_id, thread_next: Some(next), inset, .. } if page.frames.iter().any(|held| held.id() == next) => Some(LayoutMutation::UpdateTextFrame(UpdateTextFrame { page_id: other.id.clone(), frame_id: id.clone(), story_id: story_id.clone(), thread_next: None, inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height })),
+            Frame::Text { id, story_id, thread_next: Some(next), inset, vertical_align, .. } if page.frames.iter().any(|held| held.id() == next) => Some(LayoutMutation::UpdateTextFrame(UpdateTextFrame { page_id: other.id.clone(), frame_id: id.clone(), story_id: story_id.clone(), thread_next: None, inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height, vertical_align: vertical_align.clone() })),
             _ => None,
         })
         .collect()

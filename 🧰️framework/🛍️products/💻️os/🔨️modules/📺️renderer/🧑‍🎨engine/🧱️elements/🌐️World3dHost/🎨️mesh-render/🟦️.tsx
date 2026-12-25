@@ -8,17 +8,19 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExtern
 import { clearColorResolveCache, resolveColorHex, tokenVar } from "@semio-tech/ui-styling";
 
 // #region 🔌️Adapters
-import { sceneHostPort, Box3, BufferGeometry, DoubleSide, Group, OrthographicCamera, ShaderMaterial, TextureLoader, Vector3 } from "@semio-tech/ui-react";
+import { sceneHostPort, Box3, BufferGeometry, DoubleSide, Group, MeshStandardMaterial, OrthographicCamera, ShaderMaterial, TextureLoader, Vector3 } from "@semio-tech/ui-react";
 import { DEFAULT_LOD_GRID_FACTOR, DEFAULT_MANUAL_LOD, frameWorldProjectionPose, lodFromCameraDistance, lodGridStepWorld, lodOrbitDistanceForCamera, WORLD_REFERENCE_DEFAULT_WIDTH, worldProjectionModeFov, worldSceneContentBoundsKey, type WorldCameraState, type WorldProjectionSpec, type WorldSceneContentBounds } from "@semio-tech/framework/infinite/world/r3f";
 
 // #endregion 🔌️Adapters
 import { runtimeDiagnosticsEnabled } from "../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
-import { fitCameraFromBounds, world3dAutoFitOwed, world3dBoundsRadius, type WorldLodRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
-import { type MeshStyleColors, type MeshStyleKind, worldMeshMaterialRevision } from "./🖌️mesh-style-palette/🟦️.ts";
+import { fitCameraFromBounds, world3dBoundsRadius, type WorldInstanceRecord, type WorldLodRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
+import { WORLD_AUTO_FIT_PATIENCE_MS, WORLD_AUTO_FIT_UNFITTED_V1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
+import { type MeshStyleColors, type MeshStyleKind, type MeshStylePalette } from "./🖌️mesh-style-palette/🟦️.ts";
 import { CELEBRATE_CONIC_FRAGMENT_SHADER, CELEBRATE_CONIC_VERTEX_SHADER, celebrateConicAngleRadians, hexToRgb01 } from "./🎊️instance-celebration/🟦️.ts";
 import type { WorldMeshAppearance } from "./🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { worldFaceOrientationMaterialV1 } from "./🧭️face-orientation/🟦️.ts";
-import { paintTextureUrl, WORLD_HEATMAP_TINT_SHARE, WORLD_SOLID_MESH_USER_DATA } from "./🪟️glb-bounds-and-styling/🟦️.ts";
+import { paintTextureUrl, WORLD_SOLID_MESH_USER_DATA } from "./🪟️glb-bounds-and-styling/🟦️.ts";
+import { applyWorldSurfaceTint, WORLD_BLENDED_SHADOW_HOOKS, WORLD_SURFACE_DEPTH_OFFSET, worldGroupMaterials, worldShadowCastsV1, worldSurfaceCopy, worldSurfaceTintV1 } from "./🪟️surface-look/🟦️.ts";
 
 export const { useFrame, useLoader, useThree } = sceneHostPort.fiber;
 
@@ -52,6 +54,7 @@ function CelebratingConicMaterial({ opacity = 1 }: { readonly opacity?: number }
         transparent: opacity < 1,
         side: DoubleSide,
         depthWrite: opacity >= 1,
+        ...WORLD_SURFACE_DEPTH_OFFSET,
       }),
     [colors, opacity],
   );
@@ -66,14 +69,17 @@ function CelebratingConicMaterial({ opacity = 1 }: { readonly opacity?: number }
 
 //#endregion 🎉️WorldInstanceCelebrate
 //#endregion WorldMeshPaint
-/** 🎯️ Fits the orbit camera to the producer's published bounds (or, absent those, the scene
- * group's own AABB) once per fit key, preserving the view direction. */
+/** 🎯️ Fits the orbit camera to the producer's published bounds (or, absent those, the delivered shapes, or the scene
+ * group's own AABB) once per fit key when the whole document is here, preserving the view direction; see
+ * {@link ../⏳️fit-arrival/🟦️.ts} for the framing of a part while the rest is still on the way. */
 export function WorldAutoFit({
   groupRef,
   fitKey,
   padding,
   camera,
   bounds,
+  instances,
+  meshes,
   userMoved,
   onFitted,
 }: {
@@ -82,21 +88,30 @@ export function WorldAutoFit({
   readonly padding: number;
   readonly camera: WorldParsedCameraState;
   readonly bounds: readonly [readonly number[], readonly number[]] | null;
+  readonly instances: readonly WorldInstanceRecord[];
+  readonly meshes: readonly WorldMeshRecord[];
   readonly userMoved: boolean;
   readonly onFitted: (state: WorldCameraState) => void;
 }): null {
   const { camera: sceneCamera, controls, invalidate, size } = useThree();
-  const appliedKeyRef = useRef("");
+  const memoryRef = useRef(WORLD_AUTO_FIT_UNFITTED_V1);
   const targetScratch = useMemo(() => new Vector3(), []);
+  useEffect(() => {
+    const wake = setTimeout(invalidate, WORLD_AUTO_FIT_PATIENCE_MS + 100);
+    return () => clearTimeout(wake);
+  }, [fitKey, instances, meshes, invalidate]);
   useFrame(() => {
     if (!sceneCamera) return;
     const group = groupRef.current;
     if (!group) return;
-    if (!world3dAutoFitOwed(appliedKeyRef.current, fitKey, userMoved)) return;
+    const due = worldAutoFitDueV1(memoryRef.current, fitKey, userMoved, () => bounds !== null || worldAutoFitWholeV1(instances, meshes), performance.now());
+    memoryRef.current = due.memory;
+    if (!due.phase) return;
+    const extent = bounds ?? worldAutoFitBoundsV1(instances, meshes);
     let center: readonly [number, number, number];
     let radius: number;
-    if (bounds) {
-      const [minimum, maximum] = bounds;
+    if (extent) {
+      const [minimum, maximum] = extent;
       center = [((minimum[0] ?? 0) + (maximum[0] ?? 0)) * 0.5, ((minimum[1] ?? 0) + (maximum[1] ?? 0)) * 0.5, ((minimum[2] ?? 0) + (maximum[2] ?? 0)) * 0.5];
       radius = world3dBoundsRadius(minimum, maximum);
     } else {
@@ -109,7 +124,7 @@ export function WorldAutoFit({
       radius = world3dBoundsRadius([boxMinimum.x, boxMinimum.y, boxMinimum.z], [boxMaximum.x, boxMaximum.y, boxMaximum.z]);
     }
     if (radius <= 0) return;
-    appliedKeyRef.current = fitKey;
+    memoryRef.current = worldAutoFitAppliedV1(memoryRef.current, fitKey, due.phase);
     const aspect = (sceneCamera as { aspect?: number }).aspect ?? 1;
     const fitted = fitCameraFromBounds(center, radius, camera, padding, aspect, size);
     const orbit = controls as { target: Vector3; update?: () => void } | null;
@@ -242,10 +257,12 @@ export function WorldProjectionContentFrame(props: {
   return null;
 }
 
+/** 🖼️ The shaded mesh of one element: authored, textured or vertex colours as its material, hover and selection tinted over it, translucent triangles blended and both shadow flags set. */
 export function PaintTexturedMesh({
   geometry,
   style,
   styleKind,
+  palette,
   textureBase64,
   appearance,
   flatShading,
@@ -257,6 +274,7 @@ export function PaintTexturedMesh({
   readonly geometry: BufferGeometry;
   readonly style: MeshStyleColors;
   readonly styleKind: MeshStyleKind;
+  readonly palette: MeshStylePalette;
   readonly textureBase64?: string;
   readonly appearance?: WorldMeshAppearance | null;
   readonly flatShading?: boolean;
@@ -270,36 +288,37 @@ export function PaintTexturedMesh({
   const invalidate=useThree(state=>state.invalidate);
   useSyncExternalStore(useCallback(listener=>{appearance?.listeners.add(listener);return ()=>appearance?.listeners.delete(listener);},[appearance]),()=>`${appearance?.pending ?? 0}:${appearance?.fault ?? ""}:${appearance?.closed ?? false}`,()=>"0::false");
   useEffect(()=>{if(!appearance)return;const listener=()=>invalidate();appearance.listeners.add(listener);return ()=>{appearance.listeners.delete(listener);};},[appearance,invalidate]);
-  const authored=appearance && !appearance.closed && (styleKind === "neutral" || styleKind === "disabled");
-  const hasVertexColors = geometry.hasAttribute("color");
-  const heatmap = geometry.userData.world3dHeatmap === true && styleKind !== "provisional" && styleKind !== "celebrated";
-  const preserveVertexColors = hasVertexColors && (styleKind === "neutral" || styleKind === "disabled" || heatmap);
-  const heatmapTint = preserveVertexColors && styleKind !== "neutral" && styleKind !== "disabled";
-  const celebrating = styleKind === "celebrated" && !preserveVertexColors;
+  const provisional = styleKind === "provisional";
+  const celebrating = styleKind === "celebrated";
+  const authored = Boolean(appearance && !appearance.closed) && !provisional && !celebrating;
+  const heatmap = geometry.userData.world3dHeatmap === true;
+  const vertexColors = geometry.hasAttribute("color") && !provisional;
+  const tint = worldSurfaceTintV1(styleKind, palette, heatmap);
+  const tinted = tint[3] > 0;
+  const color = vertexColors ? "#ffffff" : provisional || styleKind === "disabled" ? style.meshColor : palette.neutral.meshColor;
+  const emissive = provisional ? style.meshColor : "#000000";
+  const surface = useMemo(() => {
+    if (orientation || celebrating) return null;
+    if (authored) {
+      if (!tinted) return { material: appearance!.materials, owned: [] };
+      const copies = appearance!.materials.map((source) => applyWorldSurfaceTint(worldSurfaceCopy(source), "uniform"));
+      return { material: copies, owned: copies };
+    }
+    const base = applyWorldSurfaceTint(new MeshStandardMaterial({ ...WORLD_SURFACE_DEPTH_OFFSET, color, vertexColors, map: paintMap, side: DoubleSide, flatShading: flatShading === true, metalness: 0, roughness: 1, emissive, emissiveIntensity: provisional ? style.emissiveIntensity : 0, transparent: style.opacity < 1, opacity: style.opacity, depthWrite: !seeThrough }), "uniform");
+    const material = vertexColors ? worldGroupMaterials(geometry, base) : base;
+    return { material, owned: [material].flat() };
+  }, [appearance, authored, celebrating, color, emissive, flatShading, geometry, orientation, paintMap, provisional, seeThrough, style.emissiveIntensity, style.opacity, tinted, vertexColors]);
+  useEffect(() => () => surface?.owned.forEach((material) => material.dispose()), [surface]);
+  useLayoutEffect(() => {
+    for (const material of surface?.owned ?? []) {
+      const uniform = material.userData.world3dTint as { value: number[] } | undefined;
+      uniform?.value.splice(0, 4, ...tint);
+    }
+    invalidate();
+  });
   return (
-    <mesh geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} {...meshProps}>
-      {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : authored ? <primitive object={appearance.materials} attach="material" dispose={null} /> : celebrating ? (
-        <CelebratingConicMaterial opacity={style.opacity} />
-      ) : (
-        <meshStandardMaterial
-          key={seeThrough ? `${worldMeshMaterialRevision(styleKind)}:${style.opacity}` : worldMeshMaterialRevision(styleKind)}
-          depthWrite={!seeThrough}
-          polygonOffset
-          polygonOffsetFactor={1}
-          polygonOffsetUnits={1}
-          color={preserveVertexColors ? "#ffffff" : style.meshColor}
-          vertexColors={preserveVertexColors}
-          map={paintMap ?? undefined}
-          side={DoubleSide}
-          flatShading={flatShading}
-          metalness={0}
-          roughness={1}
-          emissive={preserveVertexColors && !heatmapTint ? "#000000" : style.meshColor}
-          emissiveIntensity={preserveVertexColors && !heatmapTint ? 0 : style.emissiveIntensity * (heatmapTint ? WORLD_HEATMAP_TINT_SHARE : 1)}
-          transparent={style.opacity < 1}
-          opacity={style.opacity}
-        />
-      )}
+    <mesh geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} castShadow={!seeThrough && worldShadowCastsV1(geometry)} receiveShadow {...(geometry.userData.world3dBlended === true ? WORLD_BLENDED_SHADOW_HOOKS : {})} {...meshProps}>
+      {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : surface ? <primitive object={surface.material} attach="material" dispose={null} /> : <CelebratingConicMaterial opacity={style.opacity} />}
       {children}
     </mesh>
   );

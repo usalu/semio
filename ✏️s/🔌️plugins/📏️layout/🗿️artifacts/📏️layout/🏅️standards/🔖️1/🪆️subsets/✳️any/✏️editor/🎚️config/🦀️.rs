@@ -1,4 +1,4 @@
-//! 🎚️ Layout's app-wide settings: the handles of the Transform tool's gumball. They are persisted app config, never window config, so every window's gumball reads the same set.
+//! 🎚️ Layout's app-wide settings: the handles of the Transform tool's gumball and the last find and replace. They are persisted app config, never window config, so every window and panel reads the same.
 
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -49,6 +49,21 @@ impl TransformHandle {
 }
 //#endregion 🔖️Handles
 
+//#region 🔖️Find
+/// 🔎️ The last search and the match it stands on: `at` and `length` in scalars of the story's text.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase", default)]
+pub struct LayoutFindState {
+    pub query: String,
+    pub replacement: String,
+    pub match_case: bool,
+    pub whole_word: bool,
+    pub story_id: String,
+    pub at: u32,
+    pub length: u32,
+}
+//#endregion 🔖️Find
+
 //#region 🔖️Config
 /// 🎚️ The persisted app config of a Layout session; every handle is armed until switched off.
 #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
@@ -60,15 +75,22 @@ pub struct LayoutConfig {
     pub transform_rotate: bool,
     pub transform_scale_axes: bool,
     pub transform_scale_uniform: bool,
+    /// 🔎️ [`LayoutFindState`] as JSON, empty before the first search.
+    pub find: String,
 }
 
 impl Default for LayoutConfig {
     fn default() -> Self {
-        Self { transform_move_axes: true, transform_rotate: true, transform_scale_axes: true, transform_scale_uniform: true }
+        Self { transform_move_axes: true, transform_rotate: true, transform_scale_axes: true, transform_scale_uniform: true, find: String::new() }
     }
 }
 
 impl LayoutConfig {
+    /// 🔎️ The remembered search, `None` before the first one.
+    pub fn find_state(&self) -> Option<LayoutFindState> {
+        (!self.find.is_empty()).then(|| semio_framework_pack_json::from_json_str(&self.find, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).flatten()
+    }
+
     pub fn handle(&self, handle: TransformHandle) -> bool {
         match handle {
             TransformHandle::MoveAxes => self.transform_move_axes,
@@ -166,7 +188,7 @@ impl store::os_store::codec_registry::native_snapshot::OriginalArtifactPackRecei
 //#endregion 🔖️Config
 
 //#region 🔖️ConfigMutations
-/// 🩹 Sparse delta of the config: exactly the handles a mutation switches.
+/// 🩹 Sparse delta of the config: exactly the settings a mutation changes.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
@@ -175,6 +197,7 @@ pub struct LayoutConfigDiff {
     pub transform_rotate: Option<bool>,
     pub transform_scale_axes: Option<bool>,
     pub transform_scale_uniform: Option<bool>,
+    pub find: Option<String>,
 }
 
 impl LayoutConfigDiff {
@@ -198,6 +221,7 @@ impl protocol::ColdMutationDiff<LayoutConfig> for LayoutConfigDiff {
         self.transform_rotate = other.transform_rotate.or(self.transform_rotate);
         self.transform_scale_axes = other.transform_scale_axes.or(self.transform_scale_axes);
         self.transform_scale_uniform = other.transform_scale_uniform.or(self.transform_scale_uniform);
+        self.find = other.find.or(self.find.take());
     }
 
     fn apply(&self, unpublished: &mut LayoutConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -207,6 +231,7 @@ impl protocol::ColdMutationDiff<LayoutConfig> for LayoutConfigDiff {
             transform_rotate: self.transform_rotate.unwrap_or(base.transform_rotate),
             transform_scale_axes: self.transform_scale_axes.unwrap_or(base.transform_scale_axes),
             transform_scale_uniform: self.transform_scale_uniform.unwrap_or(base.transform_scale_uniform),
+            find: self.find.clone().unwrap_or_else(|| base.find.clone()),
         };
         Ok(())
     }
@@ -225,6 +250,7 @@ impl protocol::ColdDiffAlgebra<LayoutConfig> for LayoutConfigDiff {
             transform_rotate: self.transform_rotate.map(|_| base.transform_rotate),
             transform_scale_axes: self.transform_scale_axes.map(|_| base.transform_scale_axes),
             transform_scale_uniform: self.transform_scale_uniform.map(|_| base.transform_scale_uniform),
+            find: self.find.as_ref().map(|_| base.find.clone()),
         }
     }
 }
@@ -235,6 +261,7 @@ impl protocol::ColdDiffAlgebra<LayoutConfig> for LayoutConfigDiff {
 #[value(tag = "kind", rename_all = "kebab-case")]
 pub enum LayoutConfigMutation {
     SetTransformHandle { handle: String, enabled: bool },
+    SetFind { find: String },
 }
 
 fn invalid_handle() -> ValueError {
@@ -258,41 +285,68 @@ impl protocol::Mutation<LayoutConfig> for LayoutConfigMutation {
         outcome_classes: &[protocol::MutationOutcomeClass::Applied],
         composition: protocol::MutationComposition::Atomic,
         required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+    }, protocol::MutationLeafDescriptor {
+        schema_version: 1,
+        owner: "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config",
+        semantic_kind: "set-find",
+        display_name: "Set Find",
+        emoji: "🔎️",
+        aggregate_variant: "SetFind",
+        payload_schema: "🧬️schema/🔣️.json",
+        text_opcode: None,
+        binary_tag: None,
+        invertibility: protocol::MutationInvertibility::ExplicitMutation,
+        diff_participation: protocol::MutationDiffParticipation::Detect,
+        outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+        composition: protocol::MutationComposition::Atomic,
+        required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
     }];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
-        &Self::DESCRIPTORS[0]
+        match self {
+            Self::SetTransformHandle { .. } => &Self::DESCRIPTORS[0],
+            Self::SetFind { .. } => &Self::DESCRIPTORS[1],
+        }
     }
 }
 
 impl protocol::ColdMutation<LayoutConfig> for LayoutConfigMutation {
     type ReferenceDiff = LayoutConfigDiff;
     fn diff(&self, base: &LayoutConfig) -> protocol::MutationOutcome<LayoutConfigDiff> {
-        let Self::SetTransformHandle { handle, enabled } = self;
-        protocol::MutationOutcome::new(match TransformHandle::parse(handle) {
-            Some(handle) if base.handle(handle) != *enabled => LayoutConfigDiff::of(handle, *enabled),
-            _ => LayoutConfigDiff::default(),
+        protocol::MutationOutcome::new(match self {
+            Self::SetTransformHandle { handle, enabled } => match TransformHandle::parse(handle) {
+                Some(handle) if base.handle(handle) != *enabled => LayoutConfigDiff::of(handle, *enabled),
+                _ => LayoutConfigDiff::default(),
+            },
+            Self::SetFind { find } => LayoutConfigDiff { find: (*find != base.find).then(|| find.clone()), ..LayoutConfigDiff::default() },
         })
     }
+
     fn inverse(&self, base: &LayoutConfig) -> Result<Vec<Self>, ValueError> {
-        let Self::SetTransformHandle { handle: id, .. } = self;
-        let handle = TransformHandle::parse(id).ok_or_else(invalid_handle)?;
-        Ok(vec![Self::SetTransformHandle { handle: id.clone(), enabled: base.handle(handle) }])
+        Ok(vec![match self {
+            Self::SetTransformHandle { handle: id, .. } => Self::SetTransformHandle { handle: id.clone(), enabled: base.handle(TransformHandle::parse(id).ok_or_else(invalid_handle)?) },
+            Self::SetFind { .. } => Self::SetFind { find: base.find.clone() },
+        }])
     }
 }
 
 impl store::snapshot_clone_preparation::ConfigApplyMutation<LayoutConfig> for LayoutConfigMutation {
     fn exchange(mut self, post: &mut LayoutConfig) -> Result<Self, (ValueError, Self)> {
-        let Self::SetTransformHandle { handle, enabled } = &mut self;
-        match TransformHandle::parse(handle) {
-            Some(handle) => std::mem::swap(enabled, post.handle_mut(handle)),
-            None => return Err((invalid_handle(), self)),
+        match &mut self {
+            Self::SetTransformHandle { handle, enabled } => match TransformHandle::parse(handle) {
+                Some(handle) => std::mem::swap(enabled, post.handle_mut(handle)),
+                None => return Err((invalid_handle(), self)),
+            },
+            Self::SetFind { find } => std::mem::swap(find, &mut post.find),
         }
         Ok(self)
     }
+
     fn payload_bytes(&self) -> usize {
-        let Self::SetTransformHandle { handle, .. } = self;
-        handle.len()
+        match self {
+            Self::SetTransformHandle { handle, .. } => handle.len(),
+            Self::SetFind { find } => find.len(),
+        }
     }
 }
 

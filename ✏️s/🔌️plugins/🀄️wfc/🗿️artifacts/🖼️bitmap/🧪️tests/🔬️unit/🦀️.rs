@@ -68,6 +68,48 @@ fn the_layer_budget_is_respected_by_coarsening() {
     assert!(layers.len() <= crate::BITMAP_LAYERS_JSON_BUDGET_BYTES, "the base sample stays within its paint budget");
 }
 
+/// 🖼️ The palette index painted on every pixel of a layer list, read back with an independent JSON reader.
+fn raster(layers: &str, width: u32, height: u32) -> Vec<u8> {
+    let layers: serde_json::Value = serde_json::from_str(layers).expect("a layer list");
+    let mut painted = vec![u8::MAX; (width * height) as usize];
+    for layer in layers.as_array().unwrap() {
+        let Some(index) = layer["id"].as_str().and_then(|id| id.rsplit_once("-color-")).map(|(_, index)| index.parse::<u8>().unwrap()) else { continue };
+        for rect in layer["segments"].as_array().unwrap().chunks(5) {
+            let corner = |segment: &serde_json::Value, axis: usize| segment["to"][axis].as_f64().unwrap() as u32;
+            for y in corner(&rect[0], 1)..corner(&rect[2], 1) {
+                for x in corner(&rect[0], 0)..corner(&rect[2], 0) {
+                    painted[(y * width + x) as usize] = index;
+                }
+            }
+        }
+    }
+    painted
+}
+
+#[test]
+fn every_pixel_of_a_bundled_sample_and_output_is_drawn_in_its_own_colour() {
+    for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
+        let (width, height) = (snapshot.input.width, snapshot.input.height);
+        let indices = snapshot.input.indices().expect("the example decodes");
+        let layers = crate::bitmap_layers_json("in", width, height, &snapshot.input.palette, &indices, &[]);
+        assert_eq!(raster(&layers, width, height), indices, "one pixel wide stems and petals survive");
+        let (width, height) = (snapshot.output.width, snapshot.output.height);
+        let colors = snapshot.input.palette.len() as u32;
+        let noisy: Vec<u8> = (0..width * height).map(|cell| ((cell % width + cell / width) % colors) as u8).collect();
+        let layers = crate::bitmap_layers_json("out", width, height, &snapshot.input.palette, &noisy, &[]);
+        assert_eq!(raster(&layers, width, height), noisy, "no two neighbours share a run and still nothing is dropped");
+    }
+}
+
+#[test]
+fn a_pin_marker_is_outlined_against_its_own_colour() {
+    let palette = [BitmapColor::opaque(10, 10, 10), BitmapColor::opaque(240, 240, 240)];
+    let pins = [BitmapPinnedPixel { x: 0, y: 0, color: 0 }, BitmapPinnedPixel { x: 1, y: 0, color: 1 }];
+    let layers: serde_json::Value = serde_json::from_str(&crate::bitmap_layers_json("out", 2, 1, &palette, &[0, 1], &pins)).unwrap();
+    let outline = |id: &str| layers.as_array().unwrap().iter().find(|layer| layer["id"] == id).unwrap()["stroke"]["color"][0].as_f64().unwrap();
+    assert_eq!((outline("out-pin-0-0"), outline("out-pin-1-0")), (1.0, 0.0), "white on dark, black on light");
+}
+
 #[test]
 fn authored_pins_preserve_the_base_sample_resolution() {
     let edge = 64;

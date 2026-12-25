@@ -335,7 +335,7 @@ fn pair_demand(cx:&mut StepContext<'_>,slot:&mut Option<OriginalArtifactPairFail
 fn captured(cx:&mut StepContext<'_>,fault:&Option<OriginalArtifactPairFailure>,ran:Result<(),OriginalTurnFailure>)->Result<(),OriginalTurnFailure>{
  let posted=if fault.is_some(){cx.consume_retained(RetainedCloneProgress{copied_bytes:pair_failure_demand().copy_bytes,..Default::default()})}else{Ok(())};ran?;Ok(posted?)
 }
-fn vacant_edit()->HistoryEdit{HistoryEdit{id:String::new(),actor:None,started_at:String::new(),finished_at:None,verb:None,line:None,ops:Vec::new(),inverse:Vec::new(),meta:None,lane:None}}
+fn vacant_edit()->HistoryEdit{HistoryEdit{id:String::new(),actor:None,started_at:String::new(),finished_at:None,verb:None,line:None,ops:Default::default(),inverse:Default::default(),meta:None,lane:None}}
 fn vacant_message()->HistoryMessage{HistoryMessage{level:0,code:String::new(),message:String::new(),target:Vec::new(),op_index:None}}
 impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
  pub fn diagnostic_stage(&self)->u64{self.stage as u64}

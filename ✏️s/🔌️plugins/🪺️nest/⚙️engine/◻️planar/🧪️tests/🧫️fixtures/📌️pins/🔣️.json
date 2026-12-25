@@ -1,0 +1,5 @@
+{"description":"A pinned square in the middle and a free warm start that collides with it.","seed":19,
+"parts":[{"outline":{"rectangle":[20,20]},"quantity":8}],
+"stock":[{"outline":{"rectangle":[100,70]}}],
+"warm":[{"part":0,"x":37,"y":23,"hold":"pinned"},{"part":0,"copy":1,"x":40,"y":25}],
+"expect":{"placed":8,"unplaced":0}}

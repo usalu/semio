@@ -1,0 +1,53 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [
+      {
+        "index": 1,
+        "row": {
+          "partId": "bracket",
+          "copy": 1,
+          "stockId": "sheet",
+          "stockCopy": 0,
+          "pose": {
+            "x": 30.0,
+            "y": 40.0,
+            "angle": 0.0,
+            "mirrored": false
+          },
+          "pinned": false
+        }
+      }
+    ],
+    "moved": [],
+    "modified": [
+      {
+        "id": "bracket#0",
+        "patch": {
+          "stockId": null,
+          "stockCopy": null,
+          "pose": {
+            "x": 300.0,
+            "y": 100.0,
+            "angle": 180.0,
+            "mirrored": false
+          },
+          "pinned": null
+        }
+      }
+    ]
+  }
+}

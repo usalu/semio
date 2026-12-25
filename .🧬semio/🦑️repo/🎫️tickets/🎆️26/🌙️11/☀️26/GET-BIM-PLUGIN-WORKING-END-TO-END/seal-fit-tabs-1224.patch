@@ -1,0 +1,551 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🟦️.tsx
+@@ -13,7 +13,8 @@
+ 
+ // #endregion 🔌️Adapters
+ import { runtimeDiagnosticsEnabled } from "../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
+-import { fitCameraFromBounds, world3dAutoFitOwed, world3dBoundsRadius, type WorldLodRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
++import { fitCameraFromBounds, world3dBoundsRadius, type WorldInstanceRecord, type WorldLodRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
++import { WORLD_AUTO_FIT_PATIENCE_MS, WORLD_AUTO_FIT_UNFITTED_V1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
+ import { type MeshStyleColors, type MeshStyleKind, worldMeshMaterialRevision } from "./🖌️mesh-style-palette/🟦️.ts";
+ import { CELEBRATE_CONIC_FRAGMENT_SHADER, CELEBRATE_CONIC_VERTEX_SHADER, celebrateConicAngleRadians, hexToRgb01 } from "./🎊️instance-celebration/🟦️.ts";
+ import type { WorldMeshAppearance } from "./🔺️mesh-geometry-and-appearance/🟦️.ts";
+@@ -65,14 +66,17 @@
+ 
+ //#endregion 🎉️WorldInstanceCelebrate
+ //#endregion WorldMeshPaint
+-/** 🎯️ Fits the orbit camera to the producer's published bounds (or, absent those, the scene
+- * group's own AABB) once per fit key, preserving the view direction. */
++/** 🎯️ Fits the orbit camera to the producer's published bounds (or, absent those, the delivered shapes, or the scene
++ * group's own AABB) once per fit key when the whole document is here, preserving the view direction; see
++ * {@link ../⏳️fit-arrival/🟦️.ts} for the framing of a part while the rest is still on the way. */
+ export function WorldAutoFit({
+   groupRef,
+   fitKey,
+   padding,
+   camera,
+   bounds,
++  instances,
++  meshes,
+   userMoved,
+   onFitted,
+ }: {
+@@ -81,21 +85,30 @@
+   readonly padding: number;
+   readonly camera: WorldParsedCameraState;
+   readonly bounds: readonly [readonly number[], readonly number[]] | null;
++  readonly instances: readonly WorldInstanceRecord[];
++  readonly meshes: readonly WorldMeshRecord[];
+   readonly userMoved: boolean;
+   readonly onFitted: (state: WorldCameraState) => void;
+ }): null {
+   const { camera: sceneCamera, controls, invalidate, size } = useThree();
+-  const appliedKeyRef = useRef("");
++  const memoryRef = useRef(WORLD_AUTO_FIT_UNFITTED_V1);
+   const targetScratch = useMemo(() => new Vector3(), []);
++  useEffect(() => {
++    const wake = setTimeout(invalidate, WORLD_AUTO_FIT_PATIENCE_MS + 100);
++    return () => clearTimeout(wake);
++  }, [fitKey, instances, meshes, invalidate]);
+   useFrame(() => {
+     if (!sceneCamera) return;
+     const group = groupRef.current;
+     if (!group) return;
+-    if (!world3dAutoFitOwed(appliedKeyRef.current, fitKey, userMoved)) return;
++    const due = worldAutoFitDueV1(memoryRef.current, fitKey, userMoved, () => bounds !== null || worldAutoFitWholeV1(instances, meshes), performance.now());
++    memoryRef.current = due.memory;
++    if (!due.phase) return;
++    const extent = bounds ?? worldAutoFitBoundsV1(instances, meshes);
+     let center: readonly [number, number, number];
+     let radius: number;
+-    if (bounds) {
+-      const [minimum, maximum] = bounds;
++    if (extent) {
++      const [minimum, maximum] = extent;
+       center = [((minimum[0] ?? 0) + (maximum[0] ?? 0)) * 0.5, ((minimum[1] ?? 0) + (maximum[1] ?? 0)) * 0.5, ((minimum[2] ?? 0) + (maximum[2] ?? 0)) * 0.5];
+       radius = world3dBoundsRadius(minimum, maximum);
+     } else {
+@@ -108,7 +121,7 @@
+       radius = world3dBoundsRadius([boxMinimum.x, boxMinimum.y, boxMinimum.z], [boxMaximum.x, boxMaximum.y, boxMaximum.z]);
+     }
+     if (radius <= 0) return;
+-    appliedKeyRef.current = fitKey;
++    memoryRef.current = worldAutoFitAppliedV1(memoryRef.current, fitKey, due.phase);
+     const aspect = (sceneCamera as { aspect?: number }).aspect ?? 1;
+     const fitted = fitCameraFromBounds(center, radius, camera, padding, aspect, size);
+     const orbit = controls as { target: Vector3; update?: () => void } | null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -404,6 +404,8 @@
+                 padding={fit.padding ?? WORLD3D_FRAME_BOUNDS_MARGIN}
+                 camera={cameraState}
+                 bounds={autoFitBounds}
++                instances={instances}
++                meshes={meshes}
+                 userMoved={autoFitUserMoved}
+                 onFitted={handleAutoFitCameraChange}
+               />
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⏳️fit-arrival/🟦️.ts
+@@ -0,0 +1,74 @@
++/** ⏳️ When the auto-fit of a 3D world is owed while its shapes are still arriving: once, on the whole document; where
++ * the whole takes longer than the patience, or never comes, first on what is there and once more on the whole. A camera
++ * the user has moved is never taken. The extent is read from the delivered meshes and recorded GLB corners, so it does
++ * not depend on what is mounted.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}. */
++import { GLB_MESH_LOCAL_BOUNDS } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
++import { world3dAutoFitOwed, type WorldInstanceRecord, type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
++import { worldFitBoundsV1, type WorldBoundsV1 } from "../🔍️view-fit/🟦️.ts";
++
++/** ⏱️ How long a fit waits for the whole document before it frames what has arrived. */
++export const WORLD_AUTO_FIT_PATIENCE_MS = 1500;
++
++export type WorldAutoFitPhaseV1 = "partial" | "whole";
++
++/** 🧾️ The fit keys already framed on the whole and on a part, and since when the whole has been awaited. */
++export type WorldAutoFitMemoryV1 = { readonly whole: string; readonly partial: string; readonly waitingSince: number | null };
++
++export const WORLD_AUTO_FIT_UNFITTED_V1: WorldAutoFitMemoryV1 = { whole: "", partial: "", waitingSince: null };
++
++type RecordedCorners = ReadonlyMap<string, readonly (readonly [number, number, number])[]>;
++
++/** 📐️ The vertices a delivered mesh spans; `undefined` while its content or GLB is still on the way. */
++function arrivedPositions(mesh: WorldMeshRecord, recorded: RecordedCorners): number[] | undefined {
++  if (mesh.data) return mesh.data.positions.length ? mesh.data.positions : (mesh.data.edgePositions ?? []);
++  if (mesh.url) return recorded.get(mesh.url)?.flat();
++  return mesh.content ? undefined : [];
++}
++
++/** 🧩️ Whether every shape the instances name is here. */
++export function worldAutoFitWholeV1(instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], recorded: RecordedCorners = GLB_MESH_LOCAL_BOUNDS): boolean {
++  const byId = new Map(meshes.map((mesh) => [mesh.id, mesh]));
++  return instances.every((instance) => {
++    if (instance.provisional) return true;
++    const mesh = byId.get(instance.meshId ?? instance.id);
++    return mesh ? arrivedPositions(mesh, recorded) !== undefined : instance.meshId === undefined;
++  });
++}
++
++/** 📦️ The box around the instances whose shape is here; `null` when there is none, or when an instance has no mesh
++ * record at all and only the drawn scene knows its size. */
++export function worldAutoFitBoundsV1(instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], recorded: RecordedCorners = GLB_MESH_LOCAL_BOUNDS): WorldBoundsV1 | null {
++  const byId = new Map(meshes.map((mesh) => [mesh.id, mesh]));
++  const shapes = new Map<string, WorldMeshRecord>();
++  const arrived: WorldInstanceRecord[] = [];
++  for (const instance of instances) {
++    if (instance.provisional) continue;
++    const meshId = instance.meshId ?? instance.id;
++    const mesh = byId.get(meshId);
++    if (!mesh) {
++      if (instance.meshId === undefined) return null;
++      continue;
++    }
++    const positions = arrivedPositions(mesh, recorded);
++    if (!positions) continue;
++    shapes.set(meshId, { id: meshId, data: { positions, normals: [], indices: [] } });
++    arrived.push({ ...instance, meshId });
++  }
++  return worldFitBoundsV1(arrived, [...shapes.values()], null);
++}
++
++/** 🎯️ Which framing is owed now, with the memory carried on. */
++export function worldAutoFitDueV1(memory: WorldAutoFitMemoryV1, fitKey: string, userMoved: boolean, whole: () => boolean, nowMs: number): { readonly phase: WorldAutoFitPhaseV1 | null; readonly memory: WorldAutoFitMemoryV1 } {
++  if (!world3dAutoFitOwed(memory.whole, fitKey, userMoved)) return { phase: null, memory: { ...memory, waitingSince: null } };
++  if (whole()) return { phase: "whole", memory };
++  const waitingSince = memory.waitingSince ?? nowMs;
++  const patienceSpent = memory.partial !== fitKey && nowMs - waitingSince >= WORLD_AUTO_FIT_PATIENCE_MS;
++  return { phase: patienceSpent ? "partial" : null, memory: { ...memory, waitingSince } };
++}
++
++/** ✅️ The memory after a framing was applied. */
++export function worldAutoFitAppliedV1(memory: WorldAutoFitMemoryV1, fitKey: string, phase: WorldAutoFitPhaseV1): WorldAutoFitMemoryV1 {
++  return phase === "whole" ? { whole: fitKey, partial: "", waitingSince: null } : { ...memory, partial: fitKey };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/⏳️fit-arrival.json
+@@ -0,0 +1,53 @@
++{
++  "description": "When a 3D auto-fit is owed while shapes arrive. Each instance names a unit cube at a place; a step delivers meshes at a time and states which framing is owed and the box it frames.",
++  "patienceMs": 1500,
++  "cube": [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
++  "instances": [
++    { "id": "wall", "meshId": "wall-mesh", "position": [0, 0, 0] },
++    { "id": "roof", "meshId": "roof-mesh", "position": [8, 4, 3] }
++  ],
++  "bounds": {
++    "wall": [[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
++    "both": [[-0.5, -0.5, -0.5], [8.5, 4.5, 3.5]]
++  },
++  "cases": [
++    {
++      "name": "a partial roster owes no fit, the whole owes exactly one over both",
++      "steps": [
++        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
++        { "at": 100, "meshes": ["wall-mesh", "roof-mesh"], "phase": "whole", "bounds": "both" },
++        { "at": 5000, "meshes": ["wall-mesh", "roof-mesh"], "phase": null }
++      ]
++    },
++    {
++      "name": "a slow document is framed on what is there, then once more on the whole",
++      "steps": [
++        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
++        { "at": 1500, "meshes": ["wall-mesh"], "phase": "partial", "bounds": "wall" },
++        { "at": 9000, "meshes": ["wall-mesh"], "phase": null },
++        { "at": 9100, "meshes": ["wall-mesh", "roof-mesh"], "phase": "whole", "bounds": "both" },
++        { "at": 9200, "meshes": ["wall-mesh", "roof-mesh"], "phase": null }
++      ]
++    },
++    {
++      "name": "a camera moved while waiting is never taken",
++      "steps": [
++        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
++        { "at": 1600, "meshes": ["wall-mesh"], "userMoved": true, "phase": null },
++        { "at": 1700, "meshes": ["wall-mesh", "roof-mesh"], "userMoved": true, "phase": null }
++      ]
++    },
++    {
++      "name": "a camera moved after the partial fit keeps its place when the rest arrives",
++      "steps": [
++        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
++        { "at": 1500, "meshes": ["wall-mesh"], "phase": "partial", "bounds": "wall" },
++        { "at": 1600, "meshes": ["wall-mesh", "roof-mesh"], "userMoved": true, "phase": null }
++      ]
++    },
++    {
++      "name": "a kept camera wins over the first delivery",
++      "steps": [{ "at": 0, "meshes": ["wall-mesh", "roof-mesh"], "userMoved": true, "phase": null }]
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/⏳️fit-arrival/🟦️.ts
+@@ -0,0 +1,61 @@
++/** ⏳️ Laws of the auto-fit while shapes arrive, on the neutral fit-arrival fixture, with Three's Box3 as the oracle of the framed box. */
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
++import { describe, expect, it } from "vitest";
++import { WORLD_AUTO_FIT_PATIENCE_MS, WORLD_AUTO_FIT_UNFITTED_V1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../../⏳️fit-arrival/🟦️.ts";
++import type { WorldInstanceRecord, WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
++
++const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../🧫️fixtures/⏳️fit-arrival.json"), "utf8")) as {
++  patienceMs: number;
++  cube: number[];
++  instances: WorldInstanceRecord[];
++  bounds: Record<string, number[][]>;
++  cases: { name: string; steps: { at: number; meshes: string[]; userMoved?: boolean; phase: "partial" | "whole" | null; bounds?: string }[] }[];
++};
++const delivered = (ids: readonly string[]): WorldMeshRecord[] => ids.map((id) => ({ id, data: { positions: fixture.cube, normals: [], indices: [] } }));
++
++function threeBounds(instances: readonly WorldInstanceRecord[]): number[][] {
++  const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(fixture.cube, 3));
++  const group = new Group();
++  for (const instance of instances) {
++    const mesh = new Mesh(geometry);
++    mesh.position.fromArray(instance.position!);
++    group.add(mesh);
++  }
++  const box = new Box3().setFromObject(group);
++  return [box.min.toArray(), box.max.toArray()];
++}
++
++describe("⏳️ the auto-fit waits for the shapes of the document", () => {
++  it("states the patience of the fixture", () => expect(WORLD_AUTO_FIT_PATIENCE_MS).toBe(fixture.patienceMs));
++
++  for (const entry of fixture.cases) it(entry.name, () => {
++    let memory = WORLD_AUTO_FIT_UNFITTED_V1;
++    for (const step of entry.steps) {
++      const meshes = delivered(step.meshes);
++      const due = worldAutoFitDueV1(memory, "1:seed", step.userMoved === true, () => worldAutoFitWholeV1(fixture.instances, meshes), step.at);
++      memory = due.phase ? worldAutoFitAppliedV1(due.memory, "1:seed", due.phase) : due.memory;
++      expect(due.phase, `at ${step.at}`).toBe(step.phase);
++      if (!step.bounds) continue;
++      const bounds = worldAutoFitBoundsV1(fixture.instances, meshes);
++      expect(bounds).toEqual(fixture.bounds[step.bounds]);
++      expect(bounds).toEqual(threeBounds(fixture.instances.filter((instance) => step.meshes.includes(instance.meshId!))));
++    }
++  });
++
++  it("counts a GLB as arrived once its corners are recorded and content as arrived once its data is there", () => {
++    const instances: WorldInstanceRecord[] = [{ id: "a", meshId: "glb" }, { id: "b", meshId: "paged" }];
++    const meshes: WorldMeshRecord[] = [{ id: "glb", url: "a.glb" }, { id: "paged", content: "hash" }];
++    const corners = new Map([["a.glb", [[0, 0, 0], [2, 2, 2]] as const]]);
++    expect(worldAutoFitWholeV1(instances, meshes, new Map())).toBe(false);
++    expect(worldAutoFitWholeV1(instances, meshes, corners)).toBe(false);
++    expect(worldAutoFitWholeV1(instances, [meshes[0]!, ...delivered(["paged"])], corners)).toBe(true);
++    expect(worldAutoFitBoundsV1(instances, meshes, corners)).toEqual([[0, 0, 0], [2, 2, 2]]);
++  });
++
++  it("does not wait for an instance that names no mesh, and leaves its size to the drawn scene", () => {
++    expect(worldAutoFitWholeV1([{ id: "marker" }], [])).toBe(true);
++    expect(worldAutoFitBoundsV1([{ id: "marker" }], [])).toBeNull();
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -289,6 +289,7 @@
+   elementSuite("🌐️World3dHost", "🤏️multi-touch", "tsx"),
+   elementSuite("🌐️World3dHost", "🧲️marquee-frame", "tsx"),
+   elementSuite("🌐️World3dHost", "🧭️engagement-schema"),
++  elementSuite("🌐️World3dHost", "⏳️fit-arrival"),
+   elementSuite("🌐️World3dHost", "🌫️marquee-abort"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/hover-publication-order.test.ts"),
+   elementSuite("🌐️World3dHost/⏯️tool-run-trace", "🧩️component"),
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/🟦️.tsx
+@@ -28,7 +28,7 @@
+ import { usePanelDockContext, PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelTreeUnitDragActive, type PanelDockContextValue } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
+ import { type Anchor, anchorHorizontal, flowFromAnchor, ANCHORS } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
+ import { type DropPlaceState, dragSourceAttributes, dropPlaceAttributes, insertSlot, useNativeDropOver } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
+-import { panelTabIconSlotClass, panelTabLabelClass, panelTabButtonClass, panelTabBarClass, panelTabBarScrollRowClass, panelTabBarEdge, panelTabButtonDividerClass, panelWindowInactiveTabClass, modeDockInactiveTabBeforeGapClass, modeDockInactiveTabClass, modeDockActiveTabClass, modeDockActiveTabFillClass, modeDockTabLabelClassName, panelAnchorTabBarClass, mobilePanelTabBarClass, mobilePanelTabButtonClass, panelAnchorTabButtonClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
++import { panelTabIconSlotClass, panelTabLabelClass, panelTabButtonClass, panelTabBarClass, panelTabBarScrollRowClass, panelTabBarEdge, panelTabButtonDividerClass, panelWindowInactiveTabClass, modeDockInactiveTabBeforeGapClass, modeDockInactiveTabClass, modeDockActiveTabClass, modeDockActiveTabFillClass, modeDockTabLabelClassName, panelAnchorTabBarClass, mobilePanelTabBarClass, mobilePanelTabButtonClass, panelAnchorTabButtonClass, panelWrappedTabBarClass, panelWrappedTabRowClass, panelWrappedTabButtonClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
+ // #endregion 🔌️Adapters
+ 
+ // #region 📑️PanelTabBar
+@@ -370,9 +370,10 @@
+       .filter((button) => !excluded?.has(button.dataset.tabId ?? "") && button.closest("[data-slot$='-tabs']") === row)
+       .map((button) => {
+         const rect = button.getBoundingClientRect();
+-        return { left: rect.left - bounds.left + row.scrollLeft, top: 0, right: rect.right - bounds.left + row.scrollLeft, bottom: bounds.height };
++        return { left: rect.left - bounds.left + row.scrollLeft, top: rect.top - bounds.top, right: rect.right - bounds.left + row.scrollLeft, bottom: rect.bottom - bounds.top };
+       });
+-    const found = insertSlot({ left: 0, top: 0, right: Math.max(bounds.width, row.scrollWidth), bottom: bounds.height }, items, index);
++    const line = items[Math.min(Math.max(0, index), items.length - 1)] ?? { top: 0, bottom: bounds.height };
++    const found = insertSlot({ left: 0, top: line.top, right: Math.max(bounds.width, row.scrollWidth), bottom: line.bottom }, items, index);
+     setSlot({ left: found.left, top: found.top, width: found.right - found.left, height: found.bottom - found.top });
+   }, [index, excluded]);
+   return <div ref={self} data-slot="panel-tab-insert-preview" aria-hidden="true" {...dropPlaceAttributes("active")} className="pointer-events-none absolute" style={slot ? { left: slot.left, top: slot.top, width: slot.width, height: slot.height } : { display: "none" }} />;
+@@ -406,7 +407,8 @@
+   readonly onSelect: (tabId: string) => void;
+   readonly compactLabels: boolean;
+   readonly grouped: boolean;
+-}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels, grouped }) => {
++  readonly wrap: boolean;
++}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels, grouped, wrap }) => {
+   const Icon = tab.icon;
+   const inlineText = useControlInlineText(tab.id, tab.name);
+   const surfaceDrag = useUiDriverDragSurface();
+@@ -458,11 +460,12 @@
+         }
+         className={cn(
+           windowTabChrome ? modeDockTabClassName : buttonClass,
+-          windowTabChrome && "h-full",
++          windowTabChrome && !wrap && "h-full",
+           windowTabChrome && !isActive && inactiveTabChromeClass,
+           windowTabChrome && isActive && showActiveColor && modeDockActiveTabClass,
+           !windowTabChrome && isActive && showActiveColor && modeDockActiveTabFillClass,
+           windowTabChrome && panelTabButtonDividerClass,
++          wrap && panelWrappedTabButtonClass,
+         )}
+       >
+         {windowTabChrome ? (
+@@ -509,12 +512,14 @@
+   readonly fullWidth?: boolean;
+   /** 🗜️ Icon-only chips whose names stay the buttons' accessible names — see {@link PanelTabBarProps.compactLabels}. */
+   readonly compactLabels?: boolean;
++  /** 🪜️ See {@link PanelTabBarProps.wrap}. */
++  readonly wrap?: boolean;
+   /** 🏷️ Name of the open parent tab — present only for nested rows, which are exposed as a labelled `tablist` of `tab`s so their names stay distinct from same-named root toggles. */
+   readonly parentName?: string;
+ }
+ 
+ /** 🗂️ One row of sibling tabs; stacked by {@link PanelTabBar} into a {@link Ribbon}. Tab rows keep declared left-to-right order independently of a right anchor's spatially mirrored panel flow, so folding and unfolding never reverses visual or keyboard progression. */
+-const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName }) => {
++const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName, wrap = false }) => {
+   const groupLabel = useLabel("ui.tree.tabGroups", { target: parentName ?? "" });
+   const barRef = reactHostPort.useRef<HTMLDivElement>(null);
+   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
+@@ -545,7 +550,7 @@
+   if (sortedTabs.length === 0) return null;
+ 
+   const resolvedVariant = variant === "chrome" ? "panel" : variant;
+-  const frameClass = resolvedVariant === "panel" ? panelAnchorTabBarClass : mobilePanelTabBarClass;
++  const frameClass = resolvedVariant !== "panel" ? mobilePanelTabBarClass : wrap ? panelWrappedTabBarClass : panelAnchorTabBarClass;
+   const edge = panelTabBarEdge(resolvedVariant, direction, showActiveColor);
+   const buttonClass = resolvedVariant === "mobile" ? mobilePanelTabButtonClass : panelAnchorTabButtonClass;
+   const dropTarget = dock?.dropTarget;
+@@ -558,7 +563,7 @@
+ 
+   return (
+     <div ref={frameRef} data-slot={`${tabSlot}-tab-frame`} {...(edge ? { "data-shared-border-frame": "", "data-shared-border-edges": edge } : {})} className={cn(frameClass, variant === "panel" && anchor && anchorHorizontal(anchor) === "middle" && "mx-auto max-w-full", fullWidth && "w-full")}>
+-    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={panelTabBarScrollRowClass}>
++    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={wrap ? panelWrappedTabRowClass : panelTabBarScrollRowClass}>
+       {sortedTabs.map((tab, index) => {
+         const isActive = tab.id === resolvedActiveId;
+         const isDragSource = Boolean(anchor && dock?.dragTabId === tab.id);
+@@ -584,6 +589,7 @@
+               dock={dock}
+               onSelect={onSelect}
+               compactLabels={compactLabels}
++              wrap={wrap}
+               grouped={parentName !== undefined}
+             />
+           </React.Fragment>
+@@ -615,10 +621,12 @@
+    * dropped) — the tablet footer, whose full labelled chrome is wider than a 768–1023 px viewport and would clip its
+    * trailing tabs out of reach (measured live at 768×1024, ticket 26/09/18 session 11 U5). */
+   readonly compactLabels?: boolean;
++  /** 🪜️ Keeps the strip to its host's width and continues the tabs on further rows — the open floating {@link Panel}; a strip in a shell band stays on one scrolling row. */
++  readonly wrap?: boolean;
+ }
+ 
+ /** 🦓️ Panel tab strip shared by {@link Panel}, {@link PanelChromeTabBar}, and Layout's private mobile panel — one {@link PanelTabRow} per tree level (within `[startDepth, startDepth + maxRows)`), stacked in a {@link Ribbon}. */
+-export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs, activePath, onActivePathChange, direction = "down", startDepth = 0, maxRows = Infinity, showActiveColor = true, compactLabels = false }) => {
++export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs, activePath, onActivePathChange, direction = "down", startDepth = 0, maxRows = Infinity, showActiveColor = true, compactLabels = false, wrap = false }) => {
+   const rows: RibbonRow[] = [];
+   let level = tabs;
+   let depth = 0;
+@@ -644,6 +652,7 @@
+             fullWidth={startDepth > 0}
+             compactLabels={compactLabels}
+             parentName={parentName}
++            wrap={wrap}
+           />
+         ),
+       });
+--- a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/🎨️chrome-class-names/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/🎨️chrome-class-names/🟦️.ts
+@@ -62,6 +62,15 @@
+ /** ⚓️ Floating panel tab strip frame inside {@link WindowChrome} — sizes the strip; the edge toward the panel body is declared separately by {@link panelTabBarEdge}. */
+ export const panelAnchorTabBarClass = cn(panelTabFrameClass, "h-[var(--panel-header-height)]");
+ 
++/** 🪜️ Frame of the open floating panel's tab strip: never wider than the panel, as tall as its rows, on an opaque ground. */
++export const panelWrappedTabBarClass = cn(panelTabFrameClass, "shrink max-w-full min-h-[var(--panel-header-height)] ui-surface");
++
++/** 🪢️ Tab row of {@link panelWrappedTabBarClass}: tabs that do not fit continue on further rows, so none is scrolled out of sight. */
++export const panelWrappedTabRowClass = "relative z-40 flex min-w-0 flex-auto flex-wrap items-stretch";
++
++/** 📏️ One row of a wrapped strip is as tall as the strip's single row. */
++export const panelWrappedTabButtonClass = "min-h-[var(--panel-header-height)]";
++
+ /** 🧭️ The one physical edge a tab strip shares with the panel body: collapsed strips defer every edge to the hosting chrome frame, expanded ones own only the content-facing side. */
+ export function panelTabBarEdge(variant: "panel" | "chrome" | "mobile", direction: "up" | "down", expanded: boolean): "top" | "bottom" | undefined {
+   if (variant === "mobile") return "bottom";
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🟦️.tsx
+@@ -535,7 +535,7 @@
+                 bodyClassName="flex min-h-0 flex-1 flex-col"
+                 bodySlot="panel-content"
+                 bodyRef={panelContentRef}
+-                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} showActiveColor={visible} />}
++                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} showActiveColor={visible} wrap />}
+                 body={
+                   <div data-slot="panel-body-stack" className={cn("relative flex min-h-0 min-w-0 w-full flex-1", isBottom ? "flex-col-reverse" : "flex-col")}>
+                     <Scrollable className="relative flex-1 min-h-0" viewportClassName={isBottom ? "flex min-h-full flex-col justify-end" : undefined}>
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/wrap.test.tsx
+@@ -0,0 +1,71 @@
++/** 🪜️ Laws of the open anchored panel's tab strip on the neutral wrap fixture. */
++import * as React from "react";
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++import { afterEach, beforeAll, describe, expect, it } from "vitest";
++import { cleanup, render } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { PanelTabBar, singleTreeLeaf } from "./🟦️.tsx";
++import { Panel } from "../🖼️Panel/🟦️.tsx";
++import { computeTabDockDropZone } from "../../🎯️targets/⚛️react/🧲️panel-dock/🟦️.tsx";
++
++const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "wrap.cases.json"), "utf8")) as {
++  panelWidth: number;
++  strips: { locale: string; tabs: string[] }[];
++  drop: { row: number[]; buttons: [string, number, number, number, number][]; points: { name: string; at: [number, number]; index: number }[] };
++};
++const Stub = (): null => null;
++const leaves = (names: readonly string[]) => names.map((name, order) => singleTreeLeaf({ id: `tab-${order}`, icon: Stub, name, order, tree: { sections: [] } }));
++const classes = (element: Element) => element.className.split(/\s+/);
++
++describe("🪜️ the anchored panel tab strip keeps to the panel", () => {
++  beforeAll(() => {
++    Element.prototype.scrollIntoView = () => undefined;
++  });
++  afterEach(cleanup);
++
++  for (const { locale, tabs } of fixture.strips) {
++    it(`wraps on an opaque ground instead of scrolling or overhanging in ${locale}`, () => {
++      const view = render(<Panel anchor="top-right" visible size={fixture.panelWidth} tabs={leaves(tabs)} />);
++      const frame = view.container.querySelector('[data-slot="panel-tab-frame"]')!;
++      const row = view.container.querySelector('[data-slot="panel-tabs"]')!;
++      expect(classes(frame)).toEqual(expect.arrayContaining(["min-w-0", "shrink", "max-w-full", "ui-surface", "min-h-[var(--panel-header-height)]"]));
++      expect(classes(frame)).not.toContain("shrink-0");
++      expect(classes(frame)).not.toContain("h-[var(--panel-header-height)]");
++      expect(classes(row)).toContain("flex-wrap");
++      expect(classes(row).filter((name) => name === "overflow-x-auto" || name === "ui-scrollbar-hidden")).toEqual([]);
++      for (const button of row.querySelectorAll("button")) expect(classes(button)).toContain("min-h-[var(--panel-header-height)]");
++    });
++
++    it(`reaches every tab by keyboard in declared order in ${locale}`, async () => {
++      const view = render(<Panel anchor="top-right" visible size={fixture.panelWidth} tabs={leaves(tabs)} />);
++      const buttons = [...view.container.querySelectorAll<HTMLElement>('[data-slot="panel-tab-button"]')];
++      expect(buttons.map((button) => button.textContent)).toEqual(tabs);
++      buttons[0]!.focus();
++      const user = userEvent.setup();
++      for (const button of buttons.slice(1)) {
++        await user.tab();
++        expect(document.activeElement).toBe(button);
++      }
++    });
++  }
++
++  it("leaves a strip hosted in a shell band on one row of the band's height", () => {
++    const { container } = render(<PanelTabBar variant="panel" tabs={leaves(fixture.strips[0]!.tabs)} activePath={[]} onActivePathChange={() => {}} />);
++    expect(classes(container.querySelector('[data-slot="panel-tab-frame"]')!)).toContain("h-[var(--panel-header-height)]");
++    expect(classes(container.querySelector('[data-slot="panel-tabs"]')!)).not.toContain("flex-wrap");
++  });
++
++  for (const point of fixture.drop.points) it(`drops on the row under the pointer: ${point.name}`, () => {
++    const box = ([left, top, right, bottom]: number[]) => new DOMRect(left, top, right! - left!, bottom! - top!);
++    const row = document.createElement("div");
++    row.getBoundingClientRect = () => box(fixture.drop.row);
++    for (const [id, ...rect] of fixture.drop.buttons) {
++      const button = document.createElement("button");
++      button.dataset.tabId = id;
++      button.getBoundingClientRect = () => box(rect);
++      row.append(button);
++    }
++    expect(computeTabDockDropZone(...point.at, [{ anchor: "top-right", parentPath: [], rowElement: row }], new Set())).toEqual({ kind: "insert", anchor: "top-right", parentPath: [], index: point.index });
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/wrap.cases.json
+@@ -0,0 +1,19 @@
++{
++  "description": "The open anchored panel's tab strip: it keeps to the panel's width and wraps onto further rows on an opaque ground, every tab stays reachable, and a dragged tab drops on the row under the pointer.",
++  "panelWidth": 300,
++  "viewportWidths": [1600, 1280],
++  "strips": [
++    { "locale": "en", "tabs": ["Inspection", "Properties", "Quantities", "Clashes", "Rules", "Issues"] },
++    { "locale": "de", "tabs": ["Untersuchung", "Eigenschaften", "Mengenermittlung", "Kollisionen", "Regelprüfung", "Beanstandungen"] }
++  ],
++  "drop": {
++    "row": [0, 0, 300, 56],
++    "buttons": [["a", 0, 0, 150, 28], ["b", 150, 0, 300, 28], ["c", 0, 28, 150, 56], ["d", 150, 28, 300, 56]],
++    "points": [
++      { "name": "the first half of the first tab", "at": [30, 14], "index": 0 },
++      { "name": "the second half of the last tab of the first row", "at": [280, 14], "index": 2 },
++      { "name": "the first tab of the second row", "at": [30, 42], "index": 2 },
++      { "name": "the last tab of the second row", "at": [280, 42], "index": 4 }
++    ]
++  }
++}
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -42,6 +42,7 @@
+       "../../../../🧱️elements/🗂️WindowChrome/state-boxes.test.tsx",
+       "../../../../🧱️elements/🧭️PanelTabBar/shared-border.test.tsx",
+       "../../../../🧱️elements/🧭️PanelTabBar/drag.test.tsx",
++      "../../../../🧱️elements/🧭️PanelTabBar/wrap.test.tsx",
+       "../../../../🔨️modules/🫳️pointer-drag/places.test.ts",
+       "../../../../🔨️modules/⚓️panel-anchor/places.test.ts",
+       "../../../../🔨️modules/🫳️pointer-drag/layer.test.tsx",
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🧲️panel-dock/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🧲️panel-dock/🟦️.tsx
+@@ -191,6 +191,7 @@
+       const button = buttons[index]!;
+       const buttonRect = button.getBoundingClientRect();
+       if (pointerX < buttonRect.left || pointerX > buttonRect.right) continue;
++      if (buttonRect.height > 0 && (pointerY < buttonRect.top || pointerY > buttonRect.bottom)) continue;
+       const fraction = buttonRect.width > 0 ? (pointerX - buttonRect.left) / buttonRect.width : 0.5;
+       if (button.dataset.tabKind === "branch" && fraction > chromeParityConstants.panelDrop.nestMinFraction && fraction < chromeParityConstants.panelDrop.nestMaxFraction) {
+         return { kind: "child", anchor: row.anchor, parentId: button.dataset.tabId! };

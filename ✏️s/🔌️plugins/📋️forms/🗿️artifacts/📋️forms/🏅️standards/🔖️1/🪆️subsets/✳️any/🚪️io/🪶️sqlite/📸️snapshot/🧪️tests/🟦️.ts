@@ -77,7 +77,7 @@ test("Forms admits wide question descendants before reading or allocating their 
 
 test("Forms authored schema exposes full typed questions, ordered conditions and intrinsic values",async()=>{
  const sql=await Bun.file(new URL("../🗄️.sql",import.meta.url)).text();const database=new Database(":memory:");
- try{database.exec(sql);expect(database.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(database.query("SELECT COUNT(*) AS n FROM sqlite_schema WHERE type='table'").get()).toEqual({n:38});
+ try{database.exec(sql);expect(database.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(database.query("SELECT COUNT(*) AS n FROM sqlite_schema WHERE type='table'").get()).toEqual({n:46});
   database.run("INSERT INTO forms_document VALUES(1,?,?,?,?,NULL)",[fixture.schema,fixture.id,fixture.version,fixture.title]);database.run("INSERT INTO forms_step VALUES(1,1,0,?,?,?,NULL)",[fixture.step.id,fixture.step.title,fixture.step.description]);
   database.exec("INSERT INTO forms_value VALUES(1,'unsigned'); INSERT INTO forms_unsigned VALUES(1,4294967295,4294967295)");
   database.run("INSERT INTO forms_response VALUES(1,1,0,?,2097151,4294967295,?)",[fixture.response.id,fixture.response.definitionVersion]);database.run("INSERT INTO forms_answer VALUES(1,1,0,?,?,?,1)",[fixture.question.id,fixture.question.label,fixture.question.kind]);
@@ -106,7 +106,7 @@ import Ajv from "ajv";
 import requestContract from "./🧫️fixtures/💰️backing/🔬️requests/🔣️.json";
 
 test("Forms concrete ownership contract retains all literal IEEE words and independently queryable domains",async()=>{
- expect(requestContract["fieldOrder"]).toEqual(["schema","id","version","title","definition","responses","structure","results"]);expect(requestContract["tableCount"]).toEqual(38);expect(requestContract["phases"]).toEqual(["projectSnapshot","reconstructSnapshot"]);expect(requestContract["requestExtent"]).toEqual("fullConcreteRequests");expect(requestContract["reallocation"]).toEqual("completeReplacement");expect(requestContract["exactReplay"]).toEqual(true);expect(requestContract["denial"]).toEqual("oneByteBelowObserved");expect(requestContract["retirementRefund"]).toEqual(false);expect(requestContract["refusalKind"]).toEqual("ownershipLimit");expect(requestContract["zeroOwnershipBytes"]).toEqual(0);expect(requestContract["ieeeWords"]).toEqual(["fff0000000000123","0000000000000000","8000000000000000","0000000000000001","3ff0000000000000","7fefffffffffffff","7ff0000000000000","fff0000000000000"]);expect(requestContract["intrinsicKinds"]).toEqual(["null","boolean","unsigned","signed","float","text","bytes","array","object"]);
+ expect(requestContract["fieldOrder"]).toEqual(["schema","id","version","title","definition","responses","structure","results"]);expect(requestContract["tableCount"]).toEqual(46);expect(requestContract["phases"]).toEqual(["projectSnapshot","reconstructSnapshot"]);expect(requestContract["requestExtent"]).toEqual("fullConcreteRequests");expect(requestContract["reallocation"]).toEqual("completeReplacement");expect(requestContract["exactReplay"]).toEqual(true);expect(requestContract["denial"]).toEqual("oneByteBelowObserved");expect(requestContract["retirementRefund"]).toEqual(false);expect(requestContract["refusalKind"]).toEqual("ownershipLimit");expect(requestContract["zeroOwnershipBytes"]).toEqual(0);expect(requestContract["ieeeWords"]).toEqual(["fff0000000000123","0000000000000000","8000000000000000","0000000000000001","3ff0000000000000","7fefffffffffffff","7ff0000000000000","fff0000000000000"]);expect(requestContract["intrinsicKinds"]).toEqual(["null","boolean","unsigned","signed","float","text","bytes","array","object"]);
  expect(fixture.values.filter(value=>value.kind==="float").map(value=>value.bits)).toEqual(requestContract.ieeeWords);
  const{to,from}=codec(),owner=specimen(),database:SqliteDatabase=await to(owner);expect(Object.keys(owner)).toEqual(requestContract.fieldOrder);expect(database.tables).toHaveLength(requestContract.tableCount);
  for(const phase of requestContract.phases){await expect(phase==="projectSnapshot"?to(owner,{maxAllocationBytes:requestContract.zeroOwnershipBytes}):from(database,{maxAllocationBytes:requestContract.zeroOwnershipBytes})).rejects.toHaveProperty("kind",requestContract.refusalKind);}
@@ -131,7 +131,7 @@ test("Forms borrowed whitespace kind completes bounded UTF-8 census before seman
 });
 
 test("Forms borrowed preflight distinguishes prospective wire ceilings from paid scratch ownership",async()=>{
- expect(preflightContract["encodings"]).toEqual(["binary","text"]);expect(preflightContract["forecastCeilings"]).toEqual(["maxValueBytes","maxFileBytes"]);expect(preflightContract["ownedAllowance"]).toEqual("maxAllocationBytes");expect(preflightContract["scratchOwnership"]).toEqual("paidFrontiersOnly");expect(preflightContract["rowCeiling"]).toEqual("maxRows");expect(preflightContract["literalUtf8Bytes"]).toEqual(140000);expect(preflightContract["cancelPhase"]).toEqual("encodeNative");expect(preflightContract["refusalKinds"]).toEqual({"ceiling":"ownershipLimit","rows":"workLimit","cancellation":"canceled"});expect(preflightContract["copiedOwnerFields"]).toEqual(false);expect(preflightContract["tableCount"]).toEqual(38);expect(preflightContract["censusAuthority"]).toEqual("allStoredRows");expect(preflightContract["literalGrowthRequestDelta"]).toEqual(0);
+ expect(preflightContract["encodings"]).toEqual(["binary","text"]);expect(preflightContract["forecastCeilings"]).toEqual(["maxValueBytes","maxFileBytes"]);expect(preflightContract["ownedAllowance"]).toEqual("maxAllocationBytes");expect(preflightContract["scratchOwnership"]).toEqual("paidFrontiersOnly");expect(preflightContract["rowCeiling"]).toEqual("maxRows");expect(preflightContract["literalUtf8Bytes"]).toEqual(140000);expect(preflightContract["cancelPhase"]).toEqual("encodeNative");expect(preflightContract["refusalKinds"]).toEqual({"ceiling":"ownershipLimit","rows":"workLimit","cancellation":"canceled"});expect(preflightContract["copiedOwnerFields"]).toEqual(false);expect(preflightContract["tableCount"]).toEqual(46);expect(preflightContract["censusAuthority"]).toEqual("allStoredRows");expect(preflightContract["literalGrowthRequestDelta"]).toEqual(0);
  const contract=preflightContract as {literalUtf8Bytes:number;copiedOwnerFields:boolean;forecastCeilings:string[];ownedAllowance:string;scratchOwnership:string;encodings:string[];tableCount:number;censusAuthority:string;literalGrowthRequestDelta:number};
  const literal=fixture.unicodeText.repeat(fixture.unicodeRepeat),bytes=Buffer.byteLength(literal,"utf8");expect(bytes).toBe(contract.literalUtf8Bytes);expect(new TextEncoder().encode(literal).byteLength).toBe(bytes);
  const oracle=new Database(":memory:");try{oracle.exec("CREATE TABLE borrowed_literal(title TEXT NOT NULL)");oracle.run("INSERT INTO borrowed_literal VALUES(?)",[literal]);expect(oracle.query("SELECT length(CAST(title AS BLOB)) AS bytes FROM borrowed_literal").get()).toEqual({bytes});expect(oracle.query("SELECT title FROM borrowed_literal").get()).toEqual({title:literal});}finally{oracle.close();}
@@ -166,4 +166,15 @@ test("Forms relational refusals cover the added records",async()=>{
 test("Forms admission counts exactly every stored row",async()=>{
  const{to}=codec(),rows=(await to(specimen())).tables.reduce((count,table)=>count+table.rows.length,0);
  await expect(to(specimen(),{maxRows:rows})).resolves.toBeDefined();await expect(to(specimen(),{maxRows:rows-1})).rejects.toThrow();
+});
+
+test("Forms keeps calculated questions, quiz points and result texts",async()=>{
+ const{to,from}=codec(),owner=specimen(),question=owner.definition.steps[0]!.blocks[0]!,number=(value:number)=>({kind:"unsigned" as const,value:BigInt(value)});
+ const operand={kind:"const" as const,value:number(2)};
+ question.expression={kind:"concat",items:[{kind:"add",left:operand,right:{kind:"subtract",left:operand,right:operand}},{kind:"multiply",left:operand,right:{kind:"divide",left:operand,right:operand}}]};
+ question.score={points:1000,correct:{kind:"array",items:[number(1)]}};
+ owner.definition.results=[{min:0,max:4294967295,text:"all"}];
+ expect(await from(await importSqliteDatabase(await exportSqliteDatabase(await to(owner))))).toEqual(owner);
+ owner.definition.results=[];
+ expect((await from(await to(owner))).definition.results).toEqual([]);
 });

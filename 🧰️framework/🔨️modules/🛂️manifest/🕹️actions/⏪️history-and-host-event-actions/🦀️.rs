@@ -175,12 +175,12 @@ pub fn clipboard_command_definitions() -> Vec<CommandDefinition> {
         ActionArgOption::new("topRight", LocalizedLabel::native("Top Right", "Oben rechts")),
     ];
     vec![
-        CommandDefinition::resumable_framework("copy", LocalizedLabel::native("Copy", "Kopieren"), "edit", "copy", ActionKind::Clipboard)
-            .with_keys("mod+c")
-            .describe(LocalizedLabel::native("Copies the current selection of the focused window onto the workspace clipboard.", "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage.")),
         CommandDefinition::resumable_framework("cut", LocalizedLabel::native("Cut", "Ausschneiden"), "edit", "scissors", ActionKind::Clipboard)
             .with_keys("mod+x")
             .describe(LocalizedLabel::native("Removes the current selection from the artifact and puts it on the workspace clipboard.", "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab.")),
+        CommandDefinition::resumable_framework("copy", LocalizedLabel::native("Copy", "Kopieren"), "edit", "copy", ActionKind::Clipboard)
+            .with_keys("mod+c")
+            .describe(LocalizedLabel::native("Copies the current selection of the focused window onto the workspace clipboard.", "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage.")),
         CommandDefinition::resumable_framework("paste", LocalizedLabel::native("Paste", "Einfügen"), "edit", "clipboard", ActionKind::Clipboard)
             .with_keys("mod+v")
             .describe(LocalizedLabel::native("Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.", "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."))

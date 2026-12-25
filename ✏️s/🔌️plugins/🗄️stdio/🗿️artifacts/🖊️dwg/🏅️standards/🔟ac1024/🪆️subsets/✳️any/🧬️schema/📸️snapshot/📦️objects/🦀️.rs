@@ -7,7 +7,7 @@ use semio_s_artifact_stdio_dwg_snapshot_objects_metadata::{dwg_controlled_payloa
 use semio_s_artifact_stdio_dwg_snapshot_objects_associativity::{DwgAssocNetwork, DwgAssociativeDependency, DwgAssociativeDimensionDependencyBody, DwgAssociativeGeometryDependency, DwgAssociativeValueDependency, DwgAssociativeVariable, DwgBlockGripLocationComponent, DwgDynamicBlockProxyNode, DwgEvaluationGraph};
 use semio_s_artifact_stdio_dwg_snapshot_objects_blocks::{DwgBlockAlignmentGrip, DwgBlockAlignmentParameter, DwgBlockBasePointParameter, DwgBlockFlipAction, DwgBlockFlipGrip, DwgBlockFlipParameter, DwgBlockLinearConstraintParameter, DwgBlockLinearGrip, DwgBlockLinearParameter, DwgBlockMoveAction, DwgBlockParameterDependencyBody, DwgBlockRepresentationData, DwgBlockScaleAction, DwgBlockStretchAction, DwgBlockVisibilityGrip, DwgBlockVisibilityParameter, DwgDynamicBlockPurgePreventer};
 use semio_s_artifact_stdio_dwg_snapshot_objects_constraints::{DwgAssoc2dConstraintGroup};
-use semio_s_artifact_stdio_dwg_snapshot_objects_entities::{DwgEntityBody, DwgOrthographicView};
+use semio_s_artifact_stdio_dwg_snapshot_objects_entities::{DwgEntityBody, DwgOpaqueReason, DwgOpaqueRecord, DwgOrthographicView};
 use semio_s_artifact_stdio_dwg_snapshot_objects_styles::{DwgMLeaderStyle, DwgMaterial, DwgMlineStyle, DwgTableStyle, DwgVisualStyle};
 use semio_s_artifact_stdio_dwg_snapshot_objects_tables::{DwgTableControlBody, DwgTableRecordBody};
 use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::{DwgDictionaryBody, DwgDictionaryVariable, DwgExtendedEntityData, DwgObjectCategory, DwgXRecordBody};
@@ -196,10 +196,11 @@ pub enum DwgLogicalObjectBody {
     BlockVerticalConstraintParameter(DwgBlockLinearConstraintParameter),
     BlockHorizontalConstraintParameter(DwgBlockLinearConstraintParameter),
     Layout(DwgLayout),
+    Opaque(DwgOpaqueRecord),
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 dwg_metadata!(dwg_logical_object_body_spec, dwg_logical_object_body_spec_controlled, dwg_logical_object_body_spec_producer => DwgLogicalObjectBody;
-    0, "kind", false, [enum ("dictionary", 0), ("tableControl", 1), ("tableRecord", 2), ("xrecord", 3), ("entity", 4), ("associativeDependency", 5), ("associativeValueDependency", 6), ("associativeGeometryDependency", 7), ("blockGripLocationComponent", 8), ("dynamicBlockProxyNode", 9), ("associativeVariable", 10), ("associativeDimensionDependencyBody", 11), ("visualStyle", 12), ("blockParameterDependencyBody", 13), ("blockRepresentationData", 14), ("dynamicBlockPurgePreventer", 15), ("evaluationGraph", 16), ("blockFlipParameter", 17), ("blockVisibilityParameter", 18), ("placeholder", 19), ("dictionaryVariable", 20), ("annotationScale", 21), ("sortEntitiesTable", 22), ("tableStyle", 23), ("mlineStyle", 24), ("mLeaderStyle", 25), ("material", 26), ("blockMoveAction", 27), ("assocNetwork", 28), ("assoc2dConstraintGroup", 29), ("blockLinearParameter", 30), ("blockLinearGrip", 31), ("blockFlipGrip", 32), ("blockVisibilityGrip", 33), ("blockAlignmentParameter", 34), ("blockAlignmentGrip", 35), ("blockStretchAction", 36), ("blockScaleAction", 37), ("blockFlipAction", 38), ("blockBasePointParameter", 39), ("blockVerticalConstraintParameter", 40), ("blockHorizontalConstraintParameter", 41), ("layout", 42)];
+    0, "kind", false, [enum ("dictionary", 0), ("tableControl", 1), ("tableRecord", 2), ("xrecord", 3), ("entity", 4), ("associativeDependency", 5), ("associativeValueDependency", 6), ("associativeGeometryDependency", 7), ("blockGripLocationComponent", 8), ("dynamicBlockProxyNode", 9), ("associativeVariable", 10), ("associativeDimensionDependencyBody", 11), ("visualStyle", 12), ("blockParameterDependencyBody", 13), ("blockRepresentationData", 14), ("dynamicBlockPurgePreventer", 15), ("evaluationGraph", 16), ("blockFlipParameter", 17), ("blockVisibilityParameter", 18), ("placeholder", 19), ("dictionaryVariable", 20), ("annotationScale", 21), ("sortEntitiesTable", 22), ("tableStyle", 23), ("mlineStyle", 24), ("mLeaderStyle", 25), ("material", 26), ("blockMoveAction", 27), ("assocNetwork", 28), ("assoc2dConstraintGroup", 29), ("blockLinearParameter", 30), ("blockLinearGrip", 31), ("blockFlipGrip", 32), ("blockVisibilityGrip", 33), ("blockAlignmentParameter", 34), ("blockAlignmentGrip", 35), ("blockStretchAction", 36), ("blockScaleAction", 37), ("blockFlipAction", 38), ("blockBasePointParameter", 39), ("blockVerticalConstraintParameter", 40), ("blockHorizontalConstraintParameter", 41), ("layout", 42), ("opaque", 43)];
     1, "dictionary", true, [typed DwgDictionaryBody];
     2, "table_control", true, [typed DwgTableControlBody];
     3, "table_record", true, [typed DwgTableRecordBody];
@@ -243,6 +244,7 @@ dwg_metadata!(dwg_logical_object_body_spec, dwg_logical_object_body_spec_control
     41, "block_vertical_constraint_parameter", true, [typed DwgBlockLinearConstraintParameter];
     42, "block_horizontal_constraint_parameter", true, [typed DwgBlockLinearConstraintParameter];
     43, "layout", true, [typed DwgLayout];
+    44, "opaque", true, [typed DwgOpaqueRecord];
 );
 impl semio_framework_dsl_record::DslField for DwgLogicalObjectBody {
     dwg_controlled_payloads!(0; units[];
@@ -288,7 +290,8 @@ impl semio_framework_dsl_record::DslField for DwgLogicalObjectBody {
         39,40,BlockBasePointParameter,DwgBlockBasePointParameter;
         40,41,BlockVerticalConstraintParameter,DwgBlockLinearConstraintParameter;
         41,42,BlockHorizontalConstraintParameter,DwgBlockLinearConstraintParameter;
-        42,43,Layout,DwgLayout;);
+        42,43,Layout,DwgLayout;
+        43,44,Opaque,DwgOpaqueRecord;);
 
     fn shape() -> semio_framework_dsl_record::Shape {
         semio_framework_dsl_record::Shape::Record(dwg_logical_object_body_spec_producer())
@@ -345,6 +348,7 @@ impl semio_framework_dsl_record::DslField for DwgLogicalObjectBody {
             Self::BlockVerticalConstraintParameter(value) => (40, 41, <DwgBlockLinearConstraintParameter as semio_framework_dsl_record::DslField>::to_value(value)),
             Self::BlockHorizontalConstraintParameter(value) => (41, 42, <DwgBlockLinearConstraintParameter as semio_framework_dsl_record::DslField>::to_value(value)),
             Self::Layout(value) => (42, 43, <DwgLayout as semio_framework_dsl_record::DslField>::to_value(value)),
+            Self::Opaque(value) => (43, 44, <DwgOpaqueRecord as semio_framework_dsl_record::DslField>::to_value(value)),
         };
         record.fields.insert(0, semio_framework_dsl_record::FieldValue::Enum(kind));
         record.fields.insert(payload_id, payload);
@@ -402,6 +406,7 @@ impl semio_framework_dsl_record::DslField for DwgLogicalObjectBody {
             Some(semio_framework_dsl_record::FieldValue::Enum(40)) => Ok(Self::BlockVerticalConstraintParameter(<DwgBlockLinearConstraintParameter as semio_framework_dsl_record::DslField>::from_value(record.get(41).ok_or("BLOCKVERTICALCONSTRAINTPARAMETER body missing")?)?)),
             Some(semio_framework_dsl_record::FieldValue::Enum(41)) => Ok(Self::BlockHorizontalConstraintParameter(<DwgBlockLinearConstraintParameter as semio_framework_dsl_record::DslField>::from_value(record.get(42).ok_or("BLOCKHORIZONTALCONSTRAINTPARAMETER body missing")?)?)),
             Some(semio_framework_dsl_record::FieldValue::Enum(42)) => Ok(Self::Layout(<DwgLayout as semio_framework_dsl_record::DslField>::from_value(record.get(43).ok_or("LAYOUT body missing")?)?)),
+            Some(semio_framework_dsl_record::FieldValue::Enum(43)) => Ok(Self::Opaque(<DwgOpaqueRecord as semio_framework_dsl_record::DslField>::from_value(record.get(44).ok_or("OPAQUE body missing")?)?)),
             other => Err(format!("expected DWG object-body kind, found {other:?}")),
         }
     }
@@ -428,3 +433,32 @@ pub struct DwgLogicalObject {
     pub body: Option<DwgLogicalObjectBody>,
 }
 //#endregion 🔖️DrawingModel
+
+/// 🔔️ One thing of a file the codec did not decode, for the editor to show: kept verbatim in the
+/// snapshot, or, when `not_loaded`, absent from it, so that saving over the file would lose it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DwgNotice {
+    pub handle: u64,
+    pub class_name: String,
+    pub reason: DwgOpaqueReason,
+    pub detail: String,
+    pub not_loaded: bool,
+}
+/// 🛑️ Whether writing the snapshot over the file it was read from would lose content.
+pub fn dwg_refuses_overwrite(notices: &[DwgNotice]) -> bool {
+    notices.iter().any(|notice| notice.not_loaded)
+}
+/// 🔔️ Every object of a drawing that is preserved without being decoded.
+pub fn dwg_notices(objects: &[DwgLogicalObject]) -> Vec<DwgNotice> {
+    objects
+        .iter()
+        .filter_map(|object| {
+            let record = match object.body.as_ref()? {
+                DwgLogicalObjectBody::Opaque(record) => record,
+                DwgLogicalObjectBody::Entity(DwgEntityBody::Opaque(entity)) => &entity.record,
+                _ => return None,
+            };
+            Some(DwgNotice { handle: object.handle, class_name: object.class_name.clone(), reason: record.reason, detail: record.detail.clone(), not_loaded: false })
+        })
+        .collect()
+}

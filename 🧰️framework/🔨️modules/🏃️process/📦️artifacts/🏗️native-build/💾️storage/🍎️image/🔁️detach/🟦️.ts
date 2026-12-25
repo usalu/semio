@@ -148,10 +148,13 @@ export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run
  },diagnostic:()=>diagnostic,async held(){
   diagnostic=undefined;
   const rows=await listDiskImagesAsyncV1({run:imageRunOfThrowingV1(given.run)}),target=realPathV1(given.image);
-  if(rows===undefined){diagnostic="Image inventory unavailable / Abbildinventar nicht verfügbar";return true;}if(rows.some(row=>row.image===target))return true;
+  if(rows===undefined){diagnostic="Image inventory unavailable / Abbildinventar nicht verfügbar";return true;}const attached=rows.filter(row=>row.image===target);
+  if(attached.length>0){diagnostic=("Attached / Angehängt: "+JSON.stringify(attached)).slice(0,policy.maximumDiagnosticCharacters);return true;}
   let text="";
   try{text=await given.run(policy.holderProgram,policy.backingHolderArguments.map(part=>fill(part,{image:given.image})),undefined,backingExpected);}
   catch(error){diagnostic=(error instanceof Error?error.message:String(error)).slice(0,policy.maximumDiagnosticCharacters);return true;}
-  return parseNativeImageHoldersV1(text).some(row=>row.pid!==own);
+  const holders=parseNativeImageHoldersV1(text).filter(row=>row.pid!==own);
+  if(holders.length>0)diagnostic=("Held open by / Offen gehalten von: "+holders.map(row=>`${row.pid} ${row.command}`).join(", ")).slice(0,policy.maximumDiagnosticCharacters);
+  return holders.length>0;
  }});
 }

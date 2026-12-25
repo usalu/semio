@@ -3,7 +3,7 @@
 use super::*;
 
 impl Orient {
-    pub(crate) fn flip_surface_demand(&self)->Option<semio_framework_value::RetirementDemand> {
+    pub fn flip_surface_demand(&self)->Option<semio_framework_value::RetirementDemand> {
         let source=&self.snapshot.source;
         let mut demand=semio_framework_value::RetirementDemand {depth:3,..Default::default()};
         match self.phase {
@@ -21,7 +21,7 @@ impl Orient {
         Some(demand)
     }
 
-    pub(super) fn advance_flip(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
+    pub fn advance_flip(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>> {
         let demand=self.flip_surface_demand().unwrap();
         if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand) {return Ok(None);}
         *receipt=RetainedCloneProgress {copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};

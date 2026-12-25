@@ -18,6 +18,7 @@ where
             || base.model.schedules.weekly.iter().any(|schedule| schedule.id == payload.schedule_id)
             || base.model.schedules.annual.iter().any(|schedule| schedule.id == payload.schedule_id)
             || base.model.schedules.time_series.iter().any(|schedule| schedule.id == payload.schedule_id))
+        || !((payload.watts_per_area.is_finite() && payload.watts_per_area >= 0.0) && (0.0..=1.0).contains(&payload.radiant_fraction) && (0.0..=1.0).contains(&payload.latent_fraction))
     {
         return Vec::new();
     }

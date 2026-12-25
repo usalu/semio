@@ -2,7 +2,9 @@
   "edits": [0, 3, 50, 500],
   "headAgainstReplay": [3, 50],
   "headOpening": { "edits": [50, 500], "growthBound": 2.0 },
+  "batches": { "mutations": [100, 900], "perMutationGrowthBound": 1.5 },
   "foldPerEditGrowthBound": 1.5,
+  "receivingMarksPerEdit": 8,
   "grants": {
     "minimum": { "items": 16, "copyBytes": 65536, "capacityBytes": 1048576, "releaseBytes": 1048576, "depth": 128 },
     "production": { "items": 4096, "copyBytes": 1048576, "capacityBytes": 16777216, "releaseBytes": 1048576, "depth": 4096 }

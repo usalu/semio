@@ -59,16 +59,20 @@ pub fn active_object<'a>(view: LowpolyView<'a>) -> Option<&'a LowpolyObject> {
 //#endregion 🔖️ActiveObject
 
 //#region 🔖️Selection
-/// 🕸️ A compute session over a copy of `snapshot` without paint pixels, its active object and selection those of `ctx`; `None` when it cannot
-/// be built ([`try_build_doc`] says why). Render call sites carry no selection, which geometry and textures never read.
+/// 🕸️ The read session of a render ([`LowpolyDocument::view`]), its active object and selection those of `ctx`; `None`
+/// when a mesh does not decode. Render call sites carry no selection, which geometry and textures never read.
 pub fn build_doc(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Option<LowpolyDocument> {
-    try_build_doc(snapshot, config, ctx).ok()
+    LowpolyDocument::view(snapshot, session_object_id(snapshot, config, ctx), ctx.current_selection().clone()).ok()
+}
+
+fn session_object_id(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> String {
+    ctx.selection_object_id().filter(|id| snapshot.objects.iter().any(|object| object.id == *id)).map_or_else(|| resolve_active_object_id(snapshot, config), str::to_string)
 }
 
 /// 🔊️ `build_doc` with the engine's own refusal (no managed mesh, a damaged mesh) kept, for the command path that must
 /// report WHY a compute session could not be built.
 pub fn try_build_doc(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Result<LowpolyDocument, String> {
-    let active = ctx.selection_object_id().filter(|id| snapshot.objects.iter().any(|object| object.id == *id)).map_or_else(|| resolve_active_object_id(snapshot, config), str::to_string);
+    let active = session_object_id(snapshot, config, ctx);
     let objects = snapshot.objects.iter().map(|object| LowpolyObject { id: object.id.clone(), name: object.name.clone(), transform: object.transform.clone(), smooth_shading: object.smooth_shading, mesh: object.mesh.clone(), paint_layers: Vec::new(), texture_size: object.texture_size, mesh_content: String::new(), mesh_state: object.mesh_state.clone() }).collect();
     LowpolyDocument::with_context(LowpolySnapshot { schema: snapshot.schema.clone(), objects, groups: snapshot.groups.clone() }, active, ctx.current_selection().clone()).map_err(|error| error.to_string())
 }

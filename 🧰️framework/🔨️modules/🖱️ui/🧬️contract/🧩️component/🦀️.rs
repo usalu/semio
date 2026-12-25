@@ -38,9 +38,9 @@ pub use number_scale_and_slider_props::{
 mod slider_geometry_and_key_handling;
 pub use slider_geometry_and_key_handling::{
     dial_angle, dial_position, parse_ui_color_hex, slider_adjacent_snap, slider_axis_position,
-    slider_axis_value, slider_key_value, slider_pointer_value, text_input_key, ui_color_hex,
+    reversible_submit_key, slider_axis_value, slider_key_value, slider_pointer_value, text_input_key, ui_color_hex,
     ui_number_display, ui_number_display_text, ui_number_key_value, ui_number_typed_value,
-    SliderKey, TextInputKey, TextInputKeyAction, TextInputModifiers, SLIDER_PAGE_STEPS,
+    ReversibleSubmitAction, SliderKey, TextInputKey, TextInputKeyAction, TextInputModifiers, SLIDER_PAGE_STEPS,
     SLIDER_SNAP_RADIUS,
 };
 

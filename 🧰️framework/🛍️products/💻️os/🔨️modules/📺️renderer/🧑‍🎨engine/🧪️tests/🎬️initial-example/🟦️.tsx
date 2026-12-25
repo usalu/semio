@@ -3,7 +3,7 @@ import { cleanup,render } from "@semio-tech/ui-react/test";
 import { act,createElement,StrictMode } from "react";
 import { afterEach,expect,it } from "vitest";
 import fixture from "../../🧱️elements/🐚️Shell/🎬️initial-example/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
-import { useInitialExampleReadiness } from "../../🧱️elements/🐚️Shell/🎬️initial-example/🟦️.ts";
+import { useAfterInitialExampleV1,useInitialExampleReadiness } from "../../🧱️elements/🐚️Shell/🎬️initial-example/🟦️.ts";
 afterEach(cleanup);
 for (const law of fixture.cases) it(law.name,async () => {
   const pending = new Map<string,{ resolve: () => void;reject: () => void }>();
@@ -38,4 +38,19 @@ for (const law of fixture.cases) it(law.name,async () => {
     expect(count).toBe(step.starts);
   }
   view!.unmount();
+});
+
+/** 🛟️ A document is only attached to its stored copy once the boot example is in it: attached earlier, the empty start state is what gets kept. */
+it("holds the automatic attach back until the initial example is in the program",() => {
+  const runs: string[] = [];
+  const attach = () => { runs.push("first"); };
+  const later = () => { runs.push("later"); };
+  function View({ ready,run }: { ready: boolean;run: () => void }) { useAfterInitialExampleV1(ready,run); return null; }
+  const view = render(createElement(View,{ ready: false,run: attach }));
+  expect(runs).toEqual([]);
+  view.rerender(createElement(View,{ ready: true,run: attach }));
+  view.rerender(createElement(View,{ ready: true,run: attach }));
+  expect(runs).toEqual(["first"]);
+  view.rerender(createElement(View,{ ready: true,run: later }));
+  expect(runs).toEqual(["first","later"]);
 });

@@ -235,6 +235,11 @@ semio_plugin::app_commands! {
         "snapUv" as "snap-uv" => snap_uv::SnapUv,
         "alignUv" as "align-uv" => align_uv::AlignUv,
         "distributeUv" as "distribute-uv" => distribute_uv::DistributeUv,
+        "paintColor" as "paint-color" => paint_color::PaintColor,
+        "resizePaintTexture" as "resize-paint-texture" => resize_paint_texture::ResizePaintTexture,
+        "exportPaintTexture" as "export-paint-texture" => export_paint_texture::ExportPaintTexture,
+        "loadPaintTextureRequest" as "load-paint-texture-request" => load_paint_texture_request::LoadPaintTextureRequest,
+        "importPaintTexture" as "import-paint-texture" => import_paint_texture::ImportPaintTexture,
     }
 }
 
@@ -251,7 +256,8 @@ use media::{export_mesh, import_mesh_file, load_mesh_request};
 use object::{delete_selection, duplicate_object};
 use object::{group_objects, isolate_selection, rename_group, select_group, show_all_objects, ungroup_objects};
 use mesh_edit::{bevel, decimate, dissolve, extrude, flip_faces, inset, loop_cut, merge, mirror, snap, subdivide, toggle_smooth, triangulate};
-use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_fill, paint_layer, paint_sample, paint_stroke};
+use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_color, paint_fill, paint_layer, paint_sample, paint_stroke, resize_paint_texture, export_paint_texture, import_paint_texture, load_paint_texture_request};
+use paint::armed_config;
 use selection::{set_active_object, set_active_paint_layer};
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use transform::{rotate_selection, scale_selection, translate_selection};
@@ -317,6 +323,20 @@ pub mod demo_session;
 mod example;
 //#endregion 🪢️TaxonomyMounts
 
+/// 🪡️ The points of a drag across the flat texture, with every gap to the held stroke and between two samples filled, so a
+/// fast stroke stays one line; a stroke over the model keeps its points, since there a jump can lead to another island.
+pub fn joined_points(gesture: Option<&LowpolyMutation>, surface: bool, points: &[(f32, f32)]) -> Vec<(f32, f32)> {
+    let Some(LowpolyMutation::ApplyPaintStroke(stroke)) = gesture.filter(|_| !surface) else { return points.to_vec() };
+    let mut last = stroke.points.last().map(|point| (point[0], point[1]));
+    points
+        .iter()
+        .flat_map(|&point| match last.replace(point) {
+            Some(from) => semio_s_artifact_lowpoly_lowpoly_commands::paint::straight_line(from, point).split_off(1),
+            None => vec![point],
+        })
+        .collect()
+}
+
 //#region 🖌️PaintTick
 /// 🛠️ The retained route of every paint verb: builds the dispatch's tick on the committed `snapshot`, drives the
 /// dispatching window's paint tool through its phase against the gesture the transient holds for that window, and
@@ -336,12 +356,16 @@ pub fn lowpoly_paint_step(
     operation: &AppOperationContext,
 ) -> Result<ArtifactCommandWorkStep<EditorApp<LowpolyPlayApp>>, Fault> {
     let phase = GesturePhase::parse(phase, reason).ok_or_else(|| Fault::from("lowpoly.paint.phase-unknown"))?;
+    let armed = armed_config(config, context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref()));
+    let config = armed.as_ref();
     let window = lowpoly_paint_window(context);
     if phase == GesturePhase::Stream && !opens && context.transient.paint(&window).is_none() {
         return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
     }
     let gesture_leaf = context.transient.paint(&window).and_then(|gesture| gesture.leaf().ok());
     let filling = matches!(gesture_leaf, Some(LowpolyMutation::EditPaintLayer(_))) && matches!(phase, GesturePhase::Stream | GesturePhase::Commit);
+    let joined = joined_points(gesture_leaf.as_ref().filter(|_| !opens), surface, points);
+    let points = joined.as_slice();
     let gesture_object = gesture_leaf.and_then(|leaf| match leaf {
         LowpolyMutation::ApplyPaintStroke(stroke) => Some(stroke.object_id),
         LowpolyMutation::EditPaintLayer(fill) => Some(fill.object_id),

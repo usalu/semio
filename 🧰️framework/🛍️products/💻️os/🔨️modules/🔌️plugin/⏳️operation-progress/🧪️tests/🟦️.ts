@@ -5,6 +5,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import {decodeOperationCancellation,operationProgressText,cancellationResultLane,operationCancellationTargetAdmitted} from "../🟦️.ts";
 import identitySchema from "../🧬️schema/🔣️.json";
 import targetSchema from "../🧬️schema/🎯️target.json";
+import percentageSchema from "../🧬️schema/📶️percentage.json";
 /** 🪪️ The cancellation identity `🧬️schema/🔣️.json` admits. */
 type OperationCancellationArgsV1={readonly operationId:string;readonly generation:string};
 /** 🏁️ The terminal outcome `🧬️schema/🏁️terminal.json` admits. */
@@ -20,8 +21,19 @@ for(const row of fixture.cases)test("Operation cancellation: "+row.name,()=>{
 });
 for(const locale of ["en","de"] as const)for(const count of fixture.counts)test(`Operation progress ${locale} ${count}`,()=>{
   const units=new Intl.NumberFormat(locale,{useGrouping:false}).format(BigInt(count)),labels=fixture.labels[locale];
-  expect(operationProgressText(locale,BigInt(count),false)).toBe(`${labels.working} · ${labels.units}: ${units}`);
-  expect(operationProgressText(locale,BigInt(count),true)).toBe(`${labels.cancelling} · ${labels.units}: ${units}`);
+  expect(operationProgressText(locale,BigInt(count),null,false)).toBe(`${labels.working} · ${labels.units}: ${units}`);
+  expect(operationProgressText(locale,BigInt(count),null,true)).toBe(`${labels.cancelling} · ${labels.units}: ${units}`);
+});
+
+const validatePercentage=new Ajv().compile(percentageSchema);
+for(const locale of ["en","de"] as const)for(const row of fixture.percentages)test(`Operation percentage ${locale} ${row.completed}/${row.total}`,()=>{
+  if(!validatePercentage(row))throw new Error(JSON.stringify(validatePercentage.errors));
+  const labels=fixture.labels[locale],completed=BigInt(row.completed),total=BigInt(row.total);
+  for(const cancelling of [false,true]){
+    const state=cancelling?labels.cancelling:labels.working;
+    const units=`${state} · ${labels.units}: ${row.completed}`;
+    expect(operationProgressText(locale,completed,total,cancelling)).toBe(row.percent===null?units:`${state} · ${row.percent} %`);
+  }
 });
 
 import outcomeSchema from "../🧬️schema/🏁️terminal.json";

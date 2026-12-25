@@ -1,0 +1,14 @@
+{
+  "mutation": "applyArrangement",
+  "ids": [
+    1
+  ],
+  "arrangement": {
+    "kind": "copy",
+    "offsetM": [
+      20.0,
+      0.0,
+      0.0
+    ]
+  }
+}

@@ -50,6 +50,7 @@ async fn resolve_page_marks_overridden_parent_frames_and_ignores_missing_parent(
         layer_ids: Vec::new(),
         layers: Vec::new(),
         frames: Vec::new(),
+        groups: Vec::new(),
         overrides: vec![crate::PageOverride { object_id: "frame-a".into(), bounds: None, visible: None, locked: None }],
     };
     let resolved = resolve_page(&doc, &page_with_parent);

@@ -2,7 +2,7 @@ import {runtimeComponentClosure} from "../../../../../../🦑️repo/🔨️modu
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {isAbsolute,relative,resolve,sep} from "node:path";
-import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requirePreparedPrototypeComponentV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requirePreparedVariantPluginsV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {checkoutSnapshotProvesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -208,17 +208,18 @@ export async function stagePreparedCutPlaygroundSessionV1(workspace:string,invoc
   requirePreparedComponentCutV1(proof,invocation,control);
   return Object.freeze({...result,projection:view,sourceProjection:projection});
  };
- const prototype=requirePreparedPrototypeComponentV1(proof,invocation,control);
- if(!prototype)return publish(projection);
- const row=projection.entries.find(entry=>entry.pluginId===prototype.pluginId);
- if(!row||!selection.has(row.pluginId))throw Error("Selected prototype playground owner required");
- const {withPreparedBrowserCompletionsV1,withPreparedPrototypeProjectionV1}=await import("../../../🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts");
- return withPreparedBrowserCompletionsV1(workspace,invocation,control,proof,[row],group=>withPreparedPrototypeProjectionV1(group,invocation,entry=>{
+ const replaced=requirePreparedVariantPluginsV1(proof,invocation,control);
+ if(!replaced.length)return publish(projection);
+ const replacedEntries=projection.entries.filter(entry=>selection.has(entry.pluginId)&&replaced.some(plugin=>plugin.pluginId===entry.pluginId));
+ if(!replacedEntries.some(entry=>entry.pluginId===replaced[0]!.pluginId))throw Error("Selected variant playground owner required");
+ const {withPreparedBrowserCompletionsV1,withPreparedVariantProjectionV1}=await import("../../../🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts");
+ return withPreparedBrowserCompletionsV1(workspace,invocation,control,proof,replacedEntries,group=>withPreparedVariantProjectionV1(group,invocation,entries=>{
+  const own=new Map(entries.map(entry=>[entry.pluginId,entry]));
   const view=parseGeneratedCatalogProjectionV1({
-   entries:projection.entries.map(current=>current.pluginId===entry.pluginId?entry:current),
-   playgrounds:projection.playgrounds.filter(current=>current.pluginId!==entry.pluginId||prototype.variants.includes(current.variant)),
+   entries:projection.entries.map(current=>own.get(current.pluginId)??current),
+   playgrounds:projection.playgrounds.filter(current=>!own.has(current.pluginId)||replaced[0]!.variants.includes(current.variant)),
   });
   requirePreparedSessionSelectionV1(view,buildPlaygroundSession(variant,view),selection);
   return publish(view);
- }));
+ }),request.profile);
 }

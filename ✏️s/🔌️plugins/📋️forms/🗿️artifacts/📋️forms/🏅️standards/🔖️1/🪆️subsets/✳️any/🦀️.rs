@@ -16,7 +16,7 @@ pub fn subset<A: crate::FormsApplication>() -> semio_plugin::app::declarations::
 
     fn examples() -> &'static [ExampleSource] {
         static EXAMPLES: OnceLock<Vec<ExampleSource>> = OnceLock::new();
-        EXAMPLES.get_or_init(|| vec![crate::examples::demo::source()]).as_slice()
+        EXAMPLES.get_or_init(|| vec![crate::examples::demo::source(), crate::examples::demo::source_de(), crate::examples::column::source()]).as_slice()
     }
 
     fn inference_descriptors() -> &'static [::semio_framework_schema_registry::ArtifactInferenceDescriptor] {

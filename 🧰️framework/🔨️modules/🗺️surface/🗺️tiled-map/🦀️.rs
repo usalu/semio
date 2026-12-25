@@ -20,7 +20,7 @@ use tiled_map_model::{
     REVISION_FNV_OFFSET,
 };
 pub use tiled_map_model::{
-    clamp_map_layer_weight, map_camera_limits_json, map_camera_limits_json_for_viewport, map_layer_weight_slider_ids_json, map_lod_scale_json, map_policy_descriptor_json, projection, tiles, vector_tiles_available_at_camera_zoom, DefaultMapExtension, DescribedMapPolicy,
+    clamp_map_layer_weight, ice_of, map_camera_limits_json, map_camera_limits_json_for_viewport, map_layer_weight_slider_ids_json, map_lod_scale_json, map_policy_descriptor_json, projection, tiles, vector_tiles_available_at_camera_zoom, DefaultMapExtension, DescribedMapPolicy,
     MapClassRank, MapClassRanks, MapClassSpan, MapClassSpanRange, MapClassSpans, MapClassWidth, MapClassWidths, MapDampingCurve, MapEditing, MapExtension, MapFeatureFacts, MapFeatureKeys, MapLabelRules, MapLayerGates, MapLayerRole, MapLayerSwitches,
     MapLayerTarget, MapLayerToggle, MapLevelWidth, MapLevelWidths, MapLineDamping, MapLineScale, MapLodBand, MapOverlayFeature, MapOverlayGeometry, MapOverlayLayer, MapOverlayStyleFill, MapOverlayTables, MapPaintTechnique, MapPalette,
     MapPaletteSlot, MapPolicy, MapPolicyDescriptor, MapSourceLayer, MapSpanZoom, MapStylePreset, MapSyncJson, MapTileMode, MapTool, MapViewFacts, MapWidth, MAP_CAMERA_ZOOM_MAX, MAP_CAMERA_ZOOM_MIN, MAP_EXTENSION_DEFAULT_ID, MAP_LAYER_WEIGHT_MAX,
@@ -43,6 +43,19 @@ fn weighted_opaque_fill(color: Color, weight: f64) -> Color {
     Color::from_rgba8(scale(rgba.r), scale(rgba.g), scale(rgba.b), 255)
 }
 
+/// 🧪️ `from` moved `share` of the way to `to`.
+fn mix_colors(from: Color, to: Color, share: f64) -> Color {
+    let (a, b) = (from.to_rgba8(), to.to_rgba8());
+    let mix = |a: u8, b: u8| (f64::from(a) + (f64::from(b) - f64::from(a)) * share).round() as u8;
+    Color::from_rgba8(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b), 255)
+}
+
+/// 💡️ Perceived brightness of `color`, 0 to 255.
+fn brightness(color: Color) -> f64 {
+    let rgba = color.to_rgba8();
+    0.2126 * f64::from(rgba.r) + 0.7152 * f64::from(rgba.g) + 0.0722 * f64::from(rgba.b)
+}
+
 const MAX_MAP_TILE_CACHE_ENTRIES: usize = 512;
 // #endregion 🔖️HostHelpers
 
@@ -54,6 +67,10 @@ use editing::{feature_opacity, feature_paint};
 #[path = "📍️spatial-index/🦀️.rs"]
 mod spatial_index;
 use spatial_index::*;
+#[path = "🏷️overlay-layout/🦀️.rs"]
+mod overlay_layout;
+use overlay_layout::*;
+pub use overlay_layout::MAP_CLUSTER_KIND;
 #[path = "🏛️map-host/🦀️.rs"]
 mod map_host;
 #[path = "🧱️vector-tiles/🦀️.rs"]

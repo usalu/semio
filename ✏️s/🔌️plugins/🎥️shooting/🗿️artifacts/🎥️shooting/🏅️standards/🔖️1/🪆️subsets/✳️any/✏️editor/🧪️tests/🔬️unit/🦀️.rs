@@ -11,6 +11,8 @@ use semio_plugin::WindowMeasure;
 use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::register_source_layers, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::delete_asset, editor::shooting::commands::asset::replace_asset, editor::shooting::commands::asset::replace_asset_request, editor::shooting::commands::camera::set_shot_view, editor::shooting::commands::camera::set_standard_view, editor::shooting::commands::camera::use_current_view, editor::shooting::commands::camera::view_through_shot, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
 use crate::{editor::shooting::commands::camera::load_saved_camera, editor::shooting::commands::camera::save_camera, editor::shooting::commands::camera::set_camera, editor::shooting::commands::camera::set_shot_camera};
 use crate::{editor::shooting::commands::export::export_active_shot, editor::shooting::commands::export::export_all_shots};
+use crate::{editor::shooting::commands::export::copy_active_shot, editor::shooting::commands::export::export_active_shot_pdf, editor::shooting::commands::export::export_all_shots_pdf};
+use crate::{editor::shooting::commands::selection::duplicate_selection, editor::shooting::commands::selection::remove_selection, editor::shooting::commands::shot::drop_shots};
 use crate::{editor::shooting::commands::document::import_snapshot_json, editor::shooting::commands::document::reset_snapshot, editor::shooting::commands::document::save_download, editor::shooting::commands::document::set_active_example};
 use crate::{editor::shooting::commands::gumball::rotate_selection, editor::shooting::commands::gumball::scale_selection, editor::shooting::commands::gumball::translate_selection};
 use crate::{editor::shooting::commands::scene::set_ambient_intensity, editor::shooting::commands::scene::set_material_roughness, editor::shooting::commands::scene::set_shadow_enabled, editor::shooting::commands::scene::set_sun_azimuth, editor::shooting::commands::scene::set_sun_elevation, editor::shooting::commands::scene::set_sun_intensity, editor::shooting::commands::scene::toggle_sun};
@@ -137,6 +139,8 @@ use semio_plugin::WindowMeasure;
 use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::register_source_layers, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::delete_asset, editor::shooting::commands::asset::replace_asset, editor::shooting::commands::asset::replace_asset_request, editor::shooting::commands::camera::set_shot_view, editor::shooting::commands::camera::set_standard_view, editor::shooting::commands::camera::use_current_view, editor::shooting::commands::camera::view_through_shot, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
 use crate::{editor::shooting::commands::camera::load_saved_camera, editor::shooting::commands::camera::save_camera, editor::shooting::commands::camera::set_camera, editor::shooting::commands::camera::set_shot_camera};
 use crate::{editor::shooting::commands::export::export_active_shot, editor::shooting::commands::export::export_all_shots};
+use crate::{editor::shooting::commands::export::copy_active_shot, editor::shooting::commands::export::export_active_shot_pdf, editor::shooting::commands::export::export_all_shots_pdf};
+use crate::{editor::shooting::commands::selection::duplicate_selection, editor::shooting::commands::selection::remove_selection, editor::shooting::commands::shot::drop_shots};
 use crate::{editor::shooting::commands::document::import_snapshot_json, editor::shooting::commands::document::reset_snapshot, editor::shooting::commands::document::save_download, editor::shooting::commands::document::set_active_example};
 use crate::{editor::shooting::commands::gumball::rotate_selection, editor::shooting::commands::gumball::scale_selection, editor::shooting::commands::gumball::translate_selection};
 use crate::{editor::shooting::commands::scene::set_ambient_intensity, editor::shooting::commands::scene::set_material_roughness, editor::shooting::commands::scene::set_shadow_enabled, editor::shooting::commands::scene::set_sun_azimuth, editor::shooting::commands::scene::set_sun_elevation, editor::shooting::commands::scene::set_sun_intensity, editor::shooting::commands::scene::toggle_sun};
@@ -406,7 +410,7 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
         file_import_ids: file_import_ids.clone(),
         host_only_ids: host_only_ids.clone(),
     };
-    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 52, bounded: 48, file_import: 3, resumable: 1, migrated: 51, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, file_import_ids, host_only_ids });
+    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 58, bounded: 54, file_import: 3, resumable: 1, migrated: 57, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, file_import_ids, host_only_ids });
     assert_eq!(subject, oracle);
 }
 
@@ -426,13 +430,14 @@ async fn every_retained_contract_equals_its_declared_limits() {
     }
 }
 
-/// 📦️ The largest file the picker admits stays inside the staging run and the import command's own wire ceiling.
+/// 📦️ The largest file that travels as a data URL stays inside the staging run and the import command's own wire ceiling.
 #[semio_framework_async_macros::async_test]
 async fn the_largest_picked_model_fits_its_import_command() {
     use protocol::OpBinary;
     let fixture: Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json")).expect("language-neutral retained catalog fixture");
-    let file_bytes = fixture["limits"]["fileImport"]["maxFileBytes"].as_u64().expect("file ceiling") as usize;
-    assert_eq!(SHOOTING_ASSET_FILE_BYTES as usize, file_bytes);
+    assert_eq!(Some(u64::from(SHOOTING_ASSET_FILE_BYTES)), fixture["limits"]["fileImport"]["maxFileBytes"].as_u64());
+    let file_bytes = fixture["limits"]["fileImport"]["maxInlineFileBytes"].as_u64().expect("inline ceiling") as usize;
+    assert_eq!(SHOOTING_ASSET_INLINE_BYTES as usize, file_bytes);
     let payload = format!("data:model/gltf-binary;base64,{}", "A".repeat(file_bytes.div_ceil(3) * 4));
     assert!(payload.len() <= semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES);
     let command = ShootingCommand::ImportAsset(import_asset::ImportAsset { payload, name: Some("large.glb".into()) });
@@ -443,7 +448,7 @@ async fn the_largest_picked_model_fits_its_import_command() {
 #[semio_framework_async_macros::async_test]
 async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     let fixture = fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json");
-    let expected = ["importSnapshotJson", "setActiveExample", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let expected = ["importSnapshotJson", "setActiveExample", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest", "exportActiveShotPdf", "exportAllShotsPdf", "copyActiveShot"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(SerdeJsonShootingRetainedCatalogOracle.summarize(fixture).host_only_ids, expected);
     let wrong_lane = fixture.replacen("\"HostOnly\"", "\"Artifact\"", 1);
     let wrong_tool = fixture.replacen("\"importAssetRequest\"", "\"forgedRequest\"", 1);
@@ -451,6 +456,9 @@ async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     assert_ne!(SerdeJsonShootingRetainedCatalogOracle.summarize(&wrong_tool).host_only_ids, expected);
 }
 //#endregion 🧵️RetainedCatalogOracle
+
+/// 🔺️ The smallest GLB with something to draw.
+const TRIANGLE_GLB: &str = "data:model/gltf-binary;base64,Z2xURgIAAABIAQAACAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwibWVzaGVzIjpbeyJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowfX1dfV0sImFjY2Vzc29ycyI6W3siYnVmZmVyVmlldyI6MCwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjMsInR5cGUiOiJWRUMzIiwibWluIjpbMCwwLDBdLCJtYXgiOlsxLDEsMF19XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XX0kAAAAQklOAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAA==";
 
 //#region 🔖️CommandSurface
 /// 🏷️ Every declared manifest action id must be reachable as exactly one command row, and every
@@ -463,7 +471,7 @@ async fn command_ids_are_unique_across_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 51, "every ShootingCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 57, "every ShootingCommand row must be covered by every_command()");
 }
 
 /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
@@ -497,7 +505,7 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::PatchAssets(patch_assets::PatchAssets { asset_ids: vec!["a1".into()], field: "name".into(), value: "Renamed".into() }),
         ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() }),
         ShootingCommand::AddAsset(add_asset::AddAsset { format: "glb".into() }),
-        ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: "data:model/gltf-binary;base64,AAA=".into(), name: Some("Imported".into()) }),
+        ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: TRIANGLE_GLB.into(), name: Some("Imported".into()) }),
         ShootingCommand::ResetSnapshot(reset_snapshot::ResetSnapshot {}),
         ShootingCommand::TranslateSelection(translate_selection::TranslateSelection { asset_ids: vec!["a1".into(), "a2".into()], dx: 1.0, dy: -2.0, dz: 3.5 }),
         ShootingCommand::RotateSelection(rotate_selection::RotateSelection { asset_ids: vec!["a1".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 1.5 }),
@@ -518,7 +526,7 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: vec!["s1".into()] }),
         ShootingCommand::ViewThroughShot(view_through_shot::ViewThroughShot { shot_id: Some("s1".into()) }),
         ShootingCommand::ReplaceAssetRequest(replace_asset_request::ReplaceAssetRequest { asset_id: "a1".into() }),
-        ShootingCommand::ReplaceAsset(replace_asset::ReplaceAsset { asset_id: "a1".into(), payload: "data:model/gltf-binary;base64,AAA=".into(), name: Some("Imported".into()) }),
+        ShootingCommand::ReplaceAsset(replace_asset::ReplaceAsset { asset_id: "a1".into(), payload: TRIANGLE_GLB.into(), name: Some("Imported".into()) }),
         ShootingCommand::DeleteAsset(delete_asset::DeleteAsset { asset_id: "a1".into() }),
         ShootingCommand::DuplicateShots(duplicate_shots::DuplicateShots { shot_ids: vec!["s1".into()] }),
         ShootingCommand::DeleteShots(delete_shots::DeleteShots { shot_ids: vec!["s1".into()] }),
@@ -528,6 +536,12 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::CopyShotStyle(copy_shot_style::CopyShotStyle { from_shot_id: "s1".into(), shot_ids: vec!["s2".into()] }),
         ShootingCommand::SetShotSection(set_shot_section::SetShotSection { shot_ids: vec!["s1".into()], preset: "horizontal".into(), height: Some(1.5) }),
         ShootingCommand::ClearShotSection(clear_shot_section::ClearShotSection { shot_ids: vec!["s1".into()] }),
+        ShootingCommand::ExportActiveShotPdf(export_active_shot_pdf::ExportActiveShotPdf {}),
+        ShootingCommand::ExportAllShotsPdf(export_all_shots_pdf::ExportAllShotsPdf {}),
+        ShootingCommand::CopyActiveShot(copy_active_shot::CopyActiveShot {}),
+        ShootingCommand::RemoveSelection(remove_selection::RemoveSelection {}),
+        ShootingCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {}),
+        ShootingCommand::DropShots(drop_shots::DropShots { shot_ids: vec!["s1".into()], target_id: "s2".into(), drop_position: "after".into() }),
     ]
 }
 //#endregion 🔖️CommandSurface

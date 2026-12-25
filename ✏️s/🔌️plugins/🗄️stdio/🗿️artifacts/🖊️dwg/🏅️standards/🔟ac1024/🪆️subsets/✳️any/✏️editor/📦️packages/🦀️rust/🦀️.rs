@@ -15,6 +15,30 @@ pub mod editor {
         pub use component::*;
         #[path = "../../🧭️edit-rules/🦀️.rs"]
         pub mod edit_rules;
+        #[path = "../../🎮️commands/🦀️.rs"]
+        pub mod commands;
+        #[path = "../../📐️input/🦀️.rs"]
+        pub mod input;
+        #[path = "../../📏️shapes/🦀️.rs"]
+        pub mod shapes;
+        #[path = "../../⌨️command-line/🦀️.rs"]
+        pub mod command_line;
+        #[path = "../../👻️preview/🦀️.rs"]
+        pub mod preview;
+        #[path = "../../🧠️session/🦀️.rs"]
+        pub mod session;
+        #[path = "../../🫧️transient/🦀️.rs"]
+        pub mod transient;
+        #[path = "../../🏷️labels/🦀️.rs"]
+        pub mod labels;
+        #[path = "../../🕹️interaction/🦀️.rs"]
+        pub mod interaction;
+        #[path = "../../📤️export/🦀️.rs"]
+        pub mod export;
+        #[path = "../../📌️panels/🦀️.rs"]
+        pub mod panels;
+        #[path = "../../📋️clipboard/🦀️.rs"]
+        pub mod clipboard;
         #[path = "."]
         pub mod presence {
             #[path = "../../👥️presence/🧬️schema/🦀️.rs"]
@@ -52,6 +76,8 @@ pub mod viewer {
         #[path = "../../../👁️viewer/🦀️.rs"]
         mod component;
         pub use component::*;
+        #[path = "../../../👁️viewer/🖼️canvas/🦀️.rs"]
+        pub mod canvas;
         #[path = "."]
         pub mod presence {
             #[path = "../../../👁️viewer/👥️presence/🧬️schema/🦀️.rs"]

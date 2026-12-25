@@ -11,6 +11,8 @@ pub(crate) use semio_s_artifact_layout_layout_mutations_fields::original_field;
 
 #[path="🏭️prepare/🦀️.rs"]pub mod prepare;
 
+#[path="🧺️groups/🦀️.rs"]pub mod groups;
+
 #[path="🖼️frame/🦀️.rs"]pub mod frame;
 
 #[path="🧾️data/🦀️.rs"]pub mod data;

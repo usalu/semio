@@ -289,6 +289,25 @@ describe("Shell components", () => {
       expect(searchSpaceConfirmsLine("move 50", false)).toBe(false);
     });
 
+    it("Search keeps every written form of a coordinate hint as typed key by key during a tool session", async () => {
+      const submitted: string[] = [];
+      const Harness = () => {
+        const [value, setValue] = reactHostPort.useState("");
+        return <Search active sessionActive input={{ value, placeholder: uiDataLabel("Action"), onChange: setValue, onSubmit: (draft: string) => submitted.push(draft) }} />;
+      };
+      for (const line of ["7, 3", "7,3", "-2.5, -3", "@1, 2", "@ 1, 2", "5<90", "0; 4", "12"]) {
+        const { unmount } = render(<Harness />);
+        const field = (await screen.findByPlaceholderText("Action")) as HTMLInputElement;
+        for (const key of line) {
+          const pressed = createEvent.keyDown(field, { key });
+          fireEvent(field, pressed);
+          if (!pressed.defaultPrevented) fireEvent.change(field, { target: { value: `${field.value}${key}` } });
+        }
+        expect([field.value, submitted], line).toEqual([line, []]);
+        unmount();
+      }
+    });
+
     it("Search Space with empty draft calls onRepeatLast instead of onSubmit", async () => {
       const submitted: string[] = [];
       const repeated: string[] = [];

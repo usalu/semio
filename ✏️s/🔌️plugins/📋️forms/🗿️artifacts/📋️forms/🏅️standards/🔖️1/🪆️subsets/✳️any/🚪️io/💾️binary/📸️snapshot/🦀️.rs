@@ -211,6 +211,13 @@ pub fn semio_value_from_expr(expr: &FormExpr) -> SemioValue {
         FormExpr::Greater { left, right } => semio_tagged_expr("greater", &[("left", left), ("right", right)]),
         FormExpr::Less { left, right } => semio_tagged_expr("less", &[("left", left), ("right", right)]),
         FormExpr::Contains { left, right } => semio_tagged_expr("contains", &[("left", left), ("right", right)]),
+        FormExpr::Add { left, right } => semio_tagged_expr("add", &[("left", left), ("right", right)]),
+        FormExpr::Subtract { left, right } => semio_tagged_expr("subtract", &[("left", left), ("right", right)]),
+        FormExpr::Multiply { left, right } => semio_tagged_expr("multiply", &[("left", left), ("right", right)]),
+        FormExpr::Divide { left, right } => semio_tagged_expr("divide", &[("left", left), ("right", right)]),
+        FormExpr::Concat { items } => SemioValue::Map {
+            entries: vec![SemioValueEntry { key: "kind".into(), value: SemioValue::Str { value: "concat".into() } }, SemioValueEntry { key: "items".into(), value: SemioValue::List { items: items.iter().map(semio_value_from_expr).collect() } }],
+        },
     }
 }
 fn semio_tagged_expr(kind: &str, operands: &[(&str, &FormExpr)]) -> SemioValue {
@@ -247,6 +254,11 @@ pub fn expr_from_semio_value(value: &SemioValue) -> Option<FormExpr> {
         "greater" => Some(FormExpr::Greater { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
         "less" => Some(FormExpr::Less { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
         "contains" => Some(FormExpr::Contains { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        "add" => Some(FormExpr::Add { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        "subtract" => Some(FormExpr::Subtract { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        "multiply" => Some(FormExpr::Multiply { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        "divide" => Some(FormExpr::Divide { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        "concat" => Some(FormExpr::Concat { items: match semio_value_map_get(value, "items") { Some(SemioValue::List { items }) => items.iter().filter_map(expr_from_semio_value).collect(), _ => Vec::new() } }),
         _ => None,
     }
 }
@@ -355,6 +367,12 @@ pub fn semio_value_from_block(block: &FormQuestion) -> SemioValue {
     if let Some(v) = &block.alt {
         entries.push(SemioValueEntry { key: "alt".into(), value: SemioValue::Str { value: v.clone() } });
     }
+    if let Some(v) = &block.expression {
+        entries.push(SemioValueEntry { key: "expression".into(), value: semio_value_from_expr(v) });
+    }
+    if let Some(v) = &block.score {
+        entries.push(SemioValueEntry { key: "score".into(), value: semio_value_from_dsl(&semio_framework_value::ToValue::to_value(v)) });
+    }
     SemioValue::Map { entries }
 }
 pub fn block_from_semio_value(value: &SemioValue) -> FormQuestion {
@@ -389,6 +407,8 @@ pub fn block_from_semio_value(value: &SemioValue) -> FormQuestion {
         allow_other: semio_bool(semio_value_map_get(value, "allowOther")),
         rows: options_from_semio_value(semio_value_map_get(value, "rows")),
         alt: semio_str(semio_value_map_get(value, "alt")),
+        expression: semio_value_map_get(value, "expression").and_then(expr_from_semio_value),
+        score: semio_value_map_get(value, "score").and_then(|v| semio_framework_value::FromValue::from_value(dsl_from_semio_value(v)).ok()),
     }
 }
 
@@ -523,7 +543,7 @@ pub fn as_playbook_spec(snapshot: &FormsSnapshot) -> playbook::PlaybookSpec {
 /// 🏗️ Creates a form with a durable definition and no responses.
 pub fn forms_snapshot_with_state(schema: String, id: String, version: String, title: Option<String>, steps: &[FormStep]) -> FormsSnapshot {
     let (structure, results) = forms_children_from_steps(steps);
-    FormsSnapshot { schema, id, version, title, definition: crate::schema::definition::FormsDefinition { steps: steps.to_vec(), description: None, welcome: None, thanks: None, settings: None }, responses: Vec::new(), structure, results }
+    FormsSnapshot { schema, id, version, title, definition: crate::schema::definition::FormsDefinition { steps: steps.to_vec(), description: None, welcome: None, thanks: None, settings: None, results: None, theme: None }, responses: Vec::new(), structure, results }
 }
 
 /// 🌱️ Materializes the exact derived child requested by the framework's archive loader.

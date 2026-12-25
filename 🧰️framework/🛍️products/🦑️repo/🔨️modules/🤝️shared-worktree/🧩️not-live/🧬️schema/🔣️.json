@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Replica edits that are not live",
+  "description": "EN: The relay machine of a group reads the tail of its `.cache/f/held-stale.jsonl`, keeps every young `stale-writer` refusal whose content is still not the live one and whose author has not published the path again, reports one fleet blocker per path and sends the author machine one agent-mesh note per path and hlc. DE: Die Relay-Maschine einer Gruppe liest das Ende ihrer `.cache/f/held-stale.jsonl`, behält jede junge `stale-writer`-Ablehnung, deren Inhalt noch immer nicht der Live-Stand ist und deren Autor den Pfad nicht erneut veröffentlicht hat, meldet einen Flotten-Blocker je Pfad und schickt der Autor-Maschine eine Agent-Mesh-Notiz je Pfad und hlc.",
+  "definitions": {
+    "Digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "HeldRow": {
+      "description": "EN: One audited held put as the replica engine writes it. DE: Ein protokollierter zurückgehaltener Schreibvorgang.",
+      "type": "object",
+      "required": ["version", "wallMs", "origin", "hlc", "path", "sha256", "head"],
+      "properties": {
+        "version": {"const": 1},
+        "wallMs": {"type": "integer", "minimum": 0},
+        "origin": {"type": "string", "minLength": 1},
+        "hlc": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/definitions/Digest"},
+        "base": {"type": ["string", "null"]},
+        "head": {"type": "string", "minLength": 1},
+        "reason": {"type": "string"}
+      }
+    },
+    "NotLive": {
+      "description": "EN: One path whose refused content is not live. `winner.origin` is null when the log does not tell who wrote the head. DE: Ein Pfad, dessen abgelehnter Inhalt nicht live ist.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "origin", "hlc", "sha256", "winner", "live", "sinceMs", "winnerIsLive"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "origin": {"type": "string", "minLength": 1},
+        "hlc": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/definitions/Digest"},
+        "winner": {"type": "object", "additionalProperties": false, "required": ["sha256", "origin"], "properties": {"sha256": {"type": "string"}, "origin": {"type": ["string", "null"]}}},
+        "live": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Digest"}]},
+        "sinceMs": {"type": "integer", "minimum": 0},
+        "winnerIsLive": {"type": "boolean"}
+      }
+    },
+    "State": {
+      "description": "EN: The local memory of the reporter (`.cache/f/not-live.json`): the open paths with their refusal row, blocker and noted hlc, and the hlc up to which a path is settled. DE: Das lokale Gedächtnis des Melders.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "open", "settled"],
+      "properties": {
+        "version": {"const": 1},
+        "open": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["row"], "properties": {"row": {"$ref": "#/definitions/HeldRow"}, "blocker": {"type": "string"}, "reported": {"type": "string"}, "noted": {"type": "string"}}}},
+        "settled": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "Policy": {
+      "const": {
+        "version": 1,
+        "logPath": ".cache/f/held-stale.jsonl",
+        "statePath": ".cache/f/not-live.json",
+        "maximumTailBytes": 4194304,
+        "maximumAgeMilliseconds": 43200000,
+        "putSettleMilliseconds": 60000,
+        "everyMilliseconds": 60000,
+        "maximumReportsPerTurn": 4,
+        "turnTimeoutMilliseconds": 600000,
+        "maximumNotesPerTurn": 4,
+        "maximumFilesPerNote": 10,
+        "maximumNoteCharacters": 8192,
+        "reason": "stale-writer",
+        "reporterRole": "relay",
+        "agent": "fleet-replica-not-live",
+        "category": "replica",
+        "severity": "degrading",
+        "area": "fleet replica edit not live",
+        "suggestionKind": "fix",
+        "scope": "fleet"
+      }
+    }
+  }
+}

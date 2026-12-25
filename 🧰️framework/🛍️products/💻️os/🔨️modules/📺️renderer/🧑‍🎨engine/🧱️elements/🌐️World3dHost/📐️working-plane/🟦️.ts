@@ -3,6 +3,7 @@
 import { Vector3, type Camera as ThreeCamera } from "three";
 import { contextPickV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { world3dInstanceInteractionTarget } from "../🔗️instance-selection/🟦️.ts";
+import type { World3dSection } from "@semio-tech/framework";
 import { resolveClickInstanceId, worldRayFromNdc } from "../🎯️marquee-and-bridges/🟦️.tsx";
 
 export type World3dVector = readonly [number, number, number];
@@ -56,11 +57,16 @@ export function world3dEngagedEverywhere(selection: EngagementState): boolean {
 }
 
 /** 👆️ Whether this left press belongs to the engaged tool, decided by the host's own pick so it needs no guest round trip. */
-export function world3dPressEngages(press: Press, selection: EngagementState, instances: Parameters<typeof resolveClickInstanceId>[0], meshes: Parameters<typeof resolveClickInstanceId>[1], rect: DOMRect, camera: ThreeCamera): boolean {
+export function world3dPressEngages(press: Press, selection: EngagementState, instances: Parameters<typeof resolveClickInstanceId>[0], meshes: Parameters<typeof resolveClickInstanceId>[1], rect: DOMRect, camera: ThreeCamera, section?: World3dSection): boolean {
   if (world3dEngagedEverywhere(selection)) return !press.altKey;
   if (selection.engagementSessionActive !== true || press.shiftKey || press.ctrlKey || press.metaKey || press.altKey) return false;
-  const hit = resolveClickInstanceId(instances, meshes, { x: press.clientX - rect.left, y: press.clientY - rect.top }, rect, camera);
+  const hit = resolveClickInstanceId(instances, meshes, { x: press.clientX - rect.left, y: press.clientY - rect.top }, rect, camera, section);
   return hit !== null && hit !== undefined && (selection.ids ?? []).includes(hit);
+}
+
+/** 🖌️ Whether a press lands on a drawn instance, where a paint-mode drag paints instead of orbiting. */
+export function world3dPressHitsModel(press: { readonly clientX: number; readonly clientY: number }, instances: Parameters<typeof resolveClickInstanceId>[0], meshes: Parameters<typeof resolveClickInstanceId>[1], rect: DOMRect, camera: ThreeCamera, section?: World3dSection): boolean {
+  return (resolveClickInstanceId(instances, meshes, { x: press.clientX - rect.left, y: press.clientY - rect.top }, rect, camera, section) ?? null) !== null;
 }
 
 const NAVIGATION_HINTS = {
@@ -76,11 +82,11 @@ export function world3dArmedNavigationHint(locale: string | undefined): string {
 /** 🖱️ What a context menu opened by pointer (secondary button, long press, ctrl click) is about: the instance drawn there (`id`) and the `interactionSelect` that selects it first when it is not selected yet. A menu from the keyboard, empty space, a running gesture or a component selection picks nothing. */
 export function world3dContextPickV1(
   press: { readonly button: number; readonly ctrlKey: boolean; readonly clientX: number; readonly clientY: number },
-  state: { readonly domainId: string | null | undefined; readonly granularity: string; readonly selection: { readonly ids?: readonly string[]; readonly componentIds?: readonly unknown[]; readonly engagementGesture?: boolean }; readonly instances: Parameters<typeof resolveClickInstanceId>[0]; readonly meshes: Parameters<typeof resolveClickInstanceId>[1]; readonly rect: { readonly left: number; readonly top: number }; readonly camera: Parameters<typeof resolveClickInstanceId>[4] | null },
+  state: { readonly domainId: string | null | undefined; readonly granularity: string; readonly selection: { readonly ids?: readonly string[]; readonly componentIds?: readonly unknown[]; readonly engagementGesture?: boolean }; readonly instances: Parameters<typeof resolveClickInstanceId>[0]; readonly meshes: Parameters<typeof resolveClickInstanceId>[1]; readonly rect: { readonly left: number; readonly top: number }; readonly camera: Parameters<typeof resolveClickInstanceId>[4] | null; readonly section?: World3dSection },
 ): { readonly id: string | null; readonly pick: ReturnType<typeof contextPickV1> } {
   const none = { id: null, pick: null };
   if ((press.button !== 2 && !press.ctrlKey) || !state.camera) return none;
-  const id = resolveClickInstanceId(state.instances, state.meshes, { x: press.clientX - state.rect.left, y: press.clientY - state.rect.top }, state.rect as DOMRect, state.camera) ?? null;
+  const id = resolveClickInstanceId(state.instances, state.meshes, { x: press.clientX - state.rect.left, y: press.clientY - state.rect.top }, state.rect as DOMRect, state.camera, state.section) ?? null;
   if (id === null) return none;
   const selected = state.selection.ids ?? [];
   if (!state.domainId || state.selection.engagementGesture === true || (state.selection.componentIds?.length ?? 0) > 0 || selected.includes(id)) return { id, pick: null };

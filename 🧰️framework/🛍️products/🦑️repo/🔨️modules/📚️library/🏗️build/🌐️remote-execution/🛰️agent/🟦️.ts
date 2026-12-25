@@ -82,6 +82,7 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  const ledger=admitRemoteExecutionActionV1({view:current,running,concurrency:options.concurrency,nowMs:now(),megabytes:unit.stage==="task"&&unit.megabytes>0?unit.megabytes:unit.stage==="poll"?REMOTE_EXECUTION_ADMISSION_POLICY_V1.smallestMegabytes:remoteExecutionActionMegabytesV1(policy),held:[],policy});
  return ledger.admit||unit.stage!=="poll"||!remoteExecutionNeedMomentaryV1(ledger.reason)||needVerdict(current,remoteExecutionNeedSmallestV1(),unit.held).verdict!=="admit"?ledger:{admit:true};
  };
+ const host=async()=>{const current=await view();return {availableMegabytes:current.host.availableMegabytes,floorMegabytes:hostFloorMegabytesV1(policy,current.host),pressure:current.host.pressure};};
  const threads=async(ask:RemoteExecutionThreadsAskV1):Promise<number>=>{
   const current=await view(),peak=ask.peakMegabytes>0?ask.peakMegabytes:remoteExecutionActionMegabytesV1(policy);
   const {spareMegabytes}=evaluateRemoteExecutionAdmissionV1({view:{...current,grants:current.grants.filter(grant=>grant.id!==ask.reservation)},running:0,concurrency:options.concurrency,nowMs:now(),megabytes:peak,held:[],policy});
@@ -112,7 +113,7 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  };
  const runWorker=async():Promise<void>=>{
   for(;;){
-   try{await runRemoteExecutionWorkerV1({threads,...options,origin,properties,signal:controller.signal,admit,reserve,observe:remember,onEvent,...capacity?{capacity}:{}});return;}
+   try{await runRemoteExecutionWorkerV1({threads,host,...options,origin,properties,signal:controller.signal,admit,reserve,observe:remember,onEvent,...capacity?{capacity}:{}});return;}
    catch(error){
     if(options.retryWorkerSeconds===undefined||controller.signal.aborted){controller.abort();throw error;}
     why=remoteExecutionWorkerWhyOfErrorV1(error);state={...state,state:"absent",running:0};

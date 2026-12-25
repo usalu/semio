@@ -3,6 +3,15 @@ use super::*;
 use semio_framework_job::{OriginalTurnFailure,close_original_retained_step,close_original_effect_step};
 use semio_framework_value_native_owned::native_decoding::NativeConstructionStepResult;
 
+/// 🧺️ The most Work one hydration turn offers a batching receiving cursor, so a long text is received in runs between two looks at the turn's budget.
+const RECEIVING_BATCH_WORK:u64=1<<14;
+/// 🪙️ Below this Work a batch is not worth its quote and the cursor steps once.
+const RECEIVING_BATCH_FLOOR:u64=1<<8;
+/// 🧺️ The most items one batched receiving step may move.
+const RECEIVING_BATCH_ITEMS:usize=1<<14;
+/// 🧺️ The most bytes one batched receiving step may allocate or release.
+const RECEIVING_BATCH_BYTES:usize=1<<20;
+
 impl<P,M> RetainedPersistedDocumentHydration<P,M>
 where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr::StoreState,M:semio_os_spr::StoreMutationFor<P>+OpBinaryReceiving{
  pub(super) fn step_native_mutation(&mut self,cx:&mut StepContext<'_>)->bool{
@@ -11,7 +20,7 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
   if self.mutation_output.value.is_some(){
    if let Some(cursor)=self.mutation_receiving.as_mut(){
     if !cursor.terminal_is_empty(){let demand=match cursor.close_demands(cx.retained_grant().maximum_copy_bytes){Ok(demand)=>demand,Err(error)=>{*self.original_failure=Some(error.into());return false}};
-     if let Err(error)=cx.with_original_retirement(|cx|close_original_effect_step(cx,demand,|effect|cursor.close_step(effect))){*self.original_context_failure=Some(error)}return false}
+     let before=cx.retained_progress();if let Err(error)=cx.with_original_retirement(|cx|close_original_effect_step(cx,demand,|effect|cursor.close_step(effect))){*self.original_context_failure=Some(error)}self.mutation_commits+=u64::from(cx.retained_progress()!=before);return false}
     let release=std::mem::size_of::<M::Receiving>();let copy=std::mem::size_of_val(&self.mutation_receiving);let demand=RetirementDemand{copy_bytes:copy,release_bytes:release,depth:1,..Default::default()};
     if let Err(error)=cx.with_original_retirement(|cx|close_original_retained_step(cx,demand,|_|{self.mutation_receiving.take();semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copy,released_bytes:release,..Default::default()})),work:1}})){*self.original_context_failure=Some(error)}return false
    }return true
@@ -54,24 +63,31 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
   let quoted=(|| -> Result<_, ValueError> {
    if ready {return Ok(None)}
    let demand=cursor.demands(source,body)?;
-   let work=cursor.step_work_demand(source,body)?;
+   let single=cursor.step_work_demand(source,body)?;
+   let batch=(cx.fuel_remaining()/2).min(RECEIVING_BATCH_WORK);
+   let batched=batch>=RECEIVING_BATCH_FLOOR&&batch>single;
+   let work=if batched{batch}else{single};
+   let copy=if batched{demand.copy_bytes.max(outer_grant.maximum_copy_bytes/2)}else{demand.copy_bytes};
    let items=cursor.step_item_demand(source,body)?;
-   let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
-   Ok(Some((grant,semio_framework_value::invocation_extent(grant,work)?)))
+   let widened=|demand:usize,offered:usize,batch:usize|if batched{demand.max((offered/2).min(batch))}else{demand};
+   let grant=RetainedCloneGrant{maximum_items:widened(items,outer_grant.maximum_items,RECEIVING_BATCH_ITEMS),maximum_copy_bytes:copy,maximum_capacity_bytes:widened(demand.capacity_bytes,outer_grant.maximum_capacity_bytes,RECEIVING_BATCH_BYTES),maximum_release_bytes:widened(demand.release_bytes,outer_grant.maximum_release_bytes,RECEIVING_BATCH_BYTES),maximum_depth:demand.depth};
+   Ok(Some((grant,batched.then_some(work),semio_framework_value::invocation_extent(grant,work)?)))
   })();
   let quote=match quoted{Ok(quote)=>quote,Err(error)=>{*failure=Some(error.into());return false}};
   let mut taken=None;
+  let mut committed=false;
   let mut scope=None;
-  let result=if let Some((grant,scope_quote))=quote{
+  let result=if let Some((grant,batch,scope_quote))=quote{
    cx.with_native_receiving_exact(&mut scope,scope_quote,|native,_|{
-    let turn=cursor.step(source,native,body,grant);
-    if let Err(error)=turn.result{*failure=Some(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(error)))}
+    let turn=match batch{Some(work)=>cursor.step_batched(source,native,body,grant,work),None=>cursor.step(source,native,body,grant)};
+    match turn.result{Ok(progress)=>committed=progress!=Default::default(),Err(error)=>*failure=Some(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(error)))}
     Ok(())
    })
   }else{
    cx.with_native_receiving(&mut scope,|_,grant|{taken=Some(cursor.take_into(output,grant));Ok(())})
   };
   if matches!(result,Ok(true)){if let Some(turn)=taken{if let Err(error)=semio_framework_job::receive_original_receiving_work(cx,semio_framework_value::RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:u128::from(turn.work)}){*self.original_failure=Some(error)}}}
+  self.mutation_commits+=u64::from(committed);
   self.settle_original_receiving_scope(cx,scope,result);
   false
  }

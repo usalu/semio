@@ -1,0 +1,1879 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 06:38:16
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:38
+@@ -21,30 +21,6 @@
+     }
+ }
+ #[path = "."]
+-pub mod examples {
+-    #[cfg(test)]
+-    #[path = "../../../🪆️subsets/✳️any/📚️examples/🧰️checks/🦀️.rs"]
+-    pub mod checks;
+-    #[path = "."]
+-    pub mod house {
+-        #[cfg(test)]
+-        #[path = "../../../🪆️subsets/✳️any/📚️examples/🏡️house/🧪️tests/🧩️example/🦀️.rs"]
+-        pub mod tests;
+-    }
+-    #[path = "."]
+-    pub mod office {
+-        #[cfg(test)]
+-        #[path = "../../../🪆️subsets/✳️any/📚️examples/🏢️office/🧪️tests/🧩️example/🦀️.rs"]
+-        pub mod tests;
+-    }
+-    #[path = "."]
+-    pub mod demo {
+-        #[cfg(test)]
+-        #[path = "../../../🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
+-        pub mod tests;
+-    }
+-}
+-#[path = "."]
+ pub mod editor {
+     #[path = "."]
+     pub mod bim {
+@@ -71,20 +47,8 @@
+             }
+         }
+         #[cfg(test)]
+-        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"]
+-        pub mod unit_tests;
+-        #[cfg(test)]
+         #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs"]
+         pub mod completeness_tests;
+-        #[cfg(test)]
+-        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🦀️.rs"]
+-        pub mod refresh_scope_tests;
+-        #[cfg(test)]
+-        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs"]
+-        pub mod demand_tests;
+-        #[cfg(test)]
+-        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/⏱️edit-cost/🦀️.rs"]
+-        pub mod edit_cost_tests;
+         
+         
+         #[path = "."]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🦀️.rs	2026-12-22 03:37:13
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🦀️.rs	2026-12-23 20:34:37
+@@ -276,7 +276,3 @@
+     semio_plugin::scene_surface(VIEW_SURFACE_ID, semio_ui_contract::SurfaceKind::World3d, &view_scene(snapshot, inference, &id), semio_plugin::surface_name(locale, "Family preview", "Familienvorschau"), None)
+ }
+ //#endregion 🔖️Preview
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🧪️tests/🔬️unit/🦀️.rs	2026-12-20 10:07:36
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:34:37
+@@ -36,7 +36,7 @@
+ use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+ use semio_framework_test_fixtures::fixture_text;
+ 
+-static TABLE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🪑️table/📸️snapshot/🔣️.json"));
++static TABLE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🪑️table/📸️snapshot/🔣️.json"));
+ 
+ fn model() -> ModelSnapshot {
+     from_json_str((*TABLE), JsonMemberPolicy::Reject).expect("the table decodes")
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 11:53:21
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:34:37
+@@ -33,7 +33,7 @@
+ use protocol::Inference;
+ use semio_framework_test_fixtures::fixture_text;
+ 
+-static HOUSE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json"));
++static HOUSE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json"));
+ 
+ fn house() -> (ModelSnapshot, ModelInference) {
+     let mut snapshot = decode_model_snapshot_json((*HOUSE)).expect("the committed house decodes");
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs	2026-12-23 19:31:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs	2026-12-23 20:34:36
+@@ -284,7 +284,3 @@
+     builder.interaction_domain(BIM_EDITOR_CONTROLLER_ID, BIM_ELEMENT_DOMAIN)?.build()
+ }
+ //#endregion 🔖️Render
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs	2026-12-23 19:39:49
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs	2026-12-23 20:34:36
+@@ -98,7 +98,3 @@
+     builder.interaction_domain(BIM_EDITOR_CONTROLLER_ID, BIM_LIBRARY_DOMAIN)?.build()
+ }
+ //#endregion 🔖️Render
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-23 19:59:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-23 20:34:38
+@@ -79,9 +79,10 @@
+ serde_json = { workspace = true, optional = true }
+ semio-s-artifact-bim-model-incremental-tests = { path = "../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-authored = { path = "../../../🧬️schema/📏️authored/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-fixture = { path = "../../🧪️tests/🧰️fixture/📦️packages/🦀️rust", optional = true }
+ 
+ [features]
+-testkit = ["semio-s-artifact-bim-model-tests-5/testkit", "dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-shell/testkit"]
++testkit = ["semio-s-artifact-bim-model-tests-5/testkit", "dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-shell/testkit", "dep:semio-s-artifact-bim-model-fixture"]
+ 
+ [dev-dependencies]
+ semio-s-artifact-bim-model-shell = { path = "../../🐚️shell/📦️packages/🦀️rust", features = ["testkit"] }
+@@ -116,3 +117,4 @@
+ semio-s-artifact-bim-model-storey-levels = { path = "../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-svg = { path = "../../../🚪️io/📤️export/🎨️svg/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-tests = { path = "../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-fixture = { path = "../../🧪️tests/🧰️fixture/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 14:00:40
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:38
+@@ -9,49 +9,10 @@
+         #[path = "../../../🦀️.rs"]
+         mod component;
+         pub use component::*;
+-        #[path = "."]
+-        pub mod gestures {
+-            #[path = "."]
+-            pub mod split {
+-                #[cfg(test)]
+-                #[path = "../../../🧵️gestures/🔪️split/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-        }
+         
+         #[path = "."]
+-        pub mod panels {
+-            #[path = "."]
+-            pub mod properties {
+-                #[path = "."]
+-                pub mod data {
+-                    #[cfg(test)]
+-                    #[path = "../../../📌️panels/🔍️properties/🏷️data/🧪️tests/🔬️unit/🦀️.rs"]
+-                    pub mod tests;
+-                }
+-            }
+-        }
+-        #[path = "."]
+         pub mod commands {
+             pub use semio_s_artifact_bim_model_shell::editor::bim::commands::{canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up};
+-            #[path = "."]
+-            pub mod canvas_pointer_move_laws {
+-                #[cfg(test)]
+-                #[path = "../../../🎮️commands/↔️canvas-pointer-move/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod canvas_pointer_up_laws {
+-                #[cfg(test)]
+-                #[path = "../../../🎮️commands/⬆️canvas-pointer-up/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod canvas_double_click_laws {
+-                #[cfg(test)]
+-                #[path = "../../../🎮️commands/👆️canvas-double-click/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+             #[path = "."]
+             pub mod export_schedule_csv {
+                 #[path = "../../../🎮️commands/📊️export-schedule-csv/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 03:16:15
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:36
+@@ -55,46 +55,10 @@
+                 #[path = "."]
+                 pub mod windows {
+                     #[path = "."]
+-                    pub mod plan {
+-                        #[cfg(test)]
+-                        #[path = "../../../../🎭️modes/✏️edit/🪟️windows/🗺️plan/🧪️tests/🔬️unit/🦀️.rs"]
+-                        pub mod tests;
+-                    }
+-                    #[path = "."]
+-                    pub mod world {
+-                        #[path = "."]
+-                        pub mod envelope {
+-                            #[cfg(test)]
+-                            #[path = "../../../../🎭️modes/✏️edit/🪟️windows/🧊️world/🌡️envelope/🧪️tests/🔬️unit/🦀️.rs"]
+-                            pub mod tests;
+-                        }
+-                        #[cfg(test)]
+-                        #[path = "../../../../🎭️modes/✏️edit/🪟️windows/🧊️world/🧪️tests/🔬️unit/🦀️.rs"]
+-                        pub mod tests;
+-                    }
+-                    #[path = "."]
+-                    pub mod section {
+-                        #[cfg(test)]
+-                        #[path = "../../../../🎭️modes/✏️edit/🪟️windows/📐️section/🧪️tests/🔬️unit/🦀️.rs"]
+-                        pub mod tests;
+-                    }
+-                    #[path = "."]
+-                    pub mod schedule {
+-                        #[cfg(test)]
+-                        #[path = "../../../../🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs"]
+-                        pub mod tests;
+-                    }
+-                    #[path = "."]
+                     pub mod family {
+                         #[path = "../../../../🎭️modes/✏️edit/🪟️windows/🧬️family/🦀️.rs"]
+                         mod component;
+                         pub use component::*;
+-                    }
+-                    #[path = "."]
+-                    pub mod sheet {
+-                        #[cfg(test)]
+-                        #[path = "../../../../🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs"]
+-                        pub mod tests;
+                     }
+                 }
+             }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 20:34:36
+@@ -0,0 +1,115 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-s-artifact-bim-model-dispatch-context-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Component crate of semio-s-artifact-bim-model: dispatch-context-tests"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-ui-contract.workspace = true
++semio-framework-job.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"], optional = true }
++quick-xml = { version = "0.39.4", optional = true }
++semio-framework = { path = "../../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
++semio-framework-2d = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
++semio-framework-2d-compute = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
++semio-framework-action-bus = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-async = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-composition-admission = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
++semio-framework-dsl = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
++semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
++semio-framework-expression = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust" }
++semio-framework-geometry = { workspace = true }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
++semio-framework-schema = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-schema-composition = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
++semio-framework-schema-registry = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
++semio-framework-schema-state = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust", optional = true }
++semio-ui-locale = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-framework-value-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-authored = { path = "../../../../../../🧬️schema/📏️authored/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-diff = { path = "../../../../../../🧬️schema/🔺️diff/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-entities = { path = "../../../../../🧩️entities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-formula = { path = "../../../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-incremental-tests = { path = "../../../../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-interaction = { path = "../../../../../🕹️interaction/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-kit = { path = "../../../../../🧰️kit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-modify = { path = "../../../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-plan-linework = { path = "../../../../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-schema = { path = "../../../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-sheets = { path = "../../../../../../🚪️io/📤️export/📄️sheets/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-spaces = { path = "../../../../../../🧬️schema/💡️inferences/🏠️spaces/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-tests = { path = "../../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-tests-5 = { path = "../../../../../../🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-viewer = { path = "../../../../../../👁️viewer/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-wall-layout = { path = "../../../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-contract = { workspace = true }
++semio-s-artifact-stdio-gltf-model = { workspace = true }
++semio-s-artifact-stdio-json = { workspace = true }
++semio-s-artifact-stdio-svg = { workspace = true }
++semio-s-artifact-stdio-xml = { workspace = true }
++serde_json = { workspace = true, optional = true }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📦️packages/🦀️rust" }
++
++[features]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-incremental-tests/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit"]
++
++[dev-dependencies]
++serde.workspace = true
++serde_json.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"] }
++quick-xml = "0.39.4"
++semio-framework-async-macros = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
++semio-plugin = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-authored = { path = "../../../../../../🧬️schema/📏️authored/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-diff = { path = "../../../../../../🧬️schema/🔺️diff/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-entities = { path = "../../../../../🧩️entities/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-formula = { path = "../../../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-incremental-tests = { path = "../../../../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-interaction = { path = "../../../../../🕹️interaction/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-kit = { path = "../../../../../🧰️kit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-modify = { path = "../../../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-plan-linework = { path = "../../../../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-schema = { path = "../../../../../../🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-sheets = { path = "../../../../../../🚪️io/📤️export/📄️sheets/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-spaces = { path = "../../../../../../🧬️schema/💡️inferences/🏠️spaces/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-tests = { path = "../../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-tests-5 = { path = "../../../../../../🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-viewer = { path = "../../../../../../👁️viewer/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-wall-layout = { path = "../../../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs	2026-12-23 20:34:36
+@@ -0,0 +1,10 @@
++//! 📮️ dispatch-context-tests of `semio-s-artifact-bim-model` — the laws of the windows, panels and transient of the dispatch context.
++
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++extern crate semio_framework_schema as schema;
++extern crate semio_framework_value_derive as value_derive;
++
++#[path = "🪞️mirror/🦀️.rs"]
++mod mirror;
++pub use mirror::*;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:36
+@@ -0,0 +1,88 @@
++//! 🪞️ The mirrored module nest of this crate, kept out of the lib root so the root stays pure wiring.
++
++#[path = "."]
++pub mod editor {
++    #[path = "."]
++    pub mod bim {
++        #[path = "."]
++        pub mod modes {
++            #[path = "."]
++            pub mod edit {
++                #[path = "."]
++                pub mod windows {
++                    #[path = "."]
++                    pub mod plan {
++                        #[cfg(test)]
++                        #[path = "../../../../../../🎭️modes/✏️edit/🪟️windows/🗺️plan/🧪️tests/🔬️unit/🦀️.rs"]
++                        pub mod tests;
++                    }
++                    #[path = "."]
++                    pub mod world {
++                        #[path = "."]
++                        pub mod envelope {
++                            #[cfg(test)]
++                            #[path = "../../../../../../🎭️modes/✏️edit/🪟️windows/🧊️world/🌡️envelope/🧪️tests/🔬️unit/🦀️.rs"]
++                            pub mod tests;
++                        }
++                        #[cfg(test)]
++                        #[path = "../../../../../../🎭️modes/✏️edit/🪟️windows/🧊️world/🧪️tests/🔬️unit/🦀️.rs"]
++                        pub mod tests;
++                    }
++                    #[path = "."]
++                    pub mod section {
++                        #[cfg(test)]
++                        #[path = "../../../../../../🎭️modes/✏️edit/🪟️windows/📐️section/🧪️tests/🔬️unit/🦀️.rs"]
++                        pub mod tests;
++                    }
++                    #[path = "."]
++                    pub mod schedule {
++                        #[cfg(test)]
++                        #[path = "../../../../../../🎭️modes/✏️edit/🪟️windows/🧮️schedule/🧪️tests/🔬️unit/🦀️.rs"]
++                        pub mod tests;
++                    }
++                    #[path = "."]
++                    pub mod sheet {
++                        #[cfg(test)]
++                        #[path = "../../../../../../🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs"]
++                        pub mod tests;
++                    }
++                    #[path = "."]
++                    pub mod family {
++                        #[cfg(test)]
++                        pub use semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::*;
++                        #[cfg(test)]
++                        #[path = "../../../../../../🎭️modes/✏️edit/🪟️windows/🧬️family/🧪️tests/🔬️unit/🦀️.rs"]
++                        pub mod tests;
++                    }
++                }
++            }
++        }
++        #[path = "."]
++        pub mod panels {
++            #[path = "."]
++            pub mod outliner {
++                #[cfg(test)]
++                pub use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::*;
++                #[cfg(test)]
++                #[path = "../../../../../../📌️panels/🌳️outliner/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod library {
++                #[cfg(test)]
++                pub use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::*;
++                #[cfg(test)]
++                #[path = "../../../../../../📌️panels/🛍️library/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++        }
++        #[path = "."]
++        pub mod transient {
++            #[cfg(test)]
++            pub use semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::*;
++            #[cfg(test)]
++            #[path = "../../../../../../🫧️transient/🧪️tests/🔬️unit/🦀️.rs"]
++            pub mod tests;
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⏱️edit-cost/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⏱️edit-cost/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⏱️edit-cost/🦀️.rs	2026-12-23 06:38:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⏱️edit-cost/🦀️.rs	2026-12-23 20:34:36
+@@ -1,5 +1,5 @@
+ //! ⏱️ What one edit costs beside the model size, in milliseconds (median of 5), at 1,000, 10,000 and 50,000 elements. Run it optimised, alone on the machine:
+-//! `repo cargo test --release -p semio-s-artifact-bim-model-v1 --lib edit_cost -- --ignored --nocapture`.
++//! `repo cargo test --release -p semio-s-artifact-bim-model-editor-tests --lib edit_cost -- --ignored --nocapture`.
+ //! The model is the reference model grown to storeys of 500 elements (478 walls on a 4 m grid, 22 windows), so a plan stays one storey however large the model is.
+ //! Columns: `clone` the snapshot; `compare` edited with previous (stops at the first difference), `equal` two equal snapshots (walks everything); `touched` = `touched_between`; `topology` both selection
+ //! domains; `status` = `chrome::facts` and the status line; `plan` the session brought up to the edit for one plan window (its compare, diff and snapshot clone included); `all` the same for every kind,
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 20:34:36
+@@ -0,0 +1,104 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-bim-model-editor-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Component crate of semio-s-artifact-bim-model: editor-tests"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-ui-contract.workspace = true
++semio-framework-job.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"], optional = true }
++quick-xml = { version = "0.39.4", optional = true }
++semio-framework = { path = "../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
++semio-framework-2d = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
++semio-framework-2d-compute = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
++semio-framework-action-bus = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-async = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-composition-admission = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
++semio-framework-dsl = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
++semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
++semio-framework-expression = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust" }
++semio-framework-geometry = { workspace = true }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
++semio-framework-schema = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-schema-composition = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
++semio-framework-schema-registry = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
++semio-framework-schema-state = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust", optional = true }
++semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
++semio-framework-value-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-bim = { path = "../../../../📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-coordination = { path = "../../../../📌️panels/🤝️coordination/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-diff = { path = "../../../../../🧬️schema/🔺️diff/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📮️dispatch-context/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-entities = { path = "../../../../🧩️entities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-gestures = { path = "../../../../🧵️gestures/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-interaction = { path = "../../../../🕹️interaction/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-kit = { path = "../../../../🧰️kit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-move-storey = { path = "../../../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-commands = { path = "../../../../🎮️commands/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-tests = { path = "../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-contract = { workspace = true }
++semio-s-artifact-stdio-gltf-model = { workspace = true }
++semio-s-artifact-stdio-json = { workspace = true }
++semio-s-artifact-stdio-svg = { workspace = true }
++semio-s-artifact-stdio-xml = { workspace = true }
++serde_json = { workspace = true, optional = true }
++semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++
++[features]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-bim/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-tests/testkit"]
++
++[dev-dependencies]
++semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
++serde.workspace = true
++serde_json.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"] }
++quick-xml = "0.39.4"
++semio-framework-async-macros = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-bim = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-coordination = { path = "../../../../📌️panels/🤝️coordination/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-diff = { path = "../../../../../🧬️schema/🔺️diff/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📮️dispatch-context/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-entities = { path = "../../../../🧩️entities/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-gestures = { path = "../../../../🧵️gestures/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-interaction = { path = "../../../../🕹️interaction/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-kit = { path = "../../../../🧰️kit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-move-storey = { path = "../../../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-commands = { path = "../../../../🎮️commands/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-tests = { path = "../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs	2026-12-23 20:34:36
+@@ -0,0 +1,11 @@
++//! 🔬️ editor-tests of `semio-s-artifact-bim-model` — the mounted-app laws of the editor.
++
++extern crate semio_os_kernel as dsl;
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++extern crate semio_framework_schema as schema;
++extern crate semio_framework_value_derive as value_derive;
++
++#[path = "🪞️mirror/🦀️.rs"]
++mod mirror;
++pub use mirror::*;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:36
+@@ -0,0 +1,66 @@
++//! 🪞️ The mirrored module nest of this crate, kept out of the lib root so the root stays pure wiring.
++
++#[path = "."]
++pub mod editor {
++    #[path = "."]
++    pub mod bim {
++        #[cfg(test)]
++        pub use semio_s_artifact_bim_model_bim::editor::bim::fixture;
++        #[path = "."]
++        pub mod commands {
++            #[cfg(test)]
++            pub use semio_s_artifact_bim_model_bim::editor::bim::commands::{canvas_double_click, canvas_pointer_move, canvas_pointer_up};
++            #[path = "."]
++            pub mod canvas_pointer_move_laws {
++                #[cfg(test)]
++                #[path = "../../../../../🎮️commands/↔️canvas-pointer-move/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod canvas_pointer_up_laws {
++                #[cfg(test)]
++                #[path = "../../../../../🎮️commands/⬆️canvas-pointer-up/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod canvas_double_click_laws {
++                #[cfg(test)]
++                #[path = "../../../../../🎮️commands/👆️canvas-double-click/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++        }
++        #[cfg(test)]
++        #[path = "../../../🦀️.rs"]
++        pub mod unit_tests;
++        #[cfg(test)]
++        #[path = "../../../../🎯️refresh-scope/🦀️.rs"]
++        pub mod refresh_scope_tests;
++        #[cfg(test)]
++        #[path = "../../../../🎯️demand/🦀️.rs"]
++        pub mod demand_tests;
++        #[cfg(test)]
++        #[path = "../../../../⏱️edit-cost/🦀️.rs"]
++        pub mod edit_cost_tests;
++        #[path = "."]
++        pub mod gestures {
++            #[path = "."]
++            pub mod split {
++                #[cfg(test)]
++                #[path = "../../../../../🧵️gestures/🔪️split/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++        }
++        #[path = "."]
++        pub mod panels {
++            #[path = "."]
++            pub mod properties {
++                #[path = "."]
++                pub mod data {
++                    #[cfg(test)]
++                    #[path = "../../../../../📌️panels/🔍️properties/🏷️data/🧪️tests/🔬️unit/🦀️.rs"]
++                    pub mod tests;
++                }
++            }
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs	2026-12-23 20:34:36
+@@ -0,0 +1,318 @@
++//! 🏗️ The model half of the tool-test fixtures, which needs no editor app: the demo model variants, the tool-session rig and the pure-handler support.
++
++use semio_s_artifact_bim_model_gestures::editor::bim::gestures::ToolSession;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Modifiers, Pointer, Step, Surface, ToolContext, ToolEvent};
++use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Beam, ColumnType, Component, DoorType, Family, FamilyParameter, FamilySolid, Material, ModelSnapshot, RoofType, Slab, SlabType, WindowType};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{DoorLeaves, ExprPoint3, FamilyCategory, Layer, LayerFunction, MaterialCategory, ParameterKind, Point2, Profile, Rgb, SolidShape, Swing};
++use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
++
++pub const PLAN: &str = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID;
++
++fn layer(material: &str, thickness: f64) -> Layer {
++    Layer { material: material.into(), thickness, function: LayerFunction::Structure }
++}
++
++/// 🏠️ Storeys `st-ground` (3 m) and `st-first` (2.8 m), wall type `wt-300`, and a type of every other family; no element yet.
++pub fn model() -> ModelSnapshot {
++    let mut snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
++    snapshot.walls.cold_clear();
++    let color = Rgb { r: 0.5, g: 0.5, b: 0.5 };
++    for (id, category) in [("m-glass", MaterialCategory::Glass), ("m-steel", MaterialCategory::Metal), ("m-concrete", MaterialCategory::Concrete)] {
++        snapshot.materials.cold_insert(id.into(), Material { name: id.into(), category, color, density: 2400.0, conductivity: 1.0, specific_heat: 900.0 });
++    }
++    snapshot.slab_types.cold_insert("sl-200".into(), SlabType { name: "Slab".into(), layers: vec![layer("m-concrete", 0.2)] });
++    snapshot.roof_types.cold_insert("rf-200".into(), RoofType { name: "Roof".into(), layers: vec![layer("m-concrete", 0.2)] });
++    snapshot.column_types.cold_insert("col-30".into(), ColumnType { name: "Column".into(), profile: Profile::Rectangle { width: 0.3, depth: 0.3 }, material: "m-concrete".into() });
++    snapshot.beam_types.cold_insert("bm-20".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::BeamType { name: "Beam".into(), profile: Profile::Rectangle { width: 0.2, depth: 0.4 }, material: "m-concrete".into() });
++    snapshot.window_types.cold_insert("win-12".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 2, material: "m-steel".into(), u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None });
++    snapshot.curtain_wall_types.cold_clear();
++    snapshot.curtain_wall_types.cold_insert("cw-fa".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::CurtainWallType { name: "Facade".into(), u_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, v_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, interior_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, border_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, panel: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainPanel::Glass, panel_material: "m-glass".into(), mullion_material: "m-steel".into(), u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None });
++    snapshot.door_types.cold_insert("door-09".into(), DoorType { name: "Door".into(), width: 0.9, height: 2.1, frame_width: 0.06, frame_depth: 0.08, leaves: DoorLeaves::Single, swing: Swing::Left, material: "m-steel".into(), u_value: None });
++    snapshot
++}
++
++/// 🧱️ [`model`] with the four walls of the demo room (8 by 6 metres) on the ground storey.
++pub fn room() -> ModelSnapshot {
++    let mut snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
++    let extras = model();
++    snapshot.materials = extras.materials;
++    snapshot.slab_types = extras.slab_types;
++    snapshot.roof_types = extras.roof_types;
++    snapshot.column_types = extras.column_types;
++    snapshot.beam_types = extras.beam_types;
++    snapshot.window_types = extras.window_types;
++    snapshot.door_types = extras.door_types;
++    snapshot.curtain_wall_types = extras.curtain_wall_types;
++    snapshot
++}
++
++/// 🧱️ [`room`] with its walls replaced by `columns` times `rows` walls on the ground storey, a cell of four metres each: three metres of horizontal wall where `row + column` divides by three, else a three metre vertical one one metre in, so
++/// the walls cross their neighbours and a storey of five thousand walls is as dense as one of fifty.
++pub fn lattice(columns: usize, rows: usize) -> ModelSnapshot {
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis;
++    let mut snapshot = room();
++    let template = snapshot.walls.values().next().cloned().expect("the room has walls");
++    snapshot.walls.cold_clear();
++    for row in 0..rows {
++        for column in 0..columns {
++            let (x, y) = (column as f64 * 4.0, row as f64 * 4.0);
++            let mut wall = template.clone();
++            wall.storey = "st-ground".into();
++            wall.axis = if (row + column) % 3 == 0 { Axis::Line { start: Point2 { x, y }, end: Point2 { x: x + 3.0, y } } } else { Axis::Line { start: Point2 { x: x + 1.0, y: y - 1.0 }, end: Point2 { x: x + 1.0, y: y + 2.0 } } };
++            snapshot.walls.cold_insert(format!("w-{row:03}-{column:03}"), wall);
++        }
++    }
++    snapshot
++}
++
++const TABLE: &str = include_str!("../../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🪑️table/📸️snapshot/🔣️.json");
++
++/// 🛋️ The demo room (walls, storeys) with the families of the table fixture (a table, three profiles, a broken generic one) and a basin (plumbing, one parameter `width`, one cuboid).
++pub fn furnished() -> ModelSnapshot {
++    let mut snapshot = room();
++    let table: ModelSnapshot = from_json_str(TABLE, JsonMemberPolicy::Reject).expect("the table decodes");
++    snapshot.materials.cold_extend(table.materials.iter().map(|(id, material)| (id.clone(), material.clone())));
++    snapshot.families = table.families;
++    snapshot.family_parameters = table.family_parameters;
++    snapshot.family_solids = table.family_solids;
++    snapshot.families.cold_insert("fam-basin".into(), Family { name: "Basin".into(), category: FamilyCategory::Plumbing });
++    snapshot.family_parameters.cold_insert("fam-basin.width".into(), FamilyParameter { family: "fam-basin".into(), name: "width".into(), kind: ParameterKind::Length, value: "0.5 m".into() });
++    let offset = ExprPoint3 { x: "0 m".into(), y: "0 m".into(), z: "0 m".into() };
++    let shape = SolidShape::Cuboid { x: "-width / 2".into(), y: "0 m".into(), z: "0 m".into(), width: "width".into(), depth: "0.4 m".into(), height: "0.2 m".into() };
++    snapshot.family_solids.cold_insert("s-basin".into(), FamilySolid { family: "fam-basin".into(), name: "Bowl".into(), shape, material: "\"m-steel\"".into(), visible: "true".into(), offset });
++    snapshot
++}
++
++/// 🪑️ [`furnished`] with a table `c-table` and a basin `c-basin` mounted on the first wall, on the ground storey.
++pub fn placed() -> ModelSnapshot {
++    let mut snapshot = furnished();
++    let wall = snapshot.walls.keys().next().cloned().expect("the room has walls");
++    let storey = snapshot.walls[&wall].storey.clone();
++    let component = |family: &str, host: Option<String>, name: &str| Component { storey: storey.clone(), family: family.into(), position: Point2 { x: 1.0, y: 1.0 }, elevation: 0.0, rotation: 0.0, mirrored: false, host, system: None, name: name.into() };
++    snapshot.components.cold_insert("c-table".into(), component("fam-table", None, "Table 1"));
++    snapshot.components.cold_insert("c-basin".into(), component("fam-basin", Some(wall), "Basin 1"));
++    snapshot
++}
++
++/// 🎛️ A tool session on a surface over a model; one pixel spans one centimetre, so a snap reaches ten and a pick eight centimetres.
++pub struct Rig {
++    pub snapshot: ModelSnapshot,
++    pub session: ToolSession,
++    pub surface: Surface,
++    pub selected: Vec<String>,
++    pub library: Vec<String>,
++    pub hidden: Vec<String>,
++    pub isolated: Vec<String>,
++    pub on_view: Option<String>,
++    pub entered: String,
++    pub eye: Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye>,
++    pub preview: Preview,
++    operations: usize,
++}
++
++pub const PIXEL: f64 = 0.01;
++
++impl Rig {
++    pub fn plan(utility: &str, snapshot: ModelSnapshot) -> Self {
++        Self::on(utility, snapshot, Surface::Plan { storey: "st-ground".into() })
++    }
++
++    pub fn on(utility: &str, snapshot: ModelSnapshot, surface: Surface) -> Self {
++        let kind = match surface {
++            Surface::Plan { .. } => PLAN,
++            Surface::World { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID,
++            Surface::Section { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID,
++            Surface::Sheet { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID,
++        };
++        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), on_view: None, entered: String::new(), eye: None, preview: Preview::default(), operations: 0 }
++    }
++
++    pub fn pointer(&self, x: f64, y: f64, modifiers: Modifiers) -> Pointer {
++        Pointer { at: [x, y], modifiers, tolerance: PIXEL }
++    }
++
++    /// ➡️ Sends one event; every mutation of the answer is applied to the rig's model.
++    pub fn send(&mut self, event: ToolEvent) -> Step {
++        self.drive(|session, context| session.advance(context, &event))
++    }
++
++    /// ⌨️ Moves the keyboard cursor by `delta` metres from `start` (or from where the pointer last was); every mutation of the answer is applied to the rig's model.
++    pub fn nudge(&mut self, delta: [f64; 2], start: [f64; 2]) -> Step {
++        self.drive(|session, context| session.nudge(context, delta, start))
++    }
++
++    /// ⌨️ Clicks at the keyboard cursor; every mutation of the answer is applied to the rig's model.
++    pub fn place(&mut self, start: [f64; 2]) -> Step {
++        self.drive(|session, context| session.place(context, start))
++    }
++
++    /// ⌨️ Types one line into the entry field the way a submit does; every mutation of the answer is applied to the rig's model.
++    pub fn typed(&mut self, line: &str) -> Step {
++        self.drive(|session, context| session.enter(context, line))
++    }
++
++    /// 🔑️ Offers a gesture key to the tool; every mutation of the answer is applied to the rig's model. The flag says whether the tool took the key.
++    pub fn key(&mut self, key: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey) -> (bool, Step) {
++        let mut taken = false;
++        let step = self.drive(|session, context| {
++            let (took, step, preview) = session.key(context, key);
++            taken = took;
++            (step, preview)
++        });
++        (taken, step)
++    }
++
++    fn drive(&mut self, feed: impl FnOnce(&mut ToolSession, &mut ToolContext<'_>) -> (Step, Preview)) -> Step {
++        self.operations += 1;
++        let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &self.snapshot, |inference| inference.clone());
++        let snapshot = self.snapshot.clone();
++        let mut context = ToolContext::new(&snapshot, &inference, self.surface.clone(), &format!("op{}", self.operations));
++        context.selected = &self.selected;
++        context.library = &self.library;
++        context.hidden = &self.hidden;
++        context.isolated = &self.isolated;
++        context.entered = &self.entered;
++        context.eye = self.eye;
++        context.on_view = self.on_view.clone();
++        context.labels = Some(&semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels::NATIVE_EN);
++        let (step, preview) = feed(&mut self.session, &mut context);
++        self.preview = preview;
++        if let Some(entered) = &step.enter {
++            self.entered = entered.clone();
++        }
++        for mutation in &step.mutations {
++            self.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&self.snapshot, mutation).expect("an emitted mutation applies");
++        }
++        step
++    }
++
++    pub fn down(&mut self, x: f64, y: f64) -> Step {
++        self.send(ToolEvent::Down(self.pointer(x, y, Modifiers::default())))
++    }
++
++    pub fn mv(&mut self, x: f64, y: f64) -> Step {
++        self.send(ToolEvent::Move(self.pointer(x, y, Modifiers::default())))
++    }
++
++    /// 🧵️ Sends one coalesced batch of pointer moves in order, as `canvasPointerMove` carries them; every mutation of the answer is applied to the rig's model.
++    pub fn trail(&mut self, samples: &[[f64; 2]]) -> Step {
++        let events: Vec<ToolEvent> = samples.iter().map(|[x, y]| ToolEvent::Move(self.pointer(*x, *y, Modifiers::default()))).collect();
++        self.drive(|session, context| session.advance_path(context, &events))
++    }
++
++    pub fn up(&mut self, x: f64, y: f64) -> Step {
++        self.send(ToolEvent::Up(self.pointer(x, y, Modifiers::default())))
++    }
++
++    /// 🖱️ Opens a context menu there: the step carries what it selects first.
++    pub fn context(&mut self, x: f64, y: f64) -> Step {
++        let (pointer, preview) = (self.pointer(x, y, Modifiers::default()), self.preview.clone());
++        self.drive(|_, context| (semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::context_pick(context, &pointer), preview))
++    }
++
++    pub fn double(&mut self, x: f64, y: f64) -> Step {
++        self.send(ToolEvent::Double(self.pointer(x, y, Modifiers::default())))
++    }
++
++    /// 🖱️ A press and its release: the step carries what either of them answered.
++    pub fn click(&mut self, x: f64, y: f64) -> Step {
++        let mut step = self.down(x, y);
++        let release = self.up(x, y);
++        step.mutations.extend(release.mutations);
++        step.pick = step.pick.or(release.pick);
++        step.refused = step.refused.or(release.refused);
++        step.enter = release.enter.or(step.enter);
++        step
++    }
++
++    pub fn finish(&mut self) -> Step {
++        self.send(ToolEvent::Finish)
++    }
++
++    pub fn escape(&mut self) -> Step {
++        self.send(ToolEvent::Escape)
++    }
++
++    /// 🫧️ Whether the preview holds a mark of the shape.
++    pub fn shows(&self, shape: semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Shape) -> bool {
++        self.preview.marks.iter().any(|mark| mark.shape == shape)
++    }
++}
++
++/// 🧰️ Pure-handler fixtures for the command nodes: the demo model behind a history-free view, no mounted app.
++pub mod support {
++    use semio_plugin::ArtifactView;
++    use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
++    use semio_plugin::ConfigView;
++    use semio_plugin::Emit;
++    use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
++    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
++    use semio_plugin::ViewModel;
++    use semio_plugin::HistoryView;
++
++    pub fn demo() -> ModelSnapshot {
++        semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot()
++    }
++
++    const INSTANCE_STOCK: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
++
++    /// 🪹️ An empty owner for command laws outside the app's host: every inference session a law warms in it is retired through the framework's paid close loop when the owner goes out of scope.
++    pub struct EmptyInstance(semio_plugin::ArtifactInstanceOperationOwnerHandle);
++
++    impl std::ops::Deref for EmptyInstance {
++        type Target = semio_plugin::ArtifactInstanceOperationOwnerHandle;
++        fn deref(&self) -> &Self::Target {
++            &self.0
++        }
++    }
++
++    impl Drop for EmptyInstance {
++        fn drop(&mut self) {
++            if std::thread::panicking() || self.0.inference_is_empty() {
++                return;
++            }
++            let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(2), semio_framework_job::Generation(1), INSTANCE_STOCK, || Some(1), 1000, 1 << 24);
++            let loan = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: 1 << 16, ..INSTANCE_STOCK };
++            for _ in 0..(1 << 18) {
++                if self.0.close_terminal_is_empty().expect("mounted owner observable") {
++                    break;
++                }
++                caller.retirement_turn(loan, |cx| Ok(self.0.close_inference_step(cx, loan))).expect("funded close turn").expect("mounted inference retires");
++            }
++            assert!(self.0.close_terminal_is_empty().expect("mounted owner observable"), "the mounted inference did not close");
++            caller.retire(INSTANCE_STOCK);
++        }
++    }
++
++    /// 🧳️ Makes an empty owner for command laws outside the app's host.
++    pub fn empty_instance() -> EmptyInstance {
++        EmptyInstance(semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(semio_plugin::plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner)))
++    }
++
++    pub fn english() -> ViewModel {
++        ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
++    }
++
++    pub fn german() -> ViewModel {
++        ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native)
++    }
++
++    pub fn ctx<'a>(selected: &[&str]) -> BimDispatchCtx<'a> {
++        BimDispatchCtx { selected: selected.iter().map(|id| id.to_string()).collect(), utility: semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY.into(), ..BimDispatchCtx::default() }
++    }
++
++    /// 🧪️ Runs `body` against `snapshot` the way a handler sees it.
++    pub fn run<R>(snapshot: &ModelSnapshot, body: impl FnOnce(&ArtifactView<'_, ModelSnapshot>, &ConfigView<'_, BimConfig>) -> R) -> R {
++        let history = HistoryView::empty();
++        let doc = ArtifactView::new(snapshot, &history);
++        body(&doc, &ConfigView { snapshot: &BimConfig::default(), window: None })
++    }
++
++    /// 🔁️ The snapshot after the emitted mutations are applied one after the other through the central applier.
++    pub fn applied(snapshot: &ModelSnapshot, emit: &Emit<ModelMutation, BimConfigMutation>) -> ModelSnapshot {
++        emit.artifact_mutations.iter().fold(snapshot.clone(), |state, mutation| semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&state, mutation).expect("the emitted mutation applies"))
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/Cargo.toml	2026-12-23 20:34:36
+@@ -0,0 +1,33 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-bim-model-fixture"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Component crate of semio-s-artifact-bim-model: fixture"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-framework-job.workspace = true
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📮️dispatch-context/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-gestures = { path = "../../../../🧵️gestures/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-kit = { path = "../../../../🧰️kit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-move-storey = { path = "../../../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-tests = { path = "../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🦀️.rs	2026-12-23 20:34:36
+@@ -0,0 +1,5 @@
++//! 🏗️ fixture of `semio-s-artifact-bim-model` — the shared model variants, tool-session rig and pure-handler support, below the editor app.
++
++#[path = "🪞️mirror/🦀️.rs"]
++mod mirror;
++pub use mirror::*;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:36
+@@ -0,0 +1,10 @@
++//! 🪞️ The mirrored module nest of this crate, kept out of the lib root so the root stays pure wiring.
++
++#[path = "."]
++pub mod editor {
++    #[path = "."]
++    pub mod bim {
++        #[path = "../../../🏗️model/🦀️.rs"]
++        pub mod fixture;
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs	2026-12-23 10:21:09
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs	2026-12-23 20:34:36
+@@ -1,260 +1,7 @@
+-//! 🧰️ The fixtures every tool test shares: the demo model without its walls, extended by one type of each family, and a rig that drives a tool session pointer event by pointer event and
+-//! applies every emitted mutation through the central applier, so a test reads the model the gesture left behind.
++//! 🧰️ The fixtures every tool test shares: the model half ([`semio_s_artifact_bim_model_fixture`]) re-exported, and the mounted editor app the tests dispatch into.
+ 
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit;
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family;
+-use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+-use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+-use semio_plugin::ArtifactView;
+-use semio_plugin::ConfigView;
+-use semio_plugin::EditorApp;
+-use semio_plugin::Emit;
+-use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+-use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
+-use semio_plugin::ViewModel;
+-use crate::editor::bim::BimModelApp;
+-use semio_s_artifact_bim_model_gestures::editor::bim::gestures::ToolSession;
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{GestureKey, Modifiers, Pointer, Step, Surface, ToolContext, ToolEvent};
+-use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Preview, Shape};
+-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet};
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Beam, ColumnType, Component, DoorType, Family, FamilyParameter, FamilySolid, Material, ModelSnapshot, RoofType, Slab, SlabType, WindowType};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{DoorLeaves, ExprPoint3, FamilyCategory, Layer, LayerFunction, MaterialCategory, ParameterKind, Point2, Profile, Rgb, SolidShape, Swing};
+-use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
++pub use semio_s_artifact_bim_model_fixture::editor::bim::fixture::*;
+ 
+-pub const PLAN: &str = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID;
+-
+-fn layer(material: &str, thickness: f64) -> Layer {
+-    Layer { material: material.into(), thickness, function: LayerFunction::Structure }
+-}
+-
+-/// 🏠️ Storeys `st-ground` (3 m) and `st-first` (2.8 m), wall type `wt-300`, and a type of every other family; no element yet.
+-pub fn model() -> ModelSnapshot {
+-    let mut snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+-    snapshot.walls.cold_clear();
+-    let color = Rgb { r: 0.5, g: 0.5, b: 0.5 };
+-    for (id, category) in [("m-glass", MaterialCategory::Glass), ("m-steel", MaterialCategory::Metal), ("m-concrete", MaterialCategory::Concrete)] {
+-        snapshot.materials.cold_insert(id.into(), Material { name: id.into(), category, color, density: 2400.0, conductivity: 1.0, specific_heat: 900.0 });
+-    }
+-    snapshot.slab_types.cold_insert("sl-200".into(), SlabType { name: "Slab".into(), layers: vec![layer("m-concrete", 0.2)] });
+-    snapshot.roof_types.cold_insert("rf-200".into(), RoofType { name: "Roof".into(), layers: vec![layer("m-concrete", 0.2)] });
+-    snapshot.column_types.cold_insert("col-30".into(), ColumnType { name: "Column".into(), profile: Profile::Rectangle { width: 0.3, depth: 0.3 }, material: "m-concrete".into() });
+-    snapshot.beam_types.cold_insert("bm-20".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::BeamType { name: "Beam".into(), profile: Profile::Rectangle { width: 0.2, depth: 0.4 }, material: "m-concrete".into() });
+-    snapshot.window_types.cold_insert("win-12".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 2, material: "m-steel".into(), u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None });
+-    snapshot.curtain_wall_types.cold_clear();
+-    snapshot.curtain_wall_types.cold_insert("cw-fa".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::CurtainWallType { name: "Facade".into(), u_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, v_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, interior_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, border_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, panel: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainPanel::Glass, panel_material: "m-glass".into(), mullion_material: "m-steel".into(), u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None });
+-    snapshot.door_types.cold_insert("door-09".into(), DoorType { name: "Door".into(), width: 0.9, height: 2.1, frame_width: 0.06, frame_depth: 0.08, leaves: DoorLeaves::Single, swing: Swing::Left, material: "m-steel".into(), u_value: None });
+-    snapshot
+-}
+-
+-/// 🧱️ [`model`] with the four walls of the demo room (8 by 6 metres) on the ground storey.
+-pub fn room() -> ModelSnapshot {
+-    let mut snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+-    let extras = model();
+-    snapshot.materials = extras.materials;
+-    snapshot.slab_types = extras.slab_types;
+-    snapshot.roof_types = extras.roof_types;
+-    snapshot.column_types = extras.column_types;
+-    snapshot.beam_types = extras.beam_types;
+-    snapshot.window_types = extras.window_types;
+-    snapshot.door_types = extras.door_types;
+-    snapshot.curtain_wall_types = extras.curtain_wall_types;
+-    snapshot
+-}
+-
+-/// 🧱️ [`room`] with its walls replaced by `columns` times `rows` walls on the ground storey, a cell of four metres each: three metres of horizontal wall where `row + column` divides by three, else a three metre vertical one one metre in, so
+-/// the walls cross their neighbours and a storey of five thousand walls is as dense as one of fifty.
+-pub fn lattice(columns: usize, rows: usize) -> ModelSnapshot {
+-    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis;
+-    let mut snapshot = room();
+-    let template = snapshot.walls.values().next().cloned().expect("the room has walls");
+-    snapshot.walls.cold_clear();
+-    for row in 0..rows {
+-        for column in 0..columns {
+-            let (x, y) = (column as f64 * 4.0, row as f64 * 4.0);
+-            let mut wall = template.clone();
+-            wall.storey = "st-ground".into();
+-            wall.axis = if (row + column) % 3 == 0 { Axis::Line { start: Point2 { x, y }, end: Point2 { x: x + 3.0, y } } } else { Axis::Line { start: Point2 { x: x + 1.0, y: y - 1.0 }, end: Point2 { x: x + 1.0, y: y + 2.0 } } };
+-            snapshot.walls.cold_insert(format!("w-{row:03}-{column:03}"), wall);
+-        }
+-    }
+-    snapshot
+-}
+-
+-const TABLE: &str = include_str!("../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🪑️table/📸️snapshot/🔣️.json");
+-
+-/// 🛋️ The demo room (walls, storeys) with the families of the table fixture (a table, three profiles, a broken generic one) and a basin (plumbing, one parameter `width`, one cuboid).
+-pub fn furnished() -> ModelSnapshot {
+-    let mut snapshot = room();
+-    let table: ModelSnapshot = from_json_str(TABLE, JsonMemberPolicy::Reject).expect("the table decodes");
+-    snapshot.materials.cold_extend(table.materials.iter().map(|(id, material)| (id.clone(), material.clone())));
+-    snapshot.families = table.families;
+-    snapshot.family_parameters = table.family_parameters;
+-    snapshot.family_solids = table.family_solids;
+-    snapshot.families.cold_insert("fam-basin".into(), Family { name: "Basin".into(), category: FamilyCategory::Plumbing });
+-    snapshot.family_parameters.cold_insert("fam-basin.width".into(), FamilyParameter { family: "fam-basin".into(), name: "width".into(), kind: ParameterKind::Length, value: "0.5 m".into() });
+-    let offset = ExprPoint3 { x: "0 m".into(), y: "0 m".into(), z: "0 m".into() };
+-    let shape = SolidShape::Cuboid { x: "-width / 2".into(), y: "0 m".into(), z: "0 m".into(), width: "width".into(), depth: "0.4 m".into(), height: "0.2 m".into() };
+-    snapshot.family_solids.cold_insert("s-basin".into(), FamilySolid { family: "fam-basin".into(), name: "Bowl".into(), shape, material: "\"m-steel\"".into(), visible: "true".into(), offset });
+-    snapshot
+-}
+-
+-/// 🪑️ [`furnished`] with a table `c-table` and a basin `c-basin` mounted on the first wall, on the ground storey.
+-pub fn placed() -> ModelSnapshot {
+-    let mut snapshot = furnished();
+-    let wall = snapshot.walls.keys().next().cloned().expect("the room has walls");
+-    let storey = snapshot.walls[&wall].storey.clone();
+-    let component = |family: &str, host: Option<String>, name: &str| Component { storey: storey.clone(), family: family.into(), position: Point2 { x: 1.0, y: 1.0 }, elevation: 0.0, rotation: 0.0, mirrored: false, host, system: None, name: name.into() };
+-    snapshot.components.cold_insert("c-table".into(), component("fam-table", None, "Table 1"));
+-    snapshot.components.cold_insert("c-basin".into(), component("fam-basin", Some(wall), "Basin 1"));
+-    snapshot
+-}
+-
+-/// 🎛️ A tool session on a surface over a model; one pixel spans one centimetre, so a snap reaches ten and a pick eight centimetres.
+-pub struct Rig {
+-    pub snapshot: ModelSnapshot,
+-    pub session: ToolSession,
+-    pub surface: Surface,
+-    pub selected: Vec<String>,
+-    pub library: Vec<String>,
+-    pub hidden: Vec<String>,
+-    pub isolated: Vec<String>,
+-    pub on_view: Option<String>,
+-    pub entered: String,
+-    pub eye: Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye>,
+-    pub preview: Preview,
+-    operations: usize,
+-}
+-
+-pub const PIXEL: f64 = 0.01;
+-
+-impl Rig {
+-    pub fn plan(utility: &str, snapshot: ModelSnapshot) -> Self {
+-        Self::on(utility, snapshot, Surface::Plan { storey: "st-ground".into() })
+-    }
+-
+-    pub fn on(utility: &str, snapshot: ModelSnapshot, surface: Surface) -> Self {
+-        let kind = match surface {
+-            Surface::Plan { .. } => PLAN,
+-            Surface::World { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID,
+-            Surface::Section { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID,
+-            Surface::Sheet { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID,
+-        };
+-        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), on_view: None, entered: String::new(), eye: None, preview: Preview::default(), operations: 0 }
+-    }
+-
+-    pub fn pointer(&self, x: f64, y: f64, modifiers: Modifiers) -> Pointer {
+-        Pointer { at: [x, y], modifiers, tolerance: PIXEL }
+-    }
+-
+-    /// ➡️ Sends one event; every mutation of the answer is applied to the rig's model.
+-    pub fn send(&mut self, event: ToolEvent) -> Step {
+-        self.drive(|session, context| session.advance(context, &event))
+-    }
+-
+-    /// ⌨️ Moves the keyboard cursor by `delta` metres from `start` (or from where the pointer last was); every mutation of the answer is applied to the rig's model.
+-    pub fn nudge(&mut self, delta: [f64; 2], start: [f64; 2]) -> Step {
+-        self.drive(|session, context| session.nudge(context, delta, start))
+-    }
+-
+-    /// ⌨️ Clicks at the keyboard cursor; every mutation of the answer is applied to the rig's model.
+-    pub fn place(&mut self, start: [f64; 2]) -> Step {
+-        self.drive(|session, context| session.place(context, start))
+-    }
+-
+-    /// ⌨️ Types one line into the entry field the way a submit does; every mutation of the answer is applied to the rig's model.
+-    pub fn typed(&mut self, line: &str) -> Step {
+-        self.drive(|session, context| session.enter(context, line))
+-    }
+-
+-    /// 🔑️ Offers a gesture key to the tool; every mutation of the answer is applied to the rig's model. The flag says whether the tool took the key.
+-    pub fn key(&mut self, key: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey) -> (bool, Step) {
+-        let mut taken = false;
+-        let step = self.drive(|session, context| {
+-            let (took, step, preview) = session.key(context, key);
+-            taken = took;
+-            (step, preview)
+-        });
+-        (taken, step)
+-    }
+-
+-    fn drive(&mut self, feed: impl FnOnce(&mut ToolSession, &mut ToolContext<'_>) -> (Step, Preview)) -> Step {
+-        self.operations += 1;
+-        let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &self.snapshot, |inference| inference.clone());
+-        let snapshot = self.snapshot.clone();
+-        let mut context = ToolContext::new(&snapshot, &inference, self.surface.clone(), &format!("op{}", self.operations));
+-        context.selected = &self.selected;
+-        context.library = &self.library;
+-        context.hidden = &self.hidden;
+-        context.isolated = &self.isolated;
+-        context.entered = &self.entered;
+-        context.eye = self.eye;
+-        context.on_view = self.on_view.clone();
+-        context.labels = Some(&semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels::NATIVE_EN);
+-        let (step, preview) = feed(&mut self.session, &mut context);
+-        self.preview = preview;
+-        if let Some(entered) = &step.enter {
+-            self.entered = entered.clone();
+-        }
+-        for mutation in &step.mutations {
+-            self.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&self.snapshot, mutation).expect("an emitted mutation applies");
+-        }
+-        step
+-    }
+-
+-    pub fn down(&mut self, x: f64, y: f64) -> Step {
+-        self.send(ToolEvent::Down(self.pointer(x, y, Modifiers::default())))
+-    }
+-
+-    pub fn mv(&mut self, x: f64, y: f64) -> Step {
+-        self.send(ToolEvent::Move(self.pointer(x, y, Modifiers::default())))
+-    }
+-
+-    /// 🧵️ Sends one coalesced batch of pointer moves in order, as `canvasPointerMove` carries them; every mutation of the answer is applied to the rig's model.
+-    pub fn trail(&mut self, samples: &[[f64; 2]]) -> Step {
+-        let events: Vec<ToolEvent> = samples.iter().map(|[x, y]| ToolEvent::Move(self.pointer(*x, *y, Modifiers::default()))).collect();
+-        self.drive(|session, context| session.advance_path(context, &events))
+-    }
+-
+-    pub fn up(&mut self, x: f64, y: f64) -> Step {
+-        self.send(ToolEvent::Up(self.pointer(x, y, Modifiers::default())))
+-    }
+-
+-    /// 🖱️ Opens a context menu there: the step carries what it selects first.
+-    pub fn context(&mut self, x: f64, y: f64) -> Step {
+-        let (pointer, preview) = (self.pointer(x, y, Modifiers::default()), self.preview.clone());
+-        self.drive(|_, context| (semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::context_pick(context, &pointer), preview))
+-    }
+-
+-    pub fn double(&mut self, x: f64, y: f64) -> Step {
+-        self.send(ToolEvent::Double(self.pointer(x, y, Modifiers::default())))
+-    }
+-
+-    /// 🖱️ A press and its release: the step carries what either of them answered.
+-    pub fn click(&mut self, x: f64, y: f64) -> Step {
+-        let mut step = self.down(x, y);
+-        let release = self.up(x, y);
+-        step.mutations.extend(release.mutations);
+-        step.pick = step.pick.or(release.pick);
+-        step.refused = step.refused.or(release.refused);
+-        step.enter = release.enter.or(step.enter);
+-        step
+-    }
+-
+-    pub fn finish(&mut self) -> Step {
+-        self.send(ToolEvent::Finish)
+-    }
+-
+-    pub fn escape(&mut self) -> Step {
+-        self.send(ToolEvent::Escape)
+-    }
+-
+-    /// 🫧️ Whether the preview holds a mark of the shape.
+-    pub fn shows(&self, shape: semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Shape) -> bool {
+-        self.preview.marks.iter().any(|mark| mark.shape == shape)
+-    }
+-}
+-
+ pub mod context {
+     use crate::editor::bim::*;
+     use crate::editor::bim::{BimCommand, BimModelApp};
+@@ -386,84 +133,5 @@
+ 
+     pub async fn world_scene(app: &mut BimApp, view: &ViewModel) -> semio_plugin::World3dScene {
+         semio_plugin::artifact_app_laws::observe_registered_fixture_app(&mut app.0, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::BODY_KEY, view, app.1.cx(), |root| semio_plugin::artifact_app_laws::built_surface_scene(root)).await.expect("render world").expect("assembled 3D scene")
+-    }
+-}
+-
+-/// 🧰️ Pure-handler fixtures for the command nodes: the demo model behind a history-free view, no mounted app.
+-pub mod support {
+-    use crate::editor::bim::*;
+-    use crate::editor::bim::BimModelApp;
+-    use semio_plugin::ArtifactView;
+-    use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+-    use semio_plugin::ConfigView;
+-    use semio_plugin::Emit;
+-    use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+-    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+-    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+-    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
+-    use semio_plugin::ViewModel;
+-    use semio_plugin::HistoryView;
+-
+-    pub fn demo() -> ModelSnapshot {
+-        semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot()
+-    }
+-
+-    const INSTANCE_STOCK: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+-
+-    /// 🪹️ An empty owner for command laws outside the app's host: every inference session a law warms in it is retired through the framework's paid close loop when the owner goes out of scope.
+-    pub struct EmptyInstance(semio_plugin::ArtifactInstanceOperationOwnerHandle);
+-
+-    impl std::ops::Deref for EmptyInstance {
+-        type Target = semio_plugin::ArtifactInstanceOperationOwnerHandle;
+-        fn deref(&self) -> &Self::Target {
+-            &self.0
+-        }
+-    }
+-
+-    impl Drop for EmptyInstance {
+-        fn drop(&mut self) {
+-            if std::thread::panicking() || self.0.inference_is_empty() {
+-                return;
+-            }
+-            let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(2), semio_framework_job::Generation(1), INSTANCE_STOCK, || Some(1), 1000, 1 << 24);
+-            let loan = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: 1 << 16, ..INSTANCE_STOCK };
+-            for _ in 0..(1 << 18) {
+-                if self.0.close_terminal_is_empty().expect("mounted owner observable") {
+-                    break;
+-                }
+-                caller.retirement_turn(loan, |cx| Ok(self.0.close_inference_step(cx, loan))).expect("funded close turn").expect("mounted inference retires");
+-            }
+-            assert!(self.0.close_terminal_is_empty().expect("mounted owner observable"), "the mounted inference did not close");
+-            caller.retire(INSTANCE_STOCK);
+-        }
+-    }
+-
+-    /// 🧳️ Makes an empty owner for command laws outside the app's host.
+-    pub fn empty_instance() -> EmptyInstance {
+-        EmptyInstance(semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(semio_plugin::plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner)))
+-    }
+-
+-    pub fn english() -> ViewModel {
+-        ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+-    }
+-
+-    pub fn german() -> ViewModel {
+-        ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native)
+-    }
+-
+-    pub fn ctx<'a>(selected: &[&str]) -> BimDispatchCtx<'a> {
+-        BimDispatchCtx { selected: selected.iter().map(|id| id.to_string()).collect(), utility: semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY.into(), ..BimDispatchCtx::default() }
+-    }
+-
+-    /// 🧪️ Runs `body` against `snapshot` the way a handler sees it.
+-    pub fn run<R>(snapshot: &ModelSnapshot, body: impl FnOnce(&ArtifactView<'_, ModelSnapshot>, &ConfigView<'_, BimConfig>) -> R) -> R {
+-        let history = HistoryView::empty();
+-        let doc = ArtifactView::new(snapshot, &history);
+-        body(&doc, &ConfigView { snapshot: &BimConfig::default(), window: None })
+-    }
+-
+-    /// 🔁️ The snapshot after the emitted mutations are applied one after the other through the central applier.
+-    pub fn applied(snapshot: &ModelSnapshot, emit: &Emit<ModelMutation, BimConfigMutation>) -> ModelSnapshot {
+-        emit.artifact_mutations.iter().fold(snapshot.clone(), |state, mutation| semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&state, mutation).expect("the emitted mutation applies"))
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/Cargo.toml	2026-12-23 20:34:37
+@@ -0,0 +1,104 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-s-artifact-bim-model-gestures-editing-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Component crate of semio-s-artifact-bim-model: gestures-editing-tests"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-ui-contract.workspace = true
++semio-framework-job.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"], optional = true }
++quick-xml = { version = "0.39.4", optional = true }
++semio-framework = { path = "../../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
++semio-framework-2d = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
++semio-framework-2d-compute = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
++semio-framework-action-bus = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-async = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-composition-admission = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
++semio-framework-dsl = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
++semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
++semio-framework-expression = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust" }
++semio-framework-geometry = { workspace = true }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
++semio-framework-schema = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-schema-composition = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
++semio-framework-schema-registry = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
++semio-framework-schema-state = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust", optional = true }
++semio-ui-locale = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-bim = { path = "../../../../../📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-coordination = { path = "../../../../../📌️panels/🤝️coordination/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../../📮️dispatch-context/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-entities = { path = "../../../../../🧩️entities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-gestures = { path = "../../../../📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-kit = { path = "../../../../../🧰️kit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-modify = { path = "../../../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-move-storey = { path = "../../../../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-commands = { path = "../../../../../🎮️commands/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-plan-linework = { path = "../../../../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-schema = { path = "../../../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-contract = { workspace = true }
++semio-s-artifact-stdio-gltf-model = { workspace = true }
++semio-s-artifact-stdio-json = { workspace = true }
++semio-s-artifact-stdio-svg = { workspace = true }
++semio-s-artifact-stdio-xml = { workspace = true }
++serde_json = { workspace = true, optional = true }
++semio-framework-value-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++
++[features]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-bim/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit"]
++
++[dev-dependencies]
++semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-framework-value-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++serde.workspace = true
++serde_json.workspace = true
++kurbo = "0.13.1"
++semio-s-artifact-bim-model-mut-any-5 = { path = "../../../../../../🧬️schema/🧬️mutations/🔷️set-slab-boundary/📦️packages/🦀️rust", features = ["testkit"] }
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"] }
++quick-xml = "0.39.4"
++semio-framework-async-macros = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
++semio-plugin = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-bim = { path = "../../../../../📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-coordination = { path = "../../../../../📌️panels/🤝️coordination/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-dispatch-context = { path = "../../../../../📮️dispatch-context/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-entities = { path = "../../../../../🧩️entities/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-gestures = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-kit = { path = "../../../../../🧰️kit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-modify = { path = "../../../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-move-storey = { path = "../../../../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-commands = { path = "../../../../../🎮️commands/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-plan-linework = { path = "../../../../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-schema = { path = "../../../../../../🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🦀️.rs	2026-12-23 20:34:37
+@@ -0,0 +1,10 @@
++//! ✂️ gestures-editing-tests of `semio-s-artifact-bim-model` — the laws of the gestures that edit what exists.
++
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++extern crate semio_framework_schema as schema;
++extern crate semio_framework_value_derive as value_derive;
++
++#[path = "🪞️mirror/🦀️.rs"]
++mod mirror;
++pub use mirror::*;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/✂️editing/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:37
+@@ -0,0 +1,65 @@
++//! 🪞️ The mirrored module nest of this crate, kept out of the lib root so the root stays pure wiring.
++
++#[path = "."]
++pub mod editor {
++    #[path = "."]
++    pub mod bim {
++        #[path = "."]
++        pub mod gestures {
++            #[path = "."]
++            pub mod select {
++                #[cfg(test)]
++                #[path = "../../../../../🎯️select/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod reshape {
++                #[cfg(test)]
++                #[path = "../../../../../✂️reshape/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod transform {
++                #[cfg(test)]
++                #[path = "../../../../../🚚️transform/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod corner {
++                #[cfg(test)]
++                #[path = "../../../../../📐️corner/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod fillet {
++                #[cfg(test)]
++                #[path = "../../../../../🪃️fillet/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod matching {
++                #[cfg(test)]
++                #[path = "../../../../../🖌️match/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod wall_joins {
++                #[cfg(test)]
++                #[path = "../../../../../../🎮️commands/🤝️wall-joins/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod clipboard {
++                #[cfg(test)]
++                #[path = "../../../../../../📋️clipboard/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod duplicate {
++                #[cfg(test)]
++                #[path = "../../../../../👯️duplicate/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 19:43:21
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:37
+@@ -44,12 +44,6 @@
+                 pub mod tests;
+             }
+             #[path = "."]
+-            pub mod select {
+-                #[cfg(test)]
+-                #[path = "../../../../../🎯️select/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+             pub mod session {
+                 #[cfg(test)]
+                 #[path = "../../../../../🧭️session/🧪️tests/🔬️unit/🦀️.rs"]
+@@ -71,54 +65,6 @@
+             pub mod sweep {
+                 #[cfg(test)]
+                 #[path = "../../../../../🧷️sweep/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod transform {
+-                #[cfg(test)]
+-                #[path = "../../../../../🚚️transform/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod corner {
+-                #[cfg(test)]
+-                #[path = "../../../../../📐️corner/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod fillet {
+-                #[cfg(test)]
+-                #[path = "../../../../../🪃️fillet/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod matching {
+-                #[cfg(test)]
+-                #[path = "../../../../../🖌️match/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod wall_joins {
+-                #[cfg(test)]
+-                #[path = "../../../../../../🎮️commands/🤝️wall-joins/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod clipboard {
+-                #[cfg(test)]
+-                #[path = "../../../../../../📋️clipboard/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod duplicate {
+-                #[cfg(test)]
+-                #[path = "../../../../../👯️duplicate/🧪️tests/🔬️unit/🦀️.rs"]
+-                pub mod tests;
+-            }
+-            #[path = "."]
+-            pub mod reshape {
+-                #[cfg(test)]
+-                #[path = "../../../../../✂️reshape/🧪️tests/🔬️unit/🦀️.rs"]
+                 pub mod tests;
+             }
+             #[path = "."]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs	2026-12-23 11:03:17
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs	2026-12-23 20:34:38
+@@ -96,7 +96,3 @@
+ #[path = "📢️publication/🦀️.rs"]
+ mod publication;
+ pub use publication::*;
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs	2026-12-20 12:35:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs	2026-12-23 20:34:08
+@@ -3,7 +3,7 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use protocol::Inference;
+ use semio_framework_test_fixtures::fixture_text;
+-static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../🪆️subsets/✳️any/🖼️assets/🎬️demo/📸️snapshot.json"));
++static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../🖼️assets/🎬️demo/📸️snapshot.json"));
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn the_demo_parses_and_is_the_documented_scene() {
+@@ -32,7 +32,7 @@
+     if std::env::var_os("BIM_BLESS").is_none() {
+         return;
+     }
+-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🪆️subsets/✳️any/🖼️assets/🎬️demo");
++    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🖼️assets/🎬️demo");
+     let json = std::fs::read_to_string(root.join("📸️snapshot.json")).expect("the demo snapshot source exists");
+     let model: ModelSnapshot = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the demo snapshot decodes");
+     std::fs::write(root.join("🗣️.dsl.semio"), print_dsl(&model)).expect("the demo text is written");
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏡️house/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏡️house/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏡️house/🧪️tests/🧩️example/🦀️.rs	2026-12-20 12:35:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏡️house/🧪️tests/🧩️example/🦀️.rs	2026-12-23 20:34:08
+@@ -3,8 +3,8 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, OpeningKind, SpaceBoundary};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_framework_test_fixtures::fixture_text;
+-static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json"));
+-static DERIVATIONS: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../🪆️subsets/✳️any/🖼️assets/🏡️house/🧬️derivations.json"));
++static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../🖼️assets/🏡️house/📸️snapshot.json"));
++static DERIVATIONS: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../🖼️assets/🏡️house/🧬️derivations.json"));
+ 
+ static ASSET: std::sync::LazyLock<Asset> = std::sync::LazyLock::new(|| Asset { dir: ASSET_DIR, text: PRIMARY_TEXT, json: *SNAPSHOT_JSON });
+ static EXAMPLE: std::sync::LazyLock<Example> = std::sync::LazyLock::new(|| Example::of(&ASSET));
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏢️office/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏢️office/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏢️office/🧪️tests/🧩️example/🦀️.rs	2026-12-23 12:03:14
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏢️office/🧪️tests/🧩️example/🦀️.rs	2026-12-23 20:34:08
+@@ -3,7 +3,7 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind;
+ use semio_framework_test_fixtures::fixture_text;
+-static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../🪆️subsets/✳️any/🖼️assets/🏢️office/📸️snapshot.json"));
++static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../🖼️assets/🏢️office/📸️snapshot.json"));
+ 
+ static ASSET: std::sync::LazyLock<Asset> = std::sync::LazyLock::new(|| Asset { dir: ASSET_DIR, text: PRIMARY_TEXT, json: *SNAPSHOT_JSON });
+ static EXAMPLE: std::sync::LazyLock<Example> = std::sync::LazyLock::new(|| Example::of(&ASSET));
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 20:34:08
+@@ -0,0 +1,103 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-bim-model-examples-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Component crate of semio-s-artifact-bim-model: examples-tests"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "🦀️.rs"
++
++[dependencies]
++semio-ui-contract.workspace = true
++semio-framework-job.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"], optional = true }
++quick-xml = { version = "0.39.4", optional = true }
++semio-framework = { path = "../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
++semio-framework-2d = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
++semio-framework-2d-compute = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
++semio-framework-action-bus = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-async = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-composition-admission = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
++semio-framework-dsl = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
++semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
++semio-framework-expression = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust" }
++semio-framework-geometry = { workspace = true }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
++semio-framework-schema = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
++semio-framework-schema-composition = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
++semio-framework-schema-registry = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
++semio-framework-schema-state = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust", optional = true }
++semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
++semio-framework-value-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-authored = { path = "../../../../../🧬️schema/📏️authored/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-bim = { path = "../../../../../✏️editor/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-components = { path = "../../../../../🧬️schema/💡️inferences/🪑️components/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-coordination = { path = "../../../../../✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-examples = { path = "../../../../🏡️house/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-formula = { path = "../../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-modify = { path = "../../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-179 = { path = "../../../../../🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-180 = { path = "../../../../../🧬️schema/🧬️mutations/💠️array-elements/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-spaces = { path = "../../../../../🧬️schema/💡️inferences/🏠️spaces/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-contract = { workspace = true }
++semio-s-artifact-stdio-gltf-model = { workspace = true }
++semio-s-artifact-stdio-json = { workspace = true }
++semio-s-artifact-stdio-svg = { workspace = true }
++semio-s-artifact-stdio-xml = { workspace = true }
++serde_json = { workspace = true, optional = true }
++
++[features]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-bim/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-179/testkit", "semio-s-artifact-bim-model-mut-any-180/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-storey-levels/testkit"]
++
++[dev-dependencies]
++semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
++serde.workspace = true
++serde_json.workspace = true
++gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"] }
++quick-xml = "0.39.4"
++semio-framework-async-macros = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
++semio-plugin = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-authored = { path = "../../../../../🧬️schema/📏️authored/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-bim = { path = "../../../../../✏️editor/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-components = { path = "../../../../../🧬️schema/💡️inferences/🪑️components/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-coordination = { path = "../../../../../✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-examples = { path = "../../../../🏡️house/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-formula = { path = "../../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-modify = { path = "../../../../../🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-179 = { path = "../../../../../🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-180 = { path = "../../../../../🧬️schema/🧬️mutations/💠️array-elements/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-quantities = { path = "../../../../../🧬️schema/💡️inferences/🧮️quantities/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-ramp-runs = { path = "../../../../../🧬️schema/💡️inferences/🛝️ramp-runs/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-spaces = { path = "../../../../../🧬️schema/💡️inferences/🏠️spaces/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-storey-levels = { path = "../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs	2026-12-23 20:34:08
+@@ -0,0 +1,10 @@
++//! 📚️ examples-tests of `semio-s-artifact-bim-model` — the laws of the three bundled examples.
++
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++extern crate semio_framework_schema as schema;
++extern crate semio_framework_value_derive as value_derive;
++
++#[path = "🪞️mirror/🦀️.rs"]
++mod mirror;
++pub use mirror::*;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-23 20:34:08
+@@ -0,0 +1,26 @@
++//! 🪞️ The mirrored module nest of this crate, kept out of the lib root so the root stays pure wiring.
++
++#[path = "."]
++pub mod examples {
++    #[cfg(test)]
++    #[path = "../../../../../🧰️checks/🦀️.rs"]
++    pub mod checks;
++    #[path = "."]
++    pub mod house {
++        #[cfg(test)]
++        #[path = "../../../../../🏡️house/🧪️tests/🧩️example/🦀️.rs"]
++        pub mod tests;
++    }
++    #[path = "."]
++    pub mod office {
++        #[cfg(test)]
++        #[path = "../../../../../🏢️office/🧪️tests/🧩️example/🦀️.rs"]
++        pub mod tests;
++    }
++    #[path = "."]
++    pub mod demo {
++        #[cfg(test)]
++        #[path = "../../../../../🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
++        pub mod tests;
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧰️checks/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧰️checks/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧰️checks/🦀️.rs	2026-12-22 08:49:26
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧰️checks/🦀️.rs	2026-12-23 20:34:08
+@@ -24,7 +24,7 @@
+ );
+ 
+ fn subset_path(relative: &str) -> PathBuf {
+-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🪆️subsets/✳️any").join(relative)
++    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../..").join(relative)
+ }
+ 
+ fn venv_python() -> Option<PathBuf> {

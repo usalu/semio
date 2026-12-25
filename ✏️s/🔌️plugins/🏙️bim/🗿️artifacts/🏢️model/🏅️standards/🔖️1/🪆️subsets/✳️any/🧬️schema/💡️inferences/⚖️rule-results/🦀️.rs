@@ -25,7 +25,7 @@ use semio_framework_value::DslValue;
 use std::collections::BTreeMap;
 
 /// 🗺️ The snapshot collections the rules read, directly or through the runs, frames, rooms and zones they measure.
-pub const READS: &[&str] = &["rules", "stairs", "ramps", "spaces", "zones", "openings", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
+pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "rules", "stairs", "ramps", "spaces", "zones", "openings", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
 
 /// 📏️ How far past the limit a measure must be to violate: a nanometre.
 pub const EPSILON: f64 = 1e-9;

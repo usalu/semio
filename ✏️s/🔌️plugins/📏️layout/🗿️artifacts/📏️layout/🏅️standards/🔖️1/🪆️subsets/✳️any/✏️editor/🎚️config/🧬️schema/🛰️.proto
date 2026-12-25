@@ -10,4 +10,6 @@ message LayoutConfig {
   bool transform_scale_axes = 3;
   // @state config
   bool transform_scale_uniform = 4;
+  // @state config
+  string find = 5;
 }

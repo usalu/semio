@@ -81,7 +81,7 @@ fn installed_parent_operation_wire_uses_the_authored_binary_codec() {
             if step.complete { break; }
         }
         assert!(cursor.complete, "installed parent wire did not finish");
-        for _ in 0..128 {
+        for _ in 0..expected.len() * 128 + 2048 {
             let demand = cursor.retirement_demands().expect("wire retirement quote");
             let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
             let (step, _) = caller.turn(OriginalWorkFixture::stock(), |cx| Ok(cx.with_original_effect(grant, |_, effect| cursor.close(effect))?)).expect("original fixture turn").expect("funded wire close");

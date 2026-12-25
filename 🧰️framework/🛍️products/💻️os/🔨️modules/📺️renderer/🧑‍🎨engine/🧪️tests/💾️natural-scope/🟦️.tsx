@@ -106,7 +106,7 @@ it("reopens the same saved UUID and surface, and focuses an existing owner witho
   expect(view.handle.createApp).toHaveBeenCalledWith(document.surface.appId);
   expect(view.handle.loadAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);
   expect(view.core.openDocumentRef.current.mock.calls[0]?.[0]).toEqual({ documentId: document.documentId, schema: document.schema });
-  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 9 } });
+  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 9 }, persistence: { writable: true } });
   view.core.readLocalDocumentRef.current.mockClear(); view.handle.createApp.mockClear();
   await view.state.openKeptFile(document, new AbortController().signal);
   expect(view.handle.createApp).not.toHaveBeenCalled(); expect(view.core.readLocalDocumentRef.current).not.toHaveBeenCalled();
@@ -260,7 +260,7 @@ it("awaits genuine native import acknowledgment before any persistence or opened
 
 function setupSave(bound = true, segmented = false) {
   const view = setup(segmented);
-  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target };
+  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistence: { writable: true } };
   if (bound) view.core.openDocumentSessionsRef.current.set(document.documentId, entry);
   else {
     view.core.sessionRef.current = view.target;
@@ -579,7 +579,7 @@ it("a standalone program host reopens a kept file as its program, and a kept fil
   await view.state.openKeptFile(document, new AbortController().signal);
   expect(view.calls.filter(call => ["load", "attach", "focus", "adopt"].includes(call))).toEqual(["load", "attach", "adopt"]);
   expect(view.core.sessionRef.current.instanceId).toBe(7);
-  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 7 } });
+  view.core.openDocumentSessionsRef.current.set(document.documentId, { plugin: view.handle, session: { app: view.core.loadedPluginsRef.current[0]!.manifest.apps[0], instanceId: 7 }, persistence: { writable: true } });
   view.core.adoptPreparedPrimarySession.mockClear(); view.core.readLocalDocumentRef.current.mockClear();
   await view.state.openKeptFile(document, new AbortController().signal);
   expect(view.core.adoptPreparedPrimarySession).not.toHaveBeenCalled(); expect(view.core.readLocalDocumentRef.current).not.toHaveBeenCalled();

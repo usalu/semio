@@ -51,6 +51,7 @@ pub fn storey(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_>) -> Ve
     }
     for (id, sweep) in snapshot.wall_sweeps.iter().filter(|(_, row)| snapshot.walls.get(&row.host).is_some_and(|wall| wall.storey == storey)) {
         let (Some(wall), Some(layout)) = (snapshot.walls.get(&sweep.host), inputs.layouts.get(sweep.host.as_str())) else { continue };
+        let sweep = &*inputs.profiles.resolve_sweep(sweep);
         let rise = semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::wall_sweeps::extents_of(sweep).1;
         let ceiling = lowest(layout);
         if ceiling.is_finite() && sweep.height + rise > ceiling + TOLERANCE {

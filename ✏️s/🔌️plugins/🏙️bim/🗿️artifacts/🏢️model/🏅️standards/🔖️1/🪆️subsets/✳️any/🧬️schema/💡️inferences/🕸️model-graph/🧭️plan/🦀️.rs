@@ -180,6 +180,7 @@ pub fn build(snapshot: &ModelSnapshot, wanted: u64) -> Vec<InferenceStep<ModelNo
             let host = sweep.host.as_str();
             let mut parents = vec![ModelNode::Storey(walls_by_id[host].storey.clone()), ModelNode::WallLayout(host.to_string())];
             parents.extend(by_host.get(host).into_iter().flatten().map(|opening| ModelNode::OpeningFrame((*opening).clone())));
+            parents.extend(family_parents(snapshot, vec![&sweep.profile]));
             steps.push(step(ModelNode::Solid(SolidKey::of(SolidFamily::WallSweep, id)), parents));
         }
         for (id, curtain) in &curtains {
@@ -272,8 +273,9 @@ pub fn build(snapshot: &ModelSnapshot, wanted: u64) -> Vec<InferenceStep<ModelNo
             parents.extend(by_host.get(id.as_str()).into_iter().flatten().map(|opening| ModelNode::OpeningFrame((*opening).clone())));
             quantities.push(((*id).clone(), parents));
         }
-        for (id, _) in &curtains {
+        for (id, curtain) in &curtains {
             let mut parents = vec![ModelNode::CurtainLayout((*id).clone())];
+            parents.extend(family_parents(snapshot, snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| vec![&kind.interior_mullion, &kind.border_mullion]).unwrap_or_default()));
             parents.extend(by_host.get(id.as_str()).into_iter().flatten().map(|opening| ModelNode::OpeningFrame((*opening).clone())));
             parents.push(ModelNode::Solid(SolidKey::of(SolidFamily::CurtainWall, id)));
             quantities.push(((*id).clone(), parents));
@@ -283,6 +285,7 @@ pub fn build(snapshot: &ModelSnapshot, wanted: u64) -> Vec<InferenceStep<ModelNo
             let mut parents = vec![ModelNode::WallLayout(host.to_string())];
             parents.extend(by_host.get(host).into_iter().flatten().map(|opening| ModelNode::OpeningFrame((*opening).clone())));
             parents.push(ModelNode::Solid(SolidKey::of(SolidFamily::WallSweep, id)));
+            parents.extend(family_parents(snapshot, vec![&sweep.profile]));
             quantities.push(((*id).clone(), parents));
         }
         quantities.extend(snapshot.slabs.keys().map(|id| (id.clone(), Vec::new())));
@@ -420,6 +423,7 @@ pub fn build(snapshot: &ModelSnapshot, wanted: u64) -> Vec<InferenceStep<ModelNo
                 parents.extend(ids.iter().map(|id| ModelNode::Mep((*id).clone())));
                 parents.push(ModelNode::MepClash(storey.clone()));
             }
+            parents.extend(family_parents(snapshot, sweeps.iter().filter(|(_, sweep)| &walls_by_id[sweep.host.as_str()].storey == storey).map(|(_, sweep)| &sweep.profile).collect()));
             steps.push(step(ModelNode::Diagnostics(DiagnosticScope::Storey(storey.clone())), parents));
         }
         for building in buildings {

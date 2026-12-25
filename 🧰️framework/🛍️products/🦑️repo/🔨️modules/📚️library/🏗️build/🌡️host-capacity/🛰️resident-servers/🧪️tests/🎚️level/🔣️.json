@@ -1,0 +1,14 @@
+{
+  "warmupMilliseconds": 60000,
+  "minimumObservations": 3,
+  "marginMegabytes": 128,
+  "cases": [
+    {"name": "a measured MCP server is booked at what it holds plus the margin", "bookedMegabytes": 1024, "observedMegabytes": 244, "observations": 3, "ageMilliseconds": 60000, "expected": 372},
+    {"name": "a booking near the measured use is levelled too", "bookedMegabytes": 488, "observedMegabytes": 233, "observations": 12, "ageMilliseconds": 3600000, "expected": 361},
+    {"name": "a fraction of a megabyte rounds up", "bookedMegabytes": 1024, "observedMegabytes": 233.2, "observations": 3, "ageMilliseconds": 60000, "expected": 362},
+    {"name": "before the warm-up the admitted booking stands", "bookedMegabytes": 1024, "observedMegabytes": 244, "observations": 9, "ageMilliseconds": 59999, "expected": 1024},
+    {"name": "with too few observations the admitted booking stands", "bookedMegabytes": 1024, "observedMegabytes": 244, "observations": 2, "ageMilliseconds": 600000, "expected": 1024},
+    {"name": "an unmeasured tree keeps the admitted booking", "bookedMegabytes": 1024, "observedMegabytes": 0, "observations": 9, "ageMilliseconds": 600000, "expected": 1024},
+    {"name": "the level never passes the admitted booking", "bookedMegabytes": 488, "observedMegabytes": 700, "observations": 9, "ageMilliseconds": 600000, "expected": 488}
+  ]
+}

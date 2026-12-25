@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-shw-system-heater/schema.json",
+  "title": "ReplaceShwSystemHeater",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "source",
+    "efficiency"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceShwSystemHeater"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Hot water system",
+          "de": "Warmwassersystem"
+        },
+        "ref": {
+          "kind": "serviceHotWaterSystem"
+        },
+        "order": 10
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Electricity",
+        "NaturalGas",
+        "HeatPump"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Heat source",
+          "de": "Wärmeerzeugung"
+        },
+        "options": {
+          "Electricity": {
+            "en": "Electricity",
+            "de": "Strom"
+          },
+          "NaturalGas": {
+            "en": "Natural gas",
+            "de": "Erdgas"
+          },
+          "HeatPump": {
+            "en": "Heat pump",
+            "de": "Wärmepumpe"
+          }
+        },
+        "order": 20
+      }
+    },
+    "efficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Efficiency or COP",
+          "de": "Wirkungsgrad oder Leistungszahl"
+        },
+        "order": 30
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "replace-row",
+    "row": "StateShwSystemConfig",
+    "branchType": "ModelGenerationState",
+    "branch": "generation",
+    "collection": "shw_systems",
+    "labels": {
+      "en": "Replace water heater",
+      "de": "Warmwasserbereiter ersetzen"
+    },
+    "semantics": {
+      "verb": "replace",
+      "entity": "service-hot-water-system",
+      "kind": "replace-shw-system-heater",
+      "record": "ReplacedShwSystemHeater"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

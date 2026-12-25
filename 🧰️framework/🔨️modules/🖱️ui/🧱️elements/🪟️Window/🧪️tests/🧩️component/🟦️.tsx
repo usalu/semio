@@ -202,13 +202,13 @@ describe("Dock accessible names", () => {
           const panel = view.getByRole(dockNames.semantics.panelRole, { name: stacked ? active.title : window.title });
           expect(selector.getAttribute("aria-selected")).toBe(String(stacked ? window.id === active.id : dockNames.semantics.selected));
           expect(selector.getAttribute("aria-controls")).toBe(panel.id);
-          if (!stacked) expect(within(tab as HTMLElement).getByRole("button", { name: locale.focus })).toBeTruthy();
-          expect(within(tab as HTMLElement).getByRole("button", { name: locale.close })).toBeTruthy();
+          if (!stacked) expect(within(tab as HTMLElement).getByRole("button", { name: `${locale.focus}: ${window.title}` })).toBeTruthy();
+          expect(within(tab as HTMLElement).getByRole("button", { name: `${locale.close}: ${window.title}` })).toBeTruthy();
           expect(tab.querySelector('[data-slot="drag-handle"]')?.getAttribute("aria-label")).toBe(locale.drag.replace("{{target}}", window.title));
         }
         if (!stacked) {
           fireEvent.click(view.container.querySelector('[data-slot="mode-dock-tab-focus"]')!);
-          expect(view.getByRole("button", { name: locale.unfocus })).toBeTruthy();
+          expect(view.getByRole("button", { name: `${locale.unfocus}: ${dockNames.windows[0]!.title}` })).toBeTruthy();
         }
       } finally {
         view.unmount();
@@ -243,6 +243,30 @@ it("keeps the first chrome-aware content control reachable without changing scro
       const nestedScroller = surface.querySelector<HTMLElement>('[data-slot="scroll-area"]');
       if (nestedScroller) { expect(nestedScroller.scrollTop, row.id).toBe(0); expect(Number.parseFloat(nestedScroller.style.paddingBlockStart) || 0, row.id).toBe(0); }
       expect(within(surface).getByRole("button", { name: "Add row" })).toBeTruthy();
+    } finally { view.unmount(); bounds.mockRestore(); }
+  }
+});
+
+type ClearanceNode = { readonly tag: string; readonly layout?: string; readonly className?: string; readonly text?: string; readonly children?: readonly ClearanceNode[] };
+const clearanceNode = (node: ClearanceNode, key: number): React.ReactElement =>
+  React.createElement(node.tag, { key, className: node.className, "data-window-content-layout": node.layout }, node.text ?? node.children?.map(clearanceNode));
+
+it("pads a window body below and above its floating chrome unless it is one lone scene", () => {
+  const { frame, surface, overlays, cases } = contentClearance.bodies;
+  for (const row of cases) {
+    const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const slot = this.getAttribute("data-slot");
+      const { top, bottom } = overlays.find((overlay) => overlay.slot === slot) ?? (slot === "window-dead-line-scroll" ? surface : frame);
+      return { x: 0, y: top, top, bottom, left: 0, right: 600, width: 600, height: bottom - top, toJSON: () => ({}) };
+    });
+    const view = render(<div data-slot="window-body">
+      {overlays.map((overlay) => <div key={overlay.slot} data-slot={overlay.slot} />)}
+      <ChromeAwareWindowScrollSurface data-window-content-layout={row.declared}>{(row.body as readonly ClearanceNode[]).map(clearanceNode)}</ChromeAwareWindowScrollSurface>
+    </div>);
+    try {
+      const host = view.container.querySelector<HTMLElement>('[data-slot="window-dead-line-scroll"]')!;
+      expect(Number.parseFloat(host.style.paddingBlockStart) || 0, row.id).toBe(row.start);
+      expect(Number.parseFloat(host.style.paddingBlockEnd) || 0, row.id).toBe(row.end);
     } finally { view.unmount(); bounds.mockRestore(); }
   }
 });

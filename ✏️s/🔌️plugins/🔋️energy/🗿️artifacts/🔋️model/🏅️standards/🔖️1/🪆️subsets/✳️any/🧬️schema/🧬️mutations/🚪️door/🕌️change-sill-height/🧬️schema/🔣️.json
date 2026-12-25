@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-sill-height/schema.json",
+  "title": "ChangeDoorSillHeight",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newSillHeightM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeDoorSillHeight"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Door",
+          "de": "Tür"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "door",
+          "domain": "energyModel",
+          "granularity": "door"
+        }
+      }
+    },
+    "newSillHeightM": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Sill height",
+          "de": "Brüstungshöhe"
+        },
+        "group": "geometry",
+        "order": 70,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 2
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "scalar-row",
+    "row": "StateDoor",
+    "branchType": "ModelGeometryState",
+    "branch": "geometry",
+    "collection": "doors",
+    "field": "sill_height_m",
+    "input": "new_sill_height_m",
+    "key": "id",
+    "labels": {
+      "en": "Change door: Sill height",
+      "de": "Tür: Brüstungshöhe ändern"
+    },
+    "semantics": {
+      "verb": "change",
+      "entity": "door",
+      "kind": "change-door-sill-height",
+      "record": "ChangedDoorSillHeight"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The door violates its authored field bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed door does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The door already carries this value."
+      }
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/set-page-groups/schema.json",
+  "title": "SetPageGroups",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pageId",
+    "groups"
+  ],
+  "properties": {
+    "pageId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Page",
+          "de": "Seite"
+        },
+        "ref": {
+          "kind": "page"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FrameGroup"
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Groups",
+          "de": "Gruppen"
+        },
+        "group": "record",
+        "order": 20
+      }
+    }
+  },
+  "$defs": {
+    "FrameGroup": {
+      "title": "FrameGroup",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "parentId",
+        "frameIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Group",
+              "de": "Gruppe"
+            },
+            "group": "record",
+            "order": 10
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            },
+            "group": "record",
+            "order": 20
+          }
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Enclosing group",
+              "de": "Umschließende Gruppe"
+            },
+            "group": "record",
+            "order": 30
+          }
+        },
+        "frameIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Frames",
+              "de": "Rahmen"
+            },
+            "group": "record",
+            "order": 40
+          }
+        }
+      }
+    }
+  }
+}

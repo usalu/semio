@@ -1,0 +1,12 @@
+{
+  "capacity": 8192,
+  "cases": [
+    { "name": "single below", "gestures": [[1, 8191]], "live": 8191, "reopened": 8191 },
+    { "name": "single at", "gestures": [[1, 8192]], "live": 8192, "reopened": 8192 },
+    { "name": "single above", "gestures": [[1, 8193]], "live": 8193, "reopened": 8193 },
+    { "name": "pairs below", "gestures": [[2, 2730]], "live": 5460, "reopened": 8190 },
+    { "name": "pairs at", "gestures": [[2, 2730], [1, 2]], "live": 5462, "reopened": 8192 },
+    { "name": "pairs above", "gestures": [[2, 2731]], "live": 5462, "reopened": 8193 },
+    { "name": "pairs full while editing", "gestures": [[2, 4096]], "live": 8192, "reopened": 12288 }
+  ]
+}

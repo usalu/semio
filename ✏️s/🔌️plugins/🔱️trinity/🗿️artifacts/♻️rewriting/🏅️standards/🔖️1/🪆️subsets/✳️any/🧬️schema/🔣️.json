@@ -42,14 +42,68 @@
         "delete",
         "create",
         "forbid"
-      ]
+      ],
+      "x-semio-ui": {
+        "options": {
+          "preserve": {
+            "en": "Keep",
+            "de": "Behalten"
+          },
+          "delete": {
+            "en": "Delete",
+            "de": "Löschen"
+          },
+          "create": {
+            "en": "Create",
+            "de": "Erzeugen"
+          },
+          "forbid": {
+            "en": "Forbid",
+            "de": "Verbieten"
+          }
+        }
+      }
     },
     "RulePortDirection": {
       "enum": [
         "in",
         "out",
         "undirected"
-      ]
+      ],
+      "x-semio-ui": {
+        "options": {
+          "in": {
+            "en": "Input",
+            "de": "Eingang"
+          },
+          "out": {
+            "en": "Output",
+            "de": "Ausgang"
+          },
+          "undirected": {
+            "en": "Undirected",
+            "de": "Ungerichtet"
+          }
+        }
+      }
+    },
+    "RulePortRole": {
+      "enum": [
+        "delete",
+        "create"
+      ],
+      "x-semio-ui": {
+        "options": {
+          "delete": {
+            "en": "Removed",
+            "de": "Entfernt"
+          },
+          "create": {
+            "en": "Added",
+            "de": "Hinzugefügt"
+          }
+        }
+      }
     },
     "RulePort": {
       "type": "object",
@@ -91,6 +145,61 @@
               "de": "Richtung"
             }
           }
+        },
+        "newKind": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "New kind",
+              "de": "Neue Art"
+            },
+            "description": {
+              "en": "Kind a kept element has after the step; empty keeps its kind.",
+              "de": "Art eines behaltenen Elements nach dem Schritt; leer behält die Art."
+            },
+            "widget": "text"
+          }
+        },
+        "role": {
+          "$ref": "#/$defs/RulePortRole",
+          "x-semio-ui": {
+            "label": {
+              "en": "Port role",
+              "de": "Anschlussrolle"
+            },
+            "description": {
+              "en": "Adds or removes a port of a kept node; absent keeps it.",
+              "de": "Fügt einem behaltenen Knoten einen Anschluss hinzu oder entfernt ihn; ohne Angabe bleibt er."
+            }
+          }
+        },
+        "any": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Any port",
+              "de": "Beliebiger Anschluss"
+            },
+            "description": {
+              "en": "The id names any port of this kind and direction.",
+              "de": "Die Kennung benennt einen beliebigen Anschluss dieser Art und Richtung."
+            },
+            "widget": "toggle"
+          }
+        },
+        "free": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Free",
+              "de": "Frei"
+            },
+            "description": {
+              "en": "No edge may use the matched port.",
+              "de": "Keine Kante darf den getroffenen Anschluss verwenden."
+            },
+            "widget": "toggle"
+          }
         }
       }
     },
@@ -129,6 +238,20 @@
             "description": {
               "en": "Kind the element has; empty matches any.",
               "de": "Art des Elements; leer passt auf jede."
+            },
+            "widget": "text"
+          }
+        },
+        "newKind": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "New kind",
+              "de": "Neue Art"
+            },
+            "description": {
+              "en": "Kind a kept element has after the step; empty keeps its kind.",
+              "de": "Art eines behaltenen Elements nach dem Schritt; leer behält die Art."
             },
             "widget": "text"
           }
@@ -255,6 +378,20 @@
             "description": {
               "en": "Kind the element has; empty matches any.",
               "de": "Art des Elements; leer passt auf jede."
+            },
+            "widget": "text"
+          }
+        },
+        "newKind": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "New kind",
+              "de": "Neue Art"
+            },
+            "description": {
+              "en": "Kind a kept element has after the step; empty keeps its kind.",
+              "de": "Art eines behaltenen Elements nach dem Schritt; leer behält die Art."
             },
             "widget": "text"
           }
@@ -390,7 +527,23 @@
         "string",
         "number",
         "boolean"
-      ]
+      ],
+      "x-semio-ui": {
+        "options": {
+          "string": {
+            "en": "Text",
+            "de": "Text"
+          },
+          "number": {
+            "en": "Number",
+            "de": "Zahl"
+          },
+          "boolean": {
+            "en": "Switch",
+            "de": "Schalter"
+          }
+        }
+      }
     },
     "ParameterSpec": {
       "type": "object",
@@ -437,13 +590,41 @@
         "once",
         "all",
         "exhaustive"
-      ]
+      ],
+      "x-semio-ui": {
+        "options": {
+          "once": {
+            "en": "Once",
+            "de": "Einmal"
+          },
+          "all": {
+            "en": "All matches",
+            "de": "Alle Treffer"
+          },
+          "exhaustive": {
+            "en": "Until nothing changes",
+            "de": "Bis sich nichts ändert"
+          }
+        }
+      }
     },
     "RuleDangling": {
       "enum": [
         "delete",
         "refuse"
-      ]
+      ],
+      "x-semio-ui": {
+        "options": {
+          "delete": {
+            "en": "Delete them",
+            "de": "Mit löschen"
+          },
+          "refuse": {
+            "en": "Refuse",
+            "de": "Ablehnen"
+          }
+        }
+      }
     },
     "RuleLimits": {
       "type": "object",
@@ -542,6 +723,55 @@
               "de": "Grenzen"
             }
           }
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Times",
+              "de": "Wiederholungen"
+            },
+            "description": {
+              "en": "Stop successfully after this many steps.",
+              "de": "Nach so vielen Schritten erfolgreich aufhören."
+            },
+            "widget": "stepper"
+          }
+        }
+      }
+    },
+    "RuleGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Forbidden group",
+              "de": "Verbotsgruppe"
+            },
+            "widget": "text"
+          }
+        },
+        "condition": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Condition",
+              "de": "Bedingung"
+            },
+            "description": {
+              "en": "The pattern only forbids a match while this holds.",
+              "de": "Das Muster verbietet einen Treffer nur, solange dies gilt."
+            },
+            "widget": "multiline"
+          }
         }
       }
     },
@@ -570,6 +800,12 @@
         },
         "condition": {
           "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleGroup"
+          }
         },
         "assignments": {
           "type": "array",

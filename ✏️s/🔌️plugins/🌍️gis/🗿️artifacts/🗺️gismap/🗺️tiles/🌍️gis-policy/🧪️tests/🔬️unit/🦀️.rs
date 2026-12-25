@@ -292,10 +292,11 @@ fn street_names_are_stricter_than_road_geometry_at_city_span() {
 #[test]
 fn label_px_scales_with_span_inside_the_city_band() {
     let policy = gis_map_policy();
-    let wide = policy.label_px(band(2.0), 2.0, 1.0);
-    let narrow = policy.label_px(band(1.3), 1.3, 1.0);
-    assert!(narrow > wide, "labels should grow when zooming in (span shrinks): {wide} vs {narrow}");
-    assert!((wide - 12.5 * 4.0 / 2.0).abs() < 1e-6);
+    let city = policy.band_index("city").expect("city band");
+    let at = |span: f64| policy.label_px(city, span, 1.0);
+    assert!((at(4.0) - 12.5).abs() < 1e-6, "the coarse edge draws the band size: {}", at(4.0));
+    assert!((at(3.5) - 12.5 * 4.0 / 3.5).abs() < 1e-6, "labels grow when zooming in (span shrinks): {}", at(3.5));
+    assert!((at(2.0) - 12.5 * 1.3).abs() < 1e-6 && (at(1.3) - at(2.0)).abs() < 1e-6, "the growth inside a band is capped: {} {}", at(2.0), at(1.3));
 }
 
 #[test]
@@ -521,7 +522,7 @@ fn gis_hits_marquees_and_selection_keep_their_position_and_route_shapes() {
     let point: serde_json::Value = serde_json::from_str(&host.feature_screen_json("position", "p")).expect("screen point");
     let (x, y) = (point["x"].as_f64().expect("x"), point["y"].as_f64().expect("y"));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&host.hit_test_feature_json(x, y)).expect("hit"), serde_json::json!({ "kind": "position", "id": "p" }));
-    assert_eq!(serde_json::from_str::<serde_json::Value>(&host.features_in_rect_json(0.0, 0.0, 800.0, 600.0, false)).expect("rect"), serde_json::json!({ "positions": ["p"], "routes": ["r"] }), "regions never pick");
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&host.features_in_rect_json(0.0, 0.0, 800.0, 600.0, false)).expect("rect"), serde_json::json!({ "positions": ["p"], "routes": ["r"], "regions": ["g"] }), "every feature layer picks, a crossed region included");
     assert_eq!(host.overlay_feature("positions", "p").and_then(|feature| feature.link.as_deref()), Some("https://example.org"));
     host.sync_interaction_json(r#"{"positions":["p"],"routes":["r"]}"#, r#"{"kind":"route","id":"r"}"#);
     assert_eq!((host.selected_ids("route").collect::<Vec<_>>(), host.hovered_id()), (vec!["r"], Some("r")), "routes win over positions, as before");

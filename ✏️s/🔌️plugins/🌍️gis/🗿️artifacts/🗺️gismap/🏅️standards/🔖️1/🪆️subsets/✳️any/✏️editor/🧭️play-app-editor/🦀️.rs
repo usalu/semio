@@ -104,6 +104,17 @@ fn parse_coordinate(id: &str) -> Option<(f64, f64)> {
     ((-180.0..=180.0).contains(&lon) && (-90.0..=90.0).contains(&lat)).then_some((lon, lat))
 }
 
+/// ⏳️ `panel` under the status and Cancel control of each running operation.
+fn with_operation_progress(panel: semio_plugin::BuiltNode, operations: &[semio_plugin::ArtifactOperationProgress], locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    use semio_plugin::{Buildable, HasBase, HasChildren};
+    if operations.is_empty() {
+        return Ok(panel);
+    }
+    let admission = || semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "gis operation progress admission failed");
+    let progress = semio_plugin::app::operation_progress::operation_progress_controls(operations, GIS2D_PLAY_APP_ID, locale)?;
+    semio_ui_contract::column().try_id("gis2d-play-document.with-progress").map_err(|_| admission())?.try_children([progress, panel]).map_err(|_| admission())?.try_build().map_err(|_| admission())
+}
+
 impl Gis2dPlayApp {
     /// 🖼️ The one render implementation both trait entry points share.
     fn render_body(body_key: &str, doc: &ArtifactView<'_, GisMapSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, interaction: &Gis2dInteractionSnapshot) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -111,7 +122,7 @@ impl Gis2dPlayApp {
         let labels = gis2d_labels(view_state);
         match body_key {
             map::GIS2D_PLAY_BODY_COMPOSITE => map::render(doc.snapshot, config, interaction, view_state).map(semio_plugin::built_to_component_tree),
-            document_panel::GIS2D_PLAY_BODY_ARTIFACT => document_panel::render(doc.snapshot, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GIS2D_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
+            document_panel::GIS2D_PLAY_BODY_ARTIFACT => document_panel::render(doc.snapshot, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GIS2D_PLAY_BODY_ARTIFACT)).and_then(|node| with_operation_progress(node, doc.operations(), view_state.locale)).map(semio_plugin::built_to_component_tree),
             catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree),
             inspection_panel::GIS2D_PLAY_BODY_INSPECTION => inspection_panel::render(doc.snapshot, config, interaction, labels).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(semio_ui_locale::LocalizedLabel::native(&format!("Unknown body: {body_key}"), &format!("Unbekannter Inhalt: {body_key}")).resolve(view_state.terminology, view_state.locale))),
@@ -120,6 +131,10 @@ impl Gis2dPlayApp {
 }
 
 impl ArtifactEditor for Gis2dPlayApp {
+    /// ⏳️ A long save shows its progress in the document panel.
+    fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope {
+        semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![document_panel::GIS2D_PLAY_BODY_ARTIFACT.into()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
+    }
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
         vec![crate::examples::demo::source(), crate::examples::hiking::source()]
@@ -276,10 +291,10 @@ impl ArtifactEditor for Gis2dPlayApp {
         }
     }
 
-    /// 🎞️ `features:in` loads an incoming `{positions,routes,regions}` descriptor as the document's
-    /// feature collections (a generic vector-features sink — not pinned to `2d.map`, so a
-    /// `draw`/another `gis2d`'s producer both work) plus the inherited
-    /// `document:in` default (replicated inline for the same reason as `export_media`).
+    /// 🎞️ `features:in` makes an incoming `{positions,routes,regions}` descriptor the document's feature collections
+    /// (a generic vector-features sink — not pinned to `2d.map`, so a `draw`/another `gis2d`'s producer both work)
+    /// through per-feature operations, so history survives and one undo restores the map; `artifact:in` loads a whole
+    /// document (replicated inline for the same reason as `export_media`).
     fn import_media(port: &str, media: &Media, doc: &ArtifactView<'_, GisMapSnapshot>) -> Result<Emit<GisMapMutation, NoConfigMutation, Self::DraftMutation>, MediaError> {
         match port {
             "features:in" => {
@@ -287,8 +302,8 @@ impl ArtifactEditor for Gis2dPlayApp {
                     return Err(MediaError::Payload(port.to_string(), "features:in only accepts a Structured JSON payload".into()));
                 };
                 let incoming = gis_map_document_from_descriptor_json(json);
-                let loaded = crate::standards::v1::subsets::any::map_composition::gis_map_snapshot_with_derived_children(GisMapSnapshot { positions: incoming.positions, routes: incoming.routes, regions: incoming.regions, ..doc.snapshot.clone() });
-                Ok(semio_plugin::app::document_load_emit(&loaded, Self::DOCUMENT_SCHEMA))
+                let collections = [("positions", &doc.snapshot.positions, &incoming.positions), ("routes", &doc.snapshot.routes, &incoming.routes), ("regions", &doc.snapshot.regions, &incoming.regions)];
+                Ok(Emit::mutations(collections.into_iter().flat_map(|(collection, before, after)| features::collection_patch_operations(collection, before, after)).collect()))
             }
             "artifact:in" => {
                 let MediaPayload::Structured { json, .. } = &media.payload else {

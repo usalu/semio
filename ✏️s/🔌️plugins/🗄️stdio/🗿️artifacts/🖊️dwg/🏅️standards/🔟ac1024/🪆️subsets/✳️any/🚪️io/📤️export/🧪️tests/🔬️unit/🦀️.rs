@@ -238,9 +238,9 @@ async fn dwg_path_bridge_round_trips_cubic_control_points_exactly() {
 #[semio_framework_async_macros::async_test]
 async fn dwg_rejects_unsupported_version() {
     let mut bytes = dwg_to_bytes(&DwgDrawing::default()).expect("encode");
-    bytes[0..6].copy_from_slice(b"AC1015");
+    bytes[0..6].copy_from_slice(b"AC1012");
     let err = dwg_from_bytes(&bytes).expect_err("should reject a version this codec does not read");
-    assert!(err.contains("AC1015"));
+    assert!(err.contains("AC1012"));
 }
 
 #[semio_framework_async_macros::async_test]

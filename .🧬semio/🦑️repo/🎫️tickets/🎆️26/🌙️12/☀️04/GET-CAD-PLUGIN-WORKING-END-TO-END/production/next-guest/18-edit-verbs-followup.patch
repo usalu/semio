@@ -1,0 +1,60 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs	2026-12-25 07:40:26
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs	2026-12-25 08:54:27
+@@ -374,7 +374,7 @@
+ /// keys send the verb that deletes what is selected; and a text, number or colour field of the inspector is bound to the trigger it fires.
+ #[test]
+ fn every_verb_the_page_can_send_has_a_route() {
+-    const FRAMEWORK: [&str; 4] = ["copy", "cut", "paste", "interactionSelect"];
++    const FRAMEWORK: [&str; 9] = ["undo", "redo", "copy", "cut", "paste", "interactionSelect", "clearSelection", "selectAll", "setActiveUtility"];
+     let definition = create_cad_app();
+     let declared: std::collections::BTreeSet<String> = definition.commands.iter().map(|command| command.id.to_string()).chain(definition.actions.iter().map(|action| action.id.to_string())).collect();
+     let panels = [include_str!("../../../📌️panels/🔍️inspection/🦀️.rs"), include_str!("../../../📌️panels/🗿️artifact/🦀️.rs")];
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧬️geometry-media-and-owners/🦀️.rs	2026-12-25 03:48:44
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧬️geometry-media-and-owners/🦀️.rs	2026-12-25 08:54:27
+@@ -354,7 +354,6 @@
+     }
+ }
+ 
+-/// 🗺️ LAW: the editor's own JSON export of the house is read back through `spatial:in` within the copy counters of one turn; on a
+ /// refusal the copied bytes per consuming call site are printed, largest first.
+ #[semio_framework_async_macros::async_test]
+ async fn the_house_model_space_export_imports_and_names_its_copy_sites() {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 07:39:56
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 08:54:27
+@@ -531,9 +531,7 @@
+             .action("rotateSelection")
+             .action("scaleSelection")
+             .command("duplicateObject")
+-            .command("groupSelection")
+-            .command("ungroupSelection")
+-            .submenu("cad-clipboard", words("Clipboard", "Zwischenablage"), "clipboard", |menu| menu.command("copy").command("cut").command("paste"))
++            .submenu("cad-clipboard", words("Clipboard and groups", "Zwischenablage und Gruppen"), "clipboard", |menu| menu.command("copy").command("cut").command("paste").separator().command("groupSelection").command("ungroupSelection"))
+             .submenu("cad-visibility", words("Visibility and lock", "Sichtbarkeit und Sperre"), "eye", |menu| {
+                 menu.command("hideSelection").command("hideOthers").command("showAll").command("isolateSelection").command("endIsolation").separator().command("lockSelection").command("unlockSelection").command("unlockAll")
+             })
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🎬️producer/🧪️tests/🦀️.rs	2026-12-20 17:47:57
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🎬️producer/🧪️tests/🦀️.rs	2026-12-25 08:54:27
+@@ -36,3 +36,23 @@
+  }
+  }
+ }
++
++/// 📊️ LAW: the archive route of the editor's own JSON export of the house finishes within the copy counters; on a refusal the copied
++/// bytes per consuming call site are printed, largest first.
++#[test]
++fn the_house_export_archives_and_names_its_copy_sites(){
++ let json=include_bytes!("../../../../🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json");
++ let parent=ArtifactRef{artifact_id:"cad-live".into(),dialect:ArtifactDialect{artifact_kind:"s.cad.cad".into(),standard:"1".into(),subset:"*".into()}};
++ let target=OriginalMediaArchiveTarget{document_id:&parent.artifact_id,dialect:Dialect{artifact_kind:"s.cad.cad",standard:StandardId("1"),subset:SubsetId("*")},owner:None,witness:(1,9)};
++ let media=Media{media_type:MediaType{class:MediaClass::ThreeD,form:MediaForm::Value},payload:MediaPayload::Intrinsic{schema:"spatial.modelspace".into(),value:DslValue::Bytes(json.to_vec())}};
++ let grant=RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:16_777_216,maximum_capacity_bytes:134_217_728,maximum_release_bytes:134_217_728,maximum_depth:64};
++ let mut caller=OriginalJobFixtureCaller::admit(OperationId(942),Generation(1),grant,clock,100_000_000,10_000_000);caller.retain_dispatch().unwrap();
++ let mut producer=None;
++ for at in 0..100_000{if caller.turn(grant,|cx|SpatialArchiveProducer::admit(target,&media,&mut producer,cx)).unwrap(){break}assert!(at<99_999)}
++ let mut archive=None;
++ let mut outcome=Err("the producer did not finish in a million turns".to_string());
++ for _ in 0..1_000_000{match caller.turn(grant,|cx|producer.as_mut().unwrap().advance(target,&media,&mut archive,cx)){Ok(true)=>{outcome=Ok(());break}Ok(false)=>{}Err(failure)=>{outcome=Err(format!("{failure:?}"));break}}}
++ println!("copied bytes by call site:\n{}",semio_framework_job::StepLedger::retained_byte_sites_text());
++ assert_eq!(outcome,Ok(()));
++ std::mem::forget(producer);std::mem::forget(archive);std::mem::forget(caller);
++}

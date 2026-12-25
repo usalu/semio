@@ -1,0 +1,5 @@
+{
+  "mutation": "changeGlazingMaterialSolarReflectanceFront",
+  "id": 1,
+  "newSolarReflectanceFront": 1.5
+}

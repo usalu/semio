@@ -1,0 +1,11 @@
+{
+  "fillets": [
+    { "name": "two walls that meet in a right angle are rounded", "members": [[[0, 0], [4, 0]], [[4, 0], [4, 4]]], "press": [[1, 0], [4, 3]], "radius": 1, "after": [[[0, 0], [3, 0]], [[4, 1], [4, 4]]], "arc": { "start": [3, 0], "end": [4, 1], "bulge": 0.41421356237 } },
+    { "name": "two walls short of their corner are extended to the tangent points", "members": [[[0, 0], [2, 0]], [[4, 2], [4, 4]]], "press": [[1, 0], [4, 3]], "radius": 1, "after": [[[0, 0], [3, 0]], [[4, 1], [4, 4]]], "arc": { "start": [3, 0], "end": [4, 1], "bulge": 0.41421356237 } },
+    { "name": "two crossing walls are trimmed on the far side of the pressed parts", "members": [[[0, 0], [6, 0]], [[4, -2], [4, 4]]], "press": [[1, 0], [4, 3]], "radius": 0.5, "after": [[[0, 0], [3.5, 0]], [[4, 0.5], [4, 4]]], "arc": { "start": [3.5, 0], "end": [4, 0.5], "bulge": 0.41421356237 } },
+    { "name": "an arc carries on a first wall that runs away from the corner", "members": [[[4, 0], [0, 0]], [[4, 0], [4, 4]]], "press": [[1, 0], [4, 3]], "radius": 1, "after": [[[3, 0], [0, 0]], [[4, 1], [4, 4]]], "arc": { "start": [4, 1], "end": [3, 0], "bulge": -0.41421356237 } },
+    { "name": "walls at sixty degrees are rounded on their inner side", "members": [[[0, 0], [6, 0]], [[0, 0], [3, 5.196152423]]], "press": [[5, 0], [2, 3.4641016151]], "radius": 1, "after": [[[1.732050808, 0], [6, 0]], [[0.866025404, 1.5], [3, 5.196152423]]], "arc": { "start": [0.866025404, 1.5], "end": [1.732050808, 0], "bulge": 0.57735026919 } },
+    { "name": "a radius wider than the kept part is refused", "members": [[[0, 0], [4, 0]], [[4, 0], [4, 2]]], "press": [[1, 0], [4, 1]], "radius": 3, "code": "bim.fillet.radius", "largest": 1.999 },
+    { "name": "parallel walls have nothing to round", "members": [[[0, 0], [3, 0]], [[0, 2], [3, 2]]], "press": [[1, 0], [1, 2]], "radius": 1, "code": "bim.fillet.parallel" }
+  ]
+}

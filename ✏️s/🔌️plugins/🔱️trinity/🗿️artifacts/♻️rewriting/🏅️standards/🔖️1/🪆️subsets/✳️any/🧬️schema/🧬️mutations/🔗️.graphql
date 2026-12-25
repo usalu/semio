@@ -11,7 +11,7 @@ input CreateRuleEdgeInput { edge: RuleEdgeInput! }
 input ChangeRuleEdgeInput { edge: RuleEdgeInput! }
 input DeleteRuleEdgeInput { var: String! }
 input RenameRuleVariableInput { from: String! to: String! }
-input EditConditionInput { newCondition: String }
+input EditConditionInput { group: String newCondition: String }
 input SetAssignmentInput { assignment: RuleAssignmentInput! }
 input RemoveAssignmentInput { var: String! property: String! }
 input SetParameterSpecInput { parameter: ParameterSpecInput! }

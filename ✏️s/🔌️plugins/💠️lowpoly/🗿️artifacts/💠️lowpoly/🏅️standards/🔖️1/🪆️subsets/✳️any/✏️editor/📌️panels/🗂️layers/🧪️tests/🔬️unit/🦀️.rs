@@ -122,3 +122,25 @@ fn layer_rows_carry_thumbnails_drag_rename_and_bounded_moves() {
     assert!(body.contains("lowpoly-layer-op:up"));
     assert!(!body.contains("lowpoly-layer-op:down"), "the bottom layer cannot move down");
 }
+
+/// 🎨️ The colour section offers the picker, the default swatches and every further colour the textures show.
+#[test]
+fn the_colour_section_offers_the_picker_the_palette_and_the_document_colours() {
+    let (mut snapshot, config) = oversized(1);
+    snapshot.objects[0].texture_size = Some(16);
+    let bare = window_body(&snapshot, &config, Vec::new());
+    assert!(bare.contains("lowpoly-paint-color") && bare.contains("lowpoly-palette.9") && bare.contains("paintColor"));
+    assert!(!bare.contains("lowpoly-used"), "an unpainted document adds no colour");
+    snapshot.objects[0].paint_layers[0].pixels = [18, 52, 86, 255].repeat(256);
+    assert!(window_body(&snapshot, &config, Vec::new()).contains("#123456"));
+}
+
+/// 🔲️ The texture section offers every size and the PNG exchange.
+#[test]
+fn the_texture_section_offers_sizes_and_png_exchange() {
+    let (snapshot, config) = oversized(1);
+    let body = window_body(&snapshot, &config, Vec::new());
+    for part in ["lowpoly-texture-size", "resizePaintTexture", "1024 × 1024", "exportPaintTexture", "loadPaintTextureRequest"] {
+        assert!(body.contains(part), "{part}");
+    }
+}

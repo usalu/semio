@@ -1,0 +1,2235 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs	2026-12-25 00:34:06
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs	2026-12-25 00:36:08
+@@ -1,8 +1,10 @@
+ //! 🎛️ BIM window chrome: the status line of every window and the measures that set its view parameters (the plan's and the section's view, the world's projection, storey isolation
+ //! and section plane). Both are keyed by the window instance the view addresses, read that window's own config, and dispatch `setView`.
+ 
++use crate::editor::bim::gestures::line::{parse_in, readings, refusal, Entry, AMBIGUOUS, UNFINISHED};
+ use crate::editor::bim::gestures::snap::SnapKind;
+ use crate::editor::bim::tool_options::{self, ToolGroup};
++use semio_ui_locale::{localized_text, NumberShape};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+ use semio_s_artifact_bim_model_kit::editor::bim::utilities;
+ use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
+@@ -50,8 +52,34 @@
+     pub options: Vec<(String, String)>,
+     /// 👪️ The name of the group whose members are being edited.
+     pub group: Option<String>,
++    /// ⌨️ The line being typed into the entry field, as far as it is a geometry entry and no text being written.
++    pub typed: String,
+ }
+ 
++/// 👁️ What the typed `line` is understood as so far, in the reader's language: the point, offset, length or angle it names, or why it names none yet; none for a tool word and an empty line.
++pub fn understood(labels: &BimLabels, line: &str) -> Option<String> {
++    let line = line.trim();
++    if !line.starts_with(|letter: char| letter.is_ascii_digit() || matches!(letter, '@' | '<' | '-' | '−' | '+' | '.' | ',')) {
++        return None;
++    }
++    let locale = labels.locale();
++    let shown = |value: f64| localized_text(&format!("{value:.2}"), NumberShape::Single, locale);
++    let length = |metres: f64| BimLabels::named(labels.status_understood_length, &format!("{} m", shown(metres)));
++    let pair = |[x, y]: [f64; 2]| format!("{}; {}", shown(x), shown(y));
++    Some(match parse_in(line, Some(locale)) {
++        Some(Entry::Empty) => return None,
++        Some(Entry::Absolute(point)) => BimLabels::named(labels.status_understood_point, &pair(point)),
++        Some(Entry::Relative(offset)) => BimLabels::named(labels.status_understood_offset, &pair(offset)),
++        Some(Entry::Length(metres)) => length(metres),
++        Some(Entry::Polar { length: metres, degrees }) => format!("{} · {}", length(metres), BimLabels::named(labels.status_understood_angle, &format!("{}°", shown(degrees)))),
++        None => match (refusal(line, Some(locale)), readings(line, locale)) {
++            (AMBIGUOUS, Some([first, second])) => labels.fault_tool_input_ambiguous.as_str().replace("{first}", &first).replace("{second}", &second).replace("{line}", line),
++            (UNFINISHED, _) => format!("{line} …"),
++            _ => labels.fault_tool_input_invalid.as_str().replace("{line}", line),
++        },
++    })
++}
++
+ /// 🧾️ The facts of the addressed window that its own config and the app config hold; the caller adds the selection, the step and the library.
+ pub fn facts(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> Facts {
+     let count = |hidden: &[String], isolated: &[String]| Shown::of(snapshot, hidden, isolated).hidden_count();
+@@ -170,6 +198,9 @@
+     if let Some(group) = &facts.group {
+         let id = if armed.is_some() { format!("{window}.group") } else { "engagement-step".to_string() };
+         lines.push(line(&id, BimLabels::named(labels.status_group, group)));
++    }
++    if let Some(found) = understood(labels, &facts.typed) {
++        lines.push(line(&format!("{window}.typed"), BimLabels::named(labels.status_typing, &found)));
+     }
+     lines.push(line(&format!("{window}.status"), status(snapshot, view_state, facts.plan_storey.as_deref(), facts.selected, facts.hidden)));
+     lines.push(match found.into() {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:34:06
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:36:27
+@@ -28,10 +28,19 @@
+ use semio_plugin::WindowEngagementStatus;
+ #[allow(unused_imports)]
+ use std::collections::HashMap;
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::chrome::{measures, status, Facts, engagements, addressed_kind, problems};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::chrome::{measures, status, understood, Facts, engagements, addressed_kind, problems};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
+ use semio_plugin::WindowConfigOwner;
+ use semio_ui_locale::Locale;
++
++#[semio_framework_async_macros::async_test]
++async fn the_typed_line_says_what_was_understood_in_both_languages() {
++    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️typed/🔣️.json")).expect("the fixture is JSON");
++    for case in cases["cases"].as_array().expect("cases") {
++        let labels = if case["locale"] == "de" { &BimLabels::NATIVE_DE } else { &BimLabels::NATIVE_EN };
++        assert_eq!(understood(labels, case["line"].as_str().expect("line")).as_deref(), case["status"].as_str(), "{case}");
++    }
++}
+ 
+ fn demo() -> ModelSnapshot {
+     semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot()
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🧫️typed/🔣️.json new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🧫️typed/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🧫️typed/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🧫️typed/🔣️.json	2026-12-25 00:36:30
+@@ -0,0 +1,13 @@
++{
++ "cases": [
++  {"locale": "de", "line": "7,5", "status": "Länge 7,50 m"},
++  {"locale": "en", "line": "7.5", "status": "length 7.50 m"},
++  {"locale": "de", "line": "7; 3", "status": "Punkt 7,00; 3,00"},
++  {"locale": "en", "line": "7, 3", "status": "point 7.00; 3.00"},
++  {"locale": "de", "line": "@1,5 2", "status": "Versatz 1,50; 2,00"},
++  {"locale": "de", "line": "2,5<90", "status": "Länge 2,50 m · Winkel 90,00°"},
++  {"locale": "de", "line": "7,", "status": "7, …"},
++  {"locale": "de", "line": "duct 2x1", "status": null},
++  {"locale": "en", "line": "", "status": null}
++ ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs	2026-12-25 00:34:05
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/🦀️.rs	2026-12-25 00:35:02
+@@ -230,7 +230,10 @@
+                     let action = if found_row.kind == RowKind::Item { cell_action(snapshot, &column.key, &found_row.elements) } else { None };
+                     let stale = updating && computed(schedule.category, &column.key);
+                     let cell = match (action, cell) {
+-                        (Some(action), cell) => TableCell::EditableText { value: vocabulary::cell_text(labels, &column.key, cell), action },
++                        (Some(action), cell) => {
++                            let written = vocabulary::cell_text(labels, &column.key, cell);
++                            TableCell::EditableText { value: if matches!(cell, ScheduleCell::Number { .. }) { semio_ui_locale::localized_text(&written, semio_ui_locale::NumberShape::Single, labels.locale()) } else { written }, action }
++                        }
+                         (None, ScheduleCell::Empty) if !shown_total => {
+                             shown_total = true;
+                             text(labels.row_total.as_str())
+@@ -345,7 +348,7 @@
+         let value = if filter.op == ScheduleOp::Empty || filter.op == ScheduleOp::NotEmpty {
+             text(vocabulary::op_label(labels, filter.op))
+         } else {
+-            TableCell::EditableText { value: filter.value.clone(), action: bim_window_action("editSchedule", Some(object([("id", id), ("part", "filter"), ("op", "value"), ("key", position.as_str()), ("value", "")]))) }
++            TableCell::EditableText { value: semio_ui_locale::localized_text(&filter.value, semio_ui_locale::NumberShape::Single, labels.locale()), action: bim_window_action("editSchedule", Some(object([("id", id), ("part", "filter"), ("op", "value"), ("key", position.as_str()), ("value", "")]))) }
+         };
+         push(&mut rows, labels.field_filter.as_str(), format!("{} · {}", vocabulary::key_label(labels, &filter.key), vocabulary::op_label(labels, filter.op)), value, buttons);
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🦀️.rs	2026-12-24 22:10:22
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🦀️.rs	2026-12-24 22:11:05
+@@ -4,7 +4,7 @@
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::id_taken;
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::{fault, select_effect, IdMint};
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::{number_fault, BimDispatchCtx};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+@@ -21,20 +21,23 @@
+     pub at: String,
+ }
+ 
+-/// 🔢️ The fraction a typed text means: empty is the middle, `25%` is a quarter, a decimal comma is accepted; only a value strictly between 0 and 1 counts.
+-pub fn fraction(text: &str) -> Option<f64> {
++/// 🔢️ The fraction a typed text means: empty is the middle, `25%` is a quarter, read in the author's language; only a value strictly between 0 and 1 counts.
++pub fn fraction(text: &str, locale: Option<semio_ui_locale::Locale>) -> Result<Option<f64>, semio_ui_locale::NumberFault> {
+     let text = text.trim();
+     if text.is_empty() {
+-        return Some(MIDDLE);
++        return Ok(Some(MIDDLE));
+     }
+     let (number, scale) = text.strip_suffix('%').map_or((text, 1.0), |rest| (rest, 0.01));
+-    let value = number.trim().replace(',', ".").parse::<f64>().ok()? * scale;
+-    (value.is_finite() && value > 0.0 && value < 1.0).then_some(value)
++    let value = match semio_ui_locale::read_number(number.trim(), locale) {
++        Err(semio_ui_locale::NumberFault::Invalid | semio_ui_locale::NumberFault::Empty) => return Ok(None),
++        found => found? * scale,
++    };
++    Ok((value > 0.0 && value < 1.0).then_some(value))
+ }
+ 
+ pub fn handle(payload: &SplitWallAt, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     let snapshot = doc.snapshot;
+-    let t = fraction(&payload.at).ok_or_else(|| fault("bim.split.fraction-invalid", format!("'{}' is not a fraction strictly between 0 and 1", payload.at)))?;
++    let t = fraction(&payload.at, ctx.locale()).map_err(|why| number_fault(&payload.at, ctx.locale(), why))?.ok_or_else(|| fault("bim.split.fraction-invalid", format!("'{}' is not a fraction strictly between 0 and 1", payload.at)))?;
+     let listed = ctx.named(&payload.ids)?;
+     let walls = semio_s_artifact_bim_model_coordination::editor::bim::commands::flip_walls::walls_of(snapshot, &listed, &ctx.selected);
+     if walls.is_empty() {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 22:10:53
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️split-wall/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 22:11:09
+@@ -33,12 +33,14 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn typed_fractions_read_as_decimals_commas_and_percent() {
+-    assert_eq!(fraction(""), Some(0.5));
+-    assert_eq!(fraction("0.25"), Some(0.25));
+-    assert_eq!(fraction(" 0,75 "), Some(0.75));
+-    assert_eq!(fraction("25%"), Some(0.25));
++    assert_eq!(fraction("", None), Ok(Some(0.5)));
++    assert_eq!(fraction("0.25", None), Ok(Some(0.25)));
++    assert_eq!(fraction(" 0,75 ", Some(semio_ui_locale::Locale::De)), Ok(Some(0.75)));
++    assert_eq!(fraction(" 0,75 ", Some(semio_ui_locale::Locale::En)), Ok(None));
++    assert_eq!(fraction(" 0,75 ", None), Err(semio_ui_locale::NumberFault::Unread));
++    assert_eq!(fraction("25%", None), Ok(Some(0.25)));
+     for refused in ["0", "1", "-0.1", "1.5", "100%", "half", "NaN", "inf"] {
+-        assert_eq!(fraction(refused), None, "{refused}");
++        assert_eq!(fraction(refused, None), Ok(None), "{refused}");
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-override/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-override/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-override/🦀️.rs	2026-12-24 22:10:53
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-override/🦀️.rs	2026-12-24 22:11:18
+@@ -22,7 +22,7 @@
+ 
+ /// 🎚️ The mutation that makes parameter `name` of `component` evaluate `value`, none when nothing changes: the override a component has is removed by an empty formula or the family's own, and an override that
+ /// already holds the formula is no change.
+-pub fn plan(snapshot: &ModelSnapshot, payload: &SetOverride) -> Result<Option<ModelMutation>, Fault> {
++pub fn plan(snapshot: &ModelSnapshot, payload: &SetOverride, ctx: &BimDispatchCtx) -> Result<Option<ModelMutation>, Fault> {
+     let component = snapshot.components.get(&payload.component).ok_or_else(|| fault("bim.override.component-missing", format!("the component '{}' does not exist", payload.component)))?;
+     let parameter = snapshot.family_parameters.get(&semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::formula::parameter_id(&component.family, &payload.name)).ok_or_else(|| fault("bim.override.parameter-missing", format!("the family '{}' has no parameter '{}'", component.family, payload.name)))?;
+     let current = snapshot.component_overrides.get(&semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::formula::parameter_id(&payload.component, &payload.name));
+@@ -31,7 +31,7 @@
+     if text.is_empty() {
+         return Ok(remove());
+     }
+-    let value = semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::formula::canonical(text).map_err(|error| fault("bim.family.formula-invalid", format!("'{text}' is no formula: {error:?}")))?;
++    let value = semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::formula::canonical(&ctx.typed_text(text, semio_ui_locale::NumberShape::Formula)?).map_err(|error| fault("bim.family.formula-invalid", format!("'{text}' is no formula: {error:?}")))?;
+     if value == parameter.value {
+         return Ok(remove());
+     }
+@@ -41,8 +41,8 @@
+     Ok(Some(ModelMutation::SetComponentOverride(SetComponentOverride { component: payload.component.clone(), name: payload.name.clone(), value })))
+ }
+ 
+-pub fn handle(payload: &SetOverride, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    Ok(plan(doc.snapshot, payload)?.map_or_else(Emit::default, |mutation| Emit::mutations(vec![mutation])))
++pub fn handle(payload: &SetOverride, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    Ok(plan(doc.snapshot, payload, ctx)?.map_or_else(Emit::default, |mutation| Emit::mutations(vec![mutation])))
+ }
+ 
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️edit-schedule/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️edit-schedule/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️edit-schedule/🦀️.rs	2026-12-24 22:10:22
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️edit-schedule/🦀️.rs	2026-12-24 22:10:59
+@@ -20,8 +20,13 @@
+     pub value: String,
+ }
+ 
+-pub fn handle(payload: &EditSchedule, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    let edit = Edit { part: payload.part.clone(), op: payload.op.clone(), key: payload.key.clone(), value: payload.value.clone() };
++pub fn handle(payload: &EditSchedule, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    let value = match (payload.part.as_str(), payload.op.as_str()) {
++        ("filter", "value") if payload.value.trim().chars().all(|letter| letter.is_ascii_digit() || matches!(letter, '.' | ',' | '-' | '−' | '+')) => ctx.typed_text(&payload.value, semio_ui_locale::NumberShape::Single)?,
++        ("column", "formula" | "calculate") => ctx.typed_text(&payload.value, semio_ui_locale::NumberShape::Formula)?,
++        _ => payload.value.clone(),
++    };
++    let edit = Edit { part: payload.part.clone(), op: payload.op.clone(), key: payload.key.clone(), value };
+     let mutation = apply(doc.snapshot, &payload.id, &edit).map_err(|code| fault(code, format!("the schedule '{}' cannot take the edit '{} {}'", payload.id, payload.part, payload.op)))?;
+     Ok(Emit::mutations(vec![ModelMutation::SetSchedule(mutation)]))
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📍️place-elements/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📍️place-elements/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📍️place-elements/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📍️place-elements/🦀️.rs	2026-12-24 20:54:50
+@@ -2,7 +2,7 @@
+ //! typed `x, y` and every other element moves by the same vector, so the group keeps its shape. It writes one `place-elements` mutation, whose absolute placements are the exact
+ //! inverse of any later move, in one history row. Openings are not placed: they follow their host.
+ 
+-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::point_of;
++use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::point_in;
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement, Placement};
+@@ -35,7 +35,7 @@
+     if wanted.is_empty() {
+         return Err(fault("bim.place.target-missing", "no element to place"));
+     }
+-    let target = point_of(&payload.at).ok_or_else(|| fault("bim.place.point-invalid", format!("'{}' is not a position 'x, y'", payload.at)))?;
++    let target = point_in(&payload.at, ctx.labels().map(|labels| labels.locale())).ok_or_else(|| fault("bim.place.point-invalid", "the typed text is not a position 'x, y'").with_param("line", &payload.at))?;
+     let placements: Vec<(&String, Placement)> = wanted.iter().filter_map(|id| placement(snapshot, id).map(|placed| (id, placed))).collect();
+     let Some(reference) = placements.first().and_then(|(_, placed)| reference_of(placed)) else { return Err(fault("bim.place.unsupported", "none of the targets has a placement to move")) };
+     let vector = Point2 { x: target[0] - reference.x, y: target[1] - reference.y };
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️edit-family/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️edit-family/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️edit-family/🦀️.rs	2026-12-24 22:10:53
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️edit-family/🦀️.rs	2026-12-24 22:11:20
+@@ -22,9 +22,10 @@
+     pub value: String,
+ }
+ 
+-pub fn handle(payload: &EditFamily, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++pub fn handle(payload: &EditFamily, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     let snapshot = doc.snapshot;
+-    let edit = Edit { part: payload.part.clone(), op: payload.op.clone(), key: payload.key.clone(), value: payload.value.clone() };
++    let value = if matches!(payload.op.as_str(), "formula" | "slot") { ctx.typed_text(&payload.value, semio_ui_locale::NumberShape::Formula)? } else { payload.value.clone() };
++    let edit = Edit { part: payload.part.clone(), op: payload.op.clone(), key: payload.key.clone(), value };
+     let fresh = IdMint::new(doc.operation_optional()).mint("family-solid", |id| id_taken(snapshot, id));
+     let mutations = apply(snapshot, &payload.id, &edit, &fresh).map_err(|code| fault(code, format!("the family '{}' cannot take the edit '{} {}'", payload.id, payload.part, payload.op)))?;
+     Ok(Emit::mutations(mutations))
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧮️edit-template/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧮️edit-template/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧮️edit-template/🦀️.rs	2026-12-24 22:11:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧮️edit-template/🦀️.rs	2026-12-24 22:11:41
+@@ -95,9 +95,17 @@
+     Ok(list)
+ }
+ 
+-pub fn handle(payload: &EditTemplate, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++pub fn handle(payload: &EditTemplate, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     let template = doc.snapshot.property_templates.get(&payload.id).ok_or_else(|| fault("bim.template.target-missing", format!("the property template '{}' does not exist", payload.id)))?;
+-    let properties = apply(&template.properties, payload).map_err(|code| fault(code, format!("the template '{}' cannot take the edit '{} {}'", template.name, payload.op, payload.field)))?;
++    let measured = payload.index.trim().parse::<usize>().ok().and_then(|index| template.properties.get(index)).is_some_and(|definition| !definition.kind.name().eq_ignore_ascii_case("text"));
++    let read = |text: &str| ctx.typed_text(text, semio_ui_locale::NumberShape::Single);
++    let value = match payload.field.trim() {
++        "minimum" | "maximum" => read(&payload.value)?,
++        "default_value" if measured => read(&payload.value)?,
++        "allowed" if measured => payload.value.split(';').map(str::trim).filter(|part| !part.is_empty()).map(read).collect::<Result<Vec<_>, _>>()?.join("; "),
++        _ => payload.value.clone(),
++    };
++    let properties = apply(&template.properties, &EditTemplate { value, ..payload.clone() }).map_err(|code| fault(code, format!("the template '{}' cannot take the edit '{} {}'", template.name, payload.op, payload.field)))?;
+     Ok(Emit::mutations(vec![ModelMutation::SetPropertyTemplate(SetPropertyTemplate::from_patch(payload.id.clone(), PropertyTemplatePatch { properties: Some(properties), ..Default::default() }))]))
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs	2026-12-24 22:11:24
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs	2026-12-24 22:11:33
+@@ -40,8 +40,9 @@
+     }
+ }
+ 
+-pub fn handle(payload: &SetToolOption, _doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    let value = stored(&payload.tool, &payload.option, &payload.value).ok_or_else(|| fault("bim.tool.option-invalid", format!("'{}' is not a value of the option '{}' of the tool '{}'", payload.value, payload.option, payload.tool)))?;
++pub fn handle(payload: &SetToolOption, _doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    let typed = if payload.value.is_empty() || semio_ui_locale::program_number(payload.value.trim()).is_some() { payload.value.clone() } else { ctx.typed_text(&payload.value, semio_ui_locale::NumberShape::Single)? };
++    let value = stored(&payload.tool, &payload.option, &typed).ok_or_else(|| fault("bim.tool.option-invalid", format!("'{}' is not a value of the option '{}' of the tool '{}'", payload.value, payload.option, payload.tool)))?;
+     let next = cfg.snapshot.choosing(&payload.tool, &payload.option, &value);
+     let config_mutations = (next != *cfg.snapshot).then(|| BimConfigMutation::Replace(Replace { config: next })).into_iter().collect();
+     Ok(Emit { config_mutations, ..Default::default() })
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧾️set-property/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧾️set-property/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧾️set-property/🦀️.rs	2026-12-24 22:10:22
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧾️set-property/🦀️.rs	2026-12-24 22:10:56
+@@ -43,6 +43,8 @@
+     for id in ids {
+         let existing = snapshot.properties.get(id).and_then(|sets| sets.get(&pset)).and_then(|properties| properties.get(&property));
+         let wanted = kind.as_deref().or_else(|| existing.map(property_type));
++        let numeric = wanted.map_or_else(|| text.contains(|letter: char| letter.is_ascii_digit()) && text.trim().chars().all(|letter| letter.is_ascii_digit() || matches!(letter, '.' | ',' | '-' | '−' | '+')), |kind| !matches!(kind.to_lowercase().as_str(), "text" | "boolean"));
++        let text = if numeric { ctx.typed_text(&text, semio_ui_locale::NumberShape::Single)? } else { text.clone() };
+         let value = property_value(&text, wanted).ok_or_else(|| fault("bim.property.value-invalid", format!("'{text}' does not fit the property '{pset}.{property}'")))?;
+         if existing != Some(&value) {
+             mutations.push(ModelMutation::SetElementProperty(semio_s_artifact_bim_model_mut_any_87::standards::v1::subsets::any::schema::mutations::set_element_property::SetElementProperty { id: id.clone(), pset: pset.clone(), property: property.clone(), value }));
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🦀️.rs	2026-12-24 22:10:22
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🦀️.rs	2026-12-25 00:34:23
+@@ -5,12 +5,14 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind;
+ use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow;
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::{number_shape, BimDispatchCtx};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+ use value_derive::{FromValue, ToValue};
++use semio_plugin::plugin_app_close_prelude::InputKind;
++use semio_ui_locale::localized_text;
+ 
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
+ #[dsl(keyword = "set-field")]
+@@ -61,7 +63,20 @@
+         };
+         let field = fields.find(|field| field.key == payload.field).ok_or_else(|| fault("bim.set.field-unknown", format!("a {kind} has no parameter '{}'", payload.field)))?;
+         let write = field.write.ok_or_else(|| fault("bim.set.read-only", format!("the parameter '{}' of a {kind} has no set mutation yet", payload.field)))?;
+-        mutations.push(write(doc.snapshot, id, &named_type(doc.snapshot, kind, id, field.key, &payload.value)).ok_or_else(|| fault("bim.set.value-invalid", format!("'{}' is not a valid value for '{}'", payload.value, payload.field)))?);
++        let named = named_type(doc.snapshot, kind, id, field.key, &payload.value);
++        let value = if named != payload.value {
++            named
++        } else {
++            let held = (field.read)(doc.snapshot, id);
++            match number_shape(field.key, field.input == InputKind::Number).filter(|_| field.key != "kind" || named.contains('×')) {
++                Some(shape) => match held.filter(|held| ctx.locale().map_or_else(|| held.clone(), |locale| localized_text(held, shape, locale)) == named.trim()) {
++                    Some(held) => held,
++                    None => ctx.typed_text(&named, shape)?,
++                },
++                None => named,
++            }
++        };
++        mutations.push(write(doc.snapshot, id, &value).ok_or_else(|| fault("bim.set.value-invalid", format!("'{}' is not a valid value for '{}'", payload.value, payload.field)))?);
+     }
+     Ok(Emit::mutations(mutations))
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:38:16
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️set-field/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:38:18
+@@ -49,7 +49,7 @@
+     assert_eq!(code(set(&["st-ground"], "colour", "red", &[])), Some("bim.set.field-unknown".to_string()));
+     assert_eq!(code(set(&["v-3d"], "kind", "Plan", &[])), Some("bim.set.read-only".to_string()));
+     assert_eq!(code(set(&["w-south"], "phase", "Old", &[])), Some("bim.set.value-invalid".to_string()));
+-    assert_eq!(code(set(&["w-south"], "axis", "0,0", &[])), Some("bim.set.value-invalid".to_string()));
++    assert_eq!(code(set(&["w-south"], "axis", "0; 0", &[])), Some("bim.set.value-invalid".to_string()));
+     assert_eq!(code(set(&["nowhere"], "name", "X", &[])), Some("bim.set.target-missing".to_string()));
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️set-view/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️set-view/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️set-view/🦀️.rs	2026-12-24 22:11:24
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️set-view/🦀️.rs	2026-12-25 00:35:56
+@@ -13,6 +13,8 @@
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+ use value_derive::{FromValue, ToValue};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::line::length_in;
++use semio_ui_locale::program_number;
+ 
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetainedClone)]
+ #[dsl(keyword = "set-view")]
+@@ -22,10 +24,6 @@
+     pub pressed: Option<bool>,
+ }
+ 
+-fn number(payload: &SetView) -> Result<f64, Fault> {
+-    payload.value.trim().parse::<f64>().ok().filter(|value| value.is_finite()).ok_or_else(|| fault("bim.view.value-invalid", format!("'{}' is not a number", payload.value)))
+-}
+-
+ fn flag(payload: &SetView) -> Result<bool, Fault> {
+     payload.pressed.map_or_else(|| payload.value.trim().parse::<bool>().map_err(|_| fault("bim.view.value-invalid", format!("'{}' is not a flag", payload.value))), Ok)
+ }
+@@ -104,7 +102,7 @@
+         "section_enabled" => config.section_enabled = flag(payload)?,
+         "section_axis" if matches!(payload.value.as_str(), "x" | "y" | "z") => config.section_axis = payload.value.clone(),
+         "section_axis" => return Err(fault("bim.view.value-invalid", format!("'{}' is not an axis", payload.value))),
+-        "section_offset" => config.section_offset = number(payload)?,
++        "section_offset" => config.section_offset = program_number(payload.value.trim()).or_else(|| length_in(&payload.value, ctx.locale())).ok_or_else(|| fault("bim.view.value-invalid", format!("'{}' is not a length", payload.value)))?,
+         "energy_overlay" => config.energy_overlay = flag(payload)?,
+         "structural_overlay" => config.structural_overlay = flag(payload)?,
+         "energy_mode" => {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🏷️data/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🏷️data/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🏷️data/🦀️.rs	2026-12-25 00:34:05
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🏷️data/🦀️.rs	2026-12-25 00:34:55
+@@ -3,7 +3,7 @@
+ 
+ use crate::editor::bim::panels::properties::{data};
+ use crate::editor::bim::panels::properties::{input_row, ROOT};
+-use semio_s_artifact_bim_model_entities::editor::bim::entities::property_text;
++use semio_ui_locale::{localized_text, NumberShape};
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_action, tree_item_with_icon, ui_label, ui_value_list, ui_value_map, ui_value_text};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::{Issue, Source};
+@@ -54,7 +54,7 @@
+     for (set, values) in &properties.values {
+         for (name, value) in values {
+             let unit = unit_of(snapshot, value.template.as_deref(), set, name);
+-            let shown = format!("{} {unit} ({})", property_text(&value.value), source_label(value.source, labels)).replace("  ", " ");
++            let shown = format!("{} {unit} ({})", super::property_shown(&value.value, labels), source_label(value.source, labels)).replace("  ", " ");
+             rows.push(ui_label(&format!("{} · {}", super::property_caption(set), super::property_caption(name))).and_then(|label| tree_item_desc(format!("{ROOT}.effective.{ordinal}"), label, Some(shown))));
+             ordinal += 1;
+         }
+@@ -112,8 +112,8 @@
+     ui_value_map([("id", ui_value_text(id)?), ("op", ui_value_text(op)?), ("index", ui_value_text(index)?), ("field", ui_value_text(field)?)])
+ }
+ 
+-fn bound(value: Option<f64>) -> String {
+-    value.map_or_else(String::new, |value| format!("{value}"))
++fn bound(value: Option<f64>, labels: &BimLabels) -> String {
++    value.map_or_else(String::new, |value| localized_text(&format!("{value}"), NumberShape::Single, labels.locale()))
+ }
+ 
+ /// 🧾️ The rows of one property definition of a template: every field is an input committing one `editTemplate`, then the move and remove buttons.
+@@ -121,16 +121,16 @@
+     let at = index.to_string();
+     let field = |key: &str, label: &str, value: String| definition_args(template, "set", &at, key).and_then(|args| input_row(&format!("{ROOT}.definition.{index}.{key}"), &format!("{}. {} · {label}", index + 1, definition.name), &value, None, bim_action("editTemplate", Some(args))));
+     let button = |op: &str, icon: &str, label: String| definition_args(template, op, &at, "").and_then(|args| tree_item_with_icon(format!("{ROOT}.definition.{index}.{op}"), Label::data(label), icon, bim_action("editTemplate", Some(args))));
+-    let allowed = definition.allowed.iter().map(property_text).collect::<Vec<_>>().join("; ");
++    let allowed = definition.allowed.iter().map(|value| super::property_shown(value, labels)).collect::<Vec<_>>().join("; ");
+     vec![
+         field("name", labels.def_name.as_str(), definition.name.clone()),
+         field("kind", labels.def_kind.as_str(), definition.kind.name().to_string()),
+         field("unit", labels.def_unit.as_str(), definition.unit.clone().unwrap_or_default()),
+         field("description", labels.def_description.as_str(), definition.description.clone().unwrap_or_default()),
+         field("required", labels.def_required.as_str(), definition.required.to_string()),
+-        field("default_value", labels.def_default.as_str(), definition.default_value.as_ref().map(property_text).unwrap_or_default()),
+-        field("minimum", labels.def_minimum.as_str(), bound(definition.minimum)),
+-        field("maximum", labels.def_maximum.as_str(), bound(definition.maximum)),
++        field("default_value", labels.def_default.as_str(), definition.default_value.as_ref().map(|value| super::property_shown(value, labels)).unwrap_or_default()),
++        field("minimum", labels.def_minimum.as_str(), bound(definition.minimum, labels)),
++        field("maximum", labels.def_maximum.as_str(), bound(definition.maximum, labels)),
+         field("allowed", labels.def_allowed.as_str(), allowed),
+         button("up", "arrow-up", BimLabels::named(labels.action_move_up, &definition.name)),
+         button("down", "arrow-down", BimLabels::named(labels.action_move_down, &definition.name)),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs	2026-12-25 00:34:05
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs	2026-12-25 00:44:00
+@@ -28,7 +28,8 @@
+ use semio_plugin::UiAssemblyResult;
+ use semio_plugin::UiValue;
+ use semio_ui_contract as ui;
+-use semio_ui_locale::Label;
++use semio_ui_locale::{localized_text, Label, NumberShape};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::number_shape;
+ 
+ #[path = "🏷️data/🦀️.rs"]
+ pub mod data;
+@@ -95,6 +96,10 @@
+     let label = (field.label)(labels);
+     let shared = common(snapshot, field.read, ids).flatten();
+     let value = if field.input == InputKind::Color { shared.or_else(|| ids.first().and_then(|id| (field.read)(snapshot, id))) } else { shared };
++    let number_field = field.input == InputKind::Number;
++    let shape = number_shape(field.key, number_field).filter(|_| field.choices.is_none() && (field.key != "kind" || value.as_deref().is_some_and(|text| text.contains('×'))));
++    let localized = |text: String| shape.map_or_else(|| text.clone(), |shape| localized_text(&text, shape, labels.locale()));
++    let value = value.map(localized);
+     if field.write.is_none() {
+         let shown = value.unwrap_or_else(|| if ids.len() > 1 { labels.field_mixed.as_str().to_string() } else { String::new() });
+         return tree_item_desc(&id, ui_label(label.as_str())?, Some(shown));
+@@ -126,15 +131,13 @@
+         [id] => semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::inherited_line(snapshot, id, field.key),
+         _ => None,
+     };
+-    let mut input = ui::input(field.input).value(ui_text(value.as_deref().unwrap_or(""))?).try_id(format!("{id}.input")).map_err(|_| ui_capacity_error())?.try_label(label.as_str()).map_err(|_| ui_capacity_error())?.commit(ui_text("blur")?);
++    let input_kind = if number_field { InputKind::Text } else { field.input };
++    let mut input = ui::input(input_kind).value(ui_text(value.as_deref().unwrap_or(""))?).try_id(format!("{id}.input")).map_err(|_| ui_capacity_error())?.try_label(label.as_str()).map_err(|_| ui_capacity_error())?.commit(ui_text("blur")?);
+     if value.is_none() {
+         input = input.placeholder(ui::Label(ui_text(labels.field_mixed.as_str())?));
+     } else if let Some(inherited) = inherited {
+         input = input.placeholder(ui::Label(ui_text(&format!("{}: {inherited}", labels.field_from_project.as_str()))?));
+     }
+-    if field.input == InputKind::Number {
+-        input = input.step(0.1);
+-    }
+     let control = input.try_on_with(Trigger::Commit, action, args).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())?;
+     control_row(&id, label.as_str(), control)
+ }
+@@ -194,7 +197,7 @@
+     }
+     let mut rows = vec![
+         ids_args(ids).and_then(|args| tree_item_with_icon(format!("{ROOT}.action.flip"), Label::data(labels.action_flip_wall.as_str().to_string()), "flip-horizontal", bim_action("flipWalls", Some(args)))),
+-        ids_args(ids).and_then(|args| input_row(&format!("{ROOT}.action.split"), labels.action_split_wall_at.as_str(), "0.5", Some("0.5"), bim_action("splitWall", Some(args)))),
++        ids_args(ids).and_then(|args| input_row(&format!("{ROOT}.action.split"), labels.action_split_wall_at.as_str(), &localized_text("0.5", NumberShape::Single, labels.locale()), Some(&localized_text("0.5", NumberShape::Single, labels.locale())), bim_action("splitWall", Some(args)))),
+     ];
+     if let Some(target) = semio_s_artifact_bim_model_coordination::editor::bim::commands::attach_walls::target_of(snapshot, "", &[], selected) {
+         let args = || ui_value_map([("ids", ui_value_list(ids.iter().map(|id| ui_value_text(id)).collect::<UiAssemblyResult<Vec<_>>>()?)?), ("target", ui_value_text(target)?)]);
+@@ -219,7 +222,7 @@
+ fn place_rows(snapshot: &ModelSnapshot, ids: &[&str], labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
+     let reference = ids.first().and_then(|id| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id)).and_then(|placement| semio_s_artifact_bim_model_commands::editor::bim::commands::place_elements::reference_of(&placement));
+     let Some(reference) = reference else { return Vec::new() };
+-    vec![ids_args(ids).and_then(|args| input_row(&format!("{ROOT}.action.place"), labels.action_place_at.as_str(), &format!("{}, {}", reference.x, reference.y), Some("0, 0"), bim_action("placeElements", Some(args))))]
++    vec![ids_args(ids).and_then(|args| input_row(&format!("{ROOT}.action.place"), labels.action_place_at.as_str(), &localized_text(&format!("{}, {}", reference.x, reference.y), NumberShape::Tuple, labels.locale()), Some(&localized_text("0, 0", NumberShape::Tuple, labels.locale())), bim_action("placeElements", Some(args))))]
+ }
+ /// 🌡️ The rows of a selection of spaces that state conditions: remove them, and with several spaces selected copy the first one's conditions to the others.
+ fn conditions_rows(snapshot: &ModelSnapshot, ids: &[&str], labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
+@@ -243,6 +246,12 @@
+     format!("{}…", &value[..end])
+ }
+ 
++/// 🌐️ The text of a property value as the author reads it: numbers with the decimal mark of the language, texts unchanged.
++pub(crate) fn property_shown(value: &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::PropertyValue, labels: &BimLabels) -> String {
++    let text = property_text(value);
++    if matches!(value, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::PropertyValue::Text { .. }) { text } else { localized_text(&text, NumberShape::Single, labels.locale()) }
++}
++
+ /// 🧾️ The input and the remove row of one property of one element.
+ fn property_pair(id: &str, pset: &str, name: &str, value: &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::PropertyValue, ordinal: usize, labels: &BimLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let row_id = format!("{ROOT}.property.{ordinal}");
+@@ -250,7 +259,7 @@
+     let caption = format!("{} · {}", property_caption(pset), property_caption(name));
+     let identity = format!("{}.{}", property_caption(pset), property_caption(name));
+     let label = format!("{caption} ({})", semio_s_artifact_bim_model_entities::editor::bim::entities::property_type(value));
+-    let set = input_row(&row_id, &label, &property_text(value), None, bim_action("setProperty", Some(args()?)))?;
++    let set = input_row(&row_id, &label, &property_shown(value, labels), None, bim_action("setProperty", Some(args()?)))?;
+     let remove = tree_item_with_icon(format!("{row_id}.remove"), Label::data(BimLabels::named(labels.action_remove_property, &identity)), "trash", bim_action("removeProperty", Some(args()?)))?;
+     Ok(vec![set, remove])
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs	2026-12-24 22:10:36
+@@ -92,6 +92,13 @@
+     "bim.tool.text-derived" => fault_tool_text_derived;
+     "bim.tool.option-invalid" => fault_tool_option_invalid;
+     "bim.tool.input-invalid" => fault_tool_input_invalid;
++    "bim.tool.input-ambiguous" => fault_tool_input_ambiguous;
++    "bim.tool.input-unfinished" => fault_tool_input_unfinished;
++    "bim.number.language" => fault_number_language;
++    "bim.number.invalid" => fault_number_invalid;
++    "bim.number.ambiguous" => fault_number_ambiguous;
++    "bim.number.unclear" => fault_number_unclear;
++    "bim.number.unfinished" => fault_number_unfinished;
+     "bim.tool.none-active" => fault_tool_none_active;
+     "bim.gesture.retained-route" => fault_gesture_retained_route;
+     "bim.split.target-missing" => fault_split_target_missing;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/⌨️line/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/⌨️line/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/⌨️line/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/⌨️line/🦀️.rs	2026-12-25 00:42:47
+@@ -0,0 +1,137 @@
++//! ⌨️ The grammar of a typed geometry line, read in the author's language through the one number reader of `semio-ui-locale`: a point (`x, y`, `x; y` or `x y`; in German the comma is the decimal
++//! mark, so it parts coordinates only before white space), an offset `@dx, dy`, a polar offset `length<angle`, a bare length, or nothing, in metres and degrees. A line that could be read in two
++//! ways is refused with both, one that is not finished is told from one that is wrong. It lives below the gestures, so that the status line can say what was understood.
++
++use semio_ui_locale::{parts, read_number, readings as number_readings, Locale, NumberFault};
++
++/// 🚫️ The refusal of a line that names no point.
++pub const INVALID: &str = "bim.tool.input-invalid";
++
++/// ⚖️ The refusal of a line that reads as two different things.
++pub const AMBIGUOUS: &str = "bim.tool.input-ambiguous";
++
++/// ✏️ The refusal of a line that stops in the middle of a number or a pair.
++pub const UNFINISHED: &str = "bim.tool.input-unfinished";
++
++/// 🗣️ The refusal of a line that only a language could decide, given without one.
++pub const UNREAD: &str = "bim.number.language";
++
++/// ⌨️ What a typed line means before it meets the gesture's anchor.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum Entry {
++    Empty,
++    Absolute([f64; 2]),
++    Relative([f64; 2]),
++    Polar { length: f64, degrees: f64 },
++    Length(f64),
++}
++
++/// 🔢️ The number a program's text means, with an optional metre or degree sign; none when it is no finite number. Typed text goes through [`length_in`] and [`degrees_in`].
++pub fn number(text: &str) -> Option<f64> {
++    text.trim().trim_end_matches('°').trim_end_matches('m').trim().parse::<f64>().ok().filter(|value| value.is_finite())
++}
++
++/// 📏️ The metres a typed text means, with an optional `m`.
++pub fn length_in(text: &str, locale: Option<Locale>) -> Option<f64> {
++    let text = text.trim();
++    read_number(text.strip_suffix('m').unwrap_or(text).trim(), locale).ok()
++}
++
++/// 📐️ The degrees a typed text means, with an optional `°`.
++pub fn degrees_in(text: &str, locale: Option<Locale>) -> Option<f64> {
++    let text = text.trim();
++    read_number(text.strip_suffix('°').unwrap_or(text).trim(), locale).ok()
++}
++
++fn pair(text: &str, locale: Locale, read: &dyn Fn(&str) -> Option<f64>) -> Option<[f64; 2]> {
++    match parts(text, locale).as_slice() {
++        [x, y] => Some([read(x)?, read(y)?]),
++        _ => None,
++    }
++}
++
++/// 📍️ The absolute point a program's text names: two numbers joined by a comma, a semicolon or white space.
++pub fn point_of(text: &str) -> Option<[f64; 2]> {
++    pair(text, Locale::En, &number)
++}
++
++/// 📍️ The point a typed text names; without a language, the point every language reads in it.
++pub fn point_in(text: &str, locale: Option<Locale>) -> Option<[f64; 2]> {
++    let Some(locale) = locale else {
++        let (first, second) = (point_in(text, Some(Locale::En)), point_in(text, Some(Locale::De)));
++        return first.filter(|_| first == second);
++    };
++    if locale == Locale::En && number_readings(text, locale).is_some() {
++        return None;
++    }
++    pair(text, locale, &|part| length_in(part, Some(locale)))
++}
++
++fn entry(text: &str, locale: Locale, length: &dyn Fn(&str) -> Option<f64>, degrees: &dyn Fn(&str) -> Option<f64>) -> Option<Entry> {
++    let text = text.trim();
++    if text.is_empty() {
++        return Some(Entry::Empty);
++    }
++    let (relative, body) = text.strip_prefix('@').map_or((false, text), |rest| (true, rest.trim()));
++    if let Some((distance, angle)) = body.split_once('<') {
++        return Some(Entry::Polar { length: length(distance)?, degrees: degrees(angle)? });
++    }
++    if locale == Locale::En && number_readings(body, locale).is_some() {
++        return None;
++    }
++    if let Some(offset) = pair(body, locale, length) {
++        return Some(if relative { Entry::Relative(offset) } else { Entry::Absolute(offset) });
++    }
++    length(body).map(Entry::Length)
++}
++
++/// ⌨️ The entry a program's line means, in the dot-decimal grammar; none when it is no entry at all.
++pub fn parse(text: &str) -> Option<Entry> {
++    entry(text, Locale::En, &number, &number)
++}
++
++/// ⌨️ The entry a typed line means; without a language, the entry every language reads in it.
++pub fn parse_in(text: &str, locale: Option<Locale>) -> Option<Entry> {
++    let Some(locale) = locale else {
++        let (first, second) = (parse_in(text, Some(Locale::En)), parse_in(text, Some(Locale::De)));
++        return first.filter(|_| first == second);
++    };
++    entry(text, locale, &|part| length_in(part, Some(locale)), &|part| degrees_in(part, Some(locale)))
++}
++
++fn typed_words(text: &str) -> Vec<&str> {
++    let words: Vec<&str> = text.split(|letter: char| letter.is_whitespace() || matches!(letter, ';' | '<' | '@')).filter(|word| !word.is_empty()).collect();
++    let last = words.len().saturating_sub(1);
++    words.iter().enumerate().map(|(at, word)| if at < last { word.strip_suffix(',').unwrap_or(*word) } else { *word }).collect()
++}
++
++/// ⚖️ The two lines an ambiguous typed line could mean, each reading one way only; none for every other line. A German line with two commas reads as two points, a whole line that looks like a
++/// grouped thousand as that number or as the smaller reading (German `1.000`: one; English `1,000`: the point).
++pub fn readings(text: &str, locale: Locale) -> Option<[String; 2]> {
++    let text = text.trim();
++    let body = text.strip_prefix('@').map_or(text, str::trim);
++    if let Some([thousands, smaller]) = number_readings(body, locale) {
++        let other = if locale == Locale::En { body.replacen(',', ", ", 1) } else { smaller };
++        return Some([text.replacen(body, &thousands, 1), text.replacen(body, &other, 1)]);
++    }
++    typed_words(text).into_iter().find_map(|word| {
++        let [first, second] = number_readings(word, locale).filter(|_| word.matches(',').count() < 2)?;
++        Some([text.replacen(word, &first, 1), text.replacen(word, &second, 1)])
++    })
++}
++
++/// 🚫️ The code that refuses a line which is no entry.
++pub fn refusal(text: &str, locale: Option<Locale>) -> &'static str {
++    let Some(locale) = locale else {
++        if [Locale::En, Locale::De].into_iter().any(|locale| parse_in(text, Some(locale)).is_some()) {
++            return UNREAD;
++        }
++        let (first, second) = (refusal(text, Some(Locale::En)), refusal(text, Some(Locale::De)));
++        return if first == second { first } else { INVALID };
++    };
++    if readings(text, locale).is_some() {
++        return AMBIGUOUS;
++    }
++    let open = text.trim_end().ends_with([';', '<']) || typed_words(text).into_iter().any(|word| read_number(word, Some(locale)) == Err(NumberFault::Unfinished));
++    if open { UNFINISHED } else { INVALID }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-24 20:53:42
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-24 20:54:05
+@@ -10,6 +10,8 @@
+         pub mod gestures {
+             #[path = "../../../../🧵️gestures/🧩️area/🦀️.rs"]
+             pub mod area;
++            #[path = "../../../⌨️line/🦀️.rs"]
++            pub mod line;
+             #[path = "../../../../🧵️gestures/🧭️session/🦀️.rs"]
+             pub mod session;
+             #[path = "../../../../🧵️gestures/🧲️snap/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🦀️.rs	2026-12-24 22:10:22
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🦀️.rs	2026-12-25 00:38:14
+@@ -4,6 +4,8 @@
+ use semio_s_artifact_bim_model_tests::editor::bim::presence::{BimPresence, BimPresenceMutation};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::{bim_labels, BimLabels};
+ use semio_plugin::ViewModel;
++use crate::editor::bim::gestures::line::readings;
++use semio_ui_locale::{canonical_text, Locale, NumberFault, NumberShape};
+ 
+ //#region 🔖️Dispatch
+ /// 🕹️ Per-dispatch state that is neither document nor app config: the framework selection of both domains, the addressed window with its own config, the armed utility and the
+@@ -85,6 +87,47 @@
+     /// 🗣️ The labels of the addressed view; `None` when the command carries no view.
+     pub fn labels(&self) -> Option<&'static BimLabels> {
+         self.view.map(bim_labels)
++    }
++
++    /// 🗣️ The language the author of the command types in; `None` without a view.
++    pub fn locale(&self) -> Option<Locale> {
++        self.labels().map(BimLabels::locale)
++    }
++
++    /// 🔢️ The program form of a typed `line` of a `shape` in the author's language; a line that is no number is left for the field to refuse, unless a comma in it could be read two ways.
++    pub fn typed_text(&self, line: &str, shape: NumberShape) -> Result<String, semio_plugin::Fault> {
++        match canonical_text(line, shape, self.locale()) {
++            Err(NumberFault::Invalid | NumberFault::Empty) if !line.contains(',') || (shape == NumberShape::Composite && self.locale() == Some(Locale::En)) => Ok(line.trim().to_string()),
++            found => found.map_err(|why| number_fault(line, self.locale(), why)),
++        }
++    }
++}
++
++/// 🔢️ The refusal of a typed `line` whose number cannot be taken, quoting it; an ambiguous one names both readings where it has two.
++pub fn number_fault(line: &str, locale: Option<Locale>, why: NumberFault) -> semio_plugin::Fault {
++    use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
++    let both = locale.and_then(|locale| readings(line, locale));
++    let refused = match (why, both) {
++        (NumberFault::Ambiguous, Some([first, second])) => fault("bim.number.ambiguous", "the typed number can be read in two ways").with_param("first", first).with_param("second", second),
++        (NumberFault::Ambiguous, None) => fault("bim.number.unclear", "a comma between digits cannot be told from a separator here"),
++        (NumberFault::Unfinished, _) => fault("bim.number.unfinished", "the typed number is not finished"),
++        (NumberFault::Unread, _) => fault("bim.number.language", "without a language the typed number cannot be read"),
++        _ => fault("bim.number.invalid", "the typed text is not a number"),
++    };
++    refused.with_param("line", line)
++}
++
++/// 🧩️ How the numbers of the entity field `key` stand in its text; none for a text that holds none.
++pub fn number_shape(key: &str, number_field: bool) -> Option<NumberShape> {
++    if number_field || key == "lock" {
++        return Some(NumberShape::Single);
++    }
++    match key {
++        "position" | "start" | "end" | "origin" | "offset" | "callout" | "force" | "moment" | "slope" | "tilt" => Some(NumberShape::Tuple),
++        "add_points" | "anchor" | "anchors" | "axis" | "baluster" | "boundary" | "camera" | "crop" | "footprint" | "holes" | "infill" | "kind" | "paper" | "path" | "plane" | "post_profile" | "profile" | "remove_points" | "section_box"
++        | "shape" | "stringer" | "flight" | "top" | "u_grid" | "v_grid" | "viewpoint" => Some(NumberShape::Composite),
++        "columns" => Some(NumberShape::Formula),
++        _ => None,
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-25 00:34:06
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-25 00:36:12
+@@ -623,6 +623,7 @@
+             selected: semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(doc.snapshot, &selection_ids(interaction, BIM_ELEMENT_DOMAIN), &cfg.snapshot.entered_group).len(),
+             library: selection_ids(interaction, BIM_LIBRARY_DOMAIN),
+             stage: semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::current(transient).gesture.of(utility),
++            typed: { let held = semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::current(transient); if held.preview.edit.is_none() { held.engagement_input.clone() } else { String::new() } },
+             ..chrome::facts(doc.snapshot, cfg, view_state)
+         };
+         chrome::engagements(doc.snapshot, view_state, &facts, found.as_ref())
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-25 00:36:14
+@@ -146,7 +146,14 @@
+     fault_tool_corner_minimum: "An outline needs at least three corners, so this one stays.", "Ein Umriss braucht mindestens drei Ecken, daher bleibt diese erhalten.";
+     fault_tool_dimension_measures: "This dimension only measures; it drives nothing. Change the elements it measures.", "Diese Bemaßung misst nur, sie steuert nichts. Ändern Sie die bemaßten Bauteile.";
+     fault_tool_text_derived: "This text is derived from the model. Change the element or its type.", "Dieser Text wird aus dem Modell abgeleitet. Ändern Sie das Bauteil oder seinen Typ.";
+-    fault_tool_input_invalid: "The typed entry is not a point, an offset, a length or an angle.", "Die Eingabe ist weder ein Punkt noch ein Versatz, eine Länge oder ein Winkel.";
++    fault_tool_input_invalid: "'{line}' is not a point, an offset, a length or an angle.", "'{line}' ist weder ein Punkt noch ein Versatz, eine Länge oder ein Winkel.";
++    fault_tool_input_ambiguous: "'{line}' can be read as '{first}' or as '{second}'. Type the one you mean.", "'{line}' kann '{first}' oder '{second}' bedeuten. Tippen Sie die gemeinte Schreibweise.";
++    fault_tool_input_unfinished: "'{line}' is not finished. Type the digits after the decimal sign, or the second coordinate.", "'{line}' ist nicht fertig. Tippen Sie die Ziffern nach dem Dezimalzeichen oder die zweite Koordinate.";
++    fault_number_invalid: "'{line}' is not a number.", "'{line}' ist keine Zahl.";
++    fault_number_ambiguous: "'{line}' can be read as '{first}' or as '{second}'. Type the one you mean.", "'{line}' kann '{first}' oder '{second}' bedeuten. Tippen Sie die gemeinte Schreibweise.";
++    fault_number_unclear: "In '{line}' a comma between digits cannot be told from a separator. Write decimals with a point and put ', ' between numbers.", "In '{line}' lässt sich ein Komma zwischen Ziffern nicht von einem Trennzeichen unterscheiden. Schreiben Sie Dezimalstellen mit Punkt und setzen Sie ', ' zwischen Zahlen.";
++    fault_number_unfinished: "'{line}' is not finished. Type the digits after the decimal sign.", "'{line}' ist nicht fertig. Tippen Sie die Ziffern nach dem Dezimalzeichen.";
++    fault_number_language: "No language is known here and '{line}' does not read the same in all of them. Write decimals with a point and without thousands separators.", "Hier ist keine Sprache bekannt und '{line}' liest sich nicht in allen gleich. Schreiben Sie Dezimalstellen mit Punkt und ohne Tausendertrennzeichen.";
+     fault_tool_none_active: "No tool is active. Press W for the wall tool, for example.", "Kein Werkzeug ist aktiv. Drücken Sie zum Beispiel W für das Wandwerkzeug.";
+     fault_gesture_retained_route: "Drawing gestures run only inside an open editor window.", "Zeichengesten laufen nur in einem geöffneten Editorfenster.";
+     fault_split_target_missing: "Select the wall to split.", "Wählen Sie die zu teilende Wand aus.";
+@@ -203,7 +210,7 @@
+     fault_property_value_invalid: "The value does not fit the type of this property.", "Der Wert passt nicht zum Typ dieser Eigenschaft.";
+     fault_property_missing: "This element has no such property.", "Dieses Bauteil hat keine solche Eigenschaft.";
+     fault_place_target_missing: "Select the elements to place.", "Wählen Sie die zu platzierenden Bauteile aus.";
+-    fault_place_point_invalid: "Type the position as 'x, y' in metres.", "Tippen Sie die Position als 'x, y' in Metern.";
++    fault_place_point_invalid: "'{line}' is not a position. Type it as 'x, y' in metres.", "'{line}' ist keine Position. Tippen Sie sie als 'x; y' in Metern.";
+     fault_place_unsupported: "These elements have no placement to move.", "Diese Bauteile haben keine Platzierung, die sich verschieben ließe.";
+ 
+     utility_select: "Select", "Auswählen";
+@@ -377,9 +384,13 @@
+     action_remove_property: "Remove property {name}", "Eigenschaft {name} entfernen";
+ 
+     entry_label: "Typed entry", "Eingabe";
+-    entry_placeholder: "Type x, y · @dx, dy · length<angle · length", "Eingabe: x, y · @dx, dy · Länge<Winkel · Länge";
++    entry_placeholder: "Type x, y · @dx, dy · length<angle · length", "Eingabe: x; y · @dx; dy · Länge<Winkel · Länge";
+     entry_describe: "Type a point, an offset or a length and press Enter instead of clicking; Escape cancels.", "Tippen Sie einen Punkt, einen Versatz oder eine Länge und drücken Sie Enter statt zu klicken; Escape bricht ab.";
+     status_typing: "Typed: {name}", "Eingabe: {name}";
++    status_understood_point: "point {name}", "Punkt {name}";
++    status_understood_offset: "offset {name}", "Versatz {name}";
++    status_understood_length: "length {name}", "Länge {name}";
++    status_understood_angle: "angle {name}", "Winkel {name}";
+     surface_plan_describe: "Plan drawing surface of one storey. Arm a tool with its key, then click or type a point such as 3, 4 or @2<90 into the entry field and press Enter. Or move a cursor with Ctrl or Cmd and the arrow keys (add Shift for one metre steps) and press Ctrl or Cmd and Enter to click there.", "Grundrissfläche eines Geschosses. Aktivieren Sie ein Werkzeug mit seiner Taste, dann klicken Sie oder tippen Sie einen Punkt wie 3, 4 oder @2<90 in das Eingabefeld und drücken Sie Enter. Oder bewegen Sie einen Cursor mit Strg oder Cmd und den Pfeiltasten (mit Umschalt in Schritten von einem Meter) und klicken Sie dort mit Strg oder Cmd und Enter.";
+     surface_world_describe: "3D view of the model. Select with the pointer or from the outliner; the entry field places geometry with typed coordinates.", "3D-Ansicht des Modells. Wählen Sie mit dem Zeiger oder in der Struktur; das Eingabefeld platziert Geometrie mit getippten Koordinaten.";
+     surface_section_describe: "Section drawing along a line through the model. Type positions as distance along the line and height, or move a cursor with Ctrl or Cmd and the arrow keys and press Ctrl or Cmd and Enter to click there.", "Schnittzeichnung entlang einer Linie durch das Modell. Tippen Sie Positionen als Abstand entlang der Linie und Höhe oder bewegen Sie einen Cursor mit Strg oder Cmd und den Pfeiltasten und klicken Sie dort mit Strg oder Cmd und Enter.";
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🦀️.rs	2026-12-24 20:54:04
+@@ -10,55 +10,18 @@
+ //!
+ //! While a segment hangs on an anchor its length and angle can be locked ([`Locks`]): Tab moves between the two, a typed number fills the focused one and `<angle` locks the angle alone.
+ 
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Surface;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Surface, ToolContext};
++pub use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::line::{degrees_in, length_in, number, parse, parse_in, point_in, point_of, readings, refusal, Entry, AMBIGUOUS, INVALID, UNFINISHED, UNREAD};
++use semio_ui_locale::Locale;
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, dist, polar, COINCIDENT, P};
+ 
+ /// 🔬️ The metres one pixel reaches for a typed point: so small that a pick and a snap only find what lies exactly there.
+ pub const REACH: f64 = 1e-4;
+ 
+-/// 🚫️ The refusal of a line that names no point.
+-pub const INVALID: &str = "bim.tool.input-invalid";
+-
+-/// ⌨️ What a typed line means before it meets the gesture's anchor.
+-#[derive(Clone, Copy, Debug, PartialEq)]
+-pub enum Entry {
+-    Empty,
+-    Absolute(P),
+-    Relative(P),
+-    Polar { length: f64, degrees: f64 },
+-    Length(f64),
+-}
+-
+-/// 🔢️ The number a text means, with an optional metre or degree sign; none when it is no finite number.
+-pub fn number(text: &str) -> Option<f64> {
+-    text.trim().trim_end_matches('°').trim_end_matches('m').trim().parse::<f64>().ok().filter(|value| value.is_finite())
+-}
+-
+-/// 📍️ The absolute point a text names: two numbers joined by a comma, a semicolon or white space.
+-pub fn point_of(text: &str) -> Option<P> {
+-    let text = text.trim();
+-    let parts: Vec<&str> = if text.contains([',', ';']) { text.split([',', ';']).map(str::trim).collect() } else { text.split_whitespace().collect() };
+-    match parts.as_slice() {
+-        [x, y] => Some([number(x)?, number(y)?]),
+-        _ => None,
+-    }
+-}
+-
+-/// ⌨️ The entry a typed line means; none when it is no entry at all.
+-pub fn parse(text: &str) -> Option<Entry> {
+-    let text = text.trim();
+-    if text.is_empty() {
+-        return Some(Entry::Empty);
+-    }
+-    let (relative, body) = text.strip_prefix('@').map_or((false, text), |rest| (true, rest.trim()));
+-    if let Some((length, degrees)) = body.split_once('<') {
+-        return Some(Entry::Polar { length: number(length)?, degrees: number(degrees)? });
+-    }
+-    if let Some(offset) = point_of(body) {
+-        return Some(if relative { Entry::Relative(offset) } else { Entry::Absolute(offset) });
+-    }
+-    number(body).map(Entry::Length)
++/// 🗣️ The language the author types in; none when the gesture was given no view.
++pub fn locale_of(ctx: &ToolContext<'_>) -> Option<Locale> {
++    ctx.labels.map(|labels| labels.locale())
+ }
+ 
+ fn clean(value: f64) -> f64 {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:34:06
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:36:58
+@@ -1,6 +1,7 @@
+ #[allow(unused_imports)]
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, dist, polar, COINCIDENT, P};
+-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::{Entry, parse, point_of, resolve, INVALID};
++use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::{Entry, parse, parse_in, point_of, readings, refusal, resolve, AMBIGUOUS, INVALID, UNFINISHED};
++use semio_ui_locale::Locale;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_ends, signed_area};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Shape;
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::{model, room, Rig};
+@@ -34,6 +35,35 @@
+     }
+     assert_eq!(point_of("1 2 3"), None);
+     assert_eq!(point_of("10 ; 5"), Some([10.0, 5.0]));
++}
++
++#[semio_framework_async_macros::async_test]
++async fn every_line_of_the_law_table_reads_as_its_language_means_it() {
++    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️lines/🔣️.json")).expect("the fixture is JSON");
++    for case in cases["lines"].as_array().expect("lines") {
++        let field = |key: &str| case[key].as_str().unwrap_or_default();
++        let locale = if field("locale") == "de" { Locale::De } else { Locale::En };
++        let want: Vec<f64> = case["value"].as_array().into_iter().flatten().map(|value| value.as_f64().expect("number")).collect();
++        let (kind, got) = match parse_in(field("text"), Some(locale)) {
++            Some(Entry::Absolute(point)) => ("point", point.to_vec()),
++            Some(Entry::Relative(point)) => ("relative", point.to_vec()),
++            Some(Entry::Polar { length, degrees }) => ("polar", vec![length, degrees]),
++            Some(Entry::Length(length)) => ("length", vec![length]),
++            Some(Entry::Empty) | None => ("refused", Vec::new()),
++        };
++        assert_eq!(kind, field("kind"), "{case}");
++        assert!(got.len() == want.len() && got.iter().zip(&want).all(|(a, b)| (a - b).abs() < 1e-9), "{case} {got:?}");
++        let both: Vec<&str> = case["readings"].as_array().into_iter().flatten().map(|value| value.as_str().expect("text")).collect();
++        assert_eq!(readings(field("text"), locale).map_or_else(Vec::new, Vec::from), both, "{case}");
++        if kind == "refused" {
++            let code = match field("refusal") {
++                "ambiguous" => AMBIGUOUS,
++                "unfinished" => UNFINISHED,
++                _ => INVALID,
++            };
++            assert_eq!(refusal(field("text"), Some(locale)), code, "{case}");
++        }
++    }
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🐍️.py new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🐍️.py
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🐍️.py	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🐍️.py	2026-12-25 00:36:46
+@@ -0,0 +1,71 @@
++"""⌨️ Oracle of typed entry lines per language, in metres: the English and German decimal marks, computed with exact fractions."""
++import json, pathlib, re
++from fractions import Fraction
++
++NUMBER = {"en": r"[+-]?(\d+(\.\d+)?|\.\d+)", "de": r"[+-]?\d+([.,]\d+)?"}
++GROUPED = {"en": r"([+-]?[1-9]\d{0,2}),(\d{3})", "de": r"([+-]?[1-9]\d{0,2})\.(\d{3})"}
++
++def number(text, locale):
++    text = text.strip()
++    if re.fullmatch(GROUPED[locale], text) or not re.fullmatch(NUMBER[locale], text):
++        raise ValueError(text)
++    return Fraction(text.replace(",", ".") if locale == "de" else text)
++
++def metres(text, locale):
++    return number(text.strip().removesuffix("m"), locale)
++
++def pair(body, locale):
++    if ";" in body:
++        return body.split(";")
++    spaced = body.split(",") if locale == "en" else re.split(r",(?=\s)", body)
++    return spaced if len(spaced) > 1 else body.split()
++
++def read(text, locale):
++    relative, body = text.startswith("@"), text.removeprefix("@").strip()
++    try:
++        if "<" in body:
++            length, angle = body.split("<", 1)
++            return "polar", [metres(length, locale), number(angle, locale)]
++        if locale == "en" and re.fullmatch(GROUPED[locale], body):
++            raise ValueError(body)
++        parts = pair(body, locale)
++        if len(parts) == 2:
++            try:
++                return "relative" if relative else "point", [metres(part, locale) for part in parts]
++            except ValueError:
++                pass
++        return "length", [metres(body, locale)]
++    except ValueError:
++        return "refused", []
++
++def decimal(found):
++    tail = found[2].rstrip("0")
++    return found[1] + ("," + tail if tail else "")
++
++def readings(text, locale):
++    mark, body = ("@", text[1:]) if text.startswith("@") else ("", text)
++    if found := re.fullmatch(GROUPED[locale], body):
++        other = f"{found[1]}, {found[2]}" if locale == "en" else decimal(found)
++        return [mark + found[1] + found[2], mark + other]
++    if locale == "de" and (found := re.fullmatch(r"(\d+),(\d+),(\d+)", body)):
++        return [f"{mark}{found[1]},{found[2]}; {found[3]}", f"{mark}{found[1]}; {found[2]},{found[3]}"]
++    for word in re.split(r"[\s;<@]+", text):
++        if found := re.fullmatch(GROUPED[locale], word.rstrip(",")):
++            return [text.replace(found[0], found[1] + found[2], 1), text.replace(found[0], decimal(found), 1)]
++    return []
++
++def refusal(text, locale):
++    if readings(text, locale):
++        return "ambiguous"
++    words = [word for word in re.split(r"[\s;<@]+", text) if word]
++    open_word = any(re.fullmatch(r"[+-]?\d+[.,]", word.removesuffix(",") if at < len(words) - 1 else word) for at, word in enumerate(words))
++    return "unfinished" if open_word or text.rstrip().endswith((";", "<")) else "invalid"
++
++cases = json.loads(pathlib.Path(__file__).with_name("🔣️.json").read_text(encoding="utf-8"))
++for case in cases["lines"]:
++    kind, got = read(case["text"], case["locale"])
++    want = case.get("value", [])
++    assert kind == case["kind"] and len(got) == len(want) and all(abs(float(a) - b) < 1e-12 for a, b in zip(got, want)), (case, kind, got)
++    assert readings(case["text"], case["locale"]) == case.get("readings", []), (case, readings(case["text"], case["locale"]))
++    assert (refusal(case["text"], case["locale"]) if kind == "refused" else None) == case.get("refusal"), (case, refusal(case["text"], case["locale"]))
++print("ok", len(cases["lines"]))
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🔣️.json new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⌨️typed/🧪️tests/🧫️lines/🔣️.json	2026-12-25 00:36:38
+@@ -0,0 +1,45 @@
++{
++ "lines": [
++  {"locale": "en", "text": "300, 400", "kind": "point", "value": [300, 400]},
++  {"locale": "en", "text": "7, 3", "kind": "point", "value": [7, 3]},
++  {"locale": "en", "text": "7 3", "kind": "point", "value": [7, 3]},
++  {"locale": "en", "text": "7; 3", "kind": "point", "value": [7, 3]},
++  {"locale": "en", "text": "7.5", "kind": "length", "value": [7.5]},
++  {"locale": "en", "text": "7,", "kind": "refused", "refusal": "unfinished"},
++  {"locale": "de", "text": "300, 400", "kind": "point", "value": [300, 400]},
++  {"locale": "de", "text": "@200<90", "kind": "polar", "value": [200, 90]},
++  {"locale": "de", "text": "7, 3", "kind": "point", "value": [7, 3]},
++  {"locale": "de", "text": "7 3", "kind": "point", "value": [7, 3]},
++  {"locale": "de", "text": "7; 3", "kind": "point", "value": [7, 3]},
++  {"locale": "de", "text": "7.5", "kind": "length", "value": [7.5]},
++  {"locale": "de", "text": "7,", "kind": "refused", "refusal": "unfinished"},
++  {"locale": "en", "text": "7,5", "kind": "point", "value": [7, 5]},
++  {"locale": "en", "text": "7,3", "kind": "point", "value": [7, 3]},
++  {"locale": "en", "text": "@1.5, 2", "kind": "relative", "value": [1.5, 2]},
++  {"locale": "en", "text": "2.5<90", "kind": "polar", "value": [2.5, 90]},
++  {"locale": "en", "text": "7,5,3", "kind": "refused", "refusal": "invalid"},
++  {"locale": "de", "text": "7,5", "kind": "length", "value": [7.5]},
++  {"locale": "de", "text": "7,5 m", "kind": "length", "value": [7.5]},
++  {"locale": "de", "text": "7,5; 3", "kind": "point", "value": [7.5, 3]},
++  {"locale": "de", "text": "7,5 3", "kind": "point", "value": [7.5, 3]},
++  {"locale": "de", "text": "7,5, 3", "kind": "point", "value": [7.5, 3]},
++  {"locale": "de", "text": "@1,5; 2", "kind": "relative", "value": [1.5, 2]},
++  {"locale": "de", "text": "2,5<90", "kind": "polar", "value": [2.5, 90]},
++  {"locale": "de", "text": "@2<45,5", "kind": "polar", "value": [2, 45.5]},
++  {"locale": "de", "text": "7,5,3", "kind": "refused", "readings": ["7,5; 3", "7; 5,3"], "refusal": "ambiguous"},
++  {"locale": "de", "text": "@7,5,3", "kind": "refused", "readings": ["@7,5; 3", "@7; 5,3"], "refusal": "ambiguous"},
++  {"locale": "de", "text": ",5", "kind": "refused", "refusal": "invalid"},
++  {"locale": "de", "text": "7,5; 3; 1", "kind": "refused", "refusal": "invalid"},
++  {"locale": "de", "text": "1.000", "kind": "refused", "readings": ["1000", "1"], "refusal": "ambiguous"},
++  {"locale": "en", "text": "1,000", "kind": "refused", "readings": ["1000", "1, 000"], "refusal": "ambiguous"},
++  {"locale": "de", "text": "1.000; 2", "kind": "refused", "readings": ["1000; 2", "1; 2"], "refusal": "ambiguous"},
++  {"locale": "de", "text": "@12.500<90", "kind": "refused", "readings": ["@12500<90", "@12,5<90"], "refusal": "ambiguous"},
++  {"locale": "de", "text": "1.000 m", "kind": "refused", "readings": ["1000 m", "1 m"], "refusal": "ambiguous"},
++  {"locale": "de", "text": "1,000", "kind": "length", "value": [1]},
++  {"locale": "en", "text": "1.000", "kind": "length", "value": [1]},
++  {"locale": "de", "text": "0.125", "kind": "length", "value": [0.125]},
++  {"locale": "de", "text": "7,5;", "kind": "refused", "refusal": "unfinished"},
++  {"locale": "de", "text": "2<", "kind": "refused", "refusal": "unfinished"},
++  {"locale": "de", "text": "abc", "kind": "refused", "refusal": "invalid"}
++ ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/✂️reshape/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/✂️reshape/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/✂️reshape/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/✂️reshape/🦀️.rs	2026-12-24 20:54:40
+@@ -346,7 +346,7 @@
+ 
+     fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+         let held = self.held.clone().filter(|_| self.kind == Kind::Offset)?;
+-        let distance = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::number(line)?;
++        let distance = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::length_in(line, semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::locale_of(ctx))?;
+         let side = if project(&offsettable(ctx, &held)?, self.current).side < 0.0 { -1.0 } else { 1.0 };
+         Some(self.offset(ctx, &held, distance * side))
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🌀️route/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🌀️route/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🌀️route/🦀️.rs	2026-12-25 00:34:05
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🌀️route/🦀️.rs	2026-12-25 00:35:28
+@@ -10,7 +10,7 @@
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{snap_mark, GestureKey, Pointer, Step, Tool, ToolContext, ToolEvent, ELEVATION_STEP, STOREY_MISSING};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::snap::SnapHit;
+-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::INVALID;
++use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::{locale_of, INVALID};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::components::{system_label, system_of, SYSTEMS};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::mep::{default_shape, shape_token, size_text, DUCT, ELEVATION, PIPE, TRAY};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::MepElement;
+@@ -98,8 +98,9 @@
+         format!("{section} · {system} · z {:.2} m", self.elevation)
+     }
+ 
+-    fn typed(&mut self, word: &str, rest: &str) -> Step {
+-        let sizes = || -> Option<Vec<f64>> { rest.split(['x', '×']).map(length).collect::<Option<Vec<_>>>().filter(|sizes| sizes.iter().all(|size| *size > 0.0)) };
++    fn typed(&mut self, word: &str, rest: &str, locale: Option<semio_ui_locale::Locale>) -> Step {
++        let length = |text: &str| length(text, locale);
++        let sizes = || -> Option<Vec<f64>> { rest.split(['x', '×']).map(&length).collect::<Option<Vec<_>>>().filter(|sizes| sizes.iter().all(|size| *size > 0.0)) };
+         let shape = match (word, sizes().as_deref()) {
+             ("duct", Some([width, height])) => Some(MepShape::Duct { width: *width, height: *height }),
+             ("tray", Some([width, height])) => Some(MepShape::Tray { width: *width, height: *height }),
+@@ -189,10 +190,10 @@
+         Some(Step::default())
+     }
+ 
+-    fn line(&mut self, _ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
++    fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+         let (word, rest) = line.trim().split_once(char::is_whitespace).map_or((line.trim(), ""), |(word, rest)| (word, rest));
+         let word = word.to_ascii_lowercase();
+-        matches!(word.as_str(), "z" | "duct" | "tray" | "pipe" | "sys").then(|| self.typed(&word, rest))
++        matches!(word.as_str(), "z" | "duct" | "tray" | "pipe" | "sys").then(|| self.typed(&word, rest, locale_of(ctx)))
+     }
+ 
+     fn preview(&self, ctx: &ToolContext<'_>) -> Preview {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-24 20:54:39
+@@ -857,7 +857,7 @@
+     }
+ 
+     fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+-        let distance = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::number(line)?;
++        let distance = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::length_in(line, semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::locale_of(ctx))?;
+         if let Mode::ColumnEnd { id, upper, .. } = &self.mode {
+             let (base, top) = column_span(ctx.snapshot, ctx.inference, id)?;
+             if distance < HEIGHT_STEP {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 20:55:20
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 20:55:24
+@@ -746,7 +746,7 @@
+         assert_eq!(step.edit.is_some(), case["open"].as_bool().expect("open"), "{case}");
+         if let (Some(edit), Some(line)) = (step.edit, case["typed"].as_str()) {
+             assert_eq!(edit.element, id, "{case}");
+-            if let Some(mutation) = text::commit(&rig.snapshot, &edit.element, line).expect("a note takes text") {
++            if let Some(mutation) = text::commit(&rig.snapshot, &edit.element, line, None).expect("a note takes text") {
+                 rig.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&rig.snapshot, &mutation).expect("it applies");
+             }
+         }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs	2026-12-25 00:35:09
+@@ -64,7 +64,7 @@
+ }
+ 
+ /// 🧾️ The text `element` holds now and whether it may break into lines, or why it has none to edit.
+-pub fn held(snapshot: &ModelSnapshot, element: &str) -> Result<(String, bool), &'static str> {
++pub fn held(snapshot: &ModelSnapshot, element: &str, locale: Option<semio_ui_locale::Locale>) -> Result<(String, bool), &'static str> {
+     if let Some(note) = snapshot.text_notes.get(element) {
+         return Ok((note.text.clone(), true));
+     }
+@@ -75,7 +75,8 @@
+         return Ok((space.name.clone(), false));
+     }
+     if let Some(dimension) = snapshot.dimensions.get(element) {
+-        return dimension.lock.map(|lock| (format!("{lock:.3}"), false)).ok_or(DIMENSION_MEASURES);
++        let shown = |lock: f64| locale.map_or_else(|| format!("{lock:.3}"), |locale| semio_ui_locale::localized_text(&format!("{lock:.3}"), semio_ui_locale::NumberShape::Single, locale));
++        return dimension.lock.map(|lock| (shown(lock), false)).ok_or(DIMENSION_MEASURES);
+     }
+     let tag = snapshot.tags.get(element).ok_or(TEXT_DERIVED)?;
+     let space = snapshot.spaces.get(&tag.element);
+@@ -91,8 +92,8 @@
+ }
+ 
+ /// ✍️ The mutation that writes `line` as the text of `element`; none for an empty or unchanged line.
+-pub fn commit(snapshot: &ModelSnapshot, element: &str, line: &str) -> Result<Option<ModelMutation>, &'static str> {
+-    let (current, multiline) = held(snapshot, element)?;
++pub fn commit(snapshot: &ModelSnapshot, element: &str, line: &str, locale: Option<semio_ui_locale::Locale>) -> Result<Option<ModelMutation>, &'static str> {
++    let (current, multiline) = held(snapshot, element, locale)?;
+     let line = if multiline { line.to_string() } else { line.replace('\n', " ").trim().to_string() };
+     if line.trim().is_empty() || line == current {
+         return Ok(None);
+@@ -108,7 +109,7 @@
+         return Ok(Some(set_space(element, None, Some(line))));
+     }
+     if snapshot.dimensions.get(element).is_some() {
+-        let lock = super::typed::number(&line).filter(|value| *value > 0.0).ok_or(super::typed::INVALID)?;
++        let lock = super::typed::length_in(&line, locale).filter(|value| *value > 0.0).ok_or_else(|| super::typed::refusal(&line, locale))?;
+         return Ok(Some(ModelMutation::SetDimension(semio_s_artifact_bim_model_mut_any_30::standards::v1::subsets::any::schema::mutations::set_dimension::SetDimension { id, anchors: None, angle: None, offset: None, style: None, lock: Some(Assigned::new(Some(lock))), name: None })));
+     }
+     let tag = snapshot.tags.get(element).ok_or(TEXT_DERIVED)?;
+@@ -121,7 +122,7 @@
+ 
+ /// 👆️ The step of a double click on the text of `element` at `at`: the element is selected and its text opens for editing, or the refusal says why it cannot.
+ pub fn open(ctx: &ToolContext<'_>, element: &str, at: P) -> Step {
+-    let (text, multiline) = match held(ctx.snapshot, element) {
++    let (text, multiline) = match held(ctx.snapshot, element, super::typed::locale_of(ctx)) {
+         Ok(found) => found,
+         Err(code) => return Step::refuse(code),
+     };
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🚚️transform/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🚚️transform/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🚚️transform/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🚚️transform/🦀️.rs	2026-12-24 20:54:42
+@@ -184,7 +184,7 @@
+ 
+     fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+         let pivot = self.base.filter(|_| self.kind == Kind::Rotate)?;
+-        let degrees = crate::editor::bim::gestures::typed::number(line)?;
++        let degrees = crate::editor::bim::gestures::typed::degrees_in(line, crate::editor::bim::gestures::typed::locale_of(ctx))?;
+         Some(self.commit_turn(ctx, pivot, degrees.to_radians()))
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-24 20:54:28
+@@ -252,23 +252,24 @@
+     /// ⌨️ Feeds one typed line to the tool as a click at the point it names: a press, the release and a move to the same exact point, in one step. An empty line finishes the gesture, as
+     /// Enter does; a line that names no point is refused and leaves the gesture untouched.
+     pub fn enter(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> (Step, Preview) {
+-        use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::{number, Entry, Field};
++        use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::{degrees_in, length_in, locale_of, parse_in, refusal, Entry, Field, INVALID};
+         if let Some(step) = self.tool.line(ctx, line) {
+             return (step, self.preview(ctx));
+         }
+         if self.utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY && self.tool.anchor().is_none() && !line.trim().is_empty() {
+             return (Step::refuse(NONE_ACTIVE), self.preview(ctx));
+         }
++        let locale = locale_of(ctx);
+         let anchor = self.tool.anchor().filter(|_| self.tool.dimensioned());
+-        if let (Some(value), Field::Height | Field::Offset) = (number(line).filter(|_| anchor.is_some()), self.locks.focus) {
+-            let step = if self.tool.set_dimension(self.locks.focus, value) { Step::default() } else { Step::refuse(semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::INVALID) };
++        if let (Some(value), Field::Height | Field::Offset) = (length_in(line, locale).filter(|_| anchor.is_some()), self.locks.focus) {
++            let step = if self.tool.set_dimension(self.locks.focus, value) { Step::default() } else { Step::refuse(INVALID) };
+             return (step, self.preview(ctx));
+         }
+-        if let Some(degrees) = line.trim().strip_prefix('<').and_then(number).filter(|_| anchor.is_some()) {
++        if let Some(degrees) = line.trim().strip_prefix('<').and_then(|angle| degrees_in(angle, locale)).filter(|_| anchor.is_some()) {
+             self.locks.angle = Some(degrees.to_radians());
+             return (Step::default(), self.preview(ctx));
+         }
+-        let Some(entry) = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::parse(line) else { return (Step::refuse(semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::INVALID), self.preview(ctx)) };
++        let Some(entry) = parse_in(line, locale) else { return (Step::refuse(refusal(line, locale)), self.preview(ctx)) };
+         let mut locks = std::mem::take(&mut self.locks);
+         if let (Entry::Length(value), Some(anchor)) = (entry, anchor) {
+             locks.set(value);
+@@ -288,7 +289,8 @@
+         if step.is_none() {
+             match key {
+                 GestureKey::Next | GestureKey::Previous if self.tool.dimensioned() && self.tool.anchor().is_some() => {
+-                    if let Some(value) = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::number(ctx.entry) {
++                    let read = if self.locks.focus == semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::Field::Angle { semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::degrees_in } else { semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::length_in };
++                    if let Some(value) = read(ctx.entry, semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::locale_of(ctx)) {
+                         self.locks.set(value);
+                         self.tool.set_dimension(self.locks.focus, value);
+                     }
+@@ -844,7 +846,7 @@
+             Feed::Line(line) => return close_text_edit(ctx, snapshot, edit, line).map(|emit| (emit, true)),
+             Feed::Event(ToolEvent::Escape) => return close_text_edit(ctx, snapshot, edit, "").map(|emit| (emit, true)),
+             Feed::Key(_) => return Ok((Emit::default(), true)),
+-            Feed::Event(ToolEvent::Down(_)) => committed.extend(text_mutation(snapshot, edit, &ctx.window_transient.engagement_input)?),
++            Feed::Event(ToolEvent::Down(_)) => committed.extend(text_mutation(snapshot, edit, &ctx.window_transient.engagement_input, labels.map(|labels| labels.locale()))?),
+             _ => {}
+         }
+     }
+@@ -922,7 +924,14 @@
+         keep_entry(ctx, "");
+     }
+     let bootstrap = started.map(|started| started.mutations).unwrap_or_default();
+-    emit_of(step, ctx).map(|mut emit| {
++    let typed = match &feed {
++        Feed::Line(line) => Some((*line, labels.map(|labels| labels.locale()))),
++        _ => None,
++    };
++    emit_of(step, ctx).map_err(|refused| match typed {
++        Some((line, locale)) => typed_fault(refused, line, locale),
++        None => refused,
++    }).map(|mut emit| {
+         if !emit.artifact_mutations.is_empty() {
+             emit.artifact_mutations.splice(0..0, bootstrap);
+         }
+@@ -930,10 +939,20 @@
+     })
+ }
+ 
++/// 💬️ `refused` with the typed `line` it quotes and, where the line reads in two ways, both of them.
++fn typed_fault(refused: Fault, line: &str, locale: Option<semio_ui_locale::Locale>) -> Fault {
++    let both = locale.and_then(|locale| semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::readings(line, locale));
++    let refused = refused.with_param("line", line);
++    match both {
++        Some([first, second]) => refused.with_param("first", first).with_param("second", second),
++        None => refused,
++    }
++}
++
+ /// ✍️ What `line` writes as the edited text: nothing for an empty or unchanged one, else one mutation the model accepts.
+-fn text_mutation(snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Option<ModelMutation>, Fault> {
+-    let refused = |code: &'static str| fault(code, "the text could not be written");
+-    let mutation = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::commit(snapshot, &edit.element, line).map_err(refused)?;
++fn text_mutation(snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str, locale: Option<semio_ui_locale::Locale>) -> Result<Option<ModelMutation>, Fault> {
++    let refused = |code: &'static str| typed_fault(fault(code, "the text could not be written"), line, locale);
++    let mutation = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::commit(snapshot, &edit.element, line, locale).map_err(refused)?;
+     match mutation {
+         Some(mutation) if !semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::accepts_on(snapshot, &mutation) => Err(refused(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED)),
+         mutation => Ok(mutation),
+@@ -942,7 +961,7 @@
+ 
+ /// 🚪️ Ends the text edit of the addressed window with `line` (empty: unchanged): one history row at most, the field closed and emptied.
+ fn close_text_edit(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    let mutations = text_mutation(snapshot, edit, line)?.into_iter().collect();
++    let mutations = text_mutation(snapshot, edit, line, ctx.labels().map(|labels| labels.locale()))?.into_iter().collect();
+     let mut transient = ctx.window_transient.clone();
+     transient.preview.edit = None;
+     transient.pointer_generation += 1;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪃️fillet/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪃️fillet/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪃️fillet/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪃️fillet/🦀️.rs	2026-12-24 20:54:43
+@@ -275,7 +275,7 @@
+     }
+ 
+     fn line(&mut self, _ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+-        let radius = typed::number(line)?;
++        let radius = typed::length_in(line, typed::locale_of(ctx))?;
+         if radius <= 0.0 {
+             return Some(Step::refuse(typed::INVALID));
+         }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🦀️.rs	2026-12-25 00:34:06
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🦀️.rs	2026-12-25 00:35:20
+@@ -9,7 +9,7 @@
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{snap_mark, GestureKey, Pointer, Step, Tool, ToolContext, ToolEvent, ELEVATION_STEP, PICK_PIXELS, REJECTED, STOREY_MISSING};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::snap::SnapHit;
+-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::INVALID;
++use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::{degrees_in, locale_of, INVALID};
+ use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::HostIndex;
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::components::{placeable, system_of, wall_mounted, SYSTEMS};
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::thickness_of;
+@@ -120,8 +120,8 @@
+     if turned < 1e-9 || TAU - turned < 1e-9 { 0.0 } else { turned }
+ }
+ 
+-/// 📏️ A length a text names, in metres: a plain number is metres, `mm`, `cm` and `m` name their unit.
+-pub fn length(text: &str) -> Option<f64> {
++/// 📏️ A length a typed text names, in metres, read in the author's language: a plain number is metres, `mm`, `cm` and `m` name their unit.
++pub fn length(text: &str, locale: Option<semio_ui_locale::Locale>) -> Option<f64> {
+     let text = text.trim();
+     let (number, scale) = if let Some(rest) = text.strip_suffix("mm") {
+         (rest, 0.001)
+@@ -130,7 +130,7 @@
+     } else {
+         (text.strip_suffix('m').unwrap_or(text), 1.0)
+     };
+-    number.trim().parse::<f64>().ok().filter(|value| value.is_finite()).map(|value| clean(value * scale))
++    semio_ui_locale::read_number(number.trim(), locale).ok().map(|value| clean(value * scale))
+ }
+ 
+ /// 🌀️ The system after `current` in the cycle none, the nine systems, none.
+@@ -236,11 +236,11 @@
+ 
+     fn typed(&mut self, ctx: &mut ToolContext<'_>, word: &str, rest: &str) -> Step {
+         match word {
+-            "z" => length(rest).map_or_else(|| Step::refuse(INVALID), |elevation| {
++            "z" => length(rest, locale_of(ctx)).map_or_else(|| Step::refuse(INVALID), |elevation| {
+                 self.elevation = elevation;
+                 Step::default()
+             }),
+-            "rot" => rest.trim().parse::<f64>().ok().filter(|degrees| degrees.is_finite()).map_or_else(|| Step::refuse(INVALID), |degrees| {
++            "rot" => degrees_in(rest, locale_of(ctx)).map_or_else(|| Step::refuse(INVALID), |degrees| {
+                 self.rotation = normalized(degrees.to_radians());
+                 Step::default()
+             }),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:34:06
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 00:35:41
+@@ -173,8 +173,11 @@
+ 
+ #[test]
+ fn a_length_takes_its_unit_and_a_system_word_names_the_system_or_none() {
+-    assert_eq!((length("0.3"), length("300mm"), length(" 30 cm "), length("2m"), length("-1.5")), (Some(0.3), Some(0.3), Some(0.3), Some(2.0), Some(-1.5)));
+-    assert_eq!((length("x"), length(""), length("inf")), (None, None, None));
++    let program = |text: &str| length(text, None);
++    assert_eq!((program("0.3"), program("300mm"), program(" 30 cm "), program("2m"), program("-1.5")), (Some(0.3), Some(0.3), Some(0.3), Some(2.0), Some(-1.5)));
++    assert_eq!((program("x"), program(""), program("inf")), (None, None, None));
++    let german = |text: &str| length(text, Some(semio_ui_locale::Locale::De));
++    assert_eq!((german("0,3"), german("30,5 cm"), german("-1,5 m"), german("1.000")), (Some(0.3), Some(0.305), Some(-1.5), None));
+     assert_eq!((system_word("none"), system_word("Gas"), system_word("water"), system_word("steam")), (Some(None), Some(Some(MepSystem::Gas)), Some(Some(MepSystem::DomesticWater)), None));
+     assert_eq!((next_system(None), next_system(Some(MepSystem::Lighting))), (Some(MepSystem::Supply), None));
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪟️opening/🦀️.rs new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪟️opening/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪟️opening/🦀️.rs	2026-12-24 20:53:38
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪟️opening/🦀️.rs	2026-12-24 20:54:41
+@@ -297,7 +297,7 @@
+     }
+ 
+     fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+-        let distance = crate::editor::bim::gestures::typed::number(line)?;
++        let distance = crate::editor::bim::gestures::typed::length_in(line, crate::editor::bim::gestures::typed::locale_of(ctx))?;
+         let candidate = self.hover.as_ref()?;
+         let Some(mut opening) = candidate.opening.clone() else { return Some(Step::refuse(REJECTED)) };
+         opening.offset = offset_at_distance(candidate.host.length, candidate.width, distance, self.far);
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/📜️script.ts new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/📜️script.ts
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/📜️script.ts	2026-12-24 20:53:38
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/📜️script.ts	2026-12-24 20:53:38
+@@ -13,7 +13,7 @@
+   async run(segments: string[]): Promise<void> {
+     if (segments.length !== 1 || segments[0] !== "contract") throw new Error("Expected test contract");
+     if (!process.env.SEMIO_TEST_ARTIFACT_DIR) throw new Error("SEMIO_TEST_ARTIFACT_DIR must name caller-owned ticket output");
+-    await runBudgetedTestCommand(process.execPath, ["test", resolve(this.root, "🧪️tests/🟦️.ts")], { cwd: this.root, budgetMs: testLevelBudgetMs(), env: process.env, throwOnFailure: true });
++    await runBudgetedTestCommand(process.execPath, ["test", resolve(this.root, "🧪️tests/🟦️.ts"), resolve(this.root, "🔢️number/🧪️tests/🟦️.ts")], { cwd: this.root, budgetMs: testLevelBudgetMs(), env: process.env, throwOnFailure: true });
+   }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🟦️.ts new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🟦️.ts
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🟦️.ts	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🟦️.ts	2026-12-24 20:53:38
+@@ -0,0 +1,162 @@
++/** 🔢️ The one reader of the numbers an author types, per language: the TypeScript twin of `🦀️.rs`, held to the same law tables (`🧪️tests/🧫️fixtures`). Text a program writes is dot-decimal and is not read here. */
++
++export type NumberLocale = "en" | "de";
++export type NumberFault = "empty" | "invalid" | "unfinished" | "ambiguous" | "unread";
++export type NumberShape = "single" | "tuple" | "composite" | "formula";
++export type NumberText = { readonly ok: true; readonly text: string } | { readonly ok: false; readonly fault: NumberFault };
++export type NumberValue = { readonly ok: true; readonly value: number } | { readonly ok: false; readonly fault: NumberFault };
++
++const LOCALES: readonly NumberLocale[] = ["en", "de"];
++const read = (text: string): NumberText => ({ ok: true, text });
++const refused = (fault: NumberFault): NumberText => ({ ok: false, fault });
++const digits = (text: string): boolean => /^[0-9]+$/u.test(text);
++const signed = (text: string): [string, string] => [/^[-−]/u.test(text) ? "-" : "", text.replace(/^[+\-−]/u, "")];
++
++function grouped(body: string, locale: NumberLocale): [string, string] | null {
++  const found = (locale === "de" ? /^([1-9][0-9]{0,2})\.([0-9]{3})$/u : /^([1-9][0-9]{0,2}),([0-9]{3})$/u).exec(body);
++  return found ? [found[1]!, found[2]!] : null;
++}
++
++function canonicalNumber(input: string, locale: NumberLocale): NumberText {
++  const text = input.trim();
++  if (text === "") return refused("empty");
++  const [sign, body] = signed(text);
++  if (body === "") return refused("unfinished");
++  if (grouped(body, locale)) return refused("ambiguous");
++  if (digits(body)) return read(sign + body);
++  if (locale === "de" && body.split(",").length > 2 && body.split(",").every(digits)) return refused("ambiguous");
++  if (/^[0-9]+[.,]$/u.test(body)) return refused("unfinished");
++  const found = (locale === "de" ? /^([0-9]+)[.,]([0-9]+)$/u : /^([0-9]*)\.([0-9]+)$/u).exec(body);
++  return found ? read(`${sign}${found[1]}.${found[2]}`) : refused("invalid");
++}
++
++function agreed<T extends NumberText | NumberValue>(of: (locale: NumberLocale) => T): T | { readonly ok: false; readonly fault: NumberFault } {
++  const [first, second] = LOCALES.map(of) as [T, T];
++  return JSON.stringify(first) === JSON.stringify(second) ? first : { ok: false, fault: "unread" };
++}
++
++/** 🤖️ The number of a text a program wrote: dot-decimal in its shortest round-trip form; `null` for anything else. */
++export function programNumber(text: string): number | null {
++  const value = Number(text);
++  return text !== "" && Number.isFinite(value) && String(value) === text ? value : null;
++}
++
++/** 🔢️ The number a typed text means in `locale`; with `null`, a program's number or the number every language reads in it. */
++export function readNumber(text: string, locale: NumberLocale | null): NumberValue {
++  if (locale === null) {
++    const written = programNumber(text.trim());
++    return written === null ? agreed((each) => readNumber(text, each)) : { ok: true, value: written };
++  }
++  const found = canonicalNumber(text, locale);
++  if (!found.ok) return found;
++  const value = Number(found.text);
++  return Number.isFinite(value) ? { ok: true, value } : { ok: false, fault: "invalid" };
++}
++
++/** ✂️ The parts of a typed tuple: English parts them by a comma, a semicolon or white space; German by a semicolon, a comma followed by white space, or white space. */
++export function numberParts(input: string, locale: NumberLocale): string[] {
++  const text = input.trim();
++  if (text.includes(";")) return text.split(";").map((part) => part.trim());
++  const cut = locale === "en" ? /,/u : /,(?=\s)/u;
++  if (cut.test(text)) return text.split(new RegExp(cut, "gu")).map((part) => part.trim());
++  return text.split(/\s+/u).filter((part) => part !== "");
++}
++
++const singleWord = (text: string): boolean => /^[0-9.,]+$/u.test(signed(text)[1]);
++
++/** 🔎️ The number words of a composite text: runs of digits, points and commas that are no part of a word; a comma before white space or a separator ends the word. */
++function words(letters: readonly string[]): [number, number][] {
++  const inRun = (letter: string | undefined): boolean => letter !== undefined && /[0-9.,]/u.test(letter);
++  const found: [number, number][] = [];
++  let at = 0;
++  while (at < letters.length) {
++    if (!inRun(letters[at])) { at += 1; continue; }
++    const start = at;
++    while (at < letters.length && inRun(letters[at])) at += 1;
++    const before = letters[start - 1];
++    const sign = before !== undefined && /[-−+]/u.test(before);
++    const lead = sign ? letters[start - 2] : before;
++    const times = lead === "x" && /[0-9\s]/u.test(letters[start - (sign ? 3 : 2)] ?? "");
++    const joined = lead !== undefined && !times && /[\p{Alphabetic}\p{Nd}_\-#]/u.test(lead);
++    const after = letters[at];
++    const worded = after !== undefined && ((/\p{Alphabetic}/u.test(after) && !/[mcxdrfi]/u.test(after)) || after === "_" || after === "-");
++    const end = after !== undefined && letters[at - 1] === "," ? at - 1 : at;
++    if (!joined && !worded && letters.slice(start, end).some((letter) => /[0-9]/u.test(letter))) found.push([start, end]);
++  }
++  return found;
++}
++
++function rewritten(text: string, word: (word: string, before: string) => NumberText): NumberText {
++  const letters = Array.from(text);
++  let out = "";
++  let from = 0;
++  for (const [start, end] of words(letters)) {
++    const next = word(letters.slice(start, end).join(""), letters.slice(0, start).join(""));
++    if (!next.ok) return next;
++    out += letters.slice(from, start).join("") + next.text;
++    from = end;
++  }
++  return read(out + letters.slice(from).join(""));
++}
++
++const count = (text: string, letter: string): number => text.split(letter).length - 1;
++
++function formula(text: string, locale: NumberLocale): NumberText {
++  if (locale === "en") return read(text);
++  return rewritten(text, (word, before) => {
++    if (count(before, '"') % 2 === 1 || count(before, "`") % 2 === 1 || !word.includes(",")) return read(word);
++    return count(before, "(") > count(before, ")") ? refused("ambiguous") : canonicalNumber(word, locale);
++  });
++}
++
++/** 🔁️ The program form (dot-decimal, tuples joined by `, `) of the typed text of a `shape`; empty text stays empty. */
++export function canonicalText(input: string, shape: NumberShape, locale: NumberLocale | null): NumberText {
++  const text = input.trim();
++  if (locale === null) {
++    const letters = Array.from(text);
++    const program = words(letters).every(([start, end]) => programNumber(letters.slice(start, end).join("")) !== null);
++    return program ? canonicalText(text, shape, "en") : agreed((each) => canonicalText(text, shape, each));
++  }
++  if (text === "") return read("");
++  if (shape === "single") return canonicalNumber(text, locale);
++  if (shape === "tuple") {
++    const parts: string[] = [];
++    for (const part of numberParts(text, locale)) {
++      const found = canonicalNumber(part, locale);
++      if (!found.ok) return found.fault === "empty" ? refused("unfinished") : found;
++      parts.push(found.text);
++    }
++    return read(parts.join(", "));
++  }
++  if (shape === "formula" && singleWord(text) && programNumber(text) !== null) return read(text);
++  if (singleWord(text)) return canonicalNumber(text, locale);
++  if (shape === "formula") return formula(text, locale);
++  return locale === "en" ? read(text) : rewritten(text, (word) => canonicalNumber(word, locale));
++}
++
++const programForm = (word: string): boolean => /^[0-9]+(\.[0-9]+)?$/u.test(signed(word)[1]);
++
++/** 🌐️ The program text of a `shape` as an author of `locale` reads and may type it back. */
++export function localizedText(text: string, shape: NumberShape, locale: NumberLocale): string {
++  if (locale === "en" || shape === "formula") return text;
++  const decimal = (word: string): string => word.replaceAll(".", ",");
++  if (shape === "single") return programForm(text) ? decimal(text) : text;
++  if (shape === "tuple") return text.split(", ").every(programForm) ? text.split(", ").map(decimal).join("; ") : text;
++  const found = rewritten(text, (word) => read(programForm(word) ? decimal(word) : word));
++  return found.ok ? found.text : text;
++}
++
++/** ⚖️ The two things an ambiguous typed text could mean, each written so that it reads one way only; `null` for any other text. */
++export function numberReadings(text: string, locale: NumberLocale): [string, string] | null {
++  const [sign, body] = signed(text.trim());
++  const group = grouped(body, locale);
++  if (group) {
++    const [head, tail] = group;
++    const decimal = tail.replace(/0+$/u, "");
++    return [sign + head + tail, decimal === "" ? sign + head : `${sign}${head}${locale === "de" ? "," : "."}${decimal}`];
++  }
++  const parts = body.split(",");
++  if (locale !== "de" || parts.length !== 3 || !parts.every(digits)) return null;
++  const [a, b, c] = parts as [string, string, string];
++  return [`${sign}${a},${b}; ${c}`, `${sign}${a}; ${b},${c}`];
++}
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🦀️.rs new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🦀️.rs	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🦀️.rs	2026-12-24 20:53:38
+@@ -0,0 +1,250 @@
++//! 🔢️ The one reader of the numbers an author types, per language. German writes the decimal comma and reads the point too; English writes the point; neither groups thousands, so a text that could be
++//! either a grouped thousand or a decimal (German `1.000`, English `1,000`) is refused with both readings. Text a program writes (stored values, files, the wire) is dot-decimal and is not read here.
++//! Without a language a text stands when every number in it is in the form a program writes, or when every language reads it the same way. The law tables are `🧪️tests/🧫️fixtures`, read by `🟦️.ts` too.
++
++use crate::Locale;
++
++/// 🚫️ Why typed text names no number.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum NumberFault {
++    Empty,
++    Invalid,
++    Unfinished,
++    Ambiguous,
++    Unread,
++}
++
++/// 🧩️ What the numbers of a text stand in: one number, a flat tuple of them (a point), a composite text whose own separators stay, or a formula.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum NumberShape {
++    Single,
++    Tuple,
++    Composite,
++    Formula,
++}
++
++fn mark(locale: Locale) -> char {
++    match locale {
++        Locale::En => '.',
++        Locale::De => ',',
++    }
++}
++
++fn grouping(locale: Locale) -> char {
++    match locale {
++        Locale::En => ',',
++        Locale::De => '.',
++    }
++}
++
++fn digits(text: &str) -> bool {
++    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
++}
++
++fn signed(text: &str) -> (&str, &str) {
++    let at = text.chars().next().filter(|letter| matches!(letter, '+' | '-' | '−')).map_or(0, char::len_utf8);
++    (if text.starts_with(['-', '−']) { "-" } else { "" }, &text[at..])
++}
++
++fn grouped(body: &str, locale: Locale) -> Option<(&str, &str)> {
++    let (head, tail) = body.split_once(grouping(locale))?;
++    (digits(head) && head.len() <= 3 && !head.starts_with('0') && digits(tail) && tail.len() == 3).then_some((head, tail))
++}
++
++fn canonical_number(text: &str, locale: Locale) -> Result<String, NumberFault> {
++    let text = text.trim();
++    if text.is_empty() {
++        return Err(NumberFault::Empty);
++    }
++    let (sign, body) = signed(text);
++    if body.is_empty() {
++        return Err(NumberFault::Unfinished);
++    }
++    if grouped(body, locale).is_some() {
++        return Err(NumberFault::Ambiguous);
++    }
++    let marks: &[char] = match locale {
++        Locale::En => &['.'],
++        Locale::De => &[',', '.'],
++    };
++    if digits(body) {
++        return Ok(format!("{sign}{body}"));
++    }
++    if locale == Locale::De && body.matches(',').count() > 1 && body.split(',').all(digits) {
++        return Err(NumberFault::Ambiguous);
++    }
++    if body.strip_suffix(['.', ',']).is_some_and(digits) {
++        return Err(NumberFault::Unfinished);
++    }
++    match body.split_once(marks) {
++        Some((head, tail)) if digits(tail) && (digits(head) || head.is_empty() && locale == Locale::En) => Ok(format!("{sign}{head}.{tail}")),
++        _ => Err(NumberFault::Invalid),
++    }
++}
++
++fn agreed<T: PartialEq>(read: impl Fn(Locale) -> Result<T, NumberFault>) -> Result<T, NumberFault> {
++    let (first, second) = (read(Locale::En), read(Locale::De));
++    if first == second { first } else { Err(NumberFault::Unread) }
++}
++
++/// 🔢️ The number a typed text means in `locale`; without one, a program's number or the number every language reads in it.
++pub fn read_number(text: &str, locale: Option<Locale>) -> Result<f64, NumberFault> {
++    let Some(locale) = locale else { return program_number(text.trim()).map_or_else(|| agreed(|locale| read_number(text, Some(locale))), Ok) };
++    canonical_number(text, locale)?.parse::<f64>().ok().filter(|value| value.is_finite()).ok_or(NumberFault::Invalid)
++}
++
++/// 🤖️ The number of a text a program wrote: dot-decimal in its shortest round-trip form, which is what a number control sends; none for anything else.
++pub fn program_number(text: &str) -> Option<f64> {
++    let value = text.parse::<f64>().ok().filter(|value| value.is_finite())?;
++    (format!("{value}") == text).then_some(value)
++}
++
++/// ✂️ The parts of a typed tuple: English parts them by a comma, a semicolon or white space; German by a semicolon, a comma followed by white space, or white space.
++pub fn parts(text: &str, locale: Locale) -> Vec<&str> {
++    let text = text.trim();
++    if text.contains(';') {
++        return text.split(';').map(str::trim).collect();
++    }
++    let spaced = |at: usize| text[at + 1..].starts_with(char::is_whitespace);
++    let cuts: Vec<usize> = text.match_indices(',').map(|(at, _)| at).filter(|at| locale == Locale::En || spaced(*at)).collect();
++    if cuts.is_empty() {
++        return text.split_whitespace().collect();
++    }
++    let mut from = 0;
++    let mut found: Vec<&str> = cuts.iter().map(|at| {
++        let part = text[from..*at].trim();
++        from = at + 1;
++        part
++    }).collect();
++    found.push(text[from..].trim());
++    found
++}
++
++fn single_word(text: &str) -> bool {
++    let (_, body) = signed(text);
++    !body.is_empty() && body.chars().all(|letter| letter.is_ascii_digit() || matches!(letter, '.' | ','))
++}
++
++/// 🔎️ The number words of a composite text as byte ranges: runs of digits, points and commas that are no part of a word; a comma before white space or a separator ends the word.
++fn words(text: &str) -> Vec<(usize, usize)> {
++    let letters: Vec<(usize, char)> = text.char_indices().collect();
++    let in_run = |letter: char| letter.is_ascii_digit() || matches!(letter, '.' | ',');
++    let mut found = Vec::new();
++    let mut at = 0;
++    while at < letters.len() {
++        if !in_run(letters[at].1) {
++            at += 1;
++            continue;
++        }
++        let start = at;
++        while at < letters.len() && in_run(letters[at].1) {
++            at += 1;
++        }
++        let before = start.checked_sub(1).map(|index| letters[index].1);
++        let sign = before.is_some_and(|letter| matches!(letter, '-' | '−' | '+'));
++        let lead = if sign { start.checked_sub(2).map(|index| letters[index].1) } else { before };
++        let times = lead == Some('x') && start.checked_sub(if sign { 3 } else { 2 }).is_some_and(|index| letters[index].1.is_ascii_digit() || letters[index].1.is_whitespace());
++        let joined = lead.is_some_and(|letter| !times && (letter.is_alphanumeric() || matches!(letter, '_' | '-' | '#')));
++        let after = letters.get(at).map(|(_, letter)| *letter);
++        let worded = after.is_some_and(|letter| letter.is_alphabetic() && !matches!(letter, 'm' | 'c' | 'x' | 'd' | 'r' | 'f' | 'i') || matches!(letter, '_' | '-'));
++        let mut end = at;
++        if after.is_some() && letters[end - 1].1 == ',' {
++            end -= 1;
++        }
++        if !joined && !worded && letters[start..end].iter().any(|(_, letter)| letter.is_ascii_digit()) {
++            found.push((letters[start].0, letters.get(end).map_or(text.len(), |(byte, _)| *byte)));
++        }
++    }
++    found
++}
++
++fn rewritten(text: &str, mut word: impl FnMut(&str, usize) -> Result<String, NumberFault>) -> Result<String, NumberFault> {
++    let mut out = String::new();
++    let mut from = 0;
++    for (start, end) in words(text) {
++        out.push_str(&text[from..start]);
++        out.push_str(&word(&text[start..end], start)?);
++        from = end;
++    }
++    out.push_str(&text[from..]);
++    Ok(out)
++}
++
++fn quoted(text: &str, at: usize) -> bool {
++    ['"', '`'].iter().any(|quote| text[..at].matches(*quote).count() % 2 == 1)
++}
++
++/// 🧮️ A formula keeps its point decimals; a German decimal comma outside every bracket reads as the point, and inside one it cannot be told from the comma between two arguments.
++fn formula(text: &str, locale: Locale) -> Result<String, NumberFault> {
++    if locale == Locale::En {
++        return Ok(text.to_string());
++    }
++    rewritten(text, |word, at| {
++        if quoted(text, at) || !word.contains(',') {
++            return Ok(word.to_string());
++        }
++        let depth = text[..at].matches('(').count() as i64 - text[..at].matches(')').count() as i64;
++        if depth > 0 {
++            return Err(NumberFault::Ambiguous);
++        }
++        canonical_number(word, locale)
++    })
++}
++
++/// 🔁️ The program form (dot-decimal, tuples joined by `, `) of the typed text of a `shape`; empty text stays empty.
++pub fn canonical_text(text: &str, shape: NumberShape, locale: Option<Locale>) -> Result<String, NumberFault> {
++    let text = text.trim();
++    let Some(locale) = locale else {
++        let program = words(text).into_iter().all(|(start, end)| program_number(&text[start..end]).is_some());
++        return if program { canonical_text(text, shape, Some(Locale::En)) } else { agreed(|locale| canonical_text(text, shape, Some(locale))) };
++    };
++    if text.is_empty() {
++        return Ok(String::new());
++    }
++    match shape {
++        NumberShape::Single => canonical_number(text, locale),
++        NumberShape::Tuple => Ok(parts(text, locale).into_iter().map(|part| canonical_number(part, locale).map_err(|fault| if fault == NumberFault::Empty { NumberFault::Unfinished } else { fault })).collect::<Result<Vec<_>, _>>()?.join(", ")),
++        NumberShape::Formula if single_word(text) && program_number(text).is_some() => Ok(text.to_string()),
++        NumberShape::Composite | NumberShape::Formula if single_word(text) => canonical_number(text, locale),
++        NumberShape::Composite if locale == Locale::En => Ok(text.to_string()),
++        NumberShape::Composite => rewritten(text, |word, _| canonical_number(word, locale)),
++        NumberShape::Formula => formula(text, locale),
++    }
++}
++
++/// 🌐️ The program text of a `shape` as an author of `locale` reads and may type it back.
++pub fn localized_text(text: &str, shape: NumberShape, locale: Locale) -> String {
++    if locale == Locale::En || shape == NumberShape::Formula {
++        return text.to_string();
++    }
++    let decimal = |word: &str| word.replace('.', &mark(locale).to_string());
++    match shape {
++        NumberShape::Single if program_form(text) => decimal(text),
++        NumberShape::Tuple if text.split(", ").all(program_form) => text.split(", ").map(decimal).collect::<Vec<_>>().join("; "),
++        NumberShape::Composite => rewritten(text, |word, _| Ok(if program_form(word) { decimal(word) } else { word.to_string() })).unwrap_or_else(|_| text.to_string()),
++        _ => text.to_string(),
++    }
++}
++
++fn program_form(word: &str) -> bool {
++    let (_, body) = signed(word);
++    body.split_once('.').map_or_else(|| digits(body), |(head, tail)| digits(head) && digits(tail))
++}
++
++/// ⚖️ The two things an ambiguous typed text could mean, each written so that it reads one way only; none for any other text.
++pub fn readings(text: &str, locale: Locale) -> Option<[String; 2]> {
++    let (sign, body) = signed(text.trim());
++    if let Some((head, tail)) = grouped(body, locale) {
++        let decimal = tail.trim_end_matches('0');
++        let one = if decimal.is_empty() { format!("{sign}{head}") } else { format!("{sign}{head}{}{decimal}", mark(locale)) };
++        return Some([format!("{sign}{head}{tail}"), one]);
++    }
++    match body.split(',').collect::<Vec<_>>().as_slice() {
++        [a, b, c] if locale == Locale::De && [a, b, c].iter().all(|part| digits(part)) => Some([format!("{sign}{a},{b}; {c}"), format!("{sign}{a}; {b},{c}")]),
++        _ => None,
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🐍️.py new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🐍️.py
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🐍️.py	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🐍️.py	2026-12-24 20:53:38
+@@ -0,0 +1,67 @@
++"""🔮️ Oracle of the number law tables: regular expressions and `decimal`, the decimal marks from the Unicode CLDR through Babel when it is importable. Run with `python3 -I`."""
++
++import json
++import re
++from decimal import Decimal
++from pathlib import Path
++
++try:
++    from babel.numbers import get_decimal_symbol, get_group_symbol
++except ImportError:
++    get_decimal_symbol = get_group_symbol = None
++
++HERE = Path(__file__).resolve().parent / "🧫️fixtures"
++MARKS = {"en": (".", ","), "de": (",", ".")}
++if get_decimal_symbol is not None:
++    assert all((get_decimal_symbol(locale), get_group_symbol(locale)) == marks for locale, marks in MARKS.items())
++
++
++class Refused(Exception):
++    pass
++
++
++def number(text, locale):
++    mark, group = MARKS[locale]
++    text = text.strip().replace("−", "-")
++    if not text:
++        raise Refused("empty")
++    body = text[1:] if text[0] in "+-" else text
++    if not body:
++        raise Refused("unfinished")
++    if re.fullmatch(rf"[1-9]\d{{0,2}}{re.escape(group)}\d{{3}}", body) or (locale == "de" and re.fullmatch(r"\d+(,\d+){2,}", body)):
++        raise Refused("ambiguous")
++    if re.fullmatch(r"\d+[.,]", body):
++        raise Refused("unfinished")
++    if not re.fullmatch(r"\d+([.,]\d+)?" if locale == "de" else r"\d*\.\d+|\d+", body):
++        raise Refused("invalid")
++    return ("-" if text[0] == "-" else "") + body.replace(mark, ".")
++
++
++def readings(text, locale):
++    mark, group = MARKS[locale]
++    sign, body = ("-", text.strip()[1:]) if text.strip().startswith(("-", "−")) else ("", text.strip())
++    if found := re.fullmatch(rf"([1-9]\d{{0,2}}){re.escape(group)}(\d{{3}})", body):
++        one = format(Decimal(f"{found[1]}.{found[2]}").normalize(), "f").replace(".", mark)
++        return [sign + found[1] + found[2], sign + one]
++    if locale == "de" and (found := re.fullmatch(r"(\d+),(\d+),(\d+)", body)):
++        return [f"{sign}{found[1]},{found[2]}; {found[3]}", f"{sign}{found[1]}; {found[2]},{found[3]}"]
++    return None
++
++
++for locale in MARKS:
++    law = json.loads((HERE / f"🔣️{locale}.json").read_text(encoding="utf-8"))
++    for row in law["numbers"]:
++        try:
++            got, fault = float(number(row["text"], locale)), None
++        except Refused as refused:
++            got, fault = None, str(refused)
++        assert (fault, got) == (row.get("fault"), row.get("value")), (locale, row, fault, got)
++        assert readings(row["text"], locale) == row.get("readings"), (locale, row)
++    for row in law["shown"]:
++        written = row["canonical"]
++        if locale == "de" and row["shape"] == "tuple":
++            written = written.replace(", ", "; ").replace(".", ",")
++        elif locale == "de":
++            written = re.sub(r"(?<=\d)\.(?=\d)", ",", written)
++        assert written == row["text"], (locale, row, written)
++    print(locale, "ok", len(law["numbers"]) + len(law["shown"]))
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🟦️.ts new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🟦️.ts	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🟦️.ts	2026-12-24 20:53:38
+@@ -0,0 +1,58 @@
++/** 🧪️ The number law tables replayed through the TypeScript reader, with `Intl.NumberFormat` as the third-party writer of each language's decimals. */
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++import { canonicalText, localizedText, numberReadings, readNumber, type NumberLocale, type NumberShape } from "../🟦️.ts";
++
++interface Table {
++  readonly locale: NumberLocale;
++  readonly numbers: readonly { readonly text: string; readonly value?: number; readonly fault?: string; readonly readings?: readonly string[] }[];
++  readonly texts: readonly { readonly shape: NumberShape; readonly text: string; readonly canonical?: string; readonly fault?: string }[];
++  readonly shown: readonly { readonly shape: NumberShape; readonly canonical: string; readonly text: string }[];
++}
++
++const table = (locale: NumberLocale): Table => JSON.parse(readFileSync(new URL(`./🧫️fixtures/🔣️${locale}.json`, import.meta.url), "utf8"));
++const TAGS: Readonly<Record<NumberLocale, string>> = { en: "en-US", de: "de-DE" };
++
++for (const locale of ["en", "de"] as const) {
++  const law = table(locale);
++  test(`${locale}: single numbers`, () => {
++    for (const row of law.numbers) {
++      const found = readNumber(row.text, locale);
++      assert.deepEqual(found, row.fault ? { ok: false, fault: row.fault } : { ok: true, value: row.value }, row.text);
++      assert.deepEqual(numberReadings(row.text, locale), row.readings ?? null, row.text);
++      for (const reading of row.readings ?? []) assert.equal(canonicalText(reading, "composite", locale).ok, true, reading);
++    }
++  });
++  test(`${locale}: tuples, composite texts and formulas`, () => {
++    for (const row of law.texts) assert.deepEqual(canonicalText(row.text, row.shape, locale), row.fault ? { ok: false, fault: row.fault } : { ok: true, text: row.canonical }, `${row.shape} ${row.text}`);
++  });
++  test(`${locale}: a prefilled text reads back`, () => {
++    for (const row of law.shown) {
++      assert.equal(localizedText(row.canonical, row.shape, locale), row.text, row.canonical);
++      assert.deepEqual(canonicalText(row.text, row.shape, locale), { ok: true, text: row.canonical }, row.text);
++    }
++  });
++  test(`${locale}: what Intl writes without grouping reads back`, () => {
++    const writer = new Intl.NumberFormat(TAGS[locale], { useGrouping: false, maximumFractionDigits: 6 });
++    for (let step = -2000; step <= 2000; step += 7) {
++      const value = step / 16;
++      assert.deepEqual(readNumber(writer.format(value), locale), { ok: true, value }, writer.format(value));
++    }
++  });
++  test(`${locale}: what Intl writes with grouping is never read as another number`, () => {
++    const writer = new Intl.NumberFormat(TAGS[locale], { maximumFractionDigits: 2 });
++    for (const value of [1000, 1234, 12500, 999000, 1000000, 1234.5]) {
++      assert.equal(readNumber(writer.format(value), locale).ok, false, writer.format(value));
++    }
++  });
++}
++
++test("without a language only what both read alike stands", () => {
++  assert.deepEqual(readNumber("7.5", null), { ok: true, value: 7.5 });
++  assert.deepEqual(readNumber("7,5", null), { ok: false, fault: "unread" });
++  assert.deepEqual(readNumber("1.000", null), { ok: false, fault: "unread" });
++  assert.deepEqual(readNumber("1.125", null), { ok: true, value: 1.125 });
++  assert.deepEqual(canonicalText("1.125, 3", "tuple", null), { ok: true, text: "1.125, 3" });
++  assert.deepEqual(canonicalText("3, 4", "tuple", null), { ok: true, text: "3, 4" });
++});
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🦀️.rs new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🦀️.rs	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🦀️.rs	2026-12-24 20:53:38
+@@ -0,0 +1,65 @@
++//! 🧪️ The number law tables replayed through the Rust reader.
++
++use super::*;
++use crate::Locale;
++
++fn table(locale: Locale) -> serde_json::Value {
++    let text = match locale {
++        Locale::En => include_str!("🧫️fixtures/🔣️en.json"),
++        Locale::De => include_str!("🧫️fixtures/🔣️de.json"),
++    };
++    serde_json::from_str(text).expect("a law table")
++}
++
++fn fault(name: &str) -> NumberFault {
++    match name {
++        "empty" => NumberFault::Empty,
++        "unfinished" => NumberFault::Unfinished,
++        "ambiguous" => NumberFault::Ambiguous,
++        "unread" => NumberFault::Unread,
++        _ => NumberFault::Invalid,
++    }
++}
++
++fn shape(name: &str) -> NumberShape {
++    match name {
++        "single" => NumberShape::Single,
++        "tuple" => NumberShape::Tuple,
++        "formula" => NumberShape::Formula,
++        _ => NumberShape::Composite,
++    }
++}
++
++#[test]
++fn every_row_of_both_law_tables_holds() {
++    for locale in [Locale::En, Locale::De] {
++        let law = table(locale);
++        for row in law["numbers"].as_array().expect("numbers") {
++            let text = row["text"].as_str().expect("text");
++            assert_eq!(read_number(text, Some(locale)), row["fault"].as_str().map_or_else(|| Ok(row["value"].as_f64().expect("value")), |name| Err(fault(name))), "{row}");
++            let both: Vec<&str> = row["readings"].as_array().into_iter().flatten().map(|value| value.as_str().expect("reading")).collect();
++            assert_eq!(readings(text, locale).map_or_else(Vec::new, Vec::from), both, "{row}");
++        }
++        for row in law["texts"].as_array().expect("texts") {
++            let expected = row["fault"].as_str().map_or_else(|| Ok(row["canonical"].as_str().expect("canonical").to_string()), |name| Err(fault(name)));
++            assert_eq!(canonical_text(row["text"].as_str().expect("text"), shape(row["shape"].as_str().expect("shape")), Some(locale)), expected, "{row}");
++        }
++        for row in law["shown"].as_array().expect("shown") {
++            let (canonical, text, kind) = (row["canonical"].as_str().expect("canonical"), row["text"].as_str().expect("text"), shape(row["shape"].as_str().expect("shape")));
++            assert_eq!(localized_text(canonical, kind, locale), text, "{row}");
++            assert_eq!(canonical_text(text, kind, Some(locale)), Ok(canonical.to_string()), "{row}");
++        }
++    }
++}
++
++#[test]
++fn without_a_language_only_what_both_read_alike_stands() {
++    assert_eq!(read_number("7.5", None), Ok(7.5));
++    assert_eq!(read_number("7,5", None), Err(NumberFault::Unread));
++    assert_eq!(read_number("1.000", None), Err(NumberFault::Unread));
++    assert_eq!(read_number("1.125", None), Ok(1.125));
++    assert_eq!(canonical_text("1.125, 3", NumberShape::Tuple, None), Ok("1.125, 3".to_string()));
++    assert_eq!(canonical_text("3, 4", NumberShape::Tuple, None), Ok("3, 4".to_string()));
++    assert_eq!(program_number("1.125"), Some(1.125));
++    assert_eq!(program_number("1.000"), None);
++}
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️de.json new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️de.json
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️de.json	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️de.json	2026-12-24 20:53:38
+@@ -0,0 +1,80 @@
++{
++ "locale": "de",
++ "numbers": [
++  {"text": "7", "value": 7},
++  {"text": " -3 ", "value": -3},
++  {"text": "−3", "value": -3},
++  {"text": "+2", "value": 2},
++  {"text": "0", "value": 0},
++  {"text": "", "fault": "empty"},
++  {"text": "abc", "fault": "invalid"},
++  {"text": "1 000", "fault": "invalid"},
++  {"text": "1e3", "fault": "invalid"},
++  {"text": "NaN", "fault": "invalid"},
++  {"text": "-", "fault": "unfinished"},
++  {"text": "7,", "fault": "unfinished"},
++  {"text": "7.", "fault": "unfinished"},
++  {"text": "7,5", "value": 7.5},
++  {"text": "7.5", "value": 7.5},
++  {"text": "0,125", "value": 0.125},
++  {"text": "0.125", "value": 0.125},
++  {"text": "1,000", "value": 1},
++  {"text": "1234.567", "value": 1234.567},
++  {"text": "12,5000", "value": 12.5},
++  {"text": ",5", "fault": "invalid"},
++  {"text": ".5", "fault": "invalid"},
++  {"text": "1.000", "fault": "ambiguous", "readings": ["1000", "1"]},
++  {"text": "12.500", "fault": "ambiguous", "readings": ["12500", "12,5"]},
++  {"text": "-1.250", "fault": "ambiguous", "readings": ["-1250", "-1,25"]},
++  {"text": "1.000,5", "fault": "invalid"},
++  {"text": "7,5,3", "fault": "ambiguous", "readings": ["7,5; 3", "7; 5,3"]},
++  {"text": "1.2.3", "fault": "invalid"}
++ ],
++ "texts": [
++  {"shape": "single", "text": "7,5", "canonical": "7.5"},
++  {"shape": "tuple", "text": "7; 3", "canonical": "7, 3"},
++  {"shape": "tuple", "text": "7, 3", "canonical": "7, 3"},
++  {"shape": "tuple", "text": "7 3", "canonical": "7, 3"},
++  {"shape": "tuple", "text": "7,5; 3", "canonical": "7.5, 3"},
++  {"shape": "tuple", "text": "7,5, 3", "canonical": "7.5, 3"},
++  {"shape": "tuple", "text": "7,5 3,25", "canonical": "7.5, 3.25"},
++  {"shape": "tuple", "text": "1,5; 2; 3", "canonical": "1.5, 2, 3"},
++  {"shape": "tuple", "text": "", "canonical": ""},
++  {"shape": "tuple", "text": "7,5", "canonical": "7.5"},
++  {"shape": "tuple", "text": "7,", "fault": "unfinished"},
++  {"shape": "tuple", "text": "7;", "fault": "unfinished"},
++  {"shape": "tuple", "text": "7,5,3", "fault": "ambiguous"},
++  {"shape": "tuple", "text": "1.000; 2", "fault": "ambiguous"},
++  {"shape": "single", "text": "1.000", "fault": "ambiguous"},
++  {"shape": "composite", "text": "rect 0,3 x 0,4", "canonical": "rect 0.3 x 0.4"},
++  {"shape": "composite", "text": "rect 0,3x0,4", "canonical": "rect 0.3x0.4"},
++  {"shape": "composite", "text": "0, 0 → 8,5, 6", "canonical": "0, 0 → 8.5, 6"},
++  {"shape": "composite", "text": "0, 0; 4,5, 0; 4, 3 ⌒ 0,5", "canonical": "0, 0; 4.5, 0; 4, 3 ⌒ 0.5"},
++  {"shape": "composite", "text": "roof roof-1 0,5", "canonical": "roof roof-1 0.5"},
++  {"shape": "composite", "text": "-35,5cm", "canonical": "-35.5cm"},
++  {"shape": "composite", "text": "family Rahmen2,5", "canonical": "family Rahmen2,5"},
++  {"shape": "composite", "text": "2.OG 0,5", "canonical": "2.OG 0.5"},
++  {"shape": "composite", "text": "rect 0,3 x 7,", "fault": "unfinished"},
++  {"shape": "composite", "text": "rect 1.000 x 2", "fault": "ambiguous"},
++  {"shape": "composite", "text": "custom 7,5,3", "fault": "ambiguous"},
++  {"shape": "formula", "text": "7,5", "canonical": "7.5"},
++  {"shape": "formula", "text": "1.125", "canonical": "1.125"},
++  {"shape": "formula", "text": "width + 7,5", "canonical": "width + 7.5"},
++  {"shape": "formula", "text": "min(1, 5)", "canonical": "min(1, 5)"},
++  {"shape": "formula", "text": "width / 2.5", "canonical": "width / 2.5"},
++  {"shape": "formula", "text": "\"1,5\"", "canonical": "\"1,5\""},
++  {"shape": "formula", "text": "min(1,5)", "fault": "ambiguous"},
++  {"shape": "formula", "text": "1.000", "fault": "ambiguous"}
++ ],
++ "shown": [
++  {"shape": "single", "canonical": "7.5", "text": "7,5"},
++  {"shape": "single", "canonical": "3", "text": "3"},
++  {"shape": "single", "canonical": "1.125", "text": "1,125"},
++  {"shape": "composite", "canonical": "storey-1", "text": "storey-1"},
++  {"shape": "tuple", "canonical": "7.5, 3", "text": "7,5; 3"},
++  {"shape": "tuple", "canonical": "-1.125, 0, 2.5", "text": "-1,125; 0; 2,5"},
++  {"shape": "composite", "canonical": "rect 0.3 x 0.4", "text": "rect 0,3 x 0,4"},
++  {"shape": "composite", "canonical": "0, 0 → 8.5, 6", "text": "0, 0 → 8,5, 6"},
++  {"shape": "composite", "canonical": "roof roof-1 0.5", "text": "roof roof-1 0,5"}
++ ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️en.json new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️en.json
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️en.json	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🔢️number/🧪️tests/🧫️fixtures/🔣️en.json	2026-12-24 20:53:38
+@@ -0,0 +1,54 @@
++{
++ "locale": "en",
++ "numbers": [
++  {"text": "7", "value": 7},
++  {"text": " -3 ", "value": -3},
++  {"text": "−3", "value": -3},
++  {"text": "+2", "value": 2},
++  {"text": "0", "value": 0},
++  {"text": "", "fault": "empty"},
++  {"text": "abc", "fault": "invalid"},
++  {"text": "1 000", "fault": "invalid"},
++  {"text": "1e3", "fault": "invalid"},
++  {"text": "NaN", "fault": "invalid"},
++  {"text": "-", "fault": "unfinished"},
++  {"text": "7,", "fault": "unfinished"},
++  {"text": "7.", "fault": "unfinished"},
++  {"text": "7.5", "value": 7.5},
++  {"text": ".5", "value": 0.5},
++  {"text": "0.125", "value": 0.125},
++  {"text": "1.000", "value": 1},
++  {"text": "1234.567", "value": 1234.567},
++  {"text": "12.5000", "value": 12.5},
++  {"text": "7,5", "fault": "invalid"},
++  {"text": "1,000", "fault": "ambiguous", "readings": ["1000", "1"]},
++  {"text": "12,500", "fault": "ambiguous", "readings": ["12500", "12.5"]},
++  {"text": "-1,250", "fault": "ambiguous", "readings": ["-1250", "-1.25"]},
++  {"text": "1,000.5", "fault": "invalid"},
++  {"text": "1.2.3", "fault": "invalid"}
++ ],
++ "texts": [
++  {"shape": "single", "text": "7.5", "canonical": "7.5"},
++  {"shape": "tuple", "text": "7, 3", "canonical": "7, 3"},
++  {"shape": "tuple", "text": "7,3", "canonical": "7, 3"},
++  {"shape": "tuple", "text": "7; 3", "canonical": "7, 3"},
++  {"shape": "tuple", "text": "7 3", "canonical": "7, 3"},
++  {"shape": "tuple", "text": "1,000", "canonical": "1, 000"},
++  {"shape": "tuple", "text": "1.5, 2, 3", "canonical": "1.5, 2, 3"},
++  {"shape": "tuple", "text": "", "canonical": ""},
++  {"shape": "tuple", "text": "7,", "fault": "unfinished"},
++  {"shape": "tuple", "text": "7, x", "fault": "invalid"},
++  {"shape": "single", "text": "1,000", "fault": "ambiguous"},
++  {"shape": "composite", "text": "1,000", "fault": "ambiguous"},
++  {"shape": "composite", "text": "rect 0.3 x 0.4", "canonical": "rect 0.3 x 0.4"},
++  {"shape": "composite", "text": "0, 0 → 8, 6", "canonical": "0, 0 → 8, 6"},
++  {"shape": "formula", "text": "min(1,5)", "canonical": "min(1,5)"},
++  {"shape": "formula", "text": "width / 2.5", "canonical": "width / 2.5"},
++  {"shape": "formula", "text": "1,000", "fault": "ambiguous"}
++ ],
++ "shown": [
++  {"shape": "single", "canonical": "7.5", "text": "7.5"},
++  {"shape": "tuple", "canonical": "7.5, 3", "text": "7.5, 3"},
++  {"shape": "composite", "canonical": "rect 0.3 x 0.4", "text": "rect 0.3 x 0.4"}
++ ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🦀️.rs new/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🦀️.rs	2026-12-24 20:53:38
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/🦀️.rs	2026-12-24 20:53:38
+@@ -16,6 +16,10 @@
+ #[path = "🧩️labels/🦀️.rs"]
+ mod labels;
+ 
++#[path = "🔢️number/🦀️.rs"]
++mod number;
++pub use number::{canonical_text, localized_text, parts, program_number, read_number, readings, NumberFault, NumberShape};
++
+ #[path = "🔠️common-labels/🦀️.rs"]
+ mod common_labels;
+ pub use common_labels::{UiCommonLabels, UiIconSelectorLabels};
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧪️owned-locale-detector-retirement/🎛️shell-components-7/🟦️.tsx new/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧪️owned-locale-detector-retirement/🎛️shell-components-7/🟦️.tsx
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧪️owned-locale-detector-retirement/🎛️shell-components-7/🟦️.tsx	2026-12-25 00:34:06
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧪️owned-locale-detector-retirement/🎛️shell-components-7/🟦️.tsx	2026-12-25 00:37:10
+@@ -2,7 +2,7 @@
+ import type { TestSource, Tests1Vitest, Tests1Dependencies } from "../🧰️harness/🟦️.ts";
+ 
+ export async function registerShellComponents7Tests(vitest: Tests1Vitest, dependencies: Tests1Dependencies, testSource: TestSource): Promise<void> {
+-  const { Canvas, Engagement, Input, Mode, React, Scrollable, Search, ShellScopeProvider, Window, applySearchSpaceAction, createDOMEventBinding, createMemoryStoragePort, createShellScope, installElementsSurfaceBrowserDefaultSuppression, isUiTypingTarget, reactHostPort, readScrollerContentOverflows, routeWindowSearchEscape, routeWindowSearchSpace, searchSpaceConfirmsLine, shouldRouteKeysToWindowSearch, uiDataLabel } = dependencies;
++  const { Canvas, Engagement, Input, Mode, React, Scrollable, Search, ShellScopeProvider, Window, applySearchSpaceAction, createDOMEventBinding, createMemoryStoragePort, createShellScope, installElementsSurfaceBrowserDefaultSuppression, isUiTypingTarget, reactHostPort, readScrollerContentOverflows, routeWindowSearchEscape, routeWindowSearchSpace, searchSpaceConfirmsLine, shouldRouteKeysToWindowSearch, uiDataLabel, uiI18n } = dependencies;
+   type SearchSpec = any;
+   const { describe, expect, it, vi } = vitest;
+   const { render, screen, fireEvent, createEvent, waitFor } = await import("@testing-library/react");
+@@ -293,9 +293,14 @@
+       const submitted: string[] = [];
+       const Harness = () => {
+         const [value, setValue] = reactHostPort.useState("");
+-        return <Search active sessionActive input={{ value, placeholder: uiDataLabel("Action"), onChange: setValue, onSubmit: (draft: string) => submitted.push(draft) }} />;
++        const onSubmit = (draft: string) => {
++          submitted.push(draft);
++          setValue("");
++        };
++        return <Search active sessionActive input={{ value, placeholder: uiDataLabel("Action"), onChange: setValue, onSubmit }} />;
+       };
+-      for (const line of ["7, 3", "7,3", "-2.5, -3", "@1, 2", "@ 1, 2", "5<90", "0; 4", "12"]) {
++      const typeLine = async (line: string) => {
++        submitted.length = 0;
+         const { unmount } = render(<Harness />);
+         const field = (await screen.findByPlaceholderText("Action")) as HTMLInputElement;
+         for (const key of line) {
+@@ -303,8 +308,22 @@
+           fireEvent(field, pressed);
+           if (!pressed.defaultPrevented) fireEvent.change(field, { target: { value: `${field.value}${key}` } });
+         }
+-        expect([field.value, submitted], line).toEqual([line, []]);
++        const typed = [field.value, [...submitted]];
+         unmount();
++        return typed;
++      };
++      const written = {
++        en: ["7,5", "7, 3", "7,3", "7; 3", "7.5", "-2.5, -3", "@1, 2", "@ 1, 2", "5<90", "0; 4", "12"],
++        de: ["7,5", "7,5; 3", "7, 3", "7.5", "@1,5; 2", "2,5<90"],
++      } as const;
++      try {
++        for (const locale of ["en", "de"] as const) {
++          await uiI18n.changeLanguage(locale);
++          for (const line of written[locale]) expect(await typeLine(line), `${locale}:${line}`).toEqual([line, []]);
++          expect(await typeLine("7 3"), `${locale}:7 3`).toEqual(["3", ["7"]]);
++        }
++      } finally {
++        await uiI18n.changeLanguage("en");
+       }
+     });
+ 

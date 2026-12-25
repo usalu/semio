@@ -21,7 +21,7 @@ def decide(i):
     if not i["underHost"]: return {"state":state,"required":required,"grant":"unknown","unknown":"not-under-host"}
     pending=[]
     if i.get("folder") and i.get("documents") in ("denied","waiting"): pending.append(FOLDERS[i["folder"]])
-    if i["network"] and i.get("store") in ("denied","waiting-for-consent"): pending.append("network-volumes")
+    if i["network"] and i.get("store")=="denied": pending.append("network-volumes")
     if pending: return {"state":"grant-pending","required":required,"grant":"pending","pending":pending}
     if i["network"] and i.get("store")!="ok": return {"state":state,"required":required,"grant":"unknown","unknown":"store-unanswered"}
     return {"state":state,"required":required,"grant":"given"}

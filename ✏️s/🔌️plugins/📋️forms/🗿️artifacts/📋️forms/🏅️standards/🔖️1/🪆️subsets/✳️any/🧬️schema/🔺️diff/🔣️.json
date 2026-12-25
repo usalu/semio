@@ -44,6 +44,14 @@
     "settings": {
       "$ref": "#/$defs/FormsOptionalSettings",
       "x-semio-state": "artifact"
+    },
+    "results": {
+      "$ref": "#/$defs/FormsOptionalResults",
+      "x-semio-state": "artifact"
+    },
+    "theme": {
+      "$ref": "#/$defs/FormsOptionalTheme",
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
@@ -526,6 +534,258 @@
           "anyOf": [
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/definition.json#/$defs/Expression"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormsOptionalResults": {
+      "title": "FormsOptionalResults",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/definition.json#/properties/results"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormsOptionalTheme": {
+      "title": "FormsOptionalTheme",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "accent": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "x-semio-ui": {
+                    "widget": "text",
+                    "role": "value",
+                    "label": {
+                      "en": "Accent colour",
+                      "de": "Akzentfarbe"
+                    },
+                    "group": "content",
+                    "order": 10
+                  }
+                },
+                "scheme": {
+                  "enum": [
+                    "light",
+                    "dark",
+                    "auto"
+                  ],
+                  "x-semio-ui": {
+                    "widget": "select",
+                    "role": "value",
+                    "label": {
+                      "en": "Light or dark",
+                      "de": "Hell oder dunkel"
+                    },
+                    "group": "content",
+                    "order": 20,
+                    "options": {
+                      "light": {
+                        "en": "Light",
+                        "de": "Hell"
+                      },
+                      "dark": {
+                        "en": "Dark",
+                        "de": "Dunkel"
+                      },
+                      "auto": {
+                        "en": "Automatic",
+                        "de": "Automatisch"
+                      }
+                    }
+                  }
+                },
+                "font": {
+                  "enum": [
+                    "sans",
+                    "serif",
+                    "mono"
+                  ],
+                  "x-semio-ui": {
+                    "widget": "select",
+                    "role": "value",
+                    "label": {
+                      "en": "Font",
+                      "de": "Schrift"
+                    },
+                    "group": "content",
+                    "order": 30,
+                    "options": {
+                      "sans": {
+                        "en": "Anta (sans serif)",
+                        "de": "Anta (serifenlos)"
+                      },
+                      "serif": {
+                        "en": "Kelly Slab (slab serif)",
+                        "de": "Kelly Slab (Slab-Serife)"
+                      },
+                      "mono": {
+                        "en": "Share Tech Mono",
+                        "de": "Share Tech Mono"
+                      }
+                    }
+                  }
+                },
+                "corners": {
+                  "enum": [
+                    "square",
+                    "rounded",
+                    "round"
+                  ],
+                  "x-semio-ui": {
+                    "widget": "select",
+                    "role": "value",
+                    "label": {
+                      "en": "Corners",
+                      "de": "Ecken"
+                    },
+                    "group": "content",
+                    "order": 40,
+                    "options": {
+                      "square": {
+                        "en": "Square",
+                        "de": "Eckig"
+                      },
+                      "rounded": {
+                        "en": "Rounded",
+                        "de": "Abgerundet"
+                      },
+                      "round": {
+                        "en": "Very round",
+                        "de": "Stark gerundet"
+                      }
+                    }
+                  }
+                },
+                "cover": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "src",
+                    "alt"
+                  ],
+                  "properties": {
+                    "src": {
+                      "type": "string",
+                      "maxLength": 16384,
+                      "pattern": "^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]*$",
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Picture",
+                          "de": "Bild"
+                        },
+                        "group": "content",
+                        "order": 10
+                      }
+                    },
+                    "alt": {
+                      "type": "string",
+                      "maxLength": 256,
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Description",
+                          "de": "Beschreibung"
+                        },
+                        "group": "content",
+                        "order": 20
+                      }
+                    }
+                  },
+                  "x-semio-ui": {
+                    "role": "value",
+                    "label": {
+                      "en": "Cover picture",
+                      "de": "Titelbild"
+                    },
+                    "group": "content",
+                    "order": 50
+                  }
+                },
+                "logo": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "src",
+                    "alt"
+                  ],
+                  "properties": {
+                    "src": {
+                      "type": "string",
+                      "maxLength": 16384,
+                      "pattern": "^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]*$",
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Picture",
+                          "de": "Bild"
+                        },
+                        "group": "content",
+                        "order": 10
+                      }
+                    },
+                    "alt": {
+                      "type": "string",
+                      "maxLength": 256,
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Description",
+                          "de": "Beschreibung"
+                        },
+                        "group": "content",
+                        "order": 20
+                      }
+                    }
+                  },
+                  "x-semio-ui": {
+                    "role": "value",
+                    "label": {
+                      "en": "Logo",
+                      "de": "Logo"
+                    },
+                    "group": "content",
+                    "order": 60
+                  }
+                }
+              },
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Appearance",
+                  "de": "Erscheinungsbild"
+                },
+                "group": "content",
+                "order": 100
+              }
             },
             {
               "type": "null"

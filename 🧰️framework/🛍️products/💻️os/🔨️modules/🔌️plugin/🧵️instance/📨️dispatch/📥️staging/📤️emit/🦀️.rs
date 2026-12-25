@@ -342,7 +342,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
     /// republishing each moved child's content like the shell lane's group history does. A group no member
     /// carries is refused by name, exactly like the solitary path.
     pub async fn transaction_group_history(&mut self, action: &str, group_id: &str, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
-        self.child_composition.admit_child_content_publication_span(self.child_composition.children.len())?;
+        self.child_composition.admit_child_content_publication_span(1)?;
         let parent_id = self.stores.store.envelope().id.clone();
         let parent_dialect: ArtifactDialect = A::DIALECT.into();
         if self.stores.store.envelope().dialect.as_ref() != Some(&parent_dialect) {
@@ -362,13 +362,14 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let _queued = self.stores.store.flush_outbound().await;
         recorded?;
         self.history.invalidate_cache();
+        let mut moved = Vec::new();
         for (reference, _) in report.undone.iter().filter(|(reference, _)| reference.artifact_id != parent_id) {
             let Some(key) = self.child_composition.children.keyed_entries().find(|(_, entry)| entry.reference.artifact_id == reference.artifact_id).map(|(key, _)| key.to_key()) else {
                 return Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.group-history-root"), "group history moved a child without exact immutable-root authority"));
             };
-            let publication_generation = self.child_composition.admit_child_content_publication()?;
-            self.child_composition.publish_member_content(publication_generation, key.borrowed()).await?;
+            moved.push(key);
         }
+        self.child_composition.publish_members_content(&moved).await?;
         if report.undone.is_empty() {
             let skipped = report.skipped.iter().map(|(reference, error)| format!("{} ({error})", reference.artifact_id)).collect::<Vec<_>>().join(", ");
             return Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.group-history-tail"), format!(

@@ -1,0 +1,404 @@
+/** 🧩️ Browser journeys for the example gallery, primitive parameters, object transforms, gumball modes, clipboard and grouping, painting in 3D, colour and texture controls, PNG import, viewer mode, phone, keyboard and latency. */
+import assert from "node:assert/strict";
+import type { Instance, Journey, Kit, Seat, Vector } from "../lowpoly-journeys.ts";
+
+type Named = Instance & { label: string };
+
+export default (kit: Kit): Record<string, Journey> => {
+  const { MODEL, VIEWER, url, matrix, sleep, until, timed, press, closePanels, command, utility, engagement, scene, selection, bounds, textures, triangleCount, visibleTriangle, project, clickWorld, grip, settled, repainted, rendered, shot, boot, addPrimitiveFromCatalogue, pickObject, add, sub, times } = kit;
+  const EXAMPLES: Record<string, RegExp> = { house: /house|haus/iu, tree: /tree|baum/iu, car: /\bcar\b|auto/iu, character: /character|figur|charakter/iu, crate: /crate|kiste/iu };
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  const node = (key: string) => `[data-ui-node-key="${key}"]`;
+  const field = (key: string) => `input[id$="${key}.input"]`;
+  const instances = async (seat: Seat) => (await scene(seat)).instances as Named[];
+  const count = async (seat: Seat) => (await instances(seat)).length;
+  const meshes = (seat: Seat, host = MODEL) => seat.page.locator(host).first().getAttribute("data-meshes-json");
+  const transforms = async (seat: Seat) => JSON.stringify((await instances(seat)).map(entry => [entry.position, entry.rotation, entry.scale]));
+  const shortcut = async (seat: Seat, keys: string) => {
+    await seat.page.locator(MODEL).first().focus();
+    await seat.page.keyboard.press(keys);
+  };
+
+  async function panel(seat: Seat, id: string, witness: string) {
+    if (!(await seat.page.locator(witness).first().isVisible().catch(() => false))) await press(seat, `[id="framework.panel.${id}"]`);
+    await seat.page.locator(witness).first().waitFor({ timeout: 30_000 });
+  }
+  async function commit(seat: Seat, key: string, value: string) {
+    await panel(seat, "inspection", field(key));
+    const input = seat.page.locator(field(key)).first();
+    await input.fill(value);
+    seat.committed = performance.now();
+    await input.press("Enter");
+  }
+  async function history(seat: Seat, what: string, probe: () => Promise<string>, before: string, after: string) {
+    assert.notEqual(after, before, `${what} changed nothing`);
+    await timed(seat, `undo ${what}`, () => shortcut(seat, `${mod}+z`), () => until(`undo of ${what}`, async () => (await probe()) === before));
+    await timed(seat, `redo ${what}`, () => shortcut(seat, `${mod}+Shift+z`), () => until(`redo of ${what}`, async () => (await probe()) === after));
+  }
+  /** 🧺️ Two objects, both selected, by shift-clicking their rows. */
+  async function pair(seat: Seat) {
+    await boot(seat);
+    await kit.importCube(seat);
+    await engagement(seat, "select-mesh");
+    await addPrimitiveFromCatalogue(seat, "box");
+    const [first, second] = (await instances(seat)).map(entry => entry.id);
+    const row = (id: string) => `[data-slot="tree-item-row"]${node(`lowpoly-document.${id}`)}`;
+    await panel(seat, "artifact", row(first!));
+    await seat.page.locator(row(first!)).first().click();
+    await seat.page.locator(row(second!)).first().click({ modifiers: ["Shift"] });
+    await until("two selected objects", async () => (await selection(seat)).selectedIds.length === 2);
+    await closePanels(seat);
+  }
+
+  const gallery = (example: string): Journey => async seat => {
+    await boot(seat);
+    const picker = seat.page.locator('[id="playground.navbar.fixture"]');
+    assert(await picker.count(), "no example picker is rendered in the top bar");
+    const choose = async (name: string, act: (pick: () => Promise<void>, seen: () => Promise<boolean>) => Promise<unknown>) => {
+      const before = await meshes(seat);
+      await picker.click();
+      await act(() => seat.page.getByRole("option", { name: EXAMPLES[name]! }).first().click(), () => until("another scene", async () => (await meshes(seat)) !== before && (await count(seat)) > 0));
+    };
+    if (example === "house") await choose("tree", async (pick, seen) => { await pick(); await seen(); });
+    await choose(example, (pick, seen) => timed(seat, `open example ${example}`, pick, seen));
+    await rendered(seat);
+    await shot(seat, `gallery-${example}`);
+  };
+
+  const parameters: Journey = async seat => {
+    await boot(seat);
+    await addPrimitiveFromCatalogue(seat, "box");
+    await addPrimitiveFromCatalogue(seat, "torus");
+    const added = await count(seat);
+    const size = async () => JSON.stringify(bounds({ ...(await scene(seat)), instances: (await instances(seat)).slice(-1) }).size.map(value => Math.round(value * 100)));
+    const before = await size();
+    await timed(seat, "primitive radius", () => commit(seat, "primitive.radius", "3"), () => until("a wider torus", async () => (await size()) !== before));
+    const radius = await size();
+    await commit(seat, "primitive.segments", "6");
+    const triangles = async () => triangleCount(await scene(seat));
+    const dense = await triangles();
+    await until("fewer triangles", async () => (await triangles()) !== dense);
+    assert.notEqual(radius, before);
+    assert.equal(await count(seat), added, "editing parameters changed the object count");
+    const shown = await size();
+    await boot(seat, () => seat.page.reload({ waitUntil: "commit" }));
+    const torus = `[data-slot="tree-item-row"]${node(`lowpoly-document.${(await instances(seat)).at(-1)!.id}`)}`;
+    await panel(seat, "artifact", torus);
+    await seat.page.locator(torus).first().click();
+    await commit(seat, "primitive.radius", "2");
+    await until("a narrower torus after the reload", async () => (await size()) !== shown);
+    await shot(seat, "primitive-parameters");
+  };
+
+  const transformField: Journey = async seat => {
+    await boot(seat);
+    const before = await transforms(seat);
+    await timed(seat, "position x field", () => commit(seat, "transform.position.x", "3"), () => until("x = 3", async () => Math.abs((await instances(seat))[0]!.position[0] - 3) < 1e-6));
+    await commit(seat, "transform.scale.z", "2");
+    await until("z scale 2", async () => (await instances(seat))[0]!.scale.includes(2));
+    const after = await transforms(seat);
+    await closePanels(seat);
+    await shortcut(seat, `${mod}+z`);
+    await history(seat, "typed move", () => transforms(seat), before, await until("one undone step", async () => { const now = await transforms(seat); return now !== after && now; }));
+    await shot(seat, "transform-field");
+  };
+
+  const gumball = (mode: "move" | "rotate" | "scale"): Journey => async seat => {
+    await boot(seat);
+    await kit.importCube(seat);
+    await pickObject(seat);
+    await utility(seat, mode);
+    const before = await transforms(seat);
+    const { from, centre } = await grip(seat, mode);
+    const to = { x: from.x + (mode === "rotate" ? 0 : from.x - centre.x), y: from.y + (mode === "rotate" ? 80 : from.y - centre.y) };
+    await timed(seat, `gumball ${mode}`, async () => {
+      await seat.page.mouse.down();
+      await seat.page.mouse.move(to.x, to.y, { steps: 10 });
+      await seat.page.mouse.up();
+    }, () => until(`a ${mode} of the object`, async () => (await transforms(seat)) !== before));
+    await history(seat, `gumball ${mode}`, () => transforms(seat), before, await transforms(seat));
+    await shot(seat, `gumball-${mode}`);
+  };
+
+  const remove: Journey = async seat => {
+    await boot(seat);
+    await addPrimitiveFromCatalogue(seat, "box");
+    await pickObject(seat);
+    const before = String(await count(seat));
+    await timed(seat, "delete", () => shortcut(seat, "Delete"), () => until("one object less", async () => (await count(seat)) === Number(before) - 1));
+    await history(seat, "delete", async () => String(await count(seat)), before, String(await count(seat)));
+    await shot(seat, "delete");
+  };
+
+  const copyPaste: Journey = async seat => {
+    await boot(seat);
+    await pickObject(seat);
+    const before = String(await count(seat));
+    await shortcut(seat, `${mod}+c`);
+    await sleep(1_000);
+    await timed(seat, "paste", () => shortcut(seat, `${mod}+v`), () => until("a pasted object", async () => (await count(seat)) === Number(before) + 1));
+    await history(seat, "paste", async () => String(await count(seat)), before, String(await count(seat)));
+    await shot(seat, "copy-paste");
+  };
+
+  const join: Journey = async seat => {
+    await pair(seat);
+    const triangles = triangleCount(await scene(seat));
+    await timed(seat, "join", () => shortcut(seat, `${mod}+j`), () => until("one object", async () => (await count(seat)) === 1));
+    assert.equal(triangleCount(await scene(seat)), triangles, "joining changed the triangles");
+    await history(seat, "join", async () => String(await count(seat)), "2", "1");
+    await shot(seat, "join");
+  };
+
+  const group: Journey = async seat => {
+    await pair(seat);
+    const [first] = (await instances(seat)).map(entry => entry.id);
+    const row = `[data-slot="tree-item-row"]${node(`lowpoly-document.${first}`)}`;
+    await panel(seat, "artifact", row);
+    const tree = () => seat.page.locator('[data-slot="tree-item-row"][data-ui-node-key^="lowpoly-document."]').evaluateAll(elements => elements.map(element => element.getAttribute("data-ui-node-key")).join("|"));
+    const before = await tree();
+    await timed(seat, "group", () => command(seat, "groupObjects"), async () => {
+      await closePanels(seat);
+      await panel(seat, "artifact", row);
+      await until("a group row", async () => (await tree()).split("|").length > before.split("|").length);
+    });
+    await history(seat, "group", tree, before, await tree());
+    await shot(seat, "group");
+  };
+
+  const mirrorOffset: Journey = async seat => {
+    await boot(seat);
+    await addPrimitiveFromCatalogue(seat, "box");
+    await engagement(seat, "select-mesh");
+    await closePanels(seat);
+    const width = async () => bounds({ ...(await scene(seat)), instances: (await instances(seat)).slice(-1) }).size[0];
+    const before = await width();
+    await shortcut(seat, "m");
+    await matrix.unfoldActionsRail(seat.page);
+    const slider = seat.page.locator('[id$="lowpoly-mirror-offset"][role="slider"], [id$="lowpoly-mirror-offset"] [role="slider"]').first();
+    await slider.waitFor({ timeout: 30_000 }).catch(() => assert.fail("the mirror operation offers no offset control"));
+    await slider.focus();
+    await timed(seat, "mirror offset preview", () => slider.press("End"), () => until("a mirrored copy beyond the offset plane", async () => (await width()) > before + 1));
+    const preview = await width();
+    await shortcut(seat, "Enter");
+    await until("the confirmed mirror", async () => (await width()) === preview);
+    await shot(seat, "mirror-offset");
+  };
+
+  const paint3d: Journey = async seat => {
+    await boot(seat);
+    await press(seat, '[id="playground.navbar.modes.paint"]');
+    await closePanels(seat);
+    await rendered(seat);
+    await utility(seat, "brush");
+    await settled(seat);
+    const before = textures(await scene(seat));
+    const triangle = await visibleTriangle(seat);
+    const towards = (corner: Vector) => add(triangle.centre, times(sub(corner, triangle.centre), 0.6));
+    const from = await project(seat, towards(triangle.corners[0])), to = await project(seat, towards(triangle.corners[1]));
+    await timed(seat, "3D stroke", async () => {
+      await seat.page.mouse.move(from.x, from.y);
+      await seat.page.mouse.down();
+      await seat.page.mouse.move(to.x, to.y, { steps: 15 });
+      await seat.page.mouse.up();
+    }, () => until("a changed texture", async () => textures(await scene(seat)) !== before));
+    await history(seat, "3D stroke", async () => textures(await scene(seat)), before, textures(await scene(seat)));
+    await shot(seat, "paint-3d");
+  };
+
+  /** 🟦️ Whether any texel of the published texture is near `rgb`. */
+  async function hasColour(seat: Seat, rgb: number[]) {
+    const data = textures(await scene(seat)).split("|")[0]!;
+    return seat.scratch.evaluate(async ([base64, wanted]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      const bytes = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      for (let at = 0; at < bytes.length; at += 4) if ((wanted as number[]).every((channel, part) => Math.abs(bytes[at + part]! - channel) <= 8)) return true;
+      return false;
+    }, [data, rgb] as const);
+  }
+  const hexField = 'input[data-ui-node-key$="hex"]';
+  async function fillWith(seat: Seat, choose: () => Promise<unknown>, hex: string, label: string) {
+    const rgb = [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16));
+    await panel(seat, "layers", node("lowpoly-layer:0"));
+    const before = textures(await scene(seat));
+    await choose();
+    await until(`the colour field to hold ${hex}`, async () => (await seat.page.locator(hexField).first().inputValue()).toLowerCase() === hex);
+    await closePanels(seat);
+    await timed(seat, label, () => kit.paintFill(seat), () => until("a filled texture", async () => textures(await scene(seat)) !== before && (await hasColour(seat, rgb))));
+  }
+
+  const colourPicker: Journey = async seat => {
+    await boot(seat);
+    await fillWith(seat, async () => {
+      const input = seat.page.locator(hexField).first();
+      await input.waitFor({ timeout: 30_000 }).catch(() => assert.fail("the layers panel offers no colour picker"));
+      await input.fill("#0000ff");
+      await input.press("Enter");
+    }, "#0000ff", "fill with picked colour");
+    await shot(seat, "colour-picker");
+  };
+
+  const palette: Journey = async seat => {
+    await boot(seat);
+    await fillWith(seat, async () => {
+      const swatch = seat.page.locator('button[data-slot="color-swatch"][aria-label$="#1e88e5"]').first();
+      await swatch.waitFor({ timeout: 30_000 }).catch(() => assert.fail("the layers panel offers no palette"));
+      await swatch.click();
+    }, "#1e88e5", "fill with palette colour");
+    await shot(seat, "palette");
+  };
+
+  const textureSize: Journey = async seat => {
+    await boot(seat);
+    await panel(seat, "layers", node("lowpoly-layer:0"));
+    const control = seat.page.locator('[id$="lowpoly-texture-size.input"], [data-ui-node-key="lowpoly-texture-size.input"]').first();
+    assert(await control.count(), "the layers panel offers no texture size");
+    const before = textures(await scene(seat));
+    await control.click();
+    await timed(seat, "texture size", () => seat.page.getByRole("option", { name: /512/u }).first().click(), () => until("another texture", async () => textures(await scene(seat)) !== before));
+    await shot(seat, "texture-size");
+  };
+
+  const pngImport: Journey = async seat => {
+    await boot(seat);
+    const png = await seat.scratch.evaluate(async () => {
+      const canvas = new OffscreenCanvas(64, 64), context = canvas.getContext("2d")!;
+      context.fillStyle = "#00ff00";
+      context.fillRect(0, 0, 64, 64);
+      return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer())];
+    });
+    seat.picker = { name: "green.png", bytes: Buffer.from(png) };
+    await timed(seat, "png import", () => command(seat, "loadPaintTextureRequest"), () => until("green texels", () => hasColour(seat, [0, 255, 0])));
+    assert.equal(seat.picker, null, "the file picker never opened");
+    await closePanels(seat);
+    await shot(seat, "png-import");
+  };
+
+  const viewer: Journey = async seat => {
+    await boot(seat);
+    const labels = (await instances(seat)).map(entry => entry.label);
+    await press(seat, '[id="playground.navbar.roles.viewer"]');
+    const host = seat.page.locator(VIEWER).first();
+    await until("the viewer to show the document", async () => ((await host.getAttribute("data-instances-json")) ?? "").includes(labels[0]!));
+    const before = await host.getAttribute("data-instances-json");
+    await host.focus();
+    await seat.page.keyboard.press("Delete");
+    await sleep(2_000);
+    assert.equal(await host.getAttribute("data-instances-json"), before, "the viewer edited the document");
+    assert.equal(await seat.page.locator('[id="framework.panel.catalogue"]').count(), 0, "the viewer offers the catalogue");
+    await shot(seat, "viewer");
+  };
+
+  const phone: Journey = async seat => {
+    const context = await seat.page.context().browser()!.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: seat.lang === "de" ? "de-DE" : "en-US" });
+    const page = await context.newPage();
+    page.on("pageerror", error => { seat.fatal ??= `pageerror on the phone: ${error.message}`; });
+    page.on("console", message => { if (message.type() === "error" || /input #\d+ \S+ refused|actor-instance-lost/u.test(message.text())) seat.fatal ??= message.text().slice(0, 300); });
+    await page.goto(url, { waitUntil: "commit" });
+    const touch: Seat = { ...seat, page };
+    await until("a published mesh", async () => (await scene(touch)).meshes.size > 0, 180_000);
+    await sleep(3_000);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert(overflow <= 0, `the page overflows the phone by ${overflow} px`);
+    const at = await project(touch, (await visibleTriangle(touch)).centre);
+    await timed(seat, "touch select", () => page.touchscreen.tap(at.x, at.y), () => until("a touch selection", async () => (await selection(touch)).selectedIds.length > 0));
+    await page.screenshot({ path: `${seat.out}/phone-touch.png` });
+    assert(!seat.fatal, seat.fatal ?? "");
+    await context.close();
+  };
+
+  /** 🔁️ Time from one input to the next change of a published attribute, watched every frame. */
+  async function tick(seat: Seat, name: string, attributes: string, act: () => Promise<unknown>) {
+    const published = () => seat.page.evaluate(([selector, keys]) => keys!.split(" ").map(key => document.querySelector(selector!)?.getAttribute(key)).join("\n"), [MODEL, attributes] as const);
+    const before = await published();
+    await timed(seat, name, act, () => seat.page.waitForFunction(([selector, keys, old]) => keys!.split(" ").map(key => document.querySelector(selector!)?.getAttribute(key)).join("\n") !== old, [MODEL, attributes, before] as const, { polling: "raf", timeout: 15_000 }));
+  }
+
+  const latencySelect: Journey = async seat => {
+    await boot(seat);
+    await engagement(seat, "select-face");
+    await closePanels(seat);
+    const at = await project(seat, (await visibleTriangle(seat)).centre);
+    const picked = (some: boolean, act: () => Promise<unknown>) => timed(seat, "selection", act, () => seat.page.waitForFunction(([selector, wanted]) => ((JSON.parse(document.querySelector(selector as string)?.getAttribute("data-selection-json") ?? "{}").componentIds?.length ?? 0) > 0) === wanted, [MODEL, some] as const, { polling: "raf", timeout: 15_000 }));
+    for (let step = 0; step < 6; step += 1) {
+      await picked(true, () => seat.page.mouse.click(at.x, at.y));
+      await picked(false, () => shortcut(seat, "Alt+a"));
+      await sleep(600);
+    }
+    await shot(seat, "latency-select");
+  };
+
+  const latencyDrag: Journey = async seat => {
+    await boot(seat);
+    await kit.importCube(seat);
+    await pickObject(seat);
+    await utility(seat, "move");
+    const { from, centre } = await grip(seat, "move");
+    await seat.page.mouse.move(from.x, from.y);
+    await seat.page.mouse.down();
+    const frame = () => seat.page.screenshot({ clip: { x: centre.x - 300, y: centre.y - 200, width: 600, height: 400 } });
+    for (let step = 1; step <= 8; step += 1) {
+      const before = await frame();
+      await timed(seat, "drag tick (frame)", () => seat.page.mouse.move(from.x + ((from.x - centre.x) * step) / 2, from.y + ((from.y - centre.y) * step) / 2), () => until("a redrawn frame", async () => !(await frame()).equals(before), 15_000));
+    }
+    await seat.page.mouse.up();
+    await shot(seat, "latency-drag");
+  };
+
+  const latencyStroke: Journey = async seat => {
+    await boot(seat);
+    await press(seat, '[id="playground.navbar.modes.paint"]');
+    await closePanels(seat);
+    await rendered(seat);
+    await utility(seat, "brush");
+    await settled(seat);
+    const triangle = await visibleTriangle(seat);
+    const from = await project(seat, add(triangle.centre, times(sub(triangle.corners[0], triangle.centre), 0.7)));
+    const to = await project(seat, add(triangle.centre, times(sub(triangle.corners[1], triangle.centre), 0.7)));
+    await seat.page.mouse.move(from.x, from.y);
+    await seat.page.mouse.down();
+    for (let step = 1; step <= 8; step += 1) await tick(seat, "stroke tick", "data-meshes-json", () => seat.page.mouse.move(from.x + ((to.x - from.x) * step) / 8, from.y + ((to.y - from.y) * step) / 8));
+    await seat.page.mouse.up();
+    await shot(seat, "latency-stroke");
+  };
+
+  const latencyExtrude: Journey = async seat => {
+    await boot(seat);
+    await kit.importCube(seat);
+    await engagement(seat, "select-face");
+    await closePanels(seat);
+    await clickWorld(seat, (await visibleTriangle(seat)).centre);
+    await until("a picked face", async () => (await selection(seat)).componentIds.length > 0);
+    await tick(seat, "extrude start", "data-meshes-json", () => shortcut(seat, "e"));
+    for (let step = 0; step < 8; step += 1) await tick(seat, "extrude tick", "data-meshes-json", () => shortcut(seat, "]"));
+    await shortcut(seat, "Shift+Escape");
+    await shot(seat, "latency-extrude");
+  };
+
+  return {
+    ...Object.fromEntries(Object.keys(EXAMPLES).map(example => [`gallery-${example}`, gallery(example)])),
+    "primitive-parameters": parameters,
+    "transform-field": transformField,
+    "gumball-mode-move": gumball("move"),
+    "gumball-mode-rotate": gumball("rotate"),
+    "gumball-mode-scale": gumball("scale"),
+    "object-delete": remove,
+    "object-copy-paste": copyPaste,
+    "object-join": join,
+    "object-group": group,
+    "mirror-offset": mirrorOffset,
+    "paint-3d": paint3d,
+    "colour-picker": colourPicker,
+    "colour-palette": palette,
+    "texture-size": textureSize,
+    "png-import": pngImport,
+    viewer,
+    "phone-touch": phone,
+    "latency-select": latencySelect,
+    "latency-drag": latencyDrag,
+    "latency-stroke": latencyStroke,
+    "latency-extrude": latencyExtrude,
+  };
+};

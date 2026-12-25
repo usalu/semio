@@ -1,0 +1,173 @@
+[
+ {
+  "name": "nothing to do",
+  "now": 1000,
+  "limits": {
+   "maximumAgeMilliseconds": 500,
+   "maximumBytes": 1000,
+   "maximumRecords": 10,
+   "batch": 10
+  },
+  "rows": [
+   {
+    "name": "a.json",
+    "mtimeMs": 900,
+    "bytes": 10
+   },
+   {
+    "name": "b.json",
+    "mtimeMs": 1000,
+    "bytes": 10
+   }
+  ],
+  "expected": []
+ },
+ {
+  "name": "records older than the age go, the record of exactly the age stays",
+  "now": 1000,
+  "limits": {
+   "maximumAgeMilliseconds": 500,
+   "maximumBytes": 1000,
+   "maximumRecords": 10,
+   "batch": 10
+  },
+  "rows": [
+   {
+    "name": "old.json",
+    "mtimeMs": 499,
+    "bytes": 10
+   },
+   {
+    "name": "edge.json",
+    "mtimeMs": 500,
+    "bytes": 10
+   }
+  ],
+  "expected": [
+   "old.json"
+  ]
+ },
+ {
+  "name": "the byte cap keeps the newest",
+  "now": 1000,
+  "limits": {
+   "maximumAgeMilliseconds": 500,
+   "maximumBytes": 25,
+   "maximumRecords": 10,
+   "batch": 10
+  },
+  "rows": [
+   {
+    "name": "a.json",
+    "mtimeMs": 970,
+    "bytes": 10
+   },
+   {
+    "name": "b.json",
+    "mtimeMs": 990,
+    "bytes": 10
+   },
+   {
+    "name": "c.json",
+    "mtimeMs": 980,
+    "bytes": 10
+   }
+  ],
+  "expected": [
+   "a.json"
+  ]
+ },
+ {
+  "name": "after the first record over the byte cap every older one goes",
+  "now": 1000,
+  "limits": {
+   "maximumAgeMilliseconds": 500,
+   "maximumBytes": 25,
+   "maximumRecords": 10,
+   "batch": 10
+  },
+  "rows": [
+   {
+    "name": "small.json",
+    "mtimeMs": 900,
+    "bytes": 1
+   },
+   {
+    "name": "big.json",
+    "mtimeMs": 950,
+    "bytes": 30
+   },
+   {
+    "name": "new.json",
+    "mtimeMs": 990,
+    "bytes": 10
+   }
+  ],
+  "expected": [
+   "small.json",
+   "big.json"
+  ]
+ },
+ {
+  "name": "the count cap keeps the newest",
+  "now": 1000,
+  "limits": {
+   "maximumAgeMilliseconds": 500,
+   "maximumBytes": 1000,
+   "maximumRecords": 1,
+   "batch": 10
+  },
+  "rows": [
+   {
+    "name": "a.json",
+    "mtimeMs": 970,
+    "bytes": 10
+   },
+   {
+    "name": "b.json",
+    "mtimeMs": 990,
+    "bytes": 10
+   },
+   {
+    "name": "c.json",
+    "mtimeMs": 980,
+    "bytes": 10
+   }
+  ],
+  "expected": [
+   "a.json",
+   "c.json"
+  ]
+ },
+ {
+  "name": "one prune removes at most a batch, oldest first",
+  "now": 1000,
+  "limits": {
+   "maximumAgeMilliseconds": 500,
+   "maximumBytes": 1000,
+   "maximumRecords": 0,
+   "batch": 2
+  },
+  "rows": [
+   {
+    "name": "a.json",
+    "mtimeMs": 970,
+    "bytes": 10
+   },
+   {
+    "name": "b.json",
+    "mtimeMs": 990,
+    "bytes": 10
+   },
+   {
+    "name": "c.json",
+    "mtimeMs": 980,
+    "bytes": 10
+   }
+  ],
+  "expected": [
+   "a.json",
+   "c.json"
+  ]
+ }
+]

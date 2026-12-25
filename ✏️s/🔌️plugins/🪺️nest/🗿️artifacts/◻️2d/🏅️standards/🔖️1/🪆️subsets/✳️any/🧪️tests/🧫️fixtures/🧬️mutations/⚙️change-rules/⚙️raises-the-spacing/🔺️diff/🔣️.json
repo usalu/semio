@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "spacing": 5.0,
+    "kerf": 0.2,
+    "objective": "MinimiseCount",
+    "partInHole": true,
+    "commonLine": false,
+    "guillotine": false,
+    "startCorner": "BottomLeft",
+    "seed": 7,
+    "workLimit": 100000
+  },
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

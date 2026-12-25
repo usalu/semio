@@ -1,0 +1,17 @@
+{
+  "kind": "show-view",
+  "plan": true,
+  "preset": {
+    "position": [
+      4.0,
+      3.0,
+      12.7
+    ],
+    "target": [
+      4.0,
+      3.0,
+      0.0
+    ],
+    "zoom": 50.0
+  }
+}

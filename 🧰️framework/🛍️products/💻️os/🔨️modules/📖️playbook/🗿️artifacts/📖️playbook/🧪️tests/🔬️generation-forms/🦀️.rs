@@ -38,6 +38,8 @@ mod generation_forms_tests {
                     allow_other: None,
                     rows: None,
                     alt: None,
+                    expression: None,
+                    score: None,
                 }],
                 condition: None,
             }],

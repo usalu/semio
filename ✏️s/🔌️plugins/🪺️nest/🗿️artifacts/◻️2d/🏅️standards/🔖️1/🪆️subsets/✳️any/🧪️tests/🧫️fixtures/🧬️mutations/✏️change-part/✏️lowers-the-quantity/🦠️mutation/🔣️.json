@@ -1,0 +1,53 @@
+{
+  "ChangePart": {
+    "part": {
+      "id": "bracket",
+      "outline": {
+        "start": [
+          0.0,
+          0.0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                120.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                120.0,
+                80.0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                0.0,
+                80.0
+              ]
+            }
+          }
+        ]
+      },
+      "holes": [],
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "orientation": {
+        "Step": {
+          "degrees": 90.0
+        }
+      },
+      "mirrorable": false,
+      "allowedStockIds": [],
+      "label": "Bracket",
+      "material": "steel",
+      "thickness": 2.0
+    }
+  }
+}

@@ -107,13 +107,26 @@ fn an_oversized_document_stamps_every_level_and_never_a_continuation_row() {
     assert!(cold.matches("\"key\":\"lowpoly-document.").count() <= TREE_WINDOW_DEFAULT_ROWS as usize, "the first paint materialises about one viewport: {cold}");
 }
 
+/// 📁️ A document with groups shows every group with its members, however deep; a click on a group row selects the group.
+#[test]
+fn groups_and_their_members_are_rows_of_the_tree() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📁️grouped-tree/🔣️.json")).expect("grouped tree");
+    let (mut snapshot, config, doc) = oversized(case["objects"].as_u64().expect("objects") as usize);
+    let names = |value: &serde_json::Value| value.as_array().expect("ids").iter().map(|id| id.as_str().expect("id").to_string()).collect::<Vec<_>>();
+    snapshot.groups = case["groups"].as_array().expect("groups").iter().map(|group| LowpolyGroup { id: group["id"].as_str().expect("id").into(), name: group["name"].as_str().expect("name").into(), members: names(&group["members"]) }).collect();
+    let json = window_body(&snapshot, &config, &doc, Vec::new());
+    let shown: Vec<usize> = names(&case["rows"]).iter().map(|id| json.find(&format!("\"key\":\"lowpoly-document.{id}\"")).unwrap_or_else(|| panic!("{id} is a row: {json}"))).collect();
+    assert!(shown.is_sorted(), "the rows stand in outline order: {json}");
+    assert_eq!(json.matches("\"activation\":\"selectGroup\"").count(), case["groups"].as_array().expect("groups").len(), "{json}");
+}
+
 /// 🪟️ Law (b): a container the host closed stamps its total and materialises nothing — the component
 /// groups are authored closed, so an unopened one costs nothing but its own row.
 #[test]
 fn a_closed_container_stamps_its_total_and_materialises_no_children() {
     let (snapshot, config, doc) = oversized(4);
     let vertices = doc.mesh_at(0).expect("the dense mesh").vertex_count();
-    let json = window_body(&snapshot, &config, &doc, vec![request(&vertex_group_key(), Some(false), 0, 0)]);
+    let json = window_body(&snapshot, &config, &doc, vec![request(&object_path(0), Some(true), 0, 3), request(&vertex_group_key(), Some(false), 0, 0)]);
     assert!(json.contains(&format!("\"total\":{vertices}")), "a closed group still stamps its extent: {json}");
     assert!(!json.contains("\"key\":\"lowpoly-document.obj-0.vertex.0\""), "a closed group materialises no element row: {json}");
     let closed_section = window_body(&snapshot, &config, &doc, vec![request("lowpoly-play-document.meshes", Some(false), 0, 0)]);
@@ -126,7 +139,7 @@ fn a_closed_container_stamps_its_total_and_materialises_no_children() {
 #[test]
 fn a_host_window_materialises_exactly_its_slice() {
     let (snapshot, config, doc) = oversized(4);
-    let json = window_body(&snapshot, &config, &doc, vec![request(&vertex_group_key(), Some(true), 100, 10)]);
+    let json = window_body(&snapshot, &config, &doc, vec![request(&object_path(0), Some(true), 0, 3), request(&vertex_group_key(), Some(true), 100, 10)]);
     assert!(json.contains("\"offset\":100"), "the group reports its offset: {json}");
     for id in 100..110 {
         assert!(json.contains(&format!("\"key\":\"lowpoly-document.obj-0.vertex.{id}\"")), "vertex {id} is inside the window: {json}");
@@ -141,7 +154,7 @@ fn a_host_window_materialises_exactly_its_slice() {
 #[test]
 fn pick_rows_carry_granularity_while_the_tree_carries_the_one_interaction_select() {
     let (snapshot, config, doc) = oversized(2);
-    let json = window_body(&snapshot, &config, &doc, vec![request(&group_path(0, "face"), Some(true), 0, 6)]);
+    let json = window_body(&snapshot, &config, &doc, vec![request(&object_path(0), Some(true), 0, 3), request(&group_path(0, "face"), Some(true), 0, 6)]);
     assert!(json.contains("\"interactionDomain\":\"mesh\""), "the tree binds the mesh domain: {json}");
     assert_eq!(json.matches("interactionSelect").count(), 1, "exactly one tree-level interactionSelect binding: {json}");
     assert!(json.contains("\"granularity\":\"object\""), "object rows are pick targets: {json}");

@@ -1,0 +1,99 @@
+/** ♿️ A surface is one tab stop that carries its window's name and a visible focus line, and only a drawing surface is an application. */
+import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SurfaceView } from "../../🖼️surface-views/🟦️.tsx";
+import { Canvas2dHost } from "../../../📐️Canvas2dHost/🟦️.tsx";
+
+const host = vi.hoisted(() => ({ render: (() => null) as () => unknown, activated: [] as string[] }));
+
+vi.mock("../../🔌️surface-bridge/🟦️.tsx", () => ({ renderComponentSceneHost: () => host.render(), surfaceKindSceneLanes: () => undefined, surfaceKindSceneFromLanes: () => ({}) }));
+vi.mock("../../⚡️action-dispatch/🟦️.tsx", () => ({ dispatchTrigger: (_context: unknown, _record: unknown, trigger: string) => host.activated.push(trigger) }));
+vi.mock("../../../📐️Canvas2dHost/🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, scene: { layersJson: "[]" }, viewportSize: { width: 1, height: 1 } }) }));
+vi.mock("../../../📐️Canvas2dHost/🔸️publish-catalogue-drag/🟦️.tsx", () => ({ usePublishCatalogueDragState: () => ({}) }));
+vi.mock("../../../📐️Canvas2dHost/🟠️context-menu/🟦️.tsx", () => ({ useContextMenu: () => ({}) }));
+vi.mock("../../../📐️Canvas2dHost/🧭️gumball/🟦️.tsx", () => ({ Canvas2dGumballOverlay: () => null }));
+vi.mock("../../../👕️canvas-presence/🟦️.tsx", () => ({ CanvasPresenceOverlayV1: () => null }));
+vi.mock("@semio-tech/framework/canvas/react-renderer", () => ({ WasmCanvas: () => null }));
+
+beforeEach(() => { host.activated = []; });
+afterEach(cleanup);
+
+const surface = (kind: string, name: string) => ({ id: 7, key: "surface", component: { type: "surface", kind, docSchema: `${kind}@1`, doc: { bytes: [] } }, accessibility: { label: name }, bindings: [{ trigger: "activate" }] });
+const view = (kind: string, name = "Floor plan") => <SurfaceView record={surface(kind, name) as never} context={{ store: { getState: () => ({ surface: 1 }) }, onAction: () => {} } as never} />;
+const tabStops = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[tabindex="0"], button, input')];
+const shellOf = (root: ParentNode) => root.querySelector<HTMLElement>("[data-ui-surface-shell]")!;
+const drawing = () => <div data-drawing-surface="" tabIndex={0} role="group"><button type="button">Fit</button></div>;
+
+describe("one focusable element per surface", () => {
+  it("leaves the tab stop to a host that brings its own and stays the named application around it", async () => {
+    host.render = drawing;
+    const { container } = render(view("world-3d", "Model view"));
+    await act(async () => {});
+    const shell = shellOf(container);
+    expect(shell.hasAttribute("tabindex")).toBe(false);
+    expect(tabStops(container).map((element) => element.tagName)).toEqual(["DIV", "BUTTON"]);
+    expect([shell.getAttribute("role"), shell.getAttribute("aria-label")]).toEqual(["application", "Model view"]);
+  });
+
+  it("is the tab stop itself, with a focus line, while the host has nothing to focus", async () => {
+    host.render = () => <canvas />;
+    const { container } = render(view("canvas-2d"));
+    await act(async () => {});
+    const shell = shellOf(container);
+    expect(shell.tabIndex).toBe(0);
+    expect(shell.hasAttribute("data-surface-focus")).toBe(true);
+    fireEvent.keyDown(shell, { key: "Enter" });
+    expect(host.activated).toEqual(["activate"]);
+  });
+
+  it("hands its focus to a host that arrives later", async () => {
+    host.render = () => null;
+    const { container, rerender } = render(view("canvas-2d"));
+    shellOf(container).focus();
+    host.render = drawing;
+    rerender(view("canvas-2d"));
+    await act(async () => {});
+    expect(document.activeElement).toBe(container.querySelector("[data-drawing-surface]"));
+    expect(shellOf(container).hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("activates from the focused drawing surface, never from a control inside it", async () => {
+    host.render = drawing;
+    const { container } = render(view("canvas-2d"));
+    await act(async () => {});
+    fireEvent.keyDown(container.querySelector("button")!, { key: "Enter" });
+    expect(host.activated).toEqual([]);
+    fireEvent.keyDown(container.querySelector("[data-drawing-surface]")!, { key: " " });
+    expect(host.activated).toEqual(["activate"]);
+  });
+
+  it("draws the focus line for both possible tab stops", () => {
+    const css = readFileSync(resolve(__dirname, "../../../../../../../../../🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css"), "utf8");
+    expect(css).toContain(":is([data-drawing-surface], [data-surface-focus]):focus-visible::after");
+  });
+});
+
+describe("a surface announces its window", () => {
+  for (const name of ["Floor plan", "Grundriss", "Section", "Sheet"]) {
+    it(`names the focused 2D surface "${name}"`, async () => {
+      host.render = () => <Canvas2dHost node={{ surfaceId: "plan", controllerId: "editor" } as never} onAction={() => {}} />;
+      const { container } = render(view("canvas-2d", name));
+      await act(async () => {});
+      expect(container.querySelector("[data-drawing-surface]")!.getAttribute("aria-label")).toBe(name);
+    });
+  }
+});
+
+describe("only drawing surfaces are applications", () => {
+  for (const kind of ["table", "block-list", "event-feed", "diff-view", "text-editor", "virtual-file-system"]) {
+    it(`leaves a ${kind} surface in browse mode`, async () => {
+      host.render = () => <table><tbody><tr><td>cell</td></tr></tbody></table>;
+      const { container } = render(view(kind, "Schedule"));
+      await act(async () => {});
+      expect(shellOf(container).getAttribute("role")).toBe("group");
+      expect(container.querySelector('[role="application"]')).toBeNull();
+    });
+  }
+});

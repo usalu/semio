@@ -1,0 +1,19 @@
+{
+  "description": "The open anchored panel's tab strip: it keeps to the panel's width and wraps onto further rows on an opaque ground, every tab stays reachable, and a dragged tab drops on the row under the pointer.",
+  "panelWidth": 300,
+  "viewportWidths": [1600, 1280],
+  "strips": [
+    { "locale": "en", "tabs": ["Inspection", "Properties", "Quantities", "Clashes", "Rules", "Issues"] },
+    { "locale": "de", "tabs": ["Untersuchung", "Eigenschaften", "Mengenermittlung", "Kollisionen", "Regelprüfung", "Beanstandungen"] }
+  ],
+  "drop": {
+    "row": [0, 0, 300, 56],
+    "buttons": [["a", 0, 0, 150, 28], ["b", 150, 0, 300, 28], ["c", 0, 28, 150, 56], ["d", 150, 28, 300, 56]],
+    "points": [
+      { "name": "the first half of the first tab", "at": [30, 14], "index": 0 },
+      { "name": "the second half of the last tab of the first row", "at": [280, 14], "index": 2 },
+      { "name": "the first tab of the second row", "at": [30, 42], "index": 2 },
+      { "name": "the last tab of the second row", "at": [280, 42], "index": 4 }
+    ]
+  }
+}

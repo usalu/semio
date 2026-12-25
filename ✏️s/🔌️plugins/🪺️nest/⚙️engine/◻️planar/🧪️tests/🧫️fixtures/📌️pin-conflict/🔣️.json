@@ -1,0 +1,5 @@
+{"description":"Two pins overlap each other; the rest is still nested.","seed":20,
+"parts":[{"outline":{"rectangle":[20,20]},"quantity":6}],
+"stock":[{"outline":{"rectangle":[100,70]}}],
+"warm":[{"part":0,"x":30,"y":20,"hold":"pinned"},{"part":0,"copy":1,"x":40,"y":30,"hold":"pinned"}],
+"expect":{"placed":6,"unplaced":0,"violations":["overlap"]}}

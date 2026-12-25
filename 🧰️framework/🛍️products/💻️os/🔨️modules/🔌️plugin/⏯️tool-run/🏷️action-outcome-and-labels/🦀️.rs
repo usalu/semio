@@ -36,15 +36,17 @@ pub fn tool_run_arg_u64(args: Option<&DslValue>, key: &str) -> Option<u64> {
 //#endregion 🔖️Driver
 
 //#region 🔖️Panel
-/// 🧭️ The run-declaring tool the panel offers and a `toolRunStart` without a tool id starts: the active utility or
-/// tool when it declares a run, else the only tool of the app that declares one, so the panel needs no prior
-/// selection.
+/// 🧭️ The run-declaring tool the panel offers and a `toolRunStart` without a tool id starts, so that neither needs a prior
+/// selection: the active utility or tool when it declares a run, else the first run-declaring tool of the active mode's tool
+/// list `mode_tools`, else the first of `declared`, the app's run-declaring tools in declaration order.
 #[doc(hidden)]
-pub fn tool_run_ready_tool<'a>(active_utility: Option<&str>, active_tool: Option<&str>, declared: &[&'a str]) -> Option<&'a str> {
-    [active_utility, active_tool].into_iter().flatten().find_map(|active| declared.iter().copied().find(|id| *id == active)).or(match declared {
-        [only] => Some(*only),
-        _ => None,
-    })
+pub fn tool_run_ready_tool<'a>(active_utility: Option<&str>, active_tool: Option<&str>, mode_tools: &[&str], declared: &[&'a str]) -> Option<&'a str> {
+    [active_utility, active_tool]
+        .into_iter()
+        .flatten()
+        .chain(mode_tools.iter().copied())
+        .find_map(|wanted| declared.iter().copied().find(|id| *id == wanted))
+        .or_else(|| declared.first().copied())
 }
 
 pub(super) fn tool_run_step_text(definition: &ToolRunDefinition, step: &ToolRunStep, locale: Locale) -> String {
@@ -86,7 +88,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
     /// 🪧️ The framework ToolRun panel (§2.6) as a `ComponentTree` root `framework.toolRun`: a ready group
     /// `framework.toolRun.ready` with a Start for `ready_tool` ([`tool_run_ready_tool`]) while this instance holds no
     /// run of it, disabled and explained by `blocked` when the document cannot run it yet, then one group `framework.toolRun.<run>` per run, oldest first, labelled by
-    /// `tool_label` of its tool.
+    /// `tool_label` of its tool. With neither, one line says that there is nothing to run.
     pub fn panel(&mut self, controller_id: &str, locale: Locale, ready_tool: Option<&str>, blocked: Option<&str>, tool_label: impl Fn(&str) -> Option<String>) -> UiAssemblyResult<BuiltNode> {
         let error = ui_assembly_error;
         let mut groups = BuiltChildren::default();
@@ -97,6 +99,14 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         for entry in &mut self.entries {
             let label = tool_label(&entry.tool_id).unwrap_or_else(|| entry.tool_id.clone());
             groups.try_push(tool_run_panel_group(entry, controller_id, locale, &label)?).map_err(|_| error("tool-run-panel.groups"))?;
+        }
+        if groups.is_empty() {
+            let nothing = text(Label(UiText::clipped(if locale == Locale::De { "Hier gibt es keinen Werkzeuglauf zu starten" } else { "There is no tool run to start here" })))
+                .try_id(format!("{}.empty", semio_framework_tool_run::TOOL_RUN_PANEL_ID))
+                .map_err(|_| error("tool-run-panel.empty-id"))?
+                .try_build()
+                .map_err(|_| error("tool-run-panel.empty"))?;
+            groups.try_push(nothing).map_err(|_| error("tool-run-panel.groups"))?;
         }
         column()
             .try_label(if locale == Locale::De { "Werkzeugläufe" } else { "Tool runs" })

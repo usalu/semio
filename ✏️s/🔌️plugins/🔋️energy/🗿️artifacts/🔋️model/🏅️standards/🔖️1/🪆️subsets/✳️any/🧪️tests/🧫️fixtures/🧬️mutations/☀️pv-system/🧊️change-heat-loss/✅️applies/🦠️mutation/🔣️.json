@@ -1,0 +1,5 @@
+{
+  "mutation": "changePvSystemFaimanHeatLossConstant",
+  "id": 300,
+  "newFaimanHeatLossConstantWM2k": 29.0
+}

@@ -20,8 +20,9 @@ consumes = ["forms.questionKind"]
 
 [[package.metadata.semio.playground]]
 variant = "forms"
-compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.forms.forms@1/*#editor"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/📋️forms/🧬️schema/🔣️.json"
+compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 ports = { react = 6058, wgpu = 6158 }
 
 [package.metadata.semio.sources]

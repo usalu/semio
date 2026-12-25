@@ -2,6 +2,7 @@
   "exportDwg": false,
   "exportDxf": false,
   "exportIdml": false,
+  "exportJson": false,
   "exportPackage": false,
   "exportPdf": true,
   "exportPng": true,

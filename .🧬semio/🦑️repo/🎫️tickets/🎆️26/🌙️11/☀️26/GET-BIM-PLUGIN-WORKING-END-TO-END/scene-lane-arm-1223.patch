@@ -1,0 +1,589 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
+@@ -193,19 +193,45 @@
+ 
+ /// 🖱️ Arms the host's 3D pointer work on the floor of the storey the window draws on, the same height the preview floats over: while the utility draws (`armed`) every press and drag goes to the app; under the select utility only a press on an element of the selection does, everything else orbits.
+ fn engage(scene: &mut semio_plugin::World3dScene, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, armed: bool, running: bool, cycles: bool, empty: Option<&DslValue>) {
++    scene.selection_json = engaged(&scene.selection_json, snapshot, inference, config, armed, running, cycles, empty);
++}
++
++/// 🖱️ The selection lane `picked` with the pointer work [`engage`] arms.
++#[allow(clippy::too_many_arguments)]
++fn engaged(picked: &str, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, armed: bool, running: bool, cycles: bool, empty: Option<&DslValue>) -> String {
+     let storey = world_storey(snapshot, &config.isolated_storey);
+     let plane = semio_plugin::World3dWorkingPlane::horizontal(inference.storey_levels.get(&storey).map_or(0.0, |level| level.elevation));
+-    scene.selection_json = if armed { semio_plugin::world3d_selection_json_engaged(&scene.selection_json, &plane, true) } else { semio_plugin::world3d_selection_json_engaged_on_selection(&scene.selection_json, &plane) };
++    let mut lane = if armed { semio_plugin::world3d_selection_json_engaged(picked, &plane, true) } else { semio_plugin::world3d_selection_json_engaged_on_selection(picked, &plane) };
+     for (key, held) in [("engagementGesture", running), ("engagementCycle", cycles)] {
+-        if let Some(open) = scene.selection_json.strip_suffix('}').filter(|_| held) {
+-            scene.selection_json = format!("{open},\"{key}\":true}}");
++        if let Some(open) = lane.strip_suffix('}').filter(|_| held) {
++            lane = format!("{open},\"{key}\":true}}");
+         }
+     }
+-    if let Some((open, empty)) = scene.selection_json.strip_suffix('}').zip(empty) {
+-        scene.selection_json = format!("{open},\"emptyState\":{}}}", semio_framework_pack_json::to_json_string(empty));
++    if let Some((open, empty)) = lane.strip_suffix('}').zip(empty) {
++        lane = format!("{open},\"emptyState\":{}}}", semio_framework_pack_json::to_json_string(empty));
+     }
++    lane
++}
++
++/// 👆️ The selection lane before any pointer work: the picked and hovered elements.
++fn picked_lane(selection: &[String], hover: &[String]) -> String {
++    semio_plugin::world3d_selection_json_with_hovered_ids("rectangle", selection, hover.first().map(String::as_str), hover)
++}
++
++/// 🎥️ The camera of the scene: the window's own once it is framed, else the overview of the drawn solids.
++fn camera_text(config: &config::BimWorldWindowConfig, solids: &[(&String, &ElementSolid)]) -> String {
++    let camera = if config.framed { config.camera } else { framing_camera(solids) };
++    semio_plugin::world3d_camera_projection_json(camera.position, camera.target, camera.up, camera.zoom, &config.projection)
+ }
+ 
++/// 🔭️ The fit lane: a window that is not framed yet fits the bounds of the drawn solids.
++fn fit_lane(config: &config::BimWorldWindowConfig, revision: u32, solids: &[(&String, &ElementSolid)]) -> String {
++    let bounds = (!config.framed).then(|| world_bounds(solids.iter().map(|(_, solid)| *solid))).flatten();
++    let fit = [("enabled".to_string(), DslValue::Bool(!config.framed)), ("revision".to_string(), DslValue::float(f64::from(revision))), ("padding".to_string(), DslValue::float(1.25))];
++    let extent = bounds.into_iter().flat_map(|(minimum, maximum)| [("boundsMin".to_string(), array(&minimum)), ("boundsMax".to_string(), array(&maximum))]);
++    semio_framework_pack_json::to_json_string(&DslValue::object(fit.into_iter().chain(extent)))
++}
++
+ /// 🈳️ The empty state of the 3D window: a model without storeys says so and offers its starts.
+ pub fn empty_world(snapshot: &ModelSnapshot, labels: &BimLabels) -> Option<DslValue> {
+     snapshot.storeys.is_empty().then(|| empty_state(labels.empty_model.as_str(), model_starts(snapshot, labels)))
+@@ -268,21 +294,17 @@
+     let solids = visible_solids(snapshot, inference, config);
+     let mut instances: Vec<DslValue> = solids.iter().map(|(id, solid)| instance_entry(id, snapshot, solid)).collect();
+     instances.extend(overlays.instances.iter().cloned());
+-    let camera = if config.framed { config.camera } else { framing_camera(&solids) };
+-    let camera_json = semio_plugin::world3d_camera_projection_json(camera.position, camera.target, camera.up, camera.zoom, &config.projection);
++    let camera_json = camera_text(config, &solids);
+     let mut scene = semio_plugin::world3d_scene(
+         camera_json,
+         String::new(),
+         semio_framework_pack_json::to_json_string(&instances),
+-        semio_plugin::world3d_selection_json_with_hovered_ids("rectangle", selection, hover.first().map(String::as_str), hover),
++        picked_lane(selection, hover),
+         &semio_plugin::WorldSunConfig::default(),
+     );
+     scene.domain_id = Some(BIM_ELEMENT_DOMAIN.into());
+     scene.domain_granularity_id = solids.first().and_then(|(id, _)| kind_holding(snapshot, id)).map(|row| row.kind.to_string());
+-    let bounds = (!config.framed).then(|| world_bounds(solids.iter().map(|(_, solid)| *solid))).flatten();
+-    let fit = [("enabled".to_string(), DslValue::Bool(!config.framed)), ("revision".to_string(), DslValue::float(f64::from(revision))), ("padding".to_string(), DslValue::float(1.25))];
+-    let extent = bounds.into_iter().flat_map(|(minimum, maximum)| [("boundsMin".to_string(), array(&minimum)), ("boundsMax".to_string(), array(&maximum))]);
+-    scene.fit_json = Some(semio_framework_pack_json::to_json_string(&DslValue::object(fit.into_iter().chain(extent))));
++    scene.fit_json = Some(fit_lane(config, revision, &solids));
+     scene.modelling_options = section_options(config);
+     scene.annotations = overlays.annotations.clone();
+     scene.scalar_field = overlays.scalar_field.clone();
+@@ -397,7 +419,7 @@
+ //#endregion 🔖️Meshes
+ 
+ //#region 🔖️Pages
+-/// 🔑️ Everything the scene of a world window depends on: the committed revision of the model (and with it the inference), the whole window configuration (camera, projection, section, visibility, overlays), the selection, the hover, the gesture preview, the framing revision whether a drawing utility is armed and whether Tab has a target. A change rebuilds only the cheap lanes; the meshes come from the [`MeshCache`]. The window itself keys the slot that holds it, and the locale only names the surface when a page is published.
++/// 🔑️ Everything the lanes of a world window depend on except its [`ScenePose`]: the committed revision of the model (and with it the inference), the window configuration (projection, section, visibility, overlays), the selection, the hover, the gesture preview, the framing revision and the empty state. A change rebuilds the cheap lanes; the meshes come from the [`MeshCache`]. The window itself keys the slot that holds it, and the locale only names the surface when a page is published.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct SceneKey {
+     revision: [u8; 32],
+@@ -406,19 +428,56 @@
+     hover: Vec<String>,
+     preview: Preview,
+     framing: u32,
++    empty: Option<DslValue>,
++}
++
++/// 🕹️ What moves only the selection lane, the fit lane and the camera: whether a drawing utility is armed, whether Tab has a target, and whether the window is framed and by which camera. Arming a tool changes nothing else, so no storey is encoded again.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct ScenePose {
+     armed: bool,
+     cycles: bool,
+-    empty: Option<DslValue>,
++    framed: bool,
++    camera: store::Viewport3dOrbit,
+ }
+ 
+-impl SceneKey {
++/// 🔖️ What the kept pages of a world window were made for.
++#[derive(Clone, Debug, PartialEq)]
++pub struct SceneStamp {
++    pub key: SceneKey,
++    pub pose: ScenePose,
++}
++
++impl SceneStamp {
++    #[allow(clippy::too_many_arguments)]
+     pub fn of(revision: [u8; 32], config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], framing: u32, preview: &Preview, armed: bool, cycles: bool, empty: Option<&DslValue>) -> Self {
+-        Self { revision, config: config.clone(), selection: selection.to_vec(), hover: hover.to_vec(), preview: preview.clone(), framing, armed, cycles, empty: empty.cloned() }
++        let pose = ScenePose { armed, cycles, framed: config.framed, camera: if config.framed { config.camera } else { INITIAL_CAMERA } };
++        let config = config::BimWorldWindowConfig { camera: INITIAL_CAMERA, framed: false, ..config.clone() };
++        Self { key: SceneKey { revision, config, selection: selection.to_vec(), hover: hover.to_vec(), preview: preview.clone(), framing, empty: empty.cloned() }, pose }
+     }
+ }
+ 
++/// 🔁️ The pages kept for the pose `kept` moved to `pose`, both of one [`SceneKey`] whose inputs the other arguments are: the same pages [`pages_over`] makes, with only the lanes the pose moves encoded and no mesh or instance touched.
++#[allow(clippy::too_many_arguments)]
++pub fn pages_posed(pages: &semio_plugin::PreparedScenePages<semio_plugin::World3dScene>, kept: &ScenePose, pose: &ScenePose, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, preview: &Preview, empty: Option<&DslValue>) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>> {
++    let reframed = kept.framed != pose.framed;
++    let moved = reframed || kept.camera != pose.camera;
++    let solids = if reframed && !pose.framed { visible_solids(snapshot, inference, config) } else { Vec::new() };
++    let mut lanes = Vec::new();
++    if (kept.armed, kept.cycles) != (pose.armed, pose.cycles) {
++        lanes.push((semio_plugin::World3dSceneLane::Selection.body_key(), engaged(&picked_lane(selection, hover), snapshot, inference, config, pose.armed, preview.running, pose.cycles, empty)));
++    }
++    if reframed {
++        lanes.push((semio_plugin::World3dSceneLane::Fit.body_key(), fit_lane(config, revision, &solids)));
++    }
++    pages.with_lanes(lanes, |spine| {
++        if moved {
++            spine.camera_json = camera_text(config, &solids);
++        }
++    })
++}
++
+ /// 🗃️ The prepared scene of each world window of one app instance.
+-pub type SceneSlots = semio_plugin::ScenePageSlots<SceneKey, semio_plugin::World3dScene>;
++pub type SceneSlots = semio_plugin::ScenePageSlots<SceneStamp, semio_plugin::World3dScene>;
+ 
+ /// 🧊️ Builds the scene of the window [`scene_cached`] describes and splits it, with the mesh content it names, into resource pages once.
+ #[allow(clippy::too_many_arguments)]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -196,8 +196,10 @@
+             let body = match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
+                 Some(requests) => {
+                     let committed = doc.committed_render_operation().filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|operation| operation.canonical_base_revision);
+-                    let key = committed.map(|committed| world::SceneKey::of(committed, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref()));
+-                    let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::world_pages(instance, requests.window_id, key, |meshes| world::pages_over(snapshot, inference, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref(), committed, meshes, requests.window_id))?;
++                    let key = committed.map(|committed| world::SceneStamp::of(committed, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref()));
++                    let pose = key.as_ref().map(|key| key.pose);
++                    let repose = |kept: &world::ScenePose, pages: &semio_plugin::PreparedScenePages<semio_plugin::World3dScene>| world::pages_posed(pages, kept, &pose.unwrap_or(*kept), snapshot, inference, &config, elements, hover, revision, preview, empty.as_ref());
++                    let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::world_pages(instance, requests.window_id, key, repose, |meshes| world::pages_over(snapshot, inference, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref(), committed, meshes, requests.window_id))?;
+                     world::render_pages(&pages, view_state.locale, &requests)
+                 }
+                 None => world::render_over(snapshot, inference, &config, elements, hover, revision, view_state.locale, preview, armed, cycles, empty.as_ref()),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🗃️scene-keys.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🗃️scene-keys.json
+@@ -1,5 +1,13 @@
+ {
+-  "world": ["revision", "camera", "projection", "hiddenStoreys", "sectionPlane", "structuralOverlay", "framed", "selection", "hover", "preview", "framing", "armed"],
++  "world": ["revision", "projection", "hiddenStoreys", "sectionPlane", "structuralOverlay", "selection", "hover", "preview", "framing"],
++  "poses": [
++    { "name": "arming in a framed window", "before": { "armed": false, "cycles": false, "framed": true, "zoom": 1 }, "after": { "armed": true, "cycles": false, "framed": true, "zoom": 1 }, "lanes": 1 },
++    { "name": "disarming in a framed window", "before": { "armed": true, "cycles": false, "framed": true, "zoom": 1 }, "after": { "armed": false, "cycles": false, "framed": true, "zoom": 1 }, "lanes": 1 },
++    { "name": "Tab gets a target", "before": { "armed": true, "cycles": false, "framed": true, "zoom": 1 }, "after": { "armed": true, "cycles": true, "framed": true, "zoom": 1 }, "lanes": 1 },
++    { "name": "arming holds the view of a window nobody framed", "before": { "armed": false, "cycles": false, "framed": false, "zoom": 1 }, "after": { "armed": true, "cycles": false, "framed": true, "zoom": 2 }, "lanes": 2 },
++    { "name": "disarming lets the view go", "before": { "armed": true, "cycles": false, "framed": true, "zoom": 2 }, "after": { "armed": false, "cycles": false, "framed": false, "zoom": 1 }, "lanes": 2 },
++    { "name": "the camera of a framed window moves", "before": { "armed": false, "cycles": false, "framed": true, "zoom": 1 }, "after": { "armed": false, "cycles": false, "framed": true, "zoom": 2 }, "lanes": 0 }
++  ],
+   "section": ["revision", "camera", "framed", "selection", "utility", "framing", "language", "overlay"],
+   "pageRequests": 5
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -149,26 +149,24 @@
+         let render = |changed: bool| {
+             let is = |name: &str| changed && input == name;
+             let mut config = world::config::BimWorldWindowConfig::default();
+-            if is("camera") { config.camera.zoom = 2.0; }
+             if is("projection") { config.projection.fov += 5.0; }
+             if is("hiddenStoreys") { config.hidden_storeys = vec!["st-first".to_string()]; }
+             if is("sectionPlane") { config.section_enabled = true; }
+             if is("structuralOverlay") { config.structural_overlay = true; }
+-            if is("framed") { config.framed = true; }
+             let selection: &[String] = if is("selection") { &one } else { &[] };
+             let hover: &[String] = if is("hover") { &one } else { &[] };
+             let preview = if is("preview") { Preview::of(vec![Mark::label([0.0, 0.0], "3.00 m")]) } else { Preview::default() };
+             let framing = if is("framing") { 2 } else { 1 };
+-            let armed = is("armed");
+             let committed = [if is("revision") { 8 } else { 7 }; 32];
+-            let key = world::SceneKey::of(committed, &config, selection, hover, framing, &preview, armed, false, None);
++            let key = world::SceneStamp::of(committed, &config, selection, hover, framing, &preview, false, false, None);
++            let pose = key.pose;
+             let mut built = false;
+-            let pages = world_pages(Some(&owner), "window", Some(key), |meshes| {
++            let pages = world_pages(Some(&owner), "window", Some(key), |kept, pages| world::pages_posed(pages, kept, &pose, &snapshot, &inference, &config, selection, hover, framing, &preview, None), |meshes| {
+                 built = true;
+-                world::pages_over(&snapshot, &inference, &config, selection, hover, framing, &preview, armed, false, None, Some(committed), meshes, "window")
++                world::pages_over(&snapshot, &inference, &config, selection, hover, framing, &preview, false, false, None, Some(committed), meshes, "window")
+             }).expect("world pages");
+             let published = world::render_pages(&pages, Locale::En, &requests).expect("published");
+-            let uncached = world::render_over_with_resources(&snapshot, &inference, &config, selection, hover, framing, Locale::En, &preview, armed, false, None, &requests).expect("uncached");
++            let uncached = world::render_over_with_resources(&snapshot, &inference, &config, selection, hover, framing, Locale::En, &preview, false, false, None, &requests).expect("uncached");
+             assert_eq!(format!("{published:?}"), format!("{uncached:?}"), "world {input}");
+             built
+         };
+@@ -207,7 +205,48 @@
+     }
+ }
+ 
++/// 🕹️ Law: arming a tool, a moved camera and the first framing encode only the lanes they move, never a mesh or an instance, and publish what a full rebuild publishes.
+ #[test]
++fn a_moved_pose_encodes_only_its_own_lanes_and_publishes_what_a_rebuild_publishes() {
++    use semio_plugin::WindowResourceRequests;
++    use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::demo;
++    use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{scene_census, world_pages, GestureOwner};
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference;
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world;
++    use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview;
++
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🗃️scene-keys.json")).unwrap();
++    let snapshot = demo();
++    let inference = with_inference(None, &snapshot, Clone::clone);
++    let one = vec!["w-south".to_string()];
++    let requests = WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] };
++    let preview = Preview::default();
++
++    for case in fixture["poses"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
++        let render = |pose_of: &serde_json::Value| {
++            let flag = |key: &str| pose_of[key].as_bool().unwrap();
++            let mut config = world::config::BimWorldWindowConfig { framed: flag("framed"), ..Default::default() };
++            config.camera.zoom = pose_of["zoom"].as_f64().unwrap();
++            let (armed, cycles) = (flag("armed"), flag("cycles"));
++            let key = world::SceneStamp::of([7; 32], &config, &one, &one, 1, &preview, armed, cycles, None);
++            let pose = key.pose;
++            let pages = world_pages(Some(&owner), "window", Some(key), |kept, pages| world::pages_posed(pages, kept, &pose, &snapshot, &inference, &config, &one, &one, 1, &preview, None), |meshes| world::pages_over(&snapshot, &inference, &config, &one, &one, 1, &preview, armed, cycles, None, Some([7; 32]), meshes, "window")).expect("world pages");
++            let published = world::render_pages(&pages, Locale::En, &requests).expect("published");
++            let rebuilt = world::render_over_with_resources(&snapshot, &inference, &config, &one, &one, 1, Locale::En, &preview, armed, cycles, None, &requests).expect("rebuilt");
++            assert_eq!(format!("{published:?}"), format!("{rebuilt:?}"), "{name}");
++        };
++        render(&case["before"]);
++        let before = scene_census(&owner)[0];
++        render(&case["after"]);
++        let after = scene_census(&owner)[0];
++        assert_eq!((after.built - before.built, after.patched - before.patched), (0, 1), "{name}");
++        assert_eq!(after.lanes - before.lanes, case["lanes"].as_u64().unwrap(), "{name}");
++    }
++}
++
++#[test]
+ fn model_export_declares_the_segmented_output_allowance() {
+     use semio_plugin::{ArtifactEditor, app::ArtifactOutputChunks};
+     let proofs = BimModelApp::bounded_first_step_tool_proofs();
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+@@ -527,9 +527,9 @@
+     value
+ }
+ 
+-/// ♻️ The pages of the world window `window` for `key`, kept by the instance while the key holds (see [`semio_plugin::scene_pages_once`]); `build` borrows the mesh cache all world windows of the instance share.
+-pub fn world_pages(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, key: Option<world::SceneKey>, build: impl FnOnce(&mut world::MeshCache) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>>) -> semio_plugin::UiAssemblyResult<Arc<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>>> {
+-    semio_plugin::scene_pages_once(
++/// ♻️ The pages of the world window `window` for `key`, kept by the instance while the stamp holds (see [`semio_plugin::scene_pages_patched`]); while only its pose moves, `repose` makes them from the kept ones ([`world::pages_posed`]); `build` borrows the mesh cache all world windows of the instance share.
++pub fn world_pages(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, key: Option<world::SceneStamp>, repose: impl FnOnce(&world::ScenePose, &semio_plugin::PreparedScenePages<semio_plugin::World3dScene>) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>>, build: impl FnOnce(&mut world::MeshCache) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>>) -> semio_plugin::UiAssemblyResult<Arc<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>>> {
++    semio_plugin::scene_pages_patched(
+         |act| {
+             if let Some(instance) = instance {
+                 let _ = instance.with_mut::<GestureOwner, _>(|owner| {
+@@ -540,6 +540,7 @@
+         },
+         window,
+         key,
++        |kept, now, pages| (kept.key == now.key).then(|| repose(&kept.pose, pages)),
+         || {
+             let mut meshes = world::MeshCache::default();
+             let swap = |meshes: &mut world::MeshCache| {
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🌍️world3d/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🌍️world3d/🦀️.rs
+@@ -235,6 +235,14 @@
+     fn merge_lane(&mut self, key: &str, payload: String) -> bool {
+         let Some(lane) = World3dSceneLane::from_body_key(key) else { return false };
+         lane.put(self, payload)
++    }
++
++    fn relist_lane(&mut self, key: &str, payload: &str) -> bool {
++        let Some(lane) = World3dSceneLane::from_body_key(key) else { return false };
++        let Some(listed) = self.lanes.iter_mut().find(|listed| listed.lane == lane.name()) else { return false };
++        listed.bytes = payload.len() as u32;
++        listed.hash = scene_lane_hash(payload);
++        true
+     }
+ 
+     fn overlay_lane(key: &str) -> bool {
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📜️doc/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📜️doc/🦀️.rs
+@@ -82,6 +82,15 @@
+         false
+     }
+ 
++    /// 🔁️ Rewrites the spine's manifest entry of the lane rooted at `key` for its new `payload`, as [`SceneDoc::split_lanes`] would have written it. Returns `false` for a lane the manifest does not list; a doc that keeps the default cannot have one of its lanes replaced.
++    fn relist_lane(&mut self, key: &str, payload: &str) -> bool
++    where
++        Self: Sized,
++    {
++        let _ = (key, payload);
++        false
++    }
++
+     /// 🫧️ Whether `key` roots an OVERLAY lane: ephemeral local state drawn on top of the cached scene, absent from the spine manifest and carried as a self-describing [`scene_overlay_wire`] text so a change republishes one carrier and moves no spine byte. The default is "no overlay lanes".
+     fn overlay_lane(key: &str) -> bool
+     where
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -381,6 +381,7 @@
+     prepare_scene_pages_with_content,
+     SceneContent,
+     scene_pages_once,
++    scene_pages_patched,
+     ScenePageCensus,
+     ScenePageSlots,
+     scene_surface,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
+@@ -501,9 +501,11 @@
+     lanes: Vec<(&'static str, String)>,
+     segments: Vec<SceneResourceSegment>,
+     content: SceneContent,
++    encoded: usize,
+     inlined: std::sync::OnceLock<Box<PreparedScenePages<T>>>,
+ }
+ 
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ struct SceneResourceSegment {
+     lane: usize,
+     start: usize,
+@@ -515,6 +517,42 @@
+     /// 🪟️ The window these pages were hashed for.
+     pub fn window_id(&self) -> &str { &self.window_id }
+ 
++    /// 🧮️ How many lanes were encoded to make these pages: all of them for a fresh split, the replaced ones for [`Self::with_lanes`].
++    pub fn encoded_lanes(&self) -> usize { self.encoded }
++
++    /// 🔁️ These pages with each lane of `replaced` carrying its new payload and the spine as `respine` leaves it. Every other lane keeps its text and resource digests and the content stays, so the result is what [`prepare_scene_pages`] makes of the changed scene, for the price of the replaced lanes. Refuses a lane these pages do not hold, or one the scene's manifest cannot relist.
++    pub fn with_lanes(&self, replaced: impl IntoIterator<Item = (&'static str, String)>, respine: impl FnOnce(&mut T)) -> UiAssemblyResult<Self> {
++        let mut replaced: std::collections::BTreeMap<&str, String> = replaced.into_iter().collect();
++        let encoded = replaced.len();
++        let mut spine = self.spine.clone();
++        respine(&mut spine);
++        let mut changed = Vec::with_capacity(self.lanes.len());
++        let mut lanes = Vec::with_capacity(self.lanes.len());
++        for (key, payload) in &self.lanes {
++            let next = replaced.remove(key);
++            changed.push(next.is_some());
++            lanes.push((*key, match next {
++                Some(next) => {
++                    if !T::overlay_lane(key) && !spine.relist_lane(key, &next) { return Err(ui_assembly_error("scene-resource.lane-unlisted")); }
++                    T::carrier_text(key, next)
++                }
++                None => payload.clone(),
++            }));
++        }
++        if !replaced.is_empty() { return Err(ui_assembly_error("scene-resource.lane-absent")); }
++        let resource_limit = scene_resource_limit(&lanes)?;
++        let mut segments = Vec::with_capacity(self.segments.len());
++        for (lane_index, (key, payload)) in lanes.iter().enumerate() {
++            if !changed[lane_index] {
++                segments.extend(self.segments.iter().filter(|segment| segment.lane == lane_index).copied());
++            } else if !T::overlay_lane(key) {
++                segment_lane(&self.id, &self.window_id, lane_index, key, payload, resource_limit, &mut segments)?;
++            }
++        }
++        if segments.len() > resource_limit { return Err(ui_assembly_error("scene-resource.metadata-capacity")); }
++        Ok(Self { id: self.id.clone(), window_id: self.window_id.clone(), spine, lanes, segments, content: self.content.clone(), encoded, inlined: std::sync::OnceLock::new() })
++    }
++
+     /// 📏️ Total bytes of every lane and content.
+     pub fn payload_bytes(&self) -> usize { self.lanes.iter().map(|(_, payload)| payload.len()).sum::<usize>() + self.content.bytes() }
+ 
+@@ -539,26 +577,37 @@
+ pub fn prepare_scene_pages<T: semio_ui_scene::SceneDoc>(id: &str, scene: T, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T>> {
+     let (spine, split) = scene.into_lanes();
+     let lanes: Vec<(&'static str, String)> = split.into_iter().map(|lane| (lane.key, T::carrier_text(lane.key, lane.payload))).collect();
+-    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(&lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
++    let resource_limit = scene_resource_limit(&lanes)?;
+     let mut segments = Vec::new();
+     for (lane_index, (key, payload)) in lanes.iter().enumerate() {
+         if T::overlay_lane(key) { continue; }
+-        let mut start = 0;
+-        let mut segment = 0;
+-        while start < payload.len() {
+-            if segments.len() >= resource_limit || segment >= UI_BUILT_CHILDREN_MAX {
+-                return Err(ui_assembly_error("scene-resource.metadata-capacity"));
+-            }
+-            let mut end = (start + window_resource::WINDOW_RESOURCE_MAX_BYTES).min(payload.len());
+-            while !payload.is_char_boundary(end) { end -= 1; }
+-            let owner = format!("{id}/{key}/{segment}");
+-            let resource = window_resource::WindowResource::new(window_id, &owner, &payload[start..end]).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
+-            segments.push(SceneResourceSegment { lane: lane_index, start, end, resource });
+-            start = end;
+-            segment += 1;
++        segment_lane(id, window_id, lane_index, key, payload, resource_limit, &mut segments)?;
++    }
++    let encoded = lanes.len();
++    Ok(PreparedScenePages { id: id.to_owned(), window_id: window_id.to_owned(), spine, lanes, segments, content: SceneContent::default(), encoded, inlined: std::sync::OnceLock::new() })
++}
++
++fn scene_resource_limit(lanes: &[(&'static str, String)]) -> UiAssemblyResult<usize> {
++    TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))
++}
++
++/// ✂️ Cuts one lane into resource segments and hashes each for `window_id`.
++fn segment_lane(id: &str, window_id: &str, lane_index: usize, key: &str, payload: &str, resource_limit: usize, segments: &mut Vec<SceneResourceSegment>) -> UiAssemblyResult<()> {
++    let mut start = 0;
++    let mut segment = 0;
++    while start < payload.len() {
++        if segments.len() >= resource_limit || segment >= UI_BUILT_CHILDREN_MAX {
++            return Err(ui_assembly_error("scene-resource.metadata-capacity"));
+         }
++        let mut end = (start + window_resource::WINDOW_RESOURCE_MAX_BYTES).min(payload.len());
++        while !payload.is_char_boundary(end) { end -= 1; }
++        let owner = format!("{id}/{key}/{segment}");
++        let resource = window_resource::WindowResource::new(window_id, &owner, &payload[start..end]).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
++        segments.push(SceneResourceSegment { lane: lane_index, start, end, resource });
++        start = end;
++        segment += 1;
+     }
+-    Ok(PreparedScenePages { id: id.to_owned(), window_id: window_id.to_owned(), spine, lanes, segments, content: SceneContent::default(), inlined: std::sync::OnceLock::new() })
++    Ok(())
+ }
+ 
+ /// 🧩️ [`prepare_scene_pages`] of a scene whose meshes lane names `content`: a receiver that asks for content gets each text on request, any other gets it inline.
+@@ -571,11 +620,13 @@
+     scene_surface_from_pages(id, kind, &prepare_scene_pages(id, scene, requests.window_id)?, name, description, requests)
+ }
+ 
+-/// 🧮️ How often the [`ScenePageSlots`] of one owner kept newly built pages and how often a render reused them.
++/// 🧮️ How often the [`ScenePageSlots`] of one owner kept newly built pages, how often a render reused them, how often kept pages had lanes replaced, and how many lanes were encoded for all of it.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct ScenePageCensus {
+     pub built: u64,
+     pub reused: u64,
++    pub patched: u64,
++    pub lanes: u64,
+ }
+ 
+ /// 🗃️ At most one [`PreparedScenePages`] per window, each kept for as long as its key, which names everything the scene depends on, stays equal. An app instance's operation owner holds it, so the pages are dropped with the instance.
+@@ -589,22 +640,32 @@
+ }
+ 
+ impl<K: PartialEq, T: semio_ui_scene::SceneDoc> ScenePageSlots<K, T> {
+-    /// 🎯️ The pages of `window` when they were kept for `key`; any other pages of the window are dropped here, before their successor is built.
+-    pub fn reuse(&mut self, window: &str, key: Option<&K>) -> Option<std::sync::Arc<PreparedScenePages<T>>> {
++    /// 🎯️ The pages of `window` when they were kept for `key`; any other pages of the window leave the slot here, handed to the caller with their key.
++    #[allow(clippy::type_complexity)]
++    pub fn claim(&mut self, window: &str, key: Option<&K>) -> Result<std::sync::Arc<PreparedScenePages<T>>, Option<(K, std::sync::Arc<PreparedScenePages<T>>)>> {
+         match self.slots.get(window) {
+             Some((kept, pages)) if Some(kept) == key => {
+                 self.census.reused += 1;
+-                Some(pages.clone())
++                Ok(pages.clone())
+             }
+-            _ => {
+-                self.slots.remove(window);
+-                None
+-            }
++            _ => Err(self.slots.remove(window)),
+         }
+     }
+ 
++    /// 🏗️ Keeps freshly built pages.
+     pub fn keep(&mut self, window: &str, key: K, pages: std::sync::Arc<PreparedScenePages<T>>) {
+         self.census.built += 1;
++        self.hold(window, key, pages);
++    }
++
++    /// 🔁️ Keeps pages made from the previous ones of the window by replacing lanes.
++    pub fn keep_patched(&mut self, window: &str, key: K, pages: std::sync::Arc<PreparedScenePages<T>>) {
++        self.census.patched += 1;
++        self.hold(window, key, pages);
++    }
++
++    fn hold(&mut self, window: &str, key: K, pages: std::sync::Arc<PreparedScenePages<T>>) {
++        self.census.lanes += pages.encoded_lanes() as u64;
+         self.slots.insert(window.to_owned(), (key, pages));
+     }
+ 
+@@ -617,12 +678,32 @@
+ 
+ /// ♻️ The pages of `window` for `key`: the ones kept when the key still holds, else the ones `build` makes, then kept. `lend` hands the owner's slots to its argument, or does nothing while the owner is busy or absent, and the pages are built without being kept. No key means the scene has no sound identity: it is built every time and nothing stays kept.
+ pub fn scene_pages_once<K: PartialEq, T: semio_ui_scene::SceneDoc>(lend: impl Fn(&mut dyn FnMut(&mut ScenePageSlots<K, T>)), window: &str, key: Option<K>, build: impl FnOnce() -> UiAssemblyResult<PreparedScenePages<T>>) -> UiAssemblyResult<std::sync::Arc<PreparedScenePages<T>>> {
+-    let mut hit = None;
+-    lend(&mut |slots| hit = slots.reuse(window, key.as_ref()));
+-    if let Some(pages) = hit { return Ok(pages); }
+-    let pages = std::sync::Arc::new(build()?);
++    scene_pages_patched(lend, window, key, |_, _, _| None, build)
++}
++
++/// 🔁️ [`scene_pages_once`] for a key with a part that moves only some lanes: when the key no longer holds, `patch` sees the kept key, the new one and the kept pages, and answers with the pages it made from them ([`PreparedScenePages::with_lanes`]) or with `None` for a change that needs `build`. The kept pages are dropped before `build` runs.
++pub fn scene_pages_patched<K: PartialEq, T: semio_ui_scene::SceneDoc>(lend: impl Fn(&mut dyn FnMut(&mut ScenePageSlots<K, T>)), window: &str, key: Option<K>, patch: impl FnOnce(&K, &K, &PreparedScenePages<T>) -> Option<UiAssemblyResult<PreparedScenePages<T>>>, build: impl FnOnce() -> UiAssemblyResult<PreparedScenePages<T>>) -> UiAssemblyResult<std::sync::Arc<PreparedScenePages<T>>> {
++    let mut claimed = Err(None);
++    lend(&mut |slots| claimed = slots.claim(window, key.as_ref()));
++    let stale = match claimed {
++        Ok(pages) => return Ok(pages),
++        Err(stale) => stale,
++    };
++    let patched = match (stale, key.as_ref()) {
++        (Some((kept, pages)), Some(key)) => patch(&kept, key, &pages),
++        _ => None,
++    };
++    let was_patched = patched.is_some();
++    let pages = std::sync::Arc::new(match patched {
++        Some(pages) => pages?,
++        None => build()?,
++    });
+     let mut key = key;
+-    lend(&mut |slots| if let Some(key) = key.take() { slots.keep(window, key, pages.clone()) });
++    lend(&mut |slots| {
++        if let Some(key) = key.take() {
++            if was_patched { slots.keep_patched(window, key, pages.clone()) } else { slots.keep(window, key, pages.clone()) }
++        }
++    });
+     Ok(pages)
+ }
+ 
+@@ -632,7 +713,7 @@
+     let pages = if pages.content.is_empty() || requests.receives_content() { pages } else { pages.inlined()? };
+     let (lanes, segments) = (&pages.lanes, &pages.segments);
+     let props = semio_ui_scene::encode(kind, &pages.spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
+-    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
++    let resource_limit = scene_resource_limit(lanes)?;
+     let mut inline = vec![false; lanes.len()];
+     let mut remaining = (resource_limit - segments.len()).min(WindowResourceRequests::image_page_nodes());
+     let mut room = SceneRoom::new(T::SCHEMA)?;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🔁️scene-patch.json
+@@ -0,0 +1,8 @@
++{
++  "meshes": { "unit": "mesh 🌍 ", "repetitions": 40000 },
++  "cases": [
++    { "name": "a short lane grows", "before": { "unit": "a", "repetitions": 8 }, "after": { "unit": "armed ✏️ ", "repetitions": 3 }, "camera": "{}" },
++    { "name": "a paged lane shrinks and the camera moves", "before": { "unit": "picked ", "repetitions": 40000 }, "after": { "unit": "b", "repetitions": 2 }, "camera": "{\"zoom\":2}" },
++    { "name": "a short lane becomes paged", "before": { "unit": "a", "repetitions": 8 }, "after": { "unit": "ü picked ", "repetitions": 40000 }, "camera": "{}" }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs
+@@ -305,6 +305,32 @@
+     }
+     let keyless = fixture["renders"].as_array().unwrap().iter().filter(|render| render["key"].is_null()).count();
+     assert_eq!(builds, slots.borrow().census().built as usize + keyless);
++}
++
++/// 🔁️ Law: replacing lanes of prepared pages encodes exactly those and yields the pages and the publication of a fresh split of the changed scene.
++#[test]
++fn replacing_lanes_encodes_only_them_and_matches_a_fresh_split() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔁️scene-patch.json")).unwrap();
++    let meshes = fixture["meshes"]["unit"].as_str().unwrap().repeat(fixture["meshes"]["repetitions"].as_u64().unwrap() as usize);
++    let text = |value: &serde_json::Value| value["unit"].as_str().unwrap().repeat(value["repetitions"].as_u64().unwrap() as usize);
++    for case in fixture["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let scene = |selection: String, camera: &str| {
++            let mut scene = semio_ui_scene::World3dScene::base(camera.into(), meshes.clone(), "[]".into(), selection);
++            scene.fit_json = Some("{}".into());
++            scene
++        };
++        let kept = prepare_scene_pages("scene", scene(text(&case["before"]), "{}"), "window").unwrap();
++        let camera = case["camera"].as_str().unwrap();
++        let patched = kept.with_lanes([(semio_ui_scene::World3dSceneLane::Selection.body_key(), text(&case["after"]))], |spine| spine.camera_json = camera.into()).unwrap();
++        let fresh = prepare_scene_pages("scene", scene(text(&case["after"]), camera), "window").unwrap();
++        assert_eq!(patched.encoded_lanes(), 1, "{name}");
++        assert_eq!(patched.lanes, fresh.lanes, "{name}");
++        assert_eq!(patched.segments, fresh.segments, "{name}");
++        let publish = |pages: &PreparedScenePages<semio_ui_scene::World3dScene>| format!("{:?}", scene_surface_from_pages("scene", SurfaceKind::World3d, pages, "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] }).unwrap());
++        assert_eq!(publish(&patched), publish(&fresh), "{name}");
++        assert!(kept.with_lanes([(semio_ui_scene::World3dSceneLane::Terrain.body_key(), "{}".to_string())], |_| {}).is_err(), "{name}: a lane the pages do not hold");
++    }
+ }
+ 
+ /// 🧊️ Law: a content receiver gets the lane with its references and each asked text in one publication, `gone` for an unheld key; any other receiver gets the text inline.

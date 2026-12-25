@@ -34,11 +34,11 @@
         "role": "value",
         "label": {
           "en": "Parent page",
-          "de": "Mustervorlage"
+          "de": "Musterseite"
         },
         "description": {
           "en": "Empty detaches the page from its parent page.",
-          "de": "Leer löst die Seite von ihrer Mustervorlage."
+          "de": "Leer löst die Seite von ihrer Musterseite."
         },
         "ref": {
           "kind": "parentPage"

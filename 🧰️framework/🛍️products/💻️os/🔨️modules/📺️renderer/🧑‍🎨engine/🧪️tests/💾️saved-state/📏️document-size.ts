@@ -1,0 +1,124 @@
+/** 📏️ A document that is getting full or has become too large to save, against the archive codec, the command pages and the worker's status events. */
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework-trace/memory";
+import { createShardCommandIngressPages } from "@semio-tech/framework/actor/shard-client/wire";
+import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+import { handleDocumentEventMessage } from "../../🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
+import { OpenWithPromptHostV1 } from "../../🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx";
+import { deriveSavedStateV1, saveFailureTextV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+import { archiveExcessV1, DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, SAVED_MEMBER_MAXIMUM_BYTES_V1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+
+const archive = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(bytes), members: [] });
+
+describe("the size of a saved document", () => {
+  it("saves up to the largest archive that opens again and nothing above it", () => {
+    let largest = SAVED_DOCUMENT_MAXIMUM_BYTES_V1 - 8;
+    while (encodeSavableArchiveV1(archive(largest + 1)) !== null) largest += 1;
+    const bytes = encodeSavableArchiveV1(archive(largest))!;
+    expect(bytes.length).toBe(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
+    expect(decodeDocumentArchiveBytes(bytes).parent_spr.length).toBe(largest);
+    const pages = (length: number) => [...createShardCommandIngressPages({ owner: 0n, generation: 0n, commandIndex: 0, commandCount: 1, instance: 0, seq: 1, command: new Uint8Array(length) } as unknown as Parameters<typeof createShardCommandIngressPages>[0])].length;
+    expect(pages(bytes.length + 32)).toBeGreaterThan(0);
+    expect(() => pages(GUEST_HOST_ANSWER_CEILING_BYTES + 1)).toThrow();
+    expect(encodeSavableArchiveV1(archive(DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 1))).toBeNull();
+  });
+
+  it("applies the member bound just below and just above it, before and after encoding", () => {
+    const holding = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [{ ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(bytes) }] }) as unknown as Parameters<typeof archiveExcessV1>[0];
+    expect(archiveExcessV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1))).toBeNull();
+    const excess = archiveExcessV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1))!;
+    expect(excess).toEqual({ part: "member", bytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1, maximumBytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 });
+    expect(encodeSavableArchiveV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1))).toBeNull();
+    expect(documentTooLargeTextV1("import", excess, "a.zip", "en")).toBe("“a.zip” was not opened. A part of it takes 1.01 MiB; a part can be at most 1 MiB.");
+  });
+
+  it("applies the document bound to encoded bytes and words the size and the limit", () => {
+    expect(encodedArchiveExcessV1(new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1))).toBeNull();
+    const excess = encodedArchiveExcessV1(new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1 + 1))!;
+    expect(excess.part).toBe("document");
+    expect(documentTooLargeTextV1("kept", excess, "Haus", "de")).toBe("„Haus“ wurde nicht gespeichert; früher Gespeichertes bleibt unverändert. Es belegt 8 MiB; ein Dokument darf höchstens 7,99 MiB groß sein.");
+  });
+
+  it("gives back the same document at each limit, and no reader allows less than is saved", () => {
+    type Document = Parameters<typeof archiveExcessV1>[0];
+    const largest = (make: (bytes: number) => Document): Document => {
+      let bytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1 - 64;
+      while (encodeSavableArchiveV1(make(bytes + 1)) !== null) bytes += 1;
+      return make(bytes);
+    };
+    const member = { ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(SAVED_MEMBER_MAXIMUM_BYTES_V1) };
+    const atLimit = [largest(archive), largest((bytes) => ({ parent_pack: new Uint8Array(bytes), parent_spr: new Uint8Array(1), members: [] })), { parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [member] } as unknown as Document];
+    for (const document of atLimit) {
+      const saved = encodeSavableArchiveV1(document)!;
+      expect(encodedArchiveExcessV1(saved)).toBeNull();
+      const reopened = decodeDocumentArchiveBytes(saved);
+      expect(archiveExcessV1(reopened)).toBeNull();
+      expect(Buffer.from(encodeSavableArchiveV1(reopened)!).equals(Buffer.from(saved))).toBe(true);
+    }
+    const source = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
+    const declared = (path: string, name: string): number => new RegExp(`const ${name}: usize = ([0-9_ *]+);`).exec(source(path))![1]!.split("*").reduce((product, factor) => product * Number(factor.replaceAll("_", "")), 1);
+    const folder = "../../../../🔌️plugin/⚛️reactor/🚪️lifetime/📥️folder-load.rs";
+    const wgpu = "../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging";
+    for (const limit of ["archive_bytes", "pack_bytes", "spr_bytes"]) expect(source(folder)).toContain(`${limit}: ARCHIVE_BYTES,`);
+    expect(declared(folder, "ARCHIVE_BYTES")).toBeGreaterThanOrEqual(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
+    expect(declared(`${wgpu}/🪝️window-actions/📎️local-folders/📥️restore.rs`, "NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES")).toBeGreaterThanOrEqual(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
+    expect(source(`${wgpu}/📂️doc-open/🎨️theme-file-import-and-accessibility/🗂️kept-open.rs`)).toContain("let limit = protocol::channel::archive_schema::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;");
+    expect(declared("../../../../🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs", "DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES")).toBe(SAVED_MEMBER_MAXIMUM_BYTES_V1);
+  });
+
+  it("asks to view read-only as a question without options", async () => {
+    const host = new OpenWithPromptHostV1();
+    const signal = new AbortController().signal;
+    const viewed = host.request({ name: "a.ifc", options: [], signal, text: { title: "t" } });
+    host.choose(host.snapshot()!.id, "");
+    expect(await viewed).toBe("");
+    const dismissed = host.request({ name: "a.ifc", options: [], signal });
+    host.cancel(host.snapshot()!.id);
+    expect(await dismissed).toBeNull();
+  });
+
+  it("marks only the instance that is viewed read-only", () => {
+    const program = {};
+    holdViewOnlyV1(program, 3);
+    expect([isViewOnlyV1(program, 3), isViewOnlyV1(program, 4), isViewOnlyV1({}, 3)]).toEqual([true, false, false]);
+  });
+
+  it("tells once per step of five percent from 75 on", () => {
+    const watch = new DocumentFillWatchV1();
+    const told = [10, 74, 75, 76, 79, 80, 78, 91, 94, 95, 100, 100].map((percent) => watch.due(percent * 1000, 100_000));
+    expect(told).toEqual([null, null, 75, null, null, 80, null, 91, null, 95, 100, null]);
+    expect(documentFillingTextV1(80, "en")).toBe(DOCUMENT_FILLING_LABEL_V1.en.replace("{percent}", "80"));
+    expect(documentFillingTextV1(80, "de")).toBe(DOCUMENT_FILLING_LABEL_V1.de.replace("{percent}", "80"));
+    expect(documentFillingTextV1(80, "fr")).toContain(" | ");
+  });
+
+  it("leaves the notice of the import on screen and warns afterwards, unless the document closed", () => {
+    vi.useFakeTimers();
+    try {
+      const show = vi.fn();
+      for (const open of [true, false]) tellDocumentFillingV1(80, () => open, { current: "de" }, { current: show });
+      vi.advanceTimersByTime(3_999);
+      expect(show).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(show).toHaveBeenCalledExactlyOnceWith(documentFillingTextV1(80, "de"), "warning", "shell.document-filling");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stays unsaved and worded while the store keeps reporting", () => {
+    const dispatch = vi.fn();
+    const entry = { clientInstanceId: "live", tooLarge: true };
+    const send = (status: object) => handleDocumentEventMessage({ openDocumentSessionsRef: { current: new Map([["doc", entry]]) }, dispatch, message: { kind: "event", documentId: "doc", clientInstanceId: "live", event: { kind: "status", ...status } } } as unknown as Parameters<typeof handleDocumentEventMessage>[0]);
+    const shown = () => deriveSavedStateV1(dispatch.mock.lastCall![0].status);
+    for (const pendingMutations of [1, 0]) {
+      send({ persisted: pendingMutations === 0, pendingMutations, remote: { kind: "detached" } });
+      expect(shown()).toEqual({ kind: "unsaved", pending: pendingMutations, failure: { code: "document-too-large" } });
+    }
+    expect(saveFailureTextV1({ code: "document-too-large" }, "en")).toContain("too large to save");
+    entry.tooLarge = false;
+    send({ persisted: true, pendingMutations: 0, remote: { kind: "detached" } });
+    expect(shown()).toEqual({ kind: "saved" });
+  });
+});

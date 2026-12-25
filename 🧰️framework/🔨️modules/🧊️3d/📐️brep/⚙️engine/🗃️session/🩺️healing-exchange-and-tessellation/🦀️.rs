@@ -71,6 +71,13 @@ impl BrepSession {
         let solid = import_obj_to_body(&mut self.native.body, text, tolerance).map_err(|error| map_err(&error))?;
         self.register_import_entity(solid)
     }
+    /// 🧱️ The solid with every group of edge-adjacent coplanar faces merged into one, which turns the triangles of an imported
+    /// mesh back into its polygons; the given handle when nothing merges. See `merge_coplanar_planar_faces`.
+    pub fn merge_coplanar_faces_sync(&mut self, shape: &GeometryHandle, tolerance: f64) -> Result<GeometryHandle, BrepError> {
+        let solid = self.native.solid_id(shape)?;
+        let merged = semio_framework_3d_brep_construction::primitives::merge_coplanar_planar_faces(&mut self.native.body, solid, tolerance, &mut OpRecorder::new()).map_err(|error| map_err(&error))?;
+        Ok(match merged { Some(merged) => self.native.register_solid(merged), None => shape.clone() })
+    }
     fn register_import_entity(&mut self,entity:EntityRef)->Result<GeometryHandle,BrepError> {match entity {EntityRef::Solid(solid)=>Ok(self.native.register_solid(solid)),EntityRef::Shell(shell)=>Ok(self.native.register_shell(shell)),_=>Err(BrepError::InvalidInput("mesh import requires shell or solid".into()))}}
     /// 📦 Advances original production work and publishes its completed original entity.
     pub fn step_mesh_import_sync(&mut self,cursor:&mut MeshImportCursor,budget:usize)->Result<Option<GeometryHandle>,BrepError> {

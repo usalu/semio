@@ -72,7 +72,7 @@ pub(super) fn trace_guest_memory_pressure() {
             eprintln!(
                 "guest linear memory at {bytes} B — {}% of the {} B budget, past the {}% install-peak ceiling",
                 semio_framework_trace::guest_linear_memory_percent(bytes),
-                semio_framework_trace::GUEST_LINEAR_MEMORY_MAXIMUM_BYTES,
+                semio_framework_trace::guest_linear_memory_grant_bytes(),
                 semio_framework_trace::GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT
             );
         }

@@ -2,9 +2,29 @@
 
 use std::collections::{HashMap, HashSet};
 pub use semio_s_artifact_layout_card::content::CanonicalScan;
-use crate::{snapshot::LayoutSnapshot, Frame, Layer, LayoutBounds, LayoutRect, Page, ParentPage, TextStory, TextStyleRun};
+use crate::{snapshot::LayoutSnapshot, Frame, FrameGroup, Layer, LayoutBounds, LayoutRect, Page, ParentPage, TextStory, TextStyleRun};
 
 type Validation = Result<(), &'static str>;
+
+/// 📐️ The longest list marker, in bytes.
+pub const LIST_MARKER_BYTES: usize = 32;
+/// 📏️ What [`paragraph_layout_valid`] requires, as a refusal message.
+pub const PARAGRAPH_LAYOUT_RULE: &str = "Paragraph spacing and side indents must be finite and non-negative, the first line indent finite, the list kind bullet or number, and the marker at most 32 bytes.";
+/// 🧭️ What [`vertical_align_valid`] requires, as a refusal message.
+pub const VERTICAL_ALIGN_RULE: &str = "Vertical alignment must be top, center, or bottom.";
+
+/// ✅️ Whether a paragraph style's spacing, indents and list settings are admissible.
+pub fn paragraph_layout_valid(space_before: Option<f64>, space_after: Option<f64>, first_line_indent: Option<f64>, left_indent: Option<f64>, right_indent: Option<f64>, list_kind: Option<&str>, list_marker: Option<&str>) -> bool {
+    [space_before, space_after, left_indent, right_indent].iter().all(|value| value.is_none_or(|value| value.is_finite() && value >= 0.0))
+        && first_line_indent.is_none_or(f64::is_finite)
+        && list_kind.is_none_or(|kind| matches!(kind, "bullet" | "number"))
+        && list_marker.is_none_or(|marker| marker.len() <= LIST_MARKER_BYTES)
+}
+
+/// ✅️ Whether a text frame's vertical alignment is admissible.
+pub fn vertical_align_valid(vertical_align: Option<&str>) -> bool {
+    vertical_align.is_none_or(|align| matches!(align, "top" | "center" | "bottom"))
+}
 
 fn require(condition: bool, message: &'static str) -> Validation {
     if condition { Ok(()) } else { Err(message) }
@@ -61,7 +81,8 @@ fn validate_content(document: &LayoutSnapshot, layers: &[Layer], frames: &[Frame
         validate_frame_bounds(frame.bounds())?;
         match frame {
             Frame::Rect { fill, stroke, .. } => require(color_valid(fill) && color_valid(stroke), "Frame colors must be finite.")?,
-            Frame::Text { story_id, columns, inset, .. } => {
+            Frame::Text { story_id, columns, inset, vertical_align, .. } => {
+                require(vertical_align_valid(vertical_align.as_deref()), VERTICAL_ALIGN_RULE)?;
                 require(stories.contains(story_id.as_str()), "Text frames must name an existing story.")?;
                 require(*columns > 0 && rect_valid(inset), "Text columns must be positive and inset sizes finite and non-negative.")?;
             }
@@ -188,10 +209,29 @@ fn validate_page_content(document: &LayoutSnapshot, page: &Page) -> Validation {
     require([page.margins.top, page.margins.right, page.margins.bottom, page.margins.left].iter().all(|value| value.is_finite()) && page.columns.count > 0 && nonnegative(page.columns.gutter) && page.guides.iter().all(rect_valid), "Page margins must be finite, columns positive, and gutter and guide sizes finite and non-negative.")?;
     validate_content(document, &page.layers, &page.frames)?;
     validate_membership(&page.layer_ids, &page.layers, &page.frames)?;
+    validate_page_groups(&page.groups, &page.frames)?;
     validate_parent_assignment(document, page, page.parent_page_id.as_deref())?;
     Ok(())
 }
 
+
+/// 🧺️ Admits the groups of one page: ascending unique ids, ascending frames of that page each in one group, existing parents without cycles, no empty group.
+pub fn validate_page_groups(groups: &[FrameGroup], frames: &[Frame]) -> Validation {
+    for (at, held) in groups.iter().enumerate() {
+        require(!held.id.trim().is_empty() && (at == 0 || groups[at - 1].id < held.id), "Group ids must be non-empty, unique and ascending.")?;
+        require(held.frame_ids.windows(2).all(|pair| pair[0] < pair[1]), "A group lists each frame once, in ascending order.")?;
+        require(!held.frame_ids.is_empty() || groups.iter().any(|child| child.parent_id.as_deref() == Some(held.id.as_str())), "Groups must not be empty.")?;
+        require(held.frame_ids.iter().all(|id| frames.iter().any(|frame| frame.id() == id)), "Groups hold frames of their own page.")?;
+        require(held.frame_ids.iter().all(|id| groups[..at].iter().all(|earlier| !earlier.frame_ids.contains(id))), "A frame is in at most one group.")?;
+        let mut cursor = held.parent_id.as_deref();
+        for _ in 0..groups.len() {
+            let Some(id) = cursor else { break };
+            cursor = groups.iter().find(|parent| parent.id == id).ok_or("Enclosing groups must exist.")?.parent_id.as_deref();
+        }
+        require(cursor.is_none(), "Groups must not enclose each other.")?;
+    }
+    Ok(())
+}
 
 /// 📐️ Checks authored geometry shared by frame admission and transformed output publication.
 pub fn validate_frame_bounds(bounds: &LayoutBounds) -> Validation {
@@ -263,6 +303,7 @@ pub fn validate_document(document: &LayoutSnapshot) -> Validation {
     unique_ids(document.pages.iter().flat_map(|page| page.frames.iter()).map(Frame::id))?;
     for style in &document.paragraph_styles {
         require(!style.name.trim().is_empty() && !style.font_family.trim().is_empty() && positive(style.font_size) && positive(style.leading) && style.tracking.is_finite() && style.font_weight > 0 && matches!(style.alignment.as_str(), "left" | "center" | "right" | "justify"), "Paragraph typography must have valid names, sizes, weight, tracking, and alignment.")?;
+        require(paragraph_layout_valid(style.space_before, style.space_after, style.first_line_indent, style.left_indent, style.right_indent, style.list_kind.as_deref(), style.list_marker.as_deref()), PARAGRAPH_LAYOUT_RULE)?;
     }
     for style in &document.character_styles {
         require(style.font_size.is_none_or(positive) && style.font_weight.is_none_or(|weight| weight > 0) && style.tracking.is_none_or(f64::is_finite) && color_valid(&style.color), "Character typography must have positive sizes and weight and finite tracking and colors.")?;

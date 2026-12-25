@@ -97,6 +97,7 @@ impl R2004Section {
     }
 
     fn stored(id: u32, name: &'static str, content: Vec<u8>, capacity: u32, encryption: u32) -> Self {
+        let capacity = u32::try_from(content.len().next_multiple_of(128)).map_or(capacity, |length| capacity.max(length));
         Self { id, name, content, stored: Some((capacity, encryption)) }
     }
 
@@ -344,6 +345,15 @@ mod polyline_io_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔮️acadrust-oracle/🦀️.rs"]
 mod acadrust_oracle_tests;
+#[cfg(test)]
+#[path = "🧪️tests/➕️extended/🦀️.rs"]
+mod extended_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🕰️older-versions/🦀️.rs"]
+mod older_version_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🛡️hostile/🦀️.rs"]
+mod hostile_tests;
 //#region 📸️SnapshotEncode
 /// 🖨️ The empty document's bytes: the preamble region, version stamp and preamble triple written in,
 /// every other byte zero — byte for byte what the committed demo example already is.

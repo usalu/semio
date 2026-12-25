@@ -1,0 +1,9 @@
+[
+  { "name": "down past one", "order": ["a", "b", "c"], "moved": ["a"], "target": "b", "after": true, "expected": ["b", "a", "c"] },
+  { "name": "to the front", "order": ["a", "b", "c"], "moved": ["c"], "target": "a", "after": false, "expected": ["c", "a", "b"] },
+  { "name": "to the end", "order": ["a", "b", "c", "d"], "moved": ["a"], "target": "d", "after": true, "expected": ["b", "c", "d", "a"] },
+  { "name": "a scattered selection lands together in list order", "order": ["a", "b", "c", "d", "e"], "moved": ["d", "a"], "target": "c", "after": false, "expected": ["b", "a", "d", "c", "e"] },
+  { "name": "onto itself", "order": ["a", "b"], "moved": ["a"], "target": "a", "after": true, "expected": ["a", "b"] },
+  { "name": "onto an unknown row", "order": ["a", "b"], "moved": ["a"], "target": "x", "after": true, "expected": ["a", "b"] },
+  { "name": "already there", "order": ["a", "b", "c"], "moved": ["b"], "target": "a", "after": true, "expected": ["a", "b", "c"] }
+]

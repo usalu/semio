@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "a second finalize after a refused one finds no row", "rows": [], "index": 0, "row": null },
+    { "name": "an index past the last row", "rows": [7], "index": 1, "row": null },
+    { "name": "a retained row", "rows": [7, 9], "index": 1, "row": 9 }
+  ]
+}

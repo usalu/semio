@@ -145,7 +145,7 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     fn build_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<ToolRunJob>, Fault> {
         V::build_tool_run_job(request)
     }
-    fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config>>>, Fault> {
+    fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         V::build_retargetable_tool_run_job(request)
     }
     fn retained_window_config_target<'a>(verb: &str, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
@@ -162,6 +162,9 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     }
     fn operation_progress_scope() -> UiDirtyScope {
         V::operation_progress_scope()
+    }
+    fn operation_progress_total(tool_id: &str) -> Option<u64> {
+        V::operation_progress_total(tool_id)
     }
     fn host_event_demands(event:&HostEvent)->Option<semio_framework_value::RetirementDemand>{V::host_event_demands(event)}
     fn host_event(event: &HostEvent) -> Option<Self::Command> {
@@ -342,8 +345,8 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     async fn window_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         V::window_measures(doc, cfg, view_state)
     }
-    async fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
-        V::window_measures_with_request_context(doc, cfg, view_state, interaction)
+    async fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &TransientView<'_, Self::Transient>, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
+        V::window_measures_with_request_context(doc, cfg, view_state, transient, interaction)
     }
     async fn tool_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         V::tool_measures(doc, cfg, view_state)

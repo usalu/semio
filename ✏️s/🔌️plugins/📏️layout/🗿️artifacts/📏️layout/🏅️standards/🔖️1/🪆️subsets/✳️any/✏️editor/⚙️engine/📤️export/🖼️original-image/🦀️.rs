@@ -169,7 +169,13 @@ impl LayoutExportJob {
             .into_iter()
             .map(|loss| (loss.code, loss.subject.unwrap_or_default()))
             .filter(|(code, id)| !(painted && code == "layout.export.image-placeholder" && linked(id).is_some_and(|link| self.requires_original_image(link))))
+            .filter(|(_, id)| self.concerns_selection(id))
             .chain(self.original_fallbacks().iter().map(|id| ("layout.export.original-unavailable".to_owned(), id.clone())))
+            .chain(self.pdf_items.iter().filter_map(|item| match item {
+                PdfItem::Image { raster: Some(raster), link, mark, .. } if raster.reduced => Some(("layout.export.image-downscaled".to_owned(), link.and_then(|index| request.snapshot.links.get(index)).map_or_else(|| mark.clone(), |link| link.id.clone()))),
+                PdfItem::Image { link, mark, placeholder: true, .. } if mark == faithful_primitives::UNREADABLE_IMAGE => Some(("layout.export.image-unreadable".to_owned(), link.and_then(|index| request.snapshot.links.get(index)).map_or_else(String::new, |link| link.id.clone()))),
+                _ => None,
+            }))
             .chain(self.omitted_pages().then(|| ("layout.export.other-pages-omitted".to_owned(), request.page_id.clone().unwrap_or_default())))
             .map(|(code, id)| (code, named(&id)))
             .collect()
@@ -183,7 +189,12 @@ impl LayoutExportJob {
 
     /// 📄️ Whether the format holds one page of a document that has more.
     fn omitted_pages(&self) -> bool {
-        self.request.as_ref().is_some_and(|request| matches!(request.kind, LayoutExportKind::Png | LayoutExportKind::Svg | LayoutExportKind::Step) && request.snapshot.pages.len() > 1)
+        self.request.as_ref().is_some_and(|request| matches!(request.kind, LayoutExportKind::Png | LayoutExportKind::Svg | LayoutExportKind::Step) && self.selection().count() < request.snapshot.pages.len())
+    }
+
+    /// 🩹️ Notes that the package holds only the preview of link `id` because its stored original is unavailable.
+    pub fn reject_original_package_link(&mut self, id: &str) {
+        self.cards.fell_back(id.to_owned());
     }
 
     /// ⚠️ The links whose cards were exported from the preview asset because the original was unavailable.
@@ -241,10 +252,10 @@ impl LayoutExportJob {
         if !cx.admit_work_step(demand)? { return Ok(false); }
         let fidelity = self.fidelity.as_mut().ok_or_else(|| ValueError::invariant("Layout original raster paint plan is absent"))?;
         let limits = PagedImageLimits {
-            max_bytes: MAX_LAYOUT_EXPORT_OUTPUT_BYTES.min(64 << 20),
-            max_pixels: MAX_LAYOUT_EXPORT_PIXELS as usize,
-            max_chunks: 512,
-            max_working_bytes: 64 << 20,
+            max_bytes: MAX_LAYOUT_EXPORT_IMAGE_PIXELS as usize * 4,
+            max_pixels: MAX_LAYOUT_EXPORT_IMAGE_PIXELS as usize,
+            max_chunks: 65_536,
+            max_working_bytes: MAX_LAYOUT_EXPORT_IMAGE_PIXELS as usize * 4,
         };
         let grant = semio_framework_value::RetainedCloneGrant {
             maximum_copy_bytes: cx.retained_grant().maximum_copy_bytes - size_of::<Option<PagedImageDecodeJob>>(),
@@ -319,7 +330,7 @@ impl FidelityState {
         let Some((result, performed)) = cx.with_original_effect(grant, |_, effect| {
             if ready {
                 let Some((image, mut receipt)) = decoder.take_paged_result(effect).map_err(raster_fault)? else { return Ok(RetainedCloneProgress::default()); };
-                *raster = Some(PdfRaster { width: image.width, height: image.height, resource: None, rgba: RasterStorage::Paged(image) });
+                *raster = Some(PdfRaster { reduced: false, width: image.width, height: image.height, resource: None, rgba: RasterStorage::Paged(image) });
                 receipt.copied_bytes += size_of::<Option<PdfRaster>>();
                 return Ok(receipt);
             }

@@ -32,16 +32,18 @@ export function ShellSiteRecovery({ navigation, pluginId }: Readonly<{ navigatio
         <button {...sharedBorderlessBoxProps} type="button" className="px-double py-single underline underline-offset-4" onClick={() => window.location.reload()}>
           {reload[locale]}
         </button>
-        <a {...sharedBorderlessBoxProps} href={navigation.home.href} className="px-double py-single underline underline-offset-4">
-          {back[locale]}
-        </a>
+        {navigation.editors.length > 1 && (
+          <a {...sharedBorderlessBoxProps} href={navigation.home.href} className="px-double py-single underline underline-offset-4">
+            {back[locale]}
+          </a>
+        )}
       </div>
     </div>
   );
 }
 
 /** 🧭️ The way back to the start page and across to the other editors; it also keeps the page's title, description and
- * language in the reader's language. */
+ * language in the reader's language. The only editor of a site has nowhere else to go and shows no links. */
 export function ShellSiteNavigation({ navigation }: Readonly<{ navigation: ShellSiteNavigationV1 }>): React.ReactElement | null {
   const { i18n } = useUiTranslation();
   const locale = detectShellLocale(i18n.language);
@@ -50,10 +52,10 @@ export function ShellSiteNavigation({ navigation }: Readonly<{ navigation: Shell
     if (!locale) return;
     document.documentElement.lang = locale;
     if (!current) return;
-    document.title = `${current.name[locale]} – ${navigation.title[locale]}`;
+    document.title = navigation.editors.length === 1 ? navigation.title[locale] : `${current.name[locale]} – ${navigation.title[locale]}`;
     document.querySelector('meta[name="description"]')?.setAttribute("content", current.purpose[locale]);
   }, [locale, current, navigation]);
-  if (!locale) return null;
+  if (!locale || navigation.editors.length === 1) return null;
   const label = navigation.label[locale];
   return (
     <nav aria-label={navigation.title[locale]} data-slot="site-navigation" className="flex h-full items-center gap-single">

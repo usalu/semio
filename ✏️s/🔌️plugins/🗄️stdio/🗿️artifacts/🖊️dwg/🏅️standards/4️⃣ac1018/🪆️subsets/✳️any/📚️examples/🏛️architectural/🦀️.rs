@@ -5,6 +5,8 @@
 use semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg;
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
+use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::schema::snapshot::DwgSnapshot;
+use store::snapshot::ArtifactDsl;
 
 pub const ID: &str = "architectural";
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -14,25 +16,11 @@ pub fn label() -> LocalizedLabel {
 pub const ICON: &str = "file";
 pub const DOCUMENT_BYTES: &[u8] = include_bytes!("../../🖼️assets/🏛️architectural/🏛️architectural.dwg");
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decoded_summary_json() -> String {
-    match decode_dwg(DOCUMENT_BYTES) {
-        Ok(snap) => {
-            format!(
-                r#"{{"documentName":"architectural.dwg","bytes":{},"version":"{}","layerCount":{},"entityCount":{},"classCount":{},"dependencyCount":{}}}"#,
-                DOCUMENT_BYTES.len(),
-                snap.version,
-                snap.drawing.layers.len(),
-                snap.drawing.entities().len(),
-                snap.classes.len(),
-                snap.dependencies.len()
-            )
-        }
-        Err(e) => format!(r#"{{"documentName":"architectural.dwg","bytes":{},"error":"{e}"}}"#, DOCUMENT_BYTES.len()),
-    }
+/// 📸️ The decoded architectural drawing.
+pub fn snapshot() -> DwgSnapshot {
+    decode_dwg(DOCUMENT_BYTES).expect("the committed architectural drawing decodes")
 }
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn source() -> ExampleSource {
-    ExampleSource::new(ID, label(), decoded_summary_json(), ICON)
+    ExampleSource::new(ID, label(), snapshot().print_dsl(), ICON)
 }

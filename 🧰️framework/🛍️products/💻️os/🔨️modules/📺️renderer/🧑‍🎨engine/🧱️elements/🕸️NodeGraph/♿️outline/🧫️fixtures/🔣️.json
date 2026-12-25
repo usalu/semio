@@ -110,7 +110,7 @@
             "peers": []
           }
         ],
-        "operator": null,
+        "off": false, "operator": null,
         "results": []
       }
     ],

@@ -232,10 +232,12 @@ pub enum ReconstructionRunReason {
     StillFramesSkipped,
     /// 🧠️ The worker could not give the memory the next step needs.
     NotEnoughMemory,
+    /// 🛑️ The worker's memory reached the share of its grant past which it starts no further work.
+    MemoryCeiling,
 }
 
 impl ReconstructionRunReason {
-    pub const ALL: [Self; 49] = [
+    pub const ALL: [Self; 50] = [
         Self::FrameAccepted,
         Self::FrameSkipped,
         Self::FrameBlurred,
@@ -285,6 +287,7 @@ impl ReconstructionRunReason {
         Self::FrameStill,
         Self::StillFramesSkipped,
         Self::NotEnoughMemory,
+        Self::MemoryCeiling,
     ];
 
     pub fn code(self) -> u16 {
@@ -346,13 +349,14 @@ impl ReconstructionRunReason {
             Self::FrameStill => "frameStill",
             Self::StillFramesSkipped => "stillFramesSkipped",
             Self::NotEnoughMemory => "notEnoughMemory",
+            Self::MemoryCeiling => "memoryCeiling",
         }
     }
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::FrameSkipped | Self::FrameBlurred | Self::MatchAmbiguous | Self::CameraRejected | Self::DenseTraceCapped | Self::MeshOutsideEnvelope | Self::SparseCapped | Self::PairGeometryRejected | Self::SeedPairFailed | Self::FeaturesCapped | Self::MatchTraceCapped | Self::FrameReduced | Self::FewCamerasPlaced | Self::DenseCloudThinned | Self::DenseViewsChosen | Self::FrameStill | Self::StillFramesSkipped => ToolRunVerdict::Warning,
-            Self::FrameUnreadable | Self::MatchAsymmetric | Self::PointsPruned | Self::TooFewFrames | Self::PipelineFailed | Self::NotEnoughMemory | Self::RasterFailed | Self::InputsChanged | Self::MeshNotStored | Self::MeshEmpty | Self::FrameUnusable | Self::SurfaceFailed | Self::NoCameraRegistered | Self::ResultWithoutMesh | Self::TooManyFrames => ToolRunVerdict::Danger,
+            Self::FrameUnreadable | Self::MatchAsymmetric | Self::PointsPruned | Self::TooFewFrames | Self::PipelineFailed | Self::NotEnoughMemory | Self::MemoryCeiling | Self::RasterFailed | Self::InputsChanged | Self::MeshNotStored | Self::MeshEmpty | Self::FrameUnusable | Self::SurfaceFailed | Self::NoCameraRegistered | Self::ResultWithoutMesh | Self::TooManyFrames => ToolRunVerdict::Danger,
             _ => ToolRunVerdict::Success,
         }
     }
@@ -417,6 +421,7 @@ impl ReconstructionRunReason {
             Self::FrameStill => LocalizedLabel::native("Frame[ {0}] skipped: no movement", "Bild[ {0}] übersprungen: keine Bewegung"),
             Self::StillFramesSkipped => LocalizedLabel::native("{0} frames without movement skipped", "{0} Bilder ohne Bewegung übersprungen"),
             Self::NotEnoughMemory => LocalizedLabel::native("Not enough memory: the next step needs {0} MB more. Use fewer photos or a smaller image size.", "Nicht genügend Arbeitsspeicher: Der nächste Schritt braucht {0} MB mehr. Weniger Fotos oder eine kleinere Bildgröße verwenden."),
+            Self::MemoryCeiling => LocalizedLabel::native("Stopped: {0} of {1} MB of memory are in use, too much to go on. Nothing was changed. Reload the page, then use fewer photos or a smaller image size.", "Angehalten: {0} von {1} MB Arbeitsspeicher sind belegt, zu viel zum Weiterrechnen. Nichts wurde geändert. Die Seite neu laden, dann weniger Fotos oder eine kleinere Bildgröße verwenden."),
         }
     }
 }

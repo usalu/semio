@@ -91,4 +91,21 @@ export function unresolvedDialogChoiceArgs(choice: DialogChoice, defs: readonly 
   const requires = choice.requires ?? [];
   return unresolvedActionArgs(defs.filter((def) => requires.includes(def.id)).map((def) => ({ ...def, required: true })), effective);
 }
+/** 📸️ The document's present value of every argument `sources` names, read by RFC 6901 pointer; a `{name}` segment picks the row whose
+ * `id` is the value `chosen` holds for argument `name`. A pointer that resolves to no scalar answers nothing, so the declared default stands. */
+export function presentActionArgs(sources: Readonly<Record<string, string>>, document: unknown, chosen: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(sources).flatMap(([argument, pointer]) => {
+    let value: unknown = document;
+    for (const token of pointer.split("/").slice(1)) {
+      const name = /^\{(.+)\}$/u.exec(token)?.[1];
+      if (name !== undefined) value = Array.isArray(value) ? value.find((row) => (row as { readonly id?: unknown } | null)?.id === chosen[name]) : undefined;
+      else {
+        const key = token.replace(/~1/gu, "/").replace(/~0/gu, "~");
+        value = value !== null && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, key) ? (value as Record<string, unknown>)[key] : undefined;
+      }
+    }
+    if (typeof value === "bigint") value = Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
+    return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? [[argument, value]] : [];
+  }));
+}
 // #endregion 🧮️ActionArgumentResolution

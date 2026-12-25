@@ -1,0 +1,1072 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
+index 26cac62..5b2c46a 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
+@@ -379,8 +379,7 @@ struct PickArea {
+ }
+ 
+ fn ring_size(ring: &[[f64; 2]]) -> f64 {
+-    let Some(&o) = ring.first() else { return 0.0 };
+-    ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| (a[0] - o[0]) * (b[1] - o[1]) - (b[0] - o[0]) * (a[1] - o[1])).sum::<f64>().abs() / 2.0
++    semio_framework_geometry::vector::signed_area(ring.iter().copied()).abs()
+ }
+ 
+ struct PickRegion {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🦀️.rs
+index 962acf5..971e314 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🦀️.rs
+@@ -43,8 +43,7 @@ pub struct Drafted {
+ }
+ 
+ fn area(points: &[P]) -> f64 {
+-    let Some(&o) = points.first() else { return 0.0 };
+-    points.iter().zip(points.iter().cycle().skip(1)).map(|(a, b)| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])).sum::<f64>() / 2.0
++    semio_framework_geometry::vector::signed_area(points.iter().copied())
+ }
+ 
+ fn vertices(points: &[P]) -> Vec<Vertex> {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📐️plane/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📐️plane/🦀️.rs
+index 82b2a71..25d6666 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📐️plane/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📐️plane/🦀️.rs
+@@ -117,8 +117,7 @@ pub fn axis_tangent_at(axis: &Axis, length: f64) -> P {
+ 
+ /// 🧭️ Twice the signed area of a ring: positive when counter-clockwise.
+ pub fn signed_area(ring: &[P]) -> f64 {
+-    let Some(&o) = ring.first() else { return 0.0 };
+-    ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| (a[0] - o[0]) * (b[1] - o[1]) - (b[0] - o[0]) * (a[1] - o[1])).sum::<f64>() / 2.0
++    semio_framework_geometry::vector::signed_area(ring.iter().copied())
+ }
+ 
+ /// 🧭️ The ring running counter-clockwise, reversed when it ran clockwise.
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖋️drafting/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖋️drafting/📦️packages/🦀️rust/Cargo.toml
+index 6d8695a..2394976 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖋️drafting/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖋️drafting/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@ workspace = true
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-geometry = { workspace = true }
+ semio-framework-value-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📮️dispatch-context/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-entities = { path = "../../../../🧩️entities/📦️packages/🦀️rust" }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🌡️envelope/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🌡️envelope/🦀️.rs
+index 0b7ae7e..4da7250 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🌡️envelope/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🌡️envelope/🦀️.rs
+@@ -139,21 +139,11 @@ pub fn by_placement<'a>(parts: &[Part<'a>]) -> Vec<(SolidPlacement, Vec<Part<'a>
+ //#endregion 🔖️Parts
+ 
+ //#region 🔖️Mesh
+-fn from_first(polygon: &[Vec3], corner: &Vec3) -> [f64; 3] {
+-    [corner.x - polygon[0].x, corner.y - polygon[0].y, corner.z - polygon[0].z]
+-}
+-
+ /// 🧭️ The unit normal of a polygon by Newell's method, `None` for a degenerate one.
+ pub fn normal_of(polygon: &[Vec3]) -> Option<[f64; 3]> {
+-    let mut sum = [0.0; 3];
+-    for (index, a) in polygon.iter().enumerate() {
+-        let (a, b) = (from_first(polygon, a), from_first(polygon, &polygon[(index + 1) % polygon.len()]));
+-        sum[0] += (a[1] - b[1]) * (a[2] + b[2]);
+-        sum[1] += (a[2] - b[2]) * (a[0] + b[0]);
+-        sum[2] += (a[0] - b[0]) * (a[1] + b[1]);
+-    }
+-    let length = (sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]).sqrt();
+-    (length > 1e-12).then(|| [sum[0] / length, sum[1] / length, sum[2] / length])
++    let sum = semio_framework_geometry::vector::twice_area_vector(polygon.iter().map(|point| [point.x, point.y, point.z]));
++    let length = semio_framework_geometry::vector::length3(sum);
++    (length > 1e-12).then(|| semio_framework_geometry::vector::scale3(sum, 1.0 / length))
+ }
+ 
+ /// 🔺️ The triangles of a polygon as corner indices, wound counter-clockwise around its normal.
+@@ -170,14 +160,7 @@ pub fn triangles_of(polygon: &[Vec3], normal: [f64; 3]) -> Vec<[usize; 3]> {
+ 
+ /// 📐️ The area of a polygon in square metres, from its normal: half the length of the vector area.
+ pub fn polygon_area(polygon: &[Vec3]) -> f64 {
+-    let mut sum = [0.0; 3];
+-    for (index, a) in polygon.iter().enumerate() {
+-        let (a, b) = (from_first(polygon, a), from_first(polygon, &polygon[(index + 1) % polygon.len()]));
+-        sum[0] += a[1] * b[2] - a[2] * b[1];
+-        sum[1] += a[2] * b[0] - a[0] * b[2];
+-        sum[2] += a[0] * b[1] - a[1] * b[0];
+-    }
+-    (sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]).sqrt() / 2.0
++    semio_framework_geometry::vector::length3(semio_framework_geometry::vector::twice_area_vector(polygon.iter().map(|point| [point.x, point.y, point.z]))) / 2.0
+ }
+ 
+ /// 🥽️ The mesh of the parts as a triangle soup: three vertices per triangle with the normal of the surface, the colour of the mode, and one face id per triangle that is the index of the part. A degenerate polygon is left out.
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🌿️gbxml/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🌿️gbxml/📐️geometry/🦀️.rs
+index b6c48d7..75dadf6 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🌿️gbxml/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🌿️gbxml/📐️geometry/🦀️.rs
+@@ -42,11 +42,7 @@ fn unit(a: P3) -> Option<P3> {
+ 
+ /// 🧮️ Twice the area vector of a polygon (Newell): its direction is the normal of the counter-clockwise side, its length twice the area.
+ pub fn area_vector(polygon: &[P3]) -> P3 {
+-    let mut sum = [0.0; 3];
+-    for (index, a) in polygon.iter().enumerate() {
+-        add_edge(&mut sum, sub(*a, polygon[0]), sub(polygon[(index + 1) % polygon.len()], polygon[0]));
+-    }
+-    sum
++    semio_framework_geometry::vector::twice_area_vector(polygon.iter().copied())
+ }
+ 
+ fn add_edge(sum: &mut P3, a: P3, b: P3) {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🎨️svg/✒️path/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🎨️svg/✒️path/🦀️.rs
+index 9e9a1e7..c48a1ca 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🎨️svg/✒️path/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🎨️svg/✒️path/🦀️.rs
+@@ -81,9 +81,7 @@ pub fn has_arc(vertices: &[PlanVertex], closed: bool) -> bool {
+ 
+ /// 📐️ The unsigned area enclosed by a ring of straight segments, in square paper millimetres.
+ pub fn ring_area(points: &[(f64, f64)]) -> f64 {
+-    let Some(&o) = points.first() else { return 0.0 };
+-    let twice: f64 = points.iter().zip(points.iter().cycle().skip(1)).map(|(a, b)| (a.0 - o.0) * (b.1 - o.1) - (b.0 - o.0) * (a.1 - o.1)).sum();
+-    twice.abs() / 2.0
++    semio_framework_geometry::vector::signed_area(points.iter().map(|&(x, y)| [x, y])).abs()
+ }
+ 
+ /// 📏️ The length of a path of straight segments, in paper millimetres.
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🦀️.rs
+index ce30f16..83538c0 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🦀️.rs
+@@ -3,6 +3,7 @@
+ //! Frames: the model is Z-up (`x` east, `y` north), glTF is Y-up (`x` right, `y` up, `-z` forward); [`y_up`] is the proper rotation `(x, y, z) -> (x, z, -y)`, so winding and
+ //! handedness survive. The site node lifts by the site elevation, the building node moves to its origin, elevation and rotation about the vertical, the storey node lifts by its
+ //! elevation above the building datum; element vertices are expressed relative to their storey, so the chain of node transforms reproduces the world placement of the solid.
++//! Vertices are 32-bit: an element farther than [`LOCAL`] from its building origin carries the whole metres of its lowest corner as the translation of its node and its vertices relative to them.
+ //! A storey node names its storey in `extras.layer`, the source layer a drawing of the scene groups by.
+ //! 📎 https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units
+ 
+@@ -44,6 +45,17 @@ pub fn kind_of(family: SolidFamily) -> &'static str {
+     }
+ }
+ 
++/// 📏️ The distance in metres within which 32-bit vertices keep a tenth of a millimetre.
++pub const LOCAL: f64 = 1024.0;
++
++/// ⚓️ The plan point the vertices of a solid are stored relative to, from its flat `f64` positions.
++pub fn anchor_of(positions: &[f64]) -> [f64; 2] {
++    [0, 1].map(|axis| {
++        let (low, high) = positions.iter().skip(axis).step_by(3).fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), &at| (low.min(at), high.max(at)));
++        if low < -LOCAL || high > LOCAL { low.floor() } else { 0.0 }
++    })
++}
++
+ fn extras<const N: usize>(rows: [(&str, DslValue); N]) -> DslValue {
+     DslValue::object(rows.into_iter().map(|(key, value)| (key.to_string(), value)))
+ }
+@@ -66,7 +78,7 @@ struct Primitive {
+     numbers: BTreeMap<u32, u32>,
+ }
+ 
+-fn mesh_of(snapshot: &ModelSnapshot, name: &str, solid: &ElementSolid, elevation: f64, palette: &mut Palette) -> GltfMesh {
++fn mesh_of(snapshot: &ModelSnapshot, name: &str, solid: &ElementSolid, [east, north]: [f64; 2], elevation: f64, palette: &mut Palette) -> GltfMesh {
+     let mut primitives: BTreeMap<usize, Primitive> = BTreeMap::new();
+     let vertex = |index: u32| index as usize * 3..index as usize * 3 + 3;
+     for (triangle, corners) in solid.indices.chunks_exact(3).enumerate() {
+@@ -79,7 +91,7 @@ fn mesh_of(snapshot: &ModelSnapshot, name: &str, solid: &ElementSolid, elevation
+                 None => {
+                     let number = (slot.primitive.positions.len() / 3) as u32;
+                     let (position, normal) = (&solid.positions[vertex(*corner)], &solid.normals[vertex(*corner)]);
+-                    let [x, y, z] = y_up(position[0], position[1], position[2] - elevation);
++                    let [x, y, z] = y_up(position[0] - east, position[1] - north, position[2] - elevation);
+                     slot.primitive.positions.extend([x as f32, y as f32, z as f32]);
+                     let [nx, ny, nz] = y_up(normal[0], normal[1], normal[2]);
+                     slot.primitive.normals.extend([nx as f32, ny as f32, nz as f32]);
+@@ -135,11 +147,12 @@ pub fn build(snapshot: &ModelSnapshot, inferred: &ModelInference) -> (GltfModel,
+                 let storey_node = tree.push(Some(building_node), spatial(label(&storey.name, storey_id), Some([0.0, elevation + 0.0, 0.0]), None, extras([("kind", text("storey")), ("id", text(storey_id)), ("name", text(&storey.name)), ("level", DslValue::int(i64::from(storey.level))), ("elevation", DslValue::float(elevation)), ("height", DslValue::float(storey.height)), ("layer", text(label(&storey.name, storey_id)))])));
+                 for (id, solid) in by_storey.get(storey_id.as_str()).into_iter().flatten() {
+                     let name = element_name(snapshot, id);
+-                    let mesh = mesh_of(snapshot, label(name, id), solid, elevation, &mut palette);
++                    let anchor = anchor_of(&solid.positions);
++                    let mesh = mesh_of(snapshot, label(name, id), solid, anchor, elevation, &mut palette);
+                     tree.meshes.push(mesh);
+                     let node = GltfNode {
+                         name: label(name, id).to_string(),
+-                        translation: None,
++                        translation: (anchor != [0.0; 2]).then(|| y_up(anchor[0], anchor[1], 0.0)),
+                         rotation: None,
+                         mesh: Some(tree.meshes.len() - 1),
+                         children: Vec::new(),
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🧪️tests/🔬️unit/🦀️.rs
+index 74cbfea..154d668 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🌳️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -246,3 +246,13 @@ fn an_empty_model_has_an_empty_scene() {
+     let (model, notes) = build(&ModelSnapshot::default());
+     assert!(notes.is_empty() && model.nodes.is_empty() && model.meshes.is_empty() && model.roots.is_empty());
+ }
++
++#[test]
++fn far_vertices_are_stored_about_an_anchor_that_keeps_them() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/📍️origin-house/🔣️.json")).expect("the fixture decodes");
++    let pair = |value: &serde_json::Value| [value[0].as_f64().expect("x"), value[1].as_f64().expect("y")];
++    for row in fixture["gltf"].as_array().expect("gltf") {
++        let [x, y] = pair(&row["offset"]);
++        assert_eq!(semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::anchor_of(&[x, y, 0.0, x + 10.0, y + 8.0, 3.0]), pair(&row["anchor"]), "{row}");
++    }
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/📏️projection/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/📏️projection/🦀️.rs
+index 09ad444..cf46d95 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/📏️projection/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/📏️projection/🦀️.rs
+@@ -43,20 +43,13 @@ pub fn through(node: &GltfNode, v: [f64; 3]) -> [f64; 3] {
+     [v[0] + t[0], v[1] + t[1], v[2] + t[2]]
+ }
+ 
+-/// 🧊️ The volume a primitive encloses: the sum of the signed tetrahedra over the origin of each triangle, from the 32-bit vertices as stored.
++/// 🧊️ The volume a primitive encloses: the sum of the signed tetrahedra of its triangles over its first corner, from the 32-bit vertices as stored.
+ fn volume_of(primitive: &semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::gltf::document::GltfPrimitive) -> f64 {
+     let corner = |index: u32| {
+         let at = index as usize * 3;
+         [f64::from(primitive.positions[at]), f64::from(primitive.positions[at + 1]), f64::from(primitive.positions[at + 2])]
+     };
+-    primitive
+-        .indices
+-        .chunks_exact(3)
+-        .map(|triangle| {
+-            let (a, b, c) = (corner(triangle[0]), corner(triangle[1]), corner(triangle[2]));
+-            (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
+-        })
+-        .sum()
++    semio_framework_geometry::vector::signed_volume(primitive.indices.chunks_exact(3).map(|triangle| [corner(triangle[0]), corner(triangle[1]), corner(triangle[2])]))
+ }
+ 
+ struct Walk<'a> {
+diff --git b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📍️origin-house/🐍️.py b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📍️origin-house/🐍️.py
+new file mode 100644
+index 0000000..f43e9cf
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📍️origin-house/🐍️.py
+@@ -0,0 +1,84 @@
++#!/usr/bin/env python3
++"""📍️ Independent reference of a small house far from the origin: room areas, centroids and bounding walls from the wall axes and thicknesses, and the walls attached to a gable roof and a sloped slab, in exact
++rational arithmetic where the shape is rectangular. The law: the same numbers at the origin and at Swiss national coordinates. It also names the glTF anchor of vertices stored in 32 bits.
++
++    python 🐍️.py write
++    python 🐍️.py check
++"""
++import json, math, struct, sys
++from fractions import Fraction
++from pathlib import Path
++
++FIXTURE = Path(__file__).resolve().parents[1] / "🧫️fixtures/📍️origin-house/🔣️.json"
++OFFSETS = [[0.0, 0.0], [2600000.0, 1200000.0], [-2600000.0, -1200000.0]]
++LOCAL = 1024.0
++EXTERIOR, PARTITION = 0.3, 0.2
++WIDTH, DEPTH, SPLIT_X, SPLIT_Y = 10.0, 8.0, 4.6, 3.6
++WALLS = [
++    ["w-south", [0, 0], [WIDTH, 0], EXTERIOR], ["w-east", [WIDTH, 0], [WIDTH, DEPTH], EXTERIOR], ["w-north", [WIDTH, DEPTH], [0, DEPTH], EXTERIOR], ["w-west", [0, DEPTH], [0, 0], EXTERIOR],
++    ["w-x", [SPLIT_X, 0], [SPLIT_X, DEPTH], PARTITION], ["w-y", [0, SPLIT_Y], [WIDTH, SPLIT_Y], PARTITION],
++]
++PITCH, FALL = 0.5, 0.1
++
++
++def rooms(offset):
++    """🛋️ Each cell between two vertical and two horizontal wall axes, inset by half a thickness, measured from the absolute coordinates."""
++    dx, dy = (Fraction(v) for v in offset)
++    xs = [("w-west", 0, EXTERIOR), ("w-x", SPLIT_X, PARTITION), ("w-east", WIDTH, EXTERIOR)]
++    ys = [("w-south", 0, EXTERIOR), ("w-y", SPLIT_Y, PARTITION), ("w-north", DEPTH, EXTERIOR)]
++    out = []
++    for i, (left, right) in enumerate(zip(xs, xs[1:])):
++        for j, (low, high) in enumerate(zip(ys, ys[1:])):
++            x0 = dx + Fraction(str(left[1])) + Fraction(str(left[2])) / 2
++            x1 = dx + Fraction(str(right[1])) - Fraction(str(right[2])) / 2
++            y0 = dy + Fraction(str(low[1])) + Fraction(str(low[2])) / 2
++            y1 = dy + Fraction(str(high[1])) - Fraction(str(high[2])) / 2
++            out.append({"id": f"sp-{i}{j}", "seed": [float((x0 + x1) / 2 - dx), float((y0 + y1) / 2 - dy)], "area": float((x1 - x0) * (y1 - y0)), "perimeter": float(2 * (x1 - x0 + y1 - y0)),
++                        "centroid": [float((x0 + x1) / 2 - dx), float((y0 + y1) / 2 - dy)], "boundingWalls": sorted([left[0], right[0], low[0], high[0]])})
++    return out
++
++
++def attachments():
++    """🏠️ Free walls of 0.3 m: on the gable end and the eave of a roof over the plan, and standing on a slab that falls towards x."""
++    rise, fall = math.tan(PITCH) * DEPTH / 2, math.tan(FALL)
++    return [
++        {"id": "w-gable", "axis": [WIDTH, 0, WIDTH, DEPTH], "top": "roof", "offset": 0.0, "stations": [0.0, DEPTH / 2, DEPTH], "tops": [3.0, 3.0 + rise, 3.0], "bases": [0.0, 0.0, 0.0], "sideArea": 3.0 * DEPTH + DEPTH * rise / 2},
++        {"id": "w-eave", "axis": [0, 0, WIDTH, 0], "top": "roof", "offset": -0.1, "stations": [0.0, WIDTH / 2, WIDTH], "tops": [2.9, 2.9, 2.9], "bases": [0.0, 0.0, 0.0], "sideArea": 2.9 * WIDTH},
++        {"id": "w-slab", "axis": [1, 1, 9, 1], "top": "storey", "offset": 0.0, "stations": [0.0, 4.0, 8.0], "tops": [3.0, 3.0, 3.0], "bases": [-fall, -5 * fall, -9 * fall], "sideArea": 24.0 + fall * 40.0},
++    ]
++
++
++def anchor(offset):
++    corners = [[offset[0], offset[1]], [offset[0] + WIDTH, offset[1] + DEPTH]]
++    return [math.floor(min(c[k] for c in corners)) + 0.0 if any(abs(c[k]) > LOCAL for c in corners) else 0.0 for k in range(2)]
++
++
++def single(value):
++    return struct.unpack("f", struct.pack("f", value))[0]
++
++
++def document():
++    return {"offsets": OFFSETS, "walls": [{"id": i, "from": a, "to": b, "thickness": t} for i, a, b, t in WALLS], "rooms": rooms([0.0, 0.0]),
++            "roof": {"footprint": [0.0, 0.0, WIDTH, DEPTH], "pitch": PITCH}, "slab": {"boundary": [0.0, 0.0, WIDTH, WIDTH], "fall": FALL}, "attached": attachments(),
++            "gltf": [{"offset": o, "anchor": anchor(o)} for o in OFFSETS]}
++
++
++def check(stored):
++    assert stored == document(), "the fixture differs from the reference; run write"
++    for offset in OFFSETS:
++        for there, here in zip(rooms(offset), stored["rooms"]):
++            assert there["boundingWalls"] == here["boundingWalls"]
++            assert all(abs(there[key] - here[key]) <= 1e-8 for key in ("area", "perimeter")), there["id"]
++            assert all(abs(a - b) <= 1e-8 for a, b in zip(there["centroid"], here["centroid"])), there["id"]
++    for row in stored["gltf"]:
++        for value, origin in zip([row["offset"][0] + 4.6, row["offset"][1] + 3.6], row["anchor"]):
++            assert abs(single(value - origin) + origin - value) <= 1e-4, row
++    assert abs(single(OFFSETS[1][0] + 4.6) - (OFFSETS[1][0] + 4.6)) > 1e-2, "the fixture must tell absolute 32-bit vertices apart"
++
++
++if __name__ == "__main__":
++    if sys.argv[1:] == ["write"]:
++        FIXTURE.parent.mkdir(parents=True, exist_ok=True)
++        FIXTURE.write_text(json.dumps(document(), indent=1) + "\n")
++    check(json.loads(FIXTURE.read_text()))
++    print("ok")
+diff --git b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📍️origin-house/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📍️origin-house/🧬️schema/🔣️.json
+new file mode 100644
+index 0000000..94a8fff
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📍️origin-house/🧬️schema/🔣️.json
+@@ -0,0 +1,21 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "📍️ A small house far from the origin",
++  "type": "object",
++  "required": ["offsets", "walls", "rooms", "roof", "slab", "attached", "gltf"],
++  "additionalProperties": false,
++  "properties": {
++    "offsets": { "type": "array", "items": { "$ref": "#/$defs/point" } },
++    "walls": { "type": "array", "items": { "type": "object", "required": ["id", "from", "to", "thickness"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "from": { "$ref": "#/$defs/point" }, "to": { "$ref": "#/$defs/point" }, "thickness": { "type": "number", "exclusiveMinimum": 0 } } } },
++    "rooms": { "type": "array", "items": { "type": "object", "required": ["id", "seed", "area", "perimeter", "centroid", "boundingWalls"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "seed": { "$ref": "#/$defs/point" }, "area": { "type": "number" }, "perimeter": { "type": "number" }, "centroid": { "$ref": "#/$defs/point" }, "boundingWalls": { "type": "array", "items": { "type": "string" } } } } },
++    "roof": { "type": "object", "required": ["footprint", "pitch"], "additionalProperties": false, "properties": { "footprint": { "$ref": "#/$defs/box" }, "pitch": { "type": "number" } } },
++    "slab": { "type": "object", "required": ["boundary", "fall"], "additionalProperties": false, "properties": { "boundary": { "$ref": "#/$defs/box" }, "fall": { "type": "number" } } },
++    "attached": { "type": "array", "items": { "type": "object", "required": ["id", "axis", "top", "offset", "stations", "tops", "bases", "sideArea"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "axis": { "$ref": "#/$defs/box" }, "top": { "enum": ["roof", "storey"] }, "offset": { "type": "number" }, "stations": { "$ref": "#/$defs/numbers" }, "tops": { "$ref": "#/$defs/numbers" }, "bases": { "$ref": "#/$defs/numbers" }, "sideArea": { "type": "number" } } } },
++    "gltf": { "type": "array", "items": { "type": "object", "required": ["offset", "anchor"], "additionalProperties": false, "properties": { "offset": { "$ref": "#/$defs/point" }, "anchor": { "$ref": "#/$defs/point" } } } }
++  },
++  "$defs": {
++    "point": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
++    "box": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
++    "numbers": { "type": "array", "items": { "type": "number" } }
++  }
++}
+diff --git b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📍️origin-house/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📍️origin-house/🔣️.json
+new file mode 100644
+index 0000000..1857133
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📍️origin-house/🔣️.json
+@@ -0,0 +1,301 @@
++{
++ "offsets": [
++  [
++   0.0,
++   0.0
++  ],
++  [
++   2600000.0,
++   1200000.0
++  ],
++  [
++   -2600000.0,
++   -1200000.0
++  ]
++ ],
++ "walls": [
++  {
++   "id": "w-south",
++   "from": [
++    0,
++    0
++   ],
++   "to": [
++    10.0,
++    0
++   ],
++   "thickness": 0.3
++  },
++  {
++   "id": "w-east",
++   "from": [
++    10.0,
++    0
++   ],
++   "to": [
++    10.0,
++    8.0
++   ],
++   "thickness": 0.3
++  },
++  {
++   "id": "w-north",
++   "from": [
++    10.0,
++    8.0
++   ],
++   "to": [
++    0,
++    8.0
++   ],
++   "thickness": 0.3
++  },
++  {
++   "id": "w-west",
++   "from": [
++    0,
++    8.0
++   ],
++   "to": [
++    0,
++    0
++   ],
++   "thickness": 0.3
++  },
++  {
++   "id": "w-x",
++   "from": [
++    4.6,
++    0
++   ],
++   "to": [
++    4.6,
++    8.0
++   ],
++   "thickness": 0.2
++  },
++  {
++   "id": "w-y",
++   "from": [
++    0,
++    3.6
++   ],
++   "to": [
++    10.0,
++    3.6
++   ],
++   "thickness": 0.2
++  }
++ ],
++ "rooms": [
++  {
++   "id": "sp-00",
++   "seed": [
++    2.325,
++    1.825
++   ],
++   "area": 14.5725,
++   "perimeter": 15.4,
++   "centroid": [
++    2.325,
++    1.825
++   ],
++   "boundingWalls": [
++    "w-south",
++    "w-west",
++    "w-x",
++    "w-y"
++   ]
++  },
++  {
++   "id": "sp-01",
++   "seed": [
++    2.325,
++    5.775
++   ],
++   "area": 18.0525,
++   "perimeter": 17.0,
++   "centroid": [
++    2.325,
++    5.775
++   ],
++   "boundingWalls": [
++    "w-north",
++    "w-west",
++    "w-x",
++    "w-y"
++   ]
++  },
++  {
++   "id": "sp-10",
++   "seed": [
++    7.275,
++    1.825
++   ],
++   "area": 17.2525,
++   "perimeter": 17.0,
++   "centroid": [
++    7.275,
++    1.825
++   ],
++   "boundingWalls": [
++    "w-east",
++    "w-south",
++    "w-x",
++    "w-y"
++   ]
++  },
++  {
++   "id": "sp-11",
++   "seed": [
++    7.275,
++    5.775
++   ],
++   "area": 21.3725,
++   "perimeter": 18.6,
++   "centroid": [
++    7.275,
++    5.775
++   ],
++   "boundingWalls": [
++    "w-east",
++    "w-north",
++    "w-x",
++    "w-y"
++   ]
++  }
++ ],
++ "roof": {
++  "footprint": [
++   0.0,
++   0.0,
++   10.0,
++   8.0
++  ],
++  "pitch": 0.5
++ },
++ "slab": {
++  "boundary": [
++   0.0,
++   0.0,
++   10.0,
++   10.0
++  ],
++  "fall": 0.1
++ },
++ "attached": [
++  {
++   "id": "w-gable",
++   "axis": [
++    10.0,
++    0,
++    10.0,
++    8.0
++   ],
++   "top": "roof",
++   "offset": 0.0,
++   "stations": [
++    0.0,
++    4.0,
++    8.0
++   ],
++   "tops": [
++    3.0,
++    5.185209959375162,
++    3.0
++   ],
++   "bases": [
++    0.0,
++    0.0,
++    0.0
++   ],
++   "sideArea": 32.740839837500644
++  },
++  {
++   "id": "w-eave",
++   "axis": [
++    0,
++    0,
++    10.0,
++    0
++   ],
++   "top": "roof",
++   "offset": -0.1,
++   "stations": [
++    0.0,
++    5.0,
++    10.0
++   ],
++   "tops": [
++    2.9,
++    2.9,
++    2.9
++   ],
++   "bases": [
++    0.0,
++    0.0,
++    0.0
++   ],
++   "sideArea": 29.0
++  },
++  {
++   "id": "w-slab",
++   "axis": [
++    1,
++    1,
++    9,
++    1
++   ],
++   "top": "storey",
++   "offset": 0.0,
++   "stations": [
++    0.0,
++    4.0,
++    8.0
++   ],
++   "tops": [
++    3.0,
++    3.0,
++    3.0
++   ],
++   "bases": [
++    -0.10033467208545054,
++    -0.5016733604272526,
++    -0.9030120487690548
++   ],
++   "sideArea": 28.013386883418022
++  }
++ ],
++ "gltf": [
++  {
++   "offset": [
++    0.0,
++    0.0
++   ],
++   "anchor": [
++    0.0,
++    0.0
++   ]
++  },
++  {
++   "offset": [
++    2600000.0,
++    1200000.0
++   ],
++   "anchor": [
++    2600000.0,
++    1200000.0
++   ]
++  },
++  {
++   "offset": [
++    -2600000.0,
++    -1200000.0
++   ],
++   "anchor": [
++    -2600000.0,
++    -1200000.0
++   ]
++  }
++ ]
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/🌑️shadows/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/🌑️shadows/🦀️.rs
+index f98d3de..f06090e 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/🌑️shadows/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/🌑️shadows/🦀️.rs
+@@ -141,8 +141,7 @@ impl Casting {
+ }
+ 
+ fn signed_area(ring: &[[f64; 2]]) -> f64 {
+-    let Some(&o) = ring.first() else { return 0.0 };
+-    ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| (a[0] - o[0]) * (b[1] - o[1]) - (b[0] - o[0]) * (a[1] - o[1])).sum::<f64>() / 2.0
++    semio_framework_geometry::vector::signed_area(ring.iter().copied())
+ }
+ 
+ /// 📏️ The area of a shadow piece.
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/📦️packages/🦀️rust/Cargo.toml
+index 995cee3..d90c862 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/☀️sun/📦️packages/🦀️rust/Cargo.toml
+@@ -15,5 +15,8 @@ workspace = true
+ [lib]
+ path = "🦀️.rs"
+ 
++[dependencies]
++semio-framework-geometry = { workspace = true }
++
+ [dev-dependencies]
+ serde_json.workspace = true
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs
+index 0f759a7..dac7885 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌡️energy-envelope/🦀️.rs
+@@ -265,13 +265,7 @@ fn ring_of(vertices: &[Vertex]) -> Vec<Vec2> {
+ }
+ 
+ fn signed_area(ring: &[Vec2]) -> f64 {
+-    let Some(&o) = ring.first() else { return 0.0 };
+-    (0..ring.len())
+-        .map(|index| {
+-            let (a, b) = (ring[index], ring[(index + 1) % ring.len()]);
+-            ((a[0] - o[0]) * (b[1] - o[1]) - (b[0] - o[0]) * (a[1] - o[1])) / 2.0
+-        })
+-        .sum()
++    semio_framework_geometry::vector::signed_area(ring.iter().copied())
+ }
+ 
+ fn oriented(mut ring: Vec<Vec2>, counter_clockwise: bool) -> Vec<Vec2> {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🧪️tests/🔬️unit/🦀️.rs
+index c746f8e..b48a1d4 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🧪️tests/🔬️unit/🦀️.rs
+@@ -372,3 +372,36 @@ async fn the_subject_reproduces_the_oracle_table_of_the_rooms_after_the_ceiling_
+     assert_eq!((found["sp-living"].ceiling.as_str(), found["sp-kitchen"].ceiling.as_str()), ("ce-bulkhead", ""), "the lowest ceiling over the seed governs, a hole over the seed removes the kitchen ceiling");
+     assert!(close(found["sp-living"].clear_height, 3.0 - 1.25) && close(found["sp-kitchen"].clear_height, 3.0));
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn the_rooms_of_a_house_are_the_same_at_the_origin_and_in_national_coordinates() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/📍️origin-house/🔣️.json")).expect("the fixture decodes");
++    let rows = |key: &str| fixture[key].as_array().expect("rows").clone();
++    let pair = |value: &serde_json::Value| (value[0].as_f64().expect("x"), value[1].as_f64().expect("y"));
++    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
++    for offset in rows("offsets").iter().map(pair) {
++        let moved = |value: &serde_json::Value| (pair(value).0 + offset.0, pair(value).1 + offset.1);
++        let mut snapshot = base();
++        for row in rows("walls") {
++            let thickness = row["thickness"].as_f64().expect("thickness");
++            let kind = format!("wt-{thickness}");
++            snapshot.wall_types.cold_insert(kind.clone(), WallType { name: kind.clone(), layers: vec![Layer { material: "m".into(), thickness, function: LayerFunction::Structure }] });
++            let mut built = wall("st-0", line(moved(&row["from"]), moved(&row["to"])));
++            built.wall_type = kind;
++            snapshot.walls.cold_insert(text(&row["id"]), built);
++        }
++        for row in rows("rooms") {
++            let seed = moved(&row["seed"]);
++            snapshot.spaces.cold_insert(text(&row["id"]), space("st-0", SpaceBoundary::Bounded { seed: point(seed.0, seed.1) }));
++        }
++        let found = rooms(&snapshot);
++        for row in rows("rooms") {
++            let room = &found[&text(&row["id"])];
++            assert_eq!(room.status, SpaceStatus::Inferred, "{row} at {offset:?}");
++            assert!(near(room.area, row["area"].as_f64().expect("area"), 1e-8) && near(room.perimeter, row["perimeter"].as_f64().expect("perimeter"), 1e-8), "{room:?} at {offset:?}");
++            let (centroid, want) = (loops::centroid(&plan_loop(&room.outline)), moved(&row["centroid"]));
++            assert!(near(centroid.x, want.0, 1e-8) && near(centroid.y, want.1, 1e-8), "{centroid:?} at {offset:?}");
++            assert_eq!(room.bounding_walls, row["boundingWalls"].as_array().expect("walls").iter().map(text).collect::<Vec<_>>(), "at {offset:?}");
++        }
++    }
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/📦️packages/🦀️rust/Cargo.toml
+index 1094ac5..06897d6 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@ workspace = true
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-geometry = { workspace = true }
+ semio-s-artifact-bim-model-hatch = { path = "../../../🏁️hatch/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-ramp-runs = { path = "../../../🛝️ramp-runs/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-snapshot = { path = "../../../../📸️snapshot/📦️packages/🦀️rust" }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/🦀️.rs
+index ce00da1..4a78958 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/🦀️.rs
+@@ -244,8 +244,7 @@ pub const SCALLOP: f64 = 0.5;
+ /// ☁️ The arcs of a revision cloud around `ring`: every edge in `max(1, round(length / chord))` equal chords, each bulging away from the inside.
+ pub fn scallops(ring: &[[f64; 2]], chord: f64) -> Vec<Corner> {
+     let edges = || (0..ring.len()).map(|index| (ring[index], ring[(index + 1) % ring.len()]));
+-    let o = ring.first().copied().unwrap_or_default();
+-    let bulge = if edges().map(|(a, b)| (a[0] - o[0]) * (b[1] - o[1]) - (b[0] - o[0]) * (a[1] - o[1])).sum::<f64>() < 0.0 { -SCALLOP } else { SCALLOP };
++    let bulge = if semio_framework_geometry::vector::signed_area(ring.iter().copied()) < 0.0 { -SCALLOP } else { SCALLOP };
+     edges()
+         .flat_map(|(a, b)| {
+             let steps = ((b[0] - a[0]).hypot(b[1] - a[1]) / chord.max(1e-6)).round().max(1.0) as usize;
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🪓️cut/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🪓️cut/🦀️.rs
+index 7c8092e..5b26735 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🪓️cut/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🪓️cut/🦀️.rs
+@@ -17,15 +17,7 @@ pub struct Cut {
+ }
+ 
+ fn area(ring: &[[f64; 2]]) -> f64 {
+-    let count = ring.len();
+-    let Some(&o) = ring.first() else { return 0.0 };
+-    (0..count)
+-        .map(|index| {
+-            let (a, b) = (ring[index], ring[(index + 1) % count]);
+-            (a[0] - o[0]) * (b[1] - o[1]) - (b[0] - o[0]) * (a[1] - o[1])
+-        })
+-        .sum::<f64>()
+-        / 2.0
++    semio_framework_geometry::vector::signed_area(ring.iter().copied())
+ }
+ 
+ /// 🔎️ Whether `point` lies inside the ring (even-odd).
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🌀️mep/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🌀️mep/🦀️.rs
+index 6fa1f22..680f080 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🌀️mep/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🌀️mep/🦀️.rs
+@@ -95,14 +95,7 @@ fn prism(start: &[Xyz], end: &[Xyz]) -> TriMesh {
+         triangles.push([start[0], start[j + 1], start[j]]);
+         triangles.push([end[0], end[j], end[j + 1]]);
+     }
+-    let origin = start[0];
+-    let volume: f64 = triangles
+-        .iter()
+-        .map(|triangle| {
+-            let [a, b, c] = triangle.map(|p| [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]]);
+-            dot3(a, cross3(b, c)) / 6.0
+-        })
+-        .sum();
++    let volume = semio_framework_geometry::vector::signed_volume(triangles.iter().copied());
+     let mut mesh = TriMesh::new();
+     for [a, b, c] in triangles {
+         if volume < 0.0 {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/📐️plan-kit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/📐️plan-kit/🦀️.rs
+index bf0c7bd..2b335f7 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/📐️plan-kit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/📐️plan-kit/🦀️.rs
+@@ -294,9 +294,10 @@ pub mod testing {
+     pub fn group_extent(solid: &ElementSolid, group: u32) -> (f64, f64, f64) {
+         let mesh = solid.mesh();
+         let (mut low, mut high, mut volume) = (f64::INFINITY, f64::NEG_INFINITY, 0.0);
++        let origin = mesh.positions.first().copied().unwrap_or_default();
+         for index in (0..solid.face_groups.len()).filter(|&index| solid.face_groups[index] == group) {
+             let [a, b, c] = mesh.triangle(index);
+-            volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0;
++            volume += semio_framework_geometry::vector::signed_tetrahedron(origin, [a, b, c]);
+             for vertex in [a, b, c] {
+                 low = low.min(vertex[2]);
+                 high = high.max(vertex[2]);
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧱️walls/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧱️walls/🦀️.rs
+index 6e85de2..3b9961f 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧱️walls/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧱️walls/🦀️.rs
+@@ -236,13 +236,10 @@ pub struct Removed {
+ /// ⚖️ The area of a loop with holes and its first moment about `s = 0`.
+ fn moment(outline: &[Vertex], holes: &[Vec<Vertex>]) -> (f64, f64) {
+     let of = |ring: &[Vertex]| {
+-        let Some(o) = ring.first().map(|vertex| vertex.point) else { return (0.0, 0.0) };
+-        let (area, local) = (0..ring.len()).fold((0.0, 0.0), |(area, first), i| {
+-            let (a, b) = (ring[i].point - o, ring[(i + 1) % ring.len()].point - o);
+-            let cross = a.x * b.y - b.x * a.y;
+-            (area + cross / 2.0, first + (a.x + b.x) * cross / 6.0)
+-        });
+-        let first = local + o.x * area;
++        let points: Vec<Point> = ring.iter().map(|vertex| vertex.point).collect();
++        let polygon = semio_framework_geometry::loops::from_polygon(&points);
++        let area = semio_framework_geometry::loops::signed_area(&polygon);
++        let first = semio_framework_geometry::loops::centroid(&polygon).x * area;
+         if area < 0.0 { (-area, -first) } else { (area, first) }
+     };
+     holes.iter().fold(of(outline), |(area, first), hole| {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧷️wall-sweeps/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧷️wall-sweeps/🦀️.rs
+index 848be3e..cbd47c2 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧷️wall-sweeps/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🧷️wall-sweeps/🦀️.rs
+@@ -73,13 +73,7 @@ pub fn section_of(sweep: &WallSweep) -> Vec<Point> {
+ }
+ 
+ fn twice_area(polygon: &[Point]) -> f64 {
+-    let Some(o) = polygon.first() else { return 0.0 };
+-    (0..polygon.len())
+-        .map(|k| {
+-            let (a, b) = (&polygon[k], &polygon[(k + 1) % polygon.len()]);
+-            (a.x - o.x) * (b.y - o.y) - (b.x - o.x) * (a.y - o.y)
+-        })
+-        .sum()
++    2.0 * semio_framework_geometry::vector::signed_area(polygon.iter().map(|point| [point.x, point.y]))
+ }
+ 
+ /// 📐️ The extents `(out of the wall, up)` of the profile of a sweep.
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🪜️stairs/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🪜️stairs/🦀️.rs
+index 59fc41a..e59f60c 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🪜️stairs/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧊️element-solids/🪜️stairs/🦀️.rs
+@@ -33,7 +33,6 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
+ use semio_framework_geometry::loops::Vertex;
+ use semio_framework_geometry::mesh::{extrude, extrude_loops, prism_between, TriMesh};
+ use semio_framework_geometry::placement::{Affine3, ZPlane};
+-use semio_framework_geometry::vector::cross;
+ use semio_framework_geometry::Point;
+ use semio_framework_value::DslValue;
+ 
+@@ -68,8 +67,7 @@ fn clipped(polygon: &[Point], side: impl Fn(Point) -> f64) -> Vec<Point> {
+ }
+ 
+ pub fn area_of(polygon: &[Point]) -> f64 {
+-    let Some(&origin) = polygon.first() else { return 0.0 };
+-    (0..polygon.len()).map(|index| cross(polygon[index] - origin, polygon[(index + 1) % polygon.len()] - origin)).sum::<f64>() / 2.0
++    semio_framework_geometry::vector::signed_area(polygon.iter().map(|point| [point.x, point.y]))
+ }
+ 
+ impl Flight {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs
+index 705a76a..df92353 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️quantities/🦀️.rs
+@@ -238,11 +238,8 @@ pub fn group_volumes(solid: &ElementSolid) -> Vec<f64> {
+     let mut volumes = vec![0.0; solid.groups.len()];
+     let origin = solid.indices.first().map_or([0.0; 3], |&index| vertex(index));
+     for (triangle, group) in solid.face_groups.iter().enumerate() {
+-        let [a, b, c] = [0, 1, 2].map(|corner| {
+-            let at = vertex(solid.indices[3 * triangle + corner]);
+-            [at[0] - origin[0], at[1] - origin[1], at[2] - origin[2]]
+-        });
+-        volumes[*group as usize] += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0;
++        let corners = [0, 1, 2].map(|corner| vertex(solid.indices[3 * triangle + corner]));
++        volumes[*group as usize] += semio_framework_geometry::vector::signed_tetrahedron(origin, corners);
+     }
+     volumes
+ }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🔗️joins/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🔗️joins/🦀️.rs
+index 62568a4..e0d648b 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🔗️joins/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🔗️joins/🦀️.rs
+@@ -336,8 +336,7 @@ fn overlap_area(a: &Band, b: &Band) -> f64 {
+ }
+ 
+ fn area_of(polygon: &[Point]) -> f64 {
+-    let Some(&origin) = polygon.first() else { return 0.0 };
+-    (0..polygon.len()).map(|index| cross(polygon[index] - origin, polygon[(index + 1) % polygon.len()] - origin)).sum::<f64>() / 2.0
++    semio_framework_geometry::vector::signed_area(polygon.iter().map(|point| [point.x, point.y]))
+ }
+ 
+ fn mark(point: Point) -> Point2 {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🧲️attach/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🧲️attach/🧪️tests/🔬️unit/🦀️.rs
+index e1cbba3..0621682 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🧲️attach/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🧲️attach/🧪️tests/🔬️unit/🦀️.rs
+@@ -144,3 +144,34 @@ async fn the_surface_node_is_a_parent_of_the_attached_wall_only() {
+     let position = |key: &ModelNode| steps.iter().position(|step| &step.key == key).expect("planned");
+     assert!(position(&ModelNode::Surface("r".to_string())) < position(&ModelNode::WallLayout("w-gable".to_string())), "parents come before children");
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn attached_walls_are_the_same_at_the_origin_and_in_national_coordinates() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/📍️origin-house/🔣️.json")).expect("the fixture decodes");
++    let numbers = |value: &serde_json::Value| value.as_array().expect("numbers").iter().map(|n| n.as_f64().expect("number")).collect::<Vec<f64>>();
++    let near = |left: f64, right: f64| (left - right).abs() <= 1e-7;
++    for offset in fixture["offsets"].as_array().expect("offsets").iter().map(numbers) {
++        let at = |b: &[f64]| [b[0] + offset[0], b[1] + offset[1], b[2] + offset[0], b[3] + offset[1]];
++        let outline = |value: &serde_json::Value| {
++            let b = at(&numbers(value));
++            rect(b[0], b[1], b[2], b[3])
++        };
++        let roof = json!({ "r": { "storey": "st", "roof_type": "rt", "footprint": outline(&fixture["roof"]["footprint"]), "shape": { "Gable": { "pitch": fixture["roof"]["pitch"], "ridge_direction": 0.0 } }, "overhang": 0.0, "base_offset": 0.0, "phase": "New", "name": "" } });
++        let slab = json!({ "sl": { "storey": "st", "slab_type": "slt", "boundary": outline(&fixture["slab"]["boundary"]), "holes": [], "offset": 0.0, "slope": { "direction": 0.0, "angle": fixture["slab"]["fall"] }, "phase": "New", "name": "" } });
++        for row in fixture["attached"].as_array().expect("attached") {
++            let attached = row["top"] == "roof";
++            let top = if attached { json!({ "Roof": { "roof": "r", "offset": row["offset"] } }) } else { json!({ "StoreyTop": { "offset": row["offset"] } }) };
++            let extra = if attached { json!({}) } else { json!({ "base_slab": "sl" }) };
++            let id = row["id"].as_str().expect("id");
++            let mut walls = serde_json::Map::new();
++            walls.insert(id.to_string(), wall(at(&numbers(&row["axis"])), top, extra));
++            let snapshot = model(serde_json::Value::Object(walls), json!({ "roofs": roof, "slabs": slab }));
++            let layout = &compute_wall_layout(&snapshot)[id];
++            for ((station, top), base) in numbers(&row["stations"]).into_iter().zip(numbers(&row["tops"])).zip(numbers(&row["bases"])) {
++                assert!(near(layout.top_at(station), top) && near(layout.base_at(station), base), "{id} at {offset:?}, station {station}: {layout:?}");
++            }
++            let area = row["sideArea"].as_f64().expect("area");
++            assert!(near(layout.side_area, area) && near(layout.volume, 0.3 * area), "{id} at {offset:?}: {} {}", layout.side_area, layout.volume);
++        }
++    }
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪑️components/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪑️components/🦀️.rs
+index 60d3a87..07194a9 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪑️components/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪑️components/🦀️.rs
+@@ -226,15 +226,7 @@ fn bounds_of(family: &FamilyValue) -> Option<([f64; 3], [f64; 3])> {
+ }
+ 
+ pub fn signed_area(ring: &[Point2]) -> f64 {
+-    let count = ring.len();
+-    let Some(o) = ring.first() else { return 0.0 };
+-    (0..count)
+-        .map(|index| {
+-            let (a, b) = (&ring[index], &ring[(index + 1) % count]);
+-            (a.x - o.x) * (b.y - o.y) - (b.x - o.x) * (a.y - o.y)
+-        })
+-        .sum::<f64>()
+-        / 2.0
++    semio_framework_geometry::vector::signed_area(ring.iter().map(|point| [point.x, point.y]))
+ }
+ 
+ /// 🪑️ The value of component `id` on the storey whose level is `level`. `base` is the `Family` node value of its family (shared while there are no overrides), `layout` the layout of its host wall.
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📏️authored/🧩️coverage/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📏️authored/🧩️coverage/🦀️.rs
+index e180475..19874d9 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📏️authored/🧩️coverage/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📏️authored/🧩️coverage/🦀️.rs
+@@ -119,7 +119,7 @@ fn meet(a: Point, b: Point, c: Point, d: Point) -> bool {
+ }
+ 
+ fn twice_area(ring: &[Point]) -> f64 {
+-    (0..ring.len()).map(|i| side(ring[0], ring[i], ring[(i + 1) % ring.len()])).sum()
++    2.0 * semio_framework_geometry::vector::signed_area(ring.iter().map(|p| [p.x, p.y]))
+ }
+ 
+ fn within(ring: &[Point], p: Point) -> bool {
+@@ -131,7 +131,7 @@ fn within(ring: &[Point], p: Point) -> bool {
+ 
+ fn thin(ring: &[Point]) -> bool {
+     let n = ring.len();
+-    let (area, length) = (0..n).fold((0.0, 0.0), |(area, length), i| (area + side(ring[0], ring[i], ring[(i + 1) % n]) / 2.0, length + apart(ring[i], ring[(i + 1) % n])));
++    let (area, length) = (twice_area(ring) / 2.0, (0..n).map(|i| apart(ring[i], ring[(i + 1) % n])).sum::<f64>());
+     n < 3 || area.abs() <= GAP * length / 2.0
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✅️validity/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✅️validity/🦀️.rs
+index de035b1..fba4642 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✅️validity/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✅️validity/🦀️.rs
+@@ -28,13 +28,8 @@ fn segment_area(from: &Vertex, to: &Vertex) -> f64 {
+ /// 🧮️ Signed area of a closed loop of bulged segments: positive when the loop runs counter-clockwise.
+ pub fn signed_loop_area(outline: &[Vertex]) -> f64 {
+     let count = outline.len();
+-    let Some(origin) = outline.first().map(|vertex| vertex.point) else { return 0.0 };
+-    (0..count)
+-        .map(|index| {
+-            let (from, to) = (&outline[index], &outline[(index + 1) % count]);
+-            side(origin, from.point, to.point) / 2.0 + segment_area(from, to)
+-        })
+-        .sum()
++    let arcs: f64 = (0..count).map(|index| segment_area(&outline[index], &outline[(index + 1) % count])).sum();
++    semio_framework_geometry::vector::signed_area(outline.iter().map(|vertex| [vertex.point.x, vertex.point.y])) + arcs
+ }
+ 
+ fn side(origin: Point2, a: Point2, b: Point2) -> f64 {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️set-site/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️set-site/🔺️diff/🦀️.rs
+index d81b8d5..efa23a0 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️set-site/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️set-site/🔺️diff/🦀️.rs
+@@ -12,8 +12,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
+ use protocol::{MutationOutcome, OutcomeCode};
+ 
+ fn enclosed(points: &[Point2]) -> bool {
+-    let Some(origin) = points.first() else { return false };
+-    let area: f64 = points.iter().zip(points.iter().cycle().skip(1)).map(|(from, to)| (from.x - origin.x) * (to.y - origin.y) - (to.x - origin.x) * (from.y - origin.y)).sum();
++    let area = semio_framework_geometry::vector::signed_area(points.iter().map(|point| [point.x, point.y]));
+     points.len() >= 3 && points.iter().all(|point| point.x.is_finite() && point.y.is_finite()) && area.abs() > 0.0
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛋️create-space/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛋️create-space/🔺️diff/🦀️.rs
+index 23ce566..d8d7fcf 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛋️create-space/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛋️create-space/🔺️diff/🦀️.rs
+@@ -10,8 +10,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
+ use protocol::{MutationOutcome, OutcomeCode};
+ 
+ fn shoelace(outline: &[Vertex]) -> f64 {
+-    let Some(origin) = outline.first().map(|vertex| vertex.point) else { return 0.0 };
+-    outline.iter().zip(outline.iter().cycle().skip(1)).map(|(from, to)| (from.point.x - origin.x) * (to.point.y - origin.y) - (to.point.x - origin.x) * (from.point.y - origin.y)).sum::<f64>() / 2.0
++    semio_framework_geometry::vector::signed_area(outline.iter().map(|vertex| [vertex.point.x, vertex.point.y]))
+ }
+ 
+ fn drawable(boundary: &SpaceBoundary) -> bool {
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪑️set-space/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪑️set-space/🔺️diff/🦀️.rs
+index 2c4f3ad..293ab3a 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪑️set-space/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪑️set-space/🔺️diff/🦀️.rs
+@@ -10,8 +10,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
+ use protocol::{MutationOutcome, OutcomeCode};
+ 
+ fn shoelace(outline: &[Vertex]) -> f64 {
+-    let Some(origin) = outline.first().map(|vertex| vertex.point) else { return 0.0 };
+-    outline.iter().zip(outline.iter().cycle().skip(1)).map(|(from, to)| (from.point.x - origin.x) * (to.point.y - origin.y) - (to.point.x - origin.x) * (from.point.y - origin.y)).sum::<f64>() / 2.0
++    semio_framework_geometry::vector::signed_area(outline.iter().map(|vertex| [vertex.point.x, vertex.point.y]))
+ }
+ 
+ fn drawable(boundary: &SpaceBoundary) -> bool {

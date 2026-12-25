@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-bim-model-gbxml-xml"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-bim-model: gbxml-xml"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-job.workspace = true
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
+semio-plugin = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-curtain-walls = { path = "../../../../../../🧬️schema/💡️inferences/🧊️element-solids/🪟️curtain-walls/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-examples = { path = "../../../../../../📚️examples/🏡️house/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xml = { workspace = true }
+
+[features]
+testkit = ["semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-curtain-walls/testkit", "semio-s-artifact-bim-model-examples/testkit"]

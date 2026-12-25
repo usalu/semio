@@ -94,6 +94,16 @@ const TINTS: Partial<Record<MeshStyleKind, { readonly from: MeshStyleKind; reado
   celebrated: { from: "celebrated", share: 0.65 },
 };
 
+/** 🖍️ How much of a guest tint covers the surface colour; the rest keeps the shading readable. */
+const INSTANCE_TINT_SHARE = 0.85;
+
+/** 🖍️ [`worldSurfaceTintV1`] of one instance: its guest tint while no chrome state styles it. */
+export function worldInstanceTintV1(kind: MeshStyleKind, palette: MeshStylePalette, heatmap: boolean, tint: string | undefined): WorldSurfaceTint {
+  if (tint === undefined || kind !== "neutral") return worldSurfaceTintV1(kind, palette, heatmap);
+  const color = new Color(tint);
+  return [color.r, color.g, color.b, INSTANCE_TINT_SHARE];
+}
+
 /** 🎯️ The tint of a style kind: hover, highlight and selection mix a theme colour over the material colour; a heatmap takes half as much so its values stay readable. */
 export function worldSurfaceTintV1(kind: MeshStyleKind, palette: MeshStylePalette, heatmap: boolean): WorldSurfaceTint {
   const tint = TINTS[kind];

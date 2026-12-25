@@ -1,0 +1,75 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
+@@ -21,7 +21,7 @@
+ /// ✂️ The axis a window's section plane cuts across, or `off`.
+ pub const CAD_SECTION_AXES: [&str; 4] = ["off", "x", "y", "z"];
+ /// 👁️ The most objects one window may isolate away, bounded by the window-config publication envelope.
+-pub const CAD_ISOLATION_MAXIMUM_IDS: usize = 1_000;
++pub const CAD_ISOLATION_MAXIMUM_IDS: usize = 5_000;
+ /// 🧲️ The object snaps one world window can switch off, in the order the scene index ranks them.
+ pub const CAD_SNAP_KINDS: [&str; 10] = ["endpoint", "intersection", "midpoint", "center", "quadrant", "perpendicular", "tangent", "edge", "nearest", "grid"];
+ 
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+@@ -367,7 +367,7 @@
+ /// 🔢️ The most solids with a topology of their own one commit creates; the import keeps parts separate up to here.
+ pub const CAD_OBJECTS_PER_COMMIT: usize = 512;
+ /// 🗄️ The most topology children one document holds, below the framework's ceiling of declared children.
+-pub const CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT: usize = 1_000;
++pub const CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT: usize = 5_000;
+ 
+ fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+@@ -707,6 +707,50 @@
+     admit_document_archive_load(&mut reopened.0, 1, archive, reopened.1.cx()).expect("admit the archive");
+     settle_document_archive_load(&mut reopened.0, 1, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await;
+     assert_eq!(pane_objects(&reopened, CadPaneId::Shape).await.len(), before + OBJECTS, "the reopened document keeps every imported object");
++    close(&mut app);
++    close(&mut reopened);
++}
++
++/// 🧱️ Imports `total` separate solids in files of 512 parts, saves, and opens the archive again with all of them.
++async fn import_in_steps_and_reopen(total: usize) {
++    const STEP: usize = 512;
++    let mut app = new_app().await;
++    let before = pane_objects(&app, CadPaneId::Shape).await.len();
++    for first_part in (0..total).step_by(STEP) {
++        let obj: String = (0..STEP.min(total - first_part))
++            .map(|at| {
++                let (x, first) = (2 * (first_part + at), 4 * at + 1);
++                format!("o part{}\nv {x} 0 0\nv {} 0 0\nv {x} 1 0\nv {x} 0 1\nf {first} {} {}\nf {first} {} {}\nf {first} {} {}\nf {} {} {}\n", first_part + at, x + 1, first + 2, first + 1, first + 1, first + 3, first + 3, first + 2, first + 1, first + 2, first + 3)
++            })
++            .collect();
++        let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&obj));
++        dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "parts.obj".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import");
++        semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 20).await.expect("the import publishes");
++    }
++    assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), before + total);
++    let archive = app.0.document_archive().await.expect("export the archive");
++    let mut reopened = new_app().await;
++    admit_document_archive_load(&mut reopened.0, 1, archive, reopened.1.cx()).expect("admit the archive");
++    settle_document_archive_load(&mut reopened.0, 1, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await;
++    assert_eq!(pane_objects(&reopened, CadPaneId::Shape).await.len(), before + total, "the reopened document keeps every imported object");
+     close(&mut app);
+     close(&mut reopened);
+ }
++
++/// ⚖️ LAW: 1,000 solids imported in several steps are saved and open again.
++#[semio_framework_async_macros::async_test]
++async fn a_thousand_solids_import_in_steps_and_reopen() {
++    import_in_steps_and_reopen(1_000).await;
++}
++
++/// ⚖️ LAW: 2,000 solids imported in several steps are saved and open again.
++#[semio_framework_async_macros::async_test]
++async fn two_thousand_solids_import_in_steps_and_reopen() {
++    import_in_steps_and_reopen(2_000).await;
++}
++
++/// ⚖️ LAW: 5,000 solids imported in several steps are saved and open again.
++#[semio_framework_async_macros::async_test]
++async fn five_thousand_solids_import_in_steps_and_reopen() {
++    import_in_steps_and_reopen(5_000).await;
++}

@@ -71,6 +71,7 @@ fn retained_command_factory_matches_the_language_neutral_maximum_oracle() {
     let maximum = fixture.get("maximumTextBytes").and_then(Value::as_u64).expect("maximumTextBytes") as usize;
     let additional = fixture.get("rejectedAdditionalBytes").and_then(Value::as_u64).expect("rejectedAdditionalBytes") as usize;
     let expected_items = fixture.get("expectedWorkItems").and_then(Value::as_u64).expect("expectedWorkItems") as usize;
+    let expected_units = fixture.get("expectedWorkUnitsPerStep").and_then(Value::as_u64).expect("expectedWorkUnitsPerStep");
     let tool_ids = fixture.get("toolIds").and_then(Value::as_array).expect("toolIds").iter().map(|value| value.as_str().expect("tool id")).collect::<Vec<_>>();
     assert_eq!(maximum, GIS3D_RETAINED_RAW_BYTES);
     assert_eq!(expected_items, GIS3D_RETAINED_WORK_ITEMS);
@@ -82,7 +83,7 @@ fn retained_command_factory_matches_the_language_neutral_maximum_oracle() {
     assert_eq!(gis3d_retained_extent(&accepted, &snapshot, &interaction), Some(expected_items));
     assert_eq!(gis3d_retained_extent(&rejected, &snapshot, &interaction), None);
     let factory = Gis3dCommandJobFactory::new("s.gis.gisterrain@1/*#editor");
-    assert_eq!(factory.execution_contract(), ToolExecutionContract::bounded_first_step(8_192, 32, 32, 16_384, 7_500));
+    assert_eq!(factory.execution_contract(), ToolExecutionContract::bounded_first_step(8_192, 32, expected_units, 16_384, 7_500));
     let mut args = Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "cameraJson": "c".repeat(maximum + additional) })));
     assert!(Gis3dPlayApp::command_from_action("setCamera", &mut args, &mut None).is_err());
 }

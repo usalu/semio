@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-async = { workspace = true }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-original = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../../../📡️spr/📦️packages/🦀️rust" }

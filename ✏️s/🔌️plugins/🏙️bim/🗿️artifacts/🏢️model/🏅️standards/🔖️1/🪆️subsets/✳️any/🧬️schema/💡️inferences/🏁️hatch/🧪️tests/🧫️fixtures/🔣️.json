@@ -1,0 +1,621 @@
+{
+ "cases": [
+  {
+   "id": "tile-square-with-hole",
+   "pattern": "tile",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 1.0,
+    "origin": [
+     0,
+     0
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 29,
+    "length": 73.0,
+    "capped": false
+   }
+  },
+  {
+   "id": "tile-rotated-shifted",
+   "pattern": "tile",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 1.0,
+    "origin": [
+     0.13,
+     0.07
+    ],
+    "angle": 30.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 41,
+    "length": 73.489861306,
+    "capped": false
+   }
+  },
+  {
+   "id": "brick-wall-face",
+   "pattern": "brick",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      0.6
+     ],
+     [
+      0,
+      0.6
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 1.0,
+    "origin": [
+     0,
+     0
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 40,
+    "length": 10.4,
+    "capped": false
+   }
+  },
+  {
+   "id": "diagonal-l-shape",
+   "pattern": "diagonal",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      5,
+      0
+     ],
+     [
+      5,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.1,
+    "origin": [
+     0.013,
+     0.017
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 32,
+    "length": 70.007142675,
+    "capped": false
+   }
+  },
+  {
+   "id": "cross-l-shape",
+   "pattern": "cross",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      5,
+      0
+     ],
+     [
+      5,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.1,
+    "origin": [
+     0.013,
+     0.017
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 64,
+    "length": 140.028284632,
+    "capped": false
+   }
+  },
+  {
+   "id": "concrete-dots-and-dashes",
+   "pattern": "concrete",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.05,
+    "origin": [
+     0.011,
+     0.017
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 714,
+    "length": 16.994914162,
+    "capped": false
+   }
+  },
+  {
+   "id": "insulation-batt-layer",
+   "pattern": "insulation-batt",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      0.2
+     ],
+     [
+      0,
+      0.2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.05,
+    "origin": [
+     0.013,
+     0.0
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 21,
+    "length": 4.472135954,
+    "capped": false
+   }
+  },
+  {
+   "id": "earth-triangle",
+   "pattern": "earth",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      0,
+      2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.05,
+    "origin": [
+     0.013,
+     0.019
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 460,
+    "length": 59.169666666,
+    "capped": false
+   }
+  },
+  {
+   "id": "timber-two-holes",
+   "pattern": "timber",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      0,
+      2
+     ]
+    ],
+    [
+     [
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      0.5
+     ],
+     [
+      1,
+      1.5
+     ],
+     [
+      0.5,
+      1.5
+     ]
+    ],
+    [
+     [
+      2,
+      0.5
+     ],
+     [
+      2.5,
+      0.5
+     ],
+     [
+      2.5,
+      1.5
+     ],
+     [
+      2,
+      1.5
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.05,
+    "origin": [
+     0.003,
+     0.007
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 385,
+    "length": 63.704424298,
+    "capped": false
+   }
+  },
+  {
+   "id": "steel-concave",
+   "pattern": "steel",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      0,
+      2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.05,
+    "origin": [
+     0.013,
+     0.017
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 38,
+    "length": 40.339275651,
+    "capped": false
+   }
+  },
+  {
+   "id": "solid-emits-nothing",
+   "pattern": "solid",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 1.0,
+    "origin": [
+     0,
+     0
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 0,
+    "length": 0.0,
+    "capped": false
+   }
+  },
+  {
+   "id": "capped",
+   "pattern": "diagonal",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "placement": {
+    "scale": 0.05,
+    "origin": [
+     0.013,
+     0.017
+    ],
+    "angle": 0.0
+   },
+   "cap": 25,
+   "expected": {
+    "segments": 25,
+    "length": null,
+    "capped": true
+   }
+  },
+  {
+   "id": "empty-polygon",
+   "pattern": "tile",
+   "rings": [],
+   "placement": {
+    "scale": 1.0,
+    "origin": [
+     0,
+     0
+    ],
+    "angle": 0.0
+   },
+   "cap": 100000,
+   "expected": {
+    "segments": 0,
+    "length": 0.0,
+    "capped": false
+   }
+  }
+ ]
+}

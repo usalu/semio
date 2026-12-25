@@ -47,7 +47,7 @@ fn extension_answers_are_parameter_objects() {
     for item in registry_vectors()["answers"].as_array().unwrap() {
         let question: FormQuestion = semio_framework_pack_json::from_json_str(&serde_json::json!({ "id": "q", "label": "Q", "kind": item["kind"], "required": item["required"] }).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let value = semio_framework_pack_json::parse(&item["value"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let error = crate::schema::validation::answer_error(&question, &crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl(&value));
+        let error = crate::schema::validation::answer_error(&question, &semio_s_artifact_forms_forms_snapshot::standards::v1::subsets::any::io::text::snapshot::value_to_dsl(&value));
         assert_eq!(error.as_ref().map(|error| error.code.as_str()), item["code"].as_str(), "{}", item["name"]);
     }
 }

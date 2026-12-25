@@ -12,7 +12,6 @@
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH;
 use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::ceilings;
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::element_solids::columns::profile_loop;
-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::depth_of;
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::segment_of;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value, Anonymous};
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel;
@@ -127,7 +126,7 @@ pub fn obstacles_of(snapshot: &ModelSnapshot, storey: &str, layouts: &BTreeMap<&
         (!outline.is_empty()).then(|| Obstacle::new(id, flat(&outline))).flatten()
     });
     let curtains = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == storey).filter_map(|(id, curtain)| {
-        let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| depth_of(&kind.interior_mullion));
+        let depth = snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DEFAULT_MULLION_DEPTH, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1);
         let outline = band_loop(&segment_of(&curtain.axis), depth / 2.0, depth / 2.0, None, None)?;
         let outline: Vec<loops::Vertex> = outline.iter().map(|(point, bulge)| loops::Vertex::new(*point, *bulge)).collect();
         Obstacle::new(id, flat(&outline))
@@ -333,7 +332,7 @@ pub fn column_dependency(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
 pub fn dependency(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
     let above = above_of(snapshot, storey);
     let spaces = snapshot.spaces.iter().filter(|(_, space)| space.storey == storey).map(|(id, space)| (id.clone(), dep_value(&space.boundary)));
-    let curtains = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == storey).map(|(id, curtain)| (id.clone(), dep_object([("axis", dep_value(&curtain.axis)), ("mullion", dep_value(&snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| kind.interior_mullion.clone())))])));
+    let curtains = snapshot.curtain_walls.iter().filter(|(_, curtain)| curtain.storey == storey).map(|(id, curtain)| (id.clone(), dep_object([("axis", dep_value(&curtain.axis)), ("mullion", snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DslValue::Null, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_input(snapshot, &kind.interior_mullion)))])));
     let slabs = snapshot.slabs.iter().filter(|(_, slab)| above.as_ref() == Some(&slab.storey)).map(|(id, slab)| {
         (id.clone(), dep_object([("boundary", dep_value(&slab.boundary)), ("holes", dep_value(&slab.holes)), ("offset", dep_value(&slab.offset)), ("thickness", dep_value(&slab_thickness(snapshot, &slab.slab_type)))]))
     });

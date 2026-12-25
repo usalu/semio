@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/clear-imported-weather/schema.json",
+  "title": "ClearImportedWeather",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "clearImportedWeather"
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "weather-source",
+    "field": "imported_weather",
+    "intent": "clear",
+    "labels": {
+      "en": "Stop using imported weather",
+      "de": "Importiertes Wetter nicht mehr verwenden"
+    },
+    "semantics": {
+      "verb": "clear",
+      "entity": "weather",
+      "kind": "clear-imported-weather",
+      "record": "ClearedImportedWeather"
+    }
+  }
+}

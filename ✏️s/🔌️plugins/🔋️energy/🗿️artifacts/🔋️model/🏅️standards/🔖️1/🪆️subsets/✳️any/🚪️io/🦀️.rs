@@ -137,8 +137,6 @@ pub mod io_registry {
     /// -- hand-validated pattern on note/json first (see that file's own tests), pilot kept as reference.
     const MODEL_DIALECT: Dialect = Dialect { artifact_kind: "s.energy.model", standard: StandardId("1"), subset: SubsetId("*") };
 
-    const JSON_SOURCE_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-
     fn rebuild_native_snapshot(sources: &[ErasedComposeSource]) -> Result<crate::snapshot::EnergyModelSnapshot, ComposeError> {
         if let Some(source) = sources.iter().find(|s| s.dialect == MODEL_DIALECT) {
             let refused = |message: String| ComposeError { message, diagnostics: Vec::new() };
@@ -146,13 +144,6 @@ pub mod io_registry {
                 IoPayload::Text(text) => <crate::snapshot::EnergyModelSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|error| refused(error.to_string())),
                 IoPayload::Binary(bytes) => <crate::snapshot::EnergyModelSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| refused(error.to_string())),
             };
-        }
-        if let Some(source) = sources.iter().find(|s| s.dialect == JSON_SOURCE_DIALECT) {
-            let bytes: &[u8] = match &source.payload {
-                IoPayload::Text(text) => text.as_bytes(),
-                IoPayload::Binary(bytes) => bytes,
-            };
-            return crate::import::json::deserialize_bytes(bytes).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() });
         }
         Err(ComposeError { message: "EnergyModelComposer export: no native source provided".into(), diagnostics: Vec::new() })
     }
@@ -196,10 +187,10 @@ pub mod io_registry {
             .get_or_init(|| {
                 vec![
                     composer_entry_of::<EnergyModelAnyComposer>(),
-                    ComposerEntry { writes: EXPORT_IDF_DIALECT, reads: &[MODEL_DIALECT, JSON_SOURCE_DIALECT], compose: compose_export_idf },
-                    ComposerEntry { writes: EXPORT_ZIP_DIALECT, reads: &[MODEL_DIALECT, JSON_SOURCE_DIALECT], compose: compose_export_zip },
+                    ComposerEntry { writes: EXPORT_IDF_DIALECT, reads: &[MODEL_DIALECT], compose: compose_export_idf },
+                    ComposerEntry { writes: EXPORT_ZIP_DIALECT, reads: &[MODEL_DIALECT], compose: compose_export_zip },
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[MODEL_DIALECT], compose: compose_export_json },
-                    ComposerEntry { writes: EXPORT_EPJSON_DIALECT, reads: &[MODEL_DIALECT, JSON_SOURCE_DIALECT], compose: compose_export_epjson },
+                    ComposerEntry { writes: EXPORT_EPJSON_DIALECT, reads: &[MODEL_DIALECT], compose: compose_export_epjson },
                 ]
             })
             .as_slice()

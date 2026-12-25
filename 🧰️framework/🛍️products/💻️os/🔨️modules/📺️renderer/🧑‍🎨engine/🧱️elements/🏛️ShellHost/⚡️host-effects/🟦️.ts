@@ -5,7 +5,7 @@
 
 import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
 import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, openAgentWorkV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
-import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
+import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1, shellOwnerAfterFirstMountV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { applyOnDemandRequestEffect } from "./🧭️on-demand-request/🟦️.ts";
 import { applyArtifactRequestEffect, sweepArtifactWatchesV1 } from "./🗿️artifact-request-effect/🟦️.ts";
@@ -66,12 +66,13 @@ import {
   spaceIndexOpeningArgsV1
 } from "../🧾️space-artifact-creation/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/🟦️.ts";
-import { reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
+import { droppedPassIsPersonsV1, reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
 import { applyOpenWindowEffect } from "./🪟️open-window-effect/🟦️.ts";
-import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect, notifyProgramToolChange } from "./🎛️view-state-effects/🟦️.ts";
+import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect, toolNotificationWindowV1, notifyProgramToolChange } from "./🎛️view-state-effects/🟦️.ts";
 import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
 import { SelectedFileRegistryV1 } from "./🎟️selected-file-operations/🟦️.ts";
 import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+import { shellReportNoticeV1 } from "../🍞️transient-notice/🟦️.tsx";
 import { applyDownloadMediaExportEffect, applyIconRenderExportEffect, applyVideoRenderExportEffect } from "./📤️export-effects/🟦️.ts";
 import { applyDispatchActionEffect, applyInvokeExtensionEffect, applyRequestMediaFramesEffect } from "./🔁️dispatch-media-and-extension-effects/🟦️.ts";
 import { applyReplayShellCommandEffect } from "./🎯️replay-shell-command-effect/🟦️.ts";
@@ -105,6 +106,9 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
   const [selectedFileOperations] = useState(() => new SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>());
   const applyHostEffects = useCallback(
     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: ShellPublicationV1) => void) => {
+      const followUpOwner = () => shellOwnerAfterFirstMountV1(effectOwner, captureProgramEffectOwner(baseSession));
+      const passOwner = effects.length > 0 && effects.every((effect) => typeof effect === "object" && "dispatchAction" in effect) ? followUpOwner() : effectOwner;
+      const reportDropped = (lost: readonly Effect[]) => reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code));
       const effectOrigin = effectOwner.presentation;
       if (effects.length === 0 && sealedInstancesRef.current.sealed(effectOwner.plugin, baseSession.pluginId, baseSession.instanceId)) return;
       if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return;
@@ -123,11 +127,18 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
       let nextViewState = baseSession.viewState;
       let provable = effects.every((effect) => effect === "requestSync" || "notify" in effect || "downloadMediaExport" in effect || "loadDocument" in effect || ("replayShellCommand" in effect && effect.replayShellCommand.actionId === DOCUMENT_RESTORED_ACTION_ID));
       const published = () => { if (provable && isCurrentEffectOwner(effectOwner)) observe?.("applied"); };
-      for (const effect of effects) {
-        if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
+      const notices: string[] = [];
+      const announce = (kind: "info" | "warning") => showTransientNoticeRef.current(notices.join(" "), kind);
+      for (const [index, effect] of effects.entries()) {
+        if (!isCurrentEffectOwner(passOwner)) { reportDropped(effects.slice(index)); return; }
         if (effect === "requestSync") continue;
         if ("notify" in effect) {
-          if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning");
+          const report = shellReportNoticeV1(effect.notify.message, uiLocaleRef.current);
+          if (report !== null) showTransientNoticeRef.current(report.message, "warning", "shell.report", undefined, report.details);
+          else if (effect.notify.message) {
+            notices.push(effect.notify.message);
+            announce("warning");
+          }
           continue;
         }
         if ("clipboardWrite" in effect) {
@@ -140,7 +151,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("setActiveUtility" in effect) {
-          nextViewState = applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState });
+          nextViewState = applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState, answeredSeq: effectOwner.inputSeq });
           continue;
         }
         if ("setActiveTool" in effect) {
@@ -150,7 +161,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           const program = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
           if (!changed || !program) continue;
           const resolved = { ...resolvedTargetViewState(baseSession), activeToolId: toolId || undefined };
-          const windowId = baseSession.viewState.windowId ?? resolved.windowId;
+          const windowId = toolNotificationWindowV1(baseSession.viewState.windowId, resolvedTargetViewState(baseSession, true).windowId, resolved.windowInstances);
           const target = { ...baseSession, viewState: (windowId ? windowViewContext(resolved, windowId) : undefined) ?? resolved };
           await notifyProgramToolChange({
             windowId,
@@ -190,7 +201,12 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("downloadMediaExport" in effect) {
-          await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner });
+          const exported = await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner, uiLocaleRef, showTransientNoticeRef });
+          if (exported !== null) {
+            const kind = notices.length > 0 ? "warning" : "info";
+            notices.unshift(exported);
+            announce(kind);
+          }
           continue;
         }
         if ("videoRenderExport" in effect) {
@@ -198,11 +214,12 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("iconRenderExport" in effect) {
-          void applyIconRenderExportEffect({ effect, baseSession, uiLocaleRef, showTransientNoticeRef });
+          void applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef });
           continue;
         }
         if ("requestFileOpen" in effect) {
           const answered = openAgentWorkV1(effectOwner.inputSeq);
+          dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: false });
           try {
             await applyRequestFileOpenEffect({ uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
           } finally {
@@ -211,7 +228,10 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("dispatchAction" in effect) {
-          applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef: core.documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner });
+          applyDispatchActionEffect({
+            loadedPluginsRef, documentLoadGateRef: core.documentLoadGateRef, isCurrentEffectOwner: () => isCurrentEffectOwner(followUpOwner()), resolvedTargetViewState, effect, baseSession, effectOwner,
+            applyDeferredResponse: (response, target) => applyResponseAs(followUpOwner())(response, target),
+          });
           continue;
         }
         if ("requestServiceOperation" in effect) {
@@ -244,7 +264,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
       }
       const nextSession = { ...baseSession, viewState: nextViewState };
-      if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
+      if (!isCurrentEffectOwner(passOwner)) { reportDropped(nextViewState === baseSession.viewState ? [] : effects); return; }
       const contributor = [...core.contributorInstancesRef.current.values()].find(entry => entry.pluginId === baseSession.pluginId && entry.instanceId === baseSession.instanceId);
       if (contributor) {
         contributor.viewState = nextViewState;

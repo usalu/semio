@@ -41,7 +41,7 @@ impl SubmitWork {
     }
 
     /// 👣️ One turn; `None` asks for the next one.
-    pub fn advance(&mut self, spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient, definition_version: &str, retry: bool) -> Result<Option<Submitted>, Fault> {
+    pub fn advance(&mut self, spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient, definition_version: &str, retry: bool, offered: &[String]) -> Result<Option<Submitted>, Fault> {
         let unchanged = || Ok(Some((Emit::default(), config.clone())));
         let pending = config.submitted_response_id.as_ref().filter(|id| !spec.responses.iter().any(|response| &response.id == *id));
         if config.submitted_response_id.is_some() && (pending.is_none() || !retry) { return unchanged(); }
@@ -52,7 +52,7 @@ impl SubmitWork {
         if definition.welcome.is_some() && !config.started { return unchanged(); }
         let mut budget = 0;
         if self.loaded < definition.steps.len() {
-            if self.loaded == 0 && !changes(definition, config).is_empty() { return Ok(Some((Emit::default(), FormsTryWindowConfig { attempted: true, ..config.clone() }))); }
+            if self.loaded == 0 && !changes(definition, config).is_empty() { return Ok(Some((Emit::default(), FormsTryWindowConfig { attempted: true, refusals: config.refusals.wrapping_add(1), ..config.clone() }))); }
             let stored = stored(config, transient);
             while self.loaded < definition.steps.len() && budget < SUBMIT_QUESTIONS_PER_TURN {
                 let step = &definition.steps[self.loaded];
@@ -68,14 +68,14 @@ impl SubmitWork {
         while self.checked < definition.steps.len() && budget < SUBMIT_QUESTIONS_PER_TURN {
             let index = self.checked;
             let step = &definition.steps[index];
-            crate::answering::drop_hidden(step, &mut self.values);
-            if !crate::answering::failures(step, &self.values).is_empty() {
-                let page = failing_pages(definition, index, &stored(config, transient)).iter().position(|failed| *failed).unwrap_or(0) as u32;
-                return Ok(Some((Emit::default(), FormsTryWindowConfig { current_step_index: index as u32, current_page: page, started: true, reviewing: false, attempted: true, ..config.clone() })));
+            crate::answering::drop_hidden(definition, step, &mut self.values);
+            if !crate::answering::failures(step, &self.values, offered).is_empty() {
+                let page = failing_pages(definition, index, &stored(config, transient), offered).iter().position(|failed| *failed).unwrap_or(0) as u32;
+                return Ok(Some((Emit::default(), FormsTryWindowConfig { current_step_index: index as u32, current_page: page, started: true, reviewing: false, attempted: true, refusals: config.refusals.wrapping_add(1), ..config.clone() })));
             }
             for question in crate::answering::visible_questions(step, &self.values) {
                 if matches!(question.kind.as_str(), "note" | "image") { continue; }
-                self.answers.push(crate::schema::response::FormsAnswer { question_id: question.id.clone(), label: question.label.clone(), kind: question.kind.clone(), value: self.values.get(&question.id).cloned().unwrap_or(semio_framework_value::DslValue::Null) });
+                self.answers.push(crate::schema::response::FormsAnswer { question_id: question.id.clone(), label: question.label.clone(), kind: question.kind.clone(), value: self.values.get(&question.id).filter(|_| crate::schema::validation::is_askable(&question.kind, offered)).cloned().unwrap_or(semio_framework_value::DslValue::Null) });
             }
             budget += step.blocks.len().max(1);
             self.checked += 1;
@@ -95,10 +95,10 @@ impl SubmitWork {
 }
 
 /// 📨️ A whole submission at once, for callers that do not report progress.
-pub fn handle_window(spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient, definition_version: String, retry: bool) -> Result<Submitted, Fault> {
+pub fn handle_window(spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient, definition_version: String, retry: bool, offered: &[String]) -> Result<Submitted, Fault> {
     let mut work = SubmitWork::default();
     loop {
-        if let Some(submitted) = work.advance(spec, config, transient, &definition_version, retry)? {
+        if let Some(submitted) = work.advance(spec, config, transient, &definition_version, retry, offered)? {
             work.retire();
             return Ok(submitted);
         }

@@ -29,6 +29,8 @@ fn block(id: &str, condition: Option<FormExpr>) -> FormQuestion {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     }
 }
 

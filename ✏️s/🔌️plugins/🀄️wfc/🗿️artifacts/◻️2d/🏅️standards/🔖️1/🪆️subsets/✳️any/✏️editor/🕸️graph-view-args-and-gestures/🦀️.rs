@@ -4,13 +4,26 @@ use super::*;
 use crate::editor::wfc2d::collapse_view::{contradiction_words, caption, Wfc2dCollapseView, Wfc2dSlotState};
 
 //#region 🔖️GraphView
-/// 🔭️ Canvas world units per DOMAIN unit on the slot graph. Slot coordinates are authored small (a
-/// corridor two units wide); the node canvas sizes a node box in the tens of units, so at 1:1 every
-/// node of every example lands inside one overlapping speck at the origin — unreadable, and
-/// impossible to drag one node out of. This is the one place that scaling lives: the window file
-/// stays artifact-agnostic (and copyable by `wfc3d`, which declares its own constant), and
-/// `wfc2d_host_snapshot_edit` divides by exactly this when a gesture comes back.
-pub const WFC_2D_GRAPH_VIEW_SCALE: f64 = 140.0;
+/// 📦️ The widest and the only height of a slot's node as the graph engine lays it out, and the room kept beside and below it.
+const GRAPH_NODE: [f64; 2] = [220.0, 58.0];
+const GRAPH_GAP: [f64; 2] = [60.0, 20.0];
+/// 🧮️ The most slots whose tightest neighbour decides the scale.
+const GRAPH_SCALE_SAMPLES: usize = 64;
+
+/// 🔭️ Canvas world units per document unit on the slot graph: the median over the slots of what each needs so that its
+/// node clears its tightest neighbour. It reads positions only, so a run or a selection never moves a node, and
+/// `wfc2d_drag_tool` divides a released drag by the same figure.
+pub fn wfc2d_graph_scale(document: &Wfc2dSnapshot) -> f64 {
+    let room = [GRAPH_NODE[0] + GRAPH_GAP[0], GRAPH_NODE[1] + GRAPH_GAP[1]];
+    let mut needs: Vec<f64> = document
+        .slots
+        .iter()
+        .step_by(document.slots.len().div_ceil(GRAPH_SCALE_SAMPLES).max(1))
+        .filter_map(|slot| document.slots.iter().map(|other| (room[0] / (other.x - slot.x).abs()).min(room[1] / (other.y - slot.y).abs())).filter(|need| need.is_finite()).reduce(f64::max))
+        .collect();
+    needs.sort_by(f64::total_cmp);
+    needs.get(needs.len() / 2).copied().unwrap_or_else(|| room[0] / document.slots.first().map_or(1.0, |slot| slot.width.max(1.0)))
+}
 
 /// 🕸️ The `wfc-graph` window's whole view of this document — see that window's own doc comment for
 /// why the projection lives here and not there (so `wfc3d` can copy the window file verbatim).
@@ -18,15 +31,16 @@ pub struct Wfc2dGraphView<'a>(pub &'a Wfc2dSnapshot);
 
 impl graph::SlotGraphView for Wfc2dGraphView<'_> {
     fn graph_slots(&self) -> Vec<graph::GraphSlotView> {
+        let scale = wfc2d_graph_scale(self.0);
         self.0
             .slots
             .iter()
             .map(|slot| graph::GraphSlotView {
                 id: slot.id.clone(),
-                x: slot.x * WFC_2D_GRAPH_VIEW_SCALE,
-                y: slot.y * WFC_2D_GRAPH_VIEW_SCALE,
-                width: slot.width * WFC_2D_GRAPH_VIEW_SCALE,
-                height: slot.height * WFC_2D_GRAPH_VIEW_SCALE,
+                x: slot.x * scale,
+                y: slot.y * scale,
+                width: slot.width * scale,
+                height: slot.height * scale,
                 pinned_tile_id: slot.pinned_tile_id.clone(),
             })
             .collect()
@@ -36,22 +50,20 @@ impl graph::SlotGraphView for Wfc2dGraphView<'_> {
     }
 }
 
-/// 📏️ Canvas units one caption character takes, and the shortest caption a node keeps.
-const CAPTION_UNITS_PER_CHARACTER: f64 = 7.0;
-const CAPTION_MIN_CHARACTERS: f64 = 8.0;
+/// 🔤️ The characters of a caption the widest node still draws whole.
+const CAPTION_CHARACTERS: usize = 20;
 /// 🔣️ The characters the signs, their space and the ellipsis may take beside a selected slot's whole name.
 const CAPTION_SIGN_CHARACTERS: usize = 6;
 
-/// 🌊️ What the graph shows over the authored slots: a caption no wider than its node (a selected slot always keeps its whole name), the state icon and status, the picked ids and the edges the wave passes.
+/// 🌊️ What the graph shows over the authored slots: a caption its node can draw (a selected slot always keeps its whole name), the state icon and status, the picked ids and the edges the wave passes.
 pub fn wfc2d_graph_overlay(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, selection: &[String], locale: semio_ui_locale::Locale) -> graph::GraphOverlay {
     let marks = document
         .slots
         .iter()
         .zip(&view.slots)
         .map(|(slot, state)| {
-            let fitting = (slot.width * WFC_2D_GRAPH_VIEW_SCALE / CAPTION_UNITS_PER_CHARACTER).floor().max(CAPTION_MIN_CHARACTERS) as usize;
             let picked = selection.contains(&slot.id);
-            let room = if picked { fitting.max(slot.id.chars().count() + CAPTION_SIGN_CHARACTERS) } else { fitting };
+            let room = if picked { CAPTION_CHARACTERS.max(slot.id.chars().count() + CAPTION_SIGN_CHARACTERS) } else { CAPTION_CHARACTERS };
             let icon = match state.state {
                 Wfc2dSlotState::Contradiction => "triangle-alert",
                 Wfc2dSlotState::Pinned => "lock",

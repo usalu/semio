@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🦀️.rs
+@@ -29,7 +29,7 @@
+ 
+ impl Default for MemberHistoryDictionaryLimits {
+     fn default() -> Self {
+-        Self { dictionary_entries: 8192, dictionary_bytes: 1048576, records: 8192 }
++        Self { dictionary_entries: 131_072, dictionary_bytes: 16_777_216, records: 1_000_000 }
+     }
+ }
+ 
+@@ -128,7 +128,7 @@
+ 
+ impl MemberHistoryDictionaryOwner {
+     pub fn begin(input: VerifiedMemberHistoryInput, schema: &'static str, limits: MemberHistoryDictionaryLimits, cx: &StepContext<'_>) -> Result<Self, MemberHistoryDictionaryAdmissionError> {
+-        let valid_limits = limits.dictionary_entries <= 8192 && limits.dictionary_bytes <= 1048576 && limits.records > 0 && limits.records <= 1_000_000;
++        let valid_limits = limits.dictionary_entries <= 131_072 && limits.dictionary_bytes <= 16_777_216 && limits.records > 0 && limits.records <= 1_000_000;
+         let admitted = input.diagnostic.map_or(Ok(()), Err).and_then(|_| input.request.as_ref().ok_or(MemberOpenDiagnostic::Stale)?.check_step_authority(cx));
+         let error = admitted.err().or_else(|| (!valid_limits).then_some(MemberOpenDiagnostic::Capacity)).or_else(|| (schema.is_empty() || schema.len() > 256 || schema.chars().any(char::is_control)).then_some(MemberOpenDiagnostic::Identity));
+         if let Some(diagnostic) = error {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🧾️record/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🧾️record/🦀️.rs
+@@ -122,7 +122,7 @@
+                             self.stage = Stage::Count;
+                         }
+                         Stage::Count => {
+-                            if value > 8192 {
++                            if value > 131_072 {
+                                 return Err(DictionaryDeltaError::Capacity);
+                             }
+                             self.entries = value;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/📇️index/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/📇️index/🦀️.rs
+@@ -6,7 +6,7 @@
+ use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
+ 
+ const PAGE_ENTRIES: usize = 64;
+-const MAXIMUM_PAGES: usize = 128;
++const MAXIMUM_PAGES: usize = 2048;
+ const PAGE_BYTES: usize = 1024;
+ 
+ #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+@@ -45,7 +45,7 @@
+ 
+ impl RetainedDictionaryIndex {
+     pub fn new(verified_end: u64, maximum_entries: usize, maximum_bytes: u64) -> Result<Self, DictionaryIndexError> {
+-        if maximum_entries > PAGE_ENTRIES * MAXIMUM_PAGES || maximum_bytes > 1_048_576 {
++        if maximum_entries > PAGE_ENTRIES * MAXIMUM_PAGES || maximum_bytes > 16_777_216 {
+             return Err(DictionaryIndexError::Capacity);
+         }
+         Ok(Self { pages: ManuallyDrop::new(std::array::from_fn(|_| None)), allocated: 0, visible: 0, dictionary_bytes: 0, maximum_entries, maximum_bytes, verified_end, last_end: 0, delta: None, diagnostic: None, closing: false })
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/🪪️id/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/🪪️id/🦀️.rs
+@@ -102,7 +102,7 @@
+                         self.remaining = self.value as usize;
+                         self.stage = Stage::Raw;
+                     } else {
+-                        if self.value >= 8192 {
++                        if self.value >= 131_072 {
+                             return Err(HistoryIdDiagnostic::Capacity);
+                         }
+                         self.stage = Stage::Lookup;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🦀️.rs
+@@ -493,7 +493,7 @@
+     fn begin_selected_dictionary(&mut self, cx: &mut StepContext<'_>) -> MemberOpenStep<Box<ArtifactStore<P, M>>> {
+         let Some(selected) = self.selected.as_mut() else { return self.reject(MemberOpenDiagnostic::Stale) };
+         let original=selected.history_limits();
+-        let limits=MemberHistoryDictionaryLimits{dictionary_entries:(original.records as usize).min(8192),dictionary_bytes:u64::from(original.maximum_text_bytes),records:u64::from(original.records)};
++        let limits=MemberHistoryDictionaryLimits{dictionary_entries:(original.records as usize).min(131_072),dictionary_bytes:16_777_216,records:u64::from(original.records)};
+         match selected.begin_dictionary(limits, cx) {
+             Ok(Some(dictionary)) => {
+                 let selected = self.selected.take().expect("selected member history input remains retained");

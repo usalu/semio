@@ -1,11 +1,11 @@
 semio wfc.wfc3d.dsl v1
 schema=s.wfc.wfc3d seed=19
 slots [id:TEXT x:NUM y:NUM z:NUM width:NUM height:NUM depth:NUM pinned:TEXT restricted:LIST] {
-  cantilever 1.5 3 0 2 1 1 _ _
-  storey-0 0 0 0 2 3 2 pier _
-  storey-1 0 3 0 2 3 2 _ _
-  storey-2 0 6 0 2 3 2 _ _
-  storey-3 0 9 0 2 1 2 _ _
+  cantilever 2 0 3 2 1 1 _ _
+  storey-0 0 0 0 2 2 3 pier _
+  storey-1 0 0 3 2 2 3 _ _
+  storey-2 0 0 6 2 2 3 _ _
+  storey-3 0 0 9 2 2 1 _ _
 }
 edges [id:TEXT from-slot-id:TEXT to-slot-id:TEXT relation:TEXT] {
   edge-0-1 storey-0 storey-1 above

@@ -1,7 +1,7 @@
 //! 🔬️ Feature-owned immutable observations for retained modeling integration laws.
 
 use super::*;
-use super::inflate_orient_and_fill_holes::ShellWinding;
+use semio_framework_3d_mesh_modeling_shells::ShellWinding;
 use semio_framework_3d_mesh_reconstruction::MeshTopologyInspection;
 
 pub struct MeshSnapshotInspection<'a>{pub snapshot:&'a Snapshot}

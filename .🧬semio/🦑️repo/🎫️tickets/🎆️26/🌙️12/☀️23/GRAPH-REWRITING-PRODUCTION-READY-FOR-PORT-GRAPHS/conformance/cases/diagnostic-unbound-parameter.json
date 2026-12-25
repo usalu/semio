@@ -100,7 +100,7 @@
   "diagnostics": [
    {
     "code": "unbound-parameter",
-    "element": null,
+    "element": "limit",
     "severity": "error"
    }
   ]

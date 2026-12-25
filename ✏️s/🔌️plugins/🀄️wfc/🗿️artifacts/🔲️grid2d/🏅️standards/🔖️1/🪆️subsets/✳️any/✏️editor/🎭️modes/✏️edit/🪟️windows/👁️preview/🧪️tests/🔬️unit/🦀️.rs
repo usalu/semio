@@ -236,3 +236,36 @@ fn retire_run(run: semio_plugin::ToolRunView) {
         }
     }
 }
+
+/// 📐️ The area a path's closed subpaths cover, by the shoelace formula: the oracle for the joined runs.
+fn path_area(layer: &Value) -> f64 {
+    let (mut total, mut corners) = (0.0, Vec::<(f64, f64)>::new());
+    for segment in layer["segments"].as_array().expect("segments") {
+        match segment["kind"].as_str() {
+            Some("close") => {
+                total += corners.iter().zip(corners.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>().abs() / 2.0;
+                corners.clear();
+            }
+            _ => corners.push((segment["to"][0].as_f64().expect("x"), segment["to"][1].as_f64().expect("y"))),
+        }
+    }
+    total
+}
+
+#[test]
+fn a_board_too_large_to_draw_cell_by_cell_stays_inside_the_surface_budget_and_covers_the_grid() {
+    let mut document = crate::examples::grid2d::pipes::document();
+    document.masked.clear();
+    let tile = document.tiles.iter().find(|tile| tile.id == "pipe-h").expect("the horizontal pipe").id.clone();
+    for (side, pinned) in [(32, false), (32, true), (64, false), (64, true), (128, true)] {
+        (document.width, document.height) = (side, side);
+        document.pinned = if pinned { (0..side).flat_map(|y| (0..side).map(move |x| (x, y))).map(|(x, y)| crate::schema::snapshot::WfcPinnedCell2d { x, y, tile_id: tile.clone() }).collect() } else { Vec::new() };
+        let selected = (0..side).flat_map(|y| (0..side).map(move |x| (x, y))).collect();
+        let drawn = layers_json(&document, "", None, Some([0; 32]), selected, 1.0);
+        assert!(drawn.len() <= crate::editor::grid2d::board::BOARD_LAYERS_BUDGET_BYTES + 256, "{side} pinned {pinned}: {} bytes", drawn.len());
+        let rendered: Vec<Value> = serde_json::from_str(&drawn).expect("layers");
+        assert!(rendered.len() < 1500, "{side} pinned {pinned}: {} layers", rendered.len());
+        let area: f64 = rendered.iter().filter(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("board-ground-"))).map(path_area).sum();
+        assert!((area - f64::from(side * side) * document.cell_width * document.cell_height).abs() < 1e-6, "{side} pinned {pinned}: the grounds cover {area}");
+    }
+}

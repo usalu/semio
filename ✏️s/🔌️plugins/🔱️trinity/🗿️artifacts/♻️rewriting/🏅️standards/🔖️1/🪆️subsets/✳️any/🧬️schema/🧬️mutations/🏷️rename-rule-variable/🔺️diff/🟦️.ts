@@ -18,12 +18,18 @@ export function diff(payload: RenameRuleVariable, base: RewritingArtifact): Muta
   const edges = base.rule.edges.filter((edge) => [edge.var, edge.source.node, edge.target.node].includes(from)).map((edge) => ({ ...edge, var: renamed(edge.var), source: { ...edge.source, node: renamed(edge.source.node) }, target: { ...edge.target, node: renamed(edge.target.node) } }));
   const assignments = base.rule.assignments.map((old) => ({ old, next: { var: renamed(old.var), property: old.property, expression: renameReferences(old.expression, from, to) } })).filter(({ old, next }) => !same(old, next));
   const condition = base.rule.condition === undefined ? undefined : renameReferences(base.rule.condition, from, to);
+  const groups = (base.rule.groups ?? []).flatMap((group) => {
+    if (group.condition === undefined) return [];
+    const next = renameReferences(group.condition, from, to);
+    return next === group.condition ? [] : ([[group.name, { name: group.name, condition: next }]] as [string, typeof group][]);
+  });
   const point = base.ruleLayout[from];
   return applied({
     rule: {
       ...(node ? { nodes: moved([from], [[to, { ...node, var: to }]]) } : {}),
       ...(edges.length ? { edges: moved(edges.some((edge) => edge.var === to) ? [from] : [], edges.map((edge) => [edge.var, edge])) } : {}),
       ...(condition !== base.rule.condition ? { condition: condition! } : {}),
+      ...(groups.length ? { groups: setEntries(groups) } : {}),
       ...(assignments.length ? { assignments: moved(assignments.filter(({ old, next }) => old.var !== next.var).map(({ old }) => assignmentKey(old.var, old.property)), assignments.map(({ next }) => [assignmentKey(next.var, next.property), next])) } : {}),
     },
     ruleLayout: point ? moved([from], [[to, point]]) : null,

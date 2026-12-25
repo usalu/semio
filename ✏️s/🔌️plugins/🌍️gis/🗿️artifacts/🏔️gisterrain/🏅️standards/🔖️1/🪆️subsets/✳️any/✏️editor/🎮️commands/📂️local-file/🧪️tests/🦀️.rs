@@ -46,6 +46,9 @@ fn the_file_actions_and_wire_envelope_are_the_fixture_limits() {
     let mut args = Some(DslValue::object([("payload".into(), DslValue::String("{}".into()))]));
     let geojson = Gis3dPlayApp::command_from_action(geojson::FILE_ACTION, &mut args, &mut None).unwrap();
     assert_eq!(command_wire_maximum(&geojson), MAX_WIRE_BYTES);
+    let mut args = Some(DslValue::object([("name".into(), DslValue::String("plane.obj".into())), ("payload".into(), DslValue::String("data:model/obj;base64,".into()))]));
+    let terrain = Gis3dPlayApp::command_from_action(super::super::media::FILE_ACTION, &mut args, &mut None).unwrap();
+    assert_eq!(command_wire_maximum(&terrain), super::super::media::MAX_WIRE_BYTES);
 }
 
 /// 🛬️ The declared app hands each dropped file of the shared fixture to the command the TypeScript shell picks.

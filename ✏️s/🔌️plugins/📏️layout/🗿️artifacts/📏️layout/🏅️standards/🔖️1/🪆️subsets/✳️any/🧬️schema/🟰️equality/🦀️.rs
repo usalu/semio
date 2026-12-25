@@ -55,6 +55,13 @@ impl PartialEq for ParagraphStyle {
             && equal_f64(self.leading, other.leading)
             && equal_f64(self.tracking, other.tracking)
             && self.alignment == other.alignment
+            && equal_optional_f64(self.space_before, other.space_before)
+            && equal_optional_f64(self.space_after, other.space_after)
+            && equal_optional_f64(self.first_line_indent, other.first_line_indent)
+            && equal_optional_f64(self.left_indent, other.left_indent)
+            && equal_optional_f64(self.right_indent, other.right_indent)
+            && self.list_kind == other.list_kind
+            && self.list_marker == other.list_marker
     }
 }
 
@@ -98,6 +105,7 @@ impl PartialEq for Page {
             && self.layers == other.layers
             && self.frames == other.frames
             && self.overrides == other.overrides
+            && self.groups == other.groups
             && self.background_drawing == other.background_drawing
     }
 }
@@ -115,7 +123,7 @@ impl PartialEq for Frame {
         if self.id() != other.id() || self.layer_id() != other.layer_id() || self.bounds() != other.bounds() { return false; }
         match (self, other) {
             (Self::Rect { locked: al, visible: av, fill: af, stroke: ast, .. }, Self::Rect { locked: bl, visible: bv, fill: bf, stroke: bst, .. }) => al == bl && av == bv && equal_color(af, bf) && equal_color(ast, bst),
-            (Self::Text { locked: al, visible: av, story_id: asid, thread_next: an, columns: ac, inset: ai, wrap_mode: aw, .. }, Self::Text { locked: bl, visible: bv, story_id: bsid, thread_next: bn, columns: bc, inset: bi, wrap_mode: bw, .. }) => al == bl && av == bv && asid == bsid && an == bn && ac == bc && ai == bi && aw == bw,
+            (Self::Text { locked: al, visible: av, story_id: asid, thread_next: an, columns: ac, inset: ai, wrap_mode: aw, vertical_align: av_align, .. }, Self::Text { locked: bl, visible: bv, story_id: bsid, thread_next: bn, columns: bc, inset: bi, wrap_mode: bw, vertical_align: bv_align, .. }) => al == bl && av == bv && asid == bsid && an == bn && ac == bc && ai == bi && aw == bw && av_align == bv_align,
             (Self::Image { locked: al, visible: av, link_id: aid, .. }, Self::Image { locked: bl, visible: bv, link_id: bid, .. }) => al == bl && av == bv && aid == bid,
             (Self::Card { locked: al, visible: av, card_kind: ak, content: ac, link_id: aid, .. }, Self::Card { locked: bl, visible: bv, card_kind: bk, content: bc, link_id: bid, .. }) => al == bl && av == bv && ak == bk && ac == bc && aid == bid,
             _ => false,

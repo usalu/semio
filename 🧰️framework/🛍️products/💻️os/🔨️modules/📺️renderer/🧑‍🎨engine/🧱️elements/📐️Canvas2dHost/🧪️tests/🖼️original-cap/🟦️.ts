@@ -18,7 +18,7 @@ it("admits the fifth visible original as soon as a completed source releases a s
   let layers = Array.from({ length: 5 }, (_, i) => ({ documentOriginal: { linkId: `image-${i}`, hash: `hash-${i}` }, x: 0, y: 0, width: 1, height: 1 }));
   const live = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never);
   try {
-    await live.attachCanvas({ width: 640, height: 480, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
+    await live.attachCanvas({ width: 640, height: 480, ownerDocument: document, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
     expect(h.opened).toEqual(["image-0", "image-1", "image-2", "image-3"]);
     h.pending.get("image-0")!();
     await vi.waitFor(() => expect(h.opened).toContain("image-4"));
@@ -39,7 +39,7 @@ it("does not install a removed original when the same selector is reintroduced",
   let layers = [layer];
   const live = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never);
   try {
-    await live.attachCanvas({ width: 640, height: 480, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
+    await live.attachCanvas({ width: 640, height: 480, ownerDocument: document, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
     const old = h.pending.get("image")!;
     layers = []; live.renderFrame(); layers = [layer]; live.renderFrame();
     expect(h.opened).toEqual(["image", "image"]);
@@ -58,7 +58,7 @@ it("admits another original after failure without a retry loop, then retries on 
   const layers = Array.from({ length: 5 }, (_, i) => ({ documentOriginal: { linkId: `image-${i}`, hash: `hash-${i}` }, x: 0, y: 0, width: 1, height: 1 }));
   const live = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never);
   try {
-    await live.attachCanvas({ width: 640, height: 480, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
+    await live.attachCanvas({ width: 640, height: 480, ownerDocument: document, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
     h.refused.get("image-0")!();
     await vi.waitFor(() => expect(h.opened).toContain("image-4"));
     live.renderFrame(); live.renderFrame();

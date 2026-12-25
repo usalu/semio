@@ -1,17 +1,111 @@
 {
   "inputs": [
-    { "name": "first keystroke of a run", "base": "Hello", "value": "Hello", "committed": "Hello", "input": "Hello!", "revision": 0, "story": "Hello!" },
-    { "name": "the run is still open and replaces its own edit", "base": "Hello", "value": "Hello!", "committed": "Hello", "input": "Hello!?", "revision": 0, "story": "Hello!?" },
-    { "name": "the run committed after the pause", "base": "Hello", "value": "Hello!", "committed": "Hello!", "input": "Hello!?", "revision": 0, "story": "Hello!?" },
-    { "name": "erasing what the run typed", "base": "Hello", "value": "Hello!", "committed": "Hello", "input": "Hello", "revision": 0, "story": "Hello" },
-    { "name": "another author while the run is open", "base": "one two", "value": "one two!", "committed": "zero one two", "input": "one two!?", "revision": 0, "story": "zero one two!?" },
-    { "name": "another author after the run committed", "base": "one two", "value": "one two!", "committed": "zero one two!", "input": "one two!?", "revision": 0, "story": "zero one two!?" },
-    { "name": "the field adopted the other author's text", "base": "one two", "value": "one two!", "committed": "zero one two", "input": "zero one two!?", "revision": 7, "story": "zero one two!?" },
-    { "name": "scalars beyond the basic plane", "base": "a😀b", "value": "a😀b", "committed": "a😀b", "input": "a😀é b", "revision": 0, "story": "a😀é b" }
+    {"name": "first keystroke of a run", "base": "Hello", "value": "Hello", "committed": "Hello", "input": "Hello!", "revision": 0, "story": "Hello!"},
+    {"name": "the run is still open and replaces its own edit", "base": "Hello", "value": "Hello!", "committed": "Hello", "input": "Hello!?", "revision": 0, "story": "Hello!?"},
+    {"name": "the run committed after the pause", "base": "Hello", "value": "Hello!", "committed": "Hello!", "input": "Hello!?", "revision": 0, "story": "Hello!?"},
+    {"name": "erasing what the run typed", "base": "Hello", "value": "Hello!", "committed": "Hello", "input": "Hello", "revision": 0, "story": "Hello"},
+    {"name": "another author while the run is open", "base": "one two", "value": "one two!", "committed": "zero one two", "input": "one two!?", "revision": 0, "story": "zero one two!?"},
+    {"name": "another author after the run committed", "base": "one two", "value": "one two!", "committed": "zero one two!", "input": "one two!?", "revision": 0, "story": "zero one two!?"},
+    {"name": "the field adopted the other author's text", "base": "one two", "value": "one two!", "committed": "zero one two", "input": "zero one two!?", "revision": 7, "story": "zero one two!?"},
+    {"name": "scalars beyond the basic plane", "base": "a😀b", "value": "a😀b", "committed": "a😀b", "input": "a😀é b", "revision": 0, "story": "a😀é b"}
   ],
   "styles": [
-    { "name": "a fresh range", "runs": [], "from": 1, "to": 3, "style": "em", "expected": [[1, 3, null, "em"]] },
-    { "name": "splits another character style", "runs": [[0, 6, null, "old"]], "from": 2, "to": 4, "style": "em", "expected": [[0, 2, null, "old"], [4, 6, null, "old"], [2, 4, null, "em"]] },
-    { "name": "clearing keeps paragraph styles", "runs": [[0, 6, "body", "old"]], "from": 2, "to": 4, "style": null, "expected": [[0, 2, "body", "old"], [2, 4, "body", null], [4, 6, "body", "old"]] }
+    {"name": "a fresh range", "runs": [], "from": 1, "to": 3, "style": "em", "expected": [[1, 3, null, "em"]]},
+    {"name": "splits another character style", "runs": [[0, 6, null, "old"]], "from": 2, "to": 4, "style": "em", "expected": [[0, 2, null, "old"], [4, 6, null, "old"], [2, 4, null, "em"]]},
+    {"name": "clearing keeps paragraph styles", "runs": [[0, 6, "body", "old"]], "from": 2, "to": 4, "style": null, "expected": [[0, 2, "body", "old"], [4, 6, "body", "old"], [2, 4, "body", null]]},
+    {"name": "a styled range keeps its paragraph style", "runs": [[0, 6, "body", null]], "from": 2, "to": 4, "style": "em", "expected": [[0, 2, "body", null], [4, 6, "body", null], [2, 4, "body", "em"]]}
+  ],
+  "emphasis": [
+    {"name": "bold on plain text creates one style", "paragraphs": {"body": 400}, "characters": [], "runs": [], "from": 1, "to": 4, "emphasis": "bold", "expected": [[1, 4, null, "new-0"]], "created": [{"id": "new-0", "fontWeight": 700, "italic": null, "fontSize": null}]},
+    {"name": "italic reuses the matching style", "paragraphs": {"body": 400}, "characters": [{"id": "slanted", "fontWeight": null, "italic": true, "fontSize": null}], "runs": [], "from": 0, "to": 3, "emphasis": "italic", "expected": [[0, 3, null, "slanted"]], "created": []},
+    {"name": "bold off returns to no style", "paragraphs": {"body": 400}, "characters": [{"id": "strong", "fontWeight": 700, "italic": null, "fontSize": null}], "runs": [[0, 6, null, "strong"]], "from": 2, "to": 4, "emphasis": "bold", "expected": [[0, 2, null, "strong"], [4, 6, null, "strong"]], "created": []},
+    {"name": "a partly bold range turns wholly bold and keeps each size", "paragraphs": {"body": 400}, "characters": [{"id": "strong", "fontWeight": 700, "italic": null, "fontSize": null}, {"id": "large", "fontWeight": null, "italic": null, "fontSize": 18}], "runs": [[0, 2, null, "strong"], [2, 4, null, "large"]], "from": 0, "to": 6, "emphasis": "bold", "expected": [[0, 2, null, "strong"], [2, 4, null, "new-0"], [4, 6, null, "strong"]], "created": [{"id": "new-0", "fontWeight": 700, "italic": null, "fontSize": 18}]},
+    {"name": "bold off a heading paragraph writes a regular weight", "paragraphs": {"body": 400, "heading": 700}, "characters": [], "runs": [[0, 6, "heading", null]], "from": 0, "to": 6, "emphasis": "bold", "expected": [[0, 6, "heading", "new-0"]], "created": [{"id": "new-0", "fontWeight": 400, "italic": null, "fontSize": null}]},
+    {"name": "italic keeps bold", "paragraphs": {"body": 400}, "characters": [{"id": "strong", "fontWeight": 700, "italic": null, "fontSize": null}, {"id": "both", "fontWeight": 700, "italic": true, "fontSize": null}], "runs": [[0, 4, null, "strong"]], "from": 0, "to": 4, "emphasis": "italic", "expected": [[0, 4, null, "both"]], "created": []}
+  ],
+  "pending": [
+    {"name": "typing at the caret grows the pending range", "before": "ab", "after": "abc", "caret": 3, "from": 2, "to": 2, "expected": [2, 3]},
+    {"name": "a repeated letter counts where the caret ends it", "before": "aa", "after": "aaa", "caret": 2, "from": 1, "to": 1, "expected": [1, 2]},
+    {"name": "typing on keeps the start", "before": "abc", "after": "abcd", "caret": 4, "from": 2, "to": 3, "expected": [2, 4]},
+    {"name": "deleting inside shrinks it", "before": "abcd", "after": "abc", "caret": 3, "from": 2, "to": 4, "expected": [2, 3]},
+    {"name": "typing elsewhere drops it", "before": "abc", "after": "xabc", "caret": 1, "from": 2, "to": 3, "expected": null},
+    {"name": "deleting before it drops it", "before": "abcd", "after": "acd", "caret": 1, "from": 2, "to": 4, "expected": null}
+  ],
+  "carried": [
+    {"name": "inside a bold run", "runs": [[0, 3, null, "strong"]], "at": 1, "bold": true},
+    {"name": "before a bold run takes it", "runs": [[2, 4, null, "strong"]], "at": 2, "bold": true},
+    {"name": "after a bold run mid story does not", "runs": [[0, 2, null, "strong"]], "at": 2, "bold": false},
+    {"name": "at the end of the story the run before counts", "runs": [[3, 6, null, "strong"]], "at": 6, "bold": true}
+  ],
+  "fields": {
+    "stories": [
+      {
+        "name": "both fields between words",
+        "story": "ab  of .",
+        "shown": "ab ⟨#⟩ of ⟨##⟩.",
+        "units": [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            14,
+            9
+          ],
+          [
+            15,
+            10
+          ]
+        ]
+      }
+    ],
+    "edits": [
+      {
+        "name": "deleting one character of a token removes the field",
+        "before": "a ⟨#⟩ b",
+        "after": "a ⟨# b",
+        "kept": "a  b"
+      },
+      {
+        "name": "typing inside a token types behind it",
+        "before": "a ⟨#⟩",
+        "after": "a ⟨x#⟩",
+        "kept": "a ⟨#⟩x"
+      },
+      {
+        "name": "deleting a whole token stays as typed",
+        "before": "a ⟨##⟩ b",
+        "after": "a  b",
+        "kept": "a  b"
+      },
+      {
+        "name": "typing beside a token stays as typed",
+        "before": "⟨#⟩",
+        "after": "⟨#⟩!",
+        "kept": "⟨#⟩!"
+      }
+    ]
+  },
+  "echoes": [
+    {"name": "the story as typed", "typed": ["Hi", "Hia", "Hiab"], "painted": "Hiab", "adopts": false},
+    {"name": "a canvas one input behind", "typed": ["Hi", "Hia", "Hiab"], "painted": "Hia", "adopts": false},
+    {"name": "a canvas still on the story the field opened over", "typed": ["Hi", "Hia", "Hiab"], "painted": "Hi", "adopts": false},
+    {"name": "another author's edit", "typed": ["Hi", "Hia", "Hiab"], "painted": "Ho, Hiab", "adopts": true}
   ]
 }

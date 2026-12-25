@@ -127,11 +127,11 @@
     "locales": [
       {
         "locale": "en",
-        "message": "Cannot import invalid.png: unsupported or corrupt image or video data."
+        "message": "Cannot import invalid.png: unsupported or corrupt image or video data.", "summary": "2 of 2 files were not imported (first: invalid.png): unsupported or corrupt image or video data."
       },
       {
         "locale": "de",
-        "message": "„invalid.png“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten."
+        "message": "„invalid.png“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten.", "summary": "2 von 2 Dateien wurden nicht importiert (zuerst: invalid.png): nicht unterstützte oder beschädigte Bild- oder Videodaten."
       }
     ],
     "batchTotal": 2,

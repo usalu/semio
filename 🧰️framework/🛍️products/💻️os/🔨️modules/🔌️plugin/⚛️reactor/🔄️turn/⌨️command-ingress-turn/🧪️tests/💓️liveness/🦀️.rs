@@ -1,5 +1,3 @@
-//! 💓️ A command turn always moves or says what it waits for.
-
 use super::*;
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_value::RetainedCloneGrant;

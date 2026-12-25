@@ -1,5 +1,6 @@
 /** 📖️ One signed actor reads an original only through its bound Store frontier. */
 import { canvasOriginalRequest, type OriginalReadReceipt, type OriginalReadSink } from "../../🖼️canvas-original/🟦️.ts";
+import { originalClosedReceipt, originalFailureReceipt, originalMissingReceipt, originalOpenedReceipt, originalPageReceipt, originalPendingReceipt, originalReconciledReceipt } from "../../🖼️canvas-original/🧾️receipt/🟦️.ts";
 import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import type { ReservationSession } from "../🗃️state/🟦️.ts";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
@@ -9,19 +10,10 @@ const object=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==="obje
 const word=(v:unknown):bigint|null=>typeof v==="bigint"&&v>=0n&&v<=0xffffffffffffffffn?v:typeof v==="number"&&Number.isSafeInteger(v)&&v>=0?BigInt(v):null;
 const number=(v:unknown):number|null=>{const n=typeof v==="bigint"?Number(v):v;return typeof n==="number"&&Number.isSafeInteger(n)&&n>=0?n:null;};
 const bytes=(v:unknown):Uint8Array|null=>v instanceof Uint8Array?v:Array.isArray(v)&&v.every(b=>Number.isInteger(b)&&b>=0&&b<=255)?Uint8Array.from(v):null;
-const failure=(code:number)=>Uint8Array.of(5,code);
 const errorCode=(code:string)=>({InvalidRequest:0,StaleFrontier:1,Unavailable:2,Corrupt:3,Canceled:4} as Record<string,number>)[code]??8;
-function pending(e:Entry):Uint8Array {const b=new Uint8Array(25),v=new DataView(b.buffer);v.setBigUint64(1,e.owner,true);v.setBigUint64(9,BigInt(e.verified),true);v.setBigUint64(17,BigInt(e.total),true);return b;}
-function opened(e:Entry):Uint8Array {const b=new Uint8Array(49),v=new DataView(b.buffer);b[0]=1;v.setBigUint64(1,e.owner,true);v.setBigUint64(9,BigInt(e.opened!),true);b.set(e.expected,17);return b;}
-function page(e:Entry,offset:number,data:readonly number[]):Uint8Array {const b=new Uint8Array(19+data.length),v=new DataView(b.buffer);b[0]=2;v.setBigUint64(1,e.owner,true);v.setBigUint64(9,BigInt(offset),true);v.setUint16(17,data.length,true);b.set(data,19);return b;}
-function closed(e:Entry):Uint8Array {const b=new Uint8Array(9);b[0]=4;new DataView(b.buffer).setBigUint64(1,e.owner,true);return b;}
-function reconciled(openRequest: bigint): Uint8Array {
- const receipt = new Uint8Array(9);
- receipt[0] = 6;
- new DataView(receipt.buffer).setBigUint64(1, openRequest, true);
- return receipt;
-}
-
+const failure=originalFailureReceipt;
+const pending=(e:Entry)=>originalPendingReceipt(e.owner,e.verified,e.total);
+const opened=(e:Entry)=>originalOpenedReceipt(e.owner,e.opened!,e.expected);
 declare module "../🧩️hub/🟦️.ts" { interface ReservationCollaborators { originals: ReservationOriginalReads } }
 /** 🪪️ A caller-provided digest is checked against the trusted Hub result, never used as proof. */
 export class ReservationOriginalReads {
@@ -44,7 +36,7 @@ export class ReservationOriginalReads {
   if (entry.closing && (message.kind === "progress" || message.kind === "opened" || message.kind === "page")) return;
   if (entry.reconciliation) {
    this.entry = null;
-   const receipt = message.kind === "closed" ? reconciled(entry.openRequest) : failure(message.kind === "failed" ? errorCode(message.code) : 2);
+   const receipt = message.kind === "closed" ? originalReconciledReceipt(entry.openRequest) : failure(message.kind === "failed" ? errorCode(message.code) : 2);
    entry.reconciliation.resolve(receipt);
   } else {
    entry.latest = message;
@@ -93,9 +85,9 @@ export class ReservationOriginalReads {
       else if(e.total!==0&&e.total!==message.length){this.cancel();result=failure(8);}
       else {e.opened=message.length;e.total=message.length;e.verified=message.length;result=opened(e);}
      }
-     else if(message?.kind==="page"&&!e.closing&&e.pending?.offset===message.offset&&e.pending.length===message.bytes.length){e.pending=null;result=page(e,message.offset,message.bytes);}
-     else if(message?.kind==="missing"&&!e.closing&&e.opened===null){this.entry=null;result=Uint8Array.of(3,Number(message.linkKnown));}
-     else if(message?.kind==="closed"&&e.closing){this.entry=null;result=closed(e);}
+     else if(message?.kind==="page"&&!e.closing&&e.pending?.offset===message.offset&&e.pending.length===message.bytes.length){e.pending=null;result=originalPageReceipt(e.owner,message.offset,message.bytes);}
+     else if(message?.kind==="missing"&&!e.closing&&e.opened===null){this.entry=null;result=originalMissingReceipt(message.linkKnown);}
+     else if(message?.kind==="closed"&&e.closing){this.entry=null;result=originalClosedReceipt(e.owner);}
      else if(message?.kind==="failed"){this.entry=null;result=failure(errorCode(message.code));}
      else if(message!==null){this.cancel();result=failure(8);}
      else result=e.opened!==null&&e.pending===null&&!e.closing?opened(e):pending(e);

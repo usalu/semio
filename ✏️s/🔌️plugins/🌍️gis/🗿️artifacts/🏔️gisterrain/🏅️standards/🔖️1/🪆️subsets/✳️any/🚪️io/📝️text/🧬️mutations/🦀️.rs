@@ -2,8 +2,6 @@
 
 use crate::schema::mutations::GisTerrainMutation;
 
-#[path = "../../../🧬️schema/🧬️mutations/🏔️replace-elevation-source/📝️text/🦀️.rs"]
-mod replace_elevation_source;
 pub const TEXT_OPCODES: &[(&str, &str)] = &[
     ("ChangeExaggeration", change_exaggeration::TEXT_OPCODE),
     ("ChangeImportedFeatures", change_imported_features::TEXT_OPCODE),
@@ -32,6 +30,8 @@ impl protocol::OpText for GisTerrainMutation {
 pub use semio_s_artifact_gis_gisterrain_terrain_descriptor::standards::v1::subsets::any::io::text::mutations::change_imported_features;
 
 pub use semio_s_artifact_gis_gisterrain_terrain_descriptor::standards::v1::subsets::any::io::text::mutations::change_exaggeration;
+
+pub use semio_s_artifact_gis_gisterrain_terrain_descriptor::standards::v1::subsets::any::io::text::mutations::replace_elevation_source;
 
 /// 📜️ Describes the artifact mutation dialect.
 pub const MUTATION_GRAMMAR_SEMIO: &str = include_str!("📖️mutations.grammar.semio");

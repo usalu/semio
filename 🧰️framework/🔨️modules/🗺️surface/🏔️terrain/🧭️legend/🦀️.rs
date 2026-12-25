@@ -83,9 +83,9 @@ fn legend_in(mode: TerrainDisplayMode, ramp_id: &str, range: Option<[f64; 2]>, s
         }
         TerrainDisplayMode::Hillshade => {
             note = Some(if german {
-                format!("Sonne aus {}°, {}° über dem Horizont", sun.azimuth_degrees, sun.altitude_degrees)
+                format!("Sonnenazimut {}°, Sonnenhöhe {}°", number(f64::from(sun.azimuth_degrees)), number(f64::from(sun.altitude_degrees)))
             } else {
-                format!("Sun from {}°, {}° above the horizon", sun.azimuth_degrees, sun.altitude_degrees)
+                format!("Sun azimuth {}°, sun altitude {}°", number(f64::from(sun.azimuth_degrees)), number(f64::from(sun.altitude_degrees)))
             });
             let words = if german { ["im Schatten", "halb beleuchtet", "voll beleuchtet"] } else { ["in shadow", "half lit", "fully lit"] };
             [0.0, 0.5, 1.0].into_iter().zip(words).map(|(shade, word)| entry(0.5, shade, format!("{} % {word}", number(shade * 100.0)))).collect()
@@ -93,7 +93,7 @@ fn legend_in(mode: TerrainDisplayMode, ramp_id: &str, range: Option<[f64; 2]>, s
         TerrainDisplayMode::Elevation => range.map_or_else(Vec::new, |[low, high]| {
             let steps: &[f64] = if high > low { &[0.0, 0.25, 0.5, 0.75, 1.0] } else { &[0.0] };
             steps.iter().map(|&step| {
-                let end = if step == 0.0 { if german { " tiefster Punkt" } else { " lowest" } } else if step == 1.0 { if german { " höchster Punkt" } else { " highest" } } else { "" };
+                let end = if step == 0.0 { if german { " tiefster Punkt" } else { " lowest point" } } else if step == 1.0 { if german { " höchster Punkt" } else { " highest point" } } else { "" };
                 entry(0.5, step, format!("{} m{end}", number(low + (high - low) * step)))
             }).collect()
         }),

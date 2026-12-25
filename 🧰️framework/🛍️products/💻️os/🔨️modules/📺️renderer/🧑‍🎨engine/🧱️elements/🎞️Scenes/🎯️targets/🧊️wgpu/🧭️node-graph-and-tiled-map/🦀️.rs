@@ -55,7 +55,7 @@ pub fn tiled_map_context_menu_target(surface_id: &str, inner: Rect, x: f32, y: f
     }
     let (sx, sy) = semio_renderer_wgpu_engine_board::tiled_map::map_local_pointer(inner, x, y);
     let hit_json = semio_renderer_wgpu_engine_board::tiled_map::with_map_host(surface_id, |host| host.hit_test_feature_json(sx, sy)).unwrap_or_else(|| "null".into());
-    let hits = serde_json::from_str::<Option<HitRow>>(&hit_json).ok().flatten().map(|row| semio_ui_declaration::ui::ContextMenuHit { domain: row.kind, id: row.id, label: None }).into_iter().collect();
+    let hits = serde_json::from_str::<Option<HitRow>>(&hit_json).ok().flatten().filter(|row| row.kind != semio_framework_surface::tiled_map::MAP_CLUSTER_KIND).map(|row| semio_ui_declaration::ui::ContextMenuHit { domain: row.kind, id: row.id, label: None }).into_iter().collect();
     let selection: Vec<semio_ui_declaration::ui::ContextMenuSelectionGroup> = semio_renderer_wgpu_engine_board::tiled_map::with_map_host(surface_id, |host| {
         host.pickable_overlays()
             .filter_map(|layer| layer.granularity.as_deref())
@@ -289,6 +289,10 @@ pub fn tiled_map_touch_pointer_up_into(
             let Some(surface_id) = SCENE_STATE.with(|cell| cell.borrow().get(host_id)?.map_interaction_owner.as_ref().map(|owner| owner.surface_id.clone())) else {
                 return Ok(false);
             };
+            if map_zoom_into_cluster(host_id, controller_id, sx, sy, input)? {
+                clear_tiled_map_interaction(host_id);
+                return Ok(true);
+            }
             let ids = map_pick_feature(host_id, sx, sy)?;
             write_tiled_map_selection(input, controller_id, &surface_id, &ids, merge_mode, "pick", || clear_tiled_map_interaction(host_id))?;
             Ok(true)
@@ -313,6 +317,14 @@ fn finish_tiled_map_touch_cancel(host_id: &str, controller_id: &str, pointer_id:
         tiled_map_publish_camera_into(host_id, controller_id, input)?;
     }
     Ok(true)
+}
+
+/// 🫧️ A release on a cluster marker frames its members instead of selecting.
+fn map_zoom_into_cluster(host_id: &str, controller_id: &str, sx: f64, sy: f64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some([x, y, zoom]) = with_map_host(host_id, |host| host.cluster_camera_at(sx, sy)).flatten() else {
+        return Ok(false);
+    };
+    semio_renderer_wgpu_engine_board::tiled_map::with_map_interaction_into(host_id, controller_id, input, semio_framework_surface::tiled_map::MapInteractionIntent::Camera { x, y, zoom })
 }
 
 fn map_pick_feature(host_id: &str, sx: f64, sy: f64) -> Result<Vec<String>, semio_ui_action::BoundedActionFault> {
@@ -440,7 +452,7 @@ pub fn tiled_map_pointer_move_into(
         id: String,
     }
     let hit_json = semio_renderer_wgpu_engine_board::tiled_map::with_map_host(host_id, |host| host.hit_test_feature_json(sx, sy)).unwrap_or_else(|| "null".into());
-    let hover = serde_json::from_str::<Option<HoverRow>>(&hit_json).map_err(|_| semio_ui_action::BoundedActionFault::Structure)?;
+    let hover = serde_json::from_str::<Option<HoverRow>>(&hit_json).map_err(|_| semio_ui_action::BoundedActionFault::Structure)?.filter(|row| row.kind != semio_framework_surface::tiled_map::MAP_CLUSTER_KIND);
     let hover_json = hover.as_ref().map(|row| format!("{}:{}", row.kind, row.id)).unwrap_or_else(|| "null".into());
     if scene_state(host_id).map_last_hover_json.as_deref() == Some(hover_json.as_str()) {
         return Ok(false);
@@ -519,6 +531,10 @@ pub fn tiled_map_pointer_up_into(host_id: &str, surface_id: &str, controller_id:
         }
         SceneDragMode::MapMarquee { start_x, start_y, method, merge_mode } => {
             let distance = ((sx as f32 - *start_x).powi(2) + (sy as f32 - *start_y).powi(2)).sqrt();
+            if distance < MAP_MARQUEE_THRESHOLD_PX && map_zoom_into_cluster(host_id, controller_id, sx, sy, input)? {
+                clear_tiled_map_interaction(host_id);
+                return Ok(true);
+            }
             let mut ids = Vec::new();
             if state.map_marquee_active && distance >= MAP_MARQUEE_THRESHOLD_PX {
                 let mut points = state.map_marquee_points.clone();

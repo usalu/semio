@@ -81,7 +81,7 @@ fn query_windows() -> ViewModel {
 /// dispatching test settles through `settle(&mut app)` before reading the projection.
 /// 🔚️ The law forwards its original caller through paid terminal app close; the guard checks completion.
 async fn new_app() -> JackTestApp {
-    let mut app = artifact_app_laws::new_app_with_registry_and_members::<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>(trinity_jack_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy(),&mut artifact_app_laws::fixture_identity()).await;
+    let mut app = artifact_app_laws::new_app_with_registry_and_members::<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>(trinity_jack_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy(),&mut artifact_app_laws::fixture_identity()).await;
     app.bind_instance_id(JACK_TEST_INSTANCE).await;
     JackTestApp { app, closed: false }
 }
@@ -90,7 +90,7 @@ const JACK_TEST_INSTANCE: u32 = 1;
 const JACK_LIVE_LOAD_STEP_BYTES: usize = 32 * 1_024;
 
 pub(crate) struct JackTestApp {
-    app: VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>,
+    app: VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>,
     closed: bool,
 }
 
@@ -104,7 +104,7 @@ impl JackTestApp {
 }
 
 impl std::ops::Deref for JackTestApp {
-    type Target = VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>;
+    type Target = VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>;
     fn deref(&self) -> &Self::Target {
         &self.app
     }

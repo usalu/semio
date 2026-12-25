@@ -236,7 +236,7 @@ pub fn build_terrain_camera_json(descriptor: &TerrainDescriptorJson) -> String {
     let terrain_frame = terrain_camera_frame(descriptor);
     let elevation = descriptor.overlays.positions.iter().filter_map(|position| position.elevation)
         .fold(200.0, f64::max) * descriptor.exaggeration;
-    terrain_camera_json(terrain_frame, (terrain_frame[2] * 2.5).max(1_000.0), elevation)
+    terrain_camera_json(terrain_frame, (terrain_frame[2] * FRAMING_DISTANCE_PER_RADIUS).max(1_000.0), elevation)
 }
 
 /// 📍️ Identifies the live artifact frame by its source extent when one is authored.
@@ -288,14 +288,33 @@ pub fn build_artifact_terrain_camera_json(document: &GisTerrainSnapshot, descrip
         [rows[south][west], rows[south][east], rows[north][west], rows[north][east]].into_iter().map(f64::from).sum::<f64>() / 4.0
     };
     let center_elevation = centre_millimetres / 1000.0 * descriptor.exaggeration;
-    terrain_camera_json(frame, (frame[2] * 2.5).max(10.0), center_elevation)
+    terrain_camera_json(frame, (frame[2] * FRAMING_DISTANCE_PER_RADIUS).max(10.0), center_elevation)
+}
+
+/// 🔁️ The fit request a saved camera carries; each one makes the next framed camera differ from the last.
+fn terrain_camera_fit(camera_json: &str) -> Option<u64> {
+    semio_framework_pack_json::parse(camera_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?.get("fit")?.as_u64()
+}
+
+/// 🔭️ The saved camera that asks for a fresh framing in place of `saved`.
+pub fn refit_terrain_camera_json(saved: &str) -> String {
+    format!("{{\"fit\":{}}}", terrain_camera_fit(saved).map_or(1, |fit| fit.wrapping_add(1)))
+}
+
+fn framed_for_fit(framed: String, fit: Option<u64>) -> String {
+    let Some(fit) = fit else { return framed };
+    let Ok(mut camera) = semio_framework_pack_json::parse(&framed, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return framed };
+    let Some(fields) = camera.as_object_mut() else { return framed };
+    fields.insert("fit", semio_framework_pack_json::json!(fit));
+    camera.to_string()
 }
 
 /// 🧭️ Restores a window's saved camera while it still belongs to the current terrain, else frames the terrain.
 pub fn restored_terrain_camera_json(saved: &str, document: &GisTerrainSnapshot, descriptor: &TerrainDescriptorJson) -> String {
+    let fit = terrain_camera_fit(saved);
     let georeferenced = document.imported_map.is_some() || document.elevation_source.is_some();
     if let Ok(mut camera) = semio_framework_pack_json::parse(saved, semio_framework_pack_json::JsonMemberPolicy::Reject) {
-        if let Some(fields) = camera.as_object_mut() {
+        if let Some(fields) = camera.as_object_mut().filter(|fields| fit.is_none() || fields.contains_key("position")) {
             let frame = fields.remove("terrainFrame");
             if !georeferenced && frame.is_none() {
                 return saved.to_owned();
@@ -308,24 +327,35 @@ pub fn restored_terrain_camera_json(saved: &str, document: &GisTerrainSnapshot, 
             }
         }
     }
-    build_artifact_terrain_camera_json(document, descriptor)
+    framed_for_fit(build_artifact_terrain_camera_json(document, descriptor), fit)
 }
 
-/// 🎥️ Tags a captured camera with the geographic frame it was taken in; `None` for a camera that is not a JSON object.
-pub fn framed_terrain_camera_json(camera_json: &str, document: &GisTerrainSnapshot) -> Option<String> {
-    if document.imported_map.is_none() && document.elevation_source.is_none() {
+/// 🎥️ Tags a captured camera with the geographic frame it was taken in and the fit request of the camera it replaces; `None` for a camera that is not a JSON object.
+pub fn framed_terrain_camera_json(camera_json: &str, document: &GisTerrainSnapshot, saved: &str) -> Option<String> {
+    let fit = terrain_camera_fit(saved);
+    let georeferenced = document.imported_map.is_some() || document.elevation_source.is_some();
+    if !georeferenced && fit.is_none() {
         return Some(camera_json.to_owned());
     }
     let mut camera = semio_framework_pack_json::parse(camera_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
-    let frame = semio_framework_value::ToValue::to_value(&artifact_terrain_camera_frame(document, &fixture_descriptor(document)));
-    camera.as_object_mut()?.insert("terrainFrame", semio_framework_pack_json::from_dsl_value(&frame));
-    Some(camera.to_string())
+    let fields = camera.as_object_mut()?;
+    if georeferenced {
+        let frame = semio_framework_value::ToValue::to_value(&artifact_terrain_camera_frame(document, &fixture_descriptor(document)));
+        fields.insert("terrainFrame", semio_framework_pack_json::from_dsl_value(&frame));
+    }
+    Some(framed_for_fit(camera.to_string(), fit))
 }
 
+/// 📏️ Camera height above the target per terrain radius: the terrain fills most of a 16:10 window at a 45° field of view.
+const FRAMING_DISTANCE_PER_RADIUS: f64 = 1.7;
+/// 🎯️ Ground shift of the target towards the camera per distance, which centres the foreshortened terrain vertically.
+const FRAMING_TARGET_SHIFT: f64 = 0.0625;
+
 fn terrain_camera_json(terrain_frame: [f64; 3], distance: f64, elevation: f64) -> String {
+    let shift = distance * FRAMING_TARGET_SHIFT;
     semio_framework_pack_json::to_json_string(&TerrainCameraJson {
-        position: [distance * 0.65, -distance * 0.65, elevation + distance],
-        target: [0.0, 0.0, elevation],
+        position: [shift + distance * 0.65, -shift - distance * 0.65, elevation + distance],
+        target: [shift, -shift, elevation],
         up: [0.0, 0.0, 1.0],
         fov: 45.0,
         terrain_frame,

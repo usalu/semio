@@ -48,7 +48,7 @@ export async function decodeDagHoverJson(source:string,control:DagTextDecodeCont
 export async function decodeDagNodeStatusesJson(source:string,control:DagTextDecodeControl):Promise<DagNodeStatuses>{
  const entries=object(await read(source,control));await control.ownership.admitSlots(entries.length,16);const output:Record<string,DagNodeEvaluationStatus>=Object.create(null);
  for(const entry of entries){await control.ownership.step();await text({kind:"string",value:entry.name},control.ownership,true);const rows=object(entry.value),status=await text(member(rows,"status"),control.ownership);await control.ownership.charge(32);
- if(status==="ok"||status==="queued"||status==="computing"){object(entry.value,["status"]);output[entry.name]={status};}
+ if(status==="ok"||status==="queued"||status==="computing"||status==="disabled"){object(entry.value,["status"]);output[entry.name]={status};}
  else if(status==="error"){object(entry.value,["status","message"]);output[entry.name]={status,message:await text(member(rows,"message"),control.ownership)};}
  else if(status==="blocked"){object(entry.value,["status","ports"]);output[entry.name]={status,ports:await identifiers(member(rows,"ports"),control.ownership)};}
  else refuse();}

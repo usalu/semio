@@ -19,7 +19,7 @@ pub struct MapHost {
     /// 🧩️ (d) runtime wiring — the domain extension whose [`MapPolicy`] decides bands, tile z, paint roles and labels.
     extension: Arc<dyn MapExtension>,
     /// 🔢️ (d) bumps whenever `extension` is replaced, so the vector-scene cache never reuses a scene built by another policy.
-    policy_revision: u64,
+    pub(super) policy_revision: u64,
     /// 🗺️ (a) elsewhere, not here — see the module docstring: mirrors the owning document's overlay
     /// features, whose plugin carries the mutation vocabulary. Refreshed wholesale by
     /// [`MapHost::sync_map_json`]; never mutated field-by-field here.
@@ -62,10 +62,16 @@ pub struct MapHost {
     pub(super) overlay_scene_rebuild_count: std::cell::Cell<u64>,
     /// 📍️ (d) lazily built grid over `overlays`, discarded whenever they are replaced.
     overlay_index: std::cell::OnceCell<OverlayIndex>,
+    /// 📜️ (a) elsewhere — the document order of each overlay layer's feature ids, which `overlays` keys do not keep.
+    pub(super) overlay_order: std::collections::BTreeMap<String, Vec<String>>,
+    /// 🏷️ (d) ephemeral cache of the marker clusters and caption slots of the current zoom level.
+    pub(super) overlay_layout: RefCell<Option<Arc<OverlayLayout>>>,
+    /// 🧊️ (d) ephemeral frame-cache — last built basemap captions, which avoid the overlay boxes.
+    basemap_label_cache: RefCell<Option<CachedLayerScene>>,
     /// 🔢️ (d) bumps whenever `overlays` are replaced.
-    overlay_revision: u64,
+    pub(super) overlay_revision: u64,
     /// 🔢️ (d) bumps whenever the selected or hovered features change.
-    marks_revision: u64,
+    pub(super) marks_revision: u64,
     /// ✏️ (c) Preview/Effect — the active map tool with its draft, vertex drag and focus.
     pub(super) edit: MapEditSession,
     /// 🖍️ (d) whether this host paints the editing preview itself; a browser host draws its own.
@@ -97,6 +103,7 @@ pub struct MapHostRetirement {
     selected: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
     hovered_kind: Option<String>,
     hovered_id: Option<String>,
+    overlay_order: std::collections::BTreeMap<String, Vec<String>>,
     released: bool,
 }
 
@@ -125,12 +132,15 @@ impl MapHostRetirement {
             overlay_scene_cache: _,
             overlay_scene_rebuild_count: _,
             overlay_index: _,
+            overlay_order,
+            overlay_layout: _,
+            basemap_label_cache: _,
             overlay_revision: _,
             marks_revision: _,
             edit: _,
             paints_editing: _,
         } = host;
-        Self { overlays, tile_images, vector_tiles, raster_touch: raster_touch.into_inner(), vector_touch: vector_touch.into_inner(), forced_lod_id, vector_style, layer_visibility, layer_weights, events, selected, hovered_kind, hovered_id, released: false }
+        Self { overlays, tile_images, vector_tiles, raster_touch: raster_touch.into_inner(), vector_touch: vector_touch.into_inner(), forced_lod_id, vector_style, layer_visibility, layer_weights, events, selected, hovered_kind, hovered_id, overlay_order, released: false }
     }
 
     pub fn close_step(&mut self) -> bool {
@@ -139,6 +149,12 @@ impl MapHostRetirement {
         }
         if let Some(mut layer) = self.overlays.first_entry() {
             if layer.get_mut().pop_first().is_none() {
+                layer.remove();
+            }
+            return false;
+        }
+        if let Some(mut layer) = self.overlay_order.first_entry() {
+            if layer.get_mut().pop().is_none() {
                 layer.remove();
             }
             return false;
@@ -172,6 +188,7 @@ impl MapHostRetirement {
     pub fn terminal_is_empty(&self) -> bool {
         self.released
             && self.overlays.is_empty()
+            && self.overlay_order.is_empty()
             && self.tile_images.is_empty()
             && self.vector_tiles.is_empty()
             && self.raster_touch.is_empty()
@@ -229,6 +246,9 @@ impl Default for MapHost {
             overlay_scene_cache: RefCell::new(None),
             overlay_scene_rebuild_count: std::cell::Cell::new(0),
             overlay_index: std::cell::OnceCell::new(),
+            overlay_order: std::collections::BTreeMap::new(),
+            overlay_layout: RefCell::new(None),
+            basemap_label_cache: RefCell::new(None),
             overlay_revision: 0,
             marks_revision: 0,
             edit: MapEditSession::default(),

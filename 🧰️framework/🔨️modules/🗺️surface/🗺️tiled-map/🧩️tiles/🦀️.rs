@@ -65,7 +65,11 @@ impl VisibleTileCursor {
 
 /// 🧷️ Raster tile z for the viewport: the policy's target for the pinned band (if any), lowered until the visible set fits [`MAX_VISIBLE_TILE_REQUESTS`].
 pub fn pick_zoom(camera: &Camera, viewport: &Viewport, policy: &dyn MapPolicy, pinned_band: Option<&str>) -> u32 {
-    let mut z = policy.tile_z_target(map_view_facts(camera, viewport, policy), pinned_band);
+    fit_zoom(camera, viewport, policy.tile_z_target(map_view_facts(camera, viewport, policy), pinned_band))
+}
+
+/// 🧷️ `z`, lowered until the visible set fits [`MAX_VISIBLE_TILE_REQUESTS`].
+pub fn fit_zoom(camera: &Camera, viewport: &Viewport, mut z: u32) -> u32 {
     while z > 0 && visible_tile_cursor(camera, viewport, z).remaining() > MAX_VISIBLE_TILE_REQUESTS {
         z -= 1;
     }

@@ -404,12 +404,12 @@ test("one refusal opens a bounded back-off that the whole machine shares, ends w
  expect(asked,"fifty requests during the hold reach nobody").toBe(before);
  const other=remoteCacheFetchV1(environment,{root,base});expect((await other(url)).headers.get("x-semio-refusal"),"another client of the machine sees the same hold").toBe("held");expect(asked).toBe(before);
  const written=JSON.parse(readFileSync(join(root,".cache","f","remote-cache-client","refusal.json"),"utf8")) as {holds:Record<string,{attempts:number;untilMs:number;sinceMs:number;cause:string;stamp:string}>};
- expect(Object.keys(written.holds),"only reads are held").toEqual(["read"]);expect(written.holds.read!.untilMs-written.holds.read!.sinceMs).toBeLessThanOrEqual(5000);expect(JSON.stringify(written),"no credential value on disk").not.toContain("first-token");
+ const readKey=`read:${new URL(url).origin}`;expect(Object.keys(written.holds),"only reads of this server are held").toEqual([readKey]);expect(written.holds[readKey]!.untilMs-written.holds[readKey]!.sinceMs).toBeLessThanOrEqual(5000);expect(JSON.stringify(written),"no credential value on disk").not.toContain("first-token");
  status=200;expect((await call(url,{method:"PUT",body:"x"})).status,"a write is a different kind of request").toBe(200);
  const changed=remoteCacheFetchV1({...environment,SEMIO_REMOTE_CACHE_TOKEN:"second-token-0987654321"},{root,base});status=401;
  const second=asked;expect((await changed(url)).headers.get("x-semio-refusal"),"a changed credential is asked again").toBeNull();expect(asked).toBe(second+1);
  const file=join(root,".cache","f","remote-cache-client","refusal.json"),rows=JSON.parse(readFileSync(file,"utf8")) as {version:1;holds:Record<string,{untilMs:number}>};
- rows.holds.read!.untilMs=Date.now()-1;writeFileSync(file,JSON.stringify(rows));
+ rows.holds[readKey]!.untilMs=Date.now()-1;writeFileSync(file,JSON.stringify(rows));
  const third=asked;await Bun.sleep(1100);status=200;expect((await changed(url)).status,"an elapsed hold lets the next request through").toBe(200);expect(asked).toBe(third+1);
  expect(existsSync(file),"an accepted answer clears the hold").toBe(false);
 });

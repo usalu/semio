@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package semio.s.nest.nest2d.v1;
+
+import "../📸️snapshot/🛰️.proto";
+
+// What a layout violates.
+enum Nest2dViolationKind {
+  NEST2D_VIOLATIONKIND_OVERLAP = 0;
+  NEST2D_VIOLATIONKIND_SPACING = 1;
+  NEST2D_VIOLATIONKIND_OUTSIDESTOCK = 2;
+  NEST2D_VIOLATIONKIND_DEFECT = 3;
+  NEST2D_VIOLATIONKIND_QUALITYZONE = 4;
+  NEST2D_VIOLATIONKIND_ROTATION = 5;
+  NEST2D_VIOLATIONKIND_MIRRORING = 6;
+  NEST2D_VIOLATIONKIND_GRAIN = 7;
+  NEST2D_VIOLATIONKIND_MATERIAL = 8;
+  NEST2D_VIOLATIONKIND_STOCKNOTALLOWED = 9;
+  NEST2D_VIOLATIONKIND_GROUP = 10;
+  NEST2D_VIOLATIONKIND_GUILLOTINE = 11;
+  NEST2D_VIOLATIONKIND_DUPLICATE = 12;
+  NEST2D_VIOLATIONKIND_UNKNOWNINSTANCE = 13;
+  NEST2D_VIOLATIONKIND_UNKNOWNSTOCK = 14;
+}
+
+// One violation.
+message Nest2dViolation {
+  Nest2dViolationKind kind = 1;
+  repeated Nest2dInstanceKey instances = 2;
+}
+
+// The figures of one layout.
+message Nest2dMetrics {
+  double utilisation = 1;
+  uint32 used_stock_count = 2;
+  double used_length = 3;
+  uint32 placed_count = 4;
+  uint32 unplaced_count = 5;
+  double cut_length = 6;
+  uint32 pierce_count = 7;
+}
+
+// The result of one solve.
+message Nest2dSolveResult {
+  repeated Nest2dPlacement placements = 1;
+  repeated Nest2dInstanceKey unplaced = 2;
+  Nest2dMetrics metrics = 3;
+  repeated Nest2dViolation violations = 4;
+}

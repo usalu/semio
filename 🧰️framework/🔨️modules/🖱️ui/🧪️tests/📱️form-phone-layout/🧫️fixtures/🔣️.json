@@ -1,0 +1,8 @@
+{
+  "widths": [
+    { "name": "smallest phone", "width": 320, "height": 560, "touch": true, "target": 44, "columns": 1 },
+    { "name": "large phone", "width": 430, "height": 800, "touch": true, "target": 44, "columns": 1 },
+    { "name": "touch tablet", "width": 820, "height": 700, "touch": true, "target": 44, "columns": 0 },
+    { "name": "desktop with a mouse", "width": 1280, "height": 700, "touch": false, "target": 0, "columns": 0 }
+  ]
+}

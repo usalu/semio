@@ -1,0 +1,8 @@
+/Users/x/semio	/Users/x/semio	check -p a	/Users/x/semio	-
+/Users/x/semio	/Users/x/semio	test --manifest-path /Users/x/semio/a/Cargo.toml	/Users/x/semio	-
+/Users/x/semio	/Users/x/semio	test --manifest-path /Users/x/.cache/copy/Cargo.toml -p t --lib	/Users/x/semio,/Users/x/.cache/copy	/Users/x/.cache/copy
+/Users/x/semio	/Users/x/semio	check --manifest-path=/Users/x/.cache/copy/plugins/wfc/Cargo.toml	/Users/x/semio,/Users/x/.cache/copy	/Users/x/.cache/copy
+/Users/x/semio	/Users/x/.cache/copy/plugins	check	/Users/x/semio,/Users/x/.cache/copy	/Users/x/.cache/copy
+/Users/x/semio	/Users/x/semio	check --manifest-path ../.cache/copy/Cargo.toml	/Users/x/semio,/Users/x/.cache/copy	/Users/x/.cache/copy
+/Users/x/semio	/Users/x/semio	check --manifest-path /Users/x/.l/s/compile-health/a/b/Cargo.toml	/Users/x/semio	/Users/x/.l/s/compile-health/a/b
+/Users/x/semio	/Users/x/semio	run --manifest-path /Users/x/semio/a/Cargo.toml -- --manifest-path /Users/x/.cache/copy/Cargo.toml	/Users/x/semio,/Users/x/.cache/copy	-

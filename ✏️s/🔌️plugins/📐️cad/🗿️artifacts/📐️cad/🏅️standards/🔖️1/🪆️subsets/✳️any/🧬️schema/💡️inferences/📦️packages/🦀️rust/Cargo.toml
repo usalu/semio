@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-os-identity = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🪪️identity/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-3d-brep-engine = { workspace = true }
 semio-framework-3d-brep-representation = { workspace = true }

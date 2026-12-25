@@ -1,0 +1,5 @@
+{
+  "mutation": "changeGlazingMaterialVisibleReflectanceBack",
+  "id": 1,
+  "newVisibleReflectanceBack": 1.5
+}

@@ -1,0 +1,182 @@
+{
+ "item": 19,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "views": {
+   "v1": {
+    "building": "b1",
+    "name": "Ground",
+    "kind": "Plan",
+    "storey": "s0",
+    "depth": 100.0,
+    "scale": 100,
+    "detail": "Medium"
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createScopeBox",
+    "id": "sb",
+    "scope_box": {
+     "building": "b1",
+     "name": "Wing",
+     "origin": {
+      "x": 2.0,
+      "y": 1.0
+     },
+     "rotation": 0.523598776,
+     "width": 4.0,
+     "depth": 2.0,
+     "bottom": -0.5,
+     "top": 6.0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "scope_boxes": {
+     "sb": {
+      "entry": "Created",
+      "value": {
+       "building": "b1",
+       "name": "Wing",
+       "origin": {
+        "x": 2.0,
+        "y": 1.0
+       },
+       "rotation": 0.523598776,
+       "width": 4.0,
+       "depth": 2.0,
+       "bottom": -0.5,
+       "top": 6.0
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteScopeBox",
+     "id": "sb"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setView",
+    "id": "v1",
+    "scope_box": {
+     "value": "sb"
+    },
+    "cut_height": {
+     "value": 1.2
+    },
+    "top": {
+     "value": 2.3
+    },
+    "bottom": {
+     "value": 0.0
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "views": {
+     "v1": {
+      "entry": "Patched",
+      "value": {
+       "scope_box": {
+        "value": "sb"
+       },
+       "cut_height": {
+        "value": 1.2
+       },
+       "top": {
+        "value": 2.3
+       },
+       "bottom": {
+        "value": 0.0
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setView",
+     "id": "v1",
+     "scope_box": {
+      "value": null
+     },
+     "cut_height": {
+      "value": null
+     },
+     "top": {
+      "value": null
+     },
+     "bottom": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setView",
+    "id": "v1",
+    "top": {
+     "value": 1.0
+    }
+   },
+   "outcome": "rejected",
+   "code": "Invariant"
+  }
+ ],
+ "inference": {
+  "v1": {
+   "crop": {
+    "min": {
+     "x": 1.0,
+     "y": 1.0
+    },
+    "max": {
+     "x": 5.464101615,
+     "y": 4.732050808
+    }
+   },
+   "range": {
+    "top": 2.3,
+    "cut": 1.2,
+    "bottom": 0.0
+   }
+  }
+ }
+}

@@ -26,7 +26,7 @@ semio-s-trinity-port-graph-rewriting = { path = "../../../🕸️port-graph-rewr
 [dev-dependencies]
 semio-framework-value = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { workspace = true }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["unbounded_depth"] }
 
 [[test]]
 name = "expression-language"

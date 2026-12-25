@@ -115,3 +115,7 @@ record duplicate-paint-layer tag=29
 field object-id utf8
 field index varint
 field new-name utf8
+record resize-paint-texture tag=30
+field object-id utf8
+field size varint
+field smooth u8

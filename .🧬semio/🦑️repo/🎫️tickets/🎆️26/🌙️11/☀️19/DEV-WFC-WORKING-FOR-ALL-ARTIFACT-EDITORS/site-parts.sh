@@ -45,10 +45,10 @@ transpiler=${SITE_TRANSPILER:-$products/browser/prototype/tools/native-transpile
 [ -x "$transpiler" ] || die "no native transpiler at $transpiler"
 
 os="$copy/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev"
-step_name=module; step "module from the core (refuses a core that does not fit)" node "$here/site-parts-module.ts" "$copy" "$core" "$products" $mode "$transpiler" "$work"
-step_name=support; step "shard worker and shim" node "$here/site-parts-support.ts" "$copy" "$products" $mode
-step_name=canvas; step "canvas assets" node "$here/site-parts-canvas-assets.ts" "$copy" "$products" $mode
-step_name=engines; step "engines" node "$here/site-parts-engine.ts" "$copy" "$products" $mode
+step_name=support; step "shard worker and shim" node --experimental-transform-types "$here/site-parts-support.ts" "$copy" "$products" $mode
+step_name=module; step "module from the core (refuses a core that does not fit)" node --experimental-transform-types "$here/site-parts-module.ts" "$copy" "$core" "$products" $mode "$transpiler" "$work"
+step_name=canvas; step "canvas assets" node --experimental-transform-types "$here/site-parts-canvas-assets.ts" "$copy" "$products" $mode
+step_name=engines; step "engines" node --experimental-transform-types "$here/site-parts-engine.ts" "$copy" "$products" $mode
 if [ $mode = release ]; then
   for part in infinite/$mode/fonts browser/$mode/sessions/bitmap; do
     mkdir -p "$products/${part:h}" && rm -rf "$products/$part" && cp -R "$products/${part/$mode/prototype}" "$products/$part" || die "cannot take over $part"
@@ -57,5 +57,5 @@ fi
 export SEMIO_PLUGIN=bitmap SEMIO_RENDERER=react SEMIO_PLUGIN_CATALOG="$copy/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated" SEMIO_VITE_CACHE_DIRECTORY="$products/vite-cache"
 vite() { cd "$os" && nice -n 10 $bun "$copy/node_modules/vite/bin/vite.js" build --config "$copy/✏️s/🧑‍💻dev/🎭️variants/🀄️wfc/🏗️builder/🌐️vite/🟦️.ts" --configLoader native --mode $mode --logLevel warn --outDir "$work/vite" --emptyOutDir 2> >(grep -v "didn't resolve at build time" >&2) }
 step_name=vite; step "vite" vite
-publish() { node "$here/site-parts-publish.ts" "$copy" "$work/vite" "$destination" | grep -v "^packing" ; return $pipestatus[1] }
+publish() { node --experimental-transform-types "$here/site-parts-publish.ts" "$copy" "$work/vite" "$destination" | grep -v "^packing" ; return $pipestatus[1] }
 step_name=publish; step "publication" publish

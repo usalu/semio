@@ -25,9 +25,23 @@ macro_rules! app_action_enum {
 };
 }
 
+/// 🔀️ One `app_commands!` dispatch arm: the payload module's `handle`, or for a row marked `@retained` the refusal of a command
+/// that only runs as a retained job and therefore declares no `handle`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __app_command_dispatch {
+    ([] $module:ident, $id:literal, $($argument:expr),*) => {
+        $module::handle($($argument),*)
+    };
+    ([retained] $module:ident, $id:literal, $($argument:expr),*) => {{
+        let _ = ($($argument),*);
+        Err($crate::Fault::from(concat!($id, " runs only as a retained command")))
+    }};
+}
+
 #[macro_export]
 macro_rules! app_commands {
-($(#[$meta:meta])* $vis:vis enum $Name:ident for $Snapshot:ty, $Mutation:ty, $Config:ty, $ConfigMutation:ty, ctx = $Ctx:ty { $($id:literal as $key:literal => $module:ident :: $Payload:ident),* $(,)? }) => {
+($(#[$meta:meta])* $vis:vis enum $Name:ident for $Snapshot:ty, $Mutation:ty, $Config:ty, $ConfigMutation:ty, ctx = $Ctx:ty { $($id:literal as $key:literal => $(@ $mode:ident)? $module:ident :: $Payload:ident),* $(,)? }) => {
     $(#[$meta])*
     #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, $crate::ToValue, $crate::FromValue, semio_framework_dsl_record_derive::DslEnum)]
     $vis enum $Name {
@@ -52,7 +66,7 @@ macro_rules! app_commands {
         /// `🔖️KeyedAndContextualForms` for why `ctx` exists.
         pub fn dispatch(&self, doc: &$crate::ArtifactView<'_, $Snapshot>, cfg: &$crate::ConfigView<'_, $Config>, ctx: &mut $Ctx) -> Result<$crate::Emit<$Mutation, $ConfigMutation>, $crate::Fault> {
             match self {
-                $(Self::$Payload(payload) => $module::handle(payload, doc, cfg, ctx),)*
+                $(Self::$Payload(payload) => $crate::__app_command_dispatch!([$($mode)?] $module, $id, payload, doc, cfg, ctx),)*
             }
         }
     }
@@ -102,7 +116,7 @@ macro_rules! app_commands {
     }
 };
 
-($(#[$meta:meta])* $vis:vis enum $Name:ident for $Snapshot:ty, $Mutation:ty, $Config:ty, $ConfigMutation:ty { $($id:literal as $key:literal => $module:ident :: $Payload:ident),* $(,)? }) => {
+($(#[$meta:meta])* $vis:vis enum $Name:ident for $Snapshot:ty, $Mutation:ty, $Config:ty, $ConfigMutation:ty { $($id:literal as $key:literal => $(@ $mode:ident)? $module:ident :: $Payload:ident),* $(,)? }) => {
     $(#[$meta])*
     #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, $crate::ToValue, $crate::FromValue, semio_framework_dsl_record_derive::DslEnum)]
     $vis enum $Name {
@@ -126,7 +140,7 @@ macro_rules! app_commands {
         /// 🎯️ Matches each variant to `$module::handle(payload, doc, cfg)`.
         pub fn dispatch(&self, doc: &$crate::ArtifactView<'_, $Snapshot>, cfg: &$crate::ConfigView<'_, $Config>) -> Result<$crate::Emit<$Mutation, $ConfigMutation>, $crate::Fault> {
             match self {
-                $(Self::$Payload(payload) => $module::handle(payload, doc, cfg),)*
+                $(Self::$Payload(payload) => $crate::__app_command_dispatch!([$($mode)?] $module, $id, payload, doc, cfg),)*
             }
         }
     }

@@ -76,21 +76,6 @@
         "command": "repo ./📜️script.ts generation-root-policy",
         "forwardAllArgs": true
       }
-    },
-    "test-flow-forms": {
-      "executor": "repo:script",
-      "cache": true,
-      "outputs": [],
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "cargoToolchain"
-      ],
-      "options": {
-        "command": "repo ./📜️script.ts test-flow-forms",
-        "forwardAllArgs": true
-      }
     }
   }
 }

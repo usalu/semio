@@ -236,7 +236,7 @@ pub fn dependency(snapshot: &ModelSnapshot, key: &ModelNode) -> DslValue {
         ModelNode::CurtainLayout(id) => snapshot.curtain_walls.get(id).map_or(DslValue::Null, |curtain| semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::dependency(snapshot, id, curtain)),
         ModelNode::Host(id) => match (snapshot.walls.get(id), snapshot.curtain_walls.get(id)) {
             (Some(wall), _) => dep_object([("placement", placement(snapshot, &wall.storey))]),
-            (None, Some(curtain)) => dep_object([("placement", placement(snapshot, &curtain.storey)), ("axis", dep_value(&curtain.axis)), ("mullion", dep_value(&snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| kind.interior_mullion.clone())))]),
+            (None, Some(curtain)) => dep_object([("placement", placement(snapshot, &curtain.storey)), ("axis", dep_value(&curtain.axis)), ("mullion", snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(DslValue::Null, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_input(snapshot, &kind.interior_mullion)))]),
             (None, None) => DslValue::Null,
         },
         ModelNode::OpeningFrame(id) => snapshot.openings.get(id).map_or(DslValue::Null, |opening| semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::dependency(snapshot, &opening.anonymous())),
@@ -256,7 +256,7 @@ pub fn dependency(snapshot: &ModelSnapshot, key: &ModelNode) -> DslValue {
         ModelNode::Diagnostics(DiagnosticScope::Storey(id)) => semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::storey_dependency(snapshot, id),
         ModelNode::Diagnostics(DiagnosticScope::Building(id)) => semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::building_dependency(snapshot, id),
         ModelNode::Diagnostics(DiagnosticScope::Model) => dep_object([("model", semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::model_dependency(snapshot)), ("profiles", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::findings::reference_dependency(snapshot))]),
-        ModelNode::Diagnostics(DiagnosticScope::Data) => semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::findings_dependency(snapshot),
+        ModelNode::Diagnostics(DiagnosticScope::Data) => semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::findings_dependency(snapshot, &|id| element_storey(snapshot, id)),
         ModelNode::Diagnostics(DiagnosticScope::Energy) => DslValue::Null,
         ModelNode::Properties(id) => semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::dependency(snapshot, id),
         ModelNode::Family(id) => semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::dependency(snapshot, id),
@@ -396,7 +396,7 @@ fn host_value(snapshot: &ModelSnapshot, id: &str, index: &Index<'_>) -> Option<H
     }
     let curtain = snapshot.curtain_walls.get(id)?;
     let layout = index.curtains.get(id)?;
-    Some(HostExtent::of_curtain(curtain, snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map(|kind| &kind.interior_mullion), layout, &index.level(&curtain.storey), semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::building_placement(snapshot, &curtain.storey)))
+    Some(HostExtent::of_curtain(curtain, snapshot.curtain_wall_types.get(&curtain.curtain_wall_type).map_or(semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::DEFAULT_MULLION_DEPTH, |kind| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_size(snapshot, &kind.interior_mullion).1), layout, &index.level(&curtain.storey), semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::building_placement(snapshot, &curtain.storey)))
 }
 
 fn frame_value(snapshot: &ModelSnapshot, id: &str, index: &Index<'_>) -> OpeningFrame {
@@ -452,7 +452,7 @@ fn solid_value(snapshot: &ModelSnapshot, solid: &semio_s_artifact_bim_model_diff
         }),
         SolidFamily::Slab => snapshot.slabs.get(id).map(|slab| SolidEntry { solid: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::slabs::slab_solid(snapshot, slab, &own), fallback: None }),
         SolidFamily::Ceiling => snapshot.ceilings.get(id).map(|ceiling| SolidEntry { solid: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::ceilings::ceiling_solid(snapshot, ceiling, &own), fallback: None }),
-        SolidFamily::WallSweep => snapshot.wall_sweeps.get(id).and_then(|sweep| snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| SolidEntry { solid: semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::wall_sweeps::sweep_solid(sweep, wall, layout, &semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::walls::cuts_of(index.frames.values().copied())), fallback: None })),
+        SolidFamily::WallSweep => snapshot.wall_sweeps.get(id).and_then(|sweep| snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| SolidEntry { solid: semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::schema::inferences::element_solids::wall_sweeps::sweep_solid(&index.profiles().resolve_sweep(sweep), wall, layout, &semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::element_solids::walls::cuts_of(index.frames.values().copied())), fallback: None })),
         SolidFamily::Roof => snapshot.roofs.get(id).map(|roof| semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::roofs::roof_solid(snapshot, roof, &own)),
         SolidFamily::Stair => snapshot.stairs.get(id).zip(index.runs.get(id)).map(|(stair, run)| SolidEntry { solid: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::element_solids::stairs::stair_solid(stair, run), fallback: None }),
         SolidFamily::Component => index.components.get(id).map(|entry| SolidEntry { solid: semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::element_solids::components::component_solid(entry), fallback: None }),
@@ -498,7 +498,7 @@ fn quantity_value(snapshot: &ModelSnapshot, id: &str, index: &Index<'_>) -> Opti
         return index.curtains.get(id).map(|layout| semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::curtain_quantity(snapshot, curtain, layout, &hosted(id), solid(SolidFamily::CurtainWall), &index.profiles()));
     }
     if let Some(sweep) = snapshot.wall_sweeps.get(id) {
-        return snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::sweep_quantity(snapshot, sweep, wall, layout, &hosted(&sweep.host), solid(SolidFamily::WallSweep)));
+        return snapshot.walls.get(&sweep.host).zip(index.layouts.get(sweep.host.as_str())).map(|(wall, layout)| semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::sweep_quantity(snapshot, &index.profiles().resolve_sweep(sweep), wall, layout, &hosted(&sweep.host), solid(SolidFamily::WallSweep)));
     }
     if let Some(slab) = snapshot.slabs.get(id) {
         return Some(semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::slab_quantity(snapshot, slab));
@@ -576,7 +576,7 @@ fn findings_value(snapshot: &ModelSnapshot, scope: &DiagnosticScope, index: &Ind
         DiagnosticScope::Storey(storey) => index.rooms.get(storey.as_str()).copied(),
         _ => None,
     };
-    let inputs = FindingInputs { levels: index.levels.clone(), layouts: index.layouts.clone(), frames: index.frames.clone(), runs: index.runs.clone(), ramp_runs: index.ramp_runs.clone(), rooms, fallbacks, curtains: index.curtains.clone(), components: index.component_values(), meps: index.meps.clone(), clashes: match scope { DiagnosticScope::Storey(storey) => index.mep_clashes.get(storey.as_str()).copied(), _ => None } };
+    let inputs = FindingInputs { profiles: index.profiles(), levels: index.levels.clone(), layouts: index.layouts.clone(), frames: index.frames.clone(), runs: index.runs.clone(), ramp_runs: index.ramp_runs.clone(), rooms, fallbacks, curtains: index.curtains.clone(), components: index.component_values(), meps: index.meps.clone(), clashes: match scope { DiagnosticScope::Storey(storey) => index.mep_clashes.get(storey.as_str()).copied(), _ => None } };
     match scope {
         DiagnosticScope::Storey(storey) => {
             let mut found = semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::storey_findings(snapshot, storey, &inputs);

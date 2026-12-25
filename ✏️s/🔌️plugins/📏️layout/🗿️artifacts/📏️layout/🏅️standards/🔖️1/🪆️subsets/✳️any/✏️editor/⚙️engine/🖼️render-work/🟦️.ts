@@ -14,3 +14,13 @@ export class LayoutOutlinePublication {
  retire(grant:number):boolean {if(!Number.isSafeInteger(grant)||grant<0)throw Error("Invalid render retirement grant");if(grant&&this.parts.length)this.parts.pop();return this.parts.length===0;}
 }
 function mapSegment(segment:PathSegment,baseline:number,paint:OutlinePaint):PathSegment {const map=(point:readonly[number,number]):readonly[number,number]=>{const x=point[0]-(paint.italic?(point[1]-baseline)*.22:0),y=point[1],sin=Math.sin(paint.rotation),cos=Math.cos(paint.rotation),cx=paint.center[0],cy=paint.center[1];return[cx+(x-cx)*cos-(y-cy)*sin,cy+(x-cx)*sin+(y-cy)*cos];};switch(segment.kind){case"move":case"line":return{kind:segment.kind,to:map(segment.to)};case"quad":return{kind:"quad",ctrl:map(segment.ctrl),to:map(segment.to)};case"cubic":return{kind:"cubic",ctrl1:map(segment.ctrl1),ctrl2:map(segment.ctrl2),to:map(segment.to)};case"close":return{kind:"close"};default:throw Error("Original render outline is unresolved");}}
+/** 📐️ The side of the overset mark in screen pixels. */
+const OVERSET_MARK=10;
+/** 🚩️ The canvas-only mark of a story that does not fit its last frame: a red square with a cut-out plus in the frame's lower right corner, the same size on screen at every zoom. */
+export function oversetMark(objectId:string,[x,y,width,height,rotation]:readonly[number,number,number,number,number],zoom:number):{id:string;kind:"path";fillRule:"nonzero";segments:PathSegment[];fill:{color:[number,number,number,number]}}{
+  const side=OVERSET_MARK/Math.max(zoom,0.0001),sin=Math.sin(rotation),cos=Math.cos(rotation),cx=x+width*0.5,cy=y+height*0.5;
+  const turned=([u,v]:readonly[number,number]):[number,number]=>{const px=x+width-side+u*side-cx,py=y+height-side+v*side-cy;return[cx+px*cos-py*sin,cy+px*sin+py*cos];};
+  const square:[number,number][]=[[0,0],[1,0],[1,1],[0,1]],plus:[number,number][]=[[0.4,0.2],[0.4,0.4],[0.2,0.4],[0.2,0.6],[0.4,0.6],[0.4,0.8],[0.6,0.8],[0.6,0.6],[0.8,0.6],[0.8,0.4],[0.6,0.4],[0.6,0.2]];
+  const segments=[square,plus].flatMap(ring=>[...ring.map((point,at):PathSegment=>({kind:at===0?"move":"line",to:turned(point)})),{kind:"close"} as PathSegment]);
+  return{id:`${objectId}.overset`,kind:"path",fillRule:"nonzero",segments,fill:{color:[0.86,0.15,0.15,1]}};
+}

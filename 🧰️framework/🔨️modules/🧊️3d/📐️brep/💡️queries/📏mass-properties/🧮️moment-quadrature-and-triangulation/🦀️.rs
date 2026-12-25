@@ -229,6 +229,15 @@ fn point_in_or_on_triangle(p: Pnt2, a: Pnt2, b: Pnt2, c: Pnt2) -> bool {
     !(has_neg && has_pos)
 }
 
+/// 🧠️ What [`ear_clip`] remembers of a corner between two cuts: a corner that turns the wrong way stays no ear until a
+/// neighbour is cut, a covered one until the covering vertex is.
+#[derive(Clone, Copy)]
+enum Corner {
+    Unknown,
+    Flat,
+    Blocked(usize),
+}
+
 /// 📐 Ear-clipping triangulation of a simple (non-self-intersecting) polygon, robust to either
 /// winding direction (normalized to CCW internally). Holes are handled by the caller triangulating
 /// each loop separately and subtracting — no hole-bridging needed. A degenerate input (collinear
@@ -247,6 +256,8 @@ fn ear_clip(poly: &[Pnt2]) -> Vec<[Pnt2; 3]> {
     let mut tris = Vec::new();
     let guard_limit = pts.len() * pts.len() + 8;
     let mut guard = 0usize;
+    let mut known = vec![Corner::Unknown; pts.len()];
+    let mut alive = vec![true; pts.len()];
     while idx.len() > 3 && guard < guard_limit {
         guard += 1;
         let n = idx.len();
@@ -255,14 +266,27 @@ fn ear_clip(poly: &[Pnt2]) -> Vec<[Pnt2; 3]> {
             let prev = idx[(i + n - 1) % n];
             let cur = idx[i];
             let next = idx[(i + 1) % n];
+            match known[cur] {
+                Corner::Flat => continue,
+                Corner::Blocked(by) if alive[by] => continue,
+                _ => {}
+            }
             let (a, b, c) = (pts[prev], pts[cur], pts[next]);
             if orient2d(a, b, c) != Orient::Positive {
+                known[cur] = Corner::Flat;
                 continue;
             }
-            let blocked = idx.iter().any(|&k| k != prev && k != cur && k != next && point_in_or_on_triangle(pts[k], a, b, c));
-            if !blocked {
-                ear_at = Some(i);
-                break;
+            let (low, high) = (Pnt2::new(a.x.min(b.x).min(c.x), a.y.min(b.y).min(c.y)), Pnt2::new(a.x.max(b.x).max(c.x), a.y.max(b.y).max(c.y)));
+            let inside = |k: usize| {
+                let p = pts[k];
+                k != prev && k != cur && k != next && p.x >= low.x && p.x <= high.x && p.y >= low.y && p.y <= high.y && point_in_or_on_triangle(p, a, b, c)
+            };
+            match idx.iter().copied().find(|&k| inside(k)) {
+                Some(by) => known[cur] = Corner::Blocked(by),
+                None => {
+                    ear_at = Some(i);
+                    break;
+                }
             }
         }
         let ear_at = ear_at.or_else(|| {
@@ -282,6 +306,8 @@ fn ear_clip(poly: &[Pnt2]) -> Vec<[Pnt2; 3]> {
         let next = idx[(i + 1) % n];
         tris.push([pts[prev], pts[cur], pts[next]]);
         idx.remove(i);
+        alive[cur] = false;
+        (known[prev], known[next]) = (Corner::Unknown, Corner::Unknown);
     }
     if idx.len() == 3 {
         tris.push([pts[idx[0]], pts[idx[1]], pts[idx[2]]]);

@@ -3,12 +3,16 @@
  * @see ../../🪝️hook/🟦️.tsx */
 import { act } from "react";
 import * as React from "react";
+import { DatabaseSync } from "node:sqlite";
+import Ajv from "ajv";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pendingWindowUiNode, windowLayoutWindowIdsV1 } from "@semio-tech/framework";
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 
 const runtime = vi.hoisted(() => ({ lost: null as null | ((shard: number, lost: readonly { pluginId: string; instanceId: number }[]) => void) }));
+const storage = vi.hoisted(() => ({ folder: null as unknown }));
+vi.mock("../../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts", () => ({ sharedBrowserFolderV1: () => storage.folder }));
 vi.mock("../../../../🔌️PluginRuntime/🟦️.tsx", async (original) => ({
   ...(await original<object>()),
   onPluginInstancesLost: (listener: NonNullable<typeof runtime.lost>) => {
@@ -28,8 +32,11 @@ import { publishWindowBodiesV1, createBuiltNodeStoreCacheV1, windowUiBodiesV1 } 
 import { autosaveReleaseV1, releasedDocumentsV1 } from "../../../🗂️local-documents/🟦️.ts";
 import { CanvasTextEditV1Field } from "../../../../📐️Canvas2dHost/🔤️text-edit/🟦️.tsx";
 import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../../../📤️SegmentedDownload/🟦️.ts";
-import { encodeDocumentArchiveBytes } from "../../../../../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
+import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "../../../../../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
+import { browserFolderV1, BROWSER_DATA_DIR, type BrowserDocumentHeadV1 } from "../../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { GuestRecoveryNotice, useGuestRecovery } from "../../🪝️hook/🟦️.tsx";
+import committed from "../../🧫️fixtures/📚️committed-edits/🔣️.json";
+import committedSchema from "../../🧬️schema/📚️committed-edits/🔣️.json";
 import { GuestUnwrittenEditsV1, guestEditReplaysV1, guestLayoutReseedsV1, guestRecoveryTextV1, guestSuccessorsV1 } from "../../🟦️.ts";
 
 const windowKinds = [{ id: "plan", label: "Plan", bodyKey: "plan" }, { id: "world", label: "World", bodyKey: "world" }];
@@ -371,6 +378,58 @@ describe("guest recovery in the mounted shell", () => {
     expect(world.sessions.get("draft")).toMatchObject({ clientInstanceId: "second" });
     expect(reopened).toEqual([]);
     expect(view.container.querySelector("[data-semio-edit-guard]")).toBeNull();
+    await view.unmount();
+  });
+
+  const memoryFolder = () => {
+    const heads = new Map<string, BrowserDocumentHeadV1>(), archives = new Map<string, Uint8Array>();
+    return browserFolderV1({
+      records: { head: async (key) => heads.get(key), heads: async () => [...heads.values()], archive: async (key) => archives.get(key), commit: async (head, bytes) => void (heads.set(head.key, head), archives.set(head.key, bytes)), remove: async () => {}, append: async () => {}, events: async () => [] },
+      locks: undefined,
+      channel: { post: () => {}, listen: () => () => {} },
+      now: () => 1,
+    });
+  };
+  const bytesOf = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+  const archiveOf = (edits: readonly string[]) => encodeDocumentArchiveBytes({ parent_pack: bytesOf(edits.length), parent_spr: bytesOf(edits), members: [] });
+  const editsOf = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(new Uint8Array(decodeDocumentArchiveBytes(bytes).parent_spr))) as string[];
+
+  it.each(committed.cases)("loses no committed edit of a document kept in the browser, and undo still works: $name", async ({ written, unwritten, held }) => {
+    expect(new Ajv({ strict: true }).compile(committedSchema)(committed)).toBe(true);
+    guestEditReplaysV1.written("sketch");
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    const folder = memoryFolder(), path = `${BROWSER_DATA_DIR}/os/autosave/bim-editor`, stored = archiveOf(written);
+    storage.folder = folder;
+    await folder.request(`/semio-backbone?uri=${encodeURIComponent(`folder://${path}`)}&documentId=sketch`, { method: "PUT", body: stored.slice().buffer }, "first");
+
+    const world = shell("en"), guests = new Map<number, string[]>();
+    const onTheWay = new GuestUnwrittenEditsV1();
+    for (const edit of unwritten) onTheWay.sent(bytesOf(edit));
+    const sketch = { ...world.entry, documentId: "sketch", scope: undefined, persistenceBindings: [{ kind: "folder", path }], heldArchive: held ? stored : undefined, unwritten: onTheWay, pendingMutations: unwritten.length };
+    world.sessions.clear();
+    world.sessions.set("sketch", sketch);
+    world.core.loadedPluginsRef.current[0]!.handle.readAppDocumentIdentity = async () => ({ parent_document_id: "sketch" });
+    world.core.loadDocumentArchive = async (_handle: unknown, instanceId: number, archive: unknown) => (guests.set(instanceId, editsOf(encodeDocumentArchiveBytes(archive as never))), true);
+    world.openDocument = async () => {
+      if (!guests.has(2)) guests.set(2, editsOf((await folder.read(`${path}\nsketch`))!));
+      world.sessions.set("sketch", { ...sketch, session: { ...sketch.session, instanceId: 2 }, clientInstanceId: "second" });
+      guestEditReplaysV1.deliver("sketch", (edit) => void guests.get(2)!.push(JSON.parse(new TextDecoder().decode(edit)) as string));
+      return {};
+    };
+    const view = await mount(world);
+
+    await view.lose();
+
+    const log = new DatabaseSync(":memory:");
+    log.exec("CREATE TABLE edit(seq INTEGER PRIMARY KEY, name TEXT)");
+    for (const name of [...written, ...unwritten]) log.prepare("INSERT INTO edit(name) VALUES (?)").run(name);
+    const expected = () => (log.prepare("SELECT name FROM edit ORDER BY seq").all() as { name: string }[]).map((row) => row.name);
+    expect(view.container.querySelector("[data-semio-edit-guard]")).toBeNull();
+    expect(guests.get(2)).toEqual(expected());
+    guests.get(2)!.pop();
+    log.exec("DELETE FROM edit WHERE seq = (SELECT max(seq) FROM edit)");
+    expect(guests.get(2)).toEqual(expected());
+    vi.unstubAllGlobals();
     await view.unmount();
   });
 });

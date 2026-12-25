@@ -10,12 +10,30 @@ use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "export-snapshot")]
 pub struct ExportSnapshot {
-    /// 🗂️ `forms` (the default), `json` or `zip`.
+    /// 🗂️ `forms` (the default), `json`, `zip`, `answers` for the answer file or `link` to copy a link that opens the form.
     #[value(default)]
     pub format: String,
     /// 📨️ Whether the saved responses travel along; they do unless refused.
     #[value(default)]
     pub responses: Option<bool>,
+    /// 📨️ The one submission an answer file holds; all of them without it.
+    #[value(default)]
+    pub response: Option<String>,
+}
+
+#[derive(ToValue)]
+struct AnswerFile {
+    schema: &'static str,
+    responses: Vec<crate::schema::response::FormsResponse>,
+}
+
+/// 🔗️ Asks the shell to copy a link to this page that carries the form and none of its submissions.
+fn link(subject: &FormsSnapshot) -> Emit<FormMutation, FormsConfigMutation> {
+    use semio_plugin::kernel::ClipboardFragment;
+    let dsl_text = super::open_shared_link::sharing::envelope(subject.title.clone(), subject.definition.clone());
+    let media_type = semio_plugin::MediaType { class: semio_plugin::MediaClass::Data, form: semio_plugin::MediaForm::Value };
+    let label = subject.title.clone().unwrap_or_else(|| subject.id.clone());
+    Emit::effect(Effect::ClipboardWrite { fragment: ClipboardFragment { schema: "semio.launch-link/v1".into(), media_type, dsl_text, pack_bytes: None, source_app: "s.forms.forms@1/*#editor".into(), label } })
 }
 
 /// 🧵️ Gathers one response per advance, so a large backup reports progress and can be cancelled.
@@ -62,6 +80,7 @@ impl BackupExport {
 /// 📦️ The download of one prepared document; nothing larger than an import reads is written.
 pub fn download(payload: &ExportSnapshot, subject: &FormsSnapshot) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
     let base64 = || Some(semio_plugin::kernel::MEDIA_EXPORT_BASE64_ENCODING.to_string());
+    if payload.format == "link" { return Ok(link(subject)); }
     let (extension, mime, size, data, encoding) = match payload.format.as_str() {
         "" | "forms" => {
             let text = forms_dsl::print_dsl(subject);
@@ -74,6 +93,12 @@ pub fn download(payload: &ExportSnapshot, subject: &FormsSnapshot) -> Result<Emi
         "zip" => {
             let bytes = semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::encode_document_archive(subject).map_err(|_| Fault::from("forms-export-zip-failed"))?;
             ("zip", "application/zip", bytes.len(), semio_framework_io_base64::base64_standard_encode(&bytes), base64())
+        }
+        "answers" => {
+            let responses: Vec<_> = subject.responses.iter().filter(|response| payload.response.as_ref().is_none_or(|id| &response.id == id)).cloned().collect();
+            if responses.is_empty() { return Err(Fault::from("forms-export-no-answers")); }
+            let text = semio_framework_pack_json::to_json_string(&AnswerFile { schema: "forms.answers", responses });
+            ("answers.json", "application/json", text.len(), text, None)
         }
         _ => return Err(Fault::from("forms-export-format-invalid")),
     };

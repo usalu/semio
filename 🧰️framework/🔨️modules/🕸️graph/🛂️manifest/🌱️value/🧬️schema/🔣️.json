@@ -117,6 +117,18 @@
           }
         }
       ]
+    },
+    "PropertyValueTransport": {
+      "title": "PropertyValueTransport",
+      "description": "🏷️ A property value as a carrier admits it: its exact tagged form (`PropertyValue`) or the plain value the runtime payload holds. A mutation input that drafts a property value references this.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PropertyValue"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/value/schema.json#/$defs/DslValue"
+        }
+      ]
     }
   }
 }

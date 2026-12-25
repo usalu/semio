@@ -13,6 +13,6 @@
     "insetX": { "type": "number", "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Inset X", "de": "Innenabstand X" }, "unit": "mm", "step": 1, "precision": 1, "group": "inset", "order": 50 } },
     "insetY": { "type": "number", "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Inset Y", "de": "Innenabstand Y" }, "unit": "mm", "step": 1, "precision": 1, "group": "inset", "order": 60 } },
     "insetWidth": { "type": "number", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Inset width", "de": "Innenabstand Breite" }, "unit": "mm", "step": 1, "precision": 1, "group": "inset", "order": 70 } },
-    "insetHeight": { "type": "number", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Inset height", "de": "Innenabstand Höhe" }, "unit": "mm", "step": 1, "precision": 1, "group": "inset", "order": 80 } }
+    "insetHeight": { "type": "number", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Inset height", "de": "Innenabstand Höhe" }, "unit": "mm", "step": 1, "precision": 1, "group": "inset", "order": 80 } }, "verticalAlign": {"type": "string", "enum": ["top", "center", "bottom"], "x-semio-ui": {"widget": "segmented", "role": "value", "label": {"en": "Vertical alignment", "de": "Vertikale Ausrichtung"}, "options": {"top": {"en": "Top", "de": "Oben"}, "center": {"en": "Middle", "de": "Mitte"}, "bottom": {"en": "Bottom", "de": "Unten"}}, "group": "inset", "order": 90}}
   }
 }

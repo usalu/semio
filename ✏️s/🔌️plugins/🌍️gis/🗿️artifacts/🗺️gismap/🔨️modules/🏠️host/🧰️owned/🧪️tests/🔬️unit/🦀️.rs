@@ -26,7 +26,8 @@ fn sample_feature(id: &str) -> MapFeature {
 
 
 fn retire_owned_exact<T: 'static>(factory: &dyn store::ArtifactOwnedValueRetirementFactory<T>, value: T) -> Box<dyn store::ErasedSnapshotRetirement> {
-    let birth = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: factory.retirement_birth_bytes(&value), maximum_release_bytes: 0, maximum_depth: 2 };
+    let demand = factory.retire_owned_demands(&value).expect("one GIS owner quotes its birth");
+    let birth = grant_for(semio_framework_value::RetirementDemand { depth: demand.depth.max(2), ..demand });
     let mut bank = semio_framework_value_testing_admission::stocked_bank();
     let mut slot = Some(value);
     let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, birth, 1 << 20, |effect| semio_framework_value::factory_retire_owned(factory, &mut slot, effect));
@@ -42,12 +43,13 @@ fn retire_owned_exact<T: 'static>(factory: &dyn store::ArtifactOwnedValueRetirem
     }
 }
 
-fn close_erased(retirement: &mut dyn store::ErasedSnapshotRetirement, bank: &mut semio_framework_value_testing_admission::EffectBank, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_framework_value::retained_clone::RetainedCloneStep {
-    let (poll, _) = semio_framework_value_testing_admission::bank_run(bank, grant, 1 << 20, |effect| retirement.close_step(grant.maximum_copy_bytes, effect));
-    match poll {
-        semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.expect("GIS owner close turn"),
-        semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("GIS owner close stayed pending"),
-    }
+/// ♻️ One close turn of an erased owner under its original caller: a retirement runs only inside a live producer invocation.
+fn close_erased(retirement: &mut dyn store::ErasedSnapshotRetirement, turns: &mut GisOriginalTurns, demand: semio_framework_value::RetirementDemand, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_framework_job::InteractiveJobCloseStep {
+    turns.turn(grant, |context| semio_framework_job::close_original_effect_step(context, demand, |effect| semio_framework_value::close_owner(&mut *retirement, demand.copy_bytes, effect)))
+}
+
+fn retirement_turns() -> GisOriginalTurns {
+    GisOriginalTurns::new(semio_framework_job::OperationId(603), semio_framework_job::Generation(1))
 }
 
 fn grant_for(demand: semio_framework_value::RetirementDemand) -> semio_framework_value::retained_clone::RetainedCloneGrant {
@@ -127,28 +129,32 @@ enum GisDriveEnd {
     Fault,
 }
 
-fn drive_gis_map_initializer(authority: &mut GisMapStoreInitializationAuthority, operation: semio_framework_job::OperationId, generation: semio_framework_job::Generation) -> GisDriveEnd {
-    let mut turns = GisOriginalTurns::new(operation, generation);
+fn drive_gis_map_initializer(authority: &mut GisMapStoreInitializationAuthority, turns: &mut GisOriginalTurns, operation: semio_framework_job::OperationId, generation: semio_framework_job::Generation) -> GisDriveEnd {
+    drive_gis_map_initializer_under(authority, turns, semio_framework_job::ReplacementIdentity::new(0, operation, generation))
+}
+
+fn drive_gis_map_initializer_under(authority: &mut GisMapStoreInitializationAuthority, turns: &mut GisOriginalTurns, current: semio_framework_job::ReplacementIdentity) -> GisDriveEnd {
     for _ in 0..100_000 {
         let end = turns.turn(ORIGINAL_STOCK, |context| {
-            Ok(match semio_plugin::ArtifactStoreInitializationAuthority::step(authority, context)? {
-                Some(semio_framework_job::JobOutcomeBorrow::Complete { .. }) => Some(GisDriveEnd::Complete),
-                Some(semio_framework_job::JobOutcomeBorrow::Cancelled { .. }) => Some(GisDriveEnd::Cancelled),
-                Some(semio_framework_job::JobOutcomeBorrow::Fault { .. }) => Some(GisDriveEnd::Fault),
-                _ => None,
+            context.with_replacement_current(current, |context| {
+                Ok(match semio_plugin::ArtifactStoreInitializationAuthority::step(authority, context)? {
+                    Some(semio_framework_job::JobOutcomeBorrow::Complete { .. }) => Some(GisDriveEnd::Complete),
+                    Some(semio_framework_job::JobOutcomeBorrow::Cancelled { .. }) => Some(GisDriveEnd::Cancelled),
+                    Some(semio_framework_job::JobOutcomeBorrow::Fault { .. }) => Some(GisDriveEnd::Fault),
+                    _ => None,
+                })
             })
         });
         if let Some(end) = end {
-            turns.finish();
             return end;
         }
     }
     panic!("GIS retained initializer did not reach a bounded terminal")
 }
 
-fn close_gis_map_initializer(authority: &mut GisMapStoreInitializationAuthority) {
+/// 🧹️ Closes the initializer under the Source that drove it and retires that Source.
+fn close_gis_map_initializer(authority: &mut GisMapStoreInitializationAuthority, mut turns: GisOriginalTurns) {
     use semio_plugin::ArtifactStoreInitializationAuthority;
-    let mut turns = GisOriginalTurns::new(semio_framework_job::OperationId(0), semio_framework_job::Generation(0));
     for _ in 0..100_000 {
         if authority.terminal_is_empty() {
             turns.finish();
@@ -177,11 +183,13 @@ fn gis_map_history_edit_initializer_aliases_genesis_and_publishes_next_generatio
     let generation = semio_framework_job::Generation(21);
     let mut authority = empty_gis_map_initializer(operation, generation);
     let genesis = authority.envelope.as_ref().expect("retained GisMap envelope").vcs.genesis.facts().share_snapshot();
-    assert_eq!(drive_gis_map_initializer(&mut authority, operation, generation), GisDriveEnd::Complete);
+    let mut turns = GisOriginalTurns::new(operation, generation);
+    assert_eq!(drive_gis_map_initializer(&mut authority, &mut turns, operation, generation), GisDriveEnd::Complete);
     let candidate = semio_plugin::ArtifactStoreInitializationAuthority::take_candidate(&mut authority).expect("exact GIS candidate");
     assert_eq!(candidate.generation_now(), 22);
     assert!(std::sync::Arc::ptr_eq(&genesis, &candidate.snapshot_owner()));
     drop(genesis);
+    close_gis_map_initializer(&mut authority, turns);
     assert!(semio_plugin::ArtifactStoreInitializationAuthority::terminal_is_empty(&authority));
     drop(authority);
     close_gis_map_candidate(candidate);
@@ -193,13 +201,18 @@ fn gis_map_store_initializer_cancel_and_stale_generation_return_every_owner_term
     let generation = semio_framework_job::Generation(23);
     let mut cancelled = empty_gis_map_initializer(operation, generation);
     semio_plugin::ArtifactStoreInitializationAuthority::request_cancel(&mut cancelled);
-    assert_eq!(drive_gis_map_initializer(&mut cancelled, operation, generation), GisDriveEnd::Cancelled);
+    let mut turns = GisOriginalTurns::new(operation, generation);
+    assert_eq!(drive_gis_map_initializer(&mut cancelled, &mut turns, operation, generation), GisDriveEnd::Cancelled);
+    turns.finish();
     assert!(semio_plugin::ArtifactStoreInitializationAuthority::terminal_is_empty(&cancelled));
     drop(cancelled);
 
-    let mut stale = empty_gis_map_initializer(operation, generation);
-    assert_eq!(drive_gis_map_initializer(&mut stale, operation, semio_framework_job::Generation(generation.0 + 1)), GisDriveEnd::Cancelled);
-    close_gis_map_initializer(&mut stale);
+    let stored = semio_framework_job::ReplacementIdentity::new(5, operation, generation);
+    let advanced = semio_framework_job::ReplacementIdentity::new(5, operation, semio_framework_job::Generation(generation.0 + 1));
+    let mut stale = empty_gis_map_initializer(operation, generation).with_replacement(Some(stored));
+    let mut turns = GisOriginalTurns::new(operation, generation);
+    assert_eq!(drive_gis_map_initializer_under(&mut stale, &mut turns, advanced), GisDriveEnd::Cancelled);
+    close_gis_map_initializer(&mut stale, turns);
     assert!(semio_plugin::ArtifactStoreInitializationAuthority::terminal_is_empty(&stale));
     drop(stale);
 }
@@ -207,17 +220,15 @@ fn gis_map_store_initializer_cancel_and_stale_generation_return_every_owner_term
 #[test]
 fn gis_map_nested_value_mutation_and_all_child_handles_retire_one_owner_per_grant() {
     fn drain(mut retirement: Box<dyn store::ErasedSnapshotRetirement>) {
-        let mut bank = semio_framework_value_testing_admission::stocked_bank();
+        let mut turns = retirement_turns();
         for _ in 0..10_000 {
-            let grant = grant_for(retirement.next_demand(GIS_MAP_OWNED_FIELD_BYTES).expect("one nested GIS owner quotes its turn"));
-            match close_erased(&mut *retirement, &mut bank, grant) {
-                semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) => assert!(progress.fits(grant)),
-                semio_framework_value::retained_clone::RetainedCloneStep::Complete(progress) => {
-                    assert!(progress.fits(grant));
-                    assert!(retirement.terminal_is_empty());
-                    drop(retirement);
-                    return;
-                }
+            let demand = retirement.next_demand(GIS_MAP_OWNED_FIELD_BYTES).expect("one nested GIS owner quotes its turn");
+            let grant = grant_for(demand);
+            assert!(close_erased(&mut *retirement, &mut turns, demand, grant).progress().fits(grant));
+            if retirement.terminal_is_empty() {
+                drop(retirement);
+                turns.finish();
+                return;
             }
         }
         panic!("nested GIS retirement did not reach terminal")
@@ -257,20 +268,23 @@ fn gis_map_all_twelve_mutation_variants_preserve_catalog_order_and_zero_grant_ow
         GisMapMutation::SetRegionProperty(set_region_property::SetRegionProperty { feature: "region".into(), key: "label".into(), value: semio_framework_value::DslValue::Null, before: Some("next".into()) }),
         GisMapMutation::RemoveRegionProperty(remove_region_property::RemoveRegionProperty { feature: "region".into(), key: "label".into() }),
     ];
-    let mut bank = semio_framework_value_testing_admission::stocked_bank();
+    let mut turns = retirement_turns();
     for mutation in mutations {
         let mut retirement = retire_owned_exact(&GisMapMutationRetirementFactory, mutation);
         let zero = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 8 };
-        assert!(matches!(close_erased(&mut *retirement, &mut bank, zero), semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) if progress == Default::default()));
+        let demand = retirement.next_demand(GIS_MAP_OWNED_FIELD_BYTES).expect("one catalog owner quotes its turn");
+        assert_eq!(close_erased(&mut *retirement, &mut turns, demand, zero).progress(), Default::default());
         for _ in 0..1_000 {
-            let grant = grant_for(retirement.next_demand(GIS_MAP_OWNED_FIELD_BYTES).expect("one catalog owner quotes its turn"));
-            if matches!(close_erased(&mut *retirement, &mut bank, grant), semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
+            if retirement.terminal_is_empty() {
                 break;
             }
+            let demand = retirement.next_demand(GIS_MAP_OWNED_FIELD_BYTES).expect("one catalog owner quotes its turn");
+            close_erased(&mut *retirement, &mut turns, demand, grant_for(demand));
         }
         assert!(retirement.terminal_is_empty());
         drop(retirement);
     }
+    turns.finish();
 }
 
 //#region 🧾️CandidateProjectionLaw
@@ -333,7 +347,6 @@ async fn the_initialization_candidate_projects_its_canonical_child_handles() {
             }
         }
         assert!(complete, "{label} initializer converges");
-        turns.finish();
 
         let candidate = ArtifactStoreInitializationAuthority::take_candidate(&mut authority).unwrap_or_else(|| panic!("{label} candidate handoff"));
         {
@@ -349,7 +362,8 @@ async fn the_initialization_candidate_projects_its_canonical_child_handles() {
             }
             assert_eq!(*root, expected, "{label} candidate is the exact field-by-field clone of the loaded snapshot (every feature list and every child handle)");
         }
-        assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&authority), "{label} initializer is terminal once its candidate is handed over");
+        close_gis_map_initializer(&mut authority, turns);
+        assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&authority), "{label} initializer is terminal once its candidate is handed over and it closed");
         drop(authority);
         close_candidate_store(candidate);
     }

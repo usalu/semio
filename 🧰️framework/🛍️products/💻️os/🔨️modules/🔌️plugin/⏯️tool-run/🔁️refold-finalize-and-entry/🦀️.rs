@@ -156,6 +156,8 @@ pub struct ToolRunFinalize<A: ArtifactApp> {
     pub rejected: bool,
     pub retracted: u32,
     pub published: bool,
+    /// ⌛️ Driver turns this accept has spent waiting, bounded by `TOOL_RUN_ACCEPT_WAIT_TURNS_MAX`.
+    pub waited: u32,
 }
 
 #[doc(hidden)]
@@ -184,6 +186,8 @@ pub struct ToolRunEntry<A: ArtifactApp> {
     pub refold: Option<ToolRunRefold<A::Snapshot>>,
     pub trace: ToolRunTraceStore,
     pub recent_trace: std::collections::VecDeque<u64>,
+    /// 🗒️ The records the panel lists, kept once the preview itself is released.
+    pub kept_trace: Vec<(u64, semio_framework_tool_run::ToolRunTraceRecord)>,
     pub stage: u16,
     pub completed: u64,
     pub total: Option<u64>,
@@ -194,10 +198,16 @@ pub struct ToolRunEntry<A: ArtifactApp> {
     pub conflicts: u32,
     pub rate_origin: Option<(u64, u64)>,
     pub units_per_second: f32,
-    pub job: Option<ToolRunJobSlot<A::Config>>,
+    pub job: Option<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>,
     pub checkpoint: ToolRunCheckpoint,
     pub pending_step: bool,
     pub step_start: u64,
+    /// ✊️ The provisional revisions whose open leaves the run job received; `None` for a job not told yet.
+    pub held: Option<[u64; 3]>,
+    /// 🖐️ Whether the leaves last delivered were not empty.
+    pub holding: bool,
+    /// 🔄️ Whether the job answered that it restates, so a tick still in flight belongs to the restatement.
+    pub restate: bool,
     pub finalize: Option<ToolRunFinalize<A>>,
     pub announced: Option<(ToolRunState, u64, String)>,
     pub port: ToolRunJobPort,
@@ -282,6 +292,21 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
         }
     }
 
+    /// 🛬️ Whether the resident run job's provisional ops are still behind what it was last told.
+    pub fn owes_restate(&self) -> bool {
+        self.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run && job.is_retargetable() && (job.restating() || self.restate && !job.at_tick_boundary()))
+    }
+
+    /// 🔄️ Remembers that the job answered the last hook by restating.
+    pub fn note_restatement(&mut self) {
+        self.restate |= self.job.as_ref().is_some_and(ToolRunJobSlot::restating);
+    }
+
+    /// ✊️ Whether the resident run job can be told the open leaves of the provisional `revisions` now.
+    pub fn owes_held(&self, revisions: [u64; 3]) -> bool {
+        matches!(self.slot.state, ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete) && self.held != Some(revisions) && self.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run && job.is_retargetable() && job.at_tick_boundary())
+    }
+
     /// 🏃️ Whether a driver turn has work for this run; a job waiting on its port is not work.
     pub fn has_pending_work(&self) -> bool {
         let stepping = self.job.is_none() || !self.port.is_waiting();
@@ -290,9 +315,9 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
             || !self.displaced.is_empty()
             || self.member.as_ref().is_some_and(ToolRunMemberRun::is_work)
             || match self.slot.state {
-                ToolRunState::Running => stepping,
+                ToolRunState::Running => stepping || self.job.as_ref().is_some_and(|job| job.outcome().is_some()),
                 ToolRunState::Starting | ToolRunState::Finalizing | ToolRunState::Aborting => true,
-                ToolRunState::Paused => self.pending_step && stepping || self.job.as_ref().is_some_and(|job| job.outcome_received),
+                ToolRunState::Paused => (self.pending_step || self.owes_restate()) && stepping || self.job.as_ref().is_some_and(|job| job.outcome_received),
                 ToolRunState::Complete => false,
                 _ => self.job.is_some(),
             }

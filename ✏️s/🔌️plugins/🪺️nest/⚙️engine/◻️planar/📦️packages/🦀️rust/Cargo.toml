@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-plugin-nest-planar"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Deterministic, resumable, interactive 2D nesting: irregular parts on irregular sheets"
+
+[package.metadata.semio]
+role = "s-module"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-plugin-nest-foundation = { workspace = true }
+semio-s-plugin-nest-geometry = { workspace = true }
+
+[dev-dependencies]
+semio-s-plugin-nest-geometry = { workspace = true, features = ["sabotage"] }
+serde_json = { workspace = true }
+
+[[test]]
+name = "bench"
+path = "../../🧪️tests/🏁️bench/🦀️.rs"
+
+[[test]]
+name = "properties"
+path = "../../🧪️tests/⚖️properties/🦀️.rs"
+
+[[test]]
+name = "behaviour"
+path = "../../🧪️tests/🎯️behaviour/🦀️.rs"

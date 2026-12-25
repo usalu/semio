@@ -7,6 +7,15 @@ use semio_framework_2d_compute::EngineHandles;
 #[derive(Default, Clone, Copy)]
 pub struct BitmapEditor;
 
+/// 📏️ The most bytes the wire of one command may take: an opened file with its name, a part of a finished solve with its head and a kept picture up to what the route admits; everything else keeps the runtime's bound.
+pub fn bitmap_command_wire_maximum(command: &BitmapEditorCommand) -> usize {
+    match command {
+        BitmapEditorCommand::ImportMediaFile { .. } => semio_s_plugin_wfc_engine::file_command_wire_bytes(media::BITMAP_FILE_PAYLOAD_BYTES),
+        BitmapEditorCommand::CommitFillSolve { .. } | BitmapEditorCommand::KeepPreview { .. } => BITMAP_RETAINED_RAW_BYTES,
+        _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+    }
+}
+
 impl ArtifactEditor for BitmapEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
@@ -254,6 +263,10 @@ impl ArtifactEditor for BitmapEditor {
         Ok(interaction::topology(doc.snapshot))
     }
 
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<BitmapEditorCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, bitmap_command_wire_maximum))
+    }
+
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
@@ -473,7 +486,11 @@ impl BitmapEditor {
         let locale = view_state.locale;
         let revision = doc.render_operation_ref().map(|operation| operation.canonical_base_revision);
         match body_key {
-            inspection_panel::WFC_BITMAP_BODY_INSPECTION => inspection_panel::render(doc.snapshot, transient, revision, output::live_fill_run(tool_run, revision), selection, view_state).map(semio_plugin::built_to_component_tree),
+            inspection_panel::WFC_BITMAP_BODY_INSPECTION => {
+                let live = output::live_fill_run(tool_run, revision);
+                let kept = output::kept_assignment(tool_run, revision).filter(|_| live.is_none());
+                inspection_panel::render(doc.snapshot, transient, revision, kept, live, selection, view_state).map(semio_plugin::built_to_component_tree)
+            }
             artifact_panel::WFC_BITMAP_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
             input::BODY_KEY => input::render(doc.snapshot, &input::config::current(cfg), locale, transient, revision, selection).map(semio_plugin::built_to_component_tree),
             output::BODY_KEY => match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {

@@ -1,5 +1,6 @@
 {
   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📏️layout",
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/📏️layout/🏗️builder/🌐️vite/🟦️.ts",
-  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📏️layout/🚀️entry/🟦️.ts"
+  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📏️layout/🚀️entry/🟦️.ts",
+  "site": "✏️s/🧑‍💻dev/🎭️variants/📏️layout/🌐️site/🔣️.json"
 }

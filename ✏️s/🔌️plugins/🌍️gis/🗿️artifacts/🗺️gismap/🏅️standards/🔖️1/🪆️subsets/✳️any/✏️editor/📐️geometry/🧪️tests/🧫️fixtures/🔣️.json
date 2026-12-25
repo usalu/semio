@@ -35,7 +35,8 @@
     { "metres": 12345.6, "en": "12.35 km", "de": "12,35 km" }
   ],
   "areaTexts": [
-    { "squareMetres": 2500, "en": "2500 m²", "de": "2500 m²" },
+    { "squareMetres": 2500, "en": "2,500 m²", "de": "2.500 m²" },
+    { "squareMetres": 7422139700000, "en": "7,422,140 km²", "de": "7.422.140 km²" },
     { "squareMetres": 81055663.9, "en": "81.06 km²", "de": "81,06 km²" }
   ]
 }

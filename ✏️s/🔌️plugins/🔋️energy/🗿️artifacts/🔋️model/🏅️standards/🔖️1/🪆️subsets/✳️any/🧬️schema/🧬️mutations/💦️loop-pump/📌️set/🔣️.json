@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💦️loop-pump/📌️set",
+  "semanticKind": "set-loop-pump",
+  "displayName": "Set Loop Pump",
+  "emoji": "📌️",
+  "aggregateVariant": "SetLoopPump",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-loop-pump",
+  "binaryTag": 345,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

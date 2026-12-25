@@ -23,6 +23,14 @@ pub struct CardLinks<'a> {
 }
 
 impl<'a> CardLinks<'a> {
+    /// 📏️ Whether the kept original of link `id` prints at 150 ppi or more when fitted into `size` points; its preview,
+    /// which the card job measures, says nothing about that.
+    pub fn original_prints_sharp(&self, id: &str, size: [f64; 2]) -> bool {
+        self.rows.get(id).and_then(|index| self.doc.links.get(*index)).is_some_and(|link| {
+            link.hash.starts_with("blake3:") && 72.0 * (f64::from(link.width) / size[0]).max(f64::from(link.height) / size[1]) >= 150.0
+        })
+    }
+
     /// 🏗️ Indexes every link of `doc`.
     pub fn new(doc: &'a LayoutSnapshot) -> Self {
         let mut rows = HashMap::with_capacity(doc.links.len());
@@ -91,6 +99,7 @@ pub struct DisplayCard {
     pub pixels_per_unit: f32,
     pub stack: u32,
     pub link_index: Option<usize>,
+    pub original: Option<(String, String)>,
 }
 
 impl DisplayCard {
@@ -106,7 +115,10 @@ impl DisplayCard {
         let linked = link_index.and_then(|index| links.doc.links.get(index)).and_then(|link| Some((link, link.proxy_data_url.as_deref().filter(|url| !url.is_empty())?)));
         let asset_hash = linked.map_or(0, |(link, url)| fingerprint(link.hash.bytes().chain(url.len().to_le_bytes()).chain(url.bytes().rev().take(64))));
         let asset = linked.map(|(_, url)| ArcLease::new(source(asset_hash, url)));
-        Self { object_id: id.into(), bounds: [bounds.x, bounds.y, bounds.width, bounds.height, bounds.rotation], kind: kind.into(), content: content.into(), asset, asset_hash, pixels_per_unit: 2.0, stack: 0, link_index }
+        let original = link_index.and_then(|index| links.doc.links.get(index))
+            .filter(|link| kind == "image" && link.state.as_deref() == Some("ready") && link.hash.starts_with("blake3:"))
+            .map(|link| (link.id.clone(), link.hash.clone()));
+        Self { object_id: id.into(), bounds: [bounds.x, bounds.y, bounds.width, bounds.height, bounds.rotation], kind: kind.into(), content: content.into(), asset, asset_hash, pixels_per_unit: 2.0, stack: 0, link_index, original }
     }
 
     /// 📀️ Makes the stored original `hash` the asset this card is drawn from.
@@ -137,6 +149,18 @@ fn readable(card: &DisplayCard, bytes: Option<CardAsset>) -> Result<Option<CardA
         None if card.asset.is_some() => Err(CardIssue { code: "card.asset-broken", severity: CardSeverity::Error, en: "The linked file is damaged and cannot be read.".into(), de: "Die verknüpfte Datei ist beschädigt und kann nicht gelesen werden.".into() }),
         bytes => Ok(bytes),
     }
+}
+
+/// 🔍️ Names the original on every picture node of a card, gray and faded as its `content` says.
+fn with_original(nodes: &[String], (link, hash): &(String, String), content: &str) -> Rc<[String]> {
+    let fields: serde_json::Value = serde_json::from_str(content).unwrap_or_default();
+    let grayscale = fields.get("grayscale").and_then(serde_json::Value::as_bool).unwrap_or(false);
+    let opacity = fields.get("opacity").and_then(serde_json::Value::as_f64).unwrap_or(1.0).clamp(0.0, 1.0);
+    let selector = serde_json::json!({ "linkId": link, "hash": hash, "grayscale": grayscale, "opacity": opacity });
+    nodes.iter().map(|node| match node.strip_prefix('{') {
+        Some(rest) if node.contains(",\"image\":{\"src\":") => format!("{{\"documentOriginal\":{selector},{rest}"),
+        _ => node.clone(),
+    }).collect()
 }
 
 fn fingerprint(bytes: impl Iterator<Item = u8>) -> u64 {
@@ -202,7 +226,11 @@ fn png(width: u32, height: u32, pixels: &[u8]) -> Option<Vec<u8>> {
 pub fn view_layers(card: &DisplayCard, view: &CardView) -> Rc<[String]> {
     let [x, y, width, height, rotation] = card.bounds;
     let finished = view.finished.clone().unwrap_or_else(|| pending_placeholder([width, height]));
-    canvas::layers(&card.object_id, &finished, [x, y, width, height], rotation, png)
+    let nodes = canvas::layers(&card.object_id, &finished, [x, y, width, height], rotation, png);
+    match &card.original {
+        Some(original) => with_original(&nodes, original, &card.content),
+        None => nodes,
+    }
 }
 
 fn pending_placeholder(size: [f64; 2]) -> Rc<CardFinished> {

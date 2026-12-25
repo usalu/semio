@@ -38,7 +38,7 @@ where
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
         let count = self.positions.len();
-        semio_ui_locale::LocalizedLabel::native(&format!("Position {count} vertices of \"{}\"", self.object_id), &format!("{count} Eckpunkte von \"{}\" positionieren", self.object_id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Position {count} vertices"), &format!("{count} Eckpunkte positionieren"))
     }
     fn target(&self) -> Vec<String> {
         vec![self.object_id.clone()]

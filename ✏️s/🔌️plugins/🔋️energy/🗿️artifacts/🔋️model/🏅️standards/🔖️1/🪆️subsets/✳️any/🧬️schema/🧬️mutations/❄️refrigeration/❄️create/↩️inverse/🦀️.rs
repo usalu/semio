@@ -10,7 +10,7 @@ where
     Op: From<super::CreateRefrigerationSystem> + From<crate::DeleteRefrigerationSystem>,
 {
     Ok((|| {
-    if base.model.refrigeration_systems.iter().any(|item| item.id == payload.id)
+    if payload.case_count == 0 || !payload.design_load_w.is_finite() || payload.design_load_w <= 0.0 || base.model.refrigeration_systems.iter().any(|item| item.id == payload.id)
         || payload.index as usize > base.model.refrigeration_systems.len()
         || !(base.model.schedules.constants.iter().any(|schedule| schedule.id == payload.defrost_schedule_id)
             || base.model.schedules.daily.iter().any(|schedule| schedule.id == payload.defrost_schedule_id)

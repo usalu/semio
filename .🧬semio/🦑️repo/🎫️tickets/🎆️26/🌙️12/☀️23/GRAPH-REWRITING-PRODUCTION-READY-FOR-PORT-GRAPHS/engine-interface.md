@@ -13,7 +13,7 @@ pub struct Endpoint { pub node: String, pub port: Option<String> }
 pub struct Edge { pub id: String, pub kind: String, pub source: Endpoint, pub target: Endpoint, pub properties: Properties }
 pub struct PortGraph { /* nodes, edges, kind index, incidence index */ }
 
-pub struct PatternPort { pub id: String, pub kind: Option<String>, pub direction: Option<PortDirection>, pub any: bool, pub free: bool }   // any/free: declared, not yet honoured
+pub struct PatternPort { pub id: String, pub kind: Option<String>, pub direction: Option<PortDirection>, pub any: bool, pub free: bool }   // any: id is a name bound to a port; free: no edge uses it
 pub struct ForbiddenPattern { pub group: String, pub pattern: PatternGraph, pub condition: Option<Expression> }
 pub struct PatternNode { pub var: String, pub kind: Option<String>, pub ports: Vec<PatternPort>, pub ensure: bool }
 pub struct PatternEdge { pub var: String, pub kind: Option<String>, pub source: Endpoint, pub target: Endpoint, pub directed: bool, pub ensure: bool }
@@ -30,10 +30,10 @@ pub enum Dangling { Delete, Refuse }
 pub struct Limits { pub steps: u32, pub elements: u32, pub matches: u32 }
 pub struct Strategy { pub mode: Mode, pub dangling: Dangling, pub injective: bool, pub limits: Limits, pub times: Option<u32> }
 
-pub struct Match { pub nodes: BTreeMap<String, String>, pub edges: BTreeMap<String, String>, pub ports: BTreeMap<(String, String), String> }   // ports: empty until `any` is honoured
+pub struct Match { pub nodes: BTreeMap<String, String>, pub edges: BTreeMap<String, String>, pub ports: BTreeMap<(String, String), String> }   // ports: (node var, port name) to port id, one per `any` port; a `selected` match must carry them
 pub struct NodeTemplate { pub ports: Vec<Port>, pub properties: Properties, pub width: f64, pub height: f64 }
 pub struct PortLink { pub source: String, pub target: String }
-pub struct Domain { pub nodes: BTreeMap<String, NodeTemplate>, pub links: Option<Vec<PortLink>>, pub exclusive_ports: bool }   // declared; no with_domain yet
+pub struct Domain { pub nodes: BTreeMap<String, NodeTemplate>, pub links: Option<Vec<PortLink>>, pub exclusive_ports: bool }   // wire: exclusivePorts
 pub enum Target { Node(String), Edge(String) }
 pub enum Effect {
     CreateNode(Node), DeleteNode(String), CreateEdge(Edge), DeleteEdge(String),      // a node is edgeless when deleted; a re-routed edge is deleted and recreated under its id
@@ -48,22 +48,24 @@ pub enum SearchEnd { Complete, Truncated }                // Truncated: more tha
 pub struct MatchSearch;                                   // always pass the same graph
 impl MatchSearch {
     pub fn new(rule: &Rule, bindings: &Properties) -> Result<Self, Vec<Diagnostic>>;
+    pub fn with_domain(self, domain: Domain) -> Self;        // before the first advance
     pub fn advance(&mut self, graph: &PortGraph, budget: u32) -> Poll<SearchEnd>;
     pub fn matches(&self) -> &[Match];                    // grows in canonical order while pending
 }
 pub struct Rewrite;      // owns the working graph
 impl Rewrite {
     pub fn new(graph: PortGraph, rule: Rule, bindings: Properties, selected: Option<Match>) -> Result<Self, Vec<Diagnostic>>;
+    pub fn with_domain(self, domain: Domain) -> Self;     // before the first advance
     pub fn advance(&mut self, budget: u32) -> Progress;   // Progress::Running { steps, elements } | Progress::Done(Outcome)
     pub fn cancel(&mut self);
     pub fn set_isomorphism_bound(&mut self, units: u32);  // default 32 * size + 4096
     pub fn graph(&self) -> &PortGraph;                    // always the last valid graph
     pub fn steps(&self) -> &[Step];
-    pub fn warnings(&self) -> &[Diagnostic];              // invalid-field-value, once per ignored assignment
+    pub fn warnings(&self) -> &[Diagnostic];              // invalid-field-value per ignored assignment, unknown-property per variable
 }
 pub fn diagnose(rule: &Rule) -> Vec<Diagnostic>;          // Diagnostic { code, element: Option<String>, severity }
 pub enum Severity { Error, Warning }
-pub enum DiagnosticCode { DuplicateId, UnknownElement, UnknownNode, UnknownPort, DuplicatePort, NonFiniteNumber, UnboundVariable, DuplicateVariable, AssignmentToDeleted, ReadOnlyProperty, UnboundParameter, KindMissing, UnconstrainedEnsure, InvalidExpression, UnknownProperty, InvalidFieldValue, SelectedMatchInvalid }   // UnknownProperty: not yet emitted
+pub enum DiagnosticCode { DuplicateId, UnknownElement, UnknownNode, UnknownPort, DuplicatePort, NonFiniteNumber, UnboundVariable, DuplicateVariable, AssignmentToDeleted, ReadOnlyProperty, UnboundParameter, KindMissing, UnconstrainedEnsure, InvalidExpression, UnknownProperty, InvalidFieldValue, SelectedMatchInvalid }
 
 impl PortGraph {
     pub fn new() -> Self;
@@ -87,6 +89,8 @@ Rules of the interface:
 - Diagnostics are codes with the offending variable. Text belongs to the editor, in English and German.
 - `NaN` and infinite numbers are refused in patterns, bindings and results.
 
+The right side of a rule carries the new kinds: a right `kind` on a preserved node or edge (`SetKind`; an edge is deleted and recreated under its id) and on a port of a preserved node (`SetPorts`). There is no separate `newKind` field.
+
 ## Handover between packages
 
 The rewriting inferences crate (`semio-s-artifact-trinity-rewriting-inferences`, owned by the editor package) keeps the media contract `trinity.rewrite.invocation` and exposes:
@@ -96,6 +100,8 @@ pub struct RewriteInvocation { pub rule: Rule, pub bindings: PropertyBag }      
 pub fn decode_invocation_value(value: &DslValue) -> Result<RewriteInvocation, ValueError>;
 pub fn compile_rule(rule: &Rule) -> Result<engine::Rule, Vec<engine::Diagnostic>>;  // persisted record to engine rule
 ```
+
+`compile_rule` fills `PatternPort.any` and `free` from the record, puts `newKind.or(kind)` on the right side and `kind` on the left side of preserved nodes, ports and edges, keeps a port with role `create` off the left and one with role `delete` off the right, and sets `Strategy.times` and the forbidden groups' conditions.
 
 A domain adapter (Puzzle 2D, Puzzle 5D) implements:
 
@@ -109,7 +115,7 @@ The adapter's tests may construct `engine::Rule` directly, so they do not wait f
 
 ```rust
 pub struct Explanation { pub partial: Match, pub element: Option<String>, pub reason: MissReason }
-pub enum MissReason { NoCandidate, KindMissing, PortMissing, NotConnected, NotInjective, ConditionFalse, Forbidden { group: String }, Dangling, Inadmissible }   // Inadmissible: not yet produced
+pub enum MissReason { NoCandidate, KindMissing, PortMissing, NotConnected, NotInjective, ConditionFalse, Forbidden { group: String }, Dangling, Inadmissible }
 // MatchSearch::explanation(&self) -> Option<Explanation>   once a search ended without a match
 ```
 

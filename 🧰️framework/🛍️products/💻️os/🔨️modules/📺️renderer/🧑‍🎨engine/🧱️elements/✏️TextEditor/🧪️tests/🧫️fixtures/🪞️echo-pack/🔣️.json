@@ -39,7 +39,7 @@
    "external": true,
    "previous": { "buffer": "\ufeffvisible", "settingsJson": "{\"readOnly\":true}" },
    "echo": { "buffer": "\ufeffvisible", "settingsJson": "{\"readOnly\":true}", "selectionJson": null, "tokensJson": null, "diagnosticsJson": null, "placeholdersJson": null, "occurrencesJson": null, "extraCaretsJson": null, "selectableSpansJson": null, "cameraJson": null, "overlaysJson": null, "hoverJson": null },
-   "synced": { "buffer": "\ufeffvisible", "settings": { "readOnly": true } },
+   "synced": { "buffer": "\ufeffvisible" },
    "samePack": true
   },
   {

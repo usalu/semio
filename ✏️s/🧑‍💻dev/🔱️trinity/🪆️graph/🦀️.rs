@@ -31,7 +31,7 @@ impl JackContentFactory for SemioJackComposition{
 }
 
 impl JackComposition for SemioJackComposition{
- type Members=semio_s_artifact_stdio_semio::SemioMembers;
+ type Members=semio_s_artifact_stdio_semio_graph_member::SemioGraphMember;
  type Read<'a>=SemioJackPublishedRead<'a>;
  type ContentSnapshot=SemioGraphSnapshot;
  type ContentMutation=SemioGraphMutation;

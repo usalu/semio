@@ -23,10 +23,6 @@ def table():
     return rows
 
 
-def landing():
-    return subprocess.run(["pgrep", "-f", "repo [l]and [/.]"], capture_output=True).returncode == 0
-
-
 def available():
     text = subprocess.run(["repo", "capacity", "status", "--language=en"], capture_output=True, text=True).stdout
     for line in text.splitlines():
@@ -37,10 +33,8 @@ def available():
 
 def watch(state, done):
     while not done.wait(15):
-        free = None if landing() else available()
-        if landing():
-            state["reason"] = "landing"
-        elif free is not None and free < 3000:
+        free = available()
+        if free is not None and free < 3000:
             state["reason"] = "memory"
 
 

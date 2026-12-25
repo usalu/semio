@@ -6,7 +6,7 @@ gap="$HOME/Library/Caches/semio-gis-gap-stage"
 missing="$(python3 "$here/gap-stage.py" "$PWD" "$gap")" || exit 1
 build() {
   if [ "$missing" = 0 ]; then
-    repo cargo --store=shared --configuration=prototype --parallelism=3 -- "$@"
+    repo cargo --store=shared --configuration=prototype --parallelism="${GIS_BUILD_CORES:-3}" -- "$@"
   else
     repo stage cargo "$gap" --store=shared --configuration=prototype -- "$@"
   fi

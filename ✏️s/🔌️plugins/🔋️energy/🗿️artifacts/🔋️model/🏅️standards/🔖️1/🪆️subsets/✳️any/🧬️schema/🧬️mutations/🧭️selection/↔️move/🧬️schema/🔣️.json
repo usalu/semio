@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/move-selection/schema.json",
+  "title": "MoveSelection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "ids",
+    "offsetM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "moveSelection"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "x-semio-ui": {
+        "role": "target",
+        "label": {
+          "en": "Selection",
+          "de": "Auswahl"
+        },
+        "description": {
+          "en": "Zones, surfaces and windows to move, by id.",
+          "de": "Zu verschiebende Zonen, Flächen und Fenster, per ID."
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "offsetM": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Offset",
+          "de": "Versatz"
+        },
+        "description": {
+          "en": "Displacement along x, y and z.",
+          "de": "Verschiebung entlang x, y und z."
+        },
+        "unit": "m",
+        "group": "geometry",
+        "order": 20
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "model": {
+    "pv_systems": {
+      "modified": [
+        {
+          "id": 300,
+          "mounting": "CloseRoof"
+        }
+      ]
+    }
+  }
+}

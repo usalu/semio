@@ -17,7 +17,7 @@ fn overlay(fixture: &Value, id: &str, align: TextOverlayAlign, width: Option<f64
         closing: false,
         lines: Vec::new(),
         limit: None,
-        actions: TextOverlayActions { input: String::new(), commit: "commitTextEdit".into(), cancel: "cancelTextEdit".into() },
+        actions: TextOverlayActions { input: String::new(), commit: "commitTextEdit".into(), cancel: "cancelTextEdit".into(), chords: Vec::new() },
     }
 }
 

@@ -32,7 +32,7 @@ fn copied_frames_keep_content_and_paste_with_fresh_identities() {
         let operation = operation(contract["document"].as_str().unwrap(), row["seed"].as_str().unwrap());
         let target = fixture["pastePage"].as_str().unwrap();
         let paste_ids = |snapshot| {
-            let operations = paste(snapshot, target, &fragment, &Default::default(), &operation).unwrap();
+            let operations = paste(snapshot, target, &fragment, &Default::default(), &operation, None).unwrap();
             let frames = operations.iter().filter_map(|mutation| match mutation {
                 LayoutMutation::CreateFrame(create) => Some(create.frame.id().to_owned()),
                 _ => None,
@@ -53,7 +53,7 @@ fn copied_frames_keep_content_and_paste_with_fresh_identities() {
         previous.extend(frames);
     }
     let operation = operation(contract["document"].as_str().unwrap(), contract["rows"][0]["seed"].as_str().unwrap());
-    let operations = paste(&document, fixture["pastePage"].as_str().unwrap(), &fragment, &Default::default(), &operation).expect("paste");
+    let operations = paste(&document, fixture["pastePage"].as_str().unwrap(), &fragment, &Default::default(), &operation, None).expect("paste");
     let frames: Vec<_> = operations.iter().filter_map(|operation| match operation { LayoutMutation::CreateFrame(create) => Some(&create.frame), _ => None }).collect();
     assert_eq!(frames.len(), fixture["expectedCount"].as_u64().unwrap() as usize);
     assert!(frames.iter().all(|frame| !ids.iter().any(|id| id == frame.id())));
@@ -90,7 +90,7 @@ fn copied_text_threads_and_styles_are_self_contained() {
     document.stories[0].style_runs.push(semio_s_artifact_layout_layout_model::TextStyleRun { start: 0, end: 5, paragraph_style_id: Some("paragraph.body".into()), character_style_id: None });
     let fragment = copy(&document, "page-1", &["frame-text-1".into(), "frame-text-2".into()]).unwrap();
     let operation = operation("layout-a", "clipboard:17");
-    let operations = paste(&document, "page-1", &fragment, &Default::default(), &operation).unwrap();
+    let operations = paste(&document, "page-1", &fragment, &Default::default(), &operation, None).unwrap();
     let mut result = document.clone();
     for operation in &operations { result = protocol::apply_diff_cold(operation.diff(&result).diff(), &result).expect("paste mutation applies"); }
     let first_id = operation.entity_id("frame", "paste-0").unwrap();
@@ -111,7 +111,7 @@ fn placement_targets_the_invoking_page_and_requested_anchor() {
     document.pages[1].layers.push(semio_s_artifact_layout_layout_model::Layer { id: "target-layer".into(), name: "Target".into(), visible: true, locked: false, object_ids: Vec::new() });
     let fragment = copy(&document, "page-1", &["frame-1".into()]).unwrap();
     let placement = PastePlacement { anchor: PasteAnchor::TopLeft, position: Some([100.0, 200.0, 0.0]) };
-    let operations = paste(&document, "page-2", &fragment, &placement, &operation("layout-a", "clipboard:17")).unwrap();
+    let operations = paste(&document, "page-2", &fragment, &placement, &operation("layout-a", "clipboard:17"), None).unwrap();
     let create = operations.iter().find_map(|operation| match operation { LayoutMutation::CreateFrame(create) => Some(create), _ => None }).unwrap();
     assert_eq!(create.page_id, "page-2");
     assert_eq!((create.frame.bounds().x, create.frame.bounds().y), (100.0, 200.0));
@@ -132,7 +132,7 @@ fn placement_matches_the_shared_geometry_fixture() {
         let fragment = copy(&document, "page-1", &["frame-1".into()]).unwrap();
         let anchor = match row["anchor"].as_str().unwrap() { "topLeft" => PasteAnchor::TopLeft, "middle" => PasteAnchor::Middle, "original" => PasteAnchor::Original, _ => panic!("unknown anchor") };
         let position = row["position"].as_array().map(|position| [position[0].as_f64().unwrap(), position[1].as_f64().unwrap(), 0.0]);
-        let operations = paste(&document, "page-1", &fragment, &PastePlacement { anchor, position }, &operation("layout-a", "clipboard:17")).unwrap();
+        let operations = paste(&document, "page-1", &fragment, &PastePlacement { anchor, position }, &operation("layout-a", "clipboard:17"), None).unwrap();
         let create = operations.iter().find_map(|operation| match operation { LayoutMutation::CreateFrame(create) => Some(create), _ => None }).unwrap();
         assert_eq!([create.frame.bounds().x, create.frame.bounds().y], [row["expected"][0].as_f64().unwrap(), row["expected"][1].as_f64().unwrap()]);
     }
@@ -158,7 +158,7 @@ fn paste_to_empty_page_creates_one_editable_layer() {
     use protocol::{ColdMutation as _, ColdMutationDiff as _};
     let document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     let fragment = copy(&document, "page-1", &["frame-1".into()]).unwrap();
-    let operations = paste(&document, "page-2", &fragment, &Default::default(), &operation("layout-a", "clipboard:17")).unwrap();
+    let operations = paste(&document, "page-2", &fragment, &Default::default(), &operation("layout-a", "clipboard:17"), None).unwrap();
     let mut result = document.clone();
     for operation in &operations { result = protocol::apply_diff_cold(operation.diff(&result).diff(), &result).expect("paste mutation applies"); }
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();

@@ -1,0 +1,377 @@
+{
+ "patterns": [
+  {
+   "id": "diagonal",
+   "name": {
+    "en": "Diagonal",
+    "de": "Diagonalschraffur"
+   },
+   "scale": "paper",
+   "solid": false,
+   "families": [
+    {
+     "angle": 45.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 2.0,
+     "dashes": []
+    }
+   ]
+  },
+  {
+   "id": "cross",
+   "name": {
+    "en": "Cross",
+    "de": "Kreuzschraffur"
+   },
+   "scale": "paper",
+   "solid": false,
+   "families": [
+    {
+     "angle": 45.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 2.0,
+     "dashes": []
+    },
+    {
+     "angle": 135.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 2.0,
+     "dashes": []
+    }
+   ]
+  },
+  {
+   "id": "brick",
+   "name": {
+    "en": "Brickwork",
+    "de": "Mauerwerk"
+   },
+   "scale": "model",
+   "solid": false,
+   "families": [
+    {
+     "angle": 0.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 0.075,
+     "dashes": []
+    },
+    {
+     "angle": 90.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.075,
+     "spacing": 0.125,
+     "dashes": [
+      0.075,
+      -0.075
+     ]
+    }
+   ]
+  },
+  {
+   "id": "concrete",
+   "name": {
+    "en": "Concrete",
+    "de": "Beton"
+   },
+   "scale": "paper",
+   "solid": false,
+   "families": [
+    {
+     "angle": 0.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 1.7,
+     "spacing": 3.0,
+     "dashes": [
+      0.0,
+      -4.0
+     ]
+    },
+    {
+     "angle": 60.0,
+     "origin": [
+      0.5,
+      0.8
+     ],
+     "shift": 2.3,
+     "spacing": 4.0,
+     "dashes": [
+      1.0,
+      -5.0
+     ]
+    },
+    {
+     "angle": 120.0,
+     "origin": [
+      2.1,
+      0.3
+     ],
+     "shift": 1.1,
+     "spacing": 4.0,
+     "dashes": [
+      1.0,
+      -6.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "insulation-batt",
+   "name": {
+    "en": "Insulation batt",
+    "de": "Dämmmatte"
+   },
+   "scale": "paper",
+   "solid": false,
+   "families": [
+    {
+     "angle": 63.43494882292201,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 3.5777087639996634,
+     "spacing": 1.7888543819998317,
+     "dashes": [
+      4.47213595499958,
+      -4.47213595499958
+     ]
+    },
+    {
+     "angle": -63.43494882292201,
+     "origin": [
+      2.0,
+      4.0
+     ],
+     "shift": -3.5777087639996634,
+     "spacing": 1.7888543819998317,
+     "dashes": [
+      4.47213595499958,
+      -4.47213595499958
+     ]
+    }
+   ]
+  },
+  {
+   "id": "earth",
+   "name": {
+    "en": "Earth",
+    "de": "Erdreich"
+   },
+   "scale": "paper",
+   "solid": false,
+   "families": [
+    {
+     "angle": 0.0,
+     "origin": [
+      0.0,
+      0.5
+     ],
+     "shift": 3.0,
+     "spacing": 3.0,
+     "dashes": [
+      3.0,
+      -3.0
+     ]
+    },
+    {
+     "angle": 0.0,
+     "origin": [
+      0.0,
+      1.5
+     ],
+     "shift": 3.0,
+     "spacing": 3.0,
+     "dashes": [
+      3.0,
+      -3.0
+     ]
+    },
+    {
+     "angle": 0.0,
+     "origin": [
+      0.0,
+      2.5
+     ],
+     "shift": 3.0,
+     "spacing": 3.0,
+     "dashes": [
+      3.0,
+      -3.0
+     ]
+    },
+    {
+     "angle": 90.0,
+     "origin": [
+      0.5,
+      3.0
+     ],
+     "shift": 3.0,
+     "spacing": 3.0,
+     "dashes": [
+      3.0,
+      -3.0
+     ]
+    },
+    {
+     "angle": 90.0,
+     "origin": [
+      1.5,
+      3.0
+     ],
+     "shift": 3.0,
+     "spacing": 3.0,
+     "dashes": [
+      3.0,
+      -3.0
+     ]
+    },
+    {
+     "angle": 90.0,
+     "origin": [
+      2.5,
+      3.0
+     ],
+     "shift": 3.0,
+     "spacing": 3.0,
+     "dashes": [
+      3.0,
+      -3.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "timber",
+   "name": {
+    "en": "Timber",
+    "de": "Holz"
+   },
+   "scale": "paper",
+   "solid": false,
+   "families": [
+    {
+     "angle": 0.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 3.7,
+     "spacing": 1.5,
+     "dashes": [
+      6.0,
+      -1.0,
+      2.0,
+      -1.0
+     ]
+    },
+    {
+     "angle": 4.0,
+     "origin": [
+      1.0,
+      0.7
+     ],
+     "shift": 5.3,
+     "spacing": 4.0,
+     "dashes": [
+      3.0,
+      -5.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "steel",
+   "name": {
+    "en": "Steel",
+    "de": "Stahl"
+   },
+   "scale": "paper",
+   "solid": false,
+   "families": [
+    {
+     "angle": 45.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 3.0,
+     "dashes": []
+    },
+    {
+     "angle": 45.0,
+     "origin": [
+      1.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 3.0,
+     "dashes": []
+    }
+   ]
+  },
+  {
+   "id": "tile",
+   "name": {
+    "en": "Tile",
+    "de": "Fliesen"
+   },
+   "scale": "model",
+   "solid": false,
+   "families": [
+    {
+     "angle": 0.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 0.3,
+     "dashes": []
+    },
+    {
+     "angle": 90.0,
+     "origin": [
+      0.0,
+      0.0
+     ],
+     "shift": 0.0,
+     "spacing": 0.3,
+     "dashes": []
+    }
+   ]
+  },
+  {
+   "id": "solid",
+   "name": {
+    "en": "Solid",
+    "de": "Vollfläche"
+   },
+   "scale": "paper",
+   "solid": true,
+   "families": []
+  }
+ ]
+}

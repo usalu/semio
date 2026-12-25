@@ -1,6 +1,6 @@
 //! 🎞️ Original snapshot-backed, resumable mesh media export.
 #[path = "🗃️source/🦀️.rs"]
-mod source;
+pub mod source;
 
 use semio_framework::{InteractiveJobClassification, MediaClass, MediaForm, MediaType, ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
 use semio_framework_job::{close_original_retained_effect_step, InteractiveJob, InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalConstructionAdmission, OriginalConstructionDemand, OriginalConstructionStatus, OriginalJobReturnClaim, OriginalSourceBinding, OriginalTurnFailure, StepContext};
@@ -10,14 +10,16 @@ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, Ret
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_plugin::{ArtifactApp, ArtifactMediaExportJobRequest, ArtifactOwnedToolJobFactory, ArtifactReservedJob, ArtifactReservedToolJob, ArtifactToolPublicationContract, ArtifactToolPublicationLane, MediaConstruction};
 use semio_plugin::app::{ArtifactMediaExportCompletion, ArtifactMediaExportCredit, ArtifactMediaExportResult, ArtifactOutputChunks, ArtifactSnapshotCloseLease};
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingSnapshot};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{Placement, RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingSnapshot};
 use source::{HandleCountCursor, MeshIndex, OriginalMeshLookup};
 use std::{mem::{size_of, ManuallyDrop}, sync::Arc};
 
+/// 🧊️ What the mesh export borrows from a stored snapshot.
 pub trait MeshExportSnapshot {
     fn mesh_export_handle(&self) -> &RemodelingMeshChild;
     fn mesh_export_texture(&self) -> Option<&RemodelingDurableArtifact>;
     fn mesh_export_store(&self) -> &RemodelingDurableArtifactStore;
+    fn mesh_export_placement(&self) -> &Placement;
 }
 
 impl MeshExportSnapshot for RemodelingSnapshot {
@@ -27,9 +29,11 @@ impl MeshExportSnapshot for RemodelingSnapshot {
         self.durable_artifacts.get(&handle.child_id).filter(|artifact| artifact.kind == "image" && matches!(artifact.mime.as_deref(), Some("image/png" | "image/jpeg")))
     }
     fn mesh_export_store(&self) -> &RemodelingDurableArtifactStore { &self.durable_artifacts }
+    fn mesh_export_placement(&self) -> &Placement { &self.placement }
 }
 
-pub(super) const PORT: &str = "mesh:out";
+/// 🔌️ The media port the mesh export answers.
+pub const PORT: &str = "mesh:out";
 const TOOL: &str = "export-media:mesh:out";
 const SCHEMA: &str = "glb";
 const MIME: &str = "model/gltf-binary";
@@ -231,7 +235,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
         let index = self.index.as_ref().ok_or_else(|| invalid("mesh export lost its index"))?;
         let snapshot = self.original.as_ref().ok_or_else(|| invalid("mesh export lost its original snapshot read"))?.0.get();
         let original = self.lookup.as_ref().map(|lookup| lookup.result(snapshot.mesh_export_store(), snapshot.mesh_export_handle())).transpose()?.flatten();
-        let source = index.source(original, snapshot.mesh_export_texture());
+        let source = index.source(original, snapshot.mesh_export_texture()).placed(snapshot.mesh_export_placement());
         if !source.valid_layout() { return Err(invalid("mesh export lost its indexed original source").into()); }
         if source.vertices() == 0 || source.indices() == 0 {
             if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Empty), cx)? { return Ok(()); }

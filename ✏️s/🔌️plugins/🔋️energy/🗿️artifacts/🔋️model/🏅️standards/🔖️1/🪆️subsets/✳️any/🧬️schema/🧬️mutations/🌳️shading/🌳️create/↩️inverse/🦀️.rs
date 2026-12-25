@@ -10,11 +10,10 @@ where
     Op: From<super::CreateShadingSurface> + From<crate::DeleteShadingSurface>,
 {
     Ok((|| {
-    if base.model.shading_surfaces.iter().any(|item| item.id == payload.id)
+    if base.model.shading_surfaces.iter().any(|item| item.name == payload.name) || payload.vertices_m.iter().flatten().any(|value| !value.is_finite()) || base.model.shading_surfaces.iter().any(|item| item.id == payload.id)
         || payload.name.trim().is_empty()
         || payload.vertices_m.len() < 3
         || payload.transmittance_schedule_id.is_some_and(|schedule| !base.model.schedules.contains(schedule))
-        || false
     {
         return Vec::new();
     }

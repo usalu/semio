@@ -78,5 +78,58 @@
       ],
       "expected": [{ "chord": "p", "first": "paint", "second": "pen" }]
     }
-  ]
+  ],
+  "appFind": {
+    "declarations": [
+      {
+        "action": "openAppFind",
+        "args": {
+          "panelTabId": "notes.find",
+          "fieldKey": "notes-find.query"
+        },
+        "expected": {
+          "panelTabId": "notes.find",
+          "fieldKey": "notes-find.query"
+        }
+      },
+      {
+        "action": "openAppFind",
+        "args": {
+          "panelTabId": "notes.find"
+        },
+        "expected": null
+      },
+      {
+        "action": "openSettings",
+        "args": {
+          "panelTabId": "notes.find",
+          "fieldKey": "notes-find.query"
+        },
+        "expected": null
+      }
+    ],
+    "overrides": [
+      {
+        "declaresFind": false,
+        "user": {},
+        "expected": {}
+      },
+      {
+        "declaresFind": true,
+        "user": {},
+        "expected": {
+          "ui.find.toggle": "mod+shift+f"
+        }
+      },
+      {
+        "declaresFind": true,
+        "user": {
+          "ui.find.toggle": "alt+f"
+        },
+        "expected": {
+          "ui.find.toggle": "alt+f"
+        }
+      }
+    ]
+  }
 }

@@ -1,0 +1,479 @@
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🕹️interaction/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🕹️interaction/🦀️.rs
+@@ -660,6 +660,28 @@
+     };
+     ids = dedup_preserving_order(ids).await;
+     DomainSelection { granularity, ids, anchor_id: Some(last_target_id) }
++}
++
++/// 🙋️ The granularity a pick names to reach one member of a closed group instead of the whole group.
++pub const MEMBER_GRANULARITY: &str = "member";
++
++/// 🫂️ The targets of a pick over closed groups (`groups`: id → group key; an id that is not listed stands alone): a picked
++/// member stands for its whole group, the picked id last so it stays the anchor. Range and member picks are taken as they
++/// are. An inverting pick turns a group as one: it takes the members whose selection state is the picked one's.
++pub fn closed_group_targets(groups: &std::collections::BTreeMap<String, String>, current: &[String], input: &SelectionInput) -> Vec<InteractionTarget> {
++    if groups.is_empty() || input.merge == MergeMode::Range {
++        return input.targets.clone();
++    }
++    let selected: HashSet<&str> = current.iter().map(String::as_str).collect();
++    let mut out = Vec::new();
++    for target in &input.targets {
++        if let Some(key) = groups.get(&target.id).filter(|_| target.granularity != MEMBER_GRANULARITY) {
++            let turns = |id: &str| input.merge != MergeMode::Invertive || selected.contains(id) == selected.contains(target.id.as_str());
++            out.extend(groups.iter().filter(|(id, held)| *held == key && **id != target.id && turns(id)).map(|(id, _)| InteractionTarget { granularity: target.granularity.clone(), id: id.clone() }));
++        }
++        out.push(target.clone());
++    }
++    out
+ }
+ 
+ async fn dedup_preserving_order(ids: Vec<String>) -> Vec<String> {
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -21,7 +21,7 @@
+ pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, payload_reference, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_CUT_BYTES, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+ #[cfg(feature = "deflate")]
+ pub use semio_framework_replication_codec::{DeflateCodec, DeflateRetainedCursor};
+-pub use semio_framework_replication_interaction::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverInput, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, next_hover, next_selection, validate_state};
++pub use semio_framework_replication_interaction::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverInput, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, closed_group_targets, next_hover, next_selection, validate_state, MEMBER_GRANULARITY};
+ pub use semio_framework_replication_history::{EffectiveSupersession, FoldAlternative, FoldChange, FoldCheckpoint, FoldEdit, HISTORY_TRANSITION_SCHEMA, HistoryFold, HistoryFoldAdmission, HistoryFoldControl, HistoryTransitionEvents, HistoryTransitionWireCursor, HistoryTransitionBorrowedIdentity, HistoryTransitionCommitView, HistoryTransitionBranchView,HistoryTransitionEditMode,HistoryTransitionEditsView,HistoryTransitionPinSource,HistoryTransitionRepinView, HistoryFoldJob, HistoryFoldJobStep, HistoryFoldOwned, HistoryInputDrafts, HistoryShape, HistoryTransition, HistoryTransitionKind, InputReplacement, SUPERSEDE_PAYLOAD_MAX_BYTES, SUPERSEDE_SCOPE_MAX_BYTES, SharedActorAdmission, SharedActorLease, SupersededInput, Author, TransitionCheckpoint, TransitionPin, TransitionSupersede, MemberEvent, split_member_event, join_member_event, HISTORY_MEMBERS_TAG, MEMBER_PARTS_MAXIMUM, ViewerHead, copy_history_bytes, copy_history_payload, copy_history_trunk, copy_history_text, copy_history_text_parts, decode_history_envelope_controlled, decode_history_transition, decode_history_transition_controlled, encode_history_transition, fold_history, fold_history_for, fold_history_for_controlled, history_envelope_id_controlled, history_transition_envelope, history_transition_from_envelope, history_transition_id, is_history_transition, trunk_alternative_id, HistoryLoad, HistoryLoadHeader, HISTORY_LOAD_TAG, peek_history_load};
+ pub use semio_framework_replication_history_index::{HistoryFoldIndex, HistoryFoldIndexInsert, HistoryFoldIndexIntoIter, HistoryFoldIndexIter, HistoryFoldSet, HistoryFoldSetIntoIter, HistoryFoldSetIter, HistoryFoldIndexRead};
+ pub use semio_framework_replication_local_interaction::{parse_revision_hex, LocalInteractionCapture, LocalInteractionDomainPatch, LocalInteractionIdentity, LocalInteractionPage, LocalInteractionQueryCommand, LocalInteractionQueryRejection, LocalInteractionQueryReply, LocalInteractionQueryReplyRef, LocalInteractionQueryToken, LocalInteractionRestore, LocalInteractionRoot, LocalInteractionRootPatch, LocalInteractionRootUpdate, LocalInteractionState, LocalInteractionWork, decode_local_interaction_query_command, decode_local_interaction_query_reply, encode_local_interaction_query_command, encode_local_interaction_query_reply, encode_local_interaction_query_reply_into, encode_local_interaction_query_reply_ref_into, local_interaction_query_reply_encoded_len, local_interaction_query_reply_ref_encoded_len};
+@@ -215,7 +215,7 @@
+     pub use semio_framework_replication_ids::{ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+     pub use semio_framework_replication_presence::{BorrowedPresenceDomain, BorrowedPresenceInteraction, BorrowedPresenceMetadata, BorrowedPresenceStrings, PRESENCE_PEER_WIRE_LIMITS_V1, PRESENCE_TYPING_EXCERPT_BYTES, PresenceDomain, PresenceHistoryEdit, PresenceHistoryEditStage, PresenceInteraction, PresencePeer, PresencePeerWireLimitsV1, PresencePrincipalKind, PresenceToolRun, PresenceToolRunState, PresenceTyping, PresenceUi, PresenceViewKind, PresenceWindowView, assemble_presence_interaction, borrow_presence_metadata, decode_presence_history_edit, decode_presence_interaction, decode_presence_peer, decode_presence_tool_run, encode_presence_history_edit, encode_presence_interaction, encode_presence_peer, encode_presence_tool_run};
+     pub use semio_framework_replication_wire_core::{DictBuilder, DictReader, FRAME_FLAG_COMPRESSED, FRAME_FLAG_CRITICAL, MergePolicy, OPTIONAL_CANONICAL, OPTIONAL_HAS_INDEX, OPTIONAL_HAS_PROJECTIONS, OPTIONAL_REDACTED, ProtocolLimits, REC_ACTOR_DICT, REC_COMMIT, REC_COMPACTION, REC_DOC, REC_EDIT, REC_END, REC_EPHEMERAL, REC_FRONTIER, REC_INDEX, REC_PADDING, REC_PROJECTION, REC_REDACTION, REC_SEALED, REC_SIGNATURE, REC_STR_DICT, REC_UPCAST, REQUIRED_ENCRYPTED, REQUIRED_HASH_CHAIN, REQUIRED_SIGNED, RetainedSourceDictionary, RetainedSourceDictionaryStep, UndoPolicy, frame_codec_id, frame_flags, is_critical_kind, read_bool, read_bytes, read_f64, read_hash32, read_str, read_u8, read_varint_u64, write_bool, write_bytes, write_f64, write_hash32, write_str, write_varint_u64};
+-    pub use semio_framework_replication_interaction::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverInput, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, next_hover, next_selection, validate_state};
++    pub use semio_framework_replication_interaction::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverInput, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, closed_group_targets, next_hover, next_selection, validate_state, MEMBER_GRANULARITY};
+     pub use semio_framework_replication_local_interaction::{parse_revision_hex, LocalInteractionCapture, LocalInteractionDomainPatch, LocalInteractionIdentity, LocalInteractionPage, LocalInteractionQueryCommand, LocalInteractionQueryRejection, LocalInteractionQueryReply, LocalInteractionQueryReplyRef, LocalInteractionQueryToken, LocalInteractionRestore, LocalInteractionRoot, LocalInteractionRootPatch, LocalInteractionRootUpdate, LocalInteractionState, LocalInteractionWork, decode_local_interaction_query_command, decode_local_interaction_query_reply, encode_local_interaction_query_command, encode_local_interaction_query_reply, encode_local_interaction_query_reply_into, encode_local_interaction_query_reply_ref_into, local_interaction_query_reply_encoded_len, local_interaction_query_reply_ref_encoded_len};
+     pub use semio_framework_replication_crypto::RecordHasher;
+     pub use semio_framework_replication_crypto::SignatureVerifier;
+--- a/🧰️framework/🔨️modules/🕹️interaction/🦀️.rs
++++ b/🧰️framework/🔨️modules/🕹️interaction/🦀️.rs
+@@ -18,7 +18,7 @@
+ //#region 🔖️Definition
+ pub use ::replication::{next_hover, next_selection, validate_state, HoverInput, PresenceDomain, PresenceInteraction, SelectionInput};
+ 
+-pub use ::replication::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode};
++pub use ::replication::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, closed_group_targets, MEMBER_GRANULARITY};
+ 
+ /// 🖱️ One interaction domain an app declares (e.g. "graph", "mesh", "ast", "world"): the target
+ /// universe/hierarchy shared by both its hover and selection sub-specs. `AppDefinition.interactions`
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🕹️interaction/🧪️tests/🧫️fixtures/🫂️closed-groups.json
+@@ -0,0 +1,151 @@
++{
++  "why": "One law for closed groups, read by the Rust reducer (`closed_group_targets` + `next_selection`) and its TypeScript twin (`closedGroupTargets` + `nextSelection`).",
++  "groups": {
++    "a": "g",
++    "b": "g",
++    "c": "g",
++    "x": "h",
++    "y": "h"
++  },
++  "cases": [
++    {
++      "id": "replace takes the whole group",
++      "seed": [
++        "z"
++      ],
++      "picked": [
++        "b"
++      ],
++      "merge": "replace",
++      "selected": [
++        "a",
++        "c",
++        "b"
++      ]
++    },
++    {
++      "id": "an ungrouped id stands alone",
++      "seed": [
++        "a"
++      ],
++      "picked": [
++        "z"
++      ],
++      "merge": "replace",
++      "selected": [
++        "z"
++      ]
++    },
++    {
++      "id": "shift adds the whole group",
++      "seed": [
++        "z"
++      ],
++      "picked": [
++        "x"
++      ],
++      "merge": "additive",
++      "selected": [
++        "z",
++        "y",
++        "x"
++      ]
++    },
++    {
++      "id": "shift removes the whole group",
++      "seed": [
++        "a",
++        "b",
++        "c",
++        "z"
++      ],
++      "picked": [
++        "b"
++      ],
++      "merge": "subtractive",
++      "selected": [
++        "z"
++      ]
++    },
++    {
++      "id": "an inverting pick removes a selected group",
++      "seed": [
++        "a",
++        "b",
++        "c",
++        "z"
++      ],
++      "picked": [
++        "a"
++      ],
++      "merge": "invertive",
++      "selected": [
++        "z"
++      ]
++    },
++    {
++      "id": "an inverting pick completes a partly selected group",
++      "seed": [
++        "a"
++      ],
++      "picked": [
++        "b"
++      ],
++      "merge": "invertive",
++      "selected": [
++        "a",
++        "c",
++        "b"
++      ]
++    },
++    {
++      "id": "a marquee touching one member of each takes both groups",
++      "seed": [],
++      "picked": [
++        "c",
++        "y"
++      ],
++      "merge": "replace",
++      "selected": [
++        "a",
++        "b",
++        "c",
++        "x",
++        "y"
++      ]
++    },
++    {
++      "id": "a member pick takes one",
++      "seed": [
++        "a",
++        "b",
++        "c"
++      ],
++      "picked": [
++        "b"
++      ],
++      "granularity": "member",
++      "merge": "replace",
++      "selected": [
++        "b"
++      ]
++    },
++    {
++      "id": "shift member pick removes one",
++      "seed": [
++        "a",
++        "b",
++        "c"
++      ],
++      "picked": [
++        "b"
++      ],
++      "granularity": "member",
++      "merge": "subtractive",
++      "selected": [
++        "a",
++        "c"
++      ]
++    }
++  ]
++}
+--- a/🧰️framework/🔨️modules/🕹️interaction/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🕹️interaction/🧪️tests/🔬️unit/🦀️.rs
+@@ -46,6 +46,23 @@
+     assert_eq!(outline.selection, def.selection);
+ }
+ 
++/// 🫂️ A pick over closed groups takes, adds, removes and inverts whole groups; a member pick takes one.
++#[semio_framework_async_macros::async_test]
++async fn closed_groups_are_picked_whole() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🫂️closed-groups.json")).expect("closed-groups fixture");
++    let words = |value: &serde_json::Value| -> Vec<String> { value.as_array().expect("id list").iter().map(|id| id.as_str().expect("id").to_string()).collect() };
++    let groups = fixture["groups"].as_object().expect("groups").iter().map(|(id, key)| (id.clone(), key.as_str().expect("key").to_string())).collect();
++    let spec = SelectionSpec { modes: vec![SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true };
++    for case in fixture["cases"].as_array().expect("cases") {
++        let granularity = case["granularity"].as_str().unwrap_or("object");
++        let current = DomainSelection { granularity: "object".into(), ids: words(&case["seed"]), anchor_id: None };
++        let mut input = SelectionInput { targets: words(&case["picked"]).into_iter().map(|id| InteractionTarget { granularity: granularity.into(), id }).collect(), merge: MergeMode::from_wire_label(case["merge"].as_str().expect("merge")).expect("merge word"), mode: SelectionMode::Multiple };
++        input.targets = closed_group_targets(&groups, &current.ids, &input);
++        let next = next_selection(&spec, &current, &DomainTopology::default(), &input).await;
++        assert_eq!(next.ids, words(&case["selected"]), "{}", case["id"]);
++    }
++}
++
+ //#region 🔖️MergeVocabularyLaws
+ /// 🎯️ The ONE selection merge vocabulary, read from `🧫️fixtures/🎯️merge-modes.json` — the same file the
+ /// language-neutral Node twin (`selectionMergeVocabularyOracle`, the renderer react target's
+--- a/🧰️framework/🔨️modules/🕹️interaction/🧪️tests/🎯️set-laws/🟦️.ts
++++ b/🧰️framework/🔨️modules/🕹️interaction/🧪️tests/🎯️set-laws/🟦️.ts
+@@ -3,10 +3,23 @@
+ import Ajv from "ajv";
+ import corpus from "../🧫️fixtures/🎯️set-laws/🔣️.json";
+ import schema from "../../🧬️schema/🎯️set-laws/🔣️.json";
+-import { domainTopologyAncestors, domainTopologyDescendantClosure, nextHover, nextSelection, validateState, type DomainTopology, type InteractionDefinition, type MergeMode, type SelectionSpec } from "../../🟦️.ts";
++import groups from "../🧫️fixtures/🫂️closed-groups.json";
++import { closedGroupTargets, domainTopologyAncestors, domainTopologyDescendantClosure, nextHover, nextSelection, validateState, type DomainTopology, type InteractionDefinition, type MergeMode, type SelectionSpec } from "../../🟦️.ts";
+ 
++/** 🫂️ A pick over closed groups takes, adds, removes and inverts whole groups; a member pick takes one. */
++export function testClosedGroupLaws(): void {
++  const spec: SelectionSpec = { modes: ["multiple"], methods: ["pick"], merges: ["replace"], transitive: false, broadcast: true };
++  for (const row of groups.cases) {
++    const current = { granularity: "object", ids: row.seed };
++    const input = { targets: row.picked.map((id) => ({ granularity: ("granularity" in row ? row.granularity : "object") as string, id })), merge: row.merge as MergeMode, mode: "multiple" as const };
++    const next = nextSelection(spec, current, { ordered: [] }, { ...input, targets: closedGroupTargets(groups.groups, current.ids, input) });
++    assert.deepEqual(next.ids, row.selected, row.id);
++  }
++}
++
+ /** 🧮️ Verifies shared interaction set algebra, bounded traversal and large-batch work against SQLite. */
+ export function testInteractionSetLaws(): void {
++  testClosedGroupLaws();
+   const validate = new Ajv({ strict: true }).compile(schema);
+   assert(validate(corpus), JSON.stringify(validate.errors));
+   const database = new Database(":memory:");
+--- a/🧰️framework/🔨️modules/🕹️interaction/🟦️.ts
++++ b/🧰️framework/🔨️modules/🕹️interaction/🟦️.ts
+@@ -188,7 +188,28 @@
+ 
+ const dedupPreservingOrder = (ids: readonly string[]): string[] => [...new Set(ids)];
+ 
++/** 🙋️ The granularity a pick names to reach one member of a closed group instead of the whole group. */
++export const MEMBER_GRANULARITY = "member";
++
+ /**
++ * 🫂️ The targets of a pick over closed groups (`groups`: id → group key; an id that is not listed stands alone) — the TS
++ * twin of Rust's `closed_group_targets`: a picked member stands for its whole group, the picked id last so it stays the
++ * anchor. Range and member picks are taken as they are. An inverting pick turns a group as one.
++ */
++export const closedGroupTargets = (groups: Readonly<Record<string, string>>, current: readonly string[], input: SelectionInput): readonly InteractionTarget[] => {
++  if (input.merge === "range") return input.targets;
++  const selected = new Set(current);
++  return input.targets.flatMap((target) => {
++    const key = target.granularity === MEMBER_GRANULARITY ? undefined : groups[target.id];
++    const members = key === undefined ? [] : Object.keys(groups)
++      .filter((id) => groups[id] === key && id !== target.id && (input.merge !== "invertive" || selected.has(id) === selected.has(target.id)))
++      .sort()
++      .map((id) => ({ granularity: target.granularity, id }));
++    return [...members, target];
++  });
++};
++
++/**
+  * ➡️ Computes the next `DomainSelection` for one domain — the TS twin of Rust's `next_selection`,
+  * itself the generalization of Tree's `getTreeNextSelectionState`
+  * (`🖱️ui/🧱️elements/🪵️Tree/🟦️.tsx:946-968`).
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
+@@ -222,6 +222,16 @@
+         Ok(&self.interaction.interaction_topology_memo.as_ref().expect("memo filled above").1)
+     }
+ 
++    /// 🫂️ `A::interaction_closed_groups` for the live document.
++    async fn app_closed_groups(&mut self, domain_id: &str) -> Result<BTreeMap<String, String>, Fault> {
++        self.refresh_cache().await?;
++        let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
++        let parent_document_id = self.stores.store.envelope().id.clone();
++        let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
++        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
++        Ok(A::interaction_closed_groups(&doc, domain_id))
++    }
++
+     /// 🧹 Builds the `InteractionTopology` `validate_state`'s PRUNING (existence-check) use needs —
+     /// deliberately DIFFERENT from `resolve_domain_topology`'s closure/range use: a `Flat` domain is
+     /// OMITTED from the map entirely (not inserted as an empty topology), because `validate_state`
+@@ -505,9 +515,10 @@
+                     self.interaction.interaction_leftover_ids.retain(|id| !cleared_ids.contains(id));
+                     state.active_mode.insert(domain_id, mode);
+                 } else if !unknown {
+-                    let selection_input = protocol::SelectionInput { targets: targets.clone(), merge, mode };
++                    let mut selection_input = protocol::SelectionInput { targets: targets.clone(), merge, mode };
++                    selection_input.targets = protocol::closed_group_targets(&self.app_closed_groups(&domain_id).await?, &current.ids, &selection_input);
+                     let mut next = protocol::next_selection(&def.selection, &current, &topology, &selection_input).await;
+-                    if next.ids.is_empty() && !targets.is_empty() {
++                    if next.ids.is_empty() && !targets.is_empty() && !matches!(merge, protocol::MergeMode::Subtractive | protocol::MergeMode::Invertive) {
+                         next.granularity = targets.last().map(|target| target.granularity.clone()).unwrap_or_else(|| if current.granularity.is_empty() { "object".to_string() } else { current.granularity.clone() });
+                         next.ids = targets.iter().map(|target| target.id.clone()).collect();
+                         next.anchor_id = targets.last().map(|target| target.id.clone());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -607,6 +607,11 @@
+     async fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
+         Ok((|| protocol::InteractionTopology::default())())
+     }
++    /// 🫂️ The closed groups of one domain (id → group key, ids not listed stand alone): a user's pick of a member takes the
++    /// whole group, a pick of granularity `member` takes the one. The table claims nothing about which ids exist.
++    fn interaction_closed_groups(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str) -> std::collections::BTreeMap<String, String> {
++        Default::default()
++    }
+     /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+     /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+     fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -327,6 +327,9 @@
+     fn interaction_select_all(snapshot: &Self::Snapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+         E::interaction_select_all(snapshot, domain_id, selected)
+     }
++    fn interaction_closed_groups(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str) -> std::collections::BTreeMap<String, String> {
++        E::interaction_closed_groups(doc, domain_id)
++    }
+     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
+     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
+         E::snapshot_interaction_topology()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -448,6 +448,11 @@
+     fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
+         Ok((|| protocol::InteractionTopology::default())())
+     }
++    /// 🫂️ The closed groups of one domain (id → group key, ids not listed stand alone): a user's pick of a member takes the
++    /// whole group, a pick of granularity `member` takes the one. The table claims nothing about which ids exist.
++    fn interaction_closed_groups(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str) -> std::collections::BTreeMap<String, String> {
++        Default::default()
++    }
+     /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+     /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+     fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+@@ -3,6 +3,7 @@
+ use super::*;
+ use semio_framework_2d_compute::EngineHandles;
+ use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
++use semio_s_artifact_cad_cad_kit::cad_group_members;
+ use semio_s_artifact_cad_cad_kit::cad_io;
+ use semio_s_artifact_cad_cad_kit::reset_document_effect;
+ use semio_s_artifact_cad_cad_kit::export_solid_modelspace;
+@@ -422,6 +423,14 @@
+         cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, false)
+     }
+ 
++    /// 🫂️ Every shown member of a group of the model tree stands for the whole group when it is picked.
++    fn interaction_closed_groups(doc: &ArtifactView<'_, CadSnapshot>, domain_id: &str) -> std::collections::BTreeMap<String, String> {
++        if domain_id != CAD_INTERACTION_DOMAIN {
++            return Default::default();
++        }
++        cad_group_members(doc.snapshot, &cad_pane_models(doc.snapshot, &doc.children))
++    }
++
+     /// ✂️ The fragment of exactly what [`Self::cut_emit`] removes; it refuses before anything is removed.
+     fn cut_fragment(doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+         cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, true)
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -543,6 +543,12 @@
+         set.properties.retain(|property| property.key != "node");
+         set.properties.extend(node.map(|node| Property { key: "node".into(), value: PsetValue::Text { value: node.into() } }));
+     }
++}
++/// 👥️ The shown members of every group of the model tree (object id → node id), across all panes; hidden objects and those
++/// on a hidden layer are left out, locked ones stay.
++pub fn cad_group_members(snapshot: &CadSnapshot, models: &CadPaneModels) -> std::collections::BTreeMap<String, String> {
++    let groups: std::collections::HashSet<&str> = snapshot.nodes.iter().filter(|node| node.kind == "group").map(|node| node.id.as_str()).collect();
++    models.0.iter().flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| object.visible && !snapshot.layers.iter().any(|layer| layer.hidden && object.styling.layer.as_ref() == Some(&layer.id))).filter_map(|object| Some((object.id, object.styling.node.filter(|node| groups.contains(node.as_str()))?))).collect()
+ }
+ /// 🫂️ The groups of the model tree a copy of `ids` takes whole: every member of each is among them.
+ pub fn cad_whole_groups(nodes: &[CadNode], models: &CadPaneModels, ids: &[String]) -> Vec<CadNode> {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs
+@@ -7,13 +7,36 @@
+ 
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+-use semio_s_artifact_cad_cad_transform::{cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
++use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
++use semio_s_artifact_cad_cad_model::geometry::cad_object_from_model_element;
++use semio_framework::kernel::Effect;
++use semio_ui_locale::LocalizedLabel;
+ use semio_s_artifact_cad_cad_kit::{apply_transformation_entries, ids_or_selection};
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+ use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
++//#region 🔖️Motion
++/// 🔒️ One rigid motion of `ids` as a transform-tool transaction. A locked object, or one on a locked layer, stays where it
++/// is: the others move and a notice says how many stayed; a motion of locked objects alone is refused.
++fn moved(doc: &ArtifactView<'_, CadSnapshot>, ctx: &CadDispatchCtx, verb: &str, ids: Vec<String>, entry: impl FnOnce(Vec<String>) -> CadTransformRecord) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    let models = cad_pane_models(doc.snapshot, &doc.children);
++    let named: std::collections::HashSet<&str> = ids.iter().chain(&ctx.interaction.ids).map(String::as_str).collect();
++    let held: std::collections::HashSet<String> = models.0.iter().flat_map(|(_, _, model)| &model.elements).filter(|element| named.contains(element.id.as_str())).map(cad_object_from_model_element).filter(|object| object.locked || doc.snapshot.layers.iter().any(|layer| layer.locked && object.styling.layer.as_ref() == Some(&layer.id))).map(|object| object.id).collect();
++    let movable: Vec<String> = ids.into_iter().filter(|id| !held.contains(id)).collect();
++    if movable.is_empty() {
++        return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.object.locked"), "every object to move is locked"));
++    }
++    let mut emit = cad_transform_tool_emit(doc, verb, vec![CadToolEntry::Transform(entry(movable))]);
++    if let Some(view) = ctx.view_state.as_ref().filter(|_| !held.is_empty() && !emit.child_preparations.is_empty()) {
++        let text = LocalizedLabel::native(&format!("{} locked object(s) stayed where they are.", held.len()), &format!("{} gesperrte(s) Objekt(e) bleiben an Ort und Stelle.", held.len()));
++        emit.effects.push(Effect::Notify { message: text.resolve(view.terminology, view.locale).to_string() });
++    }
++    Ok(emit)
++}
++//#endregion 🔖️Motion
++
+ //#region 🔖️TranslateSelection
+ pub mod translate_selection {
+     use super::*;
+@@ -32,7 +55,7 @@
+         if ids.is_empty() {
+             return Ok(Emit::default());
+         }
+-        Ok(cad_transform_tool_emit(doc, "translateSelection", vec![CadToolEntry::Transform(CadTransformRecord::drag(ids, [payload.dx, payload.dy, payload.dz]))]))
++        moved(doc, ctx, "translateSelection", ids, |ids| CadTransformRecord::drag(ids, [payload.dx, payload.dy, payload.dz]))
+     }
+ }
+ //#endregion 🔖️TranslateSelection
+@@ -56,7 +79,7 @@
+         if ids.is_empty() {
+             return Ok(Emit::default());
+         }
+-        Ok(cad_transform_tool_emit(doc, "rotateSelection", vec![CadToolEntry::Transform(CadTransformRecord::rotate(ids, [payload.ax, payload.ay, payload.az], payload.angle))]))
++        moved(doc, ctx, "rotateSelection", ids, |ids| CadTransformRecord::rotate(ids, [payload.ax, payload.ay, payload.az], payload.angle))
+     }
+ }
+ //#endregion 🔖️RotateSelection
+@@ -79,7 +102,7 @@
+         if ids.is_empty() {
+             return Ok(Emit::default());
+         }
+-        Ok(cad_transform_tool_emit(doc, "scaleSelection", vec![CadToolEntry::Transform(CadTransformRecord::scale(ids, [payload.sx, payload.sy, payload.sz]))]))
++        moved(doc, ctx, "scaleSelection", ids, |ids| CadTransformRecord::scale(ids, [payload.sx, payload.sy, payload.sz]))
+     }
+ }
+ //#endregion 🔖️ScaleSelection

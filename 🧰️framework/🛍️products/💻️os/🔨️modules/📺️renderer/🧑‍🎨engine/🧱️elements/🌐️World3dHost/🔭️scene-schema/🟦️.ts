@@ -89,6 +89,8 @@ export type WorldInstanceRecord = {
    * never pickable. Also derived from `ToolRunProvisionalIdsContext`. */
   readonly provisional?: boolean;
   readonly smoothShading?: boolean;
+  /** 🖍️ A colour the guest paints this instance in while no chrome state styles it, `#rrggbb`: the groups of a running tool. */
+  readonly tint?: string;
   readonly objectKind?: string;
   /** 🎯️ The framework interaction target this instance stands for, when it differs from `id`.
    * `id` must stay unique per rendered instance, but an app's interaction TOPOLOGY may only declare
@@ -145,6 +147,8 @@ export type WorldSelectionRecord = {
   readonly targets?: WorldSelectionTargets;
   readonly transformMode?: string;
   readonly interactionMode?: "model" | "paint";
+  /** 🖌️ The armed texture brush, outlined on the surface under the pointer. */
+  readonly paintBrush?: { readonly radius: number; readonly square: boolean };
   readonly gumballTarget?: readonly [number, number, number];
   /** 🧭️ The orientation of the gumball axes: global, the object's own, or a selection normal. */
   readonly gumballFrame?: readonly [number, number, number, number];
@@ -163,6 +167,7 @@ export type WorldSelectionRecord = {
    * results window re-solving under the moved node) tracks the gesture live. Drag end sends the remaining
    * delta as `phase: "commit"`; blur or unmount mid-drag sends `phase: "abort"` with its `reason`. Without
    * it the host previews locally and dispatches ONE net delta on release (no `phase`: a one-shot transaction). */
+  readonly nudgeStep?: number;
   readonly gumballLiveDispatch?: boolean;
   /** 🎯️ With {@link gumballLiveDispatch}: every `stream` tick and the `commit` carry the WHOLE offset from the grab pose instead of the delta since the previous tick, so each tick is idempotent and one the app dropped as stale costs the gesture nothing (the guest REPLACES its open leaf). Guests that compose deltas leave it off. */
   readonly gumballCumulative?: boolean;
@@ -181,6 +186,8 @@ export type WorldSelectionRecord = {
   readonly engagementGesture?: boolean;
   /** 🔁️ Tab has a target, so the focused drawing surface sends it as `gestureNext`. */
   readonly engagementCycle?: boolean;
+  /** 🈳️ What a model view with nothing to show says and offers ({@link ../../🈳️empty-state/🧬️schema/🔣️.json}). */
+  readonly emptyState?: unknown;
   /** 🎯️ Set while a tool asks for operands: the host picks only these kinds and reports each click as `worldToolPick`. */
   readonly toolPick?: World3dToolPickRequest;
   /** 🖱️➡️ When true and `targets.face` is set, dragging an already-selected face starts a push/pull gesture (`worldFaceDragEnd` on release) instead of the default marquee/orbit. */
@@ -385,9 +392,11 @@ export function mergeWorldViewportCamera(base: WorldParsedCameraState, next: Wor
   };
 }
 
-/** 📷️ Orbit seed: follow `scene.cameraJson` until a programmatic viewport apply bumps `detachEpoch`; orbit-only detach keeps the seed stable. */
-export function world3dViewportCameraSeedKey(sceneCameraJson: string, detachEpoch: number): string {
-  return detachEpoch === 0 ? sceneCameraJson : `viewport:${detachEpoch}`;
+/** 📷️ Orbit seed: follow `scene.cameraJson` until a programmatic viewport apply bumps `detachEpoch`; orbit-only detach keeps the seed stable.
+ * `attachEpoch` counts external scene cameras, so re-framing to a pose seen before (fit after orbit) still remounts the rig. */
+export function world3dViewportCameraSeedKey(sceneCameraJson: string, detachEpoch: number, attachEpoch: number = 0): string {
+  const seed = detachEpoch === 0 ? sceneCameraJson : `viewport:${detachEpoch}`;
+  return attachEpoch === 0 ? seed : `${attachEpoch}:${seed}`;
 }
 
 /** 📷️ Whether a seeded projection pane may keep auto-fitting {@link worldSceneContentBounds} while a running tool grows the scene. */

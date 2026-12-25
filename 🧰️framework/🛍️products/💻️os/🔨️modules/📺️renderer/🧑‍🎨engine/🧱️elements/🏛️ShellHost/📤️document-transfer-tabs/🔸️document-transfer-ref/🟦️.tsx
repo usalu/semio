@@ -6,8 +6,8 @@ import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedL
 import { focusedRowKeyV1, isFocusRowControlKeyV1 } from "../../🎯️focus-row-control/🟦️.ts";
 import { canvasKeepsEscapeV1, createEntryStepsV1, cycleWindowV1, drawingSurfaceWindowV1, entryWindowV1, gestureWindowV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
-import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
-import { keybindingControlIdV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, toolRunStartArgsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
+import { appFindV1, declaredAppFindV1, keybindingControlIdV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortcut, registerEscapeKeeperV1, useShellKeydown } from "@semio-tech/ui-react";
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -36,8 +36,12 @@ import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
 import { installNaturalFileDropV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { currentDocumentNameV1 } from "../../🗂️local-documents/🟦️.ts";
+import { shellInputBarrierV1 } from "../../../🚦️input-order/🟦️.ts";
 
-const chainKeyDispatch = createKeyChainV1();
+const keyChain = createKeyChainV1();
+/** 🚦️ A key command holds viewport input from the keystroke on, also while it waits behind the key before it or a gesture. */
+const chainKeyDispatch = (run: () => Promise<unknown>): Promise<unknown> => shellInputBarrierV1.until(keyChain(run));
+const afterGestureLanes = <T,>(run: () => Promise<T>): Promise<T> => shellInputBarrierV1.until(runAfterGestureLanesV1(run));
 const entrySteps = createEntryStepsV1();
 
 
@@ -130,7 +134,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
         .flatMap((stack) => [...stack.windowIds])
         .map((id) => ({ id, windowKindId: instances.find((instance) => instance.id === id)?.windowKindId ?? id }));
       const scopeKinds: readonly WindowScopeKindV1[] = keyApp.windowKinds.map((kind) => ({ id: kind.id, actionIds: resolveWindowActions(keyApp, kind).map((action) => action.id) }));
-      const reservedChords = reservedShellChordsV1(SHELL_KEYBINDINGS, uiKeybindingOverrides);
+      const reservedChords = reservedShellChordsV1(SHELL_KEYBINDINGS, shellOverridesForAppV1(uiKeybindingOverrides, declaredAppFindV1(keyApp) !== null));
       const actionDefinition = (windowKindId: string, actionId: string) => {
         const kind = keyApp.windowKinds.find((entry) => entry.id === windowKindId);
         return kind ? resolveWindowActions(keyApp, kind).find((action) => action.id === actionId) : undefined;
@@ -169,7 +173,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
         event.preventDefault();
         if (decision.kind === "swallow") return;
         const bound = keyApp.keybindings.find((binding) => binding.action.action === decision.actionId)?.action ?? { controllerId: keyApp.controllerId, action: decision.actionId, args: undefined };
-        const dispatchGestureKey = () => void runAfterGestureLanesV1(() => onAction({ ...bound, args: { ...(typeof bound.args === "object" && bound.args !== null ? (bound.args as Record<string, unknown>) : {}), windowId: gestureTargetId } }));
+        const dispatchGestureKey = () => void afterGestureLanes(() => onAction({ ...bound, args: { ...(typeof bound.args === "object" && bound.args !== null ? (bound.args as Record<string, unknown>) : {}), windowId: gestureTargetId } }));
         if (decision.kind === "tap") {
           if (!event.repeat) spaceTapRef.current = dispatchGestureKey;
           return;
@@ -226,6 +230,11 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
         for (const chord of effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides)) {
           if (!keyboardEventMatchesChord(event, chord)) continue;
           if (reservedChords.has(chord)) continue;
+          if (appFindV1(binding.action.action, binding.action.args)) {
+            event.preventDefault();
+            void onAction(binding.action);
+            return;
+          }
           const commandAddress = resolveProgramCommandAddressV1({ pluginId: session.pluginId, app: keyApp, activeModeId: session.viewState.activeModeId ?? keyApp.defaultModeId }, binding.action.action);
           const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action, editableFocused: controlOwnsKeyboardEvent(event), isCommand: commandAddress !== null });
           if (route.kind === "suppressed") return;
@@ -258,6 +267,11 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
           const definition = actionDefinition(targetKindId, binding.action.action);
           if (!definition) return;
           if (target.kind === "owner") dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: targetWindowId });
+          const start = toolRunStartArgsV1({ actionId: binding.action.action, args: binding.action.args, tools: resolveModeTools(keyApp, session.viewState.activeModeId ?? keyApp.defaultModeId), activeToolId: activeToolIdRef.current });
+          if (start) {
+            void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...start, windowId: targetWindowId } })));
+            return;
+          }
           if (actionRequiresStagedForm(definition) && !keybindingInvokesWithArgs(definition, binding.action.args)) {
             const paste = workspacePasteKeybinding(definition.id, targetWindowId);
             if (paste) {
@@ -279,7 +293,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
             }
             return;
           }
-          const dispatchKey = () => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId } }));
+          const dispatchKey = () => afterGestureLanes(() => onAction({ ...binding.action, args: { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId } }));
           if (binding.action.action === "canvasEscape") void dispatchKey(); else chainKeyDispatch(dispatchKey);
           return;
         }
@@ -303,7 +317,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
       const actions = resolveWindowActions(keyApp, kind).map((action) => ({ id: action.id, label: resolveAppLabel(appLabelsOverlay, "action", action.id, resolveManifestLabel(action.label as LocalizedLabel | string, uiTerminology, uiLocale)) }));
       return gestureCommandsOfActionsV1({ keybindings: keyApp.keybindings, actions }).map((command) => {
         const bound = keyApp.keybindings.find((binding) => binding.action.action === command.actionId)?.action ?? { controllerId: keyApp.controllerId, action: command.actionId };
-        return { ...command, run: () => void runAfterGestureLanesV1(() => onAction({ ...bound, args: { ...(typeof bound.args === "object" && bound.args !== null ? (bound.args as Record<string, unknown>) : {}), windowId } })) };
+        return { ...command, run: () => void afterGestureLanes(() => onAction({ ...bound, args: { ...(typeof bound.args === "object" && bound.args !== null ? (bound.args as Record<string, unknown>) : {}), windowId } })) };
       });
     });
   }, [session, focusedApp, appLabelsOverlay, uiTerminology, uiLocale, onAction]);

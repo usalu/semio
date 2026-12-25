@@ -1,0 +1,22 @@
+syntax = "proto3";
+package semio.window.remodel.remodeling.viewer;
+
+message RemodelingViewerShow {
+  bool mesh = 1;
+  bool dense = 2;
+  bool sparse = 3;
+  bool cameras = 4;
+  bool gcps = 5;
+  string display = 6;
+  string selected_camera = 7;
+  bool viewing = 8;
+  string point_colours = 9;
+  string frame_picture = 10;
+  uint32 depth_view = 11;
+  uint32 match_pair = 12;
+  uint32 match_number = 13;
+}
+
+message RemodelingViewerWindowConfig {
+  RemodelingViewerShow show = 1;
+}

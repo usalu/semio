@@ -42,6 +42,59 @@ pub struct FormsSettings {
     pub closed: Option<bool>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub response_limit: Option<u32>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub show_answers: Option<bool>,
+}
+
+/// 🏆️ The text shown when a quiz total lies within `min..=max`.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct FormsResultRange {
+    pub min: u32,
+    pub max: u32,
+    pub text: String,
+}
+
+/// 📏️ The longest data URL a theme picture may be; it travels inside the form and its link.
+pub const FORMS_PICTURE_MAXIMUM_BYTES: usize = 16_384;
+
+/// 🖼️ A raster picture carried inside the form as a data URL, with what it shows.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct FormsPicture {
+    pub src: String,
+    pub alt: String,
+}
+
+/// 🎨️ How the form looks to respondents; every field is optional and absent means the app's own look.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct FormsTheme {
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub accent: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub scheme: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub corners: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<FormsPicture>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<FormsPicture>,
+}
+
+/// 🛡️ Why a theme is refused: a value outside its closed set, or a picture that is not a bounded inline raster image.
+pub fn theme_refusal(theme: &FormsTheme) -> Option<&'static str> {
+    let outside = |value: &Option<String>, allowed: &[&str]| value.as_deref().is_some_and(|value| !allowed.contains(&value));
+    if theme.accent.as_deref().is_some_and(|accent| accent.len() != 7 || !accent.starts_with('#') || !accent[1..].bytes().all(|byte| byte.is_ascii_hexdigit())) { return Some("accent colour is not #rrggbb"); }
+    if outside(&theme.scheme, &["light", "dark", "auto"]) || outside(&theme.font, &["sans", "serif", "mono"]) || outside(&theme.corners, &["square", "rounded", "round"]) { return Some("unknown theme choice"); }
+    let picture = |picture: &FormsPicture| picture.src.len() <= FORMS_PICTURE_MAXIMUM_BYTES && picture.alt.chars().count() <= 256 && ["png", "jpeg", "webp", "gif"].iter().any(|kind| picture.src.strip_prefix("data:image/").and_then(|rest| rest.strip_prefix(kind)).and_then(|rest| rest.strip_prefix(";base64,")).is_some_and(|data| data.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))));
+    if [&theme.cover, &theme.logo].into_iter().flatten().any(|entry| !picture(entry)) { return Some("theme picture is not an inline PNG, JPEG, WebP or GIF within the size limit"); }
+    None
 }
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -56,6 +109,10 @@ pub struct FormsDefinition {
     pub thanks: Option<FormsThanks>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub settings: Option<FormsSettings>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub results: Option<Vec<FormsResultRange>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<FormsTheme>,
 }
 
 impl FormsDefinition {
@@ -66,8 +123,10 @@ impl FormsDefinition {
 
     /// 🩹️ Identities stay unique across the whole form; field constraints are checked on the pages `changed` names.
     pub fn validate_changed(&self, changed: impl Fn(&str) -> bool) -> Result<(), String> {
+        if let Some(reason) = self.theme.as_ref().and_then(theme_refusal) { return Err(reason.into()); }
         let mut steps = std::collections::HashSet::new();
         let mut questions = std::collections::HashSet::new();
+        if self.results.iter().flatten().any(|range| range.min > range.max) { return Err("invalid result range".into()); }
         for step in &self.steps {
             if step.id.is_empty() || !steps.insert(&step.id) { return Err("invalid or duplicate step id".into()); }
             let check = changed(&step.id);
@@ -82,12 +141,100 @@ impl FormsDefinition {
                 let mut rows = std::collections::HashSet::new();
                 if question.rows.iter().flatten().any(|row| row.value.is_empty() || !rows.insert(&row.value)) { return Err("invalid or duplicate row value".into()); }
                 if let Some(reason) = question.rules.as_ref().and_then(rules_refusal) { return Err(reason.into()); }
+                if question.score.as_ref().is_some_and(|score| score.points == 0 || score.points > FORMS_MAX_POINTS) { return Err("invalid question points".into()); }
                 if question.params.as_ref().is_some_and(|value| !matches!(value, semio_framework_value::DslValue::Object(_))) { return Err("invalid extension parameters".into()); }
             }
         }
         Ok(())
     }
 }
+
+/// 📖️ Result ranges as authored text, one `min-max: text` (or `points: text`) per line; `None` when a line is neither.
+pub fn parse_result_ranges(text: &str) -> Option<Vec<FormsResultRange>> {
+    text.lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| {
+            let (bounds, text) = line.split_once(':')?;
+            let (min, max) = bounds.split_once('-').unwrap_or((bounds, bounds));
+            let bound = |value: &str| Some(value.trim()).filter(|value| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()))?.parse::<u32>().ok();
+            let (min, max) = (bound(min)?, bound(max)?);
+            let text = text.trim();
+            (min <= max && !text.is_empty()).then(|| FormsResultRange { min, max, text: text.to_string() })
+        })
+        .collect()
+}
+
+/// ✍️ The authored text of `ranges`, read back by [`parse_result_ranges`].
+pub fn result_ranges_text(ranges: &[FormsResultRange]) -> String {
+    ranges.iter().map(|range| if range.min == range.max { format!("{}: {}", range.min, range.text) } else { format!("{}-{}: {}", range.min, range.max, range.text) }).collect::<Vec<_>>().join("\n")
+}
+
+/// 💯️ Whether an answer of `kind` can be right or wrong.
+pub fn is_scorable(kind: &str) -> bool {
+    !matches!(kind, "note" | "image" | "file" | "signature") && !crate::playbook::is_extension_block_kind(kind)
+}
+
+/// 🔤️ A choice named by its value or its label.
+fn choice<'a>(choices: Option<&'a [crate::playbook::PlaybookBlockOption]>, text: &str) -> Option<&'a str> {
+    let choices = choices.unwrap_or_default();
+    choices.iter().find(|option| option.value == text).or_else(|| choices.iter().find(|option| option.label == text)).map(|option| option.value.as_str())
+}
+
+/// 🎯️ The correct answer an author typed, in the shape answers of the question have; empty text means none yet.
+pub fn parse_correct(question: &crate::FormQuestion, text: &str) -> Option<semio_framework_value::DslValue> {
+    use semio_framework_value::{DslValue, Number};
+    let text = text.trim();
+    if text.is_empty() { return Some(DslValue::Null); }
+    let number = |text: &str| text.trim().parse::<f64>().ok().filter(|number| number.is_finite()).map(|number| if number.fract() == 0.0 && number.abs() < 9.0e15 { DslValue::Number(Number::Int(number as i64)) } else { DslValue::float(number) });
+    let options = question.options.as_deref();
+    let chosen = |text: &str| choice(options, text.trim()).map(|value| DslValue::String(value.to_string()));
+    let listed = || text.split(';').filter(|part| !part.trim().is_empty());
+    match question.kind.as_str() {
+        "number" | "slider" | "rating" | "scale" => number(text),
+        "calculated" => Some(number(text).unwrap_or_else(|| DslValue::String(text.to_string()))),
+        "boolean" => match text.to_lowercase().as_str() {
+            "true" | "yes" | "ja" => Some(DslValue::Bool(true)),
+            "false" | "no" | "nein" => Some(DslValue::Bool(false)),
+            _ => None,
+        },
+        "single" => chosen(text),
+        "multi" | "ranking" => listed().map(chosen).collect::<Option<Vec<_>>>().map(DslValue::Array),
+        "vector" => listed().map(number).collect::<Option<Vec<_>>>().map(DslValue::Array),
+        "matrix" => listed()
+            .map(|part| {
+                let (row, value) = part.split_once('=')?;
+                let row = choice(question.rows.as_deref(), row.trim())?;
+                Some((row.to_string(), chosen(value)?))
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(DslValue::Object),
+        _ => Some(DslValue::String(text.to_string())),
+    }
+}
+
+/// ✍️ The correct answer as the text [`parse_correct`] reads; choices show their labels.
+pub fn correct_text(question: &crate::FormQuestion, correct: &semio_framework_value::DslValue) -> String {
+    use semio_framework_value::DslValue;
+    let label = |choices: Option<&[crate::playbook::PlaybookBlockOption]>, value: &str| choices.unwrap_or_default().iter().find(|option| option.value == value).map_or_else(|| value.to_string(), |option| option.label.clone());
+    let options = question.options.as_deref();
+    match correct {
+        DslValue::Bool(flag) => flag.to_string(),
+        DslValue::Number(_) => correct.as_f64().map(|number| number.to_string()).unwrap_or_default(),
+        DslValue::String(text) if question.kind == "single" => label(options, text),
+        DslValue::String(text) => text.clone(),
+        DslValue::Array(items) => items.iter().map(|item| item.as_str().map_or_else(|| item.as_f64().map(|number| number.to_string()).unwrap_or_default(), |value| label(options, value))).collect::<Vec<_>>().join("; "),
+        DslValue::Object(entries) => entries.iter().map(|(row, value)| format!("{}={}", label(question.rows.as_deref(), row), label(options, value.as_str().unwrap_or_default()))).collect::<Vec<_>>().join("; "),
+        _ => String::new(),
+    }
+}
+
+/// 💯️ Most points one question may be worth.
+pub const FORMS_MAX_POINTS: u32 = 1000;
+
+#[path = "🧮️formula/🦀️.rs"]
+pub mod formula;
+#[path = "🔗️references/🦀️.rs"]
+pub mod references;
 
 /// 📏️ Why a rule record contradicts itself or holds a pattern outside the owned subset.
 pub fn rules_refusal(rules: &PlaybookBlockRules) -> Option<&'static str> {

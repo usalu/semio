@@ -27,7 +27,7 @@ use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::container::DwgDrawingSections;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::container::r2004_section_data;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::document::decode_r2004_classes;
-use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::document::decode_r2004_document_sections;
+use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::document::read_document_sections;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DWG_TYPE_LAYER;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::{begin_entity_body, DwgEntityRecordRead, DwgObjectLayout};
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::{DwgObjectFrames, DwgObjectRecordFrame};
@@ -40,7 +40,10 @@ use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
 use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgObjectCategory;
 use semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgTableRecordBody;
 use semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgTableRecordCommon;
-use semio_s_artifact_stdio_dwg_read_objects::standards::v_ac1024::subsets::any::io::import::objects::decode_r2004_object_identities;
+use semio_s_artifact_stdio_dwg_read_objects::standards::v_ac1024::subsets::any::io::import::objects::decode_r2004_objects_reporting;
+use semio_s_artifact_stdio_dwg_snapshot_objects::{dwg_notices, DwgNotice};
+use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgOpaqueReason;
+use semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::header::{DwgHeaderRelations, DwgHeaderVariables};
 
 
 //#region 🔖️DwgStructuralCodec
@@ -164,7 +167,7 @@ impl<Bytes: AsRef<[u8]>> DwgDrawingRead<Bytes> {
             if frames.is_pending() {
                 let index = self.logical.objects.len();
                 let logical = &mut self.logical;
-                let pending = frames.step(|handle, mut frame| project_drawing_record(logical, record, &mut frame, handle))?;
+                let pending = frames.step(|handle, mut frame| Ok(project_drawing_record(logical, record, &mut frame, handle).unwrap_or(std::task::Poll::Ready(()))))?;
                 if pending.is_pending() { return Ok(DwgDrawingReadStep::RecordData); }
                 *record = DrawingRecordProjection::default();
                 if let Some(object) = self.logical.objects.get(index) {
@@ -188,10 +191,11 @@ impl<Bytes: AsRef<[u8]>> DwgDrawingRead<Bytes> {
                 projection.entity = self.entity_index.begin(&self.logical.objects, projection.object);
             }
             if let Some(cursor) = &mut projection.entity {
-                let std::task::Poll::Ready(entity) = cursor.step(&self.entity_index, &self.logical.objects, &mut projection.extents)? else {
-                    return Ok(DwgDrawingReadStep::Geometry);
-                };
-                projection.drawing.entities.push(entity);
+                match cursor.step(&self.entity_index, &self.logical.objects, &mut projection.extents) {
+                    Ok(std::task::Poll::Pending) => return Ok(DwgDrawingReadStep::Geometry),
+                    Ok(std::task::Poll::Ready(entity)) => projection.drawing.entities.push(entity),
+                    Err(_) => {}
+                }
                 projection.entity = None;
             }
             projection.object += 1;
@@ -249,34 +253,97 @@ pub fn decode_drawing(bytes: &[u8]) -> Result<DwgLogicalDrawing, String> {
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_dwg(bytes: &[u8]) -> Result<DwgSnapshot, String> {
+    decode_dwg_with_notices(bytes).map(|(snapshot, _)| snapshot)
+}
+/// 🔔️ [`decode_dwg`] plus everything the file holds that was not decoded: preserved objects, damaged
+/// records that were dropped and unreadable document sections that were replaced by defaults.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn decode_dwg_with_notices(bytes: &[u8]) -> Result<(DwgSnapshot, Vec<DwgNotice>), String> {
     let version = dwg_version_sentinel(bytes)?;
     let (maintenance_version, codepage) = parse_version_header_fields(bytes)?;
     if bytes.len() == DWG_PREAMBLE_LEN {
-        return Ok(DwgSnapshot { schema: STDIO_DWG_DOCUMENT_SCHEMA.into(), version, maintenance_version, codepage, ..Default::default() });
+        return Ok((DwgSnapshot { schema: STDIO_DWG_DOCUMENT_SCHEMA.into(), version, maintenance_version, codepage, ..Default::default() }, Vec::new()));
     }
-    if version != WRITTEN_VERSION {
-        return DwgSnapshot::from_drawing(&dwg_from_bytes(bytes)?);
+    if !matches!(version.as_str(), "AC1024" | "AC1027" | "AC1032") {
+        return Ok((DwgSnapshot::from_drawing(&dwg_from_bytes(bytes)?)?, Vec::new()));
     }
-    let mut drawing = decode_drawing(bytes)?;
-    let classes = decode_r2004_classes(bytes)?;
-    drawing.objects = decode_r2004_object_identities(bytes, &classes)?;
-    let document = decode_r2004_document_sections(bytes)?;
-    Ok(DwgSnapshot {
-        schema: STDIO_DWG_DOCUMENT_SCHEMA.into(),
-        version,
-        maintenance_version,
-        codepage,
-        drawing,
-        header: document.header,
-        classes,
-        dependencies: document.dependencies,
-        summary: document.summary,
-        application: document.application,
-        template: document.template,
-        auxiliary_header: document.auxiliary_header,
-        revision_history: document.revision_history,
-        preview: document.preview,
-        application_history: document.application_history,
-    })
+    let mut notices = Vec::new();
+    let classes = decode_r2004_classes(bytes).unwrap_or_else(|fault| {
+        notices.push(section_notice("AcDb:Classes", fault));
+        Vec::new()
+    });
+    let (objects, lost) = decode_r2004_objects_reporting(bytes, &classes)?;
+    notices.extend(dwg_notices(&objects));
+    notices.extend(lost);
+    let (document, faults) = read_document_sections(bytes, DwgSnapshot::from_drawing(&DwgDrawing::default())?)?;
+    let header_lost = faults.iter().any(|(section, _)| *section == "AcDb:Header");
+    notices.extend(faults.into_iter().map(|(section, fault)| section_notice(section, fault)));
+    let mut header = document.header;
+    if header_lost {
+        relate_header(&mut header.relations, &objects);
+    }
+    let drawing = match decode_drawing(bytes) {
+        Ok(mut drawing) => {
+            drawing.objects = objects;
+            drawing
+        }
+        Err(_) => derived_drawing(objects, &header),
+    };
+    Ok((
+        DwgSnapshot {
+            schema: STDIO_DWG_DOCUMENT_SCHEMA.into(),
+            version: WRITTEN_VERSION.into(),
+            maintenance_version,
+            codepage,
+            drawing,
+            header,
+            classes,
+            dependencies: document.dependencies,
+            summary: document.summary,
+            application: document.application,
+            template: document.template,
+            auxiliary_header: document.auxiliary_header,
+            revision_history: document.revision_history,
+            preview: document.preview,
+            application_history: document.application_history,
+        },
+        notices,
+    ))
+}
+fn section_notice(section: &str, detail: String) -> DwgNotice {
+    DwgNotice { handle: 0, class_name: section.into(), reason: DwgOpaqueReason::UnsupportedContent, detail }
+}
+/// 🎨️ The colour index of a layer; white where the file names a colour outside the index.
+fn layer_color(color: &semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgComplexColor) -> u8 {
+    let index = match color.value {
+        semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgComplexColorValue::ByAci { index } => index,
+        _ => color.index,
+    };
+    u8::try_from(index).ok().filter(|index| *index != 0).unwrap_or(7)
+}
+/// 🗺️ The layer list and extents of a drawing whose geometry projection could not run.
+fn derived_drawing(objects: Vec<DwgLogicalObject>, header: &DwgHeaderVariables) -> DwgLogicalDrawing {
+    let mut layers: Vec<DwgLogicalLayer> = objects
+        .iter()
+        .filter_map(|object| match object.body.as_ref()? {
+            DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::Layer(layer)) => Some(DwgLogicalLayer { name: layer.common.name.clone(), color: layer_color(&layer.color) }),
+            _ => None,
+        })
+        .collect();
+    if layers.is_empty() {
+        layers.push(DwgLogicalLayer { name: "0".into(), color: 7 });
+    }
+    DwgLogicalDrawing { layers, objects, extmin: header.model_space.extents_minimum.clone(), extmax: header.model_space.extents_maximum.clone() }
+}
+/// 🔗️ Points an unreadable header's table relations at the control objects the file does carry.
+fn relate_header(relations: &mut DwgHeaderRelations, objects: &[DwgLogicalObject]) {
+    let of = |type_code: u16| objects.iter().find(|object| object.type_code == type_code).map(|object| object.handle);
+    let controls = [(48u16, &mut relations.block_control), (50, &mut relations.layer_control), (52, &mut relations.style_control), (56, &mut relations.linetype_control), (60, &mut relations.view_control), (62, &mut relations.ucs_control), (64, &mut relations.viewport_control), (66, &mut relations.appid_control), (68, &mut relations.dimension_style_control)];
+    for (type_code, relation) in controls {
+        if let Some(handle) = of(type_code) {
+            *relation = handle;
+        }
+    }
+    relations.handle_seed = objects.iter().map(|object| object.handle).max().unwrap_or(0).saturating_add(1);
 }
 //#endregion 📸️SnapshotDecode

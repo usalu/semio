@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/📐️change-unit-system",
+  "semanticKind": "change-unit-system",
+  "displayName": "Change Unit System",
+  "emoji": "📐️",
+  "aggregateVariant": "ChangeUnitSystem",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-unit-system",
+  "binaryTag": 2,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema"
+  ]
+}

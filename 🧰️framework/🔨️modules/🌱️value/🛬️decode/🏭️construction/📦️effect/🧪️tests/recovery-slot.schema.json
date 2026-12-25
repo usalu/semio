@@ -1,0 +1,92 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "foreignAdmission",
+  "foreignTransfer",
+  "siblingAdmission",
+  "siblingTake",
+  "sameWorkPostAccepted",
+  "emptyAfterReset",
+  "linkedResetInterrupted",
+  "linkedResetAccepted",
+  "linkedResetCalls",
+  "ownedHandoffSuccess",
+  "ownedHandoffInterrupted",
+  "ownedHandoffCalls",
+  "ownedFailurePreserved",
+  "ownedFailureRetired",
+  "oneTurnComplete",
+  "twoTurnComplete",
+  "untouchedRetryable",
+  "refusedRetryable",
+  "completedRetryable",
+  "pausedRetryable",
+  "resumedRetryable"
+ ],
+ "properties": {
+  "foreignAdmission": {
+   "const": false
+  },
+  "foreignTransfer": {
+   "const": false
+  },
+  "siblingAdmission": {
+   "const": false
+  },
+  "siblingTake": {
+   "const": false
+  },
+  "sameWorkPostAccepted": {
+   "const": false
+  },
+  "emptyAfterReset": {
+   "const": true
+  },
+  "linkedResetInterrupted": {
+   "const": true
+  },
+  "linkedResetAccepted": {
+   "const": true
+  },
+  "linkedResetCalls": {
+   "const": 1
+  },
+  "ownedHandoffSuccess": {
+   "const": true
+  },
+  "ownedHandoffInterrupted": {
+   "const": true
+  },
+  "ownedHandoffCalls": {
+   "const": 1
+  },
+  "ownedFailurePreserved": {
+   "const": true
+  },
+  "ownedFailureRetired": {
+   "const": true
+  },
+  "oneTurnComplete": {
+   "const": true
+  },
+  "twoTurnComplete": {
+   "const": false
+  },
+  "untouchedRetryable": {
+   "const": true
+  },
+  "refusedRetryable": {
+   "const": false
+  },
+  "completedRetryable": {
+   "const": false
+  },
+  "pausedRetryable": {
+   "const": false
+  },
+  "resumedRetryable": {
+   "const": false
+  }
+ }
+}

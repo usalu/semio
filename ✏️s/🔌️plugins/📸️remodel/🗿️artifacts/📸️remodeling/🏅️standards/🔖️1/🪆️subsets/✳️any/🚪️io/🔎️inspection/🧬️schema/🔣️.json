@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/inspection.json",
+  "title": "RemodelingInspection",
+  "description": "The three inspection assets of one reconstruction, each an application/json asset: \"point-quality\", \"depth-views\" and \"match-pairs\".",
+  "$defs": {
+    "PointQuality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "reprojectionErrorPx", "viewCount"],
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "maximum": 1048576, "description": "Number of published sparse points, in their order." },
+        "reprojectionErrorPx": { "type": "string", "contentEncoding": "base64", "description": "count little-endian f32, pixels." },
+        "viewCount": { "type": "string", "contentEncoding": "base64", "description": "count little-endian u16." }
+      }
+    },
+    "DepthViews": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["views", "omitted"],
+      "properties": {
+        "omitted": { "type": "integer", "minimum": 0, "description": "Dense views left out to stay within the size bound." },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["streamId", "frameIndex", "width", "height", "nearest", "farthest", "depthPng", "confidencePng"],
+            "properties": {
+              "streamId": { "type": "string" },
+              "frameIndex": { "type": "integer", "minimum": 0 },
+              "width": { "type": "integer", "minimum": 1, "maximum": 320 },
+              "height": { "type": "integer", "minimum": 1, "maximum": 320 },
+              "nearest": { "type": "number", "minimum": 0, "description": "Smallest known depth in reconstruction units; 0 where no pixel is known." },
+              "farthest": { "type": "number", "minimum": 0 },
+              "depthPng": { "type": "string", "contentEncoding": "base64" },
+              "confidencePng": { "type": "string", "contentEncoding": "base64" }
+            }
+          }
+        }
+      }
+    },
+    "PairPicture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["streamId", "frameIndex"],
+      "properties": {
+        "streamId": { "type": "string" },
+        "frameIndex": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "MatchPairs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pairs", "omitted"],
+      "properties": {
+        "omitted": { "type": "integer", "minimum": 0 },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["first", "second", "pixels"],
+            "properties": {
+              "first": { "$ref": "#/$defs/PairPicture" },
+              "second": { "$ref": "#/$defs/PairPicture" },
+              "pixels": { "type": "array", "description": "x1, y1, x2, y2 of every correspondence, each a fraction of its picture's width or height.", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "maxItems": 800 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

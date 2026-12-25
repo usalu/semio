@@ -1,0 +1,24 @@
+{
+  "ChangeStock": {
+    "stock": {
+      "id": "sheet",
+      "outline": {
+        "Rectangle": {
+          "width": 1000.0,
+          "height": 500.0
+        }
+      },
+      "holes": [],
+      "zones": [],
+      "quantity": 1,
+      "cost": 1.0,
+      "remnant": false,
+      "margin": {
+        "left": 5.0,
+        "right": 5.0,
+        "top": 5.0,
+        "bottom": 5.0
+      }
+    }
+  }
+}

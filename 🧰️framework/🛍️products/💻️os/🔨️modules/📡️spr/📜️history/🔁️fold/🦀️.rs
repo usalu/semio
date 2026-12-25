@@ -20,8 +20,8 @@ impl HistoryLog {
         let quarantined = self.conflicts.iter().any(|conflict| conflict.kind == 0 && conflict.status != 1);
         for (position, edit) in self.edits.iter().enumerate() {
             control.pulse().await?;
-            let metadata = edit.meta.as_deref().unwrap_or_default();
-            let timestamp = match metadata.first().and_then(|metadata| metadata.hlt) {
+            let metadata = edit.meta.as_ref();
+            let timestamp = match metadata.and_then(|metadata| metadata.first()).and_then(|metadata| metadata.hlt) {
                 Some((actor, physical_ms, logical)) => protocol::HybridLogicalTimestamp { actor, physical_ms: match u64::try_from(physical_ms){Ok(value)=>value,Err(_)=>return Err(semio_framework_replication_history::history_fold_refusal_controlled("negative history clock",control).await?)}, logical },
                 None => protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 },
             };
@@ -30,7 +30,7 @@ impl HistoryLog {
             let line = control.track(match &edit.line { Some(line) => Some(protocol::copy_history_text(line, control).await?), None => None }).unwrap_or_else(|_| unreachable!("history schema declares controlled local ownership")).await;
             let mut mutations = control.vector(edit.ops.len()).await?;
             for index in 0..edit.ops.len() {
-                let identity = control.track(match metadata.get(index).and_then(|metadata| metadata.op_id.as_deref()) {
+                let identity = control.track(match metadata.and_then(|metadata| metadata.get(index)).and_then(|metadata| metadata.op_id.as_deref()) {
                     Some(identity) => protocol::copy_history_text(identity, control).await?,
                     None => semio_framework_replication_history::copy_history_operation_identity(&edit.id,index as u64,control).await?,
                 }).unwrap_or_else(|_| unreachable!("history schema declares controlled local ownership")).await;

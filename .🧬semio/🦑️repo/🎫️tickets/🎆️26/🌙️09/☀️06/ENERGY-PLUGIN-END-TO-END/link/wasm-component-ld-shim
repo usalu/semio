@@ -1,0 +1,12 @@
+#!/usr/bin/python3 -I
+import os,re,sys
+R='/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/wasm-component-ld'
+def fix(a):
+    out=[]
+    for x in a:
+        m=re.fullmatch(r'--lto-O(\d)',x)
+        out+=[] if m else [x]
+    return out
+a=fix(sys.argv[1:])
+open('/Users/ueli/.frz/energy-link/linker-full.txt','w').write('\n'.join(a))
+os.execv(R,[R]+a)

@@ -3,6 +3,7 @@
   "emoji": "♻️",
   "status": "open",
   "description": "Get the graph rewriting plugin (trinity rewriting) production-ready for port graphs such as puzzle 2d: feature complete, fully interactive, rich previews, blazingly fast, robust, bug-free. Editing rules and seeing results must be completely immediate and must never hang on infinite loops.",
+  "summary": "The Trinity rewriting editor runs as a static site and is published into the rewrite.semio-tech.com Pages folder (211 files, 70.6 MB, uncommitted). Working graph edits go through a proven child edit, selection commands work, large results are drawn in part, the preview recovers a lost start request, the expression editor saves and completes, and the second wave rule features (new kind, port role, any, free, repetitions, group conditions) are in record, compiler, panels and text. Browser suite on the published folder 68 of 71, Python second implementation without differences on 268 vectors and 204 cases. Four Rust tests still fail, see notes.md, Closing state.",
   "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-TRINITY/RUNNING-REWRITING",
   "interactions": [
     {
@@ -13,6 +14,67 @@
       "client": "claude-code",
       "checkpoint": "efdf149e66341fdd2ea9ff83d3f811aa7a08cd60",
       "prompt": "Get the graph rewriting plugin (trinity rewriting) production-ready for port graphs such as puzzle 2d: feature complete, fully interactive, rich previews, blazingly fast, robust, bug-free. Editing rules and seeing results must be completely immediate and must never hang on infinite loops.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 22:24:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "The Trinity rewriting editor runs as a static site and is published into the rewrite.semio-tech.com Pages folder (211 files, 70.6 MB, uncommitted). Working graph edits go through a proven child edit, selection commands work, large results are drawn in part, the preview recovers a lost start request, the expression editor saves and completes, and the second wave rule features (new kind, port role, any, free, repetitions, group conditions) are in record, compiler, panels and text. Browser suite on the published folder 68 of 71, Python second implementation without differences on 268 vectors and 204 cases. Four Rust tests still fail, see notes.md, Closing state.",
+      "files": [
+        {
+          "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🔱️trinity/🧩️component"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/♻️rewriting"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/✍️editor/⌨️host-impl/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/✍️editor/🔤️text-geometry/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/✍️editor/🧪️tests/🔬️unit/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏯️tool-run-panel"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/container.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-25 01:31:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "Close the remaining gaps: loops in graph canvases, cut-off labels at tablet width, four failing Rust tests, Puzzle 2D adapter, then publish again.",
       "llm": "opus-5-6",
       "effort": "medium"
     }

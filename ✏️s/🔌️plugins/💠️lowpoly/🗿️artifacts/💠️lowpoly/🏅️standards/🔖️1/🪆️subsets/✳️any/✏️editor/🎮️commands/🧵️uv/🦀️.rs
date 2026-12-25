@@ -640,11 +640,30 @@ pub fn pointer(event: &UvPointer, object: &LowpolyObject, config: &LowpolyConfig
 //#endregion 🖱️Pointer
 
 //#region 🪡️SeamLines
-/// 🪡️ The seams of every object as line segments in view space for the model view.
+type Seams = std::rc::Rc<Vec<serde_json::Value>>;
+
+thread_local! {
+    static SEAMS: std::cell::RefCell<std::collections::HashMap<String, ([u32; 9], Seams)>> = Default::default();
+}
+
+/// 🪡️ The seams of every object as line segments in view space for the model view. An object's segments are kept per mesh
+/// revision and placement, so a pointer or camera move walks no unchanged mesh.
 pub fn seam_lines(snapshot: &LowpolySnapshot) -> Vec<serde_json::Value> {
+    snapshot.objects.iter().flat_map(|object| object_seams(object).map(|seams| seams.to_vec()).unwrap_or_default()).collect()
+}
+
+/// 🪡️ One object's [`seam_lines`]; `None` without a mesh.
+pub fn object_seams(object: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyObject) -> Option<Seams> {
+    let revision = object.mesh.as_ref().map(|mesh| mesh.child_id.clone())?;
+    let transform = &object.transform;
+    let placed: [u32; 9] = std::array::from_fn(|slot| [transform.position, transform.rotation, transform.scale][slot / 3][slot % 3].to_bits());
+    let key = format!("{}/{revision}", object.id);
+    if let Some(seams) = SEAMS.with(|held| held.borrow().get(&key).filter(|held| held.0 == placed).map(|held| std::rc::Rc::clone(&held.1))) {
+        return Some(seams);
+    }
     let mut segments = Vec::new();
-    for object in &snapshot.objects {
-        let Ok(mesh) = cached_mesh(object) else { continue };
+    {
+        let mesh = cached_mesh(object).ok()?;
         let mesh = &mesh.halfedge;
         let transform = &object.transform;
         let [x, y, z, w] = semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion(transform.rotation);
@@ -664,7 +683,15 @@ pub fn seam_lines(snapshot: &LowpolySnapshot) -> Vec<serde_json::Value> {
             segments.push(serde_json::json!({ "kind": "segment", "role": "preview", "from": from, "to": to }));
         }
     }
-    segments
+    let seams = std::rc::Rc::new(segments);
+    SEAMS.with(|held| {
+        let mut held = held.borrow_mut();
+        if held.len() >= semio_s_artifact_lowpoly_lowpoly_engine::LOWPOLY_CACHE_MESHES {
+            held.clear();
+        }
+        held.insert(key, (placed, std::rc::Rc::clone(&seams)));
+    });
+    Some(seams)
 }
 //#endregion 🪡️SeamLines
 

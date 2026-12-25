@@ -16,18 +16,26 @@ pub struct LayoutExportJob {
     pub json_validation: Option<JsonValidationCursor>,
     pub typed_validation: Option<TypedJsonCursor>,
     pub(super) target_page: Option<usize>,
+    pub(super) pages: PageSet,
+    pub(super) content_bytes: usize,
+    pub(super) raster_scale: f64,
+    pub(super) page_zip: semio_s_artifact_layout_layout_engine_export_primitives::zip::PageZipState,
+    pub(super) planned_images: usize,
+    pub(super) discarded: Option<RasterStorage>,
+    pub(super) discarded_retirement: Option<Box<dyn store::ErasedSnapshotRetirement>>,
     pub(super) pdf_background_cursor: u8,
     pub(super) encode_cursor: usize,
     pub output: ChunkRope,
     pub encoded: ChunkRope,
     pub(super) base64_cursor: usize,
     pub(super) media_projection_phase:u8,
-    pub(super) png_adler_s1: u32,
-    pub(super) png_adler_s2: u32,
-    pub(super) png_idat_crc: u32,
+    pub(super) png_encoder: Option<semio_framework_pixels::png_encoding::PngRowEncoder>,
+    pub(super) png_page: Vec<u8>,
+    pub(super) png_painted: u64,
+    pub(super) page_records: Vec<u8>,
+    pub(super) png_cap: usize,
     pub png_row: Vec<u8>,
     pub(super) png_row_section: PngRowSection,
-    pub(super) png_row_byte_cursor: usize,
     pub(super) png_shape_cursor: usize,
     pub(super) png_fill_x: u32,
     pub pdf_offsets: PlanOffsets,
@@ -98,18 +106,26 @@ impl LayoutExportJob {
             json_validation: None,
             typed_validation: None,
             target_page: None,
+            pages: PageSet::default(),
+            content_bytes: 0,
+            raster_scale: 1.0,
+            page_zip: Default::default(),
+            planned_images: 0,
+            discarded: None,
+            discarded_retirement: None,
             pdf_background_cursor: 0,
             encode_cursor: 0,
             output: ChunkRope::new(),
             encoded: ChunkRope::new(),
             base64_cursor: 0,
             media_projection_phase:0,
-            png_adler_s1: 1,
-            png_adler_s2: 0,
-            png_idat_crc: 0,
+            png_encoder: None,
+            png_page: Vec::new(),
+            png_painted: 0,
+            page_records: Vec::new(),
+            png_cap: MAX_LAYOUT_EXPORT_PNG_BYTES,
             png_row: Vec::new(),
             png_row_section: PngRowSection::Initialize,
-            png_row_byte_cursor: 0,
             png_shape_cursor: 0,
             png_fill_x: 0,
             pdf_offsets: PlanOffsets::new(),
@@ -172,6 +188,13 @@ impl LayoutExportJob {
         self
     }
 
+    /// 🧪️ Lowers the download cap of a PNG, so its refusal is reached with a small page.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn with_png_cap(mut self, bytes: usize) -> Self {
+        self.png_cap = bytes;
+        self
+    }
+
     pub fn with_media_output_credit(mut self, credit: ArtifactMediaExportCredit) -> Self {
         self.media_output_credit = Some(credit);
         self
@@ -182,7 +205,7 @@ impl LayoutExportJob {
         LayoutExportCloseStage::JsonValidation=>self.json_validation.as_ref().map_or(0,JsonValidationCursor::retirement_bytes),
         LayoutExportCloseStage::TypedValidation=>self.typed_validation.as_ref().map_or(0,|cursor|cursor.stack.last().map_or_else(||cursor.retirement_stack_bytes(),typed_json_node_owned_bytes)),
         LayoutExportCloseStage::PackageJson=>self.package_json.as_ref().map_or(0,|cursor|cursor.stack.last().map_or_else(||cursor.retirement_stack_bytes(),typed_json_node_owned_bytes)),
-        LayoutExportCloseStage::PngRow=>self.png_row.capacity(),
+        LayoutExportCloseStage::PngRow=>if self.page_records.capacity()>0{self.page_records.capacity()}else if self.png_page.capacity()>0{self.png_page.capacity()}else{self.png_row.capacity()},
         LayoutExportCloseStage::PdfOffsets=>0,
         LayoutExportCloseStage::PdfItems=>0,
         LayoutExportCloseStage::PdfPages=>0,
@@ -271,6 +294,12 @@ impl LayoutExportJob {
             LayoutExportCloseStage::PackageJson => Ok(Self::close_typed_cursor(&mut self.package_json, LayoutExportCloseStage::Output, &mut self.close_stage, maximum_bytes)),
             LayoutExportCloseStage::Output|LayoutExportCloseStage::Encoded=>Err(Fault::from("layout-output-original-close-not-dispatched")),
             LayoutExportCloseStage::PngRow => {
+                if let Some(released) = Self::close_byte_buffer(&mut self.page_records, maximum_bytes) {
+                    return Ok(LayoutCloseTurn::Pending { released_items: usize::from(released != 0), released_bytes: released });
+                }
+                if let Some(released) = Self::close_byte_buffer(&mut self.png_page, maximum_bytes) {
+                    return Ok(LayoutCloseTurn::Pending { released_items: usize::from(released != 0), released_bytes: released });
+                }
                 if let Some(released) = Self::close_byte_buffer(&mut self.png_row, maximum_bytes) {
                     return Ok(LayoutCloseTurn::Pending { released_items: usize::from(released != 0), released_bytes: released });
                 }
@@ -317,6 +346,8 @@ impl LayoutExportJob {
             && self.output.terminal_is_empty()
             && self.encoded.terminal_is_empty()
             && self.png_row.capacity()==0
+            && self.png_page.capacity()==0
+            && self.page_records.capacity()==0
             && self.pdf_offsets.terminal_is_empty()
             && self.pdf_items.terminal_is_empty()
             && self.cards.is_empty()
@@ -328,6 +359,7 @@ impl LayoutExportJob {
             && self.text_retirement.is_none()
             && self.fidelity.is_none()
             && self.fidelity_retirement.is_none()
+            && self.discarded.is_none() && self.discarded_retirement.is_none()
             && self.zip.terminal_is_empty()
             && self.request.is_none()
             && self.output_chunks.is_none() && self.output_retirement.is_none()
@@ -347,7 +379,7 @@ impl LayoutExportJob {
     pub(super) fn projected_media(&self)->bool{self.media_output_credit.is_some()&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Svg)}
 
     pub(super) fn active_output(&self) -> &ChunkRope {
-        if (self.request.as_ref().unwrap().kind.binary()||self.projected_media()) && matches!(self.stage, ExportStage::Base64 | ExportStage::PackageCommit | ExportStage::Complete) {
+        if (self.binary_output()||self.projected_media()) && matches!(self.stage, ExportStage::Base64 | ExportStage::PackageCommit | ExportStage::Complete) {
             &self.encoded
         } else {
             &self.output
@@ -374,7 +406,7 @@ impl LayoutExportJob {
     }
 
     pub(super) fn page(&self) -> Result<&Page, String> {
-        self.target_page.and_then(|index| self.request.as_ref().unwrap().snapshot.pages.get(index)).ok_or_else(|| "layout-export-page-missing".into())
+        self.encoding_page().and_then(|index| self.request.as_ref().unwrap().snapshot.pages.get(index)).ok_or_else(|| "layout-export-page-missing".into())
     }
 
 }

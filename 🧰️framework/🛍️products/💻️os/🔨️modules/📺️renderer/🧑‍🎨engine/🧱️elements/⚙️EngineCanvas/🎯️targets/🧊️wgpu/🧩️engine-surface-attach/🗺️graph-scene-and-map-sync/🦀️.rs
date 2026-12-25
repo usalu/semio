@@ -24,6 +24,7 @@ pub(super) fn sync_node_graph_evaluation(engine: &mut NodeGraphEngine, cache: &m
                     NodeGraphEngine::Flow(host)=>host.set_node_statuses(&statuses),
                     NodeGraphEngine::Dag(host)=>set_node_statuses(&mut host.dag.graph, &mut host.dag.paint, &statuses),
                 }
+                statuses.retire_cold();
             }
         }
         cache.status_json = graph.status_json.clone();

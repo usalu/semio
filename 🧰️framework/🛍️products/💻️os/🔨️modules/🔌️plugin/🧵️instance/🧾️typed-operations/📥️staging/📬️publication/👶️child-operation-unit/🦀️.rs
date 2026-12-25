@@ -36,6 +36,11 @@ fn retire_poll(cx:&mut StepContext<'_>,polled:Option<(semio_framework_value::Ori
     cx.consume_retained(p)?;result?;Ok(())
 }
 
+/// 🎟️ Whether a child receiving unit still fits into the turn: a fresh turn always tries, a partly spent one keeps the receiving scope and one step in reserve.
+pub(super) fn child_receiving_unit_fits(spent:RetainedCloneProgress,remaining:RetainedCloneGrant,scope_items:usize)->bool{
+    spent==RetainedCloneProgress::default()||remaining.maximum_items>scope_items.saturating_add(4)
+}
+
 /// 🧭️ An unfunded child receiving step leaves its owners in place and records the exact demand it waits on, so no operation parks silently.
 fn unfunded(operation:u64,demand:RetirementDemand,grant:RetainedCloneGrant)->Result<(),PluginLifecycleFailure>{
     semio_plugin_retained_command_operation::typed_operation::note_publication_wait(operation,"the child receiving step demand exceeds the turn grant (copy bytes, capacity bytes, items)",[demand.copy_bytes as u64,demand.capacity_bytes as u64,grant.maximum_items as u64]);
@@ -43,11 +48,11 @@ fn unfunded(operation:u64,demand:RetirementDemand,grant:RetainedCloneGrant)->Res
 }
 impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceExtension> TypedCtx<'ctx,A,M,X>{
     /// 🧳️ Native parsing keeps the original child vectors and hands the resulting typed owners to the installed group pipeline.
-    pub(super) async fn publish_mounted_typed_child_operation_unit(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut StepContext<'_>)->Result<(),PluginLifecycleFailure>{
+    pub(super) async fn publish_mounted_typed_child_operation_unit(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,remaining:RetainedCloneGrant,cx:&mut StepContext<'_>)->Result<(),PluginLifecycleFailure>{
         if cx.should_yield(){return Ok(())}
         let mut pending=mounted.pending_child_publication.take().ok_or_else(||original_failure("mounted child receiving lost its original owner"))?;
         let (before,fuel)=(cx.retained_progress(),cx.fuel_remaining());
-        let result=self.advance_original_child_receiving(mounted,&mut pending,cx);
+        let result=cx.with_retained_loan(remaining,|cx|self.advance_original_child_receiving(mounted,&mut pending,cx).map_err(OriginalTurnFailure::from)).map_err(PluginLifecycleFailure::from);
         if result.is_ok()&&cx.retained_progress()==before&&cx.fuel_remaining()==fuel&&semio_plugin_retained_command_operation::typed_operation::last_publication_wait(mounted.operation.operation.0).is_none(){semio_plugin_retained_command_operation::typed_operation::note_publication_wait(mounted.operation.operation.0,"the child receiving unit ran no funded step (reserved, receiver held, child index)",[u64::from(pending.native_reserved),u64::from(pending.native_receiver.is_some())|u64::from(pending.native_batch.is_some())<<1|u64::from(pending.native_wires.is_some())<<2,pending.native_child_index as u64]);}
         if pending.terminal_is_empty(){drop(pending);}else{mounted.pending_child_publication=Some(pending);}
         result
@@ -126,6 +131,13 @@ impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceE
 #[cfg(test)]
 mod recipient_tests{
     use super::*;
+    #[test]
+    fn a_partly_spent_turn_keeps_a_reserve_for_the_receiving_scope(){
+        let grant=|maximum_items|RetainedCloneGrant{maximum_items,maximum_copy_bytes:1,maximum_capacity_bytes:1,maximum_release_bytes:1,maximum_depth:1};
+        let spent=RetainedCloneProgress{copied_items:63,..Default::default()};
+        assert!(child_receiving_unit_fits(Default::default(),grant(1),2));
+        for (items,fits) in [(1,false),(6,false),(7,true)]{assert_eq!(child_receiving_unit_fits(spent,grant(items),2),fits);}
+    }
     #[test]
     fn empty_recipient_releases_only_with_a_complete_original_grant(){
         let mut recipient=Vec::<u64>::with_capacity(3);let capacity=recipient.capacity();let released=capacity*size_of::<u64>();

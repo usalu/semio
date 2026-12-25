@@ -1,0 +1,2213 @@
+diff -ruN a/✏️s/Cargo.lock b/✏️s/Cargo.lock
+--- a/✏️s/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/Cargo.lock	2026-12-24 14:57:53
+@@ -44855,6 +44855,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -45519,6 +45520,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
+@@ -12501,6 +12501,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -13165,6 +13166,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock b/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock
+--- a/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock	2026-12-24 14:57:53
+@@ -13446,6 +13446,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14110,6 +14111,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
+@@ -11814,6 +11814,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12478,6 +12479,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock
+--- a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock	2026-12-24 14:57:53
+@@ -12963,6 +12963,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -13627,6 +13628,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
+@@ -15543,6 +15543,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16207,6 +16208,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:53
+@@ -15578,6 +15578,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16242,6 +16243,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock	2026-12-24 14:57:53
+@@ -12853,6 +12853,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -13517,6 +13518,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock	2026-12-24 14:57:53
+@@ -12417,6 +12417,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -13081,6 +13082,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
+@@ -19100,6 +19100,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -19764,6 +19765,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock	2026-12-24 14:57:53
+@@ -16595,6 +16595,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -17259,6 +17260,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
+@@ -15485,6 +15485,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16149,6 +16150,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock b/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock
+--- a/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock	2026-12-24 14:57:53
+@@ -16319,6 +16319,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16983,6 +16984,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock b/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock
+--- a/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock	2026-12-24 14:57:53
+@@ -17283,6 +17283,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -17947,6 +17948,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
+@@ -16172,6 +16172,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16836,6 +16837,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock b/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock
+--- a/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock	2026-12-24 14:57:53
+@@ -16869,6 +16869,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -17533,6 +17534,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock	2026-12-24 14:57:53
+@@ -14351,6 +14351,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -15015,6 +15016,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock b/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock
+--- a/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock	2026-12-24 14:57:53
+@@ -15704,6 +15704,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16368,6 +16369,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:53
+@@ -14367,6 +14367,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -15031,6 +15032,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-24 14:57:53
+@@ -15667,6 +15667,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16331,6 +16332,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock	2026-12-24 14:57:53
+@@ -26281,7 +26281,7 @@
+  "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-underlay-kit",
+- "semio-s-artifact-stdio-dxf-snapshot",
++ "semio-s-artifact-stdio-dxf-drawing",
+  "semio-s-artifact-stdio-jpg-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-11",
+  "serde_json",
+@@ -28255,6 +28255,13 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-stdio-dxf-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-s-artifact-stdio-dxf-snapshot",
++]
++
++[[package]]
+ name = "semio-s-artifact-stdio-dxf-snapshot"
+ version = "0.1.0"
+ dependencies = [
+@@ -29884,6 +29891,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -30337,6 +30345,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:53
+@@ -26,12 +26,12 @@
+ semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-underlay-kit = { path = "../../../../../🧬️schema/🖇️underlay-kit/📦️packages/🦀️rust" }
+-semio-s-artifact-stdio-dxf-snapshot = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-dxf-drawing = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-jpg-inferences = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-mut-family-11 = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ 
+ [features]
+-testkit = ["semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-stdio-dxf-snapshot/testkit", "semio-s-artifact-stdio-pdf-mut-family-11/testkit"]
++testkit = ["semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-stdio-pdf-mut-family-11/testkit"]
+ 
+ [dev-dependencies]
+ semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🦀️.rs	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🦀️.rs	2026-12-24 14:57:53
+@@ -19,7 +19,7 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{UnderlayContent, UnderlayStyle};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{UNDERLAY_PATTERN_LIMIT, UNDERLAY_SOURCE_LIMIT};
+ use semio_s_artifact_bim_model_underlay_kit::paths::{Path, Text};
+-use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::io::text::snapshot::drawing::{DxfDrawingCursor, DxfPath, DxfPiece, DxfStyle, DxfStyling, DxfText};
++use semio_s_artifact_stdio_dxf_drawing::{DxfDrawingCursor, DxfPath, DxfPiece, DxfStyle, DxfStyling, DxfText};
+ use semio_s_artifact_stdio_pdf_mut_family_11::standards::v1_7::subsets::base::io::import::drawing::{PdfPageCursor, PdfPageRefusal, UNIT_METRES};
+ use std::collections::HashMap;
+ use store::os_store::one_item::ARTIFACT_STORE_EDIT_MAXIMUM_BYTES;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 14:57:53
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 14:57:53
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_bim_model_underlay_kit::drawing::expand;
+ use semio_s_artifact_bim_model_underlay_kit::paths::{decode_chunk, segment_count, ChunkWriter, Section, Text, STYLE_LAYER};
+ use semio_s_artifact_bim_model_underlay_kit::stroke_font::{advance, stroke_count};
+-use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::io::text::snapshot::drawing::{dxf_drawing, GLYPH_ADVANCE};
++use semio_s_artifact_stdio_dxf_drawing::{dxf_drawing, GLYPH_ADVANCE};
+ use std::collections::BTreeMap;
+ use std::fmt::Write;
+ use std::sync::atomic::{AtomicU64, Ordering};
+diff -ruN a/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
+@@ -14745,6 +14745,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -15409,6 +15410,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock
+--- a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock	2026-12-24 14:57:54
+@@ -18948,6 +18948,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -19612,6 +19613,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/📕️norm/Cargo.lock b/✏️s/🔌️plugins/📕️norm/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/Cargo.lock	2026-12-24 14:57:54
+@@ -11028,6 +11028,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -11475,6 +11476,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
+@@ -21466,6 +21466,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -21913,6 +21914,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock	2026-12-24 14:57:54
+@@ -11764,6 +11764,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12211,6 +12212,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock	2026-12-24 14:57:54
+@@ -11271,6 +11271,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -11718,6 +11719,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock	2026-12-24 14:57:54
+@@ -12120,6 +12120,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12567,6 +12568,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock	2026-12-24 14:57:54
+@@ -11293,6 +11293,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -11740,6 +11741,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock	2026-12-24 14:57:54
+@@ -12504,6 +12504,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12951,6 +12952,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock	2026-12-24 14:57:54
+@@ -11910,6 +11910,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12357,6 +12358,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock	2026-12-24 14:57:54
+@@ -11291,6 +11291,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -11738,6 +11739,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock	2026-12-24 14:57:54
+@@ -11308,6 +11308,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -11755,6 +11756,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock	2026-12-24 14:57:54
+@@ -14270,6 +14270,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14717,6 +14718,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock	2026-12-24 14:57:54
+@@ -11753,6 +11753,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12200,6 +12201,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock	2026-12-24 14:57:54
+@@ -11284,6 +11284,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -11731,6 +11732,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock	2026-12-24 14:57:54
+@@ -11795,6 +11795,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12242,6 +12243,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock	2026-12-24 14:57:54
+@@ -11968,6 +11968,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12415,6 +12416,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock	2026-12-24 14:57:54
+@@ -12122,6 +12122,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12569,6 +12570,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock	2026-12-24 14:57:54
+@@ -12751,6 +12751,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -13198,6 +13199,17 @@
+  "semio-s-artifact-stdio-pdf-diff",
+  "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-5",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+diff -ruN a/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
+@@ -14237,6 +14237,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14901,6 +14902,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock
+--- a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock	2026-12-24 14:57:54
+@@ -15115,6 +15115,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -15779,6 +15780,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
+@@ -11541,6 +11541,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -12205,6 +12206,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock b/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock
+--- a/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock	2026-12-24 14:57:54
+@@ -12624,6 +12624,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -13288,6 +13289,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock	2026-12-24 14:57:54
+@@ -13782,6 +13782,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14446,6 +14447,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock b/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock
+--- a/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock	2026-12-24 14:57:54
+@@ -14098,6 +14098,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14762,6 +14763,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock	2026-12-24 14:57:54
+@@ -13894,6 +13894,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14558,6 +14559,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-24 14:57:54
+@@ -14607,6 +14607,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -15271,6 +15272,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock	2026-12-24 14:57:54
+@@ -10829,6 +10829,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-s-artifact-stdio-pdf-test-oracle",
+  "semio-ui-contract",
+@@ -11624,6 +11625,17 @@
+ version = "0.1.0"
+ dependencies = [
+  "serde_json",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
+ ]
+ 
+ [[package]]
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml	2026-12-24 14:57:54
+@@ -27,6 +27,7 @@
+     "🏅️standards/7️⃣1.7/🪆️subsets/🖨️x/🧬️schema/🧬️mutations/🔒️insert-encryption-dictionary/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🗄️a/🧬️schema/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🗄️a/🧬️schema/🧬️mutations/🚀️insert-launch-action/📦️packages/🦀️rust",
++    "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/👥️presence/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📦️packages/🦀️rust",
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🌊️stream/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🌊️stream/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🌊️stream/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🌊️stream/🦀️.rs	2026-12-24 14:57:54
+@@ -4,10 +4,10 @@
+ //! A content stream that is neither plain nor Flate without predictor is decoded whole. Paths are held until they are painted.
+ 
+ use super::{concat, Pending, PdfPath, FORM_DEPTH};
+-use crate::standards::v1_7::subsets::base::modules::encryption::open_standard_security;
+-use crate::standards::v1_7::subsets::base::modules::lexer::{dict_get, frame_indirect_with_length, ContentToken, ContentTokenCursor};
+-use crate::standards::v1_7::subsets::base::modules::xref::{read_file_xref, Resolver, XrefEntry};
+-use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfMatrix, PdfObject};
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::encryption::open_standard_security;
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::lexer::{dict_get, frame_indirect_with_length, ContentToken, ContentTokenCursor};
++use semio_s_artifact_stdio_pdf_graph_projection::standards::v1_7::subsets::base::modules::xref::{read_file_xref, Resolver, XrefEntry};
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfMatrix, PdfObject};
+ use semio_framework_deflate::{InflateOutcome, Inflater};
+ use semio_framework_value::ByteReadSource;
+ use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters::decode_stream;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:54
+@@ -0,0 +1,23 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "One page of a vector PDF as a line drawing to trace over"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-graph-projection = { path = "../../../../../🧬️schema/🔎️graph-projection/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-snapshot-2 = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs	2026-12-24 14:57:54
+@@ -6,7 +6,7 @@
+ //!
+ //! @see https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf — PDF 1.7, 8.5 path construction and painting.
+ 
+-use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::*;
+ use std::collections::BTreeMap;
+ 
+ #[path = "🌊️stream/🦀️.rs"]
+@@ -211,7 +211,3 @@
+         _ => Ok(walk.drawing),
+     }
+ }
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 14:57:54
+@@ -1,6 +1,7 @@
+ //! 🔬️ The drawing of the fixture pages, against the values pypdf's reading of the same content gives.
+ 
+-use super::*;
++use super::drawing::*;
++use std::collections::BTreeMap;
+ use crate::standards::v1_7::subsets::base::io::import::decode_pdf;
+ 
+ fn fixture() -> serde_json::Value {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🦀️.rs	2026-12-24 14:57:54
+@@ -24,8 +24,11 @@
+ #[path = "📖️interpreted-streams/🦀️.rs"]
+ pub mod interpreted_streams;
+ 
+-#[path = "📐️drawing/🦀️.rs"]
+-pub mod drawing;
++pub use semio_s_artifact_stdio_pdf_page_drawing as drawing;
++
++#[cfg(test)]
++#[path = "📐️drawing/🧪️tests/🔬️unit/🦀️.rs"]
++mod drawing_tests;
+ 
+ #[path = "🔁️controlled/🦀️.rs"]
+ mod controlled;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:54
+@@ -89,6 +89,7 @@
+ semio-s-artifact-stdio-pdf-mut-family-8 = { path = "../../../../../../../🔨️modules/🖋️content/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-mut-family-9 = { path = "../../../../../../../../🖨️x/🚪️io/📝️text/🧬️mutations/🚀️insert-launch-action/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-mut-vt = { path = "../../../../../../../../🧾️vt/🚪️io/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-page-drawing = { path = "../../../../../../../🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-snapshot-2 = { path = "../../../../../../📸️snapshot/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
+ 
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock	2026-12-24 14:57:54
+@@ -15743,6 +15743,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16407,6 +16408,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.lock
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.lock	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.lock	2026-12-24 14:57:54
+@@ -9302,6 +9302,14 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-stdio-dxf-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-s-artifact-stdio-dxf-snapshot",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-s-artifact-stdio-dxf-inferences"
+ version = "0.1.0"
+ dependencies = [
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.toml	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.toml	2026-12-24 14:57:54
+@@ -10,6 +10,7 @@
+   "🏅️standards/🔖️r12/🪆️subsets/📰️header/🧬️schema/🔺️diff/🧮️collection-algebra-core/📦️packages/🦀️rust",
+   "🏅️standards/🔖️r12/🪆️subsets/📰️header/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+   "🏅️standards/🔖️r12/🪆️subsets/📰️header/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
++  "🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust",
+   "📦️packages/🦀️rust",
+ ]
+ exclude = [
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/✍️text/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/✍️text/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/✍️text/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/✍️text/🦀️.rs	2026-12-24 14:57:54
+@@ -5,7 +5,7 @@
+ 
+ use super::codepages::Encoding;
+ use super::entities::{mirrored, number, raw};
+-use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
+ use std::iter::Peekable;
+ use std::str::Chars;
+ 
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🎨️styles/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🎨️styles/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🎨️styles/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🎨️styles/🦀️.rs	2026-12-24 14:57:54
+@@ -3,7 +3,7 @@
+ //! @see https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-D94802B0-8BE8-4AC9-8054-17197688AFDB — the `LAYER` table.
+ 
+ use super::entities::{number, text};
+-use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
+ use std::collections::BTreeMap;
+ 
+ const PATTERN_NUMBERS: usize = 16;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust/Cargo.toml	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:54
+@@ -0,0 +1,22 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-s-artifact-stdio-dxf-drawing"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "A DXF file read incrementally as a line drawing to trace over"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-s-artifact-stdio-dxf-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++serde_json = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs	2026-12-24 14:57:54
+@@ -28,7 +28,7 @@
+ pub use styles::{aci_colour, DxfStyle, DxfStyling};
+ pub use text::{DxfText, GLYPH_ADVANCE};
+ 
+-use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
+ use blocks::{count, segments_of, Block, Blocks, Item, Placement, Use};
+ use codepages::{undecoded, Encoding};
+ use entities::{number, shapes, Outline, Shape};
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧩️entities/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧩️entities/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧩️entities/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧩️entities/🦀️.rs	2026-12-24 14:57:54
+@@ -6,7 +6,7 @@
+ use super::curves::{arc, bulged, ellipse, nurbs, parameter};
+ use super::text::{line, paragraphs, DxfText};
+ use super::DxfPath;
+-use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
+ use std::f64::consts::TAU;
+ 
+ /// 🔷️ One thing drawn.
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧱️blocks/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧱️blocks/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧱️blocks/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧱️blocks/🦀️.rs	2026-12-24 14:57:54
+@@ -4,7 +4,7 @@
+ use super::entities::{mirrored, number, Shape};
+ use super::styles::{Look, Tables};
+ use super::{DxfLeftOut, DxfPath, DxfStyling, DxfText, BLOCK_DEPTH, MAX_SEGMENTS};
+-use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// 🧺️ What one more cell of an insert in rows and columns counts, in points.
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs	2026-12-24 14:57:54
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs	2026-12-24 14:57:54
+@@ -75,8 +75,6 @@
+ pub mod modern_entities;
+ #[path="🖼️preview/🦀️.rs"]
+ pub mod preview;
+-#[path="📐️drawing/🦀️.rs"]
+-pub mod drawing;
+ 
+ mod snapshot_codec {
+ use super::*;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock	2026-12-24 14:57:55
+@@ -13339,6 +13339,13 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-stdio-dxf-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-s-artifact-stdio-dxf-snapshot",
++]
++
++[[package]]
+ name = "semio-s-artifact-stdio-dxf-inferences"
+ version = "0.1.0"
+ dependencies = [
+@@ -17297,6 +17304,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -17963,6 +17971,17 @@
+ version = "0.1.0"
+ 
+ [[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+ version = "0.1.0"
+ dependencies = [
+@@ -20434,6 +20453,7 @@
+  "semio-s-artifact-stdio-dwg-snapshot",
+  "semio-s-artifact-stdio-dwg-write",
+  "semio-s-artifact-stdio-dxf",
++ "semio-s-artifact-stdio-dxf-drawing",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-cad",
+  "semio-s-artifact-stdio-step",
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:57:55
+@@ -31,6 +31,7 @@
+ semio-s-artifact-stdio-dwg-geometry = { workspace = true }
+ semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
+ semio-s-artifact-stdio-dxf = { workspace = true }
++semio-s-artifact-stdio-dxf-drawing = { path = "../../../../../../../../../🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-step = { workspace = true }
+ semio-s-artifact-stdio-step-snapshot = { workspace = true }
+ # /🧩️ Capability Dependencies
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs	2026-12-24 14:57:55
+@@ -18,9 +18,9 @@
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+ use semio_s_artifact_stdio_semio_cad::schema::snapshot::{CadBlock, CadEntity, CadEntityRecord, CadLayer, SemioCadSnapshot, STDIO_SEMIOCAD_DOCUMENT_SCHEMA};
+ use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
++use semio_s_artifact_stdio_dxf_drawing::bulged;
+ use semio_s_artifact_stdio_dxf::{
+     schema::snapshot::{DxfBlock, DxfEntity, DxfArc, DxfCircle, DxfInsert, DxfLine, DxfMText, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfLayer, DxfValue},
+-    standards::v_r12::subsets::any::io::text::snapshot::drawing::bulged,
+     DxfSnapshot,
+ };
+ 
+diff -ruN a/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock	2026-12-24 14:57:55
+@@ -14851,6 +14851,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -15515,6 +15516,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock b/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock
+--- a/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock	2026-12-24 14:57:55
+@@ -16201,6 +16201,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -16865,6 +16866,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock	2026-12-24 14:57:55
+@@ -21291,6 +21291,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -21955,6 +21956,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock
+--- a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:55
+@@ -20602,6 +20602,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -21266,6 +21267,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock
+--- a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock	2026-12-24 14:57:55
+@@ -20111,6 +20111,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -20775,6 +20776,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock
+--- a/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock	2026-12-24 14:57:55
+@@ -13822,6 +13822,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14486,6 +14487,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock	2026-12-24 14:57:55
+@@ -13838,6 +13838,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -14502,6 +14503,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock b/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-24 14:57:55
+@@ -21883,6 +21883,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -22547,6 +22548,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock b/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock
+--- a/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock	2026-12-24 14:57:55
+@@ -20344,6 +20344,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -21008,6 +21009,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock b/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
+--- a/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-24 14:57:55
++++ b/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-24 14:57:55
+@@ -52549,6 +52549,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -53213,6 +53214,17 @@
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-coordinates"
+ version = "0.1.0"
++
++[[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
+ 
+ [[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+diff -ruN a/🌎️hub/Cargo.lock b/🌎️hub/Cargo.lock
+--- a/🌎️hub/Cargo.lock	2026-12-24 14:57:55
++++ b/🌎️hub/Cargo.lock	2026-12-24 14:57:55
+@@ -41288,7 +41288,7 @@
+  "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-underlay-kit",
+- "semio-s-artifact-stdio-dxf-snapshot",
++ "semio-s-artifact-stdio-dxf-drawing",
+  "semio-s-artifact-stdio-jpg-inferences",
+  "semio-s-artifact-stdio-pdf-mut-family-11",
+ ]
+@@ -83971,6 +83971,13 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-stdio-dxf-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-s-artifact-stdio-dxf-snapshot",
++]
++
++[[package]]
+ name = "semio-s-artifact-stdio-dxf-inferences"
+ version = "0.1.0"
+ dependencies = [
+@@ -89012,6 +89019,7 @@
+  "semio-s-artifact-stdio-pdf-mut-family-8",
+  "semio-s-artifact-stdio-pdf-mut-family-9",
+  "semio-s-artifact-stdio-pdf-mut-vt",
++ "semio-s-artifact-stdio-pdf-page-drawing",
+  "semio-s-artifact-stdio-pdf-snapshot-2",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -89678,6 +89686,17 @@
+ version = "0.1.0"
+ 
+ [[package]]
++name = "semio-s-artifact-stdio-pdf-page-drawing"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-value",
++ "semio-s-artifact-stdio-pdf-graph-projection",
++ "semio-s-artifact-stdio-pdf-inferences",
++ "semio-s-artifact-stdio-pdf-snapshot-2",
++]
++
++[[package]]
+ name = "semio-s-artifact-stdio-pdf-page-editor"
+ version = "0.1.0"
+ dependencies = [
+@@ -92100,6 +92119,7 @@
+  "semio-s-artifact-stdio-dwg-read",
+  "semio-s-artifact-stdio-dwg-snapshot",
+  "semio-s-artifact-stdio-dxf",
++ "semio-s-artifact-stdio-dxf-drawing",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-cad",
+  "semio-s-artifact-stdio-step",
+diff -ruN a/📋️build-owners.json b/📋️build-owners.json
+--- a/📋️build-owners.json	2026-12-24 14:57:55
++++ b/📋️build-owners.json	2026-12-24 14:57:55
+@@ -31426,6 +31426,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-s-artifact-stdio-dxf-drawing",
++      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
+       "name": "semio-s-artifact-stdio-dxf-snapshot",
+       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml",
+@@ -32833,6 +32839,12 @@
+       "name": "semio-s-artifact-stdio-pdf-mut-family-10",
+       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🖨️x/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🖨️x/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-stdio-pdf-page-drawing",
++      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
+     },
+     {

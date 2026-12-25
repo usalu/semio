@@ -6,20 +6,51 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 use crate::editor::forms::support::forms_fault;
 use crate::mutations::change_form_setting::mutation::{ChangeFormSetting, FormSetting};
-use crate::schema::definition::FormsDefinition;
+use crate::schema::definition::{theme_refusal, FormsDefinition, FormsPicture, FormsTheme};
 
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase")]
 #[dsl(keyword = "patch-form")]
 pub struct PatchForm {
     #[value(default)]
     pub field: String,
     #[value(default)]
     pub value: String,
+    /// 🖼️ The picked file of a theme picture as base64; empty removes the picture.
+    #[value(default)]
+    pub payload: Option<String>,
+    #[value(default)]
+    pub media_type: Option<String>,
+    #[value(default)]
+    pub name: Option<String>,
 }
 
 pub fn handle(payload: &PatchForm, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    let change = setting(&doc.snapshot.definition, &payload.field, &payload.value)?;
+    let change = match payload.field.as_str() {
+        "theme.cover" | "theme.logo" => picture(&doc.snapshot.definition, &payload.field, payload)?,
+        _ => setting(&doc.snapshot.definition, &payload.field, &payload.value)?,
+    };
     Ok(Emit::mutations(vec![FormMutation::ChangeFormSetting(ChangeFormSetting { change, expected: None })]))
+}
+
+/// 🛡️ A theme with nothing chosen is absent; one the form would refuse is refused here, with a reason.
+fn themed(theme: FormsTheme) -> Result<FormSetting, Fault> {
+    if theme_refusal(&theme).is_some() { return Err(forms_fault("forms.theme.invalid")); }
+    Ok(FormSetting::Theme((theme != FormsTheme::default()).then_some(theme)))
+}
+
+/// 🖼️ Takes the picked file into the theme, keeping the description already written.
+fn picture(definition: &FormsDefinition, field: &str, payload: &PatchForm) -> Result<FormSetting, Fault> {
+    let mut theme = definition.theme.clone().unwrap_or_default();
+    let slot = if field == "theme.cover" { &mut theme.cover } else { &mut theme.logo };
+    let data = payload.payload.as_deref().unwrap_or_default();
+    let next = (!data.is_empty()).then(|| {
+        let name = payload.name.as_deref().unwrap_or_default();
+        let alt = slot.as_ref().map_or_else(|| name.rsplit_once('.').map_or(name, |(stem, _)| stem).chars().take(256).collect(), |held| held.alt.clone());
+        FormsPicture { src: format!("data:{};base64,{data}", payload.media_type.as_deref().unwrap_or_default()), alt }
+    });
+    *slot = next;
+    themed(theme)
 }
 
 /// ⚙️ The setting one edit leaves behind; an empty record is absent.
@@ -40,12 +71,29 @@ pub fn setting(definition: &FormsDefinition, field: &str, value: &str) -> Result
         }
         "submitLabel" => FormSetting::SubmitLabel(text()),
         "showProgress" => FormSetting::ShowProgress(flag()?),
+        "showAnswers" => FormSetting::ShowAnswers(flag()?),
         "review" => FormSetting::Review(flag()?),
         "closed" => FormSetting::Closed(flag()?),
         "responseLimit" => FormSetting::ResponseLimit(match value.trim() {
             "" => None,
             limit => Some(limit.parse::<f64>().ok().filter(|limit| limit.fract() == 0.0 && (1.0..=f64::from(u32::MAX)).contains(limit)).ok_or_else(|| forms_fault("forms.form.invalid-value"))? as u32),
         }),
+        "results" => {
+            let ranges = crate::schema::definition::parse_result_ranges(value).ok_or_else(|| forms_fault("forms.form.invalid-value"))?;
+            FormSetting::Results(Some(ranges).filter(|ranges| !ranges.is_empty()))
+        }
+        "theme.accent" | "theme.scheme" | "theme.font" | "theme.corners" | "theme.cover.alt" | "theme.logo.alt" => {
+            let mut theme = definition.theme.clone().unwrap_or_default();
+            match field {
+                "theme.accent" => theme.accent = text().map(|accent| accent.to_ascii_lowercase()),
+                "theme.scheme" => theme.scheme = text(),
+                "theme.font" => theme.font = text(),
+                "theme.corners" => theme.corners = text(),
+                "theme.cover.alt" => { if let Some(picture) = &mut theme.cover { picture.alt = value.to_owned(); } }
+                _ => { if let Some(picture) = &mut theme.logo { picture.alt = value.to_owned(); } }
+            }
+            return themed(theme);
+        }
         _ => return Err(forms_fault("forms.form.unknown-field")),
     })
 }

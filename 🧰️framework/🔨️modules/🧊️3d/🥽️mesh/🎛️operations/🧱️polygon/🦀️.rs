@@ -7,42 +7,42 @@ use semio_framework_3d_mesh_document::{EdgeId, FaceId, HalfEdge, HalfedgeMesh, M
 use semio_framework_value::DslValue;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-pub(crate) type Point = [f64; 3];
+pub type Point = [f64; 3];
 /// 🧪️ Weighted sources of one element in the base mesh.
-pub(crate) type Blend = Vec<(u32, f32)>;
+pub type Blend = Vec<(u32, f32)>;
 /// 🔑️ An undirected edge as its ordered vertex pair.
-pub(crate) type EdgeKey = (usize, usize);
+pub type EdgeKey = (usize, usize);
 
-pub(crate) fn key(a: usize, b: usize) -> EdgeKey {
+pub fn key(a: usize, b: usize) -> EdgeKey {
     (a.min(b), a.max(b))
 }
 
 //#region 🔖️Vectors
-pub(crate) fn add(a: Point, b: Point) -> Point {
+pub fn add(a: Point, b: Point) -> Point {
     std::array::from_fn(|i| a[i] + b[i])
 }
 
-pub(crate) fn sub(a: Point, b: Point) -> Point {
+pub fn sub(a: Point, b: Point) -> Point {
     std::array::from_fn(|i| a[i] - b[i])
 }
 
-pub(crate) fn scale(a: Point, s: f64) -> Point {
+pub fn scale(a: Point, s: f64) -> Point {
     a.map(|v| v * s)
 }
 
-pub(crate) fn dot(a: Point, b: Point) -> f64 {
+pub fn dot(a: Point, b: Point) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-pub(crate) fn cross(a: Point, b: Point) -> Point {
+pub fn cross(a: Point, b: Point) -> Point {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
 
-pub(crate) fn length(a: Point) -> f64 {
+pub fn length(a: Point) -> f64 {
     dot(a, a).sqrt()
 }
 
-pub(crate) fn unit(a: Point) -> Point {
+pub fn unit(a: Point) -> Point {
     let l = length(a);
     if l > 1e-12 {
         scale(a, 1.0 / l)
@@ -51,26 +51,26 @@ pub(crate) fn unit(a: Point) -> Point {
     }
 }
 
-pub(crate) fn lerp(a: Point, b: Point, t: f64) -> Point {
+pub fn lerp(a: Point, b: Point, t: f64) -> Point {
     add(a, scale(sub(b, a), t))
 }
 
-pub(crate) fn widen(a: [f32; 3]) -> Point {
+pub fn widen(a: [f32; 3]) -> Point {
     a.map(f64::from)
 }
 
-pub(crate) fn narrow(a: Point) -> [f32; 3] {
+pub fn narrow(a: Point) -> [f32; 3] {
     a.map(|v| v as f32)
 }
 
 /// 🧭️ Row-major rotation matrix of XYZ Euler angles in radians (`Rz * Ry * Rx`).
-pub(crate) fn euler(rotation: [f32; 3]) -> [Point; 3] {
+pub fn euler(rotation: [f32; 3]) -> [Point; 3] {
     let [(sx, cx), (sy, cy), (sz, cz)] = rotation.map(|angle| f64::from(angle).sin_cos());
     [[cy * cz, sx * sy * cz - cx * sz, cx * sy * cz + sx * sz], [cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz], [-sy, sx * cy, cx * cy]]
 }
 
 /// 🧭️ Newell normal of a polygon, not normalized: its length is twice the area.
-pub(crate) fn newell(points: impl Iterator<Item = Point> + Clone) -> Point {
+pub fn newell(points: impl Iterator<Item = Point> + Clone) -> Point {
     let mut normal = [0.0; 3];
     for (a, b) in points.clone().zip(points.clone().skip(1).chain(points.take(1))) {
         normal[0] += (a[1] - b[1]) * (a[2] + b[2]);
@@ -84,7 +84,7 @@ pub(crate) fn newell(points: impl Iterator<Item = Point> + Clone) -> Point {
 //#region 🔖️Records
 /// 📐️ One corner of a face loop; `edge` names the base half-edge of the edge running from this corner to the next one.
 #[derive(Clone, Debug)]
-pub(crate) struct Corner {
+pub struct Corner {
     pub vertex: usize,
     pub uv: [f32; 2],
     pub from: Blend,
@@ -93,7 +93,7 @@ pub(crate) struct Corner {
 
 /// 🔷️ One face in wound order.
 #[derive(Clone, Debug)]
-pub(crate) struct Face {
+pub struct Face {
     pub corners: Vec<Corner>,
     pub smooth: bool,
     pub flipped: bool,
@@ -117,7 +117,7 @@ impl Face {
 
 /// 🧱️ The editable view.
 #[derive(Clone, Debug)]
-pub(crate) struct Poly<'a> {
+pub struct Poly<'a> {
     pub base: &'a HalfedgeMesh,
     pub points: Vec<Point>,
     pub origins: Vec<Blend>,
@@ -125,7 +125,7 @@ pub(crate) struct Poly<'a> {
 }
 
 /// 🔗️ The faces around each edge as `(face, corner index)`.
-pub(crate) type EdgeFaces = BTreeMap<EdgeKey, Vec<(usize, usize)>>;
+pub type EdgeFaces = BTreeMap<EdgeKey, Vec<(usize, usize)>>;
 //#endregion 🔖️Records
 
 impl<'a> Poly<'a> {
@@ -601,7 +601,7 @@ fn normal_value(normal: Point) -> DslValue {
 }
 
 /// 🧪️ Weighted union of blends.
-pub(crate) fn blend(parts: &[(&Blend, f32)]) -> Blend {
+pub fn blend(parts: &[(&Blend, f32)]) -> Blend {
     let mut out: Blend = Vec::new();
     for (part, weight) in parts {
         for &(source, share) in part.iter() {

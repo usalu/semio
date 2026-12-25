@@ -2,9 +2,73 @@
   "version": 1,
   "packages": [
     {
+      "name": "semio-framework-3d-inertia",
+      "directory": "🛞️inertia/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-value",
+        "semio-framework-value-derive"
+      ],
+      "development": [
+        "parry3d"
+      ]
+    },
+    {
+      "name": "semio-framework-3d-mesh-triangulation",
+      "directory": "🥽️mesh/📄️document/🔺️polygon-triangulation/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-3d-mesh-contract",
+        "semio-framework-mesh-engine"
+      ],
+      "development": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-charts",
+      "directory": "🥽️mesh/🎨️surface/📐️charts/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-3d-mesh-contract",
+        "semio-framework-value"
+      ],
+      "development": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-modeling-shells",
+      "directory": "🥽️mesh/🛠️modeling/🐚️shells/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-3d-mesh-contract",
+        "semio-framework-3d-mesh-document",
+        "semio-framework-3d-mesh-reconstruction",
+        "semio-framework-value",
+        "semio-framework-mesh-engine"
+      ],
+      "development": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-operations-kernel",
+      "directory": "🥽️mesh/🎛️operations/🫀️kernel/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-3d-mesh-document",
+        "semio-framework-value"
+      ],
+      "development": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-operations",
+      "directory": "🥽️mesh/🎛️operations/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-3d-mesh-contract",
+        "semio-framework-3d-mesh-document",
+        "semio-framework-3d-mesh-operations-kernel",
+        "semio-framework-value"
+      ],
+      "development": []
+    },
+    {
       "name": "semio-framework-3d",
       "directory": "📦️packages/🦀️rust",
       "production": [
+        "semio-framework-3d-mesh-modeling-shells",
+        "semio-framework-3d-mesh-operations-kernel",
+        "semio-framework-3d-mesh-operations",
         "semio-framework-3d-collision",
         "semio-framework-3d-rigid",
         "semio-framework-3d-mesh-reconstruction",
@@ -55,6 +119,9 @@
       "name": "semio-framework-3d-mesh-document",
       "directory": "🥽️mesh/📄️document/📦️packages/🦀️rust",
       "production": [
+        "semio-framework-3d-inertia",
+        "semio-framework-3d-mesh-charts",
+        "semio-framework-3d-mesh-triangulation",
         "semio-framework-3d-mesh-contract",
         "semio-framework-pack-json",
         "semio-framework-value",

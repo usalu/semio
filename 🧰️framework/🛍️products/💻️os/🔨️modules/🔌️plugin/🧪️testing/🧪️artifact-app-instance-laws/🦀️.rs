@@ -115,7 +115,7 @@ pub use pane_smoke_law::{assert_pane_smoke_by_example, PaneSmokeLanguage, PANE_S
 mod declared_verb_probing;
 pub use declared_verb_probing::{
     agent_preview, assert_declared_verbs_honour_their_declarations,
-    dispatch_addressed_fixture_on_original, dispatch_command_fixture_on_original, probe_agent_lane, probe_declared_verbs,
+    dispatch_addressed_fixture_on_original, dispatch_addressed_fixture_with_witness_on_original, dispatch_command_fixture_on_original, probe_agent_lane, probe_declared_verbs,
     observe_registered_fixture_app, render_registered_fixture_app, render_registered_fixture_app_over, DeclaredVerbBoot, DeclaredVerbOwner,
 };
 

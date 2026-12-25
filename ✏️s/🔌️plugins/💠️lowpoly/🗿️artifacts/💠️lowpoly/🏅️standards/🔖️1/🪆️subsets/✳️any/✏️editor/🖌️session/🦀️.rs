@@ -18,7 +18,7 @@ use semio_s_artifact_lowpoly_lowpoly_mut_paint::edit_paint_layer::EditPaintLayer
 use semio_s_artifact_lowpoly_lowpoly_mut_geometry::splice_mesh::SpliceMesh;
 use semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshDelta;
 use protocol::os_store::one_item as store_limits;
-use semio_s_artifact_lowpoly_lowpoly_engine::{cached_texture, show_previews, shown_texture, stroke_texture};
+use semio_s_artifact_lowpoly_lowpoly_engine::{cached_chart, cached_texture, show_previews, shown_texture, stroke_texture};
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObject, snapshot::LowpolyObjectPatch, snapshot::LowpolySelection, snapshot::LowpolySnapshot};
 use machine::Command;
@@ -158,7 +158,7 @@ pub fn mesh_edit(projection: &LowpolySnapshot, config: &LowpolyConfig, ctx: &mut
 /// transient never drops an open stroke.
 #[derive(Default)]
 pub struct LowpolyScratch {
-    textures: HashMap<String, String>,
+    textures: HashMap<String, std::sync::Arc<str>>,
     current_selection: LowpolySelection,
     selection_object_id: Option<String>,
     selected_object_ids: Vec<String>,
@@ -211,8 +211,8 @@ impl LowpolyScratch {
             let texture = match on_object.as_slice() {
                 [] => continue,
                 [(window, LowpolyMutation::ApplyPaintStroke(stroke))] if stroke.invariant_violation().is_none() => {
-                    let chart = stroke.chart(object);
-                    object.layer_position(stroke.layer_index, stroke.layer_id.as_deref()).and_then(|layer| stroke_texture(window, object, layer, &stroke.brush(chart.as_ref())).ok())
+                    let chart = stroke.surface.then(|| cached_chart(object)).flatten();
+                    object.layer_position(stroke.layer_index, stroke.layer_id.as_deref()).and_then(|layer| stroke_texture(window, object, layer, &stroke.brush(chart.as_deref())).ok())
                 }
                 _ => applied.get_or_insert_with(|| LowpolyTransient { paint: self.paint.iter().map(|(window, gesture)| LowpolyWindowPaint { window: window.clone(), gesture: gesture.clone() }).collect(), uv: Vec::new() }.paint_preview_objects(projection)).iter().find(|shown| shown.id == object.id).and_then(|shown| cached_texture(shown).ok()),
             };
@@ -221,7 +221,7 @@ impl LowpolyScratch {
             }
         }
         show_previews(previews, &self.paint.keys().cloned().collect::<Vec<_>>());
-        self.textures = projection.objects.iter().filter_map(|object| Some((object.id.clone(), shown_texture(object).and_then(|texture| texture.png_base64()).ok()?.to_string()))).collect();
+        self.textures = projection.objects.iter().filter_map(|object| Some((object.id.clone(), shown_texture(object).and_then(|texture| texture.png_base64()).ok()?))).collect();
     }
 
     /// 🧵️ `window`'s open texture drag.
@@ -235,7 +235,7 @@ impl LowpolyScratch {
         leaves.fold(None, |shown, leaf| protocol::apply_mutation(shown.as_ref().unwrap_or(snapshot), &leaf).map(|(next, _)| next).ok().or(shown))
     }
 
-    pub fn textures(&self) -> &HashMap<String, String> {
+    pub fn textures(&self) -> &HashMap<String, std::sync::Arc<str>> {
         &self.textures
     }
 }
@@ -694,11 +694,19 @@ pub struct LowpolyPaintDrive {
     pub transient: Option<LowpolyTransient>,
 }
 
+/// 🪣️ The most pixel bytes of a fill the transient holds until the release (a whole 256² layer); a larger one commits at
+/// the press, which the transient's one-item ceiling could not carry.
+const LOWPOLY_PAINT_HELD_FILL_BYTES: usize = 262_144;
+
 /// 🛞️ Drives `window`'s paint tool through ONE dispatch on the shared streamed-gesture runner
 /// ([`semio_framework_tool_machine::drive_gesture`]) against the gesture this transient holds for that window. A brush or
 /// eraser stroke states its intent and replays onto any base, so it is not pinned to the revision it opened on; a fill
 /// holds pixels and is. A refused start or tick is a [`LowpolyFaultKind::GestureRefused`] fault.
 pub fn lowpoly_paint_drive(snapshot: &LowpolySnapshot, transient: &LowpolyTransient, window: &str, phase: GesturePhase, tick: Option<LowpolyMutation>, authoring_seed: &str, base_revision: &str) -> Result<LowpolyPaintDrive, Fault> {
+    let phase = match &tick {
+        Some(LowpolyMutation::EditPaintLayer(fill)) if phase == GesturePhase::Stream && fill.runs.iter().map(|run| run.bytes.len()).sum::<usize>() > LOWPOLY_PAINT_HELD_FILL_BYTES => GesturePhase::Once,
+        _ => phase,
+    };
     let held = transient.paint(window);
     let pinned = tick.clone().or_else(|| held.and_then(|gesture| gesture.leaf().ok()));
     let base_revision = if matches!(pinned, Some(LowpolyMutation::ApplyPaintStroke(_))) { "" } else { base_revision };

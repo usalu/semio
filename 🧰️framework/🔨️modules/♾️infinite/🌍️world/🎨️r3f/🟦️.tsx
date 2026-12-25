@@ -43,6 +43,7 @@ import {
   shouldApplyOrbitCameraViewRigSeed,
   WORLD_ORBIT_CAMERA_MIN_FAR,
   WorldOrbitCameraViewRigSeedApply,
+  worldParallelMountState,
   worldProjectionMatchedOrthoZoom,
   worldProjectionMatchedPerspectiveDistance
 } from "./📷️camera-view/🟦️.tsx";
@@ -179,6 +180,7 @@ export {
   WorldOrbitCameraViewRig,
   type WorldOrbitViewSnapGateContextValue,
   WorldOrbitViewSnapGateProvider,
+  worldParallelMountState,
   worldProjectionMatchedOrthoZoom,
   worldProjectionMatchedPerspectiveDistance,
   type WorldProjectionMorphState
@@ -388,6 +390,7 @@ export type WorldR3fTestDependencies = {
   readonly worldProjectionGoalMatrix: typeof worldProjectionGoalMatrix;
   readonly worldProjectionGumballPlane: typeof worldProjectionGumballPlane;
   readonly worldProjectionKindSwitchSpec: typeof worldProjectionKindSwitchSpec;
+  readonly worldParallelMountState: typeof worldParallelMountState;
   readonly worldProjectionMatchedOrthoZoom: typeof worldProjectionMatchedOrthoZoom;
   readonly worldProjectionMatchedPerspectiveDistance: typeof worldProjectionMatchedPerspectiveDistance;
   readonly worldProjectionModeOptions: typeof worldProjectionModeOptions;

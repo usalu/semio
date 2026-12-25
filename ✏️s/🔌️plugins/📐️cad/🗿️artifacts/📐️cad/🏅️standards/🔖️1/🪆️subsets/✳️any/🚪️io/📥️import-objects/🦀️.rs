@@ -5,7 +5,7 @@ use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, AUTOMATIC
 use semio_s_artifact_cad_cad_model::geometry::CAD_OBJECT_PSET;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
-use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
 use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
 use std::collections::BTreeMap;
 
@@ -106,6 +106,56 @@ impl CadObjectImport {
     }
 }
 
+/// 🐚️ The closed shells `mesh` lists one after another, as a file of several solids that touch does: a shell ends at the triangle
+/// after which every edge has been walked once each way. Empty when the triangles do not come as whole shells. Corners within 0.01 mm are one.
+fn closed_shells(mesh: &SemioMesh) -> Vec<SemioMesh> {
+    let corner = |point: &SemioPoint3| [point.x, point.y, point.z].map(|value| (f64::from(value) * 1e5).round() as i64);
+    let (mut shells, mut triangles) = (Vec::new(), Vec::new());
+    let mut edges: BTreeMap<([i64; 3], [i64; 3]), i64> = BTreeMap::new();
+    let mut open = 0_usize;
+    for primitive in &mesh.primitives {
+        if !matches!(primitive.topology, SemioTopology::Triangles) {
+            return Vec::new();
+        }
+        let points: Vec<SemioPoint3> = match primitive.indices.is_empty() {
+            true => primitive.positions.clone(),
+            false => match primitive.indices.iter().map(|index| primitive.positions.get(*index as usize).cloned()).collect() {
+                Some(points) => points,
+                None => return Vec::new(),
+            },
+        };
+        for triangle in points.chunks_exact(3) {
+            for (from, to) in [(0, 1), (1, 2), (2, 0)] {
+                let (a, b) = (corner(&triangle[from]), corner(&triangle[to]));
+                if a == b {
+                    continue;
+                }
+                let (key, way) = if a < b { ((a, b), 1) } else { ((b, a), -1) };
+                let balance = edges.entry(key).or_default();
+                open -= usize::from(*balance != 0);
+                *balance += way;
+                open += usize::from(*balance != 0);
+            }
+            triangles.extend_from_slice(triangle);
+            if open == 0 {
+                edges.clear();
+                let mut shell = SemioPrimitive::clone(primitive);
+                shell.positions = std::mem::take(&mut triangles);
+                shell.indices.clear();
+                shell.normals.clear();
+                shell.uvs.clear();
+                shell.colors.clear();
+                shells.push(SemioMesh { id: format!("mesh-{}", shells.len()), primitives: vec![shell] });
+            }
+        }
+    }
+    if triangles.is_empty() {
+        shells
+    } else {
+        Vec::new()
+    }
+}
+
 fn mesh_part(snapshot: &SemioMeshSnapshot, at: usize, kind: &str, layered: bool) -> Option<CadImportedObject> {
     let mesh = snapshot.meshes.get(at)?;
     let mut object = crate::mesh_object(single_mesh(mesh), kind)?;
@@ -127,6 +177,14 @@ fn mesh_plan(mut snapshot: SemioMeshSnapshot, kind: &str, layered: bool) -> Opti
         return Some(CadObjectImport::converted(vec![whole]));
     }
     snapshot.meshes.retain(|mesh| mesh.primitives.iter().any(|primitive| !primitive.positions.is_empty()));
+    let mut parts = parts;
+    if parts == 1 {
+        let shells = closed_shells(&snapshot.meshes[0]);
+        if (2..=CAD_IMPORT_MAXIMUM_OBJECTS).contains(&shells.len()) && crate::mesh_object(single_mesh(&snapshot.meshes[0]), kind).is_none() {
+            parts = shells.len();
+            snapshot.meshes = shells;
+        }
+    }
     Some(CadObjectImport { source: Parts::Meshes { snapshot, kind: kind.into(), layered }, total: parts, objects: Vec::new() })
 }
 
@@ -197,8 +255,9 @@ pub(crate) fn gltf_objects(bytes: &[u8], kind: &str) -> Option<Vec<CadImportedOb
 /// 🌳️ The drawn nodes of a glTF or GLB file, each placed and named, still to be converted.
 pub(crate) fn gltf_plan(bytes: &[u8], kind: &str) -> Option<CadObjectImport> {
     use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
-    let document = if bytes.starts_with(b"glTF") { decode_glb(bytes) } else { parse_gltf_document(bytes) }.ok()?.document;
-    let snapshot = semio_s_artifact_stdio_semio_mesh_import::decode_mesh(bytes, SemioMeshFormat::Gltf).ok()?;
+    let file = if bytes.starts_with(b"glTF") { decode_glb(bytes) } else { parse_gltf_document(bytes) }.ok()?;
+    let snapshot = semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::gltf::v2_0::any::SemioMeshFromGltf::local(&file).ok()?;
+    let document = file.document;
     let roots: Vec<usize> = match document.scenes.get(document.scene.unwrap_or(0)) {
         Some(scene) => scene.nodes.clone(),
         None => (0..document.nodes.len()).filter(|index| document.nodes.iter().all(|node| !node.children.contains(index))).collect(),
@@ -383,11 +442,12 @@ pub(crate) fn stl_plan(bytes: &[u8]) -> Option<CadObjectImport> {
     stl_objects(bytes).map(CadObjectImport::converted)
 }
 
-/// 🔺️ The single object of an STL file, named after its `solid` line when it is ASCII and names one.
+/// 🔺️ The single object of an STL file, named after its `solid` line when it is ASCII and names one; a file the kernel does not
+/// take as one solid (touching solids) is read shell by shell.
 pub(crate) fn stl_objects(bytes: &[u8]) -> Option<Vec<CadImportedObject>> {
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let handle = kernel.import_stl(bytes, AUTOMATIC_WELD).ok()?;
-    let mut object = crate::model_element_from_solid_handle(&kernel, "object-stl", handle);
+    let Ok(handle) = kernel.import_stl(bytes, AUTOMATIC_WELD) else { return mesh_file_objects(bytes, SemioMeshFormat::Stl, "object-stl") };
+    let mut object = crate::model_element_from_mesh_handle(&mut kernel, "object-stl", handle);
     let name = std::str::from_utf8(bytes).ok().and_then(|text| text.trim_start().lines().next()?.strip_prefix("solid "));
     describe(&mut object, name, 1, None);
     Some(vec![object])

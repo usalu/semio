@@ -1,7 +1,7 @@
 //! 🗒️ Comments and frames as the native canvas draws them, the twin of `🗒️annotations/🟦️.ts`: the same rows off the
 //! scene's capabilities, the same zoom bands, the same placement of a text that never covers a node.
 
-use semio_os_infinite::annotation_tidy::{tidy_annotations, TidyAnnotation, TidyNode, TidyRect};
+use semio_os_infinite_board::annotation_tidy::{tidy_annotations, TidyAnnotation, TidyNode, TidyRect};
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
 

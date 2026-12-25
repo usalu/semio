@@ -1,0 +1,122 @@
+[
+ {
+  "name": "plain",
+  "hash": "#open=1.q1YqSKzMyU9MUbJSSlSqBQA",
+  "expect": {
+   "kind": "launch",
+   "envelope": {
+    "payload": "a"
+   },
+   "parameters": {}
+  }
+ },
+ {
+  "name": "anchor, mode and prefill",
+  "hash": "#forms&open=1.q1YqSKzMyU9MUbJSqo5RKsksyUmNUbKKUXIvOrzn8Hwgu1ZJRyk3PyUVqCAtMydHqRYA&p.name=Ada%20%26%20co&p.rating=4",
+  "expect": {
+   "kind": "launch",
+   "envelope": {
+    "payload": "{\"title\":\"Grüße\"}",
+    "mode": "fill"
+   },
+   "parameters": {
+    "name": "Ada & co",
+    "rating": "4"
+   }
+  }
+ },
+ {
+  "name": "no link",
+  "hash": "#forms",
+  "expect": {
+   "kind": "none"
+  }
+ },
+ {
+  "name": "empty",
+  "hash": "",
+  "expect": {
+   "kind": "none"
+  }
+ },
+ {
+  "name": "unknown version",
+  "hash": "#open=2.q1YqSKzMyU9MUbJSqo5RKsksyUmNUbKKUXIvOrzn8Hwgu1ZJRyk3PyUVqCAtMydHqRYA",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "not base64url",
+  "hash": "#open=1.a+b/",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "not deflate",
+  "hash": "#open=1._____w",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "truncated",
+  "hash": "#open=1.q1YqSKzMyU9MUbJSqo5RKsksyUmNUbKKUXIvOrzn8Hwgu1ZJRyk3PyUVqCAtMy",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "not utf-8",
+  "hash": "#open=1.q1YqSKzMyU9MUbJS-q9UCwA",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "unknown member",
+  "hash": "#open=1.q1YqSKzMyU9MUbJSSlTSUUpMLsnMzwNyUlJzUktSHXNylGoB",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "payload missing",
+  "hash": "#open=1.q1bKzU9JVbJSSsvMyVGqBQA",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "mode not an identifier",
+  "hash": "#open=1.q1YqSKzMyU9MUbJSSlTSUcrNT0kFMm2S7JRqAQ",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ },
+ {
+  "name": "decompression bomb",
+  "hash": "#open=1.7cGxDQAQAATAXX4CtW0kSgmtiN0N4u5OVttjtp6aAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfCv3AQ",
+  "expect": {
+   "kind": "refused",
+   "reason": "too-large"
+  }
+ },
+ {
+  "name": "broken prefill escape",
+  "hash": "#open=1.q1YqSKzMyU9MUbJSqo5RKsksyUmNUbKKUXIvOrzn8Hwgu1ZJRyk3PyUVqCAtMydHqRYA&p.name=%E0%A4",
+  "expect": {
+   "kind": "refused",
+   "reason": "malformed"
+  }
+ }
+]

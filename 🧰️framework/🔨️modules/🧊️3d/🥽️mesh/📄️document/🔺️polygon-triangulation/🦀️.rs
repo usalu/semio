@@ -1,6 +1,6 @@
 //! 🔺️ Polygon triangulation: the vector helpers, the plane basis, the indexed polygon triangulation with holes and bridges and the face loop merge. See [`super`].
 
-use super::*;
+use semio_framework_3d_mesh_contract::{MeshKernelError, MeshResult, Vec3};
 use semio_framework_mesh_engine::face_triangulation::{face_is_collinear, outline_defect, triangulate_face, TriangulationRefusal};
 
 //#region Polygon
@@ -25,7 +25,7 @@ pub fn newell_normal(positions: &[Vec3]) -> Vec3 {
     Vec3::new((nx / length) as f32, (ny / length) as f32, (nz / length) as f32)
 }
 
-pub(super) type Vec3f64 = (f64, f64, f64);
+pub type Vec3f64 = (f64, f64, f64);
 
 pub fn sub3(a: Vec3f64, b: Vec3f64) -> Vec3f64 {
     (a.0 - b.0, a.1 - b.1, a.2 - b.2)
@@ -43,7 +43,7 @@ pub fn length3(a: Vec3f64) -> f64 {
     dot3(a, a).sqrt()
 }
 
-pub(super) fn normalize3(a: Vec3f64) -> Vec3f64 {
+pub fn normalize3(a: Vec3f64) -> Vec3f64 {
     let l = length3(a);
     if l < 1e-12 {
         return (0.0, 0.0, 0.0);
@@ -52,7 +52,7 @@ pub(super) fn normalize3(a: Vec3f64) -> Vec3f64 {
 }
 
 /// 🔲️ Least-parallel-world-axis projection basis for a plane with the given unit normal.
-pub(super) fn plane_basis(normal: Vec3f64) -> (Vec3f64, Vec3f64) {
+pub fn plane_basis(normal: Vec3f64) -> (Vec3f64, Vec3f64) {
     let (nx, ny, nz) = normal;
     let reference: Vec3f64 = if nx.abs() < ny.abs() && nx.abs() < nz.abs() {
         (1.0, 0.0, 0.0)
@@ -66,13 +66,13 @@ pub(super) fn plane_basis(normal: Vec3f64) -> (Vec3f64, Vec3f64) {
     (axis_u, axis_v)
 }
 
-pub(super) fn cross2(o: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
+pub fn cross2(o: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
     (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0)
 }
 
-pub(super) const EAR_EPSILON: f64 = 1e-14;
+pub const EAR_EPSILON: f64 = 1e-14;
 
-pub(super) fn point_in_triangle(p: (f64, f64), a: (f64, f64), b: (f64, f64), c: (f64, f64)) -> bool {
+pub fn point_in_triangle(p: (f64, f64), a: (f64, f64), b: (f64, f64), c: (f64, f64)) -> bool {
     let d1 = cross2(a, b, p);
     let d2 = cross2(b, c, p);
     let d3 = cross2(c, a, p);
@@ -85,7 +85,7 @@ fn refused(refusal: TriangulationRefusal) -> MeshKernelError {
 
 /// 🗃️ Triangulates a planar polygon with holes, so the result covers exactly the solid region or is refused; see
 /// [`triangulate_face`].
-pub(super) fn triangulate_indexed_polygon_with_holes(positions: &[[f32; 3]], outer: &[u32], holes: &[Vec<u32>]) -> MeshResult<Vec<[u32; 3]>> {
+pub fn triangulate_indexed_polygon_with_holes(positions: &[[f32; 3]], outer: &[u32], holes: &[Vec<u32>]) -> MeshResult<Vec<[u32; 3]>> {
     let ring = |ids: &[u32]| ids.iter().map(|&i| positions[i as usize].map(f64::from)).collect::<Vec<_>>();
     let corners: Vec<u32> = outer.iter().chain(holes.iter().flatten()).copied().collect();
     let triangles = triangulate_face(&ring(outer), &holes.iter().map(|hole| ring(hole)).collect::<Vec<_>>()).map_err(refused)?;

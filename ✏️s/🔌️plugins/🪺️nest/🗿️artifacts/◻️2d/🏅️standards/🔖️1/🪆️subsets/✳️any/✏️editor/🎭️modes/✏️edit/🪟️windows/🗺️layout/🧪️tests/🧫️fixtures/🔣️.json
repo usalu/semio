@@ -1,0 +1,13 @@
+{
+  "windowKind": "nest2d-layout",
+  "hostActions": [
+    { "id": "canvasPointerDown", "kind": "view" },
+    { "id": "canvasPointerMove", "kind": "view" },
+    { "id": "canvasPointerUp", "kind": "mutation" },
+    { "id": "canvasDragOver", "kind": "view" },
+    { "id": "canvasDragLeave", "kind": "view" },
+    { "id": "canvasDrop", "kind": "mutation" },
+    { "id": "setCamera", "kind": "view" }
+  ],
+  "setCamera": { "args": { "camera": { "x": 12.5, "y": -4.0, "zoom": 2.0 } }, "camera": [12.5, -4.0, 2.0] }
+}

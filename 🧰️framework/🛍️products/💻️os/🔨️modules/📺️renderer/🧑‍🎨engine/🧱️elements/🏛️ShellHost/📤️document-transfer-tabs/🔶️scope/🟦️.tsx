@@ -1,4 +1,5 @@
 /** 🔶️ The scope phase of useDocumentTransferAndTabs. */
+import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { programRetirementKeepsDocumentV1, settleProgramRetirementsV1, type ProgramRetirementOwnerV1 } from "../../🚪️program-retirement/🟦️.ts";
 import { examplesForApp, NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
 import { decodePackValue } from "@semio-tech/framework/packs";
@@ -39,6 +40,8 @@ import { KEPT_OPEN_RETIREMENT_DEADLINE_MS_V1, KEPT_OPEN_RETIREMENT_POLL_MS_V1, k
 import { LOCAL_CATALOG_WRITE_DEADLINE_MS_V1, sameLocalDocumentArchiveV1 } from "../../🗂️local-catalog/🟦️.ts";
 import { awaitVerifiedReadbackV1 } from "../../🗂️local-catalog/💾️acknowledgment/🟦️.ts";
 import { FOLDER_ENDPOINT_PATH } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
+import { browserDocumentKeyV1, isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+import { sharedBrowserFolderV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
 import { readSignedDocumentArchiveV1 } from "../📦️signed-archive/🟦️.ts";
 import { documentHeldByAnotherInstanceV1, readDetachedDocumentArchiveV1 } from "../../🗂️local-catalog/🪞️detached-copy/🟦️.ts";
 import { readOwnedDocumentArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
@@ -191,7 +194,12 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-failed")} file selection`, error);
       return notifyDocumentTransfer("import-failed", "", "error");
     }
-    if (picked === undefined) return;
+    if (picked !== undefined) await importDocumentArchiveFile(picked);
+  };
+  /** 📥️ Opens the given archive as a new document of the focused program. */
+  const importDocumentArchiveFile = async (picked: File): Promise<void> => {
+    const owned = documentTransferTarget();
+    if (owned === null || session === null) return notifyDocumentTransfer("no-document", "", "info");
     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", picked.name, "info");
     try {
       await importDocumentArchiveOnce(owned, session, picked);
@@ -375,6 +383,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         read: async () => {
           const folder = entry.persistenceBindings.find((binding) => binding.kind === "folder" && binding.dataClass === "persistedLocalOnly");
           if (folder === undefined || folder.kind !== "folder") return null;
+          if (isBrowserFolderPathV1(folder.path)) return (await sharedBrowserFolderV1().read(browserDocumentKeyV1(folder.path, entry.documentId))) ?? null;
           const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder.path}`)}&documentId=${encodeURIComponent(entry.documentId)}`, { cache: "no-store", signal });
           if (!response.ok || response.status === 204) return null;
           return new Uint8Array(await response.arrayBuffer());
@@ -580,7 +589,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       let existing = core.openDocumentSessionsRef.current.get(document.documentId);
       for (let waited = 0; existing !== undefined && keptOpenRouteV1({ sealed: sealedSession(existing) }) === "await-retirement"; waited += KEPT_OPEN_RETIREMENT_POLL_MS_V1) {
         if (waited >= KEPT_OPEN_RETIREMENT_DEADLINE_MS_V1) throw new Error("natural-file.program-retiring");
-        await new Promise<void>((resolve) => setTimeout(resolve, KEPT_OPEN_RETIREMENT_POLL_MS_V1));
+        await unthrottledPause(KEPT_OPEN_RETIREMENT_POLL_MS_V1);
         checkpoint(0);
         existing = core.openDocumentSessionsRef.current.get(document.documentId);
       }
@@ -832,5 +841,5 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       },
     });
   };
-  return { openKeptFile, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
+  return { openKeptFile, exportDocumentArchive, importDocumentArchive, importDocumentArchiveFile, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
 }

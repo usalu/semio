@@ -27,7 +27,7 @@ semio-s-artifact-trinity-jack = { path = "../../../../../🔌️plugins/🔱️t
 semio-s-artifact-trinity-jack-graph-query = { path = "../../../../../🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪆️graph-query/📦️packages/🦀️rust" }
 semio-s-artifact-trinity-jack-semio-content = { path = "../../../../../🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🪆️content/🧿️semio/📦️packages/🦀️rust" }
 semio-framework-graph-manifest = { path = "../../../../../../🧰️framework/🔨️modules/🕸️graph/🛂️manifest/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-semio = { path = "../../../../../🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-graph-member = { path = "../../../../../🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/👥️member/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-graph = { path = "../../../../../🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-base = { path = "../../../../../🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-value-model = { path = "../../../../../🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust" }

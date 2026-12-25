@@ -1,0 +1,16 @@
+{
+  "files": {
+    "package.json": "{}",
+    "src/entry.ts": "import { present, absent } from \"./library.ts\";\nimport \"./nowhere.ts\";\nimport { useState } from \"react\";\nimport url from \"./asset.svg\";\nconsole.log(present, absent, useState, url);\nimport \"./🤖️generated/claims.json\";\nimport \"@semio-tech/flow-core\";\n",
+    "src/library.ts": "export const present: number = 1;\n"
+  },
+  "entry": "src/entry.ts",
+  "problems": [
+    "missing export absent in src/library.ts",
+    "no file ./nowhere.ts from src/entry.ts"
+  ],
+  "missing": [
+    "absent",
+    "./nowhere.ts"
+  ]
+}

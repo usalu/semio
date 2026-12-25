@@ -145,7 +145,13 @@ pub(super) async fn retained_ephemeral_after_document_edit<A: ArtifactApp<Presen
     assert_eq!(semio_plugin_decl_app::tool_contract::decode_typed_operation_fault_page(page.bytes()).code.as_str(), "interactive-job.stale");
     let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, scope.cx()).expect("original page closes");
     assert!(mounted.acknowledge_result_page(token).unwrap());
-    retire_acknowledged_mounted_page(&mut mounted, policy.close, scope.cx());
+    for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+        if !mounted.result_page_retirement_pending() { break; }
+        scope.cx().with_retained_loan(policy.close, |same| mounted.advance_acknowledged_result_page(same)).expect("original fault page retirement");
+        assert!(matches!(mounted.terminal_publication(), Some(Err(_))), "a retiring fault page publishes its fault");
+    }
+    assert!(!mounted.result_page_retirement_pending());
+    assert!(matches!(mounted.terminal_publication(), Some(Err(_))), "a retired fault page still publishes its fault");
     assert!(std::ptr::eq(before.get(), app.stores.presence_store.local()), "a stale completion publishes no presence");
     close_mounted(&mut mounted, &app.tools.tool_cancellations, "ephemeral publication freshness", policy.close, scope.cx());
     assert!(mounted.terminal_is_empty());

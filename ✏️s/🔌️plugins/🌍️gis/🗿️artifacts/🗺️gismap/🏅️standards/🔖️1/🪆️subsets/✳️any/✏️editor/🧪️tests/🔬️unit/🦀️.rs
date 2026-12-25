@@ -24,7 +24,7 @@ use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{add_f
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::inference::propose_bounds_region;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::transfer::{export_map_file, import_map_file, import_map_file_content};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::shell::open_source;
-use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility, move_layer};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::*;
 use semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::{default_document, empty_gis_map_snapshot};
 
@@ -71,7 +71,7 @@ async fn gis_map_window_ownership_one_item_preparation_transfers_its_candidate_o
     let factory = gis_map_parent_one_item_preparation_factory();
     let mutation = GisMapMutation::CreatePosition(semio_s_artifact_gis_gismap_gis2d::mutations::create_position::CreatePosition {
         index: 0,
-        item: semio_s_artifact_gis_gismap_gis2d::MapFeature { id: "preparation-law".into(), data: semio_framework_value::DslValue::Null },
+        item: semio_s_artifact_gis_gismap_gis2d::MapFeature { id: "preparation-law".into(), data: semio_framework_value::DslValue::from(&serde_json::json!({ "id": "preparation-law", "lon": 5.57, "lat": 50.6 })) },
     });
     let mut publication = store
         .begin_apply_batch(
@@ -85,17 +85,18 @@ async fn gis_map_window_ownership_one_item_preparation_transfers_its_candidate_o
             None,
         )
         .expect("GIS Map one-item publication admits its exact factory");
-    let mut receiving_fixture = semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant());
+    let close = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    let mut receiving_fixture = semio_os_store_testing_prelude::FixtureStoreReceiving::new(close);
     let grant = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 16_384, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 262_144, maximum_depth: 4096 };
     let mut published = false;
     for _ in 0..64 {
-        match receiving_fixture.receive(|receiving| store.advance_apply_batch(&mut publication, 4096, grant, receiving)).expect("GIS Map candidate transfer turn") {
+        match receiving_fixture.receive_with_work(|control| store.advance_apply_batch(&mut publication, close.maximum_copy_bytes, grant, control)).expect("GIS Map candidate transfer turn") {
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(..) => {
                 published = true;
                 break;
             }
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Blocked => panic!("GIS Map one-item preparation blocked after admitting its exact candidate"),
-            store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationRefused => panic!("GIS Map one-item preparation refused its exact candidate"),
+            store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationRefused => panic!("GIS Map one-item preparation refused its exact candidate: {:?}", publication.fault()),
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Progress(_) | store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationProgress(..) => {}
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::AwaitingAck(_) => panic!("GIS Map one-item preparation reached ACK without exposing its exact publication receipt"),
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Complete => panic!("GIS Map one-item preparation completed before publishing its exact candidate"),
@@ -103,7 +104,6 @@ async fn gis_map_window_ownership_one_item_preparation_transfers_its_candidate_o
     }
     assert!(published, "GIS Map one-item preparation must publish after one semantic-candidate turn and one exact transfer turn");
     assert!(publication.acknowledge());
-    let close = semio_framework_value::testing::physical_test_close_grant();
     for _ in 0..4096 {
         if matches!(semio_framework_value::AuthoringWallet::new(close, 4096).run(close, 4096, |effect| publication.close_step(effect)).expect("GIS Map publication close wallet").expect("GIS Map publication close work quote").output, Ok(semio_framework_value::RetainedCloneStep::Complete(_))) {
             break;
@@ -163,20 +163,16 @@ fn gis_map_envelope_wire() -> Vec<u8> {
     .expect("schema-first GIS fixture envelope");
     let envelope = store::os_store::document_materialize::create_document_envelope(GIS_MAP_SCHEMA, "gis-map-live-load", snapshot, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let mut retirement = semio_s_artifact_gis_gismap_gis2d::host::owned::gis_map_envelope_decode_owner_bundle().retire_envelope(envelope);
-    let grant = semio_framework_value::testing::physical_test_close_grant();
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
     for _ in 0..100_000 {
-        let turn = semio_framework_value::AuthoringWallet::new(grant, 4096).run(grant, 4096, |effect| retirement.close_step(grant.maximum_copy_bytes, effect)).expect("GIS fixture envelope retirement wallet").expect("GIS fixture envelope retirement work quote").output;
-        let turn = match turn { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn, semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("GIS fixture envelope retirement stayed pending") };
-        match turn.result.expect("GIS fixture envelope retirement") {
-            semio_framework_value::RetainedCloneStep::Complete(_) => {
-                assert!(retirement.terminal_is_empty());
-                drop(retirement);
-                return wire;
-            }
-            semio_framework_value::RetainedCloneStep::Progress(_) => {}
+        if retirement.terminal_is_empty() {
+            break;
         }
+        let demand = retirement.next_demand(store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES).expect("GIS fixture envelope retirement quote");
+        semio_framework_job::close_original_effect_step(scope.cx(), demand, |effect| semio_framework_value::close_owner(&mut *retirement, demand.copy_bytes, effect)).expect("GIS fixture envelope retirement");
     }
-    panic!("GIS fixture envelope retirement did not reach terminal")
+    assert!(retirement.terminal_is_empty(), "the GIS fixture envelope retires completely");
+    wire
 }
 
 fn admit_gis_map_envelope(app: &mut Gis2dTestApp, wire: &[u8]) -> semio_plugin::ArtifactEnvelopeDecodeOperationHandle {
@@ -290,6 +286,7 @@ fn every_command() -> Vec<Gis2dCommand> {
         Gis2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {}),
         Gis2dCommand::GoTo(go_to::GoTo { query: "p1".into() }),
         Gis2dCommand::FitSelection(fit_selection::FitSelection {}),
+        Gis2dCommand::MoveLayer(move_layer::MoveLayer { layer_id: "water".into(), direction: "up".into() }),
     ]
 }
 
@@ -306,7 +303,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 29, "every Gis2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 30, "every Gis2dCommand row must be covered by every_command()");
 }
 
 #[test]
@@ -383,16 +380,28 @@ async fn export_media_map_out_produces_a_2d_map_structured_payload() {
     close(&mut app);
 }
 
+/// ⏱️ Turn budget of the bundled map export: the structured export projects one JSON node per host turn. It bounds
+/// termination, not speed.
+const GIS_MAP_EXPORT_TURN_BUDGET: usize = 4_000_000;
+
 #[semio_framework_async_macros::async_test]
 async fn registered_map_out_exports_the_mounted_snapshot() {
-    use semio_plugin::artifact_app_laws::export_fixture_media;
+    use semio_plugin::PluginApp as _;
     let mut app = app().await;
     let snapshot = app.snapshot().expect("map projection");
     let close_loan = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close;
-    let media = export_fixture_media(&mut app.0, "map:out", app.1.cx(), close_loan).await.expect("registered map export");
+    let mut turns = 0usize;
+    let media = loop {
+        if let Some(media) = app.0.export_media("map:out", app.1.cx()).await.expect("registered map export") {
+            break media;
+        }
+        app.0.maintenance_step(app.1.cx(), close_loan).expect("one export maintenance turn");
+        turns += 1;
+        assert!(turns < GIS_MAP_EXPORT_TURN_BUDGET, "the registered map export did not answer");
+    };
     let MediaPayload::Structured { schema, json } = media.payload else { panic!("expected the registered structured map output") };
     assert_eq!(schema, "2d.map");
-    assert!(json.len() > close_loan.maximum_copy_bytes, "the bundled map must exercise multiple output turns");
+    assert!(json.len() > semio_plugin::app::ArtifactOutputChunks::CHUNK_BYTES, "the bundled map must exercise multiple output chunks");
     let value: serde_json::Value = serde_json::from_str(&json).expect("map media JSON");
     for (role, features) in [("positions", &snapshot.positions), ("routes", &snapshot.routes), ("regions", &snapshot.regions)] {
         let records = value[role].as_array().expect("complete map collection");
@@ -593,4 +602,4 @@ async fn the_retained_tool_surface_proofs_and_publication_contracts_cover_every_
 }
 //#endregion 🎬️StageableActionVocabulary
 
-semio_plugin::history_edit_acceptance_law!("gis", semio_s_artifact_gis_gismap_gis2d::editor::gis2d::Gis2dPlayApp, || semio_plugin::App { definition: semio_s_artifact_gis_gismap_gis2d::editor::gis2d::create_gis2d_app(), examples: Vec::new() }, "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any");
+semio_plugin::history_edit_acceptance_law!("gis", semio_s_artifact_gis_gismap_gis2d::editor::gis2d::Gis2dPlayApp, || semio_plugin::App { definition: semio_s_artifact_gis_gismap_gis2d::editor::gis2d::create_gis2d_app(), examples: Vec::new() }, "../../../../..");

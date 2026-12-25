@@ -1,0 +1,21 @@
+{
+  "maximumFileBytes": 100000000,
+  "maximumTotalBytes": 1000000000,
+  "maximumPathUnits": 256,
+  "receipt": ".static-site.json",
+  "skippedNames": [".DS_Store", ".semio-artifact.json", "_headers", "🧾️page.json", "🔣️cohort.json", "🔣️cdn.json"],
+  "skippedSuffixes": [".map"],
+  "forbidden": [
+    { "kind": "absolute-path", "pattern": "(?:/Users/|/home/)(?!web_user/|pyodide/)[A-Za-z0-9._-]+/" },
+    { "kind": "absolute-path", "pattern": "[A-Za-z]:\\\\{1,2}Users\\\\{1,2}[A-Za-z0-9._-]+" },
+    { "kind": "absolute-path", "pattern": "/private/var/folders/" },
+    { "kind": "secret", "pattern": "-----BEGIN [A-Z ]*PRIVATE KEY-----\\s*[A-Za-z0-9+/]{32}" },
+    { "kind": "secret", "pattern": "AKIA[0-9A-Z]{16}(?![0-9A-Z])" },
+    { "kind": "secret", "pattern": "gh[pousr]_[A-Za-z0-9]{36}" },
+    { "kind": "secret", "pattern": "github_pat_[A-Za-z0-9_]{60,}" },
+    { "kind": "secret", "pattern": "sk-ant-[A-Za-z0-9_-]{32,}" },
+    { "kind": "secret", "pattern": "xox[abprs]-[0-9]{8,}-" },
+    { "kind": "source-map", "pattern": "sourceMappingURL=data:" },
+    { "kind": "dev-server", "pattern": "/@vite/client|/@react-refresh" }
+  ]
+}

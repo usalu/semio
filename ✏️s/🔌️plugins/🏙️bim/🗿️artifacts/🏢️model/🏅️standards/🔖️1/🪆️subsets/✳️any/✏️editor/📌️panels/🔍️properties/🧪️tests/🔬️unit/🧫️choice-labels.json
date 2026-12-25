@@ -1,0 +1,5 @@
+[
+  { "names": ["Ground floor", "First floor"], "labels": ["Ground floor", "First floor"] },
+  { "names": ["Level", "Roof", "Level", "Level"], "labels": ["Level (1)", "Roof", "Level (2)", "Level (3)"] },
+  { "names": [], "labels": [] }
+]

@@ -1,0 +1,1369 @@
+{
+  "limits": {
+    "pageBytes": 4,
+    "maximumBytes": 64,
+    "maximumPending": 4,
+    "maximumActors": 4
+  },
+  "cases": [
+    {
+      "name": "head-is-read-in-pages",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          }
+        ],
+        "opens": 1,
+        "closes": 1,
+        "reads": 3
+      }
+    },
+    {
+      "name": "readers-share-one-open",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "b",
+            "owner": 2,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "reader": "b",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          }
+        ],
+        "opens": 1,
+        "closes": 1,
+        "reads": 3
+      }
+    },
+    {
+      "name": "reader-keeps-its-starting-revision",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "step": 2
+        },
+        {
+          "write": {
+            "artifact": "weather",
+            "document": {
+              "revision": "r2",
+              "dialect": {
+                "artifactKind": "s.stdio.epw",
+                "standard": "energyplus",
+                "subset": "*"
+              },
+              "bytes": [
+                200,
+                201,
+                202
+              ]
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "b",
+            "owner": 2,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        },
+        {
+          "request": {
+            "reader": "c",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "reader": "b",
+            "bytes": [
+              200,
+              201,
+              202
+            ]
+          },
+          {
+            "reader": "c",
+            "bytes": [
+              200,
+              201,
+              202
+            ]
+          }
+        ],
+        "opens": 3,
+        "closes": 3,
+        "reads": 5
+      }
+    },
+    {
+      "name": "cancel-one-of-two",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "b",
+            "owner": 2,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "step": 2
+        },
+        {
+          "cancel": "a"
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "refusal": "link-read.cancelled"
+          },
+          {
+            "reader": "b",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          }
+        ],
+        "opens": 1,
+        "closes": 1,
+        "reads": 3
+      }
+    },
+    {
+      "name": "cancel-of-the-last-reader-closes",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "step": 2
+        },
+        {
+          "cancel": "a"
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "refusal": "link-read.cancelled"
+          }
+        ],
+        "opens": 1,
+        "closes": 1,
+        "reads": 1
+      }
+    },
+    {
+      "name": "cancel-before-open-never-opens",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "cancel": "a"
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "refusal": "link-read.cancelled"
+          }
+        ],
+        "opens": 0,
+        "closes": 0,
+        "reads": 0
+      }
+    },
+    {
+      "name": "retired-owner-gets-nothing",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "step": 2
+        },
+        {
+          "retire": 1
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [],
+        "opens": 1,
+        "closes": 1,
+        "reads": 1
+      }
+    },
+    {
+      "name": "deleted-target",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "delete": "weather"
+        },
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "refusal": "link-read.target-deleted"
+          }
+        ],
+        "opens": 0,
+        "closes": 0,
+        "reads": 0
+      }
+    },
+    {
+      "name": "deleted-after-open-is-still-read",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "step": 1
+        },
+        {
+          "delete": "weather"
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          }
+        ],
+        "opens": 1,
+        "closes": 1,
+        "reads": 3
+      }
+    },
+    {
+      "name": "wrong-dialect",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "other",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "refusal": "link-read.target-dialect"
+          }
+        ],
+        "opens": 0,
+        "closes": 0,
+        "reads": 0
+      }
+    },
+    {
+      "name": "larger-than-the-limit",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "refusal": "link-read.target-unavailable"
+          }
+        ],
+        "opens": 1,
+        "closes": 1,
+        "reads": 0
+      }
+    },
+    {
+      "name": "fifth-pending-read-of-one-owner",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "b",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "c",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "d",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "e",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "e",
+            "refusal": "link-read.capacity"
+          },
+          {
+            "reader": "a",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "reader": "b",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "reader": "c",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "reader": "d",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          }
+        ],
+        "opens": 1,
+        "closes": 1,
+        "reads": 3
+      }
+    },
+    {
+      "name": "two-targets-alternate",
+      "store": {
+        "weather": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        "small": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            200,
+            201,
+            202
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "b",
+            "owner": 1,
+            "artifact": "small",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "b",
+            "bytes": [
+              200,
+              201,
+              202
+            ]
+          },
+          {
+            "reader": "a",
+            "bytes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ]
+          }
+        ],
+        "opens": 2,
+        "closes": 2,
+        "reads": 4
+      }
+    },
+    {
+      "name": "fifth-open-target",
+      "store": {
+        "a": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1
+          ]
+        },
+        "b": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1
+          ]
+        },
+        "c": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1
+          ]
+        },
+        "d": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1
+          ]
+        },
+        "e": {
+          "revision": "r1",
+          "dialect": {
+            "artifactKind": "s.stdio.epw",
+            "standard": "energyplus",
+            "subset": "*"
+          },
+          "bytes": [
+            1
+          ]
+        }
+      },
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 0,
+            "artifact": "a",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "b",
+            "owner": 1,
+            "artifact": "b",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "c",
+            "owner": 2,
+            "artifact": "c",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "d",
+            "owner": 3,
+            "artifact": "d",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "request": {
+            "reader": "e",
+            "owner": 4,
+            "artifact": "e",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "e",
+            "refusal": "link-read.capacity"
+          },
+          {
+            "reader": "a",
+            "bytes": [
+              1
+            ]
+          },
+          {
+            "reader": "b",
+            "bytes": [
+              1
+            ]
+          },
+          {
+            "reader": "c",
+            "bytes": [
+              1
+            ]
+          },
+          {
+            "reader": "d",
+            "bytes": [
+              1
+            ]
+          }
+        ],
+        "opens": 4,
+        "closes": 4,
+        "reads": 4
+      }
+    },
+    {
+      "name": "absent-target",
+      "store": {},
+      "steps": [
+        {
+          "request": {
+            "reader": "a",
+            "owner": 1,
+            "artifact": "weather",
+            "pin": {
+              "kind": "head"
+            },
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          }
+        },
+        {
+          "run": true
+        }
+      ],
+      "expect": {
+        "completions": [
+          {
+            "reader": "a",
+            "refusal": "link-read.target-unavailable"
+          }
+        ],
+        "opens": 0,
+        "closes": 0,
+        "reads": 0
+      }
+    }
+  ]
+}

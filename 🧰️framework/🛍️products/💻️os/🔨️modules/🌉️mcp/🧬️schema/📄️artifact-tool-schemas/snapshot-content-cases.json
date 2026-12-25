@@ -3,8 +3,7 @@
     "id": "empty",
     "artifactId": "doc",
     "pack": [],
-    "spr": [],
-    "digest": "98c14759c6c1ae2970527f271a979f7432c4a4116a907eecd1c18fbd71c66f94"
+    "digest": "e577ab4ef5f4defb80617e0d1f115a6f2d8fd64c170622dd48ff6ea15c9433a7"
   },
   {
     "id": "split-left",
@@ -12,11 +11,7 @@
     "pack": [
       97
     ],
-    "spr": [
-      98,
-      99
-    ],
-    "digest": "5f396bea5ee81706fbf54b8f6a915309a8903b8a53a9be16e91c3d1e3582cc49"
+    "digest": "ae8e0f8df6c793ffdf60e4ee622269421c08ffc13a57ad3f8bc666b675fca7e0"
   },
   {
     "id": "split-right",
@@ -25,10 +20,7 @@
       97,
       98
     ],
-    "spr": [
-      99
-    ],
-    "digest": "13e3520915ac1845af86e2ef41499e5708f168744182151011deb90f44898215"
+    "digest": "fa4647497c1d71495e07f4e121d57972ae67452f5bb5b974b5ff664b982bd045"
   },
   {
     "id": "unicode",
@@ -38,10 +30,6 @@
       255,
       42
     ],
-    "spr": [
-      5,
-      6
-    ],
-    "digest": "cff7706456db8981f5db8af15c083ec2dbe0c5630a7f6f4b6cd1afd98f054d5e"
+    "digest": "e1ee66d04eb72541630a7725c996046ff5ee9545b2ec88288ff2e3d2cd726342"
   }
 ]

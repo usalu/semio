@@ -1,0 +1,8 @@
+{"description":"Grain keeps the strips along x although quarter turns are allowed.","seed":11,
+"parts":[{"outline":{"rectangle":[40,10]},"quantity":6,"rotation":{"step":90},"grain":0}],
+"stock":[{"outline":{"rectangle":[100,33]},"grain":0,"quantity":null}],
+"expect":{"placed":6,"unplaced":0,"usedStock":1},
+"checks":[
+{"name":"half turn","layout":[{"part":0,"x":50,"y":20,"angle":180}],"violations":[]},
+{"name":"across the grain","layout":[{"part":0,"x":50,"y":0,"angle":90}],"violations":["grain","outside-stock"]}
+]}

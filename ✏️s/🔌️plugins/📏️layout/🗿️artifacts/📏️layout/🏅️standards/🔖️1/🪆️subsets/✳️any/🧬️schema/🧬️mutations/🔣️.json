@@ -722,6 +722,66 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/delete-layer/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "GroupFrames"
+      ],
+      "properties": {
+        "GroupFrames": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/group-frames/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "UngroupFrames"
+      ],
+      "properties": {
+        "UngroupFrames": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/ungroup-frames/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "RenameGroup"
+      ],
+      "properties": {
+        "RenameGroup": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/rename-group/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SetPageGroups"
+      ],
+      "properties": {
+        "SetPageGroups": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/set-page-groups/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "AddGroupFrames"
+      ],
+      "properties": {
+        "AddGroupFrames": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/add-group-frames/schema.json"
+        }
+      }
     }
   ]
 }

@@ -143,7 +143,7 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
             }
         }
         let publications = retire.len() + genesis.len();
-        if !self.reclaim_child_retirements(publications, publications)? {
+        if !self.reclaim_child_retirements(publications.min(ARTIFACT_LIVE_OUTPUT_SLOTS), publications.min(ARTIFACT_LIVE_OUTPUT_SLOTS))? {
             self.child_follow_awaits_retirement = true;
             return Ok(());
         }
@@ -221,14 +221,35 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
 
     /// 🎟️ Admits `count` consecutive child-content publications (see [`Self::admit_child_content_publication`]). Only a
     /// ring of retirements that are every one still borrowed answers the retryable
-    /// `interactive-job.child-root-retirement-saturated`.
+    /// `interactive-job.child-root-retirement-saturated`. A span longer than the ring publishes over several turns, each
+    /// taking its slot as an earlier one is returned, so no member count refuses it.
     pub fn admit_child_content_publication_span(&mut self, count: usize) -> Result<(), Fault> {
         if self.child_content_generation.checked_add(count as u64).is_none() {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.child-root-generation"), "immutable child-content generation exhausted"));
         }
-        if !self.reclaim_child_retirements(count, 0)? {
+        if !self.reclaim_child_retirements(count.min(ARTIFACT_LIVE_OUTPUT_SLOTS), 0)? {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.child-root-retirement-saturated"), "immutable child-content publication waits on retirements that are all still borrowed").with_retryable(true));
         }
+        Ok(())
+    }
+
+    /// 🪆️ Publishes the content of any number of moved members as one immutable child-content generation, so a step over
+    /// hundreds of members takes one retirement slot and not one each.
+    pub async fn publish_members_content(&mut self, keys: &[MemberKey]) -> Result<(), Fault> {
+        if keys.is_empty() {
+            return Ok(());
+        }
+        let generation = self.admit_child_content_publication()?;
+        let mut next = ChildContentView::clone(&self.child_content_root);
+        for key in keys {
+            let entry = self.children.member(key.borrowed()).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.child-root-member"), "immutable child-content publication lost its exact live member"))?;
+            next = next.with_member(key.borrowed(), &entry.reference, &entry.member).await?;
+        }
+        let previous = std::mem::replace(&mut *self.child_content_root, next);
+        if previous.root.as_ref().is_some_and(|root| root.len != 0) {
+            self.child_content_retirements.insert_admitted(generation, ChildContentRetirement::new(previous, false));
+        }
+        self.child_content_generation = generation;
         Ok(())
     }
 
@@ -480,10 +501,7 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
                 self.applied_member_events.insert(transition);
             }
         }
-        for key in moved {
-            let generation = self.admit_child_content_publication()?;
-            self.publish_member_content(generation, key.borrowed()).await?;
-        }
+        self.publish_members_content(&moved).await?;
         Ok(())
     }
 
@@ -571,27 +589,23 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
         Ok(())
     }
 
-    /// 📌️ Leaves-first half of a composing document's checkpoint: commits every DIRTY
-    /// child (a clean child is already pinned at its current checkpoint, and committing it again
-    /// would mint an empty checkpoint per parent commit) and returns the `CompositionPin`s the
-    /// parent's own about-to-be-created checkpoint must carry.
-    ///
-    /// A child with no checkpoint at all after committing contributes no pin rather than
-    /// aborting the parent's checkpoint: a pin that named nothing would be worse than an absent
-    /// one, and the parent's history is still perfectly valid without it.
-    /// 📌️ One checkpoint-cascade unit: commits the child at `slot`/`child_id` when it is dirty,
-    /// republishes its content root, and answers the pin its current checkpoint contributes.
-    pub async fn checkpoint_child_unit(&mut self, message: &str, authors: &[vcs::Author], key: MemberKeyRef<'_>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<Option<vcs::CompositionPin>, Fault> {
+    /// 📌️ One unit of the leaves-first half of a composing document's checkpoint: commits the child at `slot`/`child_id`
+    /// when it is dirty or has no checkpoint yet (a clean child with one is already pinned there, and committing it again
+    /// would mint an empty checkpoint per parent commit), republishes its content root, and answers whether it was dirty
+    /// and the pin the parent's own about-to-be-created checkpoint must carry. An untouched child is pinned at its
+    /// baseline, so a checkout takes it back there too.
+    pub async fn checkpoint_child_unit(&mut self, message: &str, authors: &[vcs::Author], key: MemberKeyRef<'_>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(bool, Option<vcs::CompositionPin>), Fault> {
         let publication_generation = self.admit_child_content_publication()?;
-        let (reference, checkpoint_id) = {
+        let (dirty, reference, checkpoint_id) = {
             let entry = self.children.member_mut(key).ok_or_else(|| plugin_sdk_fault("checkpoint child authority changed during bounded publication"))?;
-            if entry.member.is_dirty().await {
+            let dirty = entry.member.is_dirty().await;
+            if dirty || entry.member.current_checkpoint_id().await.is_none() {
                 entry.member.commit_checkpoint(message.to_string(), authors.to_vec(), identity).await.map_err(|error| error.into_fault())?;
             }
-            (entry.reference.clone(), entry.member.current_checkpoint_id().await)
+            (dirty, entry.reference.clone(), entry.member.current_checkpoint_id().await)
         };
         self.publish_member_content(publication_generation, key).await?;
-        Ok(checkpoint_id.map(|checkpoint_id| vcs::CompositionPin { child_ref: reference, checkpoint_id }))
+        Ok((dirty, checkpoint_id.map(|checkpoint_id| vcs::CompositionPin { child_ref: reference, checkpoint_id })))
     }
 
     /// ⏮️ Checkout half of the cascade: the pins the parent's now-current checkpoint recorded,

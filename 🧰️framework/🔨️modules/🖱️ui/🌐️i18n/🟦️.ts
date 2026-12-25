@@ -158,7 +158,7 @@ function resolveRequestedUiLocale(): UiTranslationLocaleCode | undefined {
   const storedLocale = readStoredUiChromeLocale(createBrowserStoragePort());
   if (storedLocale) return storedLocale;
   const shared = pageSharedUiI18nInstance();
-  return normalizeUiLocale(shared?.resolvedLanguage || shared?.language || (typeof navigator !== "undefined" ? navigator.language : undefined));
+  return normalizeUiLocale(shared?.resolvedLanguage || shared?.language) ?? (typeof navigator !== "undefined" ? (navigator.languages ?? []).map((language) => normalizeUiLocale(language)).find((locale) => locale !== undefined) : undefined);
 }
 
 function registerUiChromeTranslationBundles() {

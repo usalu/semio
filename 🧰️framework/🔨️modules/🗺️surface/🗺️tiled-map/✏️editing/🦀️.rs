@@ -45,14 +45,37 @@ fn decimal(value: f64, decimals: usize, german: bool) -> String {
     if german { text.replace('.', ",") } else { text }
 }
 
+/// 🔢️ Two decimals below a thousand, else none.
+fn measure(value: f64, german: bool) -> String {
+    grouped(value, if value < 1000.0 { 2 } else { 0 }, german)
+}
+
+/// 🧮️ A non-negative `value` with `places` decimals and grouped thousands: `7,422,139.50` in English, `7.422.139,50` in German.
+fn grouped(value: f64, places: usize, german: bool) -> String {
+    let text = format!("{value:.places$}");
+    let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
+    let mut out = String::new();
+    for (index, digit) in whole.chars().enumerate() {
+        if index > 0 && (whole.len() - index) % 3 == 0 {
+            out.push(if german { '.' } else { ',' });
+        }
+        out.push(digit);
+    }
+    if !fraction.is_empty() {
+        out.push(if german { ',' } else { '.' });
+        out.push_str(fraction);
+    }
+    out
+}
+
 /// 📏️ `"850 m"` or `"2.45 km"`, with the German decimal comma.
 pub fn map_length_text(metres: f64, german: bool) -> String {
-    if metres < 1000.0 { format!("{metres:.0} m") } else { format!("{} km", decimal(metres / 1000.0, 2, german)) }
+    if metres < 1000.0 { format!("{} m", grouped(metres, 0, german)) } else { format!("{} km", measure(metres / 1000.0, german)) }
 }
 
 /// 🔲️ `"850 m²"` or `"2.45 km²"`, with the German decimal comma.
 pub fn map_area_text(square_metres: f64, german: bool) -> String {
-    if square_metres < 1_000_000.0 { format!("{square_metres:.0} m²") } else { format!("{} km²", decimal(square_metres / 1_000_000.0, 2, german)) }
+    if square_metres < 1_000_000.0 { format!("{} m²", grouped(square_metres, 0, german)) } else { format!("{} km²", measure(square_metres / 1_000_000.0, german)) }
 }
 
 /// 📐️ The longest 1, 2 or 5 times a power of ten metres that fits `max_pixels`, with its length in pixels.

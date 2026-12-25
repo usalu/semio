@@ -1,0 +1,3590 @@
+{
+ "base": {
+  "parts": [
+   {
+    "id": "a",
+    "label": "Crate",
+    "shape": {
+     "kind": "box",
+     "width": 100.0,
+     "depth": 80.0,
+     "height": 60.0
+    },
+    "quantity": 3,
+    "priority": 1,
+    "value": 2.5,
+    "mass": 1.25,
+    "orientation": "Upright",
+    "stackable": true,
+    "maxLoad": 20.0,
+    "fragile": false,
+    "group": "g1",
+    "unloadOrder": 2,
+    "allowedContainerIds": [
+     "c",
+     "d"
+    ],
+    "color": {
+     "r": 10,
+     "g": 20,
+     "b": 30,
+     "a": 255
+    }
+   },
+   {
+    "id": "b",
+    "shape": {
+     "kind": "mesh",
+     "positions": [
+      0.0,
+      0.0,
+      0.0,
+      10.0,
+      0.0,
+      0.0,
+      0.0,
+      10.0,
+      0.0,
+      0.0,
+      0.0,
+      10.0
+     ],
+     "indices": [
+      0,
+      2,
+      1,
+      0,
+      1,
+      3,
+      0,
+      3,
+      2,
+      1,
+      2,
+      3
+     ]
+    },
+    "quantity": 1,
+    "priority": 0,
+    "value": 0.0,
+    "mass": 0.5,
+    "centreOfMass": [
+     2.5,
+     2.5,
+     2.5
+    ],
+    "orientation": {
+     "List": {
+      "quaternions": [
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "stackable": false,
+    "fragile": true,
+    "clearance": 1.5,
+    "material": "PLA"
+   }
+  ],
+  "containers": [
+   {
+    "id": "c",
+    "shape": {
+     "kind": "box",
+     "width": 500.0,
+     "depth": 400.0,
+     "height": 300.0
+    },
+    "obstacles": [
+     {
+      "id": "o",
+      "x": 450.0,
+      "y": 0.0,
+      "z": 0.0,
+      "width": 50.0,
+      "depth": 50.0,
+      "height": 300.0
+     }
+    ],
+    "quantity": 2,
+    "cost": 10.0,
+    "maxMass": 100.0,
+    "wallClearance": 2.0,
+    "loadingSide": "PlusX"
+   },
+   {
+    "id": "d",
+    "shape": {
+     "kind": "cylinder",
+     "radius": 100.0,
+     "height": 200.0
+    },
+    "obstacles": [],
+    "quantity": 1,
+    "cost": 4.0,
+    "wallClearance": 0.0,
+    "loadingSide": "Top",
+    "material": "steel"
+   }
+  ],
+  "rules": {
+   "clearance": 1.0,
+   "objective": "MinimiseExtent",
+   "minSupportRatio": 0.8,
+   "gravity": true,
+   "balance": {
+    "maxOffsetX": 50.0,
+    "maxOffsetY": 40.0
+   },
+   "lifoUnload": false,
+   "noInterlocking": true,
+   "cavityNesting": false,
+   "workLimit": 1000,
+   "seed": 7
+  },
+  "placements": [
+   {
+    "partId": "a",
+    "copy": 0,
+    "containerId": "c",
+    "containerCopy": 0,
+    "pose": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "qx": 0.0,
+     "qy": 0.0,
+     "qz": 0.0,
+     "qw": 1.0
+    },
+    "pinned": false
+   },
+   {
+    "partId": "a",
+    "copy": 2,
+    "containerId": "c",
+    "containerCopy": 1,
+    "pose": {
+     "x": 110.0,
+     "y": 0.0,
+     "z": 0.0,
+     "qx": 0.0,
+     "qy": 0.0,
+     "qz": 0.0,
+     "qw": 1.0
+    },
+    "pinned": false
+   },
+   {
+    "partId": "b",
+    "copy": 0,
+    "containerId": "d",
+    "containerCopy": 0,
+    "pose": {
+     "x": 95.0,
+     "y": 95.0,
+     "z": 0.0,
+     "qx": 0.0,
+     "qy": 0.0,
+     "qz": 0.0,
+     "qw": 1.0
+    },
+    "pinned": true
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "create-part",
+   "mutation": {
+    "mutation": "createPart",
+    "part": {
+     "id": "ab",
+     "shape": {
+      "kind": "box",
+      "width": 5.0,
+      "depth": 5.0,
+      "height": 5.0
+     },
+     "quantity": 2,
+     "priority": 0,
+     "value": 0.0,
+     "mass": 0.0,
+     "orientation": "Free",
+     "stackable": true,
+     "fragile": false
+    }
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "ab",
+      "shape": {
+       "kind": "box",
+       "width": 5.0,
+       "depth": 5.0,
+       "height": 5.0
+      },
+      "quantity": 2,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.0,
+      "orientation": "Free",
+      "stackable": true,
+      "fragile": false
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "create-part-duplicate",
+   "mutation": {
+    "mutation": "createPart",
+    "part": {
+     "id": "a",
+     "label": "Crate",
+     "shape": {
+      "kind": "box",
+      "width": 100.0,
+      "depth": 80.0,
+      "height": 60.0
+     },
+     "quantity": 3,
+     "priority": 1,
+     "value": 2.5,
+     "mass": 1.25,
+     "orientation": "Upright",
+     "stackable": true,
+     "maxLoad": 20.0,
+     "fragile": false,
+     "group": "g1",
+     "unloadOrder": 2,
+     "allowedContainerIds": [
+      "c",
+      "d"
+     ],
+     "color": {
+      "r": 10,
+      "g": 20,
+      "b": 30,
+      "a": 255
+     }
+    }
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   },
+   "rejected": true
+  },
+  {
+   "name": "delete-part",
+   "mutation": {
+    "mutation": "deletePart",
+    "id": "a"
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "delete-part-missing",
+   "mutation": {
+    "mutation": "deletePart",
+    "id": "zz"
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   },
+   "rejected": true
+  },
+  {
+   "name": "change-part-lower-quantity",
+   "mutation": {
+    "mutation": "changePart",
+    "part": {
+     "id": "a",
+     "label": "Crate",
+     "shape": {
+      "kind": "box",
+      "width": 100.0,
+      "depth": 80.0,
+      "height": 60.0
+     },
+     "quantity": 1,
+     "priority": 1,
+     "value": 2.5,
+     "mass": 1.25,
+     "orientation": "Upright",
+     "stackable": true,
+     "maxLoad": 20.0,
+     "fragile": false,
+     "group": "g1",
+     "unloadOrder": 2,
+     "allowedContainerIds": [
+      "c",
+      "d"
+     ],
+     "color": {
+      "r": 10,
+      "g": 20,
+      "b": 30,
+      "a": 255
+     }
+    }
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 1,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "create-container",
+   "mutation": {
+    "mutation": "createContainer",
+    "container": {
+     "id": "e",
+     "shape": {
+      "kind": "box",
+      "width": 50.0,
+      "depth": 50.0,
+      "height": 50.0
+     },
+     "obstacles": [],
+     "quantity": 1,
+     "cost": 0.0,
+     "wallClearance": 0.0,
+     "loadingSide": "Top"
+    }
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     },
+     {
+      "id": "e",
+      "shape": {
+       "kind": "box",
+       "width": 50.0,
+       "depth": 50.0,
+       "height": 50.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 0.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "delete-container",
+   "mutation": {
+    "mutation": "deleteContainer",
+    "id": "c"
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "change-container-lower-quantity",
+   "mutation": {
+    "mutation": "changeContainer",
+    "container": {
+     "id": "c",
+     "shape": {
+      "kind": "box",
+      "width": 500.0,
+      "depth": 400.0,
+      "height": 300.0
+     },
+     "obstacles": [
+      {
+       "id": "o",
+       "x": 450.0,
+       "y": 0.0,
+       "z": 0.0,
+       "width": 50.0,
+       "depth": 50.0,
+       "height": 300.0
+      }
+     ],
+     "quantity": 1,
+     "cost": 10.0,
+     "maxMass": 100.0,
+     "wallClearance": 2.0,
+     "loadingSide": "PlusX"
+    }
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 1,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "change-rules",
+   "mutation": {
+    "mutation": "changeRules",
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MaximiseValue",
+     "minSupportRatio": 0.8,
+     "gravity": false,
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "seed": 8
+    }
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MaximiseValue",
+     "minSupportRatio": 0.8,
+     "gravity": false,
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "seed": 8
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "move-placements",
+   "mutation": {
+    "mutation": "movePlacements",
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 200.0,
+       "y": 5.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 1,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 30.0,
+       "y": 30.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     }
+    ]
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 200.0,
+       "y": 5.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 1,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 30.0,
+       "y": 30.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "move-placements-skips-missing-copy",
+   "mutation": {
+    "mutation": "movePlacements",
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 200.0,
+       "y": 5.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 9,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 1.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     }
+    ]
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 200.0,
+       "y": 5.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "set-placements",
+   "mutation": {
+    "mutation": "setPlacements",
+    "placements": [
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 7.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 1,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 8.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     }
+    ]
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 1,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 8.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 7.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "pin-placements",
+   "mutation": {
+    "mutation": "pinPlacements",
+    "keys": [
+     {
+      "partId": "a",
+      "copy": 0
+     },
+     {
+      "partId": "b",
+      "copy": 0
+     }
+    ]
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "unpin-placements",
+   "mutation": {
+    "mutation": "unpinPlacements",
+    "keys": [
+     {
+      "partId": "b",
+      "copy": 0
+     }
+    ]
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "c",
+      "containerCopy": 0,
+      "pose": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "a",
+      "copy": 2,
+      "containerId": "c",
+      "containerCopy": 1,
+      "pose": {
+       "x": 110.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     },
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "unplace-placements",
+   "mutation": {
+    "mutation": "unplacePlacements",
+    "keys": [
+     {
+      "partId": "a",
+      "copy": 0
+     },
+     {
+      "partId": "a",
+      "copy": 2
+     }
+    ]
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 3,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     },
+     {
+      "id": "b",
+      "shape": {
+       "kind": "mesh",
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        10.0
+       ],
+       "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+       ]
+      },
+      "quantity": 1,
+      "priority": 0,
+      "value": 0.0,
+      "mass": 0.5,
+      "centreOfMass": [
+       2.5,
+       2.5,
+       2.5
+      ],
+      "orientation": {
+       "List": {
+        "quaternions": [
+         [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "stackable": false,
+      "fragile": true,
+      "clearance": 1.5,
+      "material": "PLA"
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 2,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MinimiseExtent",
+     "minSupportRatio": 0.8,
+     "gravity": true,
+     "balance": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+     },
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "workLimit": 1000,
+     "seed": 7
+    },
+    "placements": [
+     {
+      "partId": "b",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 95.0,
+       "y": 95.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "replace-content",
+   "mutation": {
+    "mutation": "replaceContent",
+    "content": {
+     "parts": [
+      {
+       "id": "a",
+       "label": "Crate",
+       "shape": {
+        "kind": "box",
+        "width": 100.0,
+        "depth": 80.0,
+        "height": 60.0
+       },
+       "quantity": 1,
+       "priority": 1,
+       "value": 2.5,
+       "mass": 1.25,
+       "orientation": "Upright",
+       "stackable": true,
+       "maxLoad": 20.0,
+       "fragile": false,
+       "group": "g1",
+       "unloadOrder": 2,
+       "allowedContainerIds": [
+        "c",
+        "d"
+       ],
+       "color": {
+        "r": 10,
+        "g": 20,
+        "b": 30,
+        "a": 255
+       }
+      }
+     ],
+     "containers": [
+      {
+       "id": "c",
+       "shape": {
+        "kind": "box",
+        "width": 500.0,
+        "depth": 400.0,
+        "height": 300.0
+       },
+       "obstacles": [
+        {
+         "id": "o",
+         "x": 450.0,
+         "y": 0.0,
+         "z": 0.0,
+         "width": 50.0,
+         "depth": 50.0,
+         "height": 300.0
+        }
+       ],
+       "quantity": 1,
+       "cost": 10.0,
+       "maxMass": 100.0,
+       "wallClearance": 2.0,
+       "loadingSide": "PlusX"
+      },
+      {
+       "id": "d",
+       "shape": {
+        "kind": "cylinder",
+        "radius": 100.0,
+        "height": 200.0
+       },
+       "obstacles": [],
+       "quantity": 1,
+       "cost": 4.0,
+       "wallClearance": 0.0,
+       "loadingSide": "Top",
+       "material": "steel"
+      }
+     ],
+     "rules": {
+      "clearance": 1.0,
+      "objective": "MaximiseValue",
+      "minSupportRatio": 0.8,
+      "gravity": false,
+      "lifoUnload": false,
+      "noInterlocking": true,
+      "cavityNesting": false,
+      "seed": 8
+     },
+     "placements": [
+      {
+       "partId": "a",
+       "copy": 0,
+       "containerId": "d",
+       "containerCopy": 0,
+       "pose": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0,
+        "qx": 0.0,
+        "qy": 0.0,
+        "qz": 0.0,
+        "qw": 1.0
+       },
+       "pinned": false
+      }
+     ]
+    }
+   },
+   "after": {
+    "parts": [
+     {
+      "id": "a",
+      "label": "Crate",
+      "shape": {
+       "kind": "box",
+       "width": 100.0,
+       "depth": 80.0,
+       "height": 60.0
+      },
+      "quantity": 1,
+      "priority": 1,
+      "value": 2.5,
+      "mass": 1.25,
+      "orientation": "Upright",
+      "stackable": true,
+      "maxLoad": 20.0,
+      "fragile": false,
+      "group": "g1",
+      "unloadOrder": 2,
+      "allowedContainerIds": [
+       "c",
+       "d"
+      ],
+      "color": {
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "a": 255
+      }
+     }
+    ],
+    "containers": [
+     {
+      "id": "c",
+      "shape": {
+       "kind": "box",
+       "width": 500.0,
+       "depth": 400.0,
+       "height": 300.0
+      },
+      "obstacles": [
+       {
+        "id": "o",
+        "x": 450.0,
+        "y": 0.0,
+        "z": 0.0,
+        "width": 50.0,
+        "depth": 50.0,
+        "height": 300.0
+       }
+      ],
+      "quantity": 1,
+      "cost": 10.0,
+      "maxMass": 100.0,
+      "wallClearance": 2.0,
+      "loadingSide": "PlusX"
+     },
+     {
+      "id": "d",
+      "shape": {
+       "kind": "cylinder",
+       "radius": 100.0,
+       "height": 200.0
+      },
+      "obstacles": [],
+      "quantity": 1,
+      "cost": 4.0,
+      "wallClearance": 0.0,
+      "loadingSide": "Top",
+      "material": "steel"
+     }
+    ],
+    "rules": {
+     "clearance": 1.0,
+     "objective": "MaximiseValue",
+     "minSupportRatio": 0.8,
+     "gravity": false,
+     "lifoUnload": false,
+     "noInterlocking": true,
+     "cavityNesting": false,
+     "seed": 8
+    },
+    "placements": [
+     {
+      "partId": "a",
+      "copy": 0,
+      "containerId": "d",
+      "containerCopy": 0,
+      "pose": {
+       "x": 1.0,
+       "y": 0.0,
+       "z": 0.0,
+       "qx": 0.0,
+       "qy": 0.0,
+       "qz": 0.0,
+       "qw": 1.0
+      },
+      "pinned": false
+     }
+    ]
+   }
+  }
+ ]
+}

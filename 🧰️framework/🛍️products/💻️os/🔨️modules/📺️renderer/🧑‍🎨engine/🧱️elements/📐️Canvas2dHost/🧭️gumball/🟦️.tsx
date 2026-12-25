@@ -176,7 +176,7 @@ function wrapAngle(angle: number): number {
 /** 🧮️ The cumulative pose delta from the press to screen `(x, y)` in model units — a turn's angle unwrapped against the
  * gesture's last total, so a drag past the ring's far side keeps turning instead of jumping a full turn; `null` when it
  * moves nothing. */
-export function canvas2dGumballTotal(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number): Canvas2dGumballTransformPayload | null {
+export function canvas2dGumballTotal(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number, free = false): Canvas2dGumballTransformPayload | null {
   const ids = [...gesture.ids];
   const pivot = canvas2dGumballPivotScreen(gesture.pivotLayer, view);
   const { kind, start } = gesture;
@@ -188,7 +188,7 @@ export function canvas2dGumballTotal(gesture: Canvas2dGumballGesture, view: Canv
     const dx = kind === "moveX" || kind === "moveBody" ? afterModel.x - beforeModel.x : 0;
     const dy = kind === "moveY" || kind === "moveBody" ? afterModel.y - beforeModel.y : 0;
     if (Math.abs(dx) < MOVE_EPSILON && Math.abs(dy) < MOVE_EPSILON) return null;
-    return { action: "translateSelection", args: { ids, dx, dy, dz: 0 } };
+    return { action: "translateSelection", args: { ids, dx, dy, dz: 0, ...(free ? { free } : {}) } };
   }
   if (kind === "rotate") {
     const raw = Math.atan2(y - pivot.y, x - pivot.x) - Math.atan2(start.y - pivot.y, start.x - pivot.x);
@@ -222,8 +222,8 @@ function phased(payload: Canvas2dGumballTransformPayload, phase: "stream" | "com
 /** 🌊️ A pointer move: a live gesture streams its CUMULATIVE pose delta from the press (`phase: stream`) — every tick is
  * idempotent, so a tick the app drops as stale costs the gesture nothing — and the identity while the pointer is back on
  * the press point once a tick went out; a non-live one only records its total for the local preview. */
-export function canvas2dGumballDrag(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number): Canvas2dGumballDragStep {
-  const total = canvas2dGumballTotal(gesture, view, x, y);
+export function canvas2dGumballDrag(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number, free = false): Canvas2dGumballDragStep {
+  const total = canvas2dGumballTotal(gesture, view, x, y, free);
   if (!gesture.live) return { gesture: total ? { ...gesture, total } : gesture, dispatch: null };
   if (!total && !gesture.total) return { gesture, dispatch: null };
   if (total && gesture.total && gesture.total.action === total.action && JSON.stringify(gesture.total.args) === JSON.stringify(total.args)) return { gesture, dispatch: null };
@@ -233,8 +233,8 @@ export function canvas2dGumballDrag(gesture: Canvas2dGumballGesture, view: Canva
 /** 💾️ The release at screen `(x, y)`: a live gesture commits its ONE transaction with the whole cumulative pose delta (the
  * identity when the pointer is back on the press point; nothing when it never moved); a non-live one dispatches its whole
  * pose delta as ONE one-shot. */
-export function canvas2dGumballRelease(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number): Canvas2dGumballTransformPayload | null {
-  const total = canvas2dGumballTotal(gesture, view, x, y);
+export function canvas2dGumballRelease(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number, free = false): Canvas2dGumballTransformPayload | null {
+  const total = canvas2dGumballTotal(gesture, view, x, y, free);
   if (!gesture.live) return total;
   if (!gesture.streamed && gesture.gestureActions) return total;
   if (!gesture.streamed && !total) return null;
@@ -363,7 +363,7 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
       event.preventDefault();
       event.stopPropagation();
       const point = localPoint(event);
-      const step = canvas2dGumballDrag(gesture, view, point.x, point.y);
+      const step = canvas2dGumballDrag(gesture, view, point.x, point.y, event.ctrlKey || event.metaKey);
       gestureRef.current = step.gesture;
       onGhostRef.current?.(canvas2dGumballGhost(step.gesture, view, point.x, point.y));
       send(step.dispatch);
@@ -378,7 +378,7 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
       event.preventDefault();
       event.stopPropagation();
       const point = localPoint(event);
-      send(canvas2dGumballRelease(gesture, view, point.x, point.y));
+      send(canvas2dGumballRelease(gesture, view, point.x, point.y, event.ctrlKey || event.metaKey));
       end();
     },
     [end, localPoint, send, view],

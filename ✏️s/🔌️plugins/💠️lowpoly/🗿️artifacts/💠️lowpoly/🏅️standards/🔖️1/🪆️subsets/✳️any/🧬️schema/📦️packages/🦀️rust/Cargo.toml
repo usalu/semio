@@ -59,6 +59,12 @@ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-s-artifact-cad-cad-play = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-editor = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-viewer = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-tool-run = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust" }
 semio-s-artifact-lowpoly-lowpoly-mut-objects = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mutations = { workspace = true }
 serde = { workspace = true }

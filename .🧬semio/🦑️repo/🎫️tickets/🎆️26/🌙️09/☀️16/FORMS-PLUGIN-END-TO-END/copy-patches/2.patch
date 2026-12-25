@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
+@@ -3,6 +3,7 @@
+  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useContributionsAndRefresh` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
+  */
+ 
++import { THEME_SCOPE_EXTENSION_ID } from "../../🎨️ThemeScopeHost/🌈️scope/🟦️.ts";
+ import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
+ // #region 🔌️Adapters
+ import {
+@@ -337,7 +338,7 @@
+             void core.applyHostEffects(effects, target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("[os-shell] extension effects failed"));
+           }),
+           onError: (extension: string, error: unknown) => console.error("[os-shell] extension render failed", extension, error),
+-          hostExtensions: new Set([MEDIA_TRANSPORT_EXTENSION_ID]),
++          hostExtensions: new Set([MEDIA_TRANSPORT_EXTENSION_ID, THEME_SCOPE_EXTENSION_ID]),
+         };
+         const resolveIfChanged = async (entry: PluginUiRefreshSectionResponse, section: string): Promise<PluginUiRefreshSectionResponse> => {
+           const ownerId = `${nextSession.pluginId}:${nextSession.instanceId}:${section}:${entry.key}`;

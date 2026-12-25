@@ -1,0 +1,5 @@
+{
+  "mutation": "changeGlazingMaterialInfraredTransmittance",
+  "id": 1,
+  "newInfraredTransmittance": 1.5
+}

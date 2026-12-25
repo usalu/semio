@@ -1,0 +1,43 @@
+{
+  "zones": [1, 2, 3],
+  "preset": { "family": "lighting", "zone": 1 },
+  "cases": [
+    {
+      "bundle": "office-zone",
+      "selection": ["2", "1", "2", "999"],
+      "zones": [2, 1],
+      "rowsPerZone": { "people": 1, "lighting": 1, "equipment": 1, "infiltrations": 1, "thermostats": 1, "ideal_loads": 1 },
+      "values": {
+        "people": { "peoplePerArea": 0.05382131 },
+        "lighting": { "wattsPerArea": 10.76 },
+        "equipment": { "wattsPerArea": 10.76 },
+        "infiltrations": { "flowPerExteriorAreaM3SM2": 0.000302 },
+        "ideal_loads": { "maxHeatingSupplyAirTempC": 40, "minCoolingSupplyAirTempC": 14 }
+      },
+      "setpointsMondayNoonC": [21, 24],
+      "addedSchedules": { "daily": 18, "weekly": 6, "constants": 1 }
+    },
+    {
+      "bundle": "office-gains",
+      "selection": ["3"],
+      "zones": [3],
+      "rowsPerZone": { "people": 1, "lighting": 1, "equipment": 1, "infiltrations": 0, "thermostats": 0, "ideal_loads": 0 },
+      "values": { "lighting": { "wattsPerArea": 10.76 } },
+      "addedSchedules": { "daily": 9, "weekly": 3, "constants": 1 }
+    },
+    {
+      "bundle": "office-air-conditioning",
+      "selection": ["1", "2", "3"],
+      "zones": [1, 2, 3],
+      "rowsPerZone": { "people": 0, "equipment": 0, "infiltrations": 1, "thermostats": 1, "ideal_loads": 1 },
+      "values": { "infiltrations": { "flowPerExteriorAreaM3SM2": 0.000302 } },
+      "setpointsMondayNoonC": [21, 24],
+      "addedSchedules": { "daily": 9, "weekly": 3, "constants": 0 }
+    }
+  ],
+  "refusals": [
+    { "bundle": "office-zone", "selection": [], "en": "Select at least one zone", "de": "Mindestens eine Zone" },
+    { "bundle": "office-zone", "selection": ["999"], "en": "Select at least one zone", "de": "Mindestens eine Zone" },
+    { "bundle": "nothing", "selection": ["1"], "en": "does not exist", "de": "gibt es in diesem Modell nicht" }
+  ]
+}

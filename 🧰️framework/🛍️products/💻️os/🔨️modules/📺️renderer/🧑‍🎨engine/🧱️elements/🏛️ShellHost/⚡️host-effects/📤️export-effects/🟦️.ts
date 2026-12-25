@@ -1,23 +1,44 @@
 /** 📤️ The host effects that hand a document out: media downloads, video render and icon render exports.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
-import { runIconExportBatch } from "../../../🖼️IconRenderHost/📤️export/🟦️.ts";
+import { hostContinuations } from "@semio-tech/framework/async/continuation";
+import { deliverIconExport, writeDrawingToClipboard } from "../../../🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts";
 import { renderIconRequest } from "../../../🖼️IconRenderHost/🚚️request/🟦️.ts";
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { downloadMediaExportBytes, downloadDataUrl, downloadMediaExport, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { downloadMediaExportBytes, downloadMediaExport, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../../📤️SegmentedDownload/🟦️.ts";
 import { claimedDownloadHandle, CLAIMED_DOWNLOAD_MARKER_PREFIX, drainClaimedDownload } from "../../../📤️ClaimedDownload/🟦️.ts";
 import { browserVideoRenderEnvironmentV1, runVideoRenderExportV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
+import { documentExportFailureNoticeV1, documentTransferNoticeCodeV1, documentTransferNoticeTextV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦️.ts";
 
-/** 💾️ Delivers an inline or segmented media export as a download. */
-export async function applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "segmentedDownloadAbortRef" | "isCurrentEffectOwner"> & {
+/** 💾️ Delivers a media export as a download and answers the sentence that says so with the file name; a delivery that fails or is cancelled
+ * is announced here and answers `null`. */
+export async function applyDownloadMediaExportEffect(context: DownloadMediaExportContext & Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef">): Promise<string | null> {
+  const { effect, effectOwner, isCurrentEffectOwner, segmentedDownloadAbortRef, uiLocaleRef, showTransientNoticeRef } = context;
+  const text = (notice: DocumentTransferNoticeV1) => documentTransferNoticeTextV1(notice, effect.downloadMediaExport.filename, uiLocaleRef.current);
+  try {
+    await deliverDownloadMediaExport(context);
+    return text("exported");
+  } catch (error) {
+    if (!isCurrentEffectOwner(effectOwner)) throw error;
+    console.error("[DEBUG][media-export]", error);
+    const notice = segmentedDownloadAbortRef.current.signal.aborted ? "export-cancelled" : documentExportFailureNoticeV1(error);
+    showTransientNoticeRef.current(text(notice), "warning", documentTransferNoticeCodeV1(notice));
+    return null;
+  }
+}
+
+type DownloadMediaExportContext = Pick<ShellCoreAfterSpawnedSession, "segmentedDownloadAbortRef" | "isCurrentEffectOwner"> & {
   readonly effect: Extract<Effect, Readonly<Record<"downloadMediaExport", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly effectOwner: ShellEffectOwnerForward;
-}) {
+};
+
+/** 📦️ Delivers an inline, claimed or segmented media export as a download. */
+async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner }: DownloadMediaExportContext) {
   const { filename, mimeType, data, encoding } = effect.downloadMediaExport;
   const encodingText = mediaExportEncodingText(encoding);
   if (encodingText?.startsWith(CLAIMED_DOWNLOAD_MARKER_PREFIX)) {
@@ -91,16 +112,18 @@ export function applyVideoRenderExportEffect({ catalog, uiLocaleRef, showTransie
 }
 
 /** 🖼️ Runs image downloads as a visible cancellable host task. */
-export async function applyIconRenderExportEffect({ effect, baseSession, uiLocaleRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef"> & {
+export async function applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef"> & {
+  readonly notices: readonly string[];
   readonly effect: Extract<Effect, Readonly<Record<"iconRenderExport", unknown>>>;
   readonly baseSession: ActiveSession;
 }) {
-  await runIconExportBatch(effect.iconRenderExport.items, {
+  await deliverIconExport(effect.iconRenderExport.items, {
     owner:baseSession.pluginId,
     locale:()=>uiLocaleRef.current,
-    render:(request,signal)=>renderIconRequest(request as Parameters<typeof renderIconRequest>[0],signal),
-    deliver:(filename,result)=>downloadDataUrl(filename,result.dataUrl),
-    yieldToHost:()=>new Promise(resolve=>setTimeout(resolve,0)),
-    announce:(text,outcome)=>showTransientNoticeRef.current(text,outcome==="failed"?"warning":"info",`icon-render-export.${outcome??"started"}`),
+    render:(request,signal)=>renderIconRequest(request as unknown as Parameters<typeof renderIconRequest>[0],signal),
+    download:(file)=>downloadMediaExportBytes(file.filename,file.mimeType,file.bytes),
+    copy:writeDrawingToClipboard,
+    yieldToHost:()=>hostContinuations.yieldContinuation(),
+    announce:(text,outcome)=>showTransientNoticeRef.current(outcome==="done"?[text,...notices].join(" "):text,outcome==="failed"||(outcome==="done"&&notices.length>0)?"warning":"info",`icon-render-export.${outcome??"started"}`),
   });
 }

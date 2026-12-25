@@ -74,6 +74,7 @@ import {
   treeStatusSection,
   type TreeWalkNode
 } from "../🌳️tree-walk/🟦️.ts";
+import { treeRowPressV1 } from "../👆️row-press/🟦️.ts";
 import { beginTreeWalkV1, createTreeRowReuseV1, endTreeWalkV1, reuseTreeRowV1 } from "../♻️tree-row-reuse/🟦️.ts";
 import { nodeDomId, uiChildReactKeys, uiNodeDomId, uiSiblingReactKeys } from "../🪪️stable-dom-ids/🟦️.ts";
 import {
@@ -84,6 +85,7 @@ import {
   treeDomIdFromOpenStateIdV1,
   type TreeWalkContextV1,
   useTreeWindowContext,
+  createTreeRevealV1,
   useTreeWindowObserver
 } from "../🪟️tree-windows/🟦️.ts";
 import { type RowActionAdmissionControllerV1, rowTreeActions, TableRowActionButton, useRowActionAdmissionV1 } from "../🧾️row-actions/🟦️.tsx";
@@ -220,7 +222,15 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
     const hover = hoverPreviewHandlers(context, record);
     const childContext = { ...context, domScope: domId, windowPath: windowPath ?? parentWindowPath ?? context.windowPath };
     const content = contentRecords.length ? <>{renderTreeItemControls(store, contentRecords, childContext)}</> : undefined;
-    const pickClick = !activateBinding && granularity && walk?.pick ? (event: ReactMouseEvent, activation: TreeDataActivationContext) => dispatchTreePick(context, walk, record.key, granularity, event, activation) : undefined;
+    const pickClick = granularity && walk?.pick ? (event: ReactMouseEvent, activation: TreeDataActivationContext) => dispatchTreePick(context, walk, record.key, granularity, event, activation) : undefined;
+    const actions = rowTreeActions(record, props, context, rowAdmission);
+    const activate = (event: ReactMouseEvent, activation: TreeDataActivationContext) => {
+      const toggle = actions?.find((action) => action.pressed !== undefined && !action.disabled);
+      const press = treeRowPressV1(event, pickClick !== undefined, toggle !== undefined);
+      if (press === "pick") pickClick!(event, activation);
+      else if (press === "toggle") toggle!.onClick();
+      else dispatchTrigger(context, record, "activate");
+    };
     return {
       id: domId,
       window: props.window ?? undefined,
@@ -246,9 +256,9 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
       content: content && hover.onPointerEnter ? <div {...hover}>{content}</div> : content,
       windowContentRows: props.window && contentRecords.length > 0 ? contentRecords.length : undefined,
       items,
-      onClick: record.disabled ? undefined : activateBinding ? () => dispatchTrigger(context, record, "activate") : (pickClick ?? (activatableControl ? () => dispatchTrigger(context, activatableControl, "activate") : undefined)),
+      onClick: record.disabled ? undefined : activateBinding ? activate : (pickClick ?? (activatableControl ? () => dispatchTrigger(context, activatableControl, "activate") : undefined)),
       ...hover,
-      actions: rowTreeActions(record, props, context, rowAdmission),
+      actions,
     };
   };
   const reuse = walk?.reuse;
@@ -339,6 +349,22 @@ function TreeView({ store, record, context, detached = false }: { readonly store
   const keysByDomId = walked.walk.keysByDomId;
   const handleOpenStateChange = useCallback((stateId: string, open: boolean) => windows?.setOpen(keysByDomId?.get(treeDomIdFromOpenStateIdV1(stateId)) ?? stateId, open), [windows, keysByDomId]);
   useTreeWindowObserver(rootRef, windows, revision, store);
+  const revealRef = useRef<ReturnType<typeof createTreeRevealV1> | null>(null);
+  const reveal = revealRef.current ??= createTreeRevealV1();
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const cancel = () => reveal.cancel();
+    const events = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
+    for (const event of events) root.addEventListener(event, cancel, { passive: true, capture: true });
+    return () => {
+      for (const event of events) root.removeEventListener(event, cancel, true);
+    };
+  }, [reveal]);
+  useEffect(() => {
+    reveal.selected(domainIds);
+    if (rootRef.current) reveal.reveal(rootRef.current);
+  }, [reveal, domainIds, sections]);
   const dropBinding = (record.bindings ?? []).find((b) => b.trigger === "drop");
   const rowReorderMime = useMemo(() => dropBinding && treeSectionsDragMime(sections, mime => mime === TREE_ROW_REORDER_MIME), [dropBinding, sections]);
   const catalogueMime = useMemo(() => treeSectionsDragMime(sections, mime => mime === CATALOGUE_DRAG_MIME), [sections]);

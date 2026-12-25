@@ -1,0 +1,404 @@
+{
+ "cases": [
+  {
+   "name": "electric baseboard",
+   "design": {
+    "tag": "Baseboard",
+    "source": "Electricity",
+    "sections": [
+     false,
+     false
+    ],
+    "numbers": [
+     0.97,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heatingCapacityW": 2000.0,
+   "coolingCapacityW": 0.0,
+   "request": {
+    "zone_temperature_c": 18.0,
+    "outdoor_temperature_c": -5.0,
+    "heating_load_w": 1200.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 1200.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.6,
+    "heating_coil_w": 1200.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 0.0,
+    "electric_heating_w": 1237.1134020618556,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "gas baseboard at capacity",
+   "design": {
+    "tag": "Baseboard",
+    "source": "NaturalGas",
+    "sections": [
+     false,
+     false
+    ],
+    "numbers": [
+     0.8,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heatingCapacityW": 2500.0,
+   "coolingCapacityW": 0.0,
+   "request": {
+    "zone_temperature_c": 17.0,
+    "outdoor_temperature_c": -12.0,
+    "heating_load_w": 4000.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 2500.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 1.0,
+    "heating_coil_w": 2500.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 0.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 3125.0
+   }
+  },
+  {
+   "name": "gas unit heater",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "NaturalGas",
+    "sections": [
+     true,
+     false
+    ],
+    "numbers": [
+     0.8,
+     0.0,
+     0.0,
+     0.4,
+     250.0,
+     0.55,
+     0.0
+    ]
+   },
+   "heatingCapacityW": 8000.0,
+   "coolingCapacityW": 0.0,
+   "request": {
+    "zone_temperature_c": 19.0,
+    "outdoor_temperature_c": 0.0,
+    "heating_load_w": 3000.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 3000.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.36666666666666664,
+    "heating_coil_w": 2933.333333333333,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 66.66666666666666,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 3666.666666666666
+   }
+  },
+  {
+   "name": "fan coil heating",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "NaturalGas",
+    "sections": [
+     true,
+     true
+    ],
+    "numbers": [
+     0.9,
+     3.5,
+     0.75,
+     0.25,
+     150.0,
+     0.5,
+     0.0
+    ]
+   },
+   "heatingCapacityW": 3000.0,
+   "coolingCapacityW": 3500.0,
+   "request": {
+    "zone_temperature_c": 21.0,
+    "outdoor_temperature_c": -2.0,
+    "heating_load_w": 1800.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 1800.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.5853658536585366,
+    "heating_coil_w": 1756.0975609756097,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 43.90243902439024,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 1951.2195121951218
+   }
+  },
+  {
+   "name": "fan coil cooling",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "NaturalGas",
+    "sections": [
+     true,
+     true
+    ],
+    "numbers": [
+     0.9,
+     3.5,
+     0.75,
+     0.25,
+     150.0,
+     0.5,
+     0.0
+    ]
+   },
+   "heatingCapacityW": 3000.0,
+   "coolingCapacityW": 3500.0,
+   "request": {
+    "zone_temperature_c": 25.0,
+    "outdoor_temperature_c": 31.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 1500.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 1500.0,
+    "part_load_ratio": 0.5882352941176471,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 1544.1176470588236,
+    "outdoor_air_loss_w": -0.0,
+    "fan_w": 44.11764705882353,
+    "electric_heating_w": 0.0,
+    "compressor_w": 588.2352941176471,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "packaged terminal air conditioner",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "Electricity",
+    "sections": [
+     true,
+     true
+    ],
+    "numbers": [
+     1.0,
+     3.0,
+     0.7,
+     0.2,
+     300.0,
+     0.6,
+     0.03
+    ]
+   },
+   "heatingCapacityW": 2500.0,
+   "coolingCapacityW": 3000.0,
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 33.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 1600.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 1600.0,
+    "part_load_ratio": 0.9161242447700757,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 1923.860914017159,
+    "outdoor_air_loss_w": -232.24848954015138,
+    "fan_w": 91.61242447700756,
+    "electric_heating_w": 0.0,
+    "compressor_w": 916.1242447700757,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "heat pump heating",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "HeatPump",
+    "sections": [
+     true,
+     true
+    ],
+    "numbers": [
+     3.2,
+     3.4,
+     0.75,
+     0.3,
+     250.0,
+     0.6,
+     0.04
+    ]
+   },
+   "heatingCapacityW": 4000.0,
+   "coolingCapacityW": 4500.0,
+   "request": {
+    "zone_temperature_c": 20.0,
+    "outdoor_temperature_c": -5.0,
+    "heating_load_w": 2200.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 2200.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.7539927342518336,
+    "heating_coil_w": 3015.970937007334,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 910.2200287888135,
+    "fan_w": 94.2490917814792,
+    "electric_heating_w": 0.0,
+    "compressor_w": 942.4909178147919,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "heat pump cooling",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "HeatPump",
+    "sections": [
+     true,
+     true
+    ],
+    "numbers": [
+     3.2,
+     3.4,
+     0.75,
+     0.3,
+     250.0,
+     0.6,
+     0.04
+    ]
+   },
+   "heatingCapacityW": 4000.0,
+   "coolingCapacityW": 4500.0,
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 30.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 2400.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 2400.0,
+    "part_load_ratio": 0.785122452931909,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 2649.788278645193,
+    "outdoor_air_loss_w": -151.6479720287041,
+    "fan_w": 98.14030661648862,
+    "electric_heating_w": 0.0,
+    "compressor_w": 1039.1326582922325,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "ventilator free cooling",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "Electricity",
+    "sections": [
+     false,
+     false
+    ],
+    "numbers": [
+     0.0,
+     0.0,
+     0.0,
+     0.1,
+     200.0,
+     0.5,
+     0.1
+    ]
+   },
+   "heatingCapacityW": 0.0,
+   "coolingCapacityW": 0.0,
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 16.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 600.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 600.0000000000001,
+    "part_load_ratio": 0.5140507196710076,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 620.5620287868404,
+    "fan_w": 20.5620287868403,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "ventilator cannot heat from cold outdoor air",
+   "design": {
+    "tag": "ForcedAir",
+    "source": "Electricity",
+    "sections": [
+     false,
+     false
+    ],
+    "numbers": [
+     0.0,
+     0.0,
+     0.0,
+     0.1,
+     200.0,
+     0.5,
+     0.1
+    ]
+   },
+   "heatingCapacityW": 0.0,
+   "coolingCapacityW": 0.0,
+   "request": {
+    "zone_temperature_c": 20.0,
+    "outdoor_temperature_c": -5.0,
+    "heating_load_w": 800.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 0.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  }
+ ]
+}

@@ -10,7 +10,7 @@ extern crate semio_framework_value_derive as value_derive;
 #[path = "../../../../../../../../🔨️modules/🎞️rule-media/🦀️.rs"]
 pub mod rule_media;
 
-pub use standards::v1::subsets::any::schema::{application::{compile_rule, effective_bindings}, rule::Rule};
+pub use standards::v1::subsets::any::schema::{application::{compile_placed_rule, compile_rule, effective_bindings, rule_graph_slots}, rule::Rule};
 pub use semio_s_trinity_port_graph_rewriting as engine;
 
 #[path = "."]

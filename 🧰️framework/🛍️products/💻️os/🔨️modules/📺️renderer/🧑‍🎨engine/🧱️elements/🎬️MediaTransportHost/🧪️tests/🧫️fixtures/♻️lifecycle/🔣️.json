@@ -182,7 +182,7 @@
       "en",
       "de"
     ],
-    "maximumTotalBytes": 33554432,
-    "maximumPages": 8192
+    "maximumTotalBytes": 805306368,
+    "maximumPages": 196608
   }
 }

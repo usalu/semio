@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/reference.json",
+  "title": "ReferenceEnergyModelSnapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model",
+    "structure",
+    "zones",
+    "referencedModel",
+    "weatherLink"
+  ],
+  "properties": {
+    "schema": {
+      "const": "energy.model",
+      "x-semio-state": "artifact"
+    },
+    "model": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json",
+      "x-semio-state": "artifact"
+    },
+    "structure": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/child/schema.json",
+      "x-semio-state": "artifact",
+      "x-semio-child-kind": "stdio.semio.value"
+    },
+    "zones": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/child/schema.json",
+      "x-semio-state": "artifact",
+      "x-semio-child-kind": "stdio.semio.table"
+    },
+    "referencedModel": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/link/schema.json"
+        }
+      ],
+      "x-semio-state": "artifact",
+      "x-semio-link-roles": [
+        "model"
+      ]
+    },
+    "weatherLink": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/link/schema.json"
+        }
+      ],
+      "x-semio-state": "artifact",
+      "x-semio-link-roles": [
+        "weather"
+      ]
+    }
+  }
+}

@@ -6,7 +6,7 @@ use crate::editor::flow::commands::{add_widget, evaluate, remove_widget};
 use semio_framework_test_fixtures::fixture_text;
 use serde_json::Value;
 #[allow(unused_imports)]
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 #[allow(unused_imports)]
 use crate::editor::flow::commands::{connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, flow_eval_resolve, flow_eval_tick, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, open_spotlight, patch_flow_widgets, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_off, set_proximity_distance, spotlight_commit};
 #[allow(unused_imports)]
@@ -147,7 +147,7 @@ use semio_plugin::artifact_app_laws::{assert_declared_verbs_honour_their_declara
 #[semio_framework_async_macros::async_test]
 async fn every_declared_flow_verb_honours_its_declaration() {
     crate::editor::flow::unit_tests::context::install_first_party_light_flow_extensions_for_tests();
-    let probes = assert_declared_verbs_honour_their_declarations::<semio_plugin::EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(create_flow_app, Some(fixture_text!("../../../🧫️fixtures/⚖️declared-verb-examples.json")), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    let probes = assert_declared_verbs_honour_their_declarations::<semio_plugin::EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio_flow_member::SemioFlowMember>(create_flow_app, Some(fixture_text!("../../../🧫️fixtures/⚖️declared-verb-examples.json")), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
     assert_eq!(probes.len(), 28, "declared verbs");
     for command in ["setActiveExample", "removeWidget", "duplicateWidget", "deleteSelection", "disconnect", "connectMediaPorts", "reorganize", "patchFlowWidgets", "renameFlowWidget"] {
         assert!(probes.iter().any(|probe| probe.verb == command), "the command {command} is probed");

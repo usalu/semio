@@ -3,16 +3,9 @@
  "crate": "semio-os-mcp-guest-document-codec",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261222T1200",
- "origin": "g1-m10",
- "atMs": 1797976902691,
- "digest": "7dabe4b24a6d4710",
- "firstError": {
-  "code": "E0425",
-  "target": "lib:semio_os_mcp_guest_document_codec",
-  "message": "cannot find function `hub_socket_reactor` in this scope",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/🦀️.rs",
-  "line": 275
- }
+ "status": "ok",
+ "revision": "stage-resume-gap-20261225T034240-990aab",
+ "origin": "g1-server",
+ "atMs": 1798179515685,
+ "digest": ""
 }

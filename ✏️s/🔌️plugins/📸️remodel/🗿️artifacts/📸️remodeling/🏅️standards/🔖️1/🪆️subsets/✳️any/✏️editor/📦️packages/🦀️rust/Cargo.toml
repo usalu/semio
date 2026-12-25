@@ -27,7 +27,6 @@ semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-framework-job = { workspace = true }
-semio-framework-job-publication = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
 semio-framework-mesh-engine = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
@@ -35,17 +34,20 @@ semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-ordered = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust" }
 semio-s-artifact-remodel-remodeling-cmd-ingest = { workspace = true }
+semio-s-artifact-remodel-remodeling-cmd-view = { workspace = true }
 semio-s-artifact-remodel-remodeling-cmd-workflow = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
 semio-s-artifact-remodel-remodeling-io = { workspace = true }
+semio-s-artifact-remodel-remodeling-mesh-edit = { workspace = true }
+semio-s-artifact-remodel-remodeling-mesh-export = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-modes = { workspace = true }
-semio-s-artifact-remodel-remodeling-mut-media = { workspace = true }
 semio-s-artifact-remodel-remodeling-mutations = { workspace = true }
 semio-s-artifact-remodel-remodeling-panels = { workspace = true }
 semio-s-artifact-remodel-remodeling-schema = { workspace = true }
 semio-s-artifact-remodel-remodeling-session = { workspace = true }
 
 [dev-dependencies]
+semio-framework-async-macros = { workspace = true }
 serde_json = { workspace = true }

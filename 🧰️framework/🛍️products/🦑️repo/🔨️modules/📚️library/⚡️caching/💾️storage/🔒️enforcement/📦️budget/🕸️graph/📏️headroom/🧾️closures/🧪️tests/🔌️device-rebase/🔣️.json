@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "name": "a remounted image keeps inode, mode, size and times and only changes the device",
+      "device": "16777241",
+      "plan": {
+        "source": "graph/contexts/a",
+        "identity": "16777229:41:16877",
+        "directories": [
+          {
+            "path": "",
+            "identity": "16777229:41:16877"
+          },
+          {
+            "path": "b",
+            "identity": "16777229:42:16877"
+          }
+        ],
+        "members": [
+          {
+            "path": "b/c.json",
+            "kind": "record",
+            "stamp": "16777229:43:33188:1:7:1798000000000000001:1798000000000000002",
+            "bytes": 7
+          }
+        ]
+      },
+      "expected": {
+        "source": "graph/contexts/a",
+        "identity": "16777241:41:16877",
+        "directories": [
+          {
+            "path": "",
+            "identity": "16777241:41:16877"
+          },
+          {
+            "path": "b",
+            "identity": "16777241:42:16877"
+          }
+        ],
+        "members": [
+          {
+            "path": "b/c.json",
+            "kind": "record",
+            "stamp": "16777241:43:33188:1:7:1798000000000000001:1798000000000000002",
+            "bytes": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same mount leaves the plan as recorded",
+      "device": "16777229",
+      "plan": {
+        "source": "graph/contexts/a",
+        "identity": "16777229:41:16877",
+        "directories": [
+          {
+            "path": "",
+            "identity": "16777229:41:16877"
+          },
+          {
+            "path": "b",
+            "identity": "16777229:42:16877"
+          }
+        ],
+        "members": [
+          {
+            "path": "b/c.json",
+            "kind": "record",
+            "stamp": "16777229:43:33188:1:7:1798000000000000001:1798000000000000002",
+            "bytes": 7
+          }
+        ]
+      },
+      "expected": {
+        "source": "graph/contexts/a",
+        "identity": "16777229:41:16877",
+        "directories": [
+          {
+            "path": "",
+            "identity": "16777229:41:16877"
+          },
+          {
+            "path": "b",
+            "identity": "16777229:42:16877"
+          }
+        ],
+        "members": [
+          {
+            "path": "b/c.json",
+            "kind": "record",
+            "stamp": "16777229:43:33188:1:7:1798000000000000001:1798000000000000002",
+            "bytes": 7
+          }
+        ]
+      }
+    }
+  ]
+}

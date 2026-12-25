@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-stdio-idml-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261225T0000",
+ "origin": "g1-m01",
+ "atMs": 1798182892829,
+ "digest": "f8dcb320c994e9ab",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_stdio_idml_tests",
+  "message": "unresolved import `semio_framework_artifact_reference`",
+  "file": "🧪️tests/../🚪️io/🧪️tests/🦀️.rs",
+  "line": 2
+ }
+}

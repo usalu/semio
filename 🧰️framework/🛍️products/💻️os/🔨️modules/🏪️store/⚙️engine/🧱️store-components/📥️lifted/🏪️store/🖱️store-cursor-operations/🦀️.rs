@@ -300,6 +300,7 @@ where
             }
         }
         let admitted_items = mutations.len() + pages.as_ref().map_or(0, |pages| pages.len());
+        if admitted_items>semio_os_spr::ProtocolLimits::default().max_op_count_per_edit as usize{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"EN This step changes more at once than a saved document can hold. Nothing was changed. / DE Dieser Schritt ändert mehr auf einmal, als ein gespeichertes Dokument aufnehmen kann. Nichts wurde geändert."));}
         if admitted_items==0{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"batched publication requires original mutation inputs"));}
         if store_wire.durable_group_root.is_some()||store_log.envelope.open_transaction.as_ref().is_some_and(|open|transaction.as_ref().is_none_or(|transaction|transaction.id!=open.transaction.id)){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"batched publication has an unresolved original transaction or group decision"));}
         if self.generation!=expected_generation||self.content_revision!=expected_revision{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"batched publication original generation or revision is stale"));}
@@ -511,6 +512,9 @@ where
             None => None,
         };
         let admitted_items = source.inputs.len();
+        if admitted_items > semio_os_spr::ProtocolLimits::default().max_op_count_per_edit as usize {
+            return Err(reject("EN This step changes more at once than a saved document can hold. Nothing was changed. / DE Dieser Schritt ändert mehr auf einmal, als ein gespeichertes Dokument aufnehmen kann. Nichts wurde geändert.".into(), source));
+        }
         let line = match store_log.authoring_line() {
             Ok(line) => line,
             Err(error) => return Err(reject(error.to_string(), source)),

@@ -20,6 +20,7 @@ pub const EXAMPLE_GRAPHS: &[(&str, &str)] = &[
     ("rewriting-prune-stubs-content", include_str!("../🖼️assets/✂️prune-stubs/🪆️working-graph/🔣️.json")),
     ("rewriting-cap-open-ports-content", include_str!("../🖼️assets/🧢️cap-open-ports/🪆️working-graph/🔣️.json")),
     ("rewriting-grow-chain-content", include_str!("../🖼️assets/🌱️grow-chain/🪆️working-graph/🔣️.json")),
+    ("rewriting-oscillating-content", include_str!("../🖼️assets/🔁️oscillating/🪆️working-graph/🔣️.json")),
 ];
 
 /// 🆕️ Creates a blank rule with an admitted empty member for its working graph.
@@ -73,7 +74,7 @@ pub fn working_child_emit<M, C, D>(parent: &RewritingSnapshot, leaves: Vec<Semio
     if leaves.is_empty() {
         return Emit::default();
     }
-    Emit { child_preparations: std::collections::VecDeque::from([ChildEmitPreparation::of::<SemioGraphSnapshot, _>(WORKING_CHILD_SLOT, &parent.working_graph.content.child_id, leaves)]), ..Default::default() }
+    Emit { child_preparations: std::collections::VecDeque::from([ChildEmitPreparation::of_owned::<SemioGraphSnapshot, _>(WORKING_CHILD_SLOT, &parent.working_graph.content.child_id, leaves)]), ..Default::default() }
 }
 
 /// 🛂️ Applies `leaf` to the running working child when the graph vocabulary admits it there; a refused leaf leaves it untouched.
@@ -95,9 +96,10 @@ pub fn admit(work: &mut SemioGraphSnapshot, leaf: &SemioGraphMutation) -> bool {
 /// 📢️ The localized notices of rewriting's own refusal codes (design §20.12).
 pub fn rewriting_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
     use semio_ui_locale::LocalizedLabel;
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 11]> = std::sync::LazyLock::new(|| {
+    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 12]> = std::sync::LazyLock::new(|| {
         [
             ("trinity.rewriting.child-refused", LocalizedLabel::native("The example graph of this rule is not loaded as a Semio graph.", "Der Beispielgraph dieser Regel ist nicht als Semio-Graph geladen.")),
+            ("trinity.rewriting.child-changed", LocalizedLabel::native("The graph changed while this edit was prepared. Try the edit again.", "Der Graph hat sich geändert, während diese Änderung vorbereitet wurde. Bitte die Änderung wiederholen.")),
             ("trinity.rewriting.child-projection", LocalizedLabel::native("The example graph of this rule cannot be restored.", "Der Beispielgraph dieser Regel lässt sich nicht wiederherstellen.")),
             ("trinity.rewriting.window-required", LocalizedLabel::native("This view change needs an open window.", "Diese Ansichtsänderung braucht ein offenes Fenster.")),
             ("trinity.rewriting.graph-window-required", LocalizedLabel::native("This view change needs a graph window.", "Diese Ansichtsänderung braucht ein Graphfenster.")),
@@ -112,3 +114,7 @@ pub fn rewriting_fault_notices() -> &'static [(&'static str, semio_ui_locale::Lo
     });
     NOTICES.as_slice()
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;

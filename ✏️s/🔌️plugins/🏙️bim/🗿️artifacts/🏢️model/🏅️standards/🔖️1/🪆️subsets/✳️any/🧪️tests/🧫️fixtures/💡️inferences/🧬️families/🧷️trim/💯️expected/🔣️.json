@@ -1,0 +1,23 @@
+{
+  "section_area": 0.006,
+  "curtain": {
+    "interior": {
+      "count": 2,
+      "length": 6.0
+    },
+    "border": {
+      "count": 8,
+      "length": 17.200000000000003
+    },
+    "volume": 0.13920000000000002,
+    "mass": 1092.7200000000003
+  },
+  "sweep": {
+    "length": 8.0,
+    "width": 0.1,
+    "height": 0.06,
+    "visible_outline": 0.26,
+    "volume": 0.048,
+    "mass": 376.8
+  }
+}

@@ -202,7 +202,10 @@ fn signed(tree: Expression) -> Expression {
 
 #[test]
 fn conformance_syntax_holds() {
-    let suite: Syntax = from_json_str(include_str!("../🧫️vectors/syntax.json"), JsonMemberPolicy::Reject).unwrap();
+    let mut reader = serde_json::Deserializer::from_str(include_str!("../🧫️vectors/syntax.json"));
+    reader.disable_recursion_limit();
+    let json = reader.into_iter::<Json>().next().unwrap().unwrap();
+    let suite = <Syntax as semio_framework_value::FromValue>::from_value(json.into()).unwrap();
     assert!(!suite.accept.is_empty() && !suite.reject.is_empty());
     for Accepted { text, ast } in suite.accept {
         let parsed = parse(&text).unwrap_or_else(|error| panic!("{text}: {error:?}"));

@@ -1,0 +1,50 @@
+{
+  "utilities": [
+    {
+      "id": "line",
+      "label": {
+        "native": {
+          "en": "Line",
+          "de": "Linie"
+        },
+        "reuse": {
+          "en": "Line",
+          "de": "Linie"
+        }
+      },
+      "iconId": "minus",
+      "group": "shapes",
+      "allowsActionsWhileActive": false
+    },
+    {
+      "id": "rect",
+      "label": {
+        "native": {
+          "en": "Rectangle",
+          "de": "Rechteck"
+        },
+        "reuse": {
+          "en": "Rectangle",
+          "de": "Rechteck"
+        }
+      },
+      "iconId": "square",
+      "group": "shapes",
+      "groupLabel": {
+        "native": {
+          "en": "Shapes",
+          "de": "Formen"
+        },
+        "reuse": {
+          "en": "Shapes",
+          "de": "Formen"
+        }
+      },
+      "allowsActionsWhileActive": false
+    }
+  ],
+  "groupLabel": {
+    "en": "Shapes",
+    "de": "Formen"
+  }
+}

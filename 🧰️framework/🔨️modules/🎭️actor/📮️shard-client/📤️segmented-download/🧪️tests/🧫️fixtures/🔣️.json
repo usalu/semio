@@ -3,8 +3,8 @@
   "scope": "segmented-download-chunk-contract",
   "contract": {
     "chunkBytes": 4096,
-    "maximumOutstandingChunks": 8192,
-    "maximumTotalBytes": 33554432,
+    "maximumOutstandingChunks": 196608,
+    "maximumTotalBytes": 805306368,
     "maximumOperationId": "18446744073709551615"
   },
   "refusals": [

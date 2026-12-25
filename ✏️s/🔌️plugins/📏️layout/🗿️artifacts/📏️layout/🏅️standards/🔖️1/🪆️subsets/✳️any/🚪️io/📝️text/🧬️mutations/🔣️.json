@@ -676,7 +676,28 @@
         },
         "alignment": {
           "type": "string"
-        }
+        },
+"spaceBefore": {
+  "type": "number"
+},
+"spaceAfter": {
+  "type": "number"
+},
+"firstLineIndent": {
+  "type": "number"
+},
+"leftIndent": {
+  "type": "number"
+},
+"rightIndent": {
+  "type": "number"
+},
+"listKind": {
+  "type": "string"
+},
+"listMarker": {
+  "type": "string"
+}
       },
       "required": [
         "kind",
@@ -755,6 +776,9 @@
         },
         "insetHeight": {
           "type": "number"
+        },
+        "verticalAlign": {
+          "type": "string"
         }
       },
       "required": [
@@ -1469,6 +1493,163 @@
         "kind",
         "pageId",
         "id"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "GroupFrames",
+      "properties": {
+        "kind": {
+          "const": "group-frames"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "id",
+        "name",
+        "targets"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "UngroupFrames",
+      "properties": {
+        "kind": {
+          "const": "ungroup-frames"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "id"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "RenameGroup",
+      "properties": {
+        "kind": {
+          "const": "rename-group"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "id",
+        "name"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "SetPageGroups",
+      "properties": {
+        "kind": {
+          "const": "set-page-groups"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "parentId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "frameIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "parentId",
+              "frameIds"
+            ]
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "groups"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "AddGroupFrames",
+      "properties": {
+        "kind": {
+          "const": "add-group-frames"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "id",
+        "targets"
       ]
     }
   ],

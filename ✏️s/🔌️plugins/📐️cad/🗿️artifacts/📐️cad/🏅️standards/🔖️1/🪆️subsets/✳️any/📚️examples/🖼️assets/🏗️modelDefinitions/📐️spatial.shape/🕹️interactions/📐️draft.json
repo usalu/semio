@@ -1398,12 +1398,18 @@
                   }
                 },
                 "value": {
-                  "kind": "path",
-                  "root": "context",
-                  "segments": [
+                  "kind": "call",
+                  "function": "radians",
+                  "args": [
                     {
-                      "kind": "field",
-                      "name": "angle"
+                      "kind": "path",
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "angle"
+                        }
+                      ]
                     }
                   ]
                 },

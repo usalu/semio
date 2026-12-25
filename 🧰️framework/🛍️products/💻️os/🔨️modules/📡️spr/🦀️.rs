@@ -61,7 +61,7 @@ pub use crate::format::{FrameCursor, RecordFrame, RecoveryMode, RecoveryReport, 
 pub use crate::format::retained::RetainedSprLimits;
 pub use crate::history::{
     decode_history, decode_history_observed, encode_history, encode_history_sealed, frontier_delta, compacted_history, history_head, history_head_due, history_head_record, history_head_tail, history_tail, parse_ops_text, print_ops_text, AlternativeHead, DecodeOptions, EncodeOptions, FrontierComparison, FrontierSummary, HistoryAppender, HistoryComposition, HistoryConflict, HistoryEdit, HistoryHead, HistorySeal, HistoryLog, HistoryMessage, HistoryOpMeta,
-    HistoryEdits, HistoryReader, HistoryTransitionRecord, OpPayload, RetainedHistoryDecode, RetainedHistoryOpMetaFault, RetainedHistorySourceStep, RetainedHistoryTurn, RetainedHistoryUninterrupted, HISTORY_HEAD_MAXIMUM_LATER_EDITS, REC_COMPOSITION, REC_HEAD, REC_TRANSITION,
+    HistoryEdits, HistoryOpMetas, HistoryOps, HistoryReader, HistoryTransitionRecord, OpPayload, RetainedHistoryDecode, RetainedHistoryOpMetaFault, RetainedHistorySourceStep, RetainedHistoryTurn, RetainedHistoryUninterrupted, HISTORY_HEAD_MAXIMUM_LATER_EDITS, REC_COMPOSITION, REC_HEAD, REC_TRANSITION,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use crate::io::{compact, recover_file, CompactOptions, HistoryFile, KeepSnapshots, ResumeState, TailFollower};

@@ -1,5 +1,7 @@
 use semio_s_artifact_stdio_contract::apply_mutation;
 use super::*;
+use semio_plugin::ArtifactEditor;
+use semio_s_artifact_stdio_contract::editing;
 
 #[semio_framework_async_macros::async_test]
 async fn create_editor_builds_a_definition_for_the_editor_role() {
@@ -223,4 +225,58 @@ async fn a_removed_maximum_handle_is_not_reused_by_the_next_record() {
 #[semio_framework_async_macros::async_test]
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DwgAc1024Editor>>(create_dwg_ac1024_editor).await;
+}
+
+/// ⚖️ Manifest laws: every command is declared once with an interactive job, every keybinding resolves to a declared action and
+/// every tool is a canvas utility with a name in both languages.
+#[semio_framework_async_macros::async_test]
+async fn commands_keybindings_and_utilities_are_declared() {
+    let definition = create_dwg_ac1024_editor();
+    let declared: std::collections::BTreeSet<&str> = definition.commands.iter().map(|command| command.id.as_str()).chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.as_str()))).chain(definition.actions.iter().map(|action| action.id.as_str())).collect();
+    for id in crate::editor::dwg_ac1024::commands::TOOL_IDS {
+        assert!(declared.contains(id), "{id} is not declared");
+        assert!(id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'), "{id}");
+    }
+    for (keys, action) in crate::editor::dwg_ac1024::commands::KEYBINDINGS {
+        assert!(declared.contains(action), "{keys} leads to the undeclared {action}");
+    }
+    for tool in crate::editor::dwg_ac1024::interaction::TOOLS {
+        let (english, german, _, _) = crate::editor::dwg_ac1024::labels::tool(tool);
+        assert!(!english.is_empty() && !german.is_empty() && english != "Tool", "{tool}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_document_that_misses_content_of_its_file_refuses_to_overwrite_it_until_a_copy_is_requested() {
+    let parsed = semio_framework_pack_json::parse_bytes(include_bytes!("../../🧫️fixtures/🛑️not-loaded/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
+    let fixture = semio_framework_pack_json::to_dsl_value(&parsed);
+    let list = |key: &str| fixture.get(key).and_then(|value| value.as_array()).expect("fixture list").to_vec();
+    let lost: Vec<String> = list("lost").iter().map(|value| value.as_str().unwrap().to_string()).collect();
+    let missing: Vec<(String, u64)> = list("missing").iter().map(|value| (value.get("kind").and_then(|kind| kind.as_str()).unwrap().to_string(), value.get("count").and_then(|count| count.as_u64()).unwrap())).collect();
+    let mut opened = <DwgAc1024Editor as ArtifactEditor>::decode_natural_file(include_bytes!("../../../🖼️assets/🏛️architectural/🏛️architectural.dwg")).expect("a real file opens");
+    assert!(opened.not_loaded().is_empty() && overwrite_refusal(&opened).is_none());
+    opened.record_not_loaded(lost.iter().map(String::as_str));
+    assert_eq!(opened.not_loaded(), missing);
+    let stored = semio_framework_pack_json::to_json_string(&opened);
+    let stored = semio_framework_pack_json::parse_bytes(stored.as_bytes(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("stored document parses");
+    let reloaded = <DwgSnapshot as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(&stored)).expect("stored document reloads");
+    assert_eq!(reloaded.not_loaded(), missing);
+    let refusal = <DwgAc1024Editor as ArtifactEditor>::encode_natural_file(&reloaded).expect_err("saving over the file is refused").to_string();
+    assert!(refusal.contains("TABLESTYLE ×2") && refusal.contains("Nicht gespeichert"), "{refusal}");
+    let copy = <DwgAc1024Editor as ArtifactEditor>::encode_natural_file(&reloaded.without_not_loaded()).expect("the explicit copy is written");
+    assert!(<DwgAc1024Editor as ArtifactEditor>::decode_natural_file(&copy).expect("the copy opens").not_loaded().is_empty());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_paste_with_nothing_selected_lands_in_the_shown_space() {
+    use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
+    let snapshot = semio_s_artifact_stdio_dwg_examples::examples::demo::snapshot();
+    let (layout, _) = crate::editor::dwg_ac1024::panels::layouts(&snapshot).into_iter().next().expect("a paper layout");
+    let block = snapshot.drawing.objects.iter().find_map(|object| match object.body.as_ref()? {
+        DwgLogicalObjectBody::Layout(body) if object.handle == layout => Some(body.block_header_handle),
+        _ => None,
+    }).expect("its block");
+    let owner = |shown: u64| crate::editor::dwg_ac1024::clipboard::place(&snapshot, &[], Some(shown), Default::default()).position.expect("position")[2];
+    assert_eq!(owner(layout), block as f64);
+    assert_eq!(owner(0), 0.0);
 }

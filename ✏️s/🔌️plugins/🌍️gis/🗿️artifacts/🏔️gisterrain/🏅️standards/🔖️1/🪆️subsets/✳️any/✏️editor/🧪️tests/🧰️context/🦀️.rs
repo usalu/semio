@@ -106,6 +106,13 @@ pub async fn dispatch_at(app: &mut Gis3dApp, command: Gis3dCommand, view_state: 
     })
 }
 
+/// 🎛️ Dispatches a declared command on the addressed command port, the route the shell gives every surface, menu and picker dispatch of one.
+pub async fn invoke(app: &mut Gis3dApp, command_id: &str, args: Option<semio_framework_value::DslValue>, meta: &ActionMeta) -> Result<semio_framework::kernel::InvocationResult, semio_framework_job::OriginalTurnFailure> {
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "gis".into(), app_id: create_gis3d_app().id }, command_id: command_id.into() };
+    app.renew_turn();
+    laws::dispatch_fixture_command(&mut *app.0, &address, args, None, meta, &mut laws::fixture_identity(), app.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await
+}
+
 /// ↩️ Drives a framework-reserved history verb (`undo`/`redo`) home. `handle_action` only ADMITS
 /// such a verb and answers with the reserved job's `Effect::SpawnJob`; without settling that
 /// admission the rewind never runs and the projection still shows the pre-undo document.

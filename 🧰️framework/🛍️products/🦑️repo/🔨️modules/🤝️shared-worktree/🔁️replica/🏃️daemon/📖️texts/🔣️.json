@@ -129,6 +129,10 @@
    "en": "A step failed and is retried: {reason}",
    "de": "Ein Schritt ist fehlgeschlagen und wird wiederholt: {reason}"
   },
+  "daemon.health.finding-dropped": {
+   "en": "A finding broke its schema and was left out of the health record: {finding}",
+   "de": "Ein Befund verletzte sein Schema und fehlt im Zustandsbericht: {finding}"
+  },
   "daemon.watch.fallback": {
    "en": "File watching of this platform is not available, the polling fallback runs instead: {reason}",
    "de": "Die Dateibeobachtung dieser Plattform ist nicht verfügbar, stattdessen läuft die Abfrage im Takt: {reason}"

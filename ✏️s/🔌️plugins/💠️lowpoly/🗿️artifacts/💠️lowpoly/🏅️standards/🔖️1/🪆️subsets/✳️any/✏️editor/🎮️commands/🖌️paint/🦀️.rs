@@ -10,10 +10,10 @@
 //! eyedropper only samples into config (design
 //! `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️30/NON-DESTRUCTIVE-HISTORY-EDITING/📋️design.md` §5).
 
-use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActivePaintLayerEdit, SetPaintColorEdit};
-use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::lowpoly_tool_emit, editor::lowpoly::session::paint_uv_from_command, editor::lowpoly::session::LowpolyScratch};
+use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActivePaintLayerEdit, SetPaintColorEdit, SetUtilityParamsEdit};
+use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::lowpoly_fit_leaves, editor::lowpoly::session::lowpoly_tool_emit, editor::lowpoly::session::paint_uv_from_command, editor::lowpoly::session::LowpolyScratch};
 use semio_framework_tool_machine::GesturePhase;
-use semio_s_artifact_lowpoly_lowpoly_view::{resolve_active_object_id, utility_param_bool, utility_param_f32, utility_params_value};
+use semio_s_artifact_lowpoly_lowpoly_view::{is_paint_utility, resolve_active_object_id, utility_param_bool, utility_param_f32, utility_params_value};
 use semio_s_artifact_lowpoly_lowpoly_model::PixelRun;
 use semio_s_artifact_lowpoly_lowpoly_mut_paint::{apply_paint_stroke::ApplyPaintStroke, edit_paint_layer::EditPaintLayer};
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
@@ -131,6 +131,56 @@ impl FillSteps {
     }
 }
 
+/// 🛠️ `config` with the paint utility the window has armed; the window's own choice wins over the stored one.
+pub fn armed_config<'a>(config: &'a LowpolyConfig, utility: Option<&str>) -> std::borrow::Cow<'a, LowpolyConfig> {
+    match utility {
+        Some(utility) if is_paint_utility(utility) && utility != config.paint_utility => std::borrow::Cow::Owned(LowpolyConfig { paint_utility: utility.to_string(), ..config.clone() }),
+        _ => std::borrow::Cow::Borrowed(config),
+    }
+}
+
+/// 🔍️ The brush size `steps` key presses from `size`: each a quarter larger or smaller, at least one pixel, within 1 to 128.
+pub fn stepped_brush_size(size: f32, steps: i32) -> f32 {
+    (0..steps.unsigned_abs().min(64)).fold(size.round().clamp(1.0, 128.0), |size, _| {
+        let next = if steps > 0 { (size * 1.25).round().max(size + 1.0) } else { (size / 1.25).round().min(size - 1.0) };
+        next.clamp(1.0, 128.0)
+    })
+}
+
+/// 🔍️ The config edit of `steps` brush size key presses while the brush or eraser is armed; `None` leaves the keys to
+/// whatever else they mean, among it an open operation.
+pub fn brush_size_steps(config: &LowpolyConfig, utility: Option<&str>, steps: Option<f32>, operating: bool) -> Option<LowpolyConfigMutation> {
+    let steps = steps.filter(|_| !operating && matches!(utility, Some("brush" | "eraser")))?;
+    let mut params = utility_params_value(config).as_object().cloned().unwrap_or_default();
+    let size = params.get("brushSize").and_then(serde_json::Value::as_f64).unwrap_or(16.0) as f32;
+    params.insert("brushSize".into(), serde_json::json!(stepped_brush_size(size, steps.round() as i32)));
+    Some(LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json: serde_json::Value::Object(params).to_string() }))
+}
+
+/// 📏️ The dabs of a straight line from `from` to `to` (UV), no two farther apart than a fifth of the texture, so the
+/// stroke leaf fills every gap between them.
+pub fn straight_line(from: (f32, f32), to: (f32, f32)) -> Vec<(f32, f32)> {
+    let steps = ((to.0 - from.0).hypot(to.1 - from.1) / 0.2).ceil().max(1.0) as u32;
+    (0..=steps).map(|step| {
+        let along = step as f32 / steps as f32;
+        (from.0 + (to.0 - from.0) * along, from.1 + (to.1 - from.1) * along)
+    }).collect()
+}
+
+/// ⚓️ Where the last canvas stroke on `object_id` ended, the start of a Shift line.
+pub fn brush_anchor(config: &LowpolyConfig, object_id: &str) -> Option<(f32, f32)> {
+    let params = utility_params_value(config);
+    let anchor = params.get("brushAnchor").filter(|anchor| anchor.get("object").and_then(serde_json::Value::as_str) == Some(object_id))?;
+    Some((anchor.get("u")?.as_f64()? as f32, anchor.get("v")?.as_f64()? as f32))
+}
+
+/// ⚓️ The config edit remembering that the last canvas stroke on `object_id` ended at `point`.
+pub fn anchor_edit(config: &LowpolyConfig, object_id: &str, point: [f32; 2]) -> LowpolyConfigMutation {
+    let mut params = utility_params_value(config).as_object().cloned().unwrap_or_default();
+    params.insert("brushAnchor".into(), serde_json::json!({ "object": object_id, "u": point[0], "v": point[1] }));
+    LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json: serde_json::Value::Object(params).to_string() })
+}
+
 /// 🧮️ The tick of `points` (UV, v up) on `object_id` under `config`'s paint utility, brush and active layer.
 pub fn lowpoly_paint_tick(projection: &LowpolySnapshot, config: &LowpolyConfig, object_id: &str, points: &[(f32, f32)]) -> Result<LowpolyPaintTick,Fault> {
     let unit = |value: f32| if value.is_finite() { value.clamp(0.0, 1.0) } else { 0.5 };
@@ -222,14 +272,16 @@ pub mod paint_at {
         pub v: Option<f32>,
         pub x: Option<f32>,
         pub y: Option<f32>,
+        pub samples: Option<Vec<[f32; 2]>>,
         pub phase: Option<String>,
         pub reason: Option<String>,
     }
 
     impl PaintAt {
-        /// 🎨️ The dabs this dispatch names.
+        /// 🎨️ The dabs this dispatch names: every texture point of `samples`, else its one point.
         pub fn points(&self) -> Vec<(f32, f32)> {
-            paint_points(self.u, self.v, self.x, self.y, &[])
+            let sampled: Vec<(f32, f32)> = self.samples.iter().flatten().filter(|point| point.iter().all(|value| value.is_finite())).map(|point| (point[0], point[1])).collect();
+            if sampled.is_empty() { paint_points(self.u, self.v, self.x, self.y, &[]) } else { sampled }
         }
     }
 
@@ -280,12 +332,25 @@ pub mod canvas_pointer_down {
         pub v: Option<f32>,
         pub x: Option<f32>,
         pub y: Option<f32>,
+        /// 📏️ Draws a straight line from where the last stroke ended.
+        pub shift: Option<bool>,
     }
 
     impl CanvasPointerDown {
         /// 🎨️ The press dab.
         pub fn points(&self) -> Vec<(f32, f32)> {
             paint_points(self.u, self.v, self.x, self.y, &[])
+        }
+
+        /// 📏️ The press dab, or with Shift the line to it from the anchor of the object the press paints.
+        pub fn line_points(&self, snapshot: &LowpolySnapshot, config: &LowpolyConfig) -> Vec<(f32, f32)> {
+            let points = self.points();
+            let drawing = self.shift == Some(true) && matches!(config.paint_utility.as_str(), "brush" | "eraser");
+            let object_id = self.object_id.clone().unwrap_or_else(|| resolve_active_object_id(snapshot, config));
+            match (points.first(), brush_anchor(config, &object_id).filter(|_| drawing)) {
+                (Some(to), Some(from)) => straight_line(from, *to),
+                _ => points,
+            }
         }
     }
 
@@ -362,8 +427,8 @@ pub mod paint_fill {
         pub y: Option<f32>,
     }
 
-    pub fn handle(payload: &PaintFill, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        fill_once("paintFill", payload.object_id.as_deref(), paint_uv_from_command(payload.u, payload.v, payload.x, payload.y), doc, cfg)
+    pub fn handle(payload: &PaintFill, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        fill_once("paintFill", payload.object_id.as_deref().or(ctx.selection_object_id()), paint_uv_from_command(payload.u, payload.v, payload.x, payload.y), doc, cfg)
     }
 }
 //#endregion 🔖️PaintFill
@@ -382,20 +447,17 @@ pub mod fill_bucket {
         pub y: Option<f32>,
     }
 
-    pub fn handle(payload: &FillBucket, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        fill_once("fillBucket", payload.object_id.as_deref(), paint_uv_from_command(payload.u, payload.v, payload.x, payload.y), doc, cfg)
+    pub fn handle(payload: &FillBucket, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        fill_once("fillBucket", payload.object_id.as_deref().or(ctx.selection_object_id()), paint_uv_from_command(payload.u, payload.v, payload.x, payload.y), doc, cfg)
     }
 }
 
-/// 🪣️ A one-shot flood fill as ONE tool transaction of its `edit-paint-layer`. Without a canvas point (the Actions pane
-/// row) the fill floods the region under the layer's centre.
+/// 🪣️ A one-shot flood fill as ONE tool transaction of its `edit-paint-layer`: the stepped [`FillSteps`] a staged command
+/// runs, taken to its end. Without a canvas point (the Actions pane row) the fill floods the region under the layer's centre.
 fn fill_once(verb: &str, object_id: Option<&str>, point: Option<(f32, f32)>, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-    let object_id = object_id.map_or_else(|| resolve_active_object_id(doc.snapshot, cfg.snapshot), str::to_string);
-    let fill = LowpolyConfig { paint_utility: "fill".into(), ..cfg.snapshot.clone() };
-    Ok(match lowpoly_paint_tick(doc.snapshot, &fill, &object_id, &[point.unwrap_or((0.5, 0.5))])? {
-        LowpolyPaintTick::Leaf(leaf) => lowpoly_tool_emit(verb, doc, vec![leaf])?,
-        LowpolyPaintTick::Sample(_) | LowpolyPaintTick::Nothing => Emit::default(),
-    })
+    let Some(mut steps) = FillSteps::new(object_id, point, doc.snapshot, cfg.snapshot)? else { return Ok(Emit::default()) };
+    while !steps.done() && steps.step(steps.extent()) > 0 {}
+    steps.publish(verb, doc)
 }
 //#endregion 🔖️FillBucket
 
@@ -445,6 +507,146 @@ pub mod add_paint_layer {
     }
 }
 //#endregion 🔖️AddPaintLayer
+
+//#region 🎨️PaintColor
+pub mod paint_color {
+    use super::*;
+    use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
+    use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::parse_hex_color;
+
+    /// 🎨️ Chooses the paint colour from its hex text (the picker, the hex field or a swatch).
+    #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "paint-color")]
+    pub struct PaintColor {
+        pub value: String,
+    }
+
+    pub fn handle(payload: &PaintColor, _doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        let [r, g, b, a] = parse_hex_color(payload.value.trim()).ok_or_else(|| LowpolyFaultKind::ColorInvalid.fault("lowpoly.paint.color-value"))?;
+        Ok(Emit::config(vec![LowpolyConfigMutation::SetPaintColor(SetPaintColorEdit { r, g, b, a })]))
+    }
+}
+//#endregion 🎨️PaintColor
+
+//#region 🔲️ResizePaintTexture
+pub mod resize_paint_texture {
+    use super::*;
+    use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
+    use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_PAINT_TEXTURE_CHOICES;
+    use semio_s_artifact_lowpoly_lowpoly_mut_paint::resize_paint_texture::ResizePaintTexture as ResizeLeaf;
+
+    /// 🔲️ Gives the paint texture of an object (the active one when absent) the side `value`, resampling its layers,
+    /// smoothly unless `smooth` is `false`.
+    #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "resize-paint-texture")]
+    pub struct ResizePaintTexture {
+        pub object_id: Option<String>,
+        pub value: String,
+        pub smooth: Option<bool>,
+    }
+
+    pub fn handle(payload: &ResizePaintTexture, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        let size: u32 = payload.value.trim().parse().ok().filter(|size| LOWPOLY_PAINT_TEXTURE_CHOICES.contains(size)).ok_or_else(|| LowpolyFaultKind::TextureSizeInvalid.fault("lowpoly.paint.texture-size"))?;
+        let object_id = payload.object_id.clone().unwrap_or_else(|| resolve_active_object_id(doc.snapshot, cfg.snapshot));
+        let object = doc.snapshot.objects.iter().find(|object| object.id == object_id).ok_or_else(|| LowpolyFaultKind::ObjectMissing.fault("lowpoly.paint.no-object"))?;
+        if object.texture_side() == size as usize {
+            return Ok(Emit::default());
+        }
+        Ok(Emit::mutations(vec![LowpolyMutation::ResizePaintTexture(ResizeLeaf { object_id, size, smooth: payload.smooth.unwrap_or(true) })]))
+    }
+}
+//#endregion 🔲️ResizePaintTexture
+
+//#region 🖼️PaintTexturePicture
+/// 📦️ The file-open request id the shell echoes back on `importPaintTexture`.
+pub const LOWPOLY_PICTURE_FILE_OPEN_REQUEST: u64 = 1_306;
+
+pub mod export_paint_texture {
+    use super::*;
+    use crate::media::download_effect;
+    use semio_s_artifact_lowpoly_lowpoly_io::exchange::ExportedFile;
+    use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
+
+    /// 📤️ Downloads the composed paint texture of an object (the active one when absent) as a PNG.
+    #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "export-paint-texture")]
+    pub struct ExportPaintTexture {
+        pub object_id: Option<String>,
+    }
+
+    pub fn handle(payload: &ExportPaintTexture, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        let object_id = payload.object_id.clone().unwrap_or_else(|| resolve_active_object_id(doc.snapshot, cfg.snapshot));
+        let object = doc.snapshot.objects.iter().find(|object| object.id == object_id).ok_or_else(|| LowpolyFaultKind::ObjectMissing.fault("lowpoly.paint.no-object"))?;
+        Ok(Emit::effect(download_effect(texture_file(object)?)))
+    }
+
+    /// 📄️ The composed paint texture of `object` as a PNG named after it.
+    pub fn texture_file(object: &LowpolyObject) -> Result<ExportedFile, Fault> {
+        let side = object.texture_side();
+        let composite = composite_layer_pixels(&object.paint_layers, side).map_err(|_| LowpolyFaultKind::InvalidTexture.fault("lowpoly.paint.invalid-texture"))?;
+        let bytes = semio_framework_pixels::encode_png_rgba8(side as u32, side as u32, &composite).map_err(|error| LowpolyFaultKind::ExportFailed.fault(error.to_string()))?;
+        let stem: String = object.name.chars().map(|letter| if letter == '/' || letter == '\\' || letter.is_control() { '-' } else { letter }).take(64).collect();
+        Ok(ExportedFile { name: format!("{}.png", if stem.trim().is_empty() { "texture" } else { stem.trim() }), mime: "image/png", bytes, losses: Vec::new() })
+    }
+}
+
+pub mod load_paint_texture_request {
+    use super::*;
+    use crate::media::LOWPOLY_MESH_FILE_RAW_BYTES;
+
+    /// 📁️ Asks the shell for a PNG to import as a paint layer.
+    #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "load-paint-texture-request")]
+    pub struct LoadPaintTextureRequest {}
+
+    pub fn handle(_payload: &LoadPaintTextureRequest, _doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        Ok(Emit::effect(semio_framework::kernel::Effect::RequestFileOpen {
+            max_file_bytes: Some(LOWPOLY_MESH_FILE_RAW_BYTES),
+            req: semio_plugin::RequestId(LOWPOLY_PICTURE_FILE_OPEN_REQUEST),
+            accept: ".png".into(),
+            read_as: Some("dataUrl".into()),
+            import_action: "importPaintTexture".into(),
+            multiple: false,
+            args: None,
+        }))
+    }
+}
+
+pub mod import_paint_texture {
+    use super::*;
+    use crate::media::opened_file_bytes;
+    use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
+    use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::place_picture;
+    use semio_s_artifact_lowpoly_lowpoly_mut_paint::insert_paint_layer::InsertPaintLayer;
+
+    /// 📥️ Adds the opened PNG as a new top layer of an object (the active one when absent), fitted into its texture.
+    #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "import-paint-texture")]
+    pub struct ImportPaintTexture {
+        pub name: String,
+        pub payload: String,
+        #[value(default)]
+        pub object_id: Option<String>,
+    }
+
+    pub fn handle(payload: &ImportPaintTexture, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        let object_id = payload.object_id.clone().unwrap_or_else(|| resolve_active_object_id(doc.snapshot, cfg.snapshot));
+        let object = doc.snapshot.objects.iter().find(|object| object.id == object_id).ok_or_else(|| LowpolyFaultKind::ObjectMissing.fault("lowpoly.paint.no-object"))?;
+        let image = semio_framework_pixels::decode_png(&opened_file_bytes(&payload.payload)?).map_err(|error| LowpolyFaultKind::MediaUnreadable.fault(error.to_string()))?;
+        let pixels = place_picture(&image.pixels, image.width as usize, image.height as usize, object.texture_side());
+        let index = object.paint_layers.len();
+        let layer_id = object.new_layer_id(doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()));
+        let stem: String = payload.name.rsplit_once('.').map_or(payload.name.as_str(), |(stem, _)| stem).chars().take(32).collect();
+        let layer = LowpolyPaintLayer { id: layer_id.clone(), ..LowpolyPaintLayer::new(if stem.trim().is_empty() { "PNG" } else { stem.trim() }) };
+        let mut mutations = vec![LowpolyMutation::InsertPaintLayer(InsertPaintLayer { object_id: object_id.clone(), index, layer })];
+        let runs: Vec<PixelRun> = pixel_runs_from_diff(&vec![0; pixels.len()], &pixels).into_iter().map(|(offset, bytes)| PixelRun { offset, bytes }).collect();
+        if !runs.is_empty() {
+            mutations.push(LowpolyMutation::EditPaintLayer(EditPaintLayer { object_id, layer_index: index, runs, layer_id: Some(layer_id) }));
+        }
+        Ok(Emit::mutations(lowpoly_fit_leaves(doc.snapshot, mutations)))
+    }
+}
+//#endregion 🖼️PaintTexturePicture
 
 //#region 🗂️PaintLayer
 pub mod paint_layer {
@@ -536,7 +738,7 @@ pub mod paint_layer {
                 copy.new_id = doc.snapshot.objects.iter().find(|object| object.id == copy.object_id).map(|object| object.new_layer_id(seed));
             }
         }
-        let mut emit = Emit::mutations(mutations);
+        let mut emit = Emit::mutations(lowpoly_fit_leaves(doc.snapshot, mutations));
         if let Some(value) = active {
             emit.config_mutations.push(LowpolyConfigMutation::SetActivePaintLayer(SetActivePaintLayerEdit { value }));
         }

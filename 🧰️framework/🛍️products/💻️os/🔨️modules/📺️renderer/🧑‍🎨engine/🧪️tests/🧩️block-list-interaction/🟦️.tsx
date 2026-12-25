@@ -139,6 +139,33 @@ describe("BlockList host", () => {
     expect(host.events()).toEqual([["removeBlock", { stepId: "one", blockId: "b" }]]);
   });
 
+  it("offers framework copy, cut and paste in the menu and leaves their keys to the shell", () => {
+    const host = mount({ commands: ["clipboard"] });
+    host.press("b", "c", { metaKey: true });
+    expect(host.events()).toEqual([]);
+    for (const name of ["Copy", "Cut", "Paste"]) {
+      host.press("b", "F10", { shiftKey: true });
+      fireEvent.click(screen.getByRole("menuitem", { name }));
+    }
+    expect(host.events()).toEqual([["copy", {}], ["cut", {}], ["paste", {}]]);
+  });
+
+  it("clears the framework selection too when Escape clears the list's", () => {
+    const host = mount();
+    fireEvent.click(host.title("b"));
+    host.press("b", "Escape");
+    expect(host.events()).toEqual([["clearSelection", {}]]);
+    host.press("b", "Escape");
+    expect(host.events()).toHaveLength(1);
+  });
+
+  it("names each block's kind as the palette does, apart from its title", () => {
+    const host = mount({ palette: [{ blockKind: steps[0]!.blocks[0]!.kind, label: "Long Text", iconId: "type" }] });
+    const title = host.title(steps[0]!.blocks[0]!.id);
+    expect(title.querySelector("[data-bl-kind]")!.textContent).toBe("Long Text");
+    expect(title.textContent).toBe(`${steps[0]!.blocks[0]!.label} Long Text`);
+  });
+
   it("selects several with Cmd and Shift and acts on all of them at once", () => {
     const host = mount();
     fireEvent.click(host.title("b"));

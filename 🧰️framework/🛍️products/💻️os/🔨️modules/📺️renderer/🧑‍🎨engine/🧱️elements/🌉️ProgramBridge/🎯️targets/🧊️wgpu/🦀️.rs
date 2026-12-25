@@ -60,6 +60,8 @@ pub use program_bridge_entry::{
     tool_measures_from_section, window_engagements_from_section, window_measures_from_section,
     ProgramBridgeEntry,
 };
+#[path = "🔌️gateway-exchange/🦀️.rs"]
+mod gateway_exchange;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📖️reads.rs"]
 mod gateway_reads;

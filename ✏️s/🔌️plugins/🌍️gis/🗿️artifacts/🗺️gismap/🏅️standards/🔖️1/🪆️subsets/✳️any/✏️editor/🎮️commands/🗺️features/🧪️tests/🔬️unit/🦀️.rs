@@ -250,8 +250,10 @@ fn feature_edits_are_refused_with_coded_faults_as_the_neutral_fixture_states() {
 /// before the old key that follows it — and never to a whole-payload replacement.
 #[test]
 fn property_edits_resolve_to_per_key_kinds() {
-    let before = DslValue::from(&json!({ "kind": "marker", "label": "a", "lon": 1 }));
-    let after = DslValue::from(&json!({ "kind": "marker", "zone": "x", "label": "b" }));
+    let payload = |entries: &[(&str, DslValue)]| DslValue::Object(entries.iter().map(|(key, value)| ((*key).to_string(), value.clone())).collect());
+    let text = |value: &str| DslValue::String(value.into());
+    let before = payload(&[("kind", text("marker")), ("label", text("a")), ("lon", DslValue::from(&json!(1)))]);
+    let after = payload(&[("kind", text("marker")), ("zone", text("x")), ("label", text("b"))]);
     let operations = property_edit_operations("positions", "p", &before, &after);
     assert_eq!(operations.len(), 3, "{operations:?}");
     assert!(matches!(&operations[0], GisMapMutation::RemovePositionProperty(removed) if removed.key == "lon"));
@@ -319,7 +321,7 @@ fn drawn_features_follow_the_neutral_fixture() {
                 let kind = expected["type"].as_str().expect("type");
                 assert_eq!(geojson_coordinates(kind, &stored), geojson_coordinates(kind, &expected["vertices"]), "{}", case["id"]);
             }
-            (result, expected) => panic!("{}: {result:?} against {expected:?}", case["id"]),
+            (result, expected) => panic!("{}: {:?} against {expected:?}", case["id"], result.map(|emit| emit.artifact_mutations)),
         }
     }
 }
@@ -339,7 +341,7 @@ fn vertex_edits_follow_the_neutral_fixture() {
                 };
                 assert_eq!(Value::from(value), case["vertices"], "{}", case["id"]);
             }
-            (result, expected) => panic!("{}: {result:?} against {expected:?}", case["id"]),
+            (result, expected) => panic!("{}: {:?} against {expected:?}", case["id"], result.map(|emit| emit.artifact_mutations)),
         }
     }
 }
@@ -361,7 +363,7 @@ fn feature_styles_follow_the_neutral_fixture() {
                 assert_eq!(key, case["property"].as_str().expect("property"), "{}", case["id"]);
                 assert_eq!(Value::from(value), case["stored"], "{}", case["id"]);
             }
-            (result, expected) => panic!("{}: {result:?} against {expected:?}", case["id"]),
+            (result, expected) => panic!("{}: {:?} against {expected:?}", case["id"], result.map(|emit| emit.artifact_mutations)),
         }
     }
 }

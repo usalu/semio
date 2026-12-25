@@ -27,6 +27,7 @@ fn new_text(id: &str) -> Frame {
         columns: 1,
         inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
         wrap_mode: "box".into(),
+        vertical_align: None,
     }
 }
 
@@ -350,7 +351,7 @@ async fn edit_story_and_create_link_obey_the_inverse_law() {
 #[semio_framework_async_macros::async_test]
 async fn semantic_kinds_cover_every_variant() {
     assert_eq!(LayoutMutation::kinds().len(), KINDS.len(), "one semantic descriptor per declared kind");
-    assert_eq!(KINDS.len(), 60, "the 60 leaves of the layout vocabulary");
+    assert_eq!(KINDS.len(), 65, "the 65 leaves of the layout vocabulary");
     let mutation = LayoutMutation::RenameLayout(semio_s_artifact_layout_layout_mutations_content::rename_layout::RenameLayout { new_name: "x".into() });
     assert_eq!(mutation.semantics().kind, "rename-layout");
     assert_eq!(mutation.semantics().record, "RenamedLayout");
@@ -659,4 +660,26 @@ fn publish_in_batch(store: &mut semio_s_artifact_layout_layout_host::OwnedLayout
         }
     }
     panic!("the batch publication never closes");
+}
+
+/// 🧺️ Every accepted case of the shared group corpus commits through the editor's retained lane to the expected groups, and one undo restores the document.
+#[semio_framework_async_macros::async_test]
+async fn group_changes_commit_and_undo_through_the_store() {
+    let corpus: serde_json::Value = serde_json::from_str(&crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/🧺️groups/🔣️.json")).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let (document, mutation) = bridge_decode_pair(&case["before"].to_string(), &case["mutation"].to_string()).unwrap();
+        let expected: Vec<semio_s_artifact_layout_layout_model::FrameGroup> = semio_framework_pack_json::from_json_str(&case["groups"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let next = applied(&document, &mutation);
+        assert_eq!(next.pages[0].groups, expected, "{name}: cold groups");
+        if !case["accepted"].as_bool().unwrap() {
+            assert_eq!(next, document, "{name}: a refused change leaves the document");
+            continue;
+        }
+        let mut store = semio_s_artifact_layout_layout_host::new_layout_store(store::os_store::document_materialize::create_document_envelope::<LayoutSnapshot, LayoutMutation>(semio_s_artifact_layout_layout_model::LAYOUT_DOCUMENT_SCHEMA, "groups", document.clone(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();
+        publish_in_batch(&mut store, mutation).unwrap_or_else(|error| panic!("{name}: the edit is refused: {error}"));
+        assert_eq!(store.snapshot_ref(), &next, "{name}: the retained edit matches the cold one");
+        store.dispatch(store::os_store::store_schema::ArtifactCommand::Undo, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.unwrap_or_else(|error| panic!("{name}: undo is refused: {error}"));
+        assert_eq!(store.snapshot_ref(), &document, "{name}: undo restores the document");
+    }
 }

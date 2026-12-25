@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-3d-mesh-charts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Budgeted conformal chart solve and skyline packing in the texture plane"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "framework"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-3d-mesh-contract = { path = "../../../../🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value.workspace = true

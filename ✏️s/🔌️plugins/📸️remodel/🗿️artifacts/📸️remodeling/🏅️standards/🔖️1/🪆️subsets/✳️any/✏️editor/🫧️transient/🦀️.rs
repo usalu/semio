@@ -103,6 +103,26 @@ pub struct RemodelingTransient {
     pub playing_window: Option<String>,
     /// 🔁️ The playback generation: a timer armed by an earlier press of play no longer counts.
     pub playback: u32,
+    /// 📐️ The alignment tool that is picking points, `region` while the region box shows its handles.
+    pub align_tool: Option<String>,
+    /// 👆️ The picked points so far, `x, y, z` each, in reconstruction coordinates.
+    pub align_points: Vec<f64>,
+    /// 📏️ The unit of the next typed distance; `None` is metres.
+    pub align_unit: Option<String>,
+    /// 🎯️ How sparse points are coloured: `""` or `photo`, `error`, `views`.
+    pub point_colours: String,
+    /// 🖼️ What the Frames window shows: `""` or `photo`, `depth`, `confidence`, `matches`.
+    pub frame_picture: String,
+    /// 👯️ The matched pair the match view shows.
+    pub match_pair: u32,
+    /// 🔬️ The correspondence the match view looks at closely, from 1; `0` shows the whole pictures.
+    pub match_number: u32,
+    /// 🔑️ The mesh the face selection was made on; a selection of another mesh counts as empty.
+    pub face_mesh: String,
+    /// 🔺️ The selected faces of the displayed result mesh, as the bitset of `face_selection::encode_faces`.
+    pub faces: String,
+    /// 🖱️ The pointer gesture being drawn, `x, y, z` of its points on the screen plane; empty while none is.
+    pub face_stroke: Vec<f64>,
 }
 
 semio_plugin::transient_root! {
@@ -116,7 +136,7 @@ semio_plugin::transient_root! {
     envelope: "s.remodel.remodeling.transient",
     extension: "remodelingtransient",
     retained: true,
-    fields: { stream_id: Option<String>, frame_index: u32, playing_window: Option<String>, playback: u32 },
+    fields: { stream_id: Option<String>, frame_index: u32, playing_window: Option<String>, playback: u32, align_tool: Option<String>, align_points: Vec<f64>, align_unit: Option<String>, point_colours: String, frame_picture: String, match_pair: u32, match_number: u32, face_mesh: String, faces: String, face_stroke: Vec<f64> },
 }
 
 semio_os_kernel::original_pack_value_operation_receiving!(RemodelingTransientMutation);

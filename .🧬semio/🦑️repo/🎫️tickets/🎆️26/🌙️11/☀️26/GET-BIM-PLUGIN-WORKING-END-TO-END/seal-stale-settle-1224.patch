@@ -1,0 +1,127 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
+@@ -89,6 +89,12 @@
+ const FAULT_SEVERITIES: ReadonlySet<string> = new Set<Severity>(["info", "warning", "error", "fatal"]);
+ const FAULT_ORIGINS: ReadonlySet<string> = new Set<FaultOrigin>(["edge", "renderer", "os", "module", "plugin", "app", "extension", "framework"]);
+ 
++/** 🥀️ Fault code of a command whose base root moved before it published. A stale fault page always settles the waiter of its operation: at once when a call accepts it, and its call still rejects with it. */
++export const TYPED_OPERATION_STALE_FAULT = "interactive-job.stale";
++
++/** 🧾️ Accepted fault pages one router remembers so that consuming them again settles nothing twice. */
++export const TYPED_OPERATION_ACCEPTED_FAULT_CAPACITY = 256;
++
+ /** 🏷️ A {@link SemioFaultError} decoded from a typed-operation fault page: the guest's own refusal of one operation. It is told with {@link settledFaultNoticeV1}'s words (the app's declared notice, else the code and cause) whether its page arrives after the owning call returned (the fault fan-out) or inside it (this error reaching the dispatch's `catch`): an inline one-shot publishes its refusal in the very turn of its dispatch. */
+ export class TypedOperationFaultError extends SemioFaultError {}
+ 
+@@ -211,7 +217,8 @@
+  * operation's first reveal and names the call that dispatched it. A fault page observed inside a
+  * foreign call's settle loop is parked for its owner — still acknowledged, since the guest blocks on
+  * the ACK — instead of rejecting the observer; a fault whose owner already returned, or whose
+- * operation never revealed a first page here, goes to the shell fault path exactly once. */
++ * operation never revealed a first page here, goes to the shell fault path exactly once. {@link accept}
++ * routes a fault page the moment a turn carries it, so a later failure of the same call cannot lose it. */
+ export class TypedOperationRouter {
+   private readonly owners = new Map<string, TypedOperationCall>();
+   private readonly downloads = new Map<string, RetainedDownload>();
+@@ -223,7 +230,8 @@
+     return { syntax: { maximumBytes: 65536, maximumNodes: 4096, maximumDepth: 8, chunk: 256, cancelled: () => this.closed, progress: value => { if (original) original.diagnosticProgress = value; }, yield: yieldPluginUiContinuation }, ownership };
+   });
+   private readonly live = new Set<TypedOperationCall>();
+-  private readonly parked: { readonly call: TypedOperationCall; readonly receiver: number; readonly operation: bigint; readonly message: string }[] = [];
++  private readonly parked: { readonly call: TypedOperationCall; readonly receiver: number; readonly operation: bigint; readonly message: string; readonly settled: boolean }[] = [];
++  private readonly acceptedFaults = new Set<string>();
+   private readonly report: (code: string, message: string) => void;private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void;private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean;private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean;
+   constructor(report: (code: string, message: string) => void = reportTypedOperationFault, publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault) {this.report=report;this.publishDiagnostic=publishDiagnostic;this.publishFault=publishFault;this.settleFault=settleFault;}
+   open(label: string, adopts = true): TypedOperationCall {
+@@ -243,19 +251,38 @@
+     if (this.observe(call, token)) return true;
+     const owner = this.owners.get(typedOperationOwnerKey(token));
+     if (!owner || !this.live.has(owner)) {
+-      const error = typedOperationFaultError(message);
+-      const settled = this.settleFault(token.receiver, BigInt(operation), error);
+-      if (!this.announce(token.receiver, BigInt(operation), error) && !settled) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
++      if (!this.orphan(token.receiver, BigInt(operation), message)) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
+       return false;
+     }
++    this.park(owner, token, message);
++    return false;
++  }
++  /** 🧳️ Ends a fault no call will reject with: its waiter is settled unless it already was, and the fault is announced. Returns whether either took it. */
++  orphan(receiver: number, operation: bigint, message: string, settled = false): boolean {
++    const error = typedOperationFaultError(message);
++    const taken = !settled && this.settleFault(receiver, operation, error);
++    return this.announce(receiver, operation, error) || taken;
++  }
++  private park(call: TypedOperationCall, token: TypedOperationToken, message: string): void {
+     if (this.parked.length >= TYPED_OPERATION_PARK_CAPACITY) {
+       const evicted = this.parked.shift()!;
+       this.report(TYPED_OPERATION_PARK_EVICTION_FAULT, `${evicted.message} (operation ${evicted.operation} parked for ${evicted.call.label} evicted at capacity ${TYPED_OPERATION_PARK_CAPACITY})`);
+-      this.announce(evicted.receiver, BigInt(evicted.operation), typedOperationFaultError(evicted.message));
++      this.orphan(evicted.receiver, BigInt(evicted.operation), evicted.message, evicted.settled);
+     }
+-    this.parked.push({ call: owner, receiver: token.receiver, operation, message });
+-    return false;
++    const error = typedOperationFaultError(message), settled = error.fault.code === TYPED_OPERATION_STALE_FAULT;
++    if (settled) this.settleFault(token.receiver, BigInt(token.operation), error);
++    this.parked.push({ call, receiver: token.receiver, operation: token.operation, message, settled });
+   }
++  private acceptFault(call: TypedOperationCall, token: TypedOperationToken, message: string): void {
++    const key = `${typedOperationOwnerKey(token)}/${token.sequence}`;
++    if (this.acceptedFaults.has(key)) return;
++    if (!this.observe(call, token)) this.fault(call, token, message);
++    else if (typedOperationFaultError(message).fault.code === TYPED_OPERATION_STALE_FAULT) this.park(call, token, message);
++    else return;
++    this.acceptedFaults.add(key);
++    if (this.acceptedFaults.size > TYPED_OPERATION_ACCEPTED_FAULT_CAPACITY) this.acceptedFaults.delete(this.acceptedFaults.values().next().value!);
++  }
++  hasAcceptedFault(token: TypedOperationToken): boolean { return this.acceptedFaults.has(`${typedOperationOwnerKey(token)}/${token.sequence}`); }
+   isLive(call: TypedOperationCall): boolean { return this.live.has(call); }
+   async accept(call: TypedOperationCall, effects: readonly WireVariant[]): Promise<void> {
+     for (const effect of effects) {
+@@ -268,6 +295,7 @@
+       }
+       this.observe(call, page.token);
+       if (page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) operationTerminalFanouts.get(page.token.receiver)?.publish(page.token);
++      if (page.lane === TYPED_OPERATION_LANE_FAULT) this.acceptFault(call, page.token, new TextDecoder().decode(page.payload));
+       const key = typedOperationOwnerKey(page.token), owner = this.owners.get(key);
+       const fragment = typedOperationDiagnosticFragment(page);
+       if (fragment) {
+@@ -336,7 +364,7 @@
+       if (this.parked[index]!.call !== call) continue;
+       const dropped = this.parked.splice(index, 1)[0]!;
+       this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${dropped.message} (operation ${dropped.operation} outlived ${call.label})`);
+-      this.announce(dropped.receiver, BigInt(dropped.operation), typedOperationFaultError(dropped.message));
++      this.orphan(dropped.receiver, BigInt(dropped.operation), dropped.message, dropped.settled);
+     }
+   }
+ }
+@@ -378,6 +406,7 @@
+   const consumed: WireVariant[] = call?.takeDiagnosticEffects() ?? [];
+   let terminal = false;
+   let terminalOutput: unknown = undefined;
++  let refusal: TypedOperationFaultError | undefined;
+   for (const effect of effects) {
+     if (effect.tag === TYPED_OPERATION_PENDING_OUTPUT) {
+       if (terminalOutput !== undefined) throw new Error("typed-operation emitted more than one directory projection receipt");
+@@ -400,8 +429,12 @@
+       continue;
+     }
+     if (page.lane === TYPED_OPERATION_LANE_FAULT) {
++      if (call?.router.hasAcceptedFault(page.token)) continue;
+       const message = new TextDecoder().decode(page.payload);
+-      if (!call || call.fault(page.token, message)) throw typedOperationFaultError(message);
++      if (!call) throw typedOperationFaultError(message);
++      if (!call.fault(page.token, message)) continue;
++      if (refusal) call.router.orphan(page.token.receiver, BigInt(page.token.operation), message);
++      else refusal = typedOperationFaultError(message);
+       continue;
+     }
+     call?.observe(page.token);
+@@ -424,6 +457,7 @@
+       consumed.push(download.effect);
+     }
+   }
++  if (refusal) throw refusal;
+   if (terminalOutput !== undefined) {
+     consumed.push({ tag: terminal ? TYPED_OPERATION_TERMINAL_OUTPUT : TYPED_OPERATION_PENDING_OUTPUT, val: terminalOutput });
+   } else if (terminal) {

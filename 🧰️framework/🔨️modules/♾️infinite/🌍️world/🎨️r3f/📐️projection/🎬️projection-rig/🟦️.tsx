@@ -4,7 +4,7 @@ import { type ReactElement } from "react";
 import { type Camera, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, ThreeOrthographicCamera, ThreePerspectiveCamera, useFrame, useThree, Vector3, WebGLRenderTarget } from "../../🔌️adapters/🟦️.ts";
 import { type WorldProjectionMode, type WorldProjectionSpec } from "../../🔭️scene-types/🟦️.ts";
 import { cadVec3ToThree, threeVec3ToCad, type WorldCameraState } from "../../🧷️r3f-foundation/🟦️.ts";
-import { ORBIT_CAMERA_Z_UP, type OrbitControlsTarget, useWorldOrbitViewSnapGate, WORLD_ORBIT_CAMERA_MIN_FAR, WorldOrbitCameraViewRigSeed } from "../../📷️camera-view/🟦️.tsx";
+import { ORBIT_CAMERA_Z_UP, type OrbitControlsTarget, useWorldOrbitViewSnapGate, WORLD_ORBIT_CAMERA_MIN_FAR, WorldOrbitCameraViewRigSeed, worldParallelMountState } from "../../📷️camera-view/🟦️.tsx";
 import { computeWorldProjectionPose, WORLD_PROJECTION_DEFAULT_DISTANCE, worldProjectionFamily, worldProjectionPerspectiveFov } from "../🧮️projection-pose/🟦️.ts";
 import { worldObliqueShearMatrix } from "../🔄️projection-matrices/🟦️.ts";
 
@@ -13,17 +13,19 @@ import { worldObliqueShearMatrix } from "../🔄️projection-matrices/🟦️.t
 export function WorldProjectionRig(props: { readonly spec: WorldProjectionSpec; readonly state: WorldCameraState; readonly seedKey: string | number; readonly onCamera?: (camera: Camera | null) => void; readonly pendingSpec?: WorldProjectionSpec | null }): ReactElement {
   const family = worldProjectionFamily(props.spec);
   const up = cadVec3ToThree(props.state.up ?? ORBIT_CAMERA_Z_UP);
+  const height = useThree((s) => s.size.height);
+  const state = family === "parallel" ? worldParallelMountState(props.state, height) : props.state;
   const cameraKey = `${props.spec.mode.kind}:${props.seedKey}`;
   const perspectiveFov = worldProjectionPerspectiveFov(props.spec);
   const curvilinearMode = props.spec.mode.kind === "curvilinear" ? props.spec.mode : props.pendingSpec?.mode.kind === "curvilinear" ? props.pendingSpec.mode : null;
   return (
     <>
       {family === "parallel" ? (
-        <OrthographicCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} zoom={props.state.zoom} />
+        <OrthographicCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} zoom={state.zoom} />
       ) : (
         <PerspectiveCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} fov={perspectiveFov} zoom={props.state.zoom} />
       )}
-      <WorldOrbitCameraViewRigSeed state={props.state} seedKey={`${cameraKey}`} />
+      <WorldOrbitCameraViewRigSeed state={state} seedKey={`${cameraKey}`} />
       {props.spec.mode.kind === "oblique" || props.spec.mode.kind === "twoPoint" ? <WorldProjectionMatrixDriver mode={props.spec.mode} /> : null}
       {curvilinearMode ? <WorldCurvilinearPass mode={curvilinearMode} /> : null}
     </>

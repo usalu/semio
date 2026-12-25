@@ -88,7 +88,7 @@ fn shooting_semantic_panels_match_the_json_oracle() {
             assert_eq!(binding["trigger"], "commit");
         }
     }
-    for node in [crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &ShootingTransient::default()).expect("editor scene"), crate::viewer::shooting::modes::view::windows::scene::render(&snapshot, semio_ui_locale::Locale::En).expect("viewer scene")] {
+    for node in [crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &ShootingTransient::default(), &[]).expect("editor scene"), crate::viewer::shooting::modes::view::windows::scene::render(&snapshot, semio_ui_locale::Locale::En).expect("viewer scene")] {
         let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("assembled scene");
         let frame: serde_json::Value = serde_json::from_str(scene.frame_json.as_deref().expect("active frame")).expect("independent frame oracle");
         assert_eq!(frame, vectors["frame"]);
@@ -151,7 +151,7 @@ fn shooting_semantic_panels_match_the_json_oracle() {
     }
     let token = crate::editor::shooting::transient::layers_token(&url);
     for (transient, asked) in [(ShootingTransient::default(), true), (read, false)] {
-        let node = crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &transient).expect("editor scene");
+        let node = crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &transient, &[]).expect("editor scene");
         let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("assembled scene");
         let meshes: serde_json::Value = serde_json::from_str(&scene.meshes_json).expect("independent mesh oracle");
         let asks: Vec<_> = meshes.as_array().expect("meshes").iter().filter(|mesh| mesh["url"] == url.as_str()).map(|mesh| mesh["layersToken"].clone()).collect();

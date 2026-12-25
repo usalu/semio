@@ -1,0 +1,17 @@
+# 🧬️ The thirteen s.nest.nest3d mutations; the wire form is tagged by mutation.
+
+type Nest3dCreatePart { part: Part3d! }
+type Nest3dDeletePart { id: String! }
+type Nest3dChangePart { part: Part3d! }
+type Nest3dCreateContainer { container: Container3d! }
+type Nest3dDeleteContainer { id: String! }
+type Nest3dChangeContainer { container: Container3d! }
+type Nest3dChangeRules { rules: Rules3d! }
+type Nest3dMovePlacements { placements: [Placement3d!]! }
+type Nest3dSetPlacements { placements: [Placement3d!]! }
+type Nest3dPinPlacements { keys: [PlacementKey!]! }
+type Nest3dUnpinPlacements { keys: [PlacementKey!]! }
+type Nest3dUnplacePlacements { keys: [PlacementKey!]! }
+type Nest3dReplaceContent { content: Nest3dSnapshot! }
+
+union Nest3dMutation = Nest3dCreatePart | Nest3dDeletePart | Nest3dChangePart | Nest3dCreateContainer | Nest3dDeleteContainer | Nest3dChangeContainer | Nest3dChangeRules | Nest3dMovePlacements | Nest3dSetPlacements | Nest3dPinPlacements | Nest3dUnpinPlacements | Nest3dUnplacePlacements | Nest3dReplaceContent

@@ -63,6 +63,11 @@ line = rename-layout
      / replace-document
      / set-page-background-drawing
      / delete-layer
+     / group-frames
+     / ungroup-frames
+     / rename-group
+     / set-page-groups
+     / add-group-frames
 
 rename-layout = "rename-layout" SP text
 change-print-target = "change-print-target" SP text?
@@ -92,8 +97,8 @@ change-frame-wrap-mode = "change-frame-wrap-mode" SP id SP id SP text
 change-frame-columns = "change-frame-columns" SP id SP id SP number
 update-grid = "update-grid" SP number SP number SP boolean
 set-frame-flags = "set-frame-flags" SP id SP id SP boolean? SP boolean?
-update-paragraph-style = "update-paragraph-style" SP id SP text SP text SP number SP number SP number SP number SP text
-update-text-frame = "update-text-frame" SP id SP id SP text SP text SP number SP number SP number SP number
+update-paragraph-style = "update-paragraph-style" SP id SP text SP text SP number SP number SP number SP number SP text SP number? SP number? SP number? SP number? SP number? SP text? SP text?
+update-text-frame = "update-text-frame" SP id SP id SP text SP text SP number SP number SP number SP number SP text?
 update-card-frame = "update-card-frame" SP id SP id SP text? SP id?
 update-layer = "update-layer" SP id SP id SP text SP boolean SP boolean
 create-character-style = "create-character-style" SP id SP text? SP number?
@@ -126,6 +131,11 @@ set-parent-page-content = "set-parent-page-content" SP id SP block SP block
 replace-document = "replace-document" SP block
 set-page-background-drawing = "set-page-background-drawing" SP id SP block?
 delete-layer = "delete-layer" SP id SP id
+group-frames = "group-frames" SP id SP id SP text SP id? SP block
+ungroup-frames = "ungroup-frames" SP id SP id
+rename-group = "rename-group" SP id SP id SP text
+set-page-groups = "set-page-groups" SP id SP block
+add-group-frames = "add-group-frames" SP id SP id SP block
 
 id = OCTET+
 number = OCTET+

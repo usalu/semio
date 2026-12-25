@@ -11,7 +11,7 @@ pub struct MenuBarLayout {
 /// 🗺️ Every menu, left to right. A category no menu names is listed under `actions`.
 pub const MENU_BAR_LAYOUT: [MenuBarLayout; 8] = [
     MenuBarLayout { id: "file", en: "File", de: "Datei", categories: &["open", "artifact", "save", "transfer", "export", "sync", "general"] },
-    MenuBarLayout { id: "edit", en: "Edit", de: "Bearbeiten", categories: &["history", "selection", "lasso", "filter", "transform", "settings"] },
+    MenuBarLayout { id: "edit", en: "Edit", de: "Bearbeiten", categories: &["history", "edit", "selection", "lasso", "filter", "transform", "settings"] },
     MenuBarLayout { id: "view", en: "View", de: "Ansicht", categories: &["view", "hand", "mode", "layout", "appearance", "language"] },
     MenuBarLayout { id: "create", en: "Create", de: "Erstellen", categories: &["create"] },
     MenuBarLayout { id: "tools", en: "Tools", de: "Werkzeuge", categories: &["tools", "utilities", "methods", "targets"] },

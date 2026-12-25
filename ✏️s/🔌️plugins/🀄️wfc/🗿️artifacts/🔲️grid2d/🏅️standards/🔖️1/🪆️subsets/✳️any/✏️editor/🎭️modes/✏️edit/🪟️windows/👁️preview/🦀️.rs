@@ -50,7 +50,7 @@ pub fn definition() -> WindowKindDefinition {
         options: WindowOptions::default(),
         actions,
         utilities: Vec::new(),
-        interactions: Vec::new(),
+        interactions: vec![semio_plugin::InteractionRef::new(cells::DOMAIN)],
         params_schema: None,
         artifact_snapshot_schema: None,
         input_event_schema: None,
@@ -74,11 +74,10 @@ pub fn cached_commit(document: &Grid2dSnapshot, solve_json: &str, current_revisi
     cache.unpack(document)
 }
 
-/// 🪣 Live fill payload while the run is non-terminal, else `None`.
+/// 🪣 The fill payload of the run that is shown: any run of this revision that was not cancelled or faulted. A finalized one keeps what it decided.
 pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R,current_revision:Option<[u8;32]>)->Option<Grid2dFillPayload>{
     if tool_id!=fill::TOOL_ID || !current_revision.is_some_and(|revision| *base_revision==revision) || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}
-    let payload:Grid2dFillPayload=serde_json::from_reader(reader).ok()?;
-    (state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done).then_some(payload)
+    serde_json::from_reader(reader).ok()
 }
 pub fn live_fill_payload(tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>) -> Option<Grid2dFillPayload> {
     let run=tool_run?;select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?,current_revision)

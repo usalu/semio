@@ -375,6 +375,7 @@ export type UiTranslationSchema = {
       readonly recordTutorial: UiLabelValue;
       readonly setAppearance: UiLabelValue;
       readonly setTheme: UiLabelValue;
+      readonly others: UiLabelValue;
       readonly setLayout: UiLabelValue;
       readonly setLocale: UiLabelValue;
       readonly setTerminology: UiLabelValue;

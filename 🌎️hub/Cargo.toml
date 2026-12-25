@@ -360,6 +360,14 @@ members = [
     "🧩️compositions/🪐️space/⚙️engine/🪐️space/🧱️foundation/📦️packages/🦀️rust",
     "🧩️compositions/🪐️space/📦️packages/🦀️rust",
     "🧩️compositions/🪐️space/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/🧊️3d/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/🧊️3d/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/🧊️3d/📦️packages/🦀️rust",
     "🧪️tests/🔏️trusted-catalog-profile/📦️packages/🦀️rust",
     "🧪️tests/🔬️bin-unit/🎲️hostile-input/🏛️laws/📦️packages/🦀️rust",
     "🧪️tests/🔬️bin-unit/👥️presence/🏛️laws/📦️packages/🦀️rust",
@@ -370,12 +378,6 @@ members = [
     "🧪️tests/🔬️bin-unit/🧰️testkit/📦️packages/🦀️rust",
     "🧪️tests/🗂️artifact-root/📦️packages/🦀️rust",
     "🧪️tests/🧩️component-codecs/🏛️laws/📦️packages/🦀️rust",
-    "🧩️compositions/🪺️nest/📦️packages/🦀️rust",
-    "🧩️compositions/🪺️nest/🧩️component/📦️packages/🦀️rust",
-    "🧩️compositions/🪺️nest/🗃️apps/📦️packages/🦀️rust",
-    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/📦️packages/🦀️rust",
-    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust",
-    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/👁️viewer/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",
@@ -399,9 +401,13 @@ rust-version = "1.95"
 semio-hub-nest = { path = "🧩️compositions/🪺️nest/📦️packages/🦀️rust" }
 semio-hub-nest-apps = { path = "🧩️compositions/🪺️nest/🗃️apps/📦️packages/🦀️rust" }
 semio-hub-nest-nest2d-registration = { path = "🧩️compositions/🪺️nest/🗃️apps/◻️2d/📦️packages/🦀️rust" }
+semio-hub-nest-nest3d-registration = { path = "🧩️compositions/🪺️nest/🗃️apps/🧊️3d/📦️packages/🦀️rust" }
 semio-hub-nest-nest2d-editor-app = { path = "🧩️compositions/🪺️nest/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust" }
+semio-hub-nest-nest3d-editor-app = { path = "🧩️compositions/🪺️nest/🗃️apps/🧊️3d/✏️editor/📦️packages/🦀️rust" }
 semio-hub-nest-nest2d-viewer-app = { path = "🧩️compositions/🪺️nest/🗃️apps/◻️2d/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-nest-nest3d-viewer-app = { path = "🧩️compositions/🪺️nest/🗃️apps/🧊️3d/👁️viewer/📦️packages/🦀️rust" }
 semio-s-artifact-nest-2d = { path = "../✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/📦️packages/🦀️rust" }
+semio-s-artifact-nest-3d = { path = "../✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🦀️rust" }
 semio-hub-draw-editor-app = { path = "🧩️compositions/🖍️draw/🗃️apps/✏️editor/📦️packages/🦀️rust" }
 semio-hub-draw-viewer-app = { path = "🧩️compositions/🖍️draw/🗃️apps/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-fem-2d-editor-app = { path = "🧩️compositions/🏗️fem/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust" }
@@ -785,6 +791,7 @@ semio-s-artifact-stdio-xlsx-strict-mutations = { path = "../✏️s/🔌️plugi
 semio-s-artifact-stdio-xlsx-strict = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🔒️strict/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-bcf = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💬️bcf/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-flow-member = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/👥️member/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-animation = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🎞️animation/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-audio = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔊️audio/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-audio-descriptor = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔊️audio/🧬️schema/📇️descriptor/📦️packages/🦀️rust" }
@@ -800,6 +807,7 @@ semio-s-artifact-stdio-semio-document = { path = "../✏️s/🔌️plugins/🗄
 semio-s-artifact-stdio-semio-drawing = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-flow = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-graph = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-graph-snapshot = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-image = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-kit = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧰️kit/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-mesh = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/📦️packages/🦀️rust" }

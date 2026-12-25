@@ -587,3 +587,105 @@ Today's wfc sources were taken from live (`site-sync.sh --wfc-live`, 54 files, w
 `cargo check --keep-going` of the core got through 831 crates with **no error**, among them the six wfc engine crates and no artifact crate, and stopped at the 15 GB floor
 (test lane `pacfb0` 24 GB). The lane keeps the result, so a rerun continues. A `site-release.sh` run without `--wfc-live` syncs wfc from
 `tree2` again: before the core is linked, `tree2` must hold the same wfc sources as live.
+
+### Disk: the serving copy's git objects (24 December, about 16:20)
+
+`serve2/.git` was a real directory of our copy (no link, no hard link, no alternates; its 274 refs and reflog entries all exist in the live
+repository). `site-release.sh`, `site-sync.sh`, `site-parts.sh` and repo's root detection (`package.json` name) do not need git objects.
+The contents of `serve2/.git/objects` were deleted (HEAD, config, refs and index kept, so `git ls-files` still works): free space 18.3 to
+24.6 GB, although `du` showed 23 GB (the rest were APFS clones of live blocks). `serve-seed` stays: it is the fallback for crates if the
+live Cargo home is replaced again.
+
+### State before the link (24 December, 17:10)
+
+- Both engines built (`site-release/artifacts/surface.wasm` 6 MB, `graph.wasm` 8 MB). The core `check` for wasm32-wasip2 passed, all five
+  editors and the hub component, with the live wfc sources of 17:05.
+- Core for p2: `♾️infinite` mounts `world` only where its manifest declares the world crates (fixed live); `site-p2-deps.py <metadata.json>`
+  finds further cases of that kind (none).
+- Open: the core's release dependencies (`--prepare` builds them once 26 GB are free with floor 18), the core link (`site-release.sh`, floor 6),
+  `wasm-bindgen` (user's yes, `--fetch-bindgen`). The wfc plugin always comes from live (`site-sync.sh`).
+- `--prepare` starts the core dependencies from floor + 3 GB; the watcher ends them at the floor and the lane keeps the finished units.
+- `--stage=core-dependencies` builds only those; an engine is skipped while the sources listed in cargo's dep-info are unchanged (`site-engine-stale.py`, records in `site-release/stamps/*.sources`).
+
+## First link and trial site (24 December, 22:13-22:40)
+
+- **Linked** 22:13:40 in lane `p256c2` (only `serve2` and relative-only units). Link unit 274 s, peak 3.8 GB resident. Sources:
+  `site-release-core-sources.sha256` (12017 files, digest `fa6506788ef37c53...`, wfc 1865 files, `52296727ec5500ba...`).
+- **Core:** 340.8 MB: code 318.3 MB (841270 functions), data 20.5 MB, elements 1.1, functions 0.9, custom sections 18 KB (`component-name`,
+  `producers`). No `name` section: nothing to strip. Identical function bodies 14.9 MB (`wasm-opt` refuses a core over 201 MB).
+- **Packed:** 50.0 MB in 6 parts of 8.4 MB. Site 217 files, 111 MB, largest 20.8 MB (prototype graph engine). The start page loads no script and
+  no core; an editor's first opening is stated as 57 MB (9 s at 50 Mbit/s, 5 s at 100, without compile time).
+- **Checks:** the component describes all five editors and five viewers, app channel 27, imports only WASI and the host shim; `site-parts.sh`
+  admitted it. A wrong core being refused was not tried. The page was not opened in a browser.
+- **Size by crate (proxy only):** code in the lane's rlibs 660 MB, of it wfc 232, framework 165, stdio 262 (pdf 48, dwg 36, semio 35, binary 20,
+  txt 16); the linker keeps about half, so linked shares are unknown. 20 `*-tests` crates hold 29 MB and are normal dependencies
+  (`wfc-2d > stdio-txt > stdio-txt-tests`, 15 MB). PDF, DWG and DXF come in through wfc2d's drawing export.
+- **Web side changed for Vite:** `⏯️tool-run` TypeScript (module and SDK entry) taken from live (the shell imports `TOOL_RUN_START_ACTION_ID`).
+  `site-parts.sh`: support before the module step, `--experimental-transform-types`, receipt toolchain from `rustc -vV`.
+- **Missing for a publishable release:** `wasm-bindgen` 0.2.129 (user's yes), then the two engines from `site-release/artifacts`
+  (`SITE_SURFACE_WASM`, `SITE_GRAPH_WASM`, `SITE_WASM_BINDGEN`, `SITE_WASM_OPT`); a browser check.
+
+## Preparation for the second link (24 December, read only)
+
+1. **`*-tests` crates:** they are product code under a misleading name (component splits that hold apps, io and schema parts, re-exported by the
+   artifact crate, e.g. `pub use semio_s_artifact_stdio_txt_tests::TxtApps`). The real test crates (stdio pdf) are dev-dependencies already.
+   `wfc-2d-tests` and `wfc-bitmap-tests` are all `cfg(test)` (0 MB). No manifest was changed; core size unchanged.
+2. **Identical bodies (14.9 MB):** recommendation: one `wasm-opt --duplicate-function-elimination` pass on the transpiled core modules (no
+   relink; needs the 201 MB bound of the materialization policy raised for that single pass; memory not measured; gain about 2 MB packed,
+   since far-apart copies hardly compress). Fat LTO with one codegen unit would gain more but will not link 318 MB of code in 16 GB (estimate);
+   thin LTO and `merge-functions` do not fold across codegen units.
+3. **Export paths:** wfc2d calls `encode_drawing_reporting` (SVG, PNG, DXF, DWG) and `encode_drawing_pdf_reporting`. DWG comes with the writer
+   it needs. PDF comes through `pdf-conformance-support`, which pulls the PDF mutation family; bitmap's image export also depends on the whole
+   PDF artifact. A writer-only split of both paths might save 10-20 MB of linked code (rough estimate).
+
+## Trial site with a type-consistent web half (24 December, 23:00)
+
+`serve2` was half-taken (ShellHost used `layoutCarryRef` that its core state did not have). About 310 web files were taken from live
+(backup of the replaced ones: scratch `serve2-web-before.tar.gz`); `tsc -p serve2/tsconfig.wfc-site.json` now equals live's result apart
+from React type-version noise. Kept from `serve2`: `🌐️World3dHost` (live lacked `🧱️merged-chunks` and `🎚️render-quality/🟦️.ts`), with
+live's `🫙️byte-file-source`. Stand-in in `serve2` only: `🟠️mode-windows/♻️descriptor-cache/🟦️.ts` (missing in live).
+Site rebuilt with the same core and the prototype engines, all five editors run in the built-in browser:
+
+| Editor | Example visible | Solve | Console | Not right |
+|---|---|---|---|---|
+| bitmap `flowers-24` | yes | runs, 768/768, result shown | clean | input window draws no one-pixel stems or single petals; the output showed the old picture until a panel was opened and closed |
+| grid2d `pipes` | yes | yes, preview solved | clean | the grid window keeps the candidate counts |
+| wfc2d `terrain-ring` | preview yes, **graph window empty** | yes | `tool-notification.window-unresolved` | graph beige with dashes, black after Solve (prototype graph engine) |
+| grid3d `blocks` | yes, after more than 20 s | yes | same error | tiles look almost white |
+| wfc3d `tower-stack` | preview yes, **graph window empty** | yes ("Finished · Collapsed 4, Pinned 1, Slots 5") | same error | the tower lies on its side |
+
+`window-unresolved` is the shell's: a tool the program switches after an action from the menu bar (Fill) is not reported back to it
+(`⚡️host-effects/🎛️view-state-effects/🟦️.ts:43`); it does not stop anything.
+
+## Shell faults from the acceptance runs (shared by the five editors)
+
+1. **Command forms show present values** (built, Rust not compiled). A mutation input declares `"x-semio-ui": { "valueSource": { "snapshot": "/output/width", "argument"?: "name" } }`; `{argument}` in the pointer picks the array record with that id. The parsers (TS and Rust) admit and check it, the manifest schema describes it, the guest's description lists it per mutation as `valueSources` (no contract type changes), and the shell (`ShellHost/📸️present-values`) reads the snapshot once when the form opens and seeds it. Typed values win; later document changes do not touch an open form; an unresolved pointer leaves the declared default, and `wfc/🧪️tests/🧫️value-sources` fails for one. Annotated: 24 wfc mutation schemas (resize, model, seed, solver, weight, cell size, periodicity). Until the values are there Execute is disabled and busy and the form says why; after 3 s without an answer it says so and offers the declared values by a button. A lone, automatically shown form is treated like an opened one. Not covered: cell sizes per axis (`change-cell-sizes`), whose present value depends on the axis chosen in the form and is a whole list; its form shows no sizes until typed. Needs the second link: without the description's `valueSources` the form behaves as before.
+2. **Picker after reload.** The boot branch that restores a kept document set the empty name. `ShellHost/🖼️shown-example` now persists the shown name local-only per plugin and app and reads it back.
+3. **`tool-notification.window-unresolved`.** After a menu-bar action the session view named no window; the window commands address, else the program's first one, is used (`toolNotificationWindowV1`).
+4. **German.** Command categories that are no menu now have en/de names (`COMMAND_CATEGORY_LABELS_V1`). OS history rows were recorded with the text of the language shown before the change; they are now recorded in both languages. "Abschließen": the tool run toolbar row now wraps (Rust, `🪧️panel-groups`, not compiled).
+5. **Form closed during a run.** Not the run: any press outside the command panel folded it. It now stays while a form is open (`Panel holdsInput`); Escape and the tab still fold it. The staged values were never lost.
+6. **Trace rows "Collapsed".** The guest sends no detail: a trace record carries only key, reason and verdict, and the panel formats the reason template with no arguments. The bitmap's final row already reads "Collapsed: n pixels decided" in source. Rows in the old core: "Collapsed" only.
+7. **Start time** (bitmap, this Mac, idle, local server): cold 5.5 s to the windows (packed core fetched, unpacked and compiled by 1.5 s; the rest is instantiation, catalogue and first document), warm 4.0 s (core ready at 1.1 s). The 15 to 20 s were measured under load. Parts are kept in Cache Storage and verified; the compiled module is not cached by the browser, because it is compiled from an unpacked stream, not from a cacheable network response, and the guest memory cap rewrites the bytes. A progress notice with stage and bytes exists in en/de. Nothing cheap to change.
+
+## Graph window of wfc2d and wfc3d
+
+Reproduced on a copy of the trial site (port 8789, old graph engine).
+
+- **Cause of "recursive use of an object" (engine, also in the release build's sources):** `🕸️NodeGraph/🦀️.rs` decoded the node statuses into an `OrderedMap` and dropped it without retiring it; its `Drop` panics. The first scene with a run status trapped in `syncFromScenePack`, the borrow stayed locked, and every later call failed. After one panic the drop no longer asserts (`std::thread::panicking()` stays true), so only the first scene shows it. Fixed with `retire_cold()` there and in the wgpu twin. **`graph.wasm` must be rebuilt.**
+- **wfc3d window empty:** the window body column did not grow, so the graph surface had height 0 (`🕸️graph/🦀️.rs`, `.grow(true)`; second link).
+- **wfc2d window looks empty:** it draws, but the fitted zoom is 0.30, the minimap level of detail, and the 40 x 14 nodes are dashes. The editor's node positions are far apart for its node size; not changed.
+- **Web half:** a new scene no longer re-attaches the canvas (`onSessionReady` and the session factory keep their identity).
+- The old engine keeps a light canvas in dark mode; check with the new engine.
+
+## Arrow keys in a focused 3D view
+
+The view took plain and Shift arrows before the shell saw them. It now leaves every chord the editor binds (person's overrides applied) to the editor (`World3dHost/⌨️keyboard`, `editorBindsKeyV1`). The 2D canvas takes arrows only when the editor declares a keyboard cursor, so it needed no change. Palette command chords are not consulted, only the app's keybindings.
+
+## Run headline and refused imports
+
+- A run that ended is headed "Finished · <the job's last reason>" in the danger tone where that reason's verdict is danger, else "Finished · partly solved (n of m)" where decided is short of total, else as before (`tool_run_end_headline`, TS twin `toolRunEndHeadline`, shared fixture `🏁️end-headline.json`; panel `🪧️panel-groups`, Rust not compiled). The five fill jobs now give contradiction reasons the verdict danger.
+- Import: the shell shows a thrown refusal or error as a notice, opens a new picker per request and keeps no chooser state (tests `📚️natural-file-action/🧪️tests`). The silence and the dead picker come from a source the guest never closed (guest correction, needs the core link).
+
+## Web half digest
+
+`site-web-sources.sha256` lists the digest of every file of `serve2` the type check of the web half reads (without `node_modules`). Before building the site: `cd ~/.cache/semio-wfc/serve2 && shasum -a 256 -c <ticket>/site-web-sources.sha256 | grep -v ': OK$'` must print nothing; after a deliberate change regenerate it from `tsc -p tsconfig.wfc-site.json --listFilesOnly`. Stylesheets and files only the bundler reads are not listed.

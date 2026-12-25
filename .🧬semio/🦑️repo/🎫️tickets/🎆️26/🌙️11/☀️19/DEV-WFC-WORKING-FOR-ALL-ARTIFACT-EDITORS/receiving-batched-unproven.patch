@@ -1,0 +1,136 @@
+--- tree2/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
++++ live/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
+@@ -2,6 +2,11 @@
+ use super::*;
+ use semio_framework_job::{OriginalTurnFailure,close_original_retained_step,close_original_effect_step};
+ use semio_framework_value_native_owned::native_decoding::NativeConstructionStepResult;
++
++/// 🧺️ The most Work one hydration turn offers a batching receiving cursor, so a long text is received in runs between two looks at the turn's budget.
++const RECEIVING_BATCH_WORK:u64=1<<14;
++/// 🪙️ Below this Work a batch is not worth its quote and the cursor steps once.
++const RECEIVING_BATCH_FLOOR:u64=1<<8;
+ 
+ impl<P,M> RetainedPersistedDocumentHydration<P,M>
+ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr::StoreState,M:semio_os_spr::StoreMutationFor<P>+OpBinaryReceiving{
+@@ -51,23 +56,25 @@
+   let outer_grant=cx.retained_grant();
+   let body=outer_grant.maximum_copy_bytes;
+   let ready=cursor.is_ready();
+-  let window=body.min(RECEIVING_RUN_BYTES).min(usize::try_from(cx.fuel_remaining()/4).unwrap_or(usize::MAX));
+   let quoted=(|| -> Result<_, ValueError> {
+    if ready {return Ok(None)}
+    let demand=cursor.demands(source,body)?;
+-   let run=if demand.copy_bytes==0{0}else{window};
+-   let work=cursor.step_work_demand(source,body)?.max(3*run as u64);
++   let single=cursor.step_work_demand(source,body)?;
++   let batch=(cx.fuel_remaining()/2).min(RECEIVING_BATCH_WORK);
++   let batched=batch>=RECEIVING_BATCH_FLOOR&&batch>single;
++   let work=if batched{batch}else{single};
++   let copy=if batched{demand.copy_bytes.max(outer_grant.maximum_copy_bytes/2)}else{demand.copy_bytes};
+    let items=cursor.step_item_demand(source,body)?;
+-   let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:demand.copy_bytes.max(run),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+-   Ok(Some((grant,semio_framework_value::invocation_extent(grant,work)?)))
++   let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:copy,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++   Ok(Some((grant,batched.then_some(work),semio_framework_value::invocation_extent(grant,work)?)))
+   })();
+   let quote=match quoted{Ok(quote)=>quote,Err(error)=>{*failure=Some(error.into());return false}};
+   let mut taken=None;
+   let mut committed=false;
+   let mut scope=None;
+-  let result=if let Some((grant,scope_quote))=quote{
++  let result=if let Some((grant,batch,scope_quote))=quote{
+    cx.with_native_receiving_exact(&mut scope,scope_quote,|native,_|{
+-    let turn=cursor.step(source,native,body,grant);
++    let turn=match batch{Some(work)=>cursor.step_batched(source,native,body,grant,work),None=>cursor.step(source,native,body,grant)};
+     match turn.result{Ok(progress)=>committed=progress!=Default::default(),Err(error)=>*failure=Some(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(error)))}
+     Ok(())
+    })
+@@ -80,9 +87,6 @@
+   false
+  }
+ }
+-
+-/// 🚄️ Most wire bytes one hydration step offers a receiving cursor, so one step stays short enough to cancel.
+-const RECEIVING_RUN_BYTES:usize=4096;
+ 
+ fn mutation_receiving_child(grant:RetainedCloneGrant,capacity:usize,overhead:usize)->Option<RetainedCloneGrant>{
+  if grant.maximum_items==0||grant.maximum_depth<2{return None}
+--- tree2/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
++++ live/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
+@@ -43,8 +43,6 @@
+ }
+ fn invalid(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,text)}
+ fn metadata<T>()->RetirementDemand{RetirementDemand{depth:1,..Default::default()}}
+-/// 🚄️ Most copy bytes one step turns into a text run when the caller funded the run's work.
+-const RUN_COPY_CEILING:usize=1<<16;
+ fn grant_child(grant:RetainedCloneGrant)->RetainedCloneGrant{RetainedCloneGrant{maximum_depth:grant.maximum_depth.saturating_sub(1),..grant}}
+ fn funded(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
+ fn receipt(demand:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,released_bytes:demand.release_bytes}}
+@@ -91,7 +89,7 @@
+   let record_ready=match self.record.as_ref(){Some(record)=>record.is_ready(),None=>false};
+   let binding_ready=match self.binding.as_ref(){Some(binding)=>binding.is_ready(),None=>false};
+   match self.phase{
+-   4 if !record_ready=>{let record=self.record.as_mut().ok_or_else(||ValueError::invariant("record absent"))?;record.step(source,native,&mut effect.nested(child)).result},
++   4 if !record_ready=>{let record=self.record.as_mut().ok_or_else(||ValueError::invariant("record absent"))?;if effect.maximum_work_units()<=1{return record.step(source,native,&mut effect.nested(child)).result}let work=effect.remaining_work_units()?;record.advance(source,native,&mut effect.nested(child),work).result},
+    5 if !binding_ready=>{
+     let binding=self.binding.as_mut().ok_or_else(||ValueError::invariant("binding absent"))?;
+     match binding.select_advance(&self.generic.value,body,effect.maximum_work_units())?{
+@@ -190,14 +188,6 @@
+    Some(OwnedAdvanceSelection::Local{work})=>work.max(1),
+    None=>Self::STEP_WORK,
+   };
+-  if selection.is_none()&&self.phase==4&&grant.maximum_copy_bytes>1{
+-   let run=3*grant.maximum_copy_bytes.min(RUN_COPY_CEILING)as u64;
+-   match native.with_effect(grant,run,|native,effect|self.step_in(source,native,body,effect)){
+-    Ok(Some(turn))=>return turn,
+-    Ok(None)=>{},
+-    Err(error)=>return RetainedWorkOutcome{result:Err(error.into()),work:0},
+-   }
+-  }
+   match native.with_effect(grant,work,|native,effect|self.step_in(source,native,body,effect)){
+    Ok(Some(turn))=>turn,
+    Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},
+@@ -205,6 +195,10 @@
+   }
+  }
+  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_inner(source,native,body,effect)}
++ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
++  if self.phase!=4||self.closing!=0||self.failed||self.record.as_ref().is_none_or(RetainedRecordReceiving::is_ready)||maximum_work_units<RetainedRecordReceiving::action_work_ceiling(){return self.step(source,native,body,grant)}
++  match native.with_effect(grant,maximum_work_units,|native,effect|self.step_in(source,native,body,effect)){Ok(Some(turn))=>turn,Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0}}
++ }
+  fn domain_failure(&self)->Option<&ValueError>{None}
+  fn domain_failure_demand(&self)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
+  fn domain_failure_work_demand(&self)->Result<u64,ValueError>{Ok(0)}
+@@ -281,11 +275,10 @@
+  let turn=M::admit_receiving(source,range,quantum_of(&stock));let admitted=turn.result?;let Some((mut cursor,progress))=admitted else{return Err(stalled("original receiving was denied admission"))};spend(&mut stock,progress,turn.work);
+  let turns=std::cell::Cell::new(0usize);let proceeding=std::cell::RefCell::new(proceed);let mut callback=|_|(*proceeding.borrow_mut())(turns.get());let mut native=NativeDecodeControl::new(stock.stock.maximum_capacity_bytes,&mut callback);let mut failure=None;
+  while !cursor.is_ready()&&failure.is_none(){
++  if stock.fuel==0{failure=Some(stalled("original receiving exhausted its work"));break}
+   let items=match cursor.step_item_demand(source,body){Ok(items)=>items,Err(error)=>{failure=Some(error.into());break}};
+   let mut grant=quantum_of(&stock);grant.maximum_items=grant.maximum_items.max(items).min(stock.stock.maximum_items);
+   let requested=match cursor.step_work_demand(source,body){Ok(work)=>work,Err(error)=>{failure=Some(error.into());break}};
+-  let needed=match semio_framework_value::invocation_extent(grant,requested){Ok((_,needed))=>needed,Err(error)=>{failure=Some(error.into());break}};
+-  if stock.fuel<needed{failure=Some(stalled("original receiving exhausted its work"));break}
+   turns.set(turns.get()+1);
+   let (_,turn_work)=match semio_framework_value::invocation_extent(grant,requested.max(batch)){Ok(extent)=>extent,Err(error)=>{failure=Some(error.into());break}};
+   let mut work=TurnWork(turn_work.min(stock.fuel),dispatch.identity());let mut physical=TurnPhysical(grant,dispatch.identity(),Default::default());
+@@ -324,18 +317,12 @@
+  if !cursor.terminal_is_empty(){failure.get_or_insert(stalled("original receiving close exhausted its work"));std::mem::forget(cursor)}
+  match(failure,output){(Some(error),_)=>Err(error),(None,Some(output))=>Ok((output,turns.get())),(None,None)=>Err(stalled("original receiving produced no operation"))}
+ }
+-/// ⛽️ The round trip's totals for one stored operation of `length` bytes: a flat allowance for its fields plus a share per byte, since receiving a string takes several units of work for every byte.
+-fn round_trip_stock(length:usize)->ReceivingStock{
+- let stock=RetainedCloneGrant{maximum_items:(1<<20)+16*length,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:64};
+- ReceivingStock{stock,quantum:RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<16,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64},fuel:(1<<20)+64*length as u64}
+-}
+-
+ /// ⚖️ Law: each value's own `encode_op` bytes, embedded in a larger source, are received by its original cursor into the value that the `decode_op` oracle returns.
+ pub fn check_receiving_round_trip<M:OpBinaryReceiving+PartialEq+std::fmt::Debug>(values:&[M])->Result<(),String>{
++ let stock=ReceivingStock{stock:RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:64},quantum:RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<16,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64},fuel:1<<20};
+  for(index,value)in values.iter().enumerate(){
+   let bytes=value.encode_op().map_err(|error|format!("value {index} encode: {error:?}"))?;let oracle=M::decode_op(&bytes).map_err(|error|format!("value {index} oracle decode: {error:?}"))?;
+   if&oracle!=value{return Err(format!("value {index} oracle differs: {oracle:?} != {value:?}"))}
+-  let stock=round_trip_stock(bytes.len());
+   let mut source=vec![0xA5;3];source.extend_from_slice(&bytes);let end=source.len();source.extend_from_slice(&[0x5A;2]);
+   let received=receive_to_completion::<M>(&source,(3,end),stock).map_err(|error|format!("value {index} receive: {}",error.message()))?;
+   if received!=oracle{return Err(format!("value {index} receiving differs: {received:?} != {oracle:?}"))}

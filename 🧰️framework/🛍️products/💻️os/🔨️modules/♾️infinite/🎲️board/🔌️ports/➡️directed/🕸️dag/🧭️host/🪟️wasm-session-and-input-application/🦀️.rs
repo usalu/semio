@@ -227,7 +227,7 @@ impl DagInputApplication{
   if self.phase==2{
    let id=self.node.unwrap();match facts{
     DagInputFacts::Progress(_)=>{if self.field==0{self.active=Some(id);self.field=1;self.phase=0;self.identity=IdentityCursor::default();return Ok(())}if self.active==Some(id){self.next_row();return Ok(())}self.id_insert=Some(NumericInsertCursor::new(id,()));self.phase=3;},
-    DagInputFacts::Statuses(facts)=>{let status=facts.entry_at_rank(self.row).unwrap().1;let kind=match status{DagNodeEvaluationStatus::Ok{}=>DagNodeEvalStatusKind::Ok,DagNodeEvaluationStatus::Queued{}=>DagNodeEvalStatusKind::Queued,DagNodeEvaluationStatus::Computing{}=>{self.active=Some(id);DagNodeEvalStatusKind::Computing},DagNodeEvaluationStatus::Error{..}=>DagNodeEvalStatusKind::Error,DagNodeEvaluationStatus::Blocked{..}=>DagNodeEvalStatusKind::Blocked};self.status_insert=Some(NumericInsertCursor::new(id,kind));self.phase=4;},
+    DagInputFacts::Statuses(facts)=>{let status=facts.entry_at_rank(self.row).unwrap().1;let kind=match status{DagNodeEvaluationStatus::Ok{}|DagNodeEvaluationStatus::Disabled{}=>DagNodeEvalStatusKind::Ok,DagNodeEvaluationStatus::Queued{}=>DagNodeEvalStatusKind::Queued,DagNodeEvaluationStatus::Computing{}=>{self.active=Some(id);DagNodeEvalStatusKind::Computing},DagNodeEvaluationStatus::Error{..}=>DagNodeEvalStatusKind::Error,DagNodeEvaluationStatus::Blocked{..}=>DagNodeEvalStatusKind::Blocked};self.status_insert=Some(NumericInsertCursor::new(id,kind));self.phase=4;},
     DagInputFacts::Selection(_)|DagInputFacts::Channels(_)=>{self.id_insert=Some(NumericInsertCursor::new(id,()));self.phase=3;},
    }return Ok(())
   }

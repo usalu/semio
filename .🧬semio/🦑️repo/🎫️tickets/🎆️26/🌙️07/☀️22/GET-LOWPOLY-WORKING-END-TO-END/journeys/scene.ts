@@ -46,7 +46,7 @@ export default (kit: Kit): Record<string, Journey> => {
     if (!(await seat.page.locator(witness).first().isVisible().catch(() => false))) await press(seat, `[data-slot="panel-tab-button"][id="${id}"], [id="${id}"]`);
     await until(`panel ${id}`, async () => seat.page.locator(witness).first().isVisible());
   }
-  const openTree = async (seat: Seat) => openPanel(seat, ARTIFACT, objectRow((await ids(seat))[0]!));
+  const openTree = (seat: Seat) => openPanel(seat, ARTIFACT, node("lowpoly-play-document"));
   const openLayers = (seat: Seat) => openPanel(seat, LAYERS, layerRow(0));
 
   async function history(seat: Seat, what: string, probe: () => Promise<unknown>, before: unknown, after: unknown) {
@@ -86,6 +86,10 @@ export default (kit: Kit): Record<string, Journey> => {
   const layerTexts = async (seat: Seat) => (await seat.page.locator(`[data-ui-node-key^="lowpoly-layer:"]`).allInnerTexts()).map(text => text.replace(/\s+/gu, " ").trim());
   const layerState = async (seat: Seat) => ({ rows: await layerTexts(seat), paint: await paint(seat) });
   const layerOp = (seat: Seat, key: string) => press(seat, node(`lowpoly-layer-op:${key}`));
+  async function blendWith(seat: Seat, mode: string) {
+    await seat.page.locator(`[id$="lowpoly-layer-field:blend.input"], ${node("lowpoly-layer-field:blend.input")}`).first().click();
+    await seat.page.getByRole("option", { name: term(seat, `blend_${mode}`), exact: true }).first().click();
+  }
   async function selectLayer(seat: Seat, index: number) {
     await press(seat, layerRow(index));
     await until(`layer ${index} to be active`, async () => (await seat.page.locator(`${layerRow(index)}[aria-selected="true"]`).count()) > 0);
@@ -113,7 +117,7 @@ export default (kit: Kit): Record<string, Journey> => {
   }
   async function multiplied(seat: Seat) {
     await twoLayers(seat);
-    await layerOp(seat, "blend-multiply");
+    await blendWith(seat, "multiply");
     await covered(seat, BLENDED.multiply!, "multiply");
   }
 
@@ -147,8 +151,8 @@ export default (kit: Kit): Record<string, Journey> => {
     await closePanels(seat);
   }
   async function measure(seat: Seat, id: string) {
-    const control = seat.page.locator(`[id="${id}"]`).first();
-    if (!(await control.isVisible().catch(() => false))) await press(seat, '[id*="measures"][id$="unfold"]');
+    const control = seat.page.locator(`[id$="${id}"]`).first();
+    if (!(await control.isVisible().catch(() => false))) await seat.page.locator('[id$="lowpolyMain.measures.unfold"]').evaluate(element => (element as HTMLElement).click());
     await control.waitFor({ timeout: 30_000 });
     return control;
   }
@@ -191,8 +195,8 @@ export default (kit: Kit): Record<string, Journey> => {
     await twoLayers(seat);
     const before = await layerState(seat);
     const view = await settled(seat);
-    await timed(seat, `blend ${mode}`, () => layerOp(seat, `blend-${mode}`), () => covered(seat, BLENDED[mode]!, mode));
-    await until("the layer row to name the mode", async () => (await layerTexts(seat))[1]!.includes(mode));
+    await timed(seat, `blend ${mode}`, () => blendWith(seat, mode), () => covered(seat, BLENDED[mode]!, mode));
+    await until("the layer row to name the mode", async () => (await layerTexts(seat))[1]!.includes(term(seat, `blend_${mode}`)));
     if (mode !== "darken" && mode !== "lighten") await repainted(seat, view);
     await history(seat, `blend ${mode}`, () => layerState(seat), before, await layerState(seat));
     await shot(seat, `layers-blend-${mode}`);
@@ -202,7 +206,8 @@ export default (kit: Kit): Record<string, Journey> => {
     await boot(seat);
     const [id] = await ids(seat);
     await openTree(seat);
-    assert((await seat.page.locator(objectRow(id!)).first().innerText()).includes((await names(seat))[0]!), "the row does not show the object name");
+    const name = (await names(seat))[0]!;
+    await until(`the object row to show ${name}`, async () => (await seat.page.locator(objectRow(id!)).first().innerText()).includes(name));
     const faces = new Set((await mesh(seat, id!)).faceIds).size;
     const group = (part: string) => seat.page.locator(node(`lowpoly-document.${id}.${part}.group`)).first();
     for (const [part, key] of [["vertex", "vertices"], ["edge", "edges"], ["face", "faces"]] as const) await until(`the ${part} group`, async () => (await group(part).innerText()).includes(term(seat, key)));
@@ -243,10 +248,11 @@ export default (kit: Kit): Record<string, Journey> => {
     const before = await ids(seat);
     const view = await settled(seat);
     const triangles = triangleCount(await scene(seat));
+    const own = (await mesh(seat, id!)).indices.length / 3;
     await seat.page.locator(MODEL).first().focus();
     await timed(seat, "duplicate", () => seat.page.keyboard.press(`${mod()}+d`), () => until("a copy", async () => (await ids(seat)).length === before.length + 1));
     await repainted(seat, view);
-    assert.equal(triangleCount(await scene(seat)), triangles * 2, "the copy has other geometry");
+    assert.equal(triangleCount(await scene(seat)), triangles + own, "the copy has other geometry");
     await history(seat, "duplicate", () => ids(seat), before, await ids(seat));
     await shot(seat, "tree-duplicate");
   };
@@ -255,9 +261,10 @@ export default (kit: Kit): Record<string, Journey> => {
     await boot(seat);
     const box = await added(seat, "box");
     const before = await ids(seat);
-    await timed(seat, "move up", () => rowMenu(seat, box, "move_up"), () => until("the box first", async () => (await ids(seat))[0] === box));
-    const boxes = async () => Promise.all([0, 1].map(async index => (await seat.page.locator(objectRow((await ids(seat))[index]!)).first().boundingBox())!.y));
-    await until("the tree rows in the new order", async () => (await boxes())[0]! < (await boxes())[1]!);
+    const target = before.indexOf(box) - 1;
+    await timed(seat, "move up", () => rowMenu(seat, box, "move_up"), () => until("the box one place up", async () => (await ids(seat)).indexOf(box) === target));
+    const top = async (id: string) => (await seat.page.locator(objectRow(id)).first().boundingBox())!.y;
+    await until("the tree rows in the new order", async () => (await top(box)) < (await top(before[target]!)));
     await history(seat, "reorder", () => ids(seat), before, await ids(seat));
     await shot(seat, "tree-reorder");
   };
@@ -290,6 +297,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await closePanels(seat);
     const before = await ids(seat);
     const view = await settled(seat);
+    seat.expected.push(/deleteSelection refused/u);
     await seat.page.locator(MODEL).first().focus();
     await seat.page.keyboard.press("Delete");
     await refused(seat);
@@ -309,7 +317,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await redBase(seat);
     const before = await layerState(seat);
     const view = await settled(seat);
-    await timed(seat, "opacity", () => commit(seat, "lowpoly-layer-field:opacity.input", "0.5"), () => covered(seat, [255, 160, 160], "half opacity"));
+    await timed(seat, "opacity", () => seat.page.locator(`[id$="lowpoly-layer-field:opacity.input"], ${node("lowpoly-layer-field:opacity.input")}`).first().click(), () => covered(seat, [255, 160, 160], "half opacity"));
     await repainted(seat, view);
     await history(seat, "opacity", () => layerState(seat), before, await layerState(seat));
     await shot(seat, "layers-opacity");
@@ -348,7 +356,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await until("two layers", async () => (await layerTexts(seat)).length === 2);
     await history(seat, "layer duplicate", () => layerTexts(seat), before.rows, await layerTexts(seat));
     await selectLayer(seat, 1);
-    await layerOp(seat, "blend-multiply");
+    await blendWith(seat, "multiply");
     await covered(seat, BLENDED.multiply!, "the duplicate holds the pixels");
     await shot(seat, "layers-duplicate");
   };
@@ -377,7 +385,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await history(seat, "brush stroke", () => paint(seat), thin.before, thin.after);
     await seat.page.keyboard.press(`${mod()}+z`);
     await until("the stroke to be gone", async () => (await paint(seat)) === thin.before);
-    const slider = (await measure(seat, "lowpoly-measure-brush-size")).locator('[role="slider"]').or(seat.page.locator('[id="lowpoly-measure-brush-size"][role="slider"]')).first();
+    const slider = (await measure(seat, "lowpoly-measure-brush-size")).locator('[role="slider"]').or(seat.page.locator('[id$="lowpoly-measure-brush-size"][role="slider"]')).first();
     await slider.focus();
     for (let step = 0; step < 32; step += 1) await slider.press("ArrowRight");
     await until("brush size 48", async () => (await slider.getAttribute("aria-valuenow")) === "48");
@@ -442,7 +450,7 @@ export default (kit: Kit): Record<string, Journey> => {
     assert.equal(await paint(seat), sampled, "the eyedropper painted");
     await openLayers(seat);
     await selectLayer(seat, 1);
-    await layerOp(seat, "blend-normal");
+    await blendWith(seat, "normal");
     await covered(seat, RED, "normal again");
     await closePanels(seat);
     await arm(seat, "fill");
@@ -467,7 +475,12 @@ export default (kit: Kit): Record<string, Journey> => {
   };
 
   const seam: Journey = async seat => {
-    await paintMode(seat);
+    await boot(seat);
+    await kit.importCube(seat);
+    await press(seat, '[id="playground.navbar.modes.paint"]');
+    await seat.page.locator(`${UV} canvas`).first().waitFor({ timeout: 60_000 });
+    await closePanels(seat);
+    await settled(seat, UV);
     const [id] = await ids(seat);
     const seams = async () => (await mesh(seat, id!)).edgeIsSeam!.filter(Boolean).length;
     await utility(seat, "move", "transform");
@@ -497,8 +510,9 @@ export default (kit: Kit): Record<string, Journey> => {
     await commit(seat, "lowpoly-play-inspector.object.name.input", "Erhalten");
     await until("the new name", async () => (await names(seat)).includes("Erhalten"));
     await closePanels(seat);
+    const target = (await ids(seat)).indexOf(box) - 1;
     await rowMenu(seat, box, "move_up");
-    await until("the box first", async () => (await ids(seat))[0] === box);
+    await until("the box one place up", async () => (await ids(seat)).indexOf(box) === target);
     await rowAction(seat, first!, "lock_object");
     await until("the lock", () => offers(seat, first!, "unlock_object"));
     await closePanels(seat);
@@ -547,13 +561,13 @@ export default (kit: Kit): Record<string, Journey> => {
       return text;
     };
     await openTree(de);
-    for (const key of ["hide_object", "lock_object"]) assert(await offers(de, id!, key), `the object row lacks "${term(de, key)}"`);
+    for (const key of ["hide_object", "lock_object"]) await until(`the object row to offer "${term(de, key)}"`, () => offers(de, id!, key), 20_000);
     let text = await absent(["vertices", "edges", "faces", "meshes"]);
     for (const key of ["vertices", "edges", "faces", "meshes"]) assert(text.includes(term(de, key)), `the tree lacks "${term(de, key)}"`);
     await shot(de, "german-tree");
     await openLayers(de);
-    text = await absent(["paint_layers", "layer_active", "layer_add", "layer_delete", "layer_merge", "layer_opacity", "blend_multiply", "blend_screen"]);
-    for (const key of ["paint_layers", "layer_active", "layer_add", "layer_delete", "layer_merge", "layer_opacity", "blend_multiply", "blend_screen"]) assert(text.includes(term(de, key)), `the layers panel lacks "${term(de, key)}"`);
+    text = await absent(["paint_layers", "layer_active", "layer_add", "layer_delete", "layer_merge", "layer_opacity", "blend_mode", "blend_normal"]);
+    for (const key of ["paint_layers", "layer_active", "layer_add", "layer_delete", "layer_merge", "layer_opacity", "blend_mode", "blend_normal"]) assert(text.includes(term(de, key)), `the layers panel lacks "${term(de, key)}"`);
     await shot(de, "german-layers");
     await openPanel(de, INSPECTION, node("lowpoly-play-inspector.object.name.input"));
     text = await absent(["smooth_shading", "surface_area", "triangles"]);

@@ -133,7 +133,7 @@ pub fn retained_hit_registration(
         }
         UiNode::Input(input) => entry(HitKind::Input, input.id.clone(), None, rect),
         UiNode::Select(select) => entry(HitKind::Select, select.id.clone(), None, rect),
-        UiNode::Toggle(toggle) => entry(HitKind::Toggle, toggle.id.clone(), None, if toggle.appearance == ui_contract::ToggleAppearance::Checkbox { semio_ui_wgpu_layout::layout::tree_checkbox_hit_rect(rect, metrics.inline) } else { rect }),
+        UiNode::Toggle(toggle) => entry(HitKind::Toggle, toggle.id.clone(), None, if toggle.appearance == ui_contract::ToggleAppearance::Checkbox && toggle.text.is_none() { semio_ui_wgpu_layout::layout::tree_checkbox_hit_rect(rect, metrics.inline) } else { rect }),
         UiNode::Slider(slider) => Some(RetainedHitRegistration { node: id, rect, overlay: false, scene: None, kind: HitKind::Slider, control_id: slider.id.clone(), action: None, drag_axis: Some(DragAxis::Horizontal), drag_data: None }),
         UiNode::NumberStepper(stepper) => entry(HitKind::NumberStepper, stepper.id.clone(), None, rect),
         UiNode::Ring(ring) => Some(RetainedHitRegistration { node: id, rect, overlay: false, scene: None, kind: HitKind::Ring, control_id: ring.id.clone(), action: None, drag_axis: Some(DragAxis::Both), drag_data: None }),

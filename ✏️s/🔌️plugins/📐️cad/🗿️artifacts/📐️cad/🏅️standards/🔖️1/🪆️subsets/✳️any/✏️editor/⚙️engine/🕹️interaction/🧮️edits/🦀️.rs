@@ -243,8 +243,10 @@ impl EditJob {
     fn start(&mut self, scene: &CommitScene, next_id: &impl Fn(&str) -> String) -> Result<(), CommitRefusal> {
         match self.request.clone() {
             EditRequest::Boolean { kind, sets } => {
-                let sets = sets.map(|ids| scene.operand_objects(ids));
-                if kind == Boolean::Union && sets[0].len() < 2 {
+                let mut sets = sets.map(|ids| scene.operand_objects(ids));
+                let [first, second] = &mut sets;
+                second.retain(|id| !first.contains(id));
+                if kind == Boolean::Union && first.len() < 2 {
                     return Err(RefusalReason::UnionNeedsTwo.into());
                 }
                 if kind != Boolean::Union && sets.iter().any(Vec::is_empty) {

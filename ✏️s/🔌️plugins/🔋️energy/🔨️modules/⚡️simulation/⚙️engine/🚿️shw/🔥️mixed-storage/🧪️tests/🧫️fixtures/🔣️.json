@@ -1,0 +1,411 @@
+{
+ "cases": [
+  {
+   "name": "electric holds the setpoint through a draw",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 30000.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "start_temperature_c": 60.0,
+   "dt_s": 3600.0,
+   "steps": [
+    {
+     "draw_fraction": 0.5,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 60.0,
+     "heat_w": 10141.357778150117,
+     "purchased_w": 10348.324263418486,
+     "draw_w": 10036.35777815,
+     "loss_w": 105.0,
+     "stored_w": 0.0,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    }
+   ]
+  },
+  {
+   "name": "gas recovers from cold and then holds",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "NaturalGas",
+    "efficiency": 0.8,
+    "heater_capacity_w": 12000.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "start_temperature_c": 40.0,
+   "dt_s": 3600.0,
+   "steps": [
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 54.39074048878284,
+     "heat_w": 6781.882036655243,
+     "purchased_w": 8477.352545819052,
+     "draw_w": 0.0,
+     "loss_w": 90.9768512219571,
+     "stored_w": 6690.905185433333,
+     "unmet_w": 0.0,
+     "carrier": "NaturalGas"
+    },
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 60.0,
+     "heat_w": 105.0,
+     "purchased_w": 131.25,
+     "draw_w": 0.0,
+     "loss_w": 105.0,
+     "stored_w": 0.0,
+     "unmet_w": 0.0,
+     "carrier": "NaturalGas"
+    }
+   ]
+  },
+  {
+   "name": "capacity short of the draw, then recovery",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "start_temperature_c": 60.0,
+   "dt_s": 3600.0,
+   "steps": [
+    {
+     "draw_fraction": 1.0,
+     "temperature_c": 32.791888745239184,
+     "mean_temperature_c": 43.72248855580917,
+     "heat_w": 4500.0,
+     "purchased_w": 4591.836734693878,
+     "draw_w": 13538.03841262679,
+     "loss_w": 64.30622138952293,
+     "stored_w": -9102.34463401631,
+     "unmet_w": 6534.677143673249,
+     "carrier": "Electricity"
+    },
+    {
+     "draw_fraction": 0.3,
+     "temperature_c": 37.08948829684117,
+     "mean_temperature_c": 35.07199753692057,
+     "heat_w": 4500.0,
+     "purchased_w": 4591.836734693878,
+     "draw_w": 3019.578449921165,
+     "loss_w": 42.67999384230143,
+     "stored_w": 1437.7415562364843,
+     "unmet_w": 3002.236216968833,
+     "carrier": "Electricity"
+    },
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 50.348328362200206,
+     "mean_temperature_c": 43.727165077149,
+     "heat_w": 4500.0,
+     "purchased_w": 4591.836734693878,
+     "draw_w": 0.0,
+     "loss_w": 64.31791269287251,
+     "stored_w": 4435.682087307102,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    },
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 56.46747579336909,
+     "heat_w": 3325.089679956155,
+     "purchased_w": 3392.948653016485,
+     "draw_w": 0.0,
+     "loss_w": 96.16868948342272,
+     "stored_w": 3228.9209904727236,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    }
+   ]
+  },
+  {
+   "name": "heat pump standby",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "HeatPump",
+    "efficiency": 3.2,
+    "heater_capacity_w": 2000.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "start_temperature_c": 60.0,
+   "dt_s": 3600.0,
+   "steps": [
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 60.0,
+     "heat_w": 105.0,
+     "purchased_w": 32.8125,
+     "draw_w": 0.0,
+     "loss_w": 105.0,
+     "stored_w": 0.0,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    },
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 60.0,
+     "heat_w": 105.0,
+     "purchased_w": 32.8125,
+     "draw_w": 0.0,
+     "loss_w": 105.0,
+     "stored_w": 0.0,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    }
+   ]
+  },
+  {
+   "name": "starts above the setpoint and cools onto it",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "start_temperature_c": 60.5,
+   "dt_s": 3600.0,
+   "steps": [
+    {
+     "draw_fraction": 0.1,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 60.01966548454139,
+     "heat_w": 1945.8375690603275,
+     "purchased_w": 1985.5485398574772,
+     "draw_w": 2008.0610349849528,
+     "loss_w": 105.04916371135349,
+     "stored_w": -167.27262963583334,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    }
+   ]
+  },
+  {
+   "name": "surroundings warmer than the tank",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 8.0,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 30.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 45.0,
+    "peak_draw_l_s": 0.1
+   },
+   "start_temperature_c": 30.0,
+   "dt_s": 3600.0,
+   "steps": [
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 30.342852416740072,
+     "mean_temperature_c": 30.17208682466222,
+     "heat_w": 0.0,
+     "purchased_w": 0.0,
+     "draw_w": 0.0,
+     "loss_w": -118.62330540270224,
+     "stored_w": 118.6233054026858,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    }
+   ]
+  },
+  {
+   "name": "lossless tank without draw",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 0.0,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "start_temperature_c": 50.0,
+   "dt_s": 3600.0,
+   "steps": [
+    {
+     "draw_fraction": 0.0,
+     "temperature_c": 60.0,
+     "mean_temperature_c": 56.28283045253422,
+     "heat_w": 3345.4525927192067,
+     "purchased_w": 3413.727135427762,
+     "draw_w": 0.0,
+     "loss_w": 0.0,
+     "stored_w": 3345.4525927166665,
+     "unmet_w": 0.0,
+     "carrier": "Electricity"
+    }
+   ]
+  }
+ ],
+ "refusals": [
+  {
+   "code": "shw-volume",
+   "tank": {
+    "storage_volume_m3": 0.0,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-loss-coefficient",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": -1.0,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-efficiency",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 1.2,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-cop",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "HeatPump",
+    "efficiency": 0.9,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-capacity",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 0.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-setpoint",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 100.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-mains-temperature",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 60.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-peak-draw",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": -0.1
+   },
+   "draw_fraction": 0.5
+  },
+  {
+   "code": "shw-draw-fraction",
+   "tank": {
+    "storage_volume_m3": 0.3,
+    "ua_w_per_k": 2.5,
+    "source": "Electricity",
+    "efficiency": 0.98,
+    "heater_capacity_w": 4500.0,
+    "setpoint_c": 60.0,
+    "mains_temperature_c": 10.0,
+    "ambient_temperature_c": 18.0,
+    "peak_draw_l_s": 0.1
+   },
+   "draw_fraction": 1.5
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+{
+  "mutation": "changePvSystemFaimanHeatLossWind",
+  "id": 300,
+  "newFaimanHeatLossWindWSM3k": -1.0
+}

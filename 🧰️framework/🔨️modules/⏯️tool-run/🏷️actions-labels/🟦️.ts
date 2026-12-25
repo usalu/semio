@@ -102,12 +102,28 @@ export const TOOL_RUN_LABELS = {
   turnRefusedStep: { en: "Stopped: a step needs more than the program can do at once", de: "Angehalten: Ein Schritt braucht mehr, als das Programm auf einmal leisten kann" },
   progressValueText: { en: "{stage} ({i}/{n}): {completed} of {total} {unit} ({pct} %)", de: "{stage} ({i}/{n}): {completed} von {total} {unit} ({pct} %)" },
   savingValueText: { en: "Saving … {pct} %", de: "Wird gespeichert … {pct} %" },
+  finishedOutcome: { en: "Finished · {outcome}", de: "Beendet · {outcome}" },
+  partlySolved: { en: "partly solved ({n} of {m})", de: "teilweise gelöst ({n} von {m})" },
 } as const satisfies Record<string, { en: string; de: string }>;
 export type ToolRunLabelKey = keyof typeof TOOL_RUN_LABELS;
 
 /** 💬️ Status label key of a state. */
 export function toolRunStateLabel(state: ToolRunState): ToolRunLabelKey {
   return `state${state[0]!.toUpperCase()}${state.slice(1)}` as ToolRunLabelKey;
+}
+
+/** 🏁️ The headline of a run that ended without a full solution and the verdict whose tone it takes, or `undefined` for a full one —
+ * the twin of Rust `tool_run_end_headline`. */
+export function toolRunEndHeadline(
+  ending: { readonly verdict: string; readonly reason: string } | undefined,
+  resolved: { readonly decided: number; readonly total: number } | undefined,
+  locale: "en" | "de",
+): { readonly text: string; readonly verdict: "danger" | "warning" } | undefined {
+  const finished = (outcome: string): string => toolRunFormat(TOOL_RUN_LABELS.finishedOutcome[locale], (name) => (name === "outcome" ? outcome : undefined));
+  if (ending?.verdict === "danger") return { text: finished(ending.reason), verdict: "danger" };
+  if (!resolved || resolved.decided >= resolved.total) return undefined;
+  const counts: Record<string, string> = { n: String(resolved.decided), m: String(resolved.total) };
+  return { text: finished(toolRunFormat(TOOL_RUN_LABELS.partlySolved[locale], (name) => counts[name])), verdict: "warning" };
 }
 
 /** 🚧️ Label key of a framework-reserved reason code. */

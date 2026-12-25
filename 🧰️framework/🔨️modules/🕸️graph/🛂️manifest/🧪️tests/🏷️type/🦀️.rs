@@ -96,3 +96,39 @@ fn graph_property_controlled_constructor_bounds_deep_types_and_partial_expressio
     assert!(interrupted);
     <DslValue as FromValue>::retire_decoded(input);
 }
+
+/// 🔎️ A property value projects exactly what its plain value does, so re-encoding a stored operation gives the bytes it was stored as.
+#[test]
+fn a_property_value_projects_its_plain_value() {
+    use semio_framework_dsl_record::{native_encoding::FieldProjectionView as View, DslField};
+    use semio_framework_value::{DslValue, ToValue};
+    fn check(value: &impl DslField, plain: &DslValue, path: &mut Vec<usize>) {
+        let children = match (value.projection_view(path).unwrap(), DslField::projection_view(plain, path).unwrap()) {
+            (View::IntrinsicNull, View::IntrinsicNull) => 0,
+            (View::IntrinsicBool(left), View::IntrinsicBool(right)) if left == right => 0,
+            (View::IntrinsicNumber(left), View::IntrinsicNumber(right)) if left == right => 0,
+            (View::IntrinsicText(left), View::IntrinsicText(right)) if left == right => 0,
+            (View::IntrinsicArray(left), View::IntrinsicArray(right)) if left == right => left,
+            (View::IntrinsicObject(left), View::IntrinsicObject(right)) if left == right => {
+                for index in 0..left {
+                    assert_eq!(value.projection_key(path, index).unwrap(), DslField::projection_key(plain, path, index).unwrap());
+                }
+                left
+            }
+            _ => panic!("the projections differ at {path:?}"),
+        };
+        for index in 0..children {
+            path.push(index);
+            check(value, plain, path);
+            path.pop();
+        }
+        path.push(children);
+        assert!(value.projection_view(path).is_err());
+        path.pop();
+    }
+    let fixture = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(include_str!("../🧫️fixtures/🔁️transport/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    for case in fixture.get("cases").and_then(DslValue::as_array).unwrap() {
+        let property = dsl_value_to_property_value(case.get("value").unwrap());
+        check(&property, &property.to_value(), &mut Vec::new());
+    }
+}

@@ -1,0 +1,83 @@
+{
+  "ReplaceContent": {
+    "snapshot": {
+      "parts": [
+        {
+          "id": "tab",
+          "outline": {
+            "start": [
+              0.0,
+              0.0
+            ],
+            "segments": [
+              {
+                "Line": {
+                  "to": [
+                    10.0,
+                    0.0
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    10.0,
+                    10.0
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    0.0,
+                    10.0
+                  ]
+                }
+              }
+            ]
+          },
+          "holes": [],
+          "quantity": 1,
+          "priority": 0,
+          "value": 0.0,
+          "orientation": "Fixed",
+          "mirrorable": false,
+          "allowedStockIds": []
+        }
+      ],
+      "stock": [
+        {
+          "id": "plate",
+          "outline": {
+            "Rectangle": {
+              "width": 100.0,
+              "height": 100.0
+            }
+          },
+          "holes": [],
+          "zones": [],
+          "quantity": 1,
+          "cost": 1.0,
+          "remnant": false,
+          "margin": {
+            "left": 5.0,
+            "right": 5.0,
+            "top": 5.0,
+            "bottom": 5.0
+          }
+        }
+      ],
+      "rules": {
+        "spacing": 2.0,
+        "kerf": 0.2,
+        "objective": "MinimiseExtent",
+        "partInHole": true,
+        "commonLine": false,
+        "guillotine": false,
+        "startCorner": "BottomLeft",
+        "seed": 7
+      },
+      "placements": []
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "mesh": {
+    "positions": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    "normals": [[-1, -1, -1], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    "uvs": [[0, 0], [1, 0], [0, 1], [0.5, 0.75]],
+    "colors": [[255, 0, 0], [0, 255, 0], [0, 0, 255], [128, 64, 32]],
+    "indices": [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
+    "texture": { "mime": "image/png", "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==" }
+  },
+  "cases": [
+    {
+      "name": "obj-zip",
+      "format": "objZip",
+      "unit": "metre",
+      "up": "z",
+      "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] },
+      "expected": { "fileName": "remodeling-obj.zip", "extension": "zip", "mime": "application/zip", "entries": ["model.obj", "model.mtl", "texture.png"], "triangles": 4, "min": [0, 0, 0], "max": [1, 1, 1] }
+    },
+    {
+      "name": "stl",
+      "format": "stlBinary",
+      "unit": "millimetre",
+      "up": "z",
+      "transform": { "scale": 2, "rotation": [0, 0, 0.7071067811865476, 0.7071067811865476], "translation": [10, 20, 30] },
+      "expected": { "fileName": "remodeling.stl", "extension": "stl", "mime": "model/stl", "triangles": 4, "min": [8000, 20000, 30000], "max": [10000, 22000, 32000] }
+    },
+    {
+      "name": "ply-mesh",
+      "format": "plyBinary",
+      "unit": "centimetre",
+      "up": "y",
+      "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] },
+      "expected": { "fileName": "remodeling.ply", "extension": "ply", "mime": "application/octet-stream", "triangles": 4, "min": [0, 0, -100], "max": [100, 100, 0] }
+    },
+    {
+      "name": "ply-cloud",
+      "format": "plyCloud",
+      "unit": "metre",
+      "up": "y",
+      "transform": { "scale": 3, "rotation": [0, 0, 0, 1], "translation": [1, 2, 3] },
+      "expected": { "fileName": "remodeling-points.ply", "extension": "ply", "mime": "application/octet-stream", "triangles": 0, "min": [1, 3, -5], "max": [4, 6, -2] }
+    },
+    {
+      "name": "3mf",
+      "format": "threeMf",
+      "unit": "millimetre",
+      "up": "z",
+      "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] },
+      "expected": { "fileName": "remodeling.3mf", "extension": "3mf", "mime": "model/3mf", "entries": ["[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model"], "triangles": 4, "min": [0, 0, 0], "max": [1000, 1000, 1000] }
+    },
+    {
+      "name": "glb",
+      "format": "glb",
+      "unit": "metre",
+      "up": "y",
+      "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] },
+      "expected": { "fileName": "remodeling.glb", "extension": "glb", "mime": "model/gltf-binary", "triangles": 4, "min": [0, 0, -1], "max": [1, 1, 0] }
+    },
+    {
+      "name": "glb-colours",
+      "format": "glb",
+      "untextured": true,
+      "unit": "metre",
+      "up": "y",
+      "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] },
+      "expected": { "fileName": "remodeling.glb", "extension": "glb", "mime": "model/gltf-binary", "triangles": 4, "min": [0, 0, -1], "max": [1, 1, 0] }
+    },
+    {
+      "name": "las",
+      "format": "las",
+      "unit": "metre",
+      "up": "z",
+      "transform": { "scale": 2, "rotation": [0, 0, 0, 1], "translation": [1, 2, 3] },
+      "expected": { "fileName": "remodeling-points.las", "extension": "las", "mime": "application/vnd.las", "triangles": 0, "min": [1, 2, 3], "max": [3, 4, 5] }
+    }
+  ]
+}

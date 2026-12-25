@@ -1,0 +1,310 @@
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🐍️.py new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🐍️.py
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🐍️.py	1969-12-31 16:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🐍️.py	2026-12-23 21:08:36
+@@ -0,0 +1,24 @@
++#!/usr/bin/env python3
++"""📏️ Independent reference of the synthetic history fixture: identities, id comparisons and the expected open outcome."""
++import json
++import pathlib
++
++law = json.loads((pathlib.Path(__file__).parent / "🧫️fixtures" / "🔣️.json").read_text(encoding="utf-8"))
++history = law["history"]
++
++
++def identities(edits):
++    ids = [f'{history["idPrefix"]}{index:0{history["idDigits"]}d}' for index in range(edits)]
++    assert len({len(value) for value in ids}) == 1, "equal lengths: every earlier id is compared"
++    operations = history["operationsPerEdit"]
++    return len(set(ids)) * (1 if operations == 1 else operations + 1)
++
++
++assert [row["edits"] for row in law["expected"]] == law["edits"]
++for row in law["expected"]:
++    edits = row["edits"]
++    comparisons = sum(range(edits)) if edits <= 2000 else edits * (edits - 1) // 2
++    assert row["idCheckSteps"] == comparisons + edits, row
++    assert row["identities"] == identities(edits), row
++    assert row["open"] == ("ready" if row["identities"] <= law["causalCapacity"] else "refused"), row
++print(f'{len(law["expected"])} sizes agree')
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🦀️.rs	1969-12-31 16:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🦀️.rs	2026-12-23 21:08:36
+@@ -0,0 +1,96 @@
++/// 📏️ Baseline of opening long histories: steps, time and heap of every phase of the retained History decode, and how each phase grows.
++/// @see 🧫️fixtures/🔣️.json
++
++fn open_measure_phase(phase: Option<u8>) -> &'static str {
++    match phase {
++        Some(0) => "frames and digests",
++        Some(5 | 6) => "dictionary",
++        Some(7) => "id text",
++        Some(8) => "id check",
++        Some(9) => "publication",
++        Some(_) => "records and framing",
++        None => "hand-over",
++    }
++}
++
++#[derive(Clone, Copy, Default)]
++struct OpenMeasureRow {
++    steps: u64,
++    time: std::time::Duration,
++    heap: i64,
++}
++
++#[semio_framework_async_macros::async_test]
++#[ignore = "measures long synthetic histories"]
++async fn history_open_measure_of_the_retained_decode_by_phase() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let shape = &law["history"];
++    let text = |key: &str| shape[key].as_str().unwrap();
++    let digits = shape["idDigits"].as_u64().unwrap() as usize;
++    let payload = shape["binaryPayloadBytes"].as_u64().unwrap() as usize;
++    let mut sizes = Vec::<(u64, std::collections::BTreeMap<&'static str, OpenMeasureRow>)>::new();
++    let mut violations = Vec::<String>::new();
++    for expected in law["expected"].as_array().unwrap() {
++        let count = expected["edits"].as_u64().unwrap();
++        let mut log = HistoryLog { doc_id: "doc-1".to_string(), schema: "org.semio.demo.v1".to_string(), ..Default::default() };
++        for index in 0..count {
++            let id = format!("{}{index:0digits$}", text("idPrefix"));
++            log.edits.try_push(HistoryEdit { line: None, id, actor: Some(text("actor").into()), started_at: text("startedAt").to_string(), finished_at: None, verb: Some(text("verb").to_string()), ops: vec![OpPayload { text: None, binary: Some(vec![0x5a; payload]) }], inverse: Vec::new(), meta: None, lane: None }).expect("admit a synthetic edit");
++        }
++        let bytes = encode_history(&log, &EncodeOptions::default()).await.expect("encode a synthetic history");
++        drop(log);
++        let (_, limits, _, _) = retained_corpus();
++        let limits = protocol::codec::HistoryReadLimits { records: 1 << 24, frame_body_bytes: 1 << 26, maximum_binary_bytes: 1 << 26, ..limits };
++        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 64 };
++        let mut decode = RetainedHistoryDecode::new((0, bytes.len()), limits, false, 1 << 30).expect("admit a measured decode");
++        let turn = FlaggedTurn::new();
++        let mut history = None;
++        let mut rows = std::collections::BTreeMap::<&'static str, OpenMeasureRow>::new();
++        let (mut live, mut idle) = (0i64, 0u32);
++        let step = loop {
++            let phase = open_measure_phase(decode.decoder.as_ref().map(RetainedHistorySourceDecode::phase));
++            turn.work.store(1_000_000, std::sync::atomic::Ordering::Relaxed);
++            let started = std::time::Instant::now();
++            let (step, born, released) = semio_os_history_testing_retirement::observe_backing(|| paid_turn(&mut decode, &bytes, &turn, grant, &mut history));
++            let spent = started.elapsed();
++            live += born as i64 - released as i64;
++            let row = rows.entry(phase).or_default();
++            *row = OpenMeasureRow { steps: row.steps + 1, time: row.time + spent, heap: row.heap.max(live) };
++            match step {
++                RetainedHistorySourceStep::Ready | RetainedHistorySourceStep::Fault => break step,
++                RetainedHistorySourceStep::Progress => idle = 0,
++                _ => {
++                    idle += 1;
++                    assert!(idle < 64, "a fully granted decode stands still: {}", decode.diagnostic(grant.maximum_copy_bytes));
++                }
++            }
++        };
++        assert_eq!(step, RetainedHistorySourceStep::Ready, "{count}: {:?}", decode.fault());
++        assert_eq!(history.as_ref().map(|history| history.edits.len() as u64), Some(count));
++        eprintln!("{count} edits, {} history bytes, retained decode", bytes.len());
++        for (phase, row) in &rows {
++            eprintln!("  {phase:<24} {:>12} steps {:>12.1} ms, heap at most {:>11} B = {:>8.1} B per edit", row.steps, row.time.as_secs_f64() * 1e3, row.heap, row.heap as f64 / count as f64);
++        }
++        #[cfg(target_arch = "wasm32")]
++        eprintln!("  memory.size {} B", core::arch::wasm32::memory_size(0) * 65_536);
++        let comparisons = rows.get("id check").map_or(0, |row| row.steps);
++        let reference = expected["idCheckSteps"].as_u64().unwrap();
++        if law["decodeGrowth"]["id check"] == "quadratic" && !(reference..=reference + 2 * count).contains(&comparisons) {
++            violations.push(format!("{count} edits: {comparisons} id check steps, the reference scan takes {reference}"));
++        }
++        if let Some((previous, before)) = sizes.last() {
++            for (phase, growth) in law["decodeGrowth"].as_object().unwrap() {
++                let (small, large) = (before.get(phase.as_str()).map_or(0, |row| row.steps), rows.get(phase.as_str()).map_or(0, |row| row.steps));
++                let exponent = (large.max(1) as f64 / small.max(1) as f64).ln() / (count as f64 / *previous as f64).ln();
++                let seconds = |rows: &std::collections::BTreeMap<&'static str, OpenMeasureRow>| rows.get(phase.as_str()).map_or(0.0, |row| row.time.as_secs_f64());
++                eprintln!("  growth {previous} to {count}: {phase:<24} steps n^{exponent:.2}, time n^{:.2}", (seconds(&rows) / seconds(before)).ln() / (count as f64 / *previous as f64).ln());
++                let holds = if growth == "linear" { exponent <= law["exponent"]["linearAtMost"].as_f64().unwrap() } else { exponent >= law["exponent"]["quadraticAtLeast"].as_f64().unwrap() };
++                if !holds {
++                    violations.push(format!("{previous} to {count} edits: {phase} grows as n^{exponent:.2} in steps, the fixture says {growth}"));
++                }
++            }
++        }
++        sizes.push((count, rows));
++    }
++    assert!(violations.is_empty(), "{violations:#?}");
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🧫️fixtures/🔣️.json new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🧫️fixtures/🔣️.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🧫️fixtures/🔣️.json	1969-12-31 16:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🧫️fixtures/🔣️.json	2026-12-23 21:08:36
+@@ -0,0 +1,34 @@
++{
++  "history": {
++    "idPrefix": "edit-01j0000000000000000",
++    "idDigits": 8,
++    "actor": "local",
++    "verb": "setLabel",
++    "startedAt": "2024-01-15T10:30:00Z",
++    "firstPhysicalMs": 1700000000000,
++    "operationsPerEdit": 1,
++    "binaryPayloadBytes": 420,
++    "labelBytes": 330
++  },
++  "edits": [2000, 8000, 20000],
++  "causalCapacity": 8192,
++  "openTurnWork": 16384,
++  "exponent": { "linearAtMost": 1.25, "quadraticAtLeast": 1.75 },
++  "decodeGrowth": {
++    "frames and digests": "linear",
++    "dictionary": "linear",
++    "records and framing": "linear",
++    "id text": "linear",
++    "id check": "quadratic",
++    "publication": "linear"
++  },
++  "openGrowth": {
++    "history: id check": "quadratic",
++    "after history": "linear"
++  },
++  "expected": [
++    { "edits": 2000, "identities": 2000, "idCheckSteps": 2001000, "open": "ready" },
++    { "edits": 8000, "identities": 8000, "idCheckSteps": 32004000, "open": "ready" },
++    { "edits": 20000, "identities": 20000, "idCheckSteps": 200010000, "open": "refused" }
++  ]
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:08:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:08:36
+@@ -118,6 +118,7 @@
+ include!("⏳️native-fold-law/🦀️.rs");
+ include!("📇️head-record/🦀️.rs");
+ include!("➕️history-tail/🦀️.rs");
++include!("📏️open-measure/🦀️.rs");
+ 
+ #[test]
+ fn original_history_receipt_mismatch_retains_primary_without_allocating_a_failure_frame(){
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📏️history-open-measure/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📏️history-open-measure/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📏️history-open-measure/🦀️.rs	1969-12-31 16:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📏️history-open-measure/🦀️.rs	2026-12-23 21:08:36
+@@ -0,0 +1,118 @@
++/// 📏️ Baseline of opening long histories through the whole-document archive load: turns, work units, time and heap of every phase.
++/// @see 📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🧫️fixtures/🔣️.json
++
++#[derive(Default)]
++struct OpenMeasureRows(Vec<(String, u64, u128, std::time::Duration, isize)>);
++
++impl OpenMeasureRows {
++    fn add(&mut self, phase: &str, work: u128, time: std::time::Duration, heap: isize) {
++        match self.0.iter_mut().find(|row| row.0 == phase) {
++            Some(row) => (row.1, row.2, row.3, row.4) = (row.1 + 1, row.2 + work, row.3 + time, row.4.max(heap)),
++            None => self.0.push((phase.to_string(), 1, work, time, heap)),
++        }
++    }
++
++    fn work_of(&self, group: &str) -> u128 {
++        self.0.iter().filter(|row| if group == "after history" { !row.0.starts_with("history: ") } else { row.0 == group }).map(|row| row.2).sum()
++    }
++}
++
++/// 🧭️ The phase the next turn of load `operation` works in.
++fn open_measure_load_phase(app: &SingleDocumentAppUnderTest, operation: u64) -> String {
++    let Some(load) = app.ingest.document_archive_loads.get(operation) else { return "finished".to_string() };
++    if let Some(decoder) = load.history.as_ref() {
++        return if decoder.diagnostic(65_536).contains("owner=phase8/") { "history: id check" } else { "history: other" }.to_string();
++    }
++    match load.hydration.as_ref() {
++        Some(hydration) => format!("hydration: {:?}", hydration.phase),
++        None => format!("load: {:?}", load.phase),
++    }
++}
++
++/// 🏗️ The archive of `app`'s own document with `count` label edits of one operation each; an operation carries its edit's id, as authored ones do.
++async fn open_measure_archive(app: &SingleDocumentAppUnderTest, shape: &serde_json::Value, count: u64) -> protocol::DocumentArchivePack {
++    use protocol::os_spr::history::{decode_history, encode_history, DecodeOptions, EncodeOptions, HistoryEdit, HistoryOpMeta, OpPayload};
++    let mut archive = Box::pin(stamped_single_document_archive(app, &TestSnapshot { count: 1, label: "long".into(), slot: Vec::new() })).await;
++    let mut log = decode_history(&archive.parent_spr, &DecodeOptions::default()).await.expect("decode the stamped empty history");
++    let text = |key: &str| shape[key].as_str().unwrap();
++    let digits = shape["idDigits"].as_u64().unwrap() as usize;
++    let label = shape["labelBytes"].as_u64().unwrap() as usize;
++    for index in 0..count {
++        let id = format!("{}{index:0digits$}", text("idPrefix"));
++        let operation = TestMutation::SetLabel(SetLabel { value: format!("{index:08} {}", "x".repeat(label)) });
++        let physical = shape["firstPhysicalMs"].as_i64().unwrap() + index as i64;
++        let meta = HistoryOpMeta { op_id: Some(id.clone()), author_id: Some(LOCAL_ACTOR_ID.into()), hlt: Some((1, physical, 0)), ..Default::default() };
++        let binary = protocol::OpBinary::encode_op(&operation).expect("encode a label operation");
++        log.edits.try_push(HistoryEdit { line: None, id, actor: Some(LOCAL_ACTOR_ID.into()), started_at: text("startedAt").to_string(), finished_at: None, verb: Some(text("verb").to_string()), ops: vec![OpPayload { text: None, binary: Some(binary) }], inverse: Vec::new(), meta: Some(vec![meta]), lane: None }).expect("admit a synthetic edit");
++    }
++    archive.parent_spr = encode_history(&log, &EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() }).await.expect("encode the long history");
++    archive
++}
++
++#[semio_framework_async_macros::async_test]
++#[ignore = "measures long synthetic histories"]
++async fn history_open_measure_of_the_whole_archive_load_by_phase() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../../../📡️spr/📜️history/🧪️tests/🔬️unit/📏️open-measure/🧫️fixtures/🔣️.json")).unwrap();
++    let mut previous: Option<(u64, OpenMeasureRows)> = None;
++    let mut violations = Vec::<String>::new();
++    for expected in law["expected"].as_array().unwrap() {
++        let count = expected["edits"].as_u64().unwrap();
++        let ready = expected["open"] == "ready";
++        let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original composition caller input");
++        let mut cx = caller.context();
++        let mut app = Box::pin(VcsArtifactApp::<SingleDocumentApp, TestMembers>::new(SingleDocumentApp, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), artifact_app_laws::fixture_mounted_policy(), &mut artifact_app_laws::fixture_identity())).await.expect("the reference snapshot births");
++        artifact_app_laws::settle_store_constructor(&mut app, artifact_app_laws::fixture_mounted_policy());
++        let archive = Box::pin(open_measure_archive(&app, &law["history"], count)).await;
++        let archive_bytes = archive.parent_pack.len() + archive.parent_spr.len();
++        let mut rows = OpenMeasureRows::default();
++        let base = semio_framework_trace::retained_heap_bytes();
++        semio_framework_trace::reset_heap_peak();
++        let started = std::time::Instant::now();
++        artifact_app_laws::admit_document_archive_load(&mut app, 95, archive, &mut cx).expect("admit the long archive");
++        rows.add("admission", 0, started.elapsed(), semio_framework_trace::peak_heap_bytes() - base);
++        artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, &mut cx).expect("the fixture issuer is born");
++        let fuel = artifact_app_laws::arm_host_turn_fuel(law["openTurnWork"].as_u64().unwrap());
++        let mut phase = open_measure_load_phase(&app, 95);
++        semio_framework_trace::reset_heap_peak();
++        let mut last = std::time::Instant::now();
++        let outcome = artifact_app_laws::settle_document_archive_load_observed(&mut app, 95, &mut artifact_app_laws::fixture_identity(), &mut cx, |app: &SingleDocumentAppUnderTest, _: &str, work: u128| {
++            rows.add(&phase, work, last.elapsed(), semio_framework_trace::peak_heap_bytes() - base);
++            phase = open_measure_load_phase(app, 95);
++            semio_framework_trace::reset_heap_peak();
++            last = std::time::Instant::now();
++        })
++        .await;
++        drop(fuel);
++        eprintln!("{count} edits, {archive_bytes} archive bytes, whole load: {outcome:?}");
++        for (phase, turns, work, time, heap) in &rows.0 {
++            eprintln!("  {phase:<40} {turns:>8} turns {work:>12} work {:>12.1} ms, heap at most {heap:>11} B = {:>6.2} B per archive byte", time.as_secs_f64() * 1e3, *heap as f64 / archive_bytes as f64);
++        }
++        if let Some(bytes) = semio_framework_trace::guest_linear_memory_bytes() {
++            eprintln!("  memory.size {bytes} B = {:.2} B per archive byte", bytes as f64 / archive_bytes as f64);
++        }
++        if outcome.is_ok() != ready {
++            violations.push(format!("{count} edits: expected the load to be {}, it answered {outcome:?}", expected["open"]));
++        }
++        if !ready {
++            eprintln!("  {count} edits are past the causal capacity of {}: the rows above are the parts below the refusal, not a whole open", law["causalCapacity"]);
++        } else if let Some((before_count, before)) = previous.as_ref() {
++            for (group, growth) in law["openGrowth"].as_object().unwrap() {
++                let (small, large) = (before.work_of(group), rows.work_of(group));
++                let exponent = (large.max(1) as f64 / small.max(1) as f64).ln() / (count as f64 / *before_count as f64).ln();
++                eprintln!("  growth {before_count} to {count}: {group:<24} work n^{exponent:.2}");
++                let holds = if growth == "linear" { exponent <= law["exponent"]["linearAtMost"].as_f64().unwrap() } else { exponent >= law["exponent"]["quadraticAtLeast"].as_f64().unwrap() };
++                if !holds {
++                    violations.push(format!("{before_count} to {count} edits: {group} grows as n^{exponent:.2} in work units, the fixture says {growth}"));
++                }
++            }
++        }
++        if ready {
++            previous = Some((count, rows));
++        }
++        close_member_admission_app(&mut app, &mut cx);
++        let fuel_left = cx.fuel_remaining();
++        drop(cx);
++        caller.retire(fuel_left).expect("original composition caller paid retirement");
++    }
++    assert!(violations.is_empty(), "{violations:#?}");
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs	2026-12-23 21:08:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs	2026-12-23 21:08:36
+@@ -115,6 +115,7 @@
+ use semio_plugin_testing_fixtures::test_app_mutation_fixture::config::mutations::TestConfigMutation;
+ include!("../🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs");
+ 
++include!("📏️history-open-measure/🦀️.rs");
+ include!("🏭️tool-factory-keys-and-shared-actions/🦀️.rs");
+ include!("🧯️retained-proof-and-app-maintenance/🦀️.rs");
+ include!("📥️command-ingress-pages/🦀️.rs");

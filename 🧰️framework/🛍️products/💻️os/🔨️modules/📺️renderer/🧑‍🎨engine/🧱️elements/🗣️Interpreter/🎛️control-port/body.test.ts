@@ -40,15 +40,11 @@ test("maximum form and control page boundary is exact", () => {
   expect(stagedBodyNode(record, "form")).toBe(false);
 });
 
-test("segmented labels target the selected actual radio, including an unselected or empty roster", () => {
+test("a segmented choice is no label target, so its radios keep their own names; a menu is one", () => {
   const record = { id: 7, key: "control", component: { type: "select", appearance: "segmented", value: "y", items: [{ value: "x", label: "X" }, { value: "y", label: "Y" }] } } as unknown as Parameters<typeof stagedBodyNode>[0];
   const context = documentControlContext({ store: { getState: () => ({ surface: "window", revision: 1 }), getNodeSnapshot: () => record, subscribeRevision: () => () => {}, buildIntent: () => { throw new Error("unused"); } }, onIntent: () => {}, domScope: "window/field" });
-  expect(controlLabelTarget(context, record)).toBe("window/field/control.option.1");
-  if (record.component.type !== "select") throw new Error("fixture");
-  record.component.value = "unselected";
-  expect(controlLabelTarget(context, record)).toBe("window/field/control.option.0");
-  record.component.items = [];
   expect(controlLabelTarget(context, record)).toBeNull();
+  if (record.component.type !== "select") throw new Error("fixture");
   record.component.appearance = "menu";
   expect(controlLabelTarget(context, record)).toBe("window/field/control");
 });

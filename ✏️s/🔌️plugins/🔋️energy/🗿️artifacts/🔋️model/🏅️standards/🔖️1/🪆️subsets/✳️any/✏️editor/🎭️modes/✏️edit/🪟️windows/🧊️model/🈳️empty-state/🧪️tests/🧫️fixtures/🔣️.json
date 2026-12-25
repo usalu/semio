@@ -1,0 +1,193 @@
+{
+  "cases": [
+    {
+      "name": "empty model, English",
+      "zones": 0,
+      "utility": null,
+      "locale": "en",
+      "selection": {
+        "mode": "rectangle",
+        "selected": []
+      },
+      "expected": {
+        "message": "No zones yet. Draw one, load an example, import a model or choose the weather.",
+        "actions": [
+          {
+            "action": "setActiveUtility",
+            "label": "Draw zone",
+            "args": {
+              "utilityId": "draw-zone"
+            }
+          },
+          {
+            "action": "setActiveExample",
+            "label": "Load example",
+            "args": {
+              "exampleId": "demo"
+            }
+          },
+          {
+            "action": "openArtifactFile",
+            "label": "Import model"
+          },
+          {
+            "action": "import-weather-file",
+            "label": "Choose weather"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty model, German",
+      "zones": 0,
+      "utility": null,
+      "locale": "de",
+      "selection": {
+        "mode": "rectangle",
+        "selected": []
+      },
+      "expected": {
+        "message": "Noch keine Zonen. Zone zeichnen, Beispiel laden, Modell importieren oder Wetter wählen.",
+        "actions": [
+          {
+            "action": "setActiveUtility",
+            "label": "Zone zeichnen",
+            "args": {
+              "utilityId": "draw-zone"
+            }
+          },
+          {
+            "action": "setActiveExample",
+            "label": "Beispiel laden",
+            "args": {
+              "exampleId": "demo"
+            }
+          },
+          {
+            "action": "openArtifactFile",
+            "label": "Modell importieren"
+          },
+          {
+            "action": "import-weather-file",
+            "label": "Wetter wählen"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty model, select utility",
+      "zones": 0,
+      "utility": "select",
+      "locale": "en",
+      "selection": {
+        "mode": "rectangle",
+        "selected": []
+      },
+      "expected": {
+        "message": "No zones yet. Draw one, load an example, import a model or choose the weather.",
+        "actions": [
+          {
+            "action": "setActiveUtility",
+            "label": "Draw zone",
+            "args": {
+              "utilityId": "draw-zone"
+            }
+          },
+          {
+            "action": "setActiveExample",
+            "label": "Load example",
+            "args": {
+              "exampleId": "demo"
+            }
+          },
+          {
+            "action": "openArtifactFile",
+            "label": "Import model"
+          },
+          {
+            "action": "import-weather-file",
+            "label": "Choose weather"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty selection object",
+      "zones": 0,
+      "utility": null,
+      "locale": "en",
+      "selection": {},
+      "expected": {
+        "message": "No zones yet. Draw one, load an example, import a model or choose the weather.",
+        "actions": [
+          {
+            "action": "setActiveUtility",
+            "label": "Draw zone",
+            "args": {
+              "utilityId": "draw-zone"
+            }
+          },
+          {
+            "action": "setActiveExample",
+            "label": "Load example",
+            "args": {
+              "exampleId": "demo"
+            }
+          },
+          {
+            "action": "openArtifactFile",
+            "label": "Import model"
+          },
+          {
+            "action": "import-weather-file",
+            "label": "Choose weather"
+          }
+        ]
+      }
+    },
+    {
+      "name": "first zone ends the guidance",
+      "zones": 1,
+      "utility": null,
+      "locale": "en",
+      "selection": {
+        "mode": "rectangle",
+        "selected": []
+      },
+      "expected": null
+    },
+    {
+      "name": "many zones",
+      "zones": 12,
+      "utility": null,
+      "locale": "de",
+      "selection": {
+        "mode": "rectangle",
+        "selected": []
+      },
+      "expected": null
+    },
+    {
+      "name": "drawing a zone keeps the viewport free",
+      "zones": 0,
+      "utility": "draw-zone",
+      "locale": "en",
+      "selection": {
+        "mode": "rectangle",
+        "selected": []
+      },
+      "expected": null
+    },
+    {
+      "name": "drawing a window keeps the viewport free",
+      "zones": 0,
+      "utility": "draw-window",
+      "locale": "de",
+      "selection": {
+        "mode": "rectangle",
+        "selected": []
+      },
+      "expected": null
+    }
+  ]
+}

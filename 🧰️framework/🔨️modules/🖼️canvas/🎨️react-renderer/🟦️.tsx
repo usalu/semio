@@ -228,14 +228,18 @@ export interface WasmCanvasProps {
   readonly onSessionReady?: (session: WasmCanvasSession) => void;
   readonly enablePointer?: boolean;
   readonly onAttachFailure?: (error: unknown) => void;
+  /** 📐️ Called after the session took a canvas size and painted it, so the owner repaints what it draws beside the canvas. */
+  readonly onResize?: () => void;
 }
 
-export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttachFailure, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
+export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttachFailure, onResize, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const sessionRef = React.useRef<WasmCanvasSession | null>(null);
   const schedulerRef = React.useRef<DemandFrameSchedulerV1 | null>(null);
   useCanvasAppearanceSync(() => schedulerRef.current?.invalidate(), true);
+  const resizeRef = React.useRef(onResize);
+  resizeRef.current = onResize;
 
   const renderFrame = React.useCallback(() => {
     try {
@@ -378,8 +382,9 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (palm.read(ev.type === "pointerleave" ? "move" : "up", ev.pointerType, ev.pointerId, ev.timeStamp) === "reject") return;
       if (ev.type !== "pointerleave" && gestures.up(ev.pointerId).kind !== "single") return;
       if (gestures.latched || foreign(ev)) return;
-      if (ev.type === "pointercancel") held = null;
-      if (ev.type !== "pointerleave") pressed = null;
+      if (ev.type === "pointerleave") gestures.up(ev.pointerId);
+      if (ev.type !== "lostpointercapture") held = null;
+      pressed = null;
       session.pointerCancel?.(ev.pointerId);
       scheduler.paintNow();
     };
@@ -414,6 +419,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
           canvas.style.height = `${h}px`;
           session.setSize(w, h, dpr);
           scheduler.paintNow();
+          resizeRef.current?.();
         };
         resize();
         localRo = new ResizeObserver(resize);

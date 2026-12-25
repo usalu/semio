@@ -1,6 +1,10 @@
 //! 🎞️ Persisted History records and canonical fold ownership.
 use protocol::ProtocolError;
 pub type HistoryEdits=semio_framework_value_persistent::list::PagedList<HistoryEdit,{usize::MAX}>;
+/// 📚️ The operations of one edit in bounded pages: no single release grows with the edit.
+pub type HistoryOps=semio_framework_value_persistent::list::PagedList<OpPayload,{usize::MAX}>;
+/// 🏷️ The per-operation metadata of one edit in bounded pages.
+pub type HistoryOpMetas=semio_framework_value_persistent::list::PagedList<HistoryOpMeta,{usize::MAX}>;
 #[path="../🔁️fold/🦀️.rs"]
 mod retained_fold;
 pub use retained_fold::RetainedHistoryFold;
@@ -112,17 +116,17 @@ pub struct HistoryEdit {
     pub verb: Option<String>,
     /// 🌿️ Authored branch identity, explicitly null for trunk or unknown provenance.
     pub line: Option<String>,
-    pub ops: Vec<OpPayload>,
+    pub ops: HistoryOps,
     /// 🔙️ The edit's inverse operations, in apply order (mirrors `protocol::mutation::Edit
     /// ::inverse`). Empty for text-compiled/imported logs — a decoder recomputing them from a
     /// fresh replay never touches this field; when non-empty, `write_backwards_section` persisted
     /// them explicitly (only the `.spr` binary path ever sets this — the `.ops` text mirror stays
     /// forwards-only, see `crate::os_store::text_format::print_document_spr`/`parse_document_spr`).
-    pub inverse: Vec<OpPayload>,
+    pub inverse: HistoryOps,
     /// 🧮️ Present iff the caller supplied it; absent for text-compiled/imported logs. Not
     /// required for round-trip — a decoder recomputing inverse/meta from a fresh replay never
     /// touches this field.
-    pub meta: Option<Vec<HistoryOpMeta>>,
+    pub meta: Option<HistoryOpMetas>,
     /// 🛤️ Which undo/redo cursor this edit belongs to, as the document layer's own lane name
     /// (`crate::os_store::store_schema::HistoryLane`'s camelCase word). `None` means the default DOCUMENT lane, so
     /// an ordinary edit costs nothing on the wire. It has to live here and not only on the envelope:
@@ -138,7 +142,7 @@ pub struct HistoryEdit {
 /// only when a text-tooling caller supplied it (`.ops` compile, hand-authored logs). Invariant:
 /// at least one of `text`/`binary` is `Some` — both `None` is a construction bug, rejected by
 /// `write_op_payload`.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetireOwned)]
 pub struct OpPayload {
     pub text: Option<String>,
     pub binary: Option<Vec<u8>>,
@@ -181,6 +185,34 @@ pub struct HistoryOpMeta {
 //#endregion 🔖️Model
 
 //#region 🔖️Fold
+impl HistoryEdit {
+    /// 📨️ The one-operation edit a received `envelope` appends to persisted history: its causal payload is the operation's binary payload.
+    pub fn from_envelope(envelope: &protocol::MutationEnvelope, started_at: String) -> Self {
+        Self {
+            id: envelope.mutation_id.0.clone(),
+            actor: Some(envelope.actor.0.clone()),
+            started_at,
+            finished_at: None, verb: envelope.verb.clone(), line: envelope.line.clone(),
+            ops: std::iter::once(OpPayload { text: None, binary: Some(envelope.diff.payload.to_vec_owner()) }).collect(),
+            inverse: Default::default(),
+            meta: Some(std::iter::once(HistoryOpMeta {
+                op_id: Some(envelope.mutation_id.0.clone()),
+                dependencies: envelope.dependencies.iter().map(|dependency| dependency.0.clone()).collect(),
+                base_version: 0,
+                author_id: Some(envelope.actor.0.clone()),
+                hlt: Some((envelope.timestamp.actor, envelope.timestamp.physical_ms as i64, envelope.timestamp.logical)),
+                undo_policy: 0,
+                payload_hash: None,
+                group_id: None,
+                origin: protocol::mutation::MutationOrigin::Owner,
+                messages: Vec::new(),
+                transaction: envelope.transaction.clone(),
+            }).collect()),
+            lane: None,
+        }
+    }
+}
+
 impl HistoryTransitionRecord {
     /// 📥️ Strips `envelope`'s document id and schema, keeping every other transition fact.
     pub fn from_envelope(envelope: &protocol::MutationEnvelope) -> Self {

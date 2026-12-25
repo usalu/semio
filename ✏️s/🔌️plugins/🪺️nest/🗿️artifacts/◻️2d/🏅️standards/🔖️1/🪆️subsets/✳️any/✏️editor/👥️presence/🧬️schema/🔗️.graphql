@@ -1,0 +1,7 @@
+"""🧬️ presence schema of s.nest.nest2d."""
+type Nest2dPresence {
+  selection: [String!]!
+  held: [String!]!
+  hovered: String!
+  cursor: [Float!]!
+}

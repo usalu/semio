@@ -345,8 +345,8 @@ function renamed(expr: FormExpr, question: string, old: string, next: string): F
       if (found && found.question === question && found.value.kind === "text" && found.value.value === old) return { ...expr, right: { kind: "const", value: text(next) } };
     }
     // falls through
-    case "greater": case "less": { const left = walk(expr.left), right = walk(expr.right); return left === expr.left && right === expr.right ? expr : { ...expr, left, right }; }
-    case "and": case "or": { const items = expr.items.map(walk); return items.every((item, index) => item === expr.items[index]) ? expr : { ...expr, items }; }
+    case "greater": case "less": case "add": case "subtract": case "multiply": case "divide": { const left = walk(expr.left), right = walk(expr.right); return left === expr.left && right === expr.right ? expr : { ...expr, left, right }; }
+    case "and": case "or": case "concat": { const items = expr.items.map(walk); return items.every((item, index) => item === expr.items[index]) ? expr : { ...expr, items }; }
     case "truthy": case "not": { const child = walk(expr.expr); return child === expr.expr ? expr : { ...expr, expr: child }; }
     default: return expr;
   }

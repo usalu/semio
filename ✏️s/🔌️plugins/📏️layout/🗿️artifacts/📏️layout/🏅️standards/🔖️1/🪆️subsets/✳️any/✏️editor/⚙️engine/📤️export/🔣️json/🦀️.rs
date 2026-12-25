@@ -24,7 +24,7 @@ pub const PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE: &str = "layout.export.package.ori
 
 #[path = "🧾️limits-and-string-sources/🦀️.rs"]
 mod limits_and_string_sources;
-pub use limits_and_string_sources::{MAX_LAYOUT_EXPORT_DECODED_ITEMS, MAX_LAYOUT_EXPORT_JSON_NODES, MAX_LAYOUT_EXPORT_PACKAGE_FRAGMENT_BYTES, MAX_LAYOUT_EXPORT_STRING_BYTES, StringSource};
+pub use limits_and_string_sources::{MAX_LAYOUT_EXPORT_CONTENT_BYTES, MAX_LAYOUT_EXPORT_DECODED_ITEMS, MAX_LAYOUT_EXPORT_JSON_NODES, MAX_LAYOUT_EXPORT_PACKAGE_FRAGMENT_BYTES, MAX_LAYOUT_EXPORT_STRING_BYTES, StringSource};
 use limits_and_string_sources::{JSON_OUTPUT_BYTES_PER_UNIT, JsonStringWriteCursor, RecordOwner, StringArraySource, TopArrayKind};
 
 #[path = "🌳️typed-json-nodes-and-scalars/🦀️.rs"]

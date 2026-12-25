@@ -17,7 +17,7 @@ test("retained Rust execution receipts bind exact authentic identities and one o
  const expected=fixture.invocation as RetainedRustExecutionInvocationV1,keys=generateKeyPairSync("ed25519"),unregistered=generateKeyPairSync("ed25519");
  const registry:FleetRegistryV1={
   refresh:async()=>{},learn:async()=>{},key:(worker,role)=>worker===expected.worker&&role==="worker"?keys.publicKey:undefined,
-  groupOf:()=>undefined,status:()=>({status:"ok"}),origins:()=>({}),
+  groupOf:()=>undefined,status:()=>({status:"ok"}),origins:()=>({}),keys:()=>({status:"ok"}),
  };
  for(const [index,row] of fixture.cases.entries()){
   const oracle=answers[index]!;

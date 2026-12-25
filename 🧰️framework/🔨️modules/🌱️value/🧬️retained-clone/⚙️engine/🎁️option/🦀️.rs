@@ -36,6 +36,12 @@ impl<T: RetainedClone> RetainedCloneCursor<Option<T>> for OptionCursor<T> {
 
 
 
+ fn advance_selection(&self,source:RetainedCloneRef<'_,Option<T>>,body:usize,maximum:u64)->Result<RetainedCloneSelection,ValueError>{
+  if self.route.is_none()&&!self.closing&&!self.spent&&self.output.is_none()&&maximum!=0&&self.source.is_some()&&self.child_value.is_none()&&!self.child.output_ready()&&source.get().is_some()&&source.binding_demand(&self.source)?.is_none(){
+   let child=self.child.advance_selection(source.try_project(1,|value|value.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"retained optional child is absent")))?,body,maximum)?;return Ok(if child.work()==0{RetainedCloneSelection::new(Default::default(),0)}else{child})
+  }
+  Ok(RetainedCloneSelection::new(self.advance_demands(source,body,maximum)?,self.advance_work_demand(source,body,maximum)?))
+ }
  fn advance_into<'r>(&mut self,source:RetainedCloneRef<'_,Option<T>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.advance_reply(source,body,maximum,effect,reply,false)}
  fn recover_advance_into<'r>(&mut self,source:RetainedCloneRef<'_,Option<T>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.advance_reply(source,body,maximum,effect,reply,true)}
  fn begin_close_into<'r>(&mut self,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{if self.route.is_some(){return Err(ValueError::invariant("optional original action remains pending"))}let turn=crate::retained_clone::start_retained_close(&mut self.closing,effect);Ok(reply.complete(turn.result.map(RetainedCloneStep::Progress).map_err(Into::into)))}

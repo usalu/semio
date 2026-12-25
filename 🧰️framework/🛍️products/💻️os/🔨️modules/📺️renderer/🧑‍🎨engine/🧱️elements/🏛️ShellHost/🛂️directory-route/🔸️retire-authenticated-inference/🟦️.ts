@@ -30,10 +30,6 @@ export function useRetireAuthenticatedInferenceState({ inferencePortOpeningRef, 
   }, []);
   useEffect(() => retireAuthenticatedInferencePresentation, [retireAuthenticatedInferencePresentation]);
 
-  useEffect(() => {
-    setPluginRuntimeActor(shellActorIdRef.current);
-  }, []);
-
   const cancelSessionAuthorityBootstrap = useCallback(() => {
     const abort = identityBootstrapAbortRef.current;
     if (!hubEnv || abort === null || abort.signal.aborted) return;

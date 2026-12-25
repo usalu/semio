@@ -1,0 +1,344 @@
+{
+  "wall": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      8.0,
+      0.0,
+      0.0
+    ],
+    [
+      8.0,
+      0.0,
+      2.7
+    ],
+    [
+      0.0,
+      0.0,
+      2.7
+    ]
+  ],
+  "rules": [
+    {
+      "name": "opaque",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": []
+    },
+    {
+      "name": "glazed",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 6,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": []
+    },
+    {
+      "name": "duplicate-of-a-surface",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 4,
+          "surface_id": 3,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": [
+        [
+          "duplicateDoor",
+          4
+        ]
+      ]
+    },
+    {
+      "name": "no-host",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 9,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": [
+        [
+          "doorHost",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "no-height",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 0.0,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": [
+        [
+          "doorProperties",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "mixed-layers",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 8,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": [
+        [
+          "doorConstruction",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "beside-the-wall",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": [
+            [
+              1.0,
+              0.5,
+              0.0
+            ],
+            [
+              1.9,
+              0.5,
+              0.0
+            ],
+            [
+              1.9,
+              0.5,
+              2.1
+            ]
+          ]
+        }
+      ],
+      "refusals": [
+        [
+          "doorPolygon",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "larger-than-the-wall",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": "OutdoorAir"
+        },
+        {
+          "id": 4,
+          "boundary": "OutdoorAir"
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 2,
+          "area_m2": 21.7,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": [
+        [
+          "openingArea",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "one-side-of-a-pair",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": {
+            "Interzone": 4
+          }
+        },
+        {
+          "id": 4,
+          "boundary": {
+            "Interzone": 3
+          }
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": []
+    },
+    {
+      "name": "both-sides-of-a-pair",
+      "surfaces": [
+        {
+          "id": 3,
+          "boundary": {
+            "Interzone": 4
+          }
+        },
+        {
+          "id": 4,
+          "boundary": {
+            "Interzone": 3
+          }
+        }
+      ],
+      "doors": [
+        {
+          "id": 7,
+          "surface_id": 3,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        },
+        {
+          "id": 9,
+          "surface_id": 4,
+          "construction_id": 2,
+          "area_m2": 1.89,
+          "height_m": 2.1,
+          "sill_height_m": 0.0,
+          "vertices_m": []
+        }
+      ],
+      "refusals": [
+        [
+          "openingPair",
+          3
+        ]
+      ]
+    }
+  ]
+}

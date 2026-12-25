@@ -171,7 +171,28 @@
         },
         "alignment": {
           "type": "string"
-        }
+        },
+"spaceBefore": {
+  "type": "number"
+},
+"spaceAfter": {
+  "type": "number"
+},
+"firstLineIndent": {
+  "type": "number"
+},
+"leftIndent": {
+  "type": "number"
+},
+"rightIndent": {
+  "type": "number"
+},
+"listKind": {
+  "type": "string"
+},
+"listMarker": {
+  "type": "string"
+}
       }
     },
     "CharacterStyle": {
@@ -683,7 +704,15 @@
             },
             "wrapMode": {
               "type": "string"
-            }
+            },
+"verticalAlign": {
+  "type": "string",
+  "enum": [
+    "top",
+    "center",
+    "bottom"
+  ]
+}
           }
         },
         {
@@ -894,6 +923,37 @@
         }
       }
     },
+    "FrameGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "parentId",
+        "frameIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frameIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
     "Page": {
       "type": "object",
       "additionalProperties": false,
@@ -972,6 +1032,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/PageOverride"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FrameGroup"
           }
         },
         "backgroundDrawing": {

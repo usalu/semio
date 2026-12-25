@@ -2162,6 +2162,72 @@
       "actionsWithoutExamples": 0
     },
     {
+      "artifactKind": "s.nest.nest2d",
+      "label": "nest2d",
+      "owningPlugin": "nest",
+      "editorAppIds": [
+        "s.nest.nest2d@1/*#editor"
+      ],
+      "windowKindIds": [],
+      "modes": [],
+      "actions": {
+        "total": 0,
+        "agent": 0,
+        "excluded": {
+          "input": 0,
+          "chrome": 0
+        },
+        "argsWithoutSchema": 0,
+        "noInputDeclared": 0,
+        "ids": []
+      },
+      "commands": {
+        "total": 0,
+        "agent": 0,
+        "excluded": {
+          "input": 0,
+          "chrome": 0
+        }
+      },
+      "examples": 0,
+      "descriptor": "🌎️hub/🧩️compositions/🪺️nest/🧩️component/🔣️.json",
+      "modelPublished": false,
+      "actionsWithoutExamples": 0
+    },
+    {
+      "artifactKind": "s.nest.nest3d",
+      "label": "nest3d",
+      "owningPlugin": "nest",
+      "editorAppIds": [
+        "s.nest.nest3d@1/*#editor"
+      ],
+      "windowKindIds": [],
+      "modes": [],
+      "actions": {
+        "total": 0,
+        "agent": 0,
+        "excluded": {
+          "input": 0,
+          "chrome": 0
+        },
+        "argsWithoutSchema": 0,
+        "noInputDeclared": 0,
+        "ids": []
+      },
+      "commands": {
+        "total": 0,
+        "agent": 0,
+        "excluded": {
+          "input": 0,
+          "chrome": 0
+        }
+      },
+      "examples": 0,
+      "descriptor": "🌎️hub/🧩️compositions/🪺️nest/🧩️component/🔣️.json",
+      "modelPublished": false,
+      "actionsWithoutExamples": 0
+    },
+    {
       "artifactKind": "s.norm-energy.din18599",
       "label": "s.norm-energy.din18599",
       "owningPlugin": "norm-energy",

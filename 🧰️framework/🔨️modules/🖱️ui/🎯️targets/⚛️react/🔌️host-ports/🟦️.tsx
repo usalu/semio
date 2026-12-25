@@ -8,6 +8,7 @@ import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
 import { Grid } from "@react-three/drei/core/Grid.js";
 import { sceneHostPort, reactHostPort, flowHostPort, type ReactHostPort, type FlowHostPort, type SceneHostPort, setReactHostPort, setFlowHostPort, setSceneHostPort } from "@semio-tech/ui/elements/Ports";
 import type { IconRenderPort, IconRenderRequest, IconRenderCamera, IconRenderResult, IconRenderShape } from "@semio-tech/ui-styling";
+import { ICON_RENDER_DEFAULT_LIGHTS } from "@semio-tech/ui-styling";
 import { ephemeralMap } from "@semio-tech/framework-transient";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -276,9 +277,10 @@ function buildIconScene(request: IconRenderRequest, model: THREE.Group): THREE.S
   const scene = new THREE.Scene();
   scene.add(model);
   applyIconMaterial(scene, request.material);
-  const ambient = new THREE.AmbientLight(request.lights.ambientColor, request.lights.ambientIntensity);
-  const sunPos = sunPositionFromAzimuthElevation(request.lights.sunAzimuth, request.lights.sunElevation);
-  const sun = new THREE.DirectionalLight(request.lights.sunColor, request.lights.sunIntensity);
+  const lights = request.lights ?? ICON_RENDER_DEFAULT_LIGHTS;
+  const ambient = new THREE.AmbientLight(lights.ambientColor, lights.ambientIntensity);
+  const sunPos = sunPositionFromAzimuthElevation(lights.sunAzimuth, lights.sunElevation);
+  const sun = new THREE.DirectionalLight(lights.sunColor, lights.sunIntensity);
   sun.position.set(sunPos[0], sunPos[1], sunPos[2]);
   if (request.shadowEnabled) {
     sun.castShadow = true;

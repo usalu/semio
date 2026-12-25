@@ -1,7 +1,7 @@
 //! ♻️ full eighteen-table owner projection with paid borrowed frontiers.
 use crate::standards::v1::subsets::any::schema::model::LayoutPoint;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
-use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, Rule, RuleDangling, RuleMode, RulePortDirection, RuleRole};
+use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, Rule, RuleDangling, RuleMode, RulePortDirection, RulePortRole, RuleRole};
 use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
 
 use semio_framework_graph_manifest::PropertyValue;
@@ -31,7 +31,7 @@ pub(super) fn forecast(value:&RewritingSnapshot,c:&mut SqliteSnapshotControl<'_>
  add(&mut total,value.rule_layout.len(),c)?;add(&mut total,value.parameter_bindings.len(),c)?;
  for property in value.parameter_bindings.values(){property_rows(property,&mut total,c,phase)?;}
  add(&mut total,value.rule.nodes.len(),c)?;for node in &value.rule.nodes{add(&mut total,node.ports.len(),c)?;}
- add(&mut total,value.rule.edges.len(),c)?;add(&mut total,value.rule.assignments.len(),c)?;add(&mut total,value.rule.parameters.len(),c)?;
+ add(&mut total,value.rule.edges.len(),c)?;add(&mut total,value.rule.groups.len(),c)?;add(&mut total,value.rule.assignments.len(),c)?;add(&mut total,value.rule.parameters.len(),c)?;
  for value in &value.rule.parameters{property_rows(&value.default,&mut total,c,phase)?;}
  c.checkpoint(phase,total,total)?;Ok(total)
 }
@@ -55,19 +55,21 @@ fn property(value:&PropertyValue,out:&mut Projection<'_,'_>,total:usize)->Result
 }
 fn role(value:RuleRole)->&'static str{match value{RuleRole::Preserve=>"preserve",RuleRole::Delete=>"delete",RuleRole::Create=>"create",RuleRole::Forbid=>"forbid"}}
 fn flag(value:bool)->Cell<'static>{Cell::Integer(i64::from(value))}
+fn optional_flag(value:Option<bool>)->Cell<'static>{value.map(flag).unwrap_or(Cell::Null)}
 fn rule(value:&Rule,document:i64,out:&mut Projection<'_,'_>,total:usize)->Result<(),ValueError>{
  let strategy=&value.strategy;
  let mode=match strategy.mode{RuleMode::Once=>"once",RuleMode::All=>"all",RuleMode::Exhaustive=>"exhaustive"};
  let dangling=match strategy.dangling{RuleDangling::Delete=>"delete",RuleDangling::Refuse=>"refuse"};
- let id=out.insert("rewriting_rule",&[Cell::Integer(document),optional(&value.condition),Cell::Text(mode),Cell::Text(dangling),flag(strategy.injective),Cell::Integer(i64::from(strategy.limits.steps)),Cell::Integer(i64::from(strategy.limits.elements)),Cell::Integer(i64::from(strategy.limits.matches))])?;
+ let id=out.insert("rewriting_rule",&[Cell::Integer(document),optional(&value.condition),Cell::Text(mode),Cell::Text(dangling),flag(strategy.injective),Cell::Integer(i64::from(strategy.limits.steps)),Cell::Integer(i64::from(strategy.limits.elements)),Cell::Integer(i64::from(strategy.limits.matches)),strategy.times.map(|times|Cell::Integer(i64::from(times))).unwrap_or(Cell::Null)])?;
  for(n,node)in value.nodes.iter().enumerate(){
-  let row=out.insert("rewriting_node",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&node.var),optional(&node.kind),Cell::Text(role(node.role)),optional(&node.group),flag(node.ensure)])?;
-  for(n,port)in node.ports.iter().enumerate(){let direction=port.direction.map(|direction|match direction{RulePortDirection::In=>"in",RulePortDirection::Out=>"out",RulePortDirection::Undirected=>"undirected"});out.insert("rewriting_port",&[Cell::Integer(row),Cell::Integer(ordinal(n)?),Cell::Text(&port.id),optional(&port.kind),direction.map(Cell::Text).unwrap_or(Cell::Null)])?;}
+  let row=out.insert("rewriting_node",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&node.var),optional(&node.kind),Cell::Text(role(node.role)),optional(&node.group),flag(node.ensure),optional(&node.new_kind)])?;
+  for(n,port)in node.ports.iter().enumerate(){let direction=port.direction.map(|direction|match direction{RulePortDirection::In=>"in",RulePortDirection::Out=>"out",RulePortDirection::Undirected=>"undirected"});out.insert("rewriting_port",&[Cell::Integer(row),Cell::Integer(ordinal(n)?),Cell::Text(&port.id),optional(&port.kind),direction.map(Cell::Text).unwrap_or(Cell::Null),optional(&port.new_kind),port.role.map(|role|Cell::Text(match role{RulePortRole::Delete=>"delete",RulePortRole::Create=>"create"})).unwrap_or(Cell::Null),optional_flag(port.any),optional_flag(port.free)])?;}
   out.checkpoint_total(total)?;
  }
- for(n,edge)in value.edges.iter().enumerate(){out.insert("rewriting_edge",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&edge.var),optional(&edge.kind),Cell::Text(role(edge.role)),optional(&edge.group),flag(edge.ensure),flag(edge.directed),Cell::Text(&edge.source.node),optional(&edge.source.port),Cell::Text(&edge.target.node),optional(&edge.target.port)])?;out.checkpoint_total(total)?;}
+ for(n,edge)in value.edges.iter().enumerate(){out.insert("rewriting_edge",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&edge.var),optional(&edge.kind),Cell::Text(role(edge.role)),optional(&edge.group),flag(edge.ensure),flag(edge.directed),Cell::Text(&edge.source.node),optional(&edge.source.port),Cell::Text(&edge.target.node),optional(&edge.target.port),optional(&edge.new_kind)])?;out.checkpoint_total(total)?;}
  for(n,value)in value.assignments.iter().enumerate(){out.insert("rewriting_assignment",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&value.var),Cell::Text(&value.property),Cell::Text(&value.expression)])?;out.checkpoint_total(total)?;}
  for(n,value)in value.parameters.iter().enumerate(){let root=property(&value.default,out,total)?;out.insert("rewriting_parameter",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&value.name),Cell::Text(match value.kind{ParameterKind::String=>"string",ParameterKind::Number=>"number",ParameterKind::Boolean=>"boolean"}),Cell::Integer(root)])?;out.checkpoint_total(total)?;}
+ for(n,value)in value.groups.iter().enumerate(){out.insert("rewriting_group",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&value.name),optional(&value.condition)])?;out.checkpoint_total(total)?;}
  Ok(())
 }
 fn jack(value:&JackSnapshot,out:&mut Projection<'_,'_>,total:usize)->Result<i64,ValueError>{

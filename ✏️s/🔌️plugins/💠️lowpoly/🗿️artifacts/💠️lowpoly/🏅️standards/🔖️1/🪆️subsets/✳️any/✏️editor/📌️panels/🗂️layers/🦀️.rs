@@ -8,8 +8,11 @@ use semio_plugin::{Buildable, HasBase};
 use semio_plugin::row_target;
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
 use semio_plugin::{tree_item_with_action, ui_node_list, HasChildren};
-use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::PAINT_BLEND_MODE_IDS;
+use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::{color_hex, used_paint_colors, LOWPOLY_PAINT_TEXTURE_CHOICES, PAINT_BLEND_MODE_IDS, PAINT_DEFAULT_SWATCHES};
+use semio_s_artifact_lowpoly_lowpoly_engine::cached_texture;
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyObject;
 use semio_ui_contract as ui;
+use semio_ui_contract::HasStackLayout;
 use semio_ui_contract::TREE_ROW_REORDER_MIME;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -25,6 +28,8 @@ use semio_plugin::UiText;
 //#region 🔖️Constants
 pub const LOWPOLY_PLAY_BODY_LAYERS: &str = "lowpoly.play.layers";
 const LOWPOLY_PANEL_TAB_LAYERS_ID: &str = "framework.panel.layers";
+/// 📏️ The most colours of the document the palette offers beside the default swatches.
+const DOCUMENT_COLOR_LIMIT: usize = 10;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -82,10 +87,10 @@ fn op_row(op: &str, key: &str, label: &str, index: usize, value: Option<&str>) -
 fn field_row(op: &str, label: &str, index: usize, current: String) -> UiAssemblyResult<BuiltNode> {
     let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer field admission failed");
     let (action, args) = lowpoly_action("paintLayer", Some(ui_value_map([("op", ui_value_text(op)?), ("index", ui_value_number(index as f64))])?))?;
-    let mut input = ui::input(InputKind::Text).value(UiText::try_from_string(current).map_err(|_| full())?).try_id(format!("lowpoly-layer-field:{op}.input")).map_err(|_| full())?;
+    let mut input = ui::input(InputKind::Text).value(UiText::try_from_string(current).map_err(|_| full())?).commit(UiText::try_from_str("blur").ok_or_else(full)?).try_id(format!("lowpoly-layer-field:{op}.input")).map_err(|_| full())?.try_label(label).map_err(|_| full())?;
     input = match args {
-        Some(args) => input.try_on_with(Trigger::Change, action, args),
-        None => input.try_on(Trigger::Change, action),
+        Some(args) => input.try_on_with(Trigger::Commit, action, args),
+        None => input.try_on(Trigger::Commit, action),
     }
     .map_err(|_| full())?;
     ui::tree_item(ui_label(label)?).try_id(format!("lowpoly-layer-field:{op}")).map_err(|_| full())?.try_child(input.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())
@@ -95,13 +100,27 @@ fn field_row(op: &str, label: &str, index: usize, current: String) -> UiAssembly
 fn opacity_row(label: &str, index: usize, opacity: f32) -> UiAssemblyResult<BuiltNode> {
     let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer opacity admission failed");
     let (action, args) = lowpoly_action("paintLayer", Some(ui_value_map([("op", ui_value_text("opacity")?), ("index", ui_value_number(index as f64))])?))?;
-    let mut slider = ui::slider(f64::from(opacity)).min(0.0).max(1.0).step(0.05).try_id("lowpoly-layer-field:opacity.input").map_err(|_| full())?;
+    let mut slider = ui::slider(f64::from(opacity)).min(0.0).max(1.0).step(0.05).try_id("lowpoly-layer-field:opacity.input").map_err(|_| full())?.try_label(label).map_err(|_| full())?;
     slider = match args {
         Some(args) => slider.try_on_with(Trigger::Commit, action, args),
         None => slider.try_on(Trigger::Commit, action),
     }
     .map_err(|_| full())?;
     ui::tree_item(ui_label(label)?).try_id("lowpoly-layer-field:opacity").map_err(|_| full())?.try_child(slider.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())
+}
+
+/// 🎭️ The blend mode of the active layer: one select whose choice sends `paintLayer`.
+fn blend_row(layer: &LowpolyPaintLayer, index: usize, labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
+    let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer blend admission failed");
+    let text = |value: &str| UiText::try_from_string(value.to_string()).map_err(|_| full());
+    let mut select = ui::select(text(&layer.blend_mode)?);
+    for (mode, label) in PAINT_BLEND_MODE_IDS.iter().zip(blend_labels(labels)) {
+        select = select.try_item(text(mode)?, ui_label(label.as_str())?).map_err(|_| full())?;
+    }
+    let (action, args) = lowpoly_action("paintLayer", Some(ui_value_map([("op", ui_value_text("blend")?), ("index", ui_value_number(index as f64))])?))?;
+    let select = select.try_id("lowpoly-layer-field:blend.input").map_err(|_| full())?.try_label(labels.blend_mode.as_str()).map_err(|_| full())?;
+    let select = select.try_on_with(Trigger::Change, action, args.ok_or_else(full)?).map_err(|_| full())?;
+    ui::tree_item(ui_label(labels.blend_mode.as_str())?).try_id("lowpoly-layer-field:blend").map_err(|_| full())?.try_child(select.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())
 }
 
 /// 🎚️ Every edit of the active layer.
@@ -122,10 +141,94 @@ fn active_rows(layer: &LowpolyPaintLayer, index: usize, count: usize, labels: &L
     if index > 0 {
         rows.push(op_row("move", "down", labels.layer_down.as_str(), index, Some(&(index - 1).to_string()))?);
     }
-    for (mode, label) in PAINT_BLEND_MODE_IDS.iter().zip(blend_labels(labels)) {
-        rows.push(op_row("blend", &format!("blend-{mode}"), label.as_str(), index, Some(mode))?);
+    rows.push(blend_row(layer, index, labels)?);
+    Ok(rows)
+}
+
+/// 🎨️ The square-and-hue picker with its hex field: every change sends `paintColor`.
+fn picker_row(rgba: [u8; 4], labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
+    let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly colour picker admission failed");
+    let (action, _) = lowpoly_action("paintColor", None)?;
+    let copy = ui::ColorInputLabels { hex: ui_label(labels.color_hex_code.as_str())?, alpha: ui_label(labels.brush_opacity.as_str())? };
+    let components = rgba.map(|channel| f64::from(channel) / 255.0);
+    let picker = ui::color_input(ui_label(labels.paint_color.as_str())?, copy)
+        .try_color(&components, false, |input| match ui_value_map([]) {
+            Ok(args) => input.try_on_with(Trigger::Change, action.clone(), args).map_err(|(input, _)| input),
+            Err(_) => Err(input),
+        }, Ok)
+        .map_err(|_| full())?;
+    let picker = picker.try_id("lowpoly-paint-color.input").map_err(|_| full())?;
+    ui::tree_item(ui_label(labels.paint_color.as_str())?).try_id("lowpoly-paint-color").map_err(|_| full())?.try_child(BuiltNode::from(picker)).map_err(|_| full())?.try_build().map_err(|_| full())
+}
+
+/// 🟪️ One strip of swatches: a click on a cell chooses that colour.
+fn swatch_row(key: &str, label: &str, colors: &[[u8; 3]], labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
+    let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly swatch row admission failed");
+    let text = |value: String| UiText::try_from_string(value).map_err(|_| full());
+    let mut row = ui::row().try_id(format!("lowpoly-{key}.swatches")).map_err(|_| full())?.wrap(true);
+    for (index, color) in colors.iter().enumerate() {
+        let hex = color_hex(*color);
+        let mut cell = ui::input(InputKind::Color)
+            .value(text(hex.clone())?)
+            .commit(text("swatch".into())?)
+            .try_id(format!("lowpoly-{key}.{index}"))
+            .map_err(|_| full())?
+            .try_label(&format!("{} {hex}", labels.color_swatch.as_str()))
+            .map_err(|_| full())?;
+        for trigger in [Trigger::Change, Trigger::Commit] {
+            let (action, _) = lowpoly_action("paintColor", None)?;
+            cell = cell.try_on_with(trigger, action, ui_value_map([])?).map_err(|_| full())?;
+        }
+        row = row.try_child(cell.try_build().map_err(|_| full())?).map_err(|_| full())?;
+    }
+    ui::tree_item(ui_label(label)?).try_id(format!("lowpoly-{key}")).map_err(|_| full())?.try_child(row.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())
+}
+
+/// 🖼️ The colours the document's textures show besides the default swatches.
+fn document_colors(objects: &[LowpolyObject]) -> Vec<[u8; 3]> {
+    let textures: Vec<_> = objects.iter().filter_map(|object| cached_texture(object).ok().map(|texture| (texture, object.texture_side()))).collect();
+    used_paint_colors(textures.iter().map(|(texture, side)| (texture.composite.as_slice(), *side)), DOCUMENT_COLOR_LIMIT)
+}
+
+/// 🎨️ The picker, the default palette and the document's colours.
+fn color_rows(view: LowpolyView<'_>, labels: &LowpolyLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let config = view.config;
+    let mut rows = vec![
+        picker_row([config.paint_color_r, config.paint_color_g, config.paint_color_b, config.paint_color_a], labels)?,
+        swatch_row("palette", labels.color_palette.as_str(), &PAINT_DEFAULT_SWATCHES, labels)?,
+    ];
+    let used = document_colors(&view.snapshot.objects);
+    if !used.is_empty() {
+        rows.push(swatch_row("used", labels.color_used.as_str(), &used, labels)?);
     }
     Ok(rows)
+}
+
+/// 🔲️ The side of the object's paint texture: a choice resizes it and resamples every layer.
+fn texture_rows(side: usize, labels: &LowpolyLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly texture size admission failed");
+    let text = |value: String| UiText::try_from_string(value).map_err(|_| full());
+    let mut sides = LOWPOLY_PAINT_TEXTURE_CHOICES.to_vec();
+    if !sides.contains(&(side as u32)) {
+        sides.insert(0, side as u32);
+    }
+    let mut select = ui::select(text(side.to_string())?);
+    for choice in sides {
+        select = select.try_item(text(choice.to_string())?, ui_label(format!("{choice} × {choice}"))?).map_err(|_| full())?;
+    }
+    let (action, _) = lowpoly_action("resizePaintTexture", None)?;
+    let select = select
+        .try_id("lowpoly-texture-size.input")
+        .map_err(|_| full())?
+        .try_label(labels.texture_size.as_str())
+        .map_err(|_| full())?
+        .try_on_with(Trigger::Change, action, ui_value_map([])?)
+        .map_err(|_| full())?;
+    Ok(vec![
+        ui::tree_item(ui_label(labels.texture_size.as_str())?).try_id("lowpoly-texture-size").map_err(|_| full())?.try_child(select.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())?,
+        tree_item_with_action("lowpoly-texture-export", ui_label(labels.texture_export.as_str())?, None, lowpoly_action("exportPaintTexture", None)?)?,
+        tree_item_with_action("lowpoly-texture-import", ui_label(labels.texture_import.as_str())?, None, lowpoly_action("loadPaintTextureRequest", None)?)?,
+    ])
 }
 
 pub fn render(view: LowpolyView<'_>, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
@@ -135,6 +238,11 @@ pub fn render(view: LowpolyView<'_>, labels: &LowpolyLabels, windows: &TreeWindo
     let side = object.map_or(0, |entry| entry.texture_side());
     let entries: Vec<_> = layers.iter().enumerate().collect();
     PanelTreeBuilder::new("lowpoly-play-layers")?
+        .section("lowpoly-play-layers.texture", Some(ui_label(labels.texture_size.as_str())?), true, ui_node_list(match object {
+            Some(_) => texture_rows(side, labels)?,
+            None => Vec::new(),
+        }.into_iter().map(Ok))?)?
+        .section("lowpoly-play-layers.color", Some(ui_label(labels.paint_color.as_str())?), true, ui_node_list(color_rows(view, labels)?.into_iter().map(Ok))?)?
         .window_section(windows, "lowpoly-play-layers.paint", Some(ui_label(labels.paint_layers.as_str())?), true, &entries, |(index, layer)| layer_row(*index, layer, side, labels))?
         .section("lowpoly-play-layers.active", Some(ui_label(labels.layer_active.as_str())?), true, ui_node_list(match layers.get(active_layer as usize) {
             Some(layer) => active_rows(layer, active_layer as usize, layers.len(), labels)?,

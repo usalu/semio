@@ -42,8 +42,24 @@ fn progress_captions_preserve_counter_precision_and_explicit_locale() {
             for cancelling in [false, true] {
                 let labels = &fixture["labels"][key];
                 let expected = format!("{} · {}: {text}", labels[if cancelling { "cancelling" } else { "working" }].as_str().unwrap(), labels["units"].as_str().unwrap());
-                assert_eq!(operation_progress_text(locale, text.parse().unwrap(), cancelling), expected);
+                assert_eq!(operation_progress_text(locale, text.parse().unwrap(), None, cancelling), expected);
             }
+        }
+    }
+}
+#[test]
+fn progress_captions_read_as_a_percentage_against_a_declared_total() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    for (key, locale) in [("en", Locale::En), ("de", Locale::De)] {
+        for row in fixture["percentages"].as_array().unwrap() {
+            let number = |field: &str| row[field].as_str().unwrap().parse::<u64>().unwrap();
+            let labels = &fixture["labels"][key];
+            let state = labels["working"].as_str().unwrap();
+            let expected = match row["percent"].as_u64() {
+                Some(percent) => format!("{state} · {percent} %"),
+                None => format!("{state} · {}: {}", labels["units"].as_str().unwrap(), number("completed")),
+            };
+            assert_eq!(operation_progress_text(locale, number("completed"), Some(number("total")), false), expected);
         }
     }
 }

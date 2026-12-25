@@ -13,8 +13,10 @@ use semio_s_artifact_stdio_csv::{CsvField, CsvRecord, CsvSnapshot, STDIO_CSV_DOC
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::{build_text_xlsx, text_sheets, XlsxTextSheet};
 use std::collections::{HashMap, HashSet};
 
-pub const DEFINITION_COLUMNS: [&str; 23] = ["stepId", "stepTitle", "stepDescription", "id", "kind", "label", "description", "required", "placeholder", "default", "min", "max", "step", "unit", "text", "options", "fields", "schema", "src", "accept", "exampleId", "params", "condition"];
+pub const DEFINITION_COLUMNS: [&str; 25] = ["stepId", "stepTitle", "stepDescription", "id", "kind", "label", "description", "required", "placeholder", "default", "min", "max", "step", "unit", "text", "options", "fields", "schema", "src", "accept", "exampleId", "params", "condition", "expression", "score"];
 pub const RESPONSE_COLUMNS: [&str; 3] = ["responseId", "submittedAt", "definitionVersion"];
+/// 💯️ Written after the fixed columns when the form scores a question; reading a table ignores them.
+pub const SCORE_COLUMNS: [&str; 2] = ["score", "maximumScore"];
 pub const DEFINITION_SHEET: &str = "Questions";
 pub const RESPONSES_SHEET: &str = "Responses";
 
@@ -144,6 +146,8 @@ fn question_cell(question: &FormQuestion, column: &str) -> String {
         "exampleId" => text(&question.example_id),
         "params" => json(question.params.as_ref()),
         "condition" => json(question.condition.as_ref()),
+        "expression" => json(question.expression.as_ref()),
+        "score" => json(question.score.as_ref()),
         _ => String::new(),
     }
 }
@@ -178,13 +182,36 @@ fn set_question_cell(question: &mut FormQuestion, column: &str, cell: &str) -> R
         "exampleId" => question.example_id = text(),
         "params" => question.params = parse_json(cell)?,
         "condition" => question.condition = parse_json(cell)?,
+        "expression" => question.expression = parse_json(cell)?,
+        "score" => question.score = parse_json(cell)?,
         _ => {}
     }
     Ok(())
 }
 
 fn blank_question(id: &str) -> FormQuestion {
-    FormQuestion { id: id.to_string(), label: String::new(), kind: String::new(), description: None, required: None, placeholder: None, default: None, min: None, max: None, step: None, unit: None, text: None, options: None, fields: None, schema: None, src: None, accept: None, example_id: None, params: None, condition: None }
+    FormQuestion { id: id.to_string(), label: String::new(), kind: String::new(), description: None, required: None, placeholder: None, default: None, min: None, max: None, step: None, unit: None, text: None, options: None, fields: None, schema: None, src: None, accept: None, example_id: None, params: None, condition: None, rules: None, appearance: None, allow_other: None, rows: None, alt: None, expression: None, score: None }
+}
+
+fn runs_as_formula(cell: &str) -> bool {
+    cell.trim_start_matches('\'').starts_with(['=', '+', '-', '@', '\t', '\r']) && !cell.parse::<f64>().is_ok_and(f64::is_finite)
+}
+
+/// 🛡️ Prefixes an apostrophe to a cell a spreadsheet would run as a formula; [`unguard_cell`] reverses it exactly.
+pub fn guard_cell(cell: String) -> String {
+    if runs_as_formula(&cell) { format!("'{cell}") } else { cell }
+}
+
+/// 🔓️ The cell as it was before [`guard_cell`].
+pub fn unguard_cell(cell: &str) -> &str {
+    match cell.strip_prefix('\'') {
+        Some(rest) if runs_as_formula(rest) => rest,
+        _ => cell,
+    }
+}
+
+fn guarded(rows: Vec<Vec<String>>) -> Vec<Vec<String>> {
+    rows.into_iter().map(|row| row.into_iter().map(guard_cell).collect()).collect()
 }
 
 /// 📋️ The definition table, header first: one row per question in form order, and one row without an id per step that has none.
@@ -207,11 +234,11 @@ pub fn definition_rows(snapshot: &FormsSnapshot) -> Vec<Vec<String>> {
         }
         rows.extend(step.blocks.iter().map(|question| row(Some(question))));
     }
-    rows
+    guarded(rows)
 }
 
 fn answer_column(id: &str) -> String {
-    if RESPONSE_COLUMNS.contains(&id) || id.starts_with("answer:") { format!("answer:{id}") } else { id.to_string() }
+    if RESPONSE_COLUMNS.contains(&id) || SCORE_COLUMNS.contains(&id) || id.starts_with("answer:") { format!("answer:{id}") } else { id.to_string() }
 }
 
 fn column_question(column: &str) -> &str {
@@ -234,10 +261,17 @@ fn answer_ids(snapshot: &FormsSnapshot) -> Vec<String> {
 pub fn response_table(snapshot: &FormsSnapshot) -> (Vec<Vec<String>>, Vec<TableIssue>) {
     let ids = answer_ids(snapshot);
     let current: HashMap<&str, &FormQuestion> = questions(&snapshot.definition.steps).map(|question| (question.id.as_str(), question)).collect();
-    let mut rows = vec![RESPONSE_COLUMNS.iter().map(|column| (*column).to_string()).chain(ids.iter().map(|id| answer_column(id))).collect::<Vec<_>>()];
+    let scored = questions(&snapshot.definition.steps).any(|question| question.score.is_some());
+    let fixed = RESPONSE_COLUMNS.iter().chain(SCORE_COLUMNS.iter().filter(|_| scored));
+    let mut rows = vec![fixed.map(|column| (*column).to_string()).chain(ids.iter().map(|id| answer_column(id))).collect::<Vec<_>>()];
     let mut issues = Vec::new();
     for response in &snapshot.responses {
         let mut row = vec![response.id.clone(), response.submitted_at.to_string(), response.definition_version.clone()];
+        if scored {
+            let reached = crate::schema::response::report::scoring::score(&snapshot.definition, &response.answers);
+            row.push(reached.as_ref().map_or_else(String::new, |reached| reached.points.to_string()));
+            row.push(reached.map_or_else(String::new, |reached| reached.maximum.to_string()));
+        }
         for id in &ids {
             let Some(answer) = response.answers.iter().find(|answer| &answer.question_id == id) else {
                 row.push(String::new());
@@ -254,7 +288,7 @@ pub fn response_table(snapshot: &FormsSnapshot) -> (Vec<Vec<String>>, Vec<TableI
         }
         rows.push(row);
     }
-    (rows, issues)
+    (guarded(rows), issues)
 }
 
 struct Header<'a> {
@@ -280,7 +314,7 @@ fn detect(columns: &[&str]) -> Option<TableKind> {
 fn move_into_order(current: &mut [String], wanted: &[String]) {
     let listed: HashSet<&String> = wanted.iter().collect();
     let mut order = wanted.iter().filter(|id| current.contains(id)).cloned().collect::<Vec<_>>().into_iter();
-    for id in current.iter_mut().filter(|id| listed.contains(id)) {
+    for id in current.iter_mut().filter(|id| listed.contains(&**id)) {
         if let Some(next) = order.next() {
             *id = next;
         }
@@ -336,7 +370,7 @@ fn merge_definition(merged: &mut Merged, sheet: &str, header: &Header<'_>, rows:
                 refuse(format!("\"{column}\" cannot be read"), format!("\"{column}\" ist nicht lesbar"));
                 continue;
             }
-            let probe = FormsDefinition { steps: vec![FormStep { id: step_id.clone(), title: String::new(), description: None, blocks: vec![question.clone()] }] };
+            let probe = FormsDefinition { steps: vec![FormStep { id: step_id.clone(), title: String::new(), description: None, blocks: vec![question.clone()], condition: None }], ..Default::default() };
             if let Err(error) = probe.validate() {
                 refuse(format!("{error}"), format!("ungültige Frage ({error})"));
                 continue;
@@ -354,7 +388,7 @@ fn merge_definition(merged: &mut Merged, sheet: &str, header: &Header<'_>, rows:
             }
         }
         if !merged.steps.iter().any(|step| step.id == step_id) {
-            merged.steps.push(FormStep { id: step_id.clone(), title: String::new(), description: None, blocks: Vec::new() });
+            merged.steps.push(FormStep { id: step_id.clone(), title: String::new(), description: None, blocks: Vec::new(), condition: None });
         }
         let Some(question) = question else { continue };
         question_order.entry(step_id.clone()).or_default().push(question.id.clone());
@@ -401,7 +435,7 @@ fn merge_responses(merged: &mut Merged, base: &FormsSnapshot, sheet: &str, heade
         .flat_map(|response| response.answers.iter().map(|answer| (answer.question_id.clone(), (answer.label.clone(), answer.kind.clone()))))
         .chain(questions(&merged.steps).map(|question| (question.id.clone(), (question.label.clone(), question.kind.clone()))))
         .collect();
-    let answer_columns: Vec<(usize, &str)> = header.columns.iter().enumerate().filter(|(_, column)| !RESPONSE_COLUMNS.contains(column)).map(|(index, column)| (index, column_question(column))).collect();
+    let answer_columns: Vec<(usize, &str)> = header.columns.iter().enumerate().filter(|(_, column)| !RESPONSE_COLUMNS.contains(column) && !SCORE_COLUMNS.contains(column)).map(|(index, column)| (index, column_question(column))).collect();
     for (_, id) in answer_columns.iter().filter(|(_, id)| !known.contains_key(*id)) {
         merged.issues.push(TableIssue::row(sheet, 1, format!("unknown column \"{id}\" is ignored"), format!("unbekannte Spalte \"{id}\" wird ignoriert")));
     }
@@ -458,7 +492,8 @@ fn merge_responses(merged: &mut Merged, base: &FormsSnapshot, sheet: &str, heade
 pub fn merge_grids(base: &FormsSnapshot, grids: &[(String, Vec<Vec<String>>)]) -> Merged {
     let mut merged = Merged::unchanged(base);
     let mut tables = Vec::new();
-    for (sheet, rows) in grids {
+    let grids: Vec<(String, Vec<Vec<String>>)> = grids.iter().map(|(sheet, rows)| (sheet.clone(), rows.iter().map(|row| row.iter().map(|cell| unguard_cell(cell).to_string()).collect()).collect())).collect();
+    for (sheet, rows) in &grids {
         let Some((first, rows)) = rows.split_first() else { continue };
         let columns: Vec<&str> = first.iter().map(|name| name.trim_start_matches('\u{feff}').trim()).collect();
         match detect(&columns) {
@@ -502,14 +537,33 @@ pub fn merge_snapshot(base: &FormsSnapshot, other: &FormsSnapshot) -> Merged {
     if other.title.is_some() {
         merged.title.clone_from(&other.title);
     }
-    for response in &other.responses {
-        match base.responses.iter().find(|existing| existing.id == response.id) {
+    merge_submissions(&mut merged, base, &other.responses);
+    merged
+}
+
+/// 🔀️ Adds the submissions `base` does not hold; a held identity is never added twice and never overwritten.
+fn merge_submissions(merged: &mut Merged, base: &FormsSnapshot, incoming: &[FormsResponse]) {
+    for response in incoming {
+        match base.responses.iter().chain(&merged.responses).find(|existing| existing.id == response.id) {
             None => merged.responses.push(response.clone()),
             Some(existing) if existing == response => {}
             Some(_) => merged.issues.push(TableIssue::new(format!("response \"{}\" already exists with other values; submissions are immutable", response.id), format!("Antwort \"{}\" existiert bereits mit anderen Werten; Einsendungen sind unveränderlich", response.id))),
         }
     }
-    merged
+}
+
+/// 📨️ The submissions of an answer file a respondent sent (`forms.answers`); `None` for any other document. An answer file
+/// never changes the design.
+pub fn answer_file(text: &str) -> Option<Result<Vec<FormsResponse>, TableIssue>> {
+    let document = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(text, JsonMemberPolicy::Reject).ok()?);
+    let entries = document.as_object()?;
+    let member = |name: &str| entries.iter().find(|(key, _)| key == name).map(|(_, value)| value);
+    if member("schema").and_then(DslValue::as_str) != Some("forms.answers") { return None; }
+    let responses = match member("responses") {
+        Some(DslValue::Array(items)) if entries.len() == 2 => items.iter().map(|item| FormsResponse::from_value(item.clone()).ok().filter(|response| response.validate().is_ok())).collect::<Option<Vec<_>>>(),
+        _ => None,
+    };
+    Some(responses.ok_or_else(|| unreadable("json", "the answer file holds an invalid response")))
 }
 
 /// ⚠️ A lossy hop's note in the io-mechanism's own diagnostic shape.
@@ -549,7 +603,14 @@ pub fn import_file(base: &FormsSnapshot, name: &str, bytes: &[u8]) -> Result<Mer
             let grids: Vec<_> = text_sheets(&workbook).into_iter().map(|sheet| (sheet.name, sheet.rows)).collect();
             merge_grids(base, &grids)
         }
-        "json" => merge_snapshot(base, &from_json_str::<FormsSnapshot>(text()?, JsonMemberPolicy::Reject).map_err(|error| unreadable("json", error.into_message()))?),
+        "json" => match answer_file(text()?) {
+            Some(responses) => {
+                let mut merged = Merged::unchanged(base);
+                merge_submissions(&mut merged, base, &responses?);
+                merged
+            }
+            None => merge_snapshot(base, &from_json_str::<FormsSnapshot>(text()?, JsonMemberPolicy::Reject).map_err(|error| unreadable("json", error.into_message()))?),
+        },
         "zip" => {
             use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{decode_zip, document_archive_member};
             let archive = decode_zip(bytes).map_err(|error| unreadable("zip", error))?;

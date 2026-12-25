@@ -147,7 +147,7 @@ fn fixture_app(app: &FixtureApp) -> AppDefinition {
         utilities: vec![],
         tools: vec![],
         commands: vec![],
-        named_layouts: app.named_layouts.iter().map(|named| NamedLayout { id: named.id.clone(), label: named.id.clone(), icon_id: None, layout: named.layout.clone(), origin: "builtin".into(), group_path: None }).collect(),
+        named_layouts: app.named_layouts.iter().map(|named| NamedLayout { id: named.id.clone(), label: semio_ui_locale::LocalizedLabel::data(named.id.clone()), icon_id: None, layout: named.layout.clone(), origin: "builtin".into(), group_path: None }).collect(),
         default_layout: app.default_layout.clone(),
         terminologies: vec![],
         terminology_breadcrumbs: Default::default(),

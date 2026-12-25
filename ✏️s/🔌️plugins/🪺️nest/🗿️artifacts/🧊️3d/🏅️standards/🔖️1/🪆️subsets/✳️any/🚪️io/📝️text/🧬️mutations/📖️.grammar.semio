@@ -1,0 +1,8 @@
+dialect grammar
+grammar nest3d.mutations
+extension nest3d
+start line
+
+line = keyword SP json
+keyword = "create-part" / "delete-part" / "change-part" / "create-container" / "delete-container" / "change-container" / "change-rules" / "move-placements" / "set-placements" / "pin-placements" / "unpin-placements" / "unplace-placements" / "replace-content"
+json = OCTET+

@@ -193,13 +193,14 @@ pub fn definition() -> WindowKindDefinition {
 fn action_args(action_id: &str) -> Vec<ActionArgDef> {
     let axis = || ActionArgDef::select("axis", LocalizedLabel::native("Axis", "Achse"), ["x", "y", "z"].into_iter().map(|axis| ActionArgOption::new(axis, LocalizedLabel::native(axis, axis))).collect()).required().default_value(&"z");
     let tile = || ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required();
-    let rgba = || [("r", "Red", "Rot"), ("g", "Green", "Grün"), ("b", "Blue", "Blau"), ("a", "Alpha", "Alpha")].into_iter().map(|(id, en, de)| ActionArgDef::with_schema(id, LocalizedLabel::native(en, de), semio_framework::ArgSchema::number(Some(0.0), Some(255.0), Some(1.0), true)).default_value(&255u32)).collect::<Vec<_>>();
+    let channels = || [("r", "Red", "Rot"), ("g", "Green", "Grün"), ("b", "Blue", "Blau"), ("a", "Alpha", "Alpha")].into_iter().map(|(id, en, de)| ActionArgDef::with_schema(id, LocalizedLabel::native(en, de), semio_framework::ArgSchema::number(Some(0.0), Some(255.0), Some(1.0), true))).collect::<Vec<_>>();
+    let rgba = || channels().into_iter().map(|channel| channel.default_value(&255u32));
     match action_id {
-        "change-seed" => vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required().default_value(&0.0)],
+        "change-seed" => vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required()],
         "resize-grid" => vec![
-            ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&1.0),
-            ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&1.0),
-            ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe")).required().default_value(&1.0),
+            ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required(),
+            ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required(),
+            ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe")).required(),
         ],
         "change-cell-sizes" => vec![
             ActionArgDef::select("axis", LocalizedLabel::native("Axis", "Achse"), ["x", "y", "z"].into_iter().map(|axis| ActionArgOption::new(axis, LocalizedLabel::native(axis, axis))).collect()).required().default_value(&"x"),
@@ -224,10 +225,10 @@ fn action_args(action_id: &str) -> Vec<ActionArgDef> {
             args
         }
         "delete-tile" | "delete-rule" => vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required()],
-        "change-tile-weight" => vec![tile(), ActionArgDef::number("weight", LocalizedLabel::native("Weight", "Gewicht")).required().default_value(&1.0)],
+        "change-tile-weight" => vec![tile(), ActionArgDef::number("weight", LocalizedLabel::native("Weight", "Gewicht")).required()],
         "change-tile-color" => {
             let mut args = vec![tile()];
-            args.extend(rgba());
+            args.extend(channels());
             args
         }
         "change-tile-label" => vec![tile(), ActionArgDef::text("label", LocalizedLabel::native("Label (empty clears)", "Bezeichnung (leer entfernt)"))],

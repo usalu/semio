@@ -72,3 +72,67 @@ fn ephemeral_custody(closing:fn(RetirementDemand)->RetainedCloneGrant){
   caller.retire(stock);
  }
 }
+
+struct Receiving{closing:bool,recovered:bool}
+impl semio_os_store_replay_operation::ArtifactReplayPreparation<bool,bool> for Receiving{
+ fn advance_demands(&self,_:usize,_:u64)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{depth:1,..Default::default()})}
+ fn last_turn_work(&self)->u64{0}
+ fn advance(&mut self,_:usize,_:OneItemGrant,_:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<semio_os_store_replay_operation::ArtifactReplayPreparationStep,semio_framework_value::OriginalRetirementFailure>{Ok(semio_os_store_replay_operation::ArtifactReplayPreparationStep::Blocked)}
+ fn pending_receiving_recovery(&self)->bool{self.closing&&!self.recovered}
+ fn pending_receiving_demand(&self)->Option<RetirementDemand>{Some(RetirementDemand{depth:1,..Default::default()})}
+ fn recover_receiving(&mut self,_:usize,_:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{self.recovered=true;semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
+ fn take_prepared(&mut self)->Option<semio_os_store_replay_operation::ArtifactReplayPrepared<bool,bool>>{None}
+ fn cancel(&mut self){}
+ fn begin_close(&mut self){self.closing=true;}
+ fn close_demands(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{depth:1,..Default::default()})}
+ fn close_work_demand(&self,_:usize)->Result<u64,ValueError>{Ok(0)}
+ fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+ fn next_close_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Ok(0)}
+ fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+ fn next_close_depth_demand(&self)->Result<usize,ValueError>{Ok(1)}
+ fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,_:&mut dyn OriginalRetirementControl)->semio_framework_value::OriginalRetirementPoll{semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Complete(Default::default())))}
+ fn terminal_is_empty(&self)->bool{self.closing&&self.recovered}
+}
+/// 🛟️ LAW: an ephemeral preparation whose semantic producer retains a native receiving frame names it, refuses the plain
+/// close while it is pending and closes clean once the frame recovered on the caller's decoder, for both ephemeral bases.
+#[test]
+fn a_close_recovers_the_retained_receiving_frame_of_an_ephemeral_preparation(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+ let stock=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:4194304,maximum_capacity_bytes:4194304,maximum_release_bytes:4194304,maximum_depth:128};
+ let factory=Factory{snapshots:Arc::new(semio_framework_value_factory::OwnedValueRetirementFactory::<bool>::default()),mutations:Arc::new(semio_framework_value_factory::OwnedValueRetirementFactory::<bool>::default()),semantics:Arc::new(Unavailable)};
+ for presence in [false,true]{
+  let registry=semio_framework_value_snapshot_read::SnapshotReadRegistryHandle::new();let root=Arc::new(law["source"].as_bool().unwrap());let lease=registry.try_issue(Arc::clone(&root)).unwrap();let read=SnapshotRead::new(root,lease);
+  let base=store::ArtifactEphemeralBaseRead(if presence{store::ArtifactEphemeralBaseOwner::Presence(read)}else{store::ArtifactEphemeralBaseOwner::TransientRead(read)});
+  let mut owner=factory.construct(store::ArtifactEphemeralOneItemPreparationRequest{operation:semio_framework_job::OperationId(7),generation:semio_framework_job::Generation(11),base,mutation:true}).map_err(|_|()).unwrap();
+  let task=ArtifactReplayPreparationTask::new(owner.context,Box::new(Receiving{closing:false,recovered:false}));
+  owner.native=ManuallyDrop::new(Some(ArtifactDerivedOperation{last_work:0,base:ManuallyDrop::new(None),producer:ManuallyDrop::new(None),registry:None,context:owner.context,failed_read:ManuallyDrop::new(None),failed_input:ManuallyDrop::new(None),registry_close:ManuallyDrop::new(None),mode:ArtifactDerivedOperationMode::Provisional,policy:protocol::MergePolicy::default(),task:ManuallyDrop::new(Some(task)),task_close:ManuallyDrop::new(None),prepared:ManuallyDrop::new(None),mutation:ManuallyDrop::new(None),retirement:ManuallyDrop::new(None),snapshots:ManuallyDrop::new(None),mutations:ManuallyDrop::new(None),factory_pending:Default::default(),factory_close:None,message:0,accepted:true,ready:false,finished:false,closing:false,progress:Default::default()}));
+  let mut caller=OriginalJobFixtureCaller::admit(OperationId(7),Generation(11),stock,close_clock,600000000,1000000);let mut decoder=caller.admitted_decoder();
+  drop(registry);
+  let mut opened=None;caller.turn_with_decoder(stock,&mut decoder,|cx|{assert!(cx.with_native_receiving(&mut opened,|_,_|Ok(()))?);Ok(())}).unwrap();
+  owner.begin_close();
+  assert!(!owner.has_pending_receiving_recovery());
+  let d=owner.close_demand(4096).unwrap();let(retired,_)=close_turn(&mut caller,&mut decoder,&mut owner,closing(d),true);retired.unwrap();
+  assert!(owner.has_pending_receiving_recovery(),"the retiring producer names its receiving frame");
+  let d=owner.close_demand(4096).unwrap();let(refused,_)=close_turn(&mut caller,&mut decoder,&mut owner,closing(d),true);
+  assert!(refused.unwrap_err().contains(law["pendingReceiving"].as_str().unwrap()));
+  let demand=owner.pending_receiving_demand().unwrap();
+  let recovered=(0..16).any(|_|caller.retirement_turn_with_decoder(stock,&mut decoder,|cx|{
+   let mut received=None;
+   let ran=cx.with_original_retirement(|cx|cx.with_native_retirement_receiving_value(&mut received,semio_framework_job::StepContext::native_retirement_quote(demand,1),|native,grant,_|{let turn=owner.finish_receiving_recovery(grant.maximum_copy_bytes,native);Ok(turn.result.map(|_|()))}))?;
+   if !ran{return Ok(false)}
+   let outcome=received.expect("an admitted recovery posts its outcome");
+   assert!(outcome.source_refusal.is_none(),"{}",outcome.message());
+   assert!(outcome.call.is_ok_and(|child|child.is_ok()));
+   Ok(true)
+  }).unwrap());
+  assert!(recovered,"the retained frame was never admitted for recovery");
+  assert!(!owner.has_pending_receiving_recovery());
+  for turn in 0..100000{
+   if owner.empty(){break;}assert!(turn<99999,"the recovered preparation failed to close");let d=owner.close_demand(4096).unwrap();
+   let controlled=owner.native.is_some();let(step,_)=close_turn(&mut caller,&mut decoder,&mut owner,closing(d),controlled);step.unwrap();
+  }
+  drop(owner);
+  while !decoder.terminal_is_empty(){caller.turn(stock,|cx|{decoder.close_on_source(cx)?;Ok(())}).unwrap();}
+  caller.retire(stock);
+ }
+}

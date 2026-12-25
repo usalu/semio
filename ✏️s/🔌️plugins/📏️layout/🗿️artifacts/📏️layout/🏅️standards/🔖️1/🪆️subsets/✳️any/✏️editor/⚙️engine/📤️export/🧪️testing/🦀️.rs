@@ -138,6 +138,32 @@ pub fn run_layout_export_headless_batch(operation: Operation, request: LayoutExp
     }
 }
 
+/// 🧪️ The headless export of chosen pages, a PNG drawn at `scale`; a multi-page PNG or SVG is named and typed as the archive it is.
+pub fn headless_page_export(kind: LayoutExportKind, snapshot: &LayoutSnapshot, pages: PageSet, scale: f64) -> Result<LayoutExportCommit, String> {
+    let operation = Operation::new(semio_framework_job::allocate_operation_id(), RevisionId(0), Generation(0), 0);
+    let request = LayoutExportRequest { kind, page_id: None, snapshot: Arc::new(snapshot.clone()), preflight_json: None, parent_document_id: "layout.headless-pages".into(), canonical_base_revision_hex: "0000000000000000000000000000000000000000000000000000000000000000".into() };
+    let name = output_name(&request);
+    let snapshot_owner = Arc::clone(&request.snapshot);
+    let job = LayoutExportJob::from_admitted(operation, (operation.operation, operation.generation), request, ArtifactOutputChunks::new(MAX_LAYOUT_EXPORT_OUTPUT_BYTES)).with_pages(pages).with_raster_scale(scale);
+    let bundled = job.bundled();
+    let output_chunks = job.output_chunks.as_ref().expect("a fresh export job owns its output queue").clone();
+    let (observed, commit) = drive_job_batch(job, operation, operation.generation, false, "layout.export.batch", || LayoutExportCommit::from_chunks(kind, &name, &output_chunks));
+    drop(output_chunks);
+    drop(snapshot_owner);
+    match observed {
+        LayoutExportObserved::Complete { .. } => commit.map(|mut commit| {
+            if bundled {
+                commit.filename = format!("{}.{}.zip", sanitize_filename(&name), kind.extension());
+                (commit.mime_type, commit.encoding) = ("application/zip".into(), Some("base64".into()));
+            }
+            commit
+        }),
+        LayoutExportObserved::Cancelled => Err("layout-export-cancelled".into()),
+        LayoutExportObserved::Fault(detail) => Err(detail),
+        other => Err(format!("layout-export-unexpected-terminal:{other:?}")),
+    }
+}
+
 /// 🧪️ The headless export of one snapshot under a fresh operation.
 pub fn headless_batch_export(kind: LayoutExportKind, snapshot: &LayoutSnapshot, page_id: Option<&str>, preflight_json: Option<&str>) -> Result<LayoutExportCommit, String> {
     let operation = Operation::new(semio_framework_job::allocate_operation_id(), RevisionId(0), Generation(0), 0);

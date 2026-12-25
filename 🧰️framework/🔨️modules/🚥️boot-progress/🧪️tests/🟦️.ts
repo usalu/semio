@@ -1,0 +1,81 @@
+/** 🚥️ Boot progress laws, checked against ICU language tags, lodash sums and a real download. */
+import { sumBy } from "lodash";
+import { describe, expect, it } from "vitest";
+import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import { bootChunkNames } from "../../🖱️ui/🎨️styling/🏗️builder/🌐️vite/🚥️boot-progress/🟦️.ts";
+import { BOOT_PROGRESS_LANGUAGES, bootLanguages, bootProgressScript, bootProgressTotals, missingBootRequirements, trackBootDownload, type BootFile } from "../🟦️.ts";
+
+const scopeWith = (present: string[]) => ({
+  WebAssembly: present.includes("webassembly") ? (present.includes("jspi") ? { Suspending() {}, promising() {} } : {}) : undefined,
+  Worker: present.includes("workers") ? function Worker() {} : undefined,
+  DecompressionStream: present.includes("decompression") ? function DecompressionStream() {} : undefined,
+  document: { createElement: () => ({ getContext: () => (present.includes("webgl2") ? {} : null) }) },
+  crypto: present.includes("secure-context") ? { subtle: {} } : {},
+});
+
+describe("boot progress", () => {
+  it("speaks the preferred offered language, else every offered one", () => {
+    for (const row of fixture.languages) {
+      expect(bootLanguages(row.preferred, fixture.offered)).toEqual(row.spoken);
+      const known = row.preferred.map((tag) => new Intl.Locale(tag).language).find((language) => fixture.offered.includes(language));
+      expect(row.spoken).toEqual(known ? [known] : fixture.offered);
+    }
+    expect(Object.keys(BOOT_PROGRESS_LANGUAGES)).toEqual(fixture.offered);
+    for (const language of Object.values(BOOT_PROGRESS_LANGUAGES)) expect(Object.keys(language.requirements)).toEqual(fixture.requirements.required);
+  });
+
+  it("sums the awaited bytes into a whole percentage", () => {
+    for (const row of fixture.totals) {
+      const files = row.files as unknown as BootFile[];
+      const loaded = row.loaded as unknown as Record<string, number>;
+      expect(bootProgressTotals(files, loaded)).toEqual(row.expected);
+      expect(sumBy(files, ([path, bytes]) => Math.min(loaded[path] ?? 0, bytes))).toBe(row.expected.loaded);
+    }
+  });
+
+  it("names exactly the missing features", () => {
+    for (const row of fixture.requirements.scopes) expect(missingBootRequirements(fixture.requirements.required, scopeWith(row.present))).toEqual(row.missing);
+  });
+
+  it("awaits the chunks of the first screen and no later ones", () => {
+    expect(bootChunkNames(fixture.chunks.bundle)).toEqual(fixture.chunks.first);
+  });
+
+  it("reports a download that is refused, unreachable or cut off", async () => {
+    const cut = () => new Response(new ReadableStream({ pull: (controller) => controller.error(new Error("cut")) }));
+    const rows: [string, () => Promise<unknown>][] = [
+      ["refused", () => trackBootDownload("refused", new Response(null, { status: 500 }), "test.boot-failure")],
+      ["unreachable", () => trackBootDownload("unreachable", Promise.reject(new TypeError("unreachable")), "test.boot-failure").catch(() => {})],
+      ["cut", async () => (await trackBootDownload("cut", cut(), "test.boot-failure")).arrayBuffer().catch(() => {})],
+    ];
+    const port = new BroadcastChannel("test.boot-failure");
+    for (const [url, run] of rows) {
+      const message = new Promise((done) => (port.onmessage = ({ data }) => done(data)));
+      await run();
+      expect(await message).toEqual({ url, failed: true });
+    }
+    port.close();
+  });
+
+  it("reports the downloaded bytes without changing them", async () => {
+    const bytes = new Uint8Array(400_000).map((_, index) => index % 251);
+    const seen: { url: string; loaded: number }[] = [];
+    const port = new BroadcastChannel("test.boot-progress");
+    const last = new Promise<void>((done) => {
+      port.onmessage = ({ data }) => {
+        seen.push(data);
+        if (data.loaded === bytes.length) done();
+      };
+    });
+    const tracked = await trackBootDownload("https://host/a.bin", new Response(bytes, { headers: { "content-type": "application/wasm" } }), "test.boot-progress");
+    expect(tracked.headers.get("content-type")).toBe("application/wasm");
+    expect(new Uint8Array(await tracked.arrayBuffer())).toEqual(bytes);
+    await last;
+    port.close();
+    expect(seen.at(-1)).toEqual({ url: "https://host/a.bin", loaded: bytes.length });
+  });
+
+  it("emits a page script that parses", () => {
+    expect(() => new Function(bootProgressScript(["jspi"], "#root [data-ready]", "[]/*semio-boot-files*/"))).not.toThrow();
+  });
+});

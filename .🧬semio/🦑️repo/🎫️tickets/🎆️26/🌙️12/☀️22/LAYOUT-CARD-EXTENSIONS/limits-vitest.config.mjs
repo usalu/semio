@@ -1,0 +1,1 @@
+export default { root: "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🖼️canvas-original", test: { include: ["🧪️tests/🟦️.ts"], environment: "node" } };

@@ -3,7 +3,7 @@
 
 use semio_framework_graph_manifest::PropertyValue;
 
-use crate::standards::v1::subsets::any::schema::rule::{keyed, put_keyed, Keyed, ParameterSpec, Rule, RuleAssignment, RuleEdge, RuleNode, RuleStrategy};
+use crate::standards::v1::subsets::any::schema::rule::{keyed, put_keyed, Keyed, ParameterSpec, Rule, RuleAssignment, RuleEdge, RuleGroup, RuleNode, RuleStrategy};
 use crate::standards::v1::subsets::any::schema::model::LayoutPoint;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
@@ -47,6 +47,8 @@ pub struct RulePatch {
     #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
     pub condition: Option<Option<String>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub groups: Option<MapDelta<RuleGroup>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub assignments: Option<MapDelta<RuleAssignment>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub parameters: Option<MapDelta<ParameterSpec>>,
@@ -78,7 +80,7 @@ fn apply_keyed<T: Keyed + Clone>(delta: &Option<MapDelta<T>>, items: &mut Vec<T>
 
 impl RulePatch {
     pub fn is_empty(&self) -> bool {
-        self.nodes.as_ref().is_none_or(MapDelta::is_empty) && self.edges.as_ref().is_none_or(MapDelta::is_empty) && self.condition.is_none() && self.assignments.as_ref().is_none_or(MapDelta::is_empty) && self.parameters.as_ref().is_none_or(MapDelta::is_empty) && self.strategy.is_none()
+        self.nodes.as_ref().is_none_or(MapDelta::is_empty) && self.edges.as_ref().is_none_or(MapDelta::is_empty) && self.condition.is_none() && self.groups.as_ref().is_none_or(MapDelta::is_empty) && self.assignments.as_ref().is_none_or(MapDelta::is_empty) && self.parameters.as_ref().is_none_or(MapDelta::is_empty) && self.strategy.is_none()
     }
     fn write_into(&self, rule: &mut Rule) -> protocol::MutationApplyResult<()> {
         apply_keyed(&self.nodes, &mut rule.nodes, "nodes")?;
@@ -86,6 +88,7 @@ impl RulePatch {
         if let Some(condition) = &self.condition {
             rule.condition = condition.clone();
         }
+        apply_keyed(&self.groups, &mut rule.groups, "groups")?;
         apply_keyed(&self.assignments, &mut rule.assignments, "assignments")?;
         apply_keyed(&self.parameters, &mut rule.parameters, "parameters")?;
         if let Some(strategy) = &self.strategy {
@@ -99,6 +102,7 @@ impl RulePatch {
         if later.condition.is_some() {
             self.condition = later.condition;
         }
+        MapDelta::absorb_optional(&mut self.groups, later.groups);
         MapDelta::absorb_optional(&mut self.assignments, later.assignments);
         MapDelta::absorb_optional(&mut self.parameters, later.parameters);
         if later.strategy.is_some() {
@@ -110,6 +114,7 @@ impl RulePatch {
             nodes: self.nodes.as_ref().map(|delta| invert_map(delta, &base.nodes)),
             edges: self.edges.as_ref().map(|delta| invert_map(delta, &base.edges)),
             condition: self.condition.as_ref().map(|_| base.condition.clone()),
+            groups: self.groups.as_ref().map(|delta| invert_map(delta, &base.groups)),
             assignments: self.assignments.as_ref().map(|delta| invert_map(delta, &base.assignments)),
             parameters: self.parameters.as_ref().map(|delta| invert_map(delta, &base.parameters)),
             strategy: self.strategy.as_ref().map(|_| base.strategy.clone()),

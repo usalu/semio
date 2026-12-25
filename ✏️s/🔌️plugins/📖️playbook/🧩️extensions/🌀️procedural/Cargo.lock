@@ -2220,6 +2220,9 @@ dependencies = [
  "semio-framework-3d-mesh-clipping",
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-modeling-shells",
+ "semio-framework-3d-mesh-operations",
+ "semio-framework-3d-mesh-operations-kernel",
  "semio-framework-3d-mesh-reconstruction",
  "semio-framework-3d-rigid",
  "semio-framework-mesh-engine",
@@ -2804,6 +2807,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-inertia"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-charts"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-mesh-clipping"
 version = "0.1.0"
 dependencies = [
@@ -2825,11 +2844,43 @@ dependencies = [
 name = "semio-framework-3d-mesh-document"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-inertia",
+ "semio-framework-3d-mesh-charts",
  "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-triangulation",
  "semio-framework-mesh-engine",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-modeling-shells"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-reconstruction",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-operations"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-operations-kernel",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-operations-kernel"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-document",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -2840,6 +2891,14 @@ dependencies = [
  "semio-framework-3d-mesh-document",
  "semio-framework-mesh-engine",
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-triangulation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-mesh-engine",
 ]
 
 [[package]]
@@ -3039,6 +3098,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-artifact-playbook-flow"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-playbook-playbook",
+ "semio-framework-value",
+ "semio-os-flow",
+]
+
+[[package]]
 name = "semio-framework-artifact-playbook-playbook"
 version = "0.1.0"
 dependencies = [
@@ -3052,7 +3120,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-framework-value-ordered",
- "semio-os-flow",
  "semio-os-kernel",
  "semio-ui-declaration",
  "semio-ui-locale",
@@ -11260,8 +11327,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -12146,13 +12215,9 @@ dependencies = [
  "semio-os-kernel",
  "semio-os-kernel-dsl-derive",
  "semio-plugin",
- "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
- "semio-s-artifact-stdio-md",
- "semio-s-artifact-stdio-semio",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-flow",
- "semio-s-artifact-stdio-txt",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
@@ -12730,6 +12795,8 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
 ]
 
 [[package]]
@@ -12816,6 +12883,7 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
  "semio-ui-locale",
 ]
 
@@ -12831,8 +12899,10 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-read-objects",
  "semio-s-artifact-stdio-dwg-read-records",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
  "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
 ]
@@ -14147,9 +14217,9 @@ name = "semio-s-artifact-stdio-semio-brep-export"
 version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-engine",
- "semio-framework-3d-brep-representation",
- "semio-framework-3d-brep-tessellation",
  "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
  "semio-framework-mesh-engine",
  "semio-framework-pack",
  "semio-framework-value",
@@ -14157,10 +14227,10 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-dwg-geometry",
+ "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-brep",
- "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-step",
 ]
 
@@ -18567,6 +18637,7 @@ dependencies = [
  "semio-framework-2d-compute",
  "semio-framework-action-bus",
  "semio-framework-artifact-flow-flow",
+ "semio-framework-artifact-playbook-flow",
  "semio-framework-artifact-playbook-playbook",
  "semio-framework-async",
  "semio-framework-async-macros",
@@ -18900,6 +18971,7 @@ dependencies = [
  "semio-framework-icon-contract",
  "semio-framework-value",
  "semio-ui-contract",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]

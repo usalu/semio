@@ -14,7 +14,7 @@ ALL=$*
 [ -n "$ALL" ] || ALL=$(names)
 FLAGS=$(for p in $ALL; do printf ' -p %s' "$p"; done)
 case $VERB in check) ARGS="check --tests --keep-going$FLAGS";; test) ARGS="test --no-fail-fast$FLAGS";; *) echo "check or test"; exit 2;; esac
-repo --language=en cargo --store=shared --configuration=prototype -- $ARGS --manifest-path "$MANIFEST" > "$LOG" 2>&1
+SEMIO_OFFLOAD=never repo --language=en cargo --store=shared --configuration=prototype -- $ARGS --manifest-path "$MANIFEST" > "$LOG" 2>&1
 CODE=$?
 echo "$VERB exit $CODE at $(date +%T)"
 grep -aoE 'could not compile `[^`]+`' "$LOG" | sort -u

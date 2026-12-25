@@ -190,6 +190,7 @@ macro_rules! bim_label_rows_review {
     field_paper: "Paper (A0 to A4, or width × height in mm)", "Papier (A0 bis A4 oder Breite × Höhe in mm)";
     field_orientation: "Orientation", "Ausrichtung";
     field_project_line: "Project line", "Projektzeile";
+    field_from_project: "From the project", "Aus dem Projekt";
     field_drawn_by: "Drawn by", "Gezeichnet";
     field_checked_by: "Checked by", "Geprüft";
     field_date: "Date (year-month-day)", "Datum (Jahr-Monat-Tag)";

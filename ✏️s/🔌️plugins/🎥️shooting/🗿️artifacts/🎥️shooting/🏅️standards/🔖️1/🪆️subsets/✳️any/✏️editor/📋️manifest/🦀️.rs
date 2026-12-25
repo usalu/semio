@@ -4,6 +4,20 @@ use super::*;
 use crate::editor::shooting::ui_helpers_and_io::standard_view_args;
 
 //#region 🔖️Manifest
+/// 🫙️ Tells the browser host to keep a model above the inline size beside the document.
+fn model_reference_arg() -> ActionArgDef {
+    let mut arg = ActionArgDef::with_schema("fileReferenceAbove", LocalizedLabel::native("Model kept beside the document above", "Modell ab dieser Größe neben dem Dokument"), semio_framework::ArgSchema::number(None, Some(f64::from(crate::editor::shooting::commands::asset::SHOOTING_ASSET_INLINE_BYTES)), None, true));
+    arg.presentation = Some(semio_framework::ArgPresentation::Hidden);
+    arg
+}
+
+/// 🧊️ Tells the browser host to hand a model file over as GLB.
+fn model_as_glb_arg() -> ActionArgDef {
+    let mut arg = ActionArgDef::toggle("fileModelAsGlb", LocalizedLabel::native("Model files as GLB", "Modelldateien als GLB"));
+    arg.presentation = Some(semio_framework::ArgPresentation::Hidden);
+    arg
+}
+
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
 /// Only the leaf action/keybinding declarations (which have no dedicated `_def` passthrough) are written
 /// out inline.
@@ -35,7 +49,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("importSnapshotJson", LocalizedLabel::native("Set Fixture Json", "Fixture-JSON festlegen"), "document", ActionKind::Mutation) })
+            .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("importSnapshotJson", LocalizedLabel::native("Load Document from JSON", "Dokument aus JSON laden"), "document", ActionKind::Mutation) })
             .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
             .mutation_command("setActiveShot", LocalizedLabel::native("Set Active Shot", "Aktive Aufnahme festlegen"), "document")
@@ -49,13 +63,13 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .command(semio_plugin::CommandDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), "settings", "sun", ActionKind::Mutation))
             .mutation_command("setAmbientIntensity", LocalizedLabel::native("Set Ambient Intensity", "Umgebungslichtintensität festlegen"), "settings")
             .mutation_command("setMaterialRoughness", LocalizedLabel::native("Set Material Roughness", "Materialrauheit festlegen"), "settings")
-            .mutation_command("setShadowEnabled", LocalizedLabel::native("Set Shadow Enabled", "Schatten aktivieren"), "settings")
+            .mutation_command("setShadowEnabled", LocalizedLabel::native("Toggle Shadows", "Schatten umschalten"), "settings")
             .command(semio_plugin::CommandDefinition::new("toggleSun", LocalizedLabel::native("Toggle Sun", "Sonne umschalten"), "settings", "sun", ActionKind::Mutation))
             .mutation_command("setActiveShotLabel", LocalizedLabel::native("Set Active Shot Label", "Bezeichnung der aktiven Aufnahme festlegen"), "document")
             .mutation_command("setActiveShotFormat", LocalizedLabel::native("Set Active Shot Format", "Format der aktiven Aufnahme festlegen"), "document")
             .mutation_command("setActiveShotShape", LocalizedLabel::native("Set Active Shot Shape", "Form der aktiven Aufnahme festlegen"), "document")
-            .mutation_command("patchShots", LocalizedLabel::native("Patch Shots", "Aufnahmen aktualisieren"), "document")
-            .mutation_command("patchAssets", LocalizedLabel::native("Patch Assets", "Objekte aktualisieren"), "document")
+            .mutation_command("patchShots", LocalizedLabel::native("Change Shots", "Aufnahmen ändern"), "document")
+            .mutation_command("patchAssets", LocalizedLabel::native("Change Assets", "Objekte ändern"), "document")
             .mutation_command("addShot", LocalizedLabel::native("Add Shot", "Aufnahme hinzufügen"), "document")
             .mutation_command("addAsset", LocalizedLabel::native("Add Asset", "Objekt hinzufügen"), "document")
             .mutation_command("importAsset", LocalizedLabel::native("Import Asset", "Objekt importieren"), "document")
@@ -71,14 +85,14 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .mutation_command("copyShotStyle", LocalizedLabel::native("Copy Drawing Style", "Zeichenstil übertragen"), "document")
             .mutation_command("setShotSection", LocalizedLabel::native("Set Section Cut", "Schnitt festlegen"), "document")
             .mutation_command("clearShotSection", LocalizedLabel::native("Clear Section Cut", "Schnitt entfernen"), "document")
-            .mutation_command("resetSnapshot", LocalizedLabel::native("Reset Fixture", "Vorgabe zurücksetzen"), "document")
+            .mutation_command("resetSnapshot", LocalizedLabel::native("Reset Document", "Dokument zurücksetzen"), "document")
             .mutation_command("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), "document")
             .mutation_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "document")
             .mutation_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "document")
             .view_action("setStandardView", LocalizedLabel::native("Set Standard View", "Standardansicht festlegen"))
             .view_action("viewThroughShot", LocalizedLabel::native("View Through Shot", "Durch Aufnahme blicken"))
             .view_action("setShotSelection", LocalizedLabel::native("Set Shot Selection", "Aufnahmeauswahl festlegen"))
-            .view_action("setCenterModel", LocalizedLabel::native("Set Center Model", "Modellzentrierung festlegen"))
+            .view_action("setCenterModel", LocalizedLabel::native("Center Model", "Modell zentrieren"))
             .action_with(ActionDefinition::new("worldPointerDown", LocalizedLabel::native("World Pointer Down", "Welt-Zeiger gedrückt"), ActionKind::View, "mouse-pointer"))
             .action_audience("worldPointerDown", semio_plugin::CapabilityAudience::Input)
             .view_action("worldPointerMove", LocalizedLabel::native("World Pointer Move", "Welt-Zeiger bewegt"))
@@ -100,11 +114,25 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
                 },
             })
             .window_kind_interactions(SHOOTING_PLAY_WINDOW_SCENE, vec![InteractionRef::new(SHOOTING_INTERACTION_DOMAIN)])
-            .shell_command("saveDownload", LocalizedLabel::native("Save Download", "Download speichern"), "transfer")
-            .shell_command("importAssetRequest", LocalizedLabel::native("Import Asset Request", "Objekt-Importanfrage"), "transfer")
-            .shell_command("replaceAssetRequest", LocalizedLabel::native("Replace Asset Request", "Objekt-Ersetzungsanfrage"), "transfer")
+            .shell_command("saveDownload", LocalizedLabel::native("Save File", "Datei speichern"), "transfer")
+            .shell_command("importAssetRequest", LocalizedLabel::native("Import 3D model…", "3D-Modell importieren …"), "transfer")
+            .shell_command("replaceAssetRequest", LocalizedLabel::native("Replace model…", "Modell ersetzen …"), "transfer")
             .shell_command("exportActiveShot", LocalizedLabel::native("Export Active Shot", "Aktive Aufnahme exportieren"), "transfer")
             .shell_command("exportAllShots", LocalizedLabel::native("Export All Shots", "Alle Aufnahmen exportieren"), "transfer")
+            .shell_command("exportActiveShotPdf", LocalizedLabel::native("Export Active Shot as PDF", "Aktive Aufnahme als PDF exportieren"), "transfer")
+            .shell_command("exportAllShotsPdf", LocalizedLabel::native("Export All Shots as PDF", "Alle Aufnahmen als PDF exportieren"), "transfer")
+            .shell_command("copyActiveShot", LocalizedLabel::native("Copy Drawing", "Zeichnung kopieren"), "transfer")
+            .mutation_command("removeSelection", LocalizedLabel::native("Remove Selection", "Auswahl entfernen"), "document")
+            .mutation_command("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), "document")
+            .mutation_command("dropShots", LocalizedLabel::native("Drop Shots", "Aufnahmen ablegen"), "document")
+            .action_interactive_job("exportActiveShotPdf", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportAllShotsPdf", InteractiveJobClassification::Migrated)
+            .action_interactive_job("copyActiveShot", InteractiveJobClassification::Migrated)
+            .action_interactive_job("removeSelection", InteractiveJobClassification::Migrated)
+            .action_destructive("removeSelection")
+            .action_interactive_job("duplicateSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("dropShots", InteractiveJobClassification::Migrated)
+            .action_audience("dropShots", semio_plugin::CapabilityAudience::Input)
             .action_interactive_job("importSnapshotJson", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveShot", InteractiveJobClassification::Migrated)
@@ -142,9 +170,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_destructive("saveDownload")
             .action_interactive_job("importAssetRequest", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportActiveShot", InteractiveJobClassification::Migrated)
-            .action_destructive("exportActiveShot")
             .action_interactive_job("exportAllShots", InteractiveJobClassification::Migrated)
-            .action_destructive("exportAllShots")
             .action_interactive_job("setStandardView", InteractiveJobClassification::Migrated)
             .action_interactive_job("setShotView", InteractiveJobClassification::Migrated)
             .action_interactive_job("useCurrentView", InteractiveJobClassification::Migrated)
@@ -176,7 +202,8 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::select("preset", LocalizedLabel::native("Cut", "Schnitt"), vec![ActionArgOption::new("horizontal", LocalizedLabel::native("Plan", "Grundriss")), ActionArgOption::new("verticalX", LocalizedLabel::native("Vertical cut along X", "Vertikalschnitt entlang X")), ActionArgOption::new("verticalY", LocalizedLabel::native("Vertical cut along Y", "Vertikalschnitt entlang Y"))]).required(),
                 ActionArgDef::number("height", LocalizedLabel::native("Plan height above the lowest point (m)", "Schnitthöhe über dem tiefsten Punkt (m)")),
             ])
-            .command_args("importAsset", ActionArgDef::file_drop(&crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_TYPES, crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_BYTES))
+            .command_args("importAsset", ActionArgDef::file_drop(&crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_TYPES, crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_BYTES).into_iter().chain([model_reference_arg(), model_as_glb_arg()]).collect())
+            .command_args("replaceAsset", vec![model_reference_arg(), model_as_glb_arg()])
             .command_args("addAsset", vec![
                 ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new("glb", LocalizedLabel::native("GLB", "GLB"))]).default_value(&"glb"),
             ])
@@ -195,7 +222,10 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .utility(UtilityDefinition { group: Some("transform".into()), ..UtilityDefinition::new("rotate", LocalizedLabel::native("Rotate", "Drehen"), "rotate-cw") })
             .utility(UtilityDefinition { group: Some("transform".into()), ..UtilityDefinition::new("scale", LocalizedLabel::native("Scale", "Skalieren"), "maximize-2") })
             .window_kind_utilities(SHOOTING_PLAY_WINDOW_SCENE, vec!["move".into(), "rotate".into(), "scale".into()])
-            .keybinding("mod+o", "importAssetRequest")
+            .keybinding("mod+i", "importAssetRequest")
+            .keybinding("mod+shift+c", "copyActiveShot")
+            .keybinding("delete,backspace", "removeSelection")
+            .keybinding("mod+d", "duplicateSelection")
             .keybinding("mod+e", "exportActiveShot")
             .keybinding("mod+shift+e", "exportAllShots")
             .keybinding("shift+c", "useCurrentView")
@@ -232,7 +262,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_describe("patchAssets", LocalizedLabel::native("Sets one named field on every asset (3D model) with the given ids.", "Setzt ein benanntes Feld auf allen Objekten (3D-Modellen) mit den angegebenen Ids."))
             .action_describe("addShot", LocalizedLabel::native("Adds a new shot with the given format and shape, framed by the current viewport camera.", "Fügt eine neue Aufnahme mit dem angegebenen Format und der Form hinzu, gerahmt von der aktuellen Ansichtskamera."))
             .action_describe("addAsset", LocalizedLabel::native("Adds a new placeholder asset of the given format to the scene.", "Fügt der Szene ein neues Platzhalterobjekt des angegebenen Formats hinzu."))
-            .action_describe("importAsset", LocalizedLabel::native("Imports a GLB model (data-URL payload, optional name) as a new asset in the scene.", "Importiert ein GLB-Modell (Data-URL-Inhalt, optionaler Name) als neues Objekt in die Szene."))
+            .action_describe("importAsset", LocalizedLabel::native("Imports a GLB, glTF, OBJ, STL or PLY model (data-URL payload, file name) as a new asset in the scene.", "Importiert ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell (Data-URL-Inhalt, Dateiname) als neues Objekt in die Szene."))
             .action_describe("resetSnapshot", LocalizedLabel::native("Resets the whole shooting document to the default scene; every shot, asset and saved camera is discarded.", "Setzt das gesamte Shooting-Dokument auf die Standardszene zurück; alle Aufnahmen, Objekte und gespeicherten Kameras werden verworfen."))
             .action_describe("translateSelection", LocalizedLabel::native("Moves the given assets by dx, dy and dz; one gumball drag is one history step whose offset stays editable.", "Verschiebt die angegebenen Objekte um dx, dy und dz; ein Gumball-Zug ist ein Verlaufsschritt, dessen Versatz bearbeitbar bleibt."))
             .action_describe("rotateSelection", LocalizedLabel::native("Rotates the given assets by an angle around the axis ax, ay, az; one gumball drag is one history step whose rotation stays editable.", "Dreht die angegebenen Objekte um einen Winkel um die Achse ax, ay, az; ein Gumball-Zug ist ein Verlaufsschritt, dessen Drehung bearbeitbar bleibt."))
@@ -240,16 +270,22 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_describe("setShotSelection", LocalizedLabel::native("Selects the given shots in the gallery and document tree; only the editor's view state changes.", "Wählt die angegebenen Aufnahmen in Galerie und Dokumentbaum aus; nur der Ansichtszustand des Editors ändert sich."))
             .action_describe("setCenterModel", LocalizedLabel::native("Sets whether the viewport keeps the model centred; only the view changes.", "Legt fest, ob die Ansicht das Modell zentriert hält; nur die Ansicht ändert sich."))
             .action_describe("saveDownload", LocalizedLabel::native("Writes the whole shooting document as text to a downloaded shooting.shooting.ops file on the user's machine.", "Schreibt das gesamte Shooting-Dokument als Text in eine heruntergeladene Datei shooting.shooting.ops auf dem Rechner des Nutzers."))
-            .action_describe("importAssetRequest", LocalizedLabel::native("Opens the host's file picker for a GLB model; the chosen file is then imported as a new asset.", "Öffnet die Dateiauswahl des Hosts für ein GLB-Modell; die gewählte Datei wird dann als neues Objekt importiert."))
+            .action_describe("importAssetRequest", LocalizedLabel::native("Opens the host's file picker for a GLB, glTF, OBJ, STL or PLY model; the chosen file is then imported as a new asset.", "Öffnet die Dateiauswahl des Hosts für ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell; die gewählte Datei wird dann als neues Objekt importiert."))
             .action_describe("exportActiveShot", LocalizedLabel::native("Renders the active shot and writes it as a PNG or SVG file named after the shot to the user's machine.", "Rendert die aktive Aufnahme und schreibt sie als PNG- oder SVG-Datei mit dem Namen der Aufnahme auf den Rechner des Nutzers."))
-            .action_describe("exportAllShots", LocalizedLabel::native("Renders every shot and writes each as a PNG or SVG file named after its shot to the user's machine.", "Rendert alle Aufnahmen und schreibt jede als PNG- oder SVG-Datei mit dem Namen ihrer Aufnahme auf den Rechner des Nutzers."))
+            .action_describe("exportAllShots", LocalizedLabel::native("Renders every shot and writes each as a PNG or SVG file named after its shot, several as one ZIP, to the user's machine.", "Rendert alle Aufnahmen und schreibt jede als PNG- oder SVG-Datei mit dem Namen ihrer Aufnahme, mehrere als ein ZIP, auf den Rechner des Nutzers."))
+            .action_describe("exportActiveShotPdf", LocalizedLabel::native("Draws the active shot as vectors and writes a PDF sheet of its millimetre size to the user's machine.", "Zeichnet die aktive Aufnahme als Vektoren und schreibt ein PDF-Blatt in ihrer Millimetergröße auf den Rechner des Nutzers."))
+            .action_describe("exportAllShotsPdf", LocalizedLabel::native("Draws every shot as vectors and writes one PDF with a page per shot, each at its millimetre size, to the user's machine.", "Zeichnet alle Aufnahmen als Vektoren und schreibt ein PDF mit einer Seite je Aufnahme in deren Millimetergröße auf den Rechner des Nutzers."))
+            .action_describe("copyActiveShot", LocalizedLabel::native("Puts the active shot's drawing on the system clipboard as a PNG image and as SVG text.", "Legt die Zeichnung der aktiven Aufnahme als PNG-Bild und als SVG-Text in die Zwischenablage des Systems."))
+            .action_describe("removeSelection", LocalizedLabel::native("Removes the picked assets while the scene window has the focus, else the selected or active shots.", "Entfernt die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."))
+            .action_describe("duplicateSelection", LocalizedLabel::native("Copies the picked assets while the scene window has the focus, else the selected or active shots.", "Kopiert die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."))
+            .action_describe("dropShots", LocalizedLabel::native("Moves dragged shots before or after the shot row they are dropped on.", "Verschiebt gezogene Aufnahmen vor oder hinter die Aufnahmezeile, auf der sie abgelegt werden."))
             .action_describe("setStandardView", LocalizedLabel::native("Turns the scene camera to a standard view (top, bottom, front, back, left, right, isometric, parallel) or back to perspective, and frames the model; only the view changes.", "Dreht die Szenenkamera in eine Standardansicht (oben, unten, vorne, hinten, links, rechts, isometrisch, parallel) oder zurück zur Perspektive und rahmt das Modell; nur die Ansicht ändert sich."))
             .action_describe("setShotView", LocalizedLabel::native("Turns the cameras of the given shots (else the selected or active ones) to a standard view and fits them to the model.", "Dreht die Kameras der angegebenen Aufnahmen (sonst der ausgewählten oder aktiven) in eine Standardansicht und passt sie an das Modell an."))
             .action_describe("useCurrentView", LocalizedLabel::native("Writes the scene camera to the given shots (else the selected or active ones).", "Schreibt die Szenenkamera in die angegebenen Aufnahmen (sonst die ausgewählten oder aktiven)."))
             .action_describe("viewThroughShot", LocalizedLabel::native("Moves the scene camera to the camera of a shot; only the view changes, not the document.", "Setzt die Szenenkamera auf die Kamera einer Aufnahme; nur die Ansicht ändert sich, nicht das Dokument."))
-            .action_describe("replaceAsset", LocalizedLabel::native("Replaces the GLB model of an asset (data-URL payload); its name, placement and the shots stay.", "Ersetzt das GLB-Modell eines Objekts (Data-URL-Inhalt); Name, Lage und Aufnahmen bleiben erhalten."))
+            .action_describe("replaceAsset", LocalizedLabel::native("Replaces the model of an asset with a GLB, glTF, OBJ, STL or PLY file (data-URL payload); its name, placement and the shots stay.", "Ersetzt das Modell eines Objekts durch eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei (Data-URL-Inhalt); Name, Lage und Aufnahmen bleiben erhalten."))
             .action_describe("deleteAsset", LocalizedLabel::native("Removes an asset from the scene; shots stay, and another asset becomes active.", "Entfernt ein Objekt aus der Szene; Aufnahmen bleiben, und ein anderes Objekt wird aktiv."))
-            .action_describe("replaceAssetRequest", LocalizedLabel::native("Opens the host's file picker for a GLB model that replaces the model of an asset.", "Öffnet die Dateiauswahl des Hosts für ein GLB-Modell, das das Modell eines Objekts ersetzt."))
+            .action_describe("replaceAssetRequest", LocalizedLabel::native("Opens the host's file picker for a GLB, glTF, OBJ, STL or PLY model that replaces the model of an asset.", "Öffnet die Dateiauswahl des Hosts für ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell, das das Modell eines Objekts ersetzt."))
             .action_describe("duplicateShots", LocalizedLabel::native("Copies the given shots (else the selected or active ones), each behind its source; the copies become the selection.", "Kopiert die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) jeweils hinter ihre Vorlage; die Kopien werden ausgewählt."))
             .action_describe("deleteShots", LocalizedLabel::native("Removes the given shots (else the selected or active ones); a neighbouring shot becomes active.", "Entfernt die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive); eine benachbarte Aufnahme wird aktiv."))
             .action_describe("moveShots", LocalizedLabel::native("Moves the given shots (else the selected or active ones) one place up or down the shot list.", "Verschiebt die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) in der Aufnahmeliste um eine Stelle nach oben oder unten."))

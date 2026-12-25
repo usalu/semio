@@ -590,6 +590,17 @@
         "args": ["megabytes"],
         "en": "Not enough memory: the next step needs {0} MB more. Use fewer photos or a smaller image size.",
         "de": "Nicht genügend Arbeitsspeicher: Der nächste Schritt braucht {0} MB mehr. Weniger Fotos oder eine kleinere Bildgröße verwenden."
+      },
+      {
+        "code": 49,
+        "id": "memoryCeiling",
+        "verdict": "danger",
+        "args": [
+          "usedMb",
+          "grantMb"
+        ],
+        "en": "Stopped: {0} of {1} MB of memory are in use, too much to go on. Nothing was changed. Reload the page, then use fewer photos or a smaller image size.",
+        "de": "Angehalten: {0} von {1} MB Arbeitsspeicher sind belegt, zu viel zum Weiterrechnen. Nichts wurde geändert. Die Seite neu laden, dann weniger Fotos oder eine kleinere Bildgröße verwenden."
       }
     ],
     "checkpoint": {

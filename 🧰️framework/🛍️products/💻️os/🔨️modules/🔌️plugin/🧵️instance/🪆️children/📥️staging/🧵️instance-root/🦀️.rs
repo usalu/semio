@@ -23,7 +23,7 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
     pub async fn document_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Result<protocol::DocumentArchivePack, Fault> {
         let parent_generation = stores.store.generation_now();
         let child_generation = self.child_content_generation;
-        let parent = store::os_store::text_format::print_document_pack(stores.store.envelope()).await.map_err(|error| error.into_fault())?;
+        let parent = stores.store.snapshot_pack().await.map_err(|error| error.into_fault())?;
         let members = self.archive_member_entries().await?;
         if stores.store.generation_now() != parent_generation || self.child_content_generation != child_generation {
             return Err(document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"));

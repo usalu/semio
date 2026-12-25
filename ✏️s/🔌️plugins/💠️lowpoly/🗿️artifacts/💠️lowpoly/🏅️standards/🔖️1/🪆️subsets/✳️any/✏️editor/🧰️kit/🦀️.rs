@@ -9,6 +9,10 @@ pub mod framing;
 pub mod gumball;
 #[path = "🎛️operation/🦀️.rs"]
 pub mod operation;
+#[path = "🧊️primitive/🦀️.rs"]
+pub mod primitive;
+#[path = "🏃️running/🦀️.rs"]
+pub mod running;
 
 use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LOWPOLY_DOCUMENT_SCHEMA, snapshot::LowpolySnapshot};
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;

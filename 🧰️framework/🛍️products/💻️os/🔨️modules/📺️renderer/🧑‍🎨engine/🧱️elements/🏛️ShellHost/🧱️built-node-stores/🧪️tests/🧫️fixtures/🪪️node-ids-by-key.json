@@ -1,0 +1,11 @@
+{
+  "surface": "window:example",
+  "kept": ["body", "view", "layer"],
+  "steps": [
+    { "name": "at rest", "tree": ["body", ["view", ["layer"]]] },
+    { "name": "a sibling comes first", "tree": ["body", ["progress", ["cancel"]], ["view", ["layer"]]] },
+    { "name": "it leaves again", "tree": ["body", ["view", ["layer"]]] },
+    { "name": "children swap places", "tree": ["body", ["note"], ["view", ["note"], ["layer"]]] },
+    { "name": "two siblings share a key", "tree": ["body", ["view", ["layer"]], ["note"], ["note"]] }
+  ]
+}

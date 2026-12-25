@@ -4,7 +4,7 @@ use crate::editor::rewriting::ids::*;
 use crate::editor::rewriting::window_config;
 use semio_plugin::plugin_app_close_prelude::SurfaceKind as SemanticSurfaceKind;
 use semio_plugin::{Buildable, BuiltNode, HasBase, HasChildren, UiAssemblyResult, UiValue, WindowMeasure};
-use semio_ui_contract::{InputKind, Trigger};
+use semio_ui_contract::{HasStackLayout, InputKind, Trigger};
 
 //#region 🖌️UiHelpers
 pub fn rewriting_action(action: &str, args: Option<semio_plugin::UiValue>) -> semio_plugin::UiAssemblyResult<(semio_plugin::ActionId, Option<semio_plugin::UiValue>)> {
@@ -74,6 +74,27 @@ pub fn button(id: &str, label: &str, icon: &str, enabled: bool, action: &str, ar
     Ok(node)
 }
 
+/// 🔘️ A [`button`] that shows whether its choice is the current one.
+pub fn choice(id: &str, label: &str, icon: &str, enabled: bool, current: bool, action: &str, args: &[(&'static str, &str)]) -> UiAssemblyResult<BuiltNode> {
+    let mut node = button(id, label, icon, enabled, action, args)?;
+    node.style.highlighted = current;
+    Ok(node)
+}
+
+/// 📻️ One option of a setting as a pressable button, so that assistive technology reads whether it is the current one.
+pub fn option(id: &str, label: &str, icon: &str, current: bool, action: &str, args: &[(&'static str, &str)]) -> UiAssemblyResult<BuiltNode> {
+    let icon = semio_plugin::UiText::try_from_str(icon).ok_or_else(|| capacity("icon admission failed"))?;
+    let builder = semio_ui_contract::toggle(current).icon(icon).text(ui_label(label)?).try_id(id).map_err(|_| capacity("option id admission failed"))?;
+    let mut node = bound(builder, Trigger::Change, action, args)?.try_build().map_err(|_| capacity("option admission failed"))?;
+    node.style.highlighted = current;
+    Ok(node)
+}
+
+/// 🏷️ A control under its visible name.
+pub fn labelled(id: &str, name: &str, control: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    semio_ui_contract::field(ui_label(name)?).try_id(id).map_err(|_| capacity("field id admission failed"))?.try_child(control).map_err(|_| capacity("field child admission failed"))?.try_build().map_err(|_| capacity("field admission failed"))
+}
+
 /// ⌨️ A single-line field that commits once, on blur or Enter; `args` travel with the typed value.
 pub fn field(id: &str, label: &str, value: &str, kind: InputKind, action: &str, args: &[(&'static str, &str)]) -> UiAssemblyResult<BuiltNode> {
     let text = |value: &str| semio_plugin::UiText::try_from_str(value).ok_or_else(|| capacity("field text admission failed"));
@@ -98,9 +119,9 @@ pub fn line(id: &str, value: &str) -> UiAssemblyResult<BuiltNode> {
     semio_ui_contract::text(ui_label(value)?).try_id(id).map_err(|_| capacity("text id admission failed"))?.try_build().map_err(|_| capacity("text admission failed"))
 }
 
-/// 🧱️ Stacks `children`, sideways when `sideways`.
+/// 🧱️ Stacks `children`, sideways when `sideways`; a full row continues on the next one.
 pub fn stack(id: &str, sideways: bool, grow: bool, children: impl IntoIterator<Item = BuiltNode>) -> UiAssemblyResult<BuiltNode> {
-    let mut builder = if sideways { semio_ui_contract::row() } else { semio_ui_contract::column() }.grow(grow).try_id(id).map_err(|_| capacity("stack id admission failed"))?;
+    let mut builder = if sideways { semio_ui_contract::row().wrap(true) } else { semio_ui_contract::column() }.grow(grow).try_id(id).map_err(|_| capacity("stack id admission failed"))?;
     for child in children {
         builder = builder.try_child(child).map_err(|_| capacity("stack child admission failed"))?;
     }
@@ -109,6 +130,20 @@ pub fn stack(id: &str, sideways: bool, grow: bool, children: impl IntoIterator<I
 //#endregion 🖌️UiHelpers
 
 //#region 🔖️Render
+/// 🪪️ The canvas a host names, by its surface id or as `window:<window instance>`; any other id comes back unchanged.
+pub fn canvas_surface(id: &str) -> &str {
+    let window = id.strip_prefix("window:").unwrap_or(id);
+    [
+        (TRINITY_REWRITING_PLAY_WINDOW_LHS, TRINITY_REWRITING_PLAY_SURFACE_LHS),
+        (TRINITY_REWRITING_PLAY_WINDOW_RHS, TRINITY_REWRITING_PLAY_SURFACE_RHS),
+        (TRINITY_REWRITING_PLAY_WINDOW_BEFORE, TRINITY_REWRITING_PLAY_SURFACE_BEFORE),
+        (TRINITY_REWRITING_PLAY_WINDOW_AFTER, TRINITY_REWRITING_PLAY_SURFACE_AFTER),
+    ]
+    .into_iter()
+    .find(|(kind, _)| window.starts_with(kind))
+    .map_or(id, |(_, surface)| surface)
+}
+
 /// 🔍️ The level of detail option of one graph window.
 pub fn rewriting_lod_json_for_window(cfg: &window_config::RewritingWindowConfig) -> String {
     let mode = cfg.lod_mode.as_str();
@@ -138,7 +173,7 @@ pub fn trinity_rewriting_lod_measure(window_id: &str, current_mode: &str, locale
 /// 🕸️ What one graph canvas shows beside its nodes and edges.
 #[derive(Default)]
 pub struct Canvas {
-    pub marks: Vec<semio_plugin::NodeGraphMark>,
+    pub marks: Vec<semio_ui_scene::NodeGraphMark>,
     pub selection: Vec<String>,
     pub editable: bool,
     pub domain: &'static str,
@@ -150,9 +185,9 @@ pub fn graph_surface(surface_id: &str, nodes: Vec<semio_plugin::NodeGraphNodeRec
     let viewport = cfg.camera.as_ref().map_or(semio_os_kernel::Viewport2d { x: camera.0, y: camera.1, zoom: camera.2 }, |camera| semio_os_kernel::Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom });
     let interaction_domain = (!canvas.domain.is_empty()).then(|| semio_ui_scene::NodeGraphInteractionDomain {
         id: canvas.domain.into(),
-        node_target_prefix: "rewriting.node.".into(),
-        edge_target_prefix: "rewriting.edge.".into(),
-        handle_target_prefix: "rewriting.port.".into(),
+        node_target_prefix: NODE_TARGET_PREFIX.into(),
+        edge_target_prefix: EDGE_TARGET_PREFIX.into(),
+        handle_target_prefix: PORT_TARGET_PREFIX.into(),
     });
     let scene = semio_plugin::NodeGraphScene {
         lod_json: Some(rewriting_lod_json_for_window(cfg)),

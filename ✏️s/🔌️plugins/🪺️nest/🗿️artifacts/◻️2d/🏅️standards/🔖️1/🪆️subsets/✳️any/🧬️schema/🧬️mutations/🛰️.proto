@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package semio.s.nest.nest2d.v1;
+
+import "../📸️snapshot/🛰️.proto";
+
+// Adds one part at its canonical position.
+message Nest2dCreatePart {
+  Nest2dPart part = 1;
+}
+
+// Deletes one part together with its placements.
+message Nest2dDeletePart {
+  string id = 1;
+}
+
+// Replaces one part record; lowering the quantity drops the placements of the removed copies.
+message Nest2dChangePart {
+  Nest2dPart part = 1;
+}
+
+// Adds one stock piece at its canonical position.
+message Nest2dCreateStock {
+  Nest2dStock stock = 1;
+}
+
+// Deletes one stock piece together with the placements on it.
+message Nest2dDeleteStock {
+  string id = 1;
+}
+
+// Replaces one stock record; lowering the quantity drops the placements on the removed copies.
+message Nest2dChangeStock {
+  Nest2dStock stock = 1;
+}
+
+// Replaces the nesting rules.
+message Nest2dChangeRules {
+  Nest2dRules rules = 1;
+}
+
+// Places or moves the listed copies, each upserted by `(partId, copy)`.
+message Nest2dMovePlacements {
+  repeated Nest2dPlacement placements = 1;
+}
+
+// Replaces the whole placement list; accepting a solver run emits one of these.
+message Nest2dSetPlacements {
+  repeated Nest2dPlacement placements = 1;
+}
+
+// Pins placed copies so no solver moves them.
+message Nest2dPinPlacements {
+  repeated Nest2dInstanceKey keys = 1;
+}
+
+// Releases pinned copies.
+message Nest2dUnpinPlacements {
+  repeated Nest2dInstanceKey keys = 1;
+}
+
+// Takes copies off the sheets.
+message Nest2dUnplacePlacements {
+  repeated Nest2dInstanceKey keys = 1;
+}
+
+// Replaces the whole document; used by imports.
+message Nest2dReplaceContent {
+  Nest2dSnapshot snapshot = 1;
+}
+
+// Every durable change.
+message Nest2dMutation {
+  oneof variant {
+    Nest2dCreatePart create_part = 1;
+    Nest2dDeletePart delete_part = 2;
+    Nest2dChangePart change_part = 3;
+    Nest2dCreateStock create_stock = 4;
+    Nest2dDeleteStock delete_stock = 5;
+    Nest2dChangeStock change_stock = 6;
+    Nest2dChangeRules change_rules = 7;
+    Nest2dMovePlacements move_placements = 8;
+    Nest2dSetPlacements set_placements = 9;
+    Nest2dPinPlacements pin_placements = 10;
+    Nest2dUnpinPlacements unpin_placements = 11;
+    Nest2dUnplacePlacements unplace_placements = 12;
+    Nest2dReplaceContent replace_content = 13;
+  }
+}

@@ -10,7 +10,7 @@ where
     Op: From<super::CreateWaterSystem> + From<crate::DeleteWaterSystem>,
 {
     Ok((|| {
-    if base.model.water_systems.iter().any(|item| item.id == payload.id)
+    if payload.fixture_count == 0 || !payload.peak_flow_l_s.is_finite() || payload.peak_flow_l_s <= 0.0 || base.model.water_systems.iter().any(|item| item.id == payload.id)
         || payload.index as usize > base.model.water_systems.len()
         || !(base.model.schedules.constants.iter().any(|schedule| schedule.id == payload.schedule_id)
             || base.model.schedules.daily.iter().any(|schedule| schedule.id == payload.schedule_id)

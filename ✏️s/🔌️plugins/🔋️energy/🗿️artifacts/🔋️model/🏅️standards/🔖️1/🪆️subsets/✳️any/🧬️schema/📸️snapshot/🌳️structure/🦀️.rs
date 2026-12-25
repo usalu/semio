@@ -88,47 +88,47 @@ fn say(locale: semio_ui_locale::Locale, en: &'static str, de: &'static str) -> &
     if locale == semio_ui_locale::Locale::De { de } else { en }
 }
 
-/// 🗣️ The German name of a collection node id; the English name is the id itself.
+/// 🗣️ The name of a collection node id in the view's language.
 fn collection_name(id: &'static str, locale: semio_ui_locale::Locale) -> &'static str {
-    let de = match id {
-        "zones" => "Zonen",
-        "spaces" => "Räume",
-        "surfaces" => "Flächen",
-        "fenestrations" => "Öffnungen",
-        "shadingSurfaces" => "Verschattungsflächen",
-        "spaceLists" => "Raumlisten",
-        "thermalEnclosures" => "Thermische Hüllen",
-        "adjacencyPairs" => "Angrenzungspaare",
-        "materials" => "Materialien",
-        "constructions" => "Konstruktionen",
-        "people" => "Personen",
-        "lighting" => "Beleuchtung",
-        "equipment" => "Geräte",
-        "infiltrations" => "Infiltrationen",
-        "mechanicalVentilations" => "Mechanische Lüftungen",
-        "thermostats" => "Thermostate",
-        "humidistats" => "Hygrostate",
-        "setpointManagers" => "Sollwertregler",
-        "idealLoads" => "Ideale Lasten",
-        "zoneEquipment" => "Zonengeräte",
-        "airLoops" => "Luftkreisläufe",
-        "plantLoops" => "Anlagenkreisläufe",
-        "outdoorAirSystems" => "Außenluftsysteme",
-        "electricalLoadCenters" => "Elektrische Lastzentren",
-        "pvSystems" => "PV-Anlagen",
-        "batteryStorage" => "Batteriespeicher",
-        "shwSystems" => "Warmwassersysteme",
-        "solarThermalSystems" => "Solarthermieanlagen",
-        "refrigerationSystems" => "Kälteanlagen",
-        "waterSystems" => "Wassersysteme",
-        "faults" => "Fehler",
-        "outputVariables" => "Ausgabevariablen",
-        "sizingObjects" => "Dimensionierungsobjekte",
-        "daylightZones" => "Tageslichtzonen",
-        "roomAirModels" => "Raumluftmodelle",
-        _ => id,
+    let (en, de) = match id {
+        "zones" => ("Zones", "Zonen"),
+        "spaces" => ("Spaces", "Räume"),
+        "surfaces" => ("Surfaces", "Flächen"),
+        "fenestrations" => ("Windows and doors", "Öffnungen"),
+        "shadingSurfaces" => ("Shading surfaces", "Verschattungsflächen"),
+        "spaceLists" => ("Space lists", "Raumlisten"),
+        "thermalEnclosures" => ("Thermal enclosures", "Thermische Hüllen"),
+        "adjacencyPairs" => ("Adjacent surface pairs", "Angrenzungspaare"),
+        "materials" => ("Materials", "Materialien"),
+        "constructions" => ("Constructions", "Konstruktionen"),
+        "people" => ("People", "Personen"),
+        "lighting" => ("Lighting", "Beleuchtung"),
+        "equipment" => ("Equipment", "Geräte"),
+        "infiltrations" => ("Infiltration", "Infiltrationen"),
+        "mechanicalVentilations" => ("Mechanical ventilation", "Mechanische Lüftungen"),
+        "thermostats" => ("Thermostats", "Thermostate"),
+        "humidistats" => ("Humidistats", "Hygrostate"),
+        "setpointManagers" => ("Setpoint managers", "Sollwertregler"),
+        "idealLoads" => ("Ideal loads systems", "Ideale Lasten"),
+        "zoneEquipment" => ("Zone equipment", "Zonengeräte"),
+        "airLoops" => ("Air loops", "Luftkreisläufe"),
+        "plantLoops" => ("Plant loops", "Anlagenkreisläufe"),
+        "outdoorAirSystems" => ("Outdoor air systems", "Außenluftsysteme"),
+        "electricalLoadCenters" => ("Electrical load centres", "Elektrische Lastzentren"),
+        "pvSystems" => ("PV systems", "PV-Anlagen"),
+        "batteryStorage" => ("Battery storage", "Batteriespeicher"),
+        "shwSystems" => ("Hot water systems", "Warmwassersysteme"),
+        "solarThermalSystems" => ("Solar thermal systems", "Solarthermieanlagen"),
+        "refrigerationSystems" => ("Refrigeration systems", "Kälteanlagen"),
+        "waterSystems" => ("Water systems", "Wassersysteme"),
+        "faults" => ("Faults", "Fehler"),
+        "outputVariables" => ("Output variables", "Ausgabevariablen"),
+        "sizingObjects" => ("Sizing objects", "Dimensionierungsobjekte"),
+        "daylightZones" => ("Daylight zones", "Tageslichtzonen"),
+        "roomAirModels" => ("Room air models", "Raumluftmodelle"),
+        _ => (id, id),
     };
-    say(locale, id, de)
+    say(locale, en, de)
 }
 
 /// 🌳️ The shared `structure` tree both surfaces render in the view's language: `name`/`version`
@@ -147,6 +147,6 @@ pub fn energy_structure_tree(model: &semio_s_artifact_energy_model_snapshot::sta
         let total: usize = group.counts.iter().map(|(_, count)| count).sum();
         TreeNodeView { id: group.id.into(), label: format!("{}: {total}", say(locale, group.label.0, group.label.1)), children: group.counts.iter().map(|(name, count)| leaf(name, format!("{}: {count}", collection_name(name, locale)))).collect() }
     }));
-    TreeView { roots: vec![TreeNodeView { id: "model".into(), label: format!("{} (v{})", model.name, model.version), children }] }
+    TreeView { roots: vec![TreeNodeView { id: "model".into(), label: format!("{} ({})", model.name, model.version), children }] }
 }
 //#endregion 🗂️StructureOverview

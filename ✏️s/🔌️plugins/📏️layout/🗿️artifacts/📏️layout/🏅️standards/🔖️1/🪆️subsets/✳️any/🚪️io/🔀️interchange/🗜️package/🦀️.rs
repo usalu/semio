@@ -22,7 +22,7 @@ fn admit_declared(bytes: &[u8]) -> Result<(), String> {
     let (mut position, mut total) = (directory.offset, 0usize);
     for _ in 0..directory.count {
         let (plan, next) = plan_zip_entry(bytes, position).map_err(|error| error.to_string())?;
-        total = total.checked_add(plan.uncompressed_size).filter(|total| *total <= MAX_INTERCHANGE_BYTES).ok_or("layout.interchange.byte-limit")?;
+        total = total.checked_add(plan.uncompressed_size).filter(|total| *total <= MAX_INTERCHANGE_CONTENT_BYTES).ok_or("layout.interchange.byte-limit")?;
         position = next;
     }
     Ok(())

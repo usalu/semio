@@ -89,7 +89,7 @@ fn host_window_materialises_exactly_its_slice() {
 }
 
 /// 🪟️ Law (d): the tree binds the `assets` domain ONCE; asset rows are raw-id pick targets of it and shot rows,
-/// which the domain does not cover, only name their entity and select through one `setShotSelection` activation.
+/// which the domain does not cover, only name their entity and activate their shot through `setActiveShot`.
 #[test]
 fn asset_rows_are_domain_picks_and_shot_rows_only_name_their_selection_verb() {
     let snapshot = oversized_snapshot(2, 2);
@@ -100,7 +100,17 @@ fn asset_rows_are_domain_picks_and_shot_rows_only_name_their_selection_verb() {
     assert!(json.contains("\"asset-0\""), "asset rows are keyed by their raw id: {json}");
     assert!(!json.contains("shooting-asset:"), "no namespaced asset id survives: {json}");
     assert!(!json.contains("\"targets\""), "no per-row target argument map survives: {json}");
-    assert!(json.contains("setShotSelection"), "shot rows activate the selection verb: {json}");
+    assert!(json.contains("\"setActiveShot\""), "shot rows activate their shot: {json}");
+}
+
+/// 🏷️ Law (f): a row's verbs stay in its context menu, so its name is never squeezed out, and the active rows say so.
+#[test]
+fn rows_keep_their_verbs_in_the_menu_and_mark_the_active_entry() {
+    let snapshot = oversized_snapshot(2, 2);
+    let json = window_body(&snapshot, Vec::new());
+    assert!(json.contains("\"placement\":\"menu\""), "row verbs live in the context menu: {json}");
+    assert!(!json.contains("\"placement\":\"row\""), "no verb takes the width of the name: {json}");
+    assert_eq!(json.matches("\"Active\"").count(), 2, "one active shot and one active asset: {json}");
 }
 
 /// 🌳️ Law (e): the artifact panel is the entity tree only — no action-bound row constructors, buttons or controls.

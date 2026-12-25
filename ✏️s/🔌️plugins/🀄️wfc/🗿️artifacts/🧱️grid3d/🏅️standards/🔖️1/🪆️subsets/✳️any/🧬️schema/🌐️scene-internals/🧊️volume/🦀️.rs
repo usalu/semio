@@ -1,6 +1,6 @@
 //! 🧊️ The volume projection both editor windows draw: one instance per visible cell, whose mesh tells the cell's state by shape and size, so no state depends on colour alone and the inside of the grid stays visible.
 
-use super::{cell_extent, cell_origin, float_color, instance_record, mesh_entry, tile_mesh, TILE_MESH_PREFIX};
+use super::{cell_extent, cell_origin, float_color, instance_record, linear_color, mesh_entry, tile_mesh, TILE_MESH_PREFIX};
 use crate::schema::snapshot::{cell_key, Grid3dSnapshot};
 use semio_framework_value::DslValue;
 use std::collections::{BTreeMap, BTreeSet};
@@ -99,7 +99,7 @@ fn triangle(mesh: &mut semio_framework::MeshData, corners: [Corner; 3], color: [
     for corner in corners {
         mesh.positions.extend_from_slice(&corner);
         mesh.normals.extend_from_slice(&[normal[0] / length, normal[1] / length, normal[2] / length]);
-        mesh.colors.extend_from_slice(&color);
+        mesh.colors.extend_from_slice(&linear_color(color));
     }
     mesh.indices.extend_from_slice(&[start, start + 1, start + 2]);
 }

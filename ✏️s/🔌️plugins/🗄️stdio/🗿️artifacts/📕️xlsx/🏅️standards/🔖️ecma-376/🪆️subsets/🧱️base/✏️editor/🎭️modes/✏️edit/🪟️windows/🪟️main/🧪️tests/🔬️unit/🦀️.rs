@@ -222,7 +222,7 @@ async fn activity_renders_exact_cancellation_identity() {
         tool_id: "create-array-formula".into(), actor: "local".into(),
         app_instance_id: 1, window_id: None, operation_id: fixture["operationId"].as_u64().unwrap(),
         generation: fixture["generation"].as_u64().unwrap(), label: LocalizedLabel::native("Create array formula", "Matrixformel erstellen"),
-        completed_units: 2, cancelling: false,
+        completed_units: 2, total_units: None, cancelling: false,
     };
     let tree = activity::render(&[operation], BASE_CONTROLLER_ID, Locale::De).unwrap();
     semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(tree, |node| {

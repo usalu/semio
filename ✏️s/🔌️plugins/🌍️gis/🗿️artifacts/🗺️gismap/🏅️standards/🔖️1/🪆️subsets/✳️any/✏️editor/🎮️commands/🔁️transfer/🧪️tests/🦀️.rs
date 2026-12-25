@@ -11,7 +11,9 @@ fn vectors() -> Value {
 }
 
 fn map() -> GisMapSnapshot {
-    crate::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&vectors()["map"].to_string())
+    let map = vectors()["map"].take();
+    let records = |family: &str| Value::Array(map[family].as_array().expect("family").iter().map(|feature| feature["data"].clone()).collect());
+    crate::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&json!({ "positions": records("positions"), "routes": records("routes"), "regions": records("regions") }).to_string())
 }
 
 fn ids(features: &[MapFeature]) -> Vec<&str> {

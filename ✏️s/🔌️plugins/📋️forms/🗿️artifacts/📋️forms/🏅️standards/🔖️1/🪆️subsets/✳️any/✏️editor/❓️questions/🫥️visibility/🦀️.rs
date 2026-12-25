@@ -463,6 +463,8 @@ fn rename_in(expr: &mut FormExpr, question: &str, old: &str, new: &str) -> bool 
         FormExpr::Greater { left, right } | FormExpr::Less { left, right } => rename_in(left, question, old, new) | rename_in(right, question, old, new),
         FormExpr::And { items } | FormExpr::Or { items } => items.iter_mut().fold(false, |changed, item| rename_in(item, question, old, new) | changed),
         FormExpr::Truthy { expr } | FormExpr::Not { expr } => rename_in(expr, question, old, new),
+        FormExpr::Add { left, right } | FormExpr::Subtract { left, right } | FormExpr::Multiply { left, right } | FormExpr::Divide { left, right } => rename_in(left, question, old, new) | rename_in(right, question, old, new),
+        FormExpr::Concat { items } => items.iter_mut().fold(false, |changed, item| rename_in(item, question, old, new) | changed),
         FormExpr::Const { .. } | FormExpr::Var { .. } => false,
     }
 }

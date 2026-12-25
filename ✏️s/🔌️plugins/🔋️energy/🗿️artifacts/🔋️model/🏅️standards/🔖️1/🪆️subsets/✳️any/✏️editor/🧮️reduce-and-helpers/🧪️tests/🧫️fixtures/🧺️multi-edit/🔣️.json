@@ -1,0 +1,615 @@
+{
+  "before": {
+    "zones": [
+      {
+        "id": 1,
+        "name": "North",
+        "volume_m3": 129.6,
+        "multiplier": 1,
+        "conditioned": true,
+        "part_of_total_floor_area": true
+      },
+      {
+        "id": 2,
+        "name": "South",
+        "volume_m3": 90.0,
+        "multiplier": 2,
+        "conditioned": true,
+        "part_of_total_floor_area": true
+      },
+      {
+        "id": 3,
+        "name": "Attic",
+        "volume_m3": 40.0,
+        "multiplier": 1,
+        "conditioned": false,
+        "part_of_total_floor_area": false
+      }
+    ],
+    "thermostats": [
+      {
+        "id": 62,
+        "zone_id": 1,
+        "heating_setpoint_schedule_id": 2,
+        "cooling_setpoint_schedule_id": 3,
+        "heating_throttle_range_k": 0.0,
+        "cooling_throttle_range_k": 0.0
+      },
+      {
+        "id": 63,
+        "zone_id": 2,
+        "heating_setpoint_schedule_id": 4,
+        "cooling_setpoint_schedule_id": 5,
+        "heating_throttle_range_k": 1.0,
+        "cooling_throttle_range_k": 0.5
+      }
+    ],
+    "surfaceIds": [
+      40
+    ]
+  },
+  "cases": [
+    {
+      "name": "multiplier-on-two",
+      "selection": [
+        "1",
+        "2"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 1,
+          "property": "multiplier",
+          "value": "3"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "changeZoneMultiplier",
+            "id": 1,
+            "newMultiplier": 3
+          },
+          {
+            "mutation": "changeZoneMultiplier",
+            "id": 2,
+            "newMultiplier": 3
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "North",
+              "volume_m3": 129.6,
+              "multiplier": 3,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 90.0,
+              "multiplier": 3,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": false,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one-already-equal",
+      "selection": [
+        "1",
+        "2"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 1,
+          "property": "multiplier",
+          "value": "2"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "changeZoneMultiplier",
+            "id": 1,
+            "newMultiplier": 2
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "North",
+              "volume_m3": 129.6,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 90.0,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": false,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "name-primary-only",
+      "selection": [
+        "1",
+        "2"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 1,
+          "property": "name",
+          "value": "Core"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "renameZone",
+            "id": 1,
+            "newName": "Core"
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "Core",
+              "volume_m3": 129.6,
+              "multiplier": 1,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 90.0,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": false,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "target-outside-selection",
+      "selection": [
+        "1",
+        "2"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 3,
+          "property": "conditioned",
+          "value": "true"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "changeZoneConditioned",
+            "id": 3,
+            "newConditioned": true
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "North",
+              "volume_m3": 129.6,
+              "multiplier": 1,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 90.0,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": true,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mixed-families",
+      "selection": [
+        "1",
+        "40",
+        "2"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 1,
+          "property": "volumeM3",
+          "value": "75"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "changeZoneVolume",
+            "id": 1,
+            "newVolumeM3": 75.0
+          },
+          {
+            "mutation": "changeZoneVolume",
+            "id": 2,
+            "newVolumeM3": 75.0
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "North",
+              "volume_m3": 75.0,
+              "multiplier": 1,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 75.0,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": false,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown-id-ignored",
+      "selection": [
+        "1",
+        "999"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 1,
+          "property": "multiplier",
+          "value": "4"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "changeZoneMultiplier",
+            "id": 1,
+            "newMultiplier": 4
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "North",
+              "volume_m3": 129.6,
+              "multiplier": 4,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 90.0,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": false,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refusal-changes-nothing",
+      "selection": [
+        "1",
+        "2"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 1,
+          "property": "multiplier",
+          "value": "0"
+        }
+      },
+      "expected": {
+        "refused": true,
+        "mutations": [],
+        "undoSteps": 0,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "North",
+              "volume_m3": 129.6,
+              "multiplier": 1,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 90.0,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": false,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-op",
+      "selection": [
+        "1",
+        "3"
+      ],
+      "command": {
+        "action": "set-zone-property",
+        "args": {
+          "zone": 1,
+          "property": "multiplier",
+          "value": "1"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [],
+        "undoSteps": 0,
+        "after": {
+          "zones": [
+            {
+              "id": 1,
+              "name": "North",
+              "volume_m3": 129.6,
+              "multiplier": 1,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 2,
+              "name": "South",
+              "volume_m3": 90.0,
+              "multiplier": 2,
+              "conditioned": true,
+              "part_of_total_floor_area": true
+            },
+            {
+              "id": 3,
+              "name": "Attic",
+              "volume_m3": 40.0,
+              "multiplier": 1,
+              "conditioned": false,
+              "part_of_total_floor_area": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "thermostat-applies-edited-field-only",
+      "selection": [
+        "62",
+        "63"
+      ],
+      "command": {
+        "action": "set-thermostat-setpoints",
+        "args": {
+          "thermostat": 62,
+          "zone": 1,
+          "heatingSchedule": 2,
+          "coolingSchedule": 3,
+          "heatingThrottleRangeK": 2.0,
+          "coolingThrottleRangeK": 0.0
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "changeThermostatHeatingThrottleRange",
+            "id": 62,
+            "newHeatingThrottleRangeK": 2.0
+          },
+          {
+            "mutation": "changeThermostatHeatingThrottleRange",
+            "id": 63,
+            "newHeatingThrottleRangeK": 2.0
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "thermostats": [
+            {
+              "id": 62,
+              "zone_id": 1,
+              "heating_setpoint_schedule_id": 2,
+              "cooling_setpoint_schedule_id": 3,
+              "heating_throttle_range_k": 2.0,
+              "cooling_throttle_range_k": 0.0
+            },
+            {
+              "id": 63,
+              "zone_id": 2,
+              "heating_setpoint_schedule_id": 4,
+              "cooling_setpoint_schedule_id": 5,
+              "heating_throttle_range_k": 2.0,
+              "cooling_throttle_range_k": 0.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "thermostat-zone-stays-primary",
+      "selection": [
+        "62",
+        "63"
+      ],
+      "command": {
+        "action": "set-thermostat-setpoints",
+        "args": {
+          "thermostat": 62,
+          "zone": 3,
+          "heatingSchedule": 2,
+          "coolingSchedule": 3,
+          "heatingThrottleRangeK": 0.0,
+          "coolingThrottleRangeK": 0.0
+        }
+      },
+      "expected": {
+        "refused": false,
+        "mutations": [
+          {
+            "mutation": "changeThermostatZone",
+            "id": 62,
+            "newZoneId": 3
+          }
+        ],
+        "undoSteps": 1,
+        "after": {
+          "thermostats": [
+            {
+              "id": 62,
+              "zone_id": 3,
+              "heating_setpoint_schedule_id": 2,
+              "cooling_setpoint_schedule_id": 3,
+              "heating_throttle_range_k": 0.0,
+              "cooling_throttle_range_k": 0.0
+            },
+            {
+              "id": 63,
+              "zone_id": 2,
+              "heating_setpoint_schedule_id": 4,
+              "cooling_setpoint_schedule_id": 5,
+              "heating_throttle_range_k": 1.0,
+              "cooling_throttle_range_k": 0.5
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "headings": [
+    {
+      "selection": [
+        "1"
+      ],
+      "expected": null
+    },
+    {
+      "selection": [
+        "1",
+        "2"
+      ],
+      "expected": {
+        "en": "2 selected · edits apply to all",
+        "de": "2 ausgewählt · Änderungen gelten für alle"
+      }
+    },
+    {
+      "selection": [
+        "1",
+        "40"
+      ],
+      "expected": {
+        "en": "Only zone items change",
+        "de": "Nur Elemente vom Typ Zone ändern sich"
+      }
+    }
+  ]
+}

@@ -295,6 +295,19 @@ where
     Ok(())
 }
 
+/// ⚡️ The fold frontier after the staged edit of `root` is adopted: its key when the live cursor was the proven fold of the
+/// log and the edit joins that fold as its tail, so that a following undo or redo steps it without folding the log. The
+/// group drops the redo stack, which the fold only does for the entries the edit's own actor authored.
+fn joined_fold_tail<P:ValueToValue+Send+Sync+'static,Mutation:ValueToValue+StoreMutation<P>>(store: &StoreParts<'_, P, Mutation>, root: &ArtifactStoreDurableGroupRootV1<P, Mutation>) -> Option<(u64, u64, u64)> {
+    let key = root.clock.cmp_key();
+    let actor = root.authority.as_ref()?.actor();
+    let tail = store.live.fold_frontier.is_some_and(|frontier| key > frontier)
+        && store.replay.pending_reprojection.is_none()
+        && store.log.envelope.viewer_checkpoint_id.is_none()
+        && store.log.redo_edit_ids.iter().all(|redo| store.log.envelope.vcs.edits.find_near(|edit| edit.id == *redo).is_some_and(|edit| edit.actor.as_deref() == Some(actor)));
+    tail.then_some(key)
+}
+
 /// 🪢️ Staging cached the pre-commit snapshot as this group's tail-undo entry
 /// (`Arc::clone(&store.current)`), so the outgoing current and the incoming tail are the SAME
 /// owner. Displacing it here would queue a retirement the tail cache still aliases, and the
@@ -315,6 +328,7 @@ where
         return Err(DurableOwnedGroupDecisionError::InvalidOutcome);
     }
     if root.diagnostics.row_count()!=0{if !root.diagnostics.prepared(){return Err(DurableOwnedGroupDecisionError::InvalidOutcome);}let copy=semio_os_store_one_item_publication::diagnostics::ArtifactStoreDiagnosticStage::transfer_copy_demand();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<copy{return Ok((false,Default::default()));}}
+    let tail = joined_fold_tail(store, root);
     store.log.envelope.vcs.edits.adopt_group(visibility).map_err(|()| DurableOwnedGroupDecisionError::InvalidFrontier)?;
     let displaced_cursor = store.log.envelope.cursor.as_mut().ok_or(DurableOwnedGroupDecisionError::InvalidFrontier)?.adopt_group_owned(visibility).map_err(|()| DurableOwnedGroupDecisionError::InvalidFrontier)?;
     let mut root = store.wire.durable_group_root.take().expect("validated committed durable group root remains owned");
@@ -350,7 +364,7 @@ where
     retain_displaced_owner(&mut store.owners.displaced_retirements, &mut reservation, retirement);
     store.cursor.generation = root.generation;
     store.cursor.content_revision = root.content_revision;
-    store.live.fold_frontier = None;
+    store.live.fold_frontier = tail;
     store.log.edit_sequence = root.edit_sequence;
     store.log.clock = root.clock;
     store.cursor.last_projection_cause = root.last_projection_cause;

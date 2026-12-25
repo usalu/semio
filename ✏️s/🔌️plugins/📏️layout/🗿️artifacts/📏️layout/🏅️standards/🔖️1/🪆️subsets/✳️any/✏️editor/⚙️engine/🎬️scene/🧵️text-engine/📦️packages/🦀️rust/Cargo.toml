@@ -20,6 +20,7 @@ semio-framework-value = { workspace = true }
 semio-framework = { workspace = true }
 semio-plugin = { workspace = true }
 semio-s-artifact-layout-layout-model = { workspace = true }
+semio-s-artifact-layout-card = { path = "../../../../../../../../../../🔨️modules/🃏️card/📦️packages/🦀️rust" }
 ui_render = { workspace = true }
 semio-framework-2d-text-font = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust" }
 semio-framework-2d-text-font-run = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust" }

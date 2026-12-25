@@ -347,9 +347,15 @@ pub fn findings(snapshot: &ModelSnapshot, holders: &BTreeMap<&str, &EffectivePro
     found
 }
 
-/// 🔑️ What the findings of the data read besides the effective properties: the classifications of the model and the tables of the systems.
-pub fn findings_dependency(snapshot: &ModelSnapshot) -> DslValue {
-    dep_object([("classifications", dep_value(&snapshot.classifications)), ("systems", dep_value(&snapshot.classification_systems))])
+/// 🔑️ What the findings of the data read besides the effective properties: the classifications of the model, the tables of the systems, and for every holder a finding can name whether it exists and the storey it stands on.
+pub fn findings_dependency(snapshot: &ModelSnapshot, storey_of: &dyn Fn(&str) -> Option<String>) -> DslValue {
+    let mut ids: BTreeSet<String> = holders(snapshot).into_iter().map(|(id, _)| id).collect();
+    ids.extend(snapshot.classifications.keys().cloned());
+    let placed = DslValue::object(ids.into_iter().map(|id| {
+        let row = dep_object([("holds", dep_value(&holds(snapshot, &id))), ("storey", dep_value(&storey_of(&id)))]);
+        (id, row)
+    }));
+    dep_object([("classifications", dep_value(&snapshot.classifications)), ("systems", dep_value(&snapshot.classification_systems)), ("holders", placed)])
 }
 //#endregion 🔖️Findings
 

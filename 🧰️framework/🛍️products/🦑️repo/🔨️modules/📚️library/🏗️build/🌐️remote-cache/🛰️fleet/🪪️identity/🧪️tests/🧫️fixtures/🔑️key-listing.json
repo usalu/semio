@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "description": "What the key registry answers after a store that was read once stops answering in the given way.",
+ "cases": [
+  {
+   "name": "the listing throws",
+   "fault": "throws",
+   "state": "keys-stale",
+   "status": 200
+  },
+  {
+   "name": "the listing hangs",
+   "fault": "hangs",
+   "state": "keys-stale",
+   "status": 200
+  },
+  {
+   "name": "the listing is empty",
+   "fault": "empty",
+   "state": "keys-stale",
+   "status": 200
+  },
+  {
+   "name": "the record of a known origin cannot be read",
+   "fault": "record",
+   "state": "keys-stale",
+   "status": 200
+  },
+  {
+   "name": "the record says retired",
+   "fault": "retired",
+   "state": "ok",
+   "status": 401
+  }
+ ]
+}

@@ -7,7 +7,7 @@ import {fleetCredentialStampV1,fleetRegistrationPathV1,readFleetMachineV1} from 
 /** 🚧️ Why a remote cache refused this machine, the closed list of `🧬️schema/🔣️.json` (`RefusalCause`): `retired` (the group store marks this origin as retired, so the server accepts nothing but cache reads of it), `credential` (the registration of this machine in the group store is missing or older than its own, so the server cannot know its key) or `unknown` (the signature is valid as far as this machine can tell). */
 export type CacheRefusalCauseV1="retired"|"credential"|"unknown"|"unreachable";
 
-/** 🚧️ What a refusal opens: the kind of request it concerned (the roles of reads and writes differ, so a refused write never holds back reads), when the hold ends, how many refusals in a row opened it and the credential it was seen with. */
+/** 🚧️ What a refusal opens, under the key of {@link cacheRefusalKeyV1}: when the hold ends, how many refusals in a row opened it and the credential it was seen with. */
 export type CacheRefusalHoldV1=Readonly<{attempts:number;sinceMs:number;untilMs:number;cause:CacheRefusalCauseV1;stamp:string}>;
 export type CacheRequestClassV1="read"|"write";
 export type CacheRefusalPolicyV1=Readonly<{holdBaseMilliseconds:number;holdMaximumMilliseconds:number;holdFactor:number;observeMilliseconds:number}>;
@@ -17,6 +17,10 @@ export const cacheRefusalHoldMillisecondsV1=(attempts:number,policy:CacheRefusal
 
 /** 🧭️ Which kind of request a method is. */
 export const cacheRequestClassV1=(method:string):CacheRequestClassV1=>method==="GET"||method==="HEAD"?"read":"write";
+
+/** 🔑️ What a refused credential holds back: the requests of one kind to one server. The roles of reads and writes differ, so a refused write never holds back reads; the cache and the scheduler are different servers with their own keys, so what one refuses is still asked of the other.
+ * @see ./../🧪️tests/🔑️hold-keys/🐍️.py */
+export const cacheRefusalKeyV1=(method:string,url:string):string=>`${cacheRequestClassV1(method.toUpperCase())}:${new URL(url).origin}`;
 
 const retirementOf=(root:string):Readonly<{retired:boolean;wallMs:number}>=>{
  const machine=readFleetMachineV1(root);if(machine===undefined||machine.storeRoot===undefined)return {retired:false,wallMs:0};
@@ -37,7 +41,7 @@ export function classifyCacheRefusalV1(root:string):CacheRefusalCauseV1{
 
 export const cacheRefusalPathV1=(root:string):string=>machinePathV1(root,".cache","f","remote-cache-client","refusal.json");
 
-/** 🚧️ The holds of this machine, shared by every process of it through one small file: a refusal opens a bounded back-off for its kind of request, a request that arrives during the hold is answered without being sent, a hold ends early when the credential changes, and one answer that is not a refusal clears it. */
+/** 🚧️ The holds of this machine, shared by every process of it through one small file: a refusal opens a bounded back-off for its kind of request to that server, a request that arrives during the hold is answered without being sent, a hold ends early when the credential changes, and one answer that is not a refusal clears it. */
 export interface CacheRefusalHoldsV1{
  held(key:string):CacheRefusalHoldV1|undefined;
  stamp():string;

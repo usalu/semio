@@ -10,10 +10,13 @@ export const MEDIA_SNIFF_BYTES_V1 = 4096;
 /** 📕️ The PDF header may start anywhere before this offset. */
 export const MEDIA_PDF_HEADER_WINDOW_V1 = 1024;
 export const SVG_MEDIA_TYPE_V1 = "image/svg+xml";
+/** 📷️ The argument whose maximum is the largest picture a command takes with its original kept beside the document. */
+export const PICTURE_ORIGINAL_BYTES_ARG = "pictureOriginalBytes";
+export const PICTURE_MEDIA_TYPES_V1: readonly string[] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 /** 🔌️ A command that imports media, the types it accepts and its byte limit per file. `maximumCount` is present when one
  * operation takes several files through the paged natural-file route. */
-export type MediaPortV1 = Readonly<{ action: string; mimeTypes: readonly string[]; maximumBytes: number; maximumCount?: number }>;
+export type MediaPortV1 = Readonly<{ action: string; mimeTypes: readonly string[]; maximumBytes: number; maximumCount?: number; pictureMaximumBytes?: number }>;
 /** 📜️ The part of a declared command a media port is read from. */
 export type MediaPortCommandV1 = Readonly<{ id: string; args?: readonly Readonly<{ id: string; schema: unknown; default?: unknown }>[] }>;
 export type MediaFileRouteV1 =
@@ -31,7 +34,8 @@ export function mediaPortsV1(commands: readonly MediaPortCommandV1[]): MediaPort
     const declared = new Map((command.args ?? []).map((arg) => [arg.id, arg.default]));
     const count = declared.get("fileMaximumCount");
     const batch = typeof count === "number" && count > 1 && typeof declared.get("fileAccept") === "string" && typeof declared.get("fileMaximumBytes") === "number";
-    return [{ action: command.id, mimeTypes: types.options.map((option) => option.value), maximumBytes: bytes.max, ...(batch ? { maximumCount: count } : {}) }];
+    const picture = (command.args?.find((arg) => arg.id === PICTURE_ORIGINAL_BYTES_ARG)?.schema as { max?: number } | undefined)?.max;
+    return [{ action: command.id, mimeTypes: types.options.map((option) => option.value), maximumBytes: bytes.max, ...(batch ? { maximumCount: count } : {}), ...(typeof picture === "number" ? { pictureMaximumBytes: picture } : {}) }];
   });
 }
 
@@ -78,7 +82,8 @@ export function routeMediaFileV1(ports: readonly MediaPortV1[], file: Readonly<{
   const mimeType = mediaContentTypeV1(file.head) ?? file.declaredType;
   const port = ports.find((entry) => entry.mimeTypes.includes(mimeType));
   if (port === undefined) return { kind: "unrouted", mimeType };
-  return { kind: file.size > port.maximumBytes ? "too-large" : "import", mimeType, port };
+  const limit = (PICTURE_MEDIA_TYPES_V1.includes(mimeType) ? port.pictureMaximumBytes : undefined) ?? port.maximumBytes;
+  return { kind: file.size > limit ? "too-large" : "import", mimeType, port };
 }
 
 /** 🧺️ Sorts the routes of several files, in order: the accepted ones by the action that takes them, the refused and the

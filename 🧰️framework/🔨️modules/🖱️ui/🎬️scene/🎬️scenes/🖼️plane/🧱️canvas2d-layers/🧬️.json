@@ -648,6 +648,14 @@
     "image": {
       "type": "object",
       "properties": {
+        "originalWindow": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
         "assetId": {
           "anyOf": [
             {
@@ -753,6 +761,14 @@
         },
         "hash": {
           "type": "string"
+        },
+        "grayscale": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [

@@ -34,6 +34,8 @@ fn sample_block(id: &str, label: &str, kind: &str) -> PlaybookBlock {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     }
 }
 

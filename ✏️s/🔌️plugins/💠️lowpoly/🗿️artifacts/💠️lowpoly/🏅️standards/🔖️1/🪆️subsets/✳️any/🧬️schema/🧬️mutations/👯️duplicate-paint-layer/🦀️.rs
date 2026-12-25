@@ -30,7 +30,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "duplicate", entity: "paint-layer", kind: "duplicate-paint-layer", record: "DuplicatedPaintLayer" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Duplicate paint layer {} of object \"{}\"", self.index, self.object_id), &format!("Malebene {} von Objekt \"{}\" duplizieren", self.index, self.object_id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Duplicate paint layer {}", self.index), &format!("Malebene {} duplizieren", self.index))
     }
     fn target(&self) -> Vec<String> {
         vec![self.object_id.clone()]

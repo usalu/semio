@@ -118,6 +118,7 @@ fn every_declared_action_bridges_to_the_command_it_names() {
         ("delete-rule", semio_framework_pack_json::parse(r#"{"id":"r"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("restrict-cells", semio_framework_pack_json::parse(r#"{"tileIds":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("commit-fill", Ok(semio_framework::dsl_value!({"payloadJson":"{}"}))),
+        ("setCamera", Ok(semio_framework::dsl_value!({"windowId":"preview-1","camera":{"position":[5.0,5.0,5.0],"target":[0.0,0.0,0.0],"zoom":1.0}}))),
         ("importMediaFile", Ok(semio_framework::dsl_value!({"name":"grid3d.json","payload":"{}"}))),
         ("change-tile-label", semio_framework_pack_json::parse(r#"{"tileId":"air","label":"Air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("rename-tile", semio_framework_pack_json::parse(r#"{"tileId":"air","newId":"gas"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
@@ -882,9 +883,9 @@ fn a_run_out_of_backtracks_keeps_its_partial_result() {
             tick.payload.as_ref().and_then(|bytes| Grid3dFillPayload::decode(bytes)).filter(|payload| payload.done)
         })
         .expect("the run ends");
+    assert!((0..4096).any(|_| { driver.step(&mut job, 64, |_| ()); port.has_effects() }), "the partial collapse is stored");
     driver.close(&mut job);
     assert!(danger && !last.contradiction, "the run stops on a limit, not on a contradiction");
-    assert!(port.has_effects(), "the partial collapse is stored");
     let decided: Vec<_> = last.decided_assignments(&document).into_iter().map(|row| (row.x, row.y, row.tile_id)).collect();
     assert!(decided.contains(&(0, 1, "a".to_string())) && decided.contains(&(1, 1, "b".to_string())), "the propagated row is kept: {decided:?}");
     assert_eq!(decided.len(), last.decided as usize, "every decided cell is named");
@@ -958,3 +959,24 @@ fn undoing_an_import_restores_the_document() {
     assert_eq!(applied(&imported, &inverse), document);
 }
 
+/// 📏️ The largest file the picker hands over and a full part of a solve fit the wire of their command; one byte more of file is refused before any command is built.
+#[test]
+fn the_largest_file_and_solve_fit_their_command_wire() {
+    use crate::editor::grid3d::{grid3d_command_wire_maximum, Grid3dEditorCommand, Grid3dEditor};
+    let file = <Grid3dEditor as semio_plugin::ArtifactEditor>::import_maximum_bytes("importMediaFile");
+    let part = semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 4;
+    let commands = [
+        Grid3dEditorCommand::ImportMediaFile { name: "\u{1d538}".repeat(255), payload: "a".repeat(file) },
+        Grid3dEditorCommand::CommitFill { payload_json: "a".repeat(part + 4096) },
+    ];
+    for command in commands {
+        let wire = protocol::OpBinary::encode_op(&command).expect("the command encodes").len();
+        assert!(wire > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM && wire <= grid3d_command_wire_maximum(&command), "{wire}");
+    }
+    let mut staging = semio_framework::kernel::ImportStaging::default();
+    let refusal = semio_framework::kernel::import_payload_chunks(&"a".repeat(file + 1))
+        .iter()
+        .find_map(|chunk| staging.admit_args(Some(&semio_framework::kernel::import_chunk_arguments("large.json", chunk, None)), file).err())
+        .expect("one byte more is refused");
+    assert_eq!(refusal.code(), "file-import.size");
+}

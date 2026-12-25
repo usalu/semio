@@ -31,6 +31,8 @@ pub mod set_revision_history;
 pub mod set_preview;
 #[path = "📜️set-application-history/🦀️.rs"]
 pub mod set_application_history;
+#[path = "✏️edit-objects/🦀️.rs"]
+pub mod edit_objects;
 //#endregion 🔖️Leaves
 
 /// 📐️ Typed mutation for this subset. `#[derive(dsl::Mutations)]` requires
@@ -53,6 +55,7 @@ pub enum DwgMutation {
     SetRevisionHistory(set_revision_history::SetRevisionHistory),
     SetPreview(set_preview::SetPreview),
     SetApplicationHistory(set_application_history::SetApplicationHistory),
+    EditObjects(edit_objects::EditObjects),
 }
 dsl::original_pack_value_operation_receiving!(DwgMutation);
 dsl::artifact_persisted_binary_operation!(DwgMutation);
@@ -87,6 +90,7 @@ impl DwgMutation {
             DwgMutation::SetRevisionHistory(_) => "set-revision-history",
             DwgMutation::SetPreview(_) => "set-preview",
             DwgMutation::SetApplicationHistory(_) => "set-application-history",
+            DwgMutation::EditObjects(_) => "edit-objects",
         }
     }
 }
@@ -94,7 +98,7 @@ impl DwgMutation {
 /// 🏷️ Every declared kind, kebab-case, in the enum's own declaration order. ⚠️ It mirrors TWO
 /// catalogs, not one: `4️⃣ac1018/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs` is a `pub use`
 /// of this module, so AC1018 declares this same vocabulary and both manifests must list it.
-pub const KINDS: &[&str] = &["set-version-info", "set-drawing", "set-header", "set-classes", "set-dependencies", "set-summary", "set-application", "set-template", "set-auxiliary-header", "set-revision-history", "set-preview", "set-application-history"];
+pub const KINDS: &[&str] = &["set-version-info", "set-drawing", "set-header", "set-classes", "set-dependencies", "set-summary", "set-application", "set-template", "set-auxiliary-header", "set-revision-history", "set-preview", "set-application-history", "edit-objects"];
 //#endregion 🔖️Kinds
 
 
@@ -128,6 +132,11 @@ pub fn demo_mutation_cases() -> Vec<DwgMutation> {
         DwgMutation::SetRevisionHistory(set_revision_history::SetRevisionHistory { revision_history: DwgRevisionHistory::default() }),
         DwgMutation::SetPreview(set_preview::SetPreview { preview: DwgIndexedPreview::default() }),
         DwgMutation::SetApplicationHistory(set_application_history::SetApplicationHistory { application_history: DwgApplicationHistory::default() }),
+        DwgMutation::EditObjects(edit_objects::EditObjects {
+            put: vec![semio_s_artifact_stdio_dwg_diff::standards::v_ac1024::subsets::any::schema::diff::DwgObjectPut { at: None, object: semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject { handle: 42, type_code: 19, class_name: "LINE".into(), ..Default::default() } }],
+            handle_seed: Some(43),
+            ..Default::default()
+        }),
     ]
 }
 

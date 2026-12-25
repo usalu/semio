@@ -9,7 +9,8 @@
     "stories",
     "links",
     "paragraphStyles",
-    "characterStyles"
+    "characterStyles",
+    "groups"
   ],
   "properties": {
     "schema": {
@@ -49,6 +50,13 @@
       "maxItems": 1024,
       "items": {
         "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/snapshot.json#/$defs/CharacterStyle"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/snapshot.json#/$defs/FrameGroup"
       }
     }
   }

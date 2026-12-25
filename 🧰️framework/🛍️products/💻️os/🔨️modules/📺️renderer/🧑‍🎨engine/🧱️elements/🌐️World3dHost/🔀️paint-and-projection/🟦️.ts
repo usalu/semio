@@ -10,7 +10,7 @@ import type { WorldCore4 } from "../👇️hover-and-placement/🟦️.ts";
 // #region World3dHost
 /** 🔀️ Wires the paint gesture and the camera and projection handlers. */
 export function useWorldPaintAndProjection(core: WorldCore4) {
-  const { activeUtility, adoptViewportCamera, autoFitBounds, cameraNavigating, cameraState, dispatch, dispatchWorldCameraDebounced, externalPendingProjectionSpec, fit, instances, noteUserMovedCamera, pendingProjectionSpecRef, projectionContentFrameSeededRef, projectionFramePending, retainViewport, retainedPendingProjectionSpecRef, sceneCameraAttachJson, selection, setCameraNavigating, setDetachEpoch, setExternalPendingProjectionSpec, setProjectionFramePending, setViewportCamera, setViewportOwned, setWindowIcon, setWindowTitle, userMovedFitRevision, viewportOwned, windowInstanceId } = core;
+  const { activeUtility, adoptViewportCamera, autoFitBounds, cameraNavigating, cameraState, dispatchSettled, dispatchWorldCameraDebounced, externalPendingProjectionSpec, fit, instances, noteUserMovedCamera, pendingProjectionSpecRef, projectionContentFrameSeededRef, projectionFramePending, retainViewport, retainedPendingProjectionSpecRef, sceneCameraAttachJson, selection, setCameraNavigating, setDetachEpoch, setExternalPendingProjectionSpec, setProjectionFramePending, setViewportCamera, setViewportOwned, setWindowIcon, setWindowTitle, userMovedFitRevision, viewportOwned, windowInstanceId } = core;
   const paintMode = selection.interactionMode === "paint";
   /** 🖌️ The paint gesture, stepped by `worldPaintStep`; the release and the cancels listen window-wide, so a release
    * outside the canvas still commits and a blur or unmount mid-drag leaves zero trace. */
@@ -19,9 +19,10 @@ export function useWorldPaintAndProjection(core: WorldCore4) {
     (event: WorldPaintEvent) => {
       const next = worldPaintStep(paintGestureRef.current, event);
       paintGestureRef.current = next.gesture;
-      if (next.dispatch) dispatch("paintAt", next.dispatch);
+      if (!next.dispatch) return;
+      void dispatchSettled("paintAt", next.dispatch).catch(() => undefined).finally(() => stepPaintGestureRef.current({ kind: "settled" }));
     },
-    [dispatch],
+    [dispatchSettled],
   );
   const stepPaintGestureRef = useRef(stepPaintGesture);
   stepPaintGestureRef.current = stepPaintGesture;
@@ -123,7 +124,11 @@ export function useWorldPaintAndProjection(core: WorldCore4) {
    * user takes ownership — otherwise tool-placed objects that expand the scene fall outside the one-shot
    * initial frustum and only remain visible in the wider perspective pane. */
   const localProjectionPending = pendingProjectionSpec !== null || externalPendingProjectionSpec !== null || pendingProjectionSpecRef.current !== null;
-  const hasProjectionSeed = Boolean(pendingProjectionSpecRef.current ?? pendingProjectionSpec ?? externalPendingProjectionSpec ?? cameraState.projectionSpec);
+  /** 🎯️ Whether the scene's fit lane frames this camera, zoom included: the projection content frame then stands down, so
+   * that the placements of the first shapes to arrive never replace the fit of the whole document. A projection this
+   * window itself asked for is framed by its pane. */
+  const fitFramesCamera = fit?.enabled === true && !localProjectionPending;
+  const hasProjectionSeed = !fitFramesCamera && Boolean(pendingProjectionSpecRef.current ?? pendingProjectionSpec ?? externalPendingProjectionSpec ?? cameraState.projectionSpec);
   const lockProjectionContentFrame =
     activeUtility === "fill" || instances.some((instance) => instance.provisional) || projectionContentFrameSeededRef.current;
   const fitProjectionContent = world3dFitProjectionContent(viewportOwned, cameraNavigating, hasProjectionSeed, lockProjectionContentFrame, localProjectionPending ? "content" : cameraState.projectionFrame);
@@ -131,7 +136,7 @@ export function useWorldPaintAndProjection(core: WorldCore4) {
   const projectionContentFrameMounted = world3dProjectionContentFrameMounted(fitProjectionContent, projectionFramePending, cameraNavigating);
   const autoFitUserMoved = userMovedFitRevision === (fit?.revision ?? 0);
   const worldOrbitConstraints = useMemo(() => worldProjectionOrbitConstraints(cameraState.projectionSpec), [cameraState.projectionSpec]);
-  return { autoFitKey, autoFitUserMoved, fitProjectionContent, handleAutoFitCameraChange, handleCameraChange, handleCameraNavigate, handleGizmoCameraChange, handlePaintAt, handleProjectionContentFrame, handleProjectionKindChange, paintMode, pendingProjectionSpec, projectionContentFrameMounted, setPendingProjectionSpec, stepPaintGesture, worldOrbitConstraints, worldProjectionSpec };
+  return { autoFitKey, autoFitUserMoved, fitFramesCamera, fitProjectionContent, handleAutoFitCameraChange, handleCameraChange, handleCameraNavigate, handleGizmoCameraChange, handlePaintAt, handleProjectionContentFrame, handleProjectionKindChange, paintMode, pendingProjectionSpec, projectionContentFrameMounted, setPendingProjectionSpec, stepPaintGesture, worldOrbitConstraints, worldProjectionSpec };
 }
 
 export type WorldCore5 = WorldCore4 & ReturnType<typeof useWorldPaintAndProjection>;

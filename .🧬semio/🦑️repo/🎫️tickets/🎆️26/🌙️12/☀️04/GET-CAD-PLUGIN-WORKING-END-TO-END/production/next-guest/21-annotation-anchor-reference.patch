@@ -1,0 +1,38 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗒️create-annotation/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗒️create-annotation/🧬️schema/🔣️.json
+@@ -82,14 +82,14 @@
+               "objectId": {
+                 "type": "string",
+                 "x-semio-ui": {
+-                  "widget": "text",
++                  "widget": "reference",
+                   "role": "target",
+                   "label": {
+                     "en": "Object",
+                     "de": "Objekt"
+                   },
+                   "group": "target",
+-                  "order": 10
++                  "order": 10, "ref": {"kind": "object"}
+                 }
+               },
+               "fraction": {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️replace-annotation/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️replace-annotation/🧬️schema/🔣️.json
+@@ -82,14 +82,14 @@
+               "objectId": {
+                 "type": "string",
+                 "x-semio-ui": {
+-                  "widget": "text",
++                  "widget": "reference",
+                   "role": "target",
+                   "label": {
+                     "en": "Object",
+                     "de": "Objekt"
+                   },
+                   "group": "target",
+-                  "order": 10
++                  "order": 10, "ref": {"kind": "object"}
+                 }
+               },
+               "fraction": {

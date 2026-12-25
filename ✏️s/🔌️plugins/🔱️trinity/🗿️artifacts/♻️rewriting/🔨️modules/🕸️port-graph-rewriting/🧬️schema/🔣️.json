@@ -44,6 +44,9 @@
         },
         "expected": {
           "$ref": "#/$defs/expected"
+        },
+        "domain": {
+          "$ref": "#/$defs/domain"
         }
       }
     },
@@ -74,6 +77,15 @@
             },
             "graph": {
               "$ref": "#/$defs/graph"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/diagnostic"
+              }
+            },
+            "miss": {
+              "type": "string"
             }
           }
         },
@@ -365,6 +377,26 @@
                     "free": {
                       "type": "boolean"
                     }
+                  }
+                }
+              },
+              "offset": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
                   }
                 }
               },
@@ -671,6 +703,58 @@
               "minimum": 0
             }
           }
+        }
+      }
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "ports": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/port"
+                }
+              },
+              "properties": {
+                "$ref": "#/$defs/properties"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "target"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "exclusivePorts": {
+          "type": "boolean"
         }
       }
     }

@@ -113,7 +113,7 @@ async fn the_reducer_emits_only_the_fields_that_differ() {
 mod exaggeration {
 use crate::artifact::editor::gis3d::commands::exaggeration::*;
 use crate::artifact::editor::gis3d::modes::view::windows::terrain;
-use crate::context::{app, close, dispatch, history_verb, main_window_view, render, Gis3dApp};
+use crate::context::{app, close, dispatch, history_verb, invoke, main_window_view, render, Gis3dApp};
 use semio_plugin::artifact_app_laws::{meta, settle_registered_typed_operation};
 use crate::artifact::editor::gis3d::Gis3dCommand;
 use semio_plugin::PluginApp;
@@ -148,7 +148,7 @@ async fn slide(app: &mut Gis3dApp, args: Vec<(&str, semio_framework_value::DslVa
     let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     app.renew_turn();
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut *app.0, "setExaggeration", Some(args), &meta, &mut identity, app.1.cx(), policy.close).await.expect("the slider dispatch is admitted");
+    invoke(app, "setExaggeration", Some(args), &meta).await.expect("the slider dispatch is admitted");
     app.renew_turn();
     let receipt = settle_registered_typed_operation(&mut *app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.expect("the slider turn and its projection settle");
     if transient {
@@ -187,9 +187,9 @@ async fn a_slider_press_is_one_transaction_one_edit_and_one_row() {
     tick(&mut app, "terrain.exaggeration:1", 2.5).await;
     assert_eq!(exaggeration(&app), 1.5, "ticks never touch the committed document");
     assert_eq!(edit_rows(&mut app).await.len(), rows_before, "ticks are no history");
-    let preview: serde_json::Value = serde_json::from_str(&render(&mut app, terrain::GIS3D_PLAY_BODY_COMPOSITE).await).expect("projected Terrain tree");
-    let terrain_node = preview["children"].as_array().unwrap().iter().find(|node| node["key"] == "framework.scene.world3d.terrain").expect("Terrain scene projection");
-    let terrain_json: serde_json::Value = serde_json::from_str(terrain_node["children"][0]["component"]["value"].as_str().unwrap()).expect("Terrain scene descriptor");
+    let preview = render(&mut app, terrain::GIS3D_PLAY_BODY_COMPOSITE).await;
+    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::World3dScene>(&preview).expect("Terrain scene projection");
+    let terrain_json: serde_json::Value = serde_json::from_str(scene.terrain_json.as_deref().expect("terrain lane")).expect("Terrain scene descriptor");
     assert_eq!(terrain_json["exaggeration"], 2.5, "the render previews the last scrubbed value");
     release(&mut app, "terrain.exaggeration:1", 3.0).await;
     assert_eq!(exaggeration(&app), 3.0);

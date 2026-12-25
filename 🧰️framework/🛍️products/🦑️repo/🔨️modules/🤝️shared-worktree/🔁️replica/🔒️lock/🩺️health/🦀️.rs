@@ -6,21 +6,40 @@ use serde_json::Value;
 use std::{fs, io};
 
 static HEALTH: std::sync::LazyLock<semio_framework_schema_validator::OwnedJsonSchemaValidator> = std::sync::LazyLock::new(|| resilience("Health"));
+static FINDING: std::sync::LazyLock<semio_framework_schema_validator::OwnedJsonSchemaValidator> = std::sync::LazyLock::new(|| resilience("Finding"));
+static MAXIMUM_FINDINGS: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| serde_json::from_str::<Value>(super::RESILIENCE_SCHEMA).expect("resilience schema")["definitions"]["Health"]["properties"]["findings"]["maxItems"].as_u64().expect("finding list maximum") as usize);
 static WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-fn publish(paths: &Paths, health: &Value) -> io::Result<()> {
-    let mut record = health.clone();
+/// 🧺️ `health` without the findings that break `Finding`, at most as many of the others as `Health` lists, and one sentence per dropped one (twin of `siftFindingsV1`).
+pub fn sift(health: &Value) -> (Value, Vec<String>) {
+    let (mut record, mut kept, mut dropped) = (health.clone(), Vec::new(), Vec::new());
+    for (index, finding) in health["findings"].as_array().into_iter().flatten().enumerate() {
+        match FINDING.validate_json(&finding.to_string()) {
+            Ok(_) => kept.push(finding.clone()),
+            Err(error) => dropped.push(format!("findings[{index}] {} {}: {error:?}", finding["kind"].as_str().unwrap_or("?"), finding["origin"].as_str().unwrap_or("?"))),
+        }
+    }
+    kept.truncate(*MAXIMUM_FINDINGS);
+    if let Some(fields) = record.as_object_mut() {
+        if kept.is_empty() { fields.remove("findings"); } else { fields.insert("findings".to_owned(), Value::Array(kept)); }
+    }
+    (record, dropped)
+}
+
+fn publish(paths: &Paths, health: &Value) -> io::Result<Vec<String>> {
+    let (mut record, dropped) = sift(health);
     HEALTH.validate_json(&record.to_string()).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, format!("{error:?}")))?;
     if let Some(last) = read(paths).filter(|last| last["pid"] == record["pid"] && last["wallMs"].as_u64() > record["wallMs"].as_u64()) { record["wallMs"] = last["wallMs"].clone(); }
     let text = record.to_string();
     fs::create_dir_all(&paths.directory)?;
     let temporary = paths.health.with_extension(format!("json.{}.tmp", std::process::id()));
     fs::write(&temporary, text)?;
-    fs::rename(&temporary, &paths.health).inspect_err(|_| { let _ = fs::remove_file(&temporary); })
+    fs::rename(&temporary, &paths.health).inspect_err(|_| { let _ = fs::remove_file(&temporary); })?;
+    Ok(dropped)
 }
 
-/// ✍️ Serializes and validates health publications, preserving newer records of the same daemon.
-pub fn write(paths: &Paths, health: &Value) -> io::Result<()> {
+/// ✍️ Serializes and validates health publications, preserving newer records of the same daemon; answers the findings it had to drop.
+pub fn write(paths: &Paths, health: &Value) -> io::Result<Vec<String>> {
     let _guard = WRITES.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     publish(paths, health)
 }

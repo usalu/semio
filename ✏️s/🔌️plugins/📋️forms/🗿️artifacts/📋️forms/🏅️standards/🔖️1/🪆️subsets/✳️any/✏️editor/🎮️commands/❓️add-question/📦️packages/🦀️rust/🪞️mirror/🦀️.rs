@@ -96,6 +96,7 @@ pub mod editor {
         pub use semio_s_artifact_forms_forms_tests::editor::forms::support;
         #[path = "."]
         pub mod commands {
+            pub use semio_s_artifact_forms_forms_commands_exchange::editor::forms::commands::*;
             #[path = "../../../🦀️.rs"]
             pub mod add_question;
             #[path = "../../../../🔘️add-question-option/🦀️.rs"]
@@ -106,18 +107,6 @@ pub mod editor {
             pub mod add_vector_field;
             #[path = "../../../../🫳️drop-question-kind/🦀️.rs"]
             pub mod drop_question_kind;
-            #[path = "../../../../📤️export-snapshot/🦀️.rs"]
-            pub mod export_snapshot;
-            #[path = "../../../../📤️export-responses/🦀️.rs"]
-            pub mod export_responses;
-            #[path = "../../../../📤️export-table/🦀️.rs"]
-            pub mod export_table;
-            #[path = "../../../../📥️import-table-request/🦀️.rs"]
-            pub mod import_table_request;
-            #[path = "../../../../📥️import-table-file/🦀️.rs"]
-            pub mod import_table_file;
-            #[path = "../../../../↩️discard-response/🦀️.rs"]
-            pub mod discard_response;
             #[path = "../../../../🚚️move-question/🦀️.rs"]
             pub mod move_question;
             #[path = "../../../../↔️move-step/🦀️.rs"]
@@ -138,14 +127,36 @@ pub mod editor {
             pub mod remove_step;
             #[path = "../../../../🚫️remove-vector-field/🦀️.rs"]
             pub mod remove_vector_field;
-            #[path = "../../../../📥️set-active-example/🦀️.rs"]
-            pub mod set_active_example;
             #[path = "../../../../🧩️set-contributions/🦀️.rs"]
             pub mod set_contributions;
-            #[path = "../../../../🔣️set-spec-json/🦀️.rs"]
-            pub mod set_spec_json;
             #[path = "../../../../♻️update-form/🦀️.rs"]
             pub mod update_form;
+            #[path = "../../../../🧺️selection/🦀️.rs"]
+            pub mod selection;
+            #[path = "../../../../📋️clipboard/🦀️.rs"]
+            pub mod clipboard;
+            #[path = "../../../../🧹️remove-blocks/🦀️.rs"]
+            pub mod remove_blocks;
+            #[path = "../../../../🪞️duplicate-blocks/🦀️.rs"]
+            pub mod duplicate_blocks;
+            #[path = "../../../../👯️duplicate-step/🦀️.rs"]
+            pub mod duplicate_step;
+            #[path = "../../../../🚛️move-blocks/🦀️.rs"]
+            pub mod move_blocks;
+            #[path = "../../../../🔤️rename-block/🦀️.rs"]
+            pub mod rename_block;
+            #[path = "../../../../🪧️rename-step/🦀️.rs"]
+            pub mod rename_step_title;
+            #[path = "../../../../🪟️show-rows/🦀️.rs"]
+            pub mod show_rows;
+            #[path = "../../../../📏️select-range/🦀️.rs"]
+            pub mod select_range;
+            #[path = "../../../../☑️select-all-blocks/🦀️.rs"]
+            pub mod select_all_blocks;
+            #[path = "../../../../🧾️patch-form/🦀️.rs"]
+            pub mod patch_form;
+            #[path = "../../../../🔭️search-outline/🦀️.rs"]
+            pub mod search_outline;
         }
         #[path = "."]
         pub mod modes {

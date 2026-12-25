@@ -1,11 +1,12 @@
 //! 🩺️ Publishes worker readiness and recent results through the native fleet reader.
 
-use super::readiness::{limit, observe, observe_named, recent_of, valid_origin};
-use super::store::origin_names;
+use super::readiness::{limit, observe, observe_named, recent_of, unanswered, valid_origin, Worker};
+use super::store::{origin_names, read_parallel_within};
 use serde_json::{Value, json};
 use std::io;
 use std::path::PathBuf;
 use std::sync::mpsc;
+use std::time::Duration;
 
 /// 🩺️ Confirms current setup through the same exact worker projection used by named admission.
 pub fn confirms_named_setup(base: &std::path::Path, origin: &str, now: u64, updated: Option<u64>) -> bool {
@@ -18,6 +19,13 @@ pub fn confirms_named_setup(base: &std::path::Path, origin: &str, now: u64, upda
 #[path = "🪪️enrichment/🦀️.rs"]
 mod enrichment;
 pub use enrichment::Policy as EnrichmentPolicy;
+
+fn patience() -> Duration { Duration::from_millis(limit("originMilliseconds") as u64) }
+
+fn rows(names: Vec<String>, now: u64, patience: Duration, observe: impl Fn(&str) -> Worker + Send + Sync + 'static) -> impl Iterator<Item = (Worker, bool)> {
+    read_parallel_within(names, limit("parallelism"), patience, move |name: &String| observe(name))
+        .map(move |(name, row)| row.map_or_else(|| (unanswered(&name, now), false), |row| (row, true)))
+}
 
 /// 📡️ Streams the physical worker observations and exact completion marker.
 pub fn collect(base: PathBuf, now: u64, origin: Option<String>, origin_only: bool, enrich: Option<(PathBuf, EnrichmentPolicy)>, send: mpsc::Sender<Value>) -> io::Result<()> {
@@ -38,10 +46,11 @@ pub fn collect(base: PathBuf, now: u64, origin: Option<String>, origin_only: boo
     };
     let mut complete = listed && names.len() <= limit("maximumOrigins");
     names.truncate(limit("maximumOrigins"));
-    let selected = enrich.as_ref().map(|_| names.iter().filter(|name| origin.as_ref().is_none_or(|selected| selected == *name)).cloned().collect());
+    let mut selected: Option<Vec<String>> = enrich.as_ref().map(|_| names.iter().filter(|name| origin.as_ref().is_none_or(|selected| selected == *name)).cloned().collect());
     let observation = base.clone();
     let mut stages = Vec::new();
-    for row in super::store::read_parallel(names, limit("parallelism"), move |name| observe(&observation.join(name), name, now)) {
+    for (row, answered) in rows(names, now, patience(), move |name| observe(&observation.join(name), name, now)) {
+        if let Some(selected) = selected.as_mut().filter(|_| !answered) { selected.retain(|name| name != &row.origin); }
         if let Some(stage) = row.stage.as_ref().filter(|_| origin.as_ref().is_none_or(|selected| selected == &row.origin)) {
             stages.push((row.origin.clone(), stage.clone()));
         }
@@ -52,10 +61,10 @@ pub fn collect(base: PathBuf, now: u64, origin: Option<String>, origin_only: boo
         let (base, send) = (base.clone(), send.clone());
         std::thread::spawn(move || enrichment::project(&root, &base, selected, now, policy, &send))
     });
-    for row in super::store::read_parallel(stages, limit("parallelism"), move |(name, stage)| {
+    for (_, row) in read_parallel_within(stages, limit("parallelism"), patience(), move |(name, stage): &(String, String)| {
         json!({"type":"recent","origin":name,"recent":recent_of(&base.join(name), stage, now)})
     }) {
-        if send.send(row).is_err() { return Ok(()); }
+        if row.is_some_and(|row| send.send(row).is_err()) { return Ok(()); }
     }
     if let Some(task) = enrichment {
         complete &= task.join().map_err(|_| io::Error::other("worker enrichment failed"))??;
@@ -67,11 +76,42 @@ pub fn collect(base: PathBuf, now: u64, origin: Option<String>, origin_only: boo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, time::{Duration, UNIX_EPOCH}};
+    use std::{fs, sync::{Arc, atomic::{AtomicUsize, Ordering}}, time::{Instant, UNIX_EPOCH}};
 
     struct Fixture(PathBuf);
     impl Drop for Fixture {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    fn slow_origins_overlap_and_a_hanging_origin_holds_back_no_row() {
+        let vectors: Value = serde_json::from_str(include_str!("🧪️tests/slow-origins.json")).unwrap();
+        let milliseconds = |key: &str| Duration::from_millis(vectors[key].as_u64().unwrap());
+        let (slow, patience) = (milliseconds("readMilliseconds"), milliseconds("patienceMilliseconds"));
+        for case in vectors["cases"].as_array().unwrap() {
+            let names: Vec<String> = (0..case["origins"].as_u64().unwrap()).map(|index| format!("origin-{index:02}")).collect();
+            let hanging: Vec<String> = case["hanging"].as_array().unwrap().iter().map(|index| names[index.as_u64().unwrap() as usize].clone()).collect();
+            let (running, peak) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+            let (held, counted, most) = (hanging.clone(), running.clone(), peak.clone());
+            let started = Instant::now();
+            let found: Vec<(Worker, bool)> = rows(names.clone(), 0, patience, move |name| {
+                if held.iter().any(|hung| hung == name) { std::thread::sleep(Duration::from_secs(3600)); }
+                most.fetch_max(counted.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                std::thread::sleep(slow);
+                counted.fetch_sub(1, Ordering::SeqCst);
+                unanswered(name, 0)
+            }).collect();
+            let elapsed = started.elapsed();
+            assert_eq!(found.len(), names.len(), "{case}");
+            assert!(peak.load(Ordering::SeqCst) <= limit("parallelism"), "{case}");
+            let steps = case["steps"].as_u64().unwrap() as u32;
+            assert!(elapsed >= slow * steps, "{case}: {elapsed:?}");
+            assert!(elapsed < slow * (steps + 3) + if hanging.is_empty() { Duration::ZERO } else { patience }, "{case}: {elapsed:?}");
+            let silent: Vec<String> = found.iter().filter(|(_, answered)| !answered).map(|(row, _)| row.origin.clone()).collect();
+            assert_eq!(silent, hanging, "{case}");
+            assert!(found.iter().filter(|(_, answered)| !answered).all(|(row, _)| row.fault.is_some()), "{case}");
+            assert!(found[..names.len() - hanging.len()].iter().all(|(_, answered)| *answered), "{case}");
+        }
     }
 
     #[test]

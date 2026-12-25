@@ -119,6 +119,7 @@
     "width": 120
   },
   "sessions": [
+    {"name": "a mod chord the application knows is sent with value and selection and keeps the field open", "steps": [{"sync": {"id": "a", "value": "Hi", "transform": [1, 0, 0, 1, 0, 0], "style": {"fontFamily": "Anta", "fontSize": 16, "lineHeight": 1.2, "letterSpacing": 0, "color": [0, 0, 0, 1], "align": "start"}, "label": "Text", "escape": "commit", "live": true, "actions": {"input": "textEditInput", "commit": "textEditCommit", "cancel": "textEditCancel", "chords": [{"key": "b", "action": "toggleBold"}]}, "width": 120}}, {"select": [0, 2]}, {"chord": "b"}, {"chord": "u"}, {"input": "Ho"}, {"commit": true}], "expected": [{"action": "toggleBold", "id": "a", "value": "Hi", "selection": [0, 2]}, {"action": "textEditInput", "id": "a", "value": "Ho", "typing": "a", "selection": [0, 2]}, {"action": "textEditCommit", "id": "a", "value": "Ho", "selection": [0, 2]}]},
     {
       "name": "text beyond the limit is refused as a whole and the typed value stays",
       "steps": [

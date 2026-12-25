@@ -11,7 +11,7 @@ message NullableBool { oneof setter { bool value = 1; Clear clear = 2; } }
 message NullableRgba { oneof setter { semio.s.layout.layout.artifact.Rgba value = 1; Clear clear = 2; } }
 message NullableDrawingChild { oneof setter { semio.s.layout.layout.artifact.LayoutDrawingMember value = 1; Clear clear = 2; } }
 message NullableArtifactLink { oneof setter { semio.framework.schema.artifact_link.ArtifactLink value = 1; Clear clear = 2; } }
-message ParagraphStylePatch { optional string name = 1; optional string font_family = 2; optional double font_size = 3; optional uint32 font_weight = 4; optional double leading = 5; optional double tracking = 6; optional string alignment = 7; }
+message ParagraphStylePatch { optional string name = 1; optional string font_family = 2; optional double font_size = 3; optional uint32 font_weight = 4; optional double leading = 5; optional double tracking = 6; optional string alignment = 7; NullableDouble space_before = 8; NullableDouble space_after = 9; NullableDouble first_line_indent = 10; NullableDouble left_indent = 11; NullableDouble right_indent = 12; NullableString list_kind = 13; NullableString list_marker = 14; }
 message CharacterStylePatch { NullableString name = 1; NullableString font_family = 2; NullableDouble font_size = 3; NullableUint32 font_weight = 4; NullableBool italic = 5; NullableRgba color = 6; NullableDouble tracking = 7; }
 message ParentPagePatch { optional string name = 1; optional double width = 2; optional double height = 3; }
 message SpreadPageIds { repeated string items = 1; }
@@ -20,7 +20,7 @@ message TextStyleRunRow { uint64 index = 1; semio.s.layout.layout.artifact.TextS
 message TextStyleRunsDelta { optional uint64 len = 1; repeated TextStyleRunRow rows = 2; }
 message TextStoryPatch { optional string content = 1; optional TextStyleRunsDelta style_runs = 2; }
 message ImageLinkPatch { optional string path = 1; optional uint32 width = 2; optional uint32 height = 3; optional uint32 dpi = 4; NullableString color_profile = 5; }
-message FramePatch { optional double x = 1; optional double y = 2; optional double width = 3; optional double height = 4; NullableRgba fill = 5; NullableRgba stroke = 6; optional string wrap_mode = 7; optional uint32 columns = 8; optional double rotation = 9; optional bool locked = 10; optional bool visible = 11; optional string story_id = 12; NullableString thread_next = 13; optional double inset_x = 14; optional double inset_y = 15; optional double inset_width = 16; optional double inset_height = 17; optional string layer_id = 18; optional string content = 19; NullableString link_id = 20; }
+message FramePatch { optional double x = 1; optional double y = 2; optional double width = 3; optional double height = 4; NullableRgba fill = 5; NullableRgba stroke = 6; optional string wrap_mode = 7; optional uint32 columns = 8; optional double rotation = 9; optional bool locked = 10; optional bool visible = 11; optional string story_id = 12; NullableString thread_next = 13; optional double inset_x = 14; optional double inset_y = 15; optional double inset_width = 16; optional double inset_height = 17; optional string layer_id = 18; optional string content = 19; NullableString link_id = 20; NullableString vertical_align = 21; }
 message LayoutPageRemoval { string id = 1; uint64 index = 2; }
 message LayoutPageInsertion { uint64 index = 1; semio.s.layout.layout.artifact.Page row = 2; }
 message LayoutPageRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
@@ -75,7 +75,8 @@ message PageLayerRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
 message PageLayersModification { string id = 1; LayerPatch patch = 2; }
 message PageLayersDelta { repeated PageLayerRemoval removed = 1; repeated PageLayerInsertion inserted = 2; repeated PageLayerRelocation moved = 3; repeated PageLayersModification modified = 4; }
 message LayerPatch { optional string name = 1; optional bool visible = 2; optional bool locked = 3; }
-message PagePatch { optional string name = 1; optional double width = 2; optional double height = 3; optional double margin_top = 4; optional double margin_right = 5; optional double margin_bottom = 6; optional double margin_left = 7; optional uint32 columns_count = 8; optional double columns_gutter = 9; NullableString parent_page_id = 10; optional PageGuidesDelta guides = 11; PageOverridesDelta overrides = 12; PageFramesDelta frames = 13; PageLayersDelta layers = 14; optional string spread_id = 16; NullableDrawingChild background_drawing = 15; }
+message FrameGroups { repeated semio.s.layout.layout.artifact.FrameGroup values = 1; }
+message PagePatch { optional string name = 1; optional double width = 2; optional double height = 3; optional double margin_top = 4; optional double margin_right = 5; optional double margin_bottom = 6; optional double margin_left = 7; optional uint32 columns_count = 8; optional double columns_gutter = 9; NullableString parent_page_id = 10; optional PageGuidesDelta guides = 11; PageOverridesDelta overrides = 12; PageFramesDelta frames = 13; PageLayersDelta layers = 14; optional string spread_id = 16; NullableDrawingChild background_drawing = 15; optional FrameGroups groups = 17; }
 message PageGuideRow { uint64 index = 1; semio.s.layout.layout.artifact.LayoutRect guide = 2; }
 message PageGuidesDelta { optional uint64 len = 1; repeated PageGuideRow rows = 2; }
 message GridPatch { optional double baseline_grid = 1; optional double baseline_offset = 2; optional bool snap_to_baseline = 3; }

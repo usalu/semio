@@ -2,6 +2,7 @@
 //! the document.
 
 use crate::editor::rewriting::commands::rule_edits::refused;
+use crate::editor::rewriting::apply::graph_leaves;
 use crate::editor::rewriting::expression_editor::{Draft, ExpressionTarget};
 use crate::editor::rewriting::rule_gestures;
 use crate::editor::rewriting::messages::Message;
@@ -11,8 +12,11 @@ use crate::standards::v1::subsets::any::content::{read, working_child_emit};
 use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_plugin::app::ChildContentView;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
-use semio_s_trinity_port_graph_rewriting::Outcome;
+use semio_plugin::{Effect, Emit, Fault, NoConfigMutation, ViewModel};
+use semio_s_artifact_stdio_semio_graph::schema::mutations::SemioGraphMutation;
+use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
+use semio_s_trinity_port_graph_rewriting::{Outcome, Step};
+use semio_ui_locale::Locale;
 
 /// 🏁️ Whether the shown result may be applied: it must be current, and an unfinished one confirmed.
 pub fn may_apply(preview: &PreviewStore, confirmed: bool) -> Result<(), Message> {
@@ -58,8 +62,12 @@ pub fn navigate(preview: &mut PreviewStore, command: &Command) {
                 preview.overrides.insert(name.clone(), value);
             }
         }
-        Command::EditExpression { var, property } => {
-            preview.draft = Draft::of(if var.is_empty() { ExpressionTarget::Condition } else { ExpressionTarget::Assignment { var: var.clone(), property: property.clone() } });
+        Command::EditExpression { var, property, group } => {
+            preview.draft = Draft::of(match group {
+                Some(group) => ExpressionTarget::GroupCondition { group: group.clone() },
+                None if var.is_empty() => ExpressionTarget::Condition,
+                None => ExpressionTarget::Assignment { var: var.clone(), property: property.clone() },
+            });
         }
         Command::TextEdit { text } => preview.draft.type_text(text.clone()),
         Command::TextSelect { start, end } => preview.draft.cursor = (*start, *end),
@@ -72,22 +80,51 @@ pub fn navigate(preview: &mut PreviewStore, command: &Command) {
 
 /// 💾️ Writes the draft into the rule as one edit.
 pub fn commit_expression(preview: &mut PreviewStore, state: &RewritingSnapshot) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
-    let draft = std::mem::replace(&mut preview.draft, Draft::of(preview.draft.target.clone()));
+    let fresh = Draft::of(preview.draft.target.clone());
+    let draft = std::mem::replace(&mut preview.draft, fresh);
     let Some(text) = draft.text else { return Ok(Emit::default()) };
     let work = match &draft.target {
         ExpressionTarget::Condition => rule_gestures::set_condition(&state.rule, &text),
         ExpressionTarget::Assignment { var, property } => rule_gestures::assign(&state.rule, var, property, &text).map_err(refused)?,
+        ExpressionTarget::GroupCondition { group } => rule_gestures::set_group_condition(&state.rule, group, &text).map_err(refused)?,
     };
     Ok(Emit::mutations(work))
 }
 
+/// 📏️ The most changes of the working graph one apply makes; a longer edit exhausts the store's reads while it is published.
+pub const APPLY_LEAVES: usize = 600;
+
+/// ✂️ The leading steps whose leaves fit into one edit, and those leaves.
+pub fn fitting_steps(graph: &SemioGraphSnapshot, steps: &[std::sync::Arc<Step>]) -> (usize, Vec<SemioGraphMutation>) {
+    let whole = graph_leaves(graph, steps);
+    if whole.len() <= APPLY_LEAVES {
+        return (steps.len(), whole);
+    }
+    let (mut fits, mut too_many) = (0, steps.len());
+    while too_many - fits > 1 {
+        let middle = fits + (too_many - fits) / 2;
+        if graph_leaves(graph, &steps[..middle]).len() <= APPLY_LEAVES { fits = middle } else { too_many = middle }
+    }
+    (fits, graph_leaves(graph, &steps[..fits]))
+}
+
 /// ✅️ The shown result's effects as one edit of the working graph; the selected match only when one is selected, which the
-/// preview already ran as the one match.
-pub fn apply(preview: &PreviewStore, state: &RewritingSnapshot, children: &ChildContentView, confirmed: bool) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
+/// preview already ran as the one match. A result too long for one edit is applied up to the last step that fits.
+pub fn apply(preview: &PreviewStore, state: &RewritingSnapshot, children: &ChildContentView, view: Option<&ViewModel>, confirmed: bool) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
     may_apply(preview, confirmed).map_err(refused)?;
     let graph = read(state, children)?;
     let shown = preview.shown().expect("an applicable preview has a result");
-    Ok(working_child_emit(state, crate::editor::rewriting::apply::graph_leaves(&graph, &shown.steps)))
+    let (count, leaves) = fitting_steps(&graph, &shown.steps);
+    if count == 0 {
+        return Err(refused(Message::ApplyTooLarge));
+    }
+    let mut emit = working_child_emit(state, leaves);
+    if count < shown.steps.len() {
+        let locales = view.map_or_else(|| vec![Locale::En, Locale::De], |view| vec![view.locale]);
+        let told = [count.to_string(), shown.steps.len().to_string()];
+        emit.effects.push(Effect::Notify { message: locales.into_iter().map(|locale| Message::AppliedPart.fill(locale, &[&told[0], &told[1]])).collect::<Vec<_>>().join(" ") });
+    }
+    Ok(emit)
 }
 
 /// ⛽️ Engine units `graph:out` may spend before it reports that the rule did not finish.
@@ -95,7 +132,7 @@ pub const EXPORT_FUEL: u32 = 2_000_000;
 
 /// 📤️ The working graph after the rule, computed within a fixed fuel; a run that does not converge is refused with its reason.
 pub fn bounded_result(state: &RewritingSnapshot, graph: &semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot) -> Result<semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot, String> {
-    let mut session = crate::editor::rewriting::preview::PreviewSession::new(crate::editor::rewriting::preview::PreviewRequest { rule: state.rule.clone(), bindings: state.parameter_bindings.clone(), selected: None, graph: std::sync::Arc::new(graph.clone()), digest: 0 });
+    let mut session = crate::editor::rewriting::preview::PreviewSession::new(crate::editor::rewriting::preview::PreviewRequest { rule: state.rule.clone(), layout: state.rule_layout.clone(), bindings: state.parameter_bindings.clone(), selected: None, graph: std::sync::Arc::new(graph.clone()), digest: 0 });
     session.advance(EXPORT_FUEL);
     let result = session.result();
     if let Some(diagnostic) = result.diagnostics.first() {

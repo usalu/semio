@@ -288,3 +288,21 @@ Scans, run from the repository root: `bitmap-test-only-uses.py` (names declared 
 ## Editor export writes what is shown (written, not compiled or run)
 
 A finished retained solve was already written without Keep. A paused or running run and a partial result were not. The export now writes the shown pixels of the unfinished run, else of the retained solve; open pixels are transparent (white where the format has no transparency) and named in `wfc.bitmap.loss.open`. Nothing shown: `wfc.bitmap.export.unsolved`. Only the bare serializer demands pins. Tests: `an_export_writes_what_is_shown_without_keep` (mounted), `an_export_before_any_solve_is_refused` (media unit).
+
+## Run of 2026-12-24: 479 passed, 4 failed (fixed by reading, not rerun)
+
+- Product: neither bitmap window declared the `cell` selection domain, so Escape (`clearSelection`) was refused. Both declare it now, as grid2d's windows do.
+- Product: pixels held on a takeover are pinned by colour, which several patterns can satisfy, and the board counted only a single pattern as decided, so shown pixels reopened. Held pixels now stay decided with their colour. The case compares colours too.
+- Test: the export case never resumed the paused run; it does now.
+- Test: the selection case read the inspector before the host turns that publish the selection; it pumps turns now.
+
+## Select All in the mounted run (2026-12-24, after `bitmap-4`, not compiled or run)
+
+Failure: 16 turns after `select-all-cells` the inspector still says "nothing selected". Cause not established by reading.
+Ruled out: the command emits one `Replace` write of 576 pixel ids in domain `cell`; the route declares the interaction
+lane; the modes are `[Multiple, Single]`; `next_selection` and `validate_state` keep every id of a flat domain; both
+windows declare the domain; no "interaction selection lost" line and no fault page in the log.
+Open: whether publishing needs more than 16 turns, or the write is dropped silently. Sibling tests give no comparison:
+no green mounted case asserts a large selection (grid3d only reads the offered verbs).
+Test change: it waits (bounded, 8192 turns) for each heading and, if it never shows, names notices and the typed-operation
+diagnostic. `bitmap-5` therefore either passes (the 16 turns were too few) or says where it stops.

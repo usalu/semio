@@ -131,7 +131,7 @@ fn a_gated_run_is_done_without_a_step() {
     let snapshot = house();
     let mut session = ModelInferenceSession::new();
     session.update(&snapshot, &ModelDiff::default());
-    let run = session.begin(&renamed());
+    let run = session.begin(&ModelDiff::default());
     assert!(run.progress().done && run.progress().fraction == 1.0);
     session.finish_cold(run, &snapshot).expect("a gated run finishes");
     assert!(session.report().gated && session.report().computed == 0);
@@ -153,7 +153,7 @@ fn a_synced_session_equals_a_fresh_inference_after_every_kind_of_edit() {
         assert_eq!(synced, fresh(&next), "recorded edit {edit:?}");
         current = next;
     }
-    assert!(session.report().gated, "a project rename touches nothing the graph reads");
+    assert!(session.report().computed == session.report().computed_by_kind.get("sheet").copied().unwrap_or(0), "a project rename computes at most the sheets that print the name");
 }
 
 #[test]
@@ -272,6 +272,42 @@ fn a_cancelled_run_that_never_stepped_leaves_the_session_settled() {
     assert_eq!(session.finish_cold(run, &snapshot).err(), Some(InferenceError::Cancelled));
     assert_eq!(session.sync(&snapshot), &fresh(&snapshot));
     assert!(session.report().gated && session.report().computed == 0, "nothing was lost, so nothing is walked again");
+}
+
+/// 🏠️ Puts the space `id`, a three metre square at `x`, on `storey`.
+fn place(snapshot: &mut ModelSnapshot, id: &str, storey: &str, x: f64) {
+    let outline = [(x, 20.0), (x + 3.0, 20.0), (x + 3.0, 23.0), (x, 23.0)].map(|(x, y): (f64, f64)| format!(r#"{{"point":{{"x":{x:?},"y":{y:?}}},"bulge":0.0}}"#)).join(",");
+    let space = format!(r#"{{"storey":"{storey}","number":"{id}","name":"{id}","boundary":{{"Explicit":{{"outline":[{outline}]}}}},"usage":"Office","phase":"New"}}"#);
+    snapshot.spaces.cold_insert(id.into(), from_json_str(&space, JsonMemberPolicy::Reject).expect("the space decodes"));
+}
+
+/// ⚖️ A space that changes storey or is removed, also as the last one of its storey, leaves what a fresh inference holds, synced whole or one node per slice, and so does the undo.
+#[test]
+fn a_space_that_changes_or_empties_a_storey_ends_where_a_fresh_inference_does() {
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::session::Demand;
+    for beside in [1, 2] {
+        let mut start = house();
+        for at in 0..beside {
+            place(&mut start, &format!("sp-low-{at}"), "st-basement", 4.0 * f64::from(at));
+            place(&mut start, &format!("sp-high-{at}"), "st-ground", 4.0 * f64::from(at) + 20.0);
+        }
+        for (id, to) in [("sp-low-0", Some("st-ground")), ("sp-high-0", Some("st-basement")), ("sp-low-0", None), ("sp-high-0", None)] {
+            let mut edited = start.clone();
+            match to {
+                Some(storey) => place(&mut edited, id, storey, 40.0),
+                None => {
+                    edited.spaces.cold_remove(id);
+                }
+            }
+            for fuel in [usize::MAX, 1] {
+                let mut session = ModelInferenceSession::new();
+                for (revision, snapshot) in [(1, &start), (2, &edited), (3, &start)] {
+                    while !session.try_toward(stamp(revision), snapshot, &Demand::all(), fuel).expect("a slice runs") {}
+                    assert_eq!(session.inference(), &fresh(snapshot), "{id} to {to:?} beside {beside}, revision {revision}, fuel {fuel}");
+                }
+            }
+        }
+    }
 }
 
 #[test]

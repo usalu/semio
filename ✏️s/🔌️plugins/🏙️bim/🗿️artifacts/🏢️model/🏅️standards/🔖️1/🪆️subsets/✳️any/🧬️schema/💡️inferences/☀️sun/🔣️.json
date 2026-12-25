@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sun study",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["setting"],
+  "properties": { "setting": { "$ref": "#/$defs/setting" }, "position": { "$ref": "#/$defs/position" }, "day": { "$ref": "#/$defs/day" }, "shadows": { "type": "array", "items": { "$ref": "#/$defs/trapezoid" } } },
+  "$defs": {
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "date", "minutes", "utcOffset", "path", "shadows"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "date": { "type": "string", "format": "date" },
+        "minutes": { "type": "number", "minimum": 0, "maximum": 1440, "description": "Civil minutes after local midnight." },
+        "utcOffset": { "type": "number", "minimum": -720, "maximum": 840, "description": "Minutes ahead of UTC, daylight saving included." },
+        "path": { "type": "boolean" },
+        "shadows": { "type": "boolean" }
+      }
+    },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["azimuth", "altitude", "apparentAltitude"],
+      "properties": {
+        "azimuth": { "type": "number", "description": "Degrees clockwise from true north." },
+        "altitude": { "type": "number" },
+        "apparentAltitude": { "type": "number" }
+      }
+    },
+    "day": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["noon", "kind"],
+      "properties": { "noon": { "type": "number" }, "kind": { "enum": ["rises", "polarDay", "polarNight"] }, "sunrise": { "type": "number" }, "sunset": { "type": "number" } }
+    },
+    "point": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "trapezoid": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 4, "maxItems": 4 }
+  }
+}

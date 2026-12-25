@@ -10,7 +10,7 @@ import panelFixture from "@semio-tech/framework-plugin/testing/fixtures/tool-run
 import "../../../../🐚️Shell/🟦️.tsx";
 import { uiNodeToTreePanelConfig } from "../../../🌳️tree-windows/🟦️.tsx";
 import { actionBindingToActionDescriptor } from "../../../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
-import { toolRunPanelReveal, toolRunPanelTasksV1 } from "../../🟦️.ts";
+import { toolRunPanelReveal, toolRunPanelTasksV1, toolRunsRevealPanelV1 } from "../../🟦️.ts";
 
 const STYLE = { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" };
 const ACCESSIBILITY = { label: null, description: null, live: "off", shortcut: null, hidden: false };
@@ -53,6 +53,11 @@ describe("⏯️ framework ToolRun panel", () => {
     const again = toolRunPanelReveal(first.runs, body);
     expect(again.added).toEqual([]);
     expect(toolRunPanelReveal(new Set(), undefined).added).toEqual([]);
+  });
+
+  it("opens the panel for runs that edit the document and leaves it alone for an app whose runs are all previews", () => {
+    const tool = (mutating: boolean) => ({ run: { mutating } });
+    expect([[tool(false)], [tool(false), {}], [tool(true)], [tool(false), tool(true)], [{ run: null }], undefined].map(toolRunsRevealPanelV1)).toEqual([false, false, true, true, true, true]);
   });
 
   it("lists a live run as a Tasks-window task carrying the run's own Pause, Resume and Abort, and a terminal run as none", () => {

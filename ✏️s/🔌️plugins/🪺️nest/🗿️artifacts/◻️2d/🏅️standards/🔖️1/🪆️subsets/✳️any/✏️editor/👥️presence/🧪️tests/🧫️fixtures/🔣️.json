@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "id": "set-held",
+      "before": {
+        "selection": [],
+        "held": [],
+        "hovered": "",
+        "cursor": []
+      },
+      "mutation": {
+        "setHeld": {
+          "keys": [
+            "a#0",
+            "a#1"
+          ]
+        }
+      },
+      "after": {
+        "selection": [],
+        "held": [
+          "a#0",
+          "a#1"
+        ],
+        "hovered": "",
+        "cursor": []
+      }
+    },
+    {
+      "id": "set-pointer",
+      "before": {
+        "selection": [],
+        "held": [],
+        "hovered": "",
+        "cursor": []
+      },
+      "mutation": {
+        "setPointer": {
+          "hovered": "b#0",
+          "cursor": [
+            5,
+            6
+          ]
+        }
+      },
+      "after": {
+        "selection": [],
+        "held": [],
+        "hovered": "b#0",
+        "cursor": [
+          5,
+          6
+        ]
+      }
+    }
+  ]
+}

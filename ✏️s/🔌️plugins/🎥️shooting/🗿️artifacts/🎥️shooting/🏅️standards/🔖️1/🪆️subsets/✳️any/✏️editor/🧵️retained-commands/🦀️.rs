@@ -57,6 +57,12 @@ pub const SHOOTING_BOUNDED_TOOL_IDS: &[&str] = &[
     "copyShotStyle",
     "setShotSection",
     "clearShotSection",
+    "exportActiveShotPdf",
+    "exportAllShotsPdf",
+    "copyActiveShot",
+    "removeSelection",
+    "duplicateSelection",
+    "dropShots",
 ];
 
 /// 📂️ The commands that carry one whole picked file, reassembled by the framework's import staging before they run.
@@ -68,7 +74,7 @@ pub const SHOOTING_BOUNDED_RAW_BYTES: usize = 65_536;
 
 pub const SHOOTING_BOUNDED_WORK_ITEMS: usize = 1;
 
-pub use crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_BYTES;
+pub use crate::editor::shooting::commands::asset::{SHOOTING_ASSET_FILE_BYTES, SHOOTING_ASSET_INLINE_BYTES};
 
 /// 📏️ One fully staged file plus the command fields around it.
 pub const SHOOTING_FILE_IMPORT_RAW_BYTES: usize = semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES + 4_096;
@@ -241,7 +247,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingCommandJobFactory {
     const DOCUMENT_SCHEMA: &'static str = SHOOTING_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "setActiveShot", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "setActiveShot", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
         ArtifactToolPublicationContract { tool_id: "setActiveAsset", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "setShotCamera", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "saveCamera", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -288,6 +294,12 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "copyShotStyle", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setShotSection", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "clearShotSection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "exportActiveShotPdf", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "exportAllShotsPdf", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "copyActiveShot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "removeSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
+        ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
+        ArtifactToolPublicationContract { tool_id: "dropShots", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ];
 }
 //#endregion 🧵️RetainedCommands

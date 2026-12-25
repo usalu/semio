@@ -23,7 +23,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "group", kind: "change-group-members", record: "ChangedGroupMembers" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change the members of group \"{}\"", self.id), &format!("Mitglieder der Gruppe \"{}\" ändern", self.id))
+        semio_ui_locale::LocalizedLabel::native("Change the members of the group", "Mitglieder der Gruppe ändern")
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone()]

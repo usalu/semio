@@ -1,0 +1,317 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🦀️.rs
+@@ -6,7 +6,7 @@
+ 
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, dist, point2, same, P};
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{snap_mark, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS, REJECTED, STOREY_MISSING};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{refused_beside, snap_mark, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS, REJECTED, STOREY_MISSING};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::snap::SnapHit;
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::notations::standard_style;
+@@ -200,23 +200,12 @@
+ 
+ /// 🛡️ The step writing `created` after the style it may need: the model must accept the style, and the annotation on top of it.
+ fn write(ctx: &ToolContext<'_>, style: Option<(String, semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::AnnotationStyle)>, created: ModelMutation) -> Step {
+-    use protocol::{ColdMutation, Mutation};
+-    let mut base: ModelSnapshot = ctx.snapshot.clone();
+-    let mut mutations = Vec::new();
+-    if let Some((id, annotation_style)) = style {
+-        let make = ModelMutation::CreateAnnotationStyle(semio_s_artifact_bim_model_mut_any_94::standards::v1::subsets::any::schema::mutations::create_annotation_style::CreateAnnotationStyle { id: id.clone(), annotation_style: annotation_style.clone() });
+-        if !ctx.accepts(&make) {
+-            return Step::refuse(REJECTED);
+-        }
+-        base.annotation_styles.cold_insert(id, annotation_style);
+-        mutations.push(make);
+-    }
+-    let (_diff, messages) = created.diff(&base).into_parts();
+-    if messages.iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal)) {
++    let Some((id, annotation_style)) = style else { return Step::write(ctx, created) };
++    let make = ModelMutation::CreateAnnotationStyle(semio_s_artifact_bim_model_mut_any_94::standards::v1::subsets::any::schema::mutations::create_annotation_style::CreateAnnotationStyle { id: id.clone(), annotation_style });
++    if !ctx.accepts(&make) || refused_beside(ctx.snapshot, &created, &id) {
+         return Step::refuse(REJECTED);
+     }
+-    mutations.push(created);
+-    Step::mutate(mutations)
++    Step::mutate(vec![make, created])
+ }
+ 
+ /// 📏️ The state of one annotation tool: the anchors picked so far, whether a dimension is waiting for the place of its line, and the last pointer.
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧩️area/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧩️area/🦀️.rs
+@@ -9,9 +9,9 @@
+ use crate::editor::bim::gestures::session::{snap_mark, GestureKey, Pointer, Step, Tool, ToolContext, ToolEvent, STOREY_MISSING, TYPE_MISSING};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::ceilings::DEFAULT_DROP;
+-use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::{SpaceRoom, SpaceStatus};
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Ceiling, Roof, Slab, Space};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, RoofShape, SpaceBoundary, Vertex};
++use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::{enclosure_at, obstacles_of, SpaceRoom, SpaceStatus};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Ceiling, Roof, Slab};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, RoofShape, Vertex};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_framework_geometry::loops;
+ use semio_framework_geometry::Point;
+@@ -43,6 +43,13 @@
+     matches!(room.status, SpaceStatus::Inferred | SpaceStatus::Explicit) && room.outline.len() >= 3 && covers(&room.outline, at) && !room.holes.iter().any(|hole| covers(hole, at))
+ }
+ 
++/// 🔎️ The outline and islands of the room the walls of `storey` close around `at`, read from the borrowed model and the wall layouts already inferred for it.
++fn enclosure(ctx: &ToolContext<'_>, storey: &str, at: P) -> Option<(Vec<Vertex>, Vec<Vec<Vertex>>)> {
++    let layouts = ctx.inference.wall_layout.iter().map(|(id, layout)| (id.as_str(), layout)).collect();
++    let obstacles = obstacles_of(ctx.snapshot, storey, &layouts);
++    enclosure_at(ctx.snapshot, storey, &obstacles, Point2 { x: at[0], y: at[1] }).filter(|(outline, _)| outline.len() >= 3)
++}
++
+ /// 🧩️ The state of one area tool: the corners clicked so far, the pressed corner of a possible rectangle and the snapped pointer.
+ pub struct Area {
+     kind: Kind,
+@@ -103,20 +110,17 @@
+         let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
+         let shown = ctx.shown();
+         let listed = ctx.snapshot.spaces.iter().filter(|(id, space)| space.storey == storey && shown.element(id)).filter_map(|(id, _)| ctx.inference.spaces.get(id)).find(|room| encloses(room, at));
+-        let room = match listed {
+-            Some(room) => Some(room.clone()),
++        let enclosed = match listed {
++            Some(room) => Some((room.outline.clone(), room.holes.clone())),
+             None => {
+                 if !ctx.inference.storey_levels.contains_key(&storey) {
+                     return Step::refuse(STOREY_MISSING);
+                 }
+-                let mut probe = ctx.snapshot.clone();
+-                probe.spaces.cold_insert("probe".into(), Space { storey: storey.clone(), number: String::new(), name: String::new(), boundary: SpaceBoundary::Bounded { seed: Point2 { x: at[0], y: at[1] } }, usage: String::new(), phase: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::New, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None });
+-                let mut rooms = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::probe_rooms(ctx.instance, &probe);
+-                rooms.remove("probe").filter(|room| room.status == SpaceStatus::Inferred)
++                enclosure(ctx, &storey, at)
+             }
+         };
+-        match room.filter(|room| room.outline.len() >= 3) {
+-            Some(room) => self.ceiling_step(ctx, storey, room.outline, room.holes),
++        match enclosed {
++            Some((outline, holes)) => self.ceiling_step(ctx, storey, outline, holes),
+             None => Step::refuse(crate::editor::bim::gestures::session::REJECTED),
+         }
+     }
+@@ -137,10 +141,7 @@
+         if !ctx.inference.storey_levels.contains_key(&storey) {
+             return Step::refuse(STOREY_MISSING);
+         }
+-        let mut probe = ctx.snapshot.clone();
+-        probe.spaces.cold_insert("probe".into(), Space { storey: storey.clone(), number: String::new(), name: String::new(), boundary: SpaceBoundary::Bounded { seed: Point2 { x: at[0], y: at[1] } }, usage: String::new(), phase: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::New, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None });
+-        let rooms = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::probe_rooms(ctx.instance, &probe);
+-        let ring: Vec<P> = rooms.get("probe").filter(|room| room.status == SpaceStatus::Inferred && room.outline.len() >= 3).map(|room| room.outline.iter().map(|vertex| from_point2(vertex.point)).collect()).unwrap_or_default();
++        let ring: Vec<P> = enclosure(ctx, &storey, at).map(|(outline, _)| outline.iter().map(|vertex| from_point2(vertex.point)).collect()).unwrap_or_default();
+         if ring.is_empty() { Step::refuse(crate::editor::bim::gestures::session::REJECTED) } else { self.ring_step(ctx, &ring) }
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧩️area/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧩️area/🧪️tests/🔬️unit/🦀️.rs
+@@ -152,6 +152,21 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
++async fn a_probe_for_the_room_under_the_pointer_derives_nothing_from_a_copy_of_the_model() {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_hashed;
++    for (utility, snapshot) in [("slab-walls", room()), ("ceiling-space", hung(room()))] {
++        let mut rig = Rig::plan(utility, snapshot);
++        take_hashed();
++        rig.mv(30.0, 30.0);
++        let lent = take_hashed();
++        for probe in 0..8_u32 {
++            assert_eq!(rig.down(30.0, 30.0 + f64::from(probe)).refused, Some(REJECTED), "{utility}: outside no room is closed");
++            assert_eq!(take_hashed(), lent, "{utility}: probe {probe} derives from a model of its own");
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn backspace_removes_the_last_corner_of_the_polygon() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("the fixture is JSON");
+     let points = |value: &serde_json::Value| -> Vec<[f64; 2]> { value.as_array().expect("points").iter().map(|point| [point[0].as_f64().expect("x"), point[1].as_f64().expect("y")]).collect() };
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
+@@ -467,6 +467,20 @@
+     use protocol::{ColdMutation, Mutation};
+     let (_diff, messages) = mutation.diff(snapshot).into_parts();
+     !messages.iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal))
++}
++
++/// 🛡️ Whether the borrowed model refuses the annotation `created` once the style `written` stands before it in the same row.
++pub fn refused_beside(base: &ModelSnapshot, created: &ModelMutation, written: &str) -> bool {
++    use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::taken;
++    use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::mutations::annotating::{dimension_fault_beside, leader_fault_beside, note_fault_beside, tag_fault_beside};
++    let written = Some(written);
++    match created {
++        ModelMutation::CreateDimension(create) => taken(base, &create.id).is_some() || dimension_fault_beside(base, &create.dimension, written).is_some(),
++        ModelMutation::CreateTag(create) => taken(base, &create.id).is_some() || tag_fault_beside(base, &create.tag, written).is_some(),
++        ModelMutation::CreateTextNote(create) => taken(base, &create.id).is_some() || note_fault_beside(base, &create.text_note, written).is_some(),
++        ModelMutation::CreateLeader(create) => taken(base, &create.id).is_some() || leader_fault_beside(base, &create.leader, written).is_some(),
++        other => !accepts_on(base, other),
++    }
+ }
+ 
+ //#region 🔖️Step
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏠️spaces/🦀️.rs
+@@ -298,12 +298,25 @@
+     }
+ }
+ 
++/// 🗺️ The arrangement of a storey: the extent of its footprints and seeds (those of its spaces and `probe`) and the faces left between the footprints; no faces without a seed.
++fn arrangement(snapshot: &ModelSnapshot, storey: &str, obstacles: &[Obstacle], probe: Option<Point2>) -> (Option<[f64; 4]>, Vec<Region>) {
++    let seeds: Vec<Vec2> = snapshot.spaces.values().filter(|space| space.storey == storey).filter_map(|space| if let SpaceBoundary::Bounded { seed } = &space.boundary { Some([seed.x, seed.y]) } else { None }).chain(probe.map(|seed| [seed.x, seed.y])).collect();
++    let extent = bounds_of(obstacles.iter().flat_map(|obstacle| obstacle.ring.iter()).chain(seeds.iter())).map(|[x0, y0, x1, y1]| [x0 - OPEN_MARGIN, y0 - OPEN_MARGIN, x1 + OPEN_MARGIN, y1 + OPEN_MARGIN]);
++    let faces = extent.filter(|_| !seeds.is_empty()).map(|[x0, y0, x1, y1]| run(&mut |_| true, BooleanOperation::Difference, &[Region::new(&[[x0, y0], [x1, y0], [x1, y1], [x0, y1]], &[])], &regions_of(obstacles))).unwrap_or_default();
++    (extent, faces)
++}
++
++/// 🔎️ The outline and islands of the room a space bounded by `seed` would have on `storey`, read from the borrowed model; none when the walls close no room around it.
++pub fn enclosure_at(snapshot: &ModelSnapshot, storey: &str, obstacles: &[Obstacle], seed: Point2) -> Option<(Vec<Vertex>, Vec<Vec<Vertex>>)> {
++    let (extent, faces) = arrangement(snapshot, storey, obstacles, Some(seed));
++    let shape = bounded_shape(&faces, &extent?, seed);
++    (shape.status == SpaceStatus::Inferred).then_some((shape.outline, shape.holes))
++}
++
+ /// 🏠️ The rooms of every space on a storey from the storey's level, the plan obstacles of its walls and curtain walls and the regions of its ceilings and of the slabs above.
+ pub fn rooms_from(snapshot: &ModelSnapshot, storey: &str, level: &StoreyLevel, obstacles: &[Obstacle], regions: &Regions<'_>) -> StoreyRooms {
+     let spaces: Vec<(&String, &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Space)> = snapshot.spaces.iter().filter(|(_, space)| space.storey == storey).collect();
+-    let seeds: Vec<Vec2> = spaces.iter().filter_map(|(_, space)| if let SpaceBoundary::Bounded { seed } = &space.boundary { Some([seed.x, seed.y]) } else { None }).collect();
+-    let extent = bounds_of(obstacles.iter().flat_map(|obstacle| obstacle.ring.iter()).chain(seeds.iter())).map(|[x0, y0, x1, y1]| [x0 - OPEN_MARGIN, y0 - OPEN_MARGIN, x1 + OPEN_MARGIN, y1 + OPEN_MARGIN]);
+-    let faces = extent.filter(|_| !seeds.is_empty()).map(|[x0, y0, x1, y1]| run(&mut |_| true, BooleanOperation::Difference, &[Region::new(&[[x0, y0], [x1, y0], [x1, y1], [x0, y1]], &[])], &regions_of(obstacles))).unwrap_or_default();
++    let (extent, faces) = arrangement(snapshot, storey, obstacles, None);
+     let columns = column_regions(snapshot, storey);
+     spaces
+         .into_iter()
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs
+@@ -2,22 +2,20 @@
+ //! created on first use, dropped by the close ladder with the instance and never held by a process or thread global. This module only supplies what the BIM model adds: the session type, the names of its two sessions
+ //! (the document and the probe) and the calls every window, gesture, export and job reads derived values through. A render after a mutation brings its instance's session up to the snapshot from the concrete diffs the editor
+ //! recorded ([`record_mutations`]); a change nobody explains (undo, a peer's edit, a load) walks the plan and the cache serves every node whose dependency chain is unchanged. A job that must not block steps the same session
+-//! ([`begin`], [`step`], [`finish`]) with progress and cancellation. A probe (a hypothetical model such as a room under the pointer) runs on a session of its own so the document's state is never touched. A call without an
++//! ([`begin`], [`step`], [`finish`]) with progress and cancellation. A probe (a hypothetical model such as an import in progress) runs on a session of its own so the document's state is never touched. A call without an
+ //! instance (`None`: a one-shot export, a fixture) works on a throwaway session.
+ //!
+ //! An engine fault never shows as an empty model: a read keeps the last complete inference and adds the finding [`DiagnosticCode::InferenceFault`], which the diagnostics panel and the problem counters show in English and German
+ //! ([`shown`]); the calls whose caller can refuse (`try_*`, exports, jobs) hand the fault over as a value.
+ 
+-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
++use crate::standards::v1::subsets::any::schema::inferences::model_graph::{Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
+ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::{ordered, Diagnostic, DiagnosticCode, DiagnosticIndex};
+-use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::SpaceRoom;
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+ use crate::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use protocol::{ColdMutation, ColdMutationDiff, InferenceError, InferenceWorkFailure};
+ use semio_plugin::ArtifactInstanceOperationOwnerHandle;
+ use std::borrow::Cow;
+-use std::collections::BTreeMap;
+ 
+ //#region 🔖️Sessions
+ /// 🧳️ The mounted instance a call works for: its handle, or `None` for a one-shot call that keeps nothing.
+@@ -205,15 +203,11 @@
+     lend(instance, DOCUMENT, |session| session.report().clone())
+ }
+ 
+-/// 🔭️ Reads what the kinds `WANT` select of a probe model (a model that is not the document: a room under the pointer, an import in progress) on the probe session of the instance, whose cache serves every node the probe leaves alone; the document's session is never touched.
++/// 🔭️ Reads what the kinds `WANT` select of a probe model (a model that is not the document, such as an import in progress) on the probe session of the instance, whose cache serves every node the probe leaves alone; the document's session is never touched.
+ pub fn probe<const WANT: u64, R>(instance: Instance<'_>, snapshot: &ModelSnapshot, read: impl FnOnce(&ModelInference) -> R) -> Result<R, InferenceError> {
+     lend(instance, PROBE, |session| session.probe::<WANT>(snapshot).map(|inference| read(&inference)))
+ }
+ 
+-/// 🏠️ The rooms of a probe model (the document plus a hypothetical space).
+-pub fn probe_rooms(instance: Instance<'_>, snapshot: &ModelSnapshot) -> BTreeMap<String, SpaceRoom> {
+-    probe::<{ kinds::ROOMS }, _>(instance, snapshot, |inference| inference.spaces.clone()).unwrap_or_default()
+-}
+ //#endregion 🔖️Sessions
+ 
+ //#region 🔖️Runs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🧪️tests/🔬️unit/🦀️.rs
+@@ -20,7 +20,7 @@
+ #[allow(unused_imports)]
+ use std::collections::BTreeMap;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::lend_handle;
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{with_inference, report, record_mutations, DOCUMENT, begin, Analysis, probe, probe_rooms, PROBE, shown};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{with_inference, report, record_mutations, DOCUMENT, begin, Analysis, probe, PROBE, shown};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::parse_dsl;
+ use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::SpaceStatus;
+ use crate::standards::v1::subsets::any::schema::mutations::ModelMutation;
+@@ -335,7 +335,7 @@
+     let mut probe = snapshot.clone();
+     let space = Space { storey: "st-ground".into(), number: String::new(), name: String::new(), boundary: SpaceBoundary::Bounded { seed: Point2 { x: 4.0, y: 3.0 } }, usage: String::new(), phase: Phase::New, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None };
+     probe.spaces.cold_insert("probe".into(), space);
+-    let rooms = probe_rooms(Some(&instance), &probe);
++    let rooms = probe::<{ kinds::ROOMS }, _>(Some(&instance), &probe, |inference| inference.spaces.clone()).expect("the probe infers");
+     assert_eq!(rooms.get("probe").map(|room| room.status), Some(SpaceStatus::Inferred));
+     assert!((30.0..48.0).contains(&rooms["probe"].area), "the room is the enclosure: {}", rooms["probe"].area);
+     assert!(with_inference(Some(&instance), &snapshot, |inference| inference.spaces.is_empty()), "the document has no space");
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️annotating/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️annotating/🦀️.rs
+@@ -45,8 +45,8 @@
+     }
+ }
+ 
+-fn style_fault(base: &ModelSnapshot, style: &str) -> Option<Fault> {
+-    (!base.annotation_styles.contains_key(style)).then(|| Fault::missing("Annotation style", style, "style"))
++fn style_fault(base: &ModelSnapshot, style: &str, written: Option<&str>) -> Option<Fault> {
++    (written != Some(style) && !base.annotation_styles.contains_key(style)).then(|| Fault::missing("Annotation style", style, "style"))
+ }
+ 
+ fn anchor_fault(base: &ModelSnapshot, anchor: &AnnotationAnchor, field: &'static str) -> Option<Fault> {
+@@ -75,7 +75,12 @@
+ 
+ /// 📏️ The first rule a dimension breaks: its host and style are valid, it has at least two anchors that name existing elements or finite points, its direction and offset are finite and a lock is a positive length.
+ pub fn dimension_fault(base: &ModelSnapshot, dimension: &Dimension) -> Option<Fault> {
+-    if let Some(fault) = host_fault(base, &dimension.on, &dimension.anchors).or_else(|| style_fault(base, &dimension.style)) {
++    dimension_fault_beside(base, dimension, None)
++}
++
++/// 🔗️ [`dimension_fault`] for a row that writes the annotation style `written` before the record.
++pub fn dimension_fault_beside(base: &ModelSnapshot, dimension: &Dimension, written: Option<&str>) -> Option<Fault> {
++    if let Some(fault) = host_fault(base, &dimension.on, &dimension.anchors).or_else(|| style_fault(base, &dimension.style, written)) {
+         return Some(fault);
+     }
+     if dimension.anchors.len() < 2 {
+@@ -95,7 +100,12 @@
+ 
+ /// 🏷️ The first rule a tag breaks: its host and style are valid, it names an element that can be tagged and its offset is finite.
+ pub fn tag_fault(base: &ModelSnapshot, tag: &Tag) -> Option<Fault> {
+-    if let Some(fault) = host_fault(base, &tag.on, &[]).or_else(|| style_fault(base, &tag.style)) {
++    tag_fault_beside(base, tag, None)
++}
++
++/// 🔗️ [`tag_fault`] for a row that writes the annotation style `written` before the record.
++pub fn tag_fault_beside(base: &ModelSnapshot, tag: &Tag, written: Option<&str>) -> Option<Fault> {
++    if let Some(fault) = host_fault(base, &tag.on, &[]).or_else(|| style_fault(base, &tag.style, written)) {
+         return Some(fault);
+     }
+     if tag.on.view().and_then(|view| base.views.get(view)).is_some_and(|view| !matches!(view.kind, ViewKind::Plan | ViewKind::CeilingPlan)) {
+@@ -109,7 +119,12 @@
+ 
+ /// 🗒️ The first rule a text note breaks: its host and style are valid, its position and rotation are finite and its text is not blank.
+ pub fn note_fault(base: &ModelSnapshot, note: &TextNote) -> Option<Fault> {
+-    if let Some(fault) = host_fault(base, &note.on, &[]).or_else(|| style_fault(base, &note.style)) {
++    note_fault_beside(base, note, None)
++}
++
++/// 🔗️ [`note_fault`] for a row that writes the annotation style `written` before the record.
++pub fn note_fault_beside(base: &ModelSnapshot, note: &TextNote, written: Option<&str>) -> Option<Fault> {
++    if let Some(fault) = host_fault(base, &note.on, &[]).or_else(|| style_fault(base, &note.style, written)) {
+         return Some(fault);
+     }
+     if !finite(note.position) {
+@@ -123,7 +138,12 @@
+ 
+ /// ↗️ The first rule a leader breaks: its host and style are valid, its anchor names an existing element or a finite point, its offset is finite and its text is not blank.
+ pub fn leader_fault(base: &ModelSnapshot, leader: &Leader) -> Option<Fault> {
+-    if let Some(fault) = host_fault(base, &leader.on, std::slice::from_ref(&leader.anchor)).or_else(|| style_fault(base, &leader.style)) {
++    leader_fault_beside(base, leader, None)
++}
++
++/// 🔗️ [`leader_fault`] for a row that writes the annotation style `written` before the record.
++pub fn leader_fault_beside(base: &ModelSnapshot, leader: &Leader, written: Option<&str>) -> Option<Fault> {
++    if let Some(fault) = host_fault(base, &leader.on, std::slice::from_ref(&leader.anchor)).or_else(|| style_fault(base, &leader.style, written)) {
+         return Some(fault);
+     }
+     if let Some(fault) = anchor_fault(base, &leader.anchor, "anchor") {

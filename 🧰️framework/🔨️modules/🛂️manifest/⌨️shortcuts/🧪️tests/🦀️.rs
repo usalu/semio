@@ -54,3 +54,18 @@ fn control_ids_chords_and_conflicts_follow_the_neutral_cases() {
         assert_eq!(serde_json::Value::Array(found), case["expected"], "{}", case["name"]);
     }
 }
+
+#[test]
+fn an_apps_declared_find_and_the_shell_chord_that_yields_to_it_follow_the_neutral_cases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
+    for row in fixture["appFind"]["declarations"].as_array().unwrap() {
+        let args = DslValue::object(row["args"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), DslValue::String(text(value)))));
+        let expected = row["expected"].as_object().map(|expected| AppFind { panel_tab_id: text(&expected["panelTabId"]), field_key: text(&expected["fieldKey"]) });
+        assert_eq!(app_find(&text(&row["action"]), Some(&args)), expected);
+    }
+    let map = |value: &serde_json::Value| value.as_object().unwrap().iter().map(|(name, keys)| (name.clone(), text(keys))).collect::<BTreeMap<_, _>>();
+    for row in fixture["appFind"]["overrides"].as_array().unwrap() {
+        assert_eq!(shell_overrides_for_app(map(&row["user"]), row["declaresFind"].as_bool().unwrap()), map(&row["expected"]));
+    }
+}

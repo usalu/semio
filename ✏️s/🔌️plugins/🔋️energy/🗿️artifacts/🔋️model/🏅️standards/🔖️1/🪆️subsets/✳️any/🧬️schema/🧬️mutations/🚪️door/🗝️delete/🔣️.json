@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete",
+  "semanticKind": "delete-door",
+  "displayName": "Delete Door",
+  "emoji": "🗝️",
+  "aggregateVariant": "DeleteDoor",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "delete-door",
+  "binaryTag": 321,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

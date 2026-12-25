@@ -420,3 +420,19 @@ fn original_pack_value_receives_a_large_operation_in_a_bounded_number_of_turns()
         }
     }
 }
+
+/// 🧺️ A typed operation received in batches is the one received step by step and the one of the plain decoder, in a fraction of the turns.
+#[test]
+fn original_tagged_pack_value_binds_its_typed_fields_in_batches() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🧺️batched-turns.json")).unwrap();
+    let amount = |name: &str| law["quantum"][name].as_u64().unwrap() as usize;
+    let quantum = RetainedCloneGrant { maximum_items: amount("items"), maximum_copy_bytes: amount("copyBytes"), maximum_capacity_bytes: amount("capacityBytes"), maximum_release_bytes: amount("releaseBytes"), maximum_depth: amount("depth") };
+    let stock = || ReceivingStock { stock: RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, ..quantum }, quantum, fuel: 1 << 26 };
+    let operation = FieldTaggedPackValueMutation::Rename { text: "view".into(), position: Some([1.5, -2.0, 3.0]), orientation: Some([0.0, 0.0, 0.0, 1.0]) };
+    let wire = operation.encode_op().unwrap();
+    let oracle = FieldTaggedPackValueMutation::decode_op(&wire).unwrap();
+    let (stepped, steps) = receive_in_turns::<FieldTaggedPackValueMutation>(&wire, (0, wire.len()), stock(), 0, &mut |_| true).unwrap();
+    let (batched, turns) = receive_in_turns::<FieldTaggedPackValueMutation>(&wire, (0, wire.len()), stock(), law["work"].as_u64().unwrap(), &mut |_| true).unwrap();
+    assert_eq!((&stepped, &batched), (&oracle, &oracle));
+    assert!(turns * law["taggedSpeedup"].as_u64().unwrap() as usize <= steps, "{turns} batched turns against {steps} steps");
+}

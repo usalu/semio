@@ -15,7 +15,8 @@
    "labelOffsetPx": 6,
    "fill": "positionFill",
    "stroke": "positionStroke",
-   "styleFills": []
+   "styleFills": [],
+   "cluster": false
   },
   {
    "id": "paths",
@@ -28,7 +29,8 @@
    "labelOffsetPx": 6,
    "fill": "positionFill",
    "stroke": "positionStroke",
-   "styleFills": []
+   "styleFills": [],
+   "cluster": false
   },
   {
    "id": "pins",
@@ -41,7 +43,8 @@
    "labelOffsetPx": 6,
    "fill": "positionFill",
    "stroke": "positionStroke",
-   "styleFills": []
+   "styleFills": [],
+   "cluster": false
   }
  ],
  "features": {

@@ -1,0 +1,68 @@
+{
+  "omit": {
+    "patterns": ["🖼️assets/🌱️metabolism/", "*.3dm"],
+    "paths": { "🖼️assets/🌱️metabolism/🧊️bridge.glb": true, "🖼️assets/👆️cursor/📐️cursors.3dm": true, "🖼️assets/👆️cursor/☀️light.svg": false, "🖼️assets/🌱️metabolism.svg": false, "index.html": false }
+  },
+  "site": {
+    "host": "forms.example.test",
+    "panes": ["forms"],
+    "name": "semio",
+    "title": { "en": "Forms · \"semio\"", "de": "Formulare · semio" },
+    "description": { "en": "Design forms & fill them in.", "de": "Formulare gestalten <und> ausfüllen." },
+    "image": "image.png",
+    "imageAlt": { "en": "emblem", "de": "Emblem" }
+  },
+  "head": {
+    "title": "Forms · \"semio\"",
+    "description": "Design forms & fill them in. · Formulare gestalten <und> ausfüllen.",
+    "canonical": "https://forms.example.test/",
+    "properties": {
+      "og:type": "website",
+      "og:url": "https://forms.example.test/",
+      "og:title": "Forms · \"semio\"",
+      "og:description": "Design forms & fill them in. · Formulare gestalten <und> ausfüllen.",
+      "og:locale": "en_US",
+      "og:locale:alternate": "de_DE",
+      "og:image": "https://forms.example.test/og-image.png"
+    }
+  },
+  "index": "<!doctype html>\n<html lang=\"xx\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <title>old</title>\n    <meta name=\"description\" content=\"old\" />\n    <link rel=\"icon\" href=\"./favicon.ico\" />\n  </head>\n  <body><div id=\"root\"></div><script type=\"module\" src=\"./assets/app-1a2b.js\"></script></body>\n</html>\n",
+  "checkout": { "CNAME": "forms.example.test\n", "README.md": "# keep\n", ".git/HEAD": "ref: refs/heads/main\n", "notes.txt": "mine\n" },
+  "first": { "CNAME": "forms.example.test\n", "_headers": "x\n", "assets/app-1a2b.js": "console.log(1)\n", "assets/app-1a2b.js.map": "{}", "old/only-first.txt": "a\n" },
+  "second": { "assets/app-9f9f.js": "console.log(2)\n" },
+  "plan": {
+    "write": ["assets/app-9f9f.js"],
+    "replace": ["404.html", "index.html"],
+    "remove": ["assets/app-1a2b.js", "old/only-first.txt"],
+    "unchanged": [".nojekyll", "og-image.png"]
+  },
+  "published": {
+    "first": [".nojekyll", "404.html", "assets/app-1a2b.js", "index.html", "og-image.png", "old/only-first.txt"],
+    "second": [".nojekyll", "404.html", "assets/app-9f9f.js", "index.html", "og-image.png"]
+  },
+  "kept": ["CNAME", "README.md", ".git/HEAD", "notes.txt"],
+  "findings": [
+    { "text": "panicked at /Users/someone/src/lib.rs", "kind": "absolute-path" },
+    { "text": "/home/runner/work/x", "kind": "absolute-path" },
+    { "text": "C:\\Users\\someone\\x", "kind": "absolute-path" },
+    { "text": "cwd=/home/web_user/x route /users/list/", "kind": null },
+    { "text": "AKIAABCDEFGHIJKLMNOP", "kind": "secret" },
+    { "text": "-----BEGIN PRIVATE KEY-----", "kind": null },
+    { "text": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSj", "kind": "secret" },
+    { "text": "//# sourceMappingURL=data:application/json;base64,e30=", "kind": "source-map" },
+    { "text": "import('/@vite/client')", "kind": "dev-server" },
+    { "text": "built by zed here", "kind": "user-name" },
+    { "text": "amazed", "kind": null }
+  ],
+  "word": "zed",
+  "refusals": [
+    { "id": "wrong-host", "checkout": { "CNAME": "other.example.test\n" }, "error": "not the checkout" },
+    { "id": "no-git", "remove": [".git"], "error": "not the checkout" },
+    { "id": "foreign-collision", "checkout": { "assets/app-9f9f.js": "mine\n" }, "error": "foreign-file" },
+    { "id": "absolute-path", "source": { "assets/x.js": "/Users/someone/x" }, "error": "absolute-path" },
+    { "id": "too-large", "maximumFileBytes": 10000, "source": { "assets/big.bin": { "repeat": 10000 } }, "error": "file-size" },
+    { "id": "too-much", "maximumTotalBytes": 100, "error": "reaches 100 bytes" },
+    { "id": "hidden", "source": { ".env": "A=1" }, "error": "Hidden entry" },
+    { "id": "other-build", "source": { "CNAME": "play.example.test\n" }, "error": "another host" }
+  ]
+}

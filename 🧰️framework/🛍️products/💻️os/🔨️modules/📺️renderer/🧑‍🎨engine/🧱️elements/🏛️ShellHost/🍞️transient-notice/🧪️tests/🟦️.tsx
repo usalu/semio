@@ -72,6 +72,12 @@ describe("🍞️ TransientNotice timing", () => {
     expect(warned).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the notice of work in progress until the work withdraws it", () => {
+    const shown = mount({ held: true });
+    wait(SHELL_TRANSIENT_ALERT_AUTO_DISMISS_MS * 30);
+    expect(shown.closed).not.toHaveBeenCalled();
+  });
+
   for (const [name, hold, release] of [
     ["the pointer rests on it", (node: HTMLElement) => fireEvent.pointerEnter(node), (node: HTMLElement) => fireEvent.pointerLeave(node)],
     ["focus is inside it", (node: HTMLElement) => act(() => node.querySelector("button")!.focus()), (node: HTMLElement) => act(() => node.querySelector("button")!.blur())],

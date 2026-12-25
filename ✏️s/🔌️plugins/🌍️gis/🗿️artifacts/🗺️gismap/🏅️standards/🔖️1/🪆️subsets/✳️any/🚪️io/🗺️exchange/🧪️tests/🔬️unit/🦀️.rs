@@ -16,7 +16,7 @@ fn dialect(name: &Value) -> Dialect {
 }
 
 fn families(map: &GisMapSnapshot) -> Value {
-    let family = |features: &[crate::MapFeature]| features.iter().map(|feature| serde_json::json!({ "id": feature.id, "data": dsl_to_value(&feature.data) })).collect::<Vec<_>>();
+    let family = |features: &[crate::schema::feature::MapFeature]| features.iter().map(|feature| serde_json::json!({ "id": feature.id, "data": dsl_to_value(&feature.data) })).collect::<Vec<_>>();
     serde_json::json!({ "positions": family(&map.positions), "routes": family(&map.routes), "regions": family(&map.regions) })
 }
 

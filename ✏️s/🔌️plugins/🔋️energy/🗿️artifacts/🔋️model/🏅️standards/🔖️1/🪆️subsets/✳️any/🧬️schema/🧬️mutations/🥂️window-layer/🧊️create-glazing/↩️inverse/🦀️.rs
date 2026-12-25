@@ -10,7 +10,7 @@ where
     Op: From<super::CreateGlazingMaterial> + From<crate::DeleteGlazingMaterial>,
 {
     Ok((|| {
-    if base.model.glazing_materials.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.glazing_materials.len() {
+    if base.model.glazing_materials.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.glazing_materials.len() || super::diff::inadmissible(payload) {
         return Vec::new();
     }
     vec![vocabulary::delete_glazing_material(payload.id)]

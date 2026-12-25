@@ -2,6 +2,81 @@ use super::*;
 use semio_s_artifact_layout_layout_editor::unit_tests::context::{layout_app, render as render_body};
 use semio_ui_locale::AppLabels;
 
+fn checked(document: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<PreflightIssue> {
+    for _ in 0..100_000 {
+        let issues = run_layout_preflight(document, labels);
+        if issues.iter().all(|issue| issue.code != "text.checking") {
+            return issues;
+        }
+    }
+    panic!("preflight never finished checking the text")
+}
+
+#[test]
+fn preflight_reports_text_that_has_no_room_in_its_frames() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../⚙️engine/🚩️text-fit/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let document = overset_case(&corpus, case);
+        let expected: Vec<&str> = case["overset"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect();
+        for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+            let issues = checked(&document, LayoutLabels::labels(locale, semio_ui_locale::Terminology::Native));
+            let found: Vec<&str> = issues.iter().filter(|issue| issue.code == "text.overset").map(|issue| issue.object_id.as_deref().unwrap()).collect();
+            assert_eq!(found, expected, "{}", case["name"]);
+        }
+    }
+}
+
+#[test]
+fn a_parent_page_story_shown_on_several_pages_gets_one_row_per_page() {
+    use crate::focus_preflight_issue::{issue_target, FocusPreflightIssue};
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::parse_dsl(include_str!("../../../../../🖼️assets/📖️brochure/🗣️.dsl.semio")).unwrap();
+    for frame in document.parent_pages.iter_mut().flat_map(|page| &mut page.frames) {
+        if let Frame::Text { bounds, inset, .. } = frame {
+            (bounds.height, inset.height) = (4.0, 4.0);
+        }
+    }
+    let rows = preflight_rows(checked(&document, LayoutLabels::labels(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)));
+    let footers: Vec<_> = rows.iter().filter(|(_, issue)| issue.code == "text.overset" && issue.object_id.as_deref() == Some("footer-left")).collect();
+    assert_eq!(footers.iter().map(|(_, issue)| issue.page_id.as_deref().unwrap()).collect::<Vec<_>>(), ["idea-english", "place", "back"]);
+    let keys: std::collections::HashSet<&str> = rows.iter().map(|(key, _)| key.as_str()).collect();
+    assert_eq!(keys.len(), rows.len());
+    for (_, issue) in footers {
+        let (page, bounds) = issue_target(&document, &FocusPreflightIssue { object_id: issue.object_id.clone(), page_id: issue.page_id.clone() }).unwrap();
+        assert_eq!((Some(page.as_str()), bounds[1]), (issue.page_id.as_deref(), 806.0));
+    }
+}
+
+#[test]
+fn findings_of_one_code_on_one_frame_are_numbered() {
+    let issue = |message: &str| PreflightIssue { severity: "error".into(), code: "font.missing".into(), message: message.into(), object_id: Some("frame".into()), page_id: Some("page".into()) };
+    let keys: Vec<String> = preflight_rows(vec![issue("a"), issue("b")]).into_iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, ["layout-preflight.font.missing.frame.page", "layout-preflight.font.missing.frame.page#1"]);
+}
+
+fn overset_case(corpus: &serde_json::Value, case: &serde_json::Value) -> LayoutSnapshot {
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    document.stories[0].content = case["content"].as_str().unwrap().into();
+    document.stories[0].style_runs.clear();
+    let bounds = |value: &serde_json::Value| semio_s_artifact_layout_layout_model::LayoutBounds { x: value[0].as_f64().unwrap(), y: value[1].as_f64().unwrap(), width: value[2].as_f64().unwrap(), height: value[3].as_f64().unwrap(), rotation: 0.0 };
+    let text = document.pages[0].frames.iter().find(|frame| frame.id() == "frame-text-1").unwrap().clone();
+    let Frame::Text { layer_id, .. } = text.clone() else { panic!("demo text frame") };
+    document.pages[0].frames.clear();
+    for row in case["frames"].as_array().unwrap() {
+        let mut frame = text.clone();
+        let Frame::Text { id, bounds: placed, inset, thread_next, wrap_mode, .. } = &mut frame else { unreachable!() };
+        *id = row["id"].as_str().unwrap().into();
+        *placed = bounds(&row["bounds"]);
+        (inset.x, inset.y, inset.width, inset.height) = (0.0, 0.0, placed.width, placed.height);
+        *thread_next = row["next"].as_str().map(str::to_owned);
+        *wrap_mode = corpus["wrapMode"].as_str().unwrap().into();
+        document.pages[0].frames.push(frame);
+    }
+    for (at, row) in case["covers"].as_array().unwrap().iter().enumerate() {
+        document.pages[0].frames.push(Frame::Rect { id: format!("cover-{at}"), layer_id: layer_id.clone(), bounds: bounds(row), locked: None, visible: None, fill: None, stroke: None });
+    }
+    document
+}
+
 #[semio_framework_async_macros::async_test]
 async fn preflight_finds_missing_asset() {
     let issues = run_layout_preflight(&semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document(), LayoutLabels::labels(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
@@ -58,7 +133,7 @@ async fn preflight_reports_all_expected_issue_codes() {
     if let Some(story) = doc.stories.iter_mut().find(|story| story.id == "story-overset") {
         story.content = "a".repeat(450);
     }
-    let issues = run_layout_preflight(&doc, LayoutLabels::labels(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
+    let issues = checked(&doc, LayoutLabels::labels(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let codes: Vec<&str> = issues.iter().map(|issue| issue.code.as_str()).collect();
     for expected in ["object.out_of_bounds", "asset.missing", "asset.modified", "asset.low_resolution", "image.empty_frame", "text.missing_story", "text.below_minimum_size", "font.missing", "text.overset", "asset.rgb_in_print"] {
         assert!(codes.contains(&expected), "missing preflight code: {expected}");

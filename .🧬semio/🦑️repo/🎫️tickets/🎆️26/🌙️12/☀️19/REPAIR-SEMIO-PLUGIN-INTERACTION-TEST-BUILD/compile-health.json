@@ -3,16 +3,9 @@
  "crate": "semio-plugin-interaction",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261219T1200",
- "origin": "g1-m03",
- "atMs": 1797705766976,
- "digest": "a6c5b2a3259c572c",
- "firstError": {
-  "code": "E0061",
-  "target": "lib:semio_plugin_interaction",
-  "message": "this function takes 8 arguments but 6 arguments were supplied",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/📡️live/🧪️tests/📡️live/🦀️.rs",
-  "line": 30
- }
+ "status": "ok",
+ "revision": "stage-receive-only-20261225T080302-9670c0",
+ "origin": "g1-m17",
+ "atMs": 1798198468231,
+ "digest": ""
 }

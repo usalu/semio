@@ -610,7 +610,7 @@ use semio_plugin::PluginApp as _;
 type MountedApp = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<BitmapEditor>>;
 
 /// 📬️ One host turn of a mounted editor: maintenance, publication, result pages and effects; returns the result of every run that was delivered.
-async fn host_turn(app: &mut MountedApp, meta: &semio_plugin::ActionMeta, cx: &mut semio_framework_job::StepContext<'_>, downloads: &mut Vec<(String, String)>) -> Vec<semio_framework_value::DslValue> {
+async fn host_turn(app: &mut MountedApp, meta: &semio_plugin::ActionMeta, cx: &mut semio_framework_job::StepContext<'_>, downloads: &mut Vec<(String, String)>, notices: &mut Vec<String>) -> Vec<semio_framework_value::DslValue> {
     use semio_plugin::artifact_app_laws as laws;
     laws::fixture_next_host_turn(cx).expect("fresh host turn");
     let stock = laws::OriginalFixtureCaller::event_stock();
@@ -647,6 +647,9 @@ async fn host_turn(app: &mut MountedApp, meta: &semio_plugin::ActionMeta, cx: &m
         if let semio_plugin::Effect::DownloadMediaExport { filename, data, .. } = &effect {
             downloads.push((filename.clone(), data.clone()));
         }
+        if let semio_plugin::Effect::Notify { message } = &effect {
+            notices.push(message.clone());
+        }
         if let semio_plugin::Effect::DispatchAction { action, args, .. } = effect {
             let result = action == fill_tool::COMMIT_SOLVE_ACTION_ID;
             if result || semio_plugin::is_tool_run_action_id(&action) {
@@ -676,6 +679,7 @@ struct Mounted {
     meta: semio_plugin::ActionMeta,
     results: Vec<semio_framework_value::DslValue>,
     downloads: Vec<(String, String)>,
+    notices: Vec<String>,
     scope: semio_plugin::artifact_app_laws::OriginalFixtureScope,
 }
 
@@ -696,11 +700,11 @@ impl Mounted {
         let window = output::WFC_BITMAP_WINDOW_OUTPUT;
         let view = semio_plugin::ViewModel { window_instances: vec![semio_plugin::ViewWindowInstance { id: "output-1".into(), window_kind_id: window.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("output-1").expect("declared output window");
         let meta = semio_plugin::ActionMeta { instance_id: instance, view_state: Some(std::sync::Arc::new(view.clone())), ..laws::meta("local") };
-        Self { app, view, meta, results: Vec::new(), downloads: Vec::new(), scope }
+        Self { app, view, meta, results: Vec::new(), downloads: Vec::new(), notices: Vec::new(), scope }
     }
 
     async fn turn(&mut self) {
-        let results = host_turn(&mut self.app, &self.meta, self.scope.cx(), &mut self.downloads).await;
+        let results = host_turn(&mut self.app, &self.meta, self.scope.cx(), &mut self.downloads, &mut self.notices).await;
         self.results.extend(results);
     }
 
@@ -718,6 +722,19 @@ impl Mounted {
             self.turn().await;
         }
         panic!("{what} never happened: the run is {:?}", self.run());
+    }
+
+    /// ⏳️ Pumps host turns until the body of `key` says `wanted`; else fails with what held the editor back.
+    async fn shows(&mut self, key: &str, wanted: &str) {
+        let mut body = self.body(key).await;
+        for _ in 0..256 {
+            if body.contains(wanted) {
+                return;
+            }
+            self.turns(32).await;
+            body = self.body(key).await;
+        }
+        panic!("{wanted} never shown; notices {:?}; {}; {body}", self.notices, self.app.typed_operation_diagnostic());
     }
 
     async fn act(&mut self, action: &str, args: Option<semio_framework_value::DslValue>) {
@@ -1008,15 +1025,15 @@ async fn solve_and_collapse_selected_during_a_pause_take_over_the_paused_run() {
     mounted.start_and_pause().await;
     mounted.picture().await;
     let revision = mounted.app.stores.store.content_revision_now();
-    let shown: Vec<bool> = fill_tool::BitmapFillFolds::assignment(mounted.meta.instance_id, revision).expect("a paused run shows pixels").iter().map(Option::is_some).collect();
-    let outside = shown.iter().position(|decided| !decided).expect("the paused run has an open pixel");
+    let shown = fill_tool::BitmapFillFolds::assignment(mounted.meta.instance_id, revision).expect("a paused run shows pixels");
+    let outside = shown.iter().position(Option::is_none).expect("the paused run has an open pixel");
     let width = mounted.app.snapshot().expect("document").output.width as usize;
     let cell = format!("{}:{}", outside % width, outside / width);
     mounted.command("collapse-selected", Some(semio_framework::dsl_value!({ "cells": [cell] }))).await;
-    let (_, decided, contradiction) = mounted.finish().await;
+    let (pixels, decided, contradiction) = mounted.finish().await;
     assert!(!contradiction);
     assert_eq!(decided[outside], 1, "the selected pixel is collapsed");
-    assert!(shown.iter().zip(&decided).all(|(shown, decided)| !shown || *decided == 1), "what was shown stays");
+    assert!(shown.iter().enumerate().all(|(index, shown)| shown.is_none_or(|color| decided[index] == 1 && u32::from(pixels[index]) == color)), "what was shown stays");
     mounted.close();
 }
 /// 🎯️ There is one fill run: Collapse Selected runs it, the run panel cannot start a second one beside it, and a request
@@ -1038,16 +1055,47 @@ async fn select_all_holds_every_pixel_and_clicks_replace_or_extend_the_selection
     let mut mounted = Mounted::open().await;
     let output = mounted.app.snapshot().expect("document").output.clone();
     mounted.act("select-all-cells", None).await;
-    let inspector = mounted.body(inspector_key).await;
-    assert!(inspector.contains(&format!("{} pixels", output.width * output.height)), "{inspector}");
+    mounted.shows(inspector_key, &format!("{} pixels", output.width * output.height)).await;
     for (x, shift, toggle, heading) in [(0.5, false, false, "Pixel (0, 0)"), (1.5, true, false, "2 pixels"), (2.5, true, false, "3 pixels"), (2.5, false, true, "2 pixels"), (3.5, false, false, "Pixel (3, 0)")] {
         let args = semio_framework::dsl_value!({ "surfaceId": output::WFC_BITMAP_WINDOW_OUTPUT, "worldX": x, "worldY": 0.5, "shift": shift, "toggle": toggle });
         mounted.act("canvasPointerUp", Some(args)).await;
-        let inspector = mounted.body(inspector_key).await;
-        assert!(inspector.contains(heading), "{x} shift {shift} command {toggle}: {inspector}");
+        mounted.shows(inspector_key, heading).await;
     }
     mounted.close();
 }
+/// 🫙️ No form of a verb that rewrites part of the document starts from a made-up value.
+#[test]
+fn document_verbs_declare_no_default_values() {
+    use crate::editor::bitmap::modes::edit::windows::{input, output};
+    let rewriting = ["resize-output", "resize-input", "add-palette-color", "change-palette-color", "remove-palette-color", "change-model", "change-seed", "change-solver"];
+    let declared: Vec<_> = input::commands().into_iter().chain(output::commands()).filter(|command| rewriting.contains(&command.id.as_str())).collect();
+    assert_eq!(declared.len(), rewriting.len());
+    for command in declared {
+        assert!(command.args.iter().all(|arg| arg.default.is_none()), "{}", command.id);
+    }
+}
+
+/// ⏹️ Finalize ends a run where it stands: what was shown stays for the window and an export.
+#[semio_framework_async_macros::async_test]
+async fn finalize_keeps_the_shown_pixels() {
+    let png = || Some(semio_framework::dsl_value!({ "format": "png" }));
+    let opaque = |data: &str| {
+        let bytes = crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(data).expect("base64");
+        image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).expect("the oracle reads the png").to_rgba8().pixels().filter(|pixel| pixel.0[3] > 0).count()
+    };
+    let mut mounted = Mounted::open().await;
+    mounted.start_and_pause().await;
+    mounted.picture().await;
+    let revision = mounted.app.stores.store.content_revision_now();
+    let shown = fill_tool::BitmapFillFolds::assignment(mounted.meta.instance_id, revision).expect("a paused run shows pixels").iter().filter(|color| color.is_some()).count();
+    mounted.act(semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, None).await;
+    mounted.turns(16).await;
+    mounted.command("exportMedia", png()).await;
+    mounted.until("the finalized export", |mounted| mounted.downloads.len() == 1).await;
+    assert_eq!(opaque(&mounted.downloads[0].1), shown, "what was decided stays shown");
+    mounted.close();
+}
+
 /// 📤️ An export writes what is shown without Keep: nothing solved is refused, a paused run is written with its open pixels
 /// named, a finished solve is written whole.
 #[semio_framework_async_macros::async_test]
@@ -1072,6 +1120,7 @@ async fn an_export_writes_what_is_shown_without_keep() {
     mounted.until("the paused export", |mounted| mounted.downloads.len() == 1).await;
     assert_eq!(decoded(&mounted.downloads[0].1).iter().filter(|color| color.a > 0).count(), shown);
     assert!(shown < cells);
+    mounted.act(semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID, None).await;
     let (pixels, ..) = mounted.finish().await;
     mounted.turns(16).await;
     mounted.command("exportMedia", png()).await;
@@ -1083,3 +1132,26 @@ async fn an_export_writes_what_is_shown_without_keep() {
 }
 
 //#endregion 🎬️MountedRun
+
+/// 📏️ The largest file the picker hands over and a full part of a solve fit the wire of their command; one byte more of file is refused before any command is built.
+#[test]
+fn the_largest_file_and_solve_fit_their_command_wire() {
+    use crate::editor::bitmap::{bitmap_command_wire_maximum, BitmapEditorCommand, BitmapEditor};
+    let file = <BitmapEditor as semio_plugin::ArtifactEditor>::import_maximum_bytes("importMediaFile");
+    let part = semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 4;
+    let commands = [
+        BitmapEditorCommand::ImportMediaFile { name: "\u{1d538}".repeat(255), payload: "a".repeat(file) },
+        BitmapEditorCommand::CommitFillSolve { pixels: "a".repeat(part), decided: "a".repeat(part), contradiction: false, width: 256, height: 256, source_revision: "a".repeat(44), part: 0, parts: 2 },
+        BitmapEditorCommand::KeepPreview { cells: Vec::new(), pixels: Some("a".repeat(65_536_usize.div_ceil(3) * 4)), contradiction: false },
+    ];
+    for command in commands {
+        let wire = protocol::OpBinary::encode_op(&command).expect("the command encodes").len();
+        assert!(wire > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM && wire <= bitmap_command_wire_maximum(&command), "{wire}");
+    }
+    let mut staging = semio_framework::kernel::ImportStaging::default();
+    let refusal = semio_framework::kernel::import_payload_chunks(&"a".repeat(file + 1))
+        .iter()
+        .find_map(|chunk| staging.admit_args(Some(&semio_framework::kernel::import_chunk_arguments("large.json", chunk, None)), file).err())
+        .expect("one byte more is refused");
+    assert_eq!(refusal.code(), "file-import.size");
+}

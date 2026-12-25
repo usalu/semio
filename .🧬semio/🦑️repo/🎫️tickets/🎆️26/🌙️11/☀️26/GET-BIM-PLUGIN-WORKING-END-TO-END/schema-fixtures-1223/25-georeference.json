@@ -1,0 +1,135 @@
+{
+ "item": 25,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "spots": {
+   "p1": {
+    "on": {
+     "Storey": {
+      "storey": "s0"
+     }
+    },
+    "kind": "Coordinate",
+    "position": {
+     "x": 10.0,
+     "y": 20.0
+    },
+    "offset": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "slope_format": "Percent",
+    "style": "std",
+    "name": ""
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "setSite",
+    "id": "site",
+    "georeference": {
+     "value": {
+      "crs": "EPSG:2056",
+      "description": "CH1903+ / LV95",
+      "geodetic_datum": "CH1903+",
+      "vertical_datum": "LN02",
+      "map_projection": "Swiss Oblique Mercator",
+      "map_zone": "",
+      "eastings": 2683000.0,
+      "northings": 1248000.0,
+      "height": 400.0,
+      "rotation": 0.523598776,
+      "scale": 1.0
+     }
+    },
+    "true_north": -0.523598776
+   },
+   "outcome": "applied",
+   "diff": {
+    "sites": {
+     "site": {
+      "entry": "Patched",
+      "value": {
+       "georeference": {
+        "value": {
+         "crs": "EPSG:2056",
+         "description": "CH1903+ / LV95",
+         "geodetic_datum": "CH1903+",
+         "vertical_datum": "LN02",
+         "map_projection": "Swiss Oblique Mercator",
+         "map_zone": "",
+         "eastings": 2683000.0,
+         "northings": 1248000.0,
+         "height": 400.0,
+         "rotation": 0.523598776,
+         "scale": 1.0
+        }
+       },
+       "true_north": -0.523598776
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setSite",
+     "id": "site",
+     "georeference": {
+      "value": null
+     },
+     "true_north": 0.0
+    }
+   ]
+  }
+ ],
+ "inference": {
+  "p1": {
+   "easting": 2682998.6603,
+   "northing": 1248022.3205,
+   "height": 400.0
+  },
+  "ifc_map_conversion": {
+   "Eastings": 2683000.0,
+   "Northings": 1248000.0,
+   "OrthogonalHeight": 400.0,
+   "XAxisAbscissa": 0.866025404,
+   "XAxisOrdinate": 0.5,
+   "Scale": 1.0
+  },
+  "ifc_true_north": [
+   0.5,
+   0.866025404
+  ]
+ }
+}

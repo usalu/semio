@@ -1,0 +1,28 @@
+{
+  "document": {
+    "parts": [
+      { "id": "crate", "shape": { "kind": "box", "width": 40, "depth": 20, "height": 10 }, "quantity": 3, "mass": 2, "centreOfMass": [20, 10, 2], "orientation": "Quarter", "stackable": true, "group": "b", "allowedContainerIds": ["van"] },
+      { "id": "barrel", "shape": { "kind": "box", "width": 10, "depth": 10, "height": 30 }, "quantity": 1, "mass": 5, "orientation": "Fixed", "stackable": false, "group": "a", "allowedContainerIds": ["ghost"] }
+    ],
+    "containers": [
+      { "id": "van", "shape": { "kind": "box", "width": 200, "depth": 100, "height": 100 }, "obstacles": [{ "id": "wheel", "x": 0, "y": 0, "z": 0, "width": 20, "depth": 30, "height": 10 }], "quantity": 2 },
+      { "id": "drum", "shape": { "kind": "cylinder", "radius": 25, "height": 80 }, "obstacles": [], "quantity": 1 }
+    ],
+    "rules": { "clearance": 0, "objective": "MinimiseCount", "minSupportRatio": 0.5, "gravity": true, "balance": { "maxOffsetX": 20, "maxOffsetY": 25 }, "lifoUnload": false, "noInterlocking": false, "cavityNesting": false, "seed": 3 },
+    "placements": []
+  },
+  "expected": {
+    "parts": ["barrel", "crate"],
+    "containers": ["drum", "van"],
+    "groups": [0, 1],
+    "allowed": [[4294967295], [1]],
+    "balance": [0.1, 0.25],
+    "centreOfMass": [0, 0, -3],
+    "obstacle": [10, 15, 5]
+  },
+  "poses": [
+    { "row": { "partId": "crate", "copy": 0, "containerId": "van", "containerCopy": 0, "pose": { "x": 0, "y": 0, "z": 0, "qx": 0, "qy": 0, "qz": 0, "qw": 1 }, "pinned": false }, "centre": [20, 10, 5] },
+    { "row": { "partId": "crate", "copy": 1, "containerId": "van", "containerCopy": 1, "pose": { "x": 100, "y": 0, "z": 0, "qx": 0, "qy": 0, "qz": 0.7071067811865476, "qw": 0.7071067811865476 }, "pinned": true }, "centre": [90, 20, 5] },
+    { "row": { "partId": "crate", "copy": 2, "containerId": "van", "containerCopy": 0, "pose": { "x": 5, "y": 6, "z": 50, "qx": 0.7071067811865476, "qy": 0, "qz": 0, "qw": 0.7071067811865476 }, "pinned": false }, "centre": [25, 1, 60] }
+  ]
+}

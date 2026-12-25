@@ -176,7 +176,7 @@ fn level_rows(channels: &EvalChannels, infos: &HistoryFoldIndex<String, Operator
         for (id, entry) in parsed.as_object().into_iter().flat_map(|object| object.iter()) {
             {
                 let mut entry = entry.clone();
-                let fault = channels.outputs.get(id).and_then(|output| output.get(neural_engine::FAULT_KEY)).and_then(Value::as_dictionary);
+                let fault = channels.outputs.get(id).filter(|output| !neural_engine::is_disabled_answer(output)).and_then(|output| output.get(neural_engine::FAULT_KEY)).and_then(Value::as_dictionary);
                 if let (semio_framework_pack_json::Value::Object(fields), Some(Ok(fault))) = (&mut entry, fault.map(|fault| semio_framework_pack_json::parse(&semio_framework_pack_json::to_json_string(fault), semio_framework_pack_json::JsonMemberPolicy::Reject))) {
                     fields.insert("fault", fault);
                 }

@@ -679,7 +679,7 @@ pub async fn encode_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_
         let payload = if options.write_backwards_section {
             encode_edit(edit, &mut dict, |id| ordinals.get(id).copied()).await?
         } else {
-            let stripped = HistoryEdit { inverse: Vec::new(), ..edit.clone() };
+            let stripped = HistoryEdit { inverse: Default::default(), ..edit.clone() };
             encode_edit(&stripped, &mut dict, |id| ordinals.get(id).copied()).await?
         };
         flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;

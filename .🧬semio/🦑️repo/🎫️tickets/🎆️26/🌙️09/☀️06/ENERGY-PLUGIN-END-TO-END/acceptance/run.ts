@@ -1,6 +1,7 @@
 /** ✅️ Energy browser acceptance test: one headless browser runs every file of scenarios/ in name order.
  * usage: repo tools exec --light bun -- <this file> [scenario-name-part …]
  * Environment: ENERGY_URL (default http://127.0.0.1:6106/?plugin=energy), ENERGY_OUT (report folder name).
+ * ENERGY_TRAPS (a file): records the call stack of every trap of the plugin.
  * A new feature gets a new file scenarios/NN-name.ts exporting `scenario: Scenario`.
  * Exit: 1 with a failed check, else 2 with a missing one (`context.pending`, a feature not landed yet), else 0. */
 import {mkdirSync, readdirSync} from "node:fs";
@@ -12,7 +13,8 @@ const repo = resolve(import.meta.dirname, "../../../../../../../.."), url = proc
 const out = join(import.meta.dirname, "..", "🗑️generated", process.env.ENERGY_OUT ?? "acceptance");
 mkdirSync(out, {recursive: true});
 const {chromium} = await loadPlaywrightV1(repo);
-const browser = await chromium.launch({headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...process.platform === "darwin" ? ["--use-angle=metal"] : []]});
+const browser = await chromium.launch({headless: true, args: [...process.env.ENERGY_TRAPS ? ["--remote-debugging-port=9338"] : [], "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...process.platform === "darwin" ? ["--use-angle=metal"] : []]});
+if (process.env.ENERGY_TRAPS) await (await import("./crash-stack.ts")).recordTraps(9338, process.env.ENERGY_TRAPS);
 const page = await (await browser.newContext({viewport: {width: 1600, height: 1000}, acceptDownloads: true})).newPage();
 const checks: Check[] = [], measures: {name: string; value: number; unit: string}[] = [], errors: string[] = [], downloads: string[] = [];
 page.on("console", (message: any) => {if (message.type() === "error") errors.push(message.text());});

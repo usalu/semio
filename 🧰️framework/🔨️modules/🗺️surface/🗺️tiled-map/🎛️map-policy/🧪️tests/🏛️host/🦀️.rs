@@ -101,6 +101,9 @@ fn a_described_policy_honours_its_band_floors_in_the_host() {
     let lod: serde_json::Value = serde_json::from_str(&host.current_lod_json()).expect("lod");
     assert_eq!(lod["id"], "far");
     assert_eq!(host.pick_raster_tile_zoom(), 1, "the coarse band fixes its raster tile z");
+    host.set_render_mode("image");
+    assert!(host.pick_raster_tile_zoom() > 1, "image mode draws pictures at the ideal tile z");
+    host.set_render_mode("combined");
     host.set_lod_mode("near");
     assert!(host.pick_raster_tile_zoom() >= 1);
     let scale: Vec<serde_json::Value> = serde_json::from_str(&map_lod_scale_json(host.policy())).expect("lod scale");

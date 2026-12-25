@@ -21,7 +21,7 @@ const document=(label:string,text:string)=>Buffer.from(["semio-fleet-v1-document
 
 test("retained Rust submit authentication binds the named worker and exact request",async()=>{
  const sql=new Database(":memory:"),submit=generateKeyPairSync("ed25519"),worker=generateKeyPairSync("ed25519"),now=1_000_000;
- const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),key:(origin,role)=>origin===fixed.submitter&&role==="submit"?submit.publicKey:undefined};
+ const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),keys:()=>({status:"ok"}),key:(origin,role)=>origin===fixed.submitter&&role==="submit"?submit.publicKey:undefined};
  try{
   for(const row of fixture.cases){
    const request={...fixed,worker:row.worker,platform:row.platform,issuedAtMs:now-row.age,expiresAtMs:now+row.ends} as RetainedRustWorkerRequestV1;

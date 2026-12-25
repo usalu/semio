@@ -358,7 +358,7 @@ impl ErrorNotice for Error {
         match self {
             Self::File => ("gis.terrain.geojson.file", "Choose a complete GeoJSON file of 256 KiB or smaller.", "Wähle eine vollständige GeoJSON-Datei mit höchstens 256 KiB."),
             Self::Collection => ("gis.terrain.geojson.collection", "Choose a GeoJSON FeatureCollection.", "Wähle eine GeoJSON-FeatureCollection."),
-            Self::Detail(_) => ("gis.terrain.geojson.invalid", "GeoJSON cannot be exchanged because its structure or coordinates are invalid. {detail}", "Die GeoJSON-Struktur oder Koordinaten sind ungültig."),
+            Self::Detail(_) => ("gis.terrain.geojson.invalid", "GeoJSON cannot be exchanged because its structure or coordinates are invalid. {detail}", "Die GeoJSON-Struktur oder Koordinaten sind ungültig. {detail}"),
             Self::Geometry => ("gis.terrain.geojson.geometry", "Use Point, LineString or Polygon features with two or three coordinate values per position.", "Verwende Punkte, Linien oder Polygone mit zwei oder drei Koordinatenwerten pro Position."),
             Self::Extent => ("gis.terrain.geojson.extent", "The feature data exceeds the GeoJSON exchange limit of 256 KiB, 48 KiB per feature.", "Die Objektdaten überschreiten die GeoJSON-Austauschgrenze von 256 KiB, 48 KiB je Objekt."),
         }

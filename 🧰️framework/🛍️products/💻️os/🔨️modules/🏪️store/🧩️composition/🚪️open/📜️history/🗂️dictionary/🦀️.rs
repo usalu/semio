@@ -128,14 +128,14 @@ pub struct MemberHistoryDictionaryOwner {
 
 impl MemberHistoryDictionaryOwner {
     pub fn begin(input: VerifiedMemberHistoryInput, schema: &'static str, limits: MemberHistoryDictionaryLimits, cx: &StepContext<'_>) -> Result<Self, MemberHistoryDictionaryAdmissionError> {
-        let valid_limits = limits.dictionary_entries <= 8192 && limits.dictionary_bytes <= 1048576 && limits.records > 0 && limits.records <= 8192;
+        let valid_limits = limits.dictionary_entries <= 8192 && limits.dictionary_bytes <= 1048576 && limits.records > 0;
         let admitted = input.diagnostic.map_or(Ok(()), Err).and_then(|_| input.request.as_ref().ok_or(MemberOpenDiagnostic::Stale)?.check_step_authority(cx));
         let error = admitted.err().or_else(|| (!valid_limits).then_some(MemberOpenDiagnostic::Capacity)).or_else(|| (schema.is_empty() || schema.len() > 256 || schema.chars().any(char::is_control)).then_some(MemberOpenDiagnostic::Identity));
         if let Some(diagnostic) = error {
             return Err(MemberHistoryDictionaryAdmissionError { diagnostic, input });
         }
         let end = input.verified_end();
-        let scanner = match RetainedSprVerification::new(end, RetainedSprLimits { records: limits.records, ..RetainedSprLimits::default() }) {
+        let scanner = match RetainedSprVerification::new(end, RetainedSprLimits { file_bytes: end, frame_body_bytes: end.max(2), records: limits.records }) {
             Ok(scanner) => scanner,
             Err(error) => return Err(MemberHistoryDictionaryAdmissionError { diagnostic: diagnostic(error), input }),
         };

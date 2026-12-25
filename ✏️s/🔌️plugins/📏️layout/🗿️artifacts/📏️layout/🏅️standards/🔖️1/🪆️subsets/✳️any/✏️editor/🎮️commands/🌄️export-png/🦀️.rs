@@ -11,6 +11,9 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[dsl(keyword = "export-png")]
 pub struct ExportPng {
     pub page_id: Option<String>,
+    pub pages: Option<String>,
+    pub scale: Option<f64>,
+    pub dpi: Option<u32>,
 }
 
 pub fn handle(_payload: &ExportPng, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {

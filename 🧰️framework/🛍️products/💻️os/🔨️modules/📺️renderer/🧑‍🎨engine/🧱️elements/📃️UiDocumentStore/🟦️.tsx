@@ -397,13 +397,25 @@ export function applyUiPatch(state: UiDocumentState, patch: UiPatch, limits: UiD
 //#endregion 🔖️Apply
 
 //#region 🔖️Reconcile
-/** 🧬️ Mints one flat retained snapshot from an authored {@link BuiltNode} tree. Node ids are DFS-local to this full-body reconciliation; patch-time transition hints intentionally start empty. */
-export function builtNodeToSnapshot(surface: SurfaceId, root: BuiltNode, revision: UiRevision = 0, layoutEpoch: bigint = 0n): UiSnapshot {
+/** 🧬️ Mints one flat retained snapshot from an authored {@link BuiltNode} tree. A node with the key and component type of a child its parent already had in `previous` keeps that child's id, so a sibling that comes or goes never remounts it; every other node gets a new id. Patch-time transition hints intentionally start empty. */
+export function builtNodeToSnapshot(surface: SurfaceId, root: BuiltNode, revision: UiRevision = 0, layoutEpoch: bigint = 0n, previous?: UiDocumentState): UiSnapshot {
   const nodes: UiNodeRecord[] = [];
   let nextId = 1;
-  const mint = (node: BuiltNode): UiNodeId => {
-    const id = nextId++;
-    const children = node.children.map(mint);
+  for (const id of previous?.nodes.keys() ?? []) nextId = Math.max(nextId, id + 1);
+  const identity = (node: Pick<UiNodeRecord, "key" | "component">) => `${node.component.type}:${node.key}`;
+  const held = (ids: readonly UiNodeId[]) => {
+    const byIdentity = new Map<string, UiNodeRecord[]>();
+    for (const id of ids) {
+      const record = previous?.nodes.get(id);
+      if (record) byIdentity.set(identity(record), [...(byIdentity.get(identity(record)) ?? []), record]);
+    }
+    return byIdentity;
+  };
+  const mint = (node: BuiltNode, siblings: Map<string, UiNodeRecord[]>): UiNodeId => {
+    const prior = siblings.get(identity(node))?.shift();
+    const id = prior?.id ?? nextId++;
+    const priorChildren = held(prior?.children ?? []);
+    const children = node.children.map((child) => mint(child, priorChildren));
     nodes.push({
       id,
       key: node.key,
@@ -420,7 +432,7 @@ export function builtNodeToSnapshot(surface: SurfaceId, root: BuiltNode, revisio
     });
     return id;
   };
-  const rootId = mint(root);
+  const rootId = mint(root, held(previous?.root == null ? [] : [previous.root]));
   return { surface, revision, root: rootId, nodes, layoutEpoch };
 }
 //#endregion 🔖️Reconcile

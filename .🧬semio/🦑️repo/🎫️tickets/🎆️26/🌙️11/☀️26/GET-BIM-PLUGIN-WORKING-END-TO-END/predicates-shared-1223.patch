@@ -1,0 +1,2040 @@
+diff --git a/✏️s/Cargo.toml b/✏️s/Cargo.toml
+index 6f0917c..ed49b67 100644
+--- a/✏️s/Cargo.toml
++++ b/✏️s/Cargo.toml
+@@ -288,6 +288,9 @@ path = "../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rus
+ [workspace.dependencies.semio-framework-pack-json]
+ path = "../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-framework-3d-brep-vector]
++path = "../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-framework-job]
+ path = "../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust"
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/Cargo.toml b/✏️s/🔌️plugins/📕️norm/Cargo.toml
+index 7c30860..66fcb8b 100644
+--- a/✏️s/🔌️plugins/📕️norm/Cargo.toml
++++ b/✏️s/🔌️plugins/📕️norm/Cargo.toml
+@@ -97,6 +97,9 @@ package = "semio-framework-pack"
+ [workspace.dependencies.semio-framework]
+ path = "../../../🧰️framework/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-framework-3d-brep-vector]
++path = "../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-framework-artifact-reference]
+ path = "../../../🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust"
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/📦️packages/🦀️rust/Cargo.toml
+index 0e2d30e..6ed09a4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/📦️packages/🦀️rust/Cargo.toml
+@@ -45,6 +45,8 @@ path = "../../🧪️tests/🔲️section/🦀️.rs"
+ 
+ [dependencies]
+ semio-s-plugin-norm-mechanics-applied = { workspace = true }
++semio-framework-3d-brep-vector = { workspace = true }
+ 
+ [dev-dependencies]
++serde_json = { workspace = true }
+ semio-s-plugin-norm-compliance = { workspace = true, features = ["compliance-testing"] }
+diff --git a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔮️oracles/🔲️translation/🐍️.py b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔮️oracles/🔲️translation/🐍️.py
+new file mode 100644
+index 0000000..8161470
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔮️oracles/🔲️translation/🐍️.py
+@@ -0,0 +1,98 @@
++"""🔮️ Oracle for the translation law of the section kernel: area, centroid and second moments of each outline computed independently of the Rust sources.
++
++Rectangle and T follow the closed formulas of composite rectangles, the circle segment those of the exact segment; every outline is also integrated in rational arithmetic as a fan of triangles (mid-side quadrature, exact for second moments), which gives the fixture values. Coordinates are dyadic, so every translation in `OFFSETS` is exact. `--check` compares instead of writing.
++"""
++import json
++import math
++import sys
++from fractions import Fraction
++from pathlib import Path
++
++FIXTURE = Path(__file__).resolve().parents[2] / "🧪️tests" / "🧫️fixtures" / "🔲️translation" / "🔣️.json"
++OFFSETS = [[0.0, 0.0], [1000.0, 1000.0], [2600000.0, 1200000.0]]
++
++
++def integrate(corners):
++    ring = [(Fraction(x), Fraction(y)) for x, y in corners]
++    total = [Fraction(0)] * 6
++    a = ring[0]
++    for b, c in zip(ring[1:], ring[2:]):
++        area = ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2
++        mids = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in ((a, b), (b, c), (c, a))]
++        for x, y in mids:
++            for k, f in enumerate((1, x, y, y * y, x * x, x * y)):
++                total[k] += area / 3 * f
++    area, sx, sy, syy, sxx, sxy = total
++    cx, cy = sx / area, sy / area
++    return {"area": float(area), "centroid": [float(cx), float(cy)], "iy": float(syy - area * cy * cy), "iz": float(sxx - area * cx * cx), "iyz": float(sxy - area * cx * cy)}
++
++
++def rectangles(parts):
++    area = sum(w * h for _, _, w, h in parts)
++    cx = sum(w * h * (x + w / 2) for x, _, w, h in parts) / area
++    cy = sum(w * h * (y + h / 2) for _, y, w, h in parts) / area
++    return {
++        "area": area,
++        "centroid": [cx, cy],
++        "iy": sum(w * h**3 / 12 + w * h * (y + h / 2 - cy) ** 2 for _, y, w, h in parts),
++        "iz": sum(h * w**3 / 12 + w * h * (x + w / 2 - cx) ** 2 for x, _, w, h in parts),
++        "iyz": sum(w * h * (x + w / 2 - cx) * (y + h / 2 - cy) for x, y, w, h in parts),
++    }
++
++
++def segment(radius, half):
++    s, c = math.sin(half), math.cos(half)
++    area = radius**2 * (half - s * c)
++    height = 2 * radius * s**3 / (3 * (half - s * c))
++    return {
++        "area": area,
++        "centroid": [0.0, height],
++        "iy": radius**4 / 4 * (half - s * c + 2 * s**3 * c) - area * height**2,
++        "iz": radius**4 / 12 * (3 * half - 3 * s * c - 2 * s**3 * c),
++        "iyz": 0.0,
++    }
++
++
++def agree(exact, closed, tolerance):
++    size = math.sqrt(closed["area"])
++    for key, scale in (("area", closed["area"]), ("iy", closed["iy"]), ("iz", closed["iz"]), ("iyz", closed["iy"])):
++        assert abs(exact[key] - closed[key]) <= tolerance * scale, (key, exact[key], closed[key])
++    for got, want in zip(exact["centroid"], closed["centroid"]):
++        assert abs(got - want) <= tolerance * size, ("centroid", got, want)
++
++
++def section(name, outer, vertices, closed, tolerance):
++    for ox, oy in OFFSETS:
++        assert all((x + ox) - ox == x and (y + oy) - oy == y for x, y in outer), (name, "inexact translation")
++    exact = integrate(outer)
++    agree(exact, closed, tolerance)
++    return {"name": name, "outer": outer, "vertices": vertices, **exact}
++
++
++def build():
++    dyadic = lambda v: round(v * 2**16) / 2**16
++    radius, half, chords, chamfer = 0.25, math.pi / 3, 64, 2.0**-10
++    arc = [[dyadic(radius * math.sin(a)), dyadic(radius * math.cos(a))] for a in (half - 2 * half * k / chords for k in range(chords + 1))]
++    rect = rectangles([(0, 0, 0.25, 0.5)])
++    tee = rectangles([(0.21875, 0, 0.0625, 0.4375), (0, 0.4375, 0.5, 0.0625)])
++    tee_outer = [[0.21875, 0.0], [0.28125, 0.0], [0.28125, 0.4375], [0.5, 0.4375], [0.5, 0.5], [0.0, 0.5], [0.0, 0.4375], [0.21875, 0.4375]]
++    chamfered = [[0.0, 0.0], [0.25, 0.0], [0.25, 0.5 - chamfer], [0.25 - chamfer, 0.5], [0.0, 0.5]]
++    cut = integrate(chamfered)
++    assert abs(cut["area"] - (rect["area"] - chamfer**2 / 2)) <= 1e-15
++    return {
++        "offsets": OFFSETS,
++        "sections": [
++            section("rectangle", [[0.0, 0.0], [0.25, 0.0], [0.25, 0.5], [0.0, 0.5]], 4, rect, 1e-14),
++            section("rectangle-with-redundant-vertices", [[0.0, 0.0], [0.125, 0.0], [0.25, 0.0], [0.25, 0.0], [0.25, 0.5], [0.0, 0.5], [0.0, 0.25]], 4, rect, 1e-14),
++            section("chamfered-rectangle", chamfered, 5, cut, 0.0),
++            section("tee", tee_outer, 8, tee, 1e-14),
++            section("circle-segment", arc, chords + 1, segment(radius, half), 2e-3),
++        ],
++    }
++
++
++text = json.dumps(build(), indent=2) + "\n"
++if "--check" in sys.argv:
++    assert FIXTURE.read_text(encoding="utf-8") == text, "fixture is stale"
++else:
++    FIXTURE.write_text(text, encoding="utf-8")
+diff --git a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🕸️mesh/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🕸️mesh/🦀️.rs
+index d0ef9a0..00ff96c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🕸️mesh/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🕸️mesh/🦀️.rs
+@@ -1,6 +1,8 @@
+ //! 🕸️ Conforming triangle mesh of a polygon with holes: ear clipping with hole bridges, Lawson flips and Rivara 4T-LE longest-edge refinement; deterministic, no dependencies. Mirrors the Python prototype `🧰️scripts/mechanics-section/proto.py` of the ticket NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS.
+ 
+ use crate::{Control, MechanicsError, MechanicsResult};
++use semio_framework_3d_brep_vector::predicates::{in_circle2d_tied, orient2d, Orient};
++use semio_framework_3d_brep_vector::Pnt2;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ pub type P2 = [f64; 2];
+@@ -31,12 +33,31 @@ fn orient(a: P2, b: P2, c: P2) -> f64 {
+     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+ }
+ 
++fn point(p: P2) -> Pnt2 {
++    Pnt2::new(p[0], p[1])
++}
++
++fn turn(a: P2, b: P2, c: P2) -> Orient {
++    orient2d(point(a), point(b), point(c))
++}
++
+ fn dist(a: P2, b: P2) -> f64 {
+     (a[0] - b[0]).hypot(a[1] - b[1])
+ }
+ 
+-fn scale_of(points: &[P2]) -> f64 {
+-    points.iter().fold(1e-300_f64, |m, p| m.max(p[0].abs()).max(p[1].abs()))
++const RESOLUTION: f64 = 1e-8;
++
++fn extent(points: &[P2]) -> f64 {
++    let span = |axis: usize| {
++        let (low, high) = points.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), p| (low.min(p[axis]), high.max(p[axis])));
++        high - low
++    };
++    span(0).max(span(1))
++}
++
++/// 📏️ The smallest length a section of this size resolves: from its extent, never its position; it also absorbs the rounding of coordinates far from the origin.
++fn tolerance(points: &[P2]) -> f64 {
++    RESOLUTION * extent(points)
+ }
+ 
+ /// 🎯️ Even-odd point-in-ring test.
+@@ -54,8 +75,7 @@ pub fn inside(ring: &[P2], p: P2) -> bool {
+     result
+ }
+ 
+-fn clean(ring: &[P2]) -> Vec<P2> {
+-    let scale = scale_of(ring);
++fn clean(ring: &[P2], tol: f64) -> Vec<P2> {
+     let mut points = ring.to_vec();
+     loop {
+         let n = points.len();
+@@ -64,7 +84,7 @@ fn clean(ring: &[P2]) -> Vec<P2> {
+         }
+         let drop = (0..n).find(|&i| {
+             let (a, b, c) = (points[(i + n - 1) % n], points[i], points[(i + 1) % n]);
+-            dist(a, b) <= 1e-12 * scale || orient(a, b, c).abs() <= 1e-12 * scale * scale
++            dist(a, b) <= tol || orient(a, b, c).abs() <= tol * dist(a, c)
+         });
+         match drop {
+             Some(i) => {
+@@ -75,21 +95,31 @@ fn clean(ring: &[P2]) -> Vec<P2> {
+     }
+ }
+ 
+-/// 🧹️ Validate and normalise the outline: duplicate and collinear vertices dropped, the outer ring counter-clockwise, holes clockwise and inside the outer ring.
+-pub fn normalise(outer: &[P2], holes: &[Vec<P2>]) -> MechanicsResult<Vec<Vec<P2>>> {
++/// 📍️ A normalised outline in its own frame: `origin` is the lower corner of the outer ring in the input frame and every ring vertex is relative to it, so nothing computed from the rings depends on where the section lies.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Outline {
++    pub origin: P2,
++    pub rings: Vec<Vec<P2>>,
++}
++
++/// 🧹️ Validate and normalise the outline: moved to its own origin, duplicate and collinear vertices dropped, the outer ring counter-clockwise, holes clockwise and inside the outer ring.
++pub fn normalise(outer: &[P2], holes: &[Vec<P2>]) -> MechanicsResult<Outline> {
++    if outer.iter().chain(holes.iter().flatten()).flatten().any(|v| !v.is_finite()) {
++        return invalid("section outline has a non-finite coordinate", "Querschnittsumriss hat eine nicht endliche Koordinate");
++    }
++    let low = |axis: usize| outer.iter().fold(f64::INFINITY, |m, p| m.min(p[axis]));
++    let origin = [low(0), low(1)];
++    let local = |ring: &[P2]| -> Vec<P2> { ring.iter().map(|p| [p[0] - origin[0], p[1] - origin[1]]).collect() };
++    let outer = local(outer);
++    let (size, tol) = (extent(&outer), tolerance(&outer));
+     let mut rings: Vec<Vec<P2>> = Vec::with_capacity(1 + holes.len());
+-    for k in 0..=holes.len() {
+-        let raw: &[P2] = if k == 0 { outer } else { &holes[k - 1] };
+-        if raw.iter().any(|p| !p[0].is_finite() || !p[1].is_finite()) {
+-            return invalid("section outline has a non-finite coordinate", "Querschnittsumriss hat eine nicht endliche Koordinate");
+-        }
+-        let mut ring = clean(raw);
++    for (k, raw) in std::iter::once(outer).chain(holes.iter().map(|h| local(h))).enumerate() {
++        let mut ring = clean(&raw, tol);
+         if ring.len() < 3 {
+             return invalid("section ring needs at least three distinct non-collinear vertices", "Querschnittsring braucht mindestens drei verschiedene nicht kollineare Eckpunkte");
+         }
+         let area = signed_area(&ring);
+-        let scale = scale_of(&ring);
+-        if area.abs() <= 1e-12 * scale * scale {
++        if area.abs() <= tol * size {
+             return invalid("section ring has no area", "Querschnittsring hat keine Fläche");
+         }
+         if (area > 0.0) != (k == 0) {
+@@ -102,12 +132,12 @@ pub fn normalise(outer: &[P2], holes: &[Vec<P2>]) -> MechanicsResult<Vec<Vec<P2>
+             return invalid("a hole lies outside the outer ring", "ein Loch liegt außerhalb des äußeren Rings");
+         }
+     }
+-    Ok(rings)
++    Ok(Outline { origin, rings })
+ }
+ 
+ fn crosses(p: P2, q: P2, r: P2, s: P2) -> bool {
+-    let (o1, o2, o3, o4) = (orient(p, q, r), orient(p, q, s), orient(r, s, p), orient(r, s, q));
+-    ((o1 > 0.0 && o2 < 0.0) || (o1 < 0.0 && o2 > 0.0)) && ((o3 > 0.0 && o4 < 0.0) || (o3 < 0.0 && o4 > 0.0))
++    let (o1, o2, o3, o4) = (turn(p, q, r), turn(p, q, s), turn(r, s, p), turn(r, s, q));
++    o1 != o2 && o3 != o4 && [o1, o2, o3, o4].iter().all(|&side| side != Orient::Zero)
+ }
+ 
+ fn touches(p: P2, q: P2, c: P2, tol: f64) -> bool {
+@@ -123,13 +153,13 @@ fn touches(p: P2, q: P2, c: P2, tol: f64) -> bool {
+ }
+ 
+ fn in_triangle(a: P2, b: P2, c: P2, p: P2) -> bool {
+-    orient(a, b, p) >= 0.0 && orient(b, c, p) >= 0.0 && orient(c, a, p) >= 0.0
++    [(a, b), (b, c), (c, a)].iter().all(|&(u, v)| turn(u, v, p) != Orient::Negative)
+ }
+ 
+ fn is_ear(points: &[P2], ring: &[usize], i: usize, min_sin: f64) -> bool {
+     let n = ring.len();
+     let (a, b, c) = (points[ring[(i + n - 1) % n]], points[ring[i]], points[ring[(i + 1) % n]]);
+-    orient(a, b, c) > min_sin * dist(a, b) * dist(b, c) && ring.iter().all(|&k| {
++    turn(a, b, c) == Orient::Positive && (min_sin == 0.0 || orient(a, b, c) > min_sin * dist(a, b) * dist(b, c)) && ring.iter().all(|&k| {
+         let p = points[k];
+         p == a || p == b || p == c || !in_triangle(a, b, c, p)
+     })
+@@ -147,14 +177,14 @@ fn ear_clip(points: &[P2], mut ring: Vec<usize>, control: &Control<'_>) -> Mecha
+         triangles.push([ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]]);
+         ring.remove(i);
+     }
+-    if orient(points[ring[0]], points[ring[1]], points[ring[2]]) > 0.0 {
++    if turn(points[ring[0]], points[ring[1]], points[ring[2]]) == Orient::Positive {
+         triangles.push([ring[0], ring[1], ring[2]]);
+     }
+     Ok(triangles)
+ }
+ 
+ fn triangulate(points: &[P2], outer: &[usize], holes: &[Vec<usize>], control: &Control<'_>) -> MechanicsResult<Vec<[usize; 3]>> {
+-    let tol = 1e-12 * scale_of(points);
++    let tol = tolerance(points);
+     let mut poly: Vec<usize> = outer.to_vec();
+     let mut order: Vec<usize> = (0..holes.len()).collect();
+     let right = |k: usize| holes[k].iter().fold(f64::MIN, |m, &i| m.max(points[i][0]));
+@@ -201,13 +231,7 @@ fn triangulate(points: &[P2], outer: &[usize], holes: &[Vec<usize>], control: &C
+     ear_clip(points, poly, control)
+ }
+ 
+-fn in_circle(a: P2, b: P2, c: P2, d: P2) -> f64 {
+-    let (ax, ay, bx, by, cx, cy) = (a[0] - d[0], a[1] - d[1], b[0] - d[0], b[1] - d[1], c[0] - d[0], c[1] - d[1]);
+-    (ax * ax + ay * ay) * (bx * cy - cx * by) - (bx * bx + by * by) * (ax * cy - cx * ay) + (cx * cx + cy * cy) * (ax * by - bx * ay)
+-}
+-
+ fn flip(points: &[P2], triangles: &mut [[usize; 3]], control: &Control<'_>) -> MechanicsResult<()> {
+-    let eps = 1e-12 * scale_of(points).powi(4);
+     for _ in 0..200 {
+         control.check()?;
+         let mut owners: BTreeMap<(usize, usize), Vec<(usize, usize)>> = BTreeMap::new();
+@@ -230,7 +254,7 @@ fn flip(points: &[P2], triangles: &mut [[usize; 3]], control: &Control<'_>) -> M
+             let (first, second) = (triangles[t1], triangles[t2]);
+             let (a, b, c) = (first[k1], first[(k1 + 1) % 3], first[(k1 + 2) % 3]);
+             let d = second[(k2 + 2) % 3];
+-            if in_circle(points[a], points[b], points[c], points[d]) > eps && orient(points[c], points[d], points[b]) > 0.0 && orient(points[d], points[c], points[a]) > 0.0 {
++            if in_circle2d_tied(point(points[a]), point(points[b]), point(points[c]), point(points[d])) && turn(points[c], points[d], points[b]) == Orient::Positive && turn(points[d], points[c], points[a]) == Orient::Positive {
+                 triangles[t1] = [c, a, d];
+                 triangles[t2] = [d, b, c];
+                 dead[t1] = true;
+diff --git a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🦀️.rs
+index a49f81f..d84be71 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🔲️section/🦀️.rs
+@@ -18,7 +18,7 @@ pub mod profiles;
+ #[path = "🧵️fibre/🦀️.rs"]
+ pub mod fibre;
+ 
+-/// 📏️ Exact area, centroid and second moments about the centroid of a ring set (outer counter-clockwise, holes clockwise); `ixx = ∫z²`, `iyy = ∫y²`, `ixy = ∫yz` in the input frame (x is the horizontal coordinate y of the API).
++/// 📏️ Exact area, centroid and second moments about the centroid of a ring set (outer counter-clockwise, holes clockwise); `ixx = ∫z²`, `iyy = ∫y²`, `ixy = ∫yz` in the frame of the rings (x is the horizontal coordinate y of the API).
+ #[derive(Clone, Copy, Debug, PartialEq, Default)]
+ pub struct Geometry {
+     pub area: f64,
+@@ -137,7 +137,7 @@ pub fn analyse_section(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], material: &M
+ 
+ /// 🔲️ Finite-element constants of a polygon with holes: the outline is meshed with edges no longer than the mean wall thickness 2A/P divided by `options.cells_across_wall` (or `options.max_edge`), never exceeding about `options.max_triangles` triangles; stages `mesh`, `assemble`, `factorise`, `solve`, `integrate` are reported through `control`, which also cancels at every checkpoint. `material` supplies Poisson's ratio for the shear functions (the constants are geometric otherwise). The shear centre is the elasticity shear centre, I_w refers to it, A_v,y and A_v,z are the shear areas for shear along y and z through the shear centre.
+ pub fn analyse_section_with(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], material: &Material, options: &SectionOptions, control: &Control<'_>) -> MechanicsResult<SectionConstants> {
+-    let rings = mesh::normalise(outer, holes)?;
++    let mesh::Outline { origin, rings } = mesh::normalise(outer, holes)?;
+     let g = geometry(&rings);
+     let nu = poisson(material);
+     let target = mesh::target_edge(&rings, options.cells_across_wall, options.max_edge, options.max_triangles);
+@@ -146,8 +146,8 @@ pub fn analyse_section_with(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], materia
+     let (major, minor) = principal(g.ixx, g.iyy, g.ixy);
+     Ok(SectionConstants {
+         area: g.area,
+-        centroid_y: g.cx,
+-        centroid_z: g.cy,
++        centroid_y: g.cx + origin[0],
++        centroid_z: g.cy + origin[1],
+         iy: g.ixx,
+         iz: g.iyy,
+         iyz: g.ixy,
+@@ -155,8 +155,8 @@ pub fn analyse_section_with(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], materia
+         i_minor: minor,
+         j: solved.j,
+         iw: solved.gamma,
+-        shear_centre_y: solved.sc_x,
+-        shear_centre_z: solved.sc_y,
++        shear_centre_y: solved.sc_x + origin[0],
++        shear_centre_z: solved.sc_y + origin[1],
+         a_vy: solved.a_sx,
+         a_vz: solved.a_sy,
+         w_el_y_pos: g.ixx / (g.y_max - g.cy),
+diff --git a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🔲️section/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🔲️section/🦀️.rs
+index 46f47a1..aebd256 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🔲️section/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🔲️section/🦀️.rs
+@@ -179,7 +179,7 @@ fn constants_are_invariant_under_translation_and_orientation() {
+ #[test]
+ fn meshes_are_conforming_positive_and_fill_the_outline() {
+     for (outer, holes) in [(i_sharp(), vec![]), hexagon_hole()] {
+-        let rings = mesh::normalise(&outer, &holes).unwrap();
++        let rings = mesh::normalise(&outer, &holes).unwrap().rings;
+         let target = mesh::target_edge(&rings, 3.0, 0.0, 40_000);
+         let grid = mesh::generate(&rings, target, 40_000, &Control::none()).unwrap();
+         let total: f64 = grid.triangles.iter().map(|t| mesh::signed_area(&[grid.points[t[0]], grid.points[t[1]], grid.points[t[2]]])).sum();
+@@ -301,3 +301,58 @@ fn profile_outlines_have_the_closed_form_areas() {
+     close(area(&profiles::rectangular_hollow_section(h, w, t, ro, 16)), w * h - (4.0 - PI) * ro * ro - ((w - 2.0 * t) * (h - 2.0 * t) - (4.0 - PI) * ri * ri), 1e-3, "RHS area");
+     close(area(&profiles::tee_section(0.15, 0.15, 0.0107, 0.0071, 0.012, 16)), 0.15 * 0.0107 + (0.15 - 0.0107) * 0.0071 + (4.0 - PI) / 2.0 * 0.012 * 0.012, 1e-3, "tee area");
+ }
++
++#[test]
++fn cocircular_rings_mesh_independently_of_point_order() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++    for case in fixture["cocircular"].as_array().unwrap().iter().filter(|case| case["name"].as_str().unwrap().starts_with("origin/")) {
++        let ring: Vec<[f64; 2]> = case["points"].as_array().unwrap().iter().map(|p| [p[0].as_f64().unwrap(), p[1].as_f64().unwrap()]).collect();
++        let corner = |p: [f64; 2]| ring.iter().position(|&q| q == p).unwrap();
++        let mut expected: Vec<Vec<usize>> = case["triangles"].as_array().unwrap().iter().map(|t| t.as_array().unwrap().iter().map(|i| i.as_u64().unwrap() as usize).collect()).collect();
++        expected.sort();
++        for start in 0..ring.len() {
++            let mut outer = ring.clone();
++            outer.rotate_left(start);
++            let rings = mesh::normalise(&outer, &[]).unwrap();
++            let grid = mesh::generate(&rings, 1000.0, 40_000, &Control::none()).unwrap();
++            let mut found: Vec<Vec<usize>> = grid.triangles.iter().map(|t| { let mut ids: Vec<usize> = t.iter().map(|&v| corner(grid.points[v])).collect(); ids.sort(); ids }).collect();
++            found.sort();
++            assert_eq!(found, expected, "{} from {start}", case["name"]);
++        }
++    }
++}
++
++#[test]
++fn a_section_gives_the_same_mesh_and_constants_wherever_it_lies() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔲️translation/🔣️.json")).unwrap();
++    let pair = |v: &serde_json::Value| -> [f64; 2] { [v[0].as_f64().unwrap(), v[1].as_f64().unwrap()] };
++    for case in law["sections"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let outer: Vec<[f64; 2]> = case["outer"].as_array().unwrap().iter().map(pair).collect();
++        let value = |key: &str| case[key].as_f64().unwrap();
++        let centroid = pair(&case["centroid"]);
++        let mut home = None;
++        for offset in law["offsets"].as_array().unwrap().iter().map(pair) {
++            let moved: Vec<[f64; 2]> = outer.iter().map(|p| [p[0] + offset[0], p[1] + offset[1]]).collect();
++            let outline = mesh::normalise(&moved, &[]).expect(name);
++            assert_eq!(outline.rings[0].len() as u64, case["vertices"].as_u64().unwrap(), "{name}: vertices at {offset:?}");
++            let grid = mesh::generate(&outline.rings, mesh::target_edge(&outline.rings, 3.0, 0.0, 40_000), 40_000, &Control::none()).expect(name);
++            let c = analyse_section(&moved, &[], &material(0.0)).expect(name);
++            close(c.area, value("area"), 1e-11, name);
++            close(c.iy, value("iy"), 1e-9, name);
++            close(c.iz, value("iz"), 1e-9, name);
++            near(c.iyz, value("iyz"), 1e-9 * value("iy").max(value("iz")), name);
++            near(c.centroid_y - offset[0], centroid[0], 1e-9, name);
++            near(c.centroid_z - offset[1], centroid[1], 1e-9, name);
++            let shape = (outline.rings, grid.points, grid.triangles, [c.area, c.iy, c.iz, c.iyz, c.j, c.iw, c.a_vy, c.a_vz, c.w_pl_y, c.w_pl_z]);
++            let shear = [c.shear_centre_y - offset[0], c.shear_centre_z - offset[1]];
++            if let Some((first, centre)) = &home {
++                assert_eq!(&shape, first, "{name} at {offset:?}");
++                near(shear[0], centre[0], 1e-9, name);
++                near(shear[1], centre[1], 1e-9, name);
++            } else {
++                home = Some((shape, shear));
++            }
++        }
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🧫️fixtures/🔲️translation/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🧫️fixtures/🔲️translation/🔣️.json
+new file mode 100644
+index 0000000..3c4e99e
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🧫️fixtures/🔲️translation/🔣️.json
+@@ -0,0 +1,444 @@
++{
++  "offsets": [
++    [
++      0.0,
++      0.0
++    ],
++    [
++      1000.0,
++      1000.0
++    ],
++    [
++      2600000.0,
++      1200000.0
++    ]
++  ],
++  "sections": [
++    {
++      "name": "rectangle",
++      "outer": [
++        [
++          0.0,
++          0.0
++        ],
++        [
++          0.25,
++          0.0
++        ],
++        [
++          0.25,
++          0.5
++        ],
++        [
++          0.0,
++          0.5
++        ]
++      ],
++      "vertices": 4,
++      "area": 0.125,
++      "centroid": [
++        0.125,
++        0.25
++      ],
++      "iy": 0.0026041666666666665,
++      "iz": 0.0006510416666666666,
++      "iyz": 0.0
++    },
++    {
++      "name": "rectangle-with-redundant-vertices",
++      "outer": [
++        [
++          0.0,
++          0.0
++        ],
++        [
++          0.125,
++          0.0
++        ],
++        [
++          0.25,
++          0.0
++        ],
++        [
++          0.25,
++          0.0
++        ],
++        [
++          0.25,
++          0.5
++        ],
++        [
++          0.0,
++          0.5
++        ],
++        [
++          0.0,
++          0.25
++        ]
++      ],
++      "vertices": 4,
++      "area": 0.125,
++      "centroid": [
++        0.125,
++        0.25
++      ],
++      "iy": 0.0026041666666666665,
++      "iz": 0.0006510416666666666,
++      "iyz": 0.0
++    },
++    {
++      "name": "chamfered-rectangle",
++      "outer": [
++        [
++          0.0,
++          0.0
++        ],
++        [
++          0.25,
++          0.0
++        ],
++        [
++          0.25,
++          0.4990234375
++        ],
++        [
++          0.2490234375,
++          0.5
++        ],
++        [
++          0.0,
++          0.5
++        ]
++      ],
++      "vertices": 5,
++      "area": 0.1249995231628418,
++      "centroid": [
++        0.12499952440279097,
++        0.24999904756381378
++      ],
++      "iy": 0.002604136941765311,
++      "iz": 0.0006510342547871119,
++      "iyz": -1.4843048050329761e-08
++    },
++    {
++      "name": "tee",
++      "outer": [
++        [
++          0.21875,
++          0.0
++        ],
++        [
++          0.28125,
++          0.0
++        ],
++        [
++          0.28125,
++          0.4375
++        ],
++        [
++          0.5,
++          0.4375
++        ],
++        [
++          0.5,
++          0.5
++        ],
++        [
++          0.0,
++          0.5
++        ],
++        [
++          0.0,
++          0.4375
++        ],
++        [
++          0.21875,
++          0.4375
++        ]
++      ],
++      "vertices": 8,
++      "area": 0.05859375,
++      "centroid": [
++        0.25,
++        0.35208333333333336
++      ],
++      "iy": 0.0013577779134114583,
++      "iz": 0.000659942626953125,
++      "iyz": 0.0
++    },
++    {
++      "name": "circle-segment",
++      "outer": [
++        [
++          0.2165069580078125,
++          0.125
++        ],
++        [
++          0.2122955322265625,
++          0.13201904296875
++        ],
++        [
++          0.2078704833984375,
++          0.138885498046875
++        ],
++        [
++          0.203216552734375,
++          0.1456146240234375
++        ],
++        [
++          0.198333740234375,
++          0.152191162109375
++        ],
++        [
++          0.1932525634765625,
++          0.158599853515625
++        ],
++        [
++          0.187957763671875,
++          0.1648406982421875
++        ],
++        [
++          0.182464599609375,
++          0.1708984375
++        ],
++        [
++          0.1767730712890625,
++          0.1767730712890625
++        ],
++        [
++          0.1708984375,
++          0.182464599609375
++        ],
++        [
++          0.1648406982421875,
++          0.187957763671875
++        ],
++        [
++          0.158599853515625,
++          0.1932525634765625
++        ],
++        [
++          0.152191162109375,
++          0.198333740234375
++        ],
++        [
++          0.1456146240234375,
++          0.203216552734375
++        ],
++        [
++          0.138885498046875,
++          0.2078704833984375
++        ],
++        [
++          0.13201904296875,
++          0.2122955322265625
++        ],
++        [
++          0.125,
++          0.2165069580078125
++        ],
++        [
++          0.1178436279296875,
++          0.2204742431640625
++        ],
++        [
++          0.110565185546875,
++          0.224212646484375
++        ],
++        [
++          0.103179931640625,
++          0.22772216796875
++        ],
++        [
++          0.095672607421875,
++          0.2309722900390625
++        ],
++        [
++          0.0880584716796875,
++          0.233978271484375
++        ],
++        [
++          0.080352783203125,
++          0.2367401123046875
++        ],
++        [
++          0.07257080078125,
++          0.2392425537109375
++        ],
++        [
++          0.064697265625,
++          0.241485595703125
++        ],
++        [
++          0.0567626953125,
++          0.24346923828125
++        ],
++        [
++          0.04876708984375,
++          0.2451934814453125
++        ],
++        [
++          0.0407257080078125,
++          0.2466583251953125
++        ],
++        [
++          0.0326385498046875,
++          0.24786376953125
++        ],
++        [
++          0.024505615234375,
++          0.2487945556640625
++        ],
++        [
++          0.016357421875,
++          0.2494659423828125
++        ],
++        [
++          0.0081787109375,
++          0.2498626708984375
++        ],
++        [
++          0.0,
++          0.25
++        ],
++        [
++          -0.0081787109375,
++          0.2498626708984375
++        ],
++        [
++          -0.016357421875,
++          0.2494659423828125
++        ],
++        [
++          -0.024505615234375,
++          0.2487945556640625
++        ],
++        [
++          -0.0326385498046875,
++          0.24786376953125
++        ],
++        [
++          -0.0407257080078125,
++          0.2466583251953125
++        ],
++        [
++          -0.04876708984375,
++          0.2451934814453125
++        ],
++        [
++          -0.0567626953125,
++          0.24346923828125
++        ],
++        [
++          -0.064697265625,
++          0.241485595703125
++        ],
++        [
++          -0.07257080078125,
++          0.2392425537109375
++        ],
++        [
++          -0.080352783203125,
++          0.2367401123046875
++        ],
++        [
++          -0.0880584716796875,
++          0.233978271484375
++        ],
++        [
++          -0.095672607421875,
++          0.2309722900390625
++        ],
++        [
++          -0.103179931640625,
++          0.22772216796875
++        ],
++        [
++          -0.110565185546875,
++          0.224212646484375
++        ],
++        [
++          -0.1178436279296875,
++          0.2204742431640625
++        ],
++        [
++          -0.125,
++          0.2165069580078125
++        ],
++        [
++          -0.13201904296875,
++          0.2122955322265625
++        ],
++        [
++          -0.138885498046875,
++          0.2078704833984375
++        ],
++        [
++          -0.1456146240234375,
++          0.203216552734375
++        ],
++        [
++          -0.152191162109375,
++          0.198333740234375
++        ],
++        [
++          -0.158599853515625,
++          0.1932525634765625
++        ],
++        [
++          -0.1648406982421875,
++          0.187957763671875
++        ],
++        [
++          -0.1708984375,
++          0.182464599609375
++        ],
++        [
++          -0.1767730712890625,
++          0.1767730712890625
++        ],
++        [
++          -0.182464599609375,
++          0.1708984375
++        ],
++        [
++          -0.187957763671875,
++          0.1648406982421875
++        ],
++        [
++          -0.1932525634765625,
++          0.158599853515625
++        ],
++        [
++          -0.198333740234375,
++          0.152191162109375
++        ],
++        [
++          -0.203216552734375,
++          0.1456146240234375
++        ],
++        [
++          -0.2078704833984375,
++          0.138885498046875
++        ],
++        [
++          -0.2122955322265625,
++          0.13201904296875
++        ],
++        [
++          -0.2165069580078125,
++          0.125
++        ]
++      ],
++      "vertices": 65,
++      "area": 0.03837464191019535,
++      "centroid": [
++        0.0,
++        0.17624584242653998
++      ],
++      "iy": 4.154782936799791e-05,
++      "iz": 0.00038813551918553984,
++      "iyz": 0.0
++    }
++  ]
++}
+diff --git a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🎯️predicates/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🎯️predicates/🦀️.rs
+index 6391d2e..420eafa 100644
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🎯️predicates/🦀️.rs
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🎯️predicates/🦀️.rs
+@@ -1,105 +1,31 @@
+-//! 🎯️ Robust planar `orient2d` and `incircle`: a static floating-point filter with an exact expansion-arithmetic fallback, so the sign is always right. After Shewchuk, <https://www.cs.cmu.edu/~quake/robust.html>.
++//! 🎯️ The shared exact planar predicates over `[f64; 2]` points.
+ 
+-const EPSILON: f64 = f64::EPSILON * 0.5;
+-const ORIENT_BOUND: f64 = (3.0 + 16.0 * EPSILON) * EPSILON;
+-const INCIRCLE_BOUND: f64 = (10.0 + 96.0 * EPSILON) * EPSILON;
++use semio_framework_3d_brep_vector::predicates::{in_circle2d, in_circle2d_tied, orient2d as orient, Orient};
++use semio_framework_3d_brep_vector::Pnt2;
+ 
+-fn two_sum(a: f64, b: f64) -> (f64, f64) {
+-    let x = a + b;
+-    let virtual_b = x - a;
+-    (x, (a - (x - virtual_b)) + (b - virtual_b))
++fn point(p: [f64; 2]) -> Pnt2 {
++    Pnt2::new(p[0], p[1])
+ }
+ 
+-fn two_product(a: f64, b: f64) -> (f64, f64) {
+-    let x = a * b;
+-    (x, a.mul_add(b, -x))
+-}
+-
+-fn grow(expansion: &[f64], b: f64) -> Vec<f64> {
+-    let mut out = Vec::with_capacity(expansion.len() + 1);
+-    let mut carry = b;
+-    for &component in expansion {
+-        let (sum, error) = two_sum(carry, component);
+-        carry = sum;
+-        if error != 0.0 {
+-            out.push(error);
+-        }
+-    }
+-    if carry != 0.0 || out.is_empty() {
+-        out.push(carry);
+-    }
+-    out
+-}
+-
+-fn add(a: &[f64], b: &[f64]) -> Vec<f64> {
+-    b.iter().fold(a.to_vec(), |acc, &component| grow(&acc, component))
+-}
+-
+-fn negate(a: &[f64]) -> Vec<f64> {
+-    a.iter().map(|component| -component).collect()
+-}
+-
+-fn multiply(a: &[f64], b: &[f64]) -> Vec<f64> {
+-    let mut acc = vec![0.0];
+-    for &x in a {
+-        for &y in b {
+-            let (high, low) = two_product(x, y);
+-            acc = grow(&grow(&acc, low), high);
+-        }
++fn sign(side: Orient) -> f64 {
++    match side {
++        Orient::Positive => 1.0,
++        Orient::Negative => -1.0,
++        Orient::Zero => 0.0,
+     }
+-    acc
+-}
+-
+-fn difference(a: f64, b: f64) -> Vec<f64> {
+-    let (high, low) = two_sum(a, -b);
+-    vec![low, high]
+-}
+-
+-fn sign_value(expansion: &[f64]) -> f64 {
+-    expansion.iter().rev().copied().find(|component| *component != 0.0).unwrap_or(0.0)
+ }
+ 
+-/// 🎯️ Positive when `a`, `b`, `c` turn counter-clockwise, negative when clockwise and exactly zero when collinear; the sign is exact.
++/// 🎯️ 1 when `a`, `b`, `c` turn counter-clockwise, -1 when clockwise and 0 when collinear; the sign is exact.
+ pub fn orient2d(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
+-    let left = (a[0] - c[0]) * (b[1] - c[1]);
+-    let right = (a[1] - c[1]) * (b[0] - c[0]);
+-    let det = left - right;
+-    let sum = if left > 0.0 {
+-        if right <= 0.0 {
+-            return det;
+-        }
+-        left + right
+-    } else if left < 0.0 {
+-        if right >= 0.0 {
+-            return det;
+-        }
+-        -left - right
+-    } else {
+-        return det;
+-    };
+-    let bound = ORIENT_BOUND * sum;
+-    if det >= bound || -det >= bound {
+-        return det;
+-    }
+-    let (acx, bcy, acy, bcx) = (difference(a[0], c[0]), difference(b[1], c[1]), difference(a[1], c[1]), difference(b[0], c[0]));
+-    sign_value(&add(&multiply(&acx, &bcy), &negate(&multiply(&acy, &bcx))))
++    sign(orient(point(a), point(b), point(c)))
+ }
+ 
+-/// 🎯️ Positive when `d` lies strictly inside the circle through the counter-clockwise `a`, `b`, `c`, negative when outside and exactly zero when on it; the sign is exact.
++/// 🎯️ 1 when `d` lies strictly inside the circle through the counter-clockwise `a`, `b`, `c`, -1 when outside and 0 when on it; the sign is exact.
+ pub fn incircle(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> f64 {
+-    let (adx, ady, bdx, bdy, cdx, cdy) = (a[0] - d[0], a[1] - d[1], b[0] - d[0], b[1] - d[1], c[0] - d[0], c[1] - d[1]);
+-    let (alift, blift, clift) = (adx * adx + ady * ady, bdx * bdx + bdy * bdy, cdx * cdx + cdy * cdy);
+-    let det = alift * (bdx * cdy - cdx * bdy) + blift * (cdx * ady - adx * cdy) + clift * (adx * bdy - bdx * ady);
+-    let permanent = ((bdx * cdy).abs() + (cdx * bdy).abs()) * alift + ((cdx * ady).abs() + (adx * cdy).abs()) * blift + ((adx * bdy).abs() + (bdx * ady).abs()) * clift;
+-    let bound = INCIRCLE_BOUND * permanent;
+-    if det > bound || -det > bound {
+-        return det;
+-    }
+-    let (ax, ay, bx, by, cx, cy) = (difference(a[0], d[0]), difference(a[1], d[1]), difference(b[0], d[0]), difference(b[1], d[1]), difference(c[0], d[0]), difference(c[1], d[1]));
+-    let lift = |x: &[f64], y: &[f64]| add(&multiply(x, x), &multiply(y, y));
+-    let cross = |px: &[f64], py: &[f64], qx: &[f64], qy: &[f64]| add(&multiply(px, qy), &negate(&multiply(qx, py)));
+-    let term_a = multiply(&lift(&ax, &ay), &cross(&bx, &by, &cx, &cy));
+-    let term_b = multiply(&lift(&bx, &by), &cross(&cx, &cy, &ax, &ay));
+-    let term_c = multiply(&lift(&cx, &cy), &cross(&ax, &ay, &bx, &by));
+-    sign_value(&add(&add(&term_a, &term_b), &term_c))
++    sign(in_circle2d(point(a), point(b), point(c), point(d)))
++}
++
++/// 🎲️ Whether `d` lies in the circle through the counter-clockwise `a`, `b`, `c` under the shared tie rule for cocircular points.
++pub(super) fn in_circle_tied(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
++    in_circle2d_tied(point(a), point(b), point(c), point(d))
+ }
+diff --git a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/📦️packages/🦀️rust/Cargo.toml
+index 64875dd..47717e9 100644
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@ path = "../../🦀️.rs"
+ 
+ [dependencies]
+ semio-s-fem-payload-turns = { workspace = true }
++semio-framework-3d-brep-vector = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-framework-job-payload = { workspace = true }
+ semio-framework-value = { workspace = true }
+diff --git a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🔷️triangulation/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🔷️triangulation/🦀️.rs
+index 34cdc4a..6c95178 100644
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🔷️triangulation/🦀️.rs
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🔷️triangulation/🦀️.rs
+@@ -128,13 +128,9 @@ impl PointInsertion {
+     }
+ }
+ 
+-fn orient(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
+-    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+-}
+-
+ pub(super) fn ccw_triangle(points: &(impl Index<usize, Output = [f64; 2]> + ?Sized), mut triangle: [usize; 3]) -> Option<[usize; 3]> {
+-    let signed = orient(points[triangle[0]], points[triangle[1]], points[triangle[2]]);
+-    if signed.abs() <= f64::EPSILON {
++    let signed = orient2d(points[triangle[0]], points[triangle[1]], points[triangle[2]]);
++    if signed == 0.0 {
+         return None;
+     }
+     if signed < 0.0 {
+@@ -144,27 +140,11 @@ pub(super) fn ccw_triangle(points: &(impl Index<usize, Output = [f64; 2]> + ?Siz
+ }
+ 
+ fn in_circumcircle(points: &MeshRows<[f64; 2]>, triangle: [usize; 3], point: [f64; 2]) -> bool {
+-    let a = points[triangle[0]];
+-    let b = points[triangle[1]];
+-    let c = points[triangle[2]];
+-    let ax = a[0] - point[0];
+-    let ay = a[1] - point[1];
+-    let bx = b[0] - point[0];
+-    let by = b[1] - point[1];
+-    let cx = c[0] - point[0];
+-    let cy = c[1] - point[1];
+-    let determinant = (ax * ax + ay * ay) * (bx * cy - by * cx) - (bx * bx + by * by) * (ax * cy - ay * cx) + (cx * cx + cy * cy) * (ax * by - ay * bx);
+-    let scale = ax.abs().max(ay.abs()).max(bx.abs()).max(by.abs()).max(cx.abs()).max(cy.abs()).max(1.0);
+-    determinant > f64::EPSILON * scale.powi(4) * 32.0
++    in_circle_tied(points[triangle[0]], points[triangle[1]], points[triangle[2]], point)
+ }
+ 
+ pub(super) fn segments_cross(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
+-    let epsilon = f64::EPSILON * 64.0;
+-    let ab_c = orient(a, b, c);
+-    let ab_d = orient(a, b, d);
+-    let cd_a = orient(c, d, a);
+-    let cd_b = orient(c, d, b);
+-    ab_c * ab_d < -epsilon && cd_a * cd_b < -epsilon
++    orient2d(a, b, c) * orient2d(a, b, d) < 0.0 && orient2d(c, d, a) * orient2d(c, d, b) < 0.0
+ }
+ 
+ impl OwnedTriangulation {
+@@ -365,9 +345,9 @@ impl OwnedTriangulation {
+                         if !insertion.reserve_bad(context)? { return Ok(()); }
+                         insertion.add_bad(insertion.cursor, triangle);
+                     } else if insertion.containing.is_none()
+-                        && orient(self.points[triangle[0]], self.points[triangle[1]], point) >= 0.0
+-                        && orient(self.points[triangle[1]], self.points[triangle[2]], point) >= 0.0
+-                        && orient(self.points[triangle[2]], self.points[triangle[0]], point) >= 0.0
++                        && orient2d(self.points[triangle[0]], self.points[triangle[1]], point) >= 0.0
++                        && orient2d(self.points[triangle[1]], self.points[triangle[2]], point) >= 0.0
++                        && orient2d(self.points[triangle[2]], self.points[triangle[0]], point) >= 0.0
+                     {
+                         insertion.containing = Some(insertion.cursor);
+                     }
+diff --git a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🦀️.rs
+index 7298f2f..57efff9 100644
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🦀️.rs
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🦀️.rs
+@@ -69,6 +69,7 @@ use mesh_rows::{MeshRows, MeshRows2};
+ #[path = "🎯️predicates/🦀️.rs"]
+ mod predicates;
+ pub use predicates::*;
++use predicates::in_circle_tied;
+ 
+ #[path = "🗺️topology/🦀️.rs"]
+ mod topology;
+diff --git a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🎛️controlled-mesh/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🎛️controlled-mesh/🦀️.rs
+index 9c6ba50..d18dc6f 100644
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🎛️controlled-mesh/🦀️.rs
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🎛️controlled-mesh/🦀️.rs
+@@ -59,7 +59,7 @@ fn domain_area(domain: &PlanarDomain) -> f64 {
+ }
+ 
+ fn mesh_area(mesh: &TriMesh2) -> f64 {
+-    mesh.tris.iter().map(|t| 0.5 * orient2d(mesh.points[t[0] as usize], mesh.points[t[1] as usize], mesh.points[t[2] as usize])).sum()
++    mesh.tris.iter().map(|t| { let [a, b, c] = t.map(|v| mesh.points[v as usize]); 0.5 * ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) }).sum()
+ }
+ 
+ fn centroid(mesh: &TriMesh2, t: &[u32; 3]) -> [f64; 2] {
+diff --git a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs
+index 738893a..0805911 100644
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs
+@@ -882,3 +882,22 @@ fn the_mounted_rectangle_mesh_size_is_the_smallest_that_fits_the_slots() {
+     assert_eq!(mounted_rectangle_mesh_size(0.0, 3.0, 0.25), None);
+     assert!(!rectangle_fits_mounted_mesh(3.0, 3.0, 0.25));
+ }
++
++#[test]
++fn cocircular_rings_triangulate_independently_of_point_order() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++    for case in fixture["cocircular"].as_array().unwrap() {
++        let ring: Vec<[f64; 2]> = case["points"].as_array().unwrap().iter().map(|p| [p[0].as_f64().unwrap(), p[1].as_f64().unwrap()]).collect();
++        let corner = |p: [f64; 2]| ring.iter().position(|&q| q == p).unwrap();
++        let mut expected: Vec<Vec<usize>> = case["triangles"].as_array().unwrap().iter().map(|t| t.as_array().unwrap().iter().map(|i| i.as_u64().unwrap() as usize).collect()).collect();
++        expected.sort();
++        for start in 0..ring.len() {
++            let mut outer = ring.clone();
++            outer.rotate_left(start);
++            let mesh = owned_triangulate(&PlanarDomain { outer, holes: Vec::new() }, &no_refine()).expect("the ring meshes");
++            let mut found: Vec<Vec<usize>> = mesh.tris.iter().map(|t| { let mut ids: Vec<usize> = t.iter().map(|&v| corner(mesh.points[v as usize])).collect(); ids.sort(); ids }).collect();
++            found.sort();
++            assert_eq!(found, expected, "{} from {start}", case["name"]);
++        }
++    }
++}
+diff --git a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧭️refinement/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧭️refinement/🦀️.rs
+index 2029a90..af8f255 100644
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧭️refinement/🦀️.rs
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧭️refinement/🦀️.rs
+@@ -169,7 +169,7 @@ impl Cdt {
+             let u = tri.nb[i];
+             let d = self.tris[u as usize].v[self.slot_of(u, t)];
+             let [a, b, c] = self.corners(t);
+-            if incircle(a, b, c, self.points[d as usize]) > 0.0 && self.flip_is_convex(t, i) {
++            if in_circle_tied(a, b, c, self.points[d as usize]) && self.flip_is_convex(t, i) {
+                 self.flip(t, i);
+                 stack.push((t, 0));
+                 stack.push((u, 2));
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🔺️triangulation-and-refinement/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🔺️triangulation-and-refinement/🦀️.rs
+index 066b875..5a85cf1 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🔺️triangulation-and-refinement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🔺️triangulation-and-refinement/🦀️.rs
+@@ -1,6 +1,8 @@
+ //! 🔺️ Triangulation and refinement: the constrained Bowyer-Watson triangulation with its edge recovery and geometric predicates and the adaptive interior refinement. See [`super`].
+ 
+ use super::*;
++use semio_framework_3d_brep_vector::predicates::{in_circle2d_tied, orient2d, Orient};
++use semio_framework_3d_brep_vector::Pnt2;
+ 
+ // #region ▲Triangulate
+ /// 📐 A CCW-oriented triangle referencing indices into a shared UV/position point array.
+@@ -89,6 +91,9 @@ fn bowyer_watson(pts: &[(f64, f64)]) -> Vec<Tri> {
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn insert_point_into(pts: &[(f64, f64)], tris: &mut Vec<Tri>, p_idx: usize) {
+     let p = pts[p_idx];
++    if pts[..p_idx].contains(&p) {
++        return;
++    }
+     let mut bad = Vec::new();
+     let mut good = Vec::new();
+     for &t in tris.iter() {
+@@ -123,7 +128,7 @@ fn insert_point_into(pts: &[(f64, f64)], tris: &mut Vec<Tri>, p_idx: usize) {
+ /// part of `p`'s star-shaped cavity and re-fanning it overlaps the mesh, which doubled the triangle count on every insertion.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn connected_cavity(pts: &[(f64, f64)], bad: Vec<Tri>, p: (f64, f64)) -> (Vec<Tri>, Vec<Tri>) {
+-    let contains = |t: &Tri| orient(pts[t.a], pts[t.b], p) >= -1e-12 && orient(pts[t.b], pts[t.c], p) >= -1e-12 && orient(pts[t.c], pts[t.a], p) >= -1e-12;
++    let contains = |t: &Tri| sides(*t).into_iter().all(|(u, v)| turn(pts[u], pts[v], p) != Orient::Negative);
+     let Some(start) = bad.iter().position(contains) else { return (bad, Vec::new()) };
+     let mut edges: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+     for (i, t) in bad.iter().enumerate() {
+@@ -154,7 +159,7 @@ fn connected_cavity(pts: &[(f64, f64)], bad: Vec<Tri>, p: (f64, f64)) -> (Vec<Tr
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn ensure_ccw(pts: &[(f64, f64)], t: Tri) -> Tri {
+-    if orient(pts[t.a], pts[t.b], pts[t.c]) < 0.0 {
++    if turn(pts[t.a], pts[t.b], pts[t.c]) == Orient::Negative {
+         Tri { a: t.a, b: t.c, c: t.b }
+     } else {
+         t
+@@ -166,36 +171,17 @@ fn orient(a: (f64, f64), b: (f64, f64), c: (f64, f64)) -> f64 {
+     (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)
+ }
+ 
++/// 🧭️ The exact turn of `a → b → c`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn orient_sign(a: (f64, f64), b: (f64, f64), c: (f64, f64)) -> i32 {
+-    let v = orient(a, b, c);
+-    if v > 1e-12 {
+-        1
+-    } else if v < -1e-12 {
+-        -1
+-    } else {
+-        0
+-    }
++fn turn(a: (f64, f64), b: (f64, f64), c: (f64, f64)) -> Orient {
++    orient2d(Pnt2::new(a.0, a.1), Pnt2::new(b.0, b.1), Pnt2::new(c.0, c.1))
+ }
+ 
+-/// 📐 Standard incircle determinant test (assumes `t` is CCW, guaranteed by [`ensure_ccw`]).
++/// 📐 Whether `p` is in the circle of the counterclockwise `t` (see [`ensure_ccw`]) under the shared tie rule of [`in_circle2d_tied`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn in_circumcircle(pts: &[(f64, f64)], t: Tri, p: (f64, f64)) -> bool {
+-    let a = pts[t.a];
+-    let b = pts[t.b];
+-    let c = pts[t.c];
+-    let adx = a.0 - p.0;
+-    let ady = a.1 - p.1;
+-    let bdx = b.0 - p.0;
+-    let bdy = b.1 - p.1;
+-    let cdx = c.0 - p.0;
+-    let cdy = c.1 - p.1;
+-    let al = adx * adx + ady * ady;
+-    let bl = bdx * bdx + bdy * bdy;
+-    let cl = cdx * cdx + cdy * cdy;
+-    let det = adx * (bdy * cl - bl * cdy) - ady * (bdx * cl - bl * cdx) + al * (bdx * cdy - bdy * cdx);
+-    let scale = al.max(bl).max(cl).max(1.0);
+-    det > 1e-9 * scale
++    let [a, b, c] = [t.a, t.b, t.c].map(|i| Pnt2::new(pts[i].0, pts[i].1));
++    in_circle2d_tied(a, b, c, Pnt2::new(p.0, p.1))
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -276,31 +262,17 @@ fn find_opposite(tris: &[Tri], skip: usize, u: usize, v: usize) -> Option<(usize
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn is_convex_quad(q: &[(f64, f64); 4]) -> bool {
+-    let mut sign = 0.0_f64;
+-    for i in 0..4 {
+-        let a = q[i];
+-        let b = q[(i + 1) % 4];
+-        let c = q[(i + 2) % 4];
+-        let cross = (b.0 - a.0) * (c.1 - b.1) - (b.1 - a.1) * (c.0 - b.0);
+-        if cross.abs() < 1e-14 {
+-            return false;
+-        }
+-        if sign == 0.0 {
+-            sign = cross.signum();
+-        } else if cross.signum() != sign {
+-            return false;
+-        }
+-    }
+-    true
++    let first = turn(q[0], q[1], q[2]);
++    first != Orient::Zero && (1..4).all(|i| turn(q[i], q[(i + 1) % 4], q[(i + 2) % 4]) == first)
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn segments_properly_intersect(p1: (f64, f64), p2: (f64, f64), p3: (f64, f64), p4: (f64, f64)) -> bool {
+-    let d1 = orient_sign(p3, p4, p1);
+-    let d2 = orient_sign(p3, p4, p2);
+-    let d3 = orient_sign(p1, p2, p3);
+-    let d4 = orient_sign(p1, p2, p4);
+-    d1 != 0 && d2 != 0 && d3 != 0 && d4 != 0 && d1 != d2 && d3 != d4
++    let d1 = turn(p3, p4, p1);
++    let d2 = turn(p3, p4, p2);
++    let d3 = turn(p1, p2, p3);
++    let d4 = turn(p1, p2, p4);
++    [d1, d2, d3, d4].iter().all(|&side| side != Orient::Zero) && d1 != d2 && d3 != d4
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -410,7 +382,7 @@ impl UvMesh {
+ 
+     /// 🧭 The triangle holding `p`, walked to from `from`.
+     fn locate(&self, pts: &[(f64, f64)], p: (f64, f64), from: usize) -> Option<usize> {
+-        let outside = |t: Tri| sides(t).into_iter().find(|&(u, v)| orient(pts[u], pts[v], p) < 0.0);
++        let outside = |t: Tri| sides(t).into_iter().find(|&(u, v)| turn(pts[u], pts[v], p) == Orient::Negative);
+         let mut slot = from;
+         for _ in 0..self.tris.len() {
+             let Some(side) = outside(self.tris[slot]) else { return Some(slot) };
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs
+index 91946ff..53f79cb 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs
+@@ -239,3 +239,28 @@ fn unusual_deflections_are_adjusted_and_reported() {
+     let circle = Curve3::Circle { frame: Frame3::from_normal(Pnt3::new(0.0, 0.0, 0.0), Vec3::Z).unwrap(), radius: 1.0 };
+     assert!(TessellationJob::new(f64::NAN).run_to_completion(&body, TessellationInput::Curve(&circle)).is_err());
+ }
++
++/// ⭕️ Cocircular rings triangulate as the shared exact-rational fixture says, from whichever corner and in whichever sense the ring is listed.
++#[test]
++fn cocircular_rings_triangulate_independently_of_point_order() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../📸️representation/➡️vector/⚖️predicates/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++    for case in fixture["cocircular"].as_array().unwrap() {
++        let ring: Vec<(f64, f64)> = case["points"].as_array().unwrap().iter().map(|p| (p[0].as_f64().unwrap(), p[1].as_f64().unwrap())).collect();
++        let corner = |p: (f64, f64)| ring.iter().position(|&q| q == p).unwrap();
++        let mut expected: Vec<Vec<usize>> = case["triangles"].as_array().unwrap().iter().map(|t| t.as_array().unwrap().iter().map(|i| i.as_u64().unwrap() as usize).collect()).collect();
++        expected.sort();
++        for start in 0..ring.len() {
++            for reversed in [false, true] {
++                let mut uvs = ring.clone();
++                uvs.rotate_left(start);
++                if reversed {
++                    uvs.reverse();
++                }
++                let tris = build_constrained_triangulation(&uvs, (0, uvs.len()), &[]).unwrap();
++                let mut found: Vec<Vec<usize>> = tris.iter().map(|t| { let mut ids = vec![corner(uvs[t.a]), corner(uvs[t.b]), corner(uvs[t.c])]; ids.sort(); ids }).collect();
++                found.sort();
++                assert_eq!(found, expected, "{} from {start} reversed {reversed}", case["name"]);
++            }
++        }
++    }
++}
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🟦️.ts
+new file mode 100644
+index 0000000..034cdc7
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🟦️.ts
+@@ -0,0 +1,85 @@
++/** 🎯️ Exact planar predicates, the TypeScript twin of `🦀️.rs`: a `number` filter with a forward error bound decides the sign
++ * whenever it can, otherwise the same determinant is evaluated in `bigint`, which cannot round.
++ * @see ./🦀️.rs
++ * @see https://www.cs.cmu.edu/~quake/robust.html
++ */
++
++/** 📌️ A planar point as `[x, y]`. */
++export type Point2 = readonly [number, number];
++
++/** 🧭️ 1 counterclockwise or inside, -1 clockwise or outside, 0 collinear or cocircular. */
++export type Orient = -1 | 0 | 1;
++
++const HALF_EPSILON = Number.EPSILON / 2;
++const ORIENT_BOUND = (3 + 16 * HALF_EPSILON) * HALF_EPSILON;
++const IN_CIRCLE_BOUND = (10 + 96 * HALF_EPSILON) * HALF_EPSILON;
++const bits = new DataView(new ArrayBuffer(8));
++
++/** 🔢️ Finite doubles as integers on their common binary scale, which keeps the sign of every homogeneous polynomial. */
++function integers(values: readonly number[]): bigint[] {
++  const parts = values.map((value) => {
++    if (!Number.isFinite(value)) throw new RangeError(`an exact predicate requires finite coordinates, got ${value}`);
++    bits.setFloat64(0, value);
++    const raw = bits.getBigUint64(0);
++    const exponent = Number((raw >> 52n) & 0x7ffn);
++    const fraction = raw & 0xfffffffffffffn;
++    const mantissa = exponent === 0 ? fraction : fraction | 0x10000000000000n;
++    return { mantissa: raw >> 63n ? -mantissa : mantissa, exponent: Math.max(exponent, 1) };
++  });
++  const base = Math.min(...parts.map((part) => part.exponent));
++  return parts.map((part) => part.mantissa << BigInt(part.exponent - base));
++}
++
++/** ➕️ The sign of an exact integer. */
++function sign(value: bigint): Orient {
++  return value > 0n ? 1 : value < 0n ? -1 : 0;
++}
++
++/** 🧭️ 1 when `a → b → c` turns counterclockwise, -1 clockwise, 0 collinear; the sign is exact. */
++export function orient2d(a: Point2, b: Point2, c: Point2): Orient {
++  const left = (b[0] - a[0]) * (c[1] - a[1]);
++  const right = (b[1] - a[1]) * (c[0] - a[0]);
++  const det = left - right;
++  const bound = ORIENT_BOUND * (Math.abs(left) + Math.abs(right));
++  if (det > bound) return 1;
++  if (det < -bound) return -1;
++  const [ax, ay, bx, by, cx, cy] = integers([a[0], a[1], b[0], b[1], c[0], c[1]]) as [bigint, bigint, bigint, bigint, bigint, bigint];
++  return sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
++}
++
++/** ⭕️ 1 when `d` lies strictly inside the circle through the counterclockwise `a, b, c`, -1 outside, 0 on it; the sign is exact. */
++export function inCircle2d(a: Point2, b: Point2, c: Point2, d: Point2): Orient {
++  const adx = a[0] - d[0];
++  const ady = a[1] - d[1];
++  const bdx = b[0] - d[0];
++  const bdy = b[1] - d[1];
++  const cdx = c[0] - d[0];
++  const cdy = c[1] - d[1];
++  const alift = adx * adx + ady * ady;
++  const blift = bdx * bdx + bdy * bdy;
++  const clift = cdx * cdx + cdy * cdy;
++  const det = alift * (bdx * cdy - cdx * bdy) + blift * (cdx * ady - adx * cdy) + clift * (adx * bdy - bdx * ady);
++  const permanent = (Math.abs(bdx * cdy) + Math.abs(cdx * bdy)) * alift + (Math.abs(cdx * ady) + Math.abs(adx * cdy)) * blift + (Math.abs(adx * bdy) + Math.abs(bdx * ady)) * clift;
++  if (det > IN_CIRCLE_BOUND * permanent) return 1;
++  if (det < -IN_CIRCLE_BOUND * permanent) return -1;
++  const [ax, ay, bx, by, cx, cy, dx, dy] = integers([a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]]) as [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint];
++  const [ux, uy, vx, vy, wx, wy] = [ax - dx, ay - dy, bx - dx, by - dy, cx - dx, cy - dy];
++  return sign((ux * ux + uy * uy) * (vx * wy - wx * vy) + (vx * vx + vy * vy) * (wx * uy - ux * wy) + (wx * wx + wy * wy) * (ux * vy - vx * uy));
++}
++
++/** 🎲️ Whether `d` lies in the circle through the strictly counterclockwise `a, b, c`, with cocircular points decided by a
++ * symbolic lift perturbation in `(x, y)` order: the answer depends on the coordinates alone. A `d` equal to a corner is not inside.
++ * @see https://inria.hal.science/inria-00560388
++ */
++export function inCircle2dTied(a: Point2, b: Point2, c: Point2, d: Point2): boolean {
++  const exact = inCircle2d(a, b, c, d);
++  if (exact !== 0) return exact > 0;
++  if ([a, b, c].some((p) => p[0] === d[0] && p[1] === d[1])) return false;
++  const greatest = [a, b, c, d].map((point, corner) => ({ point, corner })).sort((p, q) => q.point[0] - p.point[0] || q.point[1] - p.point[1]);
++  for (const { corner } of greatest) {
++    if (corner === 3) return false;
++    const side = corner === 0 ? orient2d(d, b, c) : corner === 1 ? orient2d(a, d, c) : orient2d(a, b, d);
++    if (side !== 0) return side > 0;
++  }
++  return false;
++}
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🦀️.rs
+index 4af2c98..829b5b0 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🦀️.rs
+@@ -402,6 +402,39 @@ fn in_circle2d_exact(a: Pnt2, b: Pnt2, c: Pnt2, d: Pnt2) -> Orient {
+     expansion_sign(&det[..len])
+ }
+ 
++/// 🎲️ Whether `d` lies in the circle through the strictly counterclockwise `a, b, c`, with cocircular points decided by a
++/// symbolic lift perturbation: the greater of two points by `(x, y)` is lifted infinitely higher than the lesser one. The
++/// answer depends on the coordinates alone, never on the order of insertion, and the diagonal of four cocircular points never
++/// ends at the greatest of them. A `d` equal to a corner is not inside.
++///
++/// @see https://inria.hal.science/inria-00560388
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn in_circle2d_tied(a: Pnt2, b: Pnt2, c: Pnt2, d: Pnt2) -> bool {
++    match in_circle2d(a, b, c, d) {
++        Orient::Positive => true,
++        Orient::Negative => false,
++        Orient::Zero => {
++            if [a, b, c].iter().any(|p| p.x == d.x && p.y == d.y) {
++                return false;
++            }
++            let mut greatest = [(a, 0), (b, 1), (c, 2), (d, 3)];
++            greatest.sort_by(|left, right| right.0.x.partial_cmp(&left.0.x).unwrap_or(Ordering::Equal).then(right.0.y.partial_cmp(&left.0.y).unwrap_or(Ordering::Equal)));
++            for (_, corner) in greatest {
++                let side = match corner {
++                    0 => orient2d(d, b, c),
++                    1 => orient2d(a, d, c),
++                    2 => orient2d(a, b, d),
++                    _ => return false,
++                };
++                if side != Orient::Zero {
++                    return side == Orient::Positive;
++                }
++            }
++            false
++        }
++    }
++}
++
+ /// 🎯️ True when `a, b, c` are collinear within the exact predicate (i.e. `orient2d` is exactly zero).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn collinear2d(a: Pnt2, b: Pnt2, c: Pnt2) -> bool {
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🐍️.py b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🐍️.py
+index ce99af5..808ee11 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🐍️.py
+@@ -4,6 +4,7 @@
+ a filter may defer to the exact path but must never decide a wrong sign. It also shows that the former incircle
+ bound, taken from the three summed terms instead of the permanent, decides wrong signs on the same cases."""
+ 
++import itertools
+ import json
+ import math
+ import pathlib
+@@ -31,6 +32,42 @@ def exact_orient(a, b, c):
+     return sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax))
+ 
+ 
++def exact_tied(a, b, c, d):
++    """🎲️ The tie rule by brute force: the lifted 4×4 determinant with each point raised by an infinitesimal that grows with its `(x, y)` rank."""
++    points = [a, b, c, d]
++    if d in (a, b, c):
++        return False
++    tiny = Fraction(1, 2**5000)
++    rank = {index: place for place, index in enumerate(sorted(range(4), key=lambda i: (points[i][0], points[i][1])))}
++    rows = [(Fraction(p[0]), Fraction(p[1])) for p in points]
++    rows = [(x, y, x * x + y * y + tiny ** (4 - rank[i])) for i, (x, y) in enumerate(rows)]
++    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = [(x - rows[3][0], y - rows[3][1], z - rows[3][2]) for x, y, z in rows[:3]]
++    return ax * (by * cz - cy * bz) - ay * (bx * cz - cx * bz) + az * (bx * cy - cx * by) > 0
++
++
++def delaunay(points):
++    """🔺️ Every counterclockwise triangle whose circle holds no other point under the tie rule, as sorted point indices."""
++    found = []
++    for i, j, k in itertools.combinations(range(len(points)), 3):
++        turn = exact_orient(points[i], points[j], points[k])
++        if turn == 0:
++            continue
++        a, b, c = (points[i], points[j], points[k]) if turn > 0 else (points[i], points[k], points[j])
++        if not any(exact_tied(a, b, c, points[m]) for m in range(len(points)) if m not in (i, j, k)):
++            found.append([i, j, k])
++    assert len(found) == len(points) - 2, "a convex ring triangulates into n - 2 triangles"
++    return found
++
++
++def convex_rings():
++    """⭕️ Cocircular points in convex position, listed counterclockwise: each ring is its own constrained Delaunay domain."""
++    for label, x, y in (("origin", 0.0, 0.0), ("national", EAST, NORTH)):
++        yield f"{label}/square", rectangle(x, y, 1.0, 1.0)
++        yield f"{label}/rectangle", rectangle(x, y, 25.0, 10.0)
++        yield f"{label}/hexagon", [[x + u, y + v] for u, v in ((25, 0), (15, 20), (-7, 24), (-24, -7), (7, -24), (20, -15))]
++        yield f"{label}/octagon", [[x + u, y + v] for u, v in ((63, 16), (33, 56), (-16, 63), (-56, 33), (-63, -16), (-33, -56), (16, -63), (56, -33))]
++
++
+ def beyond(value, bound):
+     return 1 if value > bound else -1 if value < -bound else None
+ 
+@@ -121,8 +158,9 @@ def orient_cases():
+ 
+ def fixture():
+     return {
+-        "inCircle": [{"name": name, "points": p, "sign": exact_in_circle(*p)} for name, p in in_circle_cases()],
++        "inCircle": [{"name": name, "points": p, "sign": exact_in_circle(*p), "tied": exact_tied(*p)} for name, p in in_circle_cases()],
+         "orient": [{"name": name, "points": p, "sign": exact_orient(*p)} for name, p in orient_cases()],
++        "cocircular": [{"name": name, "points": p, "triangles": delaunay(p)} for name, p in convex_rings()],
+     }
+ 
+ 
+@@ -138,6 +176,9 @@ def check():
+         for case in data[key]:
+             assert exact(*case["points"]) == case["sign"], case["name"]
+             assert fast(*case["points"]) in (None, case["sign"]), case["name"]
++    for case in data["inCircle"]:
++        assert exact_orient(*case["points"][:3]) == 1, case["name"]
++        assert case["sign"] == 0 or case["tied"] == (case["sign"] > 0), case["name"]
+     former = sum(former_filter_in_circle(*case["points"]) not in (None, case["sign"]) for case in data["inCircle"])
+     assert former > 0, "the fixture no longer exposes the former bound"
+     r = random.Random(11)
+@@ -150,7 +191,7 @@ def check():
+         former_wrong += former_filter_in_circle(*quad) not in (None, side)
+         assert filter_orient(*quad[:3]) in (None, exact_orient(*quad[:3])), quad
+     assert wrong == 0, f"{wrong} wrong signs"
+-    signs = {key: [sum(case["sign"] == s for case in data[key]) for s in (-1, 0, 1)] for key in data}
++    signs = {key: [sum(case["sign"] == s for case in data[key]) for s in (-1, 0, 1)] for key in ("inCircle", "orient")}
+     print(f"ok: signs -/0/+ {signs}; former bound wrong on {former} fixture cases and {former_wrong} of {count} survey rectangles, new bound on 0")
+ 
+ 
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🔬️unit/🟦️.ts
+new file mode 100644
+index 0000000..56ef057
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🔬️unit/🟦️.ts
+@@ -0,0 +1,25 @@
++/** 🧫️ The TypeScript predicates against the language-neutral signs `../🐍️.py` computes with exact rationals.
++ * @see ../../🟦️.ts
++ */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { inCircle2d, inCircle2dTied, orient2d, type Point2 } from "../../🟦️.ts";
++
++type Case = { readonly name: string; readonly points: readonly Point2[]; readonly sign: number; readonly tied?: boolean };
++const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🔣️.json", import.meta.url), "utf8")) as { readonly inCircle: readonly Case[]; readonly orient: readonly Case[] };
++const ROTATIONS = [[0, 1, 2], [1, 2, 0], [2, 0, 1]] as const;
++
++test("orientation signs match the exact fixture under every rotation", () => {
++  for (const { name, points, sign } of fixture.orient) {
++    for (const [a, b, c] of ROTATIONS) expect([name, orient2d(points[a]!, points[b]!, points[c]!)]).toEqual([name, sign]);
++  }
++});
++
++test("in-circle signs and the tie rule match the exact fixture under every rotation", () => {
++  for (const { name, points, sign, tied } of fixture.inCircle) {
++    for (const [a, b, c] of ROTATIONS) {
++      expect([name, inCircle2d(points[a]!, points[b]!, points[c]!, points[3]!)]).toEqual([name, sign]);
++      expect([name, inCircle2dTied(points[a]!, points[b]!, points[c]!, points[3]!)]).toEqual([name, tied]);
++    }
++  }
++});
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🔬️unit/🦀️.rs
+index e1c9bc3..31344b0 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🔬️unit/🦀️.rs
+@@ -170,6 +170,18 @@ mod fixture {
+         }
+     }
+ 
++    #[semio_framework_async_macros::async_test]
++    async fn in_circle2d_tied_matches_the_exact_fixture_under_every_rotation() {
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("the predicate fixture is JSON");
++        let tied: Vec<bool> = fixture["inCircle"].as_array().expect("a case list").iter().map(|case| case["tied"].as_bool().expect("tied")).collect();
++        for ((name, p, _), inside) in cases("inCircle").into_iter().zip(tied) {
++            for [a, b, c] in [[0, 1, 2], [1, 2, 0], [2, 0, 1]] {
++                assert_eq!(in_circle2d_tied(p[a], p[b], p[c], p[3]), inside, "{name}");
++            }
++            assert!(!in_circle2d_tied(p[0], p[1], p[2], p[0]), "{name}");
++        }
++    }
++
+     #[semio_framework_async_macros::async_test]
+     async fn orient2d_signs_match_the_exact_fixture_under_every_rotation() {
+         for (name, p, sign) in cases("orient") {
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🧫️fixtures/🔣️.json
+index 6847cab..af79a04 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,159 +1,159 @@
+ {
+   "inCircle": [
+-    {"name": "origin/grid/square/0-0", "points": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], "sign": 0},
+-    {"name": "origin/grid/square/3-7", "points": [[3.0, 7.0], [4.0, 7.0], [4.0, 8.0], [3.0, 8.0]], "sign": 0},
+-    {"name": "origin/grid/square-decimal/0-0", "points": [[0.0, 0.0], [0.1, 0.0], [0.1, 0.1], [0.0, 0.1]], "sign": 0},
+-    {"name": "origin/grid/square-decimal/3-7", "points": [[0.30000000000000004, 0.7000000000000001], [0.4, 0.7000000000000001], [0.4, 0.8], [0.30000000000000004, 0.8]], "sign": 0},
+-    {"name": "origin/grid/rectangle/0-0", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [0.0, 10.0]], "sign": 0},
+-    {"name": "origin/grid/rectangle/3-7", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.0, 80.0]], "sign": 0},
+-    {"name": "origin/grid/rectangle-decimal/0-0", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [0.0, 43.43]], "sign": 0},
+-    {"name": "origin/grid/rectangle-decimal/3-7", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14, 347.44]], "sign": 0},
+-    {"name": "origin/cyclic/radius-5/0", "points": [[0.625, 0.0], [0.375, 0.5], [-0.5, 0.375], [-0.375, -0.5]], "sign": 0},
+-    {"name": "origin/cyclic/radius-5/1", "points": [[0.375, 0.5], [-0.5, 0.375], [-0.375, -0.5], [0.5, -0.375]], "sign": 0},
+-    {"name": "origin/cyclic/radius-25/0", "points": [[3.125, 0.0], [1.875, 2.5], [-0.875, 3.0], [-3.0, -0.875]], "sign": 0},
+-    {"name": "origin/cyclic/radius-25/1", "points": [[1.875, 2.5], [-0.875, 3.0], [-3.0, -0.875], [0.875, -3.0]], "sign": 0},
+-    {"name": "origin/cyclic/radius-25/2", "points": [[-0.875, 3.0], [-3.0, -0.875], [0.875, -3.0], [2.5, -1.875]], "sign": 0},
+-    {"name": "origin/cyclic/radius-65/0", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.0, 4.125]], "sign": 0},
+-    {"name": "origin/cyclic/radius-65/1", "points": [[4.125, 7.0], [-2.0, 7.875], [-7.0, 4.125], [-7.875, -2.0]], "sign": 0},
+-    {"name": "origin/cyclic/radius-65/2", "points": [[-2.0, 7.875], [-7.0, 4.125], [-7.875, -2.0], [-4.125, -7.0]], "sign": 0},
+-    {"name": "origin/cyclic/radius-65/3", "points": [[-7.0, 4.125], [-7.875, -2.0], [-4.125, -7.0], [2.0, -7.875]], "sign": 0},
+-    {"name": "origin/cyclic/radius-65/4", "points": [[-7.875, -2.0], [-4.125, -7.0], [2.0, -7.875], [7.0, -4.125]], "sign": 0},
+-    {"name": "origin/regular/square/0", "points": [[0.5, 0.25], [-0.25, 0.5], [-0.5, -0.25], [0.25, -0.5]], "sign": 0},
+-    {"name": "origin/regular/square/1", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.75, -1.0]], "sign": 0},
+-    {"name": "origin/regular/square/2", "points": [[1.75, 1.0], [-1.0, 1.75], [-1.75, -1.0], [1.0, -1.75]], "sign": 0},
+-    {"name": "origin/inside", "points": [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [2.0, 2.0]], "sign": 1},
+-    {"name": "origin/outside", "points": [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [-4.0, 9.0]], "sign": -1},
+-    {"name": "national/grid/square/0-0", "points": [[2600000.0, 1200000.0], [2600001.0, 1200000.0], [2600001.0, 1200001.0], [2600000.0, 1200001.0]], "sign": 0},
+-    {"name": "national/grid/square/3-7", "points": [[2600003.0, 1200007.0], [2600004.0, 1200007.0], [2600004.0, 1200008.0], [2600003.0, 1200008.0]], "sign": 0},
+-    {"name": "national/grid/square-decimal/0-0", "points": [[2600000.0, 1200000.0], [2600000.1, 1200000.0], [2600000.1, 1200000.1], [2600000.0, 1200000.1]], "sign": 0},
+-    {"name": "national/grid/square-decimal/3-7", "points": [[2600000.3, 1200000.7], [2600000.4, 1200000.7], [2600000.4, 1200000.8], [2600000.3, 1200000.8]], "sign": 0},
+-    {"name": "national/grid/rectangle/0-0", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0, 1200010.0]], "sign": 0},
+-    {"name": "national/grid/rectangle/3-7", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0, 1200080.0]], "sign": 0},
+-    {"name": "national/grid/rectangle-decimal/0-0", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0, 1200043.43]], "sign": 0},
+-    {"name": "national/grid/rectangle-decimal/3-7", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.14, 1200347.44]], "sign": 0},
+-    {"name": "national/cyclic/radius-5/0", "points": [[2600000.625, 1200000.0], [2600000.375, 1200000.5], [2599999.5, 1200000.375], [2599999.625, 1199999.5]], "sign": 0},
+-    {"name": "national/cyclic/radius-5/1", "points": [[2600000.375, 1200000.5], [2599999.5, 1200000.375], [2599999.625, 1199999.5], [2600000.5, 1199999.625]], "sign": 0},
+-    {"name": "national/cyclic/radius-25/0", "points": [[2600003.125, 1200000.0], [2600001.875, 1200002.5], [2599999.125, 1200003.0], [2599997.0, 1199999.125]], "sign": 0},
+-    {"name": "national/cyclic/radius-25/1", "points": [[2600001.875, 1200002.5], [2599999.125, 1200003.0], [2599997.0, 1199999.125], [2600000.875, 1199997.0]], "sign": 0},
+-    {"name": "national/cyclic/radius-25/2", "points": [[2599999.125, 1200003.0], [2599997.0, 1199999.125], [2600000.875, 1199997.0], [2600002.5, 1199998.125]], "sign": 0},
+-    {"name": "national/cyclic/radius-65/0", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.125]], "sign": 0},
+-    {"name": "national/cyclic/radius-65/1", "points": [[2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.125], [2599992.125, 1199998.0]], "sign": 0},
+-    {"name": "national/cyclic/radius-65/2", "points": [[2599998.0, 1200007.875], [2599993.0, 1200004.125], [2599992.125, 1199998.0], [2599995.875, 1199993.0]], "sign": 0},
+-    {"name": "national/cyclic/radius-65/3", "points": [[2599993.0, 1200004.125], [2599992.125, 1199998.0], [2599995.875, 1199993.0], [2600002.0, 1199992.125]], "sign": 0},
+-    {"name": "national/cyclic/radius-65/4", "points": [[2599992.125, 1199998.0], [2599995.875, 1199993.0], [2600002.0, 1199992.125], [2600007.0, 1199995.875]], "sign": 0},
+-    {"name": "national/regular/square/0", "points": [[2600000.5, 1200000.25], [2599999.75, 1200000.5], [2599999.5, 1199999.75], [2600000.25, 1199999.5]], "sign": 0},
+-    {"name": "national/regular/square/1", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.75, 1199999.0]], "sign": 0},
+-    {"name": "national/regular/square/2", "points": [[2600001.75, 1200001.0], [2599999.0, 1200001.75], [2599998.25, 1199999.0], [2600001.0, 1199998.25]], "sign": 0},
+-    {"name": "national/inside", "points": [[2600000.0, 1200000.0], [2600004.0, 1200000.0], [2600004.0, 1200004.0], [2600002.0, 1200002.0]], "sign": 1},
+-    {"name": "national/outside", "points": [[2600000.0, 1200000.0], [2600004.0, 1200000.0], [2600004.0, 1200004.0], [2599996.0, 1200009.0]], "sign": -1},
+-    {"name": "origin/grid/rectangle/0-0/last-bit/x-up", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [5e-324, 10.0]], "sign": 1},
+-    {"name": "origin/grid/rectangle/0-0/last-bit/x-down", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [-5e-324, 10.0]], "sign": -1},
+-    {"name": "origin/grid/rectangle/0-0/last-bit/y-up", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [0.0, 10.000000000000002]], "sign": -1},
+-    {"name": "origin/grid/rectangle/0-0/last-bit/y-down", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [0.0, 9.999999999999998]], "sign": 1},
+-    {"name": "origin/grid/rectangle/3-7/last-bit/x-up", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.00000000000001, 80.0]], "sign": 1},
+-    {"name": "origin/grid/rectangle/3-7/last-bit/x-down", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [74.99999999999999, 80.0]], "sign": -1},
+-    {"name": "origin/grid/rectangle/3-7/last-bit/y-up", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.0, 80.00000000000001]], "sign": -1},
+-    {"name": "origin/grid/rectangle/3-7/last-bit/y-down", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.0, 79.99999999999999]], "sign": 1},
+-    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/x-up", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [5e-324, 43.43]], "sign": 1},
+-    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/x-down", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [-5e-324, 43.43]], "sign": -1},
+-    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/y-up", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [0.0, 43.43000000000001]], "sign": -1},
+-    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/y-down", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [0.0, 43.42999999999999]], "sign": 1},
+-    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/x-up", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14000000000001, 347.44]], "sign": 1},
+-    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/x-down", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.13999999999999, 347.44]], "sign": -1},
+-    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/y-up", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14, 347.44000000000005]], "sign": -1},
+-    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/y-down", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14, 347.43999999999994]], "sign": 1},
+-    {"name": "origin/cyclic/radius-65/0/last-bit/x-up", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-6.999999999999999, 4.125]], "sign": 1},
+-    {"name": "origin/cyclic/radius-65/0/last-bit/x-down", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.000000000000001, 4.125]], "sign": -1},
+-    {"name": "origin/cyclic/radius-65/0/last-bit/y-up", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.0, 4.125000000000001]], "sign": -1},
+-    {"name": "origin/cyclic/radius-65/0/last-bit/y-down", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.0, 4.124999999999999]], "sign": 1},
+-    {"name": "origin/regular/square/1/last-bit/x-up", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.7500000000000001, -1.0]], "sign": -1},
+-    {"name": "origin/regular/square/1/last-bit/x-down", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.7499999999999999, -1.0]], "sign": 1},
+-    {"name": "origin/regular/square/1/last-bit/y-up", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.75, -0.9999999999999999]], "sign": 1},
+-    {"name": "origin/regular/square/1/last-bit/y-down", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.75, -1.0000000000000002]], "sign": -1},
+-    {"name": "national/grid/rectangle/0-0/last-bit/x-up", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0000000005, 1200010.0]], "sign": 1},
+-    {"name": "national/grid/rectangle/0-0/last-bit/x-down", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2599999.9999999995, 1200010.0]], "sign": -1},
+-    {"name": "national/grid/rectangle/0-0/last-bit/y-up", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0, 1200010.0000000002]], "sign": -1},
+-    {"name": "national/grid/rectangle/0-0/last-bit/y-down", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0, 1200009.9999999998]], "sign": 1},
+-    {"name": "national/grid/rectangle/3-7/last-bit/x-up", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0000000005, 1200080.0]], "sign": 1},
+-    {"name": "national/grid/rectangle/3-7/last-bit/x-down", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600074.9999999995, 1200080.0]], "sign": -1},
+-    {"name": "national/grid/rectangle/3-7/last-bit/y-up", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0, 1200080.0000000002]], "sign": -1},
+-    {"name": "national/grid/rectangle/3-7/last-bit/y-down", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0, 1200079.9999999998]], "sign": 1},
+-    {"name": "national/grid/rectangle-decimal/0-0/last-bit/x-up", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0000000005, 1200043.43]], "sign": 1},
+-    {"name": "national/grid/rectangle-decimal/0-0/last-bit/x-down", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2599999.9999999995, 1200043.43]], "sign": -1},
+-    {"name": "national/grid/rectangle-decimal/0-0/last-bit/y-up", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0, 1200043.4300000002]], "sign": -1},
+-    {"name": "national/grid/rectangle-decimal/0-0/last-bit/y-down", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0, 1200043.4299999997]], "sign": 1},
+-    {"name": "national/grid/rectangle-decimal/3-7/last-bit/x-up", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.1400000006, 1200347.44]], "sign": 1},
+-    {"name": "national/grid/rectangle-decimal/3-7/last-bit/x-down", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.1399999997, 1200347.44]], "sign": -1},
+-    {"name": "national/grid/rectangle-decimal/3-7/last-bit/y-up", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.14, 1200347.4400000002]], "sign": -1},
+-    {"name": "national/grid/rectangle-decimal/3-7/last-bit/y-down", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.14, 1200347.4399999997]], "sign": 1},
+-    {"name": "national/cyclic/radius-65/0/last-bit/x-up", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0000000005, 1200004.125]], "sign": 1},
+-    {"name": "national/cyclic/radius-65/0/last-bit/x-down", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599992.9999999995, 1200004.125]], "sign": -1},
+-    {"name": "national/cyclic/radius-65/0/last-bit/y-up", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.1250000002]], "sign": -1},
+-    {"name": "national/cyclic/radius-65/0/last-bit/y-down", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.1249999998]], "sign": 1},
+-    {"name": "national/regular/square/1/last-bit/x-up", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.7500000005, 1199999.0]], "sign": -1},
+-    {"name": "national/regular/square/1/last-bit/x-down", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.7499999995, 1199999.0]], "sign": 1},
+-    {"name": "national/regular/square/1/last-bit/y-up", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.75, 1199999.0000000002]], "sign": 1},
+-    {"name": "national/regular/square/1/last-bit/y-down", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.75, 1199998.9999999998]], "sign": -1},
+-    {"name": "national/random-rectangle/0", "points": [[2600816.44, 1200334.81], [2600845.82, 1200334.81], [2600845.82, 1200378.24], [2600816.44, 1200378.24]], "sign": 0},
+-    {"name": "national/random-rectangle/1", "points": [[2600038.01, 1200610.3], [2600058.42, 1200610.3], [2600058.42, 1200614.55], [2600038.0100000002, 1200614.55]], "sign": 1},
+-    {"name": "national/random-rectangle/2", "points": [[2600205.58, 1200148.38], [2600236.04, 1200148.38], [2600236.04, 1200186.8099999998], [2600205.5799999996, 1200186.8099999998]], "sign": -1},
+-    {"name": "national/random-rectangle/3", "points": [[2600323.18, 1200499.06], [2600367.73, 1200499.06], [2600367.73, 1200507.4200000002], [2600323.18, 1200507.4200000002]], "sign": 0},
+-    {"name": "national/random-rectangle/4", "points": [[2600752.27, 1200326.8], [2600753.35, 1200326.8], [2600753.35, 1200344.56], [2600752.2700000005, 1200344.56]], "sign": 1},
+-    {"name": "national/random-rectangle/5", "points": [[2600534.97, 1200366.32], [2600549.89, 1200366.32], [2600549.89, 1200398.23], [2600534.9699999997, 1200398.23]], "sign": -1},
+-    {"name": "national/random-rectangle/6", "points": [[2600209.19, 1200998.67], [2600215.09, 1200998.67], [2600215.09, 1201010.04], [2600209.19, 1201010.04]], "sign": 0},
+-    {"name": "national/random-rectangle/7", "points": [[2600809.92, 1200809.3], [2600846.37, 1200809.3], [2600846.37, 1200819.68], [2600809.9200000004, 1200819.68]], "sign": 1},
+-    {"name": "national/random-rectangle/8", "points": [[2600173.33, 1200002.32], [2600173.77, 1200002.32], [2600173.77, 1200019.48], [2600173.3299999996, 1200019.48]], "sign": -1},
+-    {"name": "national/random-rectangle/9", "points": [[2600282.43, 1200217.39], [2600296.0700000003, 1200217.39], [2600296.0700000003, 1200241.0899999999], [2600282.43, 1200241.0899999999]], "sign": 0},
+-    {"name": "national/random-rectangle/10", "points": [[2600411.1, 1200260.68], [2600455.2800000003, 1200260.68], [2600455.2800000003, 1200277.46], [2600411.1000000006, 1200277.46]], "sign": 1},
+-    {"name": "national/random-rectangle/11", "points": [[2600238.11, 1200905.23], [2600254.2399999998, 1200905.23], [2600254.2399999998, 1200936.63], [2600238.1099999994, 1200936.63]], "sign": -1},
+-    {"name": "national/random-rectangle/12", "points": [[2600391.62, 1200028.27], [2600421.21, 1200028.27], [2600421.21, 1200062.26], [2600391.62, 1200062.26]], "sign": 0},
+-    {"name": "national/random-rectangle/13", "points": [[2600217.52, 1200190.97], [2600239.14, 1200190.97], [2600239.14, 1200196.31], [2600217.5200000005, 1200196.31]], "sign": 1},
+-    {"name": "national/random-rectangle/14", "points": [[2600434.96, 1200394.99], [2600484.37, 1200394.99], [2600484.37, 1200443.01], [2600434.9599999995, 1200443.01]], "sign": -1},
+-    {"name": "national/random-rectangle/15", "points": [[2600004.43, 1200781.16], [2600032.12, 1200781.16], [2600032.12, 1200786.5699999998], [2600004.43, 1200786.5699999998]], "sign": 0},
+-    {"name": "national/random-rectangle/16", "points": [[2600406.26, 1200465.76], [2600431.34, 1200465.76], [2600431.34, 1200505.15], [2600406.2600000002, 1200505.15]], "sign": 1},
+-    {"name": "national/random-rectangle/17", "points": [[2600912.81, 1200413.91], [2600927.95, 1200413.91], [2600927.95, 1200453.3399999999], [2600912.8099999996, 1200453.3399999999]], "sign": -1},
+-    {"name": "national/random-rectangle/18", "points": [[2600619.36, 1200923.62], [2600633.79, 1200923.62], [2600633.79, 1200928.29], [2600619.36, 1200928.29]], "sign": 0},
+-    {"name": "national/random-rectangle/19", "points": [[2600335.78, 1200029.97], [2600365.0799999996, 1200029.97], [2600365.0799999996, 1200063.09], [2600335.7800000003, 1200063.09]], "sign": 1},
+-    {"name": "national/random-rectangle/20", "points": [[2600023.68, 1200719.67], [2600058.0, 1200719.67], [2600058.0, 1200749.67], [2600023.6799999997, 1200749.67]], "sign": -1},
+-    {"name": "national/random-rectangle/21", "points": [[2600493.3, 1200758.27], [2600494.05, 1200758.27], [2600494.05, 1200795.37], [2600493.3, 1200795.37]], "sign": 0},
+-    {"name": "national/random-rectangle/22", "points": [[2600061.24, 1200927.67], [2600076.0700000003, 1200927.67], [2600076.0700000003, 1200943.77], [2600061.2400000007, 1200943.77]], "sign": 1},
+-    {"name": "national/random-rectangle/23", "points": [[2600156.0, 1200990.55], [2600176.16, 1200990.55], [2600176.16, 1201028.4200000002], [2600155.9999999995, 1201028.4200000002]], "sign": -1},
+-    {"name": "national/random-rectangle/24", "points": [[2600451.38, 1200671.73], [2600480.4499999997, 1200671.73], [2600480.4499999997, 1200714.72], [2600451.38, 1200714.72]], "sign": 0},
+-    {"name": "national/random-rectangle/25", "points": [[2600328.85, 1200606.66], [2600337.71, 1200606.66], [2600337.71, 1200654.98], [2600328.8500000006, 1200654.98]], "sign": 1},
+-    {"name": "national/random-rectangle/26", "points": [[2600980.94, 1200481.42], [2601005.18, 1200481.42], [2601005.18, 1200484.43], [2600980.9399999995, 1200484.43]], "sign": -1},
+-    {"name": "national/random-rectangle/27", "points": [[2600567.51, 1200119.51], [2600584.59, 1200119.51], [2600584.59, 1200147.43], [2600567.51, 1200147.43]], "sign": 0},
+-    {"name": "national/random-rectangle/28", "points": [[2600672.24, 1200800.62], [2600701.95, 1200800.62], [2600701.95, 1200812.77], [2600672.2400000007, 1200812.77]], "sign": 1},
+-    {"name": "national/random-rectangle/29", "points": [[2600445.59, 1200361.33], [2600490.25, 1200361.33], [2600490.25, 1200368.8800000001], [2600445.5899999994, 1200368.8800000001]], "sign": -1},
+-    {"name": "national/random-rectangle/30", "points": [[2600409.53, 1200899.1], [2600435.4899999998, 1200899.1], [2600435.4899999998, 1200924.1900000002], [2600409.53, 1200924.1900000002]], "sign": 0},
+-    {"name": "national/random-rectangle/31", "points": [[2600232.62, 1200102.49], [2600244.8200000003, 1200102.49], [2600244.8200000003, 1200127.83], [2600232.6200000006, 1200127.83]], "sign": 1},
+-    {"name": "national/random-rectangle/32", "points": [[2600634.11, 1200211.71], [2600638.09, 1200211.71], [2600638.09, 1200218.3499999999], [2600634.1099999994, 1200218.3499999999]], "sign": -1},
+-    {"name": "national/random-rectangle/33", "points": [[2600787.28, 1200699.3], [2600820.5399999996, 1200699.3], [2600820.5399999996, 1200701.9100000001], [2600787.28, 1200701.9100000001]], "sign": 0},
+-    {"name": "national/random-rectangle/34", "points": [[2600311.08, 1200970.66], [2600359.74, 1200970.66], [2600359.74, 1200998.8299999998], [2600311.0800000005, 1200998.8299999998]], "sign": 1},
+-    {"name": "national/random-rectangle/35", "points": [[2600327.95, 1200597.24], [2600362.5100000002, 1200597.24], [2600362.5100000002, 1200609.17], [2600327.9499999997, 1200609.17]], "sign": -1},
+-    {"name": "national/random-rectangle/36", "points": [[2600073.01, 1200836.66], [2600075.6999999997, 1200836.66], [2600075.6999999997, 1200877.0999999999], [2600073.01, 1200877.0999999999]], "sign": 0},
+-    {"name": "national/random-rectangle/37", "points": [[2600438.02, 1200271.39], [2600448.72, 1200271.39], [2600448.72, 1200317.5999999999], [2600438.0200000005, 1200317.5999999999]], "sign": 1},
+-    {"name": "national/random-rectangle/38", "points": [[2600174.03, 1200826.27], [2600207.94, 1200826.27], [2600207.94, 1200835.01], [2600174.0299999993, 1200835.01]], "sign": -1},
+-    {"name": "national/random-rectangle/39", "points": [[2600221.27, 1200569.58], [2600251.83, 1200569.58], [2600251.83, 1200581.81], [2600221.27, 1200581.81]], "sign": 0},
+-    {"name": "national/random-rectangle/40", "points": [[2600077.03, 1200551.34], [2600101.19, 1200551.34], [2600101.19, 1200562.9100000001], [2600077.0300000003, 1200562.9100000001]], "sign": 1},
+-    {"name": "national/random-rectangle/41", "points": [[2600593.95, 1200813.17], [2600607.8200000003, 1200813.17], [2600607.8200000003, 1200855.95], [2600593.9499999997, 1200855.95]], "sign": -1},
+-    {"name": "national/random-rectangle/42", "points": [[2600594.46, 1200639.83], [2600620.4899999998, 1200639.83], [2600620.4899999998, 1200679.08], [2600594.46, 1200679.08]], "sign": 0},
+-    {"name": "national/random-rectangle/43", "points": [[2600359.18, 1200381.44], [2600397.69, 1200381.44], [2600397.69, 1200414.52], [2600359.1800000006, 1200414.52]], "sign": 1},
+-    {"name": "national/random-rectangle/44", "points": [[2600192.02, 1200147.53], [2600222.91, 1200147.53], [2600222.91, 1200191.1], [2600192.0199999996, 1200191.1]], "sign": -1},
+-    {"name": "national/random-rectangle/45", "points": [[2600235.13, 1200821.77], [2600276.04, 1200821.77], [2600276.04, 1200849.5], [2600235.13, 1200849.5]], "sign": 0},
+-    {"name": "national/random-rectangle/46", "points": [[2600236.08, 1200116.83], [2600276.38, 1200116.83], [2600276.38, 1200139.1400000001], [2600236.0800000005, 1200139.1400000001]], "sign": 1},
+-    {"name": "national/random-rectangle/47", "points": [[2600675.25, 1200718.4], [2600716.45, 1200718.4], [2600716.45, 1200748.0], [2600675.2499999995, 1200748.0]], "sign": -1},
+-    {"name": "national/random-rectangle/48", "points": [[2600082.71, 1200466.22], [2600130.84, 1200466.22], [2600130.84, 1200469.04], [2600082.71, 1200469.04]], "sign": 0},
+-    {"name": "national/random-rectangle/49", "points": [[2600995.67, 1200400.68], [2601025.4499999997, 1200400.68], [2601025.4499999997, 1200446.5], [2600995.6700000004, 1200446.5]], "sign": 1},
+-    {"name": "national/random-rectangle/50", "points": [[2600923.36, 1200875.96], [2600946.3699999996, 1200875.96], [2600946.3699999996, 1200915.75], [2600923.3599999994, 1200915.75]], "sign": -1},
+-    {"name": "national/random-rectangle/51", "points": [[2600347.15, 1200905.55], [2600371.23, 1200905.55], [2600371.23, 1200933.4100000001], [2600347.15, 1200933.4100000001]], "sign": 0},
+-    {"name": "national/random-rectangle/52", "points": [[2600851.56, 1200234.15], [2600899.13, 1200234.15], [2600899.13, 1200235.0999999999], [2600851.5600000005, 1200235.0999999999]], "sign": 1},
+-    {"name": "national/random-rectangle/53", "points": [[2600621.67, 1200716.95], [2600642.21, 1200716.95], [2600642.21, 1200743.65], [2600621.6699999995, 1200743.65]], "sign": -1},
+-    {"name": "national/random-rectangle/54", "points": [[2600880.33, 1200358.72], [2600918.2600000002, 1200358.72], [2600918.2600000002, 1200382.39], [2600880.33, 1200382.39]], "sign": 0},
+-    {"name": "national/random-rectangle/55", "points": [[2600655.81, 1200848.6], [2600685.0300000003, 1200848.6], [2600685.0300000003, 1200877.1], [2600655.8100000005, 1200877.1]], "sign": 1},
+-    {"name": "national/random-rectangle/56", "points": [[2600358.97, 1200844.18], [2600387.29, 1200844.18], [2600387.29, 1200877.65], [2600358.9699999997, 1200877.65]], "sign": -1},
+-    {"name": "national/random-rectangle/57", "points": [[2600458.81, 1200226.06], [2600495.66, 1200226.06], [2600495.66, 1200255.9100000001], [2600458.81, 1200255.9100000001]], "sign": 0},
+-    {"name": "national/random-rectangle/58", "points": [[2600438.22, 1200679.13], [2600449.85, 1200679.13], [2600449.85, 1200722.5], [2600438.2200000007, 1200722.5]], "sign": 1},
+-    {"name": "national/random-rectangle/59", "points": [[2600217.8, 1200260.37], [2600247.46, 1200260.37], [2600247.46, 1200299.4700000002], [2600217.7999999993, 1200299.4700000002]], "sign": -1}
++    {"name": "origin/grid/square/0-0", "points": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], "sign": 0, "tied": true},
++    {"name": "origin/grid/square/3-7", "points": [[3.0, 7.0], [4.0, 7.0], [4.0, 8.0], [3.0, 8.0]], "sign": 0, "tied": true},
++    {"name": "origin/grid/square-decimal/0-0", "points": [[0.0, 0.0], [0.1, 0.0], [0.1, 0.1], [0.0, 0.1]], "sign": 0, "tied": true},
++    {"name": "origin/grid/square-decimal/3-7", "points": [[0.30000000000000004, 0.7000000000000001], [0.4, 0.7000000000000001], [0.4, 0.8], [0.30000000000000004, 0.8]], "sign": 0, "tied": true},
++    {"name": "origin/grid/rectangle/0-0", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [0.0, 10.0]], "sign": 0, "tied": true},
++    {"name": "origin/grid/rectangle/3-7", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.0, 80.0]], "sign": 0, "tied": true},
++    {"name": "origin/grid/rectangle-decimal/0-0", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [0.0, 43.43]], "sign": 0, "tied": true},
++    {"name": "origin/grid/rectangle-decimal/3-7", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14, 347.44]], "sign": 0, "tied": true},
++    {"name": "origin/cyclic/radius-5/0", "points": [[0.625, 0.0], [0.375, 0.5], [-0.5, 0.375], [-0.375, -0.5]], "sign": 0, "tied": true},
++    {"name": "origin/cyclic/radius-5/1", "points": [[0.375, 0.5], [-0.5, 0.375], [-0.375, -0.5], [0.5, -0.375]], "sign": 0, "tied": false},
++    {"name": "origin/cyclic/radius-25/0", "points": [[3.125, 0.0], [1.875, 2.5], [-0.875, 3.0], [-3.0, -0.875]], "sign": 0, "tied": true},
++    {"name": "origin/cyclic/radius-25/1", "points": [[1.875, 2.5], [-0.875, 3.0], [-3.0, -0.875], [0.875, -3.0]], "sign": 0, "tied": true},
++    {"name": "origin/cyclic/radius-25/2", "points": [[-0.875, 3.0], [-3.0, -0.875], [0.875, -3.0], [2.5, -1.875]], "sign": 0, "tied": false},
++    {"name": "origin/cyclic/radius-65/0", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.0, 4.125]], "sign": 0, "tied": true},
++    {"name": "origin/cyclic/radius-65/1", "points": [[4.125, 7.0], [-2.0, 7.875], [-7.0, 4.125], [-7.875, -2.0]], "sign": 0, "tied": true},
++    {"name": "origin/cyclic/radius-65/2", "points": [[-2.0, 7.875], [-7.0, 4.125], [-7.875, -2.0], [-4.125, -7.0]], "sign": 0, "tied": true},
++    {"name": "origin/cyclic/radius-65/3", "points": [[-7.0, 4.125], [-7.875, -2.0], [-4.125, -7.0], [2.0, -7.875]], "sign": 0, "tied": false},
++    {"name": "origin/cyclic/radius-65/4", "points": [[-7.875, -2.0], [-4.125, -7.0], [2.0, -7.875], [7.0, -4.125]], "sign": 0, "tied": false},
++    {"name": "origin/regular/square/0", "points": [[0.5, 0.25], [-0.25, 0.5], [-0.5, -0.25], [0.25, -0.5]], "sign": 0, "tied": true},
++    {"name": "origin/regular/square/1", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.75, -1.0]], "sign": 0, "tied": true},
++    {"name": "origin/regular/square/2", "points": [[1.75, 1.0], [-1.0, 1.75], [-1.75, -1.0], [1.0, -1.75]], "sign": 0, "tied": true},
++    {"name": "origin/inside", "points": [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [2.0, 2.0]], "sign": 1, "tied": true},
++    {"name": "origin/outside", "points": [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [-4.0, 9.0]], "sign": -1, "tied": false},
++    {"name": "national/grid/square/0-0", "points": [[2600000.0, 1200000.0], [2600001.0, 1200000.0], [2600001.0, 1200001.0], [2600000.0, 1200001.0]], "sign": 0, "tied": true},
++    {"name": "national/grid/square/3-7", "points": [[2600003.0, 1200007.0], [2600004.0, 1200007.0], [2600004.0, 1200008.0], [2600003.0, 1200008.0]], "sign": 0, "tied": true},
++    {"name": "national/grid/square-decimal/0-0", "points": [[2600000.0, 1200000.0], [2600000.1, 1200000.0], [2600000.1, 1200000.1], [2600000.0, 1200000.1]], "sign": 0, "tied": true},
++    {"name": "national/grid/square-decimal/3-7", "points": [[2600000.3, 1200000.7], [2600000.4, 1200000.7], [2600000.4, 1200000.8], [2600000.3, 1200000.8]], "sign": 0, "tied": true},
++    {"name": "national/grid/rectangle/0-0", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0, 1200010.0]], "sign": 0, "tied": true},
++    {"name": "national/grid/rectangle/3-7", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0, 1200080.0]], "sign": 0, "tied": true},
++    {"name": "national/grid/rectangle-decimal/0-0", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0, 1200043.43]], "sign": 0, "tied": true},
++    {"name": "national/grid/rectangle-decimal/3-7", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.14, 1200347.44]], "sign": 0, "tied": true},
++    {"name": "national/cyclic/radius-5/0", "points": [[2600000.625, 1200000.0], [2600000.375, 1200000.5], [2599999.5, 1200000.375], [2599999.625, 1199999.5]], "sign": 0, "tied": true},
++    {"name": "national/cyclic/radius-5/1", "points": [[2600000.375, 1200000.5], [2599999.5, 1200000.375], [2599999.625, 1199999.5], [2600000.5, 1199999.625]], "sign": 0, "tied": false},
++    {"name": "national/cyclic/radius-25/0", "points": [[2600003.125, 1200000.0], [2600001.875, 1200002.5], [2599999.125, 1200003.0], [2599997.0, 1199999.125]], "sign": 0, "tied": true},
++    {"name": "national/cyclic/radius-25/1", "points": [[2600001.875, 1200002.5], [2599999.125, 1200003.0], [2599997.0, 1199999.125], [2600000.875, 1199997.0]], "sign": 0, "tied": true},
++    {"name": "national/cyclic/radius-25/2", "points": [[2599999.125, 1200003.0], [2599997.0, 1199999.125], [2600000.875, 1199997.0], [2600002.5, 1199998.125]], "sign": 0, "tied": false},
++    {"name": "national/cyclic/radius-65/0", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.125]], "sign": 0, "tied": true},
++    {"name": "national/cyclic/radius-65/1", "points": [[2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.125], [2599992.125, 1199998.0]], "sign": 0, "tied": true},
++    {"name": "national/cyclic/radius-65/2", "points": [[2599998.0, 1200007.875], [2599993.0, 1200004.125], [2599992.125, 1199998.0], [2599995.875, 1199993.0]], "sign": 0, "tied": true},
++    {"name": "national/cyclic/radius-65/3", "points": [[2599993.0, 1200004.125], [2599992.125, 1199998.0], [2599995.875, 1199993.0], [2600002.0, 1199992.125]], "sign": 0, "tied": false},
++    {"name": "national/cyclic/radius-65/4", "points": [[2599992.125, 1199998.0], [2599995.875, 1199993.0], [2600002.0, 1199992.125], [2600007.0, 1199995.875]], "sign": 0, "tied": false},
++    {"name": "national/regular/square/0", "points": [[2600000.5, 1200000.25], [2599999.75, 1200000.5], [2599999.5, 1199999.75], [2600000.25, 1199999.5]], "sign": 0, "tied": true},
++    {"name": "national/regular/square/1", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.75, 1199999.0]], "sign": 0, "tied": true},
++    {"name": "national/regular/square/2", "points": [[2600001.75, 1200001.0], [2599999.0, 1200001.75], [2599998.25, 1199999.0], [2600001.0, 1199998.25]], "sign": 0, "tied": true},
++    {"name": "national/inside", "points": [[2600000.0, 1200000.0], [2600004.0, 1200000.0], [2600004.0, 1200004.0], [2600002.0, 1200002.0]], "sign": 1, "tied": true},
++    {"name": "national/outside", "points": [[2600000.0, 1200000.0], [2600004.0, 1200000.0], [2600004.0, 1200004.0], [2599996.0, 1200009.0]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle/0-0/last-bit/x-up", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [5e-324, 10.0]], "sign": 1, "tied": true},
++    {"name": "origin/grid/rectangle/0-0/last-bit/x-down", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [-5e-324, 10.0]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle/0-0/last-bit/y-up", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [0.0, 10.000000000000002]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle/0-0/last-bit/y-down", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [0.0, 9.999999999999998]], "sign": 1, "tied": true},
++    {"name": "origin/grid/rectangle/3-7/last-bit/x-up", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.00000000000001, 80.0]], "sign": 1, "tied": true},
++    {"name": "origin/grid/rectangle/3-7/last-bit/x-down", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [74.99999999999999, 80.0]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle/3-7/last-bit/y-up", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.0, 80.00000000000001]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle/3-7/last-bit/y-down", "points": [[75.0, 70.0], [100.0, 70.0], [100.0, 80.0], [75.0, 79.99999999999999]], "sign": 1, "tied": true},
++    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/x-up", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [5e-324, 43.43]], "sign": 1, "tied": true},
++    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/x-down", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [-5e-324, 43.43]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/y-up", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [0.0, 43.43000000000001]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle-decimal/0-0/last-bit/y-down", "points": [[0.0, 0.0], [29.38, 0.0], [29.38, 43.43], [0.0, 43.42999999999999]], "sign": 1, "tied": true},
++    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/x-up", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14000000000001, 347.44]], "sign": 1, "tied": true},
++    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/x-down", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.13999999999999, 347.44]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/y-up", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14, 347.44000000000005]], "sign": -1, "tied": false},
++    {"name": "origin/grid/rectangle-decimal/3-7/last-bit/y-down", "points": [[88.14, 304.01], [117.52, 304.01], [117.52, 347.44], [88.14, 347.43999999999994]], "sign": 1, "tied": true},
++    {"name": "origin/cyclic/radius-65/0/last-bit/x-up", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-6.999999999999999, 4.125]], "sign": 1, "tied": true},
++    {"name": "origin/cyclic/radius-65/0/last-bit/x-down", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.000000000000001, 4.125]], "sign": -1, "tied": false},
++    {"name": "origin/cyclic/radius-65/0/last-bit/y-up", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.0, 4.125000000000001]], "sign": -1, "tied": false},
++    {"name": "origin/cyclic/radius-65/0/last-bit/y-down", "points": [[7.875, 2.0], [4.125, 7.0], [-2.0, 7.875], [-7.0, 4.124999999999999]], "sign": 1, "tied": true},
++    {"name": "origin/regular/square/1/last-bit/x-up", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.7500000000000001, -1.0]], "sign": -1, "tied": false},
++    {"name": "origin/regular/square/1/last-bit/x-down", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.7499999999999999, -1.0]], "sign": 1, "tied": true},
++    {"name": "origin/regular/square/1/last-bit/y-up", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.75, -0.9999999999999999]], "sign": 1, "tied": true},
++    {"name": "origin/regular/square/1/last-bit/y-down", "points": [[1.0, 0.75], [-0.75, 1.0], [-1.0, -0.75], [0.75, -1.0000000000000002]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle/0-0/last-bit/x-up", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0000000005, 1200010.0]], "sign": 1, "tied": true},
++    {"name": "national/grid/rectangle/0-0/last-bit/x-down", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2599999.9999999995, 1200010.0]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle/0-0/last-bit/y-up", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0, 1200010.0000000002]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle/0-0/last-bit/y-down", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0, 1200009.9999999998]], "sign": 1, "tied": true},
++    {"name": "national/grid/rectangle/3-7/last-bit/x-up", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0000000005, 1200080.0]], "sign": 1, "tied": true},
++    {"name": "national/grid/rectangle/3-7/last-bit/x-down", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600074.9999999995, 1200080.0]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle/3-7/last-bit/y-up", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0, 1200080.0000000002]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle/3-7/last-bit/y-down", "points": [[2600075.0, 1200070.0], [2600100.0, 1200070.0], [2600100.0, 1200080.0], [2600075.0, 1200079.9999999998]], "sign": 1, "tied": true},
++    {"name": "national/grid/rectangle-decimal/0-0/last-bit/x-up", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0000000005, 1200043.43]], "sign": 1, "tied": true},
++    {"name": "national/grid/rectangle-decimal/0-0/last-bit/x-down", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2599999.9999999995, 1200043.43]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle-decimal/0-0/last-bit/y-up", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0, 1200043.4300000002]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle-decimal/0-0/last-bit/y-down", "points": [[2600000.0, 1200000.0], [2600029.38, 1200000.0], [2600029.38, 1200043.43], [2600000.0, 1200043.4299999997]], "sign": 1, "tied": true},
++    {"name": "national/grid/rectangle-decimal/3-7/last-bit/x-up", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.1400000006, 1200347.44]], "sign": 1, "tied": true},
++    {"name": "national/grid/rectangle-decimal/3-7/last-bit/x-down", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.1399999997, 1200347.44]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle-decimal/3-7/last-bit/y-up", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.14, 1200347.4400000002]], "sign": -1, "tied": false},
++    {"name": "national/grid/rectangle-decimal/3-7/last-bit/y-down", "points": [[2600088.14, 1200304.01], [2600117.52, 1200304.01], [2600117.52, 1200347.44], [2600088.14, 1200347.4399999997]], "sign": 1, "tied": true},
++    {"name": "national/cyclic/radius-65/0/last-bit/x-up", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0000000005, 1200004.125]], "sign": 1, "tied": true},
++    {"name": "national/cyclic/radius-65/0/last-bit/x-down", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599992.9999999995, 1200004.125]], "sign": -1, "tied": false},
++    {"name": "national/cyclic/radius-65/0/last-bit/y-up", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.1250000002]], "sign": -1, "tied": false},
++    {"name": "national/cyclic/radius-65/0/last-bit/y-down", "points": [[2600007.875, 1200002.0], [2600004.125, 1200007.0], [2599998.0, 1200007.875], [2599993.0, 1200004.1249999998]], "sign": 1, "tied": true},
++    {"name": "national/regular/square/1/last-bit/x-up", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.7500000005, 1199999.0]], "sign": -1, "tied": false},
++    {"name": "national/regular/square/1/last-bit/x-down", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.7499999995, 1199999.0]], "sign": 1, "tied": true},
++    {"name": "national/regular/square/1/last-bit/y-up", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.75, 1199999.0000000002]], "sign": 1, "tied": true},
++    {"name": "national/regular/square/1/last-bit/y-down", "points": [[2600001.0, 1200000.75], [2599999.25, 1200001.0], [2599999.0, 1199999.25], [2600000.75, 1199998.9999999998]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/0", "points": [[2600816.44, 1200334.81], [2600845.82, 1200334.81], [2600845.82, 1200378.24], [2600816.44, 1200378.24]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/1", "points": [[2600038.01, 1200610.3], [2600058.42, 1200610.3], [2600058.42, 1200614.55], [2600038.0100000002, 1200614.55]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/2", "points": [[2600205.58, 1200148.38], [2600236.04, 1200148.38], [2600236.04, 1200186.8099999998], [2600205.5799999996, 1200186.8099999998]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/3", "points": [[2600323.18, 1200499.06], [2600367.73, 1200499.06], [2600367.73, 1200507.4200000002], [2600323.18, 1200507.4200000002]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/4", "points": [[2600752.27, 1200326.8], [2600753.35, 1200326.8], [2600753.35, 1200344.56], [2600752.2700000005, 1200344.56]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/5", "points": [[2600534.97, 1200366.32], [2600549.89, 1200366.32], [2600549.89, 1200398.23], [2600534.9699999997, 1200398.23]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/6", "points": [[2600209.19, 1200998.67], [2600215.09, 1200998.67], [2600215.09, 1201010.04], [2600209.19, 1201010.04]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/7", "points": [[2600809.92, 1200809.3], [2600846.37, 1200809.3], [2600846.37, 1200819.68], [2600809.9200000004, 1200819.68]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/8", "points": [[2600173.33, 1200002.32], [2600173.77, 1200002.32], [2600173.77, 1200019.48], [2600173.3299999996, 1200019.48]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/9", "points": [[2600282.43, 1200217.39], [2600296.0700000003, 1200217.39], [2600296.0700000003, 1200241.0899999999], [2600282.43, 1200241.0899999999]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/10", "points": [[2600411.1, 1200260.68], [2600455.2800000003, 1200260.68], [2600455.2800000003, 1200277.46], [2600411.1000000006, 1200277.46]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/11", "points": [[2600238.11, 1200905.23], [2600254.2399999998, 1200905.23], [2600254.2399999998, 1200936.63], [2600238.1099999994, 1200936.63]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/12", "points": [[2600391.62, 1200028.27], [2600421.21, 1200028.27], [2600421.21, 1200062.26], [2600391.62, 1200062.26]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/13", "points": [[2600217.52, 1200190.97], [2600239.14, 1200190.97], [2600239.14, 1200196.31], [2600217.5200000005, 1200196.31]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/14", "points": [[2600434.96, 1200394.99], [2600484.37, 1200394.99], [2600484.37, 1200443.01], [2600434.9599999995, 1200443.01]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/15", "points": [[2600004.43, 1200781.16], [2600032.12, 1200781.16], [2600032.12, 1200786.5699999998], [2600004.43, 1200786.5699999998]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/16", "points": [[2600406.26, 1200465.76], [2600431.34, 1200465.76], [2600431.34, 1200505.15], [2600406.2600000002, 1200505.15]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/17", "points": [[2600912.81, 1200413.91], [2600927.95, 1200413.91], [2600927.95, 1200453.3399999999], [2600912.8099999996, 1200453.3399999999]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/18", "points": [[2600619.36, 1200923.62], [2600633.79, 1200923.62], [2600633.79, 1200928.29], [2600619.36, 1200928.29]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/19", "points": [[2600335.78, 1200029.97], [2600365.0799999996, 1200029.97], [2600365.0799999996, 1200063.09], [2600335.7800000003, 1200063.09]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/20", "points": [[2600023.68, 1200719.67], [2600058.0, 1200719.67], [2600058.0, 1200749.67], [2600023.6799999997, 1200749.67]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/21", "points": [[2600493.3, 1200758.27], [2600494.05, 1200758.27], [2600494.05, 1200795.37], [2600493.3, 1200795.37]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/22", "points": [[2600061.24, 1200927.67], [2600076.0700000003, 1200927.67], [2600076.0700000003, 1200943.77], [2600061.2400000007, 1200943.77]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/23", "points": [[2600156.0, 1200990.55], [2600176.16, 1200990.55], [2600176.16, 1201028.4200000002], [2600155.9999999995, 1201028.4200000002]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/24", "points": [[2600451.38, 1200671.73], [2600480.4499999997, 1200671.73], [2600480.4499999997, 1200714.72], [2600451.38, 1200714.72]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/25", "points": [[2600328.85, 1200606.66], [2600337.71, 1200606.66], [2600337.71, 1200654.98], [2600328.8500000006, 1200654.98]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/26", "points": [[2600980.94, 1200481.42], [2601005.18, 1200481.42], [2601005.18, 1200484.43], [2600980.9399999995, 1200484.43]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/27", "points": [[2600567.51, 1200119.51], [2600584.59, 1200119.51], [2600584.59, 1200147.43], [2600567.51, 1200147.43]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/28", "points": [[2600672.24, 1200800.62], [2600701.95, 1200800.62], [2600701.95, 1200812.77], [2600672.2400000007, 1200812.77]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/29", "points": [[2600445.59, 1200361.33], [2600490.25, 1200361.33], [2600490.25, 1200368.8800000001], [2600445.5899999994, 1200368.8800000001]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/30", "points": [[2600409.53, 1200899.1], [2600435.4899999998, 1200899.1], [2600435.4899999998, 1200924.1900000002], [2600409.53, 1200924.1900000002]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/31", "points": [[2600232.62, 1200102.49], [2600244.8200000003, 1200102.49], [2600244.8200000003, 1200127.83], [2600232.6200000006, 1200127.83]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/32", "points": [[2600634.11, 1200211.71], [2600638.09, 1200211.71], [2600638.09, 1200218.3499999999], [2600634.1099999994, 1200218.3499999999]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/33", "points": [[2600787.28, 1200699.3], [2600820.5399999996, 1200699.3], [2600820.5399999996, 1200701.9100000001], [2600787.28, 1200701.9100000001]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/34", "points": [[2600311.08, 1200970.66], [2600359.74, 1200970.66], [2600359.74, 1200998.8299999998], [2600311.0800000005, 1200998.8299999998]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/35", "points": [[2600327.95, 1200597.24], [2600362.5100000002, 1200597.24], [2600362.5100000002, 1200609.17], [2600327.9499999997, 1200609.17]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/36", "points": [[2600073.01, 1200836.66], [2600075.6999999997, 1200836.66], [2600075.6999999997, 1200877.0999999999], [2600073.01, 1200877.0999999999]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/37", "points": [[2600438.02, 1200271.39], [2600448.72, 1200271.39], [2600448.72, 1200317.5999999999], [2600438.0200000005, 1200317.5999999999]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/38", "points": [[2600174.03, 1200826.27], [2600207.94, 1200826.27], [2600207.94, 1200835.01], [2600174.0299999993, 1200835.01]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/39", "points": [[2600221.27, 1200569.58], [2600251.83, 1200569.58], [2600251.83, 1200581.81], [2600221.27, 1200581.81]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/40", "points": [[2600077.03, 1200551.34], [2600101.19, 1200551.34], [2600101.19, 1200562.9100000001], [2600077.0300000003, 1200562.9100000001]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/41", "points": [[2600593.95, 1200813.17], [2600607.8200000003, 1200813.17], [2600607.8200000003, 1200855.95], [2600593.9499999997, 1200855.95]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/42", "points": [[2600594.46, 1200639.83], [2600620.4899999998, 1200639.83], [2600620.4899999998, 1200679.08], [2600594.46, 1200679.08]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/43", "points": [[2600359.18, 1200381.44], [2600397.69, 1200381.44], [2600397.69, 1200414.52], [2600359.1800000006, 1200414.52]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/44", "points": [[2600192.02, 1200147.53], [2600222.91, 1200147.53], [2600222.91, 1200191.1], [2600192.0199999996, 1200191.1]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/45", "points": [[2600235.13, 1200821.77], [2600276.04, 1200821.77], [2600276.04, 1200849.5], [2600235.13, 1200849.5]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/46", "points": [[2600236.08, 1200116.83], [2600276.38, 1200116.83], [2600276.38, 1200139.1400000001], [2600236.0800000005, 1200139.1400000001]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/47", "points": [[2600675.25, 1200718.4], [2600716.45, 1200718.4], [2600716.45, 1200748.0], [2600675.2499999995, 1200748.0]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/48", "points": [[2600082.71, 1200466.22], [2600130.84, 1200466.22], [2600130.84, 1200469.04], [2600082.71, 1200469.04]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/49", "points": [[2600995.67, 1200400.68], [2601025.4499999997, 1200400.68], [2601025.4499999997, 1200446.5], [2600995.6700000004, 1200446.5]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/50", "points": [[2600923.36, 1200875.96], [2600946.3699999996, 1200875.96], [2600946.3699999996, 1200915.75], [2600923.3599999994, 1200915.75]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/51", "points": [[2600347.15, 1200905.55], [2600371.23, 1200905.55], [2600371.23, 1200933.4100000001], [2600347.15, 1200933.4100000001]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/52", "points": [[2600851.56, 1200234.15], [2600899.13, 1200234.15], [2600899.13, 1200235.0999999999], [2600851.5600000005, 1200235.0999999999]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/53", "points": [[2600621.67, 1200716.95], [2600642.21, 1200716.95], [2600642.21, 1200743.65], [2600621.6699999995, 1200743.65]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/54", "points": [[2600880.33, 1200358.72], [2600918.2600000002, 1200358.72], [2600918.2600000002, 1200382.39], [2600880.33, 1200382.39]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/55", "points": [[2600655.81, 1200848.6], [2600685.0300000003, 1200848.6], [2600685.0300000003, 1200877.1], [2600655.8100000005, 1200877.1]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/56", "points": [[2600358.97, 1200844.18], [2600387.29, 1200844.18], [2600387.29, 1200877.65], [2600358.9699999997, 1200877.65]], "sign": -1, "tied": false},
++    {"name": "national/random-rectangle/57", "points": [[2600458.81, 1200226.06], [2600495.66, 1200226.06], [2600495.66, 1200255.9100000001], [2600458.81, 1200255.9100000001]], "sign": 0, "tied": true},
++    {"name": "national/random-rectangle/58", "points": [[2600438.22, 1200679.13], [2600449.85, 1200679.13], [2600449.85, 1200722.5], [2600438.2200000007, 1200722.5]], "sign": 1, "tied": true},
++    {"name": "national/random-rectangle/59", "points": [[2600217.8, 1200260.37], [2600247.46, 1200260.37], [2600247.46, 1200299.4700000002], [2600217.7999999993, 1200299.4700000002]], "sign": -1, "tied": false}
+   ],
+   "orient": [
+     {"name": "origin/counterclockwise", "points": [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], "sign": 1},
+@@ -200,5 +200,15 @@
+     {"name": "national/collinear-decimal/last-bit/x-down", "points": [[2600000.1, 1200000.1], [2600000.2, 1200000.2], [2600000.2999999993, 1200000.3]], "sign": 1},
+     {"name": "national/collinear-decimal/last-bit/y-up", "points": [[2600000.1, 1200000.1], [2600000.2, 1200000.2], [2600000.3, 1200000.3000000003]], "sign": 1},
+     {"name": "national/collinear-decimal/last-bit/y-down", "points": [[2600000.1, 1200000.1], [2600000.2, 1200000.2], [2600000.3, 1200000.2999999998]], "sign": 1}
++  ],
++  "cocircular": [
++    {"name": "origin/square", "points": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], "triangles": [[0, 1, 3], [1, 2, 3]]},
++    {"name": "origin/rectangle", "points": [[0.0, 0.0], [25.0, 0.0], [25.0, 10.0], [0.0, 10.0]], "triangles": [[0, 1, 3], [1, 2, 3]]},
++    {"name": "origin/hexagon", "points": [[25.0, 0.0], [15.0, 20.0], [-7.0, 24.0], [-24.0, -7.0], [7.0, -24.0], [20.0, -15.0]], "triangles": [[0, 1, 5], [1, 2, 4], [1, 4, 5], [2, 3, 4]]},
++    {"name": "origin/octagon", "points": [[63.0, 16.0], [33.0, 56.0], [-16.0, 63.0], [-56.0, 33.0], [-63.0, -16.0], [-33.0, -56.0], [16.0, -63.0], [56.0, -33.0]], "triangles": [[0, 1, 7], [1, 2, 6], [1, 6, 7], [2, 3, 5], [2, 5, 6], [3, 4, 5]]},
++    {"name": "national/square", "points": [[2600000.0, 1200000.0], [2600001.0, 1200000.0], [2600001.0, 1200001.0], [2600000.0, 1200001.0]], "triangles": [[0, 1, 3], [1, 2, 3]]},
++    {"name": "national/rectangle", "points": [[2600000.0, 1200000.0], [2600025.0, 1200000.0], [2600025.0, 1200010.0], [2600000.0, 1200010.0]], "triangles": [[0, 1, 3], [1, 2, 3]]},
++    {"name": "national/hexagon", "points": [[2600025.0, 1200000.0], [2600015.0, 1200020.0], [2599993.0, 1200024.0], [2599976.0, 1199993.0], [2600007.0, 1199976.0], [2600020.0, 1199985.0]], "triangles": [[0, 1, 5], [1, 2, 4], [1, 4, 5], [2, 3, 4]]},
++    {"name": "national/octagon", "points": [[2600063.0, 1200016.0], [2600033.0, 1200056.0], [2599984.0, 1200063.0], [2599944.0, 1200033.0], [2599937.0, 1199984.0], [2599967.0, 1199944.0], [2600016.0, 1199937.0], [2600056.0, 1199967.0]], "triangles": [[0, 1, 7], [1, 2, 6], [1, 6, 7], [2, 3, 5], [2, 5, 6], [3, 4, 5]]}
+   ]
+ }
+diff --git a/🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📍spatial/🟦️.ts b/🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📍spatial/🟦️.ts
+index bdae6b0..c7b6bf9 100644
+--- a/🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📍spatial/🟦️.ts
++++ b/🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📍spatial/🟦️.ts
+@@ -6,12 +6,14 @@
+ import { kernelDensity1d, silvermanBandwidth, thresholdSturges, vizKernel, type VizKernel } from "../🧮transform/🟦️.ts";
+ import { niceDomain, ticks } from "../📐scale/🟦️.ts";
+ import type { VizPoint } from "@semio-tech/print/schema/snapshot/chart";
++import { inCircle2dTied, orient2d } from "../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/⚖️predicates/🟦️.ts";
+ 
+ //#region 🔖️Delaunay
+ /** 📐️ A triangulation: triples of point indices, plus the hull in counter-clockwise order. */
+ export type VizTriangulation = { readonly triangles: readonly (readonly [number, number, number])[]; readonly hull: readonly number[]; readonly points: readonly VizPoint[] };
+ 
+ function circumcircle(a: VizPoint, b: VizPoint, c: VizPoint): { x: number; y: number; r2: number } | null {
++  if (orient2d(a, b, c) === 0) return null;
+   const ax = a[0];
+   const ay = a[1];
+   const bx = b[0];
+@@ -19,7 +21,7 @@ function circumcircle(a: VizPoint, b: VizPoint, c: VizPoint): { x: number; y: nu
+   const cx = c[0];
+   const cy = c[1];
+   const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+-  if (Math.abs(d) < 1e-12) return null;
++  if (d === 0) return null;
+   const a2 = ax * ax + ay * ay;
+   const b2 = bx * bx + by * by;
+   const c2 = cx * cx + cy * cy;
+@@ -35,7 +37,9 @@ export function vizCircumcenter(a: VizPoint, b: VizPoint, c: VizPoint): VizPoint
+ }
+ 
+ /** ➕️ The Delaunay triangulation by Bowyer–Watson incremental insertion. For points in general
+- * position the triangulation is unique, so it agrees with any other correct implementation. */
++ * position the triangulation is unique, so it agrees with any other correct implementation. Cocircular points are decided by
++ * {@link inCircle2dTied}, so the triangle set depends on the coordinates alone; a repeated point is in no triangle. Triangles
++ * are counterclockwise, start at their smallest index and are ordered by their sorted indices. */
+ export function vizDelaunay(points: readonly VizPoint[]): VizTriangulation {
+   const n = points.length;
+   if (n < 3) return { triangles: [], hull: points.map((_, i) => i), points };
+@@ -53,14 +57,17 @@ export function vizDelaunay(points: readonly VizPoint[]): VizTriangulation {
+   const midX = (minX + maxX) / 2;
+   const midY = (minY + maxY) / 2;
+   const all: VizPoint[] = [...points, [midX - 20 * dmax, midY - dmax], [midX, midY + 20 * dmax], [midX + 20 * dmax, midY - dmax]];
+-  let triangles: [number, number, number][] = [[n, n + 1, n + 2]];
++  let triangles: [number, number, number][] = [[n, n + 2, n + 1]];
++  const inserted = new Set<string>();
+   for (let i = 0; i < n; i += 1) {
+     const p = all[i]!;
++    const place = `${p[0]}:${p[1]}`;
++    if (inserted.has(place)) continue;
++    inserted.add(place);
+     const bad: [number, number, number][] = [];
+     const kept: [number, number, number][] = [];
+     for (const triangle of triangles) {
+-      const circle = circumcircle(all[triangle[0]]!, all[triangle[1]]!, all[triangle[2]]!);
+-      if (circle !== null && (p[0] - circle.x) ** 2 + (p[1] - circle.y) ** 2 <= circle.r2 * (1 + 1e-12)) bad.push(triangle);
++      if (inCircle2dTied(all[triangle[0]]!, all[triangle[1]]!, all[triangle[2]]!, p)) bad.push(triangle);
+       else kept.push(triangle);
+     }
+     const edgeCount = new Map<string, [number, number]>();
+@@ -79,17 +86,17 @@ export function vizDelaunay(points: readonly VizPoint[]): VizTriangulation {
+     triangles = kept;
+     for (const [key, count] of seen) if (count === 1) triangles.push([edgeCount.get(key)![0], edgeCount.get(key)![1], i]);
+   }
+-  const real = triangles.filter((triangle) => triangle.every((index) => index < n)).map((triangle) => orientCcw(triangle, points));
+-  const normalized = real.map((triangle) => [...triangle].sort((a, b) => a - b) as [number, number, number]);
+-  const order = normalized.map((triangle, i) => ({ triangle: real[i]!, key: triangle }));
+-  order.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2]);
+-  return { triangles: order.map((entry) => entry.triangle), hull: vizConvexHull(points), points };
++  const key = (triangle: readonly number[]): number[] => [...triangle].sort((a, b) => a - b);
++  const real = triangles
++    .filter((triangle) => triangle.every((index) => index < n))
++    .map(fromSmallest)
++    .map((triangle) => ({ triangle, key: key(triangle) }))
++    .sort((a, b) => a.key[0]! - b.key[0]! || a.key[1]! - b.key[1]! || a.key[2]! - b.key[2]!);
++  return { triangles: real.map((entry) => entry.triangle), hull: vizConvexHull(points), points };
+ }
+ 
+-function orientCcw(triangle: [number, number, number], points: readonly VizPoint[]): [number, number, number] {
+-  const [a, b, c] = triangle;
+-  const cross = (points[b]![0] - points[a]![0]) * (points[c]![1] - points[a]![1]) - (points[c]![0] - points[a]![0]) * (points[b]![1] - points[a]![1]);
+-  return cross < 0 ? [a, c, b] : [a, b, c];
++function fromSmallest([a, b, c]: [number, number, number]): [number, number, number] {
++  return a < b && a < c ? [a, b, c] : b < c ? [b, c, a] : [c, a, b];
+ }
+ //#endregion 🔖️Delaunay
+ 
+@@ -99,16 +106,16 @@ export function vizConvexHull(points: readonly VizPoint[]): number[] {
+   const n = points.length;
+   if (n < 3) return points.map((_, i) => i);
+   const order = points.map((_, i) => i).sort((a, b) => points[a]![0] - points[b]![0] || points[a]![1] - points[b]![1]);
+-  const cross = (o: number, a: number, b: number): number => (points[a]![0] - points[o]![0]) * (points[b]![1] - points[o]![1]) - (points[a]![1] - points[o]![1]) * (points[b]![0] - points[o]![0]);
++  const turn = (o: number, a: number, b: number): number => orient2d(points[o]!, points[a]!, points[b]!);
+   const lower: number[] = [];
+   for (const i of order) {
+-    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, i) <= 0) lower.pop();
++    while (lower.length >= 2 && turn(lower[lower.length - 2]!, lower[lower.length - 1]!, i) <= 0) lower.pop();
+     lower.push(i);
+   }
+   const upper: number[] = [];
+   for (let k = order.length - 1; k >= 0; k -= 1) {
+     const i = order[k]!;
+-    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, i) <= 0) upper.pop();
++    while (upper.length >= 2 && turn(upper[upper.length - 2]!, upper[upper.length - 1]!, i) <= 0) upper.pop();
+     upper.push(i);
+   }
+   lower.pop();

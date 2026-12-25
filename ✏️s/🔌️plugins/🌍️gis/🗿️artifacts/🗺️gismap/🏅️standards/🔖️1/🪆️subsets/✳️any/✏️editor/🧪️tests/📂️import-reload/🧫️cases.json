@@ -1,0 +1,5 @@
+{
+  "batches": [100, 900],
+  "maximumWorkPerAddedMutation": 10000,
+  "stacked": { "first": 900, "then": [700, 30], "undos": 1, "maximumPollsWithoutRelease": 512, "turnReleaseBytes": 1048576, "turnFuel": 16000000 }
+}

@@ -20,7 +20,7 @@ semio-framework = { workspace = true }
 semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-tool-run = { workspace = true }
 serde_json = { workspace = true }
-semio-s-artifact-stdio-semio = { workspace = true }
+semio-s-artifact-stdio-semio-graph-member = { path = "../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/👥️member/📦️packages/🦀️rust" }
 semio-s-artifact-trinity-jack = { workspace = true }
 semio-s-dev-trinity-jack = { path = "../../../../../✏️s/🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust" }
 semio-s-artifact-trinity-rewriting = { workspace = true }

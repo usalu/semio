@@ -70,6 +70,13 @@ impl ToolRunState {
     }
 }
 
+/// 👻️ Whether a run's trace is drawn. A mutating run's trace previews the content it is about to publish, so it gives way once
+/// that content is in the document: when the publication is complete. A read-only run's trace is its result and stays.
+/// Cases: `🧪️tests/🧫️fixtures/👻️trace-visibility.json`.
+pub fn tool_run_shows_trace(state: ToolRunState, mutating: bool, published: bool) -> bool {
+    !(mutating && (state == ToolRunState::Finalized || state == ToolRunState::Finalizing && published))
+}
+
 /// 🎰️ The reducer's view of the single per-instance ledger slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ToolRunSlot {

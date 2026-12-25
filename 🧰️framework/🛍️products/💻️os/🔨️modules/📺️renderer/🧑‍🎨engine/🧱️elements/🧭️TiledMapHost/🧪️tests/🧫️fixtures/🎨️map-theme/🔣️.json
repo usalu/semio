@@ -1,0 +1,10 @@
+{
+  "$comment": "Computed CSS colours a browser reports and the rgba8 the map theme reads from them; the expected values are Chrome's own canvas rasterisation. `null` is no colour.",
+  "cases": [
+    { "css": "rgb(247, 243, 227)", "rgba": [247, 243, 227, 255] },
+    { "css": "rgba(0, 17, 23, 0.5)", "rgba": [0, 17, 23, 128] },
+    { "css": "oklab(0.778295 -0.127419 -0.00749934 / 0.22)", "rgba": [50, 209, 191, 56] },
+    { "css": "rgba(0, 0, 0, 0)", "rgba": [0, 0, 0, 0] },
+    { "css": "var(--canvas)", "rgba": null }
+  ]
+}

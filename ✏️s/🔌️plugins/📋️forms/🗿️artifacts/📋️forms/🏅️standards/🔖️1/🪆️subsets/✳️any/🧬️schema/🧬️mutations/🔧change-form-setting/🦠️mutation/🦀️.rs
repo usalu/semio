@@ -1,6 +1,6 @@
 //! 🔧️ ChangeFormSetting is the ABSOLUTE set of ONE form-level field: the description, the welcome or thanks page, or one setting.
 use crate::{FormsDiff, FormsSnapshot};
-use crate::schema::definition::{FormsDefinition, FormsThanks, FormsWelcome};
+use crate::schema::definition::{FormsDefinition, FormsResultRange, FormsThanks, FormsTheme, FormsWelcome};
 use protocol::{MutationKind, SemanticDescriptor};
 
 /// 🔣️ One form-level field and its typed value (`None` clears it) — on the wire `{setting, value}`.
@@ -16,6 +16,9 @@ pub enum FormSetting {
     Review(Option<bool>),
     Closed(Option<bool>),
     ResponseLimit(Option<u32>),
+    ShowAnswers(Option<bool>),
+    Results(Option<Vec<FormsResultRange>>),
+    Theme(Option<FormsTheme>),
 }
 
 impl FormSetting {
@@ -30,6 +33,9 @@ impl FormSetting {
             Self::Review(_) => ("review page", "Prüfseite"),
             Self::Closed(_) => ("closed flag", "Geschlossen-Kennzeichen"),
             Self::ResponseLimit(_) => ("response limit", "Antwortlimit"),
+            Self::ShowAnswers(_) => ("answer display", "Antwortanzeige"),
+            Self::Results(_) => ("result texts", "Ergebnistexte"),
+            Self::Theme(_) => ("appearance", "Erscheinungsbild"),
         }
     }
 
@@ -44,6 +50,9 @@ impl FormSetting {
             Self::Review(_) => "review",
             Self::Closed(_) => "closed",
             Self::ResponseLimit(_) => "responseLimit",
+            Self::ShowAnswers(_) => "showAnswers",
+            Self::Results(_) => "results",
+            Self::Theme(_) => "theme",
         }
     }
 
@@ -59,6 +68,9 @@ impl FormSetting {
             Self::Review(_) => Self::Review(settings.and_then(|settings| settings.review)),
             Self::Closed(_) => Self::Closed(settings.and_then(|settings| settings.closed)),
             Self::ResponseLimit(_) => Self::ResponseLimit(settings.and_then(|settings| settings.response_limit)),
+            Self::ShowAnswers(_) => Self::ShowAnswers(settings.and_then(|settings| settings.show_answers)),
+            Self::Results(_) => Self::Results(definition.results.clone()),
+            Self::Theme(_) => Self::Theme(definition.theme.clone()),
         }
     }
 
@@ -74,6 +86,9 @@ impl FormSetting {
             Self::Review(value) => settings.review = value,
             Self::Closed(value) => settings.closed = value,
             Self::ResponseLimit(value) => settings.response_limit = value,
+            Self::ShowAnswers(value) => settings.show_answers = value,
+            Self::Results(value) => definition.results = value,
+            Self::Theme(value) => definition.theme = value,
         }
         definition.settings = (settings != Default::default()).then_some(settings);
     }

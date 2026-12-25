@@ -142,7 +142,7 @@ pub(super) fn redirty_arena_starved_surfaces(dirty: &mut DirtyPollOwners) -> Res
 }
 
 #[cfg(test)]
-#[path = "🧪️tests/🏟️arena-starved/🦀️.rs"]
+#[path = "🧪️tests/🍽️arena-starved/🦀️.rs"]
 mod arena_starved_tests;
 
 impl DirtyPollOwners {

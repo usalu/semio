@@ -1,12 +1,15 @@
 /** 🧱️ The backbone Vite plugin of the dev server: the request and response shapes, the canonical bootstrap mirror header helpers and the plugin that serves backbone document IO. */
 import { BACKBONE_ENDPOINT_PATH, DEV_STREAM_ROUTES, STREAM_MUX_ANNOUNCEMENT, STREAM_MUX_PATH, backboneKindFromUri } from "@semio-tech/framework-os";
 import { CANONICAL_BOOTSTRAP_FOLDER_MIRROR_MAX_BODY_BYTES, CANONICAL_BOOTSTRAP_FOLDER_MIRROR_PATH, type CanonicalBootstrapFolderMirrorControlV1, type CanonicalBootstrapFolderMirrorReserveV1, publishCanonicalBootstrapFolderMirror, reserveCanonicalBootstrapFolderMirror, retireCanonicalBootstrapFolderMirror, stageCanonicalBootstrapFolderMirror, validateCanonicalBootstrapControl } from "../📇️bootstrap-folder-mirror/🟦️.ts";
-import { canonicalBootstrapMirrorError, readBackbonePayload, watchFolderChanges, writeBackbonePayload } from "../🗄️backbone-storage/🟦️.ts";
+import { canonicalBootstrapMirrorError, readBackboneChangedAtMs, readBackbonePayload, watchFolderChanges, writeBackbonePayload } from "../🗄️backbone-storage/🟦️.ts";
 import { devStreamMuxServer, type DevUpgradeServer } from "../🔀️stream-mux-server/🟦️.ts";
 
 //#region BackboneVitePlugin
 export type BackboneServerRequest = { method?: string; url?: string; headers?: Record<string, string | string[] | undefined>; on: (event: string, handler: (chunk?: unknown) => void) => void; off: (event: string, handler: (chunk?: unknown) => void) => void };
 export type BackboneServerResponse = { statusCode: number; setHeader: (name: string, value: string) => void; write: (chunk: string) => void; end: (body?: string | Uint8Array) => void };
+
+/** 🕰️ Must match the store worker's `FOLDER_CHANGED_AT_HEADER`. */
+export const BACKBONE_CHANGED_AT_HEADER = "x-semio-changed-at-ms";
 
 function canonicalBootstrapMirrorControlFromHeaders(headers: BackboneServerRequest["headers"]): CanonicalBootstrapFolderMirrorControlV1 {
   const epochSource = headers?.["x-semio-canonical-bootstrap-epoch"];
@@ -148,6 +151,14 @@ export function semioBackboneVitePlugin() {
               res.statusCode = 500;
               res.end(String(error));
             });
+          return;
+        }
+        if (req.method === "HEAD") {
+          const changedAtMs = readBackboneChangedAtMs(uri, documentId);
+          res.statusCode = changedAtMs === null ? 204 : 200;
+          res.setHeader("cache-control", "no-store");
+          if (changedAtMs !== null) res.setHeader(BACKBONE_CHANGED_AT_HEADER, String(changedAtMs));
+          res.end();
           return;
         }
         if (req.method === "PUT") {

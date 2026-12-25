@@ -2,9 +2,13 @@ import type { FormsDefinition } from "../../../../../🧬️schema/📝️defini
 import type { FormsResponse } from "../../../../../🧬️schema/📨️response/🟦️.ts";
 import { answerText, definitionColumns, extendColumns, isoTimestamp, type ReportColumn, type ReportResponse, type ReportWords } from "../../../../../🧬️schema/📨️response/📊️report/🟦️.ts";
 import { formsDefinitionJson, formsResponseJson } from "../../🔣️json/🟦️.ts";
+import { score, type ScoreDefinition } from "../../../../../🧬️schema/📨️response/📊️report/💯️scoring/🟦️.ts";
 
 export type FormsResponseExportFormat = "json" | "csv";
 export const RESPONSE_COLUMNS = ["responseId", "submittedAt"] as const;
+/** 💯️ Added after the fixed columns when the form scores a question. */
+export const SCORE_COLUMNS = ["score", "maximumScore"] as const;
+const scoring = (definition: FormsDefinition): ScoreDefinition | undefined => definition.steps.some(step => step.blocks.some(question => question.score)) ? formsDefinitionJson(definition) as ScoreDefinition : undefined;
 const WORDS: ReportWords = { yes: "true", no: "false", signature: "signature", dayFirst: false };
 
 /** 🛡️ Text that a spreadsheet would run as a formula is prefixed with an apostrophe. */
@@ -20,7 +24,7 @@ function cell(column: ReportColumn, value: unknown): string {
 export const BYTE_ORDER_MARK = "\uFEFF";
 
 type TablePart = { kind: "whole" } | { kind: "row"; value: string; label: string } | { kind: "field"; field: number; label: string };
-interface ResponseTable { columns: ReportColumn[]; index: Map<string, number>; parts: TablePart[][] }
+interface ResponseTable { columns: ReportColumn[]; index: Map<string, number>; parts: TablePart[][]; scoring?: ScoreDefinition }
 
 function responseTable(definition: FormsDefinition): ResponseTable {
   const columns = definitionColumns(formsDefinitionJson(definition) as Parameters<typeof definitionColumns>[0]);
@@ -31,7 +35,7 @@ function responseTable(definition: FormsDefinition): ResponseTable {
     if (column.kind === "vector" && fields.length) return fields.map((label, field) => ({ kind: "field", field, label }));
     return [{ kind: "whole" }];
   });
-  return { columns, index: new Map(columns.map((column, position) => [column.id, position])), parts };
+  return { columns, index: new Map(columns.map((column, position) => [column.id, position])), parts, scoring: scoring(definition) };
 }
 
 /** ➕️ Adds the columns one response needs beyond the current definition: retired questions, matrix rows and vector parts. */
@@ -50,9 +54,10 @@ function scanResponse(table: ResponseTable, response: ReportResponse): void {
 
 /** 🏷️ Question labels as headers; a repeated label is told apart by its question id, a part follows in brackets. */
 function headerRow(table: ResponseTable): string[] {
-  const uses = new Map<string, number>(RESPONSE_COLUMNS.map(name => [name, 1]));
+  const fixed: string[] = [...RESPONSE_COLUMNS, ...(table.scoring ? SCORE_COLUMNS : [])];
+  const uses = new Map<string, number>(fixed.map(name => [name, 1]));
   for (const column of table.columns) uses.set(column.label, (uses.get(column.label) ?? 0) + 1);
-  return [...RESPONSE_COLUMNS, ...table.parts.flatMap((parts, position) => {
+  return [...fixed, ...table.parts.flatMap((parts, position) => {
     const column = table.columns[position]!, name = uses.get(column.label)! > 1 ? `${column.label} (${column.id})` : column.label;
     return parts.map(part => safeCell(part.kind === "whole" ? name : `${name} [${part.label}]`));
   })];
@@ -60,7 +65,8 @@ function headerRow(table: ResponseTable): string[] {
 
 function responseRow(table: ResponseTable, response: ReportResponse): string[] {
   const values = new Map(response.answers.map(answer => [table.index.get(answer.questionId)!, answer.value]));
-  return [safeCell(response.id), isoTimestamp(response.submittedAt), ...table.parts.flatMap((parts, position) => parts.map(part => {
+  const reached = table.scoring && score(table.scoring, response.answers);
+  return [safeCell(response.id), isoTimestamp(response.submittedAt), ...(table.scoring ? [reached ? String(reached.points) : "", reached ? String(reached.maximum) : ""] : []), ...table.parts.flatMap((parts, position) => parts.map(part => {
     let value = values.get(position);
     if (part.kind === "field") value = Array.isArray(value) ? value[part.field] : undefined;
     if (part.kind === "row") value = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>)[part.value] : undefined;
@@ -89,7 +95,11 @@ export function responseRows(definition: FormsDefinition, responses: readonly Fo
 export function* exportResponseChunks(definition: FormsDefinition, responses: readonly FormsResponse[], format: FormsResponseExportFormat): Generator<string, void, unknown> {
   if (format === "json") {
     yield "[";
-    for (let index = 0; index < responses.length; index++) yield (index ? "," : "") + JSON.stringify(formsResponseJson(responses[index]!));
+    const scored = scoring(definition);
+    for (let index = 0; index < responses.length; index++) {
+      const record = formsResponseJson(responses[index]!) as ReportResponse, reached = scored && score(scored, record.answers);
+      yield (index ? "," : "") + JSON.stringify(reached ? { ...record, score: reached } : record);
+    }
     yield "]";
     return;
   }

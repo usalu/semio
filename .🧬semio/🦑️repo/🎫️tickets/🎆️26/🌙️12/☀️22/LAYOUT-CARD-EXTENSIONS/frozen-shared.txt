@@ -1,0 +1,16 @@
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪶️wasm-opt
+🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📄️paragraph
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-overlay
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔤️text-overlay
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🔎️declared-verb-probing/🦀️.rs
+🧰️framework/🔨️modules/🛂️manifest/🍔️menu-bar
+🧰️framework/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs
+🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🕹️interaction-window-bodies/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧪️NavbarExampleSelect/🟦️.tsx
+🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🦀️.rs
+🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs

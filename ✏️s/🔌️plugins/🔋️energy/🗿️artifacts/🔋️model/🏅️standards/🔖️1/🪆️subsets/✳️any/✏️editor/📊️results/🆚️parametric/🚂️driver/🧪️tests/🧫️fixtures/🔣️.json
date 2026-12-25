@@ -1,0 +1,908 @@
+{
+ "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0",
+ "scripts": [
+  {
+   "name": "variantsAreReadThenDismissed",
+   "steps": [
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "running",
+      "tag": null,
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "running",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 1,
+      "total": 4,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "complete",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       10.0,
+       11.0,
+       12.0,
+       13.0,
+       14.0,
+       15.0,
+       16.0,
+       17.0,
+       18.0,
+       19.0,
+       20.0,
+       21.0,
+       22.0
+      ]
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "finalized",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       10.0,
+       11.0,
+       12.0,
+       13.0,
+       14.0,
+       15.0,
+       16.0,
+       17.0,
+       18.0,
+       19.0,
+       20.0,
+       21.0,
+       22.0
+      ]
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 2,
+      "state": "running",
+      "tag": [
+       1,
+       0,
+       1
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 2,
+      "state": "finalized",
+      "tag": [
+       1,
+       0,
+       1
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       20.0,
+       21.0,
+       22.0,
+       23.0,
+       24.0,
+       25.0,
+       26.0,
+       27.0,
+       28.0,
+       29.0,
+       30.0,
+       31.0,
+       32.0
+      ]
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 3,
+      "state": "finalized",
+      "tag": [
+       1,
+       0,
+       2
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       30.0,
+       31.0,
+       32.0,
+       33.0,
+       34.0,
+       35.0,
+       36.0,
+       37.0,
+       38.0,
+       39.0,
+       40.0,
+       41.0,
+       42.0
+      ]
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    }
+   ],
+   "expected": [
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2|b~0~1|a~0~1~4"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2|b~0~1|a~0~0~-|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1"
+    },
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": 1,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2|b~0~1|a~0~0~-|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2|b~0~1|a~0~0~-|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|b~1~2"
+    },
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": 2,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2|b~0~1|a~0~0~-|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|b~1~2|c~1~20,21,22,23,24,25,26,27,28,29,30,31,32|r~2|d~2~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": 3,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2|b~0~1|a~0~0~-|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|b~1~2|c~1~20,21,22,23,24,25,26,27,28,29,30,31,32|r~2|d~2~1|b~2~3|c~2~30,31,32,33,34,35,36,37,38,39,40,41,42|e~finished"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": false,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2|b~0~1|a~0~0~-|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|b~1~2|c~1~20,21,22,23,24,25,26,27,28,29,30,31,32|r~2|d~2~1|b~2~3|c~2~30,31,32,33,34,35,36,37,38,39,40,41,42|e~finished"
+    }
+   ]
+  },
+  {
+   "name": "aRunWithoutThisQueuesTagNeverCounts",
+   "steps": [
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 7,
+      "state": "finalized",
+      "tag": null,
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       70.0,
+       71.0,
+       72.0,
+       73.0,
+       74.0,
+       75.0,
+       76.0,
+       77.0,
+       78.0,
+       79.0,
+       80.0,
+       81.0,
+       82.0
+      ]
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 8,
+      "state": "finalized",
+      "tag": [
+       9,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       80.0,
+       81.0,
+       82.0,
+       83.0,
+       84.0,
+       85.0,
+       86.0,
+       87.0,
+       88.0,
+       89.0,
+       90.0,
+       91.0,
+       92.0
+      ]
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    }
+   ],
+   "expected": [
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~2"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~3"
+    }
+   ]
+  },
+  {
+   "name": "editStopsAfterTheCurrentRunAndTheUserContinues",
+   "steps": [
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "running",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 2,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "finalized",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       10.0,
+       11.0,
+       12.0,
+       13.0,
+       14.0,
+       15.0,
+       16.0,
+       17.0,
+       18.0,
+       19.0,
+       20.0,
+       21.0,
+       22.0
+      ]
+     },
+     "revision": 2,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 2,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "continue",
+     "seen": null,
+     "revision": 2
+    },
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 2,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "finalized",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       10.0,
+       11.0,
+       12.0,
+       13.0,
+       14.0,
+       15.0,
+       16.0,
+       17.0,
+       18.0,
+       19.0,
+       20.0,
+       21.0,
+       22.0
+      ]
+     },
+     "revision": 2,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 2,
+      "state": "finalized",
+      "tag": [
+       1,
+       1,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       20.0,
+       21.0,
+       22.0,
+       23.0,
+       24.0,
+       25.0,
+       26.0,
+       27.0,
+       28.0,
+       29.0,
+       30.0,
+       31.0,
+       32.0
+      ]
+     },
+     "revision": 2,
+     "held": true,
+     "resume": false
+    }
+   ],
+   "expected": [
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": 1,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|e~superseded"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": false,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|e~superseded"
+    },
+    {
+     "refused": false,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|e~superseded|n~0202020202020202020202020202020202020202020202020202020202020202|r~0"
+    },
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|e~superseded|n~0202020202020202020202020202020202020202020202020202020202020202|r~0|d~0~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": 1,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|e~superseded|n~0202020202020202020202020202020202020202020202020202020202020202|r~0|d~0~2"
+    },
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": 2,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|e~superseded|n~0202020202020202020202020202020202020202020202020202020202020202|r~0|d~0~2|b~0~2|c~0~20,21,22,23,24,25,26,27,28,29,30,31,32|r~1|d~1~1"
+    }
+   ]
+  },
+  {
+   "name": "discardAndContinueAreRefusedWhileRunning",
+   "steps": [
+    {
+     "op": "continue",
+     "seen": null,
+     "revision": 2
+    },
+    {
+     "op": "discard",
+     "seen": null,
+     "revision": 1
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "running",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "cancel",
+     "entry": null,
+     "seen": {
+      "run": 1,
+      "state": "running",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     }
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "aborted",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "discard",
+     "seen": null,
+     "revision": 1
+    },
+    {
+     "op": "continue",
+     "seen": null,
+     "revision": 2
+    },
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    }
+   ],
+   "expected": [
+    {
+     "refused": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0"
+    },
+    {
+     "refused": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|b~0~1"
+    },
+    {
+     "start": false,
+     "abort": 1,
+     "dismiss": null,
+     "again": false,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|b~0~1|e~cancelled"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": 1,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|b~0~1|e~cancelled"
+    },
+    {
+     "refused": false,
+     "journal": "x~1"
+    },
+    {
+     "refused": true,
+     "journal": "x~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": false,
+     "journal": "x~1"
+    }
+   ]
+  },
+  {
+   "name": "losingTheHoldCancels",
+   "steps": [
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "running",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": false,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "aborted",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": false,
+     "resume": false
+    }
+   ],
+   "expected": [
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1"
+    },
+    {
+     "start": false,
+     "abort": 1,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|e~cancelled"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": 1,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|e~cancelled"
+    }
+   ]
+  },
+  {
+   "name": "aStartingRunCanBeCancelled",
+   "steps": [
+    {
+     "op": "advance",
+     "seen": null,
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 1,
+      "state": "finalized",
+      "tag": [
+       1,
+       0,
+       0
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": [
+       10.0,
+       11.0,
+       12.0,
+       13.0,
+       14.0,
+       15.0,
+       16.0,
+       17.0,
+       18.0,
+       19.0,
+       20.0,
+       21.0,
+       22.0
+      ]
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "cancel",
+     "entry": 1,
+     "seen": null
+    },
+    {
+     "op": "cancel",
+     "entry": 0,
+     "seen": null
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 2,
+      "state": "running",
+      "tag": [
+       1,
+       0,
+       1
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    },
+    {
+     "op": "advance",
+     "seen": {
+      "run": 2,
+      "state": "aborted",
+      "tag": [
+       1,
+       0,
+       1
+      ],
+      "completed": 0,
+      "total": null,
+      "outcome": null
+     },
+     "revision": 1,
+     "held": true,
+     "resume": false
+    }
+   ],
+   "expected": [
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1"
+    },
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": 1,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1"
+    },
+    {
+     "start": false,
+     "abort": null,
+     "dismiss": null,
+     "again": false,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|k~1|r~2"
+    },
+    {
+     "refused": "settled",
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|k~1|r~2"
+    },
+    {
+     "start": false,
+     "abort": 2,
+     "dismiss": null,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|k~1|r~2"
+    },
+    {
+     "start": true,
+     "abort": null,
+     "dismiss": 2,
+     "again": true,
+     "journal": "q~0101010101010101010101010101010101010101010101010101010101010101~1~;northAxis::90;materialThickness:10:0.2|r~0|d~0~1|b~0~1|c~0~10,11,12,13,14,15,16,17,18,19,20,21,22|r~1|d~1~1|k~1|r~2|d~2~1"
+    }
+   ]
+  }
+ ]
+}

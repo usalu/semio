@@ -34,7 +34,7 @@ function keep(id: string, directory: string): void {
 /** 🛟️ Puts every missing engine package and the font seed back into the products store from the safe folder; fails when a copy is missing. */
 function restore(): void {
   for (const row of deliveries) {
-    if (complete(row.root, row)) continue;
+    if ((process.env.SITE_WITHOUT ?? "").split(",").includes(row.id) || complete(row.root, row)) continue;
     const safe = join(SAFE, "wasm-packages", row.id);
     if (!complete(safe, row)) throw Error(`engine ${row.id} is neither in the products store nor in ${safe}; run build-engines.sh ${row.id}`);
     cpSync(safe, row.root, { recursive: true });

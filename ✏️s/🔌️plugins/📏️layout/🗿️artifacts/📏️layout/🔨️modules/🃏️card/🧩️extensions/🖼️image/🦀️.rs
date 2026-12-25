@@ -1,4 +1,4 @@
-//! 🖼️ The image card: one linked PNG, JPEG or GIF (first frame) fitted, cropped, flipped and clipped into its frame.
+//! 🖼️ The image card: one linked PNG, JPEG, GIF (first frame) or still WebP picture fitted, cropped, flipped and clipped into its frame.
 //!
 //! Exact drawings hold the stored pixels of the visible part, never resampled; previews average whole pixel blocks down
 //! to the screen resolution, and decode a JPEG at 1/2, 1/4 or 1/8 of its size when the screen needs no more.
@@ -8,12 +8,15 @@ use semio_framework_pixels_gif::{GifDecodeInput, GifDecodeJob};
 use semio_framework_pixels_image::retire_funded;
 use semio_framework_pixels_jpeg::{JpegDecodeInput, JpegDecodeJob, MAXIMUM_JPEG_PIXELS, MAXIMUM_JPEG_WORKING_BYTES};
 use semio_framework_pixels_png::png_decoding::{PngDecodeInput, PngDecodeJob, MAXIMUM_PNG_PIXELS};
-use semio_framework_pixels_raster::{encoded_orientation, Orientation, RasterImage};
+use semio_framework_pixels_decode_turn::{DecodeInput, ResumableDecode};
+use semio_framework_pixels_raster::{encoded_orientation, tiff_orientation, Orientation, RasterImage};
+use semio_framework_pixels_webp::{exif_orientation_block, WebpDecodeJob};
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_s_artifact_layout_card::*;
 
 const MAXIMUM_BYTES: usize = 64 << 20;
 const MAXIMUM_GIF_PIXELS: usize = 16 << 20;
+const MAXIMUM_WEBP_PIXELS: usize = 64 << 20;
 const MINIMUM_PPI: f64 = 150.0;
 const DECODE_ITEMS_PER_UNIT: usize = 4096;
 const SAMPLE_PIXELS_PER_UNIT: usize = 65_536;
@@ -60,7 +63,7 @@ static FIELDS: &[CardField] = &[
 pub static DESCRIPTOR: CardDescriptor = CardDescriptor {
     kind: "image",
     label: label("Image", "Bild"),
-    description: label("A linked PNG, JPEG or GIF picture", "Ein verknüpftes PNG-, JPEG- oder GIF-Bild"),
+    description: label("A linked PNG, JPEG, GIF or WebP picture", "Ein verknüpftes PNG-, JPEG-, GIF- oder WebP-Bild"),
     icon: "image",
     default_size: [200.0, 150.0],
     fields: FIELDS,
@@ -68,6 +71,7 @@ pub static DESCRIPTOR: CardDescriptor = CardDescriptor {
         CardMedia { mime: "image/png", extensions: &["png"] },
         CardMedia { mime: "image/jpeg", extensions: &["jpg", "jpeg"] },
         CardMedia { mime: "image/gif", extensions: &["gif"] },
+        CardMedia { mime: "image/webp", extensions: &["webp"] },
     ],
 };
 
@@ -91,6 +95,7 @@ enum Format {
     Png,
     Jpeg,
     Gif,
+    WebP,
 }
 
 impl Format {
@@ -99,6 +104,7 @@ impl Format {
             Self::Png => MAXIMUM_PNG_PIXELS,
             Self::Jpeg => MAXIMUM_JPEG_PIXELS,
             Self::Gif => MAXIMUM_GIF_PIXELS,
+            Self::WebP => MAXIMUM_WEBP_PIXELS,
         }
     }
 }
@@ -126,8 +132,19 @@ fn probe(bytes: &[u8]) -> Result<(Format, [usize; 2]), CardIssue> {
                 _ => break None,
             }
         }
+    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP".as_slice()) {
+        let triple = |at: usize| bytes.get(at..at + 3).map(|part| usize::from(part[0]) | usize::from(part[1]) << 8 | usize::from(part[2]) << 16);
+        match bytes.get(12..16) {
+            Some(b"VP8X") => triple(24).zip(triple(27)).map(|(width, height)| (Format::WebP, [width + 1, height + 1])),
+            Some(b"VP8 ") => little(26).zip(little(28)).map(|(width, height)| (Format::WebP, [width & 0x3fff, height & 0x3fff])),
+            Some(b"VP8L") => bytes.get(21..25).map(|part| {
+                let bits = u32::from_le_bytes([part[0], part[1], part[2], part[3]]) as usize;
+                (Format::WebP, [(bits & 0x3fff) + 1, (bits >> 14 & 0x3fff) + 1])
+            }),
+            _ => None,
+        }
     } else {
-        return Err(issue("image-unsupported", CardSeverity::Error, "Only PNG, JPEG and GIF pictures can be shown.", "Nur PNG-, JPEG- und GIF-Bilder können angezeigt werden."));
+        return Err(issue("image-unsupported", CardSeverity::Error, "Only PNG, JPEG, GIF and WebP pictures can be shown.", "Nur PNG-, JPEG-, GIF- und WebP-Bilder können angezeigt werden."));
     };
     match found {
         Some((format, [width, height])) if width.saturating_mul(height) > format.maximum_pixels() => Err(too_large()),
@@ -136,10 +153,18 @@ fn probe(bytes: &[u8]) -> Result<(Format, [usize; 2]), CardIssue> {
     }
 }
 
+fn orientation(format: Format, bytes: &[u8]) -> Orientation {
+    match format {
+        Format::WebP => exif_orientation_block(bytes).and_then(tiff_orientation).unwrap_or(Orientation::NoTransforms),
+        _ => encoded_orientation(bytes),
+    }
+}
+
 enum Codec {
     Png(PngDecodeJob),
     Jpeg(JpegDecodeJob),
     Gif(Box<GifDecodeJob>),
+    WebP(Box<WebpDecodeJob>),
 }
 
 /// 🧹️ Owns one framework decoder and releases it through its funded retirement, whether it finished, failed or was cancelled.
@@ -153,6 +178,7 @@ impl Drop for Decoder {
             Some(Codec::Png(job)) => retire_funded(job, |grant| grant, &mut turns),
             Some(Codec::Jpeg(job)) => retire_funded(job, |grant| grant, &mut turns),
             Some(Codec::Gif(job)) => retire_funded(*job, |grant| grant, &mut turns),
+            Some(Codec::WebP(job)) => retire_funded(*job, |grant| grant, &mut turns),
             None => Ok(()),
         };
     }
@@ -174,6 +200,7 @@ impl Decoder {
                 job.reduce(reduction).ok().map(|()| Codec::Jpeg(job))
             }
             Format::Gif => GifDecodeJob::new(GifDecodeInput { data, max_pixels, max_bytes, max_chunks: 65_536 }).ok().map(|job| Codec::Gif(Box::new(job))),
+            Format::WebP => WebpDecodeJob::new(DecodeInput { data, max_pixels, max_bytes }).ok().map(|job| Codec::WebP(Box::new(job))),
         }
         .map(|codec| Self(Some(codec)))
     }
@@ -183,6 +210,7 @@ impl Decoder {
             Codec::Png(job) => Some((job.next_copy_byte_demand().ok()?, job.next_capacity_byte_demand().ok()?, job.next_depth_demand().ok()?)),
             Codec::Jpeg(job) => Some((job.next_copy_byte_demand(), job.next_capacity_byte_demand(), job.next_depth_demand())),
             Codec::Gif(job) => Some((job.next_copy_byte_demand(), job.next_capacity_byte_demand(), job.next_depth_demand())),
+            Codec::WebP(job) => Some((job.next_copy_byte_demand(), job.next_capacity_byte_demand(), job.next_depth_demand())),
         }
     }
 
@@ -194,6 +222,7 @@ impl Decoder {
             Codec::Png(job) => turns.turn(grant, |effect| job.advance(effect)).ok()?.ok().map(|(progress, _)| Decoded { pixels: progress.pixels, work: progress.work, done: progress.done }),
             Codec::Jpeg(job) => turns.turn(grant, |effect| job.advance(effect)).ok()?.ok().map(|(progress, _)| Decoded { pixels: progress.pixels, work: progress.work, done: progress.done }),
             Codec::Gif(job) => turns.turn(grant, |effect| job.advance(effect)).ok()?.ok().map(|(progress, _)| Decoded { pixels: progress.pixels, work: progress.work, done: progress.done }),
+            Codec::WebP(job) => turns.turn(grant, |effect| job.advance(effect)).ok()?.ok().map(|(progress, _)| Decoded { pixels: progress.pixels, work: progress.work, done: progress.done }),
         }
     }
 
@@ -204,6 +233,7 @@ impl Decoder {
             Codec::Png(job) => job.take_result(grant).ok()?,
             Codec::Jpeg(job) => turns.turn(grant, |effect| job.take_result(effect)).ok()?.ok()?,
             Codec::Gif(job) => turns.turn(grant, |effect| job.take_result(effect)).ok()?.ok()?,
+            Codec::WebP(job) => turns.turn(grant, |effect| job.take_result(effect)).ok()?.ok()?,
         };
         taken.map(|(image, _)| image)
     }
@@ -221,6 +251,7 @@ struct Plan {
     out: [usize; 2],
     at: [f64; 2],
     extent: [f64; 2],
+    window: [f64; 4],
     mirror: CardAffine,
     outline: Vec<CardSegment>,
     opacity: f64,
@@ -275,6 +306,7 @@ impl Plan {
         };
         let (mut origin, mut block, mut out, mut at, mut extent) = ([0; 2], [1; 2], [0; 2], [0.0; 2], [0.0; 2]);
         let mut mirror = IDENTITY;
+        let mut window = [0.0, 0.0, 1.0, 1.0];
         for axis in 0..2 {
             let local = shown[axis].map(|edge| (edge - offset[axis]) / scale[axis]);
             let [from, to] = if flipped[axis] { [high[axis] - local[1], high[axis] - local[0]] } else { [low[axis] + local[0], low[axis] + local[1]] };
@@ -286,6 +318,8 @@ impl Plan {
             out[axis] = ((end + shift).div_ceil(reduction) - origin[axis]).div_ceil(block[axis]);
             at[axis] = offset[axis] + ((origin[axis] * reduction) as f64 - shift as f64 - low[axis]) * scale[axis];
             extent[axis] = (out[axis] * block[axis] * reduction) as f64 * scale[axis];
+            window[axis] = ((origin[axis] * reduction) as f64 - shift as f64) / upright[axis] as f64;
+            window[axis + 2] = (out[axis] * block[axis] * reduction) as f64 / upright[axis] as f64;
             if flipped[axis] {
                 mirror[axis * 3] = -1.0;
                 mirror[4 + axis] = 2.0 * offset[axis] + drawn[axis];
@@ -304,6 +338,7 @@ impl Plan {
             out,
             at,
             extent,
+            window,
             mirror,
             outline: rounded([shown[0][0], shown[1][0]], [width, height], radius),
             opacity: number("opacity"),
@@ -359,7 +394,7 @@ impl Plan {
     }
 
     fn drawing(&self, pixels: Vec<u8>) -> CardDrawing {
-        let image = CardNode::Image(CardImage { at: self.at, size: self.extent, columns: self.out[0] as u32, rows: self.out[1] as u32, pixels });
+        let image = CardNode::Image(CardImage { at: self.at, size: self.extent, columns: self.out[0] as u32, rows: self.out[1] as u32, pixels, window: self.window });
         let placed = if self.mirror == IDENTITY { image } else { CardNode::Group { transform: self.mirror, clip: None, alpha: 1.0, children: vec![image] } };
         let clip = CardClip { segments: self.outline.clone(), rule: CardRule::NonZero };
         CardDrawing { size: self.size, nodes: vec![CardNode::Group { transform: IDENTITY, clip: Some(clip), alpha: 1.0, children: vec![placed] }] }
@@ -424,7 +459,7 @@ impl ImageJob {
             return Err(too_large());
         }
         let (format, stored) = probe(&asset.bytes)?;
-        let Some(plan) = Plan::new(&self.input, stored, encoded_orientation(&asset.bytes), format == Format::Jpeg)? else {
+        let Some(plan) = Plan::new(&self.input, stored, orientation(format, &asset.bytes), format == Format::Jpeg)? else {
             return Ok(Stage::Finished(CardTurn::Ready { drawing: CardDrawing { size: self.input.size, nodes: Vec::new() }, issues: Vec::new() }));
         };
         let decoder = Decoder::open(format, asset.bytes, plan.reduction).ok_or_else(broken)?;

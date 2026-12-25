@@ -192,6 +192,8 @@ struct Facts<'a> {
     marks: PreviewMarks,
     candidates: std::sync::Arc<crate::editor::wfc3d::modes::edit::tools::fill::problem::Wfc3dCandidates>,
     locale: Locale,
+    /// 🧷️ Whether a solve shows tiles that keeping would pin.
+    keepable: bool,
 }
 
 impl Facts<'_> {
@@ -329,13 +331,16 @@ fn neighbour_rows(facts: &Facts<'_>, slot: &Slot3d) -> Vec<Row> {
 
 fn action_rows(facts: &Facts<'_>) -> Vec<Row> {
     let run = |key: &str, label: &'static str, command: &'static str| Row::new(key, label, "").button("run", label, command, Vec::new());
-    vec![
+    let mut rows = vec![
         run("collapse", facts.text("Collapse selected", "Auswahl kollabieren"), "collapse-selected-slots"),
-        run("keep", facts.text("Keep shown tiles", "Gezeigte Kacheln behalten"), "keep-preview"),
         run("release", facts.text("Release pins and restrictions", "Angeheftete Kacheln und Einschränkungen lösen"), "release-slots"),
         run("neighbours", facts.text("Select neighbours", "Nachbarn auswählen"), "select-neighbours"),
         run("connected", facts.text("Select connected", "Verbundene auswählen"), "select-connected"),
-    ]
+    ];
+    if facts.keepable {
+        rows.insert(1, run("keep", facts.text("Keep shown tiles", "Gezeigte Kacheln behalten"), "keep-preview"));
+    }
+    rows
 }
 
 fn geometry_rows(facts: &Facts<'_>, slot: &Slot3d) -> Vec<Row> {
@@ -466,6 +471,16 @@ fn tile_sections(facts: &Facts<'_>, tile: &Tile) -> Vec<Section> {
 //#endregion 🔖️Entities
 
 //#region 🔖️Summary
+/// 🧩️ Why nothing fits at `slot`: the pins and restrictions on it and beside it, else the rules alone.
+fn cause(facts: &Facts<'_>, slot: &str) -> String {
+    let beside: BTreeSet<&str> = facts.document.edges.iter().filter(|edge| edge.from_slot_id == slot || edge.to_slot_id == slot).flat_map(|edge| [edge.from_slot_id.as_str(), edge.to_slot_id.as_str()]).chain([slot]).collect();
+    let held: Vec<String> = facts.document.slots.iter().filter(|other| beside.contains(other.id.as_str()) && (other.pinned_tile_id.is_some() || !other.restricted_tile_ids.is_empty())).map(|other| other.id.clone()).collect();
+    if held.is_empty() {
+        return facts.text("The rules allow no tile here. Change a rule.", "Die Regeln erlauben hier keine Kachel. Eine Regel ändern.").to_owned();
+    }
+    format!("{} {}", facts.text("No tile fits the rules beside these pins or restrictions; release one or change a rule:", "Keine Kachel passt nach den Regeln zu diesen Anheftungen oder Einschränkungen; eine lösen oder eine Regel ändern:"), facts.listed(held))
+}
+
 fn summary_sections(facts: &Facts<'_>) -> Vec<Section> {
     let document = facts.document;
     let pinned = document.slots.iter().filter(|slot| slot.pinned_tile_id.is_some()).count();
@@ -475,7 +490,7 @@ fn summary_sections(facts: &Facts<'_>) -> Vec<Section> {
         Some(slot) => format!("{} {slot}", facts.text("Contradiction at slot", "Widerspruch bei Slot")),
         None => facts.text("No contradiction", "Kein Widerspruch").to_owned(),
     };
-    let problem = vec![
+    let mut problem = vec![
         Row::new("slots", facts.text("Slots", "Slots"), document.slots.len().to_string()),
         Row::new("edges", facts.text("Edges", "Kanten"), document.edges.len().to_string()),
         Row::new("tiles", facts.text("Tiles", "Kacheln"), document.tiles.len().to_string()),
@@ -483,12 +498,17 @@ fn summary_sections(facts: &Facts<'_>) -> Vec<Section> {
         Row::new("hand", facts.text("Pinned / restricted", "Angeheftet / eingeschränkt"), format!("{pinned} / {restricted}")),
         Row::new("consistency", facts.text("Consistency", "Konsistenz"), consistency),
     ];
+    if let Some(slot) = facts.marks.conflict.as_deref().filter(|slot| facts.marks.taken_back(slot).is_none()) {
+        problem.push(Row::new("cause", facts.text("Cause", "Ursache"), cause(facts, slot)));
+    }
     let run = |key: &str, label: &'static str, command: &'static str| Row::new(key, label, "").button("run", label, command, Vec::new());
-    let solve = vec![
+    let mut solve = vec![
         Row::new("decided", facts.text("Decided slots", "Entschiedene Slots"), format!("{} / {}", facts.marks.shown.len(), document.slots.len())),
         run("solve", facts.text("Solve", "Lösen"), "solve"),
-        run("keep", facts.text("Keep shown tiles", "Gezeigte Kacheln behalten"), "keep-preview"),
     ];
+    if facts.keepable {
+        solve.push(run("keep", facts.text("Keep shown tiles", "Gezeigte Kacheln behalten"), "keep-preview"));
+    }
     vec![("problem", facts.text("Problem", "Problem").to_owned(), problem), ("run", facts.text("Solve", "Lösen").to_owned(), solve), ("legend", facts.text("Reading the graph", "Den Graphen lesen").to_owned(), legend_rows(facts))]
 }
 
@@ -531,7 +551,7 @@ pub struct Wfc3dInspection<'a> {
 /// 🪟️ The body for the current selection: slots first, else the last picked edge, tile or rule, else the summary.
 pub fn render(document: &Wfc3dSnapshot, view: &ViewModel, inspection: &Wfc3dInspection<'_>) -> UiAssemblyResult<BuiltNode> {
     let marks = inspection.live.map_or_else(|| PreviewMarks::from_transient(document, inspection.transient), PreviewMarks::from_fill);
-    let facts = Facts { document, marks, candidates: consistent_candidates(document, &BTreeMap::new()), locale: view.locale };
+    let facts = Facts { document, marks, candidates: consistent_candidates(document, &BTreeMap::new()), locale: view.locale, keepable: inspection.live.is_some() || !inspection.transient.cells.is_empty() };
     let selected: BTreeSet<&str> = inspection.selected.iter().map(String::as_str).collect();
     let slots: Vec<&Slot3d> = document.slots.iter().filter(|slot| selected.contains(slot_target(&slot.id).as_str())).collect();
     let last = |find: &dyn Fn(&str) -> Option<Vec<Section>>| inspection.selected.iter().rev().find_map(|target| find(target));

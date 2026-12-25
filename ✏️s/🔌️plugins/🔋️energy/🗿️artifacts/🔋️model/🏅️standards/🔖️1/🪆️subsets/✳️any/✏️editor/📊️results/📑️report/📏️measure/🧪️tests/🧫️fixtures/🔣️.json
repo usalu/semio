@@ -1,0 +1,153 @@
+{
+ "figures": [
+  {
+   "id": "energy",
+   "si": 1000.0,
+   "decimals": 1,
+   "en": "3412.1",
+   "de": "3412,1",
+   "siEn": "1000.0"
+  },
+  {
+   "id": "temperature",
+   "si": 21.5,
+   "decimals": 1,
+   "en": "70.7",
+   "de": "70,7",
+   "siEn": "21.5"
+  },
+  {
+   "id": "load",
+   "si": 3.5,
+   "decimals": 2,
+   "en": "11.94",
+   "de": "11,94",
+   "siEn": "3.50"
+  },
+  {
+   "id": "capacity",
+   "si": 15000.0,
+   "decimals": 0,
+   "en": "51182",
+   "de": "51182",
+   "siEn": "15000"
+  },
+  {
+   "id": "energyPerArea",
+   "si": 120.0,
+   "decimals": 1,
+   "en": "38.0",
+   "de": "38,0",
+   "siEn": "120.0"
+  },
+  {
+   "id": "emissions",
+   "si": 500.0,
+   "decimals": 1,
+   "en": "1102.3",
+   "de": "1102,3",
+   "siEn": "500.0"
+  },
+  {
+   "id": "area",
+   "si": 48.0,
+   "decimals": 1,
+   "en": "516.7",
+   "de": "516,7",
+   "siEn": "48.0"
+  },
+  {
+   "id": "airFlow",
+   "si": 0.082,
+   "decimals": 0,
+   "en": "174",
+   "de": "174",
+   "siEn": "0"
+  },
+  {
+   "id": "capacity",
+   "si": 1234.4,
+   "decimals": 0,
+   "en": "4212",
+   "de": "4212",
+   "siEn": "1234"
+  },
+  {
+   "id": "temperature",
+   "si": -10.0,
+   "decimals": 1,
+   "en": "14.0",
+   "de": "14,0",
+   "siEn": "-10.0"
+  }
+ ],
+ "labels": [
+  {
+   "id": "load",
+   "label": "Heating load [kW]",
+   "ip": "Heating load [kBtu/h]"
+  },
+  {
+   "id": "temperature",
+   "label": "Lufttemperatur [°C]",
+   "ip": "Lufttemperatur [°F]"
+  },
+  {
+   "id": "capacity",
+   "label": "Strom [W]",
+   "ip": "Strom [Btu/h]"
+  },
+  {
+   "id": "capacity",
+   "label": "Heating design load [W]",
+   "ip": "Heating design load [Btu/h]"
+  },
+  {
+   "id": "airFlow",
+   "label": "Zuluftstrom Heizen [m³/s]",
+   "ip": "Zuluftstrom Heizen [cfm]"
+  },
+  {
+   "id": "temperature",
+   "label": "Minimum [°C]",
+   "ip": "Minimum [°F]"
+  }
+ ],
+ "quotes": [
+  {
+   "id": "temperature",
+   "si": 32.0,
+   "locale": "en",
+   "text": "Above 32 °C [h]",
+   "ip": "Above 89.6 °F [h]"
+  },
+  {
+   "id": "temperature",
+   "si": 10.0,
+   "locale": "de",
+   "text": "Unter 10 °C [h]",
+   "ip": "Unter 50 °F [h]"
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 0.2,
+   "locale": "de",
+   "text": "um mehr als 0,2 K verfehlt",
+   "ip": "um mehr als 0,36 °F verfehlt"
+  },
+  {
+   "id": "temperatureDifference",
+   "si": 0.2,
+   "locale": "en",
+   "text": "by more than 0.2 K; zones",
+   "ip": "by more than 0.36 °F; zones"
+  },
+  {
+   "id": "capacity",
+   "si": 1.0,
+   "locale": "en",
+   "text": "more than 1 W of the load",
+   "ip": "more than 3.41 Btu/h of the load"
+  }
+ ]
+}

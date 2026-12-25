@@ -6,7 +6,7 @@ use semio_framework_value::{ValueError, ValueRefusalKind};
 
 #[path="🎟️history-limits/🦀️.rs"]
 mod history_limits;
-pub use history_limits::HistoryReadLimits;
+pub use history_limits::{HistoryReadLimits, HISTORY_MINIMUM_FRAME_BYTES};
 
 //#region 🔖️Errors
 //#endregion 🔖️Errors

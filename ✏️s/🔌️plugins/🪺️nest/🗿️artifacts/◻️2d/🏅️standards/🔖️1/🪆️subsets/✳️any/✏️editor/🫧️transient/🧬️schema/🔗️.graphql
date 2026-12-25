@@ -1,0 +1,9 @@
+"""🧬️ transient schema of s.nest.nest2d."""
+type Nest2dTransient {
+  dragKeys: [String!]!
+  dragFrom: [Float!]!
+  dragTo: [Float!]!
+  measure: [Float!]!
+  turn: [Float!]!
+  drop: [Float!]!
+}

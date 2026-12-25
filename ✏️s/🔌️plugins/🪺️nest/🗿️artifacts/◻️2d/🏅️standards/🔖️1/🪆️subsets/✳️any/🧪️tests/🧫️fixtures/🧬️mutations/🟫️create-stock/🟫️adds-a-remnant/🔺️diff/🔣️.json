@@ -1,0 +1,108 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [
+      {
+        "index": 2,
+        "row": {
+          "id": "strip",
+          "outline": {
+            "Contour": {
+              "start": [
+                0.0,
+                0.0
+              ],
+              "segments": [
+                {
+                  "Line": {
+                    "to": [
+                      600.0,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "Line": {
+                    "to": [
+                      600.0,
+                      100.0
+                    ]
+                  }
+                },
+                {
+                  "Line": {
+                    "to": [
+                      0.0,
+                      100.0
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "holes": [
+            {
+              "start": [
+                0.0,
+                0.0
+              ],
+              "segments": [
+                {
+                  "Line": {
+                    "to": [
+                      30.0,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "Line": {
+                    "to": [
+                      30.0,
+                      30.0
+                    ]
+                  }
+                },
+                {
+                  "Line": {
+                    "to": [
+                      0.0,
+                      30.0
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "zones": [],
+          "quantity": 1,
+          "cost": 1.0,
+          "remnant": false,
+          "margin": {
+            "left": 5.0,
+            "right": 5.0,
+            "top": 5.0,
+            "bottom": 5.0
+          },
+          "label": "Strip",
+          "grainDegrees": 90.0
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "wrapMode": "box",
+  "lineHeight": 14.4,
+  "cases": [
+    { "name": "short text fits its frame", "content": "Fits", "frames": [{ "id": "frame-a", "bounds": [10, 10, 120, 60], "next": null }], "covers": [], "overset": [] },
+    { "name": "a covered frame has no room for short text", "content": "Fits", "frames": [{ "id": "frame-a", "bounds": [10, 10, 120, 60], "next": null }], "covers": [[0, 0, 140, 80]], "overset": ["frame-a"] },
+    { "name": "a long word list overflows a one line frame", "content": "one two three four five six seven eight nine ten eleven twelve", "frames": [{ "id": "frame-a", "bounds": [10, 10, 80, 16], "next": null }], "covers": [], "overset": ["frame-a"] },
+    { "name": "a thread with room in its second frame fits", "content": "one two three four five six seven eight nine ten eleven twelve", "frames": [{ "id": "frame-a", "bounds": [10, 10, 80, 16], "next": "frame-b" }, { "id": "frame-b", "bounds": [10, 40, 160, 120], "next": null }], "covers": [], "overset": [] },
+    { "name": "only the last frame of a covered thread is reported", "content": "one two three four five six seven eight nine ten eleven twelve", "frames": [{ "id": "frame-a", "bounds": [10, 10, 80, 16], "next": "frame-b" }, { "id": "frame-b", "bounds": [10, 40, 160, 120], "next": null }], "covers": [[0, 35, 200, 140]], "overset": ["frame-b"] }
+  ]
+}

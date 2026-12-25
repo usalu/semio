@@ -55,6 +55,18 @@ pub mod examples {
         pub use component::*;
     }
     #[path = "."]
+    pub mod oscillating {
+        #[path = "../../../../../📚️examples/🔁️oscillating/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
+    #[path = "."]
+    pub mod blank {
+        #[path = "../../../../../📚️examples/📄️blank/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
+    #[path = "."]
     pub mod demo {
         #[path = "../../../../../📚️examples/🎬️demo/🦀️.rs"]
         mod component;

@@ -57,8 +57,8 @@ fn primary(failure:NativeReceivingFailure)->OriginalTurnPrimary{OriginalTurnPrim
 /// 🛬️ Advances one receiver inside the decoder's receiving scope against the caller's Source witness.
 fn receiving(cx:&mut StepContext<'_>,d:RetirementDemand,run:impl FnOnce(&mut NativeDecodeControl<'_>,u64,RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>)->Result<(),OriginalTurnFailure>{
  if cx.should_yield()||!retained_clone_grant_admits(cx.retained_grant(),d){return Ok(())}
- let maximum=cx.fuel_remaining().min(STEP_WORK);let mut out=None;let mut polled=None;
- cx.with_native_receiving(&mut out,|native,grant|{polled=Some(run(native,maximum,grant));Ok(())})?;
+ let mut out=None;let mut polled=None;
+ cx.with_native_receiving_work(&mut out,d,|native,grant,maximum|{polled=Some(run(native,maximum.min(STEP_WORK),grant));Ok(())})?;
  match polled{Some(RetainedWorkPoll::Complete(turn))=>{semio_framework_job::receive_original_receiving_work(cx,RetainedWorkOutcome{result:turn.result.map_err(primary),work:turn.work})?;Ok(())},Some(RetainedWorkPoll::Pending{work})=>{cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));Ok(())},None=>Ok(())}
 }
 /// ♻️ Begins or continues the close of one leaf receiver inside the calling turn's retirement effect.

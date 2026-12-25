@@ -25,11 +25,11 @@ import { createBrowserMediaOverlay } from "@semio-tech/framework-os/modules/rend
 import { createBrowserTutorialVideoOverlay } from "@semio-tech/framework-os/modules/renderer/engine/media/browser/tutorial-video";
 import { BrowserFrameTransport } from "../🚚️browser-frame-transport/🟦️.ts";
 import { browserFrameEventFromDom, browserFrameEventIsReplaceable, browserFramePointerDomEvent, browserFrameWheelDomEvent, type BrowserFrameDomEvent } from "../🚚️browser-frame-transport/🖱️dom-events/🟦️.ts";
-import { type BrowserFrameFallbackState, type BrowserFrameIntrospectionProbe, type BrowserFrameWorkerFaultCode, type BrowserFrameWorkerStepReport, type BrowserHubDocumentRemote } from "../🚚️browser-frame-transport/📋️contract/🟦️.ts";
+import { type BrowserFrameDroppedFile, type BrowserFrameFallbackState, type BrowserFrameIntrospectionProbe, type BrowserFrameWorkerFaultCode, type BrowserFrameWorkerStepReport, type BrowserHubDocumentRemote } from "../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 import { createWgpuPageHostIo } from "../🚪️host-io/🟦️.ts";
 import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
 import { createWgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
-import { createWgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
+import { createWgpuPickedFiles, holdDroppedFilesV1 } from "../🛬️picked-files/🟦️.ts";
 import { installNaturalFileDropV1 } from "../../../🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
 import { setInteractiveJobPort } from "@semio-tech/ui/elements/Ports/interactive-jobs";
 import { TURN_DIAGNOSTICS_KEY, setTurnDiagnostics, turnDiagnosticsEnabled } from "../⏱️turn-budget/🟦️.ts";
@@ -156,7 +156,7 @@ function fallbackLines(state: BrowserFrameFallbackState | undefined, tongue: "en
 }
 /** 🚨️ The fault banner in the language the page states; in every language while it states none. */
 export function browserFaultBannerTextV1(language: string | null, code: string, detail: string, state: BrowserFrameFallbackState | undefined): string {
-    const tongues = language === "en" || language === "de" ? [language] : (["en", "de"] as const);
+    const tongues: readonly ("en" | "de")[] = language === "en" || language === "de" ? [language] : ["en", "de"];
     return tongues.map((tongue) => `${{ en: "wgpu renderer fault", de: "wgpu-Renderer-Fehler" }[tongue]}:\n\n${code}: ${detail}\n\n${fallbackLines(state, tongue)}`).join("\n\n");
 }
 function renderFault(root: HTMLElement, code: string, detail: string, state?: BrowserFrameFallbackState): void {
@@ -333,11 +333,9 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     const pickedFiles = createWgpuPickedFiles();
     let noteLocalCatalog = (_catalogJson: string): void => { };
     const localCatalog = createWgpuLocalCatalog({ dataDir: options.descriptor.hub?.dataDir || undefined, actor: `os-shell-wgpu:${options.mountId}`, onChange: (catalog) => noteLocalCatalog(JSON.stringify(catalog)) });
-    let noteFileDrop = (_files: readonly ReturnType<typeof pickedFiles.hold>[]): void => { };
-    const uninstallFileDrop = hostWindow ? installNaturalFileDropV1(hostWindow, async (file) => noteFileDrop([pickedFiles.hold(file)]), (files, _target, client) => {
-        const box = canvas.getBoundingClientRect();
-        noteFileDrop(files.map((file) => ({ ...pickedFiles.hold(file), x: client.x - box.left, y: client.y - box.top })));
-        return Promise.resolve();
+    let noteFileDrop = (_files: readonly BrowserFrameDroppedFile[]): void => { };
+    const uninstallFileDrop = hostWindow ? installNaturalFileDropV1(hostWindow, async () => { }, async (files, _target, client) => {
+        noteFileDrop(holdDroppedFilesV1(pickedFiles, files, client, canvas.getBoundingClientRect()));
     }) : () => { };
     hostWindow?.addEventListener("beforeunload", askBeforeUnload);
     const releaseHostWindowGuards = (): void => {

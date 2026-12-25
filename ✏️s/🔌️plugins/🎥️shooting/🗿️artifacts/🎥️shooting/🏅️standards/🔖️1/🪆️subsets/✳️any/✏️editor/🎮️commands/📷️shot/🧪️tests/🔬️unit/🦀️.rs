@@ -54,6 +54,20 @@ async fn set_active_shot_updates_fixture() {
     assert_eq!(app.snapshot().expect("snapshot").active_shot_id, second_id);
 }
 
+/// 👆️ LAW: the activation of a shot row is one edit that also ends a multi-selection; choosing the active shot records none.
+#[semio_framework_async_macros::async_test]
+async fn activating_a_shot_is_one_edit_and_ends_the_selection() {
+    let mut app = shooting_app().await;
+    let shots: Vec<String> = app.snapshot().expect("snapshot").shots.iter().map(|shot| shot.id.clone()).collect();
+    dispatch(&mut app, ShootingCommand::ToggleShotSelection(toggle_shot_selection::ToggleShotSelection { shot_ids: vec![shots[1].clone()] })).await;
+    let switched = dispatch(&mut app, ShootingCommand::SetActiveShot(set_active_shot::SetActiveShot { shot_id: Some(shots[1].clone()) })).await;
+    assert!(switched.edited_document());
+    assert_eq!(app.snapshot().expect("snapshot").active_shot_id, shots[1]);
+    assert!(app.stores.presence_store.local().selected_shot_ids.is_empty());
+    let again = dispatch(&mut app, ShootingCommand::SetActiveShot(set_active_shot::SetActiveShot { shot_id: Some(shots[1].clone()) })).await;
+    assert!(!again.edited_document(), "choosing the active shot again records nothing");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn inspector_edits_reach_the_exported_drawing_and_camera() {
     use crate::editor::shooting::commands::export::export_active_shot::ExportActiveShot;
@@ -234,5 +248,20 @@ fn section_presets_place_the_plane_in_the_world_box_of_the_model() {
         let (origin, normal) = section_preset(case["preset"].as_str().expect("preset"), world, case["height"].as_f64().unwrap_or(SECTION_PLAN_HEIGHT)).expect("known preset");
         close(&origin, &case["origin"], name);
         close(&normal, &case["normal"], name);
+    }
+}
+
+#[test]
+fn drop_moves_follow_the_shared_fixture() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️drop-shots/🔣️.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let strings = |key: &str| case[key].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
+        let mut order: Vec<String> = strings("order").iter().map(|id| (*id).to_owned()).collect();
+        for (id, to_index) in drop_shots::drop_moves(&strings("order"), &strings("moved"), case["target"].as_str().unwrap(), case["after"].as_bool().unwrap()) {
+            let from = order.iter().position(|row| *row == id).unwrap();
+            let row = order.remove(from);
+            order.insert(to_index, row);
+        }
+        assert_eq!(order, strings("expected"), "{}", case["name"]);
     }
 }

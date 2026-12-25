@@ -400,6 +400,61 @@
      ]
     }
    }
+  },
+  {
+   "name": "finished run",
+   "live": true,
+   "solved": {},
+   "slots": [
+    {
+     "id": "a",
+     "state": "pinned",
+     "count": 1,
+     "candidates": [
+      "sand"
+     ],
+     "tile": "sand"
+    },
+    {
+     "id": "b",
+     "state": "collapsed",
+     "count": 1,
+     "candidates": [
+      "grass"
+     ],
+     "tile": "grass"
+    },
+    {
+     "id": "c",
+     "state": "open",
+     "count": 2,
+     "candidates": [
+      "grass",
+      "water"
+     ]
+    },
+    {
+     "id": "d",
+     "state": "restricted",
+     "count": 1,
+     "candidates": [
+      "water"
+     ]
+    },
+    {
+     "id": "e",
+     "state": "contradiction",
+     "count": 0,
+     "candidates": []
+    }
+   ],
+   "waveEdges": [],
+   "captions": {
+    "b": "b ✓grass",
+    "c": "c 2:grass,water",
+    "e": "⚠ e ∅"
+   },
+   "done": true
   }
  ],
  "room": [

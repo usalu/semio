@@ -3,7 +3,7 @@
 //! A batch that released a drag commits as ONE tool transaction, so one gesture is one history row.
 
 use crate::standards::v1::subsets::any::schema::operations::apply_rewrite_rule_mutation;
-use crate::standards::v1::subsets::any::content::{admit, read, working_child_emit, WORKING_CHILD_SLOT};
+use crate::standards::v1::subsets::any::content::{admit, read, working_child_emit};
 use crate::editor::rewriting::commands::rule_edits::refused;
 use crate::editor::rewriting::rule_gestures;
 use crate::editor::rewriting::rule_views::RuleSide;
@@ -11,7 +11,7 @@ use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_plugin::app::ChildContentView;
 use semio_plugin::{Emit, Fault, FaultCode, FaultOrigin, NoConfigMutation};
-use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow};
+use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragEmit, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow};
 use {semio_s_artifact_stdio_semio_graph::schema::mutations::create_edge::CreateEdge, semio_s_artifact_stdio_semio_graph::schema::mutations::delete_edge::DeleteEdge, semio_s_artifact_stdio_semio_graph::schema::mutations::delete_node::DeleteNode, semio_s_artifact_stdio_semio_graph::schema::mutations::drag_nodes::DragNodes, semio_s_artifact_stdio_semio_graph::schema::mutations::SemioGraphMutation};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphSnapshot};
 
@@ -28,7 +28,7 @@ enum Canvas {
 
 impl Canvas {
     fn of(surface_id: &str) -> Self {
-        match surface_id {
+        match crate::editor::rewriting::ui::canvas_surface(surface_id) {
             crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_BEFORE => Self::Working,
             crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_LHS => Self::Rule(RuleSide::Left),
             crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_RHS => Self::Rule(RuleSide::Right),
@@ -97,11 +97,11 @@ fn rule_row(state: &RewritingSnapshot, side: RuleSide, row: NodeGraphEditRow) ->
         NodeGraphEditRow::Move(record) => return Ok((vec![record], Vec::new())),
         NodeGraphEditRow::SetSlider { widget_id, .. } => return Err(refuse(format!("the graph has no inline slider {widget_id:?}"))),
         NodeGraphEditRow::InsertPort { node_id, .. } => return Err(refuse(format!("node {node_id:?} has no variadic port"))),
-        NodeGraphEditRow::Connect { source_node_id, source_port_id, target_node_id, target_port_id } => rule_gestures::connect(rule, (&source_node_id, &port(&source_port_id)), (&target_node_id, &port(&target_port_id))).map_err(refused)?,
+        NodeGraphEditRow::Connect { source_node_id, source_port_id, target_node_id, target_port_id } => rule_gestures::connect(rule, side, (&source_node_id, &port(&source_port_id)), (&target_node_id, &port(&target_port_id))).map_err(refused)?,
         NodeGraphEditRow::Disconnect { synapse_id } => rule_gestures::delete(rule, side, &[], &[synapse_id]).map_err(refused)?,
         NodeGraphEditRow::Delete { node_ids, synapse_ids } => rule_gestures::delete(rule, side, &node_ids, &synapse_ids).map_err(refused)?,
-        NodeGraphEditRow::Author(NodeGraphAuthoringRow::Insert { kind, x, y, .. }) => rule_gestures::insert_node(rule, Some(&kind), x, y),
-        NodeGraphEditRow::Author(NodeGraphAuthoringRow::InsertWired { x, y, node_id, port_id, from_output, .. }) => rule_gestures::insert_connected(rule, (&node_id, &port(&port_id)), from_output, None, x, y).map_err(refused)?,
+        NodeGraphEditRow::Author(NodeGraphAuthoringRow::Insert { kind, x, y, .. }) => rule_gestures::insert_node(rule, side, Some(&kind), x, y),
+        NodeGraphEditRow::Author(NodeGraphAuthoringRow::InsertWired { x, y, node_id, port_id, from_output, .. }) => rule_gestures::insert_connected(rule, side, (&node_id, &port(&port_id)), from_output, None, x, y).map_err(refused)?,
         NodeGraphEditRow::Author(row) => return Err(refuse(format!("a rule canvas has no operation {:?}", row.operation()))),
     };
     Ok((Vec::new(), made))
@@ -125,7 +125,11 @@ fn working_graph_edit(state: &RewritingSnapshot, children: &ChildContentView, ro
     let Some(gesture) = records.first().map(|record| record.gesture_id.clone()) else {
         return Ok(working_child_emit(state, leaves));
     };
-    Ok(Emit::node_drag_child::<SemioGraphSnapshot, SemioGraphMutation>(node_drag_emit(TRINITY_REWRITING_EDITOR_APP_ID, "nodeGraphEdit", authoring_seed, &gesture, leaves), WORKING_CHILD_SLOT, &state.working_graph.content.child_id))
+    Ok(match node_drag_emit(TRINITY_REWRITING_EDITOR_APP_ID, "nodeGraphEdit", authoring_seed, &gesture, leaves) {
+        NodeDragEmit::Commit(transaction, leaves) => Emit { transaction: Some(transaction), ..working_child_emit(state, leaves) },
+        NodeDragEmit::Plain(leaves) => working_child_emit(state, leaves),
+        NodeDragEmit::Nothing => Emit::default(),
+    })
 }
 
 /// 🕹️ The emit of one `nodeGraphEdit` batch on the canvas `surface_id`: the rows (`operations_json`, the JSON array the host sent)

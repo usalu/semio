@@ -225,18 +225,6 @@ impl DomainRecords {
 }
 //#endregion 🔖️Domains
 
-//#region 🔖️Scope
-/// 🎯️ A collapse scope as the window keeps it: ascending cell indices joined by commas.
-pub fn encode_scope(cells: &[u32]) -> String {
-    cells.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
-}
-
-pub fn decode_scope(scope: &str) -> Option<Vec<u32>> {
-    let cells: Vec<u32> = scope.split(',').filter_map(|index| index.parse().ok()).collect();
-    (!cells.is_empty()).then_some(cells)
-}
-//#endregion 🔖️Scope
-
 //#region 🔖️Consistency
 /// 🌐️ The candidates every cell keeps after propagating pins, restrictions, masks and rules, without collapsing anything.
 #[derive(Debug, Default)]

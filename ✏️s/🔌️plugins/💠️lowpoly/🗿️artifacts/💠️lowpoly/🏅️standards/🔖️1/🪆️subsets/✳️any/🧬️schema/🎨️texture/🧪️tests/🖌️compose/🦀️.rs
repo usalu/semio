@@ -75,5 +75,5 @@ fn only_allowed_sides_are_textures() {
         assert_eq!(paint_side(side * side * 4), Some(side));
     }
     assert!(validate_paint_pixels(&[0; 256]).is_err());
-    assert!(validate_paint_pixels(&vec![0; 512 * 512 * 4]).is_err());
+    assert!(validate_paint_pixels(&vec![0; 96 * 96 * 4]).is_err());
 }

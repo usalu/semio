@@ -9,7 +9,7 @@ impl protocol::ColdMutation<Native> for EnergyModelMutation {
     fn diff(&self, base: &Native) -> protocol::MutationOutcome<Self::ReferenceDiff> {
         match base.to_reference() {
             Ok(reference) => <Self as protocol::ColdMutation<Reference>>::diff(self, &reference),
-            Err(error) => protocol::MutationOutcome::fatal("mutation.native-bridge", error.to_string(), Vec::<String>::new()),
+            Err(error) => protocol::MutationOutcome::fatal("mutation.invariant", error.to_string(), Vec::<String>::new()),
         }
     }
 

@@ -42,6 +42,7 @@ export type LowpolyMutation =
   | { ApplyPaintStroke: { objectId: string; layerIndex: number; eraser: boolean; color: [number, number, number]; radius: number; hardness: number; opacity: number; spacing: number; square: boolean; points: [number, number][]; layerId?: string; surface?: boolean } }
   | { ReorderPaintLayer: { objectId: string; index: number; newIndex: number; layerId?: string } }
   | { DuplicatePaintLayer: { objectId: string; index: number; newName: string; layerId?: string; newId?: string } }
+  | { ResizePaintTexture: { objectId: string; size: number; smooth: boolean } }
   | { MoveSelection: { objectId: string; vertexIds: number[]; offset: [number, number, number]; topology?: string } }
   | { RotateSelection: { objectId: string; vertexIds: number[]; pivot: [number, number, number]; axis: [number, number, number]; angle: number; topology?: string } }
   | { ScaleSelection: { objectId: string; vertexIds: number[]; pivot: [number, number, number]; factor: [number, number, number]; topology?: string } }
@@ -85,4 +86,5 @@ export const LOWPOLY_MUTATION_TAGS = [
   "RenameGroup",
   "ChangeGroupMembers",
   "SpliceMesh",
+  "ResizePaintTexture",
 ] as const;

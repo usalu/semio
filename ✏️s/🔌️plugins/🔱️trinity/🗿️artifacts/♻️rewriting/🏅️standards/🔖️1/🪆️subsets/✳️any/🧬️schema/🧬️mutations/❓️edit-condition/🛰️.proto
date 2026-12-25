@@ -4,4 +4,4 @@ import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/�
 import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto";
 import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
 import "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🛰️.proto";
-message EditCondition { optional string new_condition = 1; }
+message EditCondition { optional string new_condition = 1; optional string group = 2; }

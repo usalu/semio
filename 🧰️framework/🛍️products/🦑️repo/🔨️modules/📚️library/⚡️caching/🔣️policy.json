@@ -875,6 +875,87 @@
           "maxSourceBytes": 327680,
           "maxSourceFiles": 32,
           "maxActiveLines": 4000
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-layout-layout-io",
+          "target": "semio_s_artifact_layout_layout_io",
+          "kind": "library",
+          "maxSourceBytes": 376832,
+          "maxSourceFiles": 56,
+          "maxActiveLines": 4864
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-layout-layout-engine-export",
+          "target": "semio_s_artifact_layout_layout_engine_export",
+          "kind": "library",
+          "maxSourceBytes": 344064,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 5376
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-layout-layout-editor",
+          "target": "semio_s_artifact_layout_layout_editor",
+          "kind": "library",
+          "maxSourceBytes": 344064,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4864
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-layout-layout-editor-commands",
+          "target": "semio_s_artifact_layout_layout_editor_commands",
+          "kind": "library",
+          "maxSourceBytes": 327680,
+          "maxSourceFiles": 56,
+          "maxActiveLines": 5888
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-layout-layout-engine",
+          "target": "semio_s_artifact_layout_layout_engine",
+          "kind": "library",
+          "maxSourceBytes": 294912,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4352
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-layout-layout-model",
+          "target": "semio_s_artifact_layout_layout_model",
+          "kind": "library",
+          "maxSourceBytes": 294912,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4096
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-plugin-runtime-ops",
+          "target": "semio_plugin_runtime_ops",
+          "kind": "library",
+          "maxSourceBytes": 311296,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/🧱️records/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-stdio-dwg-read-records",
+          "target": "semio_s_artifact_stdio_dwg_read_records",
+          "kind": "library",
+          "maxSourceBytes": 262144,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 5248
+        },
+        {
+          "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-ui-retained-tree-tree",
+          "target": "semio_ui_retained_tree_tree",
+          "kind": "library",
+          "maxSourceBytes": 262144,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4608
         }
       ]
     }

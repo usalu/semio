@@ -1,0 +1,70 @@
+{
+  "schema": "semio.remodel.layer-defaults/v1",
+  "cases": [
+    {
+      "mesh": false,
+      "choices": {},
+      "shown": {
+        "dense": true,
+        "sparse": true,
+        "cameras": true
+      }
+    },
+    {
+      "mesh": true,
+      "choices": {},
+      "shown": {
+        "dense": false,
+        "sparse": false,
+        "cameras": false
+      }
+    },
+    {
+      "mesh": true,
+      "choices": {
+        "dense": true
+      },
+      "shown": {
+        "dense": true,
+        "sparse": false,
+        "cameras": false
+      }
+    },
+    {
+      "mesh": true,
+      "choices": {
+        "sparse": true,
+        "cameras": true
+      },
+      "shown": {
+        "dense": false,
+        "sparse": true,
+        "cameras": true
+      }
+    },
+    {
+      "mesh": false,
+      "choices": {
+        "cameras": false
+      },
+      "shown": {
+        "dense": true,
+        "sparse": true,
+        "cameras": false
+      }
+    },
+    {
+      "mesh": true,
+      "choices": {
+        "dense": false,
+        "sparse": false,
+        "cameras": false
+      },
+      "shown": {
+        "dense": false,
+        "sparse": false,
+        "cameras": false
+      }
+    }
+  ]
+}

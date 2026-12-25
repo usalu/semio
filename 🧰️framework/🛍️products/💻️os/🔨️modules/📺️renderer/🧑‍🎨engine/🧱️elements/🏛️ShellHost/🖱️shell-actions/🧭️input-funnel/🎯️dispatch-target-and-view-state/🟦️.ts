@@ -4,11 +4,10 @@
 import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
 import { CLEAR_SELECTION_ACTION_ID } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
-import { spawnedGuestBodyKeyOfV1, treeWindowViewFieldsOfProgramV1, spawnedProgramViewStateV1, guestActiveUtilityByWindowIdV1, guestWindowIdV1, spawnedWindowInstanceIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
+import { spawnedProgramViewStateV1, guestActiveUtilityByWindowIdV1, guestWindowIdV1, spawnedWindowInstanceIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { inputActionWindowV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { flattenPanelTabLeaves } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { mountedFocusWindowId, sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { shellHistoryUndoRouteV1 } from "../../../🪪️host-bootstrap/🟦️.tsx";
 import { liveNoteTargetV1, type SealedInstanceLedgerV1 } from "../../../🔀️surface-switch/🟦️.ts";
@@ -80,9 +79,12 @@ export function liveChromeTargetV1(ports: Parameters<typeof resolveDispatchTarge
 }
 
 /** ⏪️ Sends an undo to the mounted remote history owner when the undo route is remote. */
-export function routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, action, targetSession, documentActorOwnsHistory, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "historyCanUndo" | "localHistoryOrderRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker"> & {
+const NOTHING_TO_UNDO = { en: "There is nothing to undo.", de: "Es gibt nichts rückgängig zu machen." } as const;
+
+export function routeRemoteUndo({ say, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, action, targetSession, documentActorOwnsHistory, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "historyCanUndo" | "localHistoryOrderRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker"> & {
   readonly action: ShellInputActionV1;
   readonly documentActorOwnsHistory: boolean;
+  readonly say: (text: Readonly<Record<"en" | "de", string>>) => void;
   readonly targetSession: ActiveSession;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
@@ -94,7 +96,10 @@ export function routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentS
     });
     const remote = mounted.length === 1 ? mounted[0] : undefined;
     const route = shellHistoryUndoRouteV1(remote?.[1] === undefined ? null : { ...remote[1].status, order: remote[1].order }, { canUndo: historyCanUndo, order: localHistoryOrderRef.current });
-    if (route === "blocked" && !documentActorOwnsHistory) return refuse("dispatch-failed", "undo route blocked: nothing to undo");
+    if (route === "blocked" && !documentActorOwnsHistory) {
+      say(NOTHING_TO_UNDO);
+      return refuse("dispatch-failed", "undo route blocked: nothing to undo", true);
+    }
     if (route === "remote") {
       const history = remote![1];
       if (!directorySessionAuthorityIsCurrentV1(history.authority, verifiedSessionAuthorityRef.current)) return refuse("owner-mismatch", "undo: directory session authority is not current");
@@ -104,8 +109,10 @@ export function routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentS
   }
 }
 
-/** 🧮️ Builds the guest window id, the declared instances and the view state projection a dispatch carries. */
-export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef, treeWindowSchedulerRef, mountedWindowIds, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows }: Pick<ShellCoreAfterShellUriAndDocuments, "spawnedIdsRef" | "extraWindowInstancesRef" | "applyLeftoverInteractionView" | "uiLocale" | "uiTerminology" | "identityRef" | "activeUtilityByWindowIdRef" | "activeWindowIdRef" | "treeWindowSchedulerRef"> & {
+/** 🧮️ Builds the guest window id, the declared instances and the view state projection a dispatch carries. The scroll state
+ * of the trees is not part of it: only the refresh that draws a tree reads it, and the guest decodes and clones a command's
+ * view state field by field, so 16 open folders took 135 ms of every command. */
+export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef, mountedWindowIds, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows }: Pick<ShellCoreAfterShellUriAndDocuments, "spawnedIdsRef" | "extraWindowInstancesRef" | "applyLeftoverInteractionView" | "uiLocale" | "uiTerminology" | "identityRef" | "activeUtilityByWindowIdRef" | "activeWindowIdRef"> & {
   readonly mountedWindowIds: ReadonlySet<string>;
   readonly hostWindowId: string | undefined;
   readonly targetSpawnedId: string | null;
@@ -123,15 +130,15 @@ export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef,
   if (action.action === CLEAR_SELECTION_ACTION_ID) applyLeftoverInteractionView({ interactionView: { selectedIds: [], selectionCleared: true } }, hostWindowId);
   const liveInstances = (targetSpawnedId === null ? sessionWindowInstances(targetSession.app, dispatchExtraInstances) : spawnedWindows ?? [])
     .filter((instance) => mountedWindowIds.has(targetSpawnedId === null ? instance.id : spawnedWindowInstanceIdV1(targetSpawnedId, instance.id)));
+  const { treeWindows: _treeWindows, treeViewportRows: _treeViewportRows, ...sessionViewState } = targetSession.viewState;
   const baseDispatchViewState: ViewModel = {
-    ...targetSession.viewState,
+    ...sessionViewState,
     locale: uiLocale,
     terminology: uiTerminology,
     sessionIdentity: identityRef.current ? { userId: identityRef.current.userId, displayName: identityRef.current.displayName } : undefined,
     windowInstances: liveInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
     activeUtilityByWindowId: guestActiveUtilityByWindowIdV1(activeUtilityByWindowIdRef.current, targetSpawnedId, spawnedIdsRef.current),
     focusedWindowId: mountedFocusWindowId(liveInstances, guestWindowIdV1(activeWindowIdRef.current, spawnedIdsRef.current)),
-    ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), targetSpawnedId, spawnedIdsRef.current, spawnedGuestBodyKeyOfV1(targetSpawnedId === null ? sessionWindowInstances(targetSession.app, dispatchExtraInstances) : spawnedWindows ?? [], flattenPanelTabLeaves(targetSession.app.panelTabs).flatMap((tab) => (tab.bodyKey ? [tab.bodyKey] : [])))),
   };
   return { baseDispatchViewState, dispatchWindowId, dispatchExtraInstances };
 }

@@ -1,0 +1,7 @@
+{
+  "bundles": [
+    { "bundle": "office-zone", "label": { "en": "Office zone: loads, infiltration and conditioning", "de": "Bürozone: Lasten, Infiltration und Konditionierung" }, "items": ["office-people", "office-lighting", "office-equipment", "office-infiltration", "office-ideal-loads"] },
+    { "bundle": "office-gains", "label": { "en": "Office zone: internal loads", "de": "Bürozone: innere Lasten" }, "items": ["office-people", "office-lighting", "office-equipment"] },
+    { "bundle": "office-air-conditioning", "label": { "en": "Office zone: infiltration, setpoints and ideal loads", "de": "Bürozone: Infiltration, Sollwerte und Idealanlage" }, "items": ["office-infiltration", "office-ideal-loads"] }
+  ]
+}

@@ -8,7 +8,7 @@ import { leftoverWorldSelectionOverlayV1 } from "../../../🌐️World3dHost/�
 import { FRAMEWORK_CATEGORY_DISPLAY_ID, FRAMEWORK_CATEGORY_TOOL_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { flattenPanelTabLeaves } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { programArmedToolRevealV1, reconcileToolTabSelection, toolIdFromPanelTabId, type ToolTabSelection } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
-import { toolRunPanelReveal } from "../../../🛠️ShellHelpers/⏯️tool-run-panel/🟦️.ts";
+import { toolRunPanelReveal, toolRunsRevealPanelV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-panel/🟦️.ts";
 import { useTimeTravelRevealV1 } from "../../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
 import { FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { leftoverInspectionRefreshScope, leftoverInspectionPanelHash } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -69,17 +69,22 @@ export function usePanelPathsAndOverrideReveals({ dock, panels, session, refresh
   useEffect(() => {
     const { runs, added } = toolRunPanelReveal(toolRunPanelRunsRef.current, toolRunPanelNode);
     toolRunPanelRunsRef.current = runs;
-    if (added.length === 0) return;
+    if (added.length === 0 || !toolRunsRevealPanelV1(session?.app.tools)) return;
     const located = findPanelTabInDock(dock, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID);
     if (!located) return;
     const resolved = findPanelTabPath(dock.anchors[located.anchor], FRAMEWORK_PANEL_TAB_TOOL_RUN_ID);
     if (resolved) dispatch({ type: "SET_PANEL_PATH", anchor: located.anchor, value: resolved });
     dispatch({ type: "SET_PANEL_VISIBLE", anchor: located.anchor, value: true });
-  }, [toolRunPanelNode, dock]);
+  }, [toolRunPanelNode, dock, session?.app.tools]);
 
   useTimeTravelRevealV1(focusedTimeTravel, { mobile, dock, mobilePanelTabs, dispatch, root: scope.rootRef.current });
 
   return { panelActivePaths };
+}
+
+/** 🔍️ Whether a selection opens the inspection panel: only while nothing was ever shown at its place, so that closing it, or working in another panel there, holds. */
+export function inspectionRevealsV1(shownPath: readonly string[]): boolean {
+  return shownPath.length === 0;
 }
 
 /**
@@ -139,8 +144,10 @@ export function useToolTabSelectionEffects({ extraWindowInstancesRef, spawnedWor
     if (located) {
       const resolved = findPanelTabPath(dock.anchors[located.anchor], FRAMEWORK_PANEL_TAB_INSPECTION_ID);
       const current = panels[located.anchor]?.path ?? [];
-      if (resolved && current.join("/") !== resolved.join("/")) dispatch({ type: "SET_PANEL_PATH", anchor: located.anchor, value: resolved });
-      if (!panels[located.anchor]?.visible) dispatch({ type: "SET_PANEL_VISIBLE", anchor: located.anchor, value: true });
+      if (resolved && inspectionRevealsV1(current)) {
+        dispatch({ type: "SET_PANEL_PATH", anchor: located.anchor, value: resolved });
+        dispatch({ type: "SET_PANEL_VISIBLE", anchor: located.anchor, value: true });
+      }
     }
     const inspectionCacheKey = `panel:${FRAMEWORK_PANEL_TAB_INSPECTION_ID}`;
     const cachedInspection = uiRefreshCacheRef.current.get(inspectionCacheKey);

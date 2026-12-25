@@ -76,11 +76,11 @@ fn seed() -> LayoutSnapshot {
     let mut page = page("page-1".into(), case["width"].as_f64().unwrap(), case["height"].as_f64().unwrap());
     let size = case["size"].as_f64().unwrap();
     let text = case["text"].as_str().unwrap();
-    doc.paragraph_styles.push(ParagraphStyle { id: "body".into(), name: "Body".into(), font_family: case["family"].as_str().unwrap().into(), font_size: size, font_weight: 400, leading: size * 1.2, tracking: 0.0, alignment: "left".into() });
+    doc.paragraph_styles.push(ParagraphStyle { id: "body".into(), name: "Body".into(), font_family: case["family"].as_str().unwrap().into(), font_size: size, font_weight: 400, leading: size * 1.2, tracking: 0.0, alignment: "left".into(), ..Default::default() });
     doc.stories.push(TextStory { id: "story".into(), content: text.into(), style_runs: vec![TextStyleRun { start: 0, end: text.len() as u64, paragraph_style_id: Some("body".into()), character_style_id: None }] });
     page.layers[0].object_ids = vec!["box".into(), "label".into()];
     page.frames.push(Frame::Rect { id: "box".into(), layer_id: page.layer_ids[0].clone(), bounds: LayoutBounds { x: 10.0, y: 10.0, width: 80.0, height: 40.0, rotation: 0.0 }, fill: Some([1.0, 0.0, 0.0, 1.0]), stroke: Some([0.0, 0.0, 0.0, 1.0]), locked: None, visible: None });
-    page.frames.push(Frame::Text { id: "label".into(), layer_id: page.layer_ids[0].clone(), bounds: LayoutBounds { x: 20.0, y: 80.0, width: 200.0, height: 40.0, rotation: 0.0 }, story_id: "story".into(), thread_next: None, columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, wrap_mode: "none".into(), locked: None, visible: None });
+    page.frames.push(Frame::Text { id: "label".into(), layer_id: page.layer_ids[0].clone(), bounds: LayoutBounds { x: 20.0, y: 80.0, width: 200.0, height: 40.0, rotation: 0.0 }, story_id: "story".into(), thread_next: None, columns: 1, inset: LayoutRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, wrap_mode: "none".into(), locked: None, visible: None, vertical_align: None });
     doc.pages.push(page);
     finish_document(&mut doc);
     doc

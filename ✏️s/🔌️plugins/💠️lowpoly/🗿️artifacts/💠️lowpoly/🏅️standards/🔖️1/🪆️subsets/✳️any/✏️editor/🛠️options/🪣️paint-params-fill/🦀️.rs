@@ -9,5 +9,5 @@ use semio_plugin::WindowMeasure;
 
 /// 🎛️ The live chrome measure for this option.
 pub fn measure(config: &LowpolyConfig, labels: &LowpolyLabels) -> WindowMeasure {
-    semio_s_artifact_lowpoly_lowpoly_kit::fill_utility_params_group(&utility_params_value(config), labels)
+    crate::paint_params_brush::with_color_select(semio_s_artifact_lowpoly_lowpoly_kit::fill_utility_params_group(&utility_params_value(config), labels), "fill", config, labels)
 }

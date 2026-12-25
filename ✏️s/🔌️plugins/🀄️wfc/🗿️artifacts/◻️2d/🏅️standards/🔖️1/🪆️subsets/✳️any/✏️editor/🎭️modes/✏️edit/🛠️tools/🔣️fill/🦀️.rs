@@ -273,9 +273,9 @@ impl FillRunReason {
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::Collapsed | Self::Contradiction | Self::KeptContradiction => ToolRunVerdict::Success,
+            Self::Collapsed => ToolRunVerdict::Success,
             Self::Cancelled => ToolRunVerdict::Warning,
-            Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
+            Self::Contradiction | Self::KeptContradiction | Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
         }
     }
 
@@ -1362,9 +1362,10 @@ impl Wfc2dFillRunJob {
                 ToolRunCounter { counter: FillRunCounter::Decided.index(), value: decided },
                 ToolRunCounter { counter: FillRunCounter::Backtracks.index(), value: backtracks },
                 ToolRunCounter { counter: FillRunCounter::Total.index(), value: self.total_slots },
-                ToolRunCounter { counter: FillRunCounter::Part.index(), value: u64::from(payload.part) + 1 },
-                ToolRunCounter { counter: FillRunCounter::Parts.index(), value: u64::from(payload.parts.max(1)) },
-            ],
+            ]
+            .into_iter()
+            .chain((payload.parts > 1).then_some([(FillRunCounter::Part, u64::from(payload.part) + 1), (FillRunCounter::Parts, u64::from(payload.parts))]).into_iter().flatten().map(|(counter, value)| ToolRunCounter { counter: counter.index(), value }))
+            .collect(),
             units_per_second: 0.0,
             conflicts: 0,
             steps: ToolRunStepRing::new(),
@@ -1376,11 +1377,8 @@ impl Wfc2dFillRunJob {
                 self.publication = Some(semio_s_plugin_wfc_engine::job::Publication::new(semio_s_plugin_wfc_engine::job::PublicationKind::Preview, bytes, Vec::new()));
                 if settle {
                     self.phase = FillPhase::Settled;
-                    if let Some((mutations, effects)) = self.commit.take() {
-                        self.set_solve = Some(mutations);
-                        for effect in effects {
-                            self.port.dispatch(effect);
-                        }
+                    if let Some((mutations, _)) = self.commit.as_mut() {
+                        self.set_solve = Some(std::mem::take(mutations));
                     }
                 }
                 self.settled = settle;
@@ -1589,6 +1587,13 @@ impl Wfc2dFillRunJob {
         }
     }
 
+    /// 📮️ Hands the finished result to the editor once its final tick is delivered, so the stored result never overtakes the picture.
+    fn store_result(&mut self) {
+        for effect in self.commit.take().into_iter().flat_map(|(_, effects)| effects) {
+            self.port.dispatch(effect);
+        }
+    }
+
     /// 🤝️ Closes the lent tick turn by turn from the next step's own wallet.
     fn retire_delivered<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         semio_s_plugin_wfc_engine::job::close_publication_step(&mut self.publication, cx)?;
@@ -1620,6 +1625,7 @@ impl Wfc2dFillRunJob {
             return Ok(JobOutcomeBorrow::admit_cancelled(cx)?);
         }
         if self.publication.is_none() && std::mem::take(&mut self.settled) {
+            self.store_result();
             let result = JobOutcomeBorrow::admit_complete(cx, None, None)?;
             self.settled = result.is_none();
             return Ok(result);

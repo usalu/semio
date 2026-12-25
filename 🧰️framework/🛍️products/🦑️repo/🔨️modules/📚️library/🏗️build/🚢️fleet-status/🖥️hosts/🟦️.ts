@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import readiness from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 /** 🖥️ The host sample of one origin and the one coordinator view over all workers: this file is the pure part (sample assembly, power model, free or busy decision, totals, text); the platform probes live in `📟️probe`, the publisher in `🛰️sidecar`, the command in `⌨️command`.
@@ -15,12 +16,16 @@ export type HostStateV1="free"|"busy"|"stale"|"offline"|"unknown";
 export type HostWorkerV1=Readonly<{origin:string;platform:HostPlatformV1|null;state:HostStateV1;reasons:readonly HostReasonV1[];source:"host"|"fallback"|"none";ageSeconds:number|null;model:string|null;cores:number|null;cpuBusyPercent:number|null;load:number|null;memory:Readonly<{totalMegabytes:number|null;availableMegabytes:number|null;pressure:"normal"|"warn"|"critical"|null}>;swapUsedMegabytes:number|null;diskFreeBytes:number|null;power:HostPowerV1;thermal:HostThermalStateV1;execution:HostExecutionV1|null}>;
 export type HostsTotalsV1=Readonly<{workers:Readonly<Record<"total"|HostStateV1,number>>;cores:Readonly<{total:number;used:number;free:number;reporting:number}>;memory:Readonly<{totalMegabytes:number;availableMegabytes:number;usedMegabytes:number}>;power:Readonly<{measuredWatts:number;estimatedWatts:number;totalWatts:number;unavailable:number;outletWatts:number|null}>;execution:Readonly<{workers:number;running:number;concurrency:number;queued:number}>}>;
 export type HostsSourceV1=Readonly<{id:"store"|"scheduler"|"power";ok:boolean;error?:string}>;
-export type HostsReportV1=Readonly<{version:1;atMs:number;workers:readonly HostWorkerV1[];totals:HostsTotalsV1;sources:readonly HostsSourceV1[]}>;
+export type HostsReportV1=Readonly<{version:1;atMs:number;workers:readonly HostWorkerV1[];totals:HostsTotalsV1;sources:readonly HostsSourceV1[];findings?:readonly HostsFindingV1[]}>;
+/** 📣️ What `origins/<origin>/attest.json` says about publishing: the fields of the fleet attestation the findings judge. */
+export type HostsAttestV1=Readonly<{wallMs:number;sync:boolean;publishGround?:string}>;
+/** 🔇️ An origin whose edits are not published, or a hub that attests sync off. */
+export type HostsFindingV1=Readonly<{id:"receive-only"|"hub-sync-off";severity:"alert"|"warn";origin:string;ground?:"unsealed"|"basis"|"register";ageSeconds:number}>;
 /** 🧺️ What the view reads: per origin the host record, the warden memory mirror (`memory.json`) and the scheduler machine and worker rows; any may be absent. */
 export type HostsMirrorV1=Readonly<{atMs:number;totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;pressure:"normal"|"warn"|"critical"}>;
 export type HostsSchedulerMachineV1=Readonly<{platform:string;cores:number;load:number|null;pressure:"normal"|"warn"|"critical";availableMegabytes:number|null;queued:number;headroom:boolean;state:"absent"|"idle"|"busy"|"refusing"}>;
 export type HostsSchedulerWorkerV1=Readonly<{concurrency:number;running:number;headroom:boolean;draining:boolean}>;
-export type HostsFactsV1=Readonly<{atMs:number;origins:readonly string[];records:Readonly<Record<string,HostRecordV1|null>>;mirrors:Readonly<Record<string,HostsMirrorV1|null>>;machines:Readonly<Record<string,HostsSchedulerMachineV1|null>>;workers:Readonly<Record<string,readonly HostsSchedulerWorkerV1[]>>;outletWatts:number|null;sources:readonly HostsSourceV1[]}>;
+export type HostsFactsV1=Readonly<{atMs:number;origins:readonly string[];records:Readonly<Record<string,HostRecordV1|null>>;mirrors:Readonly<Record<string,HostsMirrorV1|null>>;machines:Readonly<Record<string,HostsSchedulerMachineV1|null>>;workers:Readonly<Record<string,readonly HostsSchedulerWorkerV1[]>>;outletWatts:number|null;sources:readonly HostsSourceV1[];attests?:Readonly<Record<string,HostsAttestV1|null>>}>;
 
 const definitions=schema.definitions,policy=definitions.Policy.const,models=definitions.PowerModels.const,messages=definitions.Messages.const as Readonly<Record<string,Readonly<Record<HostsLanguageV1,string>>>>;
 export const HOSTS_POLICY_V1=policy;
@@ -78,6 +83,24 @@ export function hostWorkerV1(origin:string,facts:HostsFactsV1):HostWorkerV1{
  return {origin,platform,state,reasons:state==="free"||state==="busy"?reasons:[],source:record!==null?"host":at!==null?"fallback":"none",ageSeconds,model:record?.model.chip??record?.model.id??null,cores,cpuBusyPercent:busy,load:load===null?null:round(load,2),memory,swapUsedMegabytes:record?.memory.swapUsedMegabytes??mirror?.swapUsedMegabytes??null,diskFreeBytes,power:record?.power??{watts:null,kind:"unavailable",basis:"none"},thermal,execution};
 }
 
+/** 🔇️ The receive-only findings of the attestations no older than `freshness.liveSeconds`: a publish ground other than `ok` (alert for the hub, the origin with the group server suffix, else warn) and a hub that attests sync off; alerts first, then by origin. An older attestation says nothing about now and an absent ground is unknown.
+ * @see ./🧪️tests/🧫️receive-only.json @see ./🧪️tests/🔇️receive-only.py */
+export function receiveOnlyFindingsV1(attests:Readonly<Record<string,HostsAttestV1|null>>,atMs:number):readonly HostsFindingV1[]{
+ const grounds=definitions.Finding.properties.ground.enum,findings:HostsFindingV1[]=[];
+ for(const [origin,attest] of Object.entries(attests)){
+  if(attest===null)continue;
+  const ageSeconds=Math.max(0,Math.floor((atMs-attest.wallMs)/1000)),hub=origin.endsWith(readiness.definitions.Policy.const.serverSuffix),ground=grounds.find(name=>name===attest.publishGround) as HostsFindingV1["ground"];
+  if(ageSeconds>policy.freshness.liveSeconds)continue;
+  if(ground!==undefined)findings.push({id:"receive-only",severity:hub?"alert":"warn",origin,ground,ageSeconds});
+  if(hub&&!attest.sync)findings.push({id:"hub-sync-off",severity:"alert",origin,ageSeconds});
+ }
+ const key=(row:HostsFindingV1):string=>`${row.severity} ${row.origin} ${row.id}`;
+ return findings.sort((left,right)=>key(left)<key(right)?-1:1);
+}
+
+/** 📣️ The findings of a report as one line each in one language. */
+export const hostsFindingLinesV1=(language:HostsLanguageV1,report:HostsReportV1):readonly string[]=>(report.findings??[]).map(row=>`${hostsTextV1(language,"severity."+row.severity)}: ${hostsTextV1(language,"finding."+row.id,{origin:row.origin,ground:row.ground??"",age:row.ageSeconds})}`);
+
 /** 🧮️ The report: one row per origin in the natural order of the origin ids and the totals of the live workers (free or busy); stale and offline rows count only in the worker counts. */
 export function hostsReportV1(facts:HostsFactsV1):HostsReportV1{
  const key=(origin:string):[string,number]=>{const match=/^(.*?)(\d*)$/u.exec(origin)!;return [match[1]!,match[2]===""?-1:Number(match[2])];};
@@ -89,7 +112,8 @@ export function hostsReportV1(facts:HostsFactsV1):HostsReportV1{
  const total=live.reduce((sum,row)=>sum+(row.memory.totalMegabytes??0),0),available=live.reduce((sum,row)=>sum+(row.memory.availableMegabytes??0),0);
  const watts=(kind:"measured"|"estimated"):number=>round(live.filter(row=>row.power.kind===kind).reduce((sum,row)=>sum+(row.power.watts??0),0),1);
  const executing=workers.filter(row=>row.execution!==null&&row.execution.concurrency!==null);
- return {version:1,atMs:facts.atMs,workers,totals:{
+ const findings=receiveOnlyFindingsV1(facts.attests??{},facts.atMs);
+ return {version:1,atMs:facts.atMs,workers,...findings.length===0?{}:{findings},totals:{
   workers:{total:workers.length,free:count("free"),busy:count("busy"),stale:count("stale"),offline:count("offline"),unknown:count("unknown")},
   cores:{total:cores,used:round(used,1),free:round(cores-used,1),reporting:live.length},
   memory:{totalMegabytes:total,availableMegabytes:available,usedMegabytes:Math.max(0,total-available)},
@@ -104,7 +128,7 @@ const gigabytes=(megabytes:number|null):string=>megabytes===null?"-":(megabytes/
 export function hostsTextLinesV1(language:HostsLanguageV1,report:HostsReportV1):readonly string[]{
  const say=(key:string,values:Readonly<Record<string,string|number>>={})=>hostsTextV1(language,key,values),width=policy.table,counts=report.totals.workers;
  const time=new Date(report.atMs).toISOString().slice(11,19);
- const lines=[say("title",{time,workers:counts.total,free:counts.free,busy:counts.busy,stale:counts.stale,offline:counts.offline,unknown:counts.unknown})];
+ const lines=[say("title",{time,workers:counts.total,free:counts.free,busy:counts.busy,stale:counts.stale,offline:counts.offline,unknown:counts.unknown}),...hostsFindingLinesV1(language,report)];
  const row=(cells:readonly [string,string,string,string,string,string,string,string,string,string,string,string,string]):string=>[cells[0].padEnd(width.origin),cells[1].padEnd(width.state),cells[2].padStart(width.age),cells[3].padStart(width.cores),cells[4].padStart(width.cpu),cells[5].padStart(width.load),cells[6].padStart(width.memory),cells[7].padStart(width.swap),cells[8].padStart(width.disk),cells[9].padStart(width.power),cells[10].padStart(width.thermal),cells[11].padStart(width.execution),cells[12]].join(" ").trimEnd();
  lines.push(row(["origin","state","age","cores","cpu","load","memory","swap","disk","power","thermal","execution","reasons"].map(name=>say("column."+name)) as unknown as Parameters<typeof row>[0]));
  for(const worker of report.workers){

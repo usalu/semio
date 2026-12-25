@@ -88,7 +88,7 @@ fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config
         Wfc2dEditorCommand::SelectConnected { ids } => return Ok(Emit::effect(wfc2d_select_effect(&slot_facts::connected(document, require_chosen(ids)?), "replace", "pick")?)),
         Wfc2dEditorCommand::NodeGraphEdit { operations_json } => {
             let gesture = wfc2d_node_graph_edit(document, operations_json)?;
-            return Ok(drag::wfc2d_drag_tool(WFC_2D_NODE_GRAPH_EDIT, authoring_seed, document, gesture.prepared, &gesture.records, WFC_2D_GRAPH_VIEW_SCALE).into());
+            return Ok(drag::wfc2d_drag_tool(WFC_2D_NODE_GRAPH_EDIT, authoring_seed, document, gesture.prepared, &gesture.records, wfc2d_graph_scale(document)).into());
         }
         Wfc2dEditorCommand::SetActiveExample { example_id } => {
             let Some(next) = wfc2d_example_document(example_id) else {
@@ -379,6 +379,15 @@ fn render_body_with_selection(body_key:&str,document:&Wfc2dSnapshot,config:&Wfc2
     }
 }
 
+/// 📏️ The most bytes the wire of one command may take: an opened file with its name, a part of a finished solve with its head up to what the route admits; everything else keeps the runtime's bound.
+pub fn wfc2d_command_wire_maximum(command: &Wfc2dEditorCommand) -> usize {
+    match command {
+        Wfc2dEditorCommand::ImportMediaFile { .. } => semio_s_plugin_wfc_engine::file_command_wire_bytes(media::WFC_2D_FILE_BYTES as usize),
+        Wfc2dEditorCommand::CommitFill { .. } => WFC_2D_RETAINED_RAW_BYTES,
+        _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+    }
+}
+
 impl ArtifactEditor for Wfc2dEditor {
     fn mounted_job_close_demands(_instance_id: u32, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<u32>(), depth: 1, ..Default::default() })
@@ -550,6 +559,14 @@ impl ArtifactEditor for Wfc2dEditor {
         artifact_panel::interaction_topology(doc.snapshot)
 })())
 }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Wfc2dEditorCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, wfc2d_command_wire_maximum))
+    }
+
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importMediaFile" { media::WFC_2D_FILE_BYTES as usize } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
 
     /// 🌉️ The args bridge every UI dispatch crosses — typed against `semio_framework_value::DslValue`, never
     /// `serde_json::Value`: without this override the trait's own default answers

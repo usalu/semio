@@ -1,0 +1,40 @@
+[
+  {
+    "name": "already ready",
+    "before": "<div data-semio-os-ready=\"\"></div>",
+    "change": "none",
+    "outcome": "usable"
+  },
+  {
+    "name": "marked later",
+    "before": "<div id=\"shell\"></div>",
+    "change": "attribute",
+    "outcome": "usable"
+  },
+  {
+    "name": "mounted later",
+    "before": "",
+    "change": "child",
+    "outcome": "usable"
+  },
+  {
+    "name": "never ready",
+    "before": "<div id=\"shell\"></div>",
+    "change": "none",
+    "outcome": "boot.timeout"
+  },
+  {
+    "name": "a failing shell rejects with the reported fault code",
+    "before": "",
+    "change": "error",
+    "detail": "activation failed: plugin.guest-panic: unreachable",
+    "outcome": "plugin.guest-panic"
+  },
+  {
+    "name": "a failure without a code is still a failure",
+    "before": "",
+    "change": "error",
+    "detail": "Something broke in file.ts",
+    "outcome": "boot.failed"
+  }
+]

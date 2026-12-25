@@ -47,7 +47,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         entry.port.wake();
         match self.tools.build_tool_run_job_slot(&*self.stores, &*self.child_composition, entry, ToolRunJobPurpose::Run) {
             Ok(Some(job)) => {
-                selected_entry_required!(self.tool_runs,"job admission")?.job = Some(job);
+                let entry = selected_entry_required!(self.tool_runs,"job admission")?;
+                entry.job = Some(job);
+                entry.held = None;
+                entry.holding = false;
+                entry.restate = false;
                 if state == ToolRunState::Starting {
                     self.apply_tool_run_driver_event(ToolRunEvent::JobAdmitted { run, generation });
                 }
@@ -86,8 +90,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let Some(entry)=selected_entry_mut!(self.tool_runs)else{return Ok(())};
         if !entry.native.initialize(&entry.tool_id,entry.identity,entry.slot.state,cx)?{return Ok(())}
         let(run,generation)=(entry.slot.run,entry.slot.generation);
-        let single=entry.slot.state==ToolRunState::Paused;
+        let single=entry.slot.state==ToolRunState::Paused&&entry.pending_step;
         let Some(job)=entry.job.as_mut()else{return Ok(())};
+        let flushing=entry.slot.state==ToolRunState::Finalizing&&job.purpose==ToolRunJobPurpose::Run;
+        if flushing&&(job.original_failure.is_some()||job.origin.continuation().is_some()){return self.reject_tool_run_publication(run,generation, TOOL_RUN_REASON_CONFLICT).map_err(Into::into)}
         if job.original_failure.is_some()||job.origin.continuation().is_some(){return Ok(())}
         if let Some(descriptor)=job.origin.outcome(){
             let kind = descriptor.kind();
@@ -134,8 +140,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 semio_framework_job::JobOutcomeView::Complete{state,output,..}if state.is_some()||output.is_some()=>{},
                 _=>{},
             }
+            let unrestated=matches!(&job.job,ToolRunJobHandle::Retargetable(job) if job.restating());
             if !cx.retained_work_can_enter(RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()}){return Ok(())}
             job.outcome_received=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<bool>(),..Default::default()})?;cx.consume_fuel(1);
+            if flushing&&matches!(kind,semio_framework_job::JobOutcomeKind::Fault|semio_framework_job::JobOutcomeKind::Cancelled){return self.reject_tool_run_publication(run,generation, TOOL_RUN_REASON_CONFLICT).map_err(Into::into)}
+            if flushing&&kind==semio_framework_job::JobOutcomeKind::Complete&&unrestated{return self.refuse_stalled_accept().map_err(Into::into)}
             match kind {
                 semio_framework_job::JobOutcomeKind::Fault => { if self.settle_faulted_tool_run(run,generation) { self.mark_tool_run_document_dirty(); } }
                 semio_framework_job::JobOutcomeKind::Cancelled => self.fault_tool_run(run,generation),
@@ -182,11 +191,59 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let (run, generation) = self.tool_runs.slot().map_or((run, generation), |slot| (slot.run, slot.generation));
             if let Some(ToolRunEffect::BeginFinalize) = self.apply_tool_run_driver_event(ToolRunEvent::Finalize { run, generation }) {
                 if let Some(entry) = selected_entry_mut!(self.tool_runs) {
-                    entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,retracted: 0, published: false });
+                    entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,retracted: 0, published: false, waited: 0 });
                 }
             }
         }
         self.mark_tool_run_document_dirty();
+    }
+
+    /// ⌛️ Counts one turn an accept spends waiting; `false` once the bound is spent and the accept was refused.
+    fn wait_for_accept(&mut self) -> Result<bool, Fault> {
+        let Some(finalize) = selected_entry_mut!(self.tool_runs).and_then(|entry| entry.finalize.as_mut()) else { return Ok(false) };
+        finalize.waited = finalize.waited.saturating_add(1);
+        if finalize.waited <= TOOL_RUN_ACCEPT_WAIT_TURNS_MAX {
+            return Ok(true);
+        }
+        self.refuse_stalled_accept()?;
+        Ok(false)
+    }
+
+    /// 🚧️ Refuses an accept whose run cannot catch up: the run keeps its provisional ops and says why.
+    fn refuse_stalled_accept(&mut self) -> Result<(), Fault> {
+        let Some(entry) = selected_entry_mut!(self.tool_runs) else { return Ok(()) };
+        let (run, generation) = (entry.slot.run, entry.slot.generation);
+        entry.held = None;
+        self.reject_tool_run_publication(run, generation, TOOL_RUN_REASON_ACCEPT_STALLED)
+    }
+
+    /// 🤝️ Brings the resident job up to what an accept may publish: nothing uncommitted stays held and the restated
+    /// ops have arrived. `true` once the job may be closed.
+    fn settle_accept(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let Some(entry) = selected_entry_mut!(self.tool_runs) else { return Ok(true) };
+        if !entry.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run && job.is_retargetable()) {
+            return Ok(true);
+        }
+        if entry.holding && entry.job.as_ref().is_some_and(|job| job.at_tick_boundary()) {
+            if let Some(job) = entry.job.as_mut().and_then(|slot| slot.retargetable()) {
+                job.hold(&[]);
+                entry.port.wake();
+            }
+            entry.holding = false;
+            entry.held = None;
+            entry.note_restatement();
+        }
+        if !entry.holding && !entry.owes_restate() {
+            return Ok(true);
+        }
+        if entry.owes_restate() && entry.port.is_waiting() && entry.job.as_ref().is_some_and(|job| job.at_tick_boundary()) {
+            self.refuse_stalled_accept()?;
+            return Ok(false);
+        }
+        if self.wait_for_accept()? {
+            self.step_tool_run_job(cx)?;
+        }
+        Ok(false)
     }
 
     fn complete_tool_run_revalidation(&mut self) {
@@ -215,6 +272,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let member_generation = self.shared().tool_run_member_generation();
         let entry = selected_entry_required!(self.tool_runs,"finalize")?;
         let phase = entry.finalize.as_ref().map_or(ToolRunFinalizePhase::Pending, |finalize| finalize.phase);
+        if phase == ToolRunFinalizePhase::Pending && self.tools.document_edit_pending() {
+            return self.wait_for_accept().map(drop).map_err(Into::into);
+        }
         let moved = match (entry.member.as_ref(), member_generation) {
             (Some(member), Some(generation)) => member.base_generation != generation,
             (Some(_), None) => false,
@@ -222,6 +282,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         };
         let republish = matches!(phase, ToolRunFinalizePhase::Pending | ToolRunFinalizePhase::Revalidating) || (phase == ToolRunFinalizePhase::Publishing && entry.member.is_some());
         if moved && republish {
+            let resident = phase == ToolRunFinalizePhase::Pending && entry.member.is_none() && entry.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run && job.is_retargetable());
+            if resident && entry.job.as_ref().is_some_and(|job| !job.at_tick_boundary()) {
+                if !self.wait_for_accept()? {
+                    return Ok(());
+                }
+                return self.step_tool_run_job(cx);
+            }
             entry.replace_base(self.stores.store.snapshot_owner());
             entry.base_generation = store_generation;
             entry.begin_refold(true);
@@ -236,7 +303,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 finalize.phase = ToolRunFinalizePhase::Pending;
                 finalize.retracted = 0;
             }
-            self.tool_runs.close_current_job();
+            if resident {
+                entry.identity.base_revision = self.stores.store.content_revision();
+                entry.trace.rebind(entry.identity);
+                self.tool_runs.rebind_current_job();
+            }
+            if !selected_entry!(self.tool_runs).is_some_and(ToolRunEntry::owes_restate) {
+                self.tool_runs.close_current_job();
+            }
             return Ok(());
         }
         if self.refold_tool_run(cx)? {
@@ -244,6 +318,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         match phase {
             ToolRunFinalizePhase::Pending => {
+                if !self.settle_accept(cx)? {
+                    return Ok(());
+                }
                 if selected_entry!(self.tool_runs).is_some_and(|entry| entry.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run)) {
                     self.tool_runs.close_current_job();
                     return Ok(());
@@ -258,7 +335,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                             selected_entry_required!(self.tool_runs,"revalidate admission")?.job = Some(job);
                             ToolRunFinalizePhase::Revalidating
                         }
-                        Ok(None) | Err(_) => return self.reject_tool_run_publication(run, generation).map_err(Into::into),
+                        Ok(None) | Err(_) => return self.reject_tool_run_publication(run, generation, TOOL_RUN_REASON_CONFLICT).map_err(Into::into),
                     }
                 } else {
                     ToolRunFinalizePhase::Publishing

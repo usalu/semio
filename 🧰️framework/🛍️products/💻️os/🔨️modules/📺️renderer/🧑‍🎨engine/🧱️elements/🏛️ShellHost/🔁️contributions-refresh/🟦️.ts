@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useContributionsAndRefresh` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import { THEME_SCOPE_EXTENSION_ID } from "../../🎨️ThemeScopeHost/🌈️scope/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
 // #region 🔌️Adapters
 import {
@@ -64,6 +65,7 @@ import { guestLayoutReseedsV1 } from "../🚑️guest-recovery/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
 import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
 import type { WindowEngagement } from "@semio-tech/framework";
+import { shellInputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
 
 //#region FrameworkOsShell
 /** 🧩️ What one contributions push is computed against — captured per publish, never read off a
@@ -338,7 +340,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
             void core.applyHostEffects(effects, target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("[os-shell] extension effects failed"));
           }),
           onError: (extension: string, error: unknown) => console.error("[os-shell] extension render failed", extension, error),
-          hostExtensions: new Set([MEDIA_TRANSPORT_EXTENSION_ID]),
+          hostExtensions: new Set([MEDIA_TRANSPORT_EXTENSION_ID, THEME_SCOPE_EXTENSION_ID]),
         };
         const resolveIfChanged = async (entry: PluginUiRefreshSectionResponse, section: string): Promise<PluginUiRefreshSectionResponse> => {
           const ownerId = `${nextSession.pluginId}:${nextSession.instanceId}:${section}:${entry.key}`;
@@ -486,6 +488,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
     [],
   );
   refreshUiRef.current = refreshUi;
+  useEffect(() => shellInputBarrierV1.publishedBy(() => uiRefreshLaneRef.current!.published()), []);
   refreshDirectoryHomeRef.current = async (nextSession) => refreshUi(nextSession);
 
   useEffect(() => {

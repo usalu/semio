@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/energy/model/config/mutation/change-unit-system/schema.json",
+  "title": "ChangeUnitSystem",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "system"
+  ],
+  "properties": {
+    "system": {
+      "type": "string",
+      "enum": [
+        "si",
+        "ip"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Units",
+          "de": "Einheiten"
+        },
+        "description": {
+          "en": "Units values are shown and typed in; the model stays SI.",
+          "de": "Einheiten, in denen Werte angezeigt und eingegeben werden; das Modell bleibt SI."
+        },
+        "options": {
+          "si": {
+            "en": "SI (metric)",
+            "de": "SI (metrisch)"
+          },
+          "ip": {
+            "en": "IP (inch-pound)",
+            "de": "IP (Zoll-Pfund)"
+          }
+        },
+        "group": "display",
+        "order": 20
+      }
+    }
+  }
+}

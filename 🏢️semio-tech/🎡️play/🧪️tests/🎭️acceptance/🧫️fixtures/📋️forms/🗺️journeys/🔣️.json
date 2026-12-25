@@ -13,7 +13,7 @@
   }
  ],
  "surfaces": {
-  "builder": "forms.play.blueprint"
+  "builder": "window:forms-blueprint"
  },
  "panels": {
   "artifact": "framework.panel.artifact",
@@ -66,6 +66,74 @@
   "review": {
    "en": "Review your answers",
    "de": "Antworten prüfen"
+  },
+  "appearance": {
+   "en": "Appearance",
+   "de": "Erscheinungsbild"
+  },
+  "settings": {
+   "en": "Settings",
+   "de": "Einstellungen"
+  },
+  "dark": {
+   "en": "Dark",
+   "de": "Dunkel"
+  },
+  "is": {
+   "en": "is",
+   "de": "ist"
+  },
+  "average": {
+   "en": "Average",
+   "de": "Mittelwert"
+  },
+  "quizRight": {
+   "en": "right",
+   "de": "richtig"
+  },
+  "quizWrong": {
+   "en": "✗ {label}: wrong. Correct answer: {expected}",
+   "de": "✗ {label}: falsch. Richtige Antwort: {expected}"
+  },
+  "quizScore": {
+   "en": "Your score: {} of {}",
+   "de": "Ihre Punktzahl: {} von {}"
+  },
+  "downloadAnswers": {
+   "en": "Download answer file",
+   "de": "Antwortdatei herunterladen"
+  },
+  "signatureName": {
+   "en": "Type your name to sign",
+   "de": "Zum Unterschreiben Namen eintippen"
+  },
+  "signatureClear": {
+   "en": "Clear signature",
+   "de": "Unterschrift löschen"
+  },
+  "unsigned": {
+   "en": "Not signed",
+   "de": "Nicht unterschrieben"
+  },
+  "signed": {
+   "en": "Signed",
+   "de": "Unterschrieben"
+  },
+  "signature": {
+   "en": "Signature",
+   "de": "Unterschrift"
+  },
+  "yes": {
+   "en": "Yes",
+   "de": "Ja"
+  },
+  "no": {
+   "en": "No",
+   "de": "Nein"
+  },
+  "fillForm": {
+   "en": "Fill Form",
+   "de": "Formular ausfüllen"
   }
  },
  "labelSources": [
@@ -73,14 +141,10 @@
   "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs",
   "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🖼️render/🦀️.rs",
   "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts",
-  "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧭️shell-chrome/🟦️.ts"
+  "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧭️shell-chrome/🟦️.ts",
+  "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/❓️questions/🫥️visibility/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/✒️signature/🖼️view/🟦️.tsx"
  ],
- "assumed": {
-  "why": "Authoring controls the production plan requires that were not in the sources when these journeys were written.",
-  "welcomeTitle": "forms-play-inspector.welcome.title.control",
-  "welcomeText": "forms-play-inspector.welcome.text.control",
-  "ruleMinLength": "forms-play-inspector.question.minLength.control"
- },
  "questionKinds": [
   "text",
   "longText",
@@ -104,7 +168,8 @@
   "scale",
   "ranking",
   "matrix",
-  "signature"
+  "signature",
+  "calculated"
  ],
  "templates": [
   "contact",
@@ -113,7 +178,8 @@
   "job-application",
   "quiz",
   "consent",
-  "custom-box"
+  "custom-box",
+  "workshop"
  ],
  "templateRoot": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates",
  "templateFolders": {
@@ -123,7 +189,8 @@
   "job-application": "💼️job-application",
   "quiz": "❓️quiz",
   "consent": "✍️consent",
-  "custom-box": "📦️custom-box"
+  "custom-box": "📦️custom-box",
+  "workshop": "🎓️workshop"
  },
  "form": {
   "id": "journey",
@@ -519,5 +586,635 @@
   "longestFrameMs": 500,
   "openLargeMs": 60000
  },
- "scaleFixture": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🐘️scale/🧫️fixtures/🔣️.json"
+ "scaleFixture": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🐘️scale/🧫️fixtures/🔣️.json",
+ "features": {
+  "piping": {
+   "title": {
+    "en": "Pets of {{name}}",
+    "de": "Tiere von {{name}}"
+   },
+   "answer": "Ada",
+   "shown": {
+    "en": "Pets of Ada",
+    "de": "Tiere von Ada"
+   }
+  },
+  "calculation": {
+   "title": {
+    "en": "Area",
+    "de": "Fläche"
+   },
+   "factors": [
+    {
+     "id": "width",
+     "kind": "number",
+     "label": {
+      "en": "Width",
+      "de": "Breite"
+     }
+    },
+    {
+     "id": "height",
+     "kind": "number",
+     "label": {
+      "en": "Height",
+      "de": "Höhe"
+     }
+    }
+   ],
+   "values": [
+    3,
+    4
+   ],
+   "shown": "12"
+  },
+  "quiz": {
+   "title": {
+    "en": "Quiz",
+    "de": "Quiz"
+   },
+   "definition": {
+    "steps": [
+     {
+      "id": "quiz",
+      "title": {
+       "en": "Questions",
+       "de": "Fragen"
+      },
+      "blocks": [
+       {
+        "id": "planet",
+        "kind": "single",
+        "appearance": "buttons",
+        "required": true,
+        "label": {
+         "en": "Which planet is closest to the sun?",
+         "de": "Welcher Planet ist der Sonne am nächsten?"
+        },
+        "options": [
+         {
+          "value": "mercury",
+          "label": {
+           "en": "Mercury",
+           "de": "Merkur"
+          }
+         },
+         {
+          "value": "venus",
+          "label": {
+           "en": "Venus",
+           "de": "Venus"
+          }
+         }
+        ],
+        "score": {
+         "points": 1,
+         "correct": "mercury"
+        }
+       },
+       {
+        "id": "sides",
+        "kind": "number",
+        "required": true,
+        "label": {
+         "en": "Sides of a hexagon",
+         "de": "Seiten eines Sechsecks"
+        },
+        "score": {
+         "points": 1,
+         "correct": 6
+        }
+       }
+      ]
+     }
+    ],
+    "results": [
+     {
+      "min": 0,
+      "max": 0,
+      "text": {
+       "en": "Try again.",
+       "de": "Noch einmal versuchen."
+      }
+     },
+     {
+      "min": 1,
+      "max": 1,
+      "text": {
+       "en": "Half way there.",
+       "de": "Zur Hälfte geschafft."
+      }
+     },
+     {
+      "min": 2,
+      "max": 2,
+      "text": {
+       "en": "Full marks!",
+       "de": "Volle Punktzahl!"
+      }
+     }
+    ]
+   },
+   "answers": {
+    "planet": "venus",
+    "sides": 6
+   },
+   "points": 1,
+   "maximum": 2
+  },
+  "signature": {
+   "title": {
+    "en": "Consent",
+    "de": "Einwilligung"
+   },
+   "page": {
+    "en": "Sign",
+    "de": "Unterschreiben"
+   },
+   "question": {
+    "en": "Your signature",
+    "de": "Deine Unterschrift"
+   },
+   "typed": "Ada"
+  },
+  "theme": {
+   "accent": "#ffff00"
+  },
+  "prefill": "Grace",
+  "everyKind": [
+   {
+    "question": {
+     "id": "k-text",
+     "kind": "text",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     }
+    },
+    "value": "Ada",
+    "shown": {
+     "en": "Ada",
+     "de": "Ada"
+    }
+   },
+   {
+    "question": {
+     "id": "k-long",
+     "kind": "longText",
+     "label": {
+      "en": "About",
+      "de": "Über"
+     }
+    },
+    "value": "Likes tea",
+    "shown": {
+     "en": "Likes tea",
+     "de": "Likes tea"
+    }
+   },
+   {
+    "question": {
+     "id": "k-number",
+     "kind": "number",
+     "label": {
+      "en": "Age",
+      "de": "Alter"
+     }
+    },
+    "value": 42,
+    "shown": {
+     "en": "42",
+     "de": "42"
+    }
+   },
+   {
+    "question": {
+     "id": "k-slider",
+     "kind": "slider",
+     "label": {
+      "en": "Effort",
+      "de": "Aufwand"
+     },
+     "min": 0,
+     "max": 10
+    },
+    "value": 7,
+    "shown": {
+     "en": "7",
+     "de": "7"
+    }
+   },
+   {
+    "question": {
+     "id": "k-boolean",
+     "kind": "boolean",
+     "label": {
+      "en": "Subscribed",
+      "de": "Abonniert"
+     }
+    },
+    "value": true,
+    "shown": {
+     "en": "Yes",
+     "de": "Ja"
+    }
+   },
+   {
+    "question": {
+     "id": "k-single",
+     "kind": "single",
+     "label": {
+      "en": "Colour",
+      "de": "Farbe"
+     },
+     "options": [
+      {
+       "value": "red",
+       "label": {
+        "en": "Red",
+        "de": "Rot"
+       }
+      },
+      {
+       "value": "blue",
+       "label": {
+        "en": "Blue",
+        "de": "Blau"
+       }
+      }
+     ]
+    },
+    "value": "blue",
+    "shown": {
+     "en": "Blue",
+     "de": "Blau"
+    }
+   },
+   {
+    "question": {
+     "id": "k-multi",
+     "kind": "multi",
+     "label": {
+      "en": "Colours",
+      "de": "Farben"
+     },
+     "options": [
+      {
+       "value": "red",
+       "label": {
+        "en": "Red",
+        "de": "Rot"
+       }
+      },
+      {
+       "value": "blue",
+       "label": {
+        "en": "Blue",
+        "de": "Blau"
+       }
+      }
+     ]
+    },
+    "value": [
+     "red",
+     "blue"
+    ],
+    "shown": {
+     "en": "Red; Blue",
+     "de": "Rot; Blau"
+    }
+   },
+   {
+    "question": {
+     "id": "k-date",
+     "kind": "date",
+     "label": {
+      "en": "Day",
+      "de": "Tag"
+     }
+    },
+    "value": "2026-12-24",
+    "shown": {
+     "en": "2026-12-24",
+     "de": "24.12.2026"
+    }
+   },
+   {
+    "question": {
+     "id": "k-color",
+     "kind": "color",
+     "label": {
+      "en": "Paint",
+      "de": "Anstrich"
+     }
+    },
+    "value": "#336699",
+    "shown": {
+     "en": "#336699",
+     "de": "#336699"
+    }
+   },
+   {
+    "question": {
+     "id": "k-vector",
+     "kind": "vector",
+     "label": {
+      "en": "Size",
+      "de": "Größe"
+     },
+     "fields": [
+      {
+       "key": "x",
+       "label": "x",
+       "value": 0
+      },
+      {
+       "key": "y",
+       "label": "y",
+       "value": 0
+      },
+      {
+       "key": "z",
+       "label": "z",
+       "value": 0
+      }
+     ]
+    },
+    "value": [
+     1,
+     2,
+     3
+    ],
+    "shown": {
+     "en": "1, 2, 3",
+     "de": "1, 2, 3"
+    }
+   },
+   {
+    "question": {
+     "id": "k-file",
+     "kind": "file",
+     "label": {
+      "en": "Attachment",
+      "de": "Anhang"
+     }
+    },
+    "value": {
+     "name": "cv.pdf",
+     "mediaType": "application/pdf",
+     "size": 12
+    },
+    "shown": {
+     "en": "cv.pdf (12 B)",
+     "de": "cv.pdf (12 B)"
+    }
+   },
+   {
+    "question": {
+     "id": "k-email",
+     "kind": "email",
+     "label": {
+      "en": "Email",
+      "de": "E-Mail"
+     }
+    },
+    "value": "ada@example.org",
+    "shown": {
+     "en": "ada@example.org",
+     "de": "ada@example.org"
+    }
+   },
+   {
+    "question": {
+     "id": "k-url",
+     "kind": "url",
+     "label": {
+      "en": "Website",
+      "de": "Webseite"
+     }
+    },
+    "value": "https://example.org",
+    "shown": {
+     "en": "https://example.org",
+     "de": "https://example.org"
+    }
+   },
+   {
+    "question": {
+     "id": "k-phone",
+     "kind": "phone",
+     "label": {
+      "en": "Phone",
+      "de": "Telefon"
+     }
+    },
+    "value": "+41 44 000 00 00",
+    "shown": {
+     "en": "+41 44 000 00 00",
+     "de": "+41 44 000 00 00"
+    }
+   },
+   {
+    "question": {
+     "id": "k-time",
+     "kind": "time",
+     "label": {
+      "en": "Time",
+      "de": "Uhrzeit"
+     }
+    },
+    "value": "13:45",
+    "shown": {
+     "en": "13:45",
+     "de": "13:45"
+    }
+   },
+   {
+    "question": {
+     "id": "k-datetime",
+     "kind": "dateTime",
+     "label": {
+      "en": "Appointment",
+      "de": "Termin"
+     }
+    },
+    "value": "2026-12-24T13:45",
+    "shown": {
+     "en": "2026-12-24 13:45",
+     "de": "24.12.2026 13:45"
+    }
+   },
+   {
+    "question": {
+     "id": "k-rating",
+     "kind": "rating",
+     "label": {
+      "en": "Stars",
+      "de": "Sterne"
+     }
+    },
+    "value": 4,
+    "shown": {
+     "en": "4",
+     "de": "4"
+    }
+   },
+   {
+    "question": {
+     "id": "k-scale",
+     "kind": "scale",
+     "label": {
+      "en": "Agreement",
+      "de": "Zustimmung"
+     },
+     "min": 0,
+     "max": 10
+    },
+    "value": 8,
+    "shown": {
+     "en": "8",
+     "de": "8"
+    }
+   },
+   {
+    "question": {
+     "id": "k-ranking",
+     "kind": "ranking",
+     "label": {
+      "en": "Order",
+      "de": "Reihenfolge"
+     },
+     "options": [
+      {
+       "value": "red",
+       "label": {
+        "en": "Red",
+        "de": "Rot"
+       }
+      },
+      {
+       "value": "blue",
+       "label": {
+        "en": "Blue",
+        "de": "Blau"
+       }
+      }
+     ]
+    },
+    "value": [
+     "blue",
+     "red"
+    ],
+    "shown": {
+     "en": "Blue > Red",
+     "de": "Blau > Rot"
+    }
+   },
+   {
+    "question": {
+     "id": "k-matrix",
+     "kind": "matrix",
+     "label": {
+      "en": "Grid",
+      "de": "Raster"
+     },
+     "rows": [
+      {
+       "value": "door",
+       "label": {
+        "en": "Door",
+        "de": "Tür"
+       }
+      }
+     ],
+     "options": [
+      {
+       "value": "red",
+       "label": {
+        "en": "Red",
+        "de": "Rot"
+       }
+      },
+      {
+       "value": "blue",
+       "label": {
+        "en": "Blue",
+        "de": "Blau"
+       }
+      }
+     ]
+    },
+    "value": {
+     "door": "blue"
+    },
+    "shown": {
+     "en": "Door: Blue",
+     "de": "Tür: Blau"
+    }
+   },
+   {
+    "question": {
+     "id": "k-signature",
+     "kind": "signature",
+     "label": {
+      "en": "Sign",
+      "de": "Zeichen"
+     }
+    },
+    "value": {
+     "width": 600,
+     "height": 200,
+     "strokes": [
+      [
+       10,
+       10,
+       90,
+       90
+      ]
+     ]
+    },
+    "shown": {
+     "en": "Signature",
+     "de": "Unterschrift"
+    }
+   },
+   {
+    "question": {
+     "id": "k-calculated",
+     "kind": "calculated",
+     "label": {
+      "en": "Twice the age",
+      "de": "Doppeltes Alter"
+     },
+     "expression": {
+      "kind": "multiply",
+      "left": {
+       "kind": "var",
+       "name": "k-number"
+      },
+      "right": {
+       "kind": "const",
+       "value": 2
+      }
+     }
+    },
+    "value": 84,
+    "shown": {
+     "en": "84",
+     "de": "84"
+    }
+   }
+  ],
+  "phones": [
+   {
+    "width": 320,
+    "height": 640
+   },
+   {
+    "width": 375,
+    "height": 812
+   }
+  ],
+  "targetPx": 44
+ }
 }

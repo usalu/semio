@@ -42,7 +42,7 @@ describe("🗞️ wgpu multi-frame reply: app frames and typed-operation pages o
     expect(() => decodeAppFrame(encodePage(lanes.terminalTag, "{}"))).toThrowError(`decodeAppFrame: unknown tag ${lanes.page.pageMagicFirstByte}`);
   });
 
-  it("splits one interactive job's reply into decodable frames and owed acknowledgements", () => {
+  it("splits one interactive job's reply into decodable frames and owed acknowledgements", async () => {
     const done = encodeAppFrame({ Done: { in_reply_to: 1 } });
     const effects = [
       shellMessage(encodePage(13, '{"meshes":3}')),
@@ -52,24 +52,24 @@ describe("🗞️ wgpu multi-frame reply: app frames and typed-operation pages o
     ];
     const drive = new WgpuTypedOperationDrive(token.receiver);
     const one = turn(effects, "more-work");
-    drive.observe([one]);
+    await drive.observe([one]);
     const hostEffects = drive.hostEffects([one]);
     const frames = hostEffects.map((effect) => shellFrameBytes(effect, token.receiver)).filter((frame): frame is Uint8Array => frame !== null);
     expect(frames.length).toBe(1);
     expect(decodeAppFrame(frames[0]!)).toEqual({ Done: { in_reply_to: 1 } });
     const owed = drive.takeAcknowledgements();
     expect(owed.length).toBe(3);
-    expect(owed.every((ack) => ack.payload.source.val === String(token.receiver))).toBe(true);
+    expect(owed.every((ack) => ack.payload.source.val === token.receiver)).toBe(true);
     expect(drive.takeAcknowledgements().length).toBe(0);
     expect(drive.owesASettle(one)).toBe(true);
     expect(drive.owesASettle(turn([], "idle"))).toBe(false);
   });
 
-  it("never observes the same turn twice, so one page is acknowledged exactly once", () => {
+  it("never observes the same turn twice, so one page is acknowledged exactly once", async () => {
     const one = turn([shellMessage(encodePage(lanes.terminalTag, "{}"))], "idle");
     const drive = new WgpuTypedOperationDrive(token.receiver);
-    drive.observe([one]);
-    drive.observe([one]);
+    await drive.observe([one]);
+    await drive.observe([one]);
     expect(drive.takeAcknowledgements().length).toBe(1);
     expect(drive.hostEffects([one]).length).toBe(0);
   });

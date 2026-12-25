@@ -164,6 +164,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
     if (entry.replacements.pending) {
       return;
     }
+    console.error("[os-shell] a document backbone failed and its document is closed", runtimeKey, error);
     entry.creationMount?.close(error);
     entry.rejectReady(error);
     closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
@@ -201,9 +202,10 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
       send: message => {
         if (!current() || backboneWorkerRef.current !== worker) return;
         if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
-        if (entry.scope === undefined && ["mutations", "retract"].includes(decodeBackboneMessage(message).kind)) (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message);
+        const kind = entry.scope === undefined || !entry.persistence.writable ? decodeBackboneMessage(message).kind : undefined;
+        if (entry.scope === undefined && (kind === "mutations" || kind === "retract")) (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message);
         worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message } }) });
-        void entry.persistence.published().catch(error => failDocumentBackbone(runtimeKey, entry, error));
+        void entry.persistence.published(kind === "mutations" || kind === "retract" || kind === "member").catch(error => failDocumentBackbone(runtimeKey, entry, error));
       },
       merge: (conflicts, report) => { if (current()) applyRemoteMergeRef.current(conflicts, report); },
       prepared: port => {
@@ -314,14 +316,14 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
    * stepped load through the document's attachment lane — every polled status is the program's `load` status outside the
    * History panel until the load ends, as for a file-open load — the program's history re-read and a full refresh of
    * every surface it renders, through the live session when the program is the primary one. */
-  const documentArchivePorts = useCallback((plugin: PluginWasmHandle, program: ActiveSession, current: () => boolean) => {
+  const documentArchivePorts = useCallback((plugin: PluginWasmHandle, program: ActiveSession, current: () => boolean, signal?: AbortSignal, heard?: (completed: number, total: number) => void) => {
     const live = (): ActiveSession => {
       const primary = sessionRef.current;
       return primary !== null && primary.pluginId === program.pluginId && primary.instanceId === program.instanceId ? primary : program;
     };
     const showLoad = (load: { readonly completed: number; readonly total: number } | null) => historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, programHistoryKeyV1(program), load));
     return {
-      load: (value: DocumentArchivePack) => loadDocumentArchive(plugin, program.instanceId, value, current, { progress: showLoad }).finally(() => showLoad(null)),
+      load: (value: DocumentArchivePack) => loadDocumentArchive(plugin, program.instanceId, value, current, { signal, progress: (status) => { showLoad(status); heard?.(status.completed, status.total); } }).finally(() => showLoad(null)),
       history: () => refreshHistorySnapshot(program),
       refresh: () => core.applyHostEffectsRef.current([], live(), { kind: "full" }, captureProgramEffectOwner(live())),
     };

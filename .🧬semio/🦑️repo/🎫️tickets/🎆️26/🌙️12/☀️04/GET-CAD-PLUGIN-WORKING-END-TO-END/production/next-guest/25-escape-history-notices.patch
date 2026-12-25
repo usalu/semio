@@ -1,0 +1,83 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -481,6 +481,12 @@
+                 Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), vec![history_changed_event().await], UiDirtyScope::Full).await))
+             }
+             Err(vcs::VcsError::ForeignEdit(_)) if !defer_receipt => Err(Fault::new(FaultOrigin::App, FaultCode::new("app.history.foreign-step"), "this step was made by someone else".to_string())),
++            Err(ref end @ (vcs::VcsError::NothingToUndo | vcs::VcsError::NothingToRedo)) if !defer_receipt => {
++                let code = if matches!(end, vcs::VcsError::NothingToUndo) { "app.history.nothing-to-undo" } else { "app.history.nothing-to-redo" };
++                let table = semio_framework::fault_notice_definitions(A::fault_notices());
++                let notice = meta.view_state.as_deref().and_then(|view| semio_framework::fault_notice_text(&table, code, None, view.terminology, view.locale));
++                Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, notice.map(|message| Effect::Notify { message }).into_iter().collect(), Vec::new(), UiDirtyScope::None).await))
++            }
+             Err(vcs::VcsError::NothingToUndo) | Err(vcs::VcsError::NothingToRedo) | Err(vcs::VcsError::ForeignEdit(_)) => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await))},
+             Err(vcs::VcsError::ValidationFailed(ref message)) if message.as_str() == vcs::os_store::document_materialize::EMPTY_CHECKPOINT_MESSAGE => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Err(Fault::new(FaultOrigin::Framework, FaultCode::new("history.nothing-to-commit"), "commitCheckpoint has nothing to commit: make an edit first".to_string()))},
+             Err(error) => Err(error.into_fault()),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
+@@ -387,7 +387,17 @@
+         Ok(true)
+     }
+ 
+-    async fn persist_interaction_writes(&mut self, writes: &[InteractionWrite], mut state: protocol::InteractionState, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
++    /// 🪞️ `state` without the `vortex` mirror of the selected ids, which is derived from the declared domains for their readers
++    /// and never a selection of its own; an app that declares a `vortex` domain keeps it.
++    async fn without_selection_mirror(&mut self, mut state: protocol::InteractionState) -> protocol::InteractionState {
++        if self.tools.registry.interaction("vortex").await.is_none() {
++            state.selection.remove("vortex");
++        }
++        state
++    }
++
++    async fn persist_interaction_writes(&mut self, writes: &[InteractionWrite], state: protocol::InteractionState, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
++        let mut state = self.without_selection_mirror(state).await;
+         for write in writes {
+             let def = self.tools.registry.interaction(&write.domain).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("interaction write names undeclared domain {}", write.domain)))?;
+             let mode = state.active_mode.get(&write.domain).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple));
+@@ -404,10 +414,9 @@
+             state.active_mode.insert(write.domain.clone(), mode);
+         }
+         state.hover = self.interaction.interaction_hover.clone();
+-        let domains: Vec<String> = writes.iter().map(|write| write.domain.clone()).collect();
+-        let (overlay, leftover_ids) = leftover_after_app_selection_write_v1(self.interaction.interaction_leftover_selection.as_ref(), &self.interaction.interaction_leftover_ids, &state, &domains);
+-        self.interaction.interaction_leftover_selection = overlay;
+-        self.interaction.interaction_leftover_ids = leftover_ids;
++        overlay_leftover_ids_into_vortex(&mut state);
++        self.interaction.interaction_leftover_ids = state.selection.values().flat_map(|selection| selection.ids.iter().cloned()).collect();
++        self.interaction.interaction_leftover_selection = Some(state.clone());
+         self.revalidate_and_persist_interaction_state(state, InteractionRevalidateOrigin::Pick, identity).await?;
+         Ok(())
+     }
+@@ -449,7 +458,8 @@
+                 return Err(fault);
+             }
+         }
+-        let mut state = self.interaction.interaction_selection_snapshot(&*self.stores);
++        let state = self.interaction.interaction_selection_snapshot(&*self.stores);
++        let mut state = self.without_selection_mirror(state).await;
+         let verb = InteractionVerb::of_action(action).ok_or_else(|| plugin_sdk_fault(format!("{action} is not one of the six framework interaction verbs")))?;
+         if host && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
+             self.interaction.interaction_pruned_selection = None;
+@@ -637,7 +647,7 @@
+         }
+         overlay_leftover_ids_into_vortex(&mut state);
+         let current_ids: Vec<String> = state.selection.values().flat_map(|selection| selection.ids.iter().cloned()).collect();
+-        if !current_ids.is_empty() {
++        if !current_ids.is_empty() || verb != InteractionVerb::Hover {
+             self.interaction.interaction_leftover_ids = current_ids;
+         } else if !self.interaction.interaction_leftover_ids.is_empty() && retire_leftover_domains.is_empty() {
+             let granularity =
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -7,8 +7,10 @@
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 38] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 40] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
++    ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
++    ("app.history.nothing-to-redo", "Nothing to redo.", "Es gibt nichts wiederherzustellen."),
+     ("app.command.rejected", "This change was refused, and nothing was changed.", "Diese Änderung wurde abgelehnt, und nichts wurde geändert."),
+     ("cad.edit.nothing-selected", "Nothing is selected. Select what to change first.", "Nichts ist ausgewählt. Wähle zuerst aus, was geändert werden soll."),
+     ("cad.group.not-grouped", "No selected object belongs to a group.", "Kein ausgewähltes Objekt gehört zu einer Gruppe."),

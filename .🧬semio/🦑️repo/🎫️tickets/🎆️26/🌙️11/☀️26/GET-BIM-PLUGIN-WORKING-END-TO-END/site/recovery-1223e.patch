@@ -1,0 +1,1507 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
+@@ -32,6 +32,8 @@
+    * on a freshly `rebuild()`-ed shard; this class only does the mechanical worker lifecycle. */
+   readonly onShardLost?: (shardIndex: number, actorIds: readonly string[]) => void;
+   readonly onActorTrap?: (actorId: string, message: string, fault?: ShardReplyFault) => void;
++  /** 🪦️ Fired with the `trap` report of a live activation: that guest can take no further turn, so its instances are lost. */
++  readonly onActorDead?: (actorId: string, message: string) => void;
+   /** 🫀️ Fired for every beat this client folds into a shard's liveness — a dedicated `heartbeat`
+    * message, a beat carried on a `result`, or the `Atomics` slot the watchdog reads. `phase` is the
+    * worker's own await boundary (`module-fetch`, `module-ready`, `actor-ready`, `progress`).
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
+@@ -31,17 +31,25 @@
+     worker.onerror = (error) => {
+       if (this.state.shards[index] !== slot) return;
+       const detail = describeShardWorkerError(error);
+-      this.failShard(slot, new Error(`shard ${index} worker crashed: ${detail}`));
++      this.loseShard(slot, `shard ${index} worker crashed: ${detail}`);
+     };
+     worker.onmessageerror = (event) => {
+       if (this.state.shards[index] !== slot) return;
+       const detail = describeShardMessageError(index, event);
+-      this.failShard(slot, new Error(`shard ${index} worker crashed: ${detail}`));
++      this.loseShard(slot, `shard ${index} worker crashed: ${detail}`);
+     };
+     if (this.state.heartbeatSabView) worker.postMessage({ kind: "attachHeartbeatSab", shardIndex: index, sab: this.state.heartbeatSabView.buffer });
+     return slot;
+   }
+ 
++  /** 🧯️ A worker that died with actors on it is replaced and they are reported lost, like a silent one; an empty one only stops taking work. */
++  private loseShard(slot: ShardSlot, detail: string): void {
++    if (slot.actorIds.size === 0) return this.failShard(slot, new Error(detail));
++    const actorIds = this.hub.routing.terminate(slot.index, detail);
++    this.hub.routing.rebuild(slot.index);
++    this.state.onShardLost?.(slot.index, actorIds);
++  }
++
+   /** 💬️ Per-worker inbound dispatch. `"frame"` is checked BEFORE the generic `pending`-lookup path
+    * below (`"result"`'s implicit fallthrough) — mirroring `🟨️shard-worker.js`'s own `deliverEffectResult`
+    * ordering note (🧪️ terra-web-bridges): an inbound `"frame"` carries no `requestId` of its own and is
+@@ -68,7 +76,12 @@
+       return;
+     }
+     if (message.kind === "trap") {
+-      if ((message.actorId === "*" && message.activationGeneration === null) || this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) this.state.onActorTrap?.(message.actorId, message.message);
++      if ((message.actorId === "*" && message.activationGeneration === null) || this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) {
++        this.state.onActorTrap?.(message.actorId, message.message);
++        const dead = message.actorId === "*" ? undefined : this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration);
++        if (dead) this.hub.activations.bury(dead);
++        if (message.actorId !== "*") this.state.onActorDead?.(message.actorId, message.message);
++      }
+       return;
+     }
+     if (message.kind === "frame") {
+@@ -102,7 +115,7 @@
+     if (message.kind === "original-source-close") {
+       const original = this.state.originalClosures.get(message.operation);
+       if (!original || original.slot !== slot || original.actorId !== message.actorId || original.generation !== message.activationGeneration || original.originalAdmission.generation !== message.generation) return;
+-      if (message.sourceClosed !== true || this.closingSources.has(message.operation)) return;
++      if (message.sourceClosed !== true && !original.dead || this.closingSources.has(message.operation)) return;
+       this.closingSources.add(message.operation);
+       void (this.state.originalReturns.get(message.operation) ?? Promise.resolve()).then(() => this.state.originalWorkStock.returnClosed(original.originalAdmission, true)).then(() => { this.state.originalClosures.delete(message.operation); this.state.originalReturns.delete(message.operation); this.hub.routing.recycleIdle(slot, message.operation); }).catch(() => {}).finally(() => this.closingSources.delete(message.operation));
+       return;
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🔐️activation/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🔐️activation/🟦️.ts
+@@ -143,11 +143,11 @@
+   }
+ }
+ 
+-export type ShardActivation = { readonly originalAdmission: OriginalOperationAdmission; readonly slot: ShardSlot; readonly actorId: string; readonly generation: bigint; available: boolean; activated: boolean; teardownPosted: boolean; operationsAllowed: boolean; operationGeneration: bigint; lastGuestLifetime: bigint; lastReturnSequence: bigint; returned: CapturedReturn | null; instance: ShardInstanceOwner | null; close: ShardInstanceOwner | null };
++export type ShardActivation = { readonly originalAdmission: OriginalOperationAdmission; readonly slot: ShardSlot; readonly actorId: string; readonly generation: bigint; available: boolean; activated: boolean; teardownPosted: boolean; operationsAllowed: boolean; operationGeneration: bigint; lastGuestLifetime: bigint; lastReturnSequence: bigint; returned: CapturedReturn | null; instance: ShardInstanceOwner | null; close: ShardInstanceOwner | null; dead: boolean };
+ export type PendingHostEffect = { readonly activation: ShardActivation; readonly controller: AbortController; readonly requestId: string; previous: PendingHostEffect | null; next: PendingHostEffect | null };
+ export type HostEffectLedger = { readonly activation: ShardActivation; readonly requests: Map<string, PendingHostEffect>; head: PendingHostEffect | null; tail: PendingHostEffect | null };
+ type ShardInstancePhase = "opening" | "captured" | "open" | "closing" | "accepted" | "retired" | "complete";
+-type ShardInstanceFailure = "transport-refused" | "worker-refused" | "worker-lost" | "invalid-receipt";
++type ShardInstanceFailure = "transport-refused" | "worker-refused" | "worker-lost" | "guest-dead" | "invalid-receipt";
+ export type ShardInstanceOwner = {
+   readonly activation: ShardActivation;
+   readonly operation: ShardActorActivationLease;
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts
+@@ -37,6 +37,7 @@
+   readonly createWorker: CreateShardWorker;
+   readonly onShardLost?: ShardClientOptions["onShardLost"];
+   readonly onActorTrap?: ShardClientOptions["onActorTrap"];
++  readonly onActorDead?: ShardClientOptions["onActorDead"];
+   readonly onLiveness?: ShardClientOptions["onLiveness"];
+   readonly onHostEffect?: HostEffectHandler;
+   readonly maxOutstandingEffectsPerActor: number;
+@@ -70,6 +71,7 @@
+     this.heartbeatSabView = options.heartbeatSab ? new Int32Array(options.heartbeatSab) : null;
+     this.onShardLost = options.onShardLost;
+     this.onActorTrap = options.onActorTrap;
++    this.onActorDead = options.onActorDead;
+     this.onLiveness = options.onLiveness;
+     this.onHostEffect = options.onHostEffect;
+     this.maxOutstandingEffectsPerActor = options.maxOutstandingEffectsPerActor ?? DEFAULT_MAX_OUTSTANDING_EFFECTS_PER_ACTOR;
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧩️hub/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧩️hub/🟦️.ts
+@@ -31,6 +31,7 @@
+ export interface ShardActivationsRole {
+   activationIsActive(activation: ShardActivation): boolean;
+   inboundActivation(slot: ShardSlot, actorId: string, generation: bigint | null): ShardActivation | undefined;
++  bury(activation: ShardActivation): void;
+   disposeActivation(activation: ShardActivation): void;
+   captureActorActivation(actorId: string): ShardActorActivationLease;
+ }
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts
+@@ -18,7 +18,7 @@
+     const generation = this.state.activationGeneration + 1n;
+     const slot = this.hub.routing.assignShard(actorId);
+     const originalAdmission = await this.state.originalWorkStock.admit();
+-    const activation: ShardActivation = { originalAdmission, slot, actorId, generation, available: true, activated: false, teardownPosted: false, operationsAllowed: true, operationGeneration: 0n, lastGuestLifetime: 0n, lastReturnSequence: 0n, returned: null, instance: null, close: null };
++    const activation: ShardActivation = { originalAdmission, slot, actorId, generation, available: true, activated: false, teardownPosted: false, operationsAllowed: true, operationGeneration: 0n, lastGuestLifetime: 0n, lastReturnSequence: 0n, returned: null, instance: null, close: null, dead: false };
+     this.state.activationGeneration = generation;
+     this.state.actorActivations.set(actorId, activation);
+     this.state.actorsPastFirstTurn.delete(actorId);
+@@ -103,12 +103,24 @@
+     this.state.actorShard.delete(actorId);
+   }
+ 
++  /** 🪦️ A dead guest can retire nothing natively, so its instance owner is settled here without it and the actor can be disposed. */
++  bury(activation: ShardActivation): void {
++    activation.dead = true;
++    const owner = activation.instance ?? activation.close;
++    activation.instance = activation.close = null;
++    if (!owner) return;
++    owner.failure = "guest-dead";
++    this.state.instanceLifecycles.delete(owner.open.requestSequence);
++    if (owner.cancellation) this.state.outstandingEffectsByActor.set(activation.actorId, owner.cancellation);
++    owner.cancellation = null;
++  }
++
+   disposeActivation(activation: ShardActivation): void {
+     const operation = activation.originalAdmission.operation;
+     const retry = activation.teardownPosted;
+     if (retry && this.state.originalClosures.get(operation) !== activation) return;
+     if (activation.instance !== null || activation.close !== null) throw new Error("actor-close.native-retirement-pending");
+-    if (activation.returned !== null) throw new Error("actor-return.retirement-pending");
++    if (!activation.dead && activation.returned !== null) throw new Error("actor-return.retirement-pending");
+     const { actorId, slot } = activation;
+     if ((!retry && !activation.available) || !slot.available || this.state.shards[slot.index] !== slot) throw new Error("actor-close.worker-lost");
+     const message = { kind: "dispose", actorId, activationGeneration: activation.generation } satisfies OutboundMessage;
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧭️mode-layout-state-and-sync/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧭️mode-layout-state-and-sync/🟦️.tsx
+@@ -7,7 +7,7 @@
+ import { useUiTranslation } from "../../🏷️Label/🟦️.tsx";
+ import { useShellKeydown, useShellScopeOptional, NULL_SHELL_ROOT_REF } from "../../🐚️ShellScope/🟦️.tsx";
+ import { type WindowLayoutDropZone, type WindowLayoutNode, type WindowLayoutPath, type WindowStackCorner, setActiveWindow } from "@semio-tech/ui-layout";
+-import { focusActiveSearchInput, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace } from "../../🔍️WindowSearch/🟦️.tsx";
++import { focusActiveSearchInput, queryWindowSearchInput, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace } from "../../🔍️WindowSearch/🟦️.tsx";
+ import { type ModeWindowDescriptor } from "../🪟️template-drag/🟦️.ts";
+ import { resolveModeLayout } from "../🗺️layout/🟦️.ts";
+ import { type ModeDragState, type ModePendingDrag } from "../🎯️drop/🟦️.ts";
+@@ -85,12 +85,21 @@
+         event.stopPropagation();
+         return;
+       }
+-      if (!routeWindowSearchKeydown(search, event)) return;
++    },
++    [activeWindowId, windowsById, windowsKey],
++  );
++
++  useShellKeydown(
++    shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
++    (event) => {
++      if (!activeWindowId || queryWindowSearchInput() === null) return;
++      if (!routeWindowSearchKeydown(windowsById.get(activeWindowId)?.search, event)) return;
+       event.preventDefault();
+       event.stopPropagation();
+       queueMicrotask(() => focusActiveSearchInput());
+     },
+     [activeWindowId, windowsById, windowsKey],
++    "typing",
+   );
+   return { stackDropElementsRef, setLayoutState, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag, pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag, templateDrag, windowsById, dropZone, layoutState, maximizedStackPath, modeT };
+ }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🐚️ShellScope/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🐚️ShellScope/🟦️.tsx
+@@ -241,8 +241,12 @@
+  * Replaces the old pattern of an unconditional `window`/`document` keydown listener per shell, under
+  * which every mounted shell fired its bound action (and could `preventDefault()` out from under another
+  * shell) for every keystroke on the page regardless of which shell the user was actually using.
++ * `typing` is for a handler that takes the printable keys nobody claimed: it listens on `window`, behind every shortcut on
++ * `document`, whichever of them registered last. On the same target the order is the registration order, which each render
++ * can change, so a tool key both armed its tool and was typed into the entry field.
++ * `reserved` is for the few document shortcuts that must beat the browser and every field: it listens in the capture phase.
+  */
+-export function useShellKeydown(rootRef: { readonly current: HTMLElement | null }, handler: (event: KeyboardEvent) => void, deps: readonly unknown[]): void {
++export function useShellKeydown(rootRef: { readonly current: HTMLElement | null }, handler: (event: KeyboardEvent) => void, deps: readonly unknown[], stage: "shortcut" | "typing" | "reserved" = "shortcut"): void {
+   const handlerRef = React.useRef(handler);
+   handlerRef.current = handler;
+   const root = rootRef.current;
+@@ -255,9 +259,11 @@
+       if (!withinThisRoot && activeShellRoot() !== root) return;
+       handlerRef.current(event);
+     };
+-    document.addEventListener("keydown", onKeyDown);
++    const listening = stage === "shortcut" ? document : window;
++    const capture = stage === "reserved";
++    listening.addEventListener("keydown", onKeyDown as EventListener, capture);
+     return () => {
+-      document.removeEventListener("keydown", onKeyDown);
++      listening.removeEventListener("keydown", onKeyDown as EventListener, capture);
+       unregister();
+     };
+     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the caller's own dependency list, spread intentionally
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪟️Window/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪟️Window/🟦️.tsx
+@@ -372,6 +372,7 @@
+       });
+     },
+     [active, search, searchExpanded],
++    "typing",
+   );
+ 
+   reactHostPort.useLayoutEffect(() => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/⚙️constants/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/⚙️constants/🟦️.ts
+@@ -5,6 +5,8 @@
+ //#region 🔖️Constants
+ /** 🛰️ Must match `framework/os/core/js/index.ts`'s `BACKBONE_ENDPOINT_PATH`. */
+ export const FOLDER_ENDPOINT_PATH = "/semio-backbone";
++/** 🕰️ On a `HEAD` answer: when the stored document last changed. */
++export const FOLDER_CHANGED_AT_HEADER = "x-semio-changed-at-ms";
+ export const CANONICAL_BOOTSTRAP_FOLDER_MIRROR_PATH = `${FOLDER_ENDPOINT_PATH}/canonical-bootstrap`;
+ /** 🛟️ Sanity-fallback poll cadence (finding 1): the folder's change stream is the primary wake signal, so this only
+  * revalidates while {@link ArtifactState.watchHealthy} is `false` or a folder read has failed — a slow, jittered self-heal, not
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -34,6 +34,7 @@
+ import { resolveDialogDefinition, resolveIntroductionDefinition, resolveManifestLabel, shellLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { HistoryReprojectionStatus, TimeTravelBand } from "../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
+ import { localFolderNameV1, LocalFolderReconnectBand } from "./📎️local-folders/🟦️.tsx";
++import { GuestRecoveryNotice } from "./🚑️guest-recovery/🪝️hook/🟦️.tsx";
+ import { parseHubProgramIdV1 } from "@semio-tech/framework/plugin-module/hub-source/resolution";
+ import { BootstrapStatusNotice, ExecutionTargetStatusNotice, InstalledServicePanelV1 } from "./🪪️host-bootstrap/🟦️.tsx";
+ import { ArtifactCreationCatalogNotice, ArtifactCreationProgressNotice } from "./🌱️artifact-creation/🟦️.tsx";
+@@ -199,7 +200,7 @@
+   );
+ }
+ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
+-  const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi } = useCoreState({ props });
++  const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, guestRecovery, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi } = useCoreState({ props });
+   const { storage: menuBarStorage } = useShellScope();
+   const menuBarShown = React.useSyncExternalStore(subscribeMenuBarVisibility, () => menuBarVisible(menuBarStorage), () => true);
+   useEffect(() => registerInteractionSelectionPortV1({ subscribe: localInteraction.subscribe, selection: domain => localInteraction.get().selection[domain]?.ids ?? null }), [localInteraction]);
+@@ -240,6 +241,7 @@
+           ref={historyDomRef}
+         >
+           <UnloadedDocumentsNotice locale={uiLocale} />
++          <GuestRecoveryNotice recovery={guestRecovery} locale={uiLocale} />
+           {hubEnv && hubSessionCapability !== null && verifiedSessionAuthority === null ? <SessionAuthorityNotice state={identityOffline ? "unavailable" : "pending"} locale={uiLocale} onCancel={cancelSessionAuthorityBootstrap} /> : null}
+           {Object.values(bootstrapUiByDocument).length > 0 ? (
+             <NoticeStack data-semio-notice-stack="bootstrap" className="top-workbench left-1/2 -translate-x-1/2">
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts
+@@ -21,6 +21,8 @@
+ 
+ export type DocumentLoadGateV1 = {
+   readonly begin: (pluginId: string, instanceId: number) => () => void;
++  /** 🪦️ Forgets the loads of an instance that is gone and lets the inputs parked behind them go. */
++  readonly retire: (pluginId: string, instanceId: number) => void;
+   readonly loading: (pluginId: string, instanceId: number) => boolean;
+   readonly captureActive: (pluginId: string, instanceId: number) => (() => boolean) | null;
+   readonly deferred: (pluginId: string, instanceId: number) => number;
+@@ -52,12 +54,18 @@
+         released = true;
+         slot.loads -= 1;
+         slot.revision += 1;
+-        if (slot.loads > 0) return;
++        if (slot.loads > 0 || slots.get(id) !== slot) return;
+         slots.delete(id);
+         stopping.delete(id);
+         for (const waiter of slot.waiters.splice(0)) waiter.resolve();
+       };
+     },
++    retire: (pluginId, instanceId) => {
++      const id = key(pluginId, instanceId), slot = slots.get(id);
++      slots.delete(id);
++      stopping.delete(id);
++      for (const waiter of slot?.waiters.splice(0) ?? []) waiter.resolve();
++    },
+     loading: (pluginId, instanceId) => (slots.get(key(pluginId, instanceId))?.loads ?? 0) > 0,
+     captureActive: (pluginId, instanceId) => {
+       const id = key(pluginId, instanceId), slot = slots.get(id);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
+@@ -60,7 +60,7 @@
+ 
+ export type DocumentLoadOperationV1 = Readonly<{ instanceId: number; operation: bigint; generation: bigint }>;
+ type DocumentLoadCancellationV1 = "cancelled" | "committed";
+-type ActiveOperationDocumentLoadV1 = Readonly<{ current: () => boolean; abort: AbortController; settled: Promise<boolean> }>;
++type ActiveOperationDocumentLoadV1 = Readonly<{ current: () => boolean; abort: AbortController; settled: Promise<boolean>; settle: (applied: boolean) => void }>;
+ type OperationDocumentLoadDecisionV1 = Readonly<{ current: () => boolean; kind: "cancel-requested" | "committed" }>;
+ 
+ /** 🎟️ Reads the exact operation and generation carried by a cancellation binding. */
+@@ -91,7 +91,7 @@
+       const abort = new AbortController();
+       if (previous?.kind === "cancel-requested" && previous.current()) abort.abort();
+       const outcome = Promise.withResolvers<boolean>();
+-      const load = { current, abort, settled: outcome.promise };
++      const load = { current, abort, settled: outcome.promise, settle: outcome.resolve };
+       active.set(key, load);
+       return {
+         signal: abort.signal,
+@@ -104,6 +104,16 @@
+         },
+       };
+     },
++    /** 🪦️ Ends every load of an instance that is gone, whether or not its owner ever answers. */
++    retire(pluginId: string, instanceId: number): void {
++      for (const [key, load] of [...active]) {
++        const [owner, instance] = JSON.parse(key) as [string, number];
++        if (owner !== pluginId || instance !== instanceId) continue;
++        active.delete(key);
++        load.abort.abort();
++        load.settle(false);
++      }
++    },
+     async cancel(pluginId: string, operation: DocumentLoadOperationV1, current?: () => boolean): Promise<DocumentLoadCancellationV1 | undefined> {
+       if (current?.() === false) return undefined;
+       const key = keyOf(pluginId, operation);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️window-invocation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️window-invocation/🟦️.ts
+@@ -59,13 +59,32 @@
+  * follows is no lost capture. */
+ const RELEASED_POINTERS_BY_WINDOW = new Map<string, Set<number>>();
+ 
++/** ✊️ The pointers pressed in a pane, by window. */
++const HELD_POINTERS_BY_WINDOW = new Map<string, Set<number>>();
++
++/** 🪦️ Ends what the panes held for an instance that is gone: pressed pointers are forgotten and every captured pointer under `root` is released, without a `hostEvent` to anyone. */
++export function releaseWindowPointersV1(root: Element | null): void {
++  for (const [windowId, held] of HELD_POINTERS_BY_WINDOW) {
++    for (const pointer of held) {
++      for (const element of root?.querySelectorAll("*") ?? []) {
++        if (!element.hasPointerCapture?.(pointer)) continue;
++        (RELEASED_POINTERS_BY_WINDOW.get(windowId) ?? RELEASED_POINTERS_BY_WINDOW.set(windowId, new Set()).get(windowId)!).add(pointer);
++        element.releasePointerCapture(pointer);
++      }
++    }
++    held.clear();
++  }
++}
++
+ /** 📨️ Forwards a window pane's focus loss and its lost pointer capture to the program as `hostEvent{windowId, kind}`, so
+  * an open gesture there ends without a trace: focus moving within the pane is no blur, and the implicit capture release
+  * after the pane's own `pointerup` is no loss — a `pointercancel` or a capture taken away is. */
+-export function windowHostEventHandlersV1(controllerId: string, windowId: string, onAction: (action: ActionDescriptor) => unknown): Pick<React.ComponentPropsWithoutRef<"div">, "onBlur" | "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture"> {
++export function windowHostEventHandlersV1(controllerId: string, windowId: string, onAction: (action: ActionDescriptor) => unknown): Pick<React.ComponentPropsWithoutRef<"div">, "onBlur" | "onPointerDownCapture" | "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture"> {
+   const forward = (kind: HostEventKind) => void onAction({ controllerId, action: HOST_EVENT_ACTION_ID, args: { windowId, kind } });
+   const released = (): Set<number> => RELEASED_POINTERS_BY_WINDOW.get(windowId) ?? RELEASED_POINTERS_BY_WINDOW.set(windowId, new Set()).get(windowId)!;
++  const held = (): Set<number> => HELD_POINTERS_BY_WINDOW.get(windowId) ?? HELD_POINTERS_BY_WINDOW.set(windowId, new Set()).get(windowId)!;
+   return {
++    onPointerDownCapture: (event) => void held().add(event.pointerId),
+     onBlur: (event) => {
+       const target = event.relatedTarget;
+       const owner = event.currentTarget.dataset.windowFocusOwner;
+@@ -73,8 +92,14 @@
+       if (owner && target instanceof Element && target.closest<HTMLElement>("[data-window-focus-owner]")?.dataset.windowFocusOwner === owner) return;
+       forward("blur");
+     },
+-    onPointerUpCapture: (event) => void released().add(event.pointerId),
+-    onPointerCancelCapture: (event) => void released().delete(event.pointerId),
++    onPointerUpCapture: (event) => {
++      held().delete(event.pointerId);
++      released().add(event.pointerId);
++    },
++    onPointerCancelCapture: (event) => {
++      held().delete(event.pointerId);
++      released().delete(event.pointerId);
++    },
+     onLostPointerCapture: (event) => {
+       if (!released().delete(event.pointerId)) forward("captureLost");
+     },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
+@@ -62,6 +62,7 @@
+ import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
+ import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
+ import type { WindowEngagement } from "@semio-tech/framework";
++import { guestLayoutReseedsV1 } from "../🚑️guest-recovery/🟦️.ts";
+ 
+ //#region FrameworkOsShell
+ /** 🧩️ What one contributions push is computed against — captured per publish, never read off a
+@@ -114,7 +115,7 @@
+   const {
+     hostMode, dispatch, session, uiLocale, uiTerminology, forceReloadLiveUiStoresV1, appLabelsOverlay,
+     refreshGenerationRef, replaceBodiesGenerationRef, appRegistrationsJsonRef, contributorInstancesRef,
+-    contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, extraWindowCounterRef, extraWindowInstancesRef,
++    contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, layoutCarryRef, extraWindowCounterRef, extraWindowInstancesRef,
+     uiRefreshCacheRef, sessionRef, treeWindowSchedulerRef, refreshUiRef, panelTreeConfigCacheRef, builtNodeStoreCacheRef,
+     identityRef, refreshDirectoryHomeRef, captureDialogOrigin, captureEffectOwner, captureProgramEffectOwner,
+     browserActorForSessionV1, publishUiRefreshSectionsV1, loadedPluginsRef, registry, extensionLedgerRef, spawnedIdsRef,
+@@ -263,7 +264,7 @@
+         heldPanelBodiesRef.current.clear();
+       }
+       const cache = uiRefreshCacheRef.current;
+-      const layoutSeed = isSessionSwitch ? applyFrameworkLayoutSeed(nextSession.app.defaultLayout, withLocalizedWindowKindLabels(nextSession.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : undefined;
++      const layoutSeed = guestLayoutReseedsV1(layoutSeedKeyRef.current, layoutCarryRef.current, layoutSeedKey) ? applyFrameworkLayoutSeed(nextSession.app.defaultLayout, withLocalizedWindowKindLabels(nextSession.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : undefined;
+       const extraInstancesForFetch = extraInstancesOverride ?? layoutSeed?.extraInstances ?? extraWindowInstancesRef.current;
+       const windowInstances = sessionWindowInstances(nextSession.app, extraInstancesForFetch);
+       const mountedIds = layoutSeed ? windowLayoutWindowIdsV1(layoutSeed.modeLayout) : mountedWindowIdsRef.current;
+@@ -376,8 +377,9 @@
+       dispatch({ type: "SET_APP_LABELS_OVERLAY", value: (current) => preserveJsonIdentity(current, freshAppLabelsOverlay) });
+       closeApplySpan();
+       traceCommitToNextFrame({ instanceId: nextSession.instanceId, scope: scope.kind });
+-      if (isSessionSwitch && layoutSeed) {
+-        layoutSeedKeyRef.current = layoutSeedKey;
++      if (isSessionSwitch) layoutSeedKeyRef.current = layoutSeedKey;
++      if (layoutSeed) {
++        layoutCarryRef.current = null;
+         extraWindowInstancesRef.current = layoutSeed.extraInstances;
+         extraWindowCounterRef.current = layoutSeed.extraInstances.length;
+         dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: layoutSeed.extraInstances });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts
+@@ -38,7 +38,7 @@
+     localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef,
+     localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef,
+     presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, openDocumentSessionsRef,
+-    failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair, captureDialogOrigin,
++    failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentArchive, loadDocumentPair, captureDialogOrigin,
+     isCurrentDialogOrigin, captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts,
+     closeOwnedDialog, makeOwnedDialog, browserActorUiByRuntimeKeyRef, browserActorUiVersion,
+     setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+@@ -41,6 +41,7 @@
+ import { beginDocumentSourceWorkV1 } from "../../../🛠️ShellHelpers/📝️source-revision/document.ts";
+ import { beginSourceRevisionWorkV1, type SourceRevisionWorkV1 } from "../../../🛠️ShellHelpers/📝️source-revision/work.ts";
+ import { DocumentSourceIngestionV1 } from "../../../🛠️ShellHelpers/📝️source-revision/ingestion.ts";
++import { GuestUnwrittenEditsV1 } from "../../🚑️guest-recovery/🟦️.ts";
+ 
+ /**
+  * 🔌 Builds the hub connection port, the inference and presence refs and the document backbone ports.
+@@ -198,6 +199,7 @@
+       send: message => {
+         if (!current() || backboneWorkerRef.current !== worker) return;
+         if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
++        if (entry.scope === undefined && ["mutations", "retract"].includes(decodeBackboneMessage(message).kind)) (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message);
+         worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message } }) });
+         void entry.persistence.published().catch(error => failDocumentBackbone(runtimeKey, entry, error));
+       },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
+@@ -14,6 +14,7 @@
+ import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
+ import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
++import type { GuestUnwrittenEditsV1 } from "../../🚑️guest-recovery/🟦️.ts";
+ 
+ /** 📇️ `applyHostEffects`'s new `replayShellCommand` branch (below) needs `openDocument`/
+  * `openArtifactWithAppRef`, both declared LATER in this same component (after `applyHostEffects`
+@@ -37,6 +38,12 @@
+   /** 🪪️ The actor the hub assigned this principal for this document's space, once its socket reported it. */
+   hubActor?: string;
+   readonly openingReference: DocumentOpeningReference;
++  /** 🗄️ The last archive the host holds of this document: what its folder held when it opened, or was last written. */
++  heldArchive?: Uint8Array;
++  /** ✍️ Edits of this document its journal does not hold yet, as the store worker last reported. */
++  pendingMutations?: number;
++  /** ✍️ The edits the program sent that the journal may not hold yet. */
++  unwritten?: GuestUnwrittenEditsV1;
+   readonly persistenceBindings: readonly PersistenceBinding[];
+   session: ActiveSession;
+   plugin: PluginWasmHandle;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔗️document-rebind/🟦️.ts
+@@ -0,0 +1,47 @@
++/** 🔗️ Rebinding an open document to a new instance of its program: after a restart, and wherever else a program is replaced
++ * under a document. What binds them is the document's identity: a program takes it only by loading the document's archive.
++ * @see ./🧪️tests/🟦️.test.ts */
++
++/** 🗂️ What outlives the instance: the document's identity and the last archive the shell holds of it. */
++export type DocumentRebindSubjectV1 = Readonly<{ documentId: string; archive?: Uint8Array | undefined }>;
++
++/** 🔌️ What the shell lends to one rebind. */
++export interface DocumentRebindPortV1<D extends DocumentRebindSubjectV1> {
++  /** Publishes the new instance as one that already holds its document, so no start document is loaded into it. */
++  readonly adopt: (instanceId: number) => void;
++  /** Whether the document's folder or hub holds an archive of it. */
++  readonly stored: (document: D) => Promise<boolean>;
++  /** Loads an archive into the instance before anything is attached to it. */
++  readonly load: (document: D, instanceId: number, archive: Uint8Array) => Promise<boolean>;
++  /** Attaches the instance to the document's own bindings; `holdsDocument` makes the folder merge instead of replace. */
++  readonly open: (document: D, instanceId: number, holdsDocument: boolean) => Promise<boolean>;
++  /** The identity of the document the instance holds now. */
++  readonly identity: (instanceId: number) => Promise<string | null>;
++  /** Takes back an attachment that did not give the instance its document. */
++  readonly release: (document: D, instanceId: number) => void;
++  readonly wait: (milliseconds: number) => Promise<void>;
++}
++
++/** 🏁️ `rebound`: the instance holds the document and is attached. `nothing-stored`: no archive of it exists anywhere, so
++ * nothing was attached and no folder was written. `not-opened` and `other-document`: the attach failed and was taken back. */
++export type DocumentRebindOutcomeV1 = "rebound" | "nothing-stored" | "not-opened" | "other-document";
++
++export const DOCUMENT_REBIND_POLL_MS_V1 = 100;
++export const DOCUMENT_REBIND_POLLS_V1 = 100;
++
++/** 🔗️ Rebinds `document` to `instanceId`. */
++export async function rebindDocumentV1<D extends DocumentRebindSubjectV1>(port: DocumentRebindPortV1<D>, document: D, instanceId: number): Promise<DocumentRebindOutcomeV1> {
++  port.adopt(instanceId);
++  const held = document.archive !== undefined && (await port.load(document, instanceId, document.archive).catch(() => false));
++  if (!held && !(await port.stored(document))) return "nothing-stored";
++  if (!(await port.open(document, instanceId, held).catch(() => false))) {
++    port.release(document, instanceId);
++    return "not-opened";
++  }
++  for (let poll = 0; poll < DOCUMENT_REBIND_POLLS_V1; poll += 1) {
++    if ((await port.identity(instanceId)) === document.documentId) return "rebound";
++    await port.wait(DOCUMENT_REBIND_POLL_MS_V1);
++  }
++  port.release(document, instanceId);
++  return "other-document";
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
+@@ -61,7 +61,7 @@
+     shellPluginCanvasStatus, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls,
+     commandStallClockMs, panel, boardSessionFactory, focusedApp, focusedTimeTravel, focusedReprojection,
+     activeIntroduction, tutorialRecorderAvailable, dismissIntroduction, requestContextMenu, closeDocument, closePrompt,
+-    forgetLocalFolder, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, onAction, onActionStable,
++    forgetLocalFolder, guestRecovery, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, onAction, onActionStable,
+     activeTutorial, tutorialClock, seekTutorial, playPauseTutorial, stopTutorial, toggleTutorialRecording,
+     addTutorialChapter, tutorialChapterMarkers, openReadySpaceArtifactCreation, keysByActionId, controlKeybindings,
+     currentDocumentRuntimeKey, selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, rowActionRefusals,
+@@ -70,5 +70,5 @@
+     mobilePanel, initialExampleReady, navbarItems, searchItems, canvas, footerItems, buildPanelProps,
+     buildShellContextMenuItems, stagedActions, openSecretPrompts, openWithPrompts, operationRevealDelay, currentBrowserActorUi
+   } = core;
+-  return { operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts, openWithPrompts, currentBrowserActorUi };
++  return { operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, guestRecovery, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts, openWithPrompts, currentBrowserActorUi };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
+@@ -20,6 +20,7 @@
+ import { LocalFilesV1 } from "../../🗂️local-catalog/📂️files/🟦️.tsx";
+ import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+ import { windowFaultTextV1 } from "../../🩺️fault/🟦️.ts";
++import { pluginActorTraps } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ 
+ /** 🔹 Builds canvas of useCanvasAndFooter. */
+ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom, spawnedWorkspacesRef }: Pick<ReturnType<typeof buildPluginFilterState>, "hostMode" | "notFoundPath" | "navigateShellUri" | "primaryPluginId" | "pluginSupervisorById" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "error" | "sessionFault" | "session" | "initialExampleReady" | "uiTerminology" | "hostAppId" | "panel" | "onAction" | "openSpaceIdRef" | "loadedPlugins" | "appLabelsOverlay" | "uiLocale" | "applyModeChange" | "mobile" | "modeWindows" | "effectiveModeLayout" | "activeWindowId" | "handleActiveWindowChange" | "handleModeLayoutChange" | "handleTemplateDrop" | "noteShellCommand" | "effectiveModeLayoutRef" | "updateSpacePanel" | "world3dWindowViewRegistry" | "writeUtilityRegister" | "extraWindowInstancesRef" | "spawnedIds" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "localCatalog" | "shellStateRef" | "currentDocumentRuntimeKey" | "openKeptFile" | "sessionRef" | "admitProgramRetirementRef" | "requestCloseDocument" | "openDocumentSessionsRef" | "updateSpacePanelFrom"> & Pick<ShellCoreAfterPanelHosting, "spawnedWorkspacesRef">) {
+@@ -34,7 +35,7 @@
+     if (hostMode && notFoundPath !== null) {
+       return <ShellRouteNotFoundPage path={notFoundPath} onHome={() => navigateShellUri("/")} />;
+     }
+-    const supervisorPluginId = primaryPluginId;
++    const supervisorPluginId = [session?.pluginId, primaryPluginId].find((id) => id && (pluginSupervisorById[id] === "crashed" || pluginSupervisorById[id] === "quarantined")) ?? primaryPluginId;
+     const supervisorState = supervisorPluginId ? pluginSupervisorById[supervisorPluginId] : undefined;
+     if (supervisorState === "crashed" || supervisorState === "quarantined") {
+       return (
+@@ -42,6 +43,10 @@
+           pluginId={supervisorPluginId!}
+           quarantined={supervisorState === "quarantined"}
+           onRestart={() => {
++            if (pluginActorTraps.restart(supervisorPluginId!)) {
++              dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "running" });
++              return;
++            }
+             dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "restarting" });
+             void reloadPlugin(supervisorPluginId!);
+           }}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts
+@@ -3,6 +3,7 @@
+ import { useOpenDocument } from "./🔸️open-document/🟦️.ts";
+ import { useCloseDocumentState } from "./🟠️close-document/🟦️.ts";
+ import { useSpawnProgram } from "./🟢️spawn-program/🟦️.ts";
++import { useGuestRecovery } from "../🚑️guest-recovery/🪝️hook/🟦️.tsx";
+ 
+ export type ShellCoreAfterShellUriAndDocuments = ShellCoreAfterApplyHostEffects & ReturnType<typeof useShellUriAndDocuments>;
+ 
+@@ -17,10 +18,11 @@
+ export function useShellUriAndDocuments(core: ShellCoreAfterApplyHostEffects) {
+   const { resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, cancelSpaceArtifactCreationsForRuntime, backgroundSpaceIndexSessionsRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, tutorialDrivenRef, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, scope, showTransientNoticeRef, syncBackboneUri, uiLocaleRef, hostApp, updateSpacePanel, updateSpacePanelFrom, loadedPluginsRef } = useScopeState({ core });
+   const { openDocument } = useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef: core.sealedInstancesRef, refreshUiRef: core.refreshUiRef, showTransientNoticeRef, uiLocaleRef });
+-  const { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, autoAttachLocalFolder } = useCloseDocumentState({ shellStateRef: core.shellStateRef, openDocumentSessionsRef, cancelSpaceArtifactCreationsForRuntime, backboneWorkerRef, backgroundSpaceIndexSessionsRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, socketActorReadyRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, dispatch, retireDocumentAttachment, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, core, tutorialDrivenRef, retireBrowserActorUi, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, closeDocumentRef, scope, resolveSyncTargetSession, loadedPlugins, showTransientNoticeRef, openDocument, syncBackboneUri });
++  const { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, autoAttachLocalFolder, setRecoveringProgram } = useCloseDocumentState({ shellStateRef: core.shellStateRef, openDocumentSessionsRef, cancelSpaceArtifactCreationsForRuntime, backboneWorkerRef, backgroundSpaceIndexSessionsRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, socketActorReadyRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, dispatch, retireDocumentAttachment, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, core, tutorialDrivenRef, retireBrowserActorUi, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, closeDocumentRef, scope, resolveSyncTargetSession, loadedPlugins, showTransientNoticeRef, openDocument, syncBackboneUri });
++  const guestRecovery = useGuestRecovery(core, openDocument, closeDocument, setRecoveringProgram);
+   const { spawnProgram } = useSpawnProgram({ pluginOpInFlightRef: core.pluginOpInFlightRef, showTransientNoticeRef, uiLocaleRef, loadedPluginsRef, sessionRef, hostApp, updateSpacePanelFrom });
+   return {
+-    resolveSyncTargetSession, openDocument, closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone,
++    guestRecovery, resolveSyncTargetSession, openDocument, closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone,
+     folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, autoAttachLocalFolder, spawnProgram
+   };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
+@@ -305,6 +305,9 @@
+     dispatch({ type: "SET_SYNC_CARD_KIND", value: null });
+   }, [closeDocument, forgetLocalFolder, requestCloseDocument, syncBackboneUri]);
+ 
++  /** 🚑️ The program whose documents are still on their way into a restarted instance: it has no identity of its own yet, so nothing is read from it or attached for it. */
++  const [recoveringProgram, setRecoveringProgram] = useState<string | null>(null);
++
+   /** 🪪️ The document identity the focused program holds, read once per program (retried while its channel comes up): the
+    * key a remembered folder binding is offered back under. */
+   const syncTargetProgram = resolveSyncTargetSession();
+@@ -317,7 +320,7 @@
+     const appId = syncTargetProgram?.app.id;
+     const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === pluginId)?.handle;
+     setSyncProgramRead(null);
+-    if (pluginId === undefined || instanceId === undefined || appId === undefined || plugin === undefined) return;
++    if (pluginId === undefined || instanceId === undefined || appId === undefined || plugin === undefined || recoveringProgram === `${pluginId}:${instanceId}`) return;
+     let live = true;
+     let timer: ReturnType<typeof setTimeout> | null = null;
+     const read = (attempt: number): void => {
+@@ -332,7 +335,7 @@
+       live = false;
+       if (timer !== null) clearTimeout(timer);
+     };
+-  }, [syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncTargetProgram?.app.id, loadedPlugins]);
++  }, [syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncTargetProgram?.app.id, loadedPlugins, recoveringProgram]);
+   /** 📂️ The remembered folder offered back for the focused program's document, while that document is not attached. */
+   const folderReconnectOffer = useMemo(
+     () => localFolderReconnectOfferV1(localFolderBindings, syncProgramIdentity, new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId))),
+@@ -347,7 +350,7 @@
+ 
+   const autoPersistedRef = useRef(new Set<string>());
+   const autoAttachLocalFolder = useCallback(() => {
+-    if (core.hostMode || syncTargetProgram === null || syncProgramIdentity === null) return;
++    if (core.hostMode || syncTargetProgram === null || syncProgramIdentity === null || recoveringProgram === `${syncTargetProgram.pluginId}:${syncTargetProgram.instanceId}`) return;
+     const key = `${syncTargetProgram.pluginId}#${syncTargetProgram.instanceId}@${syncProgramIdentity.documentId}`;
+     if (autoPersistedRef.current.has(key)) return;
+     const attached = new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId));
+@@ -356,11 +359,11 @@
+     if (decision === null) return;
+     autoPersistedRef.current.add(key);
+     void attachSyncTarget(decision.kind === "reconnect" ? { kind: "folder", path: decision.binding.folder.path, documentId: decision.binding.documentId } : { kind: "folder", path: decision.path }, holdsDocument);
+-  }, [core.hostMode, core.localDataDir, syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncProgramIdentity, localFolderBindings, syncBackboneUri, attachSyncTarget]);
++  }, [core.hostMode, core.localDataDir, syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncProgramIdentity, localFolderBindings, syncBackboneUri, attachSyncTarget, recoveringProgram]);
+ 
+   const browseSyncBackbonePath = useCallback(async (kind: "file" | "folder") => {
+     const path = kind === "folder" ? await requestBackboneFolderPath() : await requestBackboneFilePath();
+     if (path) dispatch({ type: "SET_SYNC_DRAFT_PATH", value: path });
+   }, []);
+-  return { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, autoAttachLocalFolder };
++  return { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, autoAttachLocalFolder, setRecoveringProgram };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
+@@ -10,7 +10,7 @@
+ import { EMPTY_APP_LABELS_OVERLAY, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { applyFrameworkLayoutSeed, loadPluginModuleResilient, pluginInstallProgressTotalV1, pluginModuleStoreNoticeTextV1, pluginShouldEstablishSession, type PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { buildSpacePanelState, panelJsonFromState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+-import { onPluginInstancesLost, PluginBootShardLostError, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
++import { pluginActorTraps, PluginBootShardLostError, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
+ import { streamMuxWatchV1 } from "@semio-tech/framework/io/stream-mux";
+ import type { HubPluginSourceV1 } from "@semio-tech/framework/plugin-module/hub-source/port";
+@@ -173,23 +173,7 @@
+     [establishPrimarySession],
+   );
+ 
+-  useEffect(() => {
+-    return onPluginInstancesLost((_shardIndex, lost) => {
+-      const session = sessionRef.current;
+-      if (!session) return;
+-      const ours = lost.find((entry) => entry.pluginId === session.pluginId && entry.instanceId === session.instanceId);
+-      if (!ours) return;
+-      const handle = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === ours.pluginId)?.handle;
+-      if (!handle) {
+-        dispatch({ type: "SET_ERROR", value: shellLabel("ui.common.workerLost") });
+-        return;
+-      }
+-      void establishPrimaryWithShardRetry(handle).catch((error: unknown) => {
+-        console.error(`ShellHost: could not re-establish ${ours.pluginId} after a worker loss`, error);
+-        dispatch({ type: "SET_ERROR", value: shellLabel("ui.common.workerLost") });
+-      });
+-    });
+-  }, [establishPrimaryWithShardRetry]);
++  useEffect(() => pluginActorTraps.subscribe(({ pluginId }) => dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" })), [dispatch]);
+   return { pluginOpInFlightRef, loadedPluginsRef, hubPluginSource, registry, pluginSource, dispatch, pluginInstallAbortsRef, notePluginInstallProgress, pluginModuleUrlByIdRef, recordPluginArtifactRebuiltAt, primaryPluginId, sessionRef, establishPrimaryWithShardRetry, appId, pluginStatusById, pluginInstallProgressById, extensionRegistry, directoryHomeOwnerRef, backboneWorkerRef, retireDirectoryHomeOwner, contributorInstancesRef, hostMode, establishPrimarySession, pluginArtifactRebuiltAtRef, catalog, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, extensionStoreUrl, extensionFetchAbortRef, extensionRoute, shellPluginCanvasStatus };
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts
+@@ -0,0 +1,190 @@
++/** 🚑️ Restarting a program instance whose guest can take no further turn, and giving up when it keeps dying.
++ * The shell keeps the session, its layout and its view; the documents come back from their own journals.
++ * The input that killed the guest is never repeated.
++ * @see ./🪝️hook/🟦️.tsx
++ * @see ./🧪️tests/🟦️.test.ts */
++
++export const GUEST_CRASH_WINDOW_MS_V1 = 30_000;
++export const GUEST_CRASH_LIMIT_V1 = 2;
++
++/** 🗂️ One document the dead instance showed: the key that stays its own across instances, whether the journal lacked its last edits, and the last archive the host holds of it. */
++export type GuestRecoveryDocumentV1 = Readonly<{ key: string; unsaved: boolean; archive?: Uint8Array | undefined }>;
++
++/** 🔌️ What the owner of a session lends to its restart. */
++export interface GuestRecoveryPortV1<D extends GuestRecoveryDocumentV1> {
++  readonly documents: (instanceId: number) => readonly D[];
++  readonly close: (document: D) => void;
++  readonly create: () => Promise<number>;
++  readonly destroy: (instanceId: number) => Promise<void>;
++  /** 🪪️ Shows the new instance in place of `previous`; `reopens` says that a document will be opened in it, so nothing else may fill or save it meanwhile. */
++  readonly adopt: (previous: number, instanceId: number, reopens: boolean) => void;
++  readonly reopen: (document: D, instanceId: number) => Promise<boolean>;
++}
++
++export type GuestRecoveryStatusV1 = Readonly<{ key: string; phase: "restarting" | "restarted" | "stopped"; unsaved: boolean; archive?: Uint8Array | undefined }>;
++
++type GuestSubjectV1<D extends GuestRecoveryDocumentV1> = { port: GuestRecoveryPortV1<D>; instanceId: number; documents: readonly D[]; crashes: number[]; attempt: number };
++
++/** 🔁️ One crash history per program of the shell: it restarts after a crash and stops after {@link GUEST_CRASH_LIMIT_V1} crashes within {@link GUEST_CRASH_WINDOW_MS_V1}. */
++export class GuestRecoveryV1<D extends GuestRecoveryDocumentV1> {
++  private readonly subjects = new Map<string, GuestSubjectV1<D>>();
++
++  private readonly publish: (status: GuestRecoveryStatusV1) => void;
++  private readonly now: () => number;
++
++  constructor(publish: (status: GuestRecoveryStatusV1) => void, now: () => number = () => Date.now()) {
++    this.publish = publish;
++    this.now = now;
++  }
++
++  lost(key: string, instanceId: number, port: GuestRecoveryPortV1<D>): Promise<void> {
++    const subject = this.subjects.get(key) ?? { port, instanceId, documents: [], crashes: [], attempt: 0 };
++    this.subjects.set(key, subject);
++    const documents = port.documents(instanceId).map((document) => (document.archive ? document : { ...document, archive: subject.documents.find((earlier) => earlier.key === document.key)?.archive }));
++    Object.assign(subject, { port, instanceId, documents: documents.length ? documents : subject.documents });
++    for (const document of documents) port.close(document);
++    return this.crashed(key, subject);
++  }
++
++  retry(key: string): Promise<void> {
++    const subject = this.subjects.get(key);
++    if (!subject) return Promise.resolve();
++    subject.crashes = [];
++    return this.restart(key, subject);
++  }
++
++  /** 🗂️ The documents of a program that waits for another try. */
++  documents(key: string): readonly D[] {
++    return this.subjects.get(key)?.documents ?? [];
++  }
++
++  private crashed(key: string, subject: GuestSubjectV1<D>): Promise<void> {
++    const at = this.now();
++    subject.crashes = [...subject.crashes.filter((crash) => at - crash < GUEST_CRASH_WINDOW_MS_V1), at];
++    if (subject.crashes.length < GUEST_CRASH_LIMIT_V1) return this.restart(key, subject);
++    subject.attempt += 1;
++    this.announce(key, subject, "stopped");
++    return Promise.resolve();
++  }
++
++  private async restart(key: string, subject: GuestSubjectV1<D>): Promise<void> {
++    const attempt = (subject.attempt += 1);
++    const superseded = (): boolean => subject.attempt !== attempt;
++    this.announce(key, subject, "restarting");
++    try {
++      const instanceId = await subject.port.create();
++      if (superseded()) return await subject.port.destroy(instanceId);
++      subject.port.adopt(subject.instanceId, instanceId, subject.documents.length > 0);
++      subject.instanceId = instanceId;
++      for (const document of subject.documents) {
++        const reopened = await subject.port.reopen(document, instanceId);
++        if (superseded()) return;
++        if (!reopened) throw new Error("guest-recovery.document-not-reopened");
++      }
++      this.announce(key, subject, "restarted");
++    } catch (error) {
++      if (superseded()) return;
++      console.error(`[os-shell] ${key} could not be restarted`, error);
++      await this.crashed(key, subject);
++    }
++  }
++
++  private announce(key: string, subject: GuestSubjectV1<D>, phase: GuestRecoveryStatusV1["phase"]): void {
++    this.publish({ key, phase, unsaved: subject.documents.some((document) => document.unsaved), archive: subject.documents.find((document) => document.archive)?.archive });
++  }
++}
++
++const GUEST_RECOVERY_TEXT_V1 = {
++  en: {
++    restarting: "The editor stopped working and is being restarted.",
++    restarted: "The editor was restarted. Your last action was not repeated.",
++    unsaved: "The last change may be missing.",
++    stopped: "The editor keeps stopping and was not restarted again.",
++    unwritable: "Changes cannot be saved. Editing is paused until they can.",
++    retry: "Try again",
++    saveCopy: "Save a copy",
++    reload: "Reload",
++    layoutRestored: "The editor was restarted, but its windows were gone. The default layout was restored.",
++  },
++  de: {
++    restarting: "Der Editor ist abgestürzt und wird neu gestartet.",
++    restarted: "Der Editor wurde neu gestartet. Die letzte Aktion wurde nicht wiederholt.",
++    unsaved: "Die letzte Änderung fehlt möglicherweise.",
++    stopped: "Der Editor stürzt wiederholt ab und wurde nicht erneut gestartet.",
++    unwritable: "Änderungen können nicht gespeichert werden. Die Bearbeitung ruht, bis das wieder geht.",
++    retry: "Erneut versuchen",
++    saveCopy: "Kopie speichern",
++    reload: "Neu laden",
++    layoutRestored: "Der Editor wurde neu gestartet, aber seine Fenster fehlten. Die Standardanordnung wurde wiederhergestellt.",
++  },
++} as const;
++
++/** 🌐️ The words of the recovery notice in the person's language. */
++export function guestRecoveryTextV1(locale: string): (typeof GUEST_RECOVERY_TEXT_V1)["en" | "de"] {
++  return GUEST_RECOVERY_TEXT_V1[locale.startsWith("de") ? "de" : "en"];
++}
++
++/** 🪟️ How long after a restart the shell has to show a window before the default layout is restored. */
++export const GUEST_WINDOWS_CHECK_MS_V1 = 1_000;
++
++/** 🚧️ The write failures under which further edits would only be lost. */
++export const GUEST_UNWRITABLE_FAILURES_V1: readonly string[] = ["folder-write-failed", "folder-unreadable", "edit-not-stored"];
++
++export type GuestEditGuardV1 = "restarting" | "stopped" | "unwritable";
++
++/** 🛡️ Why the person may not edit now: a program that stopped or is not yet bound to its documents again, or a document that cannot be written. */
++export function guestEditGuardV1(phases: readonly GuestRecoveryStatusV1["phase"][], writeFailures: readonly (string | undefined)[]): GuestEditGuardV1 | null {
++  if (phases.includes("stopped")) return "stopped";
++  if (phases.includes("restarting")) return "restarting";
++  return writeFailures.some((failure) => failure !== undefined && GUEST_UNWRITABLE_FAILURES_V1.includes(failure)) ? "unwritable" : null;
++}
++
++/** ✍️ The edits an instance sent that the journal may not hold yet. The store worker reports how many of a document's edits it still waits
++ * to write; an edit is dropped once that count was seen above zero after it was sent and then reached zero. */
++export class GuestUnwrittenEditsV1 {
++  private edits: { readonly message: Uint8Array; admitted: boolean }[] = [];
++
++  sent(message: Uint8Array): void {
++    this.edits.push({ message: message.slice(), admitted: false });
++  }
++
++  status(pending: number): void {
++    if (pending === 0) this.edits = this.edits.filter((edit) => !edit.admitted);
++    else for (const edit of this.edits) edit.admitted = true;
++  }
++
++  messages(): readonly Uint8Array[] {
++    return this.edits.map((edit) => edit.message);
++  }
++}
++
++/** 🔁️ A dead instance's unwritten edits, given to its successor after that has read the journal, and kept until the journal holds an archive written after that. */
++export class GuestEditReplaysV1 {
++  private readonly replays = new Map<string, { readonly edits: readonly Uint8Array[]; delivered: boolean }>();
++
++  keep(runtimeKey: string, edits: readonly Uint8Array[]): void {
++    if (edits.length) this.replays.set(runtimeKey, { edits, delivered: false });
++  }
++
++  edits(runtimeKey: string): readonly Uint8Array[] {
++    return this.replays.get(runtimeKey)?.edits ?? [];
++  }
++
++  deliver(runtimeKey: string, receive: (edit: Uint8Array) => void): void {
++    const replay = this.replays.get(runtimeKey);
++    if (!replay || replay.delivered) return;
++    replay.delivered = true;
++    for (const edit of replay.edits) receive(edit);
++  }
++
++  written(runtimeKey: string): void {
++    if (this.replays.get(runtimeKey)?.delivered) this.replays.delete(runtimeKey);
++  }
++}
++
++export const guestEditReplaysV1 = new GuestEditReplaysV1();
++
++/** 🪟️ Whether a refresh under the session key `key` starts from the program's default layout: a session not yet seeded does, the successor of a dead instance keeps what the author arranged. */
++export function guestLayoutReseedsV1(seeded: string | null, carried: string | null, key: string): boolean {
++  return seeded !== key && carried !== key;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx
+@@ -0,0 +1,259 @@
++/** 🪝️ The shell's side of guest recovery: it hears lost instances, restarts them in place and shows what happened. */
++import { useCallback, useEffect, useRef, useState, type ReactElement } from "../../../⚛️react-port/🟦️.ts";
++import { Button, useShellScope } from "@semio-tech/ui-react";
++import { onPluginInstancesLost, setPluginRecoveringV1, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
++import { panelJsonFromState, parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
++import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { releaseWindowPointersV1 } from "../../📨️window-invocation/🟦️.ts";
++import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
++import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
++import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
++import { downloadMediaExportBytes } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
++import { DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { FOLDER_CHANGED_AT_HEADER, FOLDER_ENDPOINT_PATH } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
++import { createInstanceUnderActorV1, hubActorOfInstanceV1, hubActorSpawnedEntryV1, rebindSpawnedInstanceV1 } from "../../🪪️hub-actor/🟦️.ts";
++import { NoticeCell, NoticeStack } from "../../🧱️notice-bands/🟦️.tsx";
++import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
++import type { ShellCoreAfterApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
++import type { useOpenDocument } from "../../🗄️shell-uri-documents/🔸️open-document/🟦️.ts";
++import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "../../../../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
++import { rebindDocumentV1, type DocumentRebindPortV1 } from "../../🔗️document-rebind/🟦️.ts";
++import { GUEST_WINDOWS_CHECK_MS_V1, GuestRecoveryV1, guestEditGuardV1, guestEditReplaysV1, guestRecoveryTextV1, type GuestEditGuardV1, type GuestRecoveryDocumentV1, type GuestRecoveryPortV1, type GuestRecoveryStatusV1 } from "../🟦️.ts";
++
++type GuestDocumentV1 = GuestRecoveryDocumentV1 & Readonly<{ documentId: string; entry: OpenDocumentSession; edits: readonly Uint8Array[] }>;
++
++/** 🪟️ What the shell shows: why editing is paused or that a restart just ended, the program it names, and the ways out. */
++export type GuestRecoveryViewV1 = Readonly<{ phase: GuestEditGuardV1 | "restarted"; unsaved: boolean; appId: string; retry: () => void; copy?: () => Promise<Uint8Array> }>;
++
++/** 🚑️ Restarts the session's and the spawned programs' instances when their guest dies or their shard is lost. `holdAutosave` names the program whose own autosave waits, `null` ends the wait: between the start of an instance and the
++ * return of its document the shell would take it for a new, unsaved program and attach the start document's folder to it. */
++export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocument: ReturnType<typeof useOpenDocument>["openDocument"], closeDocument: (runtimeKey: string, clientInstanceId?: string) => void, holdAutosave: (program: string | null) => void): GuestRecoveryViewV1 | null {
++  const [statuses, setStatuses] = useState<ReadonlyMap<string, GuestRecoveryStatusV1>>(() => new Map());
++  const appIds = useRef(new Map<string, string>());
++  const held = useRef(new Set<string>());
++  const scope = useShellScope();
++  const windowsCheck = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
++  useEffect(() => () => clearTimeout(windowsCheck.current), []);
++  const recovery = useRef<GuestRecoveryV1<GuestDocumentV1> | null>(null);
++  recovery.current ??= new GuestRecoveryV1<GuestDocumentV1>((status) => {
++    const pluginId = status.key.slice(0, status.key.indexOf("#"));
++    setStatuses((current) => {
++      const next = new Map(current).set(status.key, status);
++      setPluginRecoveringV1(pluginId, [...next.values()].some((other) => other.key.startsWith(`${pluginId}#`) && other.phase !== "restarted"));
++      return next;
++    });
++  });
++  const ownRef = useRef({ openDocument, closeDocument, holdAutosave });
++  ownRef.current = { openDocument, closeDocument, holdAutosave };
++  const hold = useCallback((program: string, on: boolean) => {
++    if (on) held.current.add(program);
++    else held.current.delete(program);
++    const session = core.sessionRef.current;
++    const shown = session ? `${session.pluginId}:${session.instanceId}` : "";
++    ownRef.current.holdAutosave(held.current.has(shown) ? shown : (held.current.values().next().value ?? null));
++  }, []);
++
++  const portOf = useCallback((handle: PluginWasmHandle, appId: string, lostInstanceId: number): GuestRecoveryPortV1<GuestDocumentV1> => {
++    const { sessionRef, openDocumentSessionsRef, dispatch, spawnedWorkspacesRef, refreshUiRef } = core;
++    const actor = hubActorOfInstanceV1(handle, lostInstanceId);
++    const program = (instanceId: number) => ({ pluginId: handle.pluginId, appId, instanceId });
++    const spawnedEntry = (instanceId: number) => {
++      const host = sessionRef.current;
++      return host ? hubActorSpawnedEntryV1(parsePanelState(host.viewState)?.spawnedApps ?? [], program(instanceId)) : undefined;
++    };
++    const rebindPort: DocumentRebindPortV1<GuestDocumentV1> = {
++      adopt: () => {},
++      stored: async ({ entry, documentId }) => {
++        if (entry.scope !== undefined) return true;
++        const folder = entry.persistenceBindings.find((binding) => binding.kind === "folder");
++        if (!folder) return false;
++        const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder.path}`)}&documentId=${encodeURIComponent(documentId)}`, { method: "HEAD" });
++        return response.ok && Number(response.headers.get(FOLDER_CHANGED_AT_HEADER)) > 0;
++      },
++      load: async (_document, instanceId, archive) => core.loadDocumentArchive(handle, instanceId, decodeDocumentArchiveBytes(archive), () => true),
++      open: async ({ entry }, instanceId, holdsDocument) => {
++        const session = sessionRef.current?.instanceId === instanceId ? sessionRef.current : { ...entry.session, instanceId };
++        return (await ownRef.current.openDocument(entry.openingReference, entry.persistenceBindings, { session, plugin: handle, programHoldsDocument: holdsDocument })) !== null;
++      },
++      identity: async (instanceId) => (await handle.readAppDocumentIdentity?.(instanceId))?.parent_document_id ?? null,
++      release: ({ key }) => {
++        const opened = openDocumentSessionsRef.current.get(key);
++        if (opened) ownRef.current.closeDocument(key, opened.clientInstanceId);
++      },
++      wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
++    };
++    return {
++      documents: (instanceId) =>
++        [...openDocumentSessionsRef.current]
++          .filter(([, entry]) => entry.plugin === handle && entry.session.instanceId === instanceId)
++          .map(([runtimeKey, entry]) => {
++            const edits = entry.scope === undefined ? [...guestEditReplaysV1.edits(runtimeKey), ...(entry.unwritten?.messages() ?? [])] : [];
++            return { key: runtimeKey, documentId: entry.documentId, entry, edits, unsaved: (entry.pendingMutations ?? 0) > 0 && edits.length === 0, archive: entry.heldArchive };
++          }),
++      close: ({ key, entry, edits }) => {
++        guestEditReplaysV1.keep(key, edits);
++        ownRef.current.closeDocument(key, entry.clientInstanceId);
++      },
++      create: () => createInstanceUnderActorV1(handle, appId, actor),
++      destroy: (instanceId) => handle.destroyApp(instanceId),
++      adopt: (previous, instanceId, reopens) => {
++        const session = sessionRef.current;
++        const sessionKey = (id: number) => `${handle.pluginId}:${appId}:${id}`;
++        if (core.layoutSeedKeyRef.current === sessionKey(previous) || core.layoutCarryRef.current === sessionKey(previous)) core.layoutCarryRef.current = sessionKey(instanceId);
++        if (reopens) hold(`${handle.pluginId}:${instanceId}`, true);
++        if (session?.pluginId === handle.pluginId && session.instanceId === previous) {
++          dispatch({ type: "SET_ERROR", value: null });
++          const filled = reopens ? { documentInitialized: true } : {};
++          sessionRef.current = { ...session, ...filled, instanceId };
++          dispatch({ type: "SET_SESSION", value: (current) => (current?.instanceId === previous ? { ...current, ...filled, instanceId } : current) });
++          return;
++        }
++        const spawned = spawnedEntry(previous);
++        if (!spawned) return;
++        spawnedWorkspacesRef.current.rekey({ id: spawned.id, ...program(previous) }, instanceId);
++        dispatch({
++          type: "SET_SESSION",
++          value: (host) => {
++            const panel = host ? parsePanelState(host.viewState) : null;
++            return host && panel ? { ...host, viewState: { ...host.viewState, panelJson: panelJsonFromState({ ...panel, spawnedApps: [...rebindSpawnedInstanceV1(panel.spawnedApps, program(previous), instanceId)] }) } } : host;
++          },
++        });
++      },
++      reopen: async (document, instanceId) => {
++        const outcome = await rebindDocumentV1(rebindPort, document, instanceId);
++        if (outcome !== "rebound") {
++          console.error(`[os-shell] ${document.key} could not be bound to the new instance: ${outcome}`);
++          return false;
++        }
++        if (sessionRef.current?.instanceId === instanceId) await refreshUiRef.current?.(sessionRef.current, { kind: "full" });
++        if (document.entry.scope === undefined) hold(`${handle.pluginId}:${instanceId}`, false);
++        return true;
++      },
++    };
++  }, []);
++
++  /** 🚪️ Nothing modal outlives the instance it asked: its dialog, and every menu and palette, whose rows were built for it. */
++  const closeOverlaysOfLostInstance = useCallback((gone: Readonly<{ pluginId: string; instanceId: number }>, appId: string) => {
++    const dialog = core.liveDialogRef.current;
++    const controllerId = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === gone.pluginId)?.manifest.apps.find((app) => app.id === appId)?.controllerId;
++    if (dialog && (dialog.target === undefined ? dialog.origin.pluginId === gone.pluginId && dialog.origin.sessionInstanceId === gone.instanceId : dialog.target.controllerId === controllerId)) core.closeOwnedDialog(dialog.openingId);
++    core.setShellContextMenu(null);
++    core.dispatch({ type: "SET_SEARCH_OPEN", value: false });
++    core.dispatch({ type: "SET_FIND_OPEN", value: false });
++  }, []);
++
++  useEffect(
++    () =>
++      onPluginInstancesLost((_shardIndex, lost) => {
++        const session = core.sessionRef.current;
++        if (!session) return;
++        const programs = [session, ...(parsePanelState(session.viewState)?.spawnedApps ?? []).map((entry) => ({ pluginId: entry.pluginId, instanceId: entry.instanceId, app: { id: entry.appId } }))];
++        for (const gone of lost) {
++          const shown = programs.find((candidate) => candidate.pluginId === gone.pluginId && candidate.instanceId === gone.instanceId);
++          const handle = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === gone.pluginId)?.handle;
++          if (!shown || !handle) continue;
++          const slot = parsePanelState(session.viewState)?.spawnedApps.find((entry) => entry.pluginId === gone.pluginId && entry.instanceId === gone.instanceId)?.id ?? "session";
++          const key = `${gone.pluginId}#${shown.app.id}#${slot}`;
++          appIds.current.set(key, shown.app.id);
++          releaseWindowPointersV1(scope.rootRef.current);
++          closeOverlaysOfLostInstance(gone, shown.app.id);
++          core.operationDocumentLoads.retire(gone.pluginId, gone.instanceId);
++          core.documentLoadGateRef.current.retire(gone.pluginId, gone.instanceId);
++          core.historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, programHistoryKeyV1(gone), null));
++          core.dispatch({ type: "SET_ERROR", value: null });
++          void recovery.current?.lost(key, gone.instanceId, portOf(handle, shown.app.id, gone.instanceId));
++        }
++      }),
++    [portOf],
++  );
++
++  /** 🪟️ The safety net: a shell that shows no window after a restart gets the program's default layout back. */
++  const restoreLostWindows = useCallback(() => {
++    const session = core.sessionRef.current;
++    if (!session || scope.rootRef.current?.querySelector("[data-window-focus-boundary]")) return;
++    const locale = core.uiLocaleRef.current;
++    const seed = resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), core.shellStateRef.current.windowUi.appLabelsOverlay, core.uiTerminologyRef.current, locale);
++    const restored = { ...session, documentInitialized: true };
++    core.sessionRef.current = restored;
++    core.extraWindowInstancesRef.current = seed.extraInstances;
++    core.dispatch({ type: "SET_ERROR", value: null });
++    core.dispatch({ type: "SET_SESSION", value: (current) => (current?.instanceId === session.instanceId ? { ...current, documentInitialized: true } : current) });
++    core.dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: seed.extraInstances });
++    core.dispatch({ type: "SET_SHELL_LAYOUT", value: seed.modeLayout });
++    core.dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seed.modeLayout) });
++    core.showTransientNoticeRef.current(guestRecoveryTextV1(locale).layoutRestored, "warning");
++    void core.refreshUiRef.current?.(restored, { kind: "full" })?.catch((error: unknown) => console.error("[os-shell] refreshing the restored layout failed", error));
++  }, []);
++
++  useEffect(() => {
++    const done = [...statuses.values()].filter((status) => status.phase === "restarted");
++    if (done.length === 0) return;
++    const text = guestRecoveryTextV1(core.uiLocaleRef.current);
++    const unsaved = done.some((status) => status.unsaved);
++    core.showTransientNoticeRef.current(unsaved ? `${text.restarted} ${text.unsaved}` : text.restarted, unsaved ? "warning" : "info");
++    setStatuses((current) => new Map([...current].filter(([, status]) => status.phase !== "restarted")));
++    clearTimeout(windowsCheck.current);
++    windowsCheck.current = setTimeout(restoreLostWindows, GUEST_WINDOWS_CHECK_MS_V1);
++  }, [statuses]);
++
++  const documents = [...core.openDocumentSessionsRef.current.values()];
++  const guard = guestEditGuardV1([...statuses.values()].map((status) => status.phase), documents.map((entry) => entry.status?.writeFailure?.code));
++  if (guard === null) return null;
++  const status = [...statuses.values()].find((candidate) => candidate.phase === guard);
++  const unwritable = documents.find((entry) => entry.status?.writeFailure !== undefined);
++  const read = unwritable?.plugin.readAppDocumentArchive;
++  const archive = status?.archive ?? unwritable?.heldArchive;
++  return {
++    phase: guard,
++    unsaved: status?.unsaved ?? guard === "unwritable",
++    appId: status ? (appIds.current.get(status.key) ?? status.key) : (unwritable?.session.app.id ?? ""),
++    retry: () => void (status && recovery.current?.retry(status.key)),
++    ...(guard === "unwritable" && unwritable && read ? { copy: async () => encodeDocumentArchiveBytes(await read(unwritable.session.instanceId)) } : archive ? { copy: async () => archive } : {}),
++  };
++}
++
++/** 📣️ The layer over the shell while editing is paused: it takes pointer and keys, says why, and offers the ways out. */
++export function GuestRecoveryNotice({ recovery, locale }: Readonly<{ recovery: GuestRecoveryViewV1 | null; locale: string }>): ReactElement | null {
++  const layer = useRef<HTMLDivElement | null>(null);
++  const paused = recovery !== null && recovery.phase !== "restarted";
++  useEffect(() => {
++    if (!paused) return;
++    const hold = (event: KeyboardEvent) => {
++      if (event.key === "Tab" || event.key === "F5" || (event.target instanceof Node && layer.current?.contains(event.target))) return;
++      event.preventDefault();
++      event.stopImmediatePropagation();
++    };
++    window.addEventListener("keydown", hold, true);
++    (document.activeElement as HTMLElement | null)?.blur();
++    return () => window.removeEventListener("keydown", hold, true);
++  }, [paused]);
++  if (recovery === null || recovery.phase === "restarted") return null;
++  const text = guestRecoveryTextV1(locale);
++  const { copy } = recovery;
++  return (
++    <div ref={layer} data-semio-edit-guard={recovery.phase} className="fixed inset-0 z-50 cursor-not-allowed bg-background/40">
++      <NoticeStack orientation="horizontal" role="alert" data-semio-guest-recovery={recovery.phase} className="top-workbench left-1/2 max-w-[90vw] -translate-x-1/2 cursor-auto">
++        <NoticeCell>
++          <span>{text[recovery.phase]}</span>
++          {recovery.unsaved && recovery.phase !== "unwritable" ? <span>{text.unsaved}</span> : null}
++        </NoticeCell>
++        {recovery.phase === "stopped" ? (
++          <Button icon="rotate-ccw" type="button" variant="outline" id="s-guest-recovery-retry" onClick={recovery.retry}>
++            {text.retry}
++          </Button>
++        ) : null}
++        {recovery.phase !== "restarting" && copy ? (
++          <Button icon="download" type="button" variant="outline" id="s-guest-recovery-save-copy" onClick={() => void copy().then((bytes) => downloadMediaExportBytes(documentArchiveFileNameV1(recovery.appId, new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes))}>
++            {text.saveCopy}
++          </Button>
++        ) : null}
++        {recovery.phase === "stopped" ? (
++          <Button icon="rotate-cw" type="button" variant="outline" id="s-guest-recovery-reload" onClick={() => window.location.reload()}>
++            {text.reload}
++          </Button>
++        ) : null}
++      </NoticeStack>
++    </div>
++  );
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -487,6 +487,8 @@
+   const contributorPassesRef = useRef<Map<string, symbol>>(new Map());
+   const externalSlotNodesRef = useRef<Map<string, BuiltNode>>(new Map());
+   const layoutSeedKeyRef = useRef<string | null>(null);
++  /** 🚑️ The session key of a restarted instance, whose first refresh keeps the windows as they are arranged. */
++  const layoutCarryRef = useRef<string | null>(null);
+   const extraWindowCounterRef = useRef(0);
+   const [shellContextMenu, setShellContextMenu] = useState<{ readonly x: number; readonly y: number; readonly items: readonly ContextMenuItem[] } | null>(null);
+   const extraWindowInstancesRef = useRef<readonly ExtraWindowInstance[]>([]);
+@@ -686,7 +688,7 @@
+     tutorialDeviated, uiNamedLayouts, commitUiPreferenceRef, syncBackboneUri, syncCardKind, syncDraftPath,
+     syncStatusByDocumentId, mergePolicy, selectedConflictId, inferencePortRuntimeKey, inferencePort,
+     refreshGenerationRef, replaceBodiesGenerationRef, clipboardFragmentRef, clipboardQueue, appRegistrationsJsonRef,
+-    spawnedRefreshSlotsRef, spawnedWorkspacesRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef,
++    spawnedRefreshSlotsRef, spawnedWorkspacesRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, layoutCarryRef,
+     extraWindowCounterRef, shellContextMenu, setShellContextMenu, extraWindowInstancesRef, settleOperation,
+     awaitOperationSettle, sessionWorkRef, documentLoadGateRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
+     setSurfaceSwitchBusy, dropForSealedInstance, dropForRetiredInstance, setWindowTitle, setWindowIcon,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -26,6 +26,7 @@
+ import type { ShellCoreAfterIdentityAndDocumentPorts } from "../../🔒️identity-document-ports/🟦️.ts";
+ import type { Dispatch, RefObject, SetStateAction } from "../../../⚛️react-port/🟦️.ts";
+ import { notePendingEdits } from "../../../../../../🏪️store/👷️worker/📮️hub-outbox/📄️page/🟦️.ts";
++import { guestEditReplaysV1 } from "../../🚑️guest-recovery/🟦️.ts";
+ 
+ /** 🗃️ Applies a local catalog document event. */
+ export function handleLocalCatalogEventMessage({ localCatalogClientInstanceIdRef, localCatalogRef, localDocumentOwnersRef, setLocalCatalog, message }: Pick<ShellCoreAfterIdentityAndDocumentPorts, "localCatalogClientInstanceIdRef" | "localCatalogRef" | "localDocumentOwnersRef" | "setLocalCatalog"> & {
+@@ -102,8 +103,14 @@
+   const entry = openDocumentSessionsRef.current.get(runtimeKey);
+   if (!entry || entry.clientInstanceId !== message.clientInstanceId) return;
+   const { event } = message;
+-  if (event.kind === "documentArchiveHeld") return;
++  if (event.kind === "documentArchiveHeld" || event.kind === "documentArchiveReplaced") entry.heldArchive = event.archive;
+   if (event.kind === "status") {
++    entry.pendingMutations = event.pendingMutations;
++    entry.unwritten?.status(event.pendingMutations);
++  }
++  const replayUnwritten = (): void => guestEditReplaysV1.deliver(runtimeKey, (edit) => receiveDocumentBackbone(runtimeKey, entry, edit));
++  if (event.kind === "documentArchiveHeld") return guestEditReplaysV1.written(runtimeKey);
++  if (event.kind === "status") {
+     const status = event;
+     notePendingEdits(runtimeKey, status.pendingMutations, status.remote.kind !== "detached");
+     (window as unknown as { semioWgpuHubProjection?: { publishDocumentStatus: (documentKey: string, remote: typeof status.remote | null) => boolean } }).semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote);
+@@ -167,6 +174,7 @@
+         if (outcome !== "held") return;
+         if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+         unloadedDocumentsV1.loaded(entry.documentId, folderPathsV1(entry.persistenceBindings));
++        replayUnwritten();
+         const discarded = rebootstrapDiscardedSessionsRef.current.get(runtimeKey);
+         if (discarded) {
+           rebootstrapDiscardedSessionsRef.current.delete(runtimeKey);
+@@ -197,6 +205,7 @@
+     })();
+   } else if (event.kind === "documentArchiveAbsent") {
+     void entry.readBack.absent().then(() => {
++      replayUnwritten();
+       if (entry.persistence?.writable !== false) unloadedDocumentsV1.loaded(entry.documentId, folderPathsV1(entry.persistenceBindings ?? []));
+     }).catch(error => failDocumentBackbone(runtimeKey, entry, error));
+   } else if (event.kind === "commandOutcome") {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️spawned-program/🗂️workspace/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️spawned-program/🗂️workspace/🟦️.ts
+@@ -98,6 +98,15 @@
+     return this.replace(binding, generation, layout, instanceId, workspace.nextWindowOrdinal + 1);
+   }
+ 
++  /** 🔁️ Hands a program's layout, mode and active window to the instance that replaces the bound one. */
++  rekey(binding: SpawnedWorkspaceBindingV1, instanceId: number): boolean {
++    const entry = this.#entries.get(binding.id);
++    if (!entry || !sameBinding(entry.snapshot.binding, binding)) return false;
++    const snapshot = freezeDeep({ ...entry.snapshot, binding: { ...binding, instanceId }, generation: entry.snapshot.generation + 1 });
++    this.#entries.set(binding.id, { snapshot, kinds: entry.kinds });
++    return true;
++  }
++
+   retire(binding: SpawnedWorkspaceBindingV1): boolean {
+     const entry = this.#entries.get(binding.id);
+     return !!entry && sameBinding(entry.snapshot.binding, binding) && this.#entries.delete(binding.id);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️hub-actor/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️hub-actor/🟦️.ts
+@@ -77,3 +77,17 @@
+     ? "Verbindung zum gemeinsamen Dokument wird hergestellt. Danach kann weiter bearbeitet werden."
+     : "Connecting to the shared document. Editing continues once it is connected.";
+ }
++
++/** 🪟️ A spawned program as the space panel lists it. */
++export type HubActorSpawnedEntryV1 = Readonly<{ id: string; pluginId: string; appId: string; instanceId: number }>;
++
++/** 🔎️ The spawned program that shows `shown`, when a spawned window and not the published session holds it. */
++export function hubActorSpawnedEntryV1<E extends HubActorSpawnedEntryV1>(entries: readonly E[], shown: Omit<HubActorSpawnedEntryV1, "id">): E | undefined {
++  return entries.find((entry) => entry.pluginId === shown.pluginId && entry.appId === shown.appId && entry.instanceId === shown.instanceId);
++}
++
++/** 🔁️ The panel's spawned programs with `shown` now held by `instanceId`; every other entry is the same object. */
++export function rebindSpawnedInstanceV1<E extends HubActorSpawnedEntryV1>(entries: readonly E[], shown: Omit<HubActorSpawnedEntryV1, "id">, instanceId: number): readonly E[] {
++  const held = hubActorSpawnedEntryV1(entries, shown);
++  return held === undefined ? entries : entries.map((entry) => (entry === held ? { ...entry, instanceId } : entry));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🟦️.tsx
+@@ -133,13 +133,14 @@
+   forgetInstanceForRecovery,
+   getActivationRegistry,
+   getShardClient,
+-  handlePluginShardLost,
++  handlePluginShardLost, handlePluginActorDead, setPluginRecoveringV1,
+   ISOLATED_JOB_STEP_LANE,
+   isolatedJobStepsPerSerializedAdmission,
+   isolatedJobUiPollEverySteps,
+   isolatedJobYieldsLane,
+   ISOLATED_JOB_ADMISSION_WALL_MS,
+   onPluginInstancesLost,
++  pluginActorTraps,
+   PLUGIN_ACTOR_INSTANCE_LOST_FAULT,
+   PLUGIN_BOOT_SHARD_LOST_FAULT,
+   PluginBootShardLostError,
+@@ -270,6 +271,8 @@
+   ISOLATED_JOB_ADMISSION_WALL_MS,
+   type LostPluginInstance,
+   onPluginInstancesLost,
++  pluginActorTraps,
++  setPluginRecoveringV1,
+   PLUGIN_ACTOR_INSTANCE_LOST_FAULT,
+   PLUGIN_BOOT_SHARD_LOST_FAULT,
+   PluginBootShardLostError,
+@@ -355,7 +358,7 @@
+ /** 🧪️ Preserves the exact private dependency types and live state cells across test extraction. */
+ export function pluginRuntimeTestDependenciesV1() {
+   const testState = pluginRuntimeShardTestStateV1();
+-  return { OperationDiagnosticObservers, operationDiagnosticFanouts, operationFaultFanouts, publishOperationFault, typedOperationFaultError, TYPED_OPERATION_UNDECODABLE_FAULT, testState, guestIngressGenerationV1, leftoverShellInvocationFrames, settleYieldsToRefreshV1, settleYieldsToQueuedCommandV1, commandIngressQueuedV1, effectsRequestOperationProgressV1, PLUGIN_OPERATION_REFRESH_SLICE_MS, promoteShellSendMessages, leftoverInspectionRefreshScope, leftoverInspectionPanelHash, windowHostContextBindings, ISOLATED_JOB_STEP_LANE, isolatedJobStepsPerSerializedAdmission, isolatedJobUiPollEverySteps, isolatedJobYieldsLane, ISOLATED_JOB_ADMISSION_WALL_MS, ActivationRegistry, ActorDocumentBindingV1, adaptPluginHandle, assertAddressedInvocation, AppChannelClient, AppChannelRequestSequence, applyRetainedWindowPatches, applyUiPatch, applyUiPatchToRetained, ArtifactMutationRouter, assertShardJspiAvailable, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, buildShardClientOptions, coerceTurnResult, coerceWireBytes, commandIngressFaultDisplay, computeDependencyLevels, consumeTypedOperationEffects, createShardCommandIngressPages, createTurnOutcomeBroadcast, currentPluginRuntimeActor, decodeActorUiPatchReceipt, decodeAppFrame, decodeBackboneMessage, decodeConflictsFromWire, decodeFaultFromWire, decodeForeignStep, decodeInvocationResultPacks, decodeLocalInteractionCaptureJson, decodeMergeReportFromWire, decodeMutationEnvelopesPack, decodePackValue, decodePackWire, decodeWirePack, decodeWirePatchOps, DEFAULT_SHARD_BUDGET, drainTypedOperationTurns, DIRECTORY_PROJECTION_RECEIPT_SCHEMA, emptyUiDocumentState, encodeActorUiPatchReceipt, encodeDocumentBackboneControlV1, encodeMutationOrigin, encodePackValue, enqueuePluginTurn, faultDisplayMessage, fetchDescriptorManifest, fnv1aHex, getActivationRegistry, getPluginTurnScheduler, getShardClient, getThunkScheduler, handlePluginShardLost, forgetInstanceForRecovery, onPluginInstancesLost, PLUGIN_ACTOR_INSTANCE_LOST_FAULT, rememberInstanceForRecovery, hasRequiredUiPatches, InstanceDirectory, invocationFromFrames, isPluginInstanceRetiredV1, isShardLostError, loadPluginModule, loadPluginModulesInDependencyOrder, LOCAL_INTERACTION_CAPTURE_MAX_BYTES, localInteractionIdentityEquals, markPluginInstanceRetiredV1, MAX_TRANSACTION_DEPTH, nextGlobalInstanceId, normalizeWireUiNodeRecord, notePluginLoadProgress, orderPluginRegistryEntries, OwnedResidentLedger, packWireNatural, patchAckEvents, pendingCoalescedTurns, pendingCompletionEffects, pendingLifecycleTurns, pendingTurnEffects, performContextMenu, performInvocation, PLUGIN_BOOT_SHARD_LOST_FAULT, PLUGIN_OPERATION_DRAIN_BUDGET, PLUGIN_OPERATION_EFFECT_CAPACITY, PLUGIN_OPERATION_WAKE_MAX_MS, PLUGIN_TURN_MAILBOX_CAPACITY, PLUGIN_UI_CONTINUATION_BATCH_SIZE, PLUGIN_UI_CONTINUATION_LIMIT, PLUGIN_UI_QUIESCENT_CONTINUATIONS, PLUGIN_UI_ZERO_PROGRESS_CONTINUATION_LIMIT, PLUGIN_UI_INTAKE_STEP_CEILING, PLUGIN_UI_INTAKE_YIELD_STRIDE, PLUGIN_UI_CLOSE_STEPS_PER_NODE, PLUGIN_UI_CLOSE_ZERO_PROGRESS_STEPS, retainedUiCloseStepCeilingV1, createRetainedUiCloseLadderV1, retainedUiIntakeStepCeiling, PluginBootShardLostError, pluginLoadProgressAt, pluginLoadRemainingMs, beginPluginLoadV1, endPluginLoadV1, pluginLoadsInFlightV1, withPluginLoadInFlightV1, notePluginLoadProgressForInFlightV1, resetPluginLoadProgressForTestsV1, sharedDescriptorManifestV1, pluginSurfaceRef, poolConcurrency, rejectionCodeFromBytes, releasePendingLifecycleTurn, rendererResidentLedger, resolveDescriptorBeforeRuntime, retainedSurfaceHash, retainedSurfaceId, retainedSurfacesForActor, retainedSurfaceToBuiltNode, retainedSurfaceToSnapshot, retainedUiRefreshResponse, uiRefreshSectionUnchanged, retainedWindowByActor, retainTurnUiPatches, runBounded, isPluginInstanceBusyFaultV1, readHistoryWithBoundedRetryV1, PLUGIN_INSTANCE_BUSY_MAX_ATTEMPTS, PLUGIN_INSTANCE_BUSY_BACKOFF_MS, sectionValueFromBuiltNode, runPluginLifecycleTurn, SEGMENTED_DOWNLOAD_MARKER_PREFIX, SemioFaultError, SURFACE_RENDER_FAULT, SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY, serializeCommandIngressForActor, serializePerActor, commandIngressLaneForActionV1, commandIngressNeedsReplyStampV1, commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, commandIngressUnownedV1, PLUGIN_OPERATION_OWED_SLICE_MS, retainedUiRefreshEffects, markPluginInstanceRetiredForPluginV1, pluginInstanceWasRetiredV1, forgetPluginInstanceRetirementV1, setPluginRuntimeActor, settleAcknowledgedPluginTurns, settlePluginTurn, SHARD_LIVENESS_POLICY, SHARD_WORKER_URL, ShardClient, sharedPluginTurnScheduler, sharedThunkScheduler, shellFrameBytes, submitPluginLifecycleTurn, submitPluginTurn, teardownPluginActor, tearingDownPluginActors, TransactionCoordinator, TurnScheduler, TYPED_OPERATION_ACK_MAGIC, TYPED_OPERATION_PAGE_MAGIC, TYPED_OPERATION_PARK_CAPACITY, TYPED_OPERATION_PARK_EVICTION_FAULT, TYPED_OPERATION_PENDING_OUTPUT, TYPED_OPERATION_TERMINAL_OUTPUT, TYPED_OPERATION_TERMINAL_SEEN, TYPED_OPERATION_UNATTRIBUTED_FAULT, typedOperationAcknowledgements, TypedOperationCall, TypedOperationRouter, typedOperationResult, uiRefreshBodyKeys, uiRefreshSectionTargets, uiRefreshSurfaceEvents, wireEffectToFriendly, wireExtensionInvocation, wireNatural, wirePatchSurfaceId, wireTurnStatusTag, withTypedOperationCall, yieldPluginUiContinuation, uiPatchAdmissionRoundsV1 };
++  return { OperationDiagnosticObservers, operationDiagnosticFanouts, operationFaultFanouts, publishOperationFault, typedOperationFaultError, TYPED_OPERATION_UNDECODABLE_FAULT, testState, guestIngressGenerationV1, leftoverShellInvocationFrames, settleYieldsToRefreshV1, settleYieldsToQueuedCommandV1, commandIngressQueuedV1, effectsRequestOperationProgressV1, PLUGIN_OPERATION_REFRESH_SLICE_MS, promoteShellSendMessages, leftoverInspectionRefreshScope, leftoverInspectionPanelHash, windowHostContextBindings, ISOLATED_JOB_STEP_LANE, isolatedJobStepsPerSerializedAdmission, isolatedJobUiPollEverySteps, isolatedJobYieldsLane, ISOLATED_JOB_ADMISSION_WALL_MS, ActivationRegistry, ActorDocumentBindingV1, adaptPluginHandle, assertAddressedInvocation, AppChannelClient, AppChannelRequestSequence, applyRetainedWindowPatches, applyUiPatch, applyUiPatchToRetained, ArtifactMutationRouter, assertShardJspiAvailable, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, buildShardClientOptions, coerceTurnResult, coerceWireBytes, commandIngressFaultDisplay, computeDependencyLevels, consumeTypedOperationEffects, createShardCommandIngressPages, createTurnOutcomeBroadcast, currentPluginRuntimeActor, decodeActorUiPatchReceipt, decodeAppFrame, decodeBackboneMessage, decodeConflictsFromWire, decodeFaultFromWire, decodeForeignStep, decodeInvocationResultPacks, decodeLocalInteractionCaptureJson, decodeMergeReportFromWire, decodeMutationEnvelopesPack, decodePackValue, decodePackWire, decodeWirePack, decodeWirePatchOps, DEFAULT_SHARD_BUDGET, drainTypedOperationTurns, DIRECTORY_PROJECTION_RECEIPT_SCHEMA, emptyUiDocumentState, encodeActorUiPatchReceipt, encodeDocumentBackboneControlV1, encodeMutationOrigin, encodePackValue, enqueuePluginTurn, faultDisplayMessage, fetchDescriptorManifest, fnv1aHex, getActivationRegistry, getPluginTurnScheduler, getShardClient, getThunkScheduler, handlePluginShardLost, handlePluginActorDead, forgetInstanceForRecovery, onPluginInstancesLost, PLUGIN_ACTOR_INSTANCE_LOST_FAULT, rememberInstanceForRecovery, hasRequiredUiPatches, InstanceDirectory, invocationFromFrames, isPluginInstanceRetiredV1, isShardLostError, loadPluginModule, loadPluginModulesInDependencyOrder, LOCAL_INTERACTION_CAPTURE_MAX_BYTES, localInteractionIdentityEquals, markPluginInstanceRetiredV1, MAX_TRANSACTION_DEPTH, nextGlobalInstanceId, normalizeWireUiNodeRecord, notePluginLoadProgress, orderPluginRegistryEntries, OwnedResidentLedger, packWireNatural, patchAckEvents, pendingCoalescedTurns, pendingCompletionEffects, pendingLifecycleTurns, pendingTurnEffects, performContextMenu, performInvocation, PLUGIN_BOOT_SHARD_LOST_FAULT, PLUGIN_OPERATION_DRAIN_BUDGET, PLUGIN_OPERATION_EFFECT_CAPACITY, PLUGIN_OPERATION_WAKE_MAX_MS, PLUGIN_TURN_MAILBOX_CAPACITY, PLUGIN_UI_CONTINUATION_BATCH_SIZE, PLUGIN_UI_CONTINUATION_LIMIT, PLUGIN_UI_QUIESCENT_CONTINUATIONS, PLUGIN_UI_ZERO_PROGRESS_CONTINUATION_LIMIT, PLUGIN_UI_INTAKE_STEP_CEILING, PLUGIN_UI_INTAKE_YIELD_STRIDE, PLUGIN_UI_CLOSE_STEPS_PER_NODE, PLUGIN_UI_CLOSE_ZERO_PROGRESS_STEPS, retainedUiCloseStepCeilingV1, createRetainedUiCloseLadderV1, retainedUiIntakeStepCeiling, PluginBootShardLostError, pluginLoadProgressAt, pluginLoadRemainingMs, beginPluginLoadV1, endPluginLoadV1, pluginLoadsInFlightV1, withPluginLoadInFlightV1, notePluginLoadProgressForInFlightV1, resetPluginLoadProgressForTestsV1, sharedDescriptorManifestV1, pluginSurfaceRef, poolConcurrency, rejectionCodeFromBytes, releasePendingLifecycleTurn, rendererResidentLedger, resolveDescriptorBeforeRuntime, retainedSurfaceHash, retainedSurfaceId, retainedSurfacesForActor, retainedSurfaceToBuiltNode, retainedSurfaceToSnapshot, retainedUiRefreshResponse, uiRefreshSectionUnchanged, retainedWindowByActor, retainTurnUiPatches, runBounded, isPluginInstanceBusyFaultV1, readHistoryWithBoundedRetryV1, PLUGIN_INSTANCE_BUSY_MAX_ATTEMPTS, PLUGIN_INSTANCE_BUSY_BACKOFF_MS, sectionValueFromBuiltNode, runPluginLifecycleTurn, SEGMENTED_DOWNLOAD_MARKER_PREFIX, SemioFaultError, SURFACE_RENDER_FAULT, SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY, serializeCommandIngressForActor, serializePerActor, commandIngressLaneForActionV1, commandIngressNeedsReplyStampV1, commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, commandIngressUnownedV1, PLUGIN_OPERATION_OWED_SLICE_MS, retainedUiRefreshEffects, markPluginInstanceRetiredForPluginV1, pluginInstanceWasRetiredV1, forgetPluginInstanceRetirementV1, setPluginRuntimeActor, settleAcknowledgedPluginTurns, settlePluginTurn, SHARD_LIVENESS_POLICY, SHARD_WORKER_URL, ShardClient, sharedPluginTurnScheduler, sharedThunkScheduler, shellFrameBytes, submitPluginLifecycleTurn, submitPluginTurn, teardownPluginActor, tearingDownPluginActors, TransactionCoordinator, TurnScheduler, TYPED_OPERATION_ACK_MAGIC, TYPED_OPERATION_PAGE_MAGIC, TYPED_OPERATION_PARK_CAPACITY, TYPED_OPERATION_PARK_EVICTION_FAULT, TYPED_OPERATION_PENDING_OUTPUT, TYPED_OPERATION_TERMINAL_OUTPUT, TYPED_OPERATION_TERMINAL_SEEN, TYPED_OPERATION_UNATTRIBUTED_FAULT, typedOperationAcknowledgements, TypedOperationCall, TypedOperationRouter, typedOperationResult, uiRefreshBodyKeys, uiRefreshSectionTargets, uiRefreshSurfaceEvents, wireEffectToFriendly, wireExtensionInvocation, wireNatural, wirePatchSurfaceId, wireTurnStatusTag, withTypedOperationCall, yieldPluginUiContinuation, uiPatchAdmissionRoundsV1 };
+ }
+ 
+ export type PluginRuntimeTestDependenciesV1 = ReturnType<typeof pluginRuntimeTestDependenciesV1>;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
+@@ -0,0 +1,40 @@
++/** 🪤️ Remembers which plugins lost a live app instance to a wasm trap and restarts their workers on request. */
++export type ActorTrapPortsV1 = Readonly<{
++  pluginOfActor(actorId: string): string | undefined;
++  client(): Readonly<{ shardIndexFor(actorId: string): number | undefined; terminate(index: number, detail?: string): readonly string[]; rebuild(index: number): void }>;
++  shardLost(shardIndex: number, actorIds: readonly string[]): void;
++}>;
++
++/** 💥️ One plugin whose app instance trapped. */
++export type TrappedPluginV1 = Readonly<{ pluginId: string; actorId: string; message: string; live: boolean }>;
++
++/** 🚑️ Trap intake, subscription and the restart that loses the trapped worker on purpose, so the ordinary shard-loss recovery reactivates every instance on it. `restart` answers whether that recovery has a live instance to bring back; an instance that trapped while being created has none and needs a reload. */
++export function createActorTrapRegistryV1(ports: ActorTrapPortsV1) {
++  const trapped = new Map<string, TrappedPluginV1>(), listeners = new Set<(plugin: TrappedPluginV1) => void>();
++  return Object.freeze({
++    trapped(actorId: string, message: string): void {
++      const hosted = ports.pluginOfActor(actorId), pluginId = hosted ?? /^(.+)#\d+$/.exec(actorId)?.[1];
++      if (pluginId === undefined || trapped.has(actorId)) return;
++      const plugin = Object.freeze({ pluginId, actorId, message, live: hosted !== undefined });
++      trapped.set(actorId, plugin);
++      console.error(`PluginRuntime: plugin.actor-trapped — ${pluginId} (${actorId}): ${message}`);
++      for (const listener of listeners) listener(plugin);
++    },
++    subscribe(listener: (plugin: TrappedPluginV1) => void): () => void {
++      listeners.add(listener);
++      return () => { listeners.delete(listener); };
++    },
++    restart(pluginId: string): boolean {
++      const actors = [...trapped.values()].filter((plugin) => plugin.pluginId === pluginId);
++      for (const { actorId, message } of actors) {
++        trapped.delete(actorId);
++        const client = ports.client(), index = client.shardIndexFor(actorId);
++        if (index === undefined) continue;
++        const lost = client.terminate(index, `plugin.actor-trapped: ${message}`);
++        client.rebuild(index);
++        ports.shardLost(index, lost);
++      }
++      return actors.some((plugin) => plugin.live);
++    },
++  });
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/dead-actor.ts
+@@ -0,0 +1,23 @@
++/** 🚦️ Routes a guest that can take no further turn to exactly one of its two answers: a running instance is recovered, a crash while one is being created goes to the crash panel. */
++export type DeadActorPortsV1 = Readonly<{
++  release(actorId: string): readonly Readonly<{ pluginId: string; instanceId: number; actorId: string }>[];
++  recover(actorId: string, message: string, lost: ReturnType<DeadActorPortsV1["release"]>): void;
++  creationCrashed(actorId: string, message: string): void;
++}>;
++
++/** 🪦️ Returns the router; a trap of a successor created while its plugin is being recovered belongs to that recovery and answers with neither. */
++export function createDeadActorRouterV1(ports: DeadActorPortsV1) {
++  const recovering = new Set<string>();
++  return Object.freeze({
++    dead(actorId: string, message: string): void {
++      const lost = ports.release(actorId);
++      if (lost.length > 0) return ports.recover(actorId, message, lost);
++      const pluginId = /^(.+)#\d+$/.exec(actorId)?.[1];
++      if (pluginId === undefined || !recovering.has(pluginId)) ports.creationCrashed(actorId, message);
++    },
++    setRecovering(pluginId: string, value: boolean): void {
++      if (value) recovering.add(pluginId);
++      else recovering.delete(pluginId);
++    },
++  });
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -14,6 +14,8 @@
+ import { OwnedResidentLedger } from "@semio-tech/framework/value/resident";
+ import { rendererResidentLedger } from "@semio-tech/framework/canvas/renderer-resident";
+ import { notePluginLoadProgressForInFlightV1 } from "../🫀️load-progress/🟦️.ts";
++import { createActorTrapRegistryV1 } from "./actor-trap.ts";
++import { createDeadActorRouterV1 } from "./dead-actor.ts";
+ 
+ //#region 🔖️plugin-runtime
+ //#region 🔖️ActorAdapter
+@@ -146,6 +148,12 @@
+ const openingLossRegistry = createOpeningLossRegistry();
+ export const registerOpeningLoss = openingLossRegistry.register;
+ 
++export const pluginActorTraps = createActorTrapRegistryV1({
++  pluginOfActor: (actorId) => instanceRecoveryByActor.get(actorId)?.pluginId,
++  client: () => getShardClient(),
++  shardLost: (shardIndex, actorIds) => handlePluginShardLost(shardIndex, actorIds),
++});
++
+ export function handlePluginShardLost(shardIndex: number, actorIds: readonly string[]): void {
+   openingLossRegistry.lost(actorIds);
+   const lost = releaseInstancesForLostActors(actorIds);
+@@ -153,6 +161,33 @@
+   if (lost.length > 0) notifyPluginInstancesLost(shardIndex, lost);
+ }
+ 
++const deadActors = createDeadActorRouterV1({
++  release: (actorId) => {
++    openingLossRegistry.lost([actorId]);
++    return releaseInstancesForLostActors([actorId]);
++  },
++  recover: (actorId, message, lost) => {
++    console.error(`PluginRuntime: guest of actor ${actorId} is dead: ${message}`);
++    try {
++      getActivationRegistry().cancel(actorId);
++    } catch (error) {
++      console.error(`PluginRuntime: freeing the dead actor ${actorId} failed`, error);
++    }
++    notifyPluginInstancesLost(null, lost);
++  },
++  creationCrashed: (actorId, message) => pluginActorTraps.trapped(actorId, message),
++});
++
++/** 🪦️ A guest that can take no further turn loses its instances exactly like a lost shard does, and its actor is cancelled so the shard frees it. */
++export function handlePluginActorDead(actorId: string, message: string): void {
++  deadActors.dead(actorId, message);
++}
++
++/** 🤫️ Tells the router that a plugin's lost instances are being recovered. */
++export function setPluginRecoveringV1(pluginId: string, recovering: boolean): void {
++  deadActors.setRecovering(pluginId, recovering);
++}
++
+ /** 🚑️ One app instance that died with its shard — the plugin that owned it, the instance id the
+  * shell knows it by, and the actor that hosted it. */
+ export type LostPluginInstance = {
+@@ -171,17 +206,17 @@
+  * ids — it has no handle to ask. Written by `createApp`, cleared by `destroyApp`/`dispose`. */
+ const instanceRecoveryByActor = new Map<string, LostPluginInstance & { readonly release: () => void }>();
+ 
+-const pluginInstanceLostSubscribers = new Set<(shardIndex: number, lost: readonly LostPluginInstance[]) => void>();
++const pluginInstanceLostSubscribers = new Set<(shardIndex: number | null, lost: readonly LostPluginInstance[]) => void>();
+ 
+ /** 🚑️ Subscribes to "an app instance died with its worker". Returns the unsubscribe. The shell is
+  * the only correct listener: it is what called `createApp`, so it is the only party that can call it
+  * again. */
+-export function onPluginInstancesLost(listener: (shardIndex: number, lost: readonly LostPluginInstance[]) => void): () => void {
++export function onPluginInstancesLost(listener: (shardIndex: number | null, lost: readonly LostPluginInstance[]) => void): () => void {
+   pluginInstanceLostSubscribers.add(listener);
+   return () => { pluginInstanceLostSubscribers.delete(listener); };
+ }
+ 
+-function notifyPluginInstancesLost(shardIndex: number, lost: readonly LostPluginInstance[]): void {
++function notifyPluginInstancesLost(shardIndex: number | null, lost: readonly LostPluginInstance[]): void {
+   console.error(`PluginRuntime: ${PLUGIN_ACTOR_INSTANCE_LOST_FAULT} — ${lost.map((entry) => `${entry.pluginId}#${entry.instanceId}`).join(", ")} died with shard ${shardIndex} and must be re-created`);
+   for (const listener of Array.from(pluginInstanceLostSubscribers)) {
+     try {
+@@ -234,6 +269,7 @@
+   readonly createWorker: () => ShardWorkerLike;
+   readonly heartbeatTimeoutMs: number;
+   readonly onActorTrap: (actorId: string, message: string) => void;
++  readonly onActorDead: (actorId: string, message: string) => void;
+   readonly onShardLost: (shardIndex: number, actorIds: readonly string[]) => void;
+   readonly onLiveness: (shardIndex: number, phase: string | null) => void;
+ } {
+@@ -243,7 +279,8 @@
+     shardCount: poolConcurrency(),
+     createWorker,
+     heartbeatTimeoutMs: 120_000,
+-    onActorTrap: (actorId, message) => undefined,
++    onActorTrap: (actorId, message) => console.error(`PluginRuntime: worker fault of actor ${actorId}: ${message}`),
++    onActorDead: handlePluginActorDead,
+     onShardLost: handlePluginShardLost,
+     onLiveness: () => void notePluginLoadProgressForInFlightV1(),
+   };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
+@@ -1,8 +1,11 @@
+ /** 📨️ The shard worker lifecycle turn classification and message handler text. */
++import { isGuestTrapV1 } from "../🪤️guest-trap/🟦️.ts";
++
+ /** 📬 Returns the worker text of the lifecycle turn classification and the message handler. */
+ export function shardWorkerMessageHandlerSource(): string {
+   return `const LIFECYCLE_TURN_EVENT_KINDS = ["instance-open", "instance-close", "instance-lifecycle-ack"];
+ const REACTOR_TURN_DEADLINE_CODE = "plugin.reactor-turn-deadline";
++const isGuestTrap = ${isGuestTrapV1.toString()};
+ 
+ function guestFaultRecord(error) {
+   for (const value of [error, error?.payload, error?.payload?.val, error?.val]) {
+@@ -265,6 +268,10 @@
+       : undefined;
+     if (terminalActor) requestActor.terminalPoll = true;
+     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
++    if ((terminalActor || isGuestTrap(error) || (!requestActor?.disposeRequested && requestActor?.api.originalSource?.nativeRefusal !== undefined)) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
++      requestActor.trapped = true;
++      self.postMessage({ kind: "trap", actorId, activationGeneration: requestActor.activationGeneration, message: String(error.message) });
++    }
+     const traced = actors.get(actorId);
+     if (!retryableLifecycle && typeof traced?.api?.guestTrace === "function") {
+       const trace = traced.api.guestTrace();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts
+@@ -195,7 +195,7 @@
+   } catch (failure) {
+     closed = { operation: actor.api.originalSource.operation, generation: actor.api.originalSource.generation, sourceClosed: false };
+   }
+-  if (closed.sourceClosed === true) {
++  if (closed.sourceClosed === true || actor.trapped) {
+     if (actors.get(actorId) === actor) { actors.delete(actorId); grantedBudgets.delete(actorId); }
+     coreModules.release(coreModuleHolder(actorId, activationGeneration));
+   }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🪤️guest-trap/🟦️.ts
+@@ -0,0 +1,10 @@
++/** 🪤️ Tells a wasm trap, which leaves the guest instance unusable, from a fault the guest reported. */
++/** 💥️ Whether `error` or one of its causes is a `WebAssembly.RuntimeError`, of this realm or another; self-contained because its text is embedded in the shard worker. */
++export function isGuestTrapV1(error: unknown): boolean {
++  let value = error as { readonly constructor?: { readonly name?: string }; readonly cause?: unknown } | null | undefined;
++  for (let depth = 0; value && typeof value === "object" && depth < 8; depth += 1) {
++    if (value.constructor?.name === "RuntimeError") return true;
++    value = value.cause as typeof value;
++  }
++  return false;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🩹️guest-fault/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🩹️guest-fault/🟦️.ts
+@@ -6,7 +6,8 @@
+ /** 🧯️ The typed fault a guest reports (the framework `Fault` JSON, narrowed to what a host reads). */
+ export type GuestFaultV1 = Readonly<{ origin: string; code: string; message: string; params?: Readonly<Record<string, string>>; retryable?: boolean }>;
+ 
+-/** 🩹️ The error a host throws out of `report-fault`: its message names code, export, event and location; `fault` carries the record. */
++/** 🩹️ The error a host throws out of `report-fault`: its message names code, export, event and location; `fault` carries the record.
++ * A guest panic is a trap the host import unwinds before wasm can raise it, so its error carries a `WebAssembly.RuntimeError` as cause. */
+ export function guestFaultError(bytes: Uint8Array): Error & { readonly fault: GuestFaultV1 } {
+   let fault: GuestFaultV1;
+   try {
+@@ -19,5 +20,6 @@
+   const params = fault.params ?? {};
+   const where = params.file ? ` at ${params.file}:${params.line ?? "?"}:${params.column ?? "?"}` : "";
+   const during = `${params.export ?? "none"}${params.event ? ` handling ${params.event}` : ""}`;
+-  return Object.assign(new Error(`${fault.code}: ${fault.message} (${during}${where})`), { fault });
++  const trap = fault.code === "plugin.guest-panic" ? { cause: new WebAssembly.RuntimeError(fault.message) } : undefined;
++  return Object.assign(new Error(`${fault.code}: ${fault.message} (${during}${where})`, trap), { fault });
+ }

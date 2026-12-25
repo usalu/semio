@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": { "en": "Layout", "de": "Layout" },
+  "purpose": {
+    "en": "Arrange text, pictures and shapes on pages and export the result, right in your browser.",
+    "de": "Text, Bilder und Formen auf Seiten anordnen und das Ergebnis exportieren, direkt im Browser."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "engines": [],
+  "editors": [
+    {
+      "variant": "layout",
+      "name": { "en": "Page layout", "de": "Seitenlayout" },
+      "purpose": { "en": "Design pages for print and screen.", "de": "Seiten für Druck und Bildschirm gestalten." },
+      "picture": "layout.svg",
+      "example": "brochure"
+    }
+  ]
+}

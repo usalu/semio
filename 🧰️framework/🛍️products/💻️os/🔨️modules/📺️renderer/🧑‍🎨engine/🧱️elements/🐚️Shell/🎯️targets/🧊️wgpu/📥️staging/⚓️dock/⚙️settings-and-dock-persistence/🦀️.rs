@@ -293,7 +293,7 @@ impl ShellDockState {
     pub fn current_named_layout(&self, label: &str, docs: &DocumentState) -> Option<semio_ui_declaration::layout::NamedLayout> {
         docs.session.as_ref()?;
         let stamp = instant_now_ms().max(0.0) as u64;
-        Some(semio_ui_declaration::layout::NamedLayout { id: format!("user-{stamp}"), label: label.to_string(), icon_id: None, layout: self.dock.to_window_layout(), origin: "user".into(), group_path: None })
+        Some(semio_ui_declaration::layout::NamedLayout::saved(format!("user-{stamp}"), label, self.dock.to_window_layout()))
     }
 
     /// 🖥️ Opens one more instance of `window_kind_id`, split right of the active stack — the same

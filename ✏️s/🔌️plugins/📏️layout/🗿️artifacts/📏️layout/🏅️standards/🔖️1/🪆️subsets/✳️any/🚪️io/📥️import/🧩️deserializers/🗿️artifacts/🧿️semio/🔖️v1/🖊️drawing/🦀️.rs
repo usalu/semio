@@ -89,7 +89,7 @@ impl<'a> Walk<'a> {
         let content = lines.join("\n");
         let paragraph = format!("paragraph-{size}-{leading}");
         if !self.doc.paragraph_styles.iter().any(|style| style.id == paragraph) {
-            self.doc.paragraph_styles.push(ParagraphStyle { id: paragraph.clone(), name: format!("Text {size}"), font_family: "Helvetica".into(), font_size: size, font_weight: 400, leading, tracking: 0.0, alignment: "left".into() });
+            self.doc.paragraph_styles.push(ParagraphStyle { id: paragraph.clone(), name: format!("Text {size}"), font_family: "Helvetica".into(), font_size: size, font_weight: 400, leading, tracking: 0.0, alignment: "left".into(), ..Default::default() });
         }
         let character = colour.map(|colour| {
             let id = format!("character-{}", colour.map(|channel| channel.to_string()).join("-"));

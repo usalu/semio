@@ -76,6 +76,10 @@ pub use kept_document::{
     KEPT_DOCUMENT_DROPPED_MESSAGE, KEPT_DOCUMENT_SUSPENDED_CODE, kept_document_suspended_message, KEPT_DOCUMENT_TOO_LARGE_CODE, KEPT_DOCUMENT_TOO_LARGE_MESSAGE,
 };
 
+#[path = "🩹️salvage/🦀️.rs"]
+mod salvage;
+pub use salvage::{salvage_document_archive, salvage_history, SalvagedDocument, SalvagedHistory};
+
 #[path = "🔁️replay-ops-and-document-parsing/🦀️.rs"]
 mod replay_ops_and_document_parsing;
 pub use replay_ops_and_document_parsing::{

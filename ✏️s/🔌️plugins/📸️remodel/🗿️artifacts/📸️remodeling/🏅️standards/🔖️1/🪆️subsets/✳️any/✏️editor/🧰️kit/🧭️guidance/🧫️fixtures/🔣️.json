@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "name": "empty", "streams": [], "hasMesh": false, "run": null, "codes": ["add-pictures"] },
+    { "name": "imported", "streams": [], "hasMesh": true, "run": null, "codes": ["imported-mesh"] },
+    { "name": "too few, not run", "streams": [{ "name": "Desk", "pictures": 4, "placed": [] }], "hasMesh": false, "run": null, "codes": ["more-pictures", "start-run"] },
+    { "name": "clean run", "streams": [{ "name": "Desk", "pictures": 10, "placed": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }], "hasMesh": true, "run": { "reprojectionRmsPx": 0.6, "meanTrackLength": 4.5, "denseCoverageRatio": 0.8, "filledAreaShare": 0.02 }, "codes": ["all-good"] },
+    { "name": "gaps and hidden sides", "streams": [{ "name": "Desk", "pictures": 10, "placed": [0, 1, 2, 3, 6, 7, 8, 9] }], "hasMesh": true, "run": { "reprojectionRmsPx": 2.1, "meanTrackLength": 2.4, "denseCoverageRatio": 0.3, "filledAreaShare": 0.25 }, "codes": ["retake-pictures", "rough-cameras", "little-overlap", "weak-depth", "unseen-sides"], "retake": [4, 5] },
+    { "name": "no surface", "streams": [{ "name": "Desk", "pictures": 9, "placed": [0, 1, 2] }], "hasMesh": false, "run": { "reprojectionRmsPx": 0.9, "meanTrackLength": 3.2, "denseCoverageRatio": 0.6, "filledAreaShare": 0 }, "codes": ["retake-pictures", "no-mesh"], "retake": [3, 4, 5, 6, 7, 8] }
+  ]
+}

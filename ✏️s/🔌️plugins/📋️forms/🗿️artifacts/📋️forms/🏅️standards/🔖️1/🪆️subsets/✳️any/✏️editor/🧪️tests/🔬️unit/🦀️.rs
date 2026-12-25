@@ -1,9 +1,12 @@
+use crate::editor::forms::commands::{duplicate_blocks, duplicate_step, move_blocks, patch_form, remove_blocks, rename_block, rename_step_title, search_outline, select_all_blocks, select_range, show_rows};
 use crate::{editor::forms::commands::add_question, editor::forms::commands::add_question_option, editor::forms::commands::add_step, editor::forms::commands::add_vector_field, editor::forms::commands::drop_question_kind, editor::forms::commands::export_snapshot, editor::forms::commands::move_question, editor::forms::commands::move_step, editor::forms::commands::patch_question_options, editor::forms::commands::patch_questions, editor::forms::commands::patch_step, editor::forms::commands::patch_vector_field, editor::forms::commands::remove_question, editor::forms::commands::remove_question_option, editor::forms::commands::remove_step, editor::forms::commands::remove_vector_field, editor::forms::commands::set_active_example, editor::forms::commands::set_contributions, editor::forms::commands::set_spec_json, editor::forms::commands::update_form};
 use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_step, previous_step, reset_try, set_try_value, set_try_value_step, set_try_values, submit};
 use crate::{forms_config::FormsConfig, forms_config::FormsConfigMutation};
 use crate::{editor::forms::modes::blueprint, editor::forms::modes::fill, editor::forms::modes::responses};
 use crate::{editor::forms::commands::export_responses, editor::forms::commands::discard_response};
 use crate::{editor::forms::commands::export_table, editor::forms::commands::import_table_file, editor::forms::commands::import_table_request};
+use crate::{editor::forms::commands::export_responses, editor::forms::commands::discard_response, editor::forms::commands::show_responses};
+use crate::{editor::forms::commands::apply_import, editor::forms::commands::cancel_import, editor::forms::commands::import_form};
 use crate::editor::forms::modes::blueprint::windows::builder;
 use crate::editor::forms::terminology::forms_play_labels;
 use crate::{editor::forms::support, editor::forms::support::FORMS_INTERACTION_FIELDS, editor::forms::support::FORMS_INTERACTION_GRANULARITY_SECTION};
@@ -48,7 +51,7 @@ use semio_plugin::MediaType;
     use semio_plugin::artifact_app_laws::{meta, new_app_with_registry_and_members};
     use semio_plugin::{App, InvocationResult, PluginApp, VcsArtifactApp, ViewModel};
     
-    pub type FormsApp = VcsArtifactApp<EditorApp<FormsPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>;
+    pub type FormsApp = VcsArtifactApp<EditorApp<FormsPlayApp>, crate::FormsMembers>;
     
     /// 🧪️ An app instance with its concrete command registry and retained job proofs, bound to the
     /// live runtime instance `meta("local")` addresses — without the binding every `dispatch_typed`
@@ -57,7 +60,7 @@ use semio_plugin::MediaType;
     pub async fn forms_app() -> OwnedFormsApp {
         let arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-        let mut app = new_app_with_registry_and_members::<EditorApp<FormsPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(forms_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+        let mut app = new_app_with_registry_and_members::<EditorApp<FormsPlayApp>, crate::FormsMembers>(forms_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
         app.bind_instance_id(meta("local").instance_id).await;
         OwnedFormsApp(app, scope, arena)
     }
@@ -242,12 +245,12 @@ fn camel_case_keys(value: &semio_framework_value::DslValue) -> semio_framework_v
 fn command_from_action_bridges_block_list_verbs_and_control_values() {
     let args = |json: serde_json::Value| context::action_args(&json);
     assert_eq!(
-        FormsPlayApp::command_from_action("setActiveExample", &mut Some(args(serde_json::json!({ "exampleId": "onboarding" }))), &mut None).expect("example bridge"),
-        FormsCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "onboarding".into() })
+        FormsPlayApp::command_from_action("setActiveExample", &mut Some(args(serde_json::json!({ "exampleId": "quiz", "language": "de", "replace": true }))), &mut None).expect("example bridge"),
+        FormsCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "quiz".into(), language: Some("de".into()), replace: Some(true) })
     );
     assert_eq!(
         FormsPlayApp::command_from_action("addBlock", &mut Some(args(serde_json::json!({ "stepId": "s1", "kind": "number" }))), &mut None).expect("addBlock bridge"),
-        FormsCommand::AddQuestion(add_question::AddQuestion { kind: "number".into(), step_id: Some("s1".into()) })
+        FormsCommand::AddQuestion(add_question::AddQuestion { kind: "number".into(), step_id: Some("s1".into()), index: None })
     );
     assert_eq!(
         FormsPlayApp::command_from_action("removeBlock", &mut Some(args(serde_json::json!({ "stepId": "s1", "blockId": "q1" }))), &mut None).expect("removeBlock bridge"),
@@ -292,7 +295,7 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
 
     assert_eq!(FormsCommand::TOOL_JOB_IDS, FORMS_RETAINED_TOOL_IDS);
     assert_eq!(<FormsPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), FORMS_RETAINED_TOOL_IDS.len());
-    assert_eq!(FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsTableImportJobFactory::PUBLICATION_CONTRACTS.len(), FORMS_RETAINED_TOOL_IDS.len());
+    assert_eq!(FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsImportCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsTableImportJobFactory::PUBLICATION_CONTRACTS.len(), FORMS_RETAINED_TOOL_IDS.len());
     assert_eq!(forms_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(forms_bounded_contract().cancellation, ToolCancellationPolicy::PerOperation);
 
@@ -303,11 +306,14 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(patch.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["setTryValue", "patchQuestions"]);
     assert_eq!(patch.execution_contract().max_raw_wire_bytes, 131_072);
     assert_eq!(factory.execution_contract().max_raw_wire_bytes, 16_384);
-    let import = FormsTableImportJobFactory::new("s.forms.forms@1/*#editor");
-    assert_eq!(import.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["importTableFile"]);
-    assert_eq!(import.execution_contract().max_raw_wire_bytes, FORMS_TABLE_IMPORT_RAW_BYTES);
+    let table_import = FormsTableImportJobFactory::new("s.forms.forms@1/*#editor");
+    assert_eq!(table_import.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["importTableFile"]);
+    assert_eq!(table_import.execution_contract().max_raw_wire_bytes, FORMS_TABLE_IMPORT_RAW_BYTES);
     assert!(<FormsPlayApp as ArtifactEditor>::import_maximum_bytes("importTableFile") >= import_table_request::FORMS_TABLE_FILE_BYTES);
-    let contracts = FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().chain(FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS).chain(FormsTableImportJobFactory::PUBLICATION_CONTRACTS);
+    let import = FormsImportCommandJobFactory::new("s.forms.forms@1/*#editor");
+    assert_eq!(import.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["importForm"]);
+    assert_eq!(import.execution_contract().max_raw_wire_bytes, FORMS_IMPORT_RAW_BYTES);
+    let contracts = FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().chain(FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS).chain(FormsTableImportJobFactory::PUBLICATION_CONTRACTS).chain(FormsImportCommandJobFactory::PUBLICATION_CONTRACTS);
     for contract in contracts {
         let tool_id = contract.tool_id;
         assert!(FORMS_RETAINED_TOOL_IDS.contains(&tool_id));
@@ -361,7 +367,7 @@ pub(crate) fn every_command() -> Vec<FormsCommand> {
         FormsCommand::RemoveStep(remove_step::RemoveStep { step_id: "s1".into() }),
         FormsCommand::MoveStep(move_step::MoveStep { step_id: "s1".into(), index: 0 }),
         FormsCommand::UpdateForm(update_form::UpdateForm { title: "My Form".into() }),
-        FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: Some("s1".into()) }),
+        FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: Some("s1".into()), index: None }),
         FormsCommand::RemoveQuestion(remove_question::RemoveQuestion { question_id: "q1".into() }),
         FormsCommand::PatchQuestions(patch_questions::PatchQuestions { question_ids: vec!["q1".into(), "q2".into()], field: "required".into(), value_json_chunks: vec!["true".into()], param_key: None }),
         FormsCommand::PatchQuestionOptions(patch_question_options::PatchQuestionOptions { question_ids: vec!["q1".into()], option_value: "a".into(), field: "label".into(), value_json: "\"Option A\"".into() }),
@@ -373,14 +379,29 @@ pub(crate) fn every_command() -> Vec<FormsCommand> {
         FormsCommand::MoveQuestion(move_question::MoveQuestion { question_id: "q1".into(), to_step_id: "s2".into(), target_id: Some("q2".into()), position: "before".into(), index: Some(0) }),
         FormsCommand::DropQuestionKind(drop_question_kind::DropQuestionKind { kind: "slider".into(), target_id: "step:s1".into(), drop_position: "inside".into() }),
         FormsCommand::SetSpecJson(set_spec_json::SetSpecJson { json: "{}".into() }),
-        FormsCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "default".into() }),
-        FormsCommand::ExportSnapshot(export_snapshot::ExportSnapshot {}),
-        FormsCommand::SetTryValueStep(set_try_value_step::SetTryValueStep { app_id: "1".into(), document_id: "document".into(), operation_id: "1".into(), generation: 1, cursor: 64, target_index: 128, base_revision: "0".repeat(64), ..Default::default() }),
+        FormsCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "contact".into(), language: Some("en".into()), replace: None }),
+        FormsCommand::ExportSnapshot(export_snapshot::ExportSnapshot::default()),
+        FormsCommand::SetTryValueStep(set_try_value_step::SetTryValueStep { app_id: "1".into(), document_id: "document".into(), operation_id: "1".into(), generation: 1, cursor: 64, target_index: 128, ..Default::default() }),
         FormsCommand::ExportResponses(export_responses::ExportResponses { format: "json".into() }),
         FormsCommand::DiscardResponse(discard_response::DiscardResponse { id: "response-1".into() }),
         FormsCommand::ExportTable(export_table::ExportTable { format: "csv".into(), table: Some("responses".into()) }),
         FormsCommand::ImportTableRequest(import_table_request::ImportTableRequest {}),
         FormsCommand::ImportTableFile(import_table_file::ImportTableFile { name: "form.csv".into(), payload: "stepId,id,kind\r\n".into() }),
+        FormsCommand::ShowResponses(show_responses::ShowResponses { window_id: "w".into(), window_kind_id: "forms-responses".into(), field: Some("view".into()), value: Some("table".into()), id: None }),
+        FormsCommand::ImportForm(import_form::ImportForm::default()),
+        FormsCommand::ApplyImport(apply_import::ApplyImport {}),
+        FormsCommand::CancelImport(cancel_import::CancelImport {}),
+        FormsCommand::PatchForm(patch_form::PatchForm { field: "description".into(), value: "About".into(), ..Default::default() }),
+        FormsCommand::RenameBlock(rename_block::RenameBlock { step_id: "s1".into(), block_id: "q1".into(), title: "Name".into() }),
+        FormsCommand::RenameStepTitle(rename_step_title::RenameStepTitle { step_id: "s1".into(), title: "Start".into() }),
+        FormsCommand::RemoveBlocks(remove_blocks::RemoveBlocks { block_ids: vec!["q1".into(), "q2".into()], selection: None }),
+        FormsCommand::MoveBlocks(move_blocks::MoveBlocks { block_ids: vec!["q1".into()], direction: Some("up".into()), ..Default::default() }),
+        FormsCommand::DuplicateBlocks(duplicate_blocks::DuplicateBlocks { block_ids: Vec::new(), selection: Some(true) }),
+        FormsCommand::DuplicateStep(duplicate_step::DuplicateStep { step_id: Some("s1".into()) }),
+        FormsCommand::ShowRows(show_rows::ShowRows { first: 10, count: 60 }),
+        FormsCommand::SelectRange(select_range::SelectRange { from_id: "q1".into(), to_id: "q2".into() }),
+        FormsCommand::SelectAllBlocks(select_all_blocks::SelectAllBlocks {}),
+        FormsCommand::SearchOutline(search_outline::SearchOutline { value: "name".into() }),
     ]
 }
 //#endregion 🔖️CommandSurface
@@ -467,7 +488,7 @@ async fn add_question_materializes_kind_default() {
     let mut app = forms_app_with_registry().await;
     let steps_before = forms_steps(&app.snapshot().expect("projection")).len();
     assert!(steps_before > 0, "seeded fixture has at least one step to receive the question");
-    dispatch(&mut app, FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: None })).await;
+    dispatch(&mut app, FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: None, index: None })).await;
     let spec = app.snapshot().expect("projection");
     assert!(crate::schema::flatten_questions(&spec).iter().any(|(_, question)| question.kind == "text"), "kind default materialized from the registry");
 }
@@ -482,7 +503,7 @@ async fn initial_document_starts_with_a_blank_editable_form() {
     assert!(crate::schema::flatten_questions(&spec).is_empty());
     assert!(spec.responses.is_empty());
     let mut app = app;
-    dispatch(&mut app, FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: None })).await;
+    dispatch(&mut app, FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: None, index: None })).await;
     assert_eq!(crate::schema::flatten_questions(&app.snapshot().unwrap()).len(), 1);
 }
 
@@ -561,10 +582,10 @@ async fn an_unknown_body_key_renders_a_diagnostic_instead_of_panicking() {
 /// `interactive-job.catalog-authority` at construction before any edit lands.
 #[semio_framework_async_macros::async_test]
 async fn two_instances_converge_disjoint_edits() {
-    semio_plugin::artifact_app_laws::assert_two_registered_instances_converge_with_members::<EditorApp<FormsPlayApp>, semio_s_artifact_stdio_semio::SemioMembers, (usize, usize), _, _>(
+    semio_plugin::artifact_app_laws::assert_two_registered_instances_converge_with_members::<EditorApp<FormsPlayApp>, crate::FormsMembers, (usize, usize), _, _>(
         "mem://forms-convergence",
         || async { semio_plugin::App { definition: create_forms_app(), examples: Vec::new() } },
-        FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: None }),
+        FormsCommand::AddQuestion(add_question::AddQuestion { kind: "text".into(), step_id: None, index: None }),
         FormsCommand::AddStep(add_step::AddStep {}),
         |app| {
             let projection = app.snapshot().expect("materialize projection");

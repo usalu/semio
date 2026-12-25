@@ -275,8 +275,9 @@ pub fn attach(session: &mut CadEngagementScratch, window: &str) {
 }
 
 /// 🎯️ Readies the commit of `session`: takes the finished edit, or works on it for one slice. `false` when it is not finished
-/// even then; the tool stays committed and its window commits it with the hop that finishes the edit. A session no window
-/// shows commits at once.
+/// even then; the tool stays committed and its window commits it with the hop that finishes the edit. A commit asked for
+/// again while it waits sends a new hop, so that one lost on the way never strands it. A session no window shows commits at
+/// once.
 pub fn settle(session: &mut CadEngagementScratch, scene: &dyn Fn() -> Arc<CommitScene>, next_id: &impl Fn(&str) -> String) -> bool {
     let Some(window) = session.result.window.clone() else { return true };
     let Some(target) = wanted(session) else { return true };
@@ -292,7 +293,10 @@ pub fn settle(session: &mut CadEngagementScratch, scene: &dyn Fn() -> Arc<Commit
     }
     let finished = session.result.outcome(target.key).is_some();
     if !finished {
-        with_slot(&window, |slot| slot.armed = true);
+        with_slot(&window, |slot| {
+            slot.hopping &= !slot.armed;
+            slot.armed = true;
+        });
     }
     finished
 }

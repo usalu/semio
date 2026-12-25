@@ -78,7 +78,7 @@ fn native_composition_parameterizes_actual_registered_members(){
  use semio_plugin::{artifact_app_laws,App,EditorApp};
  use store::os_store::ReferenceSpaceMember;
  type Editor=EditorApp<jack::editor::jack::TrinityJackPlayApp<SemioJackComposition>>;
- let mut app=semio_framework_async::poll::resolve_ready(artifact_app_laws::new_app_with_registry_and_members::<Editor,semio_s_artifact_stdio_semio::SemioMembers>(||App{definition:jack::editor::jack::create_trinity_jack_app(),examples:Vec::new()},store::ActorId(store::LOCAL_ACTOR_ID.into()),jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy(),&mut artifact_app_laws::fixture_identity()));
+ let mut app=semio_framework_async::poll::resolve_ready(artifact_app_laws::new_app_with_registry_and_members::<Editor,semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>(||App{definition:jack::editor::jack::create_trinity_jack_app(),examples:Vec::new()},store::ActorId(store::LOCAL_ACTOR_ID.into()),jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy(),&mut artifact_app_laws::fixture_identity()));
  let parent=app.snapshot().unwrap();
  let child=semio_framework_async::poll::resolve_ready(app.child_store("content",&parent.content.child_id)).expect("actual rich member store");
  let bytes=semio_framework_async::poll::resolve_ready(child.document_pack_bytes()).expect("actual rich child pack");

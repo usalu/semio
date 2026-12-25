@@ -31,13 +31,16 @@ fn final_tick_admission_controls_the_actual_completion_port() {
             }).unwrap();
             let admitted = case["admitted"].as_bool().unwrap();
             let publish = case["publishPreview"].as_bool().unwrap();
-            assert_eq!(port.has_effects(), publish, "{} pending={pending}", case["id"]);
+            assert!(!port.has_effects() && job.committed_solve().is_none(), "{} pending={pending}: nothing is stored before the final tick is delivered", case["id"]);
+            assert_eq!(job.publication.as_ref().is_some_and(|publication| !publication.is_fault()), admitted);
+            if publish {
+                assert!((0..4096).any(|_| { driver.step(&mut job, 64, |_| ()); port.has_effects() }), "{} pending={pending}", case["id"]);
+            }
             assert_eq!(job.committed_solve().is_some(), publish);
             if let Some(solve) = job.committed_solve() {
                 assert_eq!(solve.contradiction, contradiction);
                 assert_eq!(solve.output_pixels.is_some(), !contradiction);
             }
-            assert_eq!(job.publication.as_ref().is_some_and(|publication| !publication.is_fault()), admitted);
             if !admitted { assert_eq!(job.last_payload(), Some(&previous)); }
             if !admitted && !case["cancelled"].as_bool().unwrap() {
                 let mut detail = None;

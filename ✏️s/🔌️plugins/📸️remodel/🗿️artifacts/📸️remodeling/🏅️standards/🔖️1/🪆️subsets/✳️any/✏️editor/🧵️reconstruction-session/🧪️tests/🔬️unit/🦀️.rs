@@ -1088,6 +1088,84 @@ async fn a_run_closes_after_every_stage_and_after_completion() {
     }
 }
 
+const RUN_ENDS: &str = include_str!("../🧠️run-ends/🧫️fixtures/🔣️.json");
+
+thread_local! { static RESIDENT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+fn resident_memory() -> Option<usize> { Some(RESIDENT.with(std::cell::Cell::get)) }
+
+/// 🌡️ Puts `job` on a guest of `law["grantBytes"]` whose linear memory holds `law["residentBytes"]`.
+fn weigh(job: &mut ReconstructionRunJob, law: &serde_json::Value) {
+    semio_framework_trace::grant_guest_linear_memory(law["grantBytes"].as_u64());
+    RESIDENT.with(|bytes| bytes.set(law["residentBytes"].as_u64().expect("resident bytes") as usize));
+    job.memory = resident_memory;
+}
+
+fn assert_last_step(mirror: &Mirror, law: &serde_json::Value, name: &str) {
+    let (kind, reason, args) = mirror.steps.last().expect("a last step");
+    assert_eq!((step_kind_id(*kind), reason_id(*reason)), ("danger", law["reason"].as_str().expect("reason")), "{name}");
+    assert_eq!(args, &law["args"].as_array().expect("args").iter().map(|value| value.as_u64().expect("arg")).collect::<Vec<_>>(), "{name}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_run_ends_at_the_refusal_share_of_its_memory_grant() {
+    let fixture: serde_json::Value = serde_json::from_str(RUN_ENDS).expect("run ends fixture");
+    let document = imported_document(fixture["document"].as_str().expect("document")).await;
+    for case in fixture["ceiling"]["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let mut job = fresh_run(Arc::clone(&document));
+        weigh(&mut job, case);
+        let mirror = run_to_end(&mut job, whole_turns());
+        let refused = mirror.steps.iter().any(|step| reason_id(step.1) == fixture["ceiling"]["reason"]);
+        assert_eq!(refused, case["refused"].as_bool().expect("refused"), "{name}");
+        if refused {
+            assert!(mirror.faulted, "{name}");
+            assert!(mirror.ops.is_empty(), "{name}: a refused run publishes nothing");
+            assert_last_step(&mirror, &serde_json::json!({ "reason": fixture["ceiling"]["reason"], "args": case["args"] }), name);
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_resumed_run_that_ends_during_its_replay_still_says_why() {
+    let fixture: serde_json::Value = serde_json::from_str(RUN_ENDS).expect("run ends fixture");
+    let law = &fixture["replay"];
+    let document = imported_document(fixture["document"].as_str().expect("document")).await;
+    let checkpoint = ReconstructionRunCheckpoint { base_revision: identity().base_revision, inputs: reconstruction_inputs(&document), decisions: law["checkpointDecisions"].as_u64().expect("decisions"), provisional_ops: 0 };
+    let mut job = ReconstructionRunJob::new(identity(), document, Some(&checkpoint.encode()), 0);
+    weigh(&mut job, law);
+    let mirror = run_to_end(&mut job, whole_turns());
+    assert!(mirror.faulted);
+    assert_last_step(&mirror, law, "replay");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_run_that_cannot_read_a_released_photo_again_says_in_which_stage_it_failed() {
+    let fixture: serde_json::Value = serde_json::from_str(RUN_ENDS).expect("run ends fixture");
+    let document = imported_document(fixture["document"].as_str().expect("document")).await;
+    let mut job = fresh_run(Arc::clone(&document));
+    job.engine.as_mut().expect("engine").enable_frame_reload(0);
+    let mut mirror = Mirror::default();
+    let mut sequence = RunDriver::new(never);
+    let mut emptied = false;
+    for _ in 0..1_000_000 {
+        if !emptied && !job.ingesting() {
+            let mut scene = (*document).clone();
+            scene.streams.clear();
+            job.scene = Some(Arc::new(scene));
+            emptied = true;
+        }
+        match turn(&mut job, budget(1, u64::MAX), &mut sequence) {
+            Turn::Tick(tick) => mirror.fold(tick),
+            Turn::Checkpoint(_) | Turn::Yield => {}
+            Turn::Fault => break,
+            Turn::Complete | Turn::Cancelled => panic!("the run settled without a fault"),
+        }
+    }
+    sequence.close_job(&mut job);
+    assert_last_step(&mirror, &fixture["lostFrame"], "lost frame");
+}
+
 /// 🐘️ A backing buffer is freed whole, so a run that retains one larger than a turn's release page closes only when its driver funds the quoted demand.
 #[semio_framework_async_macros::async_test]
 async fn a_run_retaining_a_backing_larger_than_a_release_page_closes() {

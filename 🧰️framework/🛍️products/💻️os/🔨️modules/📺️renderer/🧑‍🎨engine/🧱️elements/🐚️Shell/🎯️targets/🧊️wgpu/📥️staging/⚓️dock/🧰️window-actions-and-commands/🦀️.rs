@@ -62,6 +62,7 @@ impl ShellDockState {
                 label: utility.label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string(),
                 icon_id: utility.icon_id.clone(),
                 group: utility.group.clone(),
+                group_label: utility.group_label.as_ref().map(|label| label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string()),
                 category: utility.category,
             })
             .collect();

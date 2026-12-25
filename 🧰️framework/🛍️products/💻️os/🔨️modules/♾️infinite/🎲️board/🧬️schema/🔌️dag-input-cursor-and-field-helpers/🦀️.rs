@@ -63,8 +63,8 @@ impl DagInputCursor{
                 let rows=object(raw)?;if self.field==rows.len(){self.complete=true;return Ok(())}let(id,row)=&mut rows[self.field];
                 if self.phase==1{
                     if id.is_empty(){return Err(refuse())}let status=row.get("status").and_then(DslValue::as_str).ok_or_else(refuse)?;
-                    let names:&[&str]=match status{"ok"|"queued"|"computing"=>&["status"],"error"=>&["status","message"],"blocked"=>&["status","ports"],_=>return Err(refuse())};closed(row,names)?;
-                    self.pending_status=Some(match status{"ok"=>DagNodeEvaluationStatus::Ok{},"queued"=>DagNodeEvaluationStatus::Queued{},"computing"=>DagNodeEvaluationStatus::Computing{},"error"=>DagNodeEvaluationStatus::Error{message:take_text(field(row,"message")?,false)?},"blocked"=>DagNodeEvaluationStatus::Blocked{ports:control.allocate_vec(array(field(row,"ports")?)?.len())?},_=>return Err(refuse())});
+                    let names:&[&str]=match status{"ok"|"queued"|"computing"|"disabled"=>&["status"],"error"=>&["status","message"],"blocked"=>&["status","ports"],_=>return Err(refuse())};closed(row,names)?;
+                    self.pending_status=Some(match status{"ok"=>DagNodeEvaluationStatus::Ok{},"disabled"=>DagNodeEvaluationStatus::Disabled{},"queued"=>DagNodeEvaluationStatus::Queued{},"computing"=>DagNodeEvaluationStatus::Computing{},"error"=>DagNodeEvaluationStatus::Error{message:take_text(field(row,"message")?,false)?},"blocked"=>DagNodeEvaluationStatus::Blocked{ports:control.allocate_vec(array(field(row,"ports")?)?.len())?},_=>return Err(refuse())});
                     self.phase=if matches!(self.pending_status,Some(DagNodeEvaluationStatus::Blocked{..})){2}else{3};self.index=0;
                 }else if self.phase==2{
                     let ports=array(field(row,"ports")?)?;if self.index==ports.len(){self.phase=3;}else{let DagNodeEvaluationStatus::Blocked{ports:output}=self.pending_status.as_mut().unwrap()else{unreachable!()};output.push(take_text(&mut ports[self.index],true)?);self.index+=1;}

@@ -1,0 +1,7 @@
+{"description":"A frame and small squares on a sheet with room only inside the frame hole; part-in-hole true.","seed":3,
+"parts":[{"outline":{"rectangle":[60,60]},"holes":[{"rectangle":[40,40],"at":[10,10]}],"priority":1},{"outline":{"rectangle":[15,15]},"quantity":4}],
+"stock":[{"outline":{"rectangle":[62,62]}}],
+"rules":{"partInHole":true},
+"expect":{"placed":5,"unplaced":0,"usedStock":1},
+"checks":[{"name":"square in the hole","layout":[{"part":0,"x":0,"y":0},{"part":1,"x":12,"y":12}],"violations":[]},
+{"name":"square on the frame","layout":[{"part":0,"x":0,"y":0},{"part":1,"x":2,"y":2}],"violations":["overlap"]}]}

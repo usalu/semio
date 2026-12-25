@@ -1,0 +1,345 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪟️Window/🧪️tests/⌨️shortcut-order/🟦️.tsx
+@@ -0,0 +1,55 @@
++import { fireEvent, render } from "@testing-library/react";
++import * as React from "react";
++import { expect, it, vi } from "vitest";
++import { Window } from "../../🟦️.tsx";
++import { Mode } from "../../../🎨️Canvas/🟦️.tsx";
++import { uiDataLabel } from "../../../🎗️UiLabel/🟦️.tsx";
++import { ShellScopeProvider, createShellScope, useShellKeydown } from "../../../🐚️ShellScope/🟦️.tsx";
++import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
++
++globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
++
++it("types a key into the entry field only when no shortcut took it, however late the shortcut registered", async () => {
++  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
++  const taken: string[] = [], sent: string[] = [];
++  const Shortcuts = ({ round }: { round: number }) => {
++    useShellKeydown(scope.rootRef, (event) => { if (event.key === "m") { taken.push(event.key); event.preventDefault(); } }, [round]);
++    return null;
++  };
++  const shell = (round: number) => <div ref={(node) => { scope.rootRef.current = node; }}><ShellScopeProvider scope={scope}><Window id="order-window" active search={{ input: { id: "order-window.entry", placeholder: uiDataLabel("Length"), value: "", onChange: (text) => sent.push(text) } }}><button type="button" data-testid="drawing">Drawing</button></Window><Shortcuts round={round} /></ShellScopeProvider></div>;
++  const view = render(shell(0));
++  try {
++    for (const round of [1, 2, 3]) view.rerender(shell(round));
++    const drawing = view.getByTestId("drawing");
++    drawing.focus();
++    fireEvent.keyDown(drawing, { key: "m" });
++    await Promise.resolve();
++    expect(taken).toEqual(["m"]);
++    expect(document.activeElement).toBe(drawing);
++    fireEvent.keyDown(drawing, { key: "5" });
++    await vi.waitFor(() => expect((document.activeElement as HTMLInputElement).value).toBe("5"));
++    expect(sent, "a key a shortcut took never reaches the program as text").not.toContain("m");
++  } finally { view.unmount(); }
++});
++
++it("leaves a tool key to the shortcut over the dock layout of the active window too", async () => {
++  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
++  const taken: string[] = [], sent: string[] = [];
++  const Shortcuts = ({ round }: { round: number }) => {
++    useShellKeydown(scope.rootRef, (event) => { if (!event.defaultPrevented && event.key === "m") { taken.push(event.key); event.preventDefault(); } }, [round]);
++    return null;
++  };
++  const search = { input: { id: "plan.entry", placeholder: uiDataLabel("Length"), value: "", onChange: (text: string) => sent.push(text) } };
++  const windows = [{ id: "plan", label: uiDataLabel("Plan"), search, children: <button type="button" data-testid="drawing">Drawing</button> }];
++  const shell = (round: number) => <div ref={(node) => { scope.rootRef.current = node; }}><ShellScopeProvider scope={scope}><Mode windows={windows} activeWindowId="plan" /><Shortcuts round={round} /></ShellScopeProvider></div>;
++  const view = render(shell(0));
++  try {
++    for (const round of [1, 2, 3]) view.rerender(shell(round));
++    const drawing = view.getByTestId("drawing");
++    drawing.focus();
++    fireEvent.keyDown(drawing, { key: "m" });
++    await Promise.resolve();
++    expect(taken).toEqual(["m"]);
++    expect(sent).not.toContain("m");
++  } finally { view.unmount(); }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🖱️shell-restart/🟦️.tsx
+@@ -0,0 +1,284 @@
++/** 🖱️ The shell's recovery as a mounted hook: a guest that dies in the middle of a drag leaves every window, no captured pointer and no open load; a restart that ends without windows restores the default layout and says so.
++ * What else a dead instance can trap: its dialog and menus, typed text, a running load or export, a rearranged second window, and a document not yet written or being saved.
++ * @see ../../🪝️hook/🟦️.tsx */
++import { act } from "react";
++import * as React from "react";
++import { createRoot } from "react-dom/client";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { windowLayoutWindowIdsV1 } from "@semio-tech/framework";
++import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
++
++const runtime = vi.hoisted(() => ({ lost: null as null | ((shard: number, lost: readonly { pluginId: string; instanceId: number }[]) => void) }));
++vi.mock("../../../../🔌️PluginRuntime/🟦️.tsx", async (original) => ({
++  ...(await original<object>()),
++  onPluginInstancesLost: (listener: NonNullable<typeof runtime.lost>) => {
++    runtime.lost = listener;
++    return () => {};
++  },
++  setPluginRecoveringV1: () => {},
++}));
++
++import { overlayReducer, pluginRuntimeReducer, shellLayoutReducer } from "../../../../🐚️Shell/♻️slice-reducers/🟦️.ts";
++import { programHistoryProjectionsWithLoadV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { createDocumentLoadGateV1 } from "../../../⏳️document-load-gate/🟦️.ts";
++import { createOperationDocumentLoadsV1 } from "../../../🏁️operation-settle/🟦️.ts";
++import { windowHostEventHandlersV1 } from "../../../📨️window-invocation/🟦️.ts";
++import { liveInstanceWindowFaultV1 } from "../../../🩺️fault/🟦️.ts";
++import { encodeDocumentArchiveBytes } from "../../../../../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
++import { GuestRecoveryNotice, useGuestRecovery } from "../../🪝️hook/🟦️.tsx";
++import { GuestUnwrittenEditsV1, guestEditReplaysV1, guestLayoutReseedsV1, guestRecoveryTextV1 } from "../../🟦️.ts";
++
++const windowKinds = [{ id: "plan", label: "Plan", bodyKey: "plan" }, { id: "world", label: "World", bodyKey: "world" }];
++const app = { id: "editor", controllerId: "editor", windowKinds, namedLayouts: [], defaultLayout: undefined, modes: [{ id: "edit" }], defaultModeId: "edit", panelTabs: [] };
++
++function shell(locale: "en" | "de") {
++  let state = {
++    plugin: { session: { pluginId: "bim", instanceId: 1, app, viewState: {} } as never, error: null as string | null, sessionFault: null },
++    overlays: { searchOpen: false, findOpen: false },
++    layout: { shellLayout: null as never, activeWindowId: "world" as string | null, extraWindowInstances: [] as never[] },
++  };
++  const listeners = new Set<() => void>(), captured = new Map<Element, Set<number>>(), events: string[] = [], notices: string[] = [];
++  let history: Record<string, never> = {};
++  const sessionRef = { current: state.plugin.session as { instanceId: number } | null };
++  const dispatch = (action: never) => {
++    state = { plugin: pluginRuntimeReducer(state.plugin as never, action) as never, layout: shellLayoutReducer(state.layout as never, action) as never, overlays: overlayReducer(state.overlays as never, action) as never };
++    sessionRef.current = state.plugin.session;
++    for (const listener of listeners) listener();
++  };
++  let created = 1, admitted: Promise<void> = Promise.resolve();
++  const handle = { pluginId: "bim", createApp: async () => (await admitted, (created += 1)), destroyApp: async () => {}, readAppDocumentIdentity: async () => ({ parent_document_id: "house" }) };
++  const entry = { plugin: handle, session: { pluginId: "bim", instanceId: 1, app }, documentId: "house", clientInstanceId: "first", scope: { spaceId: "s", documentId: "house" }, openingReference: {}, persistenceBindings: [] };
++  const sessions = new Map<string, unknown>([["house", entry]]);
++  const operationDocumentLoads = createOperationDocumentLoadsV1();
++  const documentLoadGateRef = { current: createDocumentLoadGateV1() };
++  const historyStore = { get: () => history, update: (change: (current: typeof history) => typeof history) => void (history = change(history)), subscribe: () => () => {} };
++  const liveDialogRef = { current: null as null | { openingId: number; dialogId: string; origin: { pluginId: string; sessionInstanceId: number }; target?: { controllerId: string } } };
++  const menu = { current: null as unknown };
++  const layoutSeedKeyRef = { current: "bim:editor:1" as string | null }, layoutCarryRef = { current: null as string | null };
++  const loaded: unknown[] = [];
++  const core = {
++    liveDialogRef, layoutSeedKeyRef, layoutCarryRef,
++    closeOwnedDialog: (openingId: number) => liveDialogRef.current?.openingId === openingId && ((liveDialogRef.current = null), true),
++    setShellContextMenu: (value: unknown) => void (menu.current = value),
++    sessionRef, dispatch, historyStore, operationDocumentLoads, documentLoadGateRef,
++    openDocumentSessionsRef: { current: sessions }, spawnedWorkspacesRef: { current: {} }, refreshUiRef: { current: async () => {} },
++    loadedPluginsRef: { current: [{ handle, manifest: { pluginId: "bim", apps: [app] } }] }, loadDocumentArchive: async (_handle: unknown, instanceId: number, archive: unknown) => (loaded.push({ instanceId, archive }), true),
++    uiLocaleRef: { current: locale }, uiTerminologyRef: { current: "native" }, extraWindowInstancesRef: { current: [] },
++    shellStateRef: { current: { windowUi: { appLabelsOverlay: { windowKindLabels: {} } } } },
++    showTransientNoticeRef: { current: (text: string) => void notices.push(text) },
++  };
++  const openDocument = async () => {
++    sessions.set("house", { ...entry, session: { ...entry.session, instanceId: created }, clientInstanceId: "second" });
++    return {};
++  };
++  const holdCreation = () => {
++    let admit!: () => void;
++    admitted = new Promise((resolve) => (admit = resolve));
++    return admit;
++  };
++  return { liveDialogRef, menu, layoutSeedKeyRef, layoutCarryRef, loaded, holdCreation, entry, core, dispatch, events, notices, sessions, captured, operationDocumentLoads, documentLoadGateRef, historyStore, openDocument, read: () => state, subscribe: (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener)) };
++}
++
++const mounted = new Set<() => Promise<void>>();
++
++async function mount(world: ReturnType<typeof shell>, content?: (windowId: string, instanceId: number) => React.ReactNode) {
++  const scope = createShellScope({ shellId: "restart", storage: window.localStorage as never, initialLocale: "en" });
++  function Shell() {
++    const state = React.useSyncExternalStore(world.subscribe, world.read);
++    const recovery = useGuestRecovery(world.core as never, world.openDocument as never, (key) => void world.sessions.delete(key), () => {});
++    const shown = state.layout.shellLayout === null ? windowKinds.map((kind) => kind.id) : [...windowLayoutWindowIdsV1(state.layout.shellLayout)];
++    return (
++      <div ref={scope.rootRef as never}>
++        <GuestRecoveryNotice recovery={recovery} locale="en" />
++        {state.plugin.error ? (
++          <p role="alert">{state.plugin.error}</p>
++        ) : (
++          shown.map((id) => (
++            <div key={`${(state.plugin.session as { instanceId: number }).instanceId}:${id}`} data-window-focus-boundary="" data-id={id} tabIndex={0} {...windowHostEventHandlersV1("editor", id, (action) => void world.events.push((action.args as { kind: string }).kind), () => false)}>
++              {content?.(id!, (state.plugin.session as { instanceId: number }).instanceId)}
++            </div>
++          ))
++        )}
++      </div>
++    );
++  }
++  const container = document.body.appendChild(document.createElement("div"));
++  const root = createRoot(container);
++  await act(async () => root.render(<ShellScopeProvider scope={scope}><Shell /></ShellScopeProvider>));
++  const windows = () => [...container.querySelectorAll<HTMLElement>("[data-window-focus-boundary]")].map((element) => element.dataset.id);
++  const lose = async () => {
++    await act(async () => {
++      runtime.lost!(0, [{ pluginId: "bim", instanceId: 1 }]);
++      await vi.advanceTimersByTimeAsync(0);
++    });
++  };
++  const unmount = async () => {
++    if (!mounted.delete(unmount)) return;
++    await act(async () => root.unmount());
++    container.remove();
++  };
++  mounted.add(unmount);
++  return { container, windows, lose, unmount };
++}
++
++describe("guest recovery in the mounted shell", () => {
++  const prototype = HTMLElement.prototype as unknown as Record<string, unknown>;
++  let captured: Map<Element, Set<number>>;
++  beforeEach(() => {
++    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
++    vi.useFakeTimers();
++    captured = new Map();
++    prototype.setPointerCapture = function (this: Element, id: number) { (captured.get(this) ?? captured.set(this, new Set()).get(this)!).add(id); };
++    prototype.hasPointerCapture = function (this: Element, id: number) { return this.isConnected && captured.get(this)?.has(id) === true; };
++    prototype.releasePointerCapture = function (this: Element, id: number) {
++      if (!captured.get(this)?.delete(id)) return;
++      this.dispatchEvent(Object.assign(new Event("lostpointercapture", { bubbles: true }), { pointerId: id }));
++    };
++  });
++  afterEach(async () => {
++    for (const unmount of [...mounted]) await unmount();
++    vi.restoreAllMocks();
++    vi.useRealTimers();
++    delete prototype.setPointerCapture;
++    delete prototype.hasPointerCapture;
++    delete prototype.releasePointerCapture;
++  });
++
++  it.each([true, false])("brings every window back after the guest dies in the middle of a drag, with no captured pointer and no open load (the trapped turn raised a window fault: %s)", async (faulted) => {
++    const world = shell("en");
++    const view = await mount(world);
++    const pane = view.container.querySelector<HTMLElement>('[data-id="world"]')!;
++    await act(async () => {
++      pane.dispatchEvent(Object.assign(new Event("pointerdown", { bubbles: true }), { pointerId: 1 }));
++      pane.setPointerCapture(1);
++      pane.dispatchEvent(Object.assign(new Event("pointermove", { bubbles: true }), { pointerId: 1 }));
++    });
++    world.operationDocumentLoads.begin("bim", { instanceId: 1, operation: 7n, generation: 1n }, () => true);
++    world.documentLoadGateRef.current.begin("bim", 1);
++    world.historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, "bim#1", { completed: 0, total: 1 }) as never);
++    const trap = liveInstanceWindowFaultV1(new Error("injected trap"), undefined, () => false)!;
++    if (faulted) await act(async () => world.dispatch({ type: "SET_ERROR", value: trap.message, fault: trap } as never));
++    expect(view.windows()).toEqual(faulted ? [] : ["plan", "world"]);
++
++    await view.lose();
++
++    expect(view.windows()).toEqual(["plan", "world"]);
++    expect(view.container.querySelector('[role="alert"]')).toBeNull();
++    expect(pane.hasPointerCapture(1)).toBe(false);
++    expect(world.documentLoadGateRef.current.loading("bim", 1)).toBe(false);
++    expect(Object.values(world.historyStore.get() as Record<string, { reprojection: unknown }>).map((projection) => projection.reprojection)).toEqual([null]);
++    expect(world.events).toEqual([]);
++    await view.unmount();
++  });
++
++  it.each(["en", "de"] as const)("restores the default layout and says so in %s when a restart ends without windows", async (locale) => {
++    const world = shell(locale);
++    const view = await mount(world);
++    await act(async () => world.dispatch({ type: "SET_SHELL_LAYOUT", value: { kind: "stack", children: [] } } as never));
++    expect(view.windows()).toEqual([]);
++
++    await view.lose();
++    await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
++
++    expect(view.windows()).toEqual(["plan", "world"]);
++    expect(world.notices.at(-1)).toBe(guestRecoveryTextV1(locale).layoutRestored);
++    expect(guestRecoveryTextV1("en").layoutRestored).not.toBe(guestRecoveryTextV1("de").layoutRestored);
++    await view.unmount();
++  });
++
++  it("leaves the layout alone when the windows are there after a restart", async () => {
++    const world = shell("en");
++    const view = await mount(world);
++    const layout = { kind: "stack", children: [{ kind: "window", windowKindId: "world" }] };
++    await act(async () => world.dispatch({ type: "SET_SHELL_LAYOUT", value: layout } as never));
++    await view.lose();
++    await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
++    expect(world.read().layout.shellLayout).toEqual(layout);
++    expect(world.notices).toEqual([guestRecoveryTextV1("en").restarted]);
++    await view.unmount();
++  });
++
++  it.each([
++    ["the program's dialog", { openingId: 7, dialogId: "export", origin: { pluginId: "bim", sessionInstanceId: 1 } }, null],
++    ["a dialog of another program", { openingId: 7, dialogId: "export", origin: { pluginId: "draw", sessionInstanceId: 1 } }, 7],
++  ] as const)("closes the menus and the palette even when the program stops for good, and %s only if it is its own", async (_name, dialog, open) => {
++    const world = shell("en");
++    world.core.loadedPluginsRef.current[0]!.handle.createApp = async () => {
++      throw new Error("still dead");
++    };
++    vi.spyOn(console, "error").mockImplementation(() => {});
++    const view = await mount(world);
++    world.liveDialogRef.current = dialog;
++    world.menu.current = { x: 1, y: 1, items: [] };
++    await act(async () => {
++      world.dispatch({ type: "SET_SEARCH_OPEN", value: true } as never);
++      world.dispatch({ type: "SET_FIND_OPEN", value: true } as never);
++    });
++
++    await view.lose();
++
++    expect(view.container.querySelector("[data-semio-edit-guard]")?.getAttribute("data-semio-edit-guard")).toBe("stopped");
++    expect(world.liveDialogRef.current?.openingId ?? null).toBe(open);
++    expect(world.menu.current).toBeNull();
++    expect(world.read().overlays).toEqual({ searchOpen: false, findOpen: false });
++    await view.unmount();
++  });
++
++  it("ends a load that waits to be cancelled and takes the next load of the new instance", async () => {
++    const world = shell("en");
++    const view = await mount(world);
++    const operation = { instanceId: 1, operation: 7n, generation: 1n };
++    const running = world.operationDocumentLoads.begin("bim", operation, () => true)!;
++    const cancelled = world.operationDocumentLoads.cancel("bim", operation);
++
++    await view.lose();
++
++    expect(running.signal.aborted).toBe(true);
++    await expect(cancelled).resolves.toBe("cancelled");
++    expect(world.operationDocumentLoads.begin("bim", { ...operation, instanceId: 2 }, () => true)).toBeDefined();
++    await view.unmount();
++  });
++
++  it("keeps a second window where the author put it", async () => {
++    const world = shell("en");
++    const layout = { kind: "split", axis: "vertical", children: [{ kind: "stack", children: [{ kind: "window", windowKindId: "world" }] }, { kind: "stack", children: [{ kind: "window", windowKindId: "plan", instanceId: "plan-1" }] }] };
++    world.core.refreshUiRef.current = async (session?: { pluginId: string; instanceId: number }) => {
++      if (!session) return;
++      const key = `${session.pluginId}:editor:${session.instanceId}`;
++      if (guestLayoutReseedsV1(world.layoutSeedKeyRef.current, world.layoutCarryRef.current, key)) world.dispatch({ type: "SET_SHELL_LAYOUT", value: null } as never);
++      world.layoutSeedKeyRef.current = key;
++    };
++    const view = await mount(world);
++    await act(async () => world.dispatch({ type: "SET_SHELL_LAYOUT", value: layout } as never));
++    const before = view.windows();
++
++    await view.lose();
++
++    expect(world.read().layout.shellLayout).toEqual(layout);
++    expect(view.windows()).toEqual(before);
++    expect(guestLayoutReseedsV1("bim:editor:2", null, "draw:editor:3")).toBe(true);
++    await view.unmount();
++  });
++
++  const archive = encodeDocumentArchiveBytes({ parent_pack: new Uint8Array([1]), parent_spr: new Uint8Array([2]), members: [] });
++  const local = (world: ReturnType<typeof shell>, more: Record<string, unknown>) => ({ ...world.entry, scope: undefined, persistenceBindings: [{ kind: "folder", path: "houses" }], heldArchive: archive, ...more });
++
++  it("gives the new instance a local document with the edits that were not written yet", async () => {
++    const world = shell("en");
++    const unwritten = new GuestUnwrittenEditsV1();
++    unwritten.sent(new Uint8Array([9]));
++    world.sessions.set("house", local(world, { unwritten, pendingMutations: 1 }));
++    const view = await mount(world);
++
++    await view.lose();
++
++    expect(world.loaded).toHaveLength(1);
++    expect(world.loaded[0]).toMatchObject({ instanceId: 2 });
++    expect(world.sessions.get("house")).toMatchObject({ clientInstanceId: "second" });
++    expect(guestEditReplaysV1.edits("house")).toEqual([new Uint8Array([9])]);
++    expect(world.notices).toEqual([guestRecoveryTextV1("en").restarted]);
++    expect(view.container.querySelector("[data-semio-edit-guard]")).toBeNull();
++    await view.unmount();
++  });
++
++});

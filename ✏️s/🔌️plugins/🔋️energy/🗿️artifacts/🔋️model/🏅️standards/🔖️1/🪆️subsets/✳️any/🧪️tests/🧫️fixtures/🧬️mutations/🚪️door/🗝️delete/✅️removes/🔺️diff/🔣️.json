@@ -1,0 +1,12 @@
+{
+  "model": {
+    "doors": {
+      "removed": [
+        {
+          "index": 0,
+          "key": 7
+        }
+      ]
+    }
+  }
+}

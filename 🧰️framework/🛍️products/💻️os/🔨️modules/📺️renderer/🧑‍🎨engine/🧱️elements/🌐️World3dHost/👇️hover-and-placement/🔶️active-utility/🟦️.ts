@@ -7,6 +7,7 @@ import { world3dGumballSelectionArgsV1 } from "../../🧮️gumball-math/🟦️
 import { resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { world3dHoverActionArgs, world3dSelectionTargetsActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
 import type { WorldCore3 } from "../../🏗️brush-mesh-and-menus/🟦️.ts";
+import { world3dEngagedEverywhere } from "../../📐️working-plane/🟦️.ts";
 
 type WorldHoverPublication = {
   readonly action: "interactionHover" | "setHover" | "worldVortexHover";
@@ -75,6 +76,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
 
   const handleInstancePointerDown = useCallback(
     (id: string, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+      if (world3dEngagedEverywhere(selection)) return;
       const merge = resolveWorldMergeMode(selection.selectionMergeMode, event, persistentSelectionMode);
       const record = instances.find((entry) => entry.id === id);
       if (record?.disabled) {
@@ -94,7 +96,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
         merge,
       });
     },
-    [dispatch, instances, interactionDomainId, interactionGranularity, persistentSelectionMode, selection.selectionMergeMode, selectionMode],
+    [dispatch, instances, interactionDomainId, interactionGranularity, persistentSelectionMode, selection.selectionMergeMode, selectionMode, selection],
   );
 
   const retainGuestHover = useCallback(() => Boolean(interactionDomainId) && leftoverBrushRetainGuestHoverV1(activeUtility, leftoverWorldWindowOverlayV1(windowInstanceId)), [activeUtility, interactionDomainId, windowInstanceId]);

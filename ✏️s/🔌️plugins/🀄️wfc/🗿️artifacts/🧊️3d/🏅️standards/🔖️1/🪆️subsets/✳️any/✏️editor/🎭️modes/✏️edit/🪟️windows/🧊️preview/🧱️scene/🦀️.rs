@@ -92,6 +92,12 @@ impl PreviewMarks {
         self.counts.get(slot).copied().or_else(|| self.shown.contains_key(slot).then_some(1)).filter(|count| *count > 0)
     }
 
+    /// 🔢️ The candidates of a slot that shows no tile: the published count, else one for a pinned slot, whose count a
+    /// tick leaves out because it is closed, and every tile for a slot nothing is known about yet.
+    pub fn open_count(&self, slot: &Slot3d, tiles: usize) -> u32 {
+        self.counts.get(&slot.id).copied().unwrap_or(if slot.pinned_tile_id.is_some() { 1 } else { tiles as u32 })
+    }
+
     /// 🏃️ The live tick of a run.
     pub fn from_fill(payload: &Wfc3dFillTickPayload) -> Self {
         Self {
@@ -284,7 +290,7 @@ impl SceneCache {
                 continue;
             }
             let shown = marks.shown.get(&slot.id).and_then(|tile| Some((tile, *tiles.get(tile.as_str())?)));
-            let count = if shown.is_some() { 1 } else { marks.counts.get(&slot.id).copied().unwrap_or(tiles.len() as u32) };
+            let count = if shown.is_some() { 1 } else { marks.open_count(slot, tiles.len()) };
             let look = fingerprint((shown, count, tiles.len(), ghost), &[slot]);
             hold(&mut self.slots, &slot.id, look, round, &mut self.built, || slot_records(slot, shown, count, tiles.len(), ghost));
             slot_ids.push(slot.id.as_str());
@@ -379,7 +385,7 @@ pub fn annotations(document: &Wfc3dSnapshot, marks: &PreviewMarks, selected: &[S
             let name = if selected_here && (open || conflict || active || undone) { format!("{name} · ") } else { name.to_string() };
             let back = marks.taken_back(&slot.id);
             let sign = if back.is_some() { "✕ ↶ " } else if conflict { "✕ " } else if active { "▶ " } else if undone { "↶ " } else { "" };
-            let count = if open { marks.counts.get(&slot.id).copied().unwrap_or(document.tiles.len() as u32).to_string() } else if conflict || active || undone { "1".to_string() } else { String::new() };
+            let count = if open { marks.open_count(slot, document.tiles.len()).to_string() } else if conflict || active || undone { "1".to_string() } else { String::new() };
             let (restricted_en, restricted_de) = if open && !slot.restricted_tile_ids.is_empty() { (" restricted", " eingeschränkt") } else { ("", "") };
             let tone = if back.is_some() { World3dTone::Warning } else if conflict { World3dTone::Danger } else if active { World3dTone::Primary } else if undone { World3dTone::Warning } else { World3dTone::Neutral };
             ranked.push((rank, index, World3dAnnotation::Leader(World3dLeader { id: format!("count:{}", slot.id), anchor: anchor.into(), label_offset_px: [0.0, -16.0], text: text(format!("{name}{sign}{count}{restricted_en}"), format!("{name}{sign}{count}{restricted_de}")), tone, color: None })));

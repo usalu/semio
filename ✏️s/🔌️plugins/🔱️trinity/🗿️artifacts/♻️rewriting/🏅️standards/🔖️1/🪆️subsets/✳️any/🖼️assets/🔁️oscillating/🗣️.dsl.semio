@@ -1,0 +1,5 @@
+semio trinity.rewriting.dsl v1
+working-graph=schema=trinity.graph name="One piece, mirrored back and forth" manifest-id=nakagin query="" camera=x=0 y=0 zoom=1 content=child_id=rewriting-oscillating-content target=artifact-id=rewriting-oscillating-content artifact-kind=s.stdio.semio standard=v1 subset=graph rule=nodes=[ { var=a kind=Piece role=preserve ensure=false ports=[ ] } ] edges=[ ] groups=[ ] assignments=[ { var=a property=y expression="1000 - a.y" } ] parameters=[ ] strategy=mode=exhaustive dangling=delete injective=true limits=steps=1000 elements=16384 matches=4096 parameter-bindings={
+}
+rule-layout={
+}

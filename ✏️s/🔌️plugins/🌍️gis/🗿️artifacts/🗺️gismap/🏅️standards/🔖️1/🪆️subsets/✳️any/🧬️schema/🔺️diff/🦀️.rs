@@ -97,18 +97,18 @@ impl protocol::ColdMutationDiff<GisMapSnapshot> for GisMapDiff {
     }
 
     fn apply(&self, unpublished: &mut GisMapSnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
-        let snapshot = &*unpublished;
-        let mut next = snapshot.clone();
-        if let Some(delta) = &self.positions {
-            next.positions = delta.commit_onto(&next.positions, capability).map_err(|error| error.under(["positions"]))?;
+        let positions = self.positions.as_ref().map(|delta| delta.commit_onto(&unpublished.positions, capability).map_err(|error| error.under(["positions"]))).transpose()?;
+        let routes = self.routes.as_ref().map(|delta| delta.commit_onto(&unpublished.routes, capability).map_err(|error| error.under(["routes"]))).transpose()?;
+        let regions = self.regions.as_ref().map(|delta| delta.commit_onto(&unpublished.regions, capability).map_err(|error| error.under(["regions"]))).transpose()?;
+        if let Some(positions) = positions {
+            unpublished.positions = positions;
         }
-        if let Some(delta) = &self.routes {
-            next.routes = delta.commit_onto(&next.routes, capability).map_err(|error| error.under(["routes"]))?;
+        if let Some(routes) = routes {
+            unpublished.routes = routes;
         }
-        if let Some(delta) = &self.regions {
-            next.regions = delta.commit_onto(&next.regions, capability).map_err(|error| error.under(["regions"]))?;
+        if let Some(regions) = regions {
+            unpublished.regions = regions;
         }
-        *unpublished = next;
         Ok(())
     }
 }

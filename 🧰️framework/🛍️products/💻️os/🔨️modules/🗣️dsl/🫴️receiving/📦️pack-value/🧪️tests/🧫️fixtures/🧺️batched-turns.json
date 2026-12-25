@@ -3,6 +3,7 @@
  "quantum": { "items": 64, "copyBytes": 524288, "capacityBytes": 16777216, "releaseBytes": 1048576, "depth": 128 },
  "work": 65536,
  "cancelAfterTurns": 2,
+ "taggedSpeedup": 4,
  "operations": [
   { "name": "sixteen leaves of numbers", "leaves": 16, "leafBytes": 4096, "payload": "numbers", "maximumTurns": 24 },
   { "name": "sixteen leaves of octets", "leaves": 16, "leafBytes": 6000, "payload": "octets", "maximumTurns": 16 }

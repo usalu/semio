@@ -428,6 +428,8 @@ pub struct EnergyJobAuthority {
     pub timestep_builder: Option<TimestepBuilder>,
     pub rng_state: u64,
     pub checkpoint_due: bool,
+    /// 📦️ Whether hourly previews, daily checkpoints and the final output leave as packets; a caller that reads this source itself needs none.
+    pub publishes_packets: bool,
     pub result_backing: EnergyAdmittedResultBacking,
     pub time_series: TimeSeriesTable,
     /// 📒️ The published figures of the run, admitted once when the run period starts.
@@ -587,6 +589,7 @@ impl EnergyJob {
                 timestep_builder: None,
                 rng_state: 0x9e37_79b9_7f4a_7c15 ^ operation.seed,
                 checkpoint_due: false,
+                publishes_packets: true,
                 result_backing: EnergyAdmittedResultBacking::default(),
                 time_series: TimeSeriesTable::default(),
                 ledger: None,

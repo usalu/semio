@@ -192,6 +192,24 @@ async fn outline_edits_match_the_shared_fixture() {
     }
 }
 
+/// ↩️ One undo takes a new group away and one redo brings it back, the objects untouched.
+#[semio_framework_async_macros::async_test]
+async fn a_group_is_one_undoable_edit() {
+    let mut a = crate::context::app_with_registry().await;
+    dispatch(&mut a, LowpolyCommand::AddPrimitive(semio_s_artifact_lowpoly_lowpoly_commands::add_primitive::AddPrimitive { kind: Some("box".into()) })).await;
+    let before = a.snapshot().expect("projection");
+    let rows: Vec<String> = before.objects.iter().map(|object| row(&object.id)).collect();
+    select(&mut a, &rows.iter().map(|id| ("object", id.as_str())).collect::<Vec<_>>()).await;
+    dispatch(&mut a, LowpolyCommand::GroupObjects(group_objects::GroupObjects { name: None })).await;
+    let grouped = a.snapshot().expect("projection");
+    assert_eq!(grouped.groups.len(), 1);
+    act(&mut a, "undo", serde_json::json!({})).await;
+    let undone = a.snapshot().expect("projection");
+    assert_eq!((&undone.groups, &undone.objects), (&before.groups, &before.objects));
+    act(&mut a, "redo", serde_json::json!({})).await;
+    assert_eq!(a.snapshot().expect("projection").groups, grouped.groups);
+}
+
 /// 🔒️ Hide, isolate and show all change only the local view; a locked object refuses transforms, renames and deletion.
 #[semio_framework_async_macros::async_test]
 async fn hide_and_lock_are_local_and_enforced() {
@@ -223,6 +241,8 @@ fn clipboard_context(ids: &[String]) -> LowpolyScratch {
 
 fn pasted(document: &LowpolySnapshot, fragment: &semio_framework::kernel::ClipboardFragment) -> LowpolySnapshot {
     let emit = clipboard::paste(document, "", fragment, &Default::default()).expect("fragment pastes");
+    assert!(emit.config_mutations.is_empty() && emit.window_config_mutations.is_empty() && emit.draft_mutations.is_empty(), "the framework paste job publishes artifact, child and interaction lanes only");
+    assert_eq!(emit.effects.len(), 1, "a paste selects what arrived, which makes it the active object");
     emit.artifact_mutations.iter().fold(document.clone(), |held, leaf| protocol::apply_mutation(&held, leaf).expect("paste leaf applies").0)
 }
 

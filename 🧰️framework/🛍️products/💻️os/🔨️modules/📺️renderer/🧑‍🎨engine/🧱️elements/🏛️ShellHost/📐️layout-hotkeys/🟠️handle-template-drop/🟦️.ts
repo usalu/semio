@@ -135,7 +135,7 @@ export function useHandleTemplateDropState(core: ShellCoreAfterTutorialOrchestra
     appId: displayLayoutAppId,
     windowKinds: focusedApp?.windowKinds.map((kind) => ({ ...kind, label: resolveAppLabel(appLabelsOverlay, "windowKind", kind.id, resolveManifestLabel(kind.label as LocalizedLabel | string, uiTerminology, uiLocale)) })) ?? [],
     windowTemplateOwnerKey: displayOwnerKey,
-    builtinLayouts: focusedApp?.namedLayouts ?? [],
+    builtinLayouts: (focusedApp?.namedLayouts ?? []).map((layout) => ({ ...layout, label: resolveManifestLabel(layout.label, uiTerminology, uiLocale) })),
     currentLayout: focusedProgram?.spawnedId
       ? captureCurrentFrameworkLayout(guestLayout ?? null, focusedApp?.defaultLayout)
       : captureCurrentFrameworkLayout(shellLayout, session?.app.defaultLayout),

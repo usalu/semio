@@ -1,0 +1,93 @@
+{
+  "rows": [
+    {
+      "name": "a refresh or the start document",
+      "inputs": [],
+      "pass": null,
+      "notice": false
+    },
+    {
+      "name": "a click",
+      "inputs": [
+        {
+          "inputSeq": 1,
+          "origin": "user",
+          "causedBy": null
+        }
+      ],
+      "pass": 1,
+      "notice": true
+    },
+    {
+      "name": "a gesture",
+      "inputs": [
+        {
+          "inputSeq": 1,
+          "origin": "gesture",
+          "causedBy": null
+        }
+      ],
+      "pass": 1,
+      "notice": true
+    },
+    {
+      "name": "an agent's dispatch",
+      "inputs": [
+        {
+          "inputSeq": 1,
+          "origin": "agent",
+          "causedBy": null
+        }
+      ],
+      "pass": 1,
+      "notice": true
+    },
+    {
+      "name": "the shell opening a document for itself",
+      "inputs": [
+        {
+          "inputSeq": 1,
+          "origin": "guest",
+          "causedBy": null
+        }
+      ],
+      "pass": 1,
+      "notice": false
+    },
+    {
+      "name": "a follow-up of a click",
+      "inputs": [
+        {
+          "inputSeq": 1,
+          "origin": "user",
+          "causedBy": null
+        },
+        {
+          "inputSeq": 2,
+          "origin": "guest",
+          "causedBy": 1
+        }
+      ],
+      "pass": 2,
+      "notice": true
+    },
+    {
+      "name": "a heartbeat",
+      "inputs": [
+        {
+          "inputSeq": 1,
+          "origin": "tick",
+          "causedBy": null
+        }
+      ],
+      "pass": 1,
+      "notice": false
+    },
+    {
+      "name": "an input older than the history",
+      "inputs": [],
+      "pass": 7,
+      "notice": true
+    }
+  ]
+}

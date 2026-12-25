@@ -13,7 +13,7 @@ use semio_framework_test_fixtures::fixture_text;
 use semio_plugin::{ArtifactView, ConfigView};
 use semio_ui_locale::Locale;
 
-const ANSWERS: &str = fixture_text!("../../../../../🖼️assets/🧩️templates/🧪️tests/🧫️fixtures/🔣️.json");
+const ANSWERS: &str = fixture_text!("../../../🖼️assets/🧩️templates/🧪️tests/🧫️fixtures/🔣️.json");
 
 fn command(example_id: &str, locale: Locale) -> SetActiveExample {
     SetActiveExample { example_id: example_id.into(), language: Some(locale.as_str().into()), replace: None }

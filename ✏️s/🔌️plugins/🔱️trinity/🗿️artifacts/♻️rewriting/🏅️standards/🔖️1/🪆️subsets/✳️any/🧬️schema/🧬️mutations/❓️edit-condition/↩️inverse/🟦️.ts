@@ -6,5 +6,7 @@ import type { RewriteRuleMutation } from "../../🟦️.ts";
 
 export function inverse(payload: EditCondition, base: RewritingArtifact): RewriteRuleMutation[] {
   if (diff(payload, base).status !== "applied") return [];
-  return [base.rule.condition === undefined ? { mutation: "editCondition" } : { mutation: "editCondition", newCondition: base.rule.condition }];
+  const { group } = payload;
+  const previous = group === undefined ? base.rule.condition : base.rule.groups?.find((entry) => entry.name === group)?.condition;
+  return [{ mutation: "editCondition", ...(group === undefined ? {} : { group }), ...(previous === undefined ? {} : { newCondition: previous }) }];
 }

@@ -668,6 +668,10 @@ pub fn close_registered_fixture_app_within<A: PluginApp>(app: &mut A, mounted_po
             idle_streak = 0;
         } else {
             idle_streak += 1;
+            if last_quote.is_some_and(|(demand, available, _)| !semio_framework_value::retained_clone::retained_clone_grant_admits(available, demand)) {
+                fixture_end_turn(cx)?;
+                fixture_succeed_event_stock(cx, close_stock)?;
+            }
         }
         retain_original_ownership_receipts(app, mounted_policy, &mut ownership_receipts)?;
         if close_turn % 128 == 0 {

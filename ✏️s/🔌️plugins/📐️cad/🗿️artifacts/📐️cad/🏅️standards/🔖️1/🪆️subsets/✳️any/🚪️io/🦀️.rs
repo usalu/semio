@@ -568,7 +568,21 @@ pub(crate) fn mesh_object(mesh: SemioMeshSnapshot, kind: &str) -> Option<CadImpo
     let text = String::from_utf8(semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh, SemioMeshFormat::Obj).ok()?).ok()?;
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
     let handle = kernel.import_obj(&text, AUTOMATIC_WELD).ok()?;
-    Some(model_element_from_solid_handle(&kernel, kind, handle))
+    Some(model_element_from_mesh_handle(&mut kernel, kind, handle))
+}
+
+/// 📏️ How far a facet corner may leave the plane of its neighbours and still belong to the same face.
+const MESH_FACE_TOLERANCE: f64 = 1e-5;
+
+/// 🧱️ [`model_element_from_solid_handle`] of a solid read from triangles, its coplanar triangles merged into one face each: a box
+/// stays a box of six faces, and everything after the import works on the faces of the shape, not on its triangulation.
+pub(crate) fn model_element_from_mesh_handle(kernel: &mut Brep, kind: &str, handle: GeometryHandle) -> CadImportedObject {
+    let mut own = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
+    let merged = kernel.merge_coplanar_faces_sync(&handle, MESH_FACE_TOLERANCE).ok().filter(|merged| *merged != handle);
+    match merged.and_then(|merged| kernel.export_shape(&merged).ok()).and_then(|shape| own.import_shape(&shape).ok()) {
+        Some(alone) => model_element_from_solid_handle(&own, kind, alone),
+        None => model_element_from_solid_handle(kernel, kind, handle),
+    }
 }
 
 /// 🌉️ Transfers actual topology out of the importer before its local kernel is dropped.

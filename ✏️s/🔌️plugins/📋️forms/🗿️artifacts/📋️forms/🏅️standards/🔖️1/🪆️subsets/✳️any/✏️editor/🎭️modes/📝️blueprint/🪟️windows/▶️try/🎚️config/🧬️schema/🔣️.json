@@ -37,6 +37,11 @@
       "type": "boolean",
       "x-semio-state": "window-config"
     },
+    "refusals": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-state": "window-config"
+    },
     "seenJson": {
       "type": "string",
       "x-semio-state": "window-config"

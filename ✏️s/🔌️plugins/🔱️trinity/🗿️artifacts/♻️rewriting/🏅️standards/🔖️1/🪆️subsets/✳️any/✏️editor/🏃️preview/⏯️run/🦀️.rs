@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use super::owner::{GraphIdentity, RewritingInstanceOwner, RunRequest};
-use super::{request_digest, PreviewRequest};
+use super::owner::{PendingRun, RewritingInstanceOwner, RunRequest};
+use super::{layout_digest, request_digest, PreviewRequest};
 use crate::editor::rewriting::ids::{TRINITY_REWRITING_PLAY_WINDOW_AFTER, TRINITY_REWRITING_PLAY_WINDOW_BEFORE, TRINITY_REWRITING_PLAY_WINDOW_LHS, TRINITY_REWRITING_PLAY_WINDOW_PARAMETERS, TRINITY_REWRITING_PLAY_WINDOW_RHS};
 use crate::editor::rewriting::messages::Message;
 use crate::standards::v1::subsets::any::content::read;
@@ -17,6 +17,8 @@ use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
 pub use crate::editor::rewriting::ids::TRINITY_REWRITING_PREVIEW_TOOL as PREVIEW_TOOL_ID;
 pub const PREVIEW_RUN_JOB: &str = "trinity.rewriting.previewRun";
 const PREVIEW_REQUEST: u64 = 201;
+/// ⏳️ After this many polls without an answer the host has dropped the request, as it does when the document is replaced under it.
+const LOST_AFTER_POLLS: u8 = 3;
 
 fn label(en: &str, de: &str) -> LocalizedLabel {
     LocalizedLabel::native(en, de)
@@ -48,47 +50,46 @@ fn action(action: &str, args: Vec<(String, DslValue)>) -> Effect {
 }
 
 /// 📮️ Records the wanted request from the document in front of the user. Returns whether it changed.
-pub fn refresh_request(owner: &mut RewritingInstanceOwner, state: &RewritingSnapshot, graph: &SemioGraphSnapshot, generation: u64) -> bool {
-    let identity: GraphIdentity = (std::ptr::from_ref(graph) as usize, graph.nodes.len(), graph.edges.len(), generation);
-    if owner.graph.as_ref().is_none_or(|(held, _)| *held != identity) {
-        owner.graph = Some((identity, Arc::new(graph.clone())));
-    }
+pub fn refresh_request(owner: &mut RewritingInstanceOwner, state: &RewritingSnapshot, graph: &SemioGraphSnapshot) -> bool {
+    let (identity, held) = owner.hold_graph(graph);
     let preview = &mut owner.preview;
-    preview.observe_inputs(request_digest(&state.rule, &state.parameter_bindings, None, identity, 0));
+    preview.observe_inputs(request_digest(&state.rule, &state.parameter_bindings, None, identity, 0), &state.rule);
     let selected = preview.selected_match().cloned();
     let rule = preview.draft.preview_rule(&state.rule);
     let mut bindings = state.parameter_bindings.clone();
-    bindings.extend(preview.overrides.clone());
-    let digest = request_digest(&rule, &bindings, selected.as_ref(), identity, preview.epoch);
-    let held = owner.graph.as_ref().expect("the graph was just recorded").1.clone();
-    preview.request(PreviewRequest { rule, bindings, selected, graph: held, digest })
+    for (name, value) in preview.overrides.clone() {
+        bindings.insert(name, value);
+    }
+    let digest = request_digest(&rule, &bindings, selected.as_ref(), identity, preview.epoch).rotate_left(1) ^ layout_digest(&state.rule_layout);
+    preview.request(PreviewRequest { rule, layout: state.rule_layout.clone(), bindings, selected, graph: held, digest })
 }
 
-/// 🚦️ What the poll owes the host: start a run while work is owed, finalize a complete one, wake a live one.
+/// 🚦️ What the poll owes the host: start a run while work is owed, finalize a complete one, wake a live one. A request
+/// the host lost, or that a newer wanted result overtook, is made again.
 pub fn run_effects(owner: &mut RewritingInstanceOwner, state: Option<ToolRunState>, identity: Option<(u64, u32)>) -> Vec<Effect> {
-    let link = &mut owner.link;
-    let answered = link.requested.is_some_and(|(request, asked)| {
-        asked.is_some_and(|asked| Some(asked) != identity)
-            || match request {
+    let wanted = owner.preview.wanted_digest();
+    if let Some(pending) = owner.link.requested.as_mut() {
+        pending.polls = pending.polls.saturating_add(1);
+        let answered = pending.run.is_some_and(|run| Some(run) != identity)
+            || match pending.request {
                 RunRequest::Start => !matches!(state, None | Some(ToolRunState::Finalized | ToolRunState::Aborted | ToolRunState::Faulted)),
                 RunRequest::Finalize => state != Some(ToolRunState::Complete),
-            }
-    });
-    if answered {
-        link.requested = None;
-    }
-    if link.requested.is_some() {
-        return Vec::new();
+            };
+        let patience = if pending.wanted == wanted { LOST_AFTER_POLLS } else { LOST_AFTER_POLLS - 1 };
+        if !answered && pending.polls < patience {
+            return Vec::new();
+        }
+        owner.link.requested = None;
     }
     let owes = owner.preview.owes_work();
-    let wanted = owner.preview.wanted_digest();
+    let ask = |request| Some(PendingRun { request, run: identity, wanted, polls: 0 });
     match (state, identity) {
         (Some(ToolRunState::Complete), Some((run, generation))) => {
-            owner.link.requested = Some((RunRequest::Finalize, identity));
+            owner.link.requested = ask(RunRequest::Finalize);
             vec![action(TOOL_RUN_FINALIZE_ACTION_ID, vec![(TOOL_RUN_ARG_RUN_ID.into(), DslValue::String(run.to_string())), (TOOL_RUN_ARG_GENERATION.into(), DslValue::uint(u64::from(generation)))])]
         }
         (None | Some(ToolRunState::Finalized | ToolRunState::Aborted | ToolRunState::Faulted), _) if owes && (state != Some(ToolRunState::Faulted) || owner.link.started != wanted) => {
-            owner.link.requested = Some((RunRequest::Start, identity));
+            owner.link.requested = ask(RunRequest::Start);
             owner.link.started = wanted;
             vec![action(TOOL_RUN_START_ACTION_ID, vec![(TOOL_RUN_ARG_TOOL_ID.into(), DslValue::String(PREVIEW_TOOL_ID.into()))])]
         }
@@ -105,7 +106,7 @@ pub fn pending_effects(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandl
     owner
         .with_mut::<RewritingInstanceOwner, _>(|owner| {
             if let Ok(graph) = read(doc.snapshot, doc.children) {
-                refresh_request(owner, doc.snapshot, &graph, doc.provisional_generation());
+                refresh_request(owner, doc.snapshot, &graph);
             }
             Ok(run_effects(owner, run.map(|run| run.state), run.map(|run| (run.identity.id.run, run.identity.generation))))
         })

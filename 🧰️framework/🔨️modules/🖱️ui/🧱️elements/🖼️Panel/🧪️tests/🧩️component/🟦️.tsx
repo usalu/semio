@@ -89,11 +89,11 @@ describe("📏️ panel occupancy", () => {
 // #region 🫧️TransientStrip
 describe("🫧️ strip-only chrome-hosted panel", () => {
   const strip = [{ kind: "leaf", id: "tool.brush", icon: "layers", name: "Brush", order: 0 }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
-  const mount = (onVisibleChange: (visible: boolean) => void, tabList: React.ComponentProps<typeof Panel>["tabs"] = strip, transient = true) =>
+  const mount = (onVisibleChange: (visible: boolean) => void, tabList: React.ComponentProps<typeof Panel>["tabs"] = strip, transient = true, holdsInput = false) =>
     render(
       <div>
         <button type="button" data-testid="outside">outside</button>
-        <Panel anchor="bottom-middle" tabBarHost="chrome" transient={transient} visible tabs={tabList} activeTabPath={[tabList[0]!.id]} onVisibleChange={onVisibleChange} />
+        <Panel anchor="bottom-middle" tabBarHost="chrome" transient={transient} holdsInput={holdsInput} visible tabs={tabList} activeTabPath={[tabList[0]!.id]} onVisibleChange={onVisibleChange} />
       </div>,
     );
 
@@ -109,6 +109,15 @@ describe("🫧️ strip-only chrome-hosted panel", () => {
     expect(calls).toEqual([false]);
     fireEvent.pointerDown(view.getByTestId("outside"));
     expect(calls).toEqual([false, false]);
+  });
+
+  it("keeps a form in progress open on an outside press and still folds on Escape", () => {
+    const calls: boolean[] = [];
+    const view = mount((visible) => calls.push(visible), strip, true, true);
+    fireEvent.pointerDown(view.getByTestId("outside"));
+    expect(calls).toEqual([]);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(calls).toEqual([false]);
   });
 
   it("stays pinned unless it is transient", () => {

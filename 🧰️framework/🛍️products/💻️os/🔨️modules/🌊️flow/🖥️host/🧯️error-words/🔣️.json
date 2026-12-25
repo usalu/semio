@@ -4,6 +4,10 @@
       "en": "{count} levels left out: {cause}",
       "de": "{count} Ebenen ausgelassen: {cause}"
     },
+    "disabled": {
+      "en": "Node `{node}` is disabled",
+      "de": "Knoten `{node}` ist deaktiviert"
+    },
     "sourceFailed": {
       "en": "Node `{node}` failed: {cause}",
       "de": "Knoten `{node}` ist gescheitert: {cause}"

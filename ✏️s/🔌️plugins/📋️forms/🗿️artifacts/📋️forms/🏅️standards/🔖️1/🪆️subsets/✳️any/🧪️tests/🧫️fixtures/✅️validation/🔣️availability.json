@@ -1,0 +1,58 @@
+{
+ "steps": [
+  {
+   "id": "s",
+   "title": "S",
+   "blocks": [
+    {
+     "id": "name",
+     "label": "Name",
+     "kind": "text",
+     "required": true
+    },
+    {
+     "id": "part",
+     "label": "Component",
+     "kind": "buildingComponent",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "name": "a required extension the host does not offer never blocks",
+   "offered": [],
+   "values": {
+    "name": "Ada"
+   },
+   "errors": []
+  },
+  {
+   "name": "an offered extension is validated",
+   "offered": [
+    "buildingComponent"
+   ],
+   "values": {
+    "name": "Ada"
+   },
+   "errors": [
+    {
+     "questionId": "part",
+     "code": "required"
+    }
+   ]
+  },
+  {
+   "name": "built-in questions are always validated",
+   "offered": [],
+   "values": {},
+   "errors": [
+    {
+     "questionId": "name",
+     "code": "required"
+    }
+   ]
+  }
+ ]
+}

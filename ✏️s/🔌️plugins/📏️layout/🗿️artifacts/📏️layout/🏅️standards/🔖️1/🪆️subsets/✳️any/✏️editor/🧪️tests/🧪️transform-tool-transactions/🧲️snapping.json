@@ -1,0 +1,10 @@
+{
+  "frame": "frame-1",
+  "cases": [
+    { "name": "a moved edge within the threshold snaps to the page edge", "snapping": true, "args": { "dx": 0, "dy": -9 }, "moved": [0, -10] },
+    { "name": "the axis the handle does not move stays where it was", "snapping": true, "args": { "dx": 30, "dy": 0 }, "moved": [30, 0] },
+    { "name": "nothing within the threshold moves the frame by exactly the drag", "snapping": true, "args": { "dx": 30, "dy": 2 }, "moved": [30, 2] },
+    { "name": "snapping switched off moves the frame by exactly the drag", "snapping": false, "args": { "dx": 0, "dy": -9 }, "moved": [0, -9] },
+    { "name": "the snap-off modifier moves the frame by exactly the drag", "snapping": true, "args": { "dx": 0, "dy": -9, "free": true }, "moved": [0, -9] }
+  ]
+}

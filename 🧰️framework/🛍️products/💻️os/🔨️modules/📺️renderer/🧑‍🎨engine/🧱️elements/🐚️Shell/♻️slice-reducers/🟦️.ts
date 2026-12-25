@@ -301,6 +301,8 @@ export function overlayReducer(state: OverlayState, action: ShellAction): Overla
       return state.dialog?.openingId === action.openingId ? { ...state, dialog: null } : state;
     case "SET_TRANSIENT_NOTICE":
       return withField(state, "transientNotice", action.value);
+    case "WITHDRAW_TRANSIENT_NOTICE":
+      return state.transientNotice?.id === action.id ? withField(state, "transientNotice", null) : state;
     case "SET_OPEN_WITH_FOCUS_ROLE":
       return withField(state, "openWithFocusRole", action.value);
     case "APPLY_TUTORIAL_UI_SNAPSHOT":

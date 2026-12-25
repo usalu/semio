@@ -23,6 +23,7 @@ pub enum NodeEvalStatus {
     Computing,
     Error { message: String },
     Blocked { ports: Vec<String> },
+    Disabled,
 }
 
 /// 🔒️ What ONE preview window's evaluation chain currently owes, as the retained session sees it.
@@ -492,6 +493,8 @@ impl FlowSourceBaseline for FlowEvalSession {
 
 #[cfg(any(test,feature="testkit"))]
 impl FlowEvalSession{
+ /// 🧫️ The evaluation slot a retirement law seeds with its own owner.
+ pub fn test_eval_json_slot(&mut self)->&mut Option<SharedOwner<String>>{&mut self.state.eval_json}
  /// 📐️ Counts the original retained cache without creating another lease.
  pub fn test_evaluation_cache_len(&self)->Option<usize>{self.state.neural_cache.as_ref().map(|cache|cache.len())}
  /// 🕵️ Inspects one genuine cached Dictionary under its defining owner's original borrow.

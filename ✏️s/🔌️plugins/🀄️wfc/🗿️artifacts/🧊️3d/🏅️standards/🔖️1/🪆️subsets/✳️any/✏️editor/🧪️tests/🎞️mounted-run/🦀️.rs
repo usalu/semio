@@ -226,6 +226,34 @@ impl Mounted {
         (!cells.is_empty()).then_some(cells)
     }
 
+    /// 🎲️ Changes the seed and counts the host turns until the document holds it.
+    async fn turns_to_seed(&mut self, seed: u64) -> u64 {
+        self.command("change-seed", semio_framework::dsl_value!({ "seed": seed })).await;
+        let mut turns = 0;
+        while self.document().seed != seed {
+            assert!(turns < laws::OriginalFixtureCaller::maximum_turns() as u64, "the seed never lands; run {:?}", self.app.tool_run_presence());
+            self.turn().await;
+            turns += 1;
+        }
+        turns
+    }
+
+    /// 📷️ Turns the camera and counts the host turns until the preview shows it turned.
+    async fn turns_to_camera(&mut self) -> (u64, serde_json::Value) {
+        let framed = self.camera().await;
+        self.act("setCamera", semio_framework::dsl_value!({ "windowId": WINDOW, "camera": { "position": [9.0, -7.0, 5.0], "target": [1.0, 1.0, 1.0], "zoom": 1.0 } })).await;
+        let mut turns = 0;
+        loop {
+            let camera = self.camera().await;
+            if camera != framed {
+                return (turns, camera);
+            }
+            assert!(turns < laws::OriginalFixtureCaller::maximum_turns() as u64, "the turned camera never reaches the preview; run {:?}", self.app.tool_run_presence());
+            self.turn().await;
+            turns += 1;
+        }
+    }
+
     async fn start(&mut self) {
         let answer = self.act(TOOL_RUN_START_ACTION_ID, semio_framework::dsl_value!({ "toolId": TOOL_ID, "windowId": WINDOW })).await;
         assert_eq!(answer.as_deref(), Some("spawnJob"), "the fill run starts");
@@ -267,6 +295,7 @@ impl Mounted {
     async fn finish(&mut self) -> Cells {
         for _ in 0..laws::OriginalFixtureCaller::maximum_turns() {
             if let Some(cells) = self.retained().await {
+                assert_eq!(self.picture().await.tiles, cells, "the picture holds the result as soon as it is retained");
                 self.turns(number("heldTurns")).await;
                 return cells;
             }
@@ -287,6 +316,12 @@ async fn uninterrupted() -> Cells {
     let cells = mounted.finish().await;
     mounted.close();
     cells
+}
+
+/// ⚖️ The most host turns a command may take beside a live run, from what it takes on an idle editor: the run and the command
+/// take the units in turn, and the command's worker keeps its own pace.
+fn turn_bound(idle: u64) -> u64 {
+    4 * idle + number("heldTurns")
 }
 
 /// ▶️ The 3d graph differs from the unsolved one while nothing is retained yet, and changes again as the run goes on.
@@ -328,11 +363,16 @@ async fn a_paused_run_stands_still_and_resumes_to_the_uninterrupted_result() {
     mounted.close();
 }
 
-/// ⏭️ Each step of a paused run is exactly one decision, shown in the preview, the graph and the inspector.
+/// ⏭️ Each step of a paused run is exactly one decision, shown in the preview, the graph and the inspector; the first
+/// step after a pause delivers the tick that was in flight.
 #[semio_framework_async_macros::async_test]
 async fn one_step_of_a_paused_run_is_one_decision_in_every_view() {
     let mut mounted = Mounted::open().await;
     mounted.pause_early().await;
+    let in_flight = mounted.completed();
+    mounted.control(TOOL_RUN_STEP_ACTION_ID).await;
+    mounted.until("the tick in flight at the pause", |mounted| mounted.completed() > in_flight && mounted.state() == Some("paused")).await;
+    mounted.turns(number("heldTurns")).await;
     for step in 0..number("steps") {
         let (completed, before) = (mounted.completed(), mounted.picture().await);
         assert_eq!(mounted.control(TOOL_RUN_STEP_ACTION_ID).await.as_deref(), Some("driveOneUnit"));
@@ -526,19 +566,23 @@ async fn solving_during_a_paused_partial_collapse_widens_and_keeps_what_is_shown
     mounted.close();
 }
 
-/// 📷️ A camera turned during a solve stays where it was turned to over every repaint of the run, and is no edit.
+/// 📷️ A camera turned during a solve lands while the run is still running, stays where it was turned to over every repaint of
+/// the run, and is no edit.
 #[semio_framework_async_macros::async_test]
 async fn a_camera_turned_during_a_solve_stays() {
+    let mut idle = Mounted::open().await;
+    let bound = turn_bound(idle.turns_to_camera().await.0);
+    idle.close();
     let mut mounted = Mounted::open().await;
     let revision = mounted.app.stores.store.content_revision_now();
-    let framed = mounted.camera().await;
     mounted.start().await;
     mounted.until("the first decisions", |mounted| mounted.completed() >= number("pausedAfter")).await;
-    mounted.act("setCamera", semio_framework::dsl_value!({ "windowId": WINDOW, "camera": { "position": [9.0, -7.0, 5.0], "target": [1.0, 1.0, 1.0], "zoom": 1.0 } })).await;
-    mounted.turns(number("heldTurns")).await;
-    let turned = mounted.camera().await;
-    assert_ne!(turned, framed);
+    let completed = mounted.completed();
+    let (turns, turned) = mounted.turns_to_camera().await;
+    assert!(turns <= bound, "the camera took {turns} host turns beside the run, more than {bound}");
+    assert_eq!(mounted.state(), Some("running"), "the camera lands during the run");
     assert_eq!(turned["target"], serde_json::json!([1.0, 1.0, 1.0]));
+    mounted.until("the run still advances", |mounted| mounted.completed() > completed).await;
     for _ in 0..number("heldTurns") {
         mounted.turn().await;
         assert_eq!(mounted.camera().await, turned);
@@ -546,5 +590,28 @@ async fn a_camera_turned_during_a_solve_stays() {
     mounted.finish().await;
     assert_eq!(mounted.camera().await, turned);
     assert_eq!(mounted.app.stores.store.content_revision_now(), revision, "a camera is no edit");
+    mounted.close();
+}
+
+/// 🎲️ A seed changed during a solve lands while the run is still running, and the run goes on to the picture an uninterrupted
+/// solve of the new document finishes with.
+#[semio_framework_async_macros::async_test]
+async fn a_seed_changed_during_a_solve_restarts_it_over_the_new_document() {
+    let mut idle = Mounted::open().await;
+    let seed = idle.document().seed + 1;
+    let bound = turn_bound(idle.turns_to_seed(seed).await);
+    idle.turns(number("heldTurns")).await;
+    idle.start().await;
+    let expected = idle.finish().await;
+    idle.close();
+    assert_ne!(expected, uninterrupted().await, "the two seeds solve differently");
+    let mut mounted = Mounted::open().await;
+    mounted.start().await;
+    mounted.until("the first decisions", |mounted| mounted.completed() >= number("pausedAfter")).await;
+    let turns = mounted.turns_to_seed(seed).await;
+    assert!(turns <= bound, "the seed took {turns} host turns beside the run, more than {bound}");
+    assert_eq!(mounted.state(), Some("running"), "the seed lands during the run");
+    assert_eq!(mounted.finish().await, expected);
+    assert_eq!(mounted.picture().await.tiles, expected, "the finished picture is the new document's");
     mounted.close();
 }

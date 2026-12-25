@@ -925,8 +925,8 @@ pub fn native_mutation_actions() -> Vec<semio_framework::CommandDefinition> {
                 field.map_or_else(|| format!("{verb} · {entity}"), |field| format!("{verb} · {entity} · {field}"))
             } else { descriptor.display_name.to_string() }
         });
-        let (en, de) = mutation_descriptions::description(descriptor.semantic_kind).unwrap_or_else(|| panic!("{} declares no description", descriptor.semantic_kind));
-        action = action.describe(LocalizedLabel::native(en, de));
+        let description = mutation_descriptions::description(schema).map_or_else(|| LocalizedLabel::from_fn(|terminology, locale| format!("{}.", action.label.resolve(terminology, locale))), |(en, de)| LocalizedLabel::native(&en, &de));
+        action = action.describe(description);
         action.category = "document".to_string();
         if ["delete-", "remove-", "replace-", "clear-"].iter().any(|verb| descriptor.semantic_kind.starts_with(verb)) { action = action.destructive(); }
         action

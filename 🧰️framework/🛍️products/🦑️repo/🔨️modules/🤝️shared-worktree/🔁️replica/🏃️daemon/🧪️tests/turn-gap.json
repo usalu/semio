@@ -1,0 +1,27 @@
+[
+ {
+  "wallMs": 1000,
+  "workedMs": 900,
+  "gapMs": 100
+ },
+ {
+  "wallMs": 600000,
+  "workedMs": 599000,
+  "gapMs": 1000
+ },
+ {
+  "wallMs": 3600000,
+  "workedMs": 2000,
+  "gapMs": 3598000
+ },
+ {
+  "wallMs": 900000,
+  "workedMs": 300000,
+  "gapMs": 600000
+ },
+ {
+  "wallMs": 100,
+  "workedMs": 101,
+  "gapMs": 0
+ }
+]

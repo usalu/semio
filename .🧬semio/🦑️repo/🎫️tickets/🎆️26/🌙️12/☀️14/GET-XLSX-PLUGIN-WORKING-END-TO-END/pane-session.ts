@@ -6,7 +6,7 @@ import { playgroundSessionPublicationV1 } from "@semio-tech/plugin-registry/play
 const root = process.cwd();
 const variant = "stdio-xlsx";
 const catalog = process.env.XLSX_PANE_CATALOG || join(root, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
-const plugin = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin");
+const plugin = join(process.env.XLSX_PANE_TOOLS || root, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin");
 const browser = join(root, ".cache/b/p/m/browser/prototype");
 const { prototypeSelectionFromCatalogV1 } = await import(join(plugin, "🏗️build/🧩️driver-stages/📸️plan/🧩️prototype/📋️selection.ts"));
 const { compiledComponentFromDescriptorV1, parsePrototypeComponentSourceOwnerV1 } = await import(join(plugin, "📇️registry/🔎️discovery/🟦️.ts"));

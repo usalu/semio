@@ -65,5 +65,30 @@
         "message": "connection lost"
       }
     ]
+  },
+  "importTurns": {
+    "files": [
+      "first.png",
+      "second.png"
+    ],
+    "operations": [
+      "50",
+      "51",
+      "52"
+    ],
+    "runs": [
+      {
+        "file": "first.png",
+        "fault": "interactive-job.stale"
+      },
+      {
+        "file": "first.png",
+        "fault": null
+      },
+      {
+        "file": "second.png",
+        "fault": null
+      }
+    ]
   }
 }

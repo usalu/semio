@@ -1,0 +1,224 @@
+[
+  {
+    "name": "line by two clicks",
+    "steps": [
+      {
+        "tool": "line",
+        "action": "canvasPointerDown",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "line",
+        "action": "canvasPointerUp",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "line",
+        "action": "canvasPointerDown",
+        "point": [
+          800,
+          0
+        ]
+      },
+      {
+        "tool": "line",
+        "action": "canvasPointerUp",
+        "point": [
+          800,
+          0
+        ]
+      }
+    ],
+    "added": 1,
+    "undoSteps": 1
+  },
+  {
+    "name": "rectangle by typed corners",
+    "steps": [
+      {
+        "tool": "rectangle",
+        "action": "enter-input",
+        "args": {
+          "text": "700,0"
+        }
+      },
+      {
+        "tool": "rectangle",
+        "action": "enter-input",
+        "args": {
+          "text": "@100,60"
+        }
+      }
+    ],
+    "added": 1,
+    "undoSteps": 1
+  },
+  {
+    "name": "circle by centre and radius",
+    "steps": [
+      {
+        "tool": "circle",
+        "action": "enter-input",
+        "args": {
+          "text": "900,0"
+        }
+      },
+      {
+        "tool": "circle",
+        "action": "enter-input",
+        "args": {
+          "text": "25"
+        }
+      }
+    ],
+    "added": 1,
+    "undoSteps": 1
+  },
+  {
+    "name": "arc through three points",
+    "steps": [
+      {
+        "tool": "arc",
+        "action": "canvasPointerDown",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "arc",
+        "action": "canvasPointerUp",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "arc",
+        "action": "canvasPointerDown",
+        "point": [
+          750,
+          50
+        ]
+      },
+      {
+        "tool": "arc",
+        "action": "canvasPointerUp",
+        "point": [
+          750,
+          50
+        ]
+      },
+      {
+        "tool": "arc",
+        "action": "canvasPointerDown",
+        "point": [
+          800,
+          0
+        ]
+      },
+      {
+        "tool": "arc",
+        "action": "canvasPointerUp",
+        "point": [
+          800,
+          0
+        ]
+      }
+    ],
+    "added": 1,
+    "undoSteps": 1
+  },
+  {
+    "name": "polyline finished by enter",
+    "steps": [
+      {
+        "tool": "polyline",
+        "action": "canvasPointerDown",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "polyline",
+        "action": "canvasPointerUp",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "polyline",
+        "action": "canvasPointerDown",
+        "point": [
+          750,
+          0
+        ]
+      },
+      {
+        "tool": "polyline",
+        "action": "canvasPointerUp",
+        "point": [
+          750,
+          0
+        ]
+      },
+      {
+        "tool": "polyline",
+        "action": "canvasCommitDraft"
+      }
+    ],
+    "added": 1,
+    "undoSteps": 1
+  },
+  {
+    "name": "cancelled gesture changes nothing",
+    "steps": [
+      {
+        "tool": "line",
+        "action": "canvasPointerDown",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "line",
+        "action": "canvasPointerUp",
+        "point": [
+          700,
+          0
+        ]
+      },
+      {
+        "tool": "line",
+        "action": "canvasEscape"
+      },
+      {
+        "tool": "line",
+        "action": "canvasPointerDown",
+        "point": [
+          800,
+          0
+        ]
+      },
+      {
+        "tool": "line",
+        "action": "canvasPointerUp",
+        "point": [
+          800,
+          0
+        ]
+      }
+    ],
+    "added": 0,
+    "undoSteps": 0
+  }
+]

@@ -91,6 +91,14 @@ pub struct PatternPort {
     pub free: bool,
 }
 
+/// 📍️ Where a created node lands: this far from the match of a left node.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+pub struct Offset {
+    pub from: String,
+    pub x: f64,
+    pub y: f64,
+}
+
 /// 🔲️ A node variable.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 pub struct PatternNode {
@@ -101,6 +109,8 @@ pub struct PatternNode {
     pub ports: Vec<PatternPort>,
     #[value(default)]
     pub ensure: bool,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<Offset>,
 }
 
 fn yes() -> bool {
@@ -297,6 +307,7 @@ pub struct PortLink {
 
 /// 🏛️ Optional knowledge of the graph's domain: templates by node kind, allowed connections and one edge per port.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct Domain {
     #[value(default)]
     pub nodes: BTreeMap<String, NodeTemplate>,

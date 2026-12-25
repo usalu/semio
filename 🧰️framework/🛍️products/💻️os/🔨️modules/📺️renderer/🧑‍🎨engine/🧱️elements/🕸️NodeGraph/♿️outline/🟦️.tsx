@@ -8,8 +8,9 @@ import * as React from "../../⚛️react-port/🟦️.ts";
 import { type AppCatalogueTranslation, type NodeGraphScene } from "@semio-tech/framework";
 import { catalogueText } from "../🧩️extension-texts/🟦️.ts";
 import { portHandleId, portLabel } from "../🧰️graph-core/🟦️.ts";
+import { widgetDisabled } from "../⌨️keymap/🟦️.ts";
 
-export type GraphNodeState = "ok" | "queued" | "computing" | "error" | "blocked" | "skipped";
+export type GraphNodeState = "ok" | "queued" | "computing" | "error" | "blocked" | "skipped" | "disabled";
 
 export type GraphOutlinePort = { readonly name: string; readonly direction: "in" | "out"; readonly peers: readonly string[] };
 /** 📊️ One computed output: the first values, how many items a list holds (`null` for one value) and the type with its unit. */
@@ -19,6 +20,8 @@ export type GraphOutlineNode = {
   readonly name: string;
   readonly kind: string;
   readonly calls?: true;
+  /** 📴️ Set for a node that can be turned off: whether it is. */
+  readonly off?: boolean;
   readonly operator: string | null;
   readonly value: string | null;
   readonly results: readonly GraphOutlineResult[];
@@ -123,14 +126,16 @@ export function graphOutline(scene: NodeGraphScene, texts?: GraphOutlineTexts): 
   const nodes = records.map((node): GraphOutlineNode => {
     const widget = widgets.get(node.id);
     const status = statuses[node.id];
-    const reported: GraphNodeState = status?.status === "queued" || status?.status === "computing" || status?.status === "error" || status?.status === "blocked" ? status.status : "ok";
-    const state: GraphNodeState = halted && (reported === "queued" || reported === "computing") ? "skipped" : reported;
+    const reported: GraphNodeState = status?.status === "queued" || status?.status === "computing" || status?.status === "error" || status?.status === "blocked" || status?.status === "disabled" ? status.status : "ok";
+    const off = widgetDisabled(widget);
+    const state: GraphNodeState = off ? "disabled" : halted && (reported === "queued" || reported === "computing") ? "skipped" : reported;
     const outputs = state === "ok" ? Object.entries(rows[node.id]?.out ?? {}) : [];
     return {
       id: node.id,
       name: names.get(node.id)!,
       kind: typeof widget?.kind === "string" ? widget.kind : "node",
       ...((widget as { readonly neuronKind?: unknown } | undefined)?.neuronKind === "call" ? { calls: true as const } : {}),
+      ...(off === null ? {} : { off }),
       operator: translation(node.id)?.name && texts ? catalogueText(translation(node.id)!.name!, texts.language) : null,
       value: widgetValue(widget),
       results: outputs.map(([key, value]) => outlineResult(outputNames.get(`${node.id}@${key}`) ?? key, value)),
@@ -168,7 +173,7 @@ export type GraphOutlineLabels = {
 
 /** ✍️ The editing actions the outline offers beside each node; `onEdit` carries `nodeGraphEdit` rows. */
 export type GraphOutlineActions = {
-  readonly labels: { readonly duplicate: string; readonly group: string; readonly ungroup: string; readonly rename: string; readonly openCluster: string; readonly openDefinition: string };
+  readonly labels: { readonly duplicate: string; readonly group: string; readonly ungroup: string; readonly rename: string; readonly openCluster: string; readonly openDefinition: string; readonly disable: string; readonly enable: string };
   readonly editable: boolean;
   readonly onOpen: (nodeId: string) => void;
   readonly onRename: (nodeId: string) => void;
@@ -181,6 +186,7 @@ function nodeButtons(node: GraphOutlineNode, actions: GraphOutlineActions): read
   return [
     ...(cluster ? [{ label: labels.openCluster, run: () => onOpen(node.id) }] : []),
     ...(node.calls ? [{ label: labels.openDefinition, run: () => onOpen(node.id) }] : []),
+    ...(editable && node.off !== undefined ? [{ label: node.off ? labels.enable : labels.disable, run: () => onEdit([{ operation: "setNodeParam", nodeId: node.id, key: "disabled", value: String(!node.off) }]) }] : []),
     ...(editable ? [{ label: labels.duplicate, run: () => onEdit([{ operation: "duplicate", nodeIds: [node.id] }]) }] : []),
     ...(editable && cluster ? [{ label: labels.rename, run: () => onRename(node.id) }, { label: labels.ungroup, run: () => onEdit([{ operation: "dissolveCluster", nodeId: node.id }]) }] : [])
   ];

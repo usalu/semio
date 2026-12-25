@@ -36,7 +36,7 @@
   "concurrency": { "tiles": 10, "limit": 6, "cancelled": 7 },
   "direct": {
     "upstream": "https://tiles.example/{z}/{x}/{y}.png",
-    "routes": { "/osm": "https://tiles.example/{z}/{x}/{y}.png" },
+    "routes": { "/osm": { "upstream": "https://tiles.example/{z}/{x}/{y}.png", "maxZoom": 30 } },
     "cases": [
       { "input": "/osm/{z}/{x}/{y}.png", "output": "https://tiles.example/{z}/{x}/{y}.png" },
       { "input": "/osm/3/4/5.png", "output": "https://tiles.example/3/4/5.png" },

@@ -1,0 +1,22 @@
+semio nest.nest3d.dsl v1
+rules {"clearance":0.0,"objective":"MinimiseCount","minSupportRatio":0.75,"gravity":true,"lifoUnload":true,"noInterlocking":false,"cavityNesting":false,"seed":11}
+part {"id":"stop-1-parcel","label":"Parcels for the first stop","shape":{"kind":"box","width":600.0,"depth":500.0,"height":400.0},"quantity":8,"priority":0,"value":0.0,"mass":18.0,"orientation":"Upright","stackable":true,"maxLoad":40.0,"fragile":false,"group":"stop-1","unloadOrder":1,"color":{"r":76,"g":140,"b":196,"a":255}}
+part {"id":"stop-2-pallet","label":"Pallets for the second stop","shape":{"kind":"box","width":1200.0,"depth":1000.0,"height":1100.0},"quantity":4,"priority":0,"value":0.0,"mass":420.0,"orientation":"Upright","stackable":true,"maxLoad":600.0,"fragile":false,"group":"stop-2","unloadOrder":2,"color":{"r":110,"g":170,"b":96,"a":255}}
+part {"id":"stop-3-crate","label":"Crates for the third stop","shape":{"kind":"box","width":1200.0,"depth":800.0,"height":1000.0},"quantity":4,"priority":0,"value":0.0,"mass":550.0,"orientation":"Upright","stackable":true,"maxLoad":800.0,"fragile":false,"group":"stop-3","unloadOrder":3,"color":{"r":180,"g":132,"b":84,"a":255}}
+container {"id":"container-20ft","label":"20 ft container","shape":{"kind":"box","width":5898.0,"depth":2352.0,"height":2393.0},"obstacles":[],"quantity":1,"cost":950.0,"maxMass":21700.0,"wallClearance":0.0,"loadingSide":"PlusX"}
+placement {"partId":"stop-1-parcel","copy":0,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-1-parcel","copy":1,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":500.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-1-parcel","copy":2,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":1000.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-1-parcel","copy":3,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":1500.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-1-parcel","copy":4,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":0.0,"z":400.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-1-parcel","copy":5,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":500.0,"z":400.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-1-parcel","copy":6,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":1000.0,"z":400.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-1-parcel","copy":7,"containerId":"container-20ft","containerCopy":0,"pose":{"x":2400.0,"y":1500.0,"z":400.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-2-pallet","copy":0,"containerId":"container-20ft","containerCopy":0,"pose":{"x":1200.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-2-pallet","copy":1,"containerId":"container-20ft","containerCopy":0,"pose":{"x":1200.0,"y":1000.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-2-pallet","copy":2,"containerId":"container-20ft","containerCopy":0,"pose":{"x":1200.0,"y":0.0,"z":1100.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-2-pallet","copy":3,"containerId":"container-20ft","containerCopy":0,"pose":{"x":1200.0,"y":1000.0,"z":1100.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-3-crate","copy":0,"containerId":"container-20ft","containerCopy":0,"pose":{"x":0.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-3-crate","copy":1,"containerId":"container-20ft","containerCopy":0,"pose":{"x":0.0,"y":800.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-3-crate","copy":2,"containerId":"container-20ft","containerCopy":0,"pose":{"x":0.0,"y":0.0,"z":1000.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}
+placement {"partId":"stop-3-crate","copy":3,"containerId":"container-20ft","containerCopy":0,"pose":{"x":0.0,"y":800.0,"z":1000.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}

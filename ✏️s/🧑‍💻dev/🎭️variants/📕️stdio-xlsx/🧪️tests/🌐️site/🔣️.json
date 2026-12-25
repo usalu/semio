@@ -1,0 +1,19 @@
+{
+  "contribution": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🧬️schema/🔣️.json",
+  "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️xlsx-prototype/📦️packages/🦀️rust/Cargo.toml",
+  "variants": [
+    "stdio-xlsx"
+  ],
+  "engines": [],
+  "browsers": [
+    "Chrome",
+    "Edge 137",
+    "Firefox 153",
+    "Safari",
+    "iOS 27"
+  ],
+  "unsupportedTexts": [
+    "🧰️framework/🔨️modules/🚥️boot-progress/🔣️.json",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/📖️texts/🔣️.json"
+  ]
+}

@@ -2,6 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import Ajv from "ajv/dist/2020";
 import { admitOnDemandRequest, expandPluginRegistry, onDemandPluginEntries, onDemandStatusAnnouncement, onDemandStatusLabel, resolveOnDemandOwners, resolvePlaygroundBoot, type OnDemandRequest, type OnDemandStatus, type PluginRegistryEntry } from "@semio-tech/framework-kernel";
+import { createBundledPluginSource, type PluginSourceEvent } from "../../../../../../../🔨️modules/🎠️kernel/🔌️plugin-source/🟦️.ts";
+import { pluginSourceActionsV1 } from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
 import { dependsOnToPluginDependencies } from "@semio-tech/framework-kernel/plugin-registry";
 import type { PluginPackageDescriptor } from "@semio-tech/framework-kernel/descriptor-admission";
 import { assertWgpuPluginPlan, createWgpuOnDemandActivator, prepareWgpuPluginModules } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
@@ -97,6 +99,15 @@ describe("React and WGPU hosts share one plan", () => {
     expect(kernel).toEqual(react);
     expect(wgpu).toEqual(react);
     expect(onDemandPluginEntries(rows, expandPluginRegistry(rows, fixture.primary)).map(row => row.pluginId).sort()).toEqual(fixture.expected.deferred);
+  });
+  test("a shipped static host installs every deferred contributor of its program from the bundled announcement, although the boot plan leaves it out", async () => {
+    const rows = fixture.catalog.map(row => ({ pluginId: row.pluginId, moduleUrl: url(row.pluginId), contributes: row.contributes, consumes: row.consumes, activationEvents: row.activationEvents, dependencies: dependsOnToPluginDependencies(row.dependsOn) }));
+    const boot = expandPluginRegistry(rows, fixture.primary), events: PluginSourceEvent[] = [];
+    const source = createBundledPluginSource(rows, onDemandPluginEntries(rows, boot)), close = source.subscribe(event => events.push(event));
+    await Promise.resolve();
+    close();
+    expect(events.flatMap(event => pluginSourceActionsV1(event, new Set(boot.map(row => row.pluginId))).load.map(row => row.pluginId)).sort()).toEqual(fixture.expected.deferred);
+    expect(await source.list()).toEqual(rows);
   });
   test("request resolution agrees on every language-agnostic case", () => {
     const rows = fixture.catalog.map(row => ({ pluginId: row.pluginId, moduleUrl: url(row.pluginId), contributes: row.contributes, consumes: row.consumes, activationEvents: row.activationEvents }));

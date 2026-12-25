@@ -1,0 +1,33 @@
+# 🔎️ Command audit part 1: gaps in the BIM editor commands
+
+Paths are relative to `/Users/ueli/.frz/ccy/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/`. `T` is `✏️editor/🗣️terminology/`, `CAL` is `T/🎮️command-and-argument-labels/🦀️.rs`, `FNL` is `T/⚠️fault-and-utility-labels/🦀️.rs`.
+
+| command | criterion | what is wrong | file:line proof |
+|---|---|---|---|
+| setField | (a) | `field` is a free text field, but the parameters are a closed set per kind (unknown names are refused) | `✏️editor/📋️manifest/🦀️.rs:47`; `✏️editor/🎮️commands/🩹️set-field/🦀️.rs:88` |
+| setField | (d) | a value that cannot be parsed gets the generic notice "The value is not valid for this parameter."; the parse cause is only in the free-text message, and the notice has no placeholder | `✏️editor/🎮️commands/🩹️set-field/🦀️.rs:91,98`; `FNL:46` |
+| setField | (e) | the command is labelled "Set Field" (EN) while its `field` argument is labelled "Parameter" (EN, the same field); DE is consistent ("Parameter festlegen") | `CAL:46`; `CAL:294`; `✏️editor/📋️manifest/🦀️.rs:47` |
+| setView | (a) | `field` and `value` are free text; the view settings are a closed set (unknown names are refused) | `✏️editor/📋️manifest/🦀️.rs:48`; `✏️editor/🎮️commands/🪟️set-view/🦀️.rs:32` |
+| setView | (d) | the notice "This window has no such view setting." does not say which name was unknown; the name is only in the free-text message | `✏️editor/🎮️commands/🪟️set-view/🦀️.rs:32`; `FNL:104` |
+| setToolOption | (a) | `tool` and `option` are free text although the tools and their options are closed sets | `✏️editor/📋️manifest/🦀️.rs:49`; `✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs:55` |
+| setToolOption | (d) | the notice "This value is not possible for the tool option." does not say which value or option failed; both are only in the free-text message | `✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs:55`; `FNL:228` |
+| editFamily | (a) | `part`, `op` and `key` are free text; unknown parts and operations are refused, so they are closed sets | `✏️editor/📋️manifest/🦀️.rs:50`; `✏️editor/🎭️modes/✏️edit/🪟️windows/🧬️family/✏️edit/🦀️.rs:118,170` |
+| editSchedule | (a) | `part`, `op` and `key` are free text; unknown parts and keys are refused, so they are closed sets | `✏️editor/📋️manifest/🦀️.rs:51`; `✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/✏️edit/🦀️.rs:46,190` |
+| editSchedule | (d) | six different causes all return `bim.schedule.edit-invalid`, and one notice "The schedule edit is not valid." covers them (for example "a column is added once") | `✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/✏️edit/🦀️.rs:82,103,114,115,129,146`; `✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️schedule/✏️edit/🧪️tests/🔬️unit/🦀️.rs:90`; `FNL:32` |
+| exportModel | (a) | the format choices are labelled with their raw ids (`ifc2x3`, `gbxml`, `cobie` ...) through `LocalizedLabel::data`, although localized labels exist and the window export menu uses them | `✏️editor/📋️manifest/🦀️.rs:34,119`; `✏️editor/🎮️commands/📤️export-model/🦀️.rs:40`; `T/🎮️command-and-argument-labels/🦀️.rs:310-326`; `✏️editor/🎛️chrome/🦀️.rs:262` |
+| exportSheets | (a) | the format choices `svg`, `pdf`, `dxf` are shown as raw ids through the same helper, not as labels | `✏️editor/📋️manifest/🦀️.rs:34,120`; `✏️editor/🎮️commands/📄️export-sheets/🦀️.rs:32` |
+| analyseModel | (d) | the cause `{error}` is put into the free-text message only; the notice "The model could not be analysed." has no placeholder and no next step | `✏️editor/🎮️commands/🔎️analyse-model/🦀️.rs:31,121`; `T/⚠️fault-and-utility-labels/🦀️.rs:288` |
+| renameEntity | (e) | the command is "Rename Entity" / "Bauteil umbenennen", but its undo entry is "Rename element" / "Element ... umbenennen" for the same action; the EN and DE words for the thing differ | `CAL:44`; `✏️editor/🧬️schema/🧬️mutations/🪪️rename-element/🦠️mutation/🦀️.rs:22` |
+| armWall (same in every arm* tool row, e.g. armColumn, armBeam, armDoor, armDrawSection) | (e) | the EN label says "Wall Tool" but the EN describe says "Arms the wall utility"; the same thing is called tool and utility in one row (DE says Werkzeug in both) | `CAL:99,100`; `CAL:105,106`; `CAL:125,126`; `CAL:229,230` |
+| armSupport | (e) | the label "Place support" has no "Tool" suffix and is sentence case, unlike the other arm tool labels and the other command labels (for example "Create Entity") | `T/🏠️model-and-window-labels/🦀️.rs:10`; `CAL:23,99` |
+| armLoadPoint | (e) | the label "Place point load" has no "Tool" suffix and is sentence case, unlike the other arm tool labels | `T/🏠️model-and-window-labels/🦀️.rs:12`; `CAL:99` |
+| armLoadLine | (e) | the label "Place line load" has no "Tool" suffix and is sentence case, unlike the other arm tool labels | `T/🏠️model-and-window-labels/🦀️.rs:14`; `CAL:99` |
+| armLoadArea | (e) | the label "Place area load" has no "Tool" suffix and is sentence case, unlike the other arm tool labels | `T/🏠️model-and-window-labels/🦀️.rs:16`; `CAL:99` |
+| armViewport | (e) | the label "Arm Place View" (DE "Ansicht platzieren aktivieren") uses "Arm" as a verb and a different pattern from the "X Tool" / "X-Werkzeug" labels of the other arm commands | `T/🔍️review-and-schedule-labels/🦀️.rs:235,236`; `CAL:99,100` |
+| canvasPointerDown | (a) | not in the command palette (input event), and no keyboard shortcut, so it is reachable only by a pointer press | `✏️editor/📋️manifest/🦀️.rs:216`; `✏️editor/🧵️gestures/🦀️.rs:36`; `✏️editor/📋️manifest/🦀️.rs:148` (no key bound) |
+| canvasPointerMove | (a) | not in the command palette and no keyboard shortcut (pointer input only) | `✏️editor/📋️manifest/🦀️.rs:216`; `✏️editor/🧵️gestures/🦀️.rs:36`; `✏️editor/📋️manifest/🦀️.rs:148` |
+| canvasPointerUp | (a) | not in the command palette and no keyboard shortcut (pointer input only) | `✏️editor/📋️manifest/🦀️.rs:216`; `✏️editor/🧵️gestures/🦀️.rs:36`; `✏️editor/📋️manifest/🦀️.rs:148` |
+| canvasDoubleClick | (a) | not in the command palette and no keyboard shortcut (pointer input only) | `✏️editor/📋️manifest/🦀️.rs:216`; `✏️editor/🧵️gestures/🦀️.rs:36`; `✏️editor/📋️manifest/🦀️.rs:148` |
+| worldPointerDown | (a) | not in the command palette and no keyboard shortcut (pointer input only) | `✏️editor/📋️manifest/🦀️.rs:216`; `✏️editor/🧵️gestures/🦀️.rs:36`; `✏️editor/📋️manifest/🦀️.rs:148` |
+| worldPointerMove | (a) | not in the command palette and no keyboard shortcut (pointer input only) | `✏️editor/📋️manifest/🦀️.rs:216`; `✏️editor/🧵️gestures/🦀️.rs:36`; `✏️editor/📋️manifest/🦀️.rs:148` |
+| worldPointerUp | (a) | not in the command palette and no keyboard shortcut (pointer input only) | `✏️editor/📋️manifest/🦀️.rs:216`; `✏️editor/🧵️gestures/🦀️.rs:36`; `✏️editor/📋️manifest/🦀️.rs:148` |

@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "bullets with the default marker",
+      "content": "one\ntwo",
+      "paragraphs": [
+        {
+          "listKind": "bullet"
+        },
+        {
+          "listKind": "bullet"
+        }
+      ],
+      "text": "• one• two"
+    },
+    {
+      "name": "numbers count on and start again after a plain paragraph",
+      "content": "a\nb\nc\nd",
+      "paragraphs": [
+        {
+          "listKind": "number"
+        },
+        {
+          "listKind": "number"
+        },
+        {},
+        {
+          "listKind": "number"
+        }
+      ],
+      "text": "1. a2. bc1. d"
+    },
+    {
+      "name": "an own marker stands behind the number",
+      "content": "a\nb",
+      "paragraphs": [
+        {
+          "listKind": "number",
+          "listMarker": ")"
+        },
+        {
+          "listKind": "number",
+          "listMarker": ")"
+        }
+      ],
+      "text": "1) a2) b"
+    },
+    {
+      "name": "an empty last item shows its marker",
+      "content": "a\n",
+      "paragraphs": [
+        {
+          "listKind": "bullet",
+          "listMarker": "–"
+        },
+        {
+          "listKind": "bullet",
+          "listMarker": "–"
+        }
+      ],
+      "text": "– a– "
+    }
+  ]
+}

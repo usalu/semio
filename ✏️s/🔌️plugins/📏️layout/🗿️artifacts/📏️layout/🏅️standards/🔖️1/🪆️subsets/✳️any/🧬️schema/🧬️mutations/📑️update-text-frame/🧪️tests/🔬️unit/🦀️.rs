@@ -15,6 +15,7 @@ fn update_text_frame_sets_inset_and_thread_and_inverse_restores_them() {
         inset_y: 6.0,
         inset_width: 72.0,
         inset_height: 28.0,
+        vertical_align: None,
     });
     let next = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("inset applies");
     let semio_s_artifact_layout_layout_model::Frame::Text { inset, .. } = next.pages[0].frames.iter().find(|frame| frame.id() == "frame-text-1").unwrap() else { panic!("text") };

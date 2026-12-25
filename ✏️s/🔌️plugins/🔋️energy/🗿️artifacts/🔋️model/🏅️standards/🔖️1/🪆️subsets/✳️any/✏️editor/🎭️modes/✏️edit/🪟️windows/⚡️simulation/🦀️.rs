@@ -142,7 +142,7 @@ fn leaf(id: impl Into<String>, label: String) -> TreeNodeView {
 fn settings_nodes(settings: &EnergyModelConfig, run_period: &crate::snapshot::state::RunPeriod, weather: Option<&store::ArtifactLink>, locale: Locale) -> TreeNodeView {
     TreeNodeView {
         id: "energy-settings".into(),
-        label: format!("{} · {SET_SETTINGS_ACTION_ID} · {SET_RESULT_FIELD_ACTION_ID} · set-run-period", say(locale, "Run settings (editable)", "Laufeinstellungen (bearbeitbar)")),
+        label: say(locale, "Run settings (editable)", "Laufeinstellungen (bearbeitbar)").to_string(),
         children: vec![
             leaf("energy-setting-zone-timestep", format!("{}: {} min", say(locale, "Zone timestep", "Zonen-Zeitschritt"), settings.zone_timestep_minutes)),
             leaf("energy-setting-system-timestep", format!("{}: {} min", say(locale, "System timestep", "Anlagen-Zeitschritt"), settings.system_timestep_minutes)),
@@ -292,7 +292,10 @@ pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, run_pe
     let busy = run.is_some_and(|run| !run.state.is_terminal());
     let roots = status_node(weather, staleness, locale).into_iter().chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, &record, staleness.document, locale)).chain([keyboard_node(locale)]).collect();
     let mut tree = TreeWindowKit::render(&TreeView { roots }).unwrap_or_else(|_| semio_plugin::built_text_node(semio_ui_locale::Label::data("Energy simulation UI unavailable")).expect("static label is valid"));
-    if let Ok(section) = weather_section(weather, staleness, locale) {
+    if let Ok(mut section) = weather_section(weather, staleness, run.is_none(), locale) {
+        for child in tree.children.iter_mut() {
+            std::mem::swap(child, &mut section);
+        }
         tree.children.try_push(section).expect("the weather section fits the authored simulation tree");
     }
     announce_run(&mut tree, busy);
@@ -327,14 +330,15 @@ fn argument(key: &str, value: &str) -> semio_plugin::UiAssemblyResult<semio_ui_c
 
 /// 🌦️ Built-in choices, the artifact address, import and clear use the document's ordinary mutation history; a rerun is offered
 /// once results are outdated.
-fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, locale: Locale) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
+fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, locale: Locale) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
     use crate::editor_commands::{energy_model_action, ui_label, CLEAR_WEATHER_FILE_ACTION_ID, SELECT_WEATHER_FILE_ACTION_ID};
     use semio_plugin::{PluginAssemblyError, Trigger, UiText};
     let refusal = || PluginAssemblyError::new("energy.weather.control", "Weather artifact controls exceed their native UI extent");
     let mut controls = Vec::new();
-    if staleness.outdated() {
+    if idle || staleness.outdated() {
         let action = energy_model_action(ToolRunAction::Start.id(), Some(argument(semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID, tools::simulation::TOOL_ID)?))?;
-        controls.push(semio_plugin::tree_item_with_action("energy-results-rerun", ui_label(say(locale, "Run again", "Erneut simulieren"))?, None, action)?);
+        let (id, label) = if idle { ("energy-run-start", say(locale, "Start simulation", "Simulation starten")) } else { ("energy-results-rerun", say(locale, "Run again", "Erneut simulieren")) };
+        controls.push(semio_plugin::tree_item_with_action(id, ui_label(label)?, None, action)?);
     }
     let selected = weather.map(EnergyWeatherSource::of);
     for source in EnergyWeatherSource::BUILT_IN {
@@ -359,11 +363,11 @@ fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResu
 }
 
 /// 🗂️ The controls as their own open section: a tree shows only what its sections hold.
-fn weather_section(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+fn weather_section(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     use crate::editor_commands::ui_label;
     let refusal = || semio_plugin::PluginAssemblyError::new("energy.weather.control", "Weather artifact controls exceed their native UI extent");
     let mut section = semio_ui_contract::tree_section(ui_label(say(locale, "Weather and run", "Wetter und Lauf"))?).default_open(true).try_id("energy-weather-controls").map_err(|_| refusal())?;
-    for control in weather_controls(weather, staleness, locale)? {
+    for control in weather_controls(weather, staleness, idle, locale)? {
         section = section.try_child(control).map_err(|_| refusal())?;
     }
     section.try_build().map_err(|_| refusal())

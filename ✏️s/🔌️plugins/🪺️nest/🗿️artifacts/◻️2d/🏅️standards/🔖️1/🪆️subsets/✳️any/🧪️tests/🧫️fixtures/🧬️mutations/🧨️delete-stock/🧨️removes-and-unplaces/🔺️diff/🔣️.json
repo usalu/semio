@@ -1,0 +1,31 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [
+      {
+        "id": "offcut",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [
+      {
+        "id": "washer#0",
+        "index": 2
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

@@ -9,6 +9,11 @@ description = ""
 [package.metadata.semio]
 role = "library"
 
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 376832
+maxSourceFiles = 56
+maxActiveLines = 4864
+
 [lints]
 workspace = true
 

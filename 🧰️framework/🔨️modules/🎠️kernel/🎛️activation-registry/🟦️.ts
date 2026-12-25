@@ -12,9 +12,7 @@ import {
 } from "../../🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🟦️.ts";
 import { fetchPackageAssets, type PackageAssetDeclaration } from "../📦️package-assets/🟦️.ts";
 import { packageComponentForApp, type PackageComponents } from "../🧩️package-components/🟦️.ts";
-import { guestMemoryGrantBytesV1, type GuestMemoryDeclarationV1, type GuestMemoryDeviceClassV1 } from "../../⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
-import { publishedPageUrl } from "../../🖼️assets/🌐️published-page/🟦️.ts";
-import { FONT_ASSET } from "../../🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
+import { GUEST_MEMORY_GRANT_V1, guestMemoryGrantBytesV1, type GuestMemoryDeclarationV1, type GuestMemoryDeviceClassV1 } from "../../⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { OwnedResidentLedger } from "../../🌱️value/📦️packages/🟦️typescript/💾️resident/🟦️.ts";
 import { TurnScheduler, type Backpressure, type CoalesceKey, type Lane } from "../../🎭️actor/📦️packages/🟦️typescript/🧵️turn-scheduler/🟦️.ts";
 import { ON_EXTENSION_REQUEST_ACTIVATION_PREFIX, type PluginCatalog } from "../📚️plugin-catalog/🟦️.ts";
@@ -50,22 +48,6 @@ export interface ActivationManifestEntry {
 export function intersectCapabilityGrants(granted: readonly ShardCapabilityGrant[], requested: readonly ShardCapabilityGrant[]): readonly ShardCapabilityGrant[] {
   const grantedIds = new Set(granted.map((grant) => grant.id));
   return requested.filter((request) => grantedIds.has(request.id));
-}
-
-/** 🪶️ GUESTSLIM (design-runtime.md §3): the typst default font set, fetched ONCE and reused across
- * every actor this registry activates — same fetch-once/reuse contract the deleted
- * `guestSlimAssetsForModule` had (`📇️registry/📜️script.ts`'s `ensureGuestSlimTypstFontsAsset` served
- * layout), just no longer tied to a single worker's lifetime. Delivered as a declared asset attached
- * to the guest's `instance-open` event (see `🟦️.ts`'s `shardWorkerSource`) rather
- * than a worker-bootstrap special case — it must be resident before the first `surface-visible`. */
-function defaultGuestSlimAssetFetcher(): Promise<readonly ShardAsset[]> {
-  const vendorUrl = publishedPageUrl(`/🔌️plugin-modules/🪞️vendor/${FONT_ASSET}`);
-  return fetch(vendorUrl)
-    .then((response) => {
-      if (!response.ok) throw new Error(`GuestSlim typst fonts asset fetch failed: ${response.status} ${vendorUrl}`);
-      return response.arrayBuffer();
-    })
-    .then((buffer): readonly ShardAsset[] => [["guestslim-typst-fonts", buffer]]);
 }
 
 /** 📦️ The default package asset fetch: the declared files from the page's own origin, verified before delivery; nothing where
@@ -195,7 +177,7 @@ export class ActivationRegistry {
     this.defaultBudget = options.defaultBudget;
     this.maxResidentActors = options.maxResidentActors ?? residentActorCapFromMemory((options.memoryProbe ?? defaultMemoryProbe)());
     this.memoryDevice = options.memoryDevice ?? (() => "desktop");
-    this.fetchAssets = options.fetchAssets ?? defaultGuestSlimAssetFetcher;
+    this.fetchAssets = options.fetchAssets ?? (async () => []);
     this.fetchPackageAssets = options.fetchPackageAssets ?? defaultPackageAssetFetcher;
     this.now = options.now ?? (() => Date.now());
     this.onTurnResult = options.onTurnResult ?? (() => {});
@@ -212,10 +194,10 @@ export class ActivationRegistry {
         : () => {};
   }
 
-  /** 🎚️ Bytes of linear memory this device grants the plugin, or `null` when it declares nothing and runs as linked. */
-  memoryGrantFor(pluginId: string): number | null {
-    const declared = this.manifests.get(pluginId)?.memory;
-    return declared === undefined ? null : guestMemoryGrantBytesV1(declared, this.memoryDevice());
+  /** 🎚️ Bytes of linear memory this device grants the plugin: what its descriptor asks for, and everything the device class allows when it asks for nothing. Memory grows on demand, and a guest that reaches its grant stops. */
+  memoryGrantFor(pluginId: string): number {
+    const device = this.memoryDevice();
+    return guestMemoryGrantBytesV1(this.manifests.get(pluginId)?.memory ?? { wantedBytes: GUEST_MEMORY_GRANT_V1.deviceCeilingBytes[device] }, device);
   }
 
   registerManifest(entry: ActivationManifestEntry): void {

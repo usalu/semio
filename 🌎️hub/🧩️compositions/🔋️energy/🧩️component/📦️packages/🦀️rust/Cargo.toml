@@ -20,6 +20,7 @@ component-kind = "plugin"
 [[package.metadata.semio.playground]]
 variant = "energy"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🔋️energy/🧬️schema/🔣️.json"
 app = "s.energy.model@1/*#editor"
 ports = { react = 6106, wgpu = 6206 }
 

@@ -7,6 +7,7 @@ import graph from "../../../../🧪️tests/🧫️fixtures/🕸️graph/🔣️
 import semanticWords from "../../../../🧪️tests/🧫️fixtures/🟰️words/🔣️.json" with {type:"json"};
 import identityWords from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🔢️ieee754/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 import semantic from "../../../../🧪️tests/🧫️fixtures/⚙️semantic/🔣️.json" with {type:"json"};
+import groups from "../../../../🧪️tests/🧫️fixtures/🧺️groups/🔣️.json" with {type:"json"};
 import { layoutArtifactFromNativeJson, layoutArtifactNativeJson } from "../../../../🚪️io/📝️text/📸️snapshot/🪪️native-json/🟦️.ts";
 import { layoutMutationFromNativeJson, parseLayoutMutation } from "../../🪪️native-json/🟦️.ts";
 import { applyLayoutDiff, inverseLayoutDiff } from "../../../🔺️diff/🧮️diff-apply-and-algebra/🟦️.ts";
@@ -34,6 +35,15 @@ export function testLayoutMutationOracle(): {portableCases:number;goldenCases:nu
     if(JSON.stringify(fixture.before)===JSON.stringify(fixture.after)) { strictEqual(result.inverse.length,0,fixture.name+": empty unchanged inverse");strictEqual(result.messages.length>0,true,fixture.name+": no-op/refusal explanation"); }
   };
   for(const fixture of [...structure.cases,...graph.cases,...semantic.cases])law(fixture);
+  for(const fixture of groups.cases) {
+    const after=structuredClone(fixture.before) as {pages:{frames:{id:string}[];layers:{objectIds:string[]}[];groups?:unknown[]}[]},page=after.pages[0]!;
+    const removed=(fixture.mutation as {DeleteFrame?:{frameId:string}}).DeleteFrame?.frameId;
+    if(fixture.accepted) {
+      page.frames=page.frames.filter(frame=>frame.id!==removed);for(const layer of page.layers)layer.objectIds=layer.objectIds.filter(id=>id!==removed);
+      if(fixture.groups.length)page.groups=fixture.groups;else delete page.groups;
+    }
+    law({name:fixture.name,before:fixture.before,mutation:fixture.mutation,after,outcome:{code:fixture.code}});
+  }
   const goldenRoot=resolve(process.cwd(),"✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations");
   let goldenCases=0;
   for(const relative of readdirSync(goldenRoot,{recursive:true}) as string[]) {

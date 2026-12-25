@@ -172,3 +172,21 @@ fn every_import_format_has_a_table_row() {
         assert!(!format.stdio_kind().is_empty() && !format.extensions().is_empty(), "{}", format.id());
     }
 }
+
+/// ⚖️ LAW: a window of many finely tessellated solids publishes through its scene resources in a surface of bounded size,
+/// where the same lanes inline refused the window (`4098 items against 4097` at 20 boxes and 2 spheres).
+#[semio_framework_async_macros::async_test]
+async fn two_hundred_boxes_and_twenty_spheres_publish_within_one_surface() {
+    let mut objects = boxes(200);
+    objects.extend((0..20).map(|at| CadObject { origin: [at as f64 * 4.0, 10.0, 0.0], extent: Some([2.0 + at as f64 * 0.01; 3]), ..make_object_for_typology("spatial.shape.solid.sphere", 200 + at, CadPaneId::Shape) }));
+    let shape_pane = std::sync::Arc::new(CadComposedPane::of_objects(objects));
+    let empty = std::sync::Arc::new(CadComposedPane::default());
+    let view = CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape_pane, empty.clone(), empty.clone(), empty]), runtime: CadPlayRuntime::default(), shapes: Default::default(), interaction: CadInteractionSnapshot::default(), axes: None };
+    let support = [semio_framework::TreeWindowRequest { body_key: shape::BODY_KEY.into(), node_key: "framework.resource.scene.v1".into(), open: None, offset: 1, rows: 0 }];
+    let requests = semio_plugin::WindowResourceRequests { window_id: "cad-window-shape", body_key: shape::BODY_KEY, requests: &support };
+    let surface = edit::publish_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En, &requests).expect("the window shows");
+    fn nodes(node: &semio_plugin::BuiltNode) -> usize {
+        1 + node.children.iter().map(nodes).sum::<usize>()
+    }
+    assert!(nodes(&surface) <= 128, "{} nodes", nodes(&surface));
+}

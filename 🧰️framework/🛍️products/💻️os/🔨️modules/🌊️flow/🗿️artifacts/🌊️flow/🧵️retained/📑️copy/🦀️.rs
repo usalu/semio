@@ -630,7 +630,7 @@ impl FlowHostSnapshotCopy<FlowHostSnapshot>{
         let mut output=None;
         loop{
             let waiting=||ValueError::literal(ValueRefusalKind::WorkLimit,"Flow snapshot read intake awaits original admission");
-            if cx.is_cancelled()||cx.should_yield(){return Err((waiting().into(),FlowSnapshotCopyIntakeSource::Admission(staged)))}
+            if cx.is_cancelled()||cx.should_yield()||cx.retained_grant().maximum_items==0{return Err((waiting().into(),FlowSnapshotCopyIntakeSource::Admission(staged)))}
             let grant=RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};
             let (result,performed)=match cx.with_original_effect(grant,|_,effect|staged.step(&mut output,effect)){
                 Ok(Some(done))=>done,

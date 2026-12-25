@@ -1,0 +1,132 @@
+use super::*;
+
+const MAXIMUM: usize = 2 * 1_024 * 1_024;
+
+fn fixtures() -> serde_json::Value {
+    serde_json::from_str(include_str!("../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/🔣️.json")).expect("shared model files")
+}
+
+fn payload(row: &serde_json::Value) -> String {
+    let base64 = row["base64"].as_str().map_or_else(|| encode_base64(&row["text"].as_str().expect("file text").as_bytes().to_vec()), str::to_string);
+    format!("data:application/octet-stream;base64,{base64}")
+}
+
+fn name<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
+    value.get(key).and_then(Value::as_str).filter(|name| !name.is_empty())
+}
+
+#[test]
+fn every_model_file_becomes_the_stated_glb() {
+    for row in fixtures()["models"].as_array().expect("models") {
+        let case = row["case"].as_str().expect("case");
+        let imported = import_model(row["name"].as_str().expect("name"), &payload(row), MAXIMUM).unwrap_or_else(|fault| panic!("{case}: {fault:?}"));
+        let format = ModelFormat::ALL.iter().find(|(_, extension)| extension[1..] == *row["format"].as_str().expect("format")).map(|(format, _)| *format);
+        assert_eq!(imported.format, format, "{case}");
+        let glb = decode_base64(imported.url.strip_prefix(GLB_URL_PREFIX).expect("a GLB data URL")).expect("base64");
+        let (document, binary) = read_glb(&glb).unwrap_or_else(|fault| panic!("{case}: {fault:?}"));
+        assert_eq!(check_document(&document, binary.len()), Ok(()), "{case}");
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&to_string(&document)).expect("GLB JSON"), row["glb"]["document"], "{case}: the document both converters write");
+        assert_eq!(encode_base64(&binary.to_vec()), row["glb"]["binary"].as_str().expect("binary"), "{case}: the bytes both converters write");
+        let accessors = list(&document, "accessors");
+        let views = list(&document, "bufferViews");
+        let (mut triangles, mut lines, mut layers) = (0, 0, Vec::<&str>::new());
+        let (mut low, mut high) = ([f64::MAX; 3], [f64::MIN; 3]);
+        let nodes = list(&document, "nodes");
+        for node in nodes {
+            let mesh = &list(&document, "meshes")[number(node, "mesh").expect("mesh")];
+            for primitive in list(mesh, "primitives") {
+                let count = number(&accessors[number(primitive, "indices").expect("indices")], "count").expect("count");
+                if primitive.get("mode").and_then(Value::as_u64) == Some(LINES) { lines += count / 2 } else { triangles += count / 3 }
+                let material = primitive.get("material").map(|_| &list(&document, "materials")[number(primitive, "material").expect("material")]);
+                let layer = name(node, "name").filter(|_| nodes.len() > 1).or_else(|| name(mesh, "name")).or_else(|| material.and_then(|material| name(material, "name"))).unwrap_or("");
+                if !layers.contains(&layer) {
+                    layers.push(layer);
+                }
+                let position = &accessors[number(primitive.get("attributes").expect("attributes"), "POSITION").expect("position")];
+                let view = &views[number(position, "bufferView").expect("view")];
+                let start = number(view, "byteOffset").expect("offset");
+                for point in binary[start..start + number(position, "count").expect("count") * 12].chunks_exact(12) {
+                    for axis in 0..3 {
+                        let value = f64::from(f32::from_le_bytes(point[axis * 4..axis * 4 + 4].try_into().expect("four bytes")));
+                        low[axis] = low[axis].min(value);
+                        high[axis] = high[axis].max(value);
+                    }
+                }
+            }
+        }
+        assert_eq!(Some(triangles as u64), row["triangles"].as_u64(), "{case}: triangles");
+        assert_eq!(Some(lines as u64), row["lines"].as_u64(), "{case}: lines");
+        assert_eq!(layers, row["layers"].as_array().expect("layers").iter().filter_map(serde_json::Value::as_str).collect::<Vec<_>>(), "{case}: layers");
+        for axis in 0..3 {
+            assert!((low[axis] - row["min"][axis].as_f64().expect("min")).abs() < 1e-6, "{case}: min {low:?}");
+            assert!((high[axis] - row["max"][axis].as_f64().expect("max")).abs() < 1e-6, "{case}: max {high:?}");
+        }
+    }
+}
+
+#[test]
+fn every_refused_file_states_its_reason() {
+    for row in fixtures()["refusals"].as_array().expect("refusals") {
+        let expected = match row["fault"].as_str().expect("fault") {
+            "malformed" => ModelFault::Malformed(row["line"].as_u64().map(|line| line as usize)),
+            "external" => ModelFault::External(row["file"].as_str().expect("file").to_string()),
+            "empty" => ModelFault::Empty,
+            "unsupported" => ModelFault::Unsupported,
+            other => panic!("unknown fault {other}"),
+        };
+        let name = row["name"].as_str().expect("name");
+        assert_eq!(import_model(name, &payload(row), MAXIMUM), Err(expected.clone()), "{}", row["case"]);
+        assert_eq!(import_model(name, &format!("semio-refused:{}", row["statement"].as_str().expect("statement")), MAXIMUM), Err(expected), "{}", row["case"]);
+    }
+}
+
+#[test]
+fn a_converted_model_above_the_limit_is_refused() {
+    let fixture = fixtures();
+    let row = &fixture["models"][0];
+    assert_eq!(import_model("house.obj", &payload(row), 64), Err(ModelFault::TooLarge));
+}
+
+#[test]
+fn a_model_kept_beside_the_document_passes_unread() {
+    let url = format!("semio-blob:{}:40000000b", "0a".repeat(32));
+    for (name, format) in [("part.stl", ModelFormat::Stl), ("house.obj", ModelFormat::Obj), ("chair.glb", ModelFormat::Glb)] {
+        assert_eq!(import_model(name, &url, 64), Ok(ImportedModel { url: url.clone(), format: Some(format) }));
+    }
+    for broken in ["semio-blob:".to_string(), format!("semio-blob:{}:0b", "0a".repeat(32)), format!("semio-blob:{}:12b", "0A".repeat(32)), format!("semio-blob:{}:4x4", "0a".repeat(32)), format!("{url},{}:1b", "ff".repeat(32))] {
+        assert_eq!(import_model("part.stl", &broken, MAXIMUM), Err(DAMAGED), "{broken}");
+    }
+}
+
+/// 🗜️ The browser hands a converted model below the kept size over as a GLB under the picked name.
+#[test]
+fn a_converted_glb_keeps_the_picked_format() {
+    let fixture = fixtures();
+    let row = &fixture["models"][0];
+    let url = import_model("house.obj", &payload(row), MAXIMUM).expect("house").url;
+    assert_eq!(import_model("part.stl", &url, MAXIMUM), Ok(ImportedModel { url: url.clone(), format: Some(ModelFormat::Stl) }));
+}
+
+/// 🌪️ No cut or flipped byte of any sample makes the reader panic.
+#[test]
+fn damaged_copies_of_every_file_are_answered() {
+    let fixture = fixtures();
+    for row in fixture["models"].as_array().expect("models") {
+        let name = row["name"].as_str().expect("name");
+        let bytes = decode_base64(payload(row).rsplit(',').next().expect("base64")).expect("base64");
+        for at in 0..bytes.len() {
+            for copy in [bytes[..at].to_vec(), bytes.iter().enumerate().map(|(index, &byte)| if index == at { byte ^ 0xff } else { byte }).collect(), bytes.iter().enumerate().map(|(index, &byte)| if index == at { b'9' } else { byte }).collect()] {
+                let _ = import_model(name, &format!("data:;base64,{}", encode_base64(&copy)), MAXIMUM);
+            }
+        }
+    }
+}
+
+#[test]
+fn names_lose_a_model_extension_and_paths_pass_unread() {
+    assert_eq!(model_stem("Chair.STL"), "Chair");
+    assert_eq!(model_stem("chair.v2"), "chair.v2");
+    assert_eq!(model_stem("é.ply"), "é");
+    assert_eq!(import_model("a", "/mesh/a.glb", MAXIMUM).map(|model| model.url), Ok("/mesh/a.glb".to_string()));
+    assert_eq!(import_model("a", "nonsense", MAXIMUM), Err(DAMAGED));
+}

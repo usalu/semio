@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "bun:test";
 import { rollup } from "rollup";
-import { omittedEngineMessageV1, omittedEnginesV1, omittedEnginesVitePluginV1, OPTIONAL_ENGINES_V1 } from "../🟦️.ts";
+import { declaredEnginesV1, omittedEngineMessageV1, omittedEnginesV1, omittedEnginesVitePluginV1, OPTIONAL_ENGINES_V1 } from "../🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 
 test("a declaration leaves out every optional engine it does not name", () => {
@@ -36,4 +36,8 @@ test("the engine loaders of the host drop omitted engines and refuse them by nam
   const loaders = (await import("data:text/javascript;base64," + Buffer.from(entry.replace(/import\(['"]\.\/[^'"]+['"]\)/gu, "Promise.resolve({})")).toString("base64"))).WASM_BINDINGS_V1 as Record<string, () => Promise<unknown>>;
   for (const engine of ["flow", "editor"]) await assert.rejects(loaders[engine]!(), new RegExp(`${engine} engine[\\s\\S]*${engine}-Engine`, "u"));
   await assert.doesNotReject(loaders.surface!());
+});
+
+test("the build environment declares engines, and an unset one declares nothing", () => {
+  for (const row of fixture.environments) assert.deepEqual(declaredEnginesV1(row.environment) ?? null, row.declared, row.id);
 });

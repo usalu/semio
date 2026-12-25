@@ -14,6 +14,7 @@ use crate::terminology::preflight_msg;
 use crate::terminology::LayoutLabels;
 use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, ui_value_map, ui_value_text};
 use semio_s_artifact_layout_layout_engine::scene::cards as scene_cards;
+use semio_s_artifact_layout_layout_engine::text_fit::{text_fit, uncovered_text, OversetFrame, TextFit};
 use scene_cards::host::{self as cards_host, contract::{CardProgress, CardSeverity}, CardStatus};
 use scene_cards::{CardLinks, DisplayCard};
 use semio_s_artifact_layout_layout_model::Frame;
@@ -120,6 +121,10 @@ fn frame_issue(severity: &str, code: &str, message: String, frame_id: &str, page
     PreflightIssue { severity: severity.into(), code: code.into(), message, object_id: Some(frame_id.into()), page_id: Some(page_id.into()) }
 }
 
+fn document_issue(severity: &str, code: &str, message: String) -> PreflightIssue {
+    PreflightIssue { severity: severity.into(), code: code.into(), message, object_id: None, page_id: None }
+}
+
 fn link_issues(issues: &mut Vec<PreflightIssue>, link: Option<&semio_s_artifact_layout_layout_model::ImageLink>, frame_id: &str, page_id: &str, labels: &LayoutLabels) {
     let (severity, code, template) = match link.map(resolve_link_state) {
         Some("missing") | None => ("error", "asset.missing", labels.preflight_asset_missing),
@@ -156,7 +161,8 @@ fn job_issues(issues: &mut Vec<PreflightIssue>, links: &CardLinks<'_>, frame: &F
         let finding = if german { format!("Wird noch geprüft ({done} von {total})") } else { format!("Still being checked ({done} of {total})") };
         return push("info", "card.checking", &finding);
     };
-    for issue in &found {
+    let sharp = link_id.as_deref().is_some_and(|id| links.original_prints_sharp(id, [bounds.width, bounds.height]));
+    for issue in found.iter().filter(|issue| !(sharp && issue.code == "image-low-resolution")) {
         push(if issue.severity == CardSeverity::Error { "error" } else { "warning" }, issue.code, if german { &issue.de } else { &issue.en });
     }
 }
@@ -178,8 +184,16 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
     let links = CardLinks::new(doc);
     let mut turns = CARD_PREFLIGHT_TURNS;
     let mut issues = Vec::new();
+    let (overset, text_state) = match text_fit(doc) {
+        TextFit::Checked(frames) => (frames, None),
+        TextFit::Checking { done, total } => {
+            scene_cards::request_refresh();
+            (Vec::new(), Some(document_issue("info", "text.checking", preflight_msg(labels.preflight_text_checking, &[&done.to_string(), &total.to_string()]))))
+        }
+        TextFit::Failed(reason) => (Vec::new(), Some(document_issue("warning", "text.unchecked", preflight_msg(labels.preflight_text_unchecked, &[&reason])))),
+    };
     scene_cards::begin_pass();
-    for page in &doc.pages {
+    for (page_index, page) in doc.pages.iter().enumerate() {
         let resolved = semio_s_artifact_layout_layout_model::resolve_page(doc, page);
         for entry in resolved {
             let frame = &entry.frame;
@@ -221,7 +235,7 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
                         job_issues(&mut issues, &links, frame, &page.id, labels, &mut turns);
                     }
                 }
-                Frame::Text { story_id, thread_next, .. } => {
+                Frame::Text { story_id, .. } => {
                     let Some(story) = index.stories.get(story_id.as_str()) else {
                         issues.push(PreflightIssue {
                             severity: "error".into(),
@@ -255,8 +269,8 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
                             });
                         }
                     }
-                    if thread_next.is_none() && story.content.len() > 400 {
-                        issues.push(PreflightIssue { severity: "error".into(), code: "text.overset".into(), message: preflight_msg(labels.preflight_text_overset, &[frame.id()]), object_id: Some(frame.id().into()), page_id: Some(page.id.clone()) });
+                    if overset.iter().any(|found: &OversetFrame| found.page_index == page_index && found.frame_id == frame.id()) {
+                        issues.push(frame_issue("error", "text.overset", preflight_msg(labels.preflight_text_overset, &[frame.id()]), frame.id(), &page.id));
                     }
                 }
                 Frame::Rect { .. } => {}
@@ -270,7 +284,36 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
             }
         }
     }
+    for finding in uncovered_text(doc) {
+        if let Some(page) = doc.pages.get(finding.page_index) {
+            issues.push(frame_issue("warning", "text.no_font", preflight_msg(labels.preflight_text_no_font, &[&finding.characters]), &finding.frame_id, &page.id));
+        }
+    }
+    issues.extend(text_state);
+    let mut seen = std::collections::HashSet::new();
+    issues.retain(|issue| seen.insert((issue.severity.clone(), issue.code.clone(), issue.message.clone(), issue.object_id.clone(), issue.page_id.clone())));
     issues
+}
+
+/// 🔑️ Each issue with its row key, in list order: code, object and page, numbered where one frame has several findings of one code. The panel rows and their context menu share it.
+pub fn preflight_rows(issues: Vec<PreflightIssue>) -> Vec<(String, PreflightIssue)> {
+    let mut taken = std::collections::HashMap::<String, usize>::new();
+    issues
+        .into_iter()
+        .map(|issue| {
+            let mut key = format!("{LAYOUT_PREFLIGHT_ROOT}.{}", issue.code);
+            for part in [&issue.object_id, &issue.page_id].into_iter().flatten() {
+                key.push('.');
+                key.push_str(part);
+            }
+            let earlier = taken.entry(key.clone()).or_default();
+            if *earlier > 0 {
+                key = format!("{key}#{earlier}");
+            }
+            *earlier += 1;
+            (key, issue)
+        })
+        .collect()
 }
 //#endregion 🔖️Preflight
 
@@ -302,7 +345,7 @@ fn layout_tree_item(
     Ok(item)
 }
 
-fn issue_row(issue: &PreflightIssue, window_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+fn issue_row(key: &str, issue: &PreflightIssue, window_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let issue_value = ui_value_map([
         ("severity", ui_value_text(&issue.severity)?),
         ("code", ui_value_text(&issue.code)?),
@@ -327,7 +370,7 @@ fn issue_row(issue: &PreflightIssue, window_id: Option<&str>) -> semio_plugin::U
         None => None,
     };
     layout_tree_item(
-        format!("layout-preflight.{}.{}", issue.code, issue.object_id.clone().unwrap_or_else(|| issue.message.clone())),
+        key,
         Label::data(issue.message.clone()),
         Some(format!("{} · {}", issue.severity, issue.code)),
         Some(if issue.severity == "error" { "alert-circle" } else { "alert-triangle" }.into()),
@@ -336,9 +379,9 @@ fn issue_row(issue: &PreflightIssue, window_id: Option<&str>) -> semio_plugin::U
 }
 
 pub fn render(doc: &LayoutSnapshot, labels: &LayoutLabels, windows: &TreeWindows<'_>, window_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let issues = run_layout_preflight(doc, labels);
+    let rows = preflight_rows(run_layout_preflight(doc, labels));
     PanelTreeBuilder::new(LAYOUT_PREFLIGHT_ROOT)?
-        .window_section_or_placeholder(windows, LAYOUT_PREFLIGHT_ISSUES, Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.preflight.as_str())?), true, &issues, |issue| issue_row(issue, window_id), semio_s_artifact_layout_layout_editor_commands::ui_label(labels.no_issues.as_str())?)?
+        .window_section_or_placeholder(windows, LAYOUT_PREFLIGHT_ISSUES, Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.preflight.as_str())?), true, &rows, |(key, issue)| issue_row(key, issue, window_id), semio_s_artifact_layout_layout_editor_commands::ui_label(labels.no_issues.as_str())?)?
         .build()
 }
 //#endregion 🔖️Render

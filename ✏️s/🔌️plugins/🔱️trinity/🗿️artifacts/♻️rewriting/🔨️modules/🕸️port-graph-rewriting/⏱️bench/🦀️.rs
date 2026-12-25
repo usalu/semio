@@ -39,10 +39,16 @@ fn graph(count: usize) -> PortGraph {
     PortGraph::from_parts(nodes, edges).unwrap()
 }
 
+/// 🏛️ A domain that links the unnamed port kinds, so every match is examined.
+fn domain(rewrite: Rewrite, any: bool) -> Rewrite {
+    if any { rewrite.with_domain(Domain { links: Some(vec![PortLink::default()]), exclusive_ports: false, ..Domain::default() }) } else { rewrite }
+}
+
 /// 📐️ The benchmark rules relabel every matched edge, so exhaustive runs make progress.
-fn rule(variables: &[&str], links: &[(&str, &str, &str)], kind: &str, mode: Mode) -> Rule {
+fn rule(variables: &[&str], links: &[(&str, &str, &str)], kind: &str, mode: Mode, any: bool) -> Rule {
+    let port = |id: &str| PatternPort { id: id.into(), direction: any.then_some(if id == "in" { PortDirection::In } else { PortDirection::Out }), any, ..PatternPort::default() };
     let side = |label: &str| PatternGraph {
-        nodes: variables.iter().map(|var| PatternNode { var: (*var).into(), ..PatternNode::default() }).collect(),
+        nodes: variables.iter().map(|var| PatternNode { var: (*var).into(), ports: ["in", "out"].map(port).into(), ..PatternNode::default() }).collect(),
         edges: links
             .iter()
             .map(|(var, source, target)| PatternEdge {
@@ -81,18 +87,22 @@ fn milliseconds(duration: Duration) -> f64 {
 }
 
 fn main() {
-    let patterns: [(&str, &[&str], &[(&str, &str, &str)], &str); 3] = [
-        ("edge", &["a", "b"], &[("e", "a", "b")], "k"),
-        ("triangle", &["a", "b", "c"], &[("e", "a", "b"), ("f", "b", "c"), ("g", "c", "a")], "t"),
-        ("star", &["a", "b", "c", "d"], &[("e", "a", "b"), ("f", "a", "c"), ("g", "a", "d")], "k"),
+    let patterns: [(&str, &[&str], &[(&str, &str, &str)], &str, bool); 4] = [
+        ("edge", &["a", "b"], &[("e", "a", "b")], "k", false),
+        ("triangle", &["a", "b", "c"], &[("e", "a", "b"), ("f", "b", "c"), ("g", "c", "a")], "t", false),
+        ("star", &["a", "b", "c", "d"], &[("e", "a", "b"), ("f", "a", "c"), ("g", "a", "d")], "k", false),
+        ("any-port edge with domain", &["a", "b"], &[("e", "a", "b")], "k", true),
     ];
     println!("frame budget: {FRAME_BUDGET} units");
     println!("| nodes | edges | pattern | first match ms | all matches ms | matches | longest search turn ms | exhaustive steps | ms per step | first step ms | all-mode matches | all-mode step ms | longest rewrite turn ms |");
     println!("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     for count in [1_000, 10_000] {
         let host = graph(count);
-        for (name, variables, links, kind) in patterns {
-            let mut search = MatchSearch::new(&rule(variables, links, kind, Mode::Once), &Properties::new()).unwrap();
+        for (name, variables, links, kind, any) in patterns {
+            let mut search = MatchSearch::new(&rule(variables, links, kind, Mode::Once, any), &Properties::new()).unwrap();
+            if any {
+                search = search.with_domain(Domain { links: Some(vec![PortLink::default()]), ..Domain::default() });
+            }
             let mut searching = Turns::default();
             let mut first = None;
             loop {
@@ -106,7 +116,7 @@ fn main() {
             }
             let mut rewriting = Turns::default();
             let mut run = |mode: Mode| {
-                let mut rewrite = Rewrite::new(host.clone(), rule(variables, links, kind, mode), Properties::new(), None).unwrap();
+                let mut rewrite = domain(Rewrite::new(host.clone(), rule(variables, links, kind, mode, any), Properties::new(), None).unwrap(), any);
                 let mut turns = Turns::default();
                 let mut first_step = None;
                 loop {

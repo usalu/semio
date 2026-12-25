@@ -1,0 +1,343 @@
+{
+ "item": 16,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "materials": {
+   "soil": {
+    "name": "Soil",
+    "category": "Other",
+    "color": {
+     "r": 0.6,
+     "g": 0.6,
+     "b": 0.6
+    },
+    "density": 2000.0,
+    "conductivity": 1.5,
+    "specific_heat": 900.0
+   },
+   "gravel": {
+    "name": "Gravel",
+    "category": "Other",
+    "color": {
+     "r": 0.6,
+     "g": 0.6,
+     "b": 0.6
+    },
+    "density": 2000.0,
+    "conductivity": 1.5,
+    "specific_heat": 900.0
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createTerrain",
+    "id": "t1",
+    "terrain": {
+     "site": "site",
+     "name": "Plot",
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      {
+       "x": 20.0,
+       "y": 0.0,
+       "z": 2.0
+      },
+      {
+       "x": 20.0,
+       "y": 20.0,
+       "z": 2.0
+      },
+      {
+       "x": 0.0,
+       "y": 20.0,
+       "z": 0.0
+      }
+     ],
+     "boundary": [],
+     "material": "soil",
+     "contour_interval": 0.5
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "terrains": {
+     "t1": {
+      "entry": "Created",
+      "value": {
+       "site": "site",
+       "name": "Plot",
+       "points": [
+        {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 20.0,
+         "z": 0.0
+        },
+        {
+         "x": 20.0,
+         "y": 0.0,
+         "z": 2.0
+        },
+        {
+         "x": 20.0,
+         "y": 20.0,
+         "z": 2.0
+        }
+       ],
+       "boundary": [],
+       "material": "soil",
+       "contour_interval": 0.5
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteTerrain",
+     "id": "t1"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "createBuildingPad",
+    "id": "bp",
+    "building_pad": {
+     "terrain": "t1",
+     "name": "Pad",
+     "boundary": [
+      {
+       "point": {
+        "x": 8,
+        "y": 8
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 12,
+        "y": 8
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 12,
+        "y": 12
+       },
+       "bulge": 0.0
+      },
+      {
+       "point": {
+        "x": 8,
+        "y": 12
+       },
+       "bulge": 0.0
+      }
+     ],
+     "elevation": 1.0,
+     "thickness": 0.2,
+     "batter": 0.0,
+     "material": "gravel"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "building_pads": {
+     "bp": {
+      "entry": "Created",
+      "value": {
+       "terrain": "t1",
+       "name": "Pad",
+       "boundary": [
+        {
+         "point": {
+          "x": 8,
+          "y": 8
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 12,
+          "y": 8
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 12,
+          "y": 12
+         },
+         "bulge": 0.0
+        },
+        {
+         "point": {
+          "x": 8,
+          "y": 12
+         },
+         "bulge": 0.0
+        }
+       ],
+       "elevation": 1.0,
+       "thickness": 0.2,
+       "batter": 0.0,
+       "material": "gravel"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteBuildingPad",
+     "id": "bp"
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "editTerrainPoints",
+    "id": "t1",
+    "upsert": [
+     {
+      "x": 10.0,
+      "y": 10.0,
+      "z": 1.0
+     }
+    ]
+   },
+   "outcome": "applied",
+   "diff": {
+    "terrains": {
+     "t1": {
+      "entry": "Patched",
+      "value": {
+       "points": [
+        {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 20.0,
+         "z": 0.0
+        },
+        {
+         "x": 10.0,
+         "y": 10.0,
+         "z": 1.0
+        },
+        {
+         "x": 20.0,
+         "y": 0.0,
+         "z": 2.0
+        },
+        {
+         "x": 20.0,
+         "y": 20.0,
+         "z": 2.0
+        }
+       ]
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editTerrainPoints",
+     "id": "t1",
+     "remove": [
+      {
+       "x": 10.0,
+       "y": 10.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "editTerrainPoints",
+    "id": "t1",
+    "upsert": [
+     {
+      "x": 10.0,
+      "y": 10.0,
+      "z": 1.0
+     }
+    ],
+    "remove": [
+     {
+      "x": 10.0,
+      "y": 10.0
+     }
+    ]
+   },
+   "outcome": "rejected",
+   "code": "Invariant"
+  }
+ ],
+ "inference": {
+  "t1": {
+   "plan_area": 400.0,
+   "contours": [
+    {
+     "level": 0.5,
+     "x": 5.0
+    },
+    {
+     "level": 1.0,
+     "x": 10.0
+    },
+    {
+     "level": 1.5,
+     "x": 15.0
+    }
+   ]
+  },
+  "bp": {
+   "cut": 0.8,
+   "fill": 0.8
+  }
+ }
+}

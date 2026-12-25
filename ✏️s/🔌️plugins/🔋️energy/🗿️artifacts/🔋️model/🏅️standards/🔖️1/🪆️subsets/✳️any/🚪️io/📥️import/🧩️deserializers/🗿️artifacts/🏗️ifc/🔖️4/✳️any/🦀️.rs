@@ -1,6 +1,7 @@
 //! 🏗️ energy ← ifc — IFC 2x3 and IFC4 building models, composed from the BIM IFC importer and the BIM energy export.
 //! What neither side can carry is listed in the returned notes.
 
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::bilingual;
 use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::{import_ifc2x3, import_ifc4};
 use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::energy::export_energy;
 use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
@@ -46,7 +47,7 @@ pub fn deserialize_bytes(bytes: &[u8]) -> Result<IfcImport, IfcImportError> {
     }
     .map_err(|detail| refusal("energy.ifc.unreadable", detail))?;
     let (text, energy_notes) = export_energy(&building).map_err(|detail| refusal("energy.ifc.no-energy-model", detail))?;
-    notes.extend(energy_notes);
+    notes.extend(energy_notes.iter().map(bilingual));
     let snapshot = <EnergyModelSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&text).map_err(|error| refusal("energy.ifc.unrepresentable", error.to_string()))?;
     Ok(IfcImport { snapshot, notes })
 }

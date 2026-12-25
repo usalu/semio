@@ -1,0 +1,37 @@
+{
+  "positions": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [2, 0, 0], [2, 1, 0], [1, 1, 0], [1, 0, 0], [5, 0, 0], [6, 0, 0], [5, 1, 0]],
+  "triangles": [[0, 1, 2], [3, 4, 5], [9, 6, 7], [9, 7, 8], [10, 11, 12]],
+  "cases": [
+    { "selected": [0], "grown": [1, 2, 3], "connected": [1, 2, 3] },
+    { "selected": [2], "grown": [0, 1, 3], "connected": [0, 1, 3] },
+    { "selected": [4], "grown": [], "connected": [] },
+    { "selected": [], "grown": [], "connected": [] },
+    { "selected": [0, 4], "grown": [1, 2, 3], "connected": [1, 2, 3] }
+  ],
+  "encodings": [
+    { "faces": [], "text": "" },
+    { "faces": [0], "text": "1" },
+    { "faces": [0, 1, 2, 3], "text": "f" },
+    { "faces": [1, 4, 6, 11], "text": "258" }
+  ],
+  "refused": ["g", "1-3", "0 "],
+  "merges": [
+    { "shift": false, "ctrl": false, "selected": [1, 2], "hits": [3], "result": [3] },
+    { "shift": true, "ctrl": false, "selected": [1, 2], "hits": [2, 3], "result": [1, 2, 3] },
+    { "shift": false, "ctrl": true, "selected": [1, 2], "hits": [2, 3], "result": [1] },
+    { "shift": true, "ctrl": true, "selected": [1, 2], "hits": [2, 3], "result": [1, 3] }
+  ],
+  "scene": {
+    "side": 256,
+    "frontColumns": 128,
+    "backDepth": -10,
+    "eye": [128, 128, 300],
+    "target": [128, 128, 0],
+    "up": [0, 1, 0],
+    "gestures": [
+      { "name": "rectangle, seen faces", "lasso": false, "through": false, "points": [[2.1, 2.1, 0], [253.9, 253.9, 0]], "faces": 129040, "sum": 14707913752 },
+      { "name": "rectangle, hidden faces too", "lasso": false, "through": true, "points": [[2.1, 2.1, 0], [253.9, 253.9, 0]], "faces": 194576, "sum": 18994459672 },
+      { "name": "lasso, seen faces", "lasso": true, "through": false, "points": [[2.1, 2.1, 0], [253.9, 40.3, 0], [90.7, 253.9, 0]], "faces": 61580, "sum": 6934741198 }
+    ]
+  }
+}

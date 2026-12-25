@@ -1,14 +1,18 @@
 # 🩹 First Errors of `semio-framework-repo-cargo-growth` (tests)
 
-Workspace `Cargo.toml`, revision `stage-agent-mesh-20261224T044746-973aaa`, checked on g1-m17 at 2026-12-24T09:18:20Z.
+Workspace `Cargo.toml`, revision `stage-receive-only-20261225T080302-9670c0`, checked on g1-m17 at 2026-12-25T10:30:24Z.
 
-Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-framework-repo-schema-parsers -p semio-framework-repo-schema-json-text -p semio-framework-repo-schema-parsers-unowned -p semio-framework-repo-command-context -p semio-framework-repo-command-scale-fixture -p semio-framework-repo-command-code-style -p semio-framework-repo-cargo-ledger -p semio-framework-repo-cargo-out-of-space -p semio-framework-repo-cargo-growth -p semio-framework-repo-cargo-seeded-lane -p semio-framework-repo-cargo-test-policy -p semio-framework-repo-cargo-jobserver -p semio-framework-repo-cargo-generated-sources -p semio-framework-repo-cargo-base -p semio-framework-repo-cargo-capture -p semio-framework-repo-cargo-lock -p semio-framework-repo-cargo-image-shards -p semio-framework-repo-cargo-unit-hashes-headroom -p semio-framework-repo-cargo-unit-hashes-kick -p semio-framework-repo-cargo-unit-hashes -p semio-framework-repo-cargo-unit-hashes-policy -p semio-framework-repo-cargo-unit-hashes-relief -p semio-framework-repo-cargo-gc-once -p semio-framework-repo-cargo-lanes`
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-schema-twins -p semio-framework-repo-schema-parsers -p semio-framework-repo-schema-json-text -p semio-framework-repo-schema-parsers-unowned -p semio-framework-repo-command-context -p semio-framework-repo-command-scale-fixture -p semio-framework-repo-command-code-style -p semio-framework-repo-cargo-ledger -p semio-framework-repo-cargo-out-of-space -p semio-framework-repo-cargo-growth -p semio-framework-repo-cargo-seeded-lane -p semio-framework-repo-cargo-test-policy -p semio-framework-repo-cargo-jobserver -p semio-framework-repo-cargo-generated-sources -p semio-framework-repo-cargo-base -p semio-framework-repo-cargo-capture -p semio-framework-repo-cargo-lock -p semio-framework-repo-cargo-image-shards -p semio-framework-repo-cargo-unit-hashes-headroom -p semio-framework-repo-cargo-unit-hashes-kick -p semio-framework-repo-cargo-unit-hashes -p semio-framework-repo-cargo-unit-hashes-policy -p semio-framework-repo-cargo-unit-hashes-relief -p semio-framework-repo-cargo-gc-once`
 
-## Error 1 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:88)
+## Landings That Probably Broke It
+
+- agent: stage-compute-3 (`stage-compute-3-20261225T021331-97f256`, 2026-12-25T02:13:31Z)
+
+## Error 1 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:88)
 
 ```text
 error[E0284]: type annotations needed
-  --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:88:72
+  --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:88:72
    |
 88 |             assert_eq!(port.released.load(Ordering::Acquire), released.parse().unwrap(), "{name}");
    |                                                                        ^^^^^ cannot infer type of the type parameter `F` declared on the method `parse`
@@ -20,11 +24,11 @@ help: consider specifying a concrete type for the type parameter `F`
    |                                                                             ++++++++++++++
 ```
 
-## Error 2 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:108)
+## Error 2 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:108)
 
 ```text
 error[E0283]: type annotations needed
-   --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:108:68
+   --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:108:68
     |
 108 |         until(|| port.released.load(Ordering::Acquire) == released.parse().unwrap());
     |                                                        --          ^^^^^ cannot infer type of the type parameter `F` declared on the method `parse`
@@ -40,11 +44,11 @@ help: consider specifying a concrete type for the type parameter `F`
     |                                                                         ++++++++++++++
 ```
 
-## Error 3 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:88)
+## Error 3 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:88)
 
 ```text
 error[E0283]: type annotations needed
-  --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:88:72
+  --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:88:72
    |
 88 |             assert_eq!(port.released.load(Ordering::Acquire), released.parse().unwrap(), "{name}");
    |             -----------------------------------------------------------^^^^^----------------------
@@ -61,11 +65,11 @@ help: consider specifying a concrete type for the type parameter `F`
    |                                                                             ++++++++++++++
 ```
 
-## Error 4 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:109)
+## Error 4 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:109)
 
 ```text
 error[E0283]: type annotations needed
-   --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs:109:68
+   --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs:109:68
     |
 109 |         assert_eq!(port.released.load(Ordering::Acquire), released.parse().unwrap(), "{name}");
     |         -----------------------------------------------------------^^^^^----------------------

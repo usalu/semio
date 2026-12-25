@@ -1,6 +1,6 @@
 //! 🧩️ Authored Flow and procedural question inputs with retained value and 3D previews.
 
-use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
+use semio_framework_artifact_playbook_flow::PlaybookFlowFormProducer;
 use semio_plugin::UiAssemblyResult;
 
 /// 🧯️ Surfaces a retained-ownership refusal as a plugin fault carrying its message.

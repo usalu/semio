@@ -1,0 +1,5 @@
+{
+  "mutation": "changeDoorSurface",
+  "id": 7,
+  "newSurfaceId": 9
+}

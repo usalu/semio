@@ -374,6 +374,17 @@
       "port": 6046
     },
     {
+      "name": "nest-nest3d-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@semio-tech/framework-os-dev:dev-nest3d-react-prototype",
+        "--parallel=1",
+        "--language=en"
+      ],
+      "port": 6047
+    },
+    {
       "name": "nest2d-copy",
       "runtimeExecutable": "/Users/ueli/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun",
       "runtimeArgs": [
@@ -388,6 +399,79 @@
         "/Users/ueli/.rb/nest/site-serve.mjs"
       ],
       "port": 6048
+    },
+    {
+      "name": "dwg-react",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground stdio-dwg-ac1024 react prototype"
+      ],
+      "port": 6244
+    },
+    {
+      "name": "dwg-react-cut",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/GET-DWG-ARTIFACT-EDITOR-PRODUCTION-READY/launch-dwg-cut.sh"
+      ],
+      "port": 6244
+    },
+    {
+      "name": "dwg-site",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && exec repo '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/GET-DWG-ARTIFACT-EDITOR-PRODUCTION-READY/site/serve.ts' /private/tmp/dwg-site 8799"
+      ],
+      "port": 8799
+    },
+    {
+      "name": "flow-site",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "exec \"$(ls ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)\" '/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/GET-FLOW-PLUGIN-WORKING-END-TO-END/site/serve.ts' \"$HOME/Documents/flow.semio-tech.com\" 6079"
+      ],
+      "port": 6079
+    },
+    {
+      "name": "xlsx-pages",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "exec \"$(ls ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)\" ~/.l/3f08/xlsx-work/site/proof/serve.ts ~/.l/3f08/xlsx-work/site-2/pages 6291 /tmp/xlsx-pages.log"
+      ],
+      "port": 6291
+    },
+    {
+      "name": "forms-site",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd '/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript' && SEMIO_LANGUAGE=en exec repo ./📜️script.ts static-site serve \"${FORMS_SITE:-$HOME/Documents/forms.semio-tech.com}\" 6058"
+      ],
+      "port": 6058
+    },
+    {
+      "name": "forms-site-proof",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "exec \"$(ls ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)\" '/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/serve-site.ts' /private/tmp/claude-501/forms-site-proof 6059"
+      ],
+      "port": 6059
+    },
+    {
+      "name": "energy-site",
+      "runtimeExecutable": "/Users/ueli/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun",
+      "runtimeArgs": [
+        "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/📜️script.ts",
+        "serve",
+        "/Users/ueli/.frz/energy-export-9",
+        "6307"
+      ],
+      "port": 6307
     }
   ]
 }

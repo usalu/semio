@@ -17,6 +17,8 @@ function sources(dir: string): string[] {
 
 const radius = /(?<![\w-])rounded(-(xs|sm|md|lg|xl))?(?![\w-])/u;
 const shadow = /(?<![\w-])shadow-(sm|md|lg|xl|2xl)(?![\w-])/u;
+/** 🔖️ A chip is marked by hand or by a primitive that sets `data-glass-chip` itself: `SharedBorderRow overlay="chip"` and `Surface level="chip"`. */
+const chipMarker = /data-glass-chip|overlay="chip"|level="chip"/gu;
 const code = (path: string): string => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//gu, "");
 
 describe("os react chrome: frame and glassy-chip laws", () => {
@@ -38,7 +40,7 @@ describe("os react chrome: frame and glassy-chip laws", () => {
     ["🏛️ShellHost/🧱️notice-bands/🟦️.tsx", 2],
     ["🖌️Paint2dHost/🟦️.tsx", 2],
   ])("%s marks its free-standing chips data-glass-chip (at least %i)", (path, count) => {
-    expect(read(path).split("data-glass-chip").length - 1).toBeGreaterThanOrEqual(count);
+    expect(read(path).match(chipMarker)?.length ?? 0).toBeGreaterThanOrEqual(count);
   });
 
   it("the diagram node is a shared-border frame without a hand-drawn header line", () => {
@@ -66,7 +68,7 @@ describe("os react chrome: frame and glassy-chip laws", () => {
   it("the shell notices and panes are glass, not opaque", () => {
     const bands = read("🏛️ShellHost/🧱️notice-bands/🟦️.tsx");
     expect(bands).not.toContain("bg-background");
-    expect(bands).toContain("glassClass");
+    expect(bands).toContain('overlay="chip"');
   });
 
   it.each([

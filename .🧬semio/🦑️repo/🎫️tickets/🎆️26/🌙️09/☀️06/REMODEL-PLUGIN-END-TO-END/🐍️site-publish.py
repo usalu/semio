@@ -5,7 +5,7 @@ site, target = sys.argv[1:3]
 if not os.path.isdir(os.path.join(target, ".git")):
     sys.exit("the target is not the site repository")
 UNUSED = ("🖼️assets/🖼️images", "🖼️assets/🌱️metabolism", "🖼️assets/🗺️tile-proxy", "🖼️assets/🏚️abbau-aufbau", "🖼️assets/🏗️builder", "🖼️assets/📦️packages", "🖼️assets/🔍️resolver",
-          "🖼️assets/🌐️published-page", "🔌️plugin-modules/📸️remodel/🧾️sources.json", "🔌️plugin-modules/📸️remodel/interfaces", "🔌️plugin-modules/📸️remodel/semio_hub_remodel_component.d.ts")
+          "🖼️assets/🌐️published-page", "🔌️plugin-modules/📸️remodel/🧾️sources.json", "🔌️plugin-modules/📸️remodel/interfaces", "🔌️plugin-modules/📸️remodel/semio_hub_remodel_component.d.ts", "🔌️plugin-modules/🪞️vendor/🔤️guestslim-typst-fonts.bin")
 page = open(os.path.join(site, "index.html"), encoding="utf8").read()
 page, scripts = re.subn(r'\s*<script type="module">import \{ injectIntoGlobalHook \}.*?</script>', "", page, flags=re.S)
 page, titles = re.subn(r"<title>.*?</title>", '<title>semio · Remodel</title>\n    <meta name="description" content="Turn photos and videos into textured 3D meshes in your browser." />', page)

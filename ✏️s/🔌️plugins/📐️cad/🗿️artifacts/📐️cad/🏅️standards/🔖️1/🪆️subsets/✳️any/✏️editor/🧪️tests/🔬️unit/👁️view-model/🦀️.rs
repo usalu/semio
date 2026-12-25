@@ -46,10 +46,9 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
     assert!(other_pane.contains("\"ids\":[]"), "a building selection never leaks into the energy pane's lane: {other_pane}");
     assert!(other_pane.contains("\"hoveredId\":null"), "a building hover never leaks into the energy pane's lane: {other_pane}");
     let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(&scene.building_objects, scene.building_geometry.as_ref(), &view)).expect("instances json");
-    assert_eq!(instances[0]["selected"], serde_json::Value::Bool(true));
-    assert_eq!(instances[0]["hovered"], serde_json::Value::Bool(false));
-    assert_eq!(instances[1]["selected"], serde_json::Value::Bool(false));
-    assert_eq!(instances[1]["hovered"], serde_json::Value::Bool(true));
+    for instance in &instances[..2] {
+        assert_eq!((&instance["selected"], &instance["hovered"]), (&serde_json::Value::Bool(false), &serde_json::Value::Bool(false)), "the host paints both from the selection lane, so selecting and hovering leave the instances lane as it is");
+    }
     let idle = edit::world_selection_json(&view, CadPaneId::Building, &scene.building_objects, None, CadDislocateOptions::default());
     assert!(!idle.contains("\"gumballTarget\""));
     assert!(idle.contains("\"gumballActive\":false"), "no dislocate utility, no gumball even with a selection");

@@ -1,0 +1,9 @@
+{
+  "policy": { "tickMs": 1000, "graceMs": 5000, "liveEveryMs": 15000, "provingEveryMs": 5000, "deadMisses": 2 },
+  "rows": [
+    { "name": "a live stream is left alone", "deaths": [], "endMs": 120000, "resubscribedMs": [] },
+    { "name": "a stream that dies after it proved itself is replaced once", "deaths": [30000], "endMs": 120000, "resubscribedMs": [56000] },
+    { "name": "a stream that is dead from the start is replaced", "deaths": [0], "endMs": 60000, "resubscribedMs": [11000] },
+    { "name": "a second death is noticed again", "deaths": [30000, 80000], "endMs": 160000, "resubscribedMs": [56000, 112000] }
+  ]
+}

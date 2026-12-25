@@ -5,8 +5,8 @@
 //! `SemioMeshSnapshot`.
 //!
 //! 🔖 Documented lossiness (real, honest impedance mismatches — never silently fabricated):
-//! - gltf's scene graph (`nodes`/`scenes`/node transforms/`skins`/`animations`/`cameras`) has no
-//!   counterpart in `SemioMeshSnapshot` (geometry + material + texture only) — dropped on import.
+//! - The node transforms of the default scene are applied and meshes are instanced per node; the
+//!   hierarchy itself, `skins`, `animations` and `cameras` have no counterpart and are dropped.
 //! - `GltfPrimitive.mode == 2` (`LINE_LOOP`) has no `SemioTopology` variant — a primitive using it
 //!   is a hard `Err`, never silently downgraded to `LineStrip`.
 //! - Texture bindings retain their actual image source IDs. Sampler settings, alternate UV sets,
@@ -23,6 +23,7 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfComponentType;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfDocument;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfImage;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfNode;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfPrimitive;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
 
@@ -118,23 +119,152 @@ fn decode_primitive(document: &GltfDocument, buffers: &[Vec<u8>], prim: &GltfPri
 }
 //#endregion 🔖️PrimitiveMapping
 
+//#region 🔖️Placement
+const MAX_NODES: usize = 65_536;
+const MAX_DEPTH: usize = 128;
+const MAX_PRIMITIVES: usize = 65_536;
+const MAX_VERTICES: usize = 8_000_000;
+const MAX_INDICES: usize = 24_000_000;
+
+type Matrix = [f64; 16];
+
+const IDENTITY: Matrix = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+
+/// 🚫️ A refused scene graph, stated with its cause.
+fn refusal(kind: semio_framework_value::ValueRefusalKind, cause: String) -> store::PackError {
+    store::PackError::from(semio_framework_value::ValueError::new(kind, format!("SemioMeshFromGltf: {cause}")))
+}
+
+fn invalid(cause: String) -> store::PackError {
+    refusal(semio_framework_value::ValueRefusalKind::InvalidValue, cause)
+}
+
+fn excessive(cause: String) -> store::PackError {
+    refusal(semio_framework_value::ValueRefusalKind::OwnershipLimit, cause)
+}
+
+fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
+    std::array::from_fn(|at| (0..4).map(|k| a[k * 4 + at % 4] * b[at / 4 * 4 + k]).sum::<f64>())
+}
+
+/// 🧭️ The column-major local transform of a node: its matrix, else translation · rotation · scale.
+fn local_matrix(node: &GltfNode) -> Result<Matrix, store::PackError> {
+    let matrix = node.matrix.unwrap_or_else(|| {
+        let rotation = node.rotation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
+        let length = rotation.iter().map(|value| value * value).sum::<f64>().sqrt();
+        let [x, y, z, w] = if length > 0.0 { rotation.map(|value| value / length) } else { [0.0, 0.0, 0.0, 1.0] };
+        let [sx, sy, sz] = node.scale.unwrap_or([1.0, 1.0, 1.0]);
+        let [tx, ty, tz] = node.translation.unwrap_or([0.0, 0.0, 0.0]);
+        [
+            (1.0 - 2.0 * (y * y + z * z)) * sx, 2.0 * (x * y + z * w) * sx, 2.0 * (x * z - y * w) * sx, 0.0,
+            2.0 * (x * y - z * w) * sy, (1.0 - 2.0 * (x * x + z * z)) * sy, 2.0 * (y * z + x * w) * sy, 0.0,
+            2.0 * (x * z + y * w) * sz, 2.0 * (y * z - x * w) * sz, (1.0 - 2.0 * (x * x + y * y)) * sz, 0.0,
+            tx, ty, tz, 1.0,
+        ]
+    });
+    if matrix.iter().any(|value| !value.is_finite()) || [matrix[3], matrix[7], matrix[11], matrix[15]] != [0.0, 0.0, 0.0, 1.0] { return Err(invalid("a node transform is not a finite affine matrix".to_string())); }
+    Ok(matrix)
+}
+
+/// 🌳️ Every mesh the default scene draws (all root nodes without a scene) with its world matrix, in scene order.
+fn mesh_instances(document: &GltfDocument) -> Result<Vec<(usize, Matrix)>, store::PackError> {
+    let nodes = &document.nodes;
+    if nodes.len() > MAX_NODES { return Err(excessive(format!("more than {MAX_NODES} nodes"))); }
+    let scene = document.scene.or_else(|| (!document.scenes.is_empty()).then_some(0));
+    let roots: Vec<usize> = match scene {
+        Some(index) => document.scenes.get(index).ok_or_else(|| invalid(format!("scene {index} does not exist")))?.nodes.clone(),
+        None => {
+            let mut child = vec![false; nodes.len()];
+            for index in nodes.iter().flat_map(|node| node.children.iter()) {
+                if let Some(flag) = child.get_mut(*index) { *flag = true; }
+            }
+            (0..nodes.len()).filter(|index| !child[*index]).collect()
+        }
+    };
+    let mut pending: Vec<(usize, Matrix, usize)> = roots.iter().rev().map(|index| (*index, IDENTITY, 1)).collect();
+    let mut visited = vec![false; nodes.len()];
+    let mut instances = Vec::new();
+    while let Some((index, parent, depth)) = pending.pop() {
+        let node = nodes.get(index).ok_or_else(|| invalid(format!("node {index} does not exist")))?;
+        if std::mem::replace(&mut visited[index], true) { return Err(invalid(format!("node {index} is reached twice: the node hierarchy holds a cycle or a shared child"))); }
+        if depth > MAX_DEPTH { return Err(excessive(format!("the node hierarchy is deeper than {MAX_DEPTH} levels"))); }
+        let world = multiply(&parent, &local_matrix(node)?);
+        if let Some(mesh) = node.mesh { instances.push((mesh, if node.skin.is_some() { IDENTITY } else { world })); }
+        if pending.len() + node.children.len() > MAX_NODES { return Err(excessive(format!("more than {MAX_NODES} node references"))); }
+        pending.extend(node.children.iter().rev().map(|child| (*child, world, depth + 1)));
+    }
+    if scene.is_none() && visited.contains(&false) { return Err(invalid("the node hierarchy holds a cycle".to_string())); }
+    Ok(instances)
+}
+
+/// 🧱️ One primitive in world space: normals follow the inverse transpose, a mirroring matrix reverses the winding.
+fn placed_primitive(source: &SemioPrimitive, m: &Matrix, id: String) -> Result<SemioPrimitive, store::PackError> {
+    let mut out = source.clone();
+    out.id = id;
+    if *m == IDENTITY { return Ok(out); }
+    for point in &mut out.positions {
+        let [x, y, z]: [f64; 3] = std::array::from_fn(|row| m[row] * point.x + m[4 + row] * point.y + m[8 + row] * point.z + m[12 + row]);
+        if [x, y, z].iter().any(|value| !(*value as f32).is_finite()) { return Err(invalid("a node transform moves a vertex out of the finite range".to_string())); }
+        *point = SemioPoint3 { x, y, z };
+    }
+    let column = |i: usize| [m[i * 4], m[i * 4 + 1], m[i * 4 + 2]];
+    let cross = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let cofactors = [cross(column(1), column(2)), cross(column(2), column(0)), cross(column(0), column(1))];
+    let determinant: f64 = column(0).iter().zip(cofactors[0]).map(|(a, b)| a * b).sum();
+    let sign = if determinant < 0.0 { -1.0 } else { 1.0 };
+    let mut degenerate = false;
+    for normal in &mut out.normals {
+        let v: [f64; 3] = std::array::from_fn(|row| sign * (cofactors[0][row] * normal.x + cofactors[1][row] * normal.y + cofactors[2][row] * normal.z));
+        let length = v.iter().map(|value| value * value).sum::<f64>().sqrt();
+        if length > 0.0 && length.is_finite() { *normal = SemioPoint3 { x: v[0] / length, y: v[1] / length, z: v[2] / length }; } else { degenerate = true; }
+    }
+    if degenerate { out.normals.clear(); }
+    if determinant < 0.0 && matches!(out.topology, SemioTopology::Triangles | SemioTopology::TriangleStrip | SemioTopology::TriangleFan) {
+        let order: Vec<u32> = if out.indices.is_empty() { (0..out.positions.len() as u32).collect() } else { std::mem::take(&mut out.indices) };
+        out.indices = match out.topology {
+            SemioTopology::TriangleStrip => order.windows(3).enumerate().flat_map(|(i, t)| if i % 2 == 0 { [t[0], t[2], t[1]] } else { [t[0], t[1], t[2]] }).collect(),
+            SemioTopology::TriangleFan => match order.split_first() {
+                Some((first, rest)) => rest.windows(2).flat_map(|pair| [*first, pair[1], pair[0]]).collect(),
+                None => Vec::new(),
+            },
+            _ => order.chunks_exact(3).flat_map(|t| [t[0], t[2], t[1]]).collect(),
+        };
+        out.topology = SemioTopology::Triangles;
+    }
+    Ok(out)
+}
+
+/// 🎬️ Instances the meshes per drawing node; a file that draws no mesh through a node keeps its meshes as authored.
+fn place(document: &GltfDocument, mut snapshot: SemioMeshSnapshot) -> Result<SemioMeshSnapshot, store::PackError> {
+    let instances = mesh_instances(document)?;
+    if instances.is_empty() { return Ok(snapshot); }
+    let source = std::mem::take(&mut snapshot.meshes);
+    let mut uses = vec![0usize; source.len()];
+    let (mut primitive_total, mut vertex_total, mut index_total) = (0usize, 0usize, 0usize);
+    let mut placed = Vec::with_capacity(instances.len());
+    for (index, world) in instances {
+        let mesh = source.get(index).ok_or_else(|| invalid(format!("mesh {index} does not exist")))?;
+        for primitive in &mesh.primitives {
+            primitive_total = primitive_total.saturating_add(1);
+            vertex_total = vertex_total.saturating_add(primitive.positions.len());
+            index_total = index_total.saturating_add(primitive.indices.len().max(primitive.positions.len()));
+        }
+        if primitive_total > MAX_PRIMITIVES || vertex_total > MAX_VERTICES || index_total > MAX_INDICES { return Err(excessive(format!("the instanced scene exceeds {MAX_PRIMITIVES} primitives, {MAX_VERTICES} vertices or {MAX_INDICES} indices"))); }
+        uses[index] += 1;
+        let id = match uses[index] { 1 => mesh.id.clone(), n => format!("{}~{n}", mesh.id) };
+        let primitives = mesh.primitives.iter().enumerate().map(|(part, primitive)| placed_primitive(primitive, &world, format!("{id}-prim-{part}"))).collect::<Result<Vec<_>, store::PackError>>()?;
+        placed.push(SemioMesh { id, primitives });
+    }
+    snapshot.meshes = placed;
+    Ok(snapshot)
+}
+//#endregion 🔖️Placement
+
 pub struct SemioMeshFromGltf;
 
-impl ArtifactDeserializer for SemioMeshFromGltf {
-    type From = GltfSnapshot;
-    type Into = SemioMeshSnapshot;
-    const FROM: Dialect = FROM_DIALECT;
-    const INTO: Dialect = INTO_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Lossy;
-
-    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
-        let mut out = Noticed::plain(Self::deserialize(from).await?);
-        out = dropped(out, "semio.mesh-gltf.scene", from.document.nodes.len() + from.document.skins.len() + from.document.cameras.len(), "scene nodes, skins or cameras were dropped; their transforms are not applied.", "Szenenknoten, Skins oder Kameras wurden verworfen; ihre Transformationen werden nicht angewendet.");
-        out = dropped(out, "semio.mesh-gltf.animations", from.document.animations.len(), "animations were dropped.", "Animationen wurden verworfen.");
-        Ok(out)
-    }
-
-    async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+impl SemioMeshFromGltf {
+    /// 📚️ The file's meshes in their own coordinates, one per glTF mesh in document order, for readers that place nodes themselves.
+    pub fn local(from: &GltfSnapshot) -> Result<SemioMeshSnapshot, store::PackError> {
         let document = &from.document;
 
         let materials: Vec<SemioMaterial> = document
@@ -172,6 +302,25 @@ impl ArtifactDeserializer for SemioMeshFromGltf {
         }
 
         Ok(SemioMeshSnapshot { schema: STDIO_SEMIOMESH_DOCUMENT_SCHEMA.into(), meshes, materials, textures })
+    }
+}
+
+impl ArtifactDeserializer for SemioMeshFromGltf {
+    type From = GltfSnapshot;
+    type Into = SemioMeshSnapshot;
+    const FROM: Dialect = FROM_DIALECT;
+    const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::deserialize(from).await?);
+        out = dropped(out, "semio.mesh-gltf.scene", from.document.skins.len() + from.document.cameras.len(), "skins or cameras were dropped.", "Skins oder Kameras wurden verworfen.");
+        out = dropped(out, "semio.mesh-gltf.animations", from.document.animations.len(), "animations were dropped.", "Animationen wurden verworfen.");
+        Ok(out)
+    }
+
+    async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+        place(&from.document, Self::local(from)?)
     }
 }
 

@@ -124,3 +124,20 @@ fn positional_object_delta_sums_and_inverts_at_middle_rows() {
     assert_eq!(protocol::apply_diff_cold(&sum, &base).expect("valid sum"), moved);
     assert_eq!(protocol::apply_diff_cold(&protocol::ColdDiffAlgebra::inverse(&sum, &base), &moved).expect("valid inverse"), base);
 }
+
+/// 📊️ A patch copies only the objects it names: every other object keeps its own pixel buffers.
+#[semio_framework_async_macros::async_test]
+async fn apply_copies_only_the_patched_object() {
+    let object = |id: &str| LowpolyObject { id: id.into(), name: id.into(), transform: Default::default(), smooth_shading: false, mesh: None, paint_layers: vec![LowpolyPaintLayer { pixels: vec![255; 256 * 256 * 4], ..layer("Base") }], texture_size: None, mesh_content: String::new(), mesh_state: None };
+    let base = LowpolySnapshot { objects: vec![object("a"), object("b"), object("c")], ..Default::default() };
+    let diff = diff_objects_patch("b".into(), LowpolyObjectPatch { name: Some("renamed".into()), ..Default::default() });
+    let expected = protocol::apply_diff_cold(&diff, &base).expect("valid mutation diff");
+    let buffers = |snapshot: &LowpolySnapshot| snapshot.objects.iter().map(|object| object.paint_layers[0].pixels.as_ptr()).collect::<Vec<_>>();
+    let mut held = base.clone();
+    let before = buffers(&held);
+    protocol::apply_diff_cold_into(&diff, &mut held).expect("valid mutation diff");
+    assert_eq!(held, expected);
+    let after = buffers(&held);
+    assert_eq!(before.iter().zip(&after).filter(|(before, after)| before != after).count(), 1, "one object is copied");
+    assert_eq!((before[0], before[2]), (after[0], after[2]));
+}

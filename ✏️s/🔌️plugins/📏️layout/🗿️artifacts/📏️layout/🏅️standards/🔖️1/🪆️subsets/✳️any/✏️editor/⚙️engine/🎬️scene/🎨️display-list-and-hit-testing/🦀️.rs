@@ -68,6 +68,8 @@ pub struct DisplayImage {
     pub rotation: f32,
     pub placeholder: bool,
     pub proxy_data_url: Option<String>,
+    /// 📷️ The link id and content hash of the stored original a canvas may draw when zoomed beyond the proxy.
+    pub original: Option<(String, String)>,
     pub preview: String,
     pub stack: u32,
 }

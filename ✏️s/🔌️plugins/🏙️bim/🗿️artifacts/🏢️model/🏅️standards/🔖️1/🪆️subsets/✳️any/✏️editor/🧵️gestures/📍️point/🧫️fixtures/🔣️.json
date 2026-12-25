@@ -1,0 +1,16 @@
+{
+  "storeyHeight": 2.8,
+  "foot": [1, 1],
+  "toward": [4, 1],
+  "stairs": [
+    { "name": "no key draws a straight flight", "keys": [], "shape": "straight", "flights": [{ "start": [1, 1], "degrees": 0, "risers": 16 }], "landings": [] },
+    { "name": "one step through the shapes draws an L turn to the left", "keys": ["next"], "shape": "l-turn", "turn": "left", "flights": [{ "start": [1, 1], "degrees": 0, "risers": 8 }, { "start": [3.39, 1.5], "degrees": 90, "risers": 8 }], "landings": [{ "centre": [3.39, 1], "width": 1, "depth": 1 }] },
+    { "name": "the mirror key turns the L to the right", "keys": ["next", "mirror"], "shape": "l-turn", "turn": "right", "flights": [{ "start": [1, 1], "degrees": 0, "risers": 8 }, { "start": [3.39, 0.5], "degrees": -90, "risers": 8 }], "landings": [{ "centre": [3.39, 1], "width": 1, "depth": 1 }] },
+    { "name": "two steps draw a U turn with its well", "keys": ["next", "next"], "shape": "u-turn", "flights": [{ "start": [1, 1], "degrees": 0, "risers": 8 }, { "start": [2.89, 2.1], "degrees": 180, "risers": 8 }], "landings": [{ "centre": [3.39, 1.55], "width": 2.1, "depth": 1 }] }
+  ],
+  "landings": [
+    { "name": "a landing shallower than the stair lays the flights of an L turn over each other", "width": 1, "depth": 0.8, "refused": true },
+    { "name": "a landing as deep as the stair is wide clears them", "width": 1, "depth": 1, "refused": false },
+    { "name": "a deeper landing clears them", "width": 0.9, "depth": 1.2, "refused": false }
+  ]
+}

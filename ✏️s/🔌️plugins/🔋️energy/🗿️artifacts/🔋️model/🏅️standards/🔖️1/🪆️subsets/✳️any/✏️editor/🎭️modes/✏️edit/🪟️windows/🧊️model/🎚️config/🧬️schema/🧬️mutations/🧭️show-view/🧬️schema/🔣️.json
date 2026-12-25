@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/energy/model/model3d-window/config/mutation/show-view/schema.json",
+  "title": "ShowView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "plan",
+    "preset"
+  ],
+  "properties": {
+    "kind": {
+      "const": "show-view"
+    },
+    "plan": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Plan view",
+          "de": "Draufsicht"
+        },
+        "description": {
+          "en": "Plan view",
+          "de": "Draufsicht"
+        },
+        "group": "view",
+        "order": 10
+      }
+    },
+    "preset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "target",
+        "zoom"
+      ],
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Preset pose",
+          "de": "Vorgabepose"
+        },
+        "description": {
+          "en": "Preset pose",
+          "de": "Vorgabepose"
+        },
+        "group": "view",
+        "order": 20
+      }
+    }
+  }
+}

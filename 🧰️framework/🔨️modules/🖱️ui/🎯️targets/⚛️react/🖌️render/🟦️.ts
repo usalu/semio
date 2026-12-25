@@ -127,6 +127,9 @@ export const fireEvent = {
   input(target: UiTestEventTarget, init?: UiTestInputInit): boolean {
     return testingFireEvent.input(target, init);
   },
+  select(target: UiTestEventTarget, init?: UiTestEventInit): boolean {
+    return testingFireEvent.select(target, init);
+  },
   compositionStart(target: UiTestEventTarget, init?: UiTestCompositionInit): boolean {
     return testingFireEvent.compositionStart(target, init);
   },

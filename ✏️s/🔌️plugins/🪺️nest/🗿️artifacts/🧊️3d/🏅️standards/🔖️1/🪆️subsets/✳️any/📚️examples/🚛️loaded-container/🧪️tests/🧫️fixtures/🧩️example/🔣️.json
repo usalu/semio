@@ -1,0 +1,20 @@
+{
+  "schema": "s.nest.nest3d.example-outcome/v1",
+  "example": "loaded-container-unload-order",
+  "seed": 11,
+  "parts": [
+    "stop-1-parcel",
+    "stop-2-pallet",
+    "stop-3-crate"
+  ],
+  "containers": [
+    "container-20ft"
+  ],
+  "copies": 16,
+  "placed": 16,
+  "pinned": 0,
+  "placedMass": 4024.0,
+  "placedVolume": 10080000000.0,
+  "fillRatio": 0.303651722,
+  "usedHeight": 2200.0
+}

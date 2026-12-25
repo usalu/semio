@@ -1,0 +1,195 @@
+{
+  "columns": [
+    {
+      "id": "multi",
+      "kind": "multi",
+      "options": {
+        "a": "Alpha",
+        "b": "Beta"
+      }
+    }
+  ],
+  "definition": {
+    "steps": [
+      {
+        "id": "s",
+        "title": "S",
+        "blocks": [
+          {
+            "id": "multi",
+            "label": "Multi",
+            "kind": "multi",
+            "options": [
+              {
+                "value": "a",
+                "label": "Alpha"
+              },
+              {
+                "value": "b",
+                "label": "Beta"
+              }
+            ]
+          },
+          {
+            "id": "grid",
+            "label": "Grid",
+            "kind": "matrix",
+            "options": [
+              {
+                "value": "g",
+                "label": "Good"
+              }
+            ],
+            "rows": [
+              {
+                "value": "food",
+                "label": "Food"
+              }
+            ]
+          },
+          {
+            "id": "order",
+            "label": "Order",
+            "kind": "ranking",
+            "options": [
+              {
+                "value": "x",
+                "label": "Ex"
+              },
+              {
+                "value": "y",
+                "label": "Why"
+              }
+            ]
+          },
+          {
+            "id": "sign",
+            "label": "Sign",
+            "kind": "signature"
+          },
+          {
+            "id": "upload",
+            "label": "Upload",
+            "kind": "file"
+          },
+          {
+            "id": "plan",
+            "label": "Plan",
+            "kind": "single",
+            "allowOther": true,
+            "options": [
+              {
+                "value": "pro",
+                "label": "Pro plan"
+              }
+            ]
+          },
+          {
+            "id": "model",
+            "label": "Model",
+            "kind": "flow"
+          }
+        ]
+      }
+    ]
+  },
+  "response": {
+    "id": "r1",
+    "submittedAt": 1790545740000,
+    "definitionVersion": "v",
+    "answers": [
+      {
+        "questionId": "multi",
+        "label": "Multi",
+        "kind": "multi",
+        "value": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "questionId": "grid",
+        "label": "Grid",
+        "kind": "matrix",
+        "value": {
+          "food": "g"
+        }
+      },
+      {
+        "questionId": "order",
+        "label": "Order",
+        "kind": "ranking",
+        "value": [
+          "y",
+          "x"
+        ]
+      },
+      {
+        "questionId": "sign",
+        "label": "Sign",
+        "kind": "signature",
+        "value": {
+          "width": 10,
+          "height": 10,
+          "strokes": [
+            [
+              1,
+              1,
+              2,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "questionId": "upload",
+        "label": "Upload",
+        "kind": "file",
+        "value": {
+          "name": "plan.pdf",
+          "mediaType": "application/pdf",
+          "size": 3,
+          "content": "YWJj"
+        }
+      },
+      {
+        "questionId": "plan",
+        "label": "Plan",
+        "kind": "single",
+        "value": {
+          "other": "Enterprise"
+        }
+      },
+      {
+        "questionId": "model",
+        "label": "Model",
+        "kind": "flow",
+        "value": {
+          "quantity": 2
+        }
+      }
+    ]
+  },
+  "readable": [
+    "Alpha; Beta",
+    "Food: Good",
+    "Why > Ex",
+    "Signed",
+    "plan.pdf (3 B)",
+    "Enterprise",
+    "quantity: 2"
+  ],
+  "summary": [
+    "Alpha: 1 (100 %)",
+    "Food: Good: 1 (100 %)",
+    "Why: 1 (100 %)",
+    "Enterprise: 1 (100 %)"
+  ],
+  "raw": [
+    "strokes",
+    "mediaType",
+    "\\\"other",
+    "\\\"food",
+    "\\\"quantity"
+  ]
+}

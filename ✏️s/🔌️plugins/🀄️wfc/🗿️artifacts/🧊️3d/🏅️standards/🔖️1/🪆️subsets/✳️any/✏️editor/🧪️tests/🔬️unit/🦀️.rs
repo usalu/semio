@@ -165,17 +165,16 @@ fn an_unknown_body_key_renders_a_label_instead_of_failing() {
     assert!(render_body("nope", &document(), &Wfc3dConfig::default(), &crate::editor::wfc3d::transient::Wfc3dTransient::default(), None, None, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).is_ok());
 }
 
-/// 🕸️ The graph view drops `z` deliberately: the canvas is a plan of an arbitrary graph, and the
-/// third axis belongs to the preview pane. It also SCALES into canvas units, because a slot is a box
+/// 🕸️ The graph view is a plan that draws height upwards, so that stacked slots do not hide each other. It also SCALES into canvas units, because a slot is a box
 /// in metres and a one-metre node at viewport zoom 1 is one pixel.
 #[test]
-fn the_graph_view_projects_x_and_y_scaled_and_drops_z() {
+fn the_graph_view_projects_the_plan_scaled_and_draws_height_upwards() {
     use crate::editor::wfc3d::modes::edit::windows::graph::SlotGraphView;
     let document = crate::examples::tower_stack::snapshot();
     let slots = Wfc3dGraphView(&document).graph_slots();
     assert_eq!(slots.len(), document.slots.len());
     let cantilever = slots.iter().find(|slot| slot.id == "cantilever").expect("the cantilever projects");
-    assert_eq!((cantilever.x, cantilever.y), (1.5 * WFC_3D_GRAPH_UNIT, 3.0 * WFC_3D_GRAPH_UNIT));
+    assert_eq!((cantilever.x, cantilever.y), (2.0 * WFC_3D_GRAPH_UNIT, -3.0 * WFC_3D_GRAPH_UNIT), "height points up the canvas");
 }
 
 /// ✋️ A released node drag — the node-graph gesture record — is ONE relative `drag-slots` in DOCUMENT units with
@@ -928,4 +927,21 @@ fn the_shell_camera_is_kept_and_published_back_unchanged() {
             }
         }
     }
+}
+
+/// 📏️ A file the picker hands over and the finished result of the largest document both fit the wire of their command.
+#[test]
+fn the_largest_file_and_result_fit_their_command_wire() {
+    let cells = semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words(&vec![1; 65_536]);
+    let result = semio_framework_pack_json::to_json_string(&crate::editor::wfc3d::transient::SetSolve { cells, contradiction: false, source_revision: vec![255; 32] });
+    for command in [Wfc3dEditorCommand::CommitFill { payload_json: result }, Wfc3dEditorCommand::ImportMediaFile { name: "problem.json".into(), payload: "a".repeat(crate::editor::wfc3d::media::WFC_3D_FILE_BYTES as usize) }] {
+        let wire = protocol::OpBinary::encode_op(&command).expect("the command encodes").len();
+        assert!(wire > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM && wire <= wfc3d_command_wire_maximum(&command), "{wire}");
+    }
+}
+
+/// 🕸️ The window the run names beside its home window is the graph window.
+#[test]
+fn the_fill_run_repaints_the_graph_window() {
+    assert_eq!(crate::editor::wfc3d::modes::edit::tools::fill::GRAPH_WINDOW, graph::WFC_GRAPH_WINDOW);
 }

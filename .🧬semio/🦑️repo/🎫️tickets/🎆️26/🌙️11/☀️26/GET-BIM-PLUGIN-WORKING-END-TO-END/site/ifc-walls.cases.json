@@ -1,0 +1,152 @@
+[
+ {
+  "name": "a house at the world origin, in metres",
+  "file": [
+   "#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
+   "#2=IFCCARTESIANPOINT((0.,0.,0.));",
+   "#3=IFCAXIS2PLACEMENT3D(#2,$,$);",
+   "#4=IFCLOCALPLACEMENT($,#3);",
+   "#5=IFCSITE('s',$,'Plot; north',$,'site-1',#4,$,$,.ELEMENT.,$,$,100.0,$,$);",
+   "#6=IFCCARTESIANPOINT((0.0,0.0,0.0));",
+   "#7=IFCDIRECTION((1.0,0.0,0.));",
+   "#8=IFCDIRECTION((0.,0.,1.));",
+   "#9=IFCAXIS2PLACEMENT3D(#6,#8,#7);",
+   "#10=IFCLOCALPLACEMENT(#4,#9);",
+   "#11=IFCBUILDING('b',$,'Jim''s house',$,'bldg-1',#10,$,$,.ELEMENT.,100.0,$,$);",
+   "#12=IFCCARTESIANPOINT((0.,0.,0.0));",
+   "#13=IFCAXIS2PLACEMENT3D(#12,$,$);",
+   "#14=IFCLOCALPLACEMENT(#10,#13);",
+   "#15=IFCBUILDINGSTOREY('g',$,'Ground',$,'st-ground',#14,$,$,.ELEMENT.,0.0);",
+   "#16=IFCLOCALPLACEMENT(#14,#3);",
+   "#17=IFCCARTESIANPOINT((8.0,0.0));",
+   "#18=IFCCARTESIANPOINT((8.0,6.0));",
+   "#19=IFCPOLYLINE((#17,#18));",
+   "#20=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#19));",
+   "#21=IFCPRODUCTDEFINITIONSHAPE($,$,(#20));",
+   "#22=IFCWALL('w',$,'Wall 1',$,$,#16,#21,'wall-1',.STANDARD.);",
+   "#23=IFCRELAGGREGATES('a',$,$,$,#5,(#11));",
+   "#24=IFCRELAGGREGATES('c',$,$,$,#11,(#15));",
+   "#25=IFCRELCONTAINEDINSPATIALSTRUCTURE('d',$,$,$,(#22),#15);"
+  ],
+  "siteElevation": 100,
+  "building": {
+   "origin": [
+    0,
+    0
+   ],
+   "rotation": 0,
+   "elevation": 0
+  },
+  "storeyElevation": 0,
+  "axis": [
+   [
+    8,
+    0
+   ],
+   [
+    8,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "a turned and raised building, in metres",
+  "file": [
+   "#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
+   "#2=IFCCARTESIANPOINT((0.,0.,0.));",
+   "#3=IFCAXIS2PLACEMENT3D(#2,$,$);",
+   "#4=IFCLOCALPLACEMENT($,#3);",
+   "#5=IFCSITE('s',$,'Plot; north',$,'site-1',#4,$,$,.ELEMENT.,$,$,542.0,$,$);",
+   "#6=IFCCARTESIANPOINT((6.0,9.0,0.5));",
+   "#7=IFCDIRECTION((0.8660254037844387,0.49999999999999994,0.));",
+   "#8=IFCDIRECTION((0.,0.,1.));",
+   "#9=IFCAXIS2PLACEMENT3D(#6,#8,#7);",
+   "#10=IFCLOCALPLACEMENT(#4,#9);",
+   "#11=IFCBUILDING('b',$,'Jim''s house',$,'bldg-1',#10,$,$,.ELEMENT.,542.5,$,$);",
+   "#12=IFCCARTESIANPOINT((0.,0.,3.0));",
+   "#13=IFCAXIS2PLACEMENT3D(#12,$,$);",
+   "#14=IFCLOCALPLACEMENT(#10,#13);",
+   "#15=IFCBUILDINGSTOREY('g',$,'Ground',$,'st-ground',#14,$,$,.ELEMENT.,3.0);",
+   "#16=IFCLOCALPLACEMENT(#14,#3);",
+   "#17=IFCCARTESIANPOINT((2.0,1.5));",
+   "#18=IFCCARTESIANPOINT((8.0,1.5));",
+   "#19=IFCPOLYLINE((#17,#18));",
+   "#20=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#19));",
+   "#21=IFCPRODUCTDEFINITIONSHAPE($,$,(#20));",
+   "#22=IFCWALL('w',$,'Wall 1',$,$,#16,#21,'wall-1',.STANDARD.);",
+   "#23=IFCRELAGGREGATES('a',$,$,$,#5,(#11));",
+   "#24=IFCRELAGGREGATES('c',$,$,$,#11,(#15));",
+   "#25=IFCRELCONTAINEDINSPATIALSTRUCTURE('d',$,$,$,(#22),#15);"
+  ],
+  "siteElevation": 542,
+  "building": {
+   "origin": [
+    6,
+    9
+   ],
+   "rotation": 0.5235987755982988,
+   "elevation": 0.5
+  },
+  "storeyElevation": 3,
+  "axis": [
+   [
+    2,
+    1.5
+   ],
+   [
+    8,
+    1.5
+   ]
+  ]
+ },
+ {
+  "name": "a turned building, in millimetres",
+  "file": [
+   "#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
+   "#2=IFCCARTESIANPOINT((0.,0.,0.));",
+   "#3=IFCAXIS2PLACEMENT3D(#2,$,$);",
+   "#4=IFCLOCALPLACEMENT($,#3);",
+   "#5=IFCSITE('s',$,'Plot; north',$,'site-1',#4,$,$,.ELEMENT.,$,$,100000.0,$,$);",
+   "#6=IFCCARTESIANPOINT((-4000.0,2000.0,0.0));",
+   "#7=IFCDIRECTION((6.123233995736766e-17,-1.0,0.));",
+   "#8=IFCDIRECTION((0.,0.,1.));",
+   "#9=IFCAXIS2PLACEMENT3D(#6,#8,#7);",
+   "#10=IFCLOCALPLACEMENT(#4,#9);",
+   "#11=IFCBUILDING('b',$,'Jim''s house',$,'bldg-1',#10,$,$,.ELEMENT.,100000.0,$,$);",
+   "#12=IFCCARTESIANPOINT((0.,0.,0.0));",
+   "#13=IFCAXIS2PLACEMENT3D(#12,$,$);",
+   "#14=IFCLOCALPLACEMENT(#10,#13);",
+   "#15=IFCBUILDINGSTOREY('g',$,'Ground',$,'st-ground',#14,$,$,.ELEMENT.,0.0);",
+   "#16=IFCLOCALPLACEMENT(#14,#3);",
+   "#17=IFCCARTESIANPOINT((0.0,-5000.0));",
+   "#18=IFCCARTESIANPOINT((2000.0,-5000.0));",
+   "#19=IFCPOLYLINE((#17,#18));",
+   "#20=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#19));",
+   "#21=IFCPRODUCTDEFINITIONSHAPE($,$,(#20));",
+   "#22=IFCWALL('w',$,'Wall 1',$,$,#16,#21,'wall-1',.STANDARD.);",
+   "#23=IFCRELAGGREGATES('a',$,$,$,#5,(#11));",
+   "#24=IFCRELAGGREGATES('c',$,$,$,#11,(#15));",
+   "#25=IFCRELCONTAINEDINSPATIALSTRUCTURE('d',$,$,$,(#22),#15);"
+  ],
+  "siteElevation": 100,
+  "building": {
+   "origin": [
+    -4,
+    2
+   ],
+   "rotation": -1.5707963267948966,
+   "elevation": 0
+  },
+  "storeyElevation": 0,
+  "axis": [
+   [
+    0,
+    -5
+   ],
+   [
+    2,
+    -5
+   ]
+  ]
+ }
+]

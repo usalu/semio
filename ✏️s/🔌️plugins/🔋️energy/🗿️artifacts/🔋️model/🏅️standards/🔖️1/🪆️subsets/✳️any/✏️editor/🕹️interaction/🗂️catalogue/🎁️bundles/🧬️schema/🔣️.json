@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Energy library bundles",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundles"],
+  "properties": {
+    "bundles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bundle", "label", "items"],
+        "properties": {
+          "bundle": { "type": "string", "pattern": "^[a-z]+(-[a-z]+)*$" },
+          "label": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["en", "de"],
+            "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+          },
+          "items": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

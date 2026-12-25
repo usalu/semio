@@ -19,9 +19,12 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🥽️mesh/🔺️surface/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🥽️mesh/🗺️atlas/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🥽️mesh/🩹️repair/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✂️mesh-edit-session/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️workflow/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️ingest/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️view/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust",
@@ -435,6 +438,15 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️c
 
 [workspace.dependencies.semio-s-artifact-remodel-remodeling-cmd-workflow]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️workflow/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-remodel-remodeling-cmd-view]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️view/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-remodel-remodeling-mesh-edit]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✂️mesh-edit-session/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-remodel-remodeling-mesh-export]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-remodel-remodeling-modes]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📦️packages/🦀️rust"

@@ -132,7 +132,7 @@ fn install_device_layouts(shell: &mut semio_renderer_wgpu_shell_state::ShellStat
     let layouts = law["deviceLayouts"].as_array().unwrap().iter().filter(|_| with_device_layouts).map(|row| {
         let kinds: Vec<String> = row["kinds"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap().to_string()).collect();
         let id = row["id"].as_str().unwrap();
-        semio_ui_declaration::layout::create_named_layout(id, id, semio_ui_declaration::layout::create_stack_layout(&kinds, None), "builtin", None, None)
+        semio_ui_declaration::layout::create_named_layout(id, semio_ui_locale::LocalizedLabel::data(id), semio_ui_declaration::layout::create_stack_layout(&kinds, None), "builtin", None, None)
     });
     shell.docs.session.as_mut().unwrap().app.named_layouts = layouts.collect();
 }

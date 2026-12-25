@@ -26,11 +26,11 @@ fn collect_condition_vars(expr: &PlaybookExpr, names: &mut Vec<String>) {
     match expr {
         PlaybookExpr::Const { .. } => {}
         PlaybookExpr::Var { name } => names.push(name.clone()),
-        PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } => {
+        PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } | PlaybookExpr::Add { left, right } | PlaybookExpr::Subtract { left, right } | PlaybookExpr::Multiply { left, right } | PlaybookExpr::Divide { left, right } => {
             collect_condition_vars(left, names);
             collect_condition_vars(right, names);
         }
-        PlaybookExpr::And { items } | PlaybookExpr::Or { items } => {
+        PlaybookExpr::And { items } | PlaybookExpr::Or { items } | PlaybookExpr::Concat { items } => {
             for item in items {
                 collect_condition_vars(item, names);
             }

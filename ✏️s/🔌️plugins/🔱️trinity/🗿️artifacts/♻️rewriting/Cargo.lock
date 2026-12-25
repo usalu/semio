@@ -22269,6 +22269,7 @@ dependencies = [
  "semio-s-artifact-trinity-jack",
  "semio-s-artifact-trinity-jack-semio-content",
  "semio-s-trinity-port-graph-rewriting",
+ "semio-s-trinity-rewriting-expression",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",

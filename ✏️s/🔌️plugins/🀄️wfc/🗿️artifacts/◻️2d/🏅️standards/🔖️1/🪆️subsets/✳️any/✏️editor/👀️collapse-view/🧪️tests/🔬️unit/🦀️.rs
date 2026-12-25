@@ -19,6 +19,7 @@ fn every_portable_case_projects_the_same_board() {
         for (slot, open) in case["rewound"].as_object().into_iter().flatten() {
             raw["open"][slot] = open.clone();
         }
+        raw["done"] = case.get("done").cloned().unwrap_or(serde_json::Value::Bool(false));
         let run = decode_original_fill(raw.to_string().as_bytes()).unwrap();
         let view = collapse_view(&document, &transient, case["live"].as_bool().unwrap().then_some(&run));
         let found = serde_json::to_value(&view).unwrap();

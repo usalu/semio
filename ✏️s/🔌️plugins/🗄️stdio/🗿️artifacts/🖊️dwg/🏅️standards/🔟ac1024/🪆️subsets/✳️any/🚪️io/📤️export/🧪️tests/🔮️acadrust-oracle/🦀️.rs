@@ -168,7 +168,7 @@ fn acadrust_reads_the_stepped_writer_of_the_committed_autocad_drawing() {
 fn this_subset_reads_what_acadrust_writes() {
     use semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::{DwgDrawingRead, DwgDrawingReadStep};
     use acadrust::entities::{Arc, Circle, Ellipse, Face3D, Line, LwPolyline, Point, PolyfaceMesh, Polyline3D, Spline, Text};
-    for version in [DxfVersion::AC1018, DxfVersion::AC1021, DxfVersion::AC1024, DxfVersion::AC1027, DxfVersion::AC1032] {
+    for version in [DxfVersion::AC1015, DxfVersion::AC1018, DxfVersion::AC1021, DxfVersion::AC1024, DxfVersion::AC1027, DxfVersion::AC1032] {
         let mut document = acadrust::CadDocument::new();
         document.version = version;
         let v3 = |x, y, z| Vector3 { x, y, z };

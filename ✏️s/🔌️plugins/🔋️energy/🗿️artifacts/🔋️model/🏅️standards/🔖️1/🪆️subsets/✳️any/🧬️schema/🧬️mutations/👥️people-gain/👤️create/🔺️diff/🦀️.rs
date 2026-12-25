@@ -32,6 +32,12 @@ pub fn diff(payload: &super::CreatePeopleGain, base: &EnergyModelSnapshot) -> pr
     {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Schedule {} does not exist.", payload.activity_schedule_id.0), [payload.activity_schedule_id.0.to_string()]);
     }
+    if !payload.people_per_area.is_finite() || payload.people_per_area < 0.0 {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("People Gain {}: occupant density (people/m²) must be a finite non-negative value, got {}.", payload.id.0, payload.people_per_area), [payload.id.0.to_string()]);
+    }
+    if ![payload.sensible_fraction, payload.latent_fraction, payload.radiant_fraction].iter().all(|fraction| (0.0..=1.0).contains(fraction)) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("People Gain {}: sensible, latent and radiant fractions must lie in [0, 1].", payload.id.0), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { people: Rows::inserting(payload.index as usize, crate::model::PeopleGain {
             id: payload.id,
             zone_id: payload.zone_id,

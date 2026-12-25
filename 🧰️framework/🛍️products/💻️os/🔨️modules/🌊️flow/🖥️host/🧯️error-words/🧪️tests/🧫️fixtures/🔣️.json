@@ -1,6 +1,15 @@
 {
   "cases": [
     {
+      "id": "disabled",
+      "fault": {
+        "code": "disabled",
+        "node": "add"
+      },
+      "en": "Node `add` is disabled",
+      "de": "Knoten `add` ist deaktiviert"
+    },
+    {
       "id": "recursion-levels-left-out",
       "fault": {
         "code": "item",

@@ -263,35 +263,36 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let keys: Vec<MemberKey> = self.child_composition.children.keyed_entries().map(|(key, _)| key.to_key()).collect();
                     self.child_composition.admit_child_content_publication_span(keys.len())?;
                     commit.total = keys.len() as u64 + 1;
-                    FrameworkReservedCommitStage::CheckpointChildren { message: message.unwrap_or_else(|| "checkpoint".to_string()), authors, keys, next: 0, pins: Vec::new() }
+                    FrameworkReservedCommitStage::CheckpointChildren { message: message.unwrap_or_else(|| "checkpoint".to_string()), authors, keys, next: 0, pins: Vec::new(), moved: false }
                 }
                 _ => {
                     commit.total = 1;
-                    FrameworkReservedCommitStage::Route { pins: Vec::new() }
+                    FrameworkReservedCommitStage::Route { pins: Vec::new(), moved: false }
                 }
             };
         }
         match std::mem::replace(&mut commit.stage, FrameworkReservedCommitStage::Validate) {
             FrameworkReservedCommitStage::RevalidateHistory { .. } => unreachable!(),
             FrameworkReservedCommitStage::Validate => Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.reserved-commit-stage"), format!("framework route '{}' re-entered its validation unit", commit.action)).into()),
-            FrameworkReservedCommitStage::CheckpointChildren { message, authors, keys, next, mut pins } => {
+            FrameworkReservedCommitStage::CheckpointChildren { message, authors, keys, next, mut pins, mut moved } => {
                 if let Some(key) = keys.get(next) {
-                    if let Some(pin) = self.child_composition.checkpoint_child_unit(&message, &authors, key.borrowed(), identity).await? {
-                        pins.push(pin);
-                    }
+                    let (dirty, pin) = self.child_composition.checkpoint_child_unit(&message, &authors, key.borrowed(), identity).await?;
+                    moved |= dirty;
+                    pins.extend(pin);
                 }
                 commit.stage = if next + 1 < keys.len() {
-                    FrameworkReservedCommitStage::CheckpointChildren { message, authors, keys, next: next + 1, pins }
+                    FrameworkReservedCommitStage::CheckpointChildren { message, authors, keys, next: next + 1, pins, moved }
                 } else {
-                    FrameworkReservedCommitStage::Route { pins }
+                    FrameworkReservedCommitStage::Route { pins, moved }
                 };
                 Ok(None)
             }
-            FrameworkReservedCommitStage::Route { pins } => {
+            FrameworkReservedCommitStage::Route { pins, moved } => {
+                let moved = moved || (!pins.is_empty() && self.stores.store.current_checkpoint_id().and_then(|id| self.stores.store.envelope().vcs.checkpoints.iter().find(|checkpoint| checkpoint.id == id)).is_some_and(|checkpoint| checkpoint.composition_pins != pins));
                 let action = commit.action.clone();
                 if HISTORY_ACTION_IDS.contains(&action.as_str()) {
                     let generation = self.stores.store.generation();
-                    let outcome=self.commit_framework_history_route(&action,commit.args.as_ref(),commit.meta.get(),&commit.permit,!pins.is_empty(),identity).await;
+                    let outcome=self.commit_framework_history_route(&action,commit.args.as_ref(),commit.meta.get(),&commit.permit,!pins.is_empty(),moved,identity).await;
                     let outcome=match outcome{Ok(route)=>self.stores.follow_document_edits(identity).await.map(|()|route),refused=>refused};
                     let result=match outcome{Ok(FrameworkHistoryRouteOutcome::Complete(result))=>result,Ok(FrameworkHistoryRouteOutcome::Pins{changed})=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed,closing:!changed};return Ok(None)},Err(error)=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed:false,closing:true};return Err(error.into())}};
                     if matches!(action.as_str(), "undo" | "redo") && self.stores.store.generation() != generation {
@@ -416,7 +417,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(ToolOperations::<A>::empty_result(action, meta, effects, vec![history_changed_event().await], UiDirtyScope::Full).await)
     }
 
-    async fn commit_framework_history_route(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, defer_receipt:bool, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<FrameworkHistoryRouteOutcome, Fault> {
+    async fn commit_framework_history_route(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, defer_receipt:bool, members_moved:bool, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<FrameworkHistoryRouteOutcome, Fault> {
         semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] history route action={action}"));
         if permit.lease.is_cancelled().await {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.cancelled"), format!("framework route '{action}' was cancelled at commit")));
@@ -459,7 +460,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         .ok_or_else(|| -> Fault {
             if action == "checkoutCheckpoint" { Fault::new(FaultOrigin::Framework, FaultCode::new("app.command.unsupported"), "checkoutCheckpoint has no checkpoint to check out: commit a checkpoint first".to_string()) } else { format!("history action {action} missing required argument").into() }
         })?;
-        match self.stores.store.dispatch(command, identity).await {
+        let dispatched = match command {
+            ArtifactCommand::CommitCheckpoint { message, authors } if members_moved => self.stores.store.dispatch_composed_checkpoint(message, authors, identity).await,
+            command => self.stores.store.dispatch(command, identity).await,
+        };
+        match dispatched {
             Ok(_) => {
                 if let Some(before) = checkout_before {
                     if !self.stores.store.local_step_pending() && before == (self.stores.store.applied_edit_ids().len(), self.stores.store.viewer_head_now()) {

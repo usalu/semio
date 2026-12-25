@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/resize-paint-texture/schema.json",
+  "title": "ResizePaintTexture",
+  "x-semio-inverse-rows": {
+    "bounded": 4096
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objectId",
+    "size",
+    "smooth"
+  ],
+  "properties": {
+    "objectId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Object",
+          "de": "Objekt"
+        },
+        "description": {
+          "en": "The object this mutation addresses.",
+          "de": "Das Objekt, das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "object",
+          "domain": "mesh",
+          "granularity": "object"
+        }
+      }
+    },
+    "size": {
+      "type": "integer",
+      "enum": [
+        16,
+        32,
+        64,
+        128,
+        256,
+        512,
+        1024
+      ],
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Texture Size",
+          "de": "Texturgröße"
+        },
+        "description": {
+          "en": "Side of the square paint texture in pixels.",
+          "de": "Kantenlänge der quadratischen Maltextur in Pixeln."
+        },
+        "step": 1,
+        "precision": 0
+      }
+    },
+    "smooth": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Smooth",
+          "de": "Glätten"
+        },
+        "description": {
+          "en": "Averages and interpolates instead of taking the nearest pixel.",
+          "de": "Mittelt und interpoliert, statt das nächste Pixel zu nehmen."
+        }
+      }
+    }
+  }
+}

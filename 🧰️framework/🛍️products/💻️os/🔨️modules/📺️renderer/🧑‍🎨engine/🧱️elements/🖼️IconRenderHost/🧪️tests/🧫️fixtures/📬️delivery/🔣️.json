@@ -1,0 +1,10 @@
+{
+  "batches": [
+    { "name": "one image downloads as itself", "locale": "en", "filenames": ["Front.svg"], "download": "Front.svg", "members": [], "pages": 0 },
+    { "name": "one sheet keeps its name", "locale": "en", "filenames": ["Front.pdf"], "download": "Front.pdf", "members": [], "pages": 1 },
+    { "name": "several sheets are the pages of one document", "locale": "en", "filenames": ["Front.pdf", "Top.pdf", "Side.pdf"], "download": "images.pdf", "members": [], "pages": 3 },
+    { "name": "several images are one archive", "locale": "en", "filenames": ["Front.svg", "Top.png"], "download": "images.zip", "members": ["Front.svg", "Top.png"], "pages": 0 },
+    { "name": "the archive is named in German", "locale": "de", "filenames": ["Vorne.svg", "Oben.png"], "download": "bilder.zip", "members": ["Vorne.svg", "Oben.png"], "pages": 0 },
+    { "name": "a failed image leaves the others", "locale": "en", "filenames": ["Front.svg", "Broken.svg", "Top.png"], "failing": "Broken.svg", "download": "images.zip", "members": ["Front.svg", "Top.png"], "pages": 0 }
+  ]
+}

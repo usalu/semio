@@ -1,0 +1,708 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs	2026-12-24 07:31:59
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs	2026-12-25 07:39:27
+@@ -70,6 +70,8 @@
+         "patchSelection" => CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: str_vec_field("objectIds"), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),
+         "deleteObject" => CadCommand::DeleteObject(delete_object::DeleteObject { object_id: str_field("objectId").unwrap_or_default() }),
+         "duplicateObject" => CadCommand::DuplicateObject(duplicate_object::DuplicateObject { object_id: str_field("objectId").unwrap_or_default() }),
++        "groupSelection" => CadCommand::GroupSelection(group_selection::GroupSelection { object_ids: str_vec_field("objectIds") }),
++        "ungroupSelection" => CadCommand::UngroupSelection(ungroup_selection::UngroupSelection { object_ids: str_vec_field("objectIds") }),
+         "addNode" => CadCommand::AddNode(add_node::AddNode { kind: str_field("kind").unwrap_or_else(|| "solid".into()) }),
+         "renameNode" => CadCommand::RenameNode(rename_node::RenameNode { node_id: str_field("nodeId").unwrap_or_default(), value: str_field("value").unwrap_or_default() }),
+         "addLayer" => CadCommand::AddLayer(add_layer::AddLayer { name: str_field("name") }),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗂️catalogue/🦀️.rs	2026-12-24 18:52:17
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗂️catalogue/🦀️.rs	2026-12-25 07:39:27
+@@ -121,6 +121,8 @@
+ const COMMANDS: &[Command] = &[
+     command("duplicateObject", "edit", "copy", ("Duplicate", "Duplizieren"), None, true),
+     command("deleteObject", "edit", "trash-2", ("Delete", "Löschen"), None, true),
++    command("groupSelection", "edit", "git-branch", ("Group", "Gruppieren"), Some("mod+g"), true),
++    command("ungroupSelection", "edit", "git-branch", ("Ungroup", "Gruppierung aufheben"), Some("mod+shift+g"), true),
+     command("copy", "edit", "copy", ("Copy", "Kopieren"), Some("mod+c"), true),
+     command("cut", "edit", "scissors", ("Cut", "Ausschneiden"), Some("mod+x"), true),
+     command("paste", "edit", "download", ("Paste", "Einfügen"), Some("mod+v"), false),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs	2026-12-24 07:30:56
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs	2026-12-25 07:39:27
+@@ -14,6 +14,8 @@
+ use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, ids_or_selection, make_object_for_typology, patch_objects_leaves};
+ use semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view;
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
++use semio_s_artifact_cad_cad_mut_nodes::{create_node::CreateNode, delete_node::DeleteNode};
++use semio_s_artifact_cad_cad_model::snapshot::CadNode;
+ use semio_s_artifact_cad_cad_model::{geometry::cad_object_from_model_element, snapshot::CadPaneId, snapshot::CadSnapshot};
+ use semio_s_artifact_cad_cad_kit::editor::cad::terminology::object_name;
+ use semio_s_artifact_cad_cad_model::geometry::CadObject;
+@@ -21,6 +23,11 @@
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
++/// 📣️ A refusal the viewer is told in their language by the notice of `code`.
++fn refusal(code: &'static str, message: &'static str) -> Fault {
++    Fault::new(FaultOrigin::App, FaultCode::new(code), message)
++}
++
+ fn object_targets(object_id: &str, selection: &[String]) -> Vec<String> {
+     if object_id.is_empty() { selection.to_vec() } else { vec![object_id.to_string()] }
+ }
+@@ -225,7 +232,7 @@
+     pub fn handle(payload: &PatchSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
+         if ids.is_empty() {
+-            return Ok(Emit::default());
++            return Err(refusal("cad.edit.nothing-selected", "no object is named or selected"));
+         }
+         if let Some(emit) = origin_delta_emit(doc, "patchSelection", ids.clone(), &payload.field, payload.value.as_ref(), payload.delta) {
+             return Ok(emit);
+@@ -248,13 +255,92 @@
+         pub object_id: String,
+     }
+ 
+-    pub fn handle(payload: &DeleteObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    /// 🚮️ Removes the named object, or every selected one; with no object selected the delete verb (and its keys) removes the selected
++    /// dimension or note.
++    pub fn handle(payload: &DeleteObject, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let models = cad_pane_models(doc.snapshot, &doc.children);
+-        let leaves = object_targets(&payload.object_id, &ctx.interaction.ids).iter().flat_map(|id| delete_object_leaves(&models, id)).collect();
++        let targets = object_targets(&payload.object_id, &ctx.interaction.ids);
++        if targets.is_empty() {
++            let emit = crate::annotation::delete_annotation::handle(&crate::annotation::delete_annotation::DeleteAnnotation { annotation_id: String::new() }, doc, cfg, ctx)?;
++            if emit.artifact_mutations.is_empty() {
++                return Err(refusal("cad.edit.nothing-selected", "no object, dimension or note is selected"));
++            }
++            return Ok(emit);
++        }
++        let leaves: Vec<_> = targets.iter().flat_map(|id| delete_object_leaves(&models, id)).collect();
++        if leaves.is_empty() && targets.iter().any(|id| models.pane_of(id).is_some()) {
++            return Err(refusal("cad.object.locked", "every object to delete is locked"));
++        }
+         Ok(cad_child_leaves_emit(&models, None, leaves))
+     }
+ }
+ //#endregion 🔖️DeleteObject
++
++//#region 🔖️Group
++/// 🗂️ The node each of `ids` hangs on, in the order met, each node once.
++fn nodes_of(models: &CadPaneModels, ids: &[String]) -> Vec<String> {
++    let mut nodes = Vec::new();
++    for element in models.0.iter().flat_map(|(_, _, model)| &model.elements).filter(|element| ids.contains(&element.id)) {
++        if let Some(node) = cad_object_from_model_element(element).styling.node {
++            if !nodes.contains(&node) {
++                nodes.push(node);
++            }
++        }
++    }
++    nodes
++}
++
++pub mod group_selection {
++    use super::*;
++
++    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword = "group-selection")]
++    pub struct GroupSelection {
++        pub object_ids: Vec<String>,
++    }
++
++    /// 🫂️ One new node of the model tree holding the named or selected objects, as one step.
++    pub fn handle(payload: &GroupSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
++        let id = next_cad_id("node");
++        let mut emit = patch_emit(doc, &ids, "node", Some(&id), None);
++        if ids.is_empty() {
++            return Err(refusal("cad.edit.nothing-selected", "no object is named or selected"));
++        }
++        if emit.child_emits.is_empty() {
++            return Err(refusal("cad.object.locked", "every object to group is locked"));
++        }
++        emit.artifact_mutations.push(CadMutation::CreateNode(CreateNode { node: CadNode { id, label: String::new(), kind: "group".into() }, index: None }));
++        Ok(emit)
++    }
++}
++
++pub mod ungroup_selection {
++    use super::*;
++
++    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword = "ungroup-selection")]
++    pub struct UngroupSelection {
++        pub object_ids: Vec<String>,
++    }
++
++    /// 🔓️ Dissolves every node the named or selected objects hang on: all their members leave it and the node goes, as one step.
++    pub fn handle(payload: &UngroupSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let models = cad_pane_models(doc.snapshot, &doc.children);
++        let nodes = nodes_of(&models, &ids_or_selection(&payload.object_ids, &ctx.interaction.ids));
++        if nodes.is_empty() {
++            return Err(refusal("cad.group.not-grouped", "no selected object belongs to a group"));
++        }
++        let members: Vec<String> = models.0.iter().flat_map(|(_, _, model)| &model.elements).filter(|element| cad_object_from_model_element(element).styling.node.is_some_and(|node| nodes.contains(&node))).map(|element| element.id.clone()).collect();
++        let mut emit = patch_emit(doc, &members, "node", Some(&"none".to_string()), None);
++        if emit.child_emits.is_empty() {
++            return Err(refusal("cad.object.locked", "every member of the group is locked"));
++        }
++        emit.artifact_mutations.extend(nodes.into_iter().filter(|node| doc.snapshot.nodes.iter().any(|held| &held.id == node)).map(|node_id| CadMutation::DeleteNode(DeleteNode { node_id })));
++        Ok(emit)
++    }
++}
++//#endregion 🔖️Group
+ 
+ //#region 🔖️DuplicateObject
+ pub mod duplicate_object {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard-job/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard-job/🦀️.rs	2026-12-25 07:39:44
+@@ -0,0 +1,155 @@
++//! 📋️ CAD `cut` and `paste`: both edit children the document already holds, so their emit is qualified by the same child-edit work a
++//! retained command runs before it is published. `copy` edits nothing and stays with the framework's clipboard job.
++
++use super::*;
++use semio_framework_job::{InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
++use semio_plugin::EphemeralEmit;
++
++type Request = semio_plugin::ArtifactReservedToolJobRequest<EditorApp<CadPlayApp>>;
++
++pub(super) struct CadClipboardWork {
++    edit: CadChildEditWork,
++    staged: bool,
++    supplied: bool,
++    completed: bool,
++    closing: bool,
++    rejection: std::mem::ManuallyDrop<Option<semio_plugin::app::ArtifactToolCompletionRejection<EditorApp<CadPlayApp>>>>,
++    retirement: semio_framework_value::retained_clone::RetainedCloneClose,
++}
++
++impl Default for CadClipboardWork {
++    fn default() -> Self {
++        Self { edit: CadChildEditWork::new("importCadFile"), staged: false, supplied: false, completed: false, closing: false, rejection: Default::default(), retirement: Default::default() }
++    }
++}
++
++fn invalid(reason: &'static str) -> OriginalTurnFailure {
++    ValueError::literal(ValueRefusalKind::InvalidValue, reason).into()
++}
++
++impl CadClipboardWork {
++    fn step_value<'a>(&'a mut self, request: &mut Request, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
++        if self.closing || cx.is_cancelled() {
++            return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into);
++        }
++        if cx.should_yield() {
++            return Ok(None);
++        }
++        if self.completed {
++            return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into);
++        }
++        let Some(semio_plugin::ArtifactReservedToolInput::Action { args, interaction }) = request.input.as_ref() else {
++            return Err(invalid("the clipboard requires an action input"));
++        };
++        let bytes = request.parent_document_id.len() + request.authoring_seed.len();
++        let copied = 2 * size_of::<AppOperationContext>() + 2 * size_of::<ChildContentView>() + bytes;
++        let demand = RetirementDemand { copy_bytes: copied, capacity_bytes: bytes, release_bytes: bytes, depth: 1 };
++        if !self.staged {
++            let tool = CAD_RETAINED_TOOL_IDS.iter().position(|id| *id == "importCadFile").ok_or_else(|| invalid("the CAD child edit tool is not a retained tool"))?;
++            self.staged = self.edit.stage_tool(tool, cx)?;
++            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
++        }
++        if !self.supplied {
++            if !cx.retained_work_can_enter(demand) {
++                return Ok(None);
++            }
++            let operation = AppOperationContext { retained: request.retained, app_instance_id: request.app_instance_id, parent_document_id: request.parent_document_id.clone(), operation_id: cx.operation().0, generation: cx.generation().0, canonical_base_revision: request.canonical_base_revision, authoring_seed: request.authoring_seed.clone() };
++            let capacity = operation.parent_document_id.capacity() + operation.authoring_seed.capacity();
++            let document = ArtifactView::with_children(request.snapshot.as_ref(), request.history.as_ref(), request.children.clone()).bound_to_operation(operation);
++            let config = ConfigView { snapshot: request.config.as_ref(), window: request.window_config.as_ref().map(|authority| &authority.snapshot) };
++            cx.set_stage("cad-clipboard-decide");
++            let emit = semio_plugin::app::editor_clipboard_emit::<CadPlayApp>(request.tool_id.as_str(), args.as_ref(), &document, &config, interaction.get());
++            drop(document);
++            cx.consume_fuel(1);
++            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, released_bytes: capacity })?;
++            self.edit.supply(emit?)?;
++            self.supplied = true;
++            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
++        }
++        if !self.edit.has_operation() {
++            if !self.edit.admit_operation(request, cx)? {
++                return Ok(None);
++            }
++            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
++        }
++        cx.set_stage("cad-clipboard-qualify");
++        let mut qualified = Ok(None);
++        let mut progressed = false;
++        for _ in 0..64 {
++            let before = (cx.fuel_remaining(), cx.retained_progress());
++            let source = ChildEditSource::Request { read: &request.snapshot_read, children: &request.children };
++            qualified = self.edit.advance(&source, cx);
++            if !matches!(qualified, Ok(None)) {
++                break;
++            }
++            progressed |= before != (cx.fuel_remaining(), cx.retained_progress());
++            if cx.should_yield() || cx.is_cancelled() || before == (cx.fuel_remaining(), cx.retained_progress()) {
++                break;
++            }
++        }
++        let Some(emit) = qualified? else { return if progressed { JobOutcomeBorrow::admit_yield(cx).map_err(Into::into) } else { Ok(None) } };
++        if let Err(rejected) = request.completion.complete(Ok(emit), EphemeralEmit::default()) {
++            *self.rejection = Some(rejected);
++            return Err(invalid("the clipboard completion was rejected"));
++        }
++        self.completed = true;
++        JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into)
++    }
++
++    fn demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        self.retirement.next_owner_demands::<semio_plugin::app::ArtifactToolCompletionRejection<EditorApp<CadPlayApp>>>(self.rejection.is_some(), &None, body)
++    }
++}
++
++impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<CadPlayApp>> for CadClipboardWork {
++    fn step<'a>(&'a mut self, request: &'a mut Request, cx: &mut StepContext<'_>, _: &mut semio_framework_job::OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> {
++        InteractiveJobStep::from_callback(self.step_value(request, cx))
++    }
++
++    fn borrow_outcome<'a>(&'a self, descriptor: &'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>, ValueError> {
++        match descriptor.kind() {
++            JobOutcomeKind::Yield => descriptor.yielded(),
++            JobOutcomeKind::Cancelled => descriptor.cancelled(),
++            JobOutcomeKind::Complete if self.completed => descriptor.complete(None, None),
++            _ => Err(ValueError::literal(ValueRefusalKind::InvalidValue, "the clipboard outcome is not owned")),
++        }
++    }
++
++    fn begin_close(&mut self) {
++        self.closing = true;
++    }
++
++    fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.edit.terminal_is_empty() {
++            self.demands(body)
++        } else {
++            self.edit.close_demands(body)
++        }
++    }
++
++    fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        self.closing = true;
++        if !self.edit.terminal_is_empty() {
++            return Ok(match self.edit.close_step(cx)? {
++                InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress },
++                step => step,
++            });
++        }
++        let body = cx.retained_grant().maximum_copy_bytes;
++        let demand = self.demands(body)?;
++        let step = semio_framework_job::close_original_effect_step(cx, demand, |effect| {
++            if self.retirement.is_empty() {
++                let turn = self.retirement.begin_granted(&mut self.rejection, effect);
++                semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(semio_framework_value::RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++            } else {
++                self.retirement.step_granted(body, effect)
++            }
++        })?;
++        Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { step })
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.closing && self.edit.terminal_is_empty() && self.rejection.is_none() && self.retirement.is_empty()
++    }
++}
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-24 07:44:10
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-25 07:39:27
+@@ -88,11 +88,13 @@
+ }
+ 
+ /// 🔗️ `builder` dispatching `action` with `args` when its value changes; the host merges that value under `value`.
+-fn bound<B: HasBase>(builder: B, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<B> {
++/// 🔗️ `builder` bound to `action` on the trigger its control fires: a text, number or colour field fires `Commit` when its draft is
++/// accepted, a switch or picker fires `Change`.
++fn bound<B: HasBase>(builder: B, trigger: Trigger, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<B> {
+     let (action, args) = semio_s_artifact_cad_cad_kit::cad_action(action, Some(ui_value_map(args)?))?;
+     match args {
+-        Some(args) => builder.try_on_with(Trigger::Change, action, args).map_err(|_| control_error()),
+-        None => builder.try_on(Trigger::Change, action).map_err(|_| control_error()),
++        Some(args) => builder.try_on_with(trigger, action, args).map_err(|_| control_error()),
++        None => builder.try_on(trigger, action).map_err(|_| control_error()),
+     }
+ }
+ 
+@@ -106,7 +108,7 @@
+ 
+ fn input_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, kind: InputKind, value: &str, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<()> {
+     let control = ui::input(kind).value(text(value)?).commit(text("blur")?).try_id(format!("{ROOT}.{id}.input")).map_err(|_| control_error())?;
+-    let control = bound(control, action, args)?.try_build().map_err(|_| control_error())?;
++    let control = bound(control, Trigger::Commit, action, args)?.try_build().map_err(|_| control_error())?;
+     control_row(fields, id, label, control)
+ }
+ 
+@@ -115,7 +117,7 @@
+     for (option, option_label) in options {
+         control = control.try_item(text(&option)?, ui_label(option_label)?).map_err(|_| control_error())?;
+     }
+-    let control = bound(control, action, args)?.try_build().map_err(|_| control_error())?;
++    let control = bound(control, Trigger::Change, action, args)?.try_build().map_err(|_| control_error())?;
+     control_row(fields, id, label, control)
+ }
+ 
+@@ -141,7 +143,7 @@
+     if shown.is_none() {
+         control = control.placeholder(ui_label(labels.mixed.as_str())?);
+     }
+-    let control = bound(control, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
++    let control = bound(control, Trigger::Commit, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
+     control_row(fields, id, name, control)
+ }
+ 
+@@ -149,7 +151,7 @@
+ fn switch_row(fields: &mut UiFixedList<BuiltNode>, labels: &CadLabels, id: &str, name: &str, shown: Option<bool>, field: &str) -> UiAssemblyResult<()> {
+     let name = if shown.is_some() { name.to_string() } else { format!("{name} ({})", labels.mixed.as_str()) };
+     let control = ui::toggle(shown.unwrap_or(false)).try_id(format!("{ROOT}.{id}.toggle")).map_err(|_| control_error())?;
+-    let control = bound(control, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
++    let control = bound(control, Trigger::Change, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
+     control_row(fields, id, &name, control)
+ }
+ 
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	2026-12-24 05:01:31
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	2026-12-25 07:39:27
+@@ -103,13 +103,14 @@
+ 
+ /// 🌳️ One scene-node row. The `cad` domain covers objects, vertices, edges and faces but not graph nodes, so the row only
+ /// names its entity and selects it through the one `setNodeSelection` activation — a view-only verb.
+-pub fn node_tree_item(node: &CadNode, labels: &CadLabels) -> UiAssemblyResult<BuiltNode> {
++pub fn node_tree_item(node: &CadNode, members: usize, labels: &CadLabels) -> UiAssemblyResult<BuiltNode> {
+     let admission = || PluginAssemblyError::new("ui.fixed-capacity", "cad node row admission failed");
+     let args = ui_value_map([("nodeIds", ui_value_list([ui_value_text(&node.id)?])?)])?;
+     ui::tree_item(ui_label(&node_name(node, labels))?)
+         .try_id(format!("cad-node:{}", node.id))
+         .map_err(|_| admission())?
+         .icon(ui_key("git-branch")?)
++        .description(UiText::try_from_string(format!("{members} {}", labels.objects.as_str())).map_err(|_| admission())?)
+         .target(row_target(CAD_PLAY_CONTROLLER_ID, Some(args), Some("setNodeSelection"))?)
+         .try_build()
+         .map_err(|_| admission())
+@@ -298,7 +299,7 @@
+     if !document.construction_planes.is_empty() {
+         builder = builder.window_section(windows, "cad-play-document.planes", Some(ui_label(labels.construction_planes.as_str())?), true, &document.construction_planes, |plane| construction_plane_tree_item(plane, &document.layers, labels))?;
+     }
+-    builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, |node| node_tree_item(node, labels))?;
++    builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, |node| node_tree_item(node, shown.iter().flatten().filter(|object| object.styling.node.as_ref() == Some(&node.id)).count(), labels))?;
+     if let Some(ids) = document_tree_selected_ids(document, &envelope.runtime)? {
+         builder = builder.selected(ids)?;
+     }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 05:40:12
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 07:39:49
+@@ -113,7 +113,7 @@
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let scene = forest_play_scene();
+     let node = scene.nodes.first().expect("a forest node").clone();
+-    let row = node_tree_item(&node, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))).expect("the node row is admitted");
++    let row = node_tree_item(&node, 0, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))).expect("the node row is admitted");
+     let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("a node row is a tree item") };
+     let target = props.target.as_ref().expect("the node row carries one target");
+     assert_eq!(target.activation.as_ref().map(|activation| activation.as_str()), Some("setNodeSelection"));
+@@ -407,7 +407,7 @@
+         for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+             let labels = cad_labels(&ViewModel { locale, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+             assert_eq!(node_name(&node, labels), text(key), "{}", text("name"));
+-            let row = node_tree_item(&node, labels).expect("the node row is admitted");
++            let row = node_tree_item(&node, 0, labels).expect("the node row is admitted");
+             let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("a node row is a tree item") };
+             assert_eq!(props.label.0.as_str(), text(key), "{}", text("name"));
+             semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(row)).expect("the node row retires");
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs	2026-12-25 07:26:04
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs	2026-12-25 07:39:27
+@@ -7,8 +7,10 @@
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 35] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 37] = [
+     ("app.command.rejected", "This change was refused, and nothing was changed.", "Diese Änderung wurde abgelehnt, und nichts wurde geändert."),
++    ("cad.edit.nothing-selected", "Nothing is selected. Select what to change first.", "Nichts ist ausgewählt. Wähle zuerst aus, was geändert werden soll."),
++    ("cad.group.not-grouped", "No selected object belongs to a group.", "Kein ausgewähltes Objekt gehört zu einer Gruppe."),
+     ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
+     ("cad.object.not-a-number", "Enter a number.", "Gib eine Zahl ein."),
+     ("cad.document.too-many-objects", "This step creates {created} solids and the document would hold {total}; one step creates at most {step} and a document holds at most {document}. Nothing was changed.", "Dieser Schritt erzeugt {created} Körper und das Dokument enthielte {total}; ein Schritt erzeugt höchstens {step} und ein Dokument enthält höchstens {document}. Nichts wurde geändert."),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-24 23:59:02
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-25 07:39:44
+@@ -18,7 +18,7 @@
+ use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
+ use semio_s_artifact_cad_cad_commands::{annotation::drag_annotation, annotation::delete_annotation, annotation::delete_construction_plane, annotation::patch_annotation, annotation::rename_construction_plane, annotation::set_construction_plane};
+ use semio_s_artifact_cad_cad_commands::{layer::add_layer, layer::delete_layer, layer::move_layer, layer::rename_layer, layer::set_layer_color, layer::set_layer_hidden, layer::set_layer_locked, layer::set_layer_material};
+-use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::patch_object, object::patch_selection};
++use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::group_selection, object::ungroup_selection, object::patch_object, object::patch_selection};
+ use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, reference::reference_hover, reference::set_reference_hidden, reference::set_reference_locked, reference::set_reference_selection};
+ use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
+ use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};
+@@ -124,6 +124,8 @@
+         "patchSelection" as "patch-selection" => patch_selection::PatchSelection,
+         "deleteObject" as "delete-object" => delete_object::DeleteObject,
+         "duplicateObject" as "duplicate-object" => duplicate_object::DuplicateObject,
++        "groupSelection" as "group-selection" => group_selection::GroupSelection,
++        "ungroupSelection" as "ungroup-selection" => ungroup_selection::UngroupSelection,
+         "addNode" as "add-node" => add_node::AddNode,
+         "renameNode" as "rename-node" => rename_node::RenameNode,
+         "addLayer" as "add-layer" => add_layer::AddLayer,
+@@ -211,7 +213,10 @@
+ 
+ #[path = "📂️picked-import-job/🦀️.rs"]
+ mod picked_import_job;
++#[path = "📋️clipboard-job/🦀️.rs"]
++mod clipboard_job;
+ use picked_import_job::CadPickedImportWork;
++use clipboard_job::CadClipboardWork;
+ 
+ #[path = "⏳️operation-progress/🦀️.rs"]
+ pub mod operation_progress;
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs	2026-12-24 06:35:22
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs	2026-12-25 07:40:26
+@@ -369,3 +369,31 @@
+         }
+     }
+ }
++
++/// 🧭️ LAW: every verb a key or a panel control can send is declared and reaches a CAD tool or the framework's clipboard; the delete
++/// keys send the verb that deletes what is selected; and a text, number or colour field of the inspector is bound to the trigger it fires.
++#[test]
++fn every_verb_the_page_can_send_has_a_route() {
++    const FRAMEWORK: [&str; 4] = ["copy", "cut", "paste", "interactionSelect"];
++    let definition = create_cad_app();
++    let declared: std::collections::BTreeSet<String> = definition.commands.iter().map(|command| command.id.to_string()).chain(definition.actions.iter().map(|action| action.id.to_string())).collect();
++    let panels = [include_str!("../../../📌️panels/🔍️inspection/🦀️.rs"), include_str!("../../../📌️panels/🗿️artifact/🦀️.rs")];
++    let keyed = definition.keybindings.iter().map(|binding| binding.action.action.to_string());
++    let shown = CAD_RETAINED_TOOL_IDS.iter().filter(|verb| panels.iter().any(|source| source.contains(&format!("\"{verb}\"")))).map(|verb| verb.to_string());
++    for verb in keyed.chain(shown) {
++        if FRAMEWORK.contains(&verb.as_str()) {
++            continue;
++        }
++        assert!(declared.contains(&verb), "{verb} is sent but not declared");
++        assert!(CAD_RETAINED_TOOL_IDS.contains(&verb.as_str()), "{verb} has no tool");
++        assert_eq!(command_from_action(&verb, None).command_id(), verb, "{verb} parses into its own command");
++    }
++    for keys in ["delete", "backspace"] {
++        let bound: Vec<_> = definition.keybindings.iter().filter(|binding| binding.keys.split(',').any(|chord| chord.trim() == keys)).map(|binding| binding.action.action.to_string()).collect();
++        assert_eq!(bound, ["deleteObject"], "{keys}");
++    }
++    for field in ["fn input_row(", "fn number_row("] {
++        let body = &panels[0][panels[0].find(field).expect("the inspector builds its fields")..];
++        assert!(body[..body.find("\n}\n").expect("the field builder ends")].contains("bound(control, Trigger::Commit, "), "{field} fires Commit");
++    }
++}
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/🦀️.rs	2026-12-24 07:31:59
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/🦀️.rs	2026-12-25 07:39:56
+@@ -15,7 +15,7 @@
+ use semio_s_artifact_cad_cad_commands::{layer::add_layer, layer::delete_layer, layer::move_layer, layer::rename_layer, layer::set_layer_color, layer::set_layer_hidden, layer::set_layer_locked, layer::set_layer_material};
+ use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
+ use semio_s_artifact_cad_cad_commands::{annotation::delete_annotation, annotation::delete_construction_plane, annotation::drag_annotation, annotation::patch_annotation, annotation::rename_construction_plane, annotation::set_construction_plane};
+-use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::patch_object, object::patch_selection};
++use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::group_selection, object::ungroup_selection, object::patch_object, object::patch_selection};
+ use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, reference::reference_hover, reference::set_reference_hidden, reference::set_reference_locked, reference::set_reference_selection};
+ use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
+ use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};
+@@ -461,6 +461,8 @@
+         CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: Vec::new(), field: "label".into(), value: None, delta: None }),
+         CadCommand::DeleteObject(delete_object::DeleteObject { object_id: "object-1".into() }),
+         CadCommand::DuplicateObject(duplicate_object::DuplicateObject { object_id: "object-1".into() }),
++        CadCommand::GroupSelection(group_selection::GroupSelection { object_ids: vec!["object-1".into()] }),
++        CadCommand::UngroupSelection(ungroup_selection::UngroupSelection { object_ids: Vec::new() }),
+         CadCommand::AddNode(add_node::AddNode { kind: "solid".into() }),
+         CadCommand::RenameNode(rename_node::RenameNode { node_id: "node-1".into(), value: "Renamed".into() }),
+         CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: vec!["object-1".into()], dx: 1.0, dy: -2.0, dz: 3.5 }),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧷️prelude/🦀️.rs	2026-12-24 04:50:11
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧷️prelude/🦀️.rs	2026-12-25 07:39:56
+@@ -42,7 +42,7 @@
+ use semio_s_artifact_cad_cad_commands::{io::import_cad_file, io::load_raw_request, io::save_current, io::save_in_play, io::save_selected};
+ use semio_s_artifact_cad_cad_commands::model_definition::set_active_example;
+ use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
+-use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::patch_object, object::patch_selection};
++use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::group_selection, object::ungroup_selection, object::patch_object, object::patch_selection};
+ use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, reference::reference_hover, reference::set_reference_hidden, reference::set_reference_locked, reference::set_reference_selection};
+ use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
+ use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs	2026-12-25 07:26:04
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs	2026-12-25 07:39:27
+@@ -108,6 +108,10 @@
+             .app_command("patchSelection", LocalizedLabel::native("Patch Selection", "Auswahl aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("deleteObject", LocalizedLabel::native("Delete Object", "Objekt löschen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("duplicateObject", LocalizedLabel::native("Duplicate Object", "Objekt duplizieren"), "document", semio_plugin::ActionKind::Mutation)
++            .app_command("groupSelection", LocalizedLabel::native("Group", "Gruppieren"), "document", semio_plugin::ActionKind::Mutation)
++            .keybinding("mod+g", "groupSelection")
++            .app_command("ungroupSelection", LocalizedLabel::native("Ungroup", "Gruppierung aufheben"), "document", semio_plugin::ActionKind::Mutation)
++            .keybinding("mod+shift+g", "ungroupSelection")
+             .app_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("renameNode", LocalizedLabel::native("Rename Node", "Knoten umbenennen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("dragAnnotation", LocalizedLabel::native("Drag Annotation", "Bemaßung oder Notiz ziehen"), "document", semio_plugin::ActionKind::Mutation)
+@@ -131,8 +135,8 @@
+             .command(CommandDefinition::bounded_catalog("applyTransformation", LocalizedLabel::native("Apply Transformation", "Transformation anwenden"), "document", ActionKind::Mutation).with_in_palette(false))
+             .command(CommandDefinition::new("startTool", LocalizedLabel::native("Start Tool", "Werkzeug starten"), "create", "box", ActionKind::View).with_args([ActionArgDef::select("tool", LocalizedLabel::native("Tool", "Werkzeug"), semio_s_artifact_cad_cad_kit::cad_tools().into_iter().map(|tool| ActionArgOption::new(tool.id.as_str(), tool.label.clone())).collect()).required()]))
+             .action_describe("startTool", LocalizedLabel::native("Starts a drawing or editing tool in the focused view: box, line, polyline, circle, arc, wall, slab, column, beam and the other tools.", "Startet ein Zeichen- oder Bearbeitungswerkzeug in der fokussierten Ansicht: Quader, Linie, Polylinie, Kreis, Bogen, Wand, Platte, Stütze, Träger und die weiteren Werkzeuge."))
+-            .keybinding("delete", "deleteAnnotation")
+-            .keybinding("backspace", "deleteAnnotation")
++            .keybinding("delete", "deleteObject")
++            .keybinding("backspace", "deleteObject")
+             .keybinding_with_args("shift+l", "startTool", tool_args("curve.line"))
+             .keybinding_with_args("shift+p", "startTool", tool_args("curve.polyline"))
+             .keybinding_with_args("shift+c", "startTool", tool_args("curve.circle"))
+@@ -233,6 +237,8 @@
+             .action_describe("patchSelection", LocalizedLabel::native("Sets one named property on every currently selected CAD object.", "Setzt eine benannte Eigenschaft auf allen aktuell ausgewählten CAD-Objekten."))
+             .action_describe("deleteObject", LocalizedLabel::native("Removes one object from the CAD model by id.", "Entfernt ein Objekt anhand seiner Id aus dem CAD-Modell."))
+             .action_describe("duplicateObject", LocalizedLabel::native("Copies one CAD object and inserts the copy alongside the original.", "Kopiert ein CAD-Objekt und fügt die Kopie neben dem Original ein."))
++            .action_describe("groupSelection", LocalizedLabel::native("Groups the selected objects under a new node of the model tree.", "Gruppiert die ausgewählten Objekte unter einem neuen Knoten des Modellbaums."))
++            .action_describe("ungroupSelection", LocalizedLabel::native("Dissolves the groups the selected objects belong to.", "Löst die Gruppen auf, zu denen die ausgewählten Objekte gehören."))
+             .action_describe("addNode", LocalizedLabel::native("Adds a node to the model tree — the grouping level CAD objects hang from.", "Fügt dem Modellbaum einen Knoten hinzu — die Gruppierungsebene, an der CAD-Objekte hängen."))
+             .action_describe("renameNode", LocalizedLabel::native("Renames one node of the model tree.", "Benennt einen Knoten des Modellbaums um."))
+             .action_describe("dragAnnotation", LocalizedLabel::native("Selects a dimension or note by its handle, or moves its text or line while dragging.", "Wählt eine Bemaßung oder Notiz an ihrem Griff oder verschiebt beim Ziehen Text oder Maßlinie."))
+@@ -312,6 +318,8 @@
+             .action_interactive_job("patchSelection", InteractiveJobClassification::Migrated)
+             .action_interactive_job("deleteObject", InteractiveJobClassification::Migrated)
+             .action_interactive_job("duplicateObject", InteractiveJobClassification::Migrated)
++            .action_interactive_job("groupSelection", InteractiveJobClassification::Migrated)
++            .action_interactive_job("ungroupSelection", InteractiveJobClassification::Migrated)
+             .action_interactive_job("addNode", InteractiveJobClassification::Migrated)
+             .action_interactive_job("renameNode", InteractiveJobClassification::Migrated)
+             .action_interactive_job("dragAnnotation", InteractiveJobClassification::Migrated)
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs	2026-12-24 07:30:50
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs	2026-12-25 07:39:27
+@@ -33,7 +33,7 @@
+ // 🤝️ `engagementSubmit`/`engagementPossibleSelect`/`worldPointerDown`/`worldPointerUp` are admitted against the document like every object
+ // gesture: an interaction step that reaches its commit state lands child leaves on the panes' model children (Child)
+ // besides the addressed window's engagement transient (WindowTransient, design §17.4, §20.15).
+-const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["dragAnnotation", "patchAnnotation", "deleteAnnotation", "renameConstructionPlane", "deleteConstructionPlane", "addNode", "renameNode", "addLayer", "renameLayer", "setLayerColor", "setLayerMaterial", "setLayerHidden", "setLayerLocked", "moveLayer", "deleteLayer", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
++const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["dragAnnotation", "patchAnnotation", "deleteAnnotation", "renameConstructionPlane", "deleteConstructionPlane", "addNode", "renameNode", "addLayer", "renameLayer", "setLayerColor", "setLayerMaterial", "setLayerHidden", "setLayerLocked", "moveLayer", "deleteLayer", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "groupSelection", "ungroupSelection", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
+ 
+ const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
+     "setConstructionPlane",
+@@ -64,7 +64,7 @@
+ ];
+ 
+ /// 🪆️ The tools whose emit edits existing composed pane children: each runs the ONE retained child-edit work (`importCadFile` runs it after its own file admission).
+-pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
++pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "groupSelection", "ungroupSelection", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
+ 
+ /// 🫧️ The engagement steps that commit nothing: they publish only the addressed window's transient (design §17.4).
+ const CAD_RETAINED_ENGAGEMENT_TOOL_IDS: &[&str] = &["startTool", "engagementInput", "engagementRepeatLast", "engagementAbort", "worldPointerMove"];
+@@ -100,6 +100,8 @@
+     "patchSelection",
+     "deleteObject",
+     "duplicateObject",
++    "groupSelection",
++    "ungroupSelection",
+     "translateSelection",
+     "rotateSelection",
+     "scaleSelection",
+@@ -180,7 +182,9 @@
+     ArtifactToolPublicationContract { tool_id: "addObject", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "patchObject", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "patchSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+-    ArtifactToolPublicationContract { tool_id: "deleteObject", lanes: &[ArtifactToolPublicationLane::Child] },
++    ArtifactToolPublicationContract { tool_id: "deleteObject", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
++    ArtifactToolPublicationContract { tool_id: "groupSelection", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
++    ArtifactToolPublicationContract { tool_id: "ungroupSelection", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
+     ArtifactToolPublicationContract { tool_id: "duplicateObject", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 07:26:04
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 07:39:56
+@@ -14,7 +14,7 @@
+ 
+ //#region 🔖️PlayApp
+ /// 🖱️ The context menu rows that need a selected object.
+-const CAD_SELECTION_MENU_ROWS: [&str; 13] = ["translateSelection", "rotateSelection", "scaleSelection", "duplicateObject", "deleteObject", "copy", "cut", "hideSelection", "hideOthers", "isolateSelection", "lockSelection", "unlockSelection", "zoomSelection"];
++const CAD_SELECTION_MENU_ROWS: [&str; 15] = ["translateSelection", "rotateSelection", "scaleSelection", "duplicateObject", "groupSelection", "ungroupSelection", "deleteObject", "copy", "cut", "hideSelection", "hideOthers", "isolateSelection", "lockSelection", "unlockSelection", "zoomSelection"];
+ 
+ /// 🚫️ `item` and its submenu rows, each selection-scoped one disabled because of `reason`.
+ fn cad_selection_gated(mut item: ContextMenuItemSpec, reason: &str) -> ContextMenuItemSpec {
+@@ -236,6 +236,8 @@
+             "patchSelection",
+             "deleteObject",
+             "duplicateObject",
++            "groupSelection",
++            "ungroupSelection",
+             "translateSelection",
+             "rotateSelection",
+             "scaleSelection",
+@@ -321,6 +323,8 @@
+     }
+ 
+     fn build_reserved_tool_job(request:&mut Option<semio_plugin::ArtifactReservedToolJobRequest<EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
++        let clipboard_resumed=body.as_ref().is_some_and(|job|(&**job as &dyn std::any::Any).is::<semio_plugin::plugin_app_close_prelude::ArtifactReservedRequestJob<EditorApp<CadPlayApp>,CadClipboardWork>>());
++        if clipboard_resumed||(body.is_none()&&request.as_ref().is_some_and(|request|matches!(request.tool_id.as_str(),"cut"|"paste")&&matches!(request.input,Some(semio_plugin::ArtifactReservedToolInput::Action{..})))){return semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,CadClipboardWork>(request,body,construction,cx)}
+         if let Some(admitted)=semio_plugin::app::admit_editor_clipboard::<Self>(request,body,construction,cx)?{return Ok(admitted)}
+         if body.is_none()&&!request.as_ref().is_some_and(|request|request.tool_id=="import-media"){return Ok(false)}
+         semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,CadMediaWork>(request,body,construction,cx)
+@@ -527,6 +531,8 @@
+             .action("rotateSelection")
+             .action("scaleSelection")
+             .command("duplicateObject")
++            .command("groupSelection")
++            .command("ungroupSelection")
+             .submenu("cad-clipboard", words("Clipboard", "Zwischenablage"), "clipboard", |menu| menu.command("copy").command("cut").command("paste"))
+             .submenu("cad-visibility", words("Visibility and lock", "Sichtbarkeit und Sperre"), "eye", |menu| {
+                 menu.command("hideSelection").command("hideOthers").command("showAll").command("isolateSelection").command("endIsolation").separator().command("lockSelection").command("unlockSelection").command("unlockAll")
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json	2026-12-24 05:17:13
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json	2026-12-25 07:40:49
+@@ -2,12 +2,12 @@
+   "owner": "CadPlayApp",
+   "documentSchema": "cad.scene",
+   "payloadSchema": "cad.scene.tool-command.v1",
+-  "routeCount": 73,
++  "routeCount": 75,
+   "excludedFrameworkRoutes": [],
+   "activation": {
+     "controller": "s.cad.cad@1/*#editor",
+     "factory": "CadRetainedCommandJobFactory",
+-    "proofRows": 73,
++    "proofRows": 75,
+     "injectedTool": "addNode",
+     "closeItems": 1,
+     "closeBytes": 4096
+@@ -57,6 +57,8 @@
+     "patchSelection",
+     "deleteObject",
+     "duplicateObject",
++    "groupSelection",
++    "ungroupSelection",
+     "translateSelection",
+     "rotateSelection",
+     "scaleSelection",
+@@ -112,6 +114,8 @@
+     "patchSelection",
+     "deleteObject",
+     "duplicateObject",
++    "groupSelection",
++    "ungroupSelection",
+     "translateSelection",
+     "rotateSelection",
+     "scaleSelection",
+@@ -167,6 +171,22 @@
+     },
+     {
+       "id": "duplicateObject",
++      "intendedLanes": [
++        "artifact"
++      ],
++      "disposition": "migrated",
++      "blocker": "none"
++    },
++    {
++      "id": "groupSelection",
++      "intendedLanes": [
++        "artifact"
++      ],
++      "disposition": "migrated",
++      "blocker": "none"
++    },
++    {
++      "id": "ungroupSelection",
+       "intendedLanes": [
+         "artifact"
+       ],
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs	2026-12-24 06:34:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs	2026-12-25 07:39:27
+@@ -124,7 +124,7 @@
+     #[doc(hidden)]
+     pub use semio_plugin_testing_acceptance::node_drag_history;
+     pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationProjection,OriginalContributionProjection};
+-    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::{admit_editor_clipboard,paste_refusal,viewer_copy_emit}};
++    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::{admit_editor_clipboard,editor_clipboard_emit,paste_refusal,viewer_copy_emit}};
+     pub use semio_plugin_decl_views::{NoConfigGenesisOwner,NoDraftGenesisOwner};
+     pub use crate::{MountedOwnerPhaseV1, MountedOwnerTurnV1};
+     pub use super::child_emit_preparation::{ChildEmitPreparation,ChildEmitPreparationStep,OwnedChildEmit};

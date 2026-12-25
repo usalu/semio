@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦�
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { localCatalogActorConfig } from "@semio-tech/framework/backbone/config-lane";
 import { LOCAL_CATALOG_READ_DEADLINE_MS_V1, LOCAL_CATALOG_WRITE_DEADLINE_MS_V1, decodeLocalCatalogArchiveV1, foldLocalCatalogEnvelopesV1, localCatalogBindingV1, localCatalogMutationEnvelopeV1, sameLocalDocumentArchiveV1, type LocalCatalogAdmissionV1 } from "../../🗂️local-catalog/🟦️.ts";
+import { folderPathsV1, unloadedDocumentsV1 } from "../../🚫️unloaded-document/🟦️.ts";
 import { awaitLocalCatalogMutationV1 } from "../../🗂️local-catalog/💾️acknowledgment/🟦️.ts";
 import { LOCAL_CATALOG_CONFIG_SCHEMA, type LocalCatalog, type LocalCatalogConfigMutation, type LocalDocument } from "@semio-tech/framework/config/mutations";
 import { type SpaceAdministrationIntentV1 } from "../../../🛂️SpaceAdministration/🟦️.tsx";
@@ -62,7 +63,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
     const worker = ensureBackboneWorker();
     const clientInstanceId = crypto.randomUUID();
     const { documentId, schema } = admission.document;
-    if (openDocumentSessionsRef.current.has(documentId)) return false;
+    if (openDocumentSessionsRef.current.has(documentId) || folderPathsV1([admission.binding]).some((folder) => unloadedDocumentsV1.holds(folder, documentId))) return false;
     let submitted = false;
     const submit = (): void => {
       if (submitted) return;

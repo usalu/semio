@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+package semio.s.nest.nest2d.v1;
+
+import "../📸️snapshot/🛰️.proto";
+
+// The sparse delta of mutations.
+message Nest2dDiff {
+  optional Nest2dRules rules = 1;
+  Nest2dPartsDelta parts = 2;
+  Nest2dStockDelta stock = 3;
+  Nest2dPlacementsDelta placements = 4;
+}
+
+// Row delta over the parts.
+message Nest2dPartsDelta {
+  repeated Nest2dPartsRemoval removed = 1;
+  repeated Nest2dPartsInsertion inserted = 2;
+  repeated Nest2dPartsRelocation moved = 3;
+  repeated Nest2dPartsModification modified = 4;
+}
+
+// Removal of a part row.
+message Nest2dPartsRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+
+// Insertion of a part row.
+message Nest2dPartsInsertion {
+  uint32 index = 1;
+  Nest2dPart row = 2;
+}
+
+// Relocation of a part row.
+message Nest2dPartsRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+
+// Modification of a part row.
+message Nest2dPartsModification {
+  string id = 1;
+  Nest2dPartPatch patch = 2;
+}
+
+// Field patch over one part.
+message Nest2dPartPatch {
+  optional Nest2dContour outline = 1;
+  repeated Nest2dContour holes = 2;
+  optional uint32 quantity = 3;
+  optional sint32 priority = 4;
+  optional double value = 5;
+  optional Nest2dOrientation orientation = 6;
+  optional bool mirrorable = 7;
+  repeated string allowed_stock_ids = 8;
+  optional Nest2dOptionalText label = 9;
+  optional Nest2dOptionalNumber grain_degrees = 10;
+  optional Nest2dOptionalText material = 11;
+  optional Nest2dOptionalNumber thickness = 12;
+  optional Nest2dOptionalNumber spacing = 13;
+  optional Nest2dOptionalText group = 14;
+  optional Nest2dOptionalGrade minimum_grade = 15;
+}
+
+// An optional value set or cleared.
+message Nest2dOptionalText {
+  optional string value = 1;
+}
+
+// An optional value set or cleared.
+message Nest2dOptionalNumber {
+  optional double value = 1;
+}
+
+// An optional value set or cleared.
+message Nest2dOptionalGrade {
+  optional uint32 value = 1;
+}
+
+// Row delta over the stock.
+message Nest2dStockDelta {
+  repeated Nest2dStockRemoval removed = 1;
+  repeated Nest2dStockInsertion inserted = 2;
+  repeated Nest2dStockRelocation moved = 3;
+  repeated Nest2dStockModification modified = 4;
+}
+
+// Removal of a stock row.
+message Nest2dStockRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+
+// Insertion of a stock row.
+message Nest2dStockInsertion {
+  uint32 index = 1;
+  Nest2dStock row = 2;
+}
+
+// Relocation of a stock row.
+message Nest2dStockRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+
+// Modification of a stock row.
+message Nest2dStockModification {
+  string id = 1;
+  Nest2dStockPatch patch = 2;
+}
+
+// Field patch over one stock.
+message Nest2dStockPatch {
+  optional Nest2dStockOutline outline = 1;
+  repeated Nest2dContour holes = 2;
+  repeated Nest2dZone zones = 3;
+  optional uint32 quantity = 4;
+  optional double cost = 5;
+  optional bool remnant = 6;
+  optional Nest2dMargin margin = 7;
+  optional Nest2dOptionalText label = 8;
+  optional Nest2dOptionalText material = 9;
+  optional Nest2dOptionalNumber thickness = 10;
+  optional Nest2dOptionalNumber grain_degrees = 11;
+}
+
+// Row delta over the placements.
+message Nest2dPlacementsDelta {
+  repeated Nest2dPlacementsRemoval removed = 1;
+  repeated Nest2dPlacementsInsertion inserted = 2;
+  repeated Nest2dPlacementsRelocation moved = 3;
+  repeated Nest2dPlacementsModification modified = 4;
+}
+
+// Removal of a placement row.
+message Nest2dPlacementsRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+
+// Insertion of a placement row.
+message Nest2dPlacementsInsertion {
+  uint32 index = 1;
+  Nest2dPlacement row = 2;
+}
+
+// Relocation of a placement row.
+message Nest2dPlacementsRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+
+// Modification of a placement row.
+message Nest2dPlacementsModification {
+  string id = 1;
+  Nest2dPlacementPatch patch = 2;
+}
+
+// Field patch over one placement.
+message Nest2dPlacementPatch {
+  optional string stock_id = 1;
+  optional uint32 stock_copy = 2;
+  optional Nest2dPose pose = 3;
+  optional bool pinned = 4;
+}

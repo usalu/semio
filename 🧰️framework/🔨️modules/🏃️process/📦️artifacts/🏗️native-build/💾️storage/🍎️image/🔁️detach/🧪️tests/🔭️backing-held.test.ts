@@ -17,6 +17,7 @@ test.skipIf(process.platform!=="darwin")("the system probe tells the own holder 
   try{
    for(let attempt=0;attempt<100&&!await probe.held();attempt++)await Bun.sleep(50);
    expect(await probe.held()).toBe(true);
+   expect(probe.diagnostic()).toContain(`${child.pid} sleep`);
    let clock=0;const polls:number[]=[];
    const waiting=waitNativeImageBackingFreeV1({image,check:()=>{},port:{held:async()=>{polls.push(clock);return probe.held();},now:()=>clock,sleep:async milliseconds=>{clock+=milliseconds;if(clock>=1000)child.kill("SIGKILL");await Bun.sleep(milliseconds>5?20:0);}}});
    await expect(waiting).resolves.toBeUndefined();expect(polls.length).toBeGreaterThan(1);

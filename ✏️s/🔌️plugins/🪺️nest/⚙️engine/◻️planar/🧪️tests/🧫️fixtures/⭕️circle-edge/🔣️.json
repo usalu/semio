@@ -1,0 +1,9 @@
+{"description":"A turned circle reaching 0.01 mm over the sheet edge; flattening must not hide it.","seed":23,
+"parts":[{"outline":{"circle":{"centre":[0,0],"radius":7}},"quantity":6,"rotation":"free"}],
+"stock":[{"outline":{"rectangle":[103,106]}}],
+"rules":{"kerf":1,"spacing":1},
+"expect":{"placed":6,"unplaced":0},
+"checks":[
+{"name":"inside","layout":[{"part":0,"x":29,"y":7,"angle":150}],"violations":[]},
+{"name":"over the edge","layout":[{"part":0,"x":29,"y":6.99,"angle":150}],"violations":["outside-stock"]}
+]}

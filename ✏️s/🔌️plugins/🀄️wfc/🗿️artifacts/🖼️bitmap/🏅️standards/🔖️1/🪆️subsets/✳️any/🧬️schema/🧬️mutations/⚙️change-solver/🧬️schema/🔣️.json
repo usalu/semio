@@ -26,12 +26,12 @@
             "scanline"
           ],
           "default": "weighted-entropy",
-          "x-semio-ui": { "widget": "select", "role": "value", "options": {"weighted-entropy": {"en": "Weighted entropy", "de": "Gewichtete Entropie"}, "mrv": {"en": "Fewest colours", "de": "Wenigste Farben"}, "scanline": {"en": "Reading order", "de": "Lesereihenfolge"}}, "label": { "en": "Heuristic", "de": "Zellwahl" }, "description": { "en": "Which undecided pixel the solver collapses next: lowest weighted entropy, fewest remaining colours, or reading order.", "de": "Welches offene Pixel der Löser als Nächstes festlegt: kleinste gewichtete Entropie, wenigste verbleibende Farben oder Lesereihenfolge." }, "group": "solver", "order": 10 }
+          "x-semio-ui": { "valueSource": { "snapshot": "/solver/heuristic" }, "widget": "select", "role": "value", "options": {"weighted-entropy": {"en": "Weighted entropy", "de": "Gewichtete Entropie"}, "mrv": {"en": "Fewest colours", "de": "Wenigste Farben"}, "scanline": {"en": "Reading order", "de": "Lesereihenfolge"}}, "label": { "en": "Heuristic", "de": "Zellwahl" }, "description": { "en": "Which undecided pixel the solver collapses next: lowest weighted entropy, fewest remaining colours, or reading order.", "de": "Welches offene Pixel der Löser als Nächstes festlegt: kleinste gewichtete Entropie, wenigste verbleibende Farben oder Lesereihenfolge." }, "group": "solver", "order": 10 }
         },
         "maxBacktracks": {
           "type": "integer",
           "minimum": 0,
-          "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Backtrack budget", "de": "Rücksprungbudget" }, "description": { "en": "Most backtracks one solve may spend before it fails; empty means unlimited.", "de": "Höchstzahl an Rücksprüngen, bevor die Lösung scheitert; leer bedeutet unbegrenzt." }, "step": 1, "precision": 0, "group": "solver", "order": 20 }
+          "x-semio-ui": { "valueSource": { "snapshot": "/solver/maxBacktracks" }, "widget": "stepper", "role": "value", "label": { "en": "Backtrack budget", "de": "Rücksprungbudget" }, "description": { "en": "Most backtracks one solve may spend before it fails; empty means unlimited.", "de": "Höchstzahl an Rücksprüngen, bevor die Lösung scheitert; leer bedeutet unbegrenzt." }, "step": 1, "precision": 0, "group": "solver", "order": 20 }
         },
         "restart": {
           "type": "object",
@@ -50,17 +50,17 @@
                 "luby"
               ],
               "default": "never",
-              "x-semio-ui": { "widget": "select", "role": "value", "options": {"never": {"en": "Never", "de": "Nie"}, "fixed": {"en": "Fixed budget", "de": "Festes Budget"}, "geometric": {"en": "Geometric", "de": "Geometrisch"}, "luby": {"en": "Luby sequence", "de": "Luby-Folge"}}, "label": { "en": "Restart schedule", "de": "Neustart-Plan" }, "description": { "en": "How the backtrack budget of each further attempt grows: never restarts, a fixed budget, a geometric series or the Luby sequence.", "de": "Wie das Rücksprungbudget jedes weiteren Versuchs wächst: nie neu starten, festes Budget, geometrische Reihe oder Luby-Folge." }, "group": "solver", "order": 30 }
+              "x-semio-ui": { "valueSource": { "snapshot": "/solver/restart/kind", "argument": "restart" }, "widget": "select", "role": "value", "options": {"never": {"en": "Never", "de": "Nie"}, "fixed": {"en": "Fixed budget", "de": "Festes Budget"}, "geometric": {"en": "Geometric", "de": "Geometrisch"}, "luby": {"en": "Luby sequence", "de": "Luby-Folge"}}, "label": { "en": "Restart schedule", "de": "Neustart-Plan" }, "description": { "en": "How the backtrack budget of each further attempt grows: never restarts, a fixed budget, a geometric series or the Luby sequence.", "de": "Wie das Rücksprungbudget jedes weiteren Versuchs wächst: nie neu starten, festes Budget, geometrische Reihe oder Luby-Folge." }, "group": "solver", "order": 30 }
             },
             "base": {
               "type": "integer",
               "minimum": 1,
-              "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Restart base", "de": "Neustart-Basis" }, "description": { "en": "Backtrack budget of the first attempt; at least 1, only for fixed, geometric and luby.", "de": "Rücksprungbudget des ersten Versuchs; mindestens 1, nur für fest, geometrisch und Luby." }, "step": 1, "precision": 0, "group": "solver", "order": 40 }
+              "x-semio-ui": { "valueSource": { "snapshot": "/solver/restart/base", "argument": "restartBase" }, "widget": "stepper", "role": "value", "label": { "en": "Restart base", "de": "Neustart-Basis" }, "description": { "en": "Backtrack budget of the first attempt; at least 1, only for fixed, geometric and luby.", "de": "Rücksprungbudget des ersten Versuchs; mindestens 1, nur für fest, geometrisch und Luby." }, "step": 1, "precision": 0, "group": "solver", "order": 40 }
             },
             "factor": {
               "type": "number",
               "exclusiveMinimum": 1,
-              "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Restart factor", "de": "Neustart-Faktor" }, "description": { "en": "Growth factor per attempt; finite and above 1, only for geometric.", "de": "Wachstumsfaktor je Versuch; endlich und größer als 1, nur für geometrisch." }, "step": 0.1, "precision": 2, "group": "solver", "order": 50 }
+              "x-semio-ui": { "valueSource": { "snapshot": "/solver/restart/factor", "argument": "restartFactor" }, "widget": "stepper", "role": "value", "label": { "en": "Restart factor", "de": "Neustart-Faktor" }, "description": { "en": "Growth factor per attempt; finite and above 1, only for geometric.", "de": "Wachstumsfaktor je Versuch; endlich und größer als 1, nur für geometrisch." }, "step": 0.1, "precision": 2, "group": "solver", "order": 50 }
             }
           }
         },
@@ -68,7 +68,7 @@
           "type": "integer",
           "minimum": 1,
           "default": 1,
-          "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Attempts", "de": "Versuche" }, "description": { "en": "Most solve attempts before the run gives up; at least 1.", "de": "Höchstzahl an Lösungsversuchen, bevor der Lauf aufgibt; mindestens 1." }, "step": 1, "precision": 0, "group": "solver", "order": 60 }
+          "x-semio-ui": { "valueSource": { "snapshot": "/solver/maxAttempts" }, "widget": "stepper", "role": "value", "label": { "en": "Attempts", "de": "Versuche" }, "description": { "en": "Most solve attempts before the run gives up; at least 1.", "de": "Höchstzahl an Lösungsversuchen, bevor der Lauf aufgibt; mindestens 1." }, "step": 1, "precision": 0, "group": "solver", "order": 60 }
         }
       }
     }

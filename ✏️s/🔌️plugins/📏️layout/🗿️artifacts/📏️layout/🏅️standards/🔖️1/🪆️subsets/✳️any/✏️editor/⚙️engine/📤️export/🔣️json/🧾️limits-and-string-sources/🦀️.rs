@@ -1,12 +1,17 @@
 //! 🧾️ Limits and string sources of the layout export JSON: the node, string, item and fragment caps, the top array, record owner and string array kinds, the string source and the string write cursor. See [`super`].
 
-pub const MAX_LAYOUT_EXPORT_JSON_NODES: usize = 2_048;
+pub const MAX_LAYOUT_EXPORT_JSON_NODES: usize = 131_072;
 
+/// 🏷️ The longest identifier-like string: ids, names, families and the like.
 pub const MAX_LAYOUT_EXPORT_STRING_BYTES: usize = 8 << 10;
 
-pub const MAX_LAYOUT_EXPORT_DECODED_ITEMS: usize = 131_072;
+/// 📚️ The one byte budget of a document's content: story text, image previews, link paths, card content and data text.
+/// It only bounds nonsense: what import, the pickers and the schema accept stays far below it.
+pub const MAX_LAYOUT_EXPORT_CONTENT_BYTES: usize = 1 << 30;
 
-pub const MAX_LAYOUT_EXPORT_PACKAGE_FRAGMENT_BYTES: usize = 64 << 10;
+pub const MAX_LAYOUT_EXPORT_DECODED_ITEMS: usize = 524_288;
+
+pub const MAX_LAYOUT_EXPORT_PACKAGE_FRAGMENT_BYTES: usize = 4 << 20;
 
 pub(super) const JSON_OUTPUT_BYTES_PER_UNIT: usize = 1_024;
 

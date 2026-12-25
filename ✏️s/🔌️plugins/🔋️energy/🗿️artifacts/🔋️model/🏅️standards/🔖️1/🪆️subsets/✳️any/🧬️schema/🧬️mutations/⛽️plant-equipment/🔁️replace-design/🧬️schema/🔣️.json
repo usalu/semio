@@ -1,0 +1,304 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-plant-equipment-design/schema.json",
+  "title": "ReplacePlantEquipmentDesign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "designKind",
+    "fuel",
+    "capacityW",
+    "nominalEfficiency",
+    "referenceCop",
+    "minPartLoadRatio",
+    "minUnloadRatio",
+    "efficiencyCurve",
+    "capacityCurve",
+    "eirTemperatureCurve",
+    "eirPartLoadCurve",
+    "sourceTemperatureMinC",
+    "sourceTemperatureMaxC"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replacePlantEquipmentDesign"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Plant equipment",
+          "de": "Erzeuger"
+        },
+        "ref": {
+          "kind": "plantComponent"
+        },
+        "order": 10
+      }
+    },
+    "designKind": {
+      "type": "string",
+      "enum": [
+        "Boiler",
+        "Chiller",
+        "HeatPump"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Equipment kind",
+          "de": "Erzeugerart"
+        },
+        "options": {
+          "Boiler": {
+            "en": "Boiler",
+            "de": "Kessel"
+          },
+          "Chiller": {
+            "en": "Chiller",
+            "de": "Kältemaschine"
+          },
+          "HeatPump": {
+            "en": "Heat pump",
+            "de": "Wärmepumpe"
+          }
+        },
+        "order": 20
+      }
+    },
+    "fuel": {
+      "type": "string",
+      "enum": [
+        "NaturalGas",
+        "Electricity",
+        "OtherFuel"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Boiler fuel",
+          "de": "Kesselbrennstoff"
+        },
+        "options": {
+          "NaturalGas": {
+            "en": "Natural gas",
+            "de": "Erdgas"
+          },
+          "Electricity": {
+            "en": "Electricity",
+            "de": "Strom"
+          },
+          "OtherFuel": {
+            "en": "Other fuel",
+            "de": "Sonstiger Brennstoff"
+          }
+        },
+        "order": 30
+      }
+    },
+    "capacityW": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Nominal capacity",
+          "de": "Nennleistung"
+        },
+        "unit": "W",
+        "order": 40
+      }
+    },
+    "nominalEfficiency": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1.1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Boiler nominal efficiency",
+          "de": "Kessel-Nennwirkungsgrad"
+        },
+        "order": 50
+      }
+    },
+    "referenceCop": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Reference COP",
+          "de": "Referenz-Leistungszahl"
+        },
+        "order": 60
+      }
+    },
+    "minPartLoadRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Minimum part load ratio",
+          "de": "Minimales Teillastverhältnis"
+        },
+        "order": 70
+      }
+    },
+    "minUnloadRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Minimum unloading ratio",
+          "de": "Minimales Entlastungsverhältnis"
+        },
+        "order": 80
+      }
+    },
+    "efficiencyCurve": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Boiler efficiency curve",
+          "de": "Kessel-Wirkungsgradkurve"
+        },
+        "order": 90
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "capacityCurve": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Capacity curve over temperatures",
+          "de": "Leistungskurve über die Temperaturen"
+        },
+        "order": 100
+      },
+      "minItems": 6,
+      "maxItems": 6
+    },
+    "eirTemperatureCurve": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Input ratio curve over temperatures",
+          "de": "Aufnahmekurve über die Temperaturen"
+        },
+        "order": 110
+      },
+      "minItems": 6,
+      "maxItems": 6
+    },
+    "eirPartLoadCurve": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Input ratio curve over part load",
+          "de": "Aufnahmekurve über die Teillast"
+        },
+        "order": 120
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "sourceTemperatureMinC": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Lowest source air temperature",
+          "de": "Niedrigste Quellenlufttemperatur"
+        },
+        "unit": "°C",
+        "order": 130
+      }
+    },
+    "sourceTemperatureMaxC": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Highest source air temperature",
+          "de": "Höchste Quellenlufttemperatur"
+        },
+        "unit": "°C",
+        "order": 140
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "replace-row",
+    "row": "StatePlantEquipment",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "plant_equipment",
+    "labels": {
+      "en": "Replace plant equipment design",
+      "de": "Erzeugerauslegung ersetzen"
+    },
+    "semantics": {
+      "verb": "replace",
+      "entity": "plant-equipment",
+      "kind": "replace-plant-equipment-design",
+      "record": "ReplacedPlantEquipmentDesign"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

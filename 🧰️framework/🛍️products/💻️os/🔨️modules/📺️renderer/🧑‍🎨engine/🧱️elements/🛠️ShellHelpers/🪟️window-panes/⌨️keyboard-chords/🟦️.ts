@@ -1,4 +1,5 @@
 /** ⌨️ Window panes, keyboard chords: the editable-target and keyboard-ownership guards, the canonical chord tokens, the chord matcher and the keybinding intent. */
+import { presentValuesStateV1 } from "../../../🏛️ShellHost/📸️present-values/🟦️.ts";
 import { type ActionDefinition, effectiveActionArgs, SET_ACTIVE_UTILITY_ACTION_ID, unresolvedActionArgs } from "@semio-tech/framework";
 import { actionRequiresStagedForm } from "../📝️staged-args/🟦️.tsx";
 import { altTypedBracketV1, chordKeyV1 } from "./🔤️chord-key/🟦️.ts";
@@ -175,7 +176,7 @@ export type KeybindingIntent = { readonly kind: "fire" } | { readonly kind: "ope
  */
 export function resolveKeybindingIntent(definition: Pick<ActionDefinition, "id" | "args"> | undefined, expandedActionId: string | null, stagedArgs: Readonly<Record<string, unknown>>): KeybindingIntent {
   if (!definition || !actionRequiresStagedForm(definition)) return { kind: "fire" };
-  if (expandedActionId === definition.id) {
+  if (expandedActionId === definition.id && presentValuesStateV1(stagedArgs) === undefined) {
     const effective = effectiveActionArgs(definition.args, stagedArgs);
     if (unresolvedActionArgs(definition.args, effective).length === 0) return { kind: "execute", actionId: definition.id, args: effective };
   }

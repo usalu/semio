@@ -46,6 +46,7 @@ import {
   type GraphKeyboardPort,
   graphPinchWheelPlan,
   handleGraphKeyboard,
+  isEditableGraphKeyTarget,
   nodeGraphEditRows,
   nodeGraphInputDecodeControl,
   publishNodeGraphSelection
@@ -78,6 +79,9 @@ import { useFlowOverlayAndRender } from "./🎨️flow-overlay-render/🟦️.ts
 import { useFlowCanvasSurface } from "./📏️flow-canvas-surface/🟦️.ts";
 import { useFlowInteractionPublication } from "./🧾️flow-interaction-lane/🟦️.ts";
 import { useFlowSessionAttach } from "./🔌️flow-session-attach/🟦️.ts";
+import { GraphShortcutHelp } from "./❔️shortcut-help/🟦️.tsx";
+import { GraphEmptyHint } from "./🫥️empty-hint/🟦️.tsx";
+import { graphKeyIntent } from "./⌨️keymap/🟦️.ts";
 import { useCanvasAdditions } from "./🗒️annotations/🪝️canvas/🟦️.tsx";
 import { useFlowPickAndSpotlight, type FlowCoreAfterFlowPickAndSpotlight } from "./🎯️flow-pick-spotlight/🟦️.ts";
 // #endregion 🔌️Adapters
@@ -260,9 +264,9 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
   const outlineLabels: GraphOutlineLabels = {
     nodes: useLabel("ui.nodeGraph.nodes"), wires: useLabel("ui.nodeGraph.wires"), problems: useLabel("ui.nodeGraph.problems"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), open: useLabel("ui.nodeGraph.unconnected"), value: useLabel("ui.nodeGraph.value"), result: useLabel("ui.nodeGraph.result"), items: useLabel("ui.nodeGraph.items"), more: useLabel("ui.nodeGraph.more"), previous: useLabel("ui.nodeGraph.previousEntries"), next: useLabel("ui.nodeGraph.nextEntries"), of: useLabel("ui.nodeGraph.entriesOf"), all: useLabel("ui.nodeGraph.allConnections"),
     kinds: { node: useLabel("ui.nodeGraph.kind.node"), neuron: useLabel("ui.nodeGraph.kind.neuron"), inputSlider: useLabel("ui.nodeGraph.kind.inputSlider"), inputNote: useLabel("ui.nodeGraph.kind.inputNote"), inputImage: useLabel("ui.nodeGraph.kind.inputImage"), variable: useLabel("ui.nodeGraph.kind.variable"), outputPreview: useLabel("ui.nodeGraph.kind.outputPreview"), outputAction: useLabel("ui.nodeGraph.kind.outputAction"), outputExport: useLabel("ui.nodeGraph.kind.outputExport"), cluster: useLabel("ui.nodeGraph.kind.cluster") },
-    states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped") },
+    states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped"), disabled: useLabel("ui.nodeGraph.state.disabled") },
   };
-  const outlineActionLabels = { duplicate: useLabel("ui.nodeGraph.duplicate"), group: useLabel("ui.nodeGraph.group"), ungroup: useLabel("ui.nodeGraph.ungroup"), rename: useLabel("ui.nodeGraph.renameCluster"), openCluster: useLabel("ui.nodeGraph.openCluster"), openDefinition: useLabel("ui.nodeGraph.openDefinition") };
+  const outlineActionLabels = { duplicate: useLabel("ui.nodeGraph.duplicate"), group: useLabel("ui.nodeGraph.group"), ungroup: useLabel("ui.nodeGraph.ungroup"), rename: useLabel("ui.nodeGraph.renameCluster"), openCluster: useLabel("ui.nodeGraph.openCluster"), openDefinition: useLabel("ui.nodeGraph.openDefinition"), disable: useLabel("ui.nodeGraph.disable"), enable: useLabel("ui.nodeGraph.enable") };
   const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), connections: useLabel("ui.nodeGraph.connections"), disconnect: useLabel("ui.nodeGraph.disconnect"), connected: useLabel("ui.nodeGraph.connected"), disconnected: useLabel("ui.nodeGraph.disconnected"), cancelled: useLabel("ui.nodeGraph.connectionCancelled") };
   const evaluationLabels: GraphEvaluationLabels = { computing: useLabel("ui.nodeGraph.evaluationProgress"), of: useLabel("ui.nodeGraph.evaluationOf"), cancel: useLabel("ui.nodeGraph.cancelEvaluation"), skipped: useLabel("ui.nodeGraph.state.skipped"), run: useLabel("ui.nodeGraph.evaluateAgain") };
   const graphNodesLabel = useLabel("ui.diagram.nodes");
@@ -272,6 +276,7 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
   const [keyboardFocusedNodeId, setKeyboardFocusedNodeId] = useState<string | null>(null);
   const keyboardPortRef = useRef<GraphKeyboardPort | null>(null);
   const [keyboardAnnouncement, setKeyboardAnnouncement] = useState("");
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const liveKeyboardFocusedNodeId = keyboardFocusedNodeId !== null && parsedNodes.some((record) => record.id === keyboardFocusedNodeId) ? keyboardFocusedNodeId : null;
 
   const dispatch = useCallback(
@@ -334,6 +339,11 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
       aria-label={`${graphLabel} — ${parsedNodes.length} ${graphNodesLabel}, ${parsedEdges.length} ${graphEdgesLabel}`}
       aria-describedby={graphKeyboardHelpId}
       onKeyDown={(event) => {
+        if (useFlowEngine && !event.defaultPrevented && !isEditableGraphKeyTarget(event.target) && graphKeyIntent(event)?.kind === "help") {
+          event.preventDefault();
+          setShortcutsOpen(true);
+          return;
+        }
         if (evaluation?.phase === "running" && event.key === "Escape" && event.shiftKey && !event.defaultPrevented) {
           event.preventDefault();
           event.stopPropagation();
@@ -359,7 +369,10 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
       {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} edges={parsedEdges} conversions={catalogueConversions(appCatalogue)} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
       {isClient ? (
         useFlowEngine ? (
-          <FlowGraphCanvasHost key={JSON.stringify(levels.crumbs.map((crumb) => crumb.id))} scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} onOpenCluster={levels.open} functions={levels.functions} />
+          <FlowGraphCanvasHost key={JSON.stringify(levels.crumbs.map((crumb) => crumb.id))} scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} onOpenCluster={levels.open} functions={levels.functions} overlay={<>
+            {editable && !inCluster && parsedNodes.length === 0 && <GraphEmptyHint language={language} onSearch={() => keyboardPortRef.current?.intent?.({ kind: "search" }, null)} />}
+            <GraphShortcutHelp open={shortcutsOpen} onOpenChange={setShortcutsOpen} language={language} />
+          </>} />
         ) : (
           <WasmGraphSurface scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} />
         )
@@ -662,6 +675,7 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
           applyWheel({ deltaX, deltaY, deltaMode, ctrlKey, metaKey, timeStamp, wheelDeltaY: (event.nativeEvent as { readonly wheelDeltaY?: number }).wheelDeltaY }, { x: event.clientX - rect.left, y: event.clientY - rect.top });
         }}
       />
+      {props.overlay}
       <GraphProvisionalMarks ids={provisionalNodes(scene.capabilitiesJson)} marks={provisionalMarks(provisionalNodes(scene.capabilitiesJson), parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson)} label={provisionalLabel} />
       {editable ? (
         <OperatorInputEditors

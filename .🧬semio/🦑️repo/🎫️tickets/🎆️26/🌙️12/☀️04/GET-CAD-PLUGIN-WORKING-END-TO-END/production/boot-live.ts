@@ -12,7 +12,7 @@ const WEB = join(PLUGIN, "🌐️browser-bundle");
 const LIB = join(LIVE, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library");
 const load = (path: string) => import(path);
 const products = join(LIVE, ".cache/b/p/m");
-const INSTANCE = join(products, "browser/prototype/instances/boot-live/cad");
+const INSTANCE = process.env.BOOT_INSTANCE ?? join(process.env.HOME!, ".sbc/i/cad");
 const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), ACTIVATION = join(INSTANCE, "activation"), CATALOG = join(LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
 
 const COMPONENTS: Record<string, { package: string; owner: string; workspace: string; directory: string; extends?: string }> = {
@@ -30,7 +30,7 @@ async function cargoArguments(id: string): Promise<void> {
   const row = component(id);
   const rendered = renderCargoProfileConfigurationV1({ version: 1, mode: (process.env.GUEST_MODE ?? "prototype") as "prototype", target: "wasm32-wasip2", producer: "artifact", operation: "build", compositions: [row.package] }, row.workspace + "/Cargo.toml", "repository");
   const manifest = join(SOURCE, row.owner, "📦️packages/🦀️rust/Cargo.toml");
-  process.stdout.write(cargoProfileInvocationArgumentsV1(["build", "--manifest-path", manifest, "--target", "wasm32-wasip2", "-p", row.package], rendered).join("\0") + "\0");
+  process.stdout.write(cargoProfileInvocationArgumentsV1(["build", "--manifest-path", manifest, "--target", "wasm32-wasip2", "-p", row.package], rendered).map((one: string) => process.env.GUEST_NAMES === "1" ? one.replace('strip="symbols"', 'strip="none"') : one).join("\0") + "\0");
 }
 
 /** 🧺️ Publishes the preview2 vendor shims and the shard worker into the private module root. */

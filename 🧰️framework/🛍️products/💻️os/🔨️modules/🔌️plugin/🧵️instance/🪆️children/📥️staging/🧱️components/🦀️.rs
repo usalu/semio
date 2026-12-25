@@ -3,7 +3,7 @@ use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_ownership::bounded_ownership::ArtifactFixedRegistry;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
-use semio_plugin_child::{ChildContentRetirement, ChildMemberRegistry, ChildMemberRetirement};
+use semio_plugin_child::{ChildContentRetirement, ChildMemberRegistry, ChildMemberRetirement, SnapshotReadReturnPump};
 use semio_plugin_decl_views::child_view::ChildContentView;
 use store::os_store::composition_coordinator::CompositionCoordinator;
 use semio_plugin_decl_emission::Emit;
@@ -50,6 +50,8 @@ pub struct ChildComposition<M: SpaceMember + MemberFactory> {
     pub child_member_retirements: ArtifactFixedRegistry<ChildMemberRetirement<M>>,
     pub child_member_retirement_generation: u64,
     pub child_member_retirement_cursor: usize,
+    /// 🪣️ The one disposer that takes reads returned to the live children's stores.
+    pub child_snapshot_read_returns: SnapshotReadReturnPump,
     pub followed_parent_generation: u64,
     /// 📚️ The document incarnation that is nobody's work: the one an instance boots with, or the one the last example
     /// open produced.
@@ -94,6 +96,7 @@ impl<M: SpaceMember + MemberFactory + 'static> ChildComposition<M> {
         std::ptr::addr_of_mut!((*target).child_member_retirements).write(if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)});
         std::ptr::addr_of_mut!((*target).child_member_retirement_generation).write(0);
         std::ptr::addr_of_mut!((*target).child_member_retirement_cursor).write(0);
+        std::ptr::addr_of_mut!((*target).child_snapshot_read_returns).write(SnapshotReadReturnPump::new());
         std::ptr::addr_of_mut!((*target).followed_parent_generation).write(0);
         std::ptr::addr_of_mut!((*target).applied_member_events).write(std::collections::BTreeSet::new());
         std::ptr::addr_of_mut!((*target).followed_member_log).write(0);
@@ -116,6 +119,7 @@ impl<M: SpaceMember + MemberFactory + 'static> ChildComposition<M> {
             child_member_retirements: ArtifactFixedRegistry::new(),
             child_member_retirement_generation: 0,
             child_member_retirement_cursor: 0,
+            child_snapshot_read_returns: SnapshotReadReturnPump::new(),
             followed_parent_generation: 0,
             applied_member_events: std::collections::BTreeSet::new(),
             followed_member_log: 0,

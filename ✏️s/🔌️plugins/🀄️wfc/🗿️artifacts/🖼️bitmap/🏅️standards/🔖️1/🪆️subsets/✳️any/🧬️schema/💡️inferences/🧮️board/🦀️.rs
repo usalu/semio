@@ -66,7 +66,8 @@ pub fn bitmap_propagation(snapshot: &BitmapSnapshot, assigned: Option<&[Option<u
             _ => {}
         }
     };
-    let domains = (0..cells).map(|cell| job.domain(engine::ids::NodeId::from_index(cell)).cloned().unwrap_or_else(|| engine::bitset::PatternSet::new_empty(parts.model.pattern_count()))).collect();
+    let domains: Vec<engine::bitset::PatternSet> = (0..cells).map(|cell| job.domain(engine::ids::NodeId::from_index(cell)).cloned().unwrap_or_else(|| engine::bitset::PatternSet::new_empty(parts.model.pattern_count()))).collect();
+    let contradiction = contradiction.or_else(|| domains.iter().position(engine::bitset::PatternSet::is_all_zero));
     Ok(BitmapPropagation { model: parts.model, decoder: parts.decoder, domains, contradiction })
 }
 

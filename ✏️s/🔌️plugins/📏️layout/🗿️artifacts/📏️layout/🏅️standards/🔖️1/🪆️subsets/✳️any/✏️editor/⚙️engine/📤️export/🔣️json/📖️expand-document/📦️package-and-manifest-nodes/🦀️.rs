@@ -40,7 +40,8 @@ impl TypedJsonCursor {
     /// 🪵 Expands the `ManifestLink` node into its output fragments.
     pub(super) fn expand_manifest_link(&mut self, index: usize, snapshot: &LayoutSnapshot, entry: Option<AssetEntry>) -> Result<(), String> {
         let link = snapshot.links.get(index).ok_or("layout-export-json-index")?;
-        if entry.is_none() && (!link.artifact_ref.is_empty() || link.hash.starts_with("blake3:")) && link.state.as_deref() != Some("missing") {
+        let previewed = link.proxy_data_url.as_deref().is_some_and(|url| !url.is_empty());
+        if entry.is_none() && (!link.artifact_ref.is_empty() || link.hash.starts_with("blake3:") && !previewed) && link.state.as_deref() != Some("missing") {
             return Err(PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE.into());
         }
         let (hash, member) = if let Some(entry) = entry {

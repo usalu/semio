@@ -7,7 +7,7 @@ The demonstrator of the research project "Entwerfen mit Bestand" (`@semio-tech/m
 | `📋️project.json` | the neutral manifest: the targets below, their dependencies, ports and cache flags |
 | `📜️script.ts` | the router of `test` (vitest, `🧪️tests/🎚️config/🟦️.ts`) and `runtime-catalog-test` |
 | `🔨️modules/🧩️runtime/` | the pane catalog, `prepare`, `activate`, `serve`, `prepare-test` and `serve-test` (`📜️script.ts`) and the activation reader (`♻️activation`) |
-| `🔨️modules/📦️site/` | `build` (`📜️script.ts`) with the map tile prefetch (`🗺️map-tiles`) |
+| `🔨️modules/📦️site/` | `build` (`📜️script.ts`) and the map tile serve mode (`🗺️tile-serve-mode`) |
 | `🔨️modules/🧪️e2e/` | the Playwright runner and its configuration (`🎚️config/🟦️.ts`) |
 | `🏗️builder/🌐️vite/`, `🟦️.tsx`, `🌐️.html`, `🐚️shell` | the Vite configuration, the landing page and the shell |
 | `🧪️tests/` | unit and law tests, and `🎭️acceptance/🟦️.ts`, the one spec Playwright runs |

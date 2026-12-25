@@ -16,6 +16,8 @@ Rewrites port graphs with two-sided rules. Every run goes through `advance(budge
 A match maps every left node variable to a node and every left edge variable to an edge.
 
 - A node matches a pattern node when the kind agrees (absent means any) and, for every pattern port, the node has a port of that id whose kind and direction agree (absent means any).
+- A pattern port with `any: true` does not name a port: its `id` is a name bound to one port of the node whose kind and direction agree. The names of one pattern node are bound to different ports, also different from the ports that pattern node names literally, whatever `injective` says. The bindings are part of the match (`ports`: `var`, `port`, `id`), and everything that names the port of that variable means the bound port: edge endpoints, right ports, port expressions, forbidden patterns and ensured groups.
+- A pattern port with `free: true` only fits a port that no edge of the graph uses. `any` and `free` mean nothing on created nodes.
 - An edge matches a pattern edge when the kind agrees and its endpoints are the images of the pattern endpoints. A pattern port must equal the edge port; no pattern port accepts any port or none. With `directed: false` the edge may also run from the image of `target` to the image of `source`.
 - `injective: true` requires distinct nodes and distinct edges. `false` allows any coincidence.
 
@@ -25,10 +27,22 @@ A match is applicable when all of these hold.
 2. No element is the image of both a preserved and a deleted variable.
 3. The condition is exactly `true`.
 4. With `dangling: refuse`, no edge outside the match touches a deleted node or a removed port.
+5. With a domain, every edge the match creates or re-routes is admissible (below).
 
-**Canonical order** is lexicographic over the ids of the images of `left.nodes` in declared order, then of `left.edges` in declared order. Ids compare by code point.
+**Canonical order** is lexicographic over the ids of the images of `left.nodes` in declared order, then of `left.edges` in declared order, then of the port ids bound to the `any` ports in the declared order of nodes and ports. Ids compare by code point.
 
 The match set of a graph is every applicable match in canonical order.
+
+## Domain
+
+A run or search may be given a domain: `nodes` (by node kind a template of `ports`, `properties`, `width`, `height`), `links` (allowed pairs of port kinds, `source` to `target`; absent allows any) and `exclusivePorts`.
+
+An edge a match creates or re-routes is one that applying it adds, or whose endpoints it changes. It is admissible when both hold.
+
+- With `links`, if both ends name a port, the pair of the port kinds after the step is listed. An end without a port is not restricted.
+- With `exclusivePorts`, after applying the match no other edge uses one of its ports. A port a re-routed or deleted edge leaves is free.
+
+A match with an inadmissible edge is not a match. Ensured groups that are reused create no edge.
 
 ## Strategy
 
@@ -37,8 +51,14 @@ A match whose application would leave the graph unchanged is **skipped**: it is 
 | Mode | Behaviour |
 |---|---|
 | `once` | Apply `selected` if given, else the first match that changes something. A `selected` match that is not in the match set gives `refused` / `selected-match-invalid`, also when the set is empty. |
-| `all` | With more than `limits.matches` matches give `match-limit` without a step. Else go through the matches in canonical order, skip each that shares a node or edge with a kept one, apply the others to the graph as the step has it so far, and keep those that change it. All kept ones are one step. |
+| `all` | With more than `limits.matches` matches give `match-limit` without a step. Else go through the matches in canonical order, apply each to the graph as the step has it so far, and keep those that change it and conflict with no kept one (below). All kept ones are one step. |
 | `exhaustive` | Repeat: apply the first match of the current graph that changes something, as one step. |
+
+Two matches of one `all` step conflict only if one of these holds. A rejected match changes nothing and uses no fresh id.
+
+- One deletes or changes a node or edge the other uses (its matched elements and reused ensured elements) or changes. Adding an edge does not change its end nodes, so sharing an unchanged element is allowed.
+- With `exclusivePorts`, both use the same port: a port named or bound on the left, or one an edge is attached to.
+- One attaches an edge to a port the other matched as `free`.
 
 `once` and `all` end in `converged`; without a match that changes something there is no step.
 
@@ -62,7 +82,7 @@ A variable on both sides is preserved, one only on the left is deleted, one only
 
 1. Evaluate every assignment.
 2. Delete the images of deleted edge variables, every edge touching a deleted node, and every edge outside the match on a removed port. Delete the deleted nodes.
-3. Preserved nodes: a right `kind` replaces the kind. A port id on the left but not on the right is removed. A port id on the right that the node lacks is appended (kind `""` and direction `undirected` when absent). A right port that exists takes the right kind and direction when given.
+3. Preserved nodes: a right `kind` replaces the kind (the new kind of a persisted rule; the left `kind` is what is matched). A port id on the left but not on the right is removed. A port id on the right that the node lacks is appended (kind `""` and direction `undirected` when absent). A right port that exists takes the right kind and direction when given.
 4. Reuse ensured groups (below).
 5. Create the remaining nodes in the order of `right.nodes`.
 6. Create the remaining edges, and re-route preserved edges, in the order of `right.edges`.
@@ -88,7 +108,7 @@ One counter per run starts at 0. For each created element it increases until `<v
 
 ### Created elements
 
-Kind is the right kind or `""`, the name is `""`, ports are the pattern ports in order. Let `D` be the deleted node variables in the order of `left.nodes`, and `i` the position of the variable among the created node variables of `right.nodes`. When `i < |D|`, the node takes x, y, width and height of the image of `D[i]`. Otherwise `x = cx + 80 * (i - |D| + 1)`, `y = cy + 80`, width and height are 0, where `cx`, `cy` are the means over the images of `left.nodes` (0 without any). Assignments override.
+Kind is the right kind or `""`, the name is `""`, ports are the pattern ports in order. With a domain template for the kind, the node starts with the template's ports and properties and takes its width and height (not those of a replaced node); pattern ports then override kind and direction of the port of their id or are appended. Let `D` be the deleted node variables in the order of `left.nodes`, and `i` the position of the variable among the created node variables of `right.nodes`. When `i < |D|`, the node takes x, y, width and height of the image of `D[i]`. Otherwise `x = cx + 80 * (i - |D| + 1)`, `y = cy + 80`, width and height are 0, where `cx`, `cy` are the means over the images of `left.nodes` (0 without any). A created node with an `offset` whose `from` names a left node instead takes x and y of that image plus the offset. Assignments override.
 
 ## Expressions
 
@@ -121,7 +141,7 @@ A search that ends without a match explains itself, by the first of these that h
 2. `noCandidate` (empty graph) or `portMissing`: no node satisfies a left node variable.
 3. `notConnected`: the left side does not embed even when variables may share elements.
 4. `notInjective`: it only embeds with shared elements.
-5. `forbidden` with the group, `conditionFalse`, `dangling`: the latest of these filters that rejected an embedding, in the order of applicability (rule 2 counts as `dangling`).
+5. `forbidden` with the group, `conditionFalse`, `dangling`, `inadmissible`: the latest of these filters that rejected an embedding, in the order of applicability (rule 2 counts as `dangling`).
 
 `partial` is a largest partial match the search reached (a rejected embedding for the filters), `element` the variable that could not be bound (none for the filters).
 
@@ -137,9 +157,10 @@ A search that ends without a match explains itself, by the first of these that h
 | `assignment-to-deleted` | error | an assignment targets a deleted variable |
 | `read-only-property` | error | an assignment targets `id` or `kind` |
 | `non-finite-number` | error | a number is `NaN` or infinite |
-| `unbound-parameter` | error | a parameter has no binding (reported when a run or search is created, without element) |
+| `unbound-parameter` | error | a parameter has no binding (reported when a run or search is created; the element is the parameter name) |
 | `invalid-expression` | error | an expression is deeper than 512, or its text does not parse |
 | `invalid-field-value` | warning | reported by a run, see step 7 |
+| `unknown-property` | warning | reported by a run before its first step: an expression reads a property (not `id`, `kind`, nor on nodes `name`, `x`, `y`, `width`, `height`; on ports not `direction`) that no element of the variable's kind in the input graph, and no template of that kind, has; once per variable |
 | `kind-missing` | warning | a created element has no kind |
 | `unconstrained-ensure` | warning | an `ensure` node has no kind, port or assignment |
 

@@ -556,6 +556,104 @@
     },
     {
      "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "box-a",
+     "box-b"
+    ],
+    "created": 1,
+    "typology": "spatial.shape.solid.boolean-difference",
+    "volume": 7,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "solid.booleanIntersection",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "box-a",
+     "box-b"
+    ],
+    "created": 1,
+    "typology": "spatial.shape.solid.boolean-intersection",
+    "volume": 1,
+    "bounds": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "solid.booleanDifference",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
       "cyl-a"
      ]
     },
@@ -10324,15 +10422,319 @@
     ]
    }
   },
-  {"interaction": "annotate.linear", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "pointer.down", "point": [23, 4, 0]}, {"event": "pointer.down", "point": [21, 8, 0]}], "expect": {"outcomes": ["annotated"], "quantity": "annotation", "value": 3}},
-  {"interaction": "annotate.aligned", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "pointer.down", "point": [23, 4, 0]}, {"event": "pointer.down", "point": [21, 8, 0]}], "expect": {"outcomes": ["annotated"], "quantity": "annotation", "value": 5}},
-  {"interaction": "annotate.angular", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "pointer.down", "point": [23, 0, 0]}, {"event": "pointer.down", "point": [20, 4, 0]}], "expect": {"outcomes": ["annotated"], "quantity": "annotation", "value": 1.5707963267948966}},
-  {"interaction": "annotate.radial", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "pointer.down", "point": [23, 4, 0]}], "expect": {"outcomes": ["annotated"], "quantity": "annotation", "value": 5}},
-  {"interaction": "annotate.note", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "set.text", "payload": "Check"}], "expect": {"outcomes": ["annotated"]}},
-  {"interaction": "measure.angle", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "pointer.down", "point": [23, 0, 0]}, {"event": "pointer.down", "point": [20, 4, 0]}, {"event": "confirm"}], "expect": {"outcomes": ["measured"], "quantity": "angle", "value": 1.5707963267948966}},
-  {"interaction": "measure.angle", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "pointer.down", "point": [23, 0, 0]}, {"event": "pointer.down", "point": [20, 4, 0]}, {"event": "keep.dimension"}], "expect": {"outcomes": ["annotated"], "quantity": "annotation", "value": 1.5707963267948966}},
-  {"interaction": "measure.distance", "steps": [{"select": ["box-a#0"]}, {"select": ["box-b#7"]}, {"event": "keep.dimension"}], "expect": {"outcomes": ["annotated"], "quantity": "annotation", "value": 5.196152422706632}},
-  {"interaction": "plane.threePoints", "steps": [{"event": "pointer.down", "point": [20, 0, 0]}, {"event": "pointer.down", "point": [20, 1, 0]}, {"event": "pointer.down", "point": [20, 0, 1]}], "expect": {"outcomes": ["plane"], "quantity": "planeNormalZ", "value": 0}},
-  {"interaction": "plane.fromFace", "steps": [{"select": ["plane-1"]}], "expect": {"outcomes": ["plane"], "quantity": "planeNormalZ", "value": 1}}
+  {
+   "interaction": "annotate.linear",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      21,
+      8,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "annotated"
+    ],
+    "quantity": "annotation",
+    "value": 3
+   }
+  },
+  {
+   "interaction": "annotate.aligned",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      21,
+      8,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "annotated"
+    ],
+    "quantity": "annotation",
+    "value": 5
+   }
+  },
+  {
+   "interaction": "annotate.angular",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      4,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "annotated"
+    ],
+    "quantity": "annotation",
+    "value": 1.5707963267948966
+   }
+  },
+  {
+   "interaction": "annotate.radial",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      4,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "annotated"
+    ],
+    "quantity": "annotation",
+    "value": 5
+   }
+  },
+  {
+   "interaction": "annotate.note",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.text",
+     "payload": "Check"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "annotated"
+    ]
+   }
+  },
+  {
+   "interaction": "measure.angle",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "measured"
+    ],
+    "quantity": "angle",
+    "value": 1.5707963267948966
+   }
+  },
+  {
+   "interaction": "measure.angle",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "keep.dimension"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "annotated"
+    ],
+    "quantity": "annotation",
+    "value": 1.5707963267948966
+   }
+  },
+  {
+   "interaction": "measure.distance",
+   "steps": [
+    {
+     "select": [
+      "box-a#0"
+     ]
+    },
+    {
+     "select": [
+      "box-b#7"
+     ]
+    },
+    {
+     "event": "keep.dimension"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "annotated"
+    ],
+    "quantity": "annotation",
+    "value": 5.196152422706632
+   }
+  },
+  {
+   "interaction": "plane.threePoints",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "plane"
+    ],
+    "quantity": "planeNormalZ",
+    "value": 0
+   }
+  },
+  {
+   "interaction": "plane.fromFace",
+   "steps": [
+    {
+     "select": [
+      "plane-1"
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "plane"
+    ],
+    "quantity": "planeNormalZ",
+    "value": 1
+   }
+  }
  ]
 }

@@ -1,0 +1,180 @@
+{
+ "cases": [
+  {
+   "fault": {
+    "severity": 1.0,
+    "parameters": {
+     "ThermostatOffset": {
+      "offset_k": 2.0
+     }
+    }
+   },
+   "availability": 1.0,
+   "stated": [
+    21.0
+   ],
+   "changed": [
+    19.0
+   ]
+  },
+  {
+   "fault": {
+    "severity": 0.5,
+    "parameters": {
+     "ThermostatOffset": {
+      "offset_k": 2.0
+     }
+    }
+   },
+   "availability": 0.0,
+   "stated": [
+    21.0
+   ],
+   "changed": [
+    21.0
+   ]
+  },
+  {
+   "fault": {
+    "severity": 0.5,
+    "parameters": {
+     "BoilerDegradation": {
+      "efficiency_factor": 0.8
+     }
+    }
+   },
+   "availability": 1.0,
+   "stated": [
+    0.9
+   ],
+   "changed": [
+    0.81
+   ]
+  },
+  {
+   "fault": {
+    "severity": 1.0,
+    "parameters": {
+     "ChillerFouling": {
+      "capacity_factor": 0.9,
+      "cop_factor": 0.85
+     }
+    }
+   },
+   "availability": 0.5,
+   "stated": [
+    100000.0,
+    4.0
+   ],
+   "changed": [
+    95000.0,
+    3.7
+   ]
+  },
+  {
+   "fault": {
+    "severity": 0.5,
+    "parameters": {
+     "DamperStuck": {
+      "stuck": "Closed"
+     }
+    }
+   },
+   "availability": 1.0,
+   "stated": [
+    0.4
+   ],
+   "changed": [
+    0.2
+   ]
+  },
+  {
+   "fault": {
+    "severity": 1.0,
+    "parameters": {
+     "DamperStuck": {
+      "stuck": "Open"
+     }
+    }
+   },
+   "availability": 1.0,
+   "stated": [
+    0.15
+   ],
+   "changed": [
+    1.0
+   ]
+  },
+  {
+   "fault": {
+    "severity": 1.0,
+    "parameters": {
+     "DamperStuck": {
+      "stuck": {
+       "Leaking": {
+        "leakage_fraction": 0.2
+       }
+      }
+     }
+    }
+   },
+   "availability": 1.0,
+   "stated": [
+    0.0
+   ],
+   "changed": [
+    0.2
+   ]
+  }
+ ],
+ "refusals": [
+  {
+   "code": "fault-severity",
+   "fault": {
+    "severity": 1.5,
+    "parameters": {
+     "ThermostatOffset": {
+      "offset_k": 2.0
+     }
+    }
+   }
+  },
+  {
+   "code": "fault-offset",
+   "fault": {
+    "severity": 1.0,
+    "parameters": {
+     "ThermostatOffset": {
+      "offset_k": 30.0
+     }
+    }
+   }
+  },
+  {
+   "code": "fault-factor",
+   "fault": {
+    "severity": 1.0,
+    "parameters": {
+     "BoilerDegradation": {
+      "efficiency_factor": 0.0
+     }
+    }
+   }
+  },
+  {
+   "code": "fault-leakage",
+   "fault": {
+    "severity": 1.0,
+    "parameters": {
+     "DamperStuck": {
+      "stuck": {
+       "Leaking": {
+        "leakage_fraction": 2.0
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
+}

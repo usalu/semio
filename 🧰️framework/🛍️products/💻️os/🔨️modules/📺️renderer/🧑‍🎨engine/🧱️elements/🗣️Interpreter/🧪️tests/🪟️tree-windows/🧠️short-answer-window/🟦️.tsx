@@ -3,7 +3,7 @@ import type { AnyRecord, TreeWindowsTestKit } from "../🧰️tree-windows-test-
 
 /** ✂ Registers the short answered window tests. */
 export function registerShortAnswerWindowTests(kit: TreeWindowsTestKit): void {
-  const { describe, dirname, expect, fileURLToPath, it, join, readFileSync, rowHeightPx, source, treeWindowServedRequestsV1 } = kit;
+  const { describe, dirname, expect, fileURLToPath, it, join, readFileSync, rowHeightPx, source, createTreeRevealV1, TREE_WINDOW_BODY_NODE_BUDGET, treeWindowGrowthRequestsV1, treeWindowServedRequestsV1 } = kit;
   const servedFixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧬️contract/🧪️tests/🧫️fixtures/🪟️tree-window-served.json"), "utf8"));
   describe("🧠️ a window the guest answers short", () => {
 
@@ -65,6 +65,46 @@ export function registerShortAnswerWindowTests(kit: TreeWindowsTestKit): void {
           for (let row = shown.offset; row < shown.offset + shown.length; row += 1) reached.add(row);
         }
         expect(reached.size).toBe(total);
+      });
+    }
+  });
+
+  const growth = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧬️contract/🧪️tests/🧫️fixtures/🪟️tree-window-growth.json"), "utf8"));
+  describe("🌱️ a list that an edit grows", () => {
+    for (const law of growth.cases) {
+      it(law.name, () => {
+        const containers = law.containers.map((container: AnyRecord) => ({ key: container.key, total: container.total }));
+        const asked = treeWindowGrowthRequestsV1(law.containers.map((container: AnyRecord) => ({ key: container.key, offset: container.offset, rows: container.rows })), containers);
+        expect(asked.map((request: AnyRecord) => request.rows)).toEqual(law.containers.map((container: AnyRecord) => container.asked));
+        expect(asked.length + asked.reduce((sum: number, request: AnyRecord) => sum + request.rows, 0)).toBeLessThanOrEqual(TREE_WINDOW_BODY_NODE_BUDGET);
+        asked.forEach((request: AnyRecord, index: number) => {
+          const total = law.containers[index].total + law.appended;
+          const offset = Math.min(request.offset, Math.max(0, total - Math.max(1, request.rows)));
+          expect(offset + Math.min(request.rows, total - offset) >= total).toBe(law.containers[index].served);
+        });
+      });
+    }
+  });
+
+  const reveals = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧬️contract/🧪️tests/🧫️fixtures/🔦️tree-reveal.json"), "utf8"));
+  describe("🔦️ a new selection is scrolled into view once", () => {
+    for (const law of reveals.cases) {
+      it(law.name, () => {
+        const reveal = createTreeRevealV1();
+        const root = document.createElement("div");
+        const scrolled: string[] = [];
+        for (const step of law.steps) {
+          if (step.cancel) reveal.cancel();
+          if ("selected" in step) reveal.selected(step.selected);
+          root.replaceChildren(...step.painted.map((id: string) => {
+            const row = document.createElement("div");
+            row.dataset.selected = "true";
+            row.scrollIntoView = () => void scrolled.push(id);
+            return row;
+          }));
+          reveal.reveal(root);
+        }
+        expect(scrolled).toEqual(law.scrolled);
       });
     }
   });

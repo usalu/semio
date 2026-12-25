@@ -18,7 +18,7 @@ fn keys(node: &BuiltNode, found: &mut Vec<String>) {
 fn rendered(selection: Option<&DomainSelection>, locale: Locale) -> Vec<String> {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = BitmapSnapshot::reference_scene();
-    let tree = render(&document, &BitmapTransient::default(), None, None, selection, &view(locale)).expect("the inspector builds");
+    let tree = render(&document, &BitmapTransient::default(), None, None, None, selection, &view(locale)).expect("the inspector builds");
     let mut found = Vec::new();
     keys(&tree, &mut found);
     semio_plugin::retire_unplaced(tree);
@@ -66,6 +66,13 @@ fn several_pixels_show_shared_values_and_batch_actions_only() {
 }
 
 #[test]
+fn keeping_is_offered_to_selected_pixels_only_when_a_solve_shows_one_of_them() {
+    let chosen = selection(interaction::GRANULARITY_PIXEL, &[interaction::pixel_id(0, 0)]);
+    let found = rendered(Some(&chosen), Locale::En);
+    assert!(has(&found, "collapse.run") && has(&found, "release.run") && !has(&found, "keep.run"), "{found:?}");
+}
+
+#[test]
 fn colours_and_sample_pixels_have_their_own_rows() {
     let colour = selection(interaction::GRANULARITY_COLOR, &[interaction::color_id(1)]);
     assert!(has(&rendered(Some(&colour), Locale::En), "color.1"));
@@ -87,7 +94,7 @@ fn the_summary_keeps_a_preview_only_while_one_exists() {
         ..BitmapTransient::default()
     };
     for (transient, offered) in [(BitmapTransient::default(), false), (preview.clone(), true), (BitmapTransient { contradiction: true, ..preview }, false)] {
-        let tree = render(&document, &transient, Some(revision), None, None, &view(Locale::En)).expect("the inspector builds");
+        let tree = render(&document, &transient, Some(revision), None, None, None, &view(Locale::En)).expect("the inspector builds");
         let mut found = Vec::new();
         keys(&tree, &mut found);
         semio_plugin::retire_unplaced(tree);
@@ -159,11 +166,12 @@ fn the_search_rows_are_there_only_while_a_run_is_live() {
     let document = BitmapSnapshot::reference_scene();
     let chosen = selection(interaction::GRANULARITY_PIXEL, &[interaction::pixel_id(0, 0)]);
     for (live, offered) in [(Some(run), true), (None, false)] {
-        let tree = render(&document, &BitmapTransient::default(), None, live, Some(&chosen), &view(Locale::En)).expect("the inspector builds");
+        let tree = render(&document, &BitmapTransient::default(), None, None, live, Some(&chosen), &view(Locale::En)).expect("the inspector builds");
         let mut found = Vec::new();
         keys(&tree, &mut found);
         semio_plugin::retire_unplaced(tree);
         assert_eq!(has(&found, "search.state"), offered, "a finished or cancelled run leaves only the document's own rows: {found:?}");
+        assert_eq!(has(&found, "entropy"), !offered, "the run's rows replace the document's: {found:?}");
     }
 }
 

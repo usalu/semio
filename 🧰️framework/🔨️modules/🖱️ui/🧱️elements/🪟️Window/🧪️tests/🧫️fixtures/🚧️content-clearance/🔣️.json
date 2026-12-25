@@ -113,5 +113,21 @@
       "scrollTop": 0,
       "inset": 47
     }
-  ]
+  ],
+  "bodies": {
+    "frame": { "top": 58, "bottom": 739 },
+    "surface": { "top": 29, "bottom": 739 },
+    "overlays": [
+      { "slot": "window-engagement-overlay", "top": 58, "bottom": 82 },
+      { "slot": "utility-bar-overlay", "top": 715, "bottom": 739 }
+    ],
+    "cases": [
+      {"id": "lone-scene-stays-full-bleed", "declared": "edgeless", "body": [{"tag": "div", "children": [{"tag": "div", "layout": "edgeless"}]}], "start": 0, "end": 0},
+      {"id": "text-beside-scene-clears-chrome", "declared": "edgeless", "body": [{"tag": "div", "children": [{"tag": "p", "text": "Nothing yet"}, {"tag": "div", "layout": "edgeless"}]}], "start": 53, "end": 24},
+      {"id": "list-in-scene-window-clears-chrome", "declared": "edgeless", "body": [{"tag": "ul", "children": [{"tag": "li", "text": "First"}, {"tag": "li", "text": "Second"}]}], "start": 53, "end": 24},
+      {"id": "empty-scene-window-clears-chrome", "declared": "edgeless", "body": [], "start": 53, "end": 24},
+      {"id": "filled-document-clears-chrome", "declared": "chrome-aware", "body": [{"tag": "p", "text": "Row"}], "start": 53, "end": 24},
+      {"id": "screen-reader-sibling-keeps-scene", "declared": "edgeless", "body": [{"tag": "span", "className": "sr-only", "text": "Status"}, {"tag": "div", "layout": "edgeless"}], "start": 0, "end": 0}
+    ]
+  }
 }

@@ -146,14 +146,23 @@ async fn retained_progress_replay_freshness_and_close_are_exact() {
             .expect("exact retry"),
         ArtifactCommandWorkStep::Progress { .. }
     ));
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(0), |cx| replayed.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Blocked);
+    assert_eq!(close_turn(&mut replayed, 0), InteractiveJobCloseStep::Blocked);
     replayed.begin_close();
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| replayed.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+    assert_eq!(close_turn(&mut replayed, 1), InteractiveJobCloseStep::Complete { progress: Default::default() });
     assert!(replayed.terminal_is_empty());
 }
 
 pub(super) fn close_grant(maximum_items: usize) -> semio_framework_value::retained_clone::RetainedCloneGrant {
     semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 8 }
+}
+
+/// 🚪️ One close turn of `work` under a fixture caller's own original Source, which is paid closed afterwards.
+pub(super) fn close_turn(work: &mut LowpolyRetainedCommandWork, maximum_items: usize) -> InteractiveJobCloseStep {
+    let grant = close_grant(maximum_items);
+    let mut caller = fill_caller(&retained_operation());
+    let step = caller.turn(grant, |cx| cx.with_original_retirement(|cx| work.close_step(cx))).expect("original fixture close turn");
+    caller.retire(close_grant(1));
+    step
 }
 
 /// ⏱️ The interactive-step law over the UNIT BOX, not the concrete-forest default document: on 195
@@ -207,7 +216,8 @@ async fn retained_migrated_turns_stay_below_eight_milliseconds() {
                     Ok(ArtifactCommandWorkStep::Complete(_) | ArtifactCommandWorkStep::CompleteWithEphemeral { .. }) => break,
                     Ok(_) => {}
                     Err(fault) => {
-                        assert!(fault.message.contains("selected") || fault.message.contains("selection") || fault.message.contains("at least one object"), "{tool_id} refused for a reason other than the empty selection: {fault:?}");
+                        let message = fault.primary.message();
+                        assert!(message.contains("selected") || message.contains("selection") || message.contains("at least one object"), "{tool_id} refused for a reason other than the empty selection: {fault:?}");
                         refused = true;
                         break;
                     }
@@ -216,7 +226,7 @@ async fn retained_migrated_turns_stay_below_eight_milliseconds() {
             best = best.min(slowest);
             if !refused {
                 work.begin_close();
-                assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| work.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+                assert_eq!(close_turn(&mut work, 1), InteractiveJobCloseStep::Complete { progress: Default::default() });
             }
             if best < INTERACTIVE_TURN_CEILING {
                 break;
@@ -254,9 +264,12 @@ fn retire_fill_owner<T: semio_framework_value::retirement::RetireOwned>(caller: 
         if owner.is_none() && retirement.is_empty() { return; }
         caller.turn_with_decoder(grant, decoder, |cx| cx.with_original_retirement(|cx| {
             let demand = if retirement.is_empty() { retirement.next_owner_demands::<T>(true, &None, grant.maximum_copy_bytes)? } else { retirement.demands(grant.maximum_copy_bytes)? };
-            semio_framework_job::close_original_retained_step(cx, demand, |paid| {
-                if retirement.is_empty() { let turn = retirement.begin_granted(&mut owner, paid); return semio_framework_value::RetainedWorkOutcome { result: turn.result.map(|step| step.expect("owner close returns a step")), work: turn.work }; }
-                match retirement.select(grant.maximum_copy_bytes) { Ok(selected) => selected.step(paid), Err(error) => semio_framework_value::RetainedWorkOutcome { result: Err(error), work: 0 } }
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| {
+                if retirement.is_empty() {
+                    let turn = retirement.begin_granted(&mut owner, effect);
+                    return semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: turn.result.map(|step| step.expect("owner close returns a step")).map_err(semio_framework_value::OriginalRetirementFailure::from), work: turn.work });
+                }
+                match retirement.select(grant.maximum_copy_bytes) { Ok(selected) => selected.step(effect), Err(error) => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(error.into()), work: 0 }) }
             })?;
             Ok(())
         })).expect("paid emitted owner close");

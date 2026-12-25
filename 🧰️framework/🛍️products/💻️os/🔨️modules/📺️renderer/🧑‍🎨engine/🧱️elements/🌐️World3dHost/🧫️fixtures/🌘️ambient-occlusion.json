@@ -1,0 +1,18 @@
+{
+  "settleMs": 150,
+  "radius": [
+    { "bounds": [[0, 0, 0], [30, 20, 10]], "radius": 0.5612486080160912 },
+    { "bounds": [[-1, -1, -1], [1, 1, 1]], "radius": 0.05196152422706632 },
+    { "bounds": null, "radius": 0 }
+  ],
+  "frames": [
+    { "name": "the first frame is not known to be still", "camera": 0, "moving": false, "occluded": false, "settles": true },
+    { "name": "the settled frame is occluded", "camera": 0, "moving": false, "occluded": true, "settles": false },
+    { "name": "a redraw of a standing camera stays occluded and asks for nothing", "camera": 0, "moving": false, "occluded": true, "settles": false },
+    { "name": "a moved camera drops it", "camera": 1, "moving": false, "occluded": false, "settles": true },
+    { "name": "and gets it back at rest", "camera": 1, "moving": false, "occluded": true, "settles": false },
+    { "name": "a navigating camera that happens to rest has none", "camera": 1, "moving": true, "occluded": false, "settles": false },
+    { "name": "navigation that moves it asks for nothing: the end of navigation redraws", "camera": 2, "moving": true, "occluded": false, "settles": false },
+    { "name": "occluded once navigation is over", "camera": 2, "moving": false, "occluded": true, "settles": false }
+  ]
+}

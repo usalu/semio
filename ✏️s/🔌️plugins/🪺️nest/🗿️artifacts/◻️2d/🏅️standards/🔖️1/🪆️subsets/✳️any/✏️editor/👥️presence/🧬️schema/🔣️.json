@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/nest/2d/presence/schema.json",
+  "title": "Nest2dPresence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "selection",
+    "held",
+    "hovered",
+    "cursor"
+  ],
+  "properties": {
+    "selection": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-state": "presence"
+    },
+    "held": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-state": "presence"
+    },
+    "hovered": {
+      "type": "string",
+      "x-semio-state": "presence"
+    },
+    "cursor": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "presence"
+    }
+  }
+}

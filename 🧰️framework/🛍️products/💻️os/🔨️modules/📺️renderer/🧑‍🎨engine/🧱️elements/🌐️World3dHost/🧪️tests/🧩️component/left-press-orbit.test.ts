@@ -14,6 +14,8 @@ describe("world left press", () => {
     for (const modifier of ["shiftKey", "ctrlKey", "metaKey"] as const) expect(world3dLeftPressOrbits({ ...plain, [modifier]: true }, {})).toBe(false);
     for (const activeUtility of ["select", "selectMarquee", "selectLasso", "fill", "worldRelocate", "brush", "volumeBrush", "surfaceBrush"]) expect(world3dLeftPressOrbits(plain, { activeUtility })).toBe(false);
     expect(world3dLeftPressOrbits(plain, { paintMode: true })).toBe(false);
+    expect(world3dLeftPressOrbits(plain, { paintMode: true, paintOnModel: true })).toBe(false);
+    expect(world3dLeftPressOrbits(plain, { activeUtility: "brush", paintMode: true, paintOnModel: false })).toBe(true);
     expect(world3dLeftPressOrbits(plain, { engagementSessionActive: true })).toBe(false);
     expect(world3dLeftPressOrbits({ ...plain, altKey: true }, { engagementSessionActive: true })).toBe(true);
   });

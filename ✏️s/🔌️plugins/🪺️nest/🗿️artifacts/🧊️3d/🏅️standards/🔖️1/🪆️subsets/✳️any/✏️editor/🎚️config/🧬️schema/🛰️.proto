@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package semio.nest.nest3d.config;
+
+// 🧬️ config schema of s.nest.nest3d.
+message Nest3dConfig {
+  double orbit_target_x = 1;
+  double orbit_target_y = 2;
+  double orbit_target_z = 3;
+  double orbit_yaw = 4;
+  double orbit_pitch = 5;
+  double orbit_distance = 6;
+  bool pin_on_drop = 7;
+  bool snapping = 8;
+  bool show_labels = 9;
+  string active_tool = 10;
+  string section_axis = 11;
+  double section_fraction = 12;
+  uint64 load_step = 13;
+}

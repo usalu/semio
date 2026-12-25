@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "every edit is written and the shell holds the archive", "written": ["cube", "bevel", "move"], "unwritten": [], "held": true },
+    { "name": "the last edit is still on its way to the store", "written": ["cube", "bevel"], "unwritten": ["move"], "held": true },
+    { "name": "the shell has not heard of the archive the browser holds", "written": ["cube", "bevel", "move"], "unwritten": [], "held": false },
+    { "name": "no archive heard of and one edit on its way", "written": ["cube"], "unwritten": ["bevel"], "held": false }
+  ]
+}

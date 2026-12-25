@@ -1,6 +1,11 @@
-//! 🏃️ Job authority run loop: one admitted step of the resumable simulation.
+//! 🏃️ Job authority run loop: the operations of the resumable simulation one admitted turn has time for.
 
 use super::*;
+
+/// ⏲️ The longest uninterrupted stretch of one run call.
+const ENERGY_RUN_SLICE_US: u64 = 20_000;
+/// 🔢️ Small operations between two readings of the clock.
+const ENERGY_UNITS_PER_CLOCK_READ: u32 = 256;
 
 impl EnergyJobAuthority {
     pub fn run(&mut self, context: &mut StepContext<'_>) -> EnergyRun {
@@ -13,15 +18,25 @@ impl EnergyJobAuthority {
         if context.should_yield() {
             return EnergyRun::Yield;
         }
-        if let Some(outcome) = self.drive_wire_publication(context) {
-            return outcome;
+        let (started, hour) = (context.now_us(), self.hour_index);
+        let mut units = 0u32;
+        loop {
+            if let Some(outcome) = self.drive_wire_publication(context) {
+                return outcome;
+            }
+            let fuel = context.fuel_remaining();
+            let run = self.run_stage(context);
+            if context.fuel_remaining() == fuel {
+                context.consume_fuel(1);
+            }
+            if !matches!(run, EnergyRun::Yield) || matches!(self.stage, EnergyJobStage::Complete) || context.should_yield() || context.is_cancelled() || context.retained_grant().maximum_items == 0 || self.hour_index != hour {
+                return run;
+            }
+            units += 1;
+            if units.is_multiple_of(ENERGY_UNITS_PER_CLOCK_READ) && context.now_us().zip(started).is_some_and(|(now, started)| now.saturating_sub(started) >= ENERGY_RUN_SLICE_US) {
+                return run;
+            }
         }
-        let fuel = context.fuel_remaining();
-        let run = self.run_stage(context);
-        if context.fuel_remaining() == fuel {
-            context.consume_fuel(1);
-        }
-        run
     }
 
     /// 🎬️ Advances the mounted stage; a funded stage operation pays the turn's work unit itself.
@@ -80,7 +95,7 @@ impl EnergyJobAuthority {
             EnergyJobStage::AggregateFacility => {
                 if self.step_ledger_hour() {
                     self.hour_index = self.hour_index.saturating_add(1);
-                    self.checkpoint_due = self.hour_index.is_multiple_of(24);
+                    self.checkpoint_due = self.publishes_packets && self.hour_index.is_multiple_of(24);
                     self.set_stage(context, EnergyJobStage::PublishTimestep);
                 }
                 EnergyRun::Yield
@@ -143,12 +158,12 @@ impl EnergyJobAuthority {
                 Err(_) => self.begin_fault(),
             },
             EnergyJobStage::PublishFinal => {
-                self.set_stage(context, EnergyJobStage::EncodeOutput);
+                self.set_stage(context, if self.publishes_packets { EnergyJobStage::EncodeOutput } else { EnergyJobStage::Complete });
                 EnergyRun::Yield
             }
             EnergyJobStage::EncodeOutput => self.run_encode_output(context),
             EnergyJobStage::Complete => {
-                if std::mem::take(&mut self.commit_acknowledged) {
+                if !self.publishes_packets || std::mem::take(&mut self.commit_acknowledged) {
                     return EnergyRun::Complete;
                 }
                 let Some(packet) = self.publication.commits.take_terminal() else { return EnergyRun::Yield };

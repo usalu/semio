@@ -26,7 +26,7 @@ where
         || payload.height_m <= 0.0
         || !payload.sill_height_m.is_finite()
         || payload.sill_height_m < 0.0
-        || false
+        || ![payload.frame_conductance_w_k, payload.divider_conductance_w_k, payload.overhang_depth_m, payload.overhang_offset_m, payload.fin_depth_m, payload.fin_offset_m].iter().all(|value| value.is_finite() && *value >= 0.0)
     {
         return Vec::new();
     }

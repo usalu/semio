@@ -1,0 +1,11 @@
+{
+  "name": "@semio-tech/nest-engine-rs",
+  "$schema": "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
+  "projectType": "library",
+  "tags": ["language:rust", "role:engine", "family:nest"],
+  "namedInputs": {"default": ["{workspaceRoot}/✏️s/🔌️plugins/🪺️nest/⚙️engine/**/*"]},
+  "targets": {
+    "check": {"executor": "repo:script", "options": {"cwd": "✏️s/🔌️plugins/🪺️nest/⚙️engine/📦️packages/🦀️rust", "command": "repo ./📜️script.ts check", "forwardAllArgs": true}},
+    "test": {"executor": "repo:script", "outputs": [], "options": {"cwd": "✏️s/🔌️plugins/🪺️nest/⚙️engine/📦️packages/🦀️rust", "command": "repo ./📜️script.ts test", "forwardAllArgs": true}}
+  }
+}

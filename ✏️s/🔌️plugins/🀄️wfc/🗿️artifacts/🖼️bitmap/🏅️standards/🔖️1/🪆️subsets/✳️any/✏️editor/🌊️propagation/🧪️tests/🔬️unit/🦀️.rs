@@ -43,3 +43,12 @@ fn propagated_candidates_shares_and_blends_match_the_reference_solver() {
         }
     }
 }
+
+#[test]
+fn pins_that_no_colouring_satisfies_are_reported_as_a_contradiction_at_an_emptied_pixel() {
+    let mut snapshot = crate::examples::flowers_24::snapshot();
+    let ground = u32::from(crate::examples::flowers_24::GROUND);
+    snapshot.pinned = (2..8).flat_map(|x| (6..11).map(move |y| BitmapPinnedPixel { x, y, color: ground })).collect();
+    let found = bitmap_propagation(&snapshot, None).expect("the sample is learnable");
+    assert!(found.contradiction.is_some(), "ground in mid air has no colouring");
+}

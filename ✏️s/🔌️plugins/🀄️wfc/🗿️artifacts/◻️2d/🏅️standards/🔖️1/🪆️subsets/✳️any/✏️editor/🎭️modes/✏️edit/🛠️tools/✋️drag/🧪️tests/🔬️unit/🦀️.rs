@@ -7,7 +7,7 @@ use crate::{mutations::drag_slots, mutations::Wfc2dMutation};
 use semio_framework_tool_machine::{NodeDragEmit, NodeDragRecord};
 use crate::editor::wfc2d::modes::edit::tools::drag::*;
 use crate::editor::wfc2d::modes::edit::windows::graph::WFC_GRAPH_WINDOW;
-use crate::editor::wfc2d::{Wfc2dEditor, WFC_2D_GRAPH_VIEW_SCALE, WFC_2D_NODE_GRAPH_EDIT};
+use crate::editor::wfc2d::{wfc2d_graph_scale, Wfc2dEditor, WFC_2D_NODE_GRAPH_EDIT};
 use crate::mutations::resize_slot;
 use crate::{Wfc2dSnapshot, WFC_2D_DOCUMENT_SCHEMA};
 use semio_plugin::{ActionMeta, App, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
@@ -131,7 +131,8 @@ fn settle<E: std::fmt::Debug>(app: &mut Wfc2dApp, result: Result<InvocationResul
 }
 
 fn drag(app: &mut Wfc2dApp, gesture: &str, node_ids: &[&str], dx: f64, dy: f64) -> InvocationResult {
-    let row = record(gesture, node_ids, dx * WFC_2D_GRAPH_VIEW_SCALE, dy * WFC_2D_GRAPH_VIEW_SCALE).to_row();
+    let scale = wfc2d_graph_scale(&app.snapshot().expect("projection"));
+    let row = record(gesture, node_ids, dx * scale, dy * scale).to_row();
     let args = semio_framework_value::DslValue::object([("operations".into(), semio_framework_value::DslValue::Array(vec![row]))]);
     let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(
         &mut app.app,

@@ -9,6 +9,7 @@ import {readNativeReplicaCutV1,readReplicaCutV1} from "../../../../../../🤝️
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {collectReadyWorkersV1,hasStoredWorkersAsyncV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
 import observation from "./🧬️schema/🔣️.json" with {type:"json"};
+import {READY_CENSUS_POLICY_V1,readReadyCensusV1,readyCensusV1} from "./🗃️census/🟦️.ts";
 import type {CheckoutWaitFactsV1} from "./🕰️wait/🟦️.ts";
 import {checkoutPeerLagV1,orderPeersByLagV1,type PeerReplicaV1} from "./🪜️lag/🟦️.ts";
 import {checkoutPeerEligibilityV1,checkoutPeerTakesV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerExpectationV1,type PeerPollV1,type PeerWhyRowV1} from "./🪪️eligibility/🟦️.ts";
@@ -71,8 +72,8 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
  const workerSource=reader===undefined?"records":"reader";
  const ownCut=(caller?:AbortSignal)=>{const signal=caller??new AbortController().signal;signal.throwIfAborted();return reader===undefined?Promise.resolve(readReplicaCutV1(root,now())):readNativeReplicaCutV1(reader,root,now(),signal,now);};
  const attestedOf=attested??(async(origin:string,signal:AbortSignal):Promise<PeerReplicaV1|undefined>=>{const row=await readAttestationV1(store,origin,signal);return row===undefined?undefined:{cursors:row.cursors,wallMs:row.wallMs};});
- const observe=async<T>(run:(signal:AbortSignal,read:ObservationReadV1)=>Promise<T>,caller?:AbortSignal):Promise<T>=>{
-  const cancelled=caller??new AbortController().signal,milliseconds=CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds;
+ const observe=async<T>(run:(signal:AbortSignal,read:ObservationReadV1,remaining:()=>number)=>Promise<T>,caller?:AbortSignal,milliseconds:number=CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds,recorded?:boolean):Promise<T>=>{
+  const cancelled=caller??new AbortController().signal,started=performance.now(),remaining=()=>milliseconds-(performance.now()-started);
   const pending=new Set<ObservationSourceV1>();
   let last:ObservationSourceV1="store",unfinished:ObservationSourceV1[]=[];
   const read:ObservationReadV1=async(source,work)=>{
@@ -86,9 +87,9 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
     await storeGateV1.settle(store);
     signal.throwIfAborted();
     const skipped=storeGateV1.skip(store);
-    if(skipped!==undefined)throw Error(`${skipped.en} / ${skipped.de}`);
+    if(skipped!==undefined&&!(recorded===true&&skipped.access==="slow"))throw Error(`${skipped.en} / ${skipped.de}`);
    });
-   return run(signal,read);
+   return run(signal,read,remaining);
   },{cancelled,milliseconds});
   cancelled.throwIfAborted();
   if(phase.kind==="done")return phase.value;
@@ -109,7 +110,7 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
   }
   const stop=new AbortController();
   let snapshot:readonly ReadyWorkerRowV1[]|undefined;
-  await collectReadyWorkersV1({store,nowMs:now(),...selected===undefined?{}:{onlyOrigin:selected},...reader===undefined?{}:{executable:reader},...requireSidecarBeat===true?{requireSidecarBeat}: {},signal:AbortSignal.any([signal,stop.signal]),
+  await collectReadyWorkersV1({store,nowMs:now(),...selected===undefined?{origin}:{onlyOrigin:selected},...reader===undefined?{}:{executable:reader},...requireSidecarBeat===true?{requireSidecarBeat}: {},signal:AbortSignal.any([signal,stop.signal]),
    publish:()=>{},ready:(rows,complete)=>{if(complete)snapshot=rows;stop.abort();}});
   signal.throwIfAborted();
   if(snapshot===undefined)throw incomplete("cause.unanswered");
@@ -119,40 +120,54 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
   }
   return selected===undefined?snapshot:snapshot.filter(row=>row.origin===selected);
  };
- const workers=async(signal:AbortSignal,selected?:string,requireSidecarBeat?:true):ReturnType<typeof readWorkers>=>{
+ const censusFile=()=>resolve(root,".cache","f","ready-census.json");
+ const recorded=(selected?:string):boolean=>selected===undefined&&readReadyCensusV1(censusFile(),store,now())!==undefined;
+ const censusLimit=(selected?:string):number|undefined=>selected===undefined&&!recorded()?READY_CENSUS_POLICY_V1.coldMilliseconds:undefined;
+ const storedWorkers=async(signal:AbortSignal):Promise<readonly ReadyWorkerRowV1[]>=>await collectReadyWorkersV1({store,nowMs:now(),origin,signal,publish:()=>{}})??[];
+ const liveWorkers=async(signal:AbortSignal,selected?:string,requireSidecarBeat?:true):ReturnType<typeof readWorkers>=>{
   for(let attempt=1;;attempt++){
+   const started=performance.now();
    try{return await readWorkers(signal,selected,requireSidecarBeat);}
    catch(error){
     signal.throwIfAborted();
-    if(!(error instanceof CheckoutReplicaObservationErrorV1)||attempt>=observation.retry.attempts)throw error;
+    if(!(error instanceof CheckoutReplicaObservationErrorV1))throw error;
+    if(selected===undefined&&reader!==undefined&&performance.now()-started>=READY_CENSUS_POLICY_V1.slowReaderMilliseconds){
+     const rows=await storedWorkers(signal);
+     signal.throwIfAborted();
+     if(rows.length>0)return rows;
+    }
+    if(attempt>=observation.retry.attempts)throw error;
     await delay(observation.retry.pauseMilliseconds,undefined,{signal});
    }
   }
  };
+ const workers=(signal:AbortSignal,selected?:string,requireSidecarBeat?:true):ReturnType<typeof readWorkers>=>selected===undefined?readyCensusV1<ReadyWorkerRowV1>({file:censusFile(),store,now,live:()=>liveWorkers(signal),refresh:storedWorkers}):liveWorkers(signal,selected,requireSidecarBeat);
 let divergedMemo:Readonly<{at:number;origins:ReadonlySet<string>}>|undefined;
-/** 🧭️ The origins the fleet report judges `diverged` in their head content (`manifestHeads`: another head than the authority at equal cursors, or stale puts held back): they claim `sync` but must not take remote work. Read at most every 20 s; an unreadable report names nobody. */
-const headDiverged=async(signal:AbortSignal):Promise<ReadonlySet<string>>=>{
+/** 🧭️ The origins the fleet report judges `diverged` in their head content (`manifestHeads`: another head than the authority at equal cursors, or stale puts held back): they claim `sync` but must not take remote work. Read at most every 20 s; a report that is unreadable or not read within `divergenceMilliseconds`, or within three quarters of what the observation has left, names nobody. */
+const headDiverged=async(signal:AbortSignal,remaining:number):Promise<ReadonlySet<string>>=>{
   if(divergedMemo!==undefined&&now()-divergedMemo.at<20_000)return divergedMemo.origins;
-  const origins=await fleetManifestDivergedOriginsV1(store,now(),signal).catch(error=>{
+  const report=await runBoundedOffloadPhaseV1(bounded=>fleetManifestDivergedOriginsV1(store,now(),bounded),{cancelled:signal,milliseconds:Math.min(CHECKOUT_TEST_POLICY_V1.wait.divergenceMilliseconds,Math.max(0,Math.floor(remaining*0.75)))}).catch(error=>{
     signal.throwIfAborted();
-    return new Set<string>();
+    return undefined;
   });
+  signal.throwIfAborted();
+  const origins=report?.kind==="done"?report.value:new Set<string>();
   divergedMemo={at:now(),origins};
   return origins;
 };
-const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal|undefined,selected:string|undefined,capability?:string)=>observe(async (signal,read)=>{
+const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal|undefined,selected:string|undefined,capability?:string)=>observe(async (signal,read,remaining)=>{
   const controller=new AbortController(),active=AbortSignal.any([signal,controller.signal]);
   const [own,listed,live,diverged]=await Promise.all([
    platform===undefined?read("attestation",async()=>(await readAttestationV1(store,origin,active))?.platform):undefined,
    read(workerSource,()=>workers(active,selected)),
    pollRead===undefined?undefined:read("scheduler",()=>pollRead(active,origin).catch(()=>undefined)),
-   read("divergence",()=>headDiverged(active)),
+   read("divergence",()=>headDiverged(active,remaining())),
   ]).finally(()=>controller.abort());
   signal.throwIfAborted();
   const eligible:ReadyWorkerRowV1[]=[],refused:ReadyWorkerRowV1[]=[];
   for(const row of listed.filter(item=>item.origin!==origin&&(platform===undefined?(own===undefined||item.platform===null||item.platform===own):checkoutReadyPlatformV1(platform,item.platform))))(checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null},...live?.polls.get(row.origin)===undefined?{}:{poll:live.polls.get(row.origin)!}},live?.own??{code:null,platform:null}).eligible&&!diverged.has(row.origin)&&checkoutPeerTakesV1(row.serving,capability)&&(capability===undefined||readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,capability))?eligible:refused).push(diverged.has(row.origin)?{...row,fault:"replica-diverged"} as ReadyWorkerRowV1:checkoutPeerTakesV1(row.serving,capability)?row:{...row,fault:"not-serving"} as ReadyWorkerRowV1);
   return{eligible,refused};
- },caller);
+ },caller,censusLimit(selected),recorded(selected));
  return Object.freeze({
   origin,
   async cut(caller?:AbortSignal){
@@ -181,7 +196,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
     }catch(error){caller.throwIfAborted();return{ready:false,detail:String(error instanceof Error?error.message:error)};}
    },
    digest:file=>checkoutTestFileDigestV1(root,file),
-  async roster(caller?:AbortSignal){return(await observe((signal,read)=>read(workerSource,()=>workers(signal)),caller)).map(row=>row.origin).filter(name=>name!==origin);},
+  async roster(caller?:AbortSignal){return(await observe((signal,read)=>read(workerSource,()=>workers(signal)),caller,censusLimit(),recorded())).map(row=>row.origin).filter(name=>name!==origin);},
   async peers(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string,capability?:string){
    const rows=(await inspect(platform,caller,selected,capability)).eligible.map(row=>row.origin);
    for(let at=rows.length-1;at>0;at--){const other=Math.floor(Math.random()*(at+1));[rows[at],rows[other]]=[rows[other]!,rows[at]!];}

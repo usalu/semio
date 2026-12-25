@@ -1,6 +1,7 @@
 //! 📤️ Response interchange: JSON keeps typed submissions, CSV and XLSX carry one readable column per question.
 
 use crate::schema::definition::FormsDefinition;
+use crate::schema::response::report::scoring::score;
 use crate::schema::response::report::{answer_text, column_index, definition_columns, extend_columns, iso_timestamp, ReportColumn, ReportWords};
 use crate::schema::response::{FormsAnswer, FormsResponse};
 use semio_framework_value::DslValue;
@@ -9,6 +10,8 @@ use std::collections::HashMap;
 
 pub const TABLE_COLUMNS: [&str; 2] = ["responseId", "submittedAt"];
 pub const RESPONSE_COLUMNS: [&str; 7] = ["responseId", "submittedAt", "definitionVersion", "questionId", "label", "kind", "valueJson"];
+/// 💯️ Added after [`TABLE_COLUMNS`] when the form scores a question.
+pub const SCORE_COLUMNS: [&str; 2] = ["score", "maximumScore"];
 const EXPORT_WORDS: ReportWords<'static> = ReportWords { yes: "true", no: "false", signature: "signature", day_first: false };
 
 /// 🛡️ A leading `=`, `+`, `-`, `@`, tab or carriage return would run as a spreadsheet formula, so such text is prefixed with an apostrophe.
@@ -47,6 +50,7 @@ pub struct ResponseTable {
     columns: Vec<ReportColumn>,
     index: HashMap<String, usize>,
     parts: Vec<Vec<TableColumn>>,
+    scoring: Option<FormsDefinition>,
 }
 
 impl ResponseTable {
@@ -62,7 +66,8 @@ impl ResponseTable {
                 _ => vec![TableColumn { column: position, part: TablePart::Whole, label: String::new() }],
             }
         }).collect();
-        Self { columns, index, parts }
+        let scoring = definition.steps.iter().flat_map(|step| &step.blocks).any(|question| question.score.is_some()).then(|| definition.clone());
+        Self { columns, index, parts, scoring }
     }
 
     /// ➕️ Adds the columns one response needs beyond the current definition: retired questions, matrix rows and vector parts.
@@ -95,9 +100,10 @@ impl ResponseTable {
 
     /// 🏷️ Question labels as headers; a repeated label is told apart by its question id, a part follows in brackets.
     pub fn header(&self) -> Vec<String> {
-        let mut uses: HashMap<&str, usize> = TABLE_COLUMNS.into_iter().map(|name| (name, 1)).collect();
+        let fixed: Vec<&str> = TABLE_COLUMNS.into_iter().chain(SCORE_COLUMNS.into_iter().filter(|_| self.scoring.is_some())).collect();
+        let mut uses: HashMap<&str, usize> = fixed.iter().map(|name| (*name, 1)).collect();
         for column in &self.columns { *uses.entry(column.label.as_str()).or_default() += 1; }
-        TABLE_COLUMNS.into_iter().map(str::to_owned).chain(self.parts.iter().flatten().map(|part| {
+        fixed.into_iter().map(str::to_owned).chain(self.parts.iter().flatten().map(|part| {
             let column = &self.columns[part.column];
             let name = if uses[column.label.as_str()] > 1 { format!("{} ({})", column.label, column.id) } else { column.label.clone() };
             safe_cell(if part.part == TablePart::Whole { name } else { format!("{name} [{}]", part.label) })
@@ -111,6 +117,11 @@ impl ResponseTable {
             if let Some(&position) = self.index.get(&answer.question_id) { values[position] = Some(&answer.value); }
         }
         let mut row = vec![safe_cell(response.id.clone()), iso_timestamp(response.submitted_at)];
+        if let Some(definition) = &self.scoring {
+            let reached = score(definition, &response.answers);
+            row.push(reached.as_ref().map_or_else(String::new, |reached| reached.points.to_string()));
+            row.push(reached.map_or_else(String::new, |reached| reached.maximum.to_string()));
+        }
         for part in self.parts.iter().flatten() {
             let column = &self.columns[part.column];
             let value = values[part.column].and_then(|value| match (&part.part, value) {
@@ -209,7 +220,12 @@ impl ResponseExport {
         match self.format {
             ResponseExportFormat::Json => {
                 if written > 0 { self.output.push(','); }
-                self.output.push_str(&semio_framework_pack_json::to_json_string(response));
+                let mut record = semio_framework_pack_json::to_json_string(response);
+                if let Some(reached) = self.table.scoring.as_ref().and_then(|definition| score(definition, &response.answers)) {
+                    record.truncate(record.len() - 1);
+                    record.push_str(&format!(",\"score\":{}}}", semio_framework_pack_json::to_json_string(&reached)));
+                }
+                self.output.push_str(&record);
             }
             ResponseExportFormat::Csv => self.output.push_str(&csv_record(self.table.row(response))),
             ResponseExportFormat::Xlsx => self.rows.push(self.table.row(response)),

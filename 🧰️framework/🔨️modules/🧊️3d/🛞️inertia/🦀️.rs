@@ -4,6 +4,8 @@
 //!
 //! 🔗️ [Jacobi eigenvalue algorithm](https://en.wikipedia.org/wiki/Jacobi_eigenvalue_algorithm)
 
+extern crate semio_framework_value_derive as value_derive;
+
 /// 🎡 A symmetric 3x3 inertia tensor in row-major order.
 pub type InertiaTensor = [[f64; 3]; 3];
 

@@ -677,10 +677,14 @@ fn strip_degenerate_triangles(mesh: MeshData) -> MeshData {
 /// 📏️ The coarsest a drawn mesh lies from its surface, metres.
 pub const DRAWN_DEFLECTION: f64 = 0.1;
 
-/// 📏️ How far the drawn mesh of a shape `size` across may lie from it: a five-hundredth of the size, at most `coarsest`, so
-/// that a circle is drawn with two dozen chords or more at every size.
+/// 📐️ The widest angle one chord of a drawn circle spans, radians.
+pub const DRAWN_ANGLE: f64 = std::f64::consts::TAU / 48.0;
+
+/// 📏️ How far the drawn mesh of a shape `size` across may lie from it, at most `coarsest`: the sag of a [`DRAWN_ANGLE`] chord
+/// on the circle of a round solid that size (its radius is the diagonal of its bounds over `2√3`), so that the outline of a
+/// curved solid reads round at every size.
 pub fn drawn_deflection(size: f64, coarsest: f64) -> f64 {
-    (size * 0.002).clamp(1e-6, coarsest)
+    (size / (2.0 * 3.0_f64.sqrt()) * (1.0 - (DRAWN_ANGLE * 0.5).cos())).clamp(1e-6, coarsest)
 }
 
 /// 📏️ [`drawn_deflection`] of the kernel shape `handle`.

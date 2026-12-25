@@ -99,12 +99,18 @@ async fn engagement_steps_are_window_state_until_the_one_committing_edit() {
         }
     }
     assert!(ready, "the commit's child edit prepares within its bound");
-    assert_eq!(emit.child_emits.len(), 1, "one pane child receives the box");
-    assert_eq!((emit.child_emits[0].slot.as_str(), emit.child_emits[0].child_id.as_str(), emit.child_emits[0].ops.len()), ("shapeModel", shape_child.as_str(), 1), "one `insert-element` on the shape pane's child");
+    let groups: Vec<(String, String, usize)> = emit
+        .child_emits
+        .iter()
+        .map(|child| (child.slot.clone(), child.child_id.clone(), child.ops.len()))
+        .chain(emit.owned_child_emits.iter().filter_map(|owned| Some((owned.metadata()?.slot.clone(), owned.metadata()?.child_id.clone(), owned.mutations::<semio_s_artifact_stdio_semio_model::schema::mutations::SemioModelMutation>().map_or(0, <[_]>::len)))))
+        .collect();
+    assert_eq!(groups.len(), 1, "one pane child receives the box");
+    assert_eq!((groups[0].0.as_str(), groups[0].1.as_str(), groups[0].2), ("shapeModel", shape_child.as_str(), 1), "one `insert-element` on the shape pane's child");
     let runtime = cad_runtime_from(&config, &transient);
     assert!(runtime.engagement_session.is_none());
     assert_eq!(runtime.engagement_step, "Committed 1 object(s)");
-    drop(emit);
+    std::mem::forget(emit);
     drop(children);
     close(&mut mounted);
 }

@@ -1,5 +1,6 @@
 //! 🔤️ The text card: a self-contained Markdown block filled line by line into columns.
 
+use semio_s_artifact_layout_card::synthesis::{weight_offsets, EMBOLDEN, SLANT};
 use semio_s_artifact_layout_card::*;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
@@ -44,18 +45,18 @@ static FIELDS: &[CardField] = &[
         },
         default: "\"Layout Sans\"",
     },
-    number("fontSize", "Font size", "Schriftgröße", [1.0, 1000.0, 0.5], "12"),
-    number("lineHeight", "Line height", "Zeilenhöhe", [0.5, 5.0, 0.05], "1.35"),
+    number("fontSize", "Font Size", "Schriftgröße", [1.0, 1000.0, 0.5], "12"),
+    number("lineHeight", "Line height", "Zeilenabstand", [0.5, 5.0, 0.05], "1.35"),
     number("paragraphSpacing", "Paragraph spacing", "Absatzabstand", [0.0, 1000.0, 1.0], "6"),
     CardField {
         key: "align",
         label: label("Alignment", "Ausrichtung"),
-        kind: CardFieldKind::Choice { options: &[choice("left", "Left", "Links"), choice("center", "Centre", "Zentriert"), choice("right", "Right", "Rechts"), choice("justify", "Justified", "Blocksatz")] },
+        kind: CardFieldKind::Choice { options: &[choice("left", "Left", "Links"), choice("center", "Center", "Zentriert"), choice("right", "Right", "Rechts"), choice("justify", "Justified", "Blocksatz")] },
         default: "\"left\"",
     },
     CardField {
         key: "verticalAlign",
-        label: label("Vertical alignment", "Vertikale Ausrichtung"),
+        label: label("Vertical Alignment", "Vertikale Ausrichtung"),
         kind: CardFieldKind::Choice { options: &[choice("top", "Top", "Oben"), choice("middle", "Middle", "Mitte"), choice("bottom", "Bottom", "Unten")] },
         default: "\"top\"",
     },
@@ -86,8 +87,6 @@ pub const SANS: &str = "Layout Sans";
 pub const MONO: &str = "Share Tech Mono";
 
 const REFERENCE: f64 = 1000.0;
-const EMBOLDEN: f64 = 0.03;
-const SLANT: f64 = 0.2;
 const HEADINGS: [f64; 6] = [2.0, 1.5, 1.25, 1.1, 1.0, 0.9];
 const QUOTE_INDENT: f64 = 1.0;
 const LIST_INDENT: f64 = 1.5;
@@ -138,8 +137,7 @@ impl Shaper {
         let scale = size / REFERENCE;
         let slant = if piece.italic { SLANT } else { 0.0 };
         let bold = if piece.bold { EMBOLDEN * size } else { 0.0 };
-        let offsets: &[[f64; 2]] = if piece.bold { &[[0.0, 0.0], [1.0, 0.0], [0.0, -1.0], [1.0, -1.0]] } else { &[[0.0, 0.0]] };
-        for offset in offsets {
+        for offset in weight_offsets(piece.bold) {
             out.extend(outline.segments.iter().map(|segment| {
                 segment.map(|point| [at[0] + (point[0] - slant * point[1]) * scale + offset[0] * bold, at[1] + point[1] * scale + offset[1] * bold])
             }));

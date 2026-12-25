@@ -76,7 +76,7 @@
     "segmentedExport": {
       "completion": "segmented-download",
       "maximumChunkBytes": 4096,
-      "maximumTotalBytes": 33554432,
+      "maximumTotalBytes": 805306368,
       "physicalParity": "exact",
       "publication": "after-sealing",
       "canceledDownloads": 0

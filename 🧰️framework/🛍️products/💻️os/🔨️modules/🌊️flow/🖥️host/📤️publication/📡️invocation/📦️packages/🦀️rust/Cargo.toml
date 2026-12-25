@@ -21,6 +21,9 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[features]
+testkit = []
+
 [dependencies]
 semio-os-flow-host-source = { path = "../../../../📥️evaluation-source/📦️packages/🦀️rust" }
 semio-os-flow-host-read = { path = "../../../../📥️evaluation-source/🔎️read/📦️packages/🦀️rust" }

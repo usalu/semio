@@ -1,0 +1,21 @@
+{
+  "mutation": "replaceDoorVertices",
+  "id": 7,
+  "newVerticesM": [
+    [
+      1.0,
+      0.5,
+      0.0
+    ],
+    [
+      1.9,
+      0.5,
+      0.0
+    ],
+    [
+      1.9,
+      0.5,
+      2.1
+    ]
+  ]
+}

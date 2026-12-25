@@ -1,0 +1,32 @@
+/** 🪧️ What a command form says while the document's values are on their way, and the open offer of the declared values when they do not come. */
+import { useLayoutEffect, type ReactElement } from "react";
+import { Button, Icon, useShellScope } from "@semio-tech/ui-react";
+import { presentValueFormsV1, type PresentValueFormKindV1, type PresentValuesStateV1 } from "../🟦️.ts";
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+import { shellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+
+const TEXTS = {
+  pending: { en: "Reading the document's values…", de: "Werte des Dokuments werden gelesen…" },
+  unanswered: { en: "The document's values did not arrive. The fields show the declared values.", de: "Die Werte des Dokuments sind nicht angekommen. Die Felder zeigen die vorgegebenen Werte." },
+  declare: { en: "Use the declared values", de: "Vorgegebene Werte verwenden" },
+} as const;
+
+export const presentValuesTextV1 = (text: keyof typeof TEXTS): string => localizedLabelTextV1(TEXTS[text], shellLabelLocale());
+
+/** 📡️ Tells the shell that a form is on screen, for as long as it is. */
+export function PresentValuesProbeV1({ kind, formKey, action }: { readonly kind: PresentValueFormKindV1; readonly formKey: string; readonly action: string }): null {
+  const scope = useShellScope();
+  useLayoutEffect(() => presentValueFormsV1(scope).show(kind, formKey, action), [scope, kind, formKey, action]);
+  return null;
+}
+
+export function PresentValuesNoticeV1({ formKey, state }: { readonly formKey: string; readonly state: PresentValuesStateV1 }): ReactElement {
+  const scope = useShellScope();
+  if (state === "pending") return <p role="status" aria-busy="true">{presentValuesTextV1("pending")}</p>;
+  return (
+    <div role="alert">
+      <p>{presentValuesTextV1("unanswered")}</p>
+      <Button type="button" variant="outline" icon={<Icon icon="check" size="small" />} text={presentValuesTextV1("declare")} onClick={() => presentValueFormsV1(scope).declare(formKey)} />
+    </div>
+  );
+}

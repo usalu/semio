@@ -15,3 +15,19 @@ async fn diff_codec_text_binary_roundtrip_law() {
         assert_eq!(decoded, d, "encode_diff/decode_diff round-trip mismatch for {d:?}");
     }
 }
+
+/// ↩️ An identical put next to an ownership splice leaves the splice's inverse in place.
+#[test]
+fn an_identical_put_keeps_the_inverse_of_an_ownership_splice() {
+    use semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgBlockHeaderTableRecord;
+    let record = DwgLogicalObject { handle: 31, body: Some(DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::BlockHeader(DwgBlockHeaderTableRecord { owned_entity_handles: vec![40, 41], ..Default::default() }))), ..Default::default() };
+    let before = DwgLogicalDrawing { objects: vec![record.clone()], ..Default::default() };
+    let header = DwgHeaderVariables::default();
+    let change = DwgObjectsDiff { put: vec![DwgObjectPut { at: None, object: record }], owned: vec![DwgOwnedSplice { owner: 31, at: 0, remove: 1, insert: Vec::new() }], ..Default::default() };
+    let inverse = change.inverse(&before, &header);
+    let mut after = before.clone();
+    change.apply_to_drawing(&mut after);
+    assert_eq!(owned_handles(&after.objects[0]), Some(&vec![41]));
+    inverse.apply_to_drawing(&mut after);
+    assert_eq!(after, before);
+}

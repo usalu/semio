@@ -1,0 +1,780 @@
+--- a/🧰️framework/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/📦️packages/🦀️rust/🦀️.rs
+@@ -19,7 +19,7 @@
+ pub mod manifest {
+     pub use crate::kernel;
+     pub use semio_framework_kernel_history::{FaultNoticeDefinition, FaultNoticeError, fault_notice_definitions, fault_notice_placeholders, fault_notice_text, fill_fault_notice, is_fault_notice_code, validate_fault_notices};
+-    pub use semio_framework_manifest_actions::{ActionDefinition, ActionKind, ActionSemantics, ApprovalMode, CLEAR_SELECTION_ACTION_ID, CapabilityAudience, CapabilityEffects, CapabilityExecution, CapabilityPolicy, CommandDefinition, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, media_file_export_command_definition, ExecutionClass, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_FALLBACK, NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID, node_graph_fit_action_definition, FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, RowControl, plan_row_control_focus, FOCUS_WINDOW_ARG_KIND, HISTORY_COMMAND_FILTER_ALL, HISTORY_COMMAND_FILTER_ONLY_MUTATIONS, HISTORY_COMMAND_FILTER_WITHOUT_MUTATIONS, HOST_EVENT_ACTION_ID, HOST_EVENT_ARG_KIND, HOST_EVENT_ARG_WINDOW_ID, HOST_EVENT_KIND_BLUR, HOST_EVENT_KIND_CAPTURE_LOST, HOST_EVENT_KIND_RETIRING, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, INTERACTION_HOVER_ACTION_ID, INTERACTION_SELECT_ACTION_ID, IdempotencyMode, InitialWindowUtilityInput, InitialWindowUtilityResolution, InteractionVerb, InteractiveJobClassification, InteractiveJobClassificationError, NATURAL_FILE_PORT_ID, NOTE_SHELL_COMMAND_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, ResourceSelector, SAVE_ARTIFACT_FILE_ACTION_ID, SELECT_ALL_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, ToolDefinition, UndoMode, UtilityDefinition, clipboard_command_definitions, default_action_icon_id, derive_audience, document_transfer_command_definitions, natural_file_command_definitions, history_action_definitions, history_command_definitions, host_event_action_definition, interaction_declared_refresh_scope, interaction_verb_surface_scope, note_shell_command_action_definition, resolve_audience, resolve_command_audience, resolve_initial_window_utility, set_active_tool_action_definition, set_active_utility_action_definition, set_history_command_filter_action_definition, validate_interactive_job_classification};
++    pub use semio_framework_manifest_actions::{ActionDefinition, ActionKind, ActionSemantics, ApprovalMode, CLEAR_SELECTION_ACTION_ID, CapabilityAudience, CapabilityEffects, CapabilityExecution, CapabilityPolicy, CommandDefinition, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, media_file_export_command_definition, ExecutionClass, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_FALLBACK, NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID, node_graph_fit_action_definition, FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, RowControl, plan_row_control_focus, FOCUS_WINDOW_ARG_KIND, HISTORY_COMMAND_FILTER_ALL, HISTORY_COMMAND_FILTER_ONLY_MUTATIONS, HISTORY_COMMAND_FILTER_WITHOUT_MUTATIONS, HOST_EVENT_ACTION_ID, HOST_EVENT_ARG_KIND, HOST_EVENT_ARG_WINDOW_ID, HOST_EVENT_KIND_BLUR, HOST_EVENT_KIND_CAPTURE_LOST, HOST_EVENT_KIND_RETIRING, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, INTERACTION_HOVER_ACTION_ID, INTERACTION_SELECT_ACTION_ID, IdempotencyMode, InitialWindowUtilityInput, InitialWindowUtilityResolution, InteractionVerb, InteractiveJobClassification, InteractiveJobClassificationError, NATURAL_FILE_PORT_ID, NOTE_SHELL_COMMAND_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, ResourceSelector, SAVE_ARTIFACT_COPY_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, SELECT_ALL_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, ToolDefinition, UndoMode, UtilityDefinition, clipboard_command_definitions, default_action_icon_id, derive_audience, document_transfer_command_definitions, natural_file_command_definitions, history_action_definitions, history_command_definitions, host_event_action_definition, interaction_declared_refresh_scope, interaction_verb_surface_scope, note_shell_command_action_definition, resolve_audience, resolve_command_audience, resolve_initial_window_utility, set_active_tool_action_definition, set_active_utility_action_definition, set_history_command_filter_action_definition, validate_interactive_job_classification};
+     pub use semio_framework_manifest_address::{ActionAddress, ActionInvocation, ActionRef, CommandAddress, CommandInvocation, CommandInvocationView, CommandOwnerAddress, Keybinding, Platform, PlatformKeybinding, ToolRef, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, UtilityRef, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
+     pub use semio_framework_manifest_app_surface::{args_require_staged_form, gesture_modifiers, menu_bar, shortcuts, AppDefinition, AppScopes, InteractionOwner, InteractionOwnerDefinition, PanelSlot, PanelSlotDefinition, ScopeViolation, FRAMEWORK_BODY_KEY_PREFIX, resolve_declared_command_address, AppRef, PluginShellHooks, register_shell_hooks, ShellAccessibleNode, ShellBottomSheet, ShellDeviceSignal, ShellHookCause, ShellHookDriver, ShellHookRegistry, ShellHookTracker, ShellKeyEvent, ShellKeyOutcome, ShellTouchEvent, ShellTouchGesture, ShellTouchProfile, ShellSelectTarget, ShellLayoutChoice, ShellLayoutRequest, ShellPlatformPrefs, GripRef, GripStep, GripWalk, focused_grip, note_grips, noted_grips, set_focused_grip, walk_focus, walk_grips, ShellSheetState, accessible_projection, bottom_sheet_node, CommandGrammar, CommandVariantSpec, ConfigSpec, DIALOG_CHOICE_ARG, DialogChoice, DialogDefinition, AppLabelKind, AppLabelsOverlay, ExampleDefinition, ModeDefinition, Modes, NonEmptyVec, PanelGroup, PanelTabDefinition, PanelTabKind, ReservedContribution, WindowKindDefinition, WindowKinds, action_arg_requires_choice, app_breadcrumb, app_window_label, asset_name_segment, effective_action_args, example_body_asset_name, example_body_asset_prefix, examples_for_app, examples_for_dialect, interaction_action_definitions, interaction_window_bodies_by_domain, invalid_action_choice_args, missing_required_args, panel_leaf_body_keys, parse_surface_app_id, reserved_app_actions, reserved_audience_violation, reserved_editor_dialogs, reserved_fixed_audience, reserved_window_actions, resolve_app_breadcrumb, resolve_layout_for_mode, resolve_mode_tools, resolve_window_actions, surface_app_id, unresolved_action_args, window_kind_actions, window_kind_has_selection};
+     pub use semio_framework_manifest_arg_schema::{ActionArgShapeSeed, action_arg_shape_seed, action_arg_shape_seeds, arg_schema_shape_seed, action_arg_variant_selector, validate_action_arg_shape_seeds, ActionArgControl, ActionArgDef, ActionArgNumberFacets, ActionArgOption, AppRole, ArgFormat, ArgPresentation, ArgSchema, FileDropPort, NumberScale, OptionSource, REFERENCE_ID_INTEGER_MAX, ReferenceIdType, SnapSource, action_arg_unit_symbol, interaction_entity_kind, reference_id_text};
+@@ -136,7 +136,7 @@
+ pub use semio_framework_abi::{ABI_MAX_BODY_BYTES, ABI_MAX_EVENT_CODE, ABI_MAX_IN_FLIGHT_HANDLES, ABI_MAX_IN_FLIGHT_REQUESTS, ABI_MAX_MESSAGE_BYTES, ABI_MAX_OPERATION_CODE, ABI_MAX_PAGES_PER_TRANSFER, ABI_MAX_PAGE_BYTES, ABI_MAX_TRANSFER_BYTES, ABI_SCHEMA_JSON, ABI_VERSION, AbiBytes, AbiCancelOutcome, AbiControl, AbiCursorStep, AbiError, AbiErrorCode, AbiEvent, AbiEventCode, AbiHandle, AbiHandleTable, AbiMessage, AbiMessageBytes, AbiOperation, AbiPage, AbiPageBytes, AbiPageReader, AbiPageWriter, AbiPort, AbiPortPoll, AbiPortRejection, AbiRejectedBytes, AbiRejectedPage, AbiReply, AbiReplyLedger, AbiRequest, AbiRequestId, AbiStatus, AbiStatusCode, AbiWorkBudget, RetainedCloneGrant, decode_abi_message, encode_abi_message};
+ pub use semio_framework_interaction::{DomainHover, DomainSelection, DomainTopology, GranularityDefinition, HierarchyProvider, HoverInput, HoverSpec, InteractionDefinition, InteractionOutline, InteractionRef, InteractionState, InteractionTarget, InteractionTopology, MergeMode, PresenceDomain, PresenceInteraction, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, gesture, next_hover, next_selection, schema, validate_state};
+ pub use semio_framework_kernel_history::{FaultNoticeDefinition, FaultNoticeError, fault_notice_definitions, fault_notice_placeholders, fault_notice_text, fill_fault_notice, is_fault_notice_code, validate_fault_notices};
+-pub use semio_framework_manifest_actions::{ActionDefinition, ActionKind, ActionSemantics, ApprovalMode, CLEAR_SELECTION_ACTION_ID, CapabilityAudience, CapabilityEffects, CapabilityExecution, CapabilityPolicy, CommandDefinition, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, media_file_export_command_definition, ExecutionClass, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_FALLBACK, NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID, node_graph_fit_action_definition, FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, RowControl, plan_row_control_focus, FOCUS_WINDOW_ARG_KIND, HISTORY_COMMAND_FILTER_ALL, HISTORY_COMMAND_FILTER_ONLY_MUTATIONS, HISTORY_COMMAND_FILTER_WITHOUT_MUTATIONS, HOST_EVENT_ACTION_ID, HOST_EVENT_ARG_KIND, HOST_EVENT_ARG_WINDOW_ID, HOST_EVENT_KIND_BLUR, HOST_EVENT_KIND_CAPTURE_LOST, HOST_EVENT_KIND_RETIRING, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, INTERACTION_HOVER_ACTION_ID, INTERACTION_SELECT_ACTION_ID, IdempotencyMode, InitialWindowUtilityInput, InitialWindowUtilityResolution, InteractionVerb, InteractiveJobClassification, InteractiveJobClassificationError, NATURAL_FILE_PORT_ID, NOTE_SHELL_COMMAND_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, ResourceSelector, SAVE_ARTIFACT_FILE_ACTION_ID, SELECT_ALL_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, ToolDefinition, UndoMode, UtilityDefinition, clipboard_command_definitions, default_action_icon_id, derive_audience, document_transfer_command_definitions, natural_file_command_definitions, history_action_definitions, history_command_definitions, host_event_action_definition, interaction_declared_refresh_scope, interaction_verb_surface_scope, note_shell_command_action_definition, resolve_audience, resolve_command_audience, resolve_initial_window_utility, set_active_tool_action_definition, set_active_utility_action_definition, set_history_command_filter_action_definition, validate_interactive_job_classification};
++pub use semio_framework_manifest_actions::{ActionDefinition, ActionKind, ActionSemantics, ApprovalMode, CLEAR_SELECTION_ACTION_ID, CapabilityAudience, CapabilityEffects, CapabilityExecution, CapabilityPolicy, CommandDefinition, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, media_file_export_command_definition, ExecutionClass, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_FALLBACK, NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID, node_graph_fit_action_definition, FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, RowControl, plan_row_control_focus, FOCUS_WINDOW_ARG_KIND, HISTORY_COMMAND_FILTER_ALL, HISTORY_COMMAND_FILTER_ONLY_MUTATIONS, HISTORY_COMMAND_FILTER_WITHOUT_MUTATIONS, HOST_EVENT_ACTION_ID, HOST_EVENT_ARG_KIND, HOST_EVENT_ARG_WINDOW_ID, HOST_EVENT_KIND_BLUR, HOST_EVENT_KIND_CAPTURE_LOST, HOST_EVENT_KIND_RETIRING, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, INTERACTION_HOVER_ACTION_ID, INTERACTION_SELECT_ACTION_ID, IdempotencyMode, InitialWindowUtilityInput, InitialWindowUtilityResolution, InteractionVerb, InteractiveJobClassification, InteractiveJobClassificationError, NATURAL_FILE_PORT_ID, NOTE_SHELL_COMMAND_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, ResourceSelector, SAVE_ARTIFACT_COPY_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, SELECT_ALL_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, ToolDefinition, UndoMode, UtilityDefinition, clipboard_command_definitions, default_action_icon_id, derive_audience, document_transfer_command_definitions, natural_file_command_definitions, history_action_definitions, history_command_definitions, host_event_action_definition, interaction_declared_refresh_scope, interaction_verb_surface_scope, note_shell_command_action_definition, resolve_audience, resolve_command_audience, resolve_initial_window_utility, set_active_tool_action_definition, set_active_utility_action_definition, set_history_command_filter_action_definition, validate_interactive_job_classification};
+ pub use semio_framework_manifest_address::{ActionAddress, ActionRef, CommandAddress, CommandInvocationView, CommandOwnerAddress, Keybinding, PlatformKeybinding, ToolRef, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, UtilityRef, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
+ pub use semio_framework_manifest_app_surface::{args_require_staged_form, AppDefinition, AppScopes, InteractionOwner, InteractionOwnerDefinition, PanelSlot, PanelSlotDefinition, ScopeViolation, FRAMEWORK_BODY_KEY_PREFIX, resolve_declared_command_address, AppRef, PluginShellHooks, register_shell_hooks, ShellAccessibleNode, ShellBottomSheet, ShellDeviceSignal, ShellHookCause, ShellHookDriver, ShellHookRegistry, ShellHookTracker, ShellKeyEvent, ShellKeyOutcome, ShellTouchEvent, ShellTouchGesture, ShellTouchProfile, ShellSelectTarget, ShellLayoutChoice, ShellLayoutRequest, ShellPlatformPrefs, GripRef, GripStep, GripWalk, focused_grip, note_grips, noted_grips, set_focused_grip, walk_focus, walk_grips, ShellSheetState, accessible_projection, bottom_sheet_node, CommandGrammar, CommandVariantSpec, ConfigSpec, DIALOG_CHOICE_ARG, DialogChoice, DialogDefinition, AppLabelKind, AppLabelsOverlay, ExampleDefinition, ModeDefinition, Modes, NonEmptyVec, PanelGroup, PanelTabDefinition, PanelTabKind, ReservedContribution, WindowKindDefinition, WindowKinds, action_arg_requires_choice, app_breadcrumb, app_window_label, asset_name_segment, effective_action_args, example_body_asset_name, example_body_asset_prefix, examples_for_app, examples_for_dialect, interaction_action_definitions, interaction_window_bodies_by_domain, invalid_action_choice_args, missing_required_args, panel_leaf_body_keys, parse_surface_app_id, reserved_app_actions, reserved_audience_violation, reserved_editor_dialogs, reserved_fixed_audience, reserved_window_actions, resolve_app_breadcrumb, resolve_layout_for_mode, resolve_mode_tools, resolve_window_actions, surface_app_id, unresolved_action_args, window_kind_actions, window_kind_has_selection};
+ pub use semio_framework_manifest_arg_schema::{ActionArgShapeSeed, action_arg_shape_seed, action_arg_shape_seeds, arg_schema_shape_seed, action_arg_variant_selector, validate_action_arg_shape_seeds, ActionArgControl, ActionArgDef, ActionArgNumberFacets, ActionArgOption, AppRole, ArgFormat, ArgPresentation, ArgSchema, FileDropPort, NumberScale, OptionSource, REFERENCE_ID_INTEGER_MAX, ReferenceIdType, SnapSource, action_arg_unit_symbol, interaction_entity_kind, reference_id_text};
+--- a/🧰️framework/🔨️modules/🛂️manifest/🔘️definitions-action-ids-and-shell-brand/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🔘️definitions-action-ids-and-shell-brand/🟦️.ts
+@@ -95,6 +95,9 @@
+  * `IMPORT_ARTIFACT_DOCUMENT_ACTION_ID`. */
+ export const IMPORT_ARTIFACT_DOCUMENT_ACTION_ID = "importArtifactDocument";
+ 
++/** 🧼️ The framework-owned action id of Save Copy Without History; mirrors the Rust `SAVE_ARTIFACT_COPY_ACTION_ID`. */
++export const SAVE_ARTIFACT_COPY_ACTION_ID = "saveArtifactCopyWithoutHistory";
++
+ /** 💾️ The shell-intercepted action that writes a mounted natural file codec's bytes. */
+ export const SAVE_ARTIFACT_FILE_ACTION_ID = "saveArtifactFile";
+ 
+--- a/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🗃️utility-tool-and-document-actions/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🗃️utility-tool-and-document-actions/🦀️.rs
+@@ -91,6 +91,10 @@
+ /// progress-reporting load of its op log), never overwriting the focused one.
+ pub const IMPORT_ARTIFACT_DOCUMENT_ACTION_ID: &str = "importArtifactDocument";
+ 
++/// 🧼️ The framework-owned action id of Save Copy Without History, shell-intercepted: the shell writes the focused document
++/// as a `.semio-archive` of a new document with the same content and an empty history; the focused one stays as it is.
++pub const SAVE_ARTIFACT_COPY_ACTION_ID: &str = "saveArtifactCopyWithoutHistory";
++
+ /// 💾️ The shell-intercepted action that writes the focused editor's declared natural file bytes.
+ pub const SAVE_ARTIFACT_FILE_ACTION_ID: &str = "saveArtifactFile";
+ 
+@@ -116,12 +120,13 @@
+ /// 📄️ The ABI media port reserved for an editor's declared natural-file representation.
+ pub const NATURAL_FILE_PORT_ID: &str = "artifact:native";
+ 
+-/// 🎬️ The framework-injected Export/Import Document pair: whole-artifact `Shell` commands in the footer `transfer` category,
++/// 🎬️ The framework-injected Export/Import Document pair and Save Copy Without History: whole-artifact `Shell` commands in the footer `transfer` category,
+ /// shell chrome ([`CapabilityAudience::Chrome`]) — agents export through the MCP's own artifact export.
+-pub fn document_transfer_command_definitions() -> [CommandDefinition; 2] {
++pub fn document_transfer_command_definitions() -> [CommandDefinition; 3] {
+     [
+         CommandDefinition::resumable_framework(EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Export Document", "Dokument exportieren"), "transfer", "export", ActionKind::Shell).audience(CapabilityAudience::Chrome),
+         CommandDefinition::resumable_framework(IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Import Document…", "Dokument importieren…"), "transfer", "import", ActionKind::Shell).audience(CapabilityAudience::Chrome).destructive(),
++        CommandDefinition::resumable_framework(SAVE_ARTIFACT_COPY_ACTION_ID, LocalizedLabel::native("Save Copy Without History", "Kopie ohne Verlauf speichern"), "transfer", "copy", ActionKind::Shell).audience(CapabilityAudience::Chrome),
+     ]
+ }
+ 
+--- a/🧰️framework/🔨️modules/🛂️manifest/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🟦️.ts
+@@ -47,7 +47,7 @@
+ export type { AccessibilitySpec, ActionDescriptor, BuiltNode, Component, InputKind, LayoutSpec, NamedLayout, PatchRejection, StyleSpec, UiDocumentLimits, UiIntent, UiNodeRecord, UiPatch, UiSnapshot } from "./🏷️ui-contract-and-canvas-types/🟦️.ts";
+ export { argControl } from "./🎬️action-types-and-semantics/🟦️.ts";
+ export type { ActionArgDef } from "./🎬️action-types-and-semantics/🟦️.ts";
+-export { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, FOCUS_WINDOW_ARG_FALLBACK, FOCUS_WINDOW_ARG_KIND, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID } from "./🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
++export { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, FOCUS_WINDOW_ARG_FALLBACK, FOCUS_WINDOW_ARG_KIND, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, SAVE_ARTIFACT_COPY_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID } from "./🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
+ export { CARRIER_FAULT_CODES, carriedRefusalIdentifier, faultNoticeText, fillFaultNotice, INTERNAL_FAULT_NOTICE_SUFFIX, isFaultNoticeCode, refusalNoticeCode, validateFaultNotices } from "./🔁️host-effects-choices-and-fault-notices/🟦️.ts";
+ export type { FaultNoticeDefinition } from "./🔁️host-effects-choices-and-fault-notices/🟦️.ts";
+ export { inputLabelGlossary, inputNumericTransport, inputShape, mutationInputAudit, mutationInputDefs, mutationInputInstance } from "./📥️mutation-input-schema/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
+@@ -65,6 +65,10 @@
+     parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_history_records_from, print_document_spr, rebind_member_envelope_pack, stamp_document_spr_identity,
+ };
+ 
++#[path = "🧼️history-free/🦀️.rs"]
++mod history_free;
++pub use history_free::{history_free_copy_refusal, history_free_member_pack, history_free_pair, rescued_history_free_pair, HistoryRescueError, HISTORY_FREE_COPY_MAXIMUM_BYTES};
++
+ #[path = "📇️head/🦀️.rs"]
+ mod head;
+ pub use head::{adopt_history_head, current_history_head, CurrentHistoryHead, HistoryHeadPosition, HistoryHeadSeal, HistoryHeadState};
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🧼️history-free/🦀️.rs
+@@ -0,0 +1,55 @@
++//! 🧼️ History-free pairs: a document's content under an identity of its own, with an empty event log. See [`super`].
++//!
++//! 🧪️ Law: `🏪️store/🧪️tests/🧼️history-free` (`🧫️fixtures/🧫️history-free`, independent twin `🟦️.ts`).
++
++use super::*;
++
++/// 📏️ The largest history-free copy one `ReadState` reply carries: the host answer ceiling (8 MiB) less the reply header.
++pub const HISTORY_FREE_COPY_MAXIMUM_BYTES: usize = 8_388_608 - 32;
++
++/// 🚫️ What a program answers instead of a copy of `bytes` that one reply cannot carry: its size and the limit, as JSON,
++/// which no archive is (an archive starts with its version byte).
++pub fn history_free_copy_refusal(bytes: usize) -> Option<Vec<u8>> {
++    (bytes > HISTORY_FREE_COPY_MAXIMUM_BYTES).then(|| format!("{{\"tooLarge\":{{\"bytes\":{bytes},\"maximumBytes\":{HISTORY_FREE_COPY_MAXIMUM_BYTES}}}}}").into_bytes())
++}
++
++/// 🚫️ Why a saved pair was not rescued: its history still fits the causal budget, so opening it was refused for another
++/// reason, or its content could not be replayed.
++#[derive(Debug)]
++pub enum HistoryRescueError {
++    WithinCapacity,
++    History(VcsError),
++}
++
++/// 🧼️ `content`, a snapshot pack, as the pair of the standalone document `document_id`: no edit, transition, conflict,
++/// message or owner of the document it came from.
++pub async fn history_free_pair(document_id: &str, schema: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, content: Vec<u8>) -> Result<ArtifactPackFiles, VcsError> {
++    if document_id.is_empty() || content.is_empty() {
++        return Err(VcsError::ValidationFailed("a history-free document needs an identity and its content".into()));
++    }
++    let spr = stamp_document_spr_identity(&empty_document_spr(document_id, schema).await, document_id, schema, dialect, None).await?;
++    Ok(ArtifactPackFiles { pack: content, spr, ops: String::new() })
++}
++
++/// 🪆️ An owned member as a history-free envelope pack: `content` under the member's identity, bound to `owner`, its schema
++/// read from the history of `envelope_pack`, which is only read.
++pub async fn history_free_member_pack(envelope_pack: &[u8], expected: &semio_framework_artifact_reference::ArtifactRef, owner: &OwnerRef, content: &[u8]) -> Result<Vec<u8>, VcsError> {
++    let (_, spr) = decode_document_pack_bytes(envelope_pack).await?;
++    let log = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
++    genesis_member_envelope_pack(&log.schema, expected, owner, content).await
++}
++
++/// 🛟️ The content of a saved pair whose history holds more causal identities than a document opens with, as a
++/// history-free pair. The history is replayed, which builds no causal set; `pack` and `spr` are only read.
++pub async fn rescued_history_free_pair<P, Mutation>(pack: &[u8], spr: &[u8], document_id: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, producer: &(impl ArtifactGenesisProducer<P> + Sync)) -> Result<ArtifactPackFiles, HistoryRescueError>
++where
++    P: Clone + ArtifactPack + 'static,
++    Mutation: OpText + OpBinary + super::Mutation<P> + semio_os_spr::ColdMutation<P> + 'static,
++{
++    let parsed = parse_document_pack::<P, Mutation>(pack, spr, producer).await.map_err(|error| HistoryRescueError::History(VcsError::Deserialize(error.to_string())))?;
++    let identities = parsed.envelope.vcs.edits.iter().map(|edit| 1 + edit.forwards.iter().enumerate().filter(|(index, operation)| edit.mutation_meta.get(*index).and_then(|meta| meta.mutation_id.as_ref()).or_else(|| operation.mutation_id()).is_none_or(|id| id.0 != edit.id)).count()).sum::<usize>() + parsed.envelope.transitions.len();
++    let content = (identities > semio_os_spr::causal::MUTATION_DAG_CAPACITY).then(|| (parsed.snapshot.encode_pack(), parsed.envelope.schema.clone()));
++    discard_parsed_envelope::<P, Mutation>(parsed.into_envelope());
++    let (content, schema) = content.ok_or(HistoryRescueError::WithinCapacity)?;
++    history_free_pair(document_id, &schema, dialect, content).await.map_err(HistoryRescueError::History)
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/📮️publication/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/📮️publication/🦀️.rs
+@@ -23,6 +23,8 @@
+ use semio_framework_pack_json_retained_schema::testing::{OWNED_SCHEMA_TEST_FIELDS, owned_schema_test_cursor, drive_owned_schema, schema_test_close_grant};
+ use semio_framework_value::testing::physical_test_close_grant;
+ 
++#[path = "../🧼️history-free/🦀️.rs"]
++mod history_free_tests;
+ #[path = "../📤️outbound-announcement/🦀️.rs"]
+ mod outbound_announcement_tests;
+ #[path = "../🧪️published-reload/🦀️.rs"]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️history-free/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "capacity": 8192,
++  "replyMaximumBytes": 8388576,
++  "refusal": "{\"tooLarge\":{\"bytes\":8388577,\"maximumBytes\":8388576}}",
++  "cases": [
++    { "name": "within the budget", "edits": 3, "rescued": false },
++    { "name": "at the budget", "edits": 8192, "rescued": false },
++    { "name": "one past the budget", "edits": 8193, "rescued": true }
++  ],
++  "fileNames": [["model-20261223T000000Z.semio-archive", "model-20261223T000000Z-without-history.semio-archive"]],
++  "packText": [["", "pk:"], ["00ff10", "pk:AP8Q"]]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🟦️.ts
+@@ -0,0 +1,40 @@
++/** 🧼️ The independent twin of the history-free law: which corpus case is past the budget, and the query text a program
++ * reads, checked against Node's own base64. */
++import { expect, test } from "bun:test";
++import corpus from "../🧫️fixtures/🧫️history-free/🔣️.json";
++import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, historyRescueQueryV1, packBase64V1, readHistoryFreeV1 } from "../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
++import { GUEST_HOST_ANSWER_CEILING_BYTES } from "../../../../../../🔨️modules/⏱️trace/🧮️memory/🟦️.ts";
++
++test("a single-operation edit takes one identity, so only a history past the capacity is rescued", () => {
++  for (const row of corpus.cases) expect(row.edits > corpus.capacity).toBe(row.rescued);
++});
++
++test("pack bytes travel as the pk: base64 Node writes", () => {
++  for (const [hex, text] of corpus.packText) expect(packBase64V1(Buffer.from(hex!, "hex"))).toBe(text!);
++  const large = Uint8Array.from({ length: 100_000 }, (_, index) => (index * 31) % 256);
++  expect(packBase64V1(large)).toBe(`pk:${Buffer.from(large).toString("base64")}`);
++});
++
++test("the queries name their part, the new identity and, for a rescue, the saved pair", () => {
++  expect(historyFreeCopyQueryV1("copy")).toEqual({ part: "historyFreeCopy", documentId: "copy" });
++  expect(historyRescueQueryV1("copy", { parent_pack: [0, 255, 16], parent_spr: [] })).toEqual({ part: "historyRescue", documentId: "copy", pack: "pk:AP8Q", spr: "pk:" });
++});
++
++test("the copy is named beside the archive it comes from", () => {
++  for (const [name, copy] of corpus.fileNames) expect(historyFreeCopyFileNameV1(name!)).toBe(copy!);
++});
++
++test("a cancelled read rejects at once and drops the late answer", async () => {
++  const abort = new AbortController();
++  let answer: (bytes: Uint8Array) => void = () => {};
++  const read = readHistoryFreeV1(() => new Promise((resolve) => (answer = resolve)), 1, {}, abort.signal);
++  abort.abort(new Error("cancelled"));
++  await expect(read).rejects.toThrow("cancelled");
++  answer(new Uint8Array(1));
++});
++
++test("a reply carries the host answer ceiling less its header, and a refused copy names its size", () => {
++  expect(corpus.replyMaximumBytes).toBe(GUEST_HOST_ANSWER_CEILING_BYTES - 32);
++  expect(historyFreeCopyRefusalV1(new TextEncoder().encode(corpus.refusal))).toEqual({ bytes: corpus.replyMaximumBytes + 1, maximumBytes: corpus.replyMaximumBytes });
++  expect(historyFreeCopyRefusalV1(Uint8Array.of(1, 0))).toBeNull();
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧼️history-free/🦀️.rs
+@@ -0,0 +1,70 @@
++//! 🧼️ LAW: a history-free pair holds the same content and no event, and a pair past the causal budget is rescued into one
++//! without touching its bytes (`🧫️fixtures/🧫️history-free`, independent twin `🟦️.ts`).
++
++use super::*;
++use semio_os_store_testing_prelude::text_format::{discard_parsed_envelope, history_free_pair, rescued_history_free_pair, history_free_copy_refusal, HistoryRescueError, HISTORY_FREE_COPY_MAXIMUM_BYTES};
++
++/// 📮️ A saved demo pair of `edits` single-operation edits, the edit `n` setting the value `n`.
++async fn saved(edits: usize) -> (Vec<u8>, Vec<u8>) {
++    let envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
++    let files = print_document_pack(&envelope).await.expect("the empty pair prints");
++    discard_parsed_envelope(envelope);
++    let operation = |n: usize| semio_os_spr::OpPayload { text: None, binary: Some(DemoMutation::SetN(SetN { n: n as i32 }).encode_op().expect("binary frame")) };
++    let history = (1..=edits)
++        .map(|n| semio_os_spr::HistoryEdit {
++            id: format!("edit-{n}"),
++            actor: None,
++            started_at: "1970-01-01T00:00:00.000Z".into(),
++            finished_at: None,
++            verb: None,
++            line: None,
++            ops: vec![operation(n)],
++            inverse: vec![operation(n - 1)],
++            meta: Some(vec![semio_os_spr::HistoryOpMeta { op_id: Some(format!("edit-{n}")), hlt: Some((1, n as i64, 0)), ..Default::default() }]),
++            lane: None,
++        })
++        .collect::<Vec<_>>();
++    let spr = append_history_events_to_spr(&files.spr, &history, &[]).await.expect("the edits append");
++    (files.pack, spr)
++}
++
++fn dialect() -> semio_framework_artifact_reference::ArtifactDialect {
++    semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.demo.demo".into(), standard: "1".into(), subset: "*".into() }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_pair_past_the_budget_is_rescued_with_its_content() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️history-free/🔣️.json")).expect("history free corpus");
++    assert_eq!(corpus["capacity"], serde_json::json!(semio_os_spr::causal::MUTATION_DAG_CAPACITY));
++    for row in corpus["cases"].as_array().expect("cases") {
++        let (name, edits) = (row["name"].as_str().expect("name"), row["edits"].as_u64().expect("edits") as usize);
++        let (pack, spr) = saved(edits).await;
++        let before = (pack.clone(), spr.clone());
++        let rescued = rescued_history_free_pair::<DemoSnapshot, DemoMutation>(&pack, &spr, "copy-of-demo", &dialect(), &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await;
++        assert_eq!((pack, spr), before, "{name}: the saved bytes are only read");
++        if row["rescued"] != serde_json::json!(true) {
++            assert!(matches!(rescued, Err(HistoryRescueError::WithinCapacity)), "{name}: a history that fits is not rescued");
++            continue;
++        }
++        let files = rescued.unwrap_or_else(|error| panic!("{name}: not rescued: {error:?}"));
++        let log = semio_os_spr::decode_history(&files.spr, &semio_os_spr::DecodeOptions::default()).await.expect("the copy history decodes");
++        assert_eq!((log.doc_id.as_str(), log.edits.len(), log.transitions.len()), ("copy-of-demo", 0, 0), "{name}: a new identity without history");
++        let copy = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("the copy parses");
++        assert_eq!(copy.snapshot.n, Some(edits as i32), "{name}: the content is the saved content");
++        discard_parsed_envelope(copy.into_envelope());
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_history_free_pair_needs_an_identity_and_content() {
++    assert!(history_free_pair("", "demo/v1", &dialect(), vec![1]).await.is_err());
++    assert!(history_free_pair("copy-of-demo", "demo/v1", &dialect(), Vec::new()).await.is_err());
++}
++
++#[test]
++fn a_copy_of_one_byte_more_than_a_reply_carries_is_refused_with_its_size() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️history-free/🔣️.json")).expect("history free corpus");
++    assert_eq!(corpus["replyMaximumBytes"], serde_json::json!(HISTORY_FREE_COPY_MAXIMUM_BYTES));
++    assert_eq!(history_free_copy_refusal(HISTORY_FREE_COPY_MAXIMUM_BYTES), None);
++    assert_eq!(history_free_copy_refusal(HISTORY_FREE_COPY_MAXIMUM_BYTES + 1), Some(corpus["refusal"].as_str().expect("refusal").as_bytes().to_vec()));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -7,6 +7,7 @@
+ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+ import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { historyFreeCopyFileNameV1, historyFreeCopyQueryV1, historyFreeCopyRefusalV1, historyRescueQueryV1, readHistoryFreeV1 } from "../../../🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalFileOpenExtensionsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileEntryV1, naturalFileRefusalV1, naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+@@ -175,6 +176,40 @@
+       if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", again);
+       console.error(`[os-shell] ${documentTransferNoticeCodeV1("export-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
+       notifyDocumentTransfer(documentExportFailureNoticeV1(error), file, "error", again);
++    } finally {
++      task.finish();
++    }
++  };
++  /** 🧼️ Save Copy Without History: the focused document's content, written as the `.semio-archive` of a NEW document with
++   * an empty history; the focused document stays untouched. */
++  const saveDocumentCopyWithoutHistory = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
++    const owned = retried ?? documentTransferTarget();
++    if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
++    const file = historyFreeCopyFileNameV1(documentArchiveFileNameV1(owned.target.app.id, new Date()));
++    if (programTimeTravelActiveV1(core.historyStore.get(), owned.target)) return notifyDocumentTransfer("file-save-history-active", file, "info");
++    const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
++    const again: DocumentTransferDetailV1 = {
++      available: () => successorOf(owned.handle, owned.target) !== null,
++      retry: () => {
++        const target = successorOf(owned.handle, owned.target);
++        if (target !== null) void saveDocumentCopyWithoutHistory({ handle: owned.handle, target });
++      },
++    };
++    try {
++      const read = owned.handle.readAppStateBytes;
++      if (!read || core.directBrowserActorForSession(owned.target) !== null) throw new Error("document-backbone.history-free-copy-unavailable");
++      task.progress(0, null);
++      const bytes = await readHistoryFreeV1(read, owned.target.instanceId, historyFreeCopyQueryV1(crypto.randomUUID()), task.signal);
++      task.progress(bytes.length, bytes.length);
++      const refused = historyFreeCopyRefusalV1(bytes);
++      const excess = refused === null ? encodedArchiveExcessV1(bytes) : { part: "document" as const, ...refused };
++      if (excess !== null) return tellDocumentTooLargeV1("copy", excess, file, uiLocaleRef, showTransientNoticeRef);
++      downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
++      notifyDocumentTransfer("copy-saved", file, "info");
++    } catch (error) {
++      if (task.signal.aborted) return notifyDocumentTransfer("copy-cancelled", file, "info", again);
++      console.error(`[os-shell] ${documentTransferNoticeCodeV1("copy-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
++      notifyDocumentTransfer("copy-failed", file, "error", again);
+     } finally {
+       task.finish();
+     }
+@@ -229,12 +264,27 @@
+       instanceId = await owned.handle.createApp(owned.target.app.id);
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const archiveInstanceId = instanceId;
+-      await load(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
++      const loadInto = (opened: DocumentArchivePack): Promise<void> => load(archiveInstanceId, opened, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
++      let rescued = false;
++      try {
++        await loadInto(archive);
++      } catch (refusal) {
++        const read = owned.handle.readAppStateBytes;
++        if (task.signal.aborted || !read || archive.members.length !== 0) throw refusal;
++        const content = await readHistoryFreeV1(read, archiveInstanceId, historyRescueQueryV1(crypto.randomUUID(), archive), task.signal).catch((unrescued: unknown) => {
++          console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-failed")} no rescue of ${picked.name}`, unrescued);
++          return null;
++        });
++        task.signal.throwIfAborted();
++        if (content === null) throw refusal;
++        await loadInto(decodeDocumentArchiveBytes(content));
++        rescued = true;
++      }
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const program = spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id);
+       published = await publishOpenedProgram({ handle: owned.handle, app: owned.target.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
+       if (!published) throw task.signal.reason ?? new Error("import.publication-unavailable");
+-      notifyDocumentTransfer("imported", picked.name, "info");
++      notifyDocumentTransfer(rescued ? "rescued" : "imported", picked.name, rescued ? "warning" : "info");
+     } catch (error) {
+       const notice: DocumentTransferNoticeV1 = task.signal.aborted ? "import-cancelled" : "import-failed";
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(notice)} ${picked.name}`, error);
+@@ -832,5 +882,5 @@
+       },
+     });
+   };
+-  return { openKeptFile, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
++  return { openKeptFile, exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -42,16 +42,16 @@
+ 
+ 
+ /** 🔹 Builds documentTransferRef, revealAgentApproval, revealedApprovalIdsRef, handleAppKeydown of useDocumentTransferAndTabs. */
+-export function useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "exportDocumentArchive" | "importDocumentArchive" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
++export function useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "exportDocumentArchive" | "importDocumentArchive" | "saveDocumentCopyWithoutHistory" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
+   const [documentsView, setDocumentsView] = useState<Readonly<{ renaming: string | null }> | null>(null);
+   const showDocuments = (): void => setDocumentsView({ renaming: null });
+   const renameCurrentDocument = async (): Promise<void> => {
+     const documentId = await saveDocument();
+     if (documentId !== null) setDocumentsView({ renaming: documentId });
+   };
+-  const documentTransferRef = useRef({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer });
++  const documentTransferRef = useRef({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer });
+   core.documentTransferRef = documentTransferRef;
+-  documentTransferRef.current = { exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer };
++  documentTransferRef.current = { exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer };
+   const importDroppedFiles = (files: readonly File[], target: EventTarget | null): Promise<void> | undefined => {
+     const windowId = (target as Partial<Element> | null)?.closest?.("[data-slot=\"window\"]")?.id;
+     if (!session || !windowId) return undefined;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🟦️.tsx
+@@ -5,8 +5,8 @@
+ 
+ export type ShellCoreAfterDocumentTransferAndTabs = ShellCoreAfterThemeDriverSettings & ReturnType<typeof useDocumentTransferAndTabs>;
+ export function useDocumentTransferAndTabs(core: ShellCoreAfterThemeDriverSettings) {
+-  const { openKeptFile, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab } = buildScopeState({ core });
+-  const { documentsView, setDocumentsView, currentDocument, focusedBrowserActorPanels, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi } = useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable });
++  const { openKeptFile, exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab } = buildScopeState({ core });
++  const { documentsView, setDocumentsView, currentDocument, focusedBrowserActorPanels, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi } = useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, saveDocumentCopyWithoutHistory, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable });
+   const { workbenchLeftTabs, detailsRightTabs, displayBottomLeftTabs, settingsBottomRightDockTab } = useWorkbenchLeftTabsState({ session, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent: core.onIntentStable, hostMode, hostAppId, treeWindowGeneration, frameworkSettingsTab });
+   return {
+     openKeptFile, renameDocument, documentsView, setDocumentsView, currentDocument, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/🟦️.ts
+@@ -1,4 +1,4 @@
+-import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, parseResolvedPluginViewState, resolveProgramCommandAddressV1, type CommandResolutionTargetV1, type PluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
++import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, SAVE_ARTIFACT_COPY_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, parseResolvedPluginViewState, resolveProgramCommandAddressV1, type CommandResolutionTargetV1, type PluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
+ import { guestWindowIdV1, spawnedIdOfWindowInstanceV1 } from "../🪟️spawned-program/🟦️.ts";
+ /** 📨️ Selects the declared typed input channel while preserving the shell's operation lifecycle. */
+ import type { ShellInputActionV1, InputOutcomeV1 } from "../🎯️input-ledger/🟦️.ts";
+@@ -77,7 +77,7 @@
+ /** 🐚️ Whether the shell, never the program, performs the document transfer verb of an input: a surface that dispatched it as an action (the program declares it among its actions) or as a declared command; an undeclared command address is refused by the funnel instead. */
+ export function shellPerformsDocumentTransferV1(action: Pick<ShellInputActionV1, "action" | "commandAddress">, target: OwnerV1): boolean {
+   const verb = programVerbV1(action);
+-  return (verb === "exportArtifactDocument" || verb === "importArtifactDocument") && (!action.commandAddress || declaredProgramCommandV1(action, target) !== null);
++  return (verb === "exportArtifactDocument" || verb === "importArtifactDocument" || verb === SAVE_ARTIFACT_COPY_ACTION_ID) && (!action.commandAddress || declaredProgramCommandV1(action, target) !== null);
+ }
+ 
+ /** 📂️ Accepts natural-file transfers declared by the target surface or addressed to its command. */
+@@ -94,7 +94,7 @@
+ }
+ 
+ /** 🚢️ Performs the document transfer verb the shell itself owns for a declared program command (document archive export and import, natural file save and open) and tells whether the verb was one of them. */
+-export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ exportDocumentArchive: () => unknown; importDocumentArchive: () => unknown; saveNaturalFile: () => unknown; openNaturalFile: () => unknown }>): boolean {
++export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ exportDocumentArchive: () => unknown; importDocumentArchive: () => unknown; saveDocumentCopyWithoutHistory: () => unknown; saveNaturalFile: () => unknown; openNaturalFile: () => unknown }>): boolean {
+   switch (verb) {
+     case EXPORT_ARTIFACT_DOCUMENT_ACTION_ID:
+       void transfer.exportDocumentArchive();
+@@ -102,6 +102,9 @@
+     case IMPORT_ARTIFACT_DOCUMENT_ACTION_ID:
+       void transfer.importDocumentArchive();
+       return true;
++    case SAVE_ARTIFACT_COPY_ACTION_ID:
++      void transfer.saveDocumentCopyWithoutHistory();
++      return true;
+     case SAVE_ARTIFACT_FILE_ACTION_ID:
+       void transfer.saveNaturalFile();
+       return true;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/🧪️tests/🟦️.test.ts
+@@ -1,15 +1,15 @@
+ /** 🚢️ The shell, never the program, performs the document transfer verbs of a declared command. */
+ import { expect, test } from "bun:test";
+-import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
++import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_COPY_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
+ import { performShellOwnedTransferV1 } from "../🟦️.ts";
+ 
+ const recorder = () => {
+   const calls: string[] = [];
+-  return { calls, transfer: { exportDocumentArchive: () => calls.push("export"), importDocumentArchive: () => calls.push("import"), saveNaturalFile: () => calls.push("save"), openNaturalFile: () => calls.push("open") } };
++  return { calls, transfer: { exportDocumentArchive: () => calls.push("export"), importDocumentArchive: () => calls.push("import"), saveDocumentCopyWithoutHistory: () => calls.push("copy"), saveNaturalFile: () => calls.push("save"), openNaturalFile: () => calls.push("open") } };
+ };
+ 
+ test("each shell-owned transfer verb runs exactly its own transfer", () => {
+-  for (const [verb, call] of [[EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, "export"], [IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, "import"], [SAVE_ARTIFACT_FILE_ACTION_ID, "save"], [OPEN_ARTIFACT_FILE_ACTION_ID, "open"]] as const) {
++  for (const [verb, call] of [[EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, "export"], [IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, "import"], [SAVE_ARTIFACT_COPY_ACTION_ID, "copy"], [SAVE_ARTIFACT_FILE_ACTION_ID, "save"], [OPEN_ARTIFACT_FILE_ACTION_ID, "open"]] as const) {
+     const { calls, transfer } = recorder();
+     expect(performShellOwnedTransferV1(verb, transfer)).toBe(true);
+     expect(calls).toEqual([call]);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+@@ -11,7 +11,7 @@
+  *
+  * 🧱️ Child module of {@link ../🟦️.ts | useShellActions}: the body of the shell input funnel (`onAction`) after its ledger entry is issued, moved verbatim. */
+ import { shellDialogSessionIsCurrentV1, type ShellDialogOriginV1 } from "../../🗨️dialog-origin/🟦️.ts";
+-import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_ACTION_ID, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, hostArmedViewContext } from "@semio-tech/framework";
++import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_ACTION_ID, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, hostArmedViewContext } from "@semio-tech/framework";
+ import { FRAMEWORK_SYNC_CONTROLLER_ID } from "@semio-tech/framework/backbone";
+ import { spawnedProgramViewStateV1, guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1, programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { INPUT_IDENTITY_SETTLE_BOUND_MS_V1, inputAwaitsHubIdentityV1, inputIdentitySettleNoticeTextV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
+@@ -212,7 +212,7 @@
+     return refuse("not-applied", "approval.required", true);
+   }
+   if (shellPerformsDocumentTransferV1(action, { pluginId: dispatchTarget.targetSession.pluginId, app: dispatchTarget.targetSession.app })) {
+-    void (verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID ? core.documentTransferRef.current.exportDocumentArchive() : core.documentTransferRef.current.importDocumentArchive());
++    performShellOwnedTransferV1(verb, core.documentTransferRef.current);
+     return applied();
+   }
+   if (shellPerformsNaturalFileTransferV1(action, { pluginId: dispatchTarget.targetSession.pluginId, app: dispatchTarget.targetSession.app })) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -153,6 +153,7 @@
+   documentTransferRef: RefObject<{
+     exportDocumentArchive: () => Promise<void>;
+     importDocumentArchive: () => Promise<void>;
++    saveDocumentCopyWithoutHistory: () => Promise<void>;
+     saveNaturalFile: () => Promise<void>;
+     newDocument: () => Promise<void>;
+     saveDocument: () => Promise<string | null>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧰️window-actions-and-commands/🦀️.rs
+@@ -373,6 +373,8 @@
+ /// 🎛️ Merges os-built-in, Plugin-scope, App-scope, and active-Mode-scope commands into one list — the
+ /// wgpu mirror of `os-shell.tsx`'s `resolveCommands`. A `Mode`-scope command only resolves when
+ /// `active_mode_id`'s `ModeDefinition.commands` references it, exactly like the React source.
++///
++/// 🙈️ The document archive verbs are not listed: the browser shell performs them, this shell does not.
+ pub fn resolve_commands(os_commands: Vec<semio_framework::CommandDefinition>, plugin_manifest: Option<&semio_framework::PluginManifest>, plugin_id: &str, app: &AppDefinition, active_mode_id: &str) -> Vec<ResolvedCommand> {
+     let mut resolved: Vec<ResolvedCommand> = os_commands.into_iter().map(|definition| ResolvedCommand::new(definition, semio_framework::manifest::CommandOwnerAddress::Os)).collect();
+     if let Some(manifest) = plugin_manifest {
+@@ -382,6 +384,7 @@
+     if let Some(mode) = app.modes.iter().find(|mode| mode.id == active_mode_id) {
+         resolved.extend(mode.commands.iter().cloned().map(|definition| ResolvedCommand::new(definition, semio_framework::manifest::CommandOwnerAddress::Mode { plugin_id: plugin_id.to_string(), app_id: app.id.clone(), mode_id: mode.id.clone() })));
+     }
++    resolved.retain(|command| !matches!(command.definition.id.as_str(), semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::SAVE_ARTIFACT_COPY_ACTION_ID));
+     resolved
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-command-registry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-command-registry/🦀️.rs
+@@ -851,3 +851,14 @@
+     semio_framework_async::block_on(ActionsCtx::of(&mut shell).apply_os_command("os.toggleMenuBar", None)).expect("toggle back");
+     assert_eq!(shell.prefs.menu_bar_hidden, hidden);
+ }
++
++/// 🙈️ LAW: this shell lists no document archive verb, which it cannot perform; every other command stays.
++#[test]
++fn the_command_lists_hold_no_document_archive_verb_this_shell_cannot_perform() {
++    let mut commands = semio_framework::document_transfer_command_definitions().to_vec();
++    commands.push(semio_framework::CommandDefinition::new("os.openHub", LocalizedLabel::native("Open Hub", "Hub öffnen"), "general", "users", ActionKind::Shell));
++    let listed = resolve_commands(commands, None, "test", &test_app(Vec::new(), Vec::new()), "");
++    let ids: Vec<&str> = listed.iter().map(|command| command.definition.id.as_str()).collect();
++    assert!(semio_framework::document_transfer_command_definitions().iter().all(|verb| !ids.contains(&verb.id.as_str())));
++    assert!(ids.contains(&"os.openHub"));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
+@@ -229,6 +229,7 @@
+     },
+     readStoreState: async (instanceId, store) => requireChannel(instanceId).readStoreState(store),
+     readDecodedState: async (instanceId, query) => requireChannel(instanceId).readDecodedState(query),
++    readAppStateBytes: async (instanceId, query) => requireChannel(instanceId).readSnapshotPack(query),
+     conflicts: async (instanceId, write) => {
+       const channel = requireChannel(instanceId);
+       const faultOf = (frames: readonly AppFrameValue[]): void => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
+@@ -194,6 +194,8 @@
+   readonly readWindowConfigPacks: (instanceId: number) => Promise<readonly WindowConfigPackEntry[]>;
+   /** 🔎️ Reads decoded app state (`AppCommand::ReadState`). */
+   readonly readDecodedState: (instanceId: number, query: unknown) => Promise<unknown>;
++  /** 🧱️ Reads one `ReadState` answer as raw bytes: a snapshot pack or a history-free document archive. */
++  readonly readAppStateBytes?: (instanceId: number, query: unknown) => Promise<Uint8Array>;
+   /** ⚔️ Reads the open conflicts, after first applying `write` when given. */
+   readonly conflicts: (instanceId: number, write?: Readonly<{ conflictId: string; resolution: number }> | Readonly<{ policy: number }>) => Promise<unknown>;
+   /** 🔭️ Previews one invocation on the live instance and tells whether running it replaces the whole document. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
+@@ -52,6 +52,7 @@
+   member: { en: "A part of it takes {size}; a part can be at most {limit}.", de: "Ein Teil davon belegt {size}; ein Teil darf höchstens {limit} groß sein." },
+   kept: { en: "“{file}” was not saved; what was saved before is unchanged.", de: "„{file}“ wurde nicht gespeichert; früher Gespeichertes bleibt unverändert." },
+   export: { en: "Not exported, because the file could not be opened again. Export the content in its file format (for example IFC) instead.", de: "Nicht exportiert, weil sich die Datei nicht mehr öffnen ließe. Exportieren Sie den Inhalt stattdessen in seinem Dateiformat (zum Beispiel IFC)." },
++  copy: { en: "“{file}” was not saved, and the open document is unchanged. Export the content in its file format (for example IFC) instead.", de: "„{file}“ wurde nicht gespeichert, das geöffnete Dokument ist unverändert. Exportieren Sie den Inhalt stattdessen in seinem Dateiformat (zum Beispiel IFC)." },
+   import: { en: "“{file}” was not opened.", de: "„{file}“ wurde nicht geöffnet." },
+   converted: { en: "Converted, “{file}” is too large to be saved. You can view it read-only; nothing of it is saved, the file itself stays unchanged.", de: "Umgewandelt ist „{file}“ zu groß zum Speichern. Sie können es schreibgeschützt ansehen; davon wird nichts gespeichert, die Datei selbst bleibt unverändert." },
+   viewOnly: { en: "“{file}” is open read-only and is not saved.", de: "„{file}“ ist schreibgeschützt geöffnet und wird nicht gespeichert." },
+@@ -84,12 +85,12 @@
+ }
+ 
+ /** 🗣️ What did not happen, then {@link documentTooLargeReasonV1}. */
+-export function documentTooLargeTextV1(action: "kept" | "export" | "import" | "converted", excess: ArchiveExcessV1, file: string, locale: string): string {
++export function documentTooLargeTextV1(action: "kept" | "export" | "import" | "converted" | "copy", excess: ArchiveExcessV1, file: string, locale: string): string {
+   return `${documentTooLargeLabelV1(action, file, locale)} ${documentTooLargeReasonV1(excess, locale)}`;
+ }
+ 
+ /** 📣️ Shows {@link documentTooLargeTextV1} after the caller's own generic refusal, so that it is the notice that stays. */
+-export function tellDocumentTooLargeV1(action: "kept" | "export" | "import", excess: ArchiveExcessV1, file: string, locale: Readonly<{ current: string }>, show: Readonly<{ current: (message: string, kind: "error", code: string) => void }>): void {
++export function tellDocumentTooLargeV1(action: "kept" | "export" | "import" | "copy", excess: ArchiveExcessV1, file: string, locale: Readonly<{ current: string }>, show: Readonly<{ current: (message: string, kind: "error", code: string) => void }>): void {
+   setTimeout(() => show.current(documentTooLargeTextV1(action, excess, file, locale.current), "error", "shell.document-too-large"), 0);
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧼️history-free-copy/🟦️.ts
+@@ -0,0 +1,43 @@
++/** 🧼️ History-free copies: the `ReadState` queries a program answers with a document archive whose history is empty, for
++ * the document it shows and for a saved one it refused to open. Rust twin: `🏪️store/🚪️io/📝️text/🧼️history-free`. */
++
++/** 🔎️ Reads one `ReadState` value of an app instance as raw bytes. */
++export type ReadAppStateBytesV1 = (instanceId: number, query: unknown) => Promise<Uint8Array>;
++
++/** 🔎️ The query for the shown document as the new document `documentId`, without its history. */
++export function historyFreeCopyQueryV1(documentId: string): Readonly<{ part: "historyFreeCopy"; documentId: string }> {
++  return { part: "historyFreeCopy", documentId };
++}
++
++/** 🛟️ The query for the content of a saved root pair whose history is full, as the new document `documentId`. */
++export function historyRescueQueryV1(documentId: string, saved: Readonly<{ parent_pack: ArrayLike<number>; parent_spr: ArrayLike<number> }>): Readonly<{ part: "historyRescue"; documentId: string; pack: string; spr: string }> {
++  return { part: "historyRescue", documentId, pack: packBase64V1(saved.parent_pack), spr: packBase64V1(saved.parent_spr) };
++}
++
++/** 📦️ The `pk:` base64 text form a program reads pack bytes from. */
++export function packBase64V1(bytes: ArrayLike<number>): string {
++  const source = Uint8Array.from(bytes);
++  let binary = "";
++  for (let offset = 0; offset < source.length; offset += 0x8000) binary += String.fromCharCode(...source.subarray(offset, offset + 0x8000));
++  return `pk:${btoa(binary)}`;
++}
++
++/** ⏹️ The answer of `query`, or the signal's reason as soon as it aborts; a late answer is dropped. */
++export function readHistoryFreeV1(read: ReadAppStateBytesV1, instanceId: number, query: unknown, signal: AbortSignal): Promise<Uint8Array> {
++  signal.throwIfAborted();
++  return new Promise((resolve, reject) => {
++    const abandon = (): void => reject(signal.reason);
++    signal.addEventListener("abort", abandon, { once: true });
++    read(instanceId, query).then(resolve, reject).finally(() => signal.removeEventListener("abort", abandon));
++  });
++}
++
++/** 🚫️ The size of a copy the program refused because one reply cannot carry it, or `null` for an archive, which starts with its version byte. */
++export function historyFreeCopyRefusalV1(answer: Uint8Array): Readonly<{ bytes: number; maximumBytes: number }> | null {
++  return answer[0] === 0x7b ? (JSON.parse(new TextDecoder().decode(answer)) as { tooLarge: { bytes: number; maximumBytes: number } }).tooLarge : null;
++}
++
++/** 🏷️ `<name>-without-history<extension>`. */
++export function historyFreeCopyFileNameV1(archiveFileName: string): string {
++  return archiveFileName.replace(/(\.[^.]*)?$/u, "-without-history$1");
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -238,6 +238,10 @@
+   | "import-interrupted"
+   | "action-file-failed"
+   | "imported"
++  | "copy-saved"
++  | "copy-failed"
++  | "copy-cancelled"
++  | "rescued"
+   | "load-cancelled"
+   | "load-failed"
+   | "folder-detached"
+@@ -273,6 +277,10 @@
+   "import-interrupted": { en: "The connection to the shared document broke off while “{file}” was being imported. Check the document before importing it again.", de: "Die Verbindung zum gemeinsamen Dokument brach ab, während „{file}“ importiert wurde. Bitte vor einem erneuten Import das Dokument prüfen." },
+   "action-file-failed": { en: "“{file}” was not imported.", de: "„{file}“ wurde nicht importiert." },
+   imported: { en: "Opened “{file}” as a new document.", de: "„{file}“ als neues Dokument geöffnet." },
++  "copy-saved": { en: "Saved a copy without history as “{file}”. The open document is unchanged.", de: "Kopie ohne Verlauf als „{file}“ gespeichert. Das geöffnete Dokument ist unverändert." },
++  "copy-failed": { en: "“{file}” could not be saved; the open document is unchanged.", de: "„{file}“ konnte nicht gespeichert werden; das geöffnete Dokument ist unverändert." },
++  "copy-cancelled": { en: "Saving “{file}” was cancelled; the open document is unchanged.", de: "Speichern von „{file}“ abgebrochen; das geöffnete Dokument ist unverändert." },
++  rescued: { en: "The history of “{file}” is too long to be opened. Its content was opened as a new document without history; the file is unchanged.", de: "Der Verlauf von „{file}“ ist zu lang zum Öffnen. Der Inhalt wurde als neues Dokument ohne Verlauf geöffnet; die Datei ist unverändert." },
+   "load-cancelled": { en: "Loading “{file}” was cancelled; the previous document is unchanged.", de: "Laden von „{file}“ abgebrochen; das bisherige Dokument ist unverändert." },
+   "load-failed": { en: "“{file}” could not be loaded; the previous document is unchanged.", de: "„{file}“ konnte nicht geladen werden; das bisherige Dokument ist unverändert." },
+   "open-cancelled": { en: "Opening “{file}” was cancelled; nothing was opened.", de: "Das Öffnen von „{file}“ wurde abgebrochen; es wurde nichts geöffnet." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🦀️.rs
+@@ -1040,7 +1040,7 @@
+         || action == CANCEL_TYPED_OPERATION_ACTION_ID
+         || action == semio_framework::HOST_EVENT_ACTION_ID
+         || matches!(action, REVERT_TO_COMMAND_ACTION_ID | SET_HISTORY_COMMAND_FILTER_ACTION_ID | NOTE_SHELL_COMMAND_ACTION_ID | RECORD_TUTORIAL_ACTION_ID)
+-        || matches!(action, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
++        || matches!(action, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::SAVE_ARTIFACT_COPY_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
+ }
+ 
+ /// 📜️ Joins the app's declared bounded-first-step proofs to the live registry and its exact factory registrations.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/👯️paired-apps-history-and-convergence-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/👯️paired-apps-history-and-convergence-laws/🦀️.rs
+@@ -166,6 +166,7 @@
+         "setActiveTool",
+         semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID,
+         semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID,
++        semio_framework::SAVE_ARTIFACT_COPY_ACTION_ID,
+         semio_framework::EXPORT_MEDIA_FILE_ACTION_ID,
+         semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID,
+         semio_framework::NODE_GRAPH_FIT_ACTION_ID,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🏭️tool-factory-keys-and-shared-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🏭️tool-factory-keys-and-shared-actions/🦀️.rs
+@@ -135,7 +135,7 @@
+         let framework_registered_without_declaration: std::collections::BTreeSet<String> =
+             ["clearSelection", "configuration-binary", "import-media", "interactionHover", "interactionSelect", "selectAll", "setInteractionGranularity", "setSelectionMode"]
+             .into_iter().chain(tool_switches.iter().map(|row| row["action"].as_str().unwrap()).filter(|action| !declared.contains(*action))).map(String::from).collect();
+-        let framework_directly_routed_migrated: std::collections::BTreeSet<String> = ["cancelTypedOperation", semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, semio_framework::HOST_EVENT_ACTION_ID]
++        let framework_directly_routed_migrated: std::collections::BTreeSet<String> = ["cancelTypedOperation", semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, semio_framework::SAVE_ARTIFACT_COPY_ACTION_ID, semio_framework::HOST_EVENT_ACTION_ID]
+             .into_iter()
+             .chain(semio_framework::history_edit::HISTORY_EDIT_ACTION_IDS)
+             .map(String::from)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -1014,6 +1014,29 @@
+                 let rows = self.child_composition.child_documents().await?;
+                 format!("[{}]", rows.into_iter().map(|(slot, child_id, value)| format!("{{\"slot\":{},\"childId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&slot), semio_framework_pack_json::to_json_string(&child_id))).collect::<Vec<_>>().join(",")).into_bytes()
+             }
++            "historyFreeCopy" => {
++                let document_id = query.get("documentId").and_then(DslValue::as_str).ok_or_else(|| refused("historyFreeCopy names no documentId".to_string()))?;
++                let archive = self.child_composition.history_free_archive(&self.stores, document_id).await?;
++                let content = archive.members.iter().fold(archive.parent_pack.len() + archive.parent_spr.len(), |sum, member| sum + member.envelope_pack.len());
++                match store::os_store::text_format::history_free_copy_refusal(content) {
++                    Some(refusal) => refusal,
++                    None => {
++                        let bytes = protocol::encode_document_archive_bytes(&archive).map_err(|error| refused(error.to_string()))?;
++                        store::os_store::text_format::history_free_copy_refusal(bytes.len()).unwrap_or(bytes)
++                    }
++                }
++            }
++            "historyRescue" => {
++                let document_id = query.get("documentId").and_then(DslValue::as_str).ok_or_else(|| refused("historyRescue names no documentId".to_string()))?;
++                let bytes = |field: &str| query.get(field).and_then(DslValue::as_str).ok_or_else(|| refused(format!("historyRescue names no {field}"))).and_then(|text| store::pack_rt::pack_value_from_base64(text).map_err(|error| refused(error.to_string())));
++                let (pack, spr) = (bytes("pack")?, bytes("spr")?);
++                let dialect: ArtifactDialect = A::DIALECT.into();
++                let files = store::os_store::text_format::rescued_history_free_pair::<A::Snapshot, A::Mutation>(&pack, &spr, document_id, &dialect, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| match error {
++                    store::os_store::text_format::HistoryRescueError::WithinCapacity => Fault::new(FaultOrigin::Framework, FaultCode::new("document.history-not-full"), "this document's history is not full, so it was refused for another reason".to_string()),
++                    store::os_store::text_format::HistoryRescueError::History(error) => error.into_fault(),
++                })?;
++                protocol::encode_document_archive_bytes(&protocol::DocumentArchivePack { parent_pack: files.pack, parent_spr: files.spr, members: Vec::new() }).map_err(|error| refused(error.to_string()))?
++            }
+             "files" => {
+                 let files = store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?;
+                 protocol::encode_document_files(&files.pack, &files.spr)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+@@ -34,7 +34,7 @@
+ 
+ /// 🐚️ Whether the shell, never the program, performs `verb` — the document transfer pair, the media and snapshot downloads and the graph fit, whether the surface addressed them as an action or as a command.
+ pub(crate) fn shell_owned_verb(verb: &str) -> bool {
+-    matches!(verb, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
++    matches!(verb, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::SAVE_ARTIFACT_COPY_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
+ }
+ use semio_framework::kernel::{InvocationResult, UiDirtyScope};
+ use semio_framework::manifest::{ActionInvocation as ManifestActionInvocation, CommandAddress as ManifestCommandAddress, CommandOwnerAddress as ManifestCommandOwnerAddress};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧵️instance-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧵️instance-root/🦀️.rs
+@@ -47,7 +47,7 @@
+     if action == SET_HISTORY_COMMAND_FILTER_ACTION_ID || action == CANCEL_TYPED_OPERATION_ACTION_ID || action == semio_framework::NODE_GRAPH_FIT_ACTION_ID {
+         return Some(ActionKind::View);
+     }
+-    if action == NOTE_SHELL_COMMAND_ACTION_ID || matches!(action, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID) {
++    if action == NOTE_SHELL_COMMAND_ACTION_ID || matches!(action, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::SAVE_ARTIFACT_COPY_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID) {
+         return Some(ActionKind::Shell);
+     }
+     Some(ActionKind::History)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
+@@ -31,6 +31,44 @@
+         Ok(protocol::DocumentArchivePack { parent_pack: parent.pack, parent_spr: parent.spr, members })
+     }
+ 
++    /// 🧼️ The shown document as a standalone one of its own: its content, an empty history and the identity `document_id`.
++    /// Owned members keep their identity and content, lose their history and are bound to `document_id`. Nothing shown changes.
++    pub async fn history_free_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>, document_id: &str) -> Result<protocol::DocumentArchivePack, Fault> {
++        let envelope = stores.store.envelope();
++        let dialect: ArtifactDialect = A::DIALECT.into();
++        let content = stores.store.snapshot_ref().encode_pack();
++        let root = store::os_store::text_format::history_free_pair(document_id, &envelope.schema, &dialect, content).await.map_err(|error| error.into_fault())?;
++        let mut members = self.archive_member_entries().await?;
++        for member in &mut members {
++            let child = self
++                .children
++                .entries()
++                .find(|entry| entry.reference.artifact_id == member.reference.artifact_id && entry.owner.parent.artifact_id == member.owner.parent.artifact_id && entry.owner.slot == member.owner.slot && entry.owner.child_id == member.owner.child_id)
++                .ok_or_else(|| document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document members changed while their copy was made"))?;
++            let mut owner = child.owner.clone();
++            if owner.parent.artifact_id == envelope.id {
++                owner.parent.artifact_id = document_id.to_string();
++                member.owner.parent.artifact_id = document_id.to_string();
++            }
++            let content = child.member.document_pack_bytes().await.map_err(|error| error.into_fault())?;
++            member.envelope_pack = store::os_store::text_format::history_free_member_pack(&member.envelope_pack, &child.reference, &owner, &content).await.map_err(|error| error.into_fault())?;
++        }
++        members.sort_by(|left, right| {
++            (&left.owner.parent.artifact_id, &left.owner.slot, &left.owner.child_id, &left.reference.artifact_kind, &left.reference.standard, &left.reference.subset).cmp(&(
++                &right.owner.parent.artifact_id,
++                &right.owner.slot,
++                &right.owner.child_id,
++                &right.reference.artifact_kind,
++                &right.reference.standard,
++                &right.reference.subset,
++            ))
++        });
++        for (ordinal, member) in members.iter_mut().enumerate() {
++            member.ordinal = u32::try_from(ordinal).map_err(|_| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "document archive member ordinal exceeds u32"))?;
++        }
++        Ok(protocol::DocumentArchivePack { parent_pack: root.pack, parent_spr: root.spr, members })
++    }
++
+     /// 🧑️ Whether the document holds anybody's work: any edit in its own ledger (applied, undone or on another alternative),
+     /// an applied or undone edit of a member, a document a load already keeps for it, or content that arrived by any load
+     /// but an example open. A fresh boot and an untouched example hold none.

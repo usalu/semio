@@ -21,6 +21,12 @@ pub fn diff(payload: &super::CreateRefrigerationSystem, base: &EnergyModelSnapsh
     {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Schedule {} does not exist.", payload.defrost_schedule_id.0), [payload.defrost_schedule_id.0.to_string()]);
     }
+    if payload.case_count == 0 {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Refrigeration system {} needs at least one display case.", payload.id.0), [payload.id.0.to_string()]);
+    }
+    if !payload.design_load_w.is_finite() || payload.design_load_w <= 0.0 {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Refrigeration system {}: design load (W) must be a positive finite value, got {}.", payload.id.0, payload.design_load_w), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { refrigeration_systems: Rows::inserting(payload.index as usize, crate::model::RefrigerationConfig { id: payload.id, case_count: payload.case_count, design_load_w: payload.design_load_w, defrost_schedule_id: payload.defrost_schedule_id }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

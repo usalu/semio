@@ -8,7 +8,7 @@ fn log(edits: usize) -> HistoryLog {
     log.doc_id = "doc-1".into();
     log.schema = "org.semio.demo.v1".into();
     for index in 0..edits {
-        log.edits.push(HistoryEdit { line: None, id: format!("edit-{index}"), actor: Some("alice".into()), started_at: "2024-01-15T10:30:00Z".into(), finished_at: None, verb: None, ops: vec![OpPayload { text: Some("set foo=1".into()), binary: None }], inverse: Vec::new(), meta: None, lane: None });
+        log.edits.push(HistoryEdit { line: None, id: format!("edit-{index}"), actor: Some("alice".into()), started_at: "2024-01-15T10:30:00Z".into(), finished_at: None, verb: None, ops: vec![OpPayload { text: Some("set foo=1".into()), binary: None }].into(), inverse: Default::default(), meta: None, lane: None });
     }
     log
 }

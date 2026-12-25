@@ -146,6 +146,12 @@ semio_plugin::app_commands! {
         "copyShotStyle" as "copy-shot-style" => copy_shot_style::CopyShotStyle,
         "setShotSection" as "set-shot-section" => set_shot_section::SetShotSection,
         "clearShotSection" as "clear-shot-section" => clear_shot_section::ClearShotSection,
+        "exportActiveShotPdf" as "export-active-shot-pdf" => export_active_shot_pdf::ExportActiveShotPdf,
+        "exportAllShotsPdf" as "export-all-shots-pdf" => export_all_shots_pdf::ExportAllShotsPdf,
+        "copyActiveShot" as "copy-active-shot" => copy_active_shot::CopyActiveShot,
+        "removeSelection" as "remove-selection" => remove_selection::RemoveSelection,
+        "duplicateSelection" as "duplicate-selection" => duplicate_selection::DuplicateSelection,
+        "dropShots" as "drop-shots" => drop_shots::DropShots,
     }
 }
 
@@ -153,12 +159,12 @@ semio_plugin::app_commands! {
 // payload module is imported here under its own flat name.
 use crate::editor::shooting::commands::asset::{add_asset, import_asset, import_asset_request, patch_assets, register_source_layers, set_active_asset, delete_asset, replace_asset, replace_asset_request};
 use crate::editor::shooting::commands::camera::{load_saved_camera, save_camera, set_camera, set_shot_camera, set_shot_view, set_standard_view, use_current_view, view_through_shot};
-use crate::editor::shooting::commands::export::{export_active_shot, export_all_shots};
+use crate::editor::shooting::commands::export::{copy_active_shot, export_active_shot, export_active_shot_pdf, export_all_shots, export_all_shots_pdf};
 use crate::editor::shooting::commands::document::{import_snapshot_json, reset_snapshot, save_download, set_active_example};
 use crate::editor::shooting::commands::gumball::{rotate_selection, scale_selection, translate_selection};
 use crate::editor::shooting::commands::scene::{set_ambient_intensity, set_material_roughness, set_shadow_enabled, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
-use crate::editor::shooting::commands::selection::{set_center_model, set_shot_selection, world_pointer_down, world_pointer_move};
-use crate::editor::shooting::commands::shot::{add_shot, apply_shot_style, clear_shot_section, copy_shot_style, set_shot_section, delete_shots, duplicate_shots, move_shots, toggle_shot_selection, patch_shots, set_active_shot, set_active_shot_format, set_active_shot_label, set_active_shot_shape};
+use crate::editor::shooting::commands::selection::{duplicate_selection, remove_selection, set_center_model, set_shot_selection, world_pointer_down, world_pointer_move};
+use crate::editor::shooting::commands::shot::{drop_shots, add_shot, apply_shot_style, clear_shot_section, copy_shot_style, set_shot_section, delete_shots, duplicate_shots, move_shots, toggle_shot_selection, patch_shots, set_active_shot, set_active_shot_format, set_active_shot_label, set_active_shot_shape};
 //#endregion 🔖️Commands
 
 //#region 🔖️ActionBridge

@@ -222,7 +222,6 @@ pub fn process3d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("process3d.media.loss.attributes", LocalizedLabel::native("Colours, texture coordinates and materials of the file were not imported.", "Farben, Texturkoordinaten und Materialien der Datei wurden nicht importiert.")),
             ("process3d.media.loss.non-surface", LocalizedLabel::native("{count} points or lines without a surface were not imported.", "{count} Punkte oder Linien ohne Fläche wurden nicht importiert.")),
             ("process3d.media.loss.entities", LocalizedLabel::native("{count} drawing entities without a surface were not imported: {kinds}.", "{count} Zeichnungselemente ohne Fläche wurden nicht importiert: {kinds}.")),
-            ("process3d.media.loss.placements", LocalizedLabel::native("The node placements of the glTF scene were not applied.", "Die Platzierungen der glTF-Szenenknoten wurden nicht angewendet.")),
             ("process3d.media.loss.presentation", LocalizedLabel::native("Names, colours and layers of the STEP file were not imported.", "Namen, Farben und Ebenen der STEP-Datei wurden nicht importiert.")),
             ("process3d.media.too-large", LocalizedLabel::native("Select a model file up to {bytes} bytes.", "Eine Modelldatei mit höchstens {bytes} Bytes wählen.")),
             ("process3d.media.invalid-data", LocalizedLabel::native("The model file could not be decoded: {cause}", "Die Modelldatei konnte nicht gelesen werden: {cause}")),

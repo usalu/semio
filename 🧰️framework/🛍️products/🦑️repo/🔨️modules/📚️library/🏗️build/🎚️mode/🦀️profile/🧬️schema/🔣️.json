@@ -450,6 +450,7 @@
               "semio-hub-bim-component",
               "semio-hub-cad-component",
               "semio-hub-draw-component",
+              "semio-hub-energy-component",
               "semio-hub-flow-component",
               "semio-hub-gis-component",
               "semio-hub-layout-component",

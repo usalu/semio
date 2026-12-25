@@ -133,8 +133,8 @@ impl GisTerrainWindowConfig {
 }
 
 /// 🎥️ Saves the window's camera in the geographic frame active when it was captured.
-pub fn addressed_camera(view: &semio_plugin::ViewModel, document: &GisTerrainSnapshot, camera_json: &str) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
-    let camera_json = framed_terrain_camera_json(camera_json, document).ok_or_else(|| semio_plugin::Fault::from("gis-terrain-camera-json-invalid"))?;
+pub fn addressed_camera(view: &semio_plugin::ViewModel, document: &GisTerrainSnapshot, camera_json: &str, saved: &str) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
+    let camera_json = framed_terrain_camera_json(camera_json, document, saved).ok_or_else(|| semio_plugin::Fault::from("gis-terrain-camera-json-invalid"))?;
     addressed(view, GisTerrainWindowConfigMutation::SetCamera(SetCamera { camera_json }))
 }
 

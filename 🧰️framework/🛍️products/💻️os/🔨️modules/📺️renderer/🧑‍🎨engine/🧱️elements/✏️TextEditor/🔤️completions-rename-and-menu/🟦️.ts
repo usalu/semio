@@ -111,6 +111,23 @@ export function useEditorCompletionsRenameAndMenu(core: EditorCore2) {
     setCompletionIndex(0);
   }, [completions.length]);
 
+  /** ⌨️ Offers completions as soon as the scene answers a typed identifier character; any other character closes them. */
+  const suggestionOwedRef = useRef(false);
+  const suggestWhileTyping = useCallback((typed: string) => {
+    suggestionOwedRef.current = /^[\p{L}\p{N}_.$]$/u.test(typed);
+    if (!suggestionOwedRef.current) setCompletionsOpen(false);
+  }, []);
+  useEffect(() => {
+    const session = sessionRef.current;
+    if (!suggestionOwedRef.current || !session) return;
+    suggestionOwedRef.current = false;
+    const text = session.text(), caret = session.caret(), start = identifierPrefixStart(text, caret), prefix = text.slice(start, caret);
+    const finished = completions.length === 1 && (completions[0]!.insertText ?? completions[0]!.label) === prefix;
+    const begun = /^[\p{L}_]/u.test(prefix) || prefix === "" && /[.$]/u.test(text.slice(start - 1, start));
+    setCompletionsOpen(begun && !finished && completions.length > 0);
+    setCompletionIndex(0);
+  }, [completions]);
+
   const applyCompletion = useCallback(
     (item: CompletionItem) => {
       const session = sessionRef.current;
@@ -174,7 +191,7 @@ export function useEditorCompletionsRenameAndMenu(core: EditorCore2) {
     setSessionEpoch((epoch) => epoch + 1);
     setReadyForSession(factorySessionRef.current);
   }, []);
-  return { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, dismissContextMenu, editorLabel, newlineGates, onSessionReady, openCompletions, renameDraft, renameInfo, renamePosition, sessionFactory, setCompletionIndex, setCompletionsOpen, setContextMenu, startRename, updateRenamePreview, editorReady: wasmSession !== null && readyForSession === wasmSession };
+  return { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, dismissContextMenu, editorLabel, newlineGates, onSessionReady, openCompletions, suggestWhileTyping, renameDraft, renameInfo, renamePosition, sessionFactory, setCompletionIndex, setCompletionsOpen, setContextMenu, startRename, updateRenamePreview, editorReady: wasmSession !== null && readyForSession === wasmSession };
 }
 
 export type EditorCore3 = EditorCore2 & ReturnType<typeof useEditorCompletionsRenameAndMenu>;

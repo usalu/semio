@@ -24,6 +24,17 @@ pub fn diff(payload: &super::CreateInfiltration, base: &EnergyModelSnapshot) -> 
     {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Schedule {} does not exist.", payload.schedule_id.0), [payload.schedule_id.0.to_string()]);
     }
+    if !(payload.design_flow_ach.is_finite() && payload.design_flow_ach >= 0.0)
+        || !(payload.flow_per_exterior_area_m3_s_m2.is_finite() && payload.flow_per_exterior_area_m3_s_m2 >= 0.0)
+        || !(payload.effective_leakage_area_m2.is_finite() && payload.effective_leakage_area_m2 >= 0.0)
+        || !(payload.stack_height_m.is_finite() && payload.stack_height_m >= 0.0)
+        || !(payload.constant_term_coefficient.is_finite() && payload.constant_term_coefficient >= 0.0)
+        || !(payload.temperature_term_coefficient.is_finite() && payload.temperature_term_coefficient >= 0.0)
+        || !(payload.velocity_term_coefficient.is_finite() && payload.velocity_term_coefficient >= 0.0)
+        || !(payload.velocity_squared_term_coefficient.is_finite() && payload.velocity_squared_term_coefficient >= 0.0)
+        || !(payload.discharge_coefficient.is_finite() && payload.discharge_coefficient > 0.0) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Infiltration {}: coefficients must be finite non-negative values and the discharge coefficient must be positive.", payload.id.0), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { infiltrations: Rows::inserting(payload.index as usize, crate::model::Infiltration {
             id: payload.id,
             zone_id: payload.zone_id,

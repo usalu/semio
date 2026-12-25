@@ -1,0 +1,8 @@
+{"description":"Two sheets only: eight of ten squares.","seed":13,
+"parts":[{"outline":{"rectangle":[24,24]},"quantity":10}],
+"stock":[{"outline":{"rectangle":[50,50]},"quantity":2}],
+"expect":{"placed":8,"unplaced":2,"usedStock":2},
+"checks":[
+{"name":"second sheet","layout":[{"part":0,"x":0,"y":0},{"part":0,"copy":1,"sheet":1,"x":0,"y":0}],"violations":[]},
+{"name":"third sheet","layout":[{"part":0,"sheet":2,"x":0,"y":0}],"violations":["unknown-stock"]}
+]}

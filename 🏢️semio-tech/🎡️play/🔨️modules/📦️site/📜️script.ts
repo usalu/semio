@@ -4,21 +4,14 @@ import { BundleScript, ScriptRouter } from "../../../../🧰️framework/🔨️
 import { PLAY_HOST } from "../🧩️runtime/📇️catalog/🟦️.ts";
 import { publishPlayPageCohortV1 } from "./📄pages/📦️publication/🟦️.ts";
 import { runExportScript } from "./📄pages/📦️publication/📤️export/🟦️.ts";
-import { runBuildScript, runMapTilesScript, runBundleSiteScript, runVerifyScript, runAcceptReleaseNormsScript } from "./🟦️.ts";
+import { runBuildScript, runBundleSiteScript, runVerifyScript, runAcceptReleaseNormsScript } from "./🟦️.ts";
 
-/** 🚀️ `build`: the thin final task of the play release graph. The 14 release jobs (descriptor emitter, native transpiler, fonts, browser support, canvas runtime assets, the wasm engines, map tiles, the Vite bundle, the Stdio catalog definition) and the 28 component Cargo passes (one per component workspace: describe, transpile, `wasm-opt`, module probe and publication of its plugin and extension components) are graph tasks of the play project that this target depends on (`metadata.semio.release.jobs[].task` and `passes[].task`), so the scheduler places them on any worker and restores their outputs from the remote cache; the build driver only compiles what no task realises (nothing, for the release as declared) and the pages assembly publishes the cohort. The pipeline is declared in this project's `build` target metadata.
+/** 🚀️ `build`: the thin final task of the play release graph. The 13 release jobs (descriptor emitter, native transpiler, fonts, browser support, canvas runtime assets, the wasm engines, the Vite bundle, the Stdio catalog definition) and the 28 component Cargo passes (one per component workspace: describe, transpile, `wasm-opt`, module probe and publication of its plugin and extension components) are graph tasks of the play project that this target depends on (`metadata.semio.release.jobs[].task` and `passes[].task`), so the scheduler places them on any worker and restores their outputs from the remote cache; the build driver only compiles what no task realises (nothing, for the release as declared) and the pages assembly publishes the cohort. The pipeline is declared in this project's `build` target metadata.
  * @see ../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts
  * @see ../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts */
 class BuildScript extends BundleScript {
   async run(args: string[]): Promise<void> {
     await runBuildScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, args);
-  }
-}
-
-/** 🗺️ `map-tiles`: prefetches the map tiles the bundle embeds (network-bound). */
-class MapTilesScript extends BundleScript {
-  async run(args: string[]): Promise<void> {
-    await runMapTilesScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, args);
   }
 }
 
@@ -60,5 +53,5 @@ class AcceptReleaseNormsScript extends BundleScript {
   }
 }
 
-const router = new ScriptRouter(import.meta.dir).register("build", BuildScript).register("map-tiles", MapTilesScript).register("bundle", BundleSiteScript).register("pages", PagesScript).register("verify", VerifyScript).register("export", ExportScript).register("accept-release-norms", AcceptReleaseNormsScript);
+const router = new ScriptRouter(import.meta.dir).register("build", BuildScript).register("bundle", BundleSiteScript).register("pages", PagesScript).register("verify", VerifyScript).register("export", ExportScript).register("accept-release-norms", AcceptReleaseNormsScript);
 if (import.meta.main) await receiveScriptProcessInvocation(process.env, original => (router).run(process.argv.slice(2), original));

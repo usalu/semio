@@ -1,7 +1,8 @@
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
 import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
-import { canvasImageSource, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
+import { canvasImageSource, drawCanvasOriginalV1, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
 import { CanvasEffectCache } from "../🎨️paint/✨️effects/🟦️.ts";
+import { canvasOriginalImageInfo, readCanvasOriginal, type CanvasOriginalPort, type CanvasOriginalSelector } from "../📦️original-port/🟦️.ts";
 import { readCanvasInkPalette } from "../🖋️ink/🟦️.ts";
 import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
 import { canvas2dLayerRecords, fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
@@ -19,11 +20,17 @@ import { countRuntime } from "../../../../../../../../🔨️modules/🎭️acto
 /** 🖱️ Pixels a primary press may move before it becomes a pan rather than a pick. */
 const CANVAS_PAN_DRAG_THRESHOLD_PX = 4;
 const MAX_ACTIVE_IMAGE_DECODES = 4;
+/** 📷️ Stored originals read and decoded at once. */
+const MAX_ACTIVE_ORIGINAL_LOADS = 4;
+/** 🔲️ Most decoded pixels of the originals a canvas holds at once. */
+const MAX_HELD_ORIGINAL_PIXELS = 67_108_864;
 /** 🧲️ The marquee colours (the guest drew the same rgba before the host took the preview over). */
 const LOCAL_DRAG_STROKE = "rgba(56, 189, 248, 0.9)";
 const LOCAL_DRAG_FILL = "rgba(56, 189, 248, 0.12)";
 /** 📐️ Screen pixels left free around what fit frames. */
 const CANVAS_FIT_PADDING_PX = 32;
+/** 🖼️ Longest side a canvas asks a stored preview for before it asks for the original. */
+const ORIGINAL_PREVIEW_SIDE = 1024;
 /** ⏳️ Milliseconds a pending selection may outlive the press when the app never answers with a new selection overlay. */
 const PENDING_SELECTION_TTL_MS = 1500;
 
@@ -41,6 +48,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private activeImageDecodes = 0;
   private readonly failedImageSources = new Set<string>();
   private readonly compositeSurfaces:CanvasRenderingContext2D[]=[];
+  private readonly originalImages = new Map<string, AbortController>();
+  private readonly originalCacheKeys = new Map<string, { readonly image: HTMLImageElement; readonly url: string; readonly pixels: number }>();
+  private readonly failedOriginals = new Set<string>();
   private panning = false;
   private panStart = { x: 0, y: 0 };
   private panCameraStart = { x: 0, y: 0 };
@@ -83,6 +93,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private readonly readInsets?: () => Canvas2dFrameInsets | undefined;
   private readonly readRasterSourcesJson?: () => string | null | undefined;
   private readonly onPick?: (args: Record<string, unknown>) => void | Promise<unknown>;
+  private readonly originalPort?: CanvasOriginalPort;
   constructor(
     readLayersJson: () => string,
     camera: CanvasCamera,
@@ -91,9 +102,11 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     readFraming?: () => Canvas2dFraming | null | undefined,
     readSelectionMode?: () => MergeMode | undefined,
     readInsets?: () => Canvas2dFrameInsets | undefined,
+    originalPort?: CanvasOriginalPort,
     readRasterSourcesJson?: () => string | null | undefined,
     onPick?: (args: Record<string, unknown>) => void | Promise<unknown>,
   ) {
+    this.originalPort = originalPort;
     this.onPick = onPick;
     this.readFraming = readFraming;
     this.readSelectionMode = readSelectionMode;
@@ -177,6 +190,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   syncLayersJson(): void {
     if (this.pending && this.pending.signature !== this.overlaySignature()) this.clearPendingSelection(true);
     this.syncFraming();
+    this.failedOriginals.clear();
     this.preloadImages();
     this.renderFrame();
   }
@@ -207,6 +221,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     for (const key of this.imageLoads.keys()) this.cancelImageLoad(key);
     this.imageCache.clear();
     this.failedImageSources.clear();
+    this.disposeOriginals();
     this.parsedLayers = null;
     this.parsedRasterSources = null;
   }
@@ -308,6 +323,119 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     }
   }
 
+  /** 🧹️ Abandons every original read and releases every decoded original. */
+  disposeOriginals(): void {
+    for (const key of [...this.originalImages.keys(), ...this.originalCacheKeys.keys()]) this.releaseOriginal(key);
+    this.failedOriginals.clear();
+  }
+
+  private releaseOriginal(key: string): void {
+    this.originalImages.get(key)?.abort();
+    this.originalImages.delete(key);
+    const held = this.originalCacheKeys.get(key);
+    if (!held) return;
+    this.originalCacheKeys.delete(key);
+    held.image.removeAttribute?.("src");
+    URL.revokeObjectURL(held.url);
+  }
+
+  private originalKey(selector: CanvasOriginalSelector): string {
+    return `${selector.hash} ${selector.linkId}`;
+  }
+
+  /** 🔭️ How many pixels of the whole picture the screen shows along its longer side. */
+  private neededSide(layer: CanvasLayerRecord): number {
+    const transform = layer.transform;
+    const across = (layer.image?.width ?? layer.width ?? 0) * (transform ? Math.hypot(transform[0]!, transform[1]!) : 1);
+    const down = (layer.image?.height ?? layer.height ?? 0) * (transform ? Math.hypot(transform[2]!, transform[3]!) : 1);
+    const window = layer.image?.originalWindow;
+    return Math.max(across / (window?.[2] ?? 1), down / (window?.[3] ?? 1)) * (this.camera.zoom || 1) * this.dpr;
+  }
+
+  /** 📷️ The held original that shows `layer` best: the full one, else the working preview. */
+  private originalFor(layer: CanvasLayerRecord): HTMLImageElement | undefined {
+    if (!layer.documentOriginal) return undefined;
+    const key = this.originalKey(layer.documentOriginal);
+    return (this.originalCacheKeys.get(`${key} full`) ?? this.originalCacheKeys.get(`${key} preview`))?.image;
+  }
+
+  /** 🔎️ Whether the screen shows `layer` with more pixels than its bounded preview holds, or it has no preview. */
+  private outgrowsPreview(layer: CanvasLayerRecord): boolean {
+    const source = layer.image?.src ?? (layer.kind === "image" ? layer.dataUrl : undefined);
+    if (!source) return true;
+    const preview = this.imageCache.get(source);
+    if (!isDecodedImage(preview)) return this.failedImageSources.has(source);
+    const width = layer.width ?? layer.image?.width;
+    const scale = layer.transform ? Math.hypot(layer.transform[0]!, layer.transform[1]!) : 1;
+    return width !== undefined && width * scale * (this.camera.zoom || 1) * this.dpr > preview.naturalWidth;
+  }
+
+  private onScreen(layer: CanvasLayerRecord): boolean {
+    const { x, y, width, height } = layer;
+    if (x === undefined || y === undefined || width === undefined || height === undefined) return true;
+    const zoom = this.camera.zoom || 1;
+    const reach = layer.rotation ? Math.hypot(width, height) / 2 : 0;
+    return Math.abs(x + width / 2 - this.camera.x) <= (width / 2 + reach) + this.logicalWidth / 2 / zoom
+      && Math.abs(y + height / 2 - this.camera.y) <= (height / 2 + reach) + this.logicalHeight / 2 / zoom;
+  }
+
+  /** 📷️ Keeps the originals of the pictures on screen: reads those the zoom asks for and releases those that left the scene. */
+  private syncOriginals(layers: readonly CanvasLayerRecord[]): void {
+    const port = this.originalPort;
+    if (!port || this.detached) return;
+    const shown = new Set<string>();
+    const wanted = new Map<string, CanvasOriginalSelector>();
+    for (const layer of layers) {
+      const selector = layer.documentOriginal;
+      if (!selector || layer.visible === false || !this.onScreen(layer)) continue;
+      const key = this.originalKey(selector);
+      shown.add(`${key} preview`).add(`${key} full`);
+      if (!this.outgrowsPreview(layer)) continue;
+      if (this.neededSide(layer) > ORIGINAL_PREVIEW_SIDE) wanted.set(`${key} full`, { linkId: selector.linkId, hash: selector.hash });
+      else wanted.set(`${key} preview`, { linkId: selector.linkId, hash: selector.hash, side: ORIGINAL_PREVIEW_SIDE });
+    }
+    for (const key of [...this.originalImages.keys(), ...this.originalCacheKeys.keys()]) {
+      if (!shown.has(key)) this.releaseOriginal(key);
+    }
+    for (const [key, selector] of wanted) {
+      if (this.originalImages.size >= MAX_ACTIVE_ORIGINAL_LOADS) return;
+      if (this.originalImages.has(key) || this.originalCacheKeys.has(key) || this.failedOriginals.has(key) || !port.isCurrent()) continue;
+      void this.loadOriginal(port, key, selector);
+    }
+  }
+
+  private async loadOriginal(port: CanvasOriginalPort, key: string, selector: CanvasOriginalSelector): Promise<void> {
+    const load = new AbortController();
+    this.originalImages.set(key, load);
+    let url: string | undefined;
+    try {
+      const bytes = await readCanvasOriginal(port, selector, load.signal);
+      if (this.originalImages.get(key) !== load) return;
+      const info = canvasOriginalImageInfo(bytes);
+      const pixels = info.width * info.height;
+      let held = pixels;
+      for (const original of this.originalCacheKeys.values()) held += original.pixels;
+      if (held > MAX_HELD_ORIGINAL_PIXELS) throw Error("canvas-original.pixel-credits");
+      url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: info.mediaType }));
+      const image = new Image();
+      image.decoding = "async";
+      image.src = url;
+      await image.decode();
+      if (this.originalImages.get(key) !== load) return;
+      this.originalCacheKeys.set(key, { image, url, pixels });
+      url = undefined;
+      this.frame.request();
+    } catch {
+      if (this.originalImages.get(key) === load) this.failedOriginals.add(key);
+    } finally {
+      if (url !== undefined) URL.revokeObjectURL(url);
+      if (this.originalImages.get(key) === load) {
+        this.originalImages.delete(key);
+        this.syncOriginals(this.parseLayers());
+      }
+    }
+  }
+
   private preloadImages(): void {
     if (this.detached) return;
     const layers = this.parseLayers();
@@ -345,6 +473,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const canvas = this.canvas;
     if (!ctx || !canvas) return;
     countRuntime("canvas.frame");
+    this.syncOriginals(this.parseLayers());
     const deviceWidth = canvas.width;
     const deviceHeight = canvas.height;
     const logicalWidth = this.logicalWidth;
@@ -381,15 +510,25 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (grid && !grid.above) drawCanvasGridGuideV1(ctx, grid, this.camera, logicalWidth, logicalHeight);
     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
       if (layer.segments?.length || layer.text || layer.image?.assetId !== undefined || layer.image?.src) {
-        drawSceneNode(ctx, layer, this.imageCache, dpr, rasterSources, inks);
+        const sharp = layer.image?.src ? this.originalFor(layer) : undefined;
+        if (sharp) drawCanvasOriginalV1(ctx, layer, sharp, this.imageCache, dpr, rasterSources, inks);
+        else drawSceneNode(ctx, layer, this.imageCache, dpr, rasterSources, inks);
         if (grid && grid.above === layer.id) drawCanvasGridGuideV1(ctx, grid, this.camera, logicalWidth, logicalHeight);
         return;
       }
-      if (layer.kind === "image" && layer.dataUrl) {
+      if (layer.kind === "image" && (layer.dataUrl || layer.documentOriginal)) {
         const bounds = layerBounds(layer);
-        const image = this.imageCache.get(layer.dataUrl);
+        const sharp = this.originalFor(layer);
+        const image = sharp ?? (layer.dataUrl ? this.imageCache.get(layer.dataUrl) : undefined);
         if (bounds && isDecodedImage(image)) {
-          ctx.drawImage(image, bounds.x, bounds.y, bounds.width, bounds.height);
+          if (!layer.rotation) ctx.drawImage(image, bounds.x, bounds.y, bounds.width, bounds.height);
+          else {
+            ctx.save();
+            ctx.translate(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+            ctx.rotate(layer.rotation);
+            ctx.drawImage(image, -bounds.width / 2, -bounds.height / 2, bounds.width, bounds.height);
+            ctx.restore();
+          }
         }
         return;
       }

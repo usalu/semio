@@ -38,6 +38,8 @@ fn text_overlay_session_shared_fixtures() {
                 events.extend(session.sync(overlay.as_ref()));
             } else if let Some(value) = step["input"].as_str() {
                 events.extend(session.input(value));
+            } else if let Some(key) = step["chord"].as_str() {
+                events.extend(session.chord(key));
             } else if step.get("escape").is_some() {
                 events.extend(session.escape());
             } else if let Some(selection) = step.get("select") {

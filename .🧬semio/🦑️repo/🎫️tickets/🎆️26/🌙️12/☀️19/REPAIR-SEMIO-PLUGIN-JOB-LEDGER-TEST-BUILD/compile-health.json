@@ -3,16 +3,9 @@
  "crate": "semio-plugin-job-ledger",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261219T1200",
- "origin": "g1-m03",
- "atMs": 1797707679698,
- "digest": "b4d6a16ce25b3b0b",
- "firstError": {
-  "code": "E0277",
-  "target": "lib:semio_plugin_job_ledger",
-  "message": "the size for values of type `[u8]` cannot be known at compilation time",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/💼️spawned-job-ledger/🦀️.rs",
-  "line": 166
- }
+ "status": "ok",
+ "revision": "stage-receive-only-20261225T080302-9670c0",
+ "origin": "g1-m20",
+ "atMs": 1798201008736,
+ "digest": ""
 }

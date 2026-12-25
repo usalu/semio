@@ -4,6 +4,9 @@
  */
 
 // #region 🔌️Adapters
+import { presentValuesStateV1 } from "../../🏛️ShellHost/📸️present-values/🟦️.ts";
+import { PresentValuesNoticeV1, PresentValuesProbeV1, presentValuesTextV1 } from "../../🏛️ShellHost/📸️present-values/🪧️notice/🟦️.tsx";
+import type { UiTranslationKey } from "@semio-tech/ui-react";
 import {
   type ActionArgDef,
   type ActionDescriptor,
@@ -17,6 +20,7 @@ import {
   DockUiStateStore,
   effectiveActionArgs,
   type Platform,
+  COMMAND_CATEGORY_LABELS_V1, MENU_BAR_LAYOUT_V1,
   type PluginAppLabelsOverlay,
   SHELL_LOCALES,
   type StoragePort,
@@ -68,8 +72,10 @@ import {
   resolveManifestLabel,
   shellLabel,
   shellTabIcon,
-  shellTerminologyLabel
+  shellTerminologyLabel,
+  shellLabelLocale,
 } from "../🏷️labels/🟦️.tsx";
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1 } from "../../🏛️ShellHost/🆕️new-document/🟦️.ts";
@@ -174,9 +180,26 @@ function titleizeCommandCategory(category: string): string {
   return category.replace(/[-_]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-/** 🎛️ Resolves a command category's display label, reusing the existing `ui.settings.tab.*` keys for chrome-known ids and falling back to a loose title-case for open-set app/plugin categories. */
+/** 🍔️ The framework's name of a category, a menu of its own such as "help" or one of the menus' categories, in the shell's language. */
+function menuCategoryLabel(category: string): string | undefined {
+  const label = MENU_BAR_LAYOUT_V1.find((menu) => menu.id === category)?.label ?? COMMAND_CATEGORY_LABELS_V1[category];
+  return label && localizedLabelTextV1(label, shellLabelLocale());
+}
+
+/** 📜️ The label key of every OS command the shell records in the history, which keeps each language's text. */
+export const NOTED_OS_COMMAND_LABEL_KEYS_V1 = {
+  "os.resetDock": "ui.settings.resetDock",
+  "os.setAppearance": "ui.command.setAppearance",
+  "os.setDriver": "ui.command.setDriver",
+  "os.setLayout": "ui.command.setLayout",
+  "os.setLocale": "ui.command.setLocale",
+  "os.setTerminology": "ui.command.setTerminology",
+  "os.setThemeId": "ui.command.setTheme",
+} as const satisfies Readonly<Record<string, UiTranslationKey>>;
+
+/** 🎛️ Resolves a command category's display label, reusing the existing `ui.settings.tab.*` keys for chrome-known ids, then the menu bar's names, and falling back to a loose title-case for open-set app/plugin categories. */
 export function commandCategoryLabel(category: string): string {
-  return CHROME_KNOWN_COMMAND_CATEGORIES.has(category) ? shellLabel(`ui.settings.tab.${category as "general" | "driver" | "app" | "appearance" | "layout" | "language" | "terminology" | "theme"}`) : titleizeCommandCategory(category);
+  return CHROME_KNOWN_COMMAND_CATEGORIES.has(category) ? shellLabel(`ui.settings.tab.${category as "general" | "driver" | "app" | "appearance" | "layout" | "language" | "terminology" | "theme"}`) : menuCategoryLabel(category) ?? titleizeCommandCategory(category);
 }
 
 /** 🎛️ Ordered, deduped category tabs for the footer command panel, derived from whatever commands actually resolved. */
@@ -491,22 +514,35 @@ export function buildCommandCategoryTree(
     const staged = stagedArgsByCommandId[expandedKey] ?? {};
     const effective = effectiveActionArgs(expanded.definition.args, staged);
     const missing = unresolvedActionArgs(expanded.definition.args, effective);
+    const waiting = presentValuesStateV1(staged);
+    const runnable = waiting === undefined && missing.length === 0;
     sections.push({
       id: `command.category.${expanded.definition.category}.form`,
       label: expanded.definition.label,
       defaultOpen: true,
-      items: expanded.definition.args.map((def) => stagedArgTreeItem(
-        `command.${expandedElementKey}.arg.${def.id}`,
-        def, effective[def.id], (value) => onStageArg(expandedKey, def.id, value),
-      )),
+      items: [...(waiting === undefined ? [] : [{ id: `command.${expandedElementKey}.presentValues`, label: "", control: <PresentValuesNoticeV1 formKey={expandedKey} state={waiting} /> }]), ...expanded.definition.args.filter((def) => def.presentation?.kind !== "hidden").map((def, position) => {
+        const item = stagedArgTreeItem(
+          `command.${expandedElementKey}.arg.${def.id}`,
+          def, effective[def.id], (value) => onStageArg(expandedKey, def.id, value),
+        );
+        return {
+          ...item,
+          control: <div className="contents" onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.defaultPrevented || !(event.target instanceof HTMLInputElement) || !runnable) return;
+            event.preventDefault();
+            onExecute(expanded, effective);
+          }}>{item.control}{position === 0 ? <PresentValuesProbeV1 kind="command" formKey={expandedKey} action={expanded.definition.id} /> : null}</div>,
+        };
+      })],
       actions: [
         {
           id: `command-${expandedElementKey}-execute`,
           icon: <Icon icon="check" size="small" />,
           text: shellLabel("ui.common.execute"),
-          disabled: missing.length > 0,
-          reason: missing.map((id) => expanded.definition.args.find((def) => def.id === id)!.label).join(", ") || undefined,
-          onClick: () => { if (missing.length === 0) onExecute(expanded, effective); },
+          disabled: !runnable,
+          busy: waiting === "pending",
+          reason: (waiting !== undefined ? presentValuesTextV1(waiting) : missing.map((id) => expanded.definition.args.find((def) => def.id === id)!.label).join(", ")) || undefined,
+          onClick: () => { if (runnable) onExecute(expanded, effective); },
         },
         {
           id: `command-${expandedElementKey}-reset`,

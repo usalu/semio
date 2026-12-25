@@ -17,7 +17,7 @@ const submit = (id: string, language: TemplateLanguage, values: object) => prepa
 
 describe("forms templates", () => {
   test("the recognisable templates cover every built-in kind and both embedded kinds", () => {
-    expect(TEMPLATE_IDS).toEqual(["contact", "event-registration", "customer-feedback", "job-application", "quiz", "consent", "custom-box"]);
+    expect(TEMPLATE_IDS).toEqual(["contact", "event-registration", "customer-feedback", "job-application", "quiz", "consent", "custom-box", "workshop"]);
     const kinds = new Set(TEMPLATE_IDS.flatMap(id => formsTemplate(id, "en").definition.steps.flatMap(step => step.blocks.map(block => block.kind))));
     expect([...kinds].sort()).toEqual([...FORM_BUILTIN_KINDS, ...EXTENSION_KINDS].sort());
   });

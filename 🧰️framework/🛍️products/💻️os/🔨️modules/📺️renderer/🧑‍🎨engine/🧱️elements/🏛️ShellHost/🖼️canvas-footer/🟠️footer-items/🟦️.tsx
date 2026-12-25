@@ -1,9 +1,10 @@
 /** 🟠️ The footer items phase of useCanvasAndFooter. */
+import { readLocalFolderBindingsV1 } from "../../📎️local-folders/🟦️.tsx";
 import { useShellSite } from "../../../🧭️SiteNavigation/🟦️.tsx";
 import { shellFooterCreditsCompact, shellFooterCreditsMenuItem, shellFooterNavbarItem } from "../../../🏛️ShellFooter/🟦️.tsx";
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
 import { documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
-import { type Anchor, navbarFillItem, type NavbarItem, PanelChromeTabBar, PresenceBar } from "@semio-tech/ui-react";
+import { type Anchor, ContextMenuTriggerButton, navbarFillItem, type NavbarItem, PanelChromeTabBar, PresenceBar } from "@semio-tech/ui-react";
 import { PANEL_TAB_BAR_HOSTS } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
@@ -13,8 +14,14 @@ import { AgentPresence } from "../../../🚦️AgentPresence/🟦️.tsx";
 import { type ShellCatalogProbe, shellCatalogProbePlugins } from "../../🎚️shell-model/🟦️.tsx";
 import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
 
+/** 🎯️ The element the shell menu acts on: the one holding the selected text, or the button itself. */
+function shellMenuTarget(button: HTMLButtonElement): Element {
+  const selection = window.getSelection();
+  return selection === null || selection.toString() === "" ? button : (selection.anchorNode?.parentElement ?? button);
+}
+
 /** 🟡 Builds footer navigation, panel props and shell menu actions. */
-export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId" | "activeWindowId" | "onAction">) {
+export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, expandedCommandId, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId" | "activeWindowId" | "onAction"> & { readonly expandedCommandId: string | null }) {
   const site = useShellSite();
   const footerItems = useMemo((): NavbarItem[] => {
     const compactFooter = uiDevice === "tablet";
@@ -39,9 +46,10 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
     if (agentBridge.pendingApprovals.length > 0) items.push({ key: "agentApprovals", content: <AgentApprovalsNotice approvals={agentBridge.pendingApprovals} onReview={revealAgentApproval} /> });
     if (!site && (agentBridge.status === "unavailable" || agentBridge.status === "incompatible")) items.push({ key: "agentBridgeNotice", content: <AgentPresence status={agentBridge.status} presence={agentBridge.presence} versionMismatch={agentBridge.versionMismatch} /> });
     if (!site) items.push({ key: "hubConnection", content: <HubConnectionIndicator statuses={hubConnectionStatuses} session={hubSessionPresence} link={hubLink} onSignIn={openHubWorkspace} /> });
+    if (session) items.push({ key: "shellMenu", content: <ContextMenuTriggerButton resolveTarget={shellMenuTarget} /> });
     if (!mobile) items.push({ key: "bottomRightPanelTabs", content: <PanelChromeTabBar anchor="bottom-right" compactLabels={compactFooter} {...buildPanelSelectionProps("bottom-right")} /> });
     return items;
-  }, [site, agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, buildPanelSelectionProps, hubConnectionStatuses, hubLink, hubSessionPresence, mobile, openHubWorkspace, presencePeers, revealAgentApproval, timeTravelPeers.peers, uiDevice, uiLocale]);
+  }, [site, agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, buildPanelSelectionProps, hubConnectionStatuses, hubLink, hubSessionPresence, mobile, openHubWorkspace, presencePeers, revealAgentApproval, session, timeTravelPeers.peers, uiDevice, uiLocale]);
 
   const buildPanelProps = useCallback(
     (anchor: Anchor) => ({
@@ -50,14 +58,19 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
       onSizeChange: (value: number) => dispatch({ type: "SET_PANEL_SIZE", anchor, value }),
       tabBarHost: (PANEL_TAB_BAR_HOSTS[anchor] ? "chrome" : "panel") as "panel" | "chrome",
       transient: anchor === "bottom-middle",
+      holdsInput: anchor === "bottom-middle" && expandedCommandId !== null,
       treeOpenStates,
       onTreeOpenStateChange: (id: string, open: boolean) => dispatch({ type: "SET_TREE_OPEN_STATE", id, open }),
       treeContentRevision: toolPanelTreeContentRevision(activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey),
     }),
-    [actionPaneStagedArgsByKey, activeToolId, buildPanelSelectionProps, panels, focusedToolMeasuresByToolId, treeOpenStates],
+    [actionPaneStagedArgsByKey, activeToolId, buildPanelSelectionProps, expandedCommandId, panels, focusedToolMeasuresByToolId, treeOpenStates],
   );
 
   // #region 🔖️ReadinessBeacon
+  useEffect(() => {
+    if (readLocalFolderBindingsV1(scope.storage).bindings.length > 0) document.documentElement.dataset.semioOsSaved = "";
+  }, [scope.storage]);
+
   useEffect(() => {
     const root = document.documentElement;
     const shellRoot = scope.rootRef.current;
@@ -73,6 +86,7 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
         delete shellRoot.dataset.shellError;
       }
     } else if (error) {
+      root.dataset.semioOsErrorDetail = error.slice(0, 400);
       root.dataset.semioOsError = beaconId;
       delete root.dataset.semioOsReady;
       delete root.dataset.semioOsNotFound;

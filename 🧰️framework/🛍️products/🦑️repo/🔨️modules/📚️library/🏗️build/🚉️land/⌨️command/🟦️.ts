@@ -3,9 +3,11 @@ import {resolve} from "node:path";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {landArgumentsV1,landCheckoutV1,landDeleteV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
+import {landArgumentsV1,landCacheDirectoryV1,landCheckoutV1,landDeleteV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBatchV1,type LandBatchResultV1} from "../🧺️batch/🟦️.ts";
 import {landFixedWindowV1,landReadSummariesV1} from "../🚦️admission/🟦️.ts";
+import type {LandKeptV1} from "../🔁️recheck/🟦️.ts";
+import {landShadowStartV1} from "../🪞️shadow/🟦️.ts";
 import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
 import {landResultProblemsV1,landRunV1,landWaitingTextV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landRemoteFleetV1} from "../🛰️remote/🟦️.ts";
@@ -102,11 +104,13 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
   if(rest.length<1||(directory!==undefined&&!(existsSync(directory)&&statSync(directory).isDirectory())))throw directory===undefined?refuseLandV1("usage","usage"):refuseLandV1("missing","stage.missing",{directory:rest[0]??""});
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   let result:LandResultV1;
-  try{result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"||verify?"check":"land",directory,paths:verify?rest:undefined,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:controller.signal,...(ports.run??landFleetPortsV1(root,environment,policy,!verify))},policy);}
+  const skipped:LandKeptV1[]=[];
+  try{result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"||verify?"check":"land",directory,paths:verify?rest:undefined,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:controller.signal,...(ports.run??landFleetPortsV1(root,environment,policy,!verify)),skipped:kept=>{skipped.push(kept);}},policy);}
   finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
   const problems=landResultProblemsV1(result);
   if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
   write(options.json?JSON.stringify(result,null,2):renderLandResultV1(result,shown));
+  if(result.status==="landed"&&skipped.length&&landShadowStartV1(root,landCacheDirectoryV1(root,environment,policy),result.id,skipped,policy.recheck,environment))notice(text("recheck.shadow",{id:result.id}));
   return result.status==="queued"||landRetryLaterV1(result)?3:result.status==="failed"?1:result.status==="refused"?2:0;
  }catch(error){
   if(!isRepoErrorV1(error))throw error;

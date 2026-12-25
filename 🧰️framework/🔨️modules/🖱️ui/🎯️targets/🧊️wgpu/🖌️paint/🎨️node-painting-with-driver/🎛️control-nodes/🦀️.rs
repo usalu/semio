@@ -444,12 +444,15 @@ pub(super) fn paint_toggle_node_step(
             }
         }
         1 => {
-            if toggle.appearance == ui_contract::ToggleAppearance::Checkbox {
+            let label = toggle.text.as_ref().map_or("", Label::as_str);
+            let checkbox = toggle.appearance == ui_contract::ToggleAppearance::Checkbox;
+            if checkbox && label.is_empty() {
                 cursor.advance(2);
                 return RetainedNodePaintStep::Pending;
             }
-            let label = toggle.text.as_ref().map_or("", Label::as_str);
-            match retained_text_node_step(label, bounds, theme.font_size_body, theme.text, atlas, draw, cursor) {
+            let taken = if checkbox { ICON_TINY + theme.gap_standard } else { 0.0 };
+            let beside = Rect::new(if inline == ui_contract::FlowInline::Rtl { bounds.x } else { bounds.x + taken }, bounds.y, (bounds.w - taken).max(0.0), bounds.h);
+            match retained_text_node_step(label, beside, theme.font_size_body, theme.text, atlas, draw, cursor) {
                 RetainedNodePaintStep::Complete => {
                     cursor.advance(2);
                     RetainedNodePaintStep::Pending

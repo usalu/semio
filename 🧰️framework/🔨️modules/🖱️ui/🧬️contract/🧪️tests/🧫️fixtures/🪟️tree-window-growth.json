@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "name": "a wholly shown list asks past its end, so the appended row comes with the next answer",
+      "appended": 1,
+      "containers": [
+        { "key": "materials", "total": 6, "offset": 0, "rows": 6, "asked": 14, "served": true },
+        { "key": "walls", "total": 3, "offset": 0, "rows": 3, "asked": 11, "served": true }
+      ]
+    },
+    {
+      "name": "a window that shows part of its list asks what it showed",
+      "appended": 1,
+      "containers": [
+        { "key": "top", "total": 60, "offset": 0, "rows": 30, "asked": 30, "served": false },
+        { "key": "scrolled", "total": 60, "offset": 40, "rows": 20, "asked": 20, "served": false },
+        { "key": "offscreen", "total": 5, "offset": 0, "rows": 0, "asked": 0, "served": false }
+      ]
+    },
+    {
+      "name": "the spare rows never exceed the node ledger of the body",
+      "appended": 1,
+      "containers": [
+        { "key": "first", "total": 48, "offset": 0, "rows": 48, "asked": 56, "served": true },
+        { "key": "second", "total": 40, "offset": 0, "rows": 40, "asked": 44, "served": true },
+        { "key": "third", "total": 0, "offset": 0, "rows": 0, "asked": 0, "served": false }
+      ]
+    }
+  ]
+}

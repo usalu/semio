@@ -4,6 +4,11 @@ use super::*;
 
 pub const ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES: usize = 262_144;
 
+/// 🪆️ The largest encoded member a document archive opens again. It is read page by page, so it is no work grant like
+/// [`ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES`]; it stays within what a member declares for its history: 1 MiB of text and of one frame,
+/// and 8,192 records, of which each takes more than 128 bytes.
+pub const DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES: usize = 1_048_576;
+
 /// 📏️ The most retained bytes one document snapshot may hold so its whole encoded envelope still opens: half the member envelope
 /// maximum. An encoded snapshot is about 1.1 times its retained size, and the other half stays for the edit history the envelope
 /// carries beside it, so a snapshot within this bound never makes the envelope exceed [`ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES`].

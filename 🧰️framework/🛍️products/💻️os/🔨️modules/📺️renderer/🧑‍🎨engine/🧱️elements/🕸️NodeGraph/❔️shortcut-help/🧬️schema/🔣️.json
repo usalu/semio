@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["text", "names", "groups"],
+  "additionalProperties": false,
+  "$defs": {
+    "text": { "type": "object", "required": ["en", "de"], "additionalProperties": false, "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } }
+  },
+  "properties": {
+    "text": { "type": "object", "additionalProperties": { "$ref": "#/$defs/text" } },
+    "names": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "#/$defs/text" },
+          { "type": "object", "required": ["apple", "other"], "additionalProperties": false, "properties": { "apple": { "$ref": "#/$defs/text" }, "other": { "$ref": "#/$defs/text" } } }
+        ]
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "rows"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "$ref": "#/$defs/text" },
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "label", "chords"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string" },
+                "intent": { "type": "string" },
+                "label": { "$ref": "#/$defs/text" },
+                "chords": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -136,3 +136,15 @@ fn snap_to_baseline_is_a_toggle() {
     }
     assert!(found > 0);
 }
+
+#[test]
+fn the_sections_of_the_selection_come_before_the_document_wide_ones() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let config = LayoutWindowConfig { active_page_id: "page-1".into(), ..LayoutWindowConfig::default() };
+    let interaction = LayoutInteractionSnapshot { ids: vec!["frame-1".into()], ..Default::default() };
+    let node = section_nodes(&snapshot, &config, &interaction, semio_ui_locale::Locale::En, &[]).swap_remove(0);
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project inspector section");
+    let at = |id: &str| json.find(&format!("\"layout-play-inspector.{id}\"")).unwrap_or_else(|| panic!("section {id} is absent: {json}"));
+    assert!(["frame", "page", "summary", "document", "create"].map(at).is_sorted(), "{json}");
+}

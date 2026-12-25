@@ -3,7 +3,7 @@ use super::*;
 use semio_framework_value::RetainedWorkOutcome;
 use semio_plugin::{ArtifactApp,AppActionRegistry,EditorApp,PluginApp,VcsArtifactApp,MountedOwnerPolicyV1,ViewModel,ViewWindowInstance,PluginLifecyclePrimary};
 use semio_plugin::artifact_app_laws::{OriginalFixtureScope,fixture_identity,meta,settle_store_constructor,dispatch_original_fixture_command,settle_registered_typed_operation,close_registered_fixture_app,OriginalFixtureCaller};
-use semio_s_artifact_stdio_semio::SemioMembers;
+use semio_s_artifact_stdio_semio_flow_member::SemioFlowMember;
 use semio_framework_job::{OriginalDomainView,OriginalFailureContext};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 static SERIAL:std::sync::Mutex<()>=std::sync::Mutex::new(());
@@ -13,7 +13,7 @@ async fn original_registered_flow_evaluate_and_tick_keep_actual_composed_source_
  let _serial=SERIAL.lock().unwrap_or_else(|poisoned|poisoned.into_inner());
  for tick in [false,true]{
   let mut scope=OriginalFixtureScope::admit();let definition=crate::editor::flow::create_flow_app();let registry=AppActionRegistry::from_definition(&definition);
-  let mut app=Box::new(VcsArtifactApp::<EditorApp<FlowPlayApp>,SemioMembers>::with_registry(EditorApp::default(),registry,semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut fixture_identity()).await.expect("the actual Flow reference and composition are born"));
+  let mut app=Box::new(VcsArtifactApp::<EditorApp<FlowPlayApp>,SemioFlowMember>::with_registry(EditorApp::default(),registry,semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut fixture_identity()).await.expect("the actual Flow reference and composition are born"));
   let mut metadata=meta("local");let window=crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN;metadata.view_state=Some(std::sync::Arc::new(ViewModel{window_id:Some(window.into()),active_window_kind_id:Some(window.into()),window_instances:vec![ViewWindowInstance{id:window.into(),window_kind_id:window.into()}],..ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native)}));
   app.bind_instance_id(metadata.instance_id).await;settle_store_constructor(&mut *app,MountedOwnerPolicyV1::INTERACTIVE_COMPONENT);
   let composed={let snapshot=app.snapshot().expect("original parent snapshot");app.child_store("content",&snapshot.content.child_id).await.is_some()};

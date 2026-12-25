@@ -20,7 +20,7 @@ use semio_framework_value::DslValue;
 use std::collections::BTreeMap;
 
 /// 🗺️ The snapshot collections the zone and scheme totals read, directly or through the take-off rows of the spaces.
-pub const READS: &[&str] = &["spaces", "zones", "area_schemes", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
+pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "spaces", "zones", "area_schemes", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "openings", "window_types", "door_types", "columns", "column_types", "slabs", "slab_types", "ceilings", "ceiling_types", "materials", "storeys", "buildings", "sites"];
 
 //#region 🔖️Values
 /// 🏘️ What one zone adds up over the spaces that belong to it.

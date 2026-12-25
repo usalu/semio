@@ -1,0 +1,148 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -81,6 +81,13 @@
+ /** 📄️ Exact natural representation mounted by one editor definition. */
+ export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: string; mediaType: string; binary: boolean }>;
+ 
++/** 🗃️ The further file extensions an editor's Open File declares beside its natural format's own, in lower case: the hidden argument `openExtensions`, comma separated. Empty for an editor without one. */
++export function naturalFileOpenExtensionsV1(app: AppDefinition): readonly string[] {
++  const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
++  const declared = verbs.find((candidate) => candidate.id === OPEN_ARTIFACT_FILE_ACTION_ID)?.args?.find((argument) => argument.id === "openExtensions")?.default;
++  return typeof declared === "string" ? declared.split(",").map((extension) => extension.trim().toLowerCase()).filter((extension) => /^\.[a-z0-9]+$/u.test(extension)) : [];
++}
++
+ /** 📄️ Reads a native codec only from the paired Open/Save declaration — an action of the app or a window kind, or an app or mode command, whichever the program declares — and matching App I/O lists. */
+ export function naturalFileFormatV1(app: AppDefinition): NaturalFileFormatV1 | null {
+   const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🧭️ Which editors can open one picked file, and which of them the person is offered first. */
+ import type { AppDefinition } from "@semio-tech/framework";
+-import { naturalFileConvertsV1, naturalFileFormatV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { naturalFileConvertsV1, naturalFileFormatV1, naturalFileOpenExtensionsV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import type { PickedFileRouteV1 } from "../📂️picked-file-opening/🟦️.ts";
+ 
+ /** 🪟️ One editor of a loaded program. */
+ export type OpenWithOwnerV1<THandle extends Readonly<{ pluginId: string }>> = Readonly<{ handle: THandle; app: AppDefinition }>;
+@@ -10,7 +11,7 @@
+   return `${owner.handle.pluginId}\u0000${owner.app.id}`;
+ }
+ 
+-/** 🗂️ The editors that open a file of one of `extensions`, the default first: the editors of another artifact kind whose natural format carries the extension, and `routed`, the owner of the file's own format. The default is the hosted editor when it is a candidate, else the first converting editor, else `routed`. */
++/** 🗂️ The editors that open a file of one of `extensions`, the default first: the editors of another artifact kind whose natural format carries the extension, and `routed`, the owner of the file's own format. An editor that only declares the extension as a further Open extension is offered while it is the hosted editor or no editor owns the format, so opening from any other editor is unchanged. The default is the hosted editor when it is a candidate, else the first converting editor, else `routed`. */
+ export function openWithCandidatesV1<THandle extends Readonly<{ pluginId: string }>>(input: Readonly<{
+   programs: readonly Readonly<{ handle: THandle; manifest: Readonly<{ apps: readonly AppDefinition[] }> }>[];
+   extensions: readonly string[];
+@@ -19,9 +20,24 @@
+ }>): readonly OpenWithOwnerV1<THandle>[] {
+   const converting = input.programs.flatMap(({ handle, manifest }) => manifest.apps.flatMap((app) => {
+     const format = app.role === "editor" ? naturalFileFormatV1(app) : null;
+-    return format !== null && input.extensions.includes(format.extension.toLowerCase()) && naturalFileConvertsV1(app, format) && app.dialect.artifactKind !== input.routed?.app.dialect.artifactKind ? [{ handle, app }] : [];
++    const claims = format !== null && (input.extensions.includes(format.extension.toLowerCase()) || ((input.routed === null || (handle.pluginId === input.host?.pluginId && app.id === input.host.appId)) && naturalFileOpenExtensionsV1(app).some((extension) => input.extensions.includes(extension))));
++    return format !== null && claims && naturalFileConvertsV1(app, format) && app.dialect.artifactKind !== input.routed?.app.dialect.artifactKind ? [{ handle, app }] : [];
+   }));
+   const candidates = input.routed === null ? converting : [...converting, input.routed];
+   const hosted = candidates.find((owner) => owner.handle.pluginId === input.host?.pluginId && owner.app.id === input.host.appId);
+   return hosted === undefined ? candidates : [hosted, ...candidates.filter((owner) => owner !== hosted)];
+ }
++
++/** 🧲️ The route of a file whose extension no registered format owns but an editor declares as a further Open extension, the hosted editor before any other; `null` when none declares it. */
++export function openExtensionRouteV1(input: Readonly<{
++  programs: readonly Readonly<{ handle: Readonly<{ pluginId: string }>; manifest: Readonly<{ apps: readonly AppDefinition[] }> }>[];
++  fileName: string;
++  host: Readonly<{ pluginId: string; appId: string }> | null;
++}>): PickedFileRouteV1 | null {
++  const extension = /\.[^./\\]*$/u.exec(input.fileName)?.[0].toLowerCase() ?? "";
++  const claimants = input.programs.flatMap(({ handle, manifest }) => manifest.apps.filter((app) => app.role === "editor" && app.dialect !== undefined && naturalFileFormatV1(app) !== null && naturalFileOpenExtensionsV1(app).includes(extension)).map((app) => ({ handle, app })));
++  const claimant = claimants.find((owner) => owner.handle.pluginId === input.host?.pluginId && owner.app.id === input.host.appId) ?? claimants[0];
++  if (claimant?.app.dialect === undefined) return null;
++  const { artifactKind, standard, subset } = claimant.app.dialect;
++  return { kind: "routed", artifactRef: `${artifactKind}@${standard}/${subset}`, resolution: { format: { kindId: artifactKind, shortId: extension.slice(1), aliases: [], mimes: [], extensions: [extension] }, basis: "extension", mimeDisagreesWith: null } };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -7,7 +7,7 @@
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+ import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalFileOpenExtensionsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+@@ -17,7 +17,7 @@
+ import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import { documentTransferTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerArchiveLoadV1 } from "../../../🧵️TaskManager/🟦️.tsx";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+-import { openWithCandidatesV1, openWithOwnerIdV1 } from "../../🧭️open-with/🟦️.ts";
++import { openExtensionRouteV1, openWithCandidatesV1, openWithOwnerIdV1 } from "../../🧭️open-with/🟦️.ts";
+ import { openPickedFileV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1, PickedFileRefusedV1 } from "../../📂️picked-file-opening/🟦️.ts";
+ import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
+ import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
+@@ -564,7 +564,7 @@
+   /** 📂️ Opens an imported natural file through durable storage before publishing its editor. */
+   const openNaturalFile = (dropped?: File): Promise<void> => {
+     const catalog = core.hostPorts?.formatCatalog;
+-    const acceptedExtensions = catalog === undefined ? "" : catalog.descriptors().flatMap((descriptor) => descriptor.extensions).join(",");
++    const acceptedExtensions = catalog === undefined ? "" : [...new Set([...catalog.descriptors().flatMap((descriptor) => descriptor.extensions), ...core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps.flatMap((app) => app.role === "editor" ? naturalFileOpenExtensionsV1(app) : []))])].join(",");
+     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
+     const hostSession = core.sessionRef.current;
+     let pickedName = "";
+@@ -579,7 +579,12 @@
+       claim: () => beginDocumentTransferV1(transferInFlightRef),
+       release: () => { transferInFlightRef.current = false; },
+       track: (name) => trackDocumentTransfer(name, "open-file"),
+-      route: (picked, signal) => routePickedFileV1(catalog, picked, (bytes) => readPickedFileHeadV1(picked, bytes, signal), { source: { size: picked.size, read: (start, end) => readPickedFileRangeV1(picked, start, end, signal) }, signal }),
++      route: async (picked, signal) => {
++        const route = await routePickedFileV1(catalog, picked, (bytes) => readPickedFileHeadV1(picked, bytes, signal), { source: { size: picked.size, read: (start, end) => readPickedFileRangeV1(picked, start, end, signal) }, signal });
++        if (route.kind !== "refused" || route.reason !== "format-unresolved") return route;
++        const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
++        return openExtensionRouteV1({ programs: core.loadedPluginsRef.current, fileName: picked.name, host }) ?? route;
++      },
+       resolveOwner: async (route, picked, task) => {
+         const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
+         const offered = (routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null) => openWithCandidatesV1({ programs: core.loadedPluginsRef.current, extensions: route.resolution.format.extensions, routed, host }).filter((owner) => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId));
+--- a/🧰️framework/🔨️modules/🛂️manifest/🔁️host-effects-choices-and-fault-notices/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🔁️host-effects-choices-and-fault-notices/🟦️.ts
+@@ -254,15 +254,17 @@
+   return errors;
+ }
+ 
+-/** 📖️ `text` with each `{name}` replaced by the value `params` names; `null` when one is missing or the text is malformed — TS twin
++/** 📖️ `text` with each `{name}` replaced by the value `params` names, its `name.en`/`name.de` variant of `locale` first; `null` when one is missing or the text is malformed — TS twin
+  * of Rust `fill_fault_notice` (a notice is never shown half-filled). */
+-export function fillFaultNotice(text: string, params: Readonly<Record<string, string>> | undefined): string | null {
++export function fillFaultNotice(text: string, params: Readonly<Record<string, string>> | undefined, locale: ShellLocale): string | null {
+   let filled = "";
+   let rest = text;
+   for (let open = rest.indexOf("{"); open >= 0; open = rest.indexOf("{")) {
+     const close = rest.indexOf("}", open);
+     if (close < 0) return null;
+-    const value = params !== undefined && Object.hasOwn(params, rest.slice(open + 1, close)) ? params[rest.slice(open + 1, close)] : undefined;
++    const name = rest.slice(open + 1, close);
++    const key = params === undefined ? undefined : [`${name}.${locale}`, name].find((candidate) => Object.hasOwn(params, candidate));
++    const value = key === undefined ? undefined : params?.[key];
+     if (value === undefined) return null;
+     filled += rest.slice(0, open) + value;
+     rest = rest.slice(close + 1);
+@@ -294,7 +296,7 @@
+  * TS twin of Rust `fault_notice_text`. */
+ export function faultNoticeText(notices: readonly FaultNoticeDefinition[], code: string, params: Readonly<Record<string, string>> | undefined, terminology: ShellTerminology, locale: ShellLocale): string | null {
+   const notice = notices.find((candidate) => candidate.code === code);
+-  return notice === undefined ? null : fillFaultNotice(notice.label[terminology][locale], params);
++  return notice === undefined ? null : fillFaultNotice(notice.label[terminology][locale], params, locale);
+ }
+ //#endregion 🔖️FaultNotices
+ //#endregion PluginRuntime
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -187,7 +187,7 @@
+   const code = named ?? (carrier ? notices.find((notice) => notice.code.endsWith(INTERNAL_FAULT_NOTICE_SUFFIX))?.code : undefined);
+   if (code === undefined) return null;
+   const framework = frameworkNotice(code);
+-  const text = framework === undefined ? faultNoticeText(notices, code, fault.params, terminology, locale) : fillFaultNotice(framework[locale], fault.params);
++  const text = framework === undefined ? faultNoticeText(notices, code, fault.params, terminology, locale) : fillFaultNotice(framework[locale], fault.params, locale);
+   return text === null ? null : { code, text };
+ }
+ //#endregion InvocationResponse

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "a small picture", "width": 64, "height": 48, "observations": 0, "asStored": true },
+    { "name": "a stored still of 1 MiB", "width": 590, "height": 440, "observations": 0, "asStored": false },
+    { "name": "a large picture", "width": 1600, "height": 1200, "observations": 0, "asStored": false },
+    { "name": "very many observations", "width": 64, "height": 48, "observations": 6000, "asStored": true }
+  ]
+}

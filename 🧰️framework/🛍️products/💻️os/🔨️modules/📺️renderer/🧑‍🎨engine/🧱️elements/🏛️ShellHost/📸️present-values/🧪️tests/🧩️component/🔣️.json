@@ -1,0 +1,1 @@
+{"description": {"mutations": [{"id": "resize-output", "valueSources": {"width": "/output/width", "height": "/output/height"}}]}, "opened": {"output": {"width": 32, "height": 24}}, "changed": {"output": {"width": 64, "height": 64}}, "typed": {"height": 5}, "shown": {"width": 32, "height": 5}, "patienceMs": 3000}

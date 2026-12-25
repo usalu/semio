@@ -424,13 +424,13 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
       {handleGroups}
       {pathTool && draft.vertices.length > 0 ? <p role="status" aria-live="polite" className="sr-only" data-map-draft-status="">{tool === "measure" ? <>{settledLengthLabel}{settled.area ? <> · {settledAreaLabel}</> : null}</> : draftCountLabel}</p> : null}
       {tool === "measure" && path.length >= 2 ? (
-        <Surface overlay level="menu" fill="glass" data-glass-chip="" data-map-measure="" className={`pointer-events-none absolute top-8 left-1/2 z-10 flex -translate-x-1/2 gap-2 px-2 py-1 text-xs whitespace-nowrap ${MAP_CHIP_CONTRAST_CLASS}`}>
+        <Surface overlay level="menu" fill="glass" data-glass-chip="" data-map-measure="" className={`pointer-events-none absolute top-[calc(var(--window-chrome-top-start,0px)+0.25rem)] @max-md:top-[calc(var(--window-chrome-top-end,0px)+3.25rem)] left-1/2 z-10 flex -translate-x-1/2 gap-2 px-2 py-1 text-xs whitespace-nowrap ${MAP_CHIP_CONTRAST_CLASS}`}>
           <span>{lengthLabel}</span>
           {running.area ? <span>{areaLabel}</span> : null}
         </Surface>
       ) : null}
       {legend.length > 0 ? (
-        <Surface overlay level="menu" fill="glass" data-glass-chip="" role="group" aria-label={legendLabel} className={`pointer-events-none absolute top-1 left-1 z-10 px-1.5 py-1 text-xs ${MAP_CHIP_CONTRAST_CLASS}`}>
+        <Surface overlay level="menu" fill="glass" data-glass-chip="" role="group" aria-label={legendLabel} className={`pointer-events-none absolute top-[calc(var(--window-chrome-top-start,0px)+0.25rem)] @max-md:top-[calc(var(--window-chrome-top-end,0px)+3.25rem)] left-1 z-10 px-1.5 py-1 text-xs ${MAP_CHIP_CONTRAST_CLASS}`}>
           <ul ref={legendRef}>
             {legend.map((layer, index) => (
               <li key={layer.id} data-map-legend={layer.id} className="flex items-center gap-1.5">
@@ -447,7 +447,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
           </ul>
         </Surface>
       ) : null}
-      <Surface overlay level="menu" fill="glass" data-glass-chip="" className={`pointer-events-none absolute bottom-1 left-1 z-10 flex flex-col items-start gap-0.5 px-1.5 py-0.5 text-[0.625rem] tabular-nums ${MAP_CHIP_CONTRAST_CLASS}`}>
+      <Surface overlay level="menu" fill="glass" data-glass-chip="" className={`pointer-events-none absolute bottom-[calc(var(--window-chrome-bottom-start,0px)+0.25rem)] left-1 z-10 flex flex-col items-start gap-0.5 px-1.5 py-0.5 text-[0.625rem] tabular-nums ${MAP_CHIP_CONTRAST_CLASS}`}>
         {hovered ? <span data-map-pointer-readout="" role="group" aria-label={pointerLabel}>{formatCoordinate(hovered, language)}</span> : null}
         {scale ? (
           <span role="img" aria-label={scaleLabel} data-map-scale-bar="" className="flex flex-col">

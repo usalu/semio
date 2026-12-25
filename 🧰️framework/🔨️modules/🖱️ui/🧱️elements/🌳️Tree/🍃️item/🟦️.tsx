@@ -18,6 +18,36 @@ import { treeWindowRowAriaAttributes, treeWindowRowExtentPx } from "../🔭️vi
 import { TreeBranchContent } from "../🌲️branch/🟦️.tsx";
 import { useTreeValueControlsFit } from "../🗜️value-controls/🪝️fit/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-border.ts";
+import { Popover, PopoverAnchor, PopoverContent } from "../../🗨️Popover/🟦️.tsx";
+
+/** 💁️ Full name of a row label that may be clipped: the label, its description and its control hint, each once. */
+function treeRowLabelTitle(...parts: readonly React.ReactNode[]): string | undefined {
+  return [...new Set(parts.filter((part): part is string => typeof part === "string" && part !== ""))].join("\n") || undefined;
+}
+
+/** 👆️ A row name that shows its description on a tap or pen press, where no tooltip can appear. */
+const TapToldName: React.FC<{ readonly description: React.ReactNode; readonly children: React.ReactElement }> = ({ description, children }) => {
+  const [told, setTold] = reactHostPort.useState(false);
+  const touched = reactHostPort.useRef(false);
+  return (
+    <Popover open={told} onOpenChange={setTold}>
+      <PopoverAnchor
+        asChild
+        onPointerDown={(event) => {
+          touched.current = event.pointerType === "touch" || event.pointerType === "pen";
+        }}
+        onClick={() => {
+          if (touched.current) setTold((value) => !value);
+        }}
+      >
+        {children}
+      </PopoverAnchor>
+      <PopoverContent data-slot="tree-description-popover" side="bottom" align="start" className="p-single text-xs" onOpenAutoFocus={(event) => event.preventDefault()}>
+        {description}
+      </PopoverContent>
+    </Popover>
+  );
+};
 
 /**
  * 🌳️ Single tree item row with icon, label, and interaction handlers.
@@ -282,18 +312,20 @@ export const TreeItem: React.FC<TreeItemProps> = ({
           <div className={cn(treePropertyHeaderGridClassName, treeInspectorInnerRowClassName)} style={treePropertyHeaderGridStyle}>
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, isExpandable ? "folder" : "file-text", rowEmphasized)}
-              <LeafLabel
-                id={disclosureLabelId}
-                type={LeafLabel === "button" ? "button" : undefined}
-                data-slot="tree-label"
-                title={controlHint}
-                className={cn(treeItemLabelSlotClassName, "flex-auto break-words leading-tight font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
-                style={treePresentationLabelStyle}
-              >
-                {resolvedLabel as React.ReactNode}
-              </LeafLabel>
+              {((name: React.ReactElement) => (description ? <TapToldName description={description}>{name}</TapToldName> : name))(
+                <LeafLabel
+                  id={disclosureLabelId}
+                  type={LeafLabel === "button" ? "button" : undefined}
+                  data-slot="tree-label"
+                  title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description, controlHint)}
+                  className={cn(treeItemLabelSlotClassName, "flex-auto break-words leading-tight font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
+                  style={treePresentationLabelStyle}
+                >
+                  {resolvedLabel as React.ReactNode}
+                </LeafLabel>,
+              )}
               {description ? (
-                <TreeValueText id={descriptionId} secondary>{description}</TreeValueText>
+                <span id={descriptionId} data-slot="tree-description" className="sr-only">{description}</span>
               ) : null}
             </div>
             <div ref={valueColumnRef} data-slot="tree-item-control" data-shared-border-group="" data-shared-border-cells="" className={treeItemControlClassName} onClick={(event) => event.stopPropagation()}>
@@ -533,7 +565,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
           <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName)}>
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, "file-text", rowEmphasized)}
-              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, "flex-auto", draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
+              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description)} aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, "flex-auto", draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
                 {resolvedLabel as React.ReactNode}
               </LeafLabel>
               {description ? (

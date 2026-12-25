@@ -29,6 +29,10 @@
       "pageId": null
     },
     {
+      "name": "Whole Document",
+      "kind": "json"
+    },
+    {
       "name": "Complete Package",
       "kind": "package"
     },

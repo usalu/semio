@@ -21,7 +21,7 @@ pub fn definition() -> ModeDefinition {
 pub fn layout() -> NamedLayout {
     create_named_layout(
         REMODELING_PLAY_LAYOUT_CAPTURE,
-        "Capture",
+        LocalizedLabel::native("Capture", "Aufnahme"),
         create_default_layout(&[frames::REMODELING_PLAY_WINDOW_FRAMES.into(), model::REMODELING_PLAY_WINDOW_MAIN.into()], Axis::Horizontal, Some(&[0.6, 0.4]), Some(&["Frames".into(), "Model".into()])),
         "builtin",
         Some("video".into()),

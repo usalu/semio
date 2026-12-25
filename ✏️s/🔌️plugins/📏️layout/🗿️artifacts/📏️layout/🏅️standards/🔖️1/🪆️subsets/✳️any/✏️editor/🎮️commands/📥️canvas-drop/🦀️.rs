@@ -52,6 +52,14 @@ pub struct CanvasDrop {
     pub source_link_id: Option<String>,
 }
 
+/// 📷️ The stored original a picture's preview stands for: its BLAKE3 address as 64 hex digits and its turned pixel size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PictureOriginal<'a> {
+    pub hash: &'a str,
+    pub width: u32,
+    pub height: u32,
+}
+
 fn native_artifact_kind(kind: &str) -> Option<&'static str> {
     crate::native_artifact_kind(kind)
 }
@@ -90,7 +98,7 @@ fn dropped_card(payload: &CanvasDrop) -> Option<&'static cards::CardEntry> {
     cards::for_media(cards::data_url_mime(&payload.proxy_data_url), name)
 }
 
-fn place_linked(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>, x: f64, y: f64) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+fn place_linked(payload: &CanvasDrop, original: Option<PictureOriginal<'_>>, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>, x: f64, y: f64) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
     use semio_s_artifact_layout_layout_mutations_content::create_link::CreateLink;
     use semio_s_artifact_layout_layout_model::{Frame, ImageLink, LayoutBounds};
@@ -116,9 +124,9 @@ fn place_linked(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cf
                 link: ImageLink {
                     id: link_id.clone(),
                     path: if file { payload.artifact_ref.clone() } else { String::new() },
-                    hash: String::new(),
-                    width: 0,
-                    height: 0,
+                    hash: original.map_or_else(String::new, |original| format!("blake3:{}", original.hash)),
+                    width: original.map_or(0, |original| original.width),
+                    height: original.map_or(0, |original| original.height),
                     dpi: 72,
                     color_profile: None,
                     state: Some("ready".into()),
@@ -152,13 +160,13 @@ fn place_linked(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cf
 }
 
 /// 📂️ Places the card that reads a dropped file, centred on `at` in page coordinates, else on the page, beside the files it would cover.
-pub fn place_file(name: &str, data_url: &str, at: Option<(f64, f64)>, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+pub fn place_file(name: &str, data_url: &str, original: Option<PictureOriginal<'_>>, at: Option<(f64, f64)>, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let Some(page) = crate::canvas::page_or_first(doc.snapshot, &current(cfg).active_page_id) else { return Ok(Emit::default()) };
     let payload = CanvasDrop { surface_id: None, kind: FILE_DROP_KIND.into(), x: 0.0, y: 0.0, width: 1.0, height: 1.0, artifact_ref: name.into(), proxy_data_url: data_url.into(), source_document_id: None, source_link_id: None };
     let [width, height] = dropped_card(&payload).map_or(IMAGE_SIZE, |card| card.descriptor.default_size);
     let (x, y) = at.unwrap_or((page.width / 2.0, page.height / 2.0));
     let (x, y) = free_spot(page, x - width / 2.0, y - height / 2.0, [width, height]);
-    place_linked(&payload, doc, cfg, x, y)
+    place_linked(&payload, original, doc, cfg, x, y)
 }
 
 /// 📄️ The page the dropping window shows, which the delegated add commands are addressed to.
@@ -175,7 +183,7 @@ pub fn handle(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg:
     }
     let (wx, wy) = screen_to_world_for_surface(&current(cfg), payload.x, payload.y, payload.width, payload.height);
     if payload.source_link_id.is_some() || payload.source_document_id.is_some() || payload.kind == FILE_DROP_KIND || native_artifact_kind(&payload.kind).is_some() {
-        place_linked(payload, doc, cfg, wx, wy)
+        place_linked(payload, None, doc, cfg, wx, wy)
     } else if payload.kind == "page" {
         add_page::handle(&add_page::AddPage { after_page_id: window_page_id(doc, cfg) }, doc, cfg)
     } else {

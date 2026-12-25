@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WatchLiveness",
+  "description": "EN: how a long-running watcher learns that its event stream died in silence (on macOS every open stream stays silent after fseventsd restarts) and subscribes again. DE: Wie ein lang laufender Beobachter erfährt, dass sein Ereignisstrom lautlos gestorben ist (unter macOS verstummt nach einem Neustart von fseventsd jeder offene Strom), und neu abonniert.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tickMs", "graceMs", "liveEveryMs", "provingEveryMs", "deadMisses"],
+      "properties": {
+        "tickMs": { "type": "integer", "minimum": 1 },
+        "graceMs": { "type": "integer", "minimum": 1 },
+        "liveEveryMs": { "type": "integer", "minimum": 1 },
+        "provingEveryMs": { "type": "integer", "minimum": 1 },
+        "deadMisses": { "type": "integer", "minimum": 1 }
+      },
+      "const": { "tickMs": 1000, "graceMs": 5000, "liveEveryMs": 15000, "provingEveryMs": 5000, "deadMisses": 2 }
+    },
+    "Texts": {
+      "const": {
+        "resubscribed": {
+          "en": "The file event stream delivered no event for {misses} probes; every watch of this process subscribed again.",
+          "de": "Der Dateiereignisstrom lieferte zu {misses} Sonden kein Ereignis; jede Beobachtung dieses Prozesses wurde neu abonniert."
+        }
+      }
+    }
+  }
+}

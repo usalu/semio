@@ -39,6 +39,8 @@ fn sample_block(id: &str) -> FormQuestion {
         allow_other: None,
         rows: None,
         alt: None,
+        expression: None,
+        score: None,
     }
 }
 

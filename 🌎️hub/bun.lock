@@ -594,14 +594,6 @@
         "@semio-tech/framework": "workspace:*"
       }
     },
-    "../✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/nest-2d",
-      "version": "0.1.0"
-    },
-    "../✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/nest-3d",
-      "version": "0.1.0"
-    },
     "../✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/📦️packages/🟦️typescript": {
       "name": "@semio-tech/s-spatial-kernel-ts",
       "dependencies": {
@@ -8412,12 +8404,6 @@
     ],
     "@semio-tech/mathematical-js": [
       "@semio-tech/mathematical-js@workspace:../✏️s/🔌️plugins/➗️mathematical/📦️packages/🟦️typescript"
-    ],
-    "@semio-tech/nest-2d": [
-      "@semio-tech/nest-2d@workspace:../✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/📦️packages/🟦️typescript"
-    ],
-    "@semio-tech/nest-3d": [
-      "@semio-tech/nest-3d@workspace:../✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🟦️typescript"
     ],
     "@semio-tech/neural-engine-rs": [
       "@semio-tech/neural-engine-rs@workspace:../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust"

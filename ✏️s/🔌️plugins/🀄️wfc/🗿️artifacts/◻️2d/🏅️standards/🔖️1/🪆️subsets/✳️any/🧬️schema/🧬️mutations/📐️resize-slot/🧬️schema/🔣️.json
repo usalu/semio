@@ -32,6 +32,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/slots/{id}/width" },
         "widget": "stepper",
         "role": "value",
         "label": {
@@ -48,6 +49,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/slots/{id}/height" },
         "widget": "stepper",
         "role": "value",
         "label": {

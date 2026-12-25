@@ -89,6 +89,18 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "disabled"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
               "status",
               "message"
             ],

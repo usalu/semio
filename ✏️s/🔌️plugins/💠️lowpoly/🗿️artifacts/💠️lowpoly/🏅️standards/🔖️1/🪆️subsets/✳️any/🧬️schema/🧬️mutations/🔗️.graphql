@@ -130,6 +130,12 @@ input ReorderPaintLayerInput {
   layerId: String
 }
 
+input ResizePaintTextureInput {
+  objectId: String!
+  size: Int!
+  smooth: Boolean!
+}
+
 input DuplicatePaintLayerInput {
   objectId: String!
   index: Int!
@@ -286,6 +292,7 @@ enum LowpolyMutationKind {
   RENAME_GROUP
   CHANGE_GROUP_MEMBERS
   SPLICE_MESH
+  RESIZE_PAINT_TEXTURE
 }
 
 "Dispatch envelope input — exactly one payload field is set, selected by `kind`."
@@ -311,6 +318,7 @@ input LowpolyMutationInput {
   applyPaintStroke: ApplyPaintStrokeInput
   reorderPaintLayer: ReorderPaintLayerInput
   duplicatePaintLayer: DuplicatePaintLayerInput
+  resizePaintTexture: ResizePaintTextureInput
   moveSelection: MoveSelectionInput
   rotateSelection: RotateSelectionInput
   scaleSelection: ScaleSelectionInput
@@ -336,6 +344,7 @@ union LowpolyMutation =
   | DeleteMeshMutation
   | ReorderPaintLayerMutation
   | DuplicatePaintLayerMutation
+  | ResizePaintTextureMutation
   | InsertPaintLayerMutation
   | RemovePaintLayerMutation
   | RenamePaintLayerMutation
@@ -471,6 +480,16 @@ type ReorderPaintLayerPayload {
   objectId: String!
   index: Int!
   newIndex: Int!
+}
+
+type ResizePaintTextureMutation {
+  mutation: LowpolyMutationKind!
+  payload: ResizePaintTexturePayload!
+}
+type ResizePaintTexturePayload {
+  objectId: String!
+  size: Int!
+  smooth: Boolean!
 }
 
 type DuplicatePaintLayerMutation {

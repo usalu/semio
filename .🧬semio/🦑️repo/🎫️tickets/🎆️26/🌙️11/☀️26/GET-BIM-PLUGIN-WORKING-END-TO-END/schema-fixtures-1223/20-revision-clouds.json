@@ -1,0 +1,146 @@
+{
+ "item": 20,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "sheets": {
+   "sh1": {
+    "number": "A-101",
+    "name": "Plan",
+    "paper": {
+     "Iso": {
+      "size": "A3"
+     }
+    },
+    "orientation": "Landscape",
+    "project": "",
+    "drawn_by": "",
+    "checked_by": "",
+    "date": "",
+    "revision": "",
+    "scale_label": ""
+   }
+  },
+  "sheet_revisions": {
+   "rv": {
+    "sheet": "sh1",
+    "number": "A",
+    "date": "2026-12-23",
+    "description": "Door moved",
+    "author": "AR"
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "createRevisionCloud",
+    "id": "c1",
+    "revision_cloud": {
+     "on": {
+      "Sheet": {
+       "sheet": "sh1"
+      }
+     },
+     "revision": "rv",
+     "boundary": [
+      {
+       "x": 10.0,
+       "y": 10.0
+      },
+      {
+       "x": 50.0,
+       "y": 10.0
+      },
+      {
+       "x": 50.0,
+       "y": 34.0
+      },
+      {
+       "x": 10.0,
+       "y": 34.0
+      }
+     ],
+     "arc": 8.0,
+     "name": ""
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "revision_clouds": {
+     "c1": {
+      "entry": "Created",
+      "value": {
+       "on": {
+        "Sheet": {
+         "sheet": "sh1"
+        }
+       },
+       "revision": "rv",
+       "boundary": [
+        {
+         "x": 10.0,
+         "y": 10.0
+        },
+        {
+         "x": 50.0,
+         "y": 10.0
+        },
+        {
+         "x": 50.0,
+         "y": 34.0
+        },
+        {
+         "x": 10.0,
+         "y": 34.0
+        }
+       ],
+       "arc": 8.0,
+       "name": ""
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteRevisionCloud",
+     "id": "c1"
+    }
+   ]
+  }
+ ],
+ "inference": {
+  "c1": {
+   "arcs": 16,
+   "mark": "A"
+  }
+ }
+}

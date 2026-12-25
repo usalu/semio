@@ -52,12 +52,25 @@ fn rotate_mark_points(mark: &mut Value, cx: f64, cy: f64, rotation: f64) {
 
 
 /// 🔄️ A turned image as a scene node: the original bitmap at local origin, placed by the node `transform`.
+/// 🖼️ The box of one picture and, when the document store holds its original, the selector a canvas reads it by.
+fn picture_layer(image: &super::display_list_and_hit_testing::DisplayImage, id: String) -> Value {
+    let mut layer = json!({ "id": id, "kind": "image", "x": image.x, "y": image.y, "width": image.width, "height": image.height });
+    if let Some((link_id, hash)) = &image.original {
+        layer["documentOriginal"] = json!({ "linkId": link_id, "hash": hash });
+    }
+    layer
+}
+
 fn rotated_image_layer(image: &super::display_list_and_hit_testing::DisplayImage, data_url: &str) -> Value {
     let (width, height) = (f64::from(image.width), f64::from(image.height));
     let (sin, cos) = f64::from(image.rotation).sin_cos();
     let center = [f64::from(image.x) + width * 0.5, f64::from(image.y) + height * 0.5];
     let origin = [center[0] - (cos * width - sin * height) * 0.5, center[1] - (sin * width + cos * height) * 0.5];
-    json!({ "id": format!("{}.image", image.object_id), "transform": [cos, sin, -sin, cos, origin[0], origin[1]], "image": { "src": data_url, "width": width, "height": height } })
+    let mut layer = json!({ "id": format!("{}.image", image.object_id), "transform": [cos, sin, -sin, cos, origin[0], origin[1]], "image": { "src": data_url, "width": width, "height": height } });
+    if let Some((link_id, hash)) = &image.original {
+        layer["documentOriginal"] = json!({ "linkId": link_id, "hash": hash });
+    }
+    layer
 }
 
 pub fn decode_base64(value: &str) -> Result<Vec<u8>, ()> {
@@ -215,7 +228,9 @@ pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_li
                 let upright = rotation.abs() < 1.0e-6;
                 if let Some(data_url) = &image.proxy_data_url {
                     if upright {
-                        layers.push(json!({ "id": format!("{}.image", image.object_id), "kind": "image", "x": image.x, "y": image.y, "width": image.width, "height": image.height, "dataUrl": data_url }));
+                        let mut layer = picture_layer(image, format!("{}.image", image.object_id));
+                        layer["dataUrl"] = json!(data_url);
+                        layers.push(layer);
                         return;
                     }
                     layers.push(rotated_image_layer(image, data_url));
@@ -225,6 +240,14 @@ pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_li
                 let segments = rotated_rect_segments(image.x as f64, image.y as f64, image.width as f64, image.height as f64, rotation);
                 let stroke = image.placeholder.then_some(([0.75, 0.35, 0.2, 1.0], 1.0, None));
                 layers.push(host_layer(format!("{}.image", image.object_id), &segments, Some(color), stroke));
+                if image.original.is_some() {
+                    let mut layer = picture_layer(image, format!("{}.original", image.object_id));
+                    layer["pickId"] = json!(image.object_id);
+                    if !upright {
+                        layer["rotation"] = json!(rotation);
+                    }
+                    layers.push(layer);
+                }
                 if !image.preview.is_empty() {
                     let x = image.x as f64;
                     let y = image.y as f64;

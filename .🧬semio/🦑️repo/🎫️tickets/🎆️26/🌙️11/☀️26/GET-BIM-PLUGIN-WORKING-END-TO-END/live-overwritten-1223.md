@@ -1,0 +1,61 @@
+# Everything the replica overwrote here on 2026-12-23 (BIM, renderer, plugin, ui, 2d, inference, value)
+
+From the records `.cache/f/lost/*/.lost.json`, state 06:35. Replaces the content matching in `live-reverted-1223.md`. Versions: `.cache/bim-goal/lost/<hash>/<path>`. "Lines" = lines of the newest overwritten version that live lacks now; they may have been removed or replaced on purpose. Lock files left out. `python3 -I .cache/bim-goal/lost.py report` writes this list again.
+
+| Lines | At | Origin in the record | Versions | Hash | File |
+| --- | --- | --- | --- | --- | --- |
+| 44 | 21:10 | g1-server | 5 | 1a9505fb4333 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock` |
+| 42 | 14:43 | g1-m21 | 1 | 983ca03a0da4 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🌿️gbxml/🦀️.rs` |
+| 24 | 14:43 | g1-m11 | 2 | 4b8067fab8cb | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs` |
+| 22 | 22:28 | g1-m16 | 7 | 8142420b3e49 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts` |
+| 14 | 21:36 | g1-m16 | 1 | 608837647489 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx` |
+| 14 | 14:44 | g1-m10 | 1 | 54dd7a47aa94 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts` |
+| 14 | 14:44 | g1-m01 | 1 | e4ddfe39f2ee | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx` |
+| 14 | 14:43 | g1-m21 | 1 | 07039a84a8e6 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧊️gltf/🦀️.rs` |
+| 13 | 14:43 | g1-m21 | 2 | e71dc7407309 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🦀️.rs` |
+| 12 | 14:43 | g1-m21 | 2 | c25d41935304 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/📚️ifc4/🦀️.rs` |
+| 12 | 14:43 | g1-m21 | 2 | 4d4e0f0c5e6a | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs` |
+| 11 | 14:43 | g1-m21 | 1 | ed235f7529cf | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧬️data/🦀️.rs` |
+| 10 | 14:43 | g1-m21 | 2 | da1aadcfef22 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs` |
+| 6 | 14:44 | g1-m10 | 1 | 1f6afc367823 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx` |
+| 6 | 14:44 | g1-m01 | 1 | cefa398f5fcd | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts` |
+| 5 | 22:41 | g1-m16 | 1 | 88bbdda38d8c | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx` |
+| 5 | 14:45 | g1-m22 | 1 | dab6ae62718e | `🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css` |
+| 5 | 14:43 | g1-m21 | 1 | e7eecf3e34b3 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs` |
+| 4 | 14:44 | g1-m22 | 3 | 6d45f8901cc7 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts` |
+| 4 | 14:44 | g1-m14 | 1 | 5989d47ee85d | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs` |
+| 3 | 23:47 | g1-m20 | 2 | 7723b59df404 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx` |
+| 3 | 23:45 | g1-m20 | 3 | 1d60d02d13e8 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts` |
+| 3 | 22:41 | g1-m16 | 1 | 9cf6cac5989d | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx` |
+| 3 | 22:37 | g1-m16 | 1 | d321d0b874af | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/👆️pointer-and-drop/🔶️active-utility/🟦️.ts` |
+| 3 | 21:37 | g1-m16 | 1 | 9a09bf8f42bd | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx` |
+| 3 | 08:46 | g1-m01 | 1 | 076823f13a41 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs` |
+| 2 | 23:47 | g1-m20 | 2 | d0f6d87aab67 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx` |
+| 2 | 22:28 | g1-m16 | 1 | 4aee4e751856 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx` |
+| 2 | 21:36 | g1-m16 | 7 | c7f5d740447f | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx` |
+| 2 | 14:43 | g1-m21 | 1 | e60a237c8b53 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🦴️structure/🦀️.rs` |
+| 2 | 14:43 | g1-m21 | 1 | 6d5177ecac65 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs` |
+| 2 | 14:43 | g1-m21 | 1 | 40b820dba081 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs` |
+| 2 | 14:43 | g1-m21 | 1 | 1fbb6058e611 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs` |
+| 2 | 02:39 | g1-m20 | 2 | 37c03ed0aebb | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx` |
+| 2 | 01:19 | g1-m20 | 1 | 75aafdbea89e | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts` |
+| 1 | 23:47 | g1-m20 | 2 | 32263377eceb | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts` |
+| 1 | 23:45 | g1-m20 | 1 | 9d1a71245c79 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts` |
+| 1 | 23:28 | g1-m16 | 1 | e5a12fe0e76f | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🧪️tests/💾️autosave/autosave.test.ts` |
+| 1 | 21:39 | g1-m16 | 3 | b4f17311ba64 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx` |
+| 1 | 21:37 | g1-m16 | 7 | 21970d84adc4 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs` |
+| 1 | 21:36 | g1-m16 | 3 | f97f51d8c05c | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts` |
+| 1 | 21:36 | g1-m16 | 1 | 26b13785b9a9 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs` |
+| 1 | 21:36 | g1-m16 | 1 | 16eea44c9046 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧰️window-actions-and-commands/🦀️.rs` |
+| 1 | 20:16 | g1-m16 | 1 | f5898e9cbd39 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎬️wgpu-window-actions-search-panes/🦀️.rs` |
+| 1 | 14:45 | g1-m22 | 1 | a3aad4948312 | `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🗂️WindowChrome/shared-border.ts` |
+| 1 | 14:44 | g1-m22 | 1 | b5fba1c7e796 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx` |
+| 1 | 14:44 | g1-m22 | 1 | 745f6fa00167 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts` |
+| 1 | 14:44 | g1-m17 | 1 | ed45dc909ff2 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️schema/🟦️.ts` |
+| 1 | 14:43 | g1-m21 | 1 | b49593ec93fb | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🔥️energy/🦀️.rs` |
+| 1 | 14:43 | g1-m21 | 1 | 8d37691e42ed | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs` |
+| 1 | 14:43 | g1-m21 | 1 | 4a800cb2bc7a | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🌿️gbxml.rs` |
+| 1 | 14:43 | g1-m21 | 1 | 2a725a7fdabb | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs` |
+| 1 | 14:43 | g1-m21 | 1 | 0cb2ee17abb9 | `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs` |
+| 1 | 14:09 | g1-m01 | 1 | 8694e7800a97 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/🎟️job-admission-and-finalize-turn/🦀️.rs` |
+| 1 | 01:19 | g1-m20 | 1 | 2359aa273c88 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts` |

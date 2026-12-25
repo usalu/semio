@@ -1,7 +1,7 @@
 //! 🔬️ App laws of the rewriting editor: the command wire, one undo per gesture, refusals, menus and both languages.
 
 use crate::editor::rewriting::ids::*;
-use crate::editor::rewriting::retained_document_commands::REWRITING_DOCUMENT_TOOL_IDS;
+use crate::editor::rewriting::retained_document_commands::{REWRITING_CHILD_EDIT_TOOL_IDS, REWRITING_DOCUMENT_TOOL_IDS};
 use crate::editor::rewriting::*;
 use crate::standards::v1::subsets::any::schema::model::{REWRITE_RULE_SCHEMA, TRINITY_REWRITING_DIALECT};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
@@ -41,13 +41,13 @@ async fn new_app() -> RewritingTestApp {
 
 async fn new_empty_app() -> RewritingTestApp {
     let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-    let mut app = artifact_app_laws::new_app_with_registry_and_members::<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(trinity_rewriting_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    let mut app = artifact_app_laws::new_app_with_registry_and_members::<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>(trinity_rewriting_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
     app.bind_instance_id(REWRITING_TEST_INSTANCE).await;
     RewritingTestApp(app, scope)
 }
 
 /// 🧫️ Loads the independently selected composed test input after creating an empty runtime app.
-async fn load_rule_fixture(app: &mut VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>, cx: &mut semio_plugin::StepContext<'_>) {
+async fn load_rule_fixture(app: &mut VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, cx: &mut semio_plugin::StepContext<'_>) {
     let state = fixture_rule_state();
     let files = store::os_store::serialization::ArtifactPackFiles { pack: pack::snapshot::ArtifactPack::encode_pack(&state), spr: store::os_store::text_format::empty_document_spr("rewriting", REWRITE_RULE_SCHEMA).await, ops: String::new() };
     let mut archive = PluginApp::document_load_archive(app, &files).expect("stamp test input");
@@ -72,10 +72,10 @@ async fn load_rule_fixture(app: &mut VcsArtifactApp<EditorApp<TrinityRewritingPl
 const REWRITING_TEST_INSTANCE: u32 = 1;
 
 /// ✍️ Field `1` is the fixture's ONE original caller scope: every call that needs a `cx` threads `app.1.cx()`, and the scope pays the caller's terminal retirement after the paid app close.
-    pub struct RewritingTestApp(pub VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
+    pub struct RewritingTestApp(pub VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
 
 impl std::ops::Deref for RewritingTestApp {
-    type Target = VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>;
+    type Target = VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
@@ -115,7 +115,7 @@ async fn render(app: &mut RewritingTestApp, body_key: &str, view: &ViewModel) ->
 /// 🕹️ Dispatches the framework-injected `interactionSelect` verb against one domain. On a mounted app the verb is
 /// admitted as a framework-reserved job and publishes later, so both are settled here.
 async fn select(app: &mut RewritingTestApp, domain: &str, ids: &[&str]) {
-    let targets: Vec<semio_framework_pack_json::Value> = ids.iter().map(|id| semio_framework_pack_json::json!({ "granularity": "node", "id": id })).collect();
+    let targets: Vec<semio_framework_pack_json::Value> = ids.iter().map(|id| semio_framework_pack_json::json!({ "granularity": "node", "id": format!("{NODE_TARGET_PREFIX}{id}") })).collect();
     let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "domainId": domain, "targets": semio_framework_pack_json::to_json_string(&targets) }));
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "interactionSelect", Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("interactionSelect");
     semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interactionSelect reserved-job commit");
@@ -150,7 +150,7 @@ async fn working_node_label(app: &RewritingTestApp, id: &str) -> String {
 async fn dispatch_rail(app: &mut RewritingTestApp, action: &str, args: &[(&str, &str)]) -> Result<artifact_app_laws::TypedOperationFixtureReceipt, Fault> {
     let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::Object(args.iter().map(|(key, value)| ((*key).to_string(), semio_framework_pack_json::Value::String((*value).to_string()))).collect()));
     semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(|failure| failure.primary_fault().cloned().unwrap_or_else(|| semio_plugin::Fault::from(format!("{failure:?}"))))?;
-    artifact_app_laws::settle_registered_typed_operation(&mut app.0, REWRITING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|failure| semio_plugin::Fault::from(format!("{failure:?}")))
+    artifact_app_laws::settle_registered_typed_operation(&mut app.0, REWRITING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|failure| failure.contained_fault().unwrap_or_else(|| semio_plugin::Fault::from(format!("{failure:?}"))))
 }
 
 /// 🕸️ Dispatches one `nodeGraphEdit` batch on `surface` and settles it.
@@ -198,9 +198,11 @@ async fn command_text_and_binary_round_trip() {
 #[test]
 fn every_document_verb_is_declared_and_titled_in_both_languages() {
     let definition = create_rewriting_app();
-    for id in REWRITING_DOCUMENT_TOOL_IDS {
-        let action = definition.actions.iter().find(|action| action.id == *id).unwrap_or_else(|| panic!("{id} is declared"));
-        assert!(!action.label.has_blank_cell(), "{id}");
+    for id in REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_CHILD_EDIT_TOOL_IDS) {
+        let actions = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| &window.actions)).filter(|action| action.id == *id).map(|action| &action.label);
+        let mut labels = actions.chain(definition.commands.iter().filter(|command| command.id == *id).map(|command| &command.label)).peekable();
+        assert!(labels.peek().is_some(), "{id} is declared");
+        assert!(labels.all(|label| !label.has_blank_cell()), "{id}");
     }
 }
 
@@ -235,7 +237,7 @@ async fn a_refused_gesture_names_its_reason_and_leaves_the_rule() {
     let mut app = new_app().await;
     let before = rule_of(&app).await;
     let fault = dispatch_rail(&mut app, "renameVariable", &[("var", "a"), ("name", "b")]).await.err().expect("a taken name is refused");
-    assert_eq!(fault.code.0, "trinity.rewriting.gesture-refused");
+    assert_eq!(fault.code.0, "trinity.rewriting.name-taken");
     assert_eq!(rule_of(&app).await, before);
 }
 
@@ -255,7 +257,7 @@ async fn a_rule_from_the_selection_is_one_edit_over_the_selected_nodes() {
 async fn every_body_renders_in_both_languages() {
     let mut app = new_app().await;
     for locale in [Locale::En, Locale::De] {
-        for body in [TRINITY_REWRITING_PLAY_BODY_LHS, TRINITY_REWRITING_PLAY_BODY_RHS, TRINITY_REWRITING_PLAY_BODY_BEFORE, TRINITY_REWRITING_PLAY_BODY_AFTER, TRINITY_REWRITING_PLAY_BODY_PARAMETERS, TRINITY_REWRITING_PLAY_BODY_JACK, TRINITY_REWRITING_PLAY_BODY_INSPECTION, TRINITY_REWRITING_PLAY_BODY_CATALOGUE] {
+        for body in [TRINITY_REWRITING_PLAY_BODY_LHS, TRINITY_REWRITING_PLAY_BODY_RHS, TRINITY_REWRITING_PLAY_BODY_BEFORE, TRINITY_REWRITING_PLAY_BODY_AFTER, TRINITY_REWRITING_PLAY_BODY_PARAMETERS, TRINITY_REWRITING_PLAY_BODY_JACK, TRINITY_REWRITING_PLAY_BODY_EXPRESSION, TRINITY_REWRITING_PLAY_BODY_INSPECTION, TRINITY_REWRITING_PLAY_BODY_CATALOGUE] {
             let text = render(&mut app, body, &ViewModel::new(locale, Terminology::Native)).await;
             assert!(!text.is_empty(), "{body}");
         }
@@ -264,8 +266,8 @@ async fn every_body_renders_in_both_languages() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_rule_menu_says_what_deleting_does_on_each_side() {
-    let app = new_app().await;
-    for (surface, words) in [(TRINITY_REWRITING_PLAY_SURFACE_LHS, "Delete from the rule"), (TRINITY_REWRITING_PLAY_SURFACE_RHS, "Delete: keep on the left, remove when applied")] {
+    let mut app = new_app().await;
+    for (surface, words) in [(TRINITY_REWRITING_PLAY_SURFACE_LHS, "Remove from the rule"), (TRINITY_REWRITING_PLAY_SURFACE_RHS, "Delete: keep on the left, remove when applied")] {
         let request = ContextMenuRequest {
             menu: semio_plugin::UiMenuRef { id: "nodeGraph".into(), args: None },
             surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: surface.into(), kind: "nodeGraph".into(), hits: Vec::new(), selection: vec![semio_plugin::ContextMenuSelectionGroup { domain: "node".into(), ids: vec!["a".into()] }], text: None }),
@@ -280,6 +282,102 @@ async fn the_rule_menu_says_what_deleting_does_on_each_side() {
 #[semio_framework_async_macros::async_test]
 async fn a_never_terminating_example_leaves_the_editor_serving_commands() {
     let mut app = new_app().await;
-    dispatch_rail(&mut app, "setActiveExample", &[("exampleId", crate::editor::rewriting::examples::GROWING_ID)]).await.expect("the example loads");
+    dispatch_rail(&mut app, "setActiveExample", &[("exampleId", crate::examples::grow_chain::ID)]).await.expect("the example loads");
     dispatch_rail(&mut app, "setStrategy", &[("field", "steps"), ("value", "5")]).await.expect("an edit is served");
+}
+
+/// 🖥️ Plays the plugin host, preview run included, until the run of the current document has finished.
+async fn preview_completes(app: &mut RewritingTestApp) {
+    let view = ViewModel::new(Locale::En, Terminology::Native);
+    let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), instance_id: REWRITING_TEST_INSTANCE, ..meta("local") };
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let (app, cx) = (&mut app.0, app.1.cx());
+    for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+        if app.tool_run_presence().is_some_and(|run| matches!(run.state.wire_name(), "complete" | "finalized")) {
+            return;
+        }
+        artifact_app_laws::fixture_next_host_turn(cx).expect("fresh host turn");
+        let stock = artifact_app_laws::OriginalFixtureCaller::event_stock();
+        if cx.original_total_retained_grant().maximum_copy_bytes <= stock.maximum_copy_bytes / 4 {
+            artifact_app_laws::fixture_succeed_event_stock(cx, stock).expect("successor event stock");
+            artifact_app_laws::fixture_next_host_turn(cx).expect("funded host turn");
+        }
+        let mut receipts = Vec::new();
+        artifact_app_laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("host receipts");
+        app.maintenance_step(cx, policy.maintenance).expect("maintenance grant");
+        artifact_app_laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("maintenance receipts");
+        artifact_app_laws::fixture_next_host_turn(cx).expect("publication grant");
+        let grant = cx.retained_grant().restricted_by(policy.preparation);
+        artifact_app_laws::fixture_renew_turn(cx, artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("publication turn");
+        app.advance_typed_operation_publication(&mut artifact_app_laws::fixture_identity(), cx).await.unwrap_or_else(|fault| panic!("driver turn faulted: {fault:?}"));
+        artifact_app_laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("publication receipts");
+        artifact_app_laws::fixture_next_host_turn(cx).expect("page turn");
+        while let Some(mut page) = artifact_app_laws::take_fixture_result_page(app, REWRITING_TEST_INSTANCE, policy.preparation, cx).expect("result page") {
+            let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, cx).expect("close result page");
+            assert!(app.acknowledge_typed_operation_result(token).expect("result ack"), "the exact result ack is admitted");
+        }
+        let mut effects = app.pending_effects(Some(&view), cx).await.expect("pending effects").unwrap_or_default();
+        while let Some(effect) = app.take_typed_operation_effect() {
+            effects.push(effect);
+        }
+        while app.take_typed_operation_event().is_some() {}
+        while app.take_typed_operation_ui_scope().is_some() {}
+        while app.take_typed_operation_completion().await.expect("completion").is_some() {}
+        while app.take_local_interaction_query_reply().is_some() {}
+        for effect in effects {
+            if let semio_plugin::Effect::DispatchAction { action, args, .. } = effect {
+                if semio_plugin::is_tool_run_action_id(&action) {
+                    Box::pin(artifact_app_laws::dispatch_fixture_action(app, &action, args.clone(), &meta, &mut artifact_app_laws::fixture_identity(), cx, policy.close)).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+                }
+            }
+        }
+    }
+    panic!("the preview never finished: {:?}", app.tool_run_presence());
+}
+
+/// 🪆️ One working-graph command through the real job: it completes on the child lane, changes the working graph and one undo restores it.
+async fn assert_child_edit(app: &mut RewritingTestApp, command: TrinityRewritingCommand) {
+    let action = command.action_id();
+    let before = live_working(app).await;
+    artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+    let receipt = settle(app).await;
+    assert!(child_lane(&receipt), "{action} publishes on the child lane: {:?}", receipt.lanes);
+    assert_ne!(live_working(app).await, before, "{action} changed the working graph");
+    history(app, "undo").await;
+    assert_eq!(live_working(app).await, before, "{action} undoes exactly");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn adding_a_working_node_edits_the_child_and_undoes() {
+    let mut app = new_app().await;
+    assert_child_edit(&mut app, TrinityRewritingCommand::AddWorkingNode { kind: Some("Piece".into()), name: Some("core".into()), x: 0.0, y: 0.0 }).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn patching_a_node_edits_the_child_and_undoes() {
+    let mut app = new_app().await;
+    let id = working_node_ids(&app).await[0].clone();
+    assert_child_edit(&mut app, TrinityRewritingCommand::PatchNodes { node_ids: vec![id], field: "name".into(), value: "Renamed core".into() }).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_graph_edit_on_the_before_canvas_edits_the_child_and_undoes() {
+    let mut app = new_app().await;
+    let id = working_node_ids(&app).await[0].clone();
+    let rows = semio_framework_pack_json::json!([{ "operation": "delete", "nodeIds": [id], "synapseIds": [] }]);
+    assert_child_edit(&mut app, TrinityRewritingCommand::NodeGraphEdit { surface_id: TRINITY_REWRITING_PLAY_SURFACE_BEFORE.into(), operations_json: rows.to_string() }).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn importing_a_graph_edits_the_child_and_undoes() {
+    let mut app = new_app().await;
+    let payload = r#"<?xml version="1.0"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns"><graph edgedefault="directed"><node id="p"/><node id="q"/><edge source="p" target="q"/></graph></graphml>"#;
+    assert_child_edit(&mut app, TrinityRewritingCommand::ImportGraph { name: "pair.graphml".into(), payload: payload.into() }).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn applying_the_rewrite_edits_the_child_and_undoes() {
+    let mut app = new_app().await;
+    preview_completes(&mut app).await;
+    assert_child_edit(&mut app, TrinityRewritingCommand::ApplyRewrite { confirmed: true }).await;
 }

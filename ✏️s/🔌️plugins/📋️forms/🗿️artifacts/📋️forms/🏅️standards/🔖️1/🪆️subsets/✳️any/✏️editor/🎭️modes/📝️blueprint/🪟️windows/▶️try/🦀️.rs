@@ -12,6 +12,11 @@ use crate::editor::forms::contributions::parse_contributions;
 use crate::editor::forms::support::{forms_action, FORMS_PLAY_APP_ID, FORMS_PLAY_WINDOW_TRY, ui_admit, ui_value_map, ui_value_text};
 use crate::playbook::PlaybookValues;
 use crate::question_extensions::ExtensionSurface;
+use crate::schema::response::report::piping::{piped, PipeAnchor};
+use crate::schema::response::report::scoring::{question_results, score};
+use crate::schema::response::report::{answer_text, question_column};
+use crate::schema::definition::FormsDefinition;
+use crate::schema::response::{answer_drift, FormsAnswerDrift};
 use crate::FormQuestion;
 use semio_framework::ProgramContributionEntry;
 use semio_framework_pack_json::{Object, Value};
@@ -31,6 +36,8 @@ pub const PAGE_NODE_BUDGET: usize = 82;
 const LISTED_PROBLEMS: usize = 6;
 /// 🔢️ Answers one review page lists.
 const REVIEW_PAGE_ROWS: usize = 30;
+/// 🔢️ Right-or-wrong lines the thank-you page lists.
+const CHECKED_ROWS: usize = 64;
 //#endregion 🔖️Constants
 
 //#region 🔖️Values
@@ -51,39 +58,77 @@ pub fn stored<'a>(window: &config::FormsTryWindowConfig, transient: &'a transien
 /// 📂️ The persisted answers that can be restored: a file whose content was left out has to be chosen again.
 pub fn persisted_answers(answers_json: &str) -> Object {
     let Ok(Value::Object(answers)) = semio_framework_pack_json::parse(answers_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Object::new() };
-    answers.into_iter().filter(|(_, value)| !is_unkept_file(value)).collect()
+    answers.into_entries().into_iter().filter(|(_, value)| !is_unkept_file(value)).collect()
 }
 
 fn is_unkept_file(value: &Value) -> bool {
     value.as_object().is_some_and(|file| file.get("mediaType").is_some() && file.get("content").is_none())
 }
 
-fn seen(seen_json: &str) -> Vec<answering::Draft> {
-    let Ok(Value::Array(entries)) = semio_framework_pack_json::parse(seen_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Vec::new() };
-    let text = |entry: &Value, key: &str| entry.as_object().and_then(|entry| entry.get(key)).and_then(Value::as_str).unwrap_or_default().to_string();
-    entries.iter().map(|entry| answering::Draft { question_id: text(entry, "questionId"), label: text(entry, "label"), kind: text(entry, "kind"), value: Value::Null }).collect()
+/// 🗜️ Bytes the seen questions may take next to the answers in one window publication.
+const SEEN_BYTES: usize = 65_536;
+
+/// 🗒️ The questions as the respondent saw them, or with `partial` only the answered ones because the form is too large.
+fn seen(seen_json: &str) -> Option<(bool, FormsDefinition)> {
+    let Ok(Value::Object(members)) = semio_framework_pack_json::parse(seen_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return None };
+    let steps = semio_framework_pack_json::to_string(members.get("steps")?);
+    let steps = semio_framework_pack_json::from_json_str(&steps, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+    Some((members.get("partial").and_then(Value::as_bool) == Some(true), FormsDefinition { steps, ..Default::default() }))
 }
 
-fn seen_text(drafts: &[answering::Draft]) -> String {
-    if drafts.is_empty() { return String::new(); }
-    let entries = drafts
-        .iter()
-        .map(|draft| {
-            let mut entry = Object::new();
-            entry.insert("questionId".to_string(), Value::from(draft.question_id.clone()));
-            entry.insert("label".to_string(), Value::from(draft.label.clone()));
-            entry.insert("kind".to_string(), Value::from(draft.kind.clone()));
-            Value::Object(entry)
-        })
-        .collect();
-    semio_framework_pack_json::to_string(&Value::Array(entries))
+/// ✂️ What `answer_drift` compares, and the conditions that decide what was shown.
+fn asked(question: &FormQuestion) -> FormQuestion {
+    let mut asked = question.clone();
+    asked.description = None;
+    asked.placeholder = None;
+    asked.default = None;
+    asked.text = None;
+    asked.src = None;
+    asked.params = None;
+    asked.alt = None;
+    asked
+}
+
+fn seen_steps(definition: &FormsDefinition, keep: &dyn Fn(&FormQuestion) -> bool) -> String {
+    let steps: Vec<crate::FormStep> = definition.steps.iter().map(|step| {
+        let mut seen = step.clone();
+        seen.title = String::new();
+        seen.description = None;
+        seen.blocks = step.blocks.iter().filter(|question| keep(question)).map(asked).collect();
+        seen
+    }).collect();
+    semio_framework_pack_json::to_json_string(&steps)
+}
+
+fn seen_text(definition: &FormsDefinition, answered: &std::collections::HashSet<String>, before: Option<(bool, FormsDefinition)>) -> String {
+    if let Some((false, _)) = before {
+        return String::new();
+    }
+    if before.is_none() {
+        let steps = seen_steps(definition, &|_| true);
+        if steps.len() <= SEEN_BYTES { return format!(r#"{{"partial":false,"steps":{steps}}}"#); }
+    }
+    let mut kept = before.map_or_else(FormsDefinition::default, |(_, seen)| seen);
+    let known: std::collections::HashSet<String> = kept.steps.iter().flat_map(|step| &step.blocks).map(|question| question.id.clone()).collect();
+    for step in &definition.steps {
+        for question in step.blocks.iter().filter(|question| answered.contains(&question.id) && !known.contains(&question.id)) {
+            let position = kept.steps.iter().position(|seen| seen.id == step.id).unwrap_or_else(|| {
+                let mut seen = step.clone();
+                seen.blocks = Vec::new();
+                kept.steps.push(seen);
+                kept.steps.len() - 1
+            });
+            if let Some(seen) = kept.steps.get_mut(position) { seen.blocks.push(asked(question)); }
+        }
+    }
+    format!(r#"{{"partial":true,"steps":{}}}"#, seen_steps(&kept, &|_| true))
 }
 
 /// 💾️ The window configuration that keeps the working answers across a reload. Stored answer text is copied as is; only file
 /// answers are parsed, to leave their content out.
 pub fn persisted(definition: &crate::schema::definition::FormsDefinition, window: &config::FormsTryWindowConfig, transient: &transient::FormsTryWindowTransient) -> config::FormsTryWindowConfig {
     let mut members = Vec::new();
-    let mut keys = Vec::new();
+    let mut answered = std::collections::HashSet::new();
     for (key, chunks) in transient.try_values.iter_chunks() {
         if key.contains('#') { continue; }
         let mut raw = chunks.iter().fold(String::new(), |mut raw, chunk| {
@@ -92,44 +137,70 @@ pub fn persisted(definition: &crate::schema::definition::FormsDefinition, window
         });
         if answering::question(definition, &key).is_some_and(|question| question.kind == "file") {
             if let Ok(Value::Object(file)) = semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject) {
-                raw = semio_framework_pack_json::to_string(&Value::Object(file.into_iter().filter(|(name, _)| name != "content").collect()));
+                raw = semio_framework_pack_json::to_string(&Value::Object(file.into_entries().into_iter().filter(|(name, _)| name != "content").collect()));
             }
         }
         members.push(format!("{}:{raw}", semio_framework_pack_json::to_string(&Value::from(key.clone()))));
-        keys.push((key, Value::Null));
+        answered.insert(key.to_string());
     }
-    let drafts = answering::drafts_from(definition, seen(&window.seen_json), &keys);
-    config::FormsTryWindowConfig { seen_json: seen_text(&drafts), answers_json: if members.is_empty() { String::new() } else { format!("{{{}}}", members.join(",")) }, ..window.clone() }
+    let seen_json = if members.is_empty() {
+        String::new()
+    } else {
+        let next = seen_text(definition, &answered, seen(&window.seen_json));
+        if next.is_empty() { window.seen_json.clone() } else { next }
+    };
+    config::FormsTryWindowConfig { seen_json, answers_json: if members.is_empty() { String::new() } else { format!("{{{}}}", members.join(",")) }, ..window.clone() }
 }
 
-/// 🔔️ The answered questions that changed since the respondent saw them.
-pub fn changes(definition: &crate::schema::definition::FormsDefinition, window: &config::FormsTryWindowConfig) -> Vec<answering::DraftChange> {
-    answering::draft_changes(definition, &seen(&window.seen_json))
+fn answered_values(answers_json: &str) -> PlaybookValues {
+    let mut values = PlaybookValues::new();
+    if let Ok(semio_framework_value::DslValue::Object(members)) = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(answers_json, semio_framework_pack_json::JsonMemberPolicy::Reject) {
+        for (key, value) in members { values.insert(key, value); }
+    }
+    values
 }
 
-/// 👌️ Takes the current wording as seen.
+/// 🔔️ How the form differs from the one the respondent answered: removed, changed and added questions.
+pub fn changes(definition: &crate::schema::definition::FormsDefinition, window: &config::FormsTryWindowConfig) -> Vec<FormsAnswerDrift> {
+    let Some((partial, seen)) = seen(&window.seen_json) else { return Vec::new() };
+    let values = answered_values(&window.answers_json);
+    let mut drifts = answer_drift(&seen, definition, &values);
+    values.retire_cold();
+    if partial { drifts.retain(|drift| drift.change != "added"); }
+    drifts
+}
+
+/// 👌️ Takes the current form as seen.
 pub fn acknowledged(definition: &crate::schema::definition::FormsDefinition, window: &config::FormsTryWindowConfig) -> config::FormsTryWindowConfig {
-    config::FormsTryWindowConfig { seen_json: seen_text(&answering::acknowledged(definition, seen(&window.seen_json))), ..window.clone() }
+    let values = answered_values(&window.answers_json);
+    let answered: std::collections::HashSet<String> = definition.steps.iter().flat_map(|step| &step.blocks).filter(|question| values.get(&question.id).is_some()).map(|question| question.id.clone()).collect();
+    values.retire_cold();
+    let seen_json = if window.answers_json.is_empty() { String::new() } else { seen_text(definition, &answered, None) };
+    config::FormsTryWindowConfig { seen_json, ..window.clone() }
 }
 
 /// 🚨️ Per page of one step, whether it holds an invalid answer.
-pub fn failing_pages(definition: &crate::schema::definition::FormsDefinition, index: usize, stored: &dyn Fn(&str) -> Option<Value>) -> Vec<bool> {
+pub fn failing_pages(definition: &crate::schema::definition::FormsDefinition, index: usize, stored: &dyn Fn(&str) -> Option<Value>, offered: &[String]) -> Vec<bool> {
     let step = &definition.steps[index];
     let values = answering::step_values(definition, &[step], stored);
     let visible = answering::visible_questions(step, &values);
-    let failures = answering::failures(step, &values);
+    let failures = answering::failures(step, &values, offered);
     let costs: Vec<usize> = visible.iter().map(|question| render::node_cost(question)).collect();
     answering::pages(&costs, PAGE_NODE_BUDGET).into_iter().map(|(start, end)| visible[start..end].iter().any(|question| failures.iter().any(|failure| failure.question_id == question.id))).collect()
 }
 
 /// 🧭️ One navigation command of this window; `None` asks the caller to commit the response.
-pub fn navigate(command: Command, target: Option<&str>, spec: &crate::FormsSnapshot, window: &config::FormsTryWindowConfig, transient: &transient::FormsTryWindowTransient) -> Option<config::FormsTryWindowConfig> {
+pub fn navigate(command: Command, target: Option<&str>, spec: &crate::FormsSnapshot, window: &config::FormsTryWindowConfig, transient: &transient::FormsTryWindowTransient, offered: &[String]) -> Option<config::FormsTryWindowConfig> {
     let definition = &spec.definition;
     let stored = stored(window, transient);
     let values = answering::step_values(definition, &[], &stored);
-    let navigation = answering::navigate(definition, &answer_state(window), &values, command, target, spec.responses.len(), &mut |index| failing_pages(definition, index, &stored));
+    let navigation = answering::navigate(definition, &answer_state(window), &values, command, target, spec.responses.len(), &mut |index| failing_pages(definition, index, &stored, offered));
     match navigation {
-        Navigation::Move(state) => Some(with_state(window, state)),
+        Navigation::Move(state) => {
+            let mut next = with_state(window, state);
+            if next.attempted && matches!(command, Command::Next | Command::Submit) { next.refusals = window.refusals.wrapping_add(1); }
+            Some(next)
+        }
         Navigation::Commit => None,
     }
 }
@@ -197,13 +268,18 @@ pub fn render_try_question(question: &FormQuestion, values: &Object, contributio
     render::render_question(&form(&bind, contributions, view), question, &render::Answer { value: &value, error, filter: "", offset: 0 })
 }
 
+/// 🧮️ The computed answer of a calculated question; `Null` while its inputs are missing.
+fn computed(values: &PlaybookValues, id: &str) -> Value {
+    values.get(id).map_or(Value::Null, semio_framework_pack_json::from_dsl_value)
+}
+
 fn page_text(key: &str, value: Option<&str>) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
     value.map_or_else(|| Ok(Vec::new()), |value| render::paragraphs(key, value))
 }
 
 fn navigation_row(form: &render::Form<'_>, buttons: Vec<(&str, &str, &str, &str, Vec<(&'static str, ui::UiValue)>)>) -> UiAssemblyResult<ui::BuiltNode> {
     let buttons = buttons.into_iter().map(|(key, text, icon, command, args)| render::button(form, key, text, icon, command, args)).collect::<UiAssemblyResult<Vec<_>>>()?;
-    render::stack("forms-try.navigation", ui::Axis::Horizontal, buttons)
+    render::action_row("forms-try.navigation", form.german, buttons)
 }
 
 fn submit_label<'a>(spec: &'a crate::FormsSnapshot, labels: &'a FormsLabels) -> &'a str {
@@ -223,7 +299,7 @@ fn question_page(
     let definition = &spec.definition;
     let values: crate::playbook::PlaybookEffectiveValues = answering::step_values(definition, &[step], stored);
     let visible = answering::visible_questions(step, &values);
-    let failures = answering::failures(step, &values);
+    let failures = answering::failures(step, &values, &render::offered_kinds(form.contributions));
     let costs: Vec<usize> = visible.iter().map(|question| render::node_cost(question)).collect();
     let pages = answering::pages(&costs, PAGE_NODE_BUDGET);
     let page = (window.current_page as usize).min(pages.len() - 1);
@@ -234,8 +310,11 @@ fn question_page(
         children.push(ui_admit(ui_admit(ui::progress(position as f64, render::label(&text)?).total(total as f64).try_id("forms-try.progress"))?.try_build())?);
     }
     let moved = window.started || window.current_step_index != 0 || window.current_page != 0;
-    children.push(if moved && !window.attempted { render::focus_node("forms-try.step-title", &step.title, &format!("page:{}:{page}", step.id))? } else { render::text_node("forms-try.step-title", &step.title, true)? });
-    children.extend(page_text("forms-try.step-description", step.description.as_deref())?);
+    let words = answering::words(form.german);
+    let insert = |text: &str| piped(definition, PipeAnchor::Step(&step.id), text, &values, &words);
+    let step_title = insert(&step.title);
+    children.push(if moved && !window.attempted { render::focus_node("forms-try.step-title", &step_title, &format!("page:{}:{page}", step.id))? } else { render::text_node("forms-try.step-title", &step_title, true)? });
+    children.extend(page_text("forms-try.step-description", step.description.as_deref().map(insert).as_deref())?);
     if pages.len() > 1 {
         let text = if form.german { format!("Teil {} von {}", page + 1, pages.len()) } else { format!("Part {} of {}", page + 1, pages.len()) };
         children.push(render::text_node("forms-try.part", &text, false)?);
@@ -251,13 +330,19 @@ fn question_page(
                 .and_then(|limit| limit.as_object())
                 .and_then(|limit| Some(render::error_text(form.german, limit.get("code")?.as_str()?, &question.kind, limit.get("limit")?.as_str(), None)))
                 .or_else(|| failures.iter().find(|failure| touched && failure.question_id == question.id).map(|failure| render::error_text(form.german, &failure.code, &question.kind, failure.bound.as_deref(), question.rules.as_ref().and_then(|rules| rules.message.as_deref()))));
-            (*question, value.unwrap_or_else(|| answering::initial_answer(question)), error)
+            let shown = if question.kind == "calculated" { computed(&values, &question.id) } else { value.unwrap_or_else(|| answering::initial_answer(question)) };
+            (answering::piped_question(definition, question, &values, form.german), shown, error)
         })
         .collect();
     let problems: Vec<_> = answers.iter().filter_map(|(question, _, error)| error.as_ref().filter(|_| window.attempted).map(|error| format!("{}: {error}", question.label))).collect();
     if !problems.is_empty() {
-        let heading = if form.german { format!("Bitte prüfen Sie {} Antwort(en):", problems.len()) } else { format!("Please check {} answer(s):", problems.len()) };
-        let mut summary = vec![render::focus_node("forms-try.problems.heading", &format!("{heading} {}", problems[0]), &format!("problems:{}:{page}:{}", step.id, problems.len()))?];
+        let heading = match (form.german, problems.len()) {
+            (false, 1) => "Please check 1 answer:".to_string(),
+            (false, count) => format!("Please check {count} answers:"),
+            (true, 1) => "Bitte prüfen Sie 1 Antwort:".to_string(),
+            (true, count) => format!("Bitte prüfen Sie {count} Antworten:"),
+        };
+        let mut summary = vec![render::focus_node("forms-try.problems.heading", &format!("{heading} {}", problems[0]), &format!("problems:{}:{page}:{}:{}", step.id, problems.len(), window.refusals))?];
         for (index, problem) in problems.iter().take(LISTED_PROBLEMS).enumerate().skip(1) {
             summary.push(render::text_node(&format!("forms-try.problems.{index}"), problem, false)?);
         }
@@ -303,6 +388,7 @@ pub fn answer_summary(question: &FormQuestion, value: &Value, german: bool) -> S
         Value::Object(object) if question.kind == "matrix" => question.rows.iter().flatten().filter_map(|row| object.get(row.value.as_str()).map(|choice| format!("{}: {}", row.label, item(choice)))).collect::<Vec<_>>().join(", "),
         Value::Object(_) if question.kind == "signature" => if german { "Unterschrieben" } else { "Signed" }.to_string(),
         Value::Object(object) if question.kind == "file" => object.get("name").and_then(Value::as_str).unwrap_or(unanswered).to_string(),
+        Value::Object(object) if crate::playbook::is_extension_block_kind(&question.kind) => object.iter().filter(|(name, _)| !name.starts_with("__")).map(|(name, member)| format!("{name}: {}", item(member))).collect::<Vec<_>>().join(", "),
         other => item(other),
     }
 }
@@ -320,11 +406,18 @@ fn review_page(spec: &crate::FormsSnapshot, values: &PlaybookValues, window: &co
     for (step, question) in rows.iter().skip(page * REVIEW_PAGE_ROWS).take(REVIEW_PAGE_ROWS) {
         if previous != step.id {
             previous = &step.id;
-            let edit = if form.german { format!("{} bearbeiten", step.title) } else { format!("Edit {}", step.title) };
+            let title = piped(definition, PipeAnchor::Step(&step.id), &step.title, &answers, &answering::words(form.german));
+            let edit = if form.german { format!("{title} bearbeiten") } else { format!("Edit {title}") };
             children.push(render::button(form, &format!("forms-try.review.{}.edit", step.id), &edit, "pencil", "previousStep", vec![("stepId", ui_value_text(&step.id)?)])?);
         }
-        let value = stored(&question.id).unwrap_or_else(|| answering::initial_answer(question));
-        children.push(render::text_node(&format!("forms-try.review.{}", question.id), &format!("{}: {}", question.label, answer_summary(question, &value, form.german)), false)?);
+        let summary = if !crate::schema::validation::is_askable(&question.kind, &render::offered_kinds(form.contributions)) {
+            render::skipped_text(form.german).to_string()
+        } else if question.kind == "calculated" {
+            render::calculated_text(&computed(&answers, &question.id), question.unit.as_deref())
+        } else {
+            answer_summary(question, &stored(&question.id).unwrap_or_else(|| answering::initial_answer(question)), form.german)
+        };
+        children.push(render::text_node(&format!("forms-try.review.{}", question.id), &format!("{}: {summary}", answering::piped_question(definition, question, &answers, form.german).label), false)?);
     }
     if pages > 1 {
         let text = if form.german { format!("Seite {} von {pages}", page + 1) } else { format!("Page {} of {pages}", page + 1) };
@@ -337,6 +430,19 @@ fn review_page(spec: &crate::FormsSnapshot, values: &PlaybookValues, window: &co
     Ok(children)
 }
 
+/// 📮️ Where the answers are and how they reach the author: nothing is sent by submitting on a page without a server.
+fn answer_file(response_id: &str, view: &semio_plugin::ViewModel) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
+    let plain = |command: &str, args: Vec<(&'static str, ui::UiValue)>| forms_action(command, Some(ui_value_map(args)?));
+    let mut host = form(&plain, &[], view);
+    host.text_route = None;
+    let note = if host.german { "Ohne Server bleiben Ihre Antworten in diesem Browser, bis Sie die Antwortdatei herunterladen und an die Person senden, die das Formular erstellt hat." } else { "Without a server, your answers stay in this browser until you download the answer file and send it to the person who made the form." };
+    let download = if host.german { "Antwortdatei herunterladen" } else { "Download answer file" };
+    Ok(vec![
+        render::text_node("forms-try.answers.note", note, false)?,
+        render::action_row("forms-try.answers.actions", host.german, vec![render::button(&host, "forms-try.answers.download", download, "download", "exportSnapshot", vec![("format", ui_value_text("answers")?), ("response", ui_value_text(response_id)?)])?])?,
+    ])
+}
+
 /// 🔔️ What changed under the respondent's answers, to be acknowledged before submitting.
 fn change_notice(spec: &crate::FormsSnapshot, window: &config::FormsTryWindowConfig, form: &render::Form<'_>) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
     let changes = changes(&spec.definition, window);
@@ -344,11 +450,13 @@ fn change_notice(spec: &crate::FormsSnapshot, window: &config::FormsTryWindowCon
     let heading = if form.german { "Das Formular wurde geändert. Bitte prüfen Sie vor dem Absenden:" } else { "The form changed. Please check before submitting:" };
     let mut notice = vec![render::text_node("forms-try.changes.heading", heading, true)?];
     for (index, change) in changes.iter().take(LISTED_PROBLEMS).enumerate() {
-        let text = match (change.reason, form.german) {
-            (answering::DraftReason::Removed, false) => format!("“{}” was removed; your answer to it will not be submitted.", change.label),
-            (answering::DraftReason::Removed, true) => format!("„{}“ wurde entfernt; Ihre Antwort darauf wird nicht gesendet.", change.label),
-            (answering::DraftReason::Changed, false) => format!("“{}” was reworded or changed.", change.label),
-            (answering::DraftReason::Changed, true) => format!("„{}“ wurde umformuliert oder geändert.", change.label),
+        let text = match (change.change.as_str(), form.german) {
+            ("removed", false) => format!("“{}” was removed; your answer to it will not be submitted.", change.label),
+            ("removed", true) => format!("„{}“ wurde entfernt; Ihre Antwort darauf wird nicht gesendet.", change.label),
+            ("added", false) => format!("“{}” is a new question.", change.label),
+            ("added", true) => format!("„{}“ ist eine neue Frage.", change.label),
+            (_, false) => format!("“{}” was reworded or changed.", change.label),
+            (_, true) => format!("„{}“ wurde umformuliert oder geändert.", change.label),
         };
         notice.push(render::text_node(&format!("forms-try.changes.{index}"), &text, false)?);
     }
@@ -379,12 +487,51 @@ pub fn render(
     let phase = answering::phase(definition, &AnswerState { pending, ..answer_state(window_config) }, &values, spec.responses.len(), submitted);
     let title = spec.title.as_deref().unwrap_or(labels.form_fallback_title.as_str());
     let mut children = vec![render::text_node("forms-try.title", title, true)?];
+    children.splice(0..0, render::theme_scope("forms-try.theme", definition.theme.as_ref())?);
     match phase {
         Phase::Submitted => {
-            children[0] = render::focus_node("forms-try.title", title, "submitted")?;
+            if let Some(heading) = children.last_mut() { *heading = render::focus_node("forms-try.title", title, "submitted")?; }
             let thanks = definition.thanks.as_ref();
-            if let Some(heading) = thanks.and_then(|thanks| thanks.title.as_deref()) { children.push(render::text_node("forms-try.thanks.title", heading, true)?); }
-            children.extend(render::paragraphs("forms-try.submitted", thanks.and_then(|thanks| thanks.text.as_deref()).unwrap_or(labels.submitted.as_str()))?);
+            let response = spec.responses.iter().find(|response| Some(&response.id) == window_config.submitted_response_id.as_ref());
+            let score = response.and_then(|response| score(definition, &response.answers));
+            let mut sent = PlaybookValues::new();
+            for answer in response.iter().flat_map(|response| &response.answers) { sent.insert(answer.question_id.clone(), answer.value.clone()); }
+            let insert = |text: &str| piped(definition, PipeAnchor::End, text, &sent, &answering::words(form.german));
+            let heading = thanks.and_then(|thanks| thanks.title.as_deref()).map(insert);
+            let text = thanks.and_then(|thanks| thanks.text.as_deref()).map(insert);
+            let shows = definition.settings.as_ref().and_then(|settings| settings.show_answers) == Some(true);
+            let checked: Vec<String> = response.filter(|_| shows).map_or_else(Vec::new, |response| {
+                let questions: Vec<&FormQuestion> = definition.steps.iter().flat_map(|step| &step.blocks).collect();
+                question_results(definition, &response.answers)
+                    .iter()
+                    .filter_map(|result| {
+                        let question = questions.iter().find(|question| question.id == result.question_id)?;
+                        let label = piped(definition, PipeAnchor::Question(&question.id), &question.label, &sent, &answering::words(form.german));
+                        Some(if result.correct {
+                            format!("✓ {label}: {}", if form.german { "richtig" } else { "right" })
+                        } else {
+                            let expected = question.score.as_ref().map_or_else(String::new, |rule| answer_text(&question_column(question), &rule.correct, &answering::words(form.german)));
+                            if form.german { format!("✗ {label}: falsch. Richtige Antwort: {expected}") } else { format!("✗ {label}: wrong. Correct answer: {expected}") }
+                        })
+                    })
+                    .collect()
+            });
+            sent.retire_cold();
+            if let Some(heading) = &heading { children.push(render::text_node("forms-try.thanks.title", heading, true)?); }
+            children.extend(render::paragraphs("forms-try.submitted", text.as_deref().unwrap_or(labels.submitted.as_str()))?);
+            if let Some(score) = score {
+                let total = if form.german { format!("Ihre Punktzahl: {} von {}", score.points, score.maximum) } else { format!("Your score: {} of {}", score.points, score.maximum) };
+                children.push(render::text_node("forms-try.score", &total, true)?);
+                if let Some(result) = &score.result { children.extend(render::paragraphs("forms-try.score.result", result)?); }
+            }
+            for (index, line) in checked.iter().take(CHECKED_ROWS).enumerate() {
+                children.extend(render::paragraphs(&format!("forms-try.checked.{index}"), line)?);
+            }
+            if checked.len() > CHECKED_ROWS {
+                let more = if form.german { format!("und {} weitere", checked.len() - CHECKED_ROWS) } else { format!("and {} more", checked.len() - CHECKED_ROWS) };
+                children.push(render::text_node("forms-try.checked.more", &more, false)?);
+            }
+            if let Some(response) = response { children.extend(answer_file(&response.id, view)?); }
             let settings = definition.settings.as_ref();
             let open = settings.and_then(|settings| settings.closed) != Some(true) && settings.and_then(|settings| settings.response_limit).is_none_or(|limit| spec.responses.len() < limit as usize);
             if open { children.push(render::button(&form, "forms-try.respond-again", labels.respond_again.as_str(), "rotate-ccw", "resetTry", Vec::new())?); }
@@ -414,6 +561,6 @@ pub fn render(
             children.extend(question_page(spec, &definition.steps[index], window_config, transient, &form, labels, &stored, (position, total, position == 1))?);
         }
     }
-    render::stack("forms-try", ui::Axis::Vertical, children)
+    render::form_stack("forms-try", title, children)
 }
 //#endregion 🔖️Render

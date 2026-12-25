@@ -1,4 +1,5 @@
-/** 🎯️ A field labels the actual labelable element used by the shared ordinary control view. */
+/** 🎯️ A field labels the actual labelable element used by the shared ordinary control view. A segmented choice has none: its
+ * radio group is named by the field label, and each radio by its own option. */
 import type { UiNodeRecord } from "../../../../../../../../🔨️modules/🛂️manifest/🤖️generated/📜️ui-contract/🟦️.ts";
 import type { UiControlContext } from "./🟦️.ts";
 import { controlDomId } from "../🪪️stable-dom-ids/🟦️.ts";
@@ -11,12 +12,7 @@ export function controlLabelTarget(context: UiControlContext, record: UiNodeReco
   const component = record.component;
   const id = controlDomId(context, record);
   if (component.type === "input" || component.type === "button" || component.type === "toggle" || component.type === "numberStepper") return id;
-  if (component.type !== "select") return null;
-  if (component.appearance !== "segmented") return id;
-  if (component.items.length === 0) return null;
-  const value = context.controls.value(record) ?? component.value;
-  const ordinal = component.items.findIndex(item => item.value === value);
-  return selectOptionDomId(id, ordinal < 0 ? 0 : ordinal);
+  return component.type === "select" && component.appearance !== "segmented" ? id : null;
 }
 
 /** 🔗️ Uses the published child and its actual address for field labels and validation. */

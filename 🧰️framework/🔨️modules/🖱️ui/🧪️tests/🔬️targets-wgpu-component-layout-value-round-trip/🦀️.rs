@@ -31,7 +31,7 @@ mod value_round_trip_tests {
     #[semio_framework_async_macros::async_test]
     async fn named_layout_round_trips() {
         let layout = WindowLayout { root: WindowLayoutNode::Stack { size: None, active_window_id: None, children: vec![] } };
-        let named = NamedLayout { id: "layout-1".into(), label: "Default".into(), icon_id: Some(IconName::AppWindow), layout, origin: "user".into(), group_path: Some(vec!["group".into()]) };
+        let named = NamedLayout { id: "layout-1".into(), label: semio_ui_locale::LocalizedLabel::native("Default", "Standard"), icon_id: Some(IconName::AppWindow), layout, origin: "user".into(), group_path: Some(vec!["group".into()]) };
         assert_eq!(NamedLayout::from_value(named.to_value()).expect("valid DslValue decodes"), named);
     }
 

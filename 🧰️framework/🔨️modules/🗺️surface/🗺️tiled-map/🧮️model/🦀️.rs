@@ -12,6 +12,15 @@ fn map_color(rgba: [f32; 4]) -> Color {
     Color::new(rgba)
 }
 
+/// 🧊️ The ice tint of a land colour: a bit more than half way to a pale glacier blue, so it stays lighter than the land in every theme.
+pub fn ice_of(land: Color) -> Color {
+    const GLACIER: [u8; 3] = [222, 236, 242];
+    const SHARE: f64 = 0.55;
+    let rgba = land.to_rgba8();
+    let mix = |from: u8, to: u8| (f64::from(from) + (f64::from(to) - f64::from(from)) * SHARE).round() as u8;
+    Color::from_rgba8(mix(rgba.r, GLACIER[0]), mix(rgba.g, GLACIER[1]), mix(rgba.b, GLACIER[2]), 255)
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct MapPalette {
     pub surface_clear: Color,
@@ -26,6 +35,7 @@ pub struct MapPalette {
     pub position_stroke: Color,
     pub selection_stroke: Color,
     pub hover_stroke: Color,
+    pub ice_fill: Color,
 }
 
 impl MapPalette {
@@ -44,6 +54,7 @@ impl MapPalette {
             position_stroke: map_color(t.position_stroke),
             selection_stroke: map_color(t.position_fill),
             hover_stroke: map_color(t.route_stroke),
+            ice_fill: ice_of(map_color(t.land_fill)),
         }
     }
 }
@@ -64,6 +75,7 @@ impl MapPalette {
             MapPaletteSlot::PositionStroke => self.position_stroke,
             MapPaletteSlot::SelectionStroke => self.selection_stroke,
             MapPaletteSlot::HoverStroke => self.hover_stroke,
+            MapPaletteSlot::IceFill => self.ice_fill,
         }
     }
 }

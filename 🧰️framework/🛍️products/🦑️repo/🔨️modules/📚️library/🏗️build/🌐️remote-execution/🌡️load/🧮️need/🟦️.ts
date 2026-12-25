@@ -109,3 +109,20 @@ export function remoteExecutionNeedTextV1(language:"en"|"de",klass:RemoteExecuti
 
 /** 🔌️ The refusal reason the remote execution protocol knows for a need refusal: the warden refuses as raised pressure does. */
 export const remoteExecutionNeedRefusalV1=(reason:RemoteExecutionNeedReasonV1):"memory"|"pressure-warn"|"pressure-critical"|"swap-activity"=>reason==="warden"?"pressure-warn":reason==="ledger"?"memory":reason;
+
+/** 🧯️ One sample of a running task against its grant: what it holds, what the machine has left and how many samples in a row already called for a stop. */
+export type RemoteExecutionOverGrantSampleV1=Readonly<{grantMegabytes:number;usedMegabytes:number;availableMegabytes:number;floorMegabytes:number;pressure:"normal"|"warn"|"critical";strikes:number}>;
+
+/** ✋️ Whether a running task is stopped: it holds more than its grant with the tolerance of the policy while the machine is short of its floor (or under critical pressure) for `strikes` samples in a row; one roomy or within-grant sample starts over. Pure.
+ * @see ./🧬️schema/🔣️.json
+ * @see ../../🧪️tests/✋️over-grant/🐍️.py */
+export function decideRemoteExecutionOverGrantV1(sample:RemoteExecutionOverGrantSampleV1,rules:typeof needSchema.definitions.OverGrant.const=needSchema.definitions.OverGrant.const):Readonly<{strikes:number;stop:boolean}>{
+ const over=sample.usedMegabytes*10000>sample.grantMegabytes*rules.toleranceBasisPoints,short=sample.availableMegabytes<sample.floorMegabytes||sample.pressure==="critical",strikes=over&&short?sample.strikes+1:0;
+ return {strikes,stop:strikes>=rules.strikes};
+}
+
+/** 🗣️ The sentence of a stop in `language` with its numbers. */
+export function remoteExecutionOverGrantTextV1(language:"en"|"de",sample:RemoteExecutionOverGrantSampleV1):string{
+ const fields:Record<string,number>={used:Math.round(sample.usedMegabytes),grant:sample.grantMegabytes,available:Math.round(sample.availableMegabytes),floor:Math.round(sample.floorMegabytes)};
+ return needSchema.definitions.Texts.const[language]["over-grant"].replace(/\{(\w+)\}/gu,(_,name:string)=>String(fields[name]??"?"));
+}

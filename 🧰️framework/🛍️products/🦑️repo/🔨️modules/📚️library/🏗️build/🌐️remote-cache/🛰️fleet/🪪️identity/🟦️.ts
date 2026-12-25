@@ -283,15 +283,19 @@ export interface FleetRegistryV1{
  groupOf(originId:string):string|undefined;
  status(originId:string):FleetOriginStatusV1;
  origins():Readonly<Record<string,FleetOriginStatusV1>>;
+ keys():FleetKeyStateV1;
 }
 
-/** 📚️ What `createFleetRegistryV1` needs. */
-export type FleetRegistryOptionsV1=Readonly<{storeRoot:string;group:string;groups?:readonly string[];peerStores?:Readonly<Record<string,string>>;pinned?:Readonly<Record<string,string>>;pinsPath?:string;ttlMilliseconds?:number;timeoutMilliseconds?:number;now?:()=>number}>;
+/** 🗝️ Whether the keys a registry answers with are current: since when, and why, the store could not be read. */
+export type FleetKeyStateV1=Readonly<{status:"ok"}>|Readonly<{status:"keys-stale"|"store-unreachable";since:number;reason:string}>;
 
-/** 📚️ Reads `origins/<origin>/fleet-auth.json` and `retired.json` of the group store, at most once per TTL (5 s), bounded by a timeout (a read that fails or times out is retried after one second, not after a whole TTL); an origin it does not know yet is looked up on its own, at most once per second per origin, keeping the last good view when the store stalls. The fleet may be several groups: `groups` names the peer groups whose origins are admitted when they appear in this store (copied by the relay), `peerStores` maps a peer group to the folder where its store is mounted, and its `origins/` are read from there; `pinned` maps an origin to the public key that is trusted for it before anything is seen (a topology pin, stronger than first sight). Pins the origin key of the first valid registration per origin in `pinsPath`; a later registration with another origin key is accepted only with a rotation signature of the pinned key, or after the origin was retired and re-admitted; a retired origin has no keys. */
+/** 📚️ What `createFleetRegistryV1` needs. */
+export type FleetRegistryOptionsV1=Readonly<{storeRoot:string;group:string;groups?:readonly string[];peerStores?:Readonly<Record<string,string>>;pinned?:Readonly<Record<string,string>>;pinsPath?:string;ttlMilliseconds?:number;timeoutMilliseconds?:number;now?:()=>number;list?:(directory:string)=>Promise<readonly string[]>;report?:(state:FleetKeyStateV1)=>void}>;
+
+/** 📚️ Reads `origins/<origin>/fleet-auth.json` and `retired.json` of the group store, at most once per TTL (5 s), bounded by a timeout (a read that fails or times out is retried after one second, not after a whole TTL); an origin it does not know yet is looked up on its own, at most once per second per origin, keeping the last good view when the store stalls. The fleet may be several groups: `groups` names the peer groups whose origins are admitted when they appear in this store (copied by the relay), `peerStores` maps a peer group to the folder where its store is mounted, and its `origins/` are read from there; `pinned` maps an origin to the public key that is trusted for it before anything is seen (a topology pin, stronger than first sight). Pins the origin key of the first valid registration per origin in `pinsPath`; a later registration with another origin key is accepted only with a rotation signature of the pinned key, or after the origin was retired and re-admitted; a retired origin has no keys. A store that cannot be read withdraws nothing: when the listing fails, hangs or comes back empty although keys were known, or a record of a known origin cannot be read, the last known keys stay, the read is tried again after one second and `keys()` says since when; only a readable listing or record takes a key away. */
 export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegistryV1{
  const clock=options.now??Date.now,ttl=options.ttlMilliseconds??5000,timeout=options.timeoutMilliseconds??1500;
- let checked=-Infinity,view=new Map<string,{status:FleetOriginStatusV1;keys:Map<FleetRoleV1,KeyObject>;group?:string}>(),pins:Record<string,{publicKey:string;pinnedAtMs:number}>|undefined,running:Promise<void>|undefined;
+ let checked=-Infinity,view=new Map<string,{status:FleetOriginStatusV1;keys:Map<FleetRoleV1,KeyObject>;group?:string;peer?:string}>(),pins:Record<string,{publicKey:string;pinnedAtMs:number}>|undefined,running:Promise<void>|undefined;
  const loadPins=async():Promise<Record<string,{publicKey:string;pinnedAtMs:number}>>=>{
   if(pins!==undefined)return pins;
   if(options.pinsPath===undefined){pins={};for(const [id,publicKey] of Object.entries(options.pinned??{}))pins[id]={publicKey,pinnedAtMs:0};return pins;}
@@ -300,16 +304,26 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
   return pins;
  };
  const savePins=async():Promise<void>=>{if(options.pinsPath!==undefined&&pins!==undefined)await write(options.pinsPath,JSON.stringify({version:1,pins})+"\n",0o600).catch(()=>{});};
- type Entry={status:FleetOriginStatusV1;keys:Map<FleetRoleV1,KeyObject>;group?:string};
+ type Entry={status:FleetOriginStatusV1;keys:Map<FleetRoleV1,KeyObject>;group?:string;peer?:string;unread?:boolean};
+ const list=options.list??((directory:string):Promise<readonly string[]>=>readdir(directory));
+ let failed:{since:number;reason:string}|undefined;
+ const state=():FleetKeyStateV1=>failed===undefined?{status:"ok"}:{status:[...view.values()].some(row=>row.keys.size>0)?"keys-stale":"store-unreachable",since:failed.since,reason:failed.reason};
+ const settle=(reason:string|undefined):void=>{
+  if((reason===undefined)===(failed===undefined))return;
+  failed=reason===undefined?undefined:{since:clock(),reason};
+  options.report?.(state());
+ };
+ const unread=(error:unknown):boolean=>typeof (error as NodeJS.ErrnoException).code==="string";
+ const known=(row:Entry|undefined):row is Entry=>row?.status.status==="ok"||row?.status.status==="retired";
  const admitted=new Set([options.group,...(options.groups??[]),...Object.keys(options.peerStores??{})]);
  const readOrigin=async(id:string,held:Record<string,{publicKey:string;pinnedAtMs:number}>,storeRoot:string=options.storeRoot,expected?:string):Promise<Readonly<{entry:Entry;changed:boolean}>> =>{
   const root=join(storeRoot,"v1","origins"),entry:Entry={status:{status:"pending"},keys:new Map<FleetRoleV1,KeyObject>()};
   let retiredAt:number|undefined,retired=false;
-  try{const value=JSON.parse(await readFile(join(root,id,"retired.json"),"utf8")) as {retired?:unknown;wallMs?:unknown};retired=value.retired===true;retiredAt=typeof value.wallMs==="number"?value.wallMs:undefined;}catch{}
+  try{const value=JSON.parse(await readFile(join(root,id,"retired.json"),"utf8")) as {retired?:unknown;wallMs?:unknown};retired=value.retired===true;retiredAt=typeof value.wallMs==="number"?value.wallMs:undefined;}catch(error){if(unread(error)&&(error as NodeJS.ErrnoException).code!=="ENOENT")entry.unread=true;}
   const load=async():Promise<Readonly<{entry:Entry;changed:boolean}>> =>{
   let registration:FleetRegistrationV1;
   try{const value=JSON.parse(await readFile(fleetRegistrationPathV1(storeRoot,id),"utf8")) as unknown;requireFleetIdentityShapeV1("Registration",value,"Closed fleet registration required");registration=value as FleetRegistrationV1;}
-  catch(error){entry.status=(error as NodeJS.ErrnoException).code==="ENOENT"?{status:"pending"}:{status:"invalid",reason:"unreadable registration"};return {entry,changed:false};}
+  catch(error){if(unread(error))entry.unread=true;entry.status=(error as NodeJS.ErrnoException).code==="ENOENT"?{status:"pending"}:{status:"invalid",reason:"unreadable registration"};return {entry,changed:false};}
   if(registration.originId!==id||!admitted.has(registration.group)||(expected!==undefined&&registration.group!==expected)){entry.status={status:"invalid",reason:"origin or group differs"};return {entry,changed:false};}
   entry.group=registration.group;
   let origin:KeyObject;
@@ -336,15 +350,27 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
   row.entry.status={status:"retired"};
   return {entry:row.entry,changed:row.changed};
  };
- const read=async():Promise<void>=>{
-  const root=join(options.storeRoot,"v1","origins"),next=new Map<string,Entry>(),held=await loadPins();let changed=false;
-  for(const id of(await readdir(root).catch(()=>[] as string[])).filter(name=>ORIGIN.test(name)).sort().slice(0,KEYS)){const row=await readOrigin(id,held);next.set(id,row.entry);changed=changed||row.changed;}
+ const listed=async(root:string):Promise<readonly string[]>=>(await list(join(root,"v1","origins"))).filter(name=>ORIGIN.test(name)).sort().slice(0,KEYS);
+ const read=async():Promise<boolean>=>{
+  const next=new Map<string,Entry>(),held=await loadPins(),previous=view;let changed=false,fault:string|undefined;
+  const take=(id:string,entry:Entry,peer?:string):void=>{
+   const last=previous.get(id);
+   if(entry.unread===true&&known(last)){fault??=`record of ${id} unreadable`;next.set(id,last);return;}
+   next.set(id,{...entry,...peer===undefined?{}:{peer}});
+  };
+  let ids:readonly string[];
+  try{ids=await listed(options.storeRoot);}catch(error){settle(`key listing failed: ${(error as NodeJS.ErrnoException).code??"error"}`);return false;}
+  if(ids.length===0&&(previous.size>0||Object.keys(held).some(id=>options.pinned?.[id]===undefined))){settle("key listing failed: empty although keys were known");return false;}
+  for(const id of ids){const row=await readOrigin(id,held);take(id,row.entry);changed=changed||row.changed;}
   for(const [peer,peerRoot] of Object.entries(options.peerStores??{})){
-   let ids:string[]=[];
-   try{ids=(await readdir(join(peerRoot,"v1","origins"))).filter(name=>ORIGIN.test(name)&&!next.has(name)).sort().slice(0,KEYS);}catch{continue;}
-   for(const id of ids){const row=await readOrigin(id,held,peerRoot,peer);next.set(id,row.entry);changed=changed||row.changed;}
+   const before=[...previous].filter(([,row])=>row.peer===peer);
+   let theirs:readonly string[]=[];
+   try{theirs=await listed(peerRoot);}catch(error){theirs=[];if(before.length>0)fault??=`key listing of ${peer} failed: ${(error as NodeJS.ErrnoException).code??"error"}`;}
+   if(theirs.length===0&&before.length>0){fault??=`key listing of ${peer} failed: empty although keys were known`;for(const [id,row] of before)if(!next.has(id))next.set(id,row);continue;}
+   for(const id of theirs.filter(name=>!next.has(name))){const row=await readOrigin(id,held,peerRoot,peer);take(id,row.entry,peer);changed=changed||row.changed;}
   }
-  view=next;if(changed)await savePins();
+  view=next;settle(fault);if(changed)await savePins();
+  return fault===undefined;
  };
  const learned=new Map<string,number>();
  const learn=async(id:string):Promise<void>=>{
@@ -356,15 +382,17 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
    const held=await loadPins();
    let row=await bounded(readOrigin(id,held),timeout);
    for(const [peer,peerRoot] of Object.entries(options.peerStores??{}))if(row.entry.status.status==="pending")row=await bounded(readOrigin(id,held,peerRoot,peer),timeout);
+   if(row.entry.unread===true&&known(view.get(id)))return;
    const next=new Map(view);next.set(id,row.entry);view=next;if(row.changed)await savePins();
   }catch{}
  };
  const refresh=async(force=false):Promise<void>=>{
   if(!force&&clock()-checked<ttl)return;
-  running??=bounded(read(),timeout).then(()=>{checked=clock();},()=>{checked=clock()-Math.max(0,ttl-FORCED);}).finally(()=>{running=undefined;});
+  const soon=():void=>{checked=clock()-Math.max(0,ttl-FORCED);};
+  running??=bounded(read(),timeout).then(whole=>{if(whole)checked=clock();else soon();},()=>{settle("key listing failed: timed out");soon();}).finally(()=>{running=undefined;});
   await running;
  };
- return Object.freeze<FleetRegistryV1>({refresh,learn,key:(id,role)=>view.get(id)?.keys.get(role),groupOf:id=>view.get(id)?.group,status:id=>view.get(id)?.status??{status:"pending",reason:"unknown origin"},origins:()=>Object.fromEntries([...view].map(([id,row])=>[id,row.status]))});
+ return Object.freeze<FleetRegistryV1>({refresh,learn,key:(id,role)=>view.get(id)?.keys.get(role),groupOf:id=>view.get(id)?.group,status:id=>view.get(id)?.status??{status:"pending",reason:"unknown origin"},origins:()=>Object.fromEntries([...view].map(([id,row])=>[id,row.status])),keys:state});
 }
 
 /** 🏁️ The verdict on one request: the origin and role that signed it and the content hash it declared, or a refusal with the status to answer and a reason for the counters only (the answer never says why). */

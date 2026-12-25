@@ -36,6 +36,8 @@ pub mod standards {
                             pub mod change_imported_features;
                             #[path = "../../../../🚪️io/📝️text/🧬️mutations/🎚️change-exaggeration/🦀️.rs"]
                             pub mod change_exaggeration;
+                            #[path = "../../../../🚪️io/📝️text/🧬️mutations/🏔️replace-elevation-source/🦀️.rs"]
+                            pub mod replace_elevation_source;
                         }
                     }
                     #[path = "."]
@@ -48,6 +50,8 @@ pub mod standards {
                             pub mod change_imported_features;
                             #[path = "../../../../🚪️io/💾️binary/🧬️mutations/🎚️change-exaggeration/🦀️.rs"]
                             pub mod change_exaggeration;
+                            #[path = "../../../../🚪️io/💾️binary/🧬️mutations/🏔️replace-elevation-source/🦀️.rs"]
+                            pub mod replace_elevation_source;
                         }
                     }
                     #[path = "../../../../🚪️io/🪶️sqlite/🦀️.rs"]

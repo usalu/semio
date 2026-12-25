@@ -3,10 +3,6 @@
 use super::*;
 
 // #region 🔖️EditorState
-pub(super) fn ranges_overlap(a_start: usize, a_end: usize, b_start: usize, b_end: usize) -> bool {
-    a_start < b_end && b_start < a_end
-}
-
 pub(super) fn hit_byte_in_line(line: &str, world_x: f64, line_origin_x: f64, font_px: f64) -> usize {
     if line.is_empty() {
         return 0;

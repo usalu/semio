@@ -35,7 +35,7 @@ fn process_workpiece_progress_exposes_exact_localized_cancellation() {
   assert_eq!(window_bodies,vec![body.to_string()]);assert!(panel_bodies.is_empty()&&!utilities&&!tools&&!engagements&&!measures&&!labels);
   for case in fixture["cases"].as_array().unwrap() {
    let locale=if case["locale"]=="en" {Locale::En}else{Locale::De};
-   let operations=[ArtifactOperationProgress { tool_id:"copy".into(),actor:"test".into(),app_instance_id:1,window_id:None,operation_id:0x12,generation:0x34,label:LocalizedLabel::native("Copy","Kopieren"),completed_units:7,cancelling:case["cancelling"].as_bool().unwrap() }];
+   let operations=[ArtifactOperationProgress { tool_id:"copy".into(),actor:"test".into(),app_instance_id:1,window_id:None,operation_id:0x12,generation:0x34,label:LocalizedLabel::native("Copy","Kopieren"),completed_units:7, total_units: None,cancelling:case["cancelling"].as_bool().unwrap() }];
    let original=scene(role,body,locale,&[]);let tree=scene(role,body,locale,&operations);let key="framework.operation.0000000000000012";
    assert!(find(&original,"framework.operations").is_none());assert_eq!(tree["key"],format!("{body}.with-progress"));
    assert_eq!(tree["children"][1]["component"],original["component"],"workpiece surface preserved");

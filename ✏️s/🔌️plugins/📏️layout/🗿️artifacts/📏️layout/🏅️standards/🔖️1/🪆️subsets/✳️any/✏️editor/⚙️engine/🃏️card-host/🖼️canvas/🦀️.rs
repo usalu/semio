@@ -145,7 +145,8 @@ fn encode(id: &str, finished: &CardFinished, bounds: [f64; 4], rotation: f64, pn
                 }
             }
             CardPrimitive::Image { image, .. } => {
-                node.push_str(&format!(",\"image\":{{\"src\":\"{}\",\"width\":{},\"height\":{}}}", picture.map_or("", |url| url), image.size[0], image.size[1]));
+                let window = if image.window == [0.0, 0.0, 1.0, 1.0] { String::new() } else { format!(",\"originalWindow\":[{}]", image.window.map(|value| value.to_string()).join(",")) };
+                node.push_str(&format!(",\"image\":{{\"src\":\"{}\",\"width\":{},\"height\":{}{window}}}", picture.map_or("", |url| url), image.size[0], image.size[1]));
             }
         }
         node.push('}');

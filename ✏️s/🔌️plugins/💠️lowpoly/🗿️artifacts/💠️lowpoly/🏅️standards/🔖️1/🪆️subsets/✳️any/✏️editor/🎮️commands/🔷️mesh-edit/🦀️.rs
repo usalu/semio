@@ -296,7 +296,8 @@ pub mod mirror {
             },
         );
         let bisect = utility_param_bool(&params, "mirrorBisect", true);
-        apply_each(doc, cfg, ctx, |mesh, selection, _| operations::mirror(mesh, selection, &MirrorParams { axis, bisect, ..MirrorParams::default() }))
+        let offset = utility_param_f32(&params, "mirrorOffset", 0.0);
+        apply_each(doc, cfg, ctx, |mesh, selection, _| operations::mirror(mesh, selection, &MirrorParams { axis, bisect, offset, ..MirrorParams::default() }))
     }
 }
 //#endregion 🔖️Mirror

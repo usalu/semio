@@ -112,10 +112,6 @@ name = "lowpoly_panels_catalogue"
 path = "../../📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs"
 
 [[test]]
-name = "lowpoly_options_gumball"
-path = "../../🛠️options/🧲️gumball/🧪️tests/🔬️unit/🦀️.rs"
-
-[[test]]
 name = "lowpoly_editor_progress"
 path = "../../🧪️tests/📶️progress/🦀️.rs"
 
@@ -159,8 +155,10 @@ semio-s-artifact-lowpoly-lowpoly-view = { workspace = true }
 semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-pixels = { workspace = true }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-ui-contract-validation = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/🛡️limits/📦️packages/🦀️rust" }
 base64_codec = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mut-geometry = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mut-objects = { workspace = true }

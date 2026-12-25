@@ -43,6 +43,8 @@ layers [id:TEXT name:TEXT visible:BOOL locked:BOOL object-ids:LIST] {
   layer-1 Content true false [ frame-text-1 frame-image-1 frame-1 ]
 }
 overrides [object-id:REF bounds:BLOCK visible:BOOL locked:BOOL] {
+}
+groups [id:TEXT name:TEXT parent-id:TEXT frame-ids:LIST] {
 } }
 { id=page-2 name="Page 2" spread-id=spread-1 width=400 height=500
 margins {
@@ -59,5 +61,7 @@ guides [x:NUM y:NUM width:NUM height:NUM] {
 layers [id:TEXT name:TEXT visible:BOOL locked:BOOL object-ids:LIST] {
 }
 overrides [object-id:REF bounds:BLOCK visible:BOOL locked:BOOL] {
+}
+groups [id:TEXT name:TEXT parent-id:TEXT frame-ids:LIST] {
 } }
 ]

@@ -1,0 +1,139 @@
+/** 🛟️ A stopped program ends in the last saved document or in a notice that offers a backup, a new document and the last working copy. */
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { BrowserFolderV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+import { createDocumentOpeningV1, documentLoadedWholeV1, RECOVERY_HEALTHY_MS, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_EARLY_STOP_MS, RECOVERY_WINDOW_MS, recoveryRepeatsV1, rememberRecoveryDocumentV1, recoveryRestoreV1 } from "../🟦️.ts";
+import { BrowserRecoveryKeeperV1, BrowserRecoveryPanelV1, DocumentOpeningGateV1 } from "../🟦️.tsx";
+
+const copies = (bytes?: Uint8Array) => ({ read: async () => bytes, write: async () => undefined });
+const folder = { read: async () => new Uint8Array([1]), list: async () => [{ documentId: "older" }] } as unknown as BrowserFolderV1;
+const panel = (locale: string, more: { onForget?: (id: string) => void; reload?: () => void; copy?: Uint8Array } = {}) =>
+  render(<BrowserRecoveryPanelV1 folder={folder} path="/@browser/x" appId="s.cad.cad" open={null} onForget={more.onForget ?? (() => undefined)} onRestore={() => undefined} copies={copies(more.copy)} locale={locale} reload={more.reload ?? (() => undefined)} />);
+
+describe("recovery without a server", () => {
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("counts only two recent early stops in a row as the document's doing", () => {
+    const stop = (atMs: number, pageMs: number) => noteRecoveryStopV1(sessionStorage, { atMs, pageMs });
+    stop(1_000, 5_000);
+    expect(recoveryRepeatsV1(sessionStorage, 1_000)).toBe(false);
+    stop(2_000, RECOVERY_EARLY_STOP_MS + 1);
+    stop(3_000, 5_000);
+    expect(recoveryRepeatsV1(sessionStorage, 3_000)).toBe(false);
+    stop(4_000, 5_000);
+    expect(recoveryRepeatsV1(sessionStorage, 4_000)).toBe(true);
+    expect(recoveryRepeatsV1(sessionStorage, 4_001 + RECOVERY_WINDOW_MS)).toBe(false);
+    forgetRecoveryStopsV1(sessionStorage);
+    expect(recoveryRepeatsV1(sessionStorage, 4_000)).toBe(false);
+  });
+
+  it("restarts by reloading and always offers the saved document as a download, in both languages", () => {
+    const reload = vi.fn();
+    panel("de", { reload });
+    expect(screen.getByRole("alert").textContent).toContain("Der Editor wurde beendet");
+    expect(screen.queryByText("Neues Dokument")).toBeNull();
+    screen.getByText("Sicherung herunterladen");
+    fireEvent.click(screen.getByText("Neu starten"));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a saved state as working copy only after the program went on for a while", async () => {
+    vi.useFakeTimers();
+    const written: [string, number][] = [];
+    let version = 0;
+    const reading = { read: async () => new Uint8Array([++version]) } as unknown as BrowserFolderV1;
+    render(<BrowserRecoveryKeeperV1 folder={reading} path="/@browser/x" appId="s.cad.cad" open={{ documentId: "one", saved: true }} onForget={() => undefined} onRestore={() => undefined} copies={{ read: async () => undefined, write: async (key, bytes) => void written.push([key, bytes[0]!]) }} />);
+    await vi.advanceTimersByTimeAsync(RECOVERY_HEALTHY_MS);
+    expect(written).toEqual([]);
+    await vi.advanceTimersByTimeAsync(RECOVERY_HEALTHY_MS);
+    expect(written).toEqual([[expect.stringContaining("one"), 1]]);
+    vi.useRealTimers();
+  });
+
+  it("offers a new document and the last working copy when the document stops the program again and again", async () => {
+    rememberRecoveryDocumentV1(localStorage, { key: "/@browser/x/one", path: "/@browser/x", documentId: "one" });
+    for (const atMs of [Date.now(), Date.now()]) noteRecoveryStopV1(sessionStorage, { atMs, pageMs: 2_000 });
+    const forgotten: string[] = [];
+    const reload = vi.fn();
+    panel("en", { copy: new Uint8Array([7]), onForget: (id) => forgotten.push(id), reload });
+    screen.getByText("New document");
+    screen.getByText("Download backup");
+    fireEvent.click(await screen.findByText("Open last working state"));
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(forgotten).toEqual(["older", "one"]);
+    expect(recoveryRestoreV1(sessionStorage)).toBe("/@browser/x/one");
+    expect(recoveryRepeatsV1(sessionStorage, Date.now())).toBe(false);
+  });
+});
+
+describe("a saved document that does not load whole", () => {
+  afterEach(cleanup);
+
+  it("is complete only when the program holds every member the archive names", () => {
+    const member = (id: string, size: number) => ({ id, bytes: new Uint8Array(size) });
+    const saved = { members: [member("a", 3), member("b", 3)] };
+    expect(documentLoadedWholeV1(saved, { members: [member("b", 9), member("a", 1)] })).toBe(true);
+    expect(documentLoadedWholeV1(saved, { members: [member("a", 3)] })).toBe(false);
+    expect(documentLoadedWholeV1(saved, null)).toBe(false);
+  });
+
+  it("says the real phase with the record counters, asks after a minute without movement, and offers the original afterwards", async () => {
+    vi.useFakeTimers();
+    const opening = createDocumentOpeningV1();
+    const forgotten: string[] = [];
+    const reload = vi.fn();
+    render(
+      <DocumentOpeningGateV1 folder={folder} path="/@browser/x" appId="s.cad.cad" locale="de" onForget={(id) => forgotten.push(id)} opening={opening} reload={reload}>
+        <p>editor</p>
+      </DocumentOpeningGateV1>,
+    );
+    act(() => opening.loading("one", { original: new Uint8Array([1]), steps: 400 }));
+    expect(screen.getByRole("status").textContent).toContain("Ihr Dokument wird gelesen");
+    act(() => opening.counted("one", 3, 9));
+    expect(screen.getByRole("status").textContent).toContain("bisher 3");
+    expect(screen.getByRole("status").textContent).toContain("400 Schritte");
+    expect(screen.getByRole("status").textContent).not.toContain("%");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(59_000)));
+    expect(screen.queryByText("Weiter warten")).toBeNull();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)));
+    expect(screen.getByRole("status").textContent).toContain("ungewöhnlich lange");
+    screen.getByText("Sicherung herunterladen");
+    fireEvent.click(screen.getByText("Weiter warten"));
+    expect(screen.queryByText("Weiter warten")).toBeNull();
+    act(() => opening.counted("one", 9, 9));
+    expect(screen.getByRole("status").textContent).toContain("neu aufgebaut");
+    act(() => opening.drawing("one"));
+    expect(screen.getByRole("status").textContent).toContain("Wird gezeichnet");
+    expect(opening.held("one")).toBe(true);
+    act(() => opening.failed("one", new Uint8Array([1])));
+    act(() => {
+      opening.opened("one");
+      opening.counted("one", 1, 9);
+    });
+    expect(screen.getByRole("alert").textContent).toContain("nicht vollständig geöffnet");
+    expect(opening.held("one")).toBe(true);
+    screen.getByText("Sicherung herunterladen");
+    fireEvent.click(screen.getByText("Erneut versuchen"));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(forgotten).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it("lets the editor through once the load ended whole", () => {
+    const opening = createDocumentOpeningV1();
+    render(
+      <DocumentOpeningGateV1 folder={folder} path="/@browser/x" appId="s.cad.cad" locale="en" onForget={() => undefined} opening={opening}>
+        <p>editor</p>
+      </DocumentOpeningGateV1>,
+    );
+    act(() => opening.loading("one"));
+    act(() => opening.opened("one"));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(opening.held("one")).toBe(false);
+  });
+});

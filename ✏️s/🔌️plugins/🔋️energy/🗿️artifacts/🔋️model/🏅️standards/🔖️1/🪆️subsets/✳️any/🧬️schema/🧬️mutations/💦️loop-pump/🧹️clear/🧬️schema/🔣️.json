@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/clear-loop-pump/schema.json",
+  "title": "ClearLoopPump",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "loopId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "clearLoopPump"
+    },
+    "loopId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Plant loop",
+          "de": "Anlagenkreis"
+        },
+        "ref": {
+          "kind": "plantLoop"
+        },
+        "order": 10
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "clear-row",
+    "row": "StateLoopPump",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "loop_pumps",
+    "labels": {
+      "en": "Clear loop pump",
+      "de": "Kreispumpe entfernen"
+    },
+    "semantics": {
+      "verb": "clear",
+      "entity": "loop-pump",
+      "kind": "clear-loop-pump",
+      "record": "ClearedLoopPump"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

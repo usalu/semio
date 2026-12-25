@@ -1,6 +1,6 @@
 //! 🧪️ Actual registry replies, canonical EPW packs and independent CSV values drive original weather capture.
 use super::*;
-use semio_os_kernel::pack::snapshot::ArtifactPack;
+use pack::snapshot::ArtifactPack;
 use semio_plugin_actor_host::requests::RequestRegistry;
 use semio_framework::kernel::{Effect,RequestId};
 use semio_s_plugin_energy_engine_sim::testing::OriginalEnergyCaller;

@@ -7,6 +7,7 @@
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/diff.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/inference.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/inspection.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔎️inspection/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/lens-estimates.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/motion-paths.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🛤️motion-paths/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/add-gcp-observation/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔎add-gcp-observation/🧬️schema/🔣️.json",
@@ -54,6 +55,7 @@
     "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/frames/config/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📷️capture/🪟️windows/🖼️frames/🎚️config/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/model/config/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧊️model/🪟️windows/🧊️model/🎚️config/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/report/config/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🔍️analyze/🪟️windows/📊️report/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/viewer/config/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧬️schema/🔣️.json",
     "urn:semio:remodel:video-container-providers:v1": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/🧬️schema/🔌️container-providers/🔣️.json"
   }
 }

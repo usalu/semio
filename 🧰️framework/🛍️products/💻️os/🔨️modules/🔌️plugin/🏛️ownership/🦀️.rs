@@ -396,6 +396,20 @@ impl<T> ArtifactFixedRegistry<T> {
         self.occupied & (1u64 << index) != 0
     }
 
+    /// 🔭️ The occupied slot indices in ring order from `cursor`, without looking at the empty ones: the maintenance ladder
+    /// asks for its next owner several times a turn.
+    pub fn occupied_from(&self, cursor: usize) -> impl Iterator<Item = usize> {
+        let start = (cursor % 64) as u32;
+        let mut rest = self.occupied.rotate_right(start);
+        std::iter::from_fn(move || {
+            (rest != 0).then(|| {
+                let offset = rest.trailing_zeros();
+                rest &= rest - 1;
+                ((start + offset) % 64) as usize
+            })
+        })
+    }
+
     /// 🧿️ SAFETY: the occupied bit is set only after `write` and cleared before `assume_init_read`.
     pub fn entry(&self, index: usize) -> Option<&(u64, T)> {
         if !self.occupied(index) {

@@ -1,7 +1,7 @@
 //! 🧮️ The draft of a condition or assignment expression while it is typed. Local to the instance: the preview follows the last
 //! text that parses, and only committing writes the rule.
 
-use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleNode};
+use crate::standards::v1::subsets::any::schema::rule::{put_keyed, Rule, RuleGroup, RuleNode};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
 use semio_s_trinity_rewriting_expression::{suggest, tokens, Parameter, Port, Scope, SuggestionKind, TokenKind, Variable};
 
@@ -14,6 +14,9 @@ pub enum ExpressionTarget {
         var: String,
         property: String,
     },
+    GroupCondition {
+        group: String,
+    },
 }
 
 impl ExpressionTarget {
@@ -22,6 +25,7 @@ impl ExpressionTarget {
         match self {
             Self::Condition => rule.condition.as_deref().unwrap_or_default(),
             Self::Assignment { var, property } => rule.assignments.iter().find(|assignment| &assignment.var == var && &assignment.property == property).map_or("", |assignment| assignment.expression.as_str()),
+            Self::GroupCondition { group } => rule.group_condition(group).unwrap_or_default(),
         }
     }
 }
@@ -78,8 +82,15 @@ pub fn scope(rule: &Rule, graph: &SemioGraphSnapshot) -> Scope {
         }
         found.into_iter().collect()
     };
+    let ports = |node: &RuleNode| {
+        let kind = node.kind.as_deref();
+        let mut found: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = node.ports.iter().map(|port| (port.id.clone(), Default::default())).collect();
+        for port in graph.nodes.iter().filter(|node| kind.is_none_or(|kind| node.kind == kind)).flat_map(|node| &node.ports) {
+            found.entry(port.name.clone()).or_default().extend(port.properties.iter().map(|entry| entry.key.clone()));
+        }
+        found.into_iter().map(|(name, properties)| Port { name, properties: properties.into_iter().collect() }).collect()
+    };
     let variable = |name: &str, kind: &Option<String>, edge: bool, ports: Vec<Port>| Variable { name: name.to_owned(), kind: kind.clone(), edge, properties: properties(kind.as_deref(), edge), ports };
-    let ports = |node: &RuleNode| node.ports.iter().map(|port| Port { name: port.id.clone(), ..Default::default() }).collect();
     Scope {
         variables: rule.nodes.iter().map(|node| variable(&node.var, &node.kind, false, ports(node))).chain(rule.edges.iter().map(|edge| variable(&edge.var, &edge.kind, true, Vec::new()))).collect(),
         parameters: rule.parameters.iter().map(|parameter| Parameter { name: parameter.name.clone(), kind: None }).collect(),
@@ -88,7 +99,7 @@ pub fn scope(rule: &Rule, graph: &SemioGraphSnapshot) -> Scope {
 
 /// 💡️ The completions at the cursor, in the shape the text editor surface reads.
 pub fn completions_json(text: &str, cursor: usize, scope: &Scope) -> String {
-    let found = suggest(text, cursor, scope).into_iter().map(|suggestion| {
+    let found = suggest(text, cursor, scope).into_iter().filter(|suggestion| suggestion.kind != SuggestionKind::Property || crate::standards::v1::subsets::any::schema::rule::is_identifier(&suggestion.label)).map(|suggestion| {
         let kind = match suggestion.kind {
             SuggestionKind::Variable => "variable",
             SuggestionKind::Property => "property",
@@ -97,7 +108,7 @@ pub fn completions_json(text: &str, cursor: usize, scope: &Scope) -> String {
             SuggestionKind::Keyword => "keyword",
             SuggestionKind::Operator => "operator",
         };
-        semio_framework_pack_json::json!({ "label": suggestion.label, "kind": kind, "insert": suggestion.insert, "detail": suggestion.detail.unwrap_or_default() })
+        semio_framework_pack_json::json!({ "label": suggestion.label, "kind": kind, "insertText": suggestion.insert, "detail": suggestion.detail.unwrap_or_default() })
     });
     semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(found.collect()))
 }
@@ -144,6 +155,12 @@ impl Draft {
             ExpressionTarget::Assignment { var, property } => {
                 for assignment in next.assignments.iter_mut().filter(|assignment| &assignment.var == var && &assignment.property == property) {
                     assignment.expression.clone_from(readable);
+                }
+            }
+            ExpressionTarget::GroupCondition { group } => {
+                next.groups.retain(|entry| &entry.name != group);
+                if !readable.trim().is_empty() {
+                    put_keyed(&mut next.groups, RuleGroup { name: group.clone(), condition: Some(readable.clone()) });
                 }
             }
         }

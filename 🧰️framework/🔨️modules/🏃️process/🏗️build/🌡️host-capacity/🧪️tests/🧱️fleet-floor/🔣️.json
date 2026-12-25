@@ -1,0 +1,24 @@
+{
+ "hosts": [
+  {
+   "totalMegabytes": 8192,
+   "floorMegabytes": 1536
+  },
+  {
+   "totalMegabytes": 16384,
+   "floorMegabytes": 2457
+  },
+  {
+   "totalMegabytes": 24576,
+   "floorMegabytes": 3686
+  },
+  {
+   "totalMegabytes": 32768,
+   "floorMegabytes": 4096
+  },
+  {
+   "totalMegabytes": 131072,
+   "floorMegabytes": 4096
+  }
+ ]
+}

@@ -37,7 +37,7 @@ fn heterogeneous_list_input_is_rejected() {
         "src".into(),
         channel_output("list", Dictionary::with_schema("list").insert("0", Value::Dictionary(number_dictionary(1.0))).insert("1", Value::Dictionary(Dictionary::with_schema("text").insert("value", Value::Atom(Atom::String("x".into())))))),
     );
-    let Err(mut refused) = collect_neuron_input(&tree, &outputs, "size", Some(&operator)) else { panic!("a mixed list is refused") };
+    let Err(mut refused) = collect_neuron_input(&tree, &outputs, "size", Some(&operator), &|_| false) else { panic!("a mixed list is refused") };
     let Some((_, base, key, Item::Owned(Value::Atom(Atom::String(message))))) = refused.next_write() else { panic!("the refusal answers with its message") };
     assert_eq!(key, "error");
     assert!(message.starts_with("heterogeneous list:"), "{message}");

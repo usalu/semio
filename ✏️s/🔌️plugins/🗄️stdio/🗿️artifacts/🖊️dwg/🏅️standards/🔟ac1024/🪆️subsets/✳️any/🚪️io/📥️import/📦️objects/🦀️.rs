@@ -1,13 +1,11 @@
 //! 📦️ The object-record walk: frame validation, dispatch per object class, layouts, scales, sort tables, dictionaries and xrecords.
 
-use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::DwgBitReader;
+use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::{DwgBitReader, DwgText};
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::io::binary::snapshot::dwg_crc16;
 use semio_s_artifact_stdio_dwg_read_objects_dynamic_blocks::standards::v_ac1024::subsets::any::io::import::objects::associativity::{decode_assoc_2d_constraint_group_object, decode_assoc_dependency_object, decode_assoc_dimension_dependency_body_object, decode_assoc_geometry_dependency_object, decode_assoc_network_object, decode_assoc_value_dependency_object, decode_assoc_variable_object, decode_evaluation_graph_object};
 use semio_s_artifact_stdio_dwg_read_objects_dynamic_blocks::standards::v_ac1024::subsets::any::io::import::objects::blocks::{decode_block_alignment_and_action_object, decode_block_constraint_parameter_object, decode_block_flip_parameter_object, decode_block_grip_location_component_object, decode_block_linear_parameter_object, decode_block_move_action_object, decode_block_parameter_dependency_body_object, decode_block_parameter_grip_object, decode_block_representation_data_object, decode_block_visibility_parameter_object, decode_dynamic_block_proxy_node_object, decode_dynamic_block_purge_preventer_object};
-use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::container::decode_r2004_sections;
-use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::container::r2004_section_data;
+use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::container::decode_object_sections;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DWG_TYPE_BLOCK;
-use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DWG_TYPE_DIMENSION_LINEAR;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DWG_TYPE_ENDBLK;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DWG_TYPE_INSERT;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DWG_TYPE_VIEWPORT;
@@ -15,7 +13,7 @@ use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::DwgObjectRecordFrame;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::decode_entity_body;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::decode_r2010_entity_common_handles;
-use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::decode_r2010_entity_common_main;
+use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::decode_entity_common_main;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::dimension_attachment_logical;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::dimension_spacing_logical;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::entities::validate_entity_terminal_fill;
@@ -23,18 +21,26 @@ use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::decode_complex_color_value;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::decode_object_common_relations;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::decode_r2004_handle_map;
-use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::decode_r2010_eed;
+use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::decode_eed;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::decode_xrecord_values;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::fixed_object_name;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::object_category;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::r2010_string_content_end_bit;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::r2010_string_stream;
 use semio_s_artifact_stdio_dwg_read_records::standards::v_ac1024::subsets::any::io::import::records::fields::read_object_handle;
+use crate::standards::v_ac1024::subsets::any::io::import::objects::opaque::{preserve_object, OpaqueSource};
+use crate::standards::v_ac1024::subsets::any::io::import::objects::prune::{dropped_handles, prune_dropped_references};
+use semio_s_artifact_stdio_dwg_snapshot_objects::DwgNotice;
+use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgOpaqueReason;
 use crate::standards::v_ac1024::subsets::any::io::import::objects::styles::{decode_material_object, decode_mleader_style_object, decode_mline_style_object, decode_table_style_object, decode_visual_style_object};
 use crate::standards::v_ac1024::subsets::any::io::import::objects::tables::{decode_table_control_object, decode_table_record_object};
 
 #[path = "🖌️styles/🦀️.rs"]
 pub mod styles;
+#[path = "🫙️opaque/🦀️.rs"]
+pub mod opaque;
+#[path = "🧹️prune/🦀️.rs"]
+pub mod prune;
 #[path = "🗃️tables/🦀️.rs"]
 pub mod tables;
 
@@ -42,212 +48,31 @@ pub mod tables;
 pub type DwgObjectRecords = (Vec<semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject>, Vec<(u8, u8)>);
 //#region 🔖️DwgStructuralCodec
 //#region DwgRead
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_r2004_object_records(bytes: &[u8], classes: &[semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass]) -> Result<DwgObjectRecords, String> {
-    let sections = decode_r2004_sections(bytes)?;
-    let handles_section = sections.iter().find(|section| section.name == "AcDb:Handles").ok_or("R2004 Handles section missing")?;
-    let objects_section = sections.iter().find(|section| section.name == "AcDb:AcDbObjects").ok_or("R2004 AcDbObjects section missing")?;
-    let mut handle_map = decode_r2004_handle_map(&r2004_section_data(handles_section)?)?;
+/// 📚️ Decoded object records, their xrecord terminal fills and the records too damaged to keep.
+pub type DwgObjectDecode = (DwgObjectRecords, Vec<DwgNotice>);
+
+fn decode_r2004_object_records(bytes: &[u8], classes: &[semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass]) -> Result<DwgObjectDecode, String> {
+    let layout = DwgObjectLayout::of(&String::from_utf8_lossy(bytes.get(0..6).ok_or("DWG file is shorter than its version sentinel")?))?;
+    let code_page = bytes.get(0x13..0x15).map_or(30, |value| u16::from_le_bytes([value[0], value[1]]));
+    let (handle_section, object_data) = decode_object_sections(bytes)?;
+    let mut handle_map = decode_r2004_handle_map(&handle_section)?;
     handle_map.sort_by_key(|(_, address)| *address);
-    let object_data = r2004_section_data(objects_section)?;
-    let mut objects = Vec::with_capacity(handle_map.len());
+    let mut objects = Vec::with_capacity(handle_map.len().min(4096));
     let mut xrecord_terminal_fills = Vec::new();
     let mut block_names = Vec::new();
+    let mut lost = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
     for (handle, address) in handle_map {
-        let frame_bytes = object_data.get(address..).ok_or_else(|| format!("object {handle:#x} address {address} exceeds AcDbObjects"))?;
-        let mut frame = DwgBitReader::new(frame_bytes);
-        let payload_size = frame.read_ms().map(|value| value as usize).map_err(|error| format!("object {handle:#x} payload size: {error}"))?;
-        let handle_stream_bits = frame.read_umc().map(|value| value as usize).map_err(|error| format!("object {handle:#x} handle-stream size: {error}"))?;
-        frame.pad_to_byte();
-        let payload_end = frame.byte_pos.checked_add(payload_size).ok_or_else(|| format!("object {handle:#x} payload end overflow"))?;
-        let payload = frame_bytes.get(frame.byte_pos..payload_end).ok_or_else(|| format!("object {handle:#x} payload is truncated"))?;
-        let stored_crc = frame_bytes.get(payload_end..payload_end + 2).map(|bytes| u16::from_le_bytes([bytes[0], bytes[1]])).ok_or_else(|| format!("object {handle:#x} CRC is truncated"))?;
-        let computed_crc = dwg_crc16(0xC0C1, &frame_bytes[..payload_end]);
-        if stored_crc != computed_crc {
-            return Err(format!("object {handle:#x} CRC mismatch: stored {stored_crc:#06x}, computed {computed_crc:#06x}"));
-        }
-        let data_end_bit = payload_size.checked_mul(8).and_then(|bits| bits.checked_sub(handle_stream_bits)).ok_or_else(|| format!("object {handle:#x} handle-stream size exceeds payload"))?;
-        let mut data = DwgBitReader::new(payload);
-        let mut handle_reader = DwgBitReader::at_bit(payload, data_end_bit).map_err(|error| format!("object {handle:#x} handle-stream start: {error}"))?;
-        let type_code = data.read_bot().map_err(|error| format!("object {handle:#x} type: {error}"))?;
-        let (_, object_handle) = data.read_handle().map_err(|error| format!("object {handle:#x} self handle: {error}"))?;
-        if object_handle != handle {
-            return Err(format!("object {handle:#x} frame self handle is {object_handle:#x}"));
-        }
-        let fixed = fixed_object_name(type_code);
-        let class_name = if fixed == "UNKNOWN" { classes.iter().find(|class| class.number == type_code).map_or_else(|| format!("CLASS_{type_code}"), |class| class.dxf_name.clone()) } else { fixed.to_string() };
-        let category = object_category(type_code);
-        let extended_data = decode_r2010_eed(&mut data, handle).map_err(|error| format!("object {handle:#x} EED: {error}"))?;
-        let mut object = semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject { handle, type_code, class_name, category, extended_data, ..Default::default() };
-        if category == semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgObjectCategory::Entity {
-            if type_code == DWG_TYPE_BLOCK || type_code == DWG_TYPE_ENDBLK {
-                read_block_object_frame(handle, payload_size, payload, data_end_bit, &mut data, &mut handle_reader, type_code, &mut object, &mut block_names)?;
-            } else if type_code == DWG_TYPE_INSERT {
-                read_insert_object_frame(handle, payload_size, data_end_bit, &mut data, &mut handle_reader, &mut object)?;
-            } else if type_code == DWG_TYPE_DIMENSION_LINEAR {
-                read_dimension_object_frame(handle, payload_size, payload, data_end_bit, &mut data, &mut handle_reader, &mut object)?;
-            } else if type_code == DWG_TYPE_VIEWPORT {
-                read_viewport_object_frame(handle, payload_size, payload, data_end_bit, &mut data, &mut handle_reader, &mut object)?;
-            } else {
-                let mut frame = DwgObjectRecordFrame::open(DwgObjectLayout::R2010, &object_data, handle, address)?;
-                frame.data = data;
-                if let Some((body, (owner, reactors, extension_dictionary))) = decode_entity_body(&mut frame, false)? {
-                    validate_entity_terminal_fill(&mut frame.handles, frame.end_bit, handle, &object.class_name)?;
-                    object.owner_handle = owner;
-                    object.reactor_handles = reactors;
-                    object.extension_dictionary_handle = extension_dictionary;
-                    object.body = Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::Entity(body));
-                }
-            }
-            objects.push(object);
+        if handle == 0 || !seen.insert(handle) {
             continue;
         }
-
-        let common_relations = decode_object_common_relations(&mut data, &mut handle_reader, handle);
-        let (owner, reactors, extension_dictionary) = match common_relations {
-            Ok(value) => value,
-            Err(error)
-                if type_code == 79
-                    || object.class_name == "XRECORD"
-                    || type_code == 506
-                    || object.class_name == "VISUALSTYLE"
-                    || type_code == 543
-                    || object.class_name == "BLOCKPARAMDEPENDENCYBODY"
-                    || type_code == 559
-                    || object.class_name == "ACDB_BLOCKREPRESENTATION_DATA"
-                    || type_code == 522
-                    || object.class_name == "ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION"
-                    || type_code == 517
-                    || object.class_name == "ACAD_EVALUATION_GRAPH"
-                    || type_code == 529
-                    || object.class_name == "BLOCKFLIPPARAMETER"
-                    || type_code == 531
-                    || object.class_name == "BLOCKVISIBILITYPARAMETER"
-                    || type_code == 80
-                    || object.class_name == "ACDBPLACEHOLDER"
-                    || type_code == 503
-                    || object.class_name == "DICTIONARYVAR"
-                    || type_code == 507
-                    || object.class_name == "SCALE"
-                    || type_code == 516
-                    || object.class_name == "SORTENTSTABLE"
-                    || type_code == 504
-                    || object.class_name == "TABLESTYLE"
-                    || type_code == 73
-                    || object.class_name == "MLINESTYLE"
-                    || type_code == 508
-                    || object.class_name == "MLEADERSTYLE"
-                    || type_code == 505
-                    || object.class_name == "MATERIAL"
-                    || type_code == 82
-                    || object.class_name == "LAYOUT"
-                    || type_code == 521
-                    || object.class_name == "BLOCKMOVEACTION"
-                    || type_code == 539
-                    || object.class_name == "ACDBASSOCNETWORK"
-                    || type_code == 540
-                    || object.class_name == "ACDBASSOC2DCONSTRAINTGROUP"
-                    || matches!(type_code, 527 | 528 | 530 | 532 | 533 | 534 | 535 | 536 | 537 | 538 | 546 | 548)
-                    || matches!(
-                        object.class_name.as_str(),
-                        "BLOCKLINEARPARAMETER"
-                            | "BLOCKLINEARGRIP"
-                            | "BLOCKFLIPGRIP"
-                            | "BLOCKVISIBILITYGRIP"
-                            | "BLOCKALIGNMENTPARAMETER"
-                            | "BLOCKALIGNMENTGRIP"
-                            | "BLOCKSTRETCHACTION"
-                            | "BLOCKSCALEACTION"
-                            | "BLOCKFLIPACTION"
-                            | "BLOCKBASEPOINTPARAMETER"
-                            | "BLOCKVERTICALCONSTRAINTPARAMETER"
-                            | "BLOCKHORIZONTALCONSTRAINTPARAMETER"
-                    ) =>
-            {
-                return Err(format!("{} {handle:#x} common data: {error}", object.class_name));
-            }
-            Err(_) => {
-                objects.push(object);
-                continue;
-            }
-        };
-        object.owner_handle = owner;
-        object.reactor_handles = reactors;
-        object.extension_dictionary_handle = extension_dictionary;
-        let string_stream = r2010_string_stream(payload, data_end_bit).ok();
-        let main_end_bit = string_stream.as_ref().map_or(data_end_bit, |(_, start)| *start);
-        let mut strings = string_stream.map(|(reader, _)| reader);
-
-        if type_code == 82 || object.class_name == "LAYOUT" {
-            decode_layout_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 527 || object.class_name == "BLOCKLINEARPARAMETER" {
-            decode_block_linear_parameter_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if matches!(type_code, 528 | 530 | 532) || matches!(object.class_name.as_str(), "BLOCKLINEARGRIP" | "BLOCKFLIPGRIP" | "BLOCKVISIBILITYGRIP") {
-            decode_block_parameter_grip_object(handle, type_code, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if matches!(type_code, 533..=537) || matches!(object.class_name.as_str(), "BLOCKALIGNMENTPARAMETER" | "BLOCKALIGNMENTGRIP" | "BLOCKSTRETCHACTION" | "BLOCKSCALEACTION" | "BLOCKFLIPACTION") {
-            decode_block_alignment_and_action_object(handle, type_code, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if matches!(type_code, 538 | 546 | 548) || matches!(object.class_name.as_str(), "BLOCKBASEPOINTPARAMETER" | "BLOCKVERTICALCONSTRAINTPARAMETER" | "BLOCKHORIZONTALCONSTRAINTPARAMETER") {
-            decode_block_constraint_parameter_object(handle, type_code, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 539 || object.class_name == "ACDBASSOCNETWORK" {
-            decode_assoc_network_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, &mut object)?;
-        } else if type_code == 540 || object.class_name == "ACDBASSOC2DCONSTRAINTGROUP" {
-            decode_assoc_2d_constraint_group_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 505 || object.class_name == "MATERIAL" {
-            decode_material_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 521 || object.class_name == "BLOCKMOVEACTION" {
-            decode_block_move_action_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 73 || object.class_name == "MLINESTYLE" {
-            decode_mline_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 508 || object.class_name == "MLEADERSTYLE" {
-            decode_mleader_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 504 || object.class_name == "TABLESTYLE" {
-            decode_table_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 516 || object.class_name == "SORTENTSTABLE" {
-            decode_sort_entities_table_object(handle, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut object)?;
-        } else if type_code == 507 || object.class_name == "SCALE" {
-            decode_scale_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 80 || object.class_name == "ACDBPLACEHOLDER" {
-            decode_placeholder_object(handle, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut object)?;
-        } else if type_code == 503 || object.class_name == "DICTIONARYVAR" {
-            decode_dictionary_variable_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 531 || object.class_name == "BLOCKVISIBILITYPARAMETER" {
-            decode_block_visibility_parameter_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 529 || object.class_name == "BLOCKFLIPPARAMETER" {
-            decode_block_flip_parameter_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 517 || object.class_name == "ACAD_EVALUATION_GRAPH" {
-            decode_evaluation_graph_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, &mut object)?;
-        } else if type_code == 522 || object.class_name == "ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION" {
-            decode_dynamic_block_purge_preventer_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, &mut object)?;
-        } else if type_code == 559 || object.class_name == "ACDB_BLOCKREPRESENTATION_DATA" {
-            decode_block_representation_data_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, &mut object)?;
-        } else if type_code == 506 || object.class_name == "VISUALSTYLE" {
-            decode_visual_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 543 || object.class_name == "BLOCKPARAMDEPENDENCYBODY" {
-            decode_block_parameter_dependency_body_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 549 || object.class_name == "ASSOCDIMDEPENDENCYBODY" {
-            decode_assoc_dimension_dependency_body_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 545 || object.class_name == "ACDBASSOCVARIABLE" {
-            decode_assoc_variable_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 547 || object.class_name == "ACDB_DYNAMICBLOCKPROXYNODE" {
-            decode_dynamic_block_proxy_node_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 520 || object.class_name == "ACDB_BLOCKGRIPLOCATIONCOMPONENT" {
-            decode_block_grip_location_component_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 544 || object.class_name == "ACDBASSOCGEOMDEPENDENCY" {
-            decode_assoc_geometry_dependency_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 541 || object.class_name == "ACDBASSOCVALUEDEPENDENCY" {
-            decode_assoc_value_dependency_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 542 || object.class_name == "ACDBASSOCDEPENDENCY" {
-            decode_assoc_dependency_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 42 || object.class_name == "ACDBDICTIONARYWDFLT" {
-            decode_dictionary_with_default_object(handle, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if matches!(type_code, 48 | 50 | 52 | 56 | 60 | 62 | 64 | 66 | 68 | 70) {
-            decode_table_control_object(handle, type_code, &mut data, &mut handle_reader, &mut object)?;
-        } else if matches!(type_code, 49 | 51 | 53 | 57 | 65 | 67 | 69) {
-            decode_table_record_object(handle, type_code, main_end_bit, &mut data, &mut handle_reader, &mut strings, &mut object)?;
-        } else if type_code == 79 || object.class_name == "XRECORD" {
-            decode_xrecord_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, &mut object, &mut xrecord_terminal_fills)?;
+        match decode_object_record(layout, code_page, &object_data, handle, address, classes, &mut xrecord_terminal_fills, &mut block_names, &mut lost) {
+            Ok(object) => objects.extend(object),
+            Err(detail) => lost.push(DwgNotice { handle, class_name: String::new(), reason: DwgOpaqueReason::Damaged, detail, not_loaded: true }),
         }
-        objects.push(object);
+    }
+    if layout < DwgObjectLayout::R2010 {
+        link_owned_records(layout, &mut objects);
     }
     for (block_handle, native_name) in block_names {
         let headers = objects
@@ -259,7 +84,7 @@ fn decode_r2004_object_records(bytes: &[u8], classes: &[semio_s_artifact_stdio_d
             })
             .collect::<Vec<_>>();
         if headers.len() != 1 {
-            return Err(format!("BLOCK {block_handle:#x} has {} block-header relationships", headers.len()));
+            continue;
         }
         let header_index = headers[0];
         let marker_owner = objects.iter().find(|object| object.handle == block_handle).and_then(|object| object.owner_handle);
@@ -269,30 +94,231 @@ fn decode_r2004_object_records(bytes: &[u8], classes: &[semio_s_artifact_stdio_d
             _ => None,
         });
         let Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::TableRecord(semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgTableRecordBody::BlockHeader(header))) = objects[header_index].body.as_mut() else { unreachable!() };
-        if let Some(owner) = marker_owner {
-            if owner != header_handle {
-                return Err(format!("BLOCK {block_handle:#x} owner {owner:#x} differs from block header {header_handle:#x}"));
-            }
+        if marker_owner.is_some_and(|owner| owner != header_handle) {
+            continue;
         }
-        if header.anonymous {
-            let suffix = native_name.strip_prefix(&header.common.name).ok_or_else(|| format!("anonymous BLOCK {block_handle:#x} name {native_name:?} does not extend prefix {:?}", header.common.name))?;
-            if suffix.is_empty() || !suffix.chars().all(|character| character.is_ascii_digit()) {
-                return Err(format!("anonymous BLOCK {block_handle:#x} name {native_name:?} has a nonnumeric identity"));
-            }
-            let suffix_index = suffix.parse::<usize>().map_err(|error| format!("anonymous BLOCK {block_handle:#x} identity: {error}"))?;
-            if ordinary_index != Some(suffix_index) {
-                return Err(format!("anonymous BLOCK {block_handle:#x} identity {suffix_index} differs from ordinary block-control index {ordinary_index:?}"));
-            }
+        let numbered = |suffix: &str| !suffix.is_empty() && suffix.chars().all(|character| character.is_ascii_digit()) && suffix.parse::<usize>().ok() == ordinary_index;
+        if header.anonymous && native_name.strip_prefix(&header.common.name).is_some_and(numbered) {
             header.common.name = native_name;
-        } else if header.common.name != native_name {
-            return Err(format!("BLOCK {block_handle:#x} native name {native_name:?} differs from block-header name {:?}", header.common.name));
         }
     }
-    Ok((objects, xrecord_terminal_fills))
+    let dropped = dropped_handles(&objects, &lost);
+    prune_dropped_references(&mut objects, dropped, &mut lost);
+    Ok(((objects, xrecord_terminal_fills), lost))
+}
+
+/// 📦️ Decodes the record at `address`: typed where this codec models it, preserved verbatim where it
+/// does not, and an error only when no record can be read there at all. Bits are preserved only from
+/// AC1024 files, whose layout is the written one, and only from records that pass their CRC: every
+/// other undecoded record is reported and returns `None`.
+#[allow(clippy::too_many_arguments)]
+fn decode_object_record(layout: DwgObjectLayout, code_page: u16, object_data: &[u8], handle: u64, address: usize, classes: &[semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass], xrecord_terminal_fills: &mut Vec<(u8, u8)>, block_names: &mut Vec<(u64, String)>, lost: &mut Vec<DwgNotice>) -> Result<Option<semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject>, String> {
+    let frame_bytes = object_data.get(address..).ok_or_else(|| format!("object {handle:#x} address {address} exceeds AcDbObjects"))?;
+    let mut frame = DwgBitReader::new(frame_bytes);
+    let payload_size = frame.read_ms().map(|value| value as usize).map_err(|error| format!("object {handle:#x} payload size: {error}"))?;
+    let handle_stream_bits = if layout >= DwgObjectLayout::R2010 { Some(frame.read_umc().map(|value| value as usize).map_err(|error| format!("object {handle:#x} handle-stream size: {error}"))?) } else { None };
+    frame.pad_to_byte();
+    let payload_end = frame.byte_pos.checked_add(payload_size).ok_or_else(|| format!("object {handle:#x} payload end overflow"))?;
+    let payload = frame_bytes.get(frame.byte_pos..payload_end).ok_or_else(|| format!("object {handle:#x} payload is truncated"))?;
+    let stored_crc = frame_bytes.get(payload_end..payload_end + 2).map(|bytes| u16::from_le_bytes([bytes[0], bytes[1]])).ok_or_else(|| format!("object {handle:#x} CRC is truncated"))?;
+    let payload_bits = payload_size.checked_mul(8).ok_or_else(|| format!("object {handle:#x} bit length overflow"))?;
+    let mut data = DwgBitReader::new(payload);
+    let type_code = if layout >= DwgObjectLayout::R2010 { data.read_bot() } else { data.read_bs() }.map_err(|error| format!("object {handle:#x} type: {error}"))?;
+    let data_end_bit = match handle_stream_bits {
+        Some(bits) => payload_bits.checked_sub(bits),
+        None => Some(data.read_rl().map_err(|error| format!("object {handle:#x} data size: {error}"))? as usize).filter(|end| *end <= payload_bits),
+    }
+    .ok_or_else(|| format!("object {handle:#x} handle-stream size exceeds payload"))?;
+    let (_, object_handle) = data.read_handle().map_err(|error| format!("object {handle:#x} self handle: {error}"))?;
+    if object_handle != handle {
+        return Err(format!("object {handle:#x} frame self handle is {object_handle:#x}"));
+    }
+    let class = classes.iter().find(|class| class.number == type_code && type_code >= 500);
+    let fixed = fixed_object_name(type_code);
+    let class_name = match class {
+        Some(class) => class.dxf_name.clone(),
+        None if fixed == "UNKNOWN" => format!("CLASS_{type_code}"),
+        None => fixed.to_string(),
+    };
+    let entity = class.map_or_else(|| object_category(type_code) == semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgObjectCategory::Entity || type_code == 74, |class| class.item_class_id == 0x1f2);
+    let category = if entity { semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgObjectCategory::Entity } else { object_category(type_code) };
+    let base = semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject { handle, type_code, class_name, category, ..Default::default() };
+    let damaged = stored_crc != dwg_crc16(0xC0C1, &frame_bytes[..payload_end]);
+    let code = if class.is_some() { 0 } else { type_code };
+    let typed = if damaged {
+        Err("CRC mismatch".to_string())
+    } else {
+        let mut object = base.clone();
+        let mut terminal_fills = Vec::new();
+        let mut names = Vec::new();
+        decode_typed_object(layout, code_page, object_data, handle, address, code, payload, data_end_bit, data, &mut object, &mut terminal_fills, &mut names).and_then(|skipped| {
+            if object.body.is_none() {
+                return Err(format!("{} is not modelled", object.class_name));
+            }
+            xrecord_terminal_fills.append(&mut terminal_fills);
+            block_names.append(&mut names);
+            Ok((object, skipped))
+        })
+    };
+    match typed {
+        Ok((object, skipped)) => {
+            if let Some(content) = skipped {
+                lost.push(DwgNotice { handle, class_name: object.class_name.clone(), reason: DwgOpaqueReason::UnsupportedContent, detail: format!("{content} is not loaded"), not_loaded: true });
+            }
+            Ok(Some(object))
+        }
+        Err(detail) => {
+            let mut object = base;
+            let reason = if damaged {
+                DwgOpaqueReason::Damaged
+            } else if class.is_some() || fixed == "UNKNOWN" {
+                DwgOpaqueReason::UnknownClass
+            } else {
+                DwgOpaqueReason::UnsupportedContent
+            };
+            if damaged || layout != DwgObjectLayout::R2010 {
+                let empty_in_ac1024 = !damaged && matches!(type_code, 70 | 71);
+                let detail = if empty_in_ac1024 { "viewport entity headers have no meaning after AC1015 and are dropped".into() } else { detail };
+                lost.push(DwgNotice { handle, class_name: object.class_name, reason, detail, not_loaded: !empty_in_ac1024 });
+                return Ok(None);
+            }
+            preserve_object(&OpaqueSource { layout, handle, payload, data_end_bit }, entity, reason, &detail, &mut object)?;
+            Ok(Some(object))
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn decode_typed_object(layout: DwgObjectLayout, code_page: u16, object_data: &[u8], handle: u64, address: usize, code: u16, payload: &[u8], data_end_bit: usize, mut data: DwgBitReader<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject, xrecord_terminal_fills: &mut Vec<(u8, u8)>, block_names: &mut Vec<(u64, String)>) -> Result<Option<&'static str>, String> {
+    let payload_size = payload.len();
+    let type_code = code;
+    let mut handle_reader = DwgBitReader::at_bit(payload, data_end_bit).map_err(|error| format!("object {handle:#x} handle-stream start: {error}"))?;
+    let coded = (layout < DwgObjectLayout::R2007).then_some(code_page);
+    object.extended_data = decode_eed(&mut data, handle, coded).map_err(|error| format!("object {handle:#x} EED: {error}"))?;
+    if object.category == semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgObjectCategory::Entity {
+        if type_code == DWG_TYPE_BLOCK || type_code == DWG_TYPE_ENDBLK {
+            return read_block_object_frame(layout, code_page, handle, payload_size, payload, data_end_bit, &mut data, &mut handle_reader, type_code, object, block_names).map(|()| None);
+        }
+        if type_code == DWG_TYPE_INSERT {
+            return read_insert_object_frame(layout, handle, payload_size, data_end_bit, &mut data, &mut handle_reader, object).map(|()| None);
+        }
+        if type_code == DWG_TYPE_VIEWPORT {
+            return read_viewport_object_frame(layout, code_page, handle, payload_size, payload, data_end_bit, &mut data, &mut handle_reader, object).map(|()| None);
+        }
+        if code == 0 {
+            return Err(format!("{} is not modelled", object.class_name));
+        }
+        let mut frame = DwgObjectRecordFrame::open(layout, object_data, handle, address)?;
+        frame.data = data;
+        frame.code_page = code_page;
+        if let Some((body, (owner, reactors, extension_dictionary))) = decode_entity_body(&mut frame, true)? {
+            validate_entity_terminal_fill(&mut frame.handles, frame.end_bit, handle, &object.class_name)?;
+            object.owner_handle = owner;
+            object.reactor_handles = reactors;
+            object.extension_dictionary_handle = extension_dictionary;
+            object.body = Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::Entity(body));
+        }
+        return Ok(None);
+    }
+    let reactor_count = data.read_bl()? as usize;
+    if reactor_count > payload.len() {
+        return Err(format!("object {handle:#x} reactor count exceeds its record"));
+    }
+    let extension_dictionary_missing = layout >= DwgObjectLayout::R2004 && data.read_b()?;
+    if layout >= DwgObjectLayout::R2013 {
+        data.read_b()?;
+    }
+    object.owner_handle = read_object_handle(&mut handle_reader, handle)?;
+    for _ in 0..reactor_count {
+        object.reactor_handles.push(read_object_handle(&mut handle_reader, handle)?.unwrap_or_default());
+    }
+    object.extension_dictionary_handle = if extension_dictionary_missing { None } else { read_object_handle(&mut handle_reader, handle)? };
+    let string_stream = if layout >= DwgObjectLayout::R2007 { r2010_string_stream(payload, data_end_bit).ok() } else { None };
+    let main_end_bit = string_stream.as_ref().map_or(data_end_bit, |(_, start)| *start);
+    let mut strings = string_stream.map(|(reader, _)| reader);
+    let mut text = match &strings {
+        Some(reader) => DwgText::Stream(reader.clone()),
+        None if layout < DwgObjectLayout::R2007 => DwgText::Inline(code_page),
+        None => DwgText::Stream(DwgBitReader::new(&[])),
+    };
+    let mut skipped = None;
+
+        if type_code == 82 || object.class_name == "LAYOUT" {
+            skipped = decode_layout_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, layout, &mut text, object)?;
+        } else if code == 527 || object.class_name == "BLOCKLINEARPARAMETER" {
+            decode_block_linear_parameter_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if matches!(code, 528 | 530 | 532) || matches!(object.class_name.as_str(), "BLOCKLINEARGRIP" | "BLOCKFLIPGRIP" | "BLOCKVISIBILITYGRIP") {
+            decode_block_parameter_grip_object(handle, code, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if matches!(code, 533..=537) || matches!(object.class_name.as_str(), "BLOCKALIGNMENTPARAMETER" | "BLOCKALIGNMENTGRIP" | "BLOCKSTRETCHACTION" | "BLOCKSCALEACTION" | "BLOCKFLIPACTION") {
+            decode_block_alignment_and_action_object(handle, code, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if matches!(code, 538 | 546 | 548) || matches!(object.class_name.as_str(), "BLOCKBASEPOINTPARAMETER" | "BLOCKVERTICALCONSTRAINTPARAMETER" | "BLOCKHORIZONTALCONSTRAINTPARAMETER") {
+            decode_block_constraint_parameter_object(handle, code, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 539 || object.class_name == "ACDBASSOCNETWORK" {
+            decode_assoc_network_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, object)?;
+        } else if code == 540 || object.class_name == "ACDBASSOC2DCONSTRAINTGROUP" {
+            decode_assoc_2d_constraint_group_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 505 || object.class_name == "MATERIAL" {
+            decode_material_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 521 || object.class_name == "BLOCKMOVEACTION" {
+            decode_block_move_action_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if type_code == 73 || object.class_name == "MLINESTYLE" {
+            decode_mline_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, layout, &mut text, object)?;
+        } else if code == 508 || object.class_name == "MLEADERSTYLE" {
+            decode_mleader_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 504 || object.class_name == "TABLESTYLE" {
+            decode_table_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 516 || object.class_name == "SORTENTSTABLE" {
+            decode_sort_entities_table_object(handle, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, object)?;
+        } else if code == 507 || object.class_name == "SCALE" {
+            decode_scale_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut text, object)?;
+        } else if type_code == 80 || object.class_name == "ACDBPLACEHOLDER" {
+            decode_placeholder_object(handle, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, object)?;
+        } else if code == 503 || object.class_name == "DICTIONARYVAR" {
+            decode_dictionary_variable_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut text, object)?;
+        } else if code == 531 || object.class_name == "BLOCKVISIBILITYPARAMETER" {
+            decode_block_visibility_parameter_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 529 || object.class_name == "BLOCKFLIPPARAMETER" {
+            decode_block_flip_parameter_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 517 || object.class_name == "ACAD_EVALUATION_GRAPH" {
+            decode_evaluation_graph_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, object)?;
+        } else if code == 522 || object.class_name == "ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION" {
+            decode_dynamic_block_purge_preventer_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, object)?;
+        } else if code == 559 || object.class_name == "ACDB_BLOCKREPRESENTATION_DATA" {
+            decode_block_representation_data_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, object)?;
+        } else if code == 506 || object.class_name == "VISUALSTYLE" {
+            decode_visual_style_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 543 || object.class_name == "BLOCKPARAMDEPENDENCYBODY" {
+            decode_block_parameter_dependency_body_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 549 || object.class_name == "ASSOCDIMDEPENDENCYBODY" {
+            decode_assoc_dimension_dependency_body_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 545 || object.class_name == "ACDBASSOCVARIABLE" {
+            decode_assoc_variable_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 547 || object.class_name == "ACDB_DYNAMICBLOCKPROXYNODE" {
+            decode_dynamic_block_proxy_node_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 520 || object.class_name == "ACDB_BLOCKGRIPLOCATIONCOMPONENT" {
+            decode_block_grip_location_component_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 544 || object.class_name == "ACDBASSOCGEOMDEPENDENCY" {
+            decode_assoc_geometry_dependency_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 541 || object.class_name == "ACDBASSOCVALUEDEPENDENCY" {
+            decode_assoc_value_dependency_object(handle, payload, payload_size, data_end_bit, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if code == 542 || object.class_name == "ACDBASSOCDEPENDENCY" {
+            decode_assoc_dependency_object(handle, payload_size, main_end_bit, &mut data, &mut handle_reader, &mut strings, object)?;
+        } else if type_code == 42 || object.class_name == "ACDBDICTIONARYWDFLT" {
+            decode_dictionary_with_default_object(handle, &mut data, &mut handle_reader, &mut text, object)?;
+        } else if matches!(type_code, 48 | 50 | 52 | 56 | 60 | 62 | 64 | 66 | 68 | 70) {
+            decode_table_control_object(handle, type_code, &mut data, &mut handle_reader, object)?;
+        } else if matches!(type_code, 49 | 51 | 53 | 57 | 65 | 67 | 69) {
+            skipped = decode_table_record_object(handle, type_code, layout, main_end_bit, &mut data, &mut handle_reader, &mut text, object)?;
+        } else if type_code == 79 || object.class_name == "XRECORD" {
+            decode_xrecord_object(handle, payload_size, main_end_bit, coded, &mut data, &mut handle_reader, object, xrecord_terminal_fills)?;
+        }
+        Ok(skipped)
 }
 
 /// 🧱️ Reads the string stream, common data and handles of a BLOCK or ENDBLK object frame.
 fn read_block_object_frame(
+    layout: DwgObjectLayout,
+    code_page: u16,
     handle: u64,
     payload_size: usize,
     payload: &[u8],
@@ -303,19 +329,23 @@ fn read_block_object_frame(
     object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject,
     block_names: &mut Vec<(u64, String)>,
 ) -> Result<(), String> {
-    let (mut strings, class_main_end) = r2010_string_stream(payload, data_end_bit).map_err(|error| format!("{} {handle:#x} string stream: {error}", if type_code == DWG_TYPE_BLOCK { "BLOCK" } else { "ENDBLK" }))?;
-    let mut common = decode_r2010_entity_common_main(data).map_err(|error| format!("{} {handle:#x} common data: {error}", if type_code == DWG_TYPE_BLOCK { "BLOCK" } else { "ENDBLK" }))?;
+    let (mut text, class_main_end) = if layout >= DwgObjectLayout::R2007 {
+        let (reader, start) = r2010_string_stream(payload, data_end_bit).map_err(|error| format!("{} {handle:#x} string stream: {error}", if type_code == DWG_TYPE_BLOCK { "BLOCK" } else { "ENDBLK" }))?;
+        (DwgText::Stream(reader), start)
+    } else {
+        (DwgText::Inline(code_page), data_end_bit)
+    };
+    let mut common = decode_entity_common_main(data, layout).map_err(|error| format!("{} {handle:#x} common data: {error}", if type_code == DWG_TYPE_BLOCK { "BLOCK" } else { "ENDBLK" }))?;
+    let name = if type_code == DWG_TYPE_BLOCK { Some(text.read(data).map_err(|error| format!("BLOCK {handle:#x} name: {error}"))?) } else { None };
     if data.bit_position() != class_main_end {
         return Err(format!("{} {handle:#x} main stream is not exactly consumed: {} != {class_main_end}", if type_code == DWG_TYPE_BLOCK { "BLOCK" } else { "ENDBLK" }, data.bit_position()));
     }
-    if type_code == DWG_TYPE_BLOCK {
-        let name = strings.read_tu().map_err(|error| format!("BLOCK {handle:#x} name: {error}"))?;
-        let string_end = r2010_string_content_end_bit(payload, data_end_bit)?;
-        if strings.bit_position() != string_end {
-            return Err(format!("BLOCK {handle:#x} string stream is not exactly consumed: {} != {string_end}", strings.bit_position()));
+    if let Some(name) = name {
+        if !text_consumed(&text, payload, data_end_bit)? {
+            return Err(format!("BLOCK {handle:#x} string stream is not exactly consumed"));
         }
         block_names.push((handle, name));
-    } else if class_main_end != data_end_bit.saturating_sub(1) {
+    } else if !text.is_inline() && class_main_end != data_end_bit.saturating_sub(1) {
         return Err(format!("ENDBLK {handle:#x} unexpectedly declares a string stream"));
     }
     let (owner, reactors, extension_dictionary) =
@@ -334,6 +364,7 @@ fn read_block_object_frame(
 
 /// 🪵️ Reads the string stream, common data and handles of an INSERT object frame.
 fn read_insert_object_frame(
+    layout: DwgObjectLayout,
     handle: u64,
     payload_size: usize,
     data_end_bit: usize,
@@ -341,7 +372,7 @@ fn read_insert_object_frame(
     handle_reader: &mut DwgBitReader<'_>,
     object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject,
 ) -> Result<(), String> {
-    let mut common = decode_r2010_entity_common_main(data).map_err(|error| format!("INSERT {handle:#x} common data: {error}"))?;
+    let mut common = decode_entity_common_main(data, layout).map_err(|error| format!("INSERT {handle:#x} common data: {error}"))?;
     let insertion = data.read_3bd().map_err(|error| format!("INSERT {handle:#x} insertion: {error}"))?;
     let scale = match data.read_bb().map_err(|error| format!("INSERT {handle:#x} scale mode: {error}"))? {
         0 => {
@@ -359,13 +390,17 @@ fn read_insert_object_frame(
     let rotation = data.read_bd().map_err(|error| format!("INSERT {handle:#x} rotation: {error}"))?;
     let extrusion = data.read_3bd().map_err(|error| format!("INSERT {handle:#x} extrusion: {error}"))?;
     let has_attributes = data.read_b().map_err(|error| format!("INSERT {handle:#x} attributes flag: {error}"))?;
-    let attribute_count = if has_attributes { data.read_bl().map_err(|error| format!("INSERT {handle:#x} attribute count: {error}"))? as usize } else { 0 };
-    if data.read_b().map_err(|error| format!("INSERT {handle:#x} string marker: {error}"))? || data.bit_position() != data_end_bit {
+    let attribute_count = if has_attributes && layout >= DwgObjectLayout::R2004 { data.read_bl().map_err(|error| format!("INSERT {handle:#x} attribute count: {error}"))? as usize } else { 0 };
+    if (layout >= DwgObjectLayout::R2007 && data.read_b().map_err(|error| format!("INSERT {handle:#x} string marker: {error}"))?) || data.bit_position() != data_end_bit {
         return Err(format!("INSERT {handle:#x} main/string stream is not exactly consumed"));
     }
     let (owner, reactors, extension_dictionary) = decode_r2010_entity_common_handles(&mut common, handle_reader, handle)?;
     let block_header_handle = read_object_handle(handle_reader, handle).map_err(|error| format!("INSERT {handle:#x} block header: {error}"))?.ok_or_else(|| format!("INSERT {handle:#x} block-header handle is null"))?;
-    let mut attribute_handles = Vec::with_capacity(attribute_count);
+    if layout == DwgObjectLayout::R2000 && has_attributes {
+        read_object_handle(handle_reader, handle)?;
+        read_object_handle(handle_reader, handle)?;
+    }
+    let mut attribute_handles = Vec::with_capacity(attribute_count.min(4096));
     for index in 0..attribute_count {
         attribute_handles.push(read_object_handle(handle_reader, handle).map_err(|error| format!("INSERT {handle:#x} attribute {index}: {error}"))?.ok_or_else(|| format!("INSERT {handle:#x} attribute {index} is null"))?);
     }
@@ -390,99 +425,10 @@ fn read_insert_object_frame(
     Ok(())
 }
 
-/// 🔩️ Reads the string stream, common data and handles of a linear DIMENSION object frame.
-fn read_dimension_object_frame(
-    handle: u64,
-    payload_size: usize,
-    payload: &[u8],
-    data_end_bit: usize,
-    data: &mut DwgBitReader<'_>,
-    handle_reader: &mut DwgBitReader<'_>,
-    object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject,
-) -> Result<(), String> {
-    let (mut strings, class_main_end) = r2010_string_stream(payload, data_end_bit).map_err(|error| format!("DIMENSION_LINEAR {handle:#x} string stream: {error}"))?;
-    let mut common = decode_r2010_entity_common_main(data).map_err(|error| format!("DIMENSION_LINEAR {handle:#x} common data: {error}"))?;
-    let class_version = data.read_rc()?;
-    if class_version != 0 {
-        return Err(format!("DIMENSION_LINEAR {handle:#x} class version {class_version} is unsupported"));
-    }
-    let extrusion = data.read_3bd()?;
-    let text_midpoint = data.read_2rd()?;
-    let elevation = data.read_bd()?;
-    let flag = data.read_rc()?;
-    let block_reference_is_exclusive = flag & 0x20 != 0;
-    let user_positioned_text = flag & 0x80 != 0;
-    let expected_flag = 0x08 | (if block_reference_is_exclusive { 0x22 } else { 0 }) | (if user_positioned_text { 0x80 } else { 0x01 });
-    if flag != expected_flag {
-        return Err(format!("DIMENSION_LINEAR {handle:#x} flag {flag:#x} disagrees with its semantic mirror bits; expected {expected_flag:#x}"));
-    }
-    let text_rotation = data.read_bd()?;
-    let horizontal_direction = data.read_bd()?;
-    let insertion_scale = data.read_3bd()?;
-    let insertion_rotation = data.read_bd()?;
-    let attachment = dimension_attachment_logical(data.read_bs()?)?;
-    let line_spacing_style = dimension_spacing_logical(data.read_bs()?)?;
-    let line_spacing_factor = data.read_bd()?;
-    let actual_measurement = data.read_bd()?;
-    if data.read_b()? {
-        return Err(format!("DIMENSION_LINEAR {handle:#x} reserved flag is set"));
-    }
-    let flip_arrow_1 = data.read_b()?;
-    let flip_arrow_2 = data.read_b()?;
-    let clone_insertion_point = data.read_2rd()?;
-    let extension_line_1 = data.read_3bd()?;
-    let extension_line_2 = data.read_3bd()?;
-    let definition_point = data.read_3bd()?;
-    let oblique_angle = data.read_bd()?;
-    let dimension_rotation = data.read_bd()?;
-    if data.bit_position() != class_main_end {
-        return Err(format!("DIMENSION_LINEAR {handle:#x} main stream is not exactly consumed: {} != {class_main_end}", data.bit_position()));
-    }
-    let user_text = strings.read_tu()?;
-    let string_end = r2010_string_content_end_bit(payload, data_end_bit)?;
-    if strings.bit_position() != string_end {
-        return Err(format!("DIMENSION_LINEAR {handle:#x} string stream is not exactly consumed: {} != {string_end}", strings.bit_position()));
-    }
-    let (owner, reactors, extension_dictionary) = decode_r2010_entity_common_handles(&mut common, handle_reader, handle)?;
-    let dimension_style_handle = read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("DIMENSION_LINEAR {handle:#x} dimension style is null"))?;
-    let dimension_block_handle = read_object_handle(handle_reader, handle)?;
-    validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "DIMENSION_LINEAR")?;
-    object.owner_handle = owner;
-    object.reactor_handles = reactors;
-    object.extension_dictionary_handle = extension_dictionary;
-    object.body = Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::Entity(semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgEntityBody::DimensionLinear(semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgLinearDimensionEntity {
-        dimension: semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgDimensionEntityCommon {
-            common: common.logical,
-            extrusion: extrusion.to_vec(),
-            text_midpoint: text_midpoint.to_vec(),
-            elevation,
-            status: semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgDimensionStatus { block_reference_is_exclusive, user_positioned_text },
-            user_text,
-            text_rotation,
-            horizontal_direction,
-            insertion_scale: insertion_scale.to_vec(),
-            insertion_rotation,
-            attachment,
-            line_spacing_style,
-            line_spacing_factor,
-            actual_measurement,
-            flip_arrow_1,
-            flip_arrow_2,
-            clone_insertion_point: clone_insertion_point.to_vec(),
-            dimension_style_handle,
-            dimension_block_handle,
-        },
-        extension_line_1: extension_line_1.to_vec(),
-        extension_line_2: extension_line_2.to_vec(),
-        definition_point: definition_point.to_vec(),
-        oblique_angle,
-        dimension_rotation,
-    })));
-    Ok(())
-}
-
 /// ⚙️ Reads the string stream, common data and handles of a VIEWPORT object frame.
 fn read_viewport_object_frame(
+    layout: DwgObjectLayout,
+    code_page: u16,
     handle: u64,
     payload_size: usize,
     payload: &[u8],
@@ -499,8 +445,14 @@ fn read_viewport_object_frame(
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgShadePlotMode;
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgViewportEntity;
     use semio_s_artifact_stdio_dwg_snapshot_objects_entities::DwgViewportRenderMode;
-    let (mut strings, class_main_end) = r2010_string_stream(payload, data_end_bit).map_err(|error| format!("VIEWPORT {handle:#x} string stream: {error}"))?;
-    let mut common = decode_r2010_entity_common_main(data).map_err(|error| format!("VIEWPORT {handle:#x} common data: {error}"))?;
+    let lit = layout >= DwgObjectLayout::R2007;
+    let (mut text, class_main_end) = if lit {
+        let (reader, start) = r2010_string_stream(payload, data_end_bit).map_err(|error| format!("VIEWPORT {handle:#x} string stream: {error}"))?;
+        (DwgText::Stream(reader), start)
+    } else {
+        (DwgText::Inline(code_page), data_end_bit)
+    };
+    let mut common = decode_entity_common_main(data, layout).map_err(|error| format!("VIEWPORT {handle:#x} common data: {error}"))?;
     let center = data.read_3bd()?;
     let width = data.read_bd()?;
     let height = data.read_bd()?;
@@ -517,9 +469,10 @@ fn read_viewport_object_frame(
     let snap_unit = data.read_2rd()?;
     let grid_unit = data.read_2rd()?;
     let circle_zoom_percent = data.read_bs()?;
-    let grid_major = data.read_bs()?;
+    let grid_major = if lit { data.read_bs()? } else { 5 };
     let frozen_count = data.read_bl()? as usize;
     let status = viewport_status_flags(data.read_bl()?)?;
+    let style_sheet = text.read(data)?;
     let render_mode = match data.read_rc()? {
         0 => DwgViewportRenderMode::Optimized2d,
         1 => DwgViewportRenderMode::Wireframe,
@@ -546,49 +499,50 @@ fn read_viewport_object_frame(
         6 => DwgOrthographicView::Right,
         value => return Err(format!("VIEWPORT {handle:#x} orthographic view {value} is unsupported")),
     };
-    let shade_plot_mode = match data.read_bs()? {
+    let shade_plot_mode = match if layout >= DwgObjectLayout::R2004 { data.read_bs()? } else { 0 } {
         0 => DwgShadePlotMode::AsDisplayed,
         1 => DwgShadePlotMode::Wireframe,
         2 => DwgShadePlotMode::Hidden,
         3 => DwgShadePlotMode::Rendered,
         value => return Err(format!("VIEWPORT {handle:#x} shade-plot mode {value} is unsupported")),
     };
-    let use_default_lights = data.read_b()?;
-    let default_lighting_type = match data.read_rc()? {
-        0 => DwgDefaultLightingType::OneDistantLight,
-        1 => DwgDefaultLightingType::TwoDistantLights,
-        value => return Err(format!("VIEWPORT {handle:#x} lighting type {value} is unsupported")),
-    };
-    let brightness = data.read_bd()?;
-    let contrast = data.read_bd()?;
-    let ambient_index = data.read_bs()?;
-    let ambient_value = decode_complex_color_value(data.read_bl()?)?;
-    let ambient_flags = data.read_rc()?;
-    if ambient_flags & !3 != 0 {
-        return Err(format!("VIEWPORT {handle:#x} ambient color flags {ambient_flags:#x} are unsupported"));
+    let mut use_default_lights = true;
+    let mut default_lighting_type = DwgDefaultLightingType::OneDistantLight;
+    let mut brightness = 0.0;
+    let mut contrast = 0.0;
+    let mut ambient_color = DwgComplexColor { index: 0, value: semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgComplexColorValue::ByAci { index: 250 }, name: None, book_name: None };
+    if lit {
+        use_default_lights = data.read_b()?;
+        default_lighting_type = match data.read_rc()? {
+            0 => DwgDefaultLightingType::OneDistantLight,
+            1 => DwgDefaultLightingType::TwoDistantLights,
+            value => return Err(format!("VIEWPORT {handle:#x} lighting type {value} is unsupported")),
+        };
+        brightness = data.read_bd()?;
+        contrast = data.read_bd()?;
+        ambient_color = tables::read_record_color(data, &mut text, layout)?;
     }
     if data.bit_position() != class_main_end {
         return Err(format!("VIEWPORT {handle:#x} main stream is not exactly consumed: {} != {class_main_end}", data.bit_position()));
     }
-    let style_sheet = strings.read_tu()?;
-    let ambient_name = if ambient_flags & 1 != 0 { Some(strings.read_tu()?) } else { None };
-    let ambient_book_name = if ambient_flags & 2 != 0 { Some(strings.read_tu()?) } else { None };
-    let string_end = r2010_string_content_end_bit(payload, data_end_bit)?;
-    if strings.bit_position() != string_end {
-        return Err(format!("VIEWPORT {handle:#x} string stream is not exactly consumed: {} != {string_end}", strings.bit_position()));
+    if !text_consumed(&text, payload, data_end_bit)? {
+        return Err(format!("VIEWPORT {handle:#x} string stream is not exactly consumed"));
     }
     let (owner, reactors, extension_dictionary) = decode_r2010_entity_common_handles(&mut common, handle_reader, handle)?;
-    let mut frozen_layer_handles = Vec::with_capacity(frozen_count);
+    let mut frozen_layer_handles = Vec::with_capacity(frozen_count.min(4096));
     for index in 0..frozen_count {
         frozen_layer_handles.push(read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("VIEWPORT {handle:#x} frozen layer {index} is null"))?);
     }
     let clip_boundary_handle = read_object_handle(handle_reader, handle)?;
+    if layout == DwgObjectLayout::R2000 {
+        read_object_handle(handle_reader, handle)?;
+    }
     let named_ucs_handle = read_object_handle(handle_reader, handle)?;
     let base_ucs_handle = read_object_handle(handle_reader, handle)?;
-    let background_handle = read_object_handle(handle_reader, handle)?;
-    let visual_style_handle = read_object_handle(handle_reader, handle)?;
-    let shade_plot_handle = read_object_handle(handle_reader, handle)?;
-    let sun_handle = read_object_handle(handle_reader, handle)?;
+    let background_handle = if lit { read_object_handle(handle_reader, handle)? } else { None };
+    let visual_style_handle = if lit { read_object_handle(handle_reader, handle)? } else { None };
+    let shade_plot_handle = if lit { read_object_handle(handle_reader, handle)? } else { None };
+    let sun_handle = if lit { read_object_handle(handle_reader, handle)? } else { None };
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "VIEWPORT")?;
     object.owner_handle = owner;
     object.reactor_handles = reactors;
@@ -628,7 +582,7 @@ fn read_viewport_object_frame(
         default_lighting_type,
         brightness,
         contrast,
-        ambient_color: DwgComplexColor { index: ambient_index, value: ambient_value, name: ambient_name, book_name: ambient_book_name },
+        ambient_color,
         clip_boundary_handle,
         named_ucs_handle,
         base_ucs_handle,
@@ -640,7 +594,7 @@ fn read_viewport_object_frame(
     Ok(())
 }
 /// 🧩️ Decodes one layout object body from its main, string and handle streams.
-fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, strings: &mut Option<DwgBitReader<'_>>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
+fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, layout: DwgObjectLayout, text: &mut DwgText<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<Option<&'static str>, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLayout;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLayoutOptions;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
@@ -652,16 +606,16 @@ fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_e
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgShadePlot;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgShadePlotResolution;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgStandardScale;
-    let strings = strings.as_mut().ok_or_else(|| format!("LAYOUT {handle:#x} string stream missing"))?;
-    let page_setup_name = strings.read_tu()?;
-    let printer_configuration = strings.read_tu()?;
+    let newer = layout >= DwgObjectLayout::R2004;
+    let page_setup_name = text.read(data)?;
+    let printer_configuration = text.read(data)?;
     let flags = data.read_bs()?;
     if flags & !0x2eb0 != 0 {
         return Err(format!("LAYOUT {handle:#x} plot options {flags:#x} are unsupported"));
     }
     let margins = (0..4).map(|_| data.read_bd()).collect::<Result<Vec<_>, _>>()?;
     let paper_size = (0..2).map(|_| data.read_bd()).collect::<Result<Vec<_>, _>>()?;
-    let canonical_media_name = strings.read_tu()?;
+    let canonical_media_name = text.read(data)?;
     let plot_origin = (0..2).map(|_| data.read_bd()).collect::<Result<Vec<_>, _>>()?;
     let paper_unit = match data.read_bs()? {
         0 => DwgPlotPaperUnit::Inches,
@@ -678,10 +632,11 @@ fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_e
     };
     let plot_window_lower_left = (0..2).map(|_| data.read_bd()).collect::<Result<Vec<_>, _>>()?;
     let plot_window_upper_right = (0..2).map(|_| data.read_bd()).collect::<Result<Vec<_>, _>>()?;
-    let plot_view_handle = read_object_handle(handle_reader, handle)?;
+    let plot_view_name = if newer { String::new() } else { text.read(data)? };
+    let plot_view_handle = if newer { read_object_handle(handle_reader, handle)? } else { None };
     let paper_units = data.read_bd()?;
     let drawing_units = data.read_bd()?;
-    let stylesheet = strings.read_tu()?;
+    let stylesheet = text.read(data)?;
     let standard_scale = match data.read_bs()? {
         0 => DwgStandardScale::Custom,
         16 => DwgStandardScale::OneToOne,
@@ -689,17 +644,17 @@ fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_e
     };
     let standard_scale_factor = data.read_bd()?;
     let paper_image_origin = (0..2).map(|_| data.read_bd()).collect::<Result<Vec<_>, _>>()?;
-    let shade_plot = match data.read_bs()? {
+    let shade_plot = match if newer { data.read_bs()? } else { 0 } {
         0 => DwgShadePlot::AsDisplayed,
         value => return Err(format!("LAYOUT {handle:#x} shade plot {value} is unsupported")),
     };
-    let shade_plot_resolution = match data.read_bs()? {
+    let shade_plot_resolution = match if newer { data.read_bs()? } else { 2 } {
         2 => DwgShadePlotResolution::Normal,
         value => return Err(format!("LAYOUT {handle:#x} shade resolution {value} is unsupported")),
     };
-    let shade_plot_dpi = data.read_bs()?;
-    let visual_style_handle = read_object_handle(handle_reader, handle)?;
-    let name = strings.read_tu()?;
+    let shade_plot_dpi = if newer { data.read_bs()? } else { 300 };
+    let visual_style_handle = if layout >= DwgObjectLayout::R2007 { read_object_handle(handle_reader, handle)? } else { None };
+    let name = text.read(data)?;
     let tab_order = data.read_bs()?;
     let layout_flags = data.read_bs()?;
     if layout_flags & !1 != 0 {
@@ -724,7 +679,7 @@ fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_e
     };
     let extents_minimum = data.read_3bd()?.to_vec();
     let extents_maximum = data.read_3bd()?.to_vec();
-    let viewport_count = data.read_bl()? as usize;
+    let viewport_count = if newer { data.read_bl()? as usize } else { 0 };
     if viewport_count > 10_000 {
         return Err(format!("LAYOUT {handle:#x} viewport count is invalid"));
     }
@@ -733,7 +688,7 @@ fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_e
     let base_ucs_handle = read_object_handle(handle_reader, handle)?;
     let named_ucs_handle = read_object_handle(handle_reader, handle)?;
     let viewport_handles = (0..viewport_count).map(|_| read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("LAYOUT {handle:#x} viewport is null"))).collect::<Result<Vec<_>, String>>()?;
-    if data.bit_position() != main_end_bit || strings.bit_position() != r2010_string_content_end_bit(payload, data_end_bit)? {
+    if data.bit_position() != main_end_bit || !text_consumed(text, payload, data_end_bit)? {
         return Err(format!("LAYOUT {handle:#x} stream boundary is invalid"));
     }
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "LAYOUT")?;
@@ -789,7 +744,7 @@ fn decode_layout_object(handle: u64, payload: &[u8], payload_size: usize, data_e
         viewport_handles,
     }));
 
-    Ok(())
+    Ok((!plot_view_name.is_empty()).then_some("plot view name"))
 }
 /// 🧩️ Decodes one sort entities table object body from its main, string and handle streams.
 fn decode_sort_entities_table_object(handle: u64, payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
@@ -809,11 +764,8 @@ fn decode_sort_entities_table_object(handle: u64, payload_size: usize, data_end_
             Ok(value)
         })
         .collect::<Result<Vec<_>, String>>()?;
-    if data.bit_position() != main_end_bit || main_end_bit + 1 != data_end_bit {
+    if data.bit_position() != main_end_bit || data_end_bit.saturating_sub(main_end_bit) > 1 {
         return Err(format!("SORTENTSTABLE {handle:#x} main/string stream is not exactly consumed"));
-    }
-    if object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] || object.extension_dictionary_handle.is_some() || !object.extended_data.is_empty() {
-        return Err(format!("SORTENTSTABLE {handle:#x} common state is invalid"));
     }
     let block_header_handle = read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("SORTENTSTABLE {handle:#x} block header is null"))?;
     let entity_handles = (0..count).map(|_| read_object_handle(handle_reader, handle)?.ok_or_else(|| format!("SORTENTSTABLE {handle:#x} entity reference is null"))).collect::<Result<Vec<_>, String>>()?;
@@ -829,24 +781,20 @@ fn decode_sort_entities_table_object(handle: u64, payload_size: usize, data_end_
     Ok(())
 }
 /// 🧩️ Decodes one scale object body from its main, string and handle streams.
-fn decode_scale_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, strings: &mut Option<DwgBitReader<'_>>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
+fn decode_scale_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, text: &mut DwgText<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgAnnotationScale;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
     if data.read_bs()? != 0 {
         return Err(format!("SCALE {handle:#x} native format flag is unsupported"));
     }
+    let name = text.read(data)?;
     let paper_units = data.read_bd()?;
     let drawing_units = data.read_bd()?;
     let is_unit_scale = data.read_b()?;
     if data.bit_position() != main_end_bit {
         return Err(format!("SCALE {handle:#x} main stream is not exactly consumed"));
     }
-    if object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] || object.extension_dictionary_handle.is_some() || !object.extended_data.is_empty() {
-        return Err(format!("SCALE {handle:#x} common state is invalid"));
-    }
-    let strings = strings.as_mut().ok_or_else(|| format!("SCALE {handle:#x} string stream missing"))?;
-    let name = strings.read_tu()?;
-    if strings.bit_position() != r2010_string_content_end_bit(payload, data_end_bit)?
+    if !text_consumed(text, payload, data_end_bit)?
         || name.is_empty()
         || !paper_units.is_finite()
         || paper_units <= 0.0
@@ -866,12 +814,7 @@ fn decode_placeholder_object(handle: u64, payload_size: usize, data_end_bit: usi
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgPlaceholder;
     if data.bit_position() != main_end_bit
-        || main_end_bit + 1 != data_end_bit
-        || object.owner_handle.is_none()
-        || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()]
-        || object.extension_dictionary_handle.is_some()
-        || !object.extended_data.is_empty()
-    {
+        || data_end_bit.saturating_sub(main_end_bit) > 1 {
         return Err(format!("ACDBPLACEHOLDER {handle:#x} logical stream or common state is invalid"));
     }
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "ACDBPLACEHOLDER")?;
@@ -880,18 +823,15 @@ fn decode_placeholder_object(handle: u64, payload_size: usize, data_end_bit: usi
     Ok(())
 }
 /// 🧩️ Decodes one dictionary variable object body from its main, string and handle streams.
-fn decode_dictionary_variable_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, strings: &mut Option<DwgBitReader<'_>>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
+fn decode_dictionary_variable_object(handle: u64, payload: &[u8], payload_size: usize, data_end_bit: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, text: &mut DwgText<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgDictionaryVariable;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
-    if data.read_rc()? != 0 || data.bit_position() != main_end_bit {
+    let revision = data.read_rc()?;
+    let value = text.read(data)?;
+    if revision != 0 || data.bit_position() != main_end_bit {
         return Err(format!("DICTIONARYVAR {handle:#x} schema revision or main boundary is invalid"));
     }
-    if object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] || object.extension_dictionary_handle.is_some() || !object.extended_data.is_empty() {
-        return Err(format!("DICTIONARYVAR {handle:#x} common state is invalid"));
-    }
-    let strings = strings.as_mut().ok_or_else(|| format!("DICTIONARYVAR {handle:#x} string stream missing"))?;
-    let value = strings.read_tu()?;
-    if strings.bit_position() != r2010_string_content_end_bit(payload, data_end_bit)? {
+    if !text_consumed(text, payload, data_end_bit)? {
         return Err(format!("DICTIONARYVAR {handle:#x} string stream is not exactly consumed"));
     }
     validate_entity_terminal_fill(handle_reader, payload_size * 8, handle, "DICTIONARYVAR")?;
@@ -900,12 +840,15 @@ fn decode_dictionary_variable_object(handle: u64, payload: &[u8], payload_size: 
     Ok(())
 }
 /// 🧩️ Decodes one dictionary with default object body from its main, string and handle streams.
-fn decode_dictionary_with_default_object(handle: u64, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, strings: &mut Option<DwgBitReader<'_>>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
+fn decode_dictionary_with_default_object(handle: u64, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, text: &mut DwgText<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<(), String> {
     let item_count = data.read_bl().map_err(|error| format!("dictionary {handle:#x} item count: {error}"))? as usize;
     let cloning_flag = data.read_bs().map_err(|error| format!("dictionary {handle:#x} cloning flag: {error}"))?;
     let hard_owner = data.read_rc().map_err(|error| format!("dictionary {handle:#x} hard-owner flag: {error}"))? != 0;
-    let names = (0..item_count).map(|_| strings.as_mut().ok_or("dictionary string stream missing")?.read_tu().map_err(|error| format!("dictionary {handle:#x} entry name: {error}"))).collect::<Result<Vec<_>, String>>()?;
-    let mut entries = Vec::with_capacity(item_count);
+    if item_count > data.bytes.len().saturating_mul(8) {
+        return Err(format!("dictionary {handle:#x} item count {item_count} exceeds its record"));
+    }
+    let names = (0..item_count).map(|_| text.read(data).map_err(|error| format!("dictionary {handle:#x} entry name: {error}"))).collect::<Result<Vec<_>, String>>()?;
+    let mut entries = Vec::with_capacity(item_count.min(4096));
     for name in names {
         let reference = read_object_handle(handle_reader, handle).map_err(|error| format!("dictionary {handle:#x} entry {name} handle: {error}"))?.ok_or_else(|| format!("dictionary {handle:#x} entry {name} has a null handle"))?;
         entries.push(semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgNamedReference { name, handle: reference });
@@ -916,9 +859,9 @@ fn decode_dictionary_with_default_object(handle: u64, data: &mut DwgBitReader<'_
     Ok(())
 }
 /// 🧩️ Decodes one xrecord object body from its main, string and handle streams.
-fn decode_xrecord_object(handle: u64, payload_size: usize, main_end_bit: usize, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject, xrecord_terminal_fills: &mut Vec<(u8, u8)>) -> Result<(), String> {
+fn decode_xrecord_object(handle: u64, payload_size: usize, main_end_bit: usize, code_page: Option<u16>, data: &mut DwgBitReader<'_>, handle_reader: &mut DwgBitReader<'_>, object: &mut semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject, xrecord_terminal_fills: &mut Vec<(u8, u8)>) -> Result<(), String> {
     let data_byte_count = data.read_bl().map_err(|error| format!("XRECORD {handle:#x} value byte count: {error}"))? as usize;
-    let values = decode_xrecord_values(data, data_byte_count, main_end_bit).map_err(|error| format!("XRECORD {handle:#x}: {error}"))?;
+    let values = decode_xrecord_values(data, data_byte_count, main_end_bit, code_page).map_err(|error| format!("XRECORD {handle:#x}: {error}"))?;
     let cloning_flag = data.read_bs().map_err(|error| format!("XRECORD {handle:#x} cloning flag: {error}"))?;
     if data.bit_position() != main_end_bit {
         return Err(format!("XRECORD {handle:#x} class-main stream is not exactly consumed: {} != {main_end_bit}", data.bit_position()));
@@ -928,8 +871,7 @@ fn decode_xrecord_object(handle: u64, payload_size: usize, main_end_bit: usize, 
     while handle_end_bit.saturating_sub(handle_reader.bit_position()) >= 8 {
         let checkpoint = handle_reader.clone();
         match read_object_handle(handle_reader, handle) {
-            Ok(Some(reference)) => object_id_handles.push(reference),
-            Ok(None) => break,
+            Ok(reference) => object_id_handles.push(reference.unwrap_or_default()),
             Err(_) => {
                 *handle_reader = checkpoint;
                 break;
@@ -944,10 +886,6 @@ fn decode_xrecord_object(handle: u64, payload_size: usize, main_end_bit: usize, 
     for _ in 0..terminal_padding {
         padding_value = (padding_value << 1) | u8::from(handle_reader.read_b().map_err(|error| format!("XRECORD {handle:#x} terminal fill: {error}"))?);
     }
-    let expected_padding = (1u8 << terminal_padding).saturating_sub(1);
-    if padding_value != expected_padding {
-        return Err(format!("XRECORD {handle:#x} terminal handle-stream fill is {padding_value:#x}, expected {expected_padding:#x}"));
-    }
     xrecord_terminal_fills.push((terminal_padding as u8, padding_value));
     object.body = Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::XRecord(semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgXRecordBody { values, object_id_handles, cloning_flag }));
 
@@ -955,7 +893,76 @@ fn decode_xrecord_object(handle: u64, payload_size: usize, main_end_bit: usize, 
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_r2004_object_identities(bytes: &[u8], classes: &[semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass]) -> Result<Vec<semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject>, String> {
-    decode_r2004_object_records(bytes, classes).map(|(objects, _)| objects)
+    decode_r2004_object_records(bytes, classes).map(|((objects, _), _)| objects)
+}
+/// 🔔️ Every object record of the file plus one notice for each record too damaged to keep.
+pub fn decode_r2004_objects_reporting(bytes: &[u8], classes: &[semio_s_artifact_stdio_dwg_snapshot_document::standards::v_ac1024::subsets::any::schema::snapshot::document::DwgClass]) -> Result<(Vec<semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject>, Vec<DwgNotice>), String> {
+    decode_r2004_object_records(bytes, classes).map(|((objects, _), lost)| (objects, lost))
 }
 //#endregion DwgRead
 //#endregion 🔖️DwgStructuralCodec
+/// ✅️ Whether a record's string stream was read to its end; inline strings have no stream to close.
+pub(crate) fn text_consumed(text: &DwgText<'_>, payload: &[u8], data_end_bit: usize) -> Result<bool, String> {
+    match text {
+        DwgText::Stream(strings) => Ok(strings.bit_position() == r2010_string_content_end_bit(payload, data_end_bit)?),
+        DwgText::Inline(_) => Ok(true),
+    }
+}
+/// 🔗️ AC1015 names only the first and last record a polyline, insert or block owns, so each takes the
+/// records that name it as their owner, the two spaces also those that carry no owner but their mode,
+/// all in handle order. Owned handles of records that were not loaded are dropped.
+fn link_owned_records(layout: DwgObjectLayout, objects: &mut [semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject]) {
+    use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
+    use semio_s_artifact_stdio_dwg_snapshot_objects_entities::{DwgEntityBody, DwgEntityMode};
+    use semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgTableRecordBody;
+    let loaded: std::collections::BTreeSet<u64> = objects.iter().map(|object| object.handle).collect();
+    let mut owned = std::collections::BTreeMap::<u64, (Vec<u64>, Option<u64>)>::new();
+    let (mut model, mut paper) = (Vec::new(), Vec::new());
+    for object in objects.iter() {
+        let Some(DwgLogicalObjectBody::Entity(body)) = object.body.as_ref() else { continue };
+        let top_level = !matches!(object.type_code, 2 | 4 | 5 | 6 | 10..=14);
+        match (object.type_code, object.owner_handle) {
+            (6, Some(owner)) => owned.entry(owner).or_default().1 = Some(object.handle),
+            (2 | 10..=14, Some(owner)) => owned.entry(owner).or_default().0.push(object.handle),
+            (_, Some(owner)) if top_level => owned.entry(owner).or_default().0.push(object.handle),
+            (_, None) if top_level && body.common().mode == DwgEntityMode::ModelSpace => model.push(object.handle),
+            (_, None) if top_level && body.common().mode == DwgEntityMode::PaperSpace => paper.push(object.handle),
+            _ => {}
+        }
+    }
+    for list in owned.values_mut() {
+        list.0.sort_unstable();
+    }
+    model.sort_unstable();
+    paper.sort_unstable();
+    for object in objects {
+        let linked = layout == DwgObjectLayout::R2000;
+        match object.body.as_mut() {
+            Some(DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::BlockHeader(header))) => {
+                if linked {
+                    header.owned_entity_handles = if header.common.name.eq_ignore_ascii_case("*model_space") {
+                        std::mem::take(&mut model)
+                    } else if header.common.name.eq_ignore_ascii_case("*paper_space") {
+                        std::mem::take(&mut paper)
+                    } else {
+                        owned.remove(&object.handle).map(|list| list.0).unwrap_or_default()
+                    };
+                } else {
+                    header.owned_entity_handles.retain(|handle| loaded.contains(handle));
+                }
+            }
+            Some(DwgLogicalObjectBody::Entity(body)) if linked => {
+                let Some((children, end)) = owned.remove(&object.handle) else { continue };
+                match body {
+                    DwgEntityBody::Polyline2d(value) => (value.vertex_handles, value.sequence_end_handle) = (children, end.unwrap_or_default()),
+                    DwgEntityBody::Polyline3d(value) => (value.vertex_handles, value.sequence_end_handle) = (children, end.unwrap_or_default()),
+                    DwgEntityBody::PolyfaceMesh(value) => (value.vertex_handles, value.sequence_end_handle) = (children, end.unwrap_or_default()),
+                    DwgEntityBody::Insert(value) => (value.attribute_handles, value.sequence_end_handle) = (children, end),
+                    DwgEntityBody::MInsert(value) => (value.insert.attribute_handles, value.insert.sequence_end_handle) = (children, end),
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+}

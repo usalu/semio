@@ -30,7 +30,7 @@ fn actual_playbook_factory_matches_portable_form_corpus() {
 
 #[test]
 fn generation_commands_preserve_typed_answers_and_untouched_axes() {
-    use crate::{apply_generation_mutation, generation_operations, selected_generation, GenerationPlayState};
+    use semio_framework_artifact_playbook_playbook::{apply_generation_mutation, generation_operations, selected_generation, GenerationPlayState};
     use semio_framework_value::{FromValue, ToValue};
 
     let corpus = corpus();

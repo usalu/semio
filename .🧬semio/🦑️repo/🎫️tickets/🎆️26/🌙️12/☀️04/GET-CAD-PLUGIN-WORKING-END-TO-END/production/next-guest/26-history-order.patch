@@ -1,0 +1,147 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/📨️dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/📨️dispatch/🦀️.rs
+@@ -8,7 +8,6 @@
+ use crate::children_components::ChildComposition;
+ use semio_plugin_decl_views::child_view::{ChildContentView, MemberKeyRef};
+ use semio_plugin_instance_history::history_components::CommandHistory;
+-use semio_plugin_decl_views::history_view::CommandLogEntry;
+ use semio_plugin_decl_emission::Emit;
+ use semio_framework::{Fault, FaultFrom};
+ use std::future::Future;
+@@ -20,24 +19,31 @@
+ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
+ use semio_ui_contract::*;
+ 
+-/// ⏩️ The edits this log saw abandoned: undone, and then followed by a new edit, which abandons redo in every member,
+-/// not only in the one it touches. A log that holds no undo, as after a reload, abandons nothing.
+-fn logged_abandoned_edits<A: ArtifactApp>(history: &CommandHistory<A>) -> std::collections::HashSet<&str> {
+-    let mut abandoned = std::collections::HashSet::new();
+-    let (mut applied, mut undone): (Vec<Vec<&str>>, Vec<Vec<&str>>) = (Vec::new(), Vec::new());
++/// 🪜️ The log's steps replayed in order, each the edit ids one gesture made across parent and children: those applied
++/// (latest last), those undone and still redoable (next redo last), and those a later step abandoned. An undo moves the
++/// latest applied step aside and a redo moves it back, so history rows never count as steps of their own.
++struct LoggedSteps<'a> {
++    applied: Vec<Vec<&'a str>>,
++    undone: Vec<Vec<&'a str>>,
++    abandoned: std::collections::HashSet<&'a str>,
++}
++
++fn logged_steps<A: ArtifactApp>(history: &CommandHistory<A>) -> LoggedSteps<'_> {
++    let mut steps = LoggedSteps { applied: Vec::new(), undone: Vec::new(), abandoned: std::collections::HashSet::new() };
+     for entry in history.command_log.iter() {
+-        let ids: Vec<&str> = entry.edit_id.iter().map(String::as_str).chain(entry.child_edit_ids.iter().map(String::as_str)).collect();
+         match entry.action_id.as_str() {
+-            "undo" => undone.extend(applied.pop()),
+-            "redo" => applied.extend(undone.pop()),
+-            _ if !ids.is_empty() => {
+-                applied.push(ids);
+-                abandoned.extend(undone.drain(..).flatten());
++            "undo" => steps.undone.extend(steps.applied.pop()),
++            "redo" => steps.applied.extend(steps.undone.pop()),
++            _ => {
++                let ids: Vec<&str> = entry.edit_id.iter().map(String::as_str).chain(entry.child_edit_ids.iter().map(String::as_str)).collect();
++                if !ids.is_empty() {
++                    steps.applied.push(ids);
++                    steps.abandoned.extend(steps.undone.drain(..).flatten());
++                }
+             }
+-            _ => {}
+         }
+     }
+-    abandoned
++    steps
+ }
+ 
+ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
+@@ -61,49 +67,33 @@
+         (applied_tails, has_redo_tail)
+     }
+ 
+-    /// 🧩️↩️ The composite group id an `undo`/`redo` must target when the PARENT store never
+-    /// moved. `commit_framework_history_route` reads `self.store.tail_group_id()` first, which is
+-    /// `None` for a gesture that published only on the `Child` lane; every such gesture still
+-    /// stamped its `invocation_id` onto each touched child (`CompositionCoordinator::dispatch_group`
+-    /// phase 2), so the group is recoverable from the children's own tails. Ordered by the
+-    /// append-only command log rather than by any member's clock: for `undo` the LAST row naming a
+-    /// live child tail is the most recent still-applied group, and for `redo` the FIRST row naming
+-    /// a child redo-tail is the one a single `redo` reapplies. A child whose tail carries no group
+-    /// id is not a composite gesture and is never a target. `parent_redo` is the parent's own redo tail as `(edit id,
+-    /// group id)`: it competes by the same order, because a group of members only that was applied earlier than the parent's
+-    /// undone group is redone first.
+-    pub async fn child_group_history_target<A: ArtifactApp>(&self, history: &CommandHistory<A>, action: &str, parent_redo: Option<(String, String)>) -> Option<String> {
+-        if self.children.is_empty() {
+-            return None;
+-        }
+-        let mut candidates: Vec<(String, String)> = Vec::new();
++    /// 🧩️↩️ The composite group an `undo`/`redo` moves next, `None` when the next step is the parent's alone. The next step is
++    /// the one [`logged_steps`] places on top among what parent and live children can still move: for `undo` the latest
++    /// applied step naming an applied tail, for `redo` the latest undone step naming a redo tail. `parent` is
++    /// the parent's own tail as `(edit id, group id)` and competes by the same order, grouped or not — a step of members only
++    /// made after a grouped or plain parent step is moved before it, and a plain parent step made after it before it. A
++    /// child whose tail carries no group id is not a composite gesture and is never a target.
++    pub async fn child_group_history_target<A: ArtifactApp>(&self, history: &CommandHistory<A>, action: &str, parent: Option<(String, Option<String>)>) -> Option<String> {
++        let mut candidates: Vec<(String, Option<String>)> = Vec::new();
+         for entry in self.children.entries() {
+             let candidate = if action == "undo" {
+                 match (entry.member.tail_edit_id().await, entry.member.tail_group_id().await) {
+-                    (Some(edit_id), Some(group_id)) => Some((edit_id, group_id)),
++                    (Some(edit_id), Some(group_id)) => Some((edit_id, Some(group_id))),
+                     _ => None,
+                 }
+             } else {
+-                match entry.member.redo_tail().await {
+-                    Some((edit_id, Some(group_id))) => Some((edit_id, group_id)),
+-                    _ => None,
+-                }
++                entry.member.redo_tail().await.filter(|(_, group_id)| group_id.is_some())
+             };
+-            if let Some(candidate) = candidate {
+-                candidates.push(candidate);
+-            }
++            candidates.extend(candidate);
+         }
+-        if candidates.is_empty() {
+-            return None;
+-        }
+-        candidates.extend(parent_redo);
++        candidates.extend(parent);
++        let steps = logged_steps(history);
+         if action != "undo" {
+-            let abandoned = logged_abandoned_edits(history);
+-            candidates.retain(|(edit_id, _)| !abandoned.contains(edit_id.as_str()));
++            candidates.retain(|(edit_id, _)| !steps.abandoned.contains(edit_id.as_str()));
+         }
+-        let matched = |entry: &CommandLogEntry| candidates.iter().find(|(edit_id, _)| entry.edit_id.as_ref() == Some(edit_id) || entry.child_edit_ids.iter().any(|logged| logged == edit_id)).map(|(_, group_id)| group_id.clone());
+-        let ordered = if action == "undo" { history.command_log.iter().rev().find_map(matched) } else { history.command_log.iter().find_map(matched) };
+-        ordered.or_else(|| candidates.first().map(|(_, group_id)| group_id.clone()))
++        let ordered = if action == "undo" { &steps.applied } else { &steps.undone };
++        let next = ordered.iter().rev().find_map(|step| candidates.iter().find(|(edit_id, _)| step.contains(&edit_id.as_str())));
++        next.or_else(|| candidates.last()).and_then(|(_, group_id)| group_id.clone())
+     }
+ 
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -429,12 +429,17 @@
+                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));
+             }
+             let load_due = self.stores.kept_document_due(action == "redo");
+-            let parent_redo = if load_due || action == "undo" { None } else { self.stores.store.redo_tail().await.and_then(|(edit_id, group_id)| group_id.map(|group_id| (edit_id, group_id))) };
+-            let parent_group_id = if load_due || action != "undo" { None } else { self.stores.store.tail_group_id().await };
+-            let group_id = match parent_group_id {
+-                Some(group_id) => Some(group_id),
+-                None => self.child_composition.child_group_history_target(&*self.history, action, parent_redo.clone()).await.or_else(|| parent_redo.map(|(_, group_id)| group_id)),
++            let parent = if load_due {
++                None
++            } else if action == "redo" {
++                self.stores.store.redo_tail().await
++            } else {
++                match self.stores.store.tail_edit_id().await {
++                    Some(edit_id) => Some((edit_id, self.stores.store.tail_group_id().await)),
++                    None => None,
++                }
+             };
++            let group_id = self.child_composition.child_group_history_target(&*self.history, action, parent).await;
+             if let Some(group_id) = group_id {
+                 let grouped = self.as_dispatch().dispatch_group_history_action(action, &group_id, meta, identity).await?;
+                 if grouped.ui_scope != UiDirtyScope::None {

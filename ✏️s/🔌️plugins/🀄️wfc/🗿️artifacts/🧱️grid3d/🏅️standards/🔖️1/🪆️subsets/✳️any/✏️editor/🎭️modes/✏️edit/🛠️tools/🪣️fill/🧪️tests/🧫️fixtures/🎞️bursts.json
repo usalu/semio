@@ -1,0 +1,6 @@
+[
+  { "openCells": 0, "burst": 1 },
+  { "openCells": 47, "burst": 1 },
+  { "openCells": 768, "burst": 32 },
+  { "openCells": 4095, "burst": 170 }
+]

@@ -24,6 +24,9 @@ pub fn diff(payload: &super::CreateFault, base: &EnergyModelSnapshot) -> protoco
     {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Schedule {} does not exist.", payload.start_schedule_id.0), [payload.start_schedule_id.0.to_string()]);
     }
+    if !(0.0..=1.0).contains(&payload.severity) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Fault {}: severity must be a fraction in [0, 1], got {}.", payload.id.0, payload.severity), [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { faults: Rows::inserting(payload.index as usize, crate::model::FaultDefinition { id: payload.id, target_equipment_id: payload.target_equipment_id, fault_type: payload.fault_type, severity: payload.severity, start_schedule_id: payload.start_schedule_id }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

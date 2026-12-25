@@ -1,0 +1,2170 @@
+{
+ "steps": [
+  {
+   "name": "winter heating behind full recovery",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": -10.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 30.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 30.0,
+    "supply_temperature_c": 30.0,
+    "mixed_air_temperature_c": 21.557142857142853,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": 3971.688,
+    "heating_coil_w": 6434.552000000004,
+    "cooling_coil_total_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 7149.502222222227,
+     "cooling_electric_w": 0.0
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 7243.2
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 10864.8
+     }
+    ]
+   }
+  },
+  {
+   "name": "mild day bypasses recovery",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 5.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 21.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 21.0,
+    "supply_temperature_c": 21.0,
+    "mixed_air_temperature_c": 20.17163684559311,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": 265.75999999999914,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 0.0
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 5070.24
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 7605.36
+     }
+    ]
+   }
+  },
+  {
+   "name": "economizer modulates",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 8.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 16.0,
+    "supply_temperature_c": 16.0,
+    "mixed_air_temperature_c": 15.171636845593108,
+    "outdoor_air_fraction": 0.5394361658793418,
+    "heat_recovery_w": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 0.0
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 3863.04
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 5794.5599999999995
+     }
+    ]
+   }
+  },
+  {
+   "name": "economizer fully open leaves the coil a rest",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 18.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 16.0,
+    "supply_temperature_c": 16.0,
+    "mixed_air_temperature_c": 18.0,
+    "outdoor_air_fraction": 1.0,
+    "heat_recovery_w": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 3186.773333333333,
+    "cooling_coil_sensible_w": 2390.08,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 995.8666666666666
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 3863.04
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 5794.5599999999995
+     }
+    ]
+   }
+  },
+  {
+   "name": "summer precooling and limited coil",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 4000.0,
+     "cop": 3.0,
+     "sensible_heat_ratio": 0.8
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 34.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 12.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 12.0,
+    "supply_temperature_c": 21.238703019975386,
+    "mixed_air_temperature_c": 24.197142857142858,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": -1233.7584,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 4000.0,
+    "cooling_coil_sensible_w": 3200.0,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 1333.3333333333333
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 5127.8724571428575
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 7691.808685714285
+     }
+    ]
+   }
+  },
+  {
+   "name": "humid outdoor air keeps the damper shut",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialEnthalpy",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 20.0,
+    "outdoor_humidity_ratio": 0.015,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 16.0,
+    "supply_temperature_c": 16.0,
+    "mixed_air_temperature_c": 22.857142857142858,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 8659.413333333334,
+    "cooling_coil_sensible_w": 6494.56,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 2706.0666666666666
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 3863.04
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 5794.5599999999995
+     }
+    ]
+   }
+  },
+  {
+   "name": "lockout keeps the damper shut",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": {
+     "FixedDryBulb": {
+      "lockout_c": 12.0
+     }
+    },
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 15.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 16.0,
+    "supply_temperature_c": 16.0,
+    "mixed_air_temperature_c": 21.857142857142858,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 7532.693333333334,
+    "cooling_coil_sensible_w": 5649.52,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 2353.9666666666667
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 3863.04
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 5794.5599999999995
+     }
+    ]
+   }
+  },
+  {
+   "name": "outdoor reset on a recirculating heat pump",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "HeatPump",
+     "efficiency": 3.0,
+     "capacity_w": 5000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": null,
+    "heat_recovery_effectiveness": null,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": {
+    "OutdoorAirReset": {
+     "low_outdoor_c": -10.0,
+     "high_outdoor_c": 20.0,
+     "low_setpoint_c": 30.0,
+     "high_setpoint_c": 14.0
+    }
+   },
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 2.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.0,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 23.6,
+    "supply_temperature_c": 23.6,
+    "mixed_air_temperature_c": 23.571428571428573,
+    "outdoor_air_fraction": 0.0,
+    "heat_recovery_w": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 901.1413333333315,
+    "cooling_coil_sensible_w": 675.8559999999986,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 281.6066666666661
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 5697.984
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 8546.976
+     }
+    ]
+   }
+  },
+  {
+   "name": "warmest zone",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "WarmestZone",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 30.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 26.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": -900.0,
+      "conductance_w_k": 80.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 25.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": -100.0,
+      "conductance_w_k": 120.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 22.272365805168985,
+    "supply_temperature_c": 22.272365805168985,
+    "mixed_air_temperature_c": 25.837142857142855,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": -523.9248000000003,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 4949.83893333333,
+    "cooling_coil_sensible_w": 3712.3791999999976,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 1546.8246666666655
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 5377.44
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 8066.159999999999
+     }
+    ]
+   }
+  },
+  {
+   "name": "warmest zone without cooling demand",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "WarmestZone",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": 10.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 22.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 21.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 35.0,
+    "supply_temperature_c": 35.0,
+    "mixed_air_temperature_c": 20.87714285714286,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": 1368.9648000000007,
+    "heating_coil_w": 11234.379199999994,
+    "cooling_coil_total_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 12482.643555555549,
+     "cooling_electric_w": 0.0
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 8450.4
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 12675.599999999999
+     }
+    ]
+   }
+  },
+  {
+   "name": "coldest zone",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "ColdestZone",
+   "input": {
+    "available": true,
+    "outdoor_temperature_c": -5.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 20.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 1200.0,
+      "conductance_w_k": 90.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 19.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 150.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 24.970178926441353,
+    "supply_temperature_c": 24.970178926441353,
+    "mixed_air_temperature_c": 18.09714285714286,
+    "outdoor_air_fraction": 0.20000000000000004,
+    "heat_recovery_w": 2906.9376000000007,
+    "heating_coil_w": 5107.9904,
+    "cooling_coil_total_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "purchases": {
+     "fan_w": 700.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 5675.544888888889,
+     "cooling_electric_w": 0.0
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.24,
+      "conductance_w_k": 241.44,
+      "source_w": 6028.8
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.36,
+      "conductance_w_k": 362.15999999999997,
+      "source_w": 9043.199999999999
+     }
+    ]
+   }
+  },
+  {
+   "name": "off",
+   "design": {
+    "id": 90,
+    "air_loop_id": 70,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 80,
+    "minimum_supply_temperature_c": 13.0,
+    "maximum_supply_temperature_c": 35.0,
+    "fan_pressure_pa": 600.0,
+    "fan_efficiency": 0.6,
+    "heating": {
+     "source": "NaturalGas",
+     "efficiency": 0.9,
+     "capacity_w": 20000.0
+    },
+    "cooling": {
+     "capacity_w": 15000.0,
+     "cop": 3.2,
+     "sensible_heat_ratio": 0.75
+    },
+    "economizer": "DifferentialDryBulb",
+    "heat_recovery_effectiveness": 0.7,
+    "terminals": [
+     {
+      "zone_id": 1,
+      "supply_flow_m3_s": 0.2,
+      "reheat": {
+       "source": "Electricity",
+       "efficiency": 1.0,
+       "capacity_w": 1500.0
+      }
+     },
+     {
+      "zone_id": 2,
+      "supply_flow_m3_s": 0.3,
+      "reheat": null
+     }
+    ]
+   },
+   "manager": "Scheduled",
+   "input": {
+    "available": false,
+    "outdoor_temperature_c": 0.0,
+    "outdoor_humidity_ratio": 0.004,
+    "pressure_pa": 101325.0,
+    "scheduled_setpoint_c": 16.0,
+    "minimum_outdoor_flow_m3_s": 0.14,
+    "zones": [
+     {
+      "zone_id": 1,
+      "multiplier": 2,
+      "temperature_c": 24.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     },
+     {
+      "zone_id": 2,
+      "multiplier": 1,
+      "temperature_c": 23.0,
+      "humidity_ratio": 0.008,
+      "delivered_w": 0.0,
+      "conductance_w_k": 0.0,
+      "heating_setpoint_c": 20.0,
+      "cooling_setpoint_c": 26.0
+     }
+    ]
+   },
+   "expected": {
+    "setpoint_c": 16.0,
+    "supply_temperature_c": 0.0,
+    "mixed_air_temperature_c": 0.0,
+    "outdoor_air_fraction": 0.0,
+    "heat_recovery_w": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_total_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "purchases": {
+     "fan_w": 0.0,
+     "heating_electric_w": 0.0,
+     "heating_gas_w": 0.0,
+     "cooling_electric_w": 0.0
+    },
+    "zones": [
+     {
+      "zone_id": 1,
+      "mass_flow_kg_s": 0.0,
+      "conductance_w_k": 0.0,
+      "source_w": 0.0
+     },
+     {
+      "zone_id": 2,
+      "mass_flow_kg_s": 0.0,
+      "conductance_w_k": 0.0,
+      "source_w": 0.0
+     }
+    ]
+   }
+  }
+ ],
+ "reheats": [
+  {
+   "terminal": {
+    "zone_id": 1,
+    "supply_flow_m3_s": 0.2,
+    "reheat": {
+     "source": "Electricity",
+     "efficiency": 1.0,
+     "capacity_w": 1500.0
+    }
+   },
+   "supply": {
+    "zone_id": 1,
+    "mass_flow_kg_s": 0.24,
+    "conductance_w_k": 241.44,
+    "source_w": 3863.04
+   },
+   "supply_temperature_c": 16.0,
+   "remaining_heating_w": 700.0,
+   "heat_w": 700.0,
+   "heating_electric_w": 700.0,
+   "heating_gas_w": 0.0
+  },
+  {
+   "terminal": {
+    "zone_id": 1,
+    "supply_flow_m3_s": 0.2,
+    "reheat": {
+     "source": "Electricity",
+     "efficiency": 1.0,
+     "capacity_w": 1500.0
+    }
+   },
+   "supply": {
+    "zone_id": 1,
+    "mass_flow_kg_s": 0.24,
+    "conductance_w_k": 241.44,
+    "source_w": 3863.04
+   },
+   "supply_temperature_c": 16.0,
+   "remaining_heating_w": 4000.0,
+   "heat_w": 1500.0,
+   "heating_electric_w": 1500.0,
+   "heating_gas_w": 0.0
+  },
+  {
+   "terminal": {
+    "zone_id": 1,
+    "supply_flow_m3_s": 0.2,
+    "reheat": {
+     "source": "Electricity",
+     "efficiency": 1.0,
+     "capacity_w": 1500.0
+    }
+   },
+   "supply": {
+    "zone_id": 1,
+    "mass_flow_kg_s": 0.24,
+    "conductance_w_k": 241.44,
+    "source_w": 3863.04
+   },
+   "supply_temperature_c": 16.0,
+   "remaining_heating_w": 0.0,
+   "heat_w": 0.0,
+   "heating_electric_w": 0.0,
+   "heating_gas_w": 0.0
+  },
+  {
+   "terminal": {
+    "zone_id": 2,
+    "supply_flow_m3_s": 0.3,
+    "reheat": null
+   },
+   "supply": {
+    "zone_id": 2,
+    "mass_flow_kg_s": 0.36,
+    "conductance_w_k": 362.15999999999997,
+    "source_w": 5794.5599999999995
+   },
+   "supply_temperature_c": 16.0,
+   "remaining_heating_w": 700.0,
+   "heat_w": 0.0,
+   "heating_electric_w": 0.0,
+   "heating_gas_w": 0.0
+  }
+ ],
+ "model": {
+  "name": "coverage",
+  "version": "1",
+  "site": {
+   "latitude_deg": 47.0,
+   "longitude_deg": 8.0,
+   "elevation_m": 400.0,
+   "time_zone_hours": 1.0,
+   "north_axis_deg": 0.0
+  },
+  "zones": [
+   {
+    "id": 1,
+    "name": "Office",
+    "volume_m3": 60.0,
+    "multiplier": 2,
+    "conditioned": false,
+    "part_of_total_floor_area": false
+   },
+   {
+    "id": 2,
+    "name": "Store",
+    "volume_m3": 30.0,
+    "multiplier": 1,
+    "conditioned": true,
+    "part_of_total_floor_area": true
+   }
+  ],
+  "spaces": [
+   {
+    "id": 3,
+    "name": "Desk area",
+    "zone_id": 1,
+    "floor_area_m2": 20.0
+   }
+  ],
+  "surfaces": [
+   {
+    "id": 30,
+    "name": "South",
+    "zone_id": 1,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": "OutdoorAir",
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 3
+   },
+   {
+    "id": 31,
+    "name": "Party",
+    "zone_id": 1,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": "OtherSideTemperature",
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 1
+   },
+   {
+    "id": 32,
+    "name": "Shared",
+    "zone_id": 1,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": {
+     "Interzone": 33
+    },
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 1
+   },
+   {
+    "id": 33,
+    "name": "Shared back",
+    "zone_id": 2,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": {
+     "Interzone": 32
+    },
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 1
+   }
+  ],
+  "fenestrations": [
+   {
+    "id": 40,
+    "name": "Window",
+    "surface_id": 30,
+    "u_value_w_m2k": 1.1,
+    "shgc": 0.6,
+    "vlt": 0.7,
+    "area_m2": 2.0,
+    "height_m": 1.0,
+    "sill_height_m": 1.0,
+    "frame_conductance_w_k": 1.5,
+    "divider_conductance_w_k": 0.5,
+    "overhang_depth_m": 0.0,
+    "overhang_offset_m": 0.0,
+    "fin_depth_m": 0.0,
+    "fin_offset_m": 0.0,
+    "glazing_construction_id": 101,
+    "vertices_m": []
+   }
+  ],
+  "materials": [
+   {
+    "id": 10,
+    "name": "Brick",
+    "roughness": "Rough",
+    "thickness_m": 0.2,
+    "conductivity_w_m_k": 0.8,
+    "density_kg_m3": 1800.0,
+    "specific_heat_j_kg_k": 900.0,
+    "thermal_absorptance": 0.9,
+    "solar_absorptance": 0.7,
+    "visible_absorptance": 0.7
+   }
+  ],
+  "glazing_materials": [
+   {
+    "id": 11,
+    "name": "Clear",
+    "thickness_m": 0.004,
+    "conductivity_w_m_k": 1.0,
+    "solar_transmittance": 0.8,
+    "solar_reflectance_front": 0.07,
+    "solar_reflectance_back": 0.07,
+    "visible_transmittance": 0.89,
+    "visible_reflectance_front": 0.08,
+    "visible_reflectance_back": 0.08,
+    "infrared_transmittance": 0.0,
+    "infrared_emissivity_front": 0.84,
+    "infrared_emissivity_back": 0.84
+   }
+  ],
+  "gas_materials": [
+   {
+    "id": 12,
+    "name": "Air gap",
+    "thickness_m": 0.012,
+    "gas": "Air"
+   }
+  ],
+  "constructions": [
+   {
+    "id": 100,
+    "name": "Wall",
+    "layer_material_ids": [
+     10
+    ]
+   },
+   {
+    "id": 101,
+    "name": "Double glazing",
+    "layer_material_ids": [
+     11,
+     12,
+     11
+    ]
+   }
+  ],
+  "people": [
+   {
+    "id": 50,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "activity_schedule_id": 1,
+    "people_per_area": 0.1,
+    "sensible_fraction": 0.6,
+    "latent_fraction": 0.4,
+    "radiant_fraction": 0.3
+   }
+  ],
+  "lighting": [
+   {
+    "id": 51,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "watts_per_area": 8.0,
+    "radiant_fraction": 0.4,
+    "visible_fraction": 0.2,
+    "return_air_fraction": 0.2
+   }
+  ],
+  "equipment": [
+   {
+    "id": 52,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "watts_per_area": 6.0,
+    "radiant_fraction": 0.3,
+    "latent_fraction": 0.0
+   }
+  ],
+  "thermostats": [
+   {
+    "id": 60,
+    "zone_id": 1,
+    "heating_setpoint_schedule_id": 2,
+    "cooling_setpoint_schedule_id": 3,
+    "heating_throttle_range_k": 1.0,
+    "cooling_throttle_range_k": 1.0
+   }
+  ],
+  "humidistats": [
+   {
+    "id": 61,
+    "zone_id": 1,
+    "humidifying_setpoint_schedule_id": 1,
+    "dehumidifying_setpoint_schedule_id": 1,
+    "humidifying_throttle_range": 0.1,
+    "dehumidifying_throttle_range": 0.1
+   }
+  ],
+  "setpoint_managers": [
+   {
+    "id": 80,
+    "name": "Supply",
+    "kind": "Scheduled",
+    "schedule_id": 1
+   },
+   {
+    "id": 81,
+    "name": "Unused",
+    "kind": "WarmestZone",
+    "schedule_id": null
+   }
+  ],
+  "ideal_loads": [
+   {
+    "id": 70,
+    "zone_id": 1,
+    "max_heating_supply_air_temp_c": 40.0,
+    "min_cooling_supply_air_temp_c": 15.0,
+    "max_heating_capacity_w": null,
+    "max_cooling_capacity_w": null,
+    "outdoor_air_per_person_m3_s": 0.01,
+    "outdoor_air_per_area_m3_s_m2": 0.001
+   }
+  ],
+  "zone_equipment": [
+   {
+    "id": 71,
+    "zone_id": 1,
+    "equipment_type": "FanCoil",
+    "priority": 1,
+    "heating_capacity_w": 1000.0,
+    "cooling_capacity_w": 800.0
+   },
+   {
+    "id": 72,
+    "zone_id": 2,
+    "equipment_type": "Ptac",
+    "priority": 2,
+    "heating_capacity_w": 1000.0,
+    "cooling_capacity_w": 800.0
+   },
+   {
+    "id": 92,
+    "zone_id": 2,
+    "equipment_type": "Baseboard",
+    "priority": 1,
+    "heating_capacity_w": 500.0,
+    "cooling_capacity_w": 0.0
+   }
+  ],
+  "air_loops": [
+   {
+    "id": 70,
+    "name": "Central",
+    "supply_node_id": 1,
+    "return_node_id": 2,
+    "design_supply_air_flow_m3_s": 0.7,
+    "terminal_zone_ids": [
+     1,
+     2
+    ]
+   },
+   {
+    "id": 71,
+    "name": "Bare",
+    "supply_node_id": 3,
+    "return_node_id": 4,
+    "design_supply_air_flow_m3_s": 0.1,
+    "terminal_zone_ids": [
+     2
+    ]
+   }
+  ],
+  "plant_loops": [
+   {
+    "id": 74,
+    "name": "Heating water",
+    "loop_type": "Heating",
+    "supply_temperature_c": 60.0,
+    "return_temperature_c": 40.0,
+    "design_flow_kg_s": 0.5,
+    "equipment_ids": []
+   }
+  ],
+  "outdoor_air_systems": [
+   {
+    "id": 75,
+    "air_loop_id": 70,
+    "min_oa_flow_m3_s": 0.14,
+    "economizer_enabled": true
+   },
+   {
+    "id": 76,
+    "air_loop_id": 71,
+    "min_oa_flow_m3_s": 0.05,
+    "economizer_enabled": false
+   }
+  ],
+  "infiltrations": [
+   {
+    "id": 76,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "method": "ScheduledAch",
+    "design_flow_ach": 0.5,
+    "flow_per_exterior_area_m3_s_m2": 0.0,
+    "effective_leakage_area_m2": 0.0,
+    "discharge_coefficient": 1.0,
+    "stack_height_m": 0.0,
+    "constant_term_coefficient": 1.0,
+    "temperature_term_coefficient": 0.0,
+    "velocity_term_coefficient": 0.0,
+    "velocity_squared_term_coefficient": 0.0
+   }
+  ],
+  "mechanical_ventilations": [
+   {
+    "id": 77,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "design_flow_m3_s": 0.05,
+    "fan_total_efficiency": 0.6,
+    "fan_delta_pressure_pa": 300.0
+   }
+  ],
+  "shading_surfaces": [
+   {
+    "id": 78,
+    "name": "Tree",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "transmittance_schedule_id": 1
+   }
+  ],
+  "space_lists": [
+   {
+    "id": 79,
+    "name": "Desks",
+    "space_ids": [
+     3
+    ]
+   }
+  ],
+  "thermal_enclosures": [
+   {
+    "id": 80,
+    "name": "Open plan",
+    "zone_ids": [
+     1,
+     2
+    ]
+   }
+  ],
+  "adjacency_pairs": [
+   {
+    "surface_a_id": 32,
+    "surface_b_id": 33
+   },
+   {
+    "surface_a_id": 30,
+    "surface_b_id": 31
+   }
+  ],
+  "airflow_network": {
+   "zone_node_ids": [
+    [
+     1,
+     1
+    ]
+   ],
+   "outdoor_node_id": 0,
+   "link_ids": [
+    1
+   ]
+  },
+  "electrical_load_centers": [
+   {
+    "id": 81,
+    "name": "Main board",
+    "generator_ids": [],
+    "pv_ids": [
+     82
+    ],
+    "battery_ids": [
+     83
+    ]
+   }
+  ],
+  "pv_systems": [
+   {
+    "id": 82,
+    "dc_capacity_w": 3000.0,
+    "area_m2": 15.0,
+    "tilt_deg": 30.0,
+    "azimuth_deg": 180.0,
+    "module_efficiency": 0.2,
+    "inverter_efficiency": 0.96,
+    "temperature_coefficient": -0.004,
+    "faiman_heat_loss_constant_w_m2k": 25.0,
+    "faiman_heat_loss_wind_w_s_m3k": 6.84,
+    "mounting": "OpenRack"
+   }
+  ],
+  "battery_storage": [
+   {
+    "id": 83,
+    "capacity_kwh": 5.0,
+    "max_charge_w": 2000.0,
+    "max_discharge_w": 2000.0,
+    "round_trip_efficiency": 0.9
+   }
+  ],
+  "shw_systems": [
+   {
+    "id": 84,
+    "heater_capacity_w": 3000.0,
+    "storage_volume_m3": 0.2,
+    "setpoint_c": 60.0,
+    "schedule_id": 1
+   }
+  ],
+  "solar_thermal_systems": [
+   {
+    "id": 85,
+    "collector_area_m2": 4.0,
+    "efficiency": 0.7,
+    "storage_volume_m3": 0.3,
+    "tilt_deg": 45.0,
+    "azimuth_deg": 180.0
+   }
+  ],
+  "refrigeration_systems": [
+   {
+    "id": 86,
+    "case_count": 2,
+    "design_load_w": 1000.0,
+    "defrost_schedule_id": 1
+   }
+  ],
+  "water_systems": [
+   {
+    "id": 87,
+    "fixture_count": 3,
+    "peak_flow_l_s": 0.3,
+    "schedule_id": 1
+   }
+  ],
+  "faults": [
+   {
+    "id": 88,
+    "target_equipment_id": 70,
+    "fault_type": "CoilFouling",
+    "severity": 0.2,
+    "start_schedule_id": 1
+   },
+   {
+    "id": 89,
+    "target_equipment_id": 74,
+    "fault_type": "ChillerFouling",
+    "severity": 0.2,
+    "start_schedule_id": 1
+   }
+  ],
+  "output_variables": [
+   {
+    "name": "Zone Mean Air Temperature",
+    "key": "*",
+    "reporting_frequency": "Hourly"
+   }
+  ],
+  "sizing_objects": [
+   {
+    "id": 90,
+    "zone_id": 1,
+    "sizing_type": "Heating",
+    "design_day_type": "Heating"
+   }
+  ],
+  "daylight_zones": [
+   {
+    "id": 91,
+    "zone_id": 1,
+    "illuminance_target_lux": 500.0,
+    "glare_limit": 22.0,
+    "window_transmittance": 0.7
+   }
+  ],
+  "room_air_models": [
+   {
+    "zone_id": 1,
+    "model": "TwoNodeBuoyancy"
+   }
+  ],
+  "ground_temperature": {
+   "building_surface_c": [
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0
+   ],
+   "shallow_c": [
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0
+   ],
+   "deep_c": 18.0
+  },
+  "run_period": {
+   "start_month": 1,
+   "start_day": 1,
+   "end_month": 12,
+   "end_day": 31,
+   "year": 2026
+  },
+  "schedules": {
+   "constants": [
+    {
+     "id": 1,
+     "value": 1.0
+    },
+    {
+     "id": 2,
+     "value": 20.0
+    },
+    {
+     "id": 3,
+     "value": 26.0
+    }
+   ],
+   "daily": [],
+   "weekly": [],
+   "annual": [],
+   "time_series": []
+  }
+ },
+ "designs": [
+  {
+   "id": 90,
+   "air_loop_id": 70,
+   "availability_schedule_id": 1,
+   "setpoint_manager_id": 80,
+   "minimum_supply_temperature_c": 13.0,
+   "maximum_supply_temperature_c": 35.0,
+   "fan_pressure_pa": 600.0,
+   "fan_efficiency": 0.6,
+   "heating": {
+    "source": "NaturalGas",
+    "efficiency": 0.9,
+    "capacity_w": 20000.0
+   },
+   "cooling": {
+    "capacity_w": 15000.0,
+    "cop": 3.2,
+    "sensible_heat_ratio": 0.75
+   },
+   "economizer": "DifferentialDryBulb",
+   "heat_recovery_effectiveness": 0.7,
+   "terminals": [
+    {
+     "zone_id": 1,
+     "supply_flow_m3_s": 0.2,
+     "reheat": {
+      "source": "Electricity",
+      "efficiency": 1.0,
+      "capacity_w": 1500.0
+     }
+    },
+    {
+     "zone_id": 2,
+     "supply_flow_m3_s": 0.3,
+     "reheat": null
+    }
+   ]
+  }
+ ],
+ "refusals": [
+  {
+   "field": "air_loop_id",
+   "value": 99,
+   "code": "air-design-loop"
+  },
+  {
+   "field": "setpoint_manager_id",
+   "value": 99,
+   "code": "air-design-setpoint-manager"
+  },
+  {
+   "field": "minimum_supply_temperature_c",
+   "value": 40.0,
+   "code": "air-design-temperature-limits"
+  },
+  {
+   "field": "fan_efficiency",
+   "value": 0.0,
+   "code": "air-design-fan"
+  },
+  {
+   "field": "cooling",
+   "value": {
+    "capacity_w": 15000.0,
+    "cop": 3.2,
+    "sensible_heat_ratio": 1.2
+   },
+   "code": "air-design-coil"
+  },
+  {
+   "field": "terminals",
+   "value": [
+    {
+     "zone_id": 1,
+     "supply_flow_m3_s": 0.2,
+     "reheat": {
+      "source": "Electricity",
+      "efficiency": 1.0,
+      "capacity_w": 1500.0
+     }
+    }
+   ],
+   "code": "air-design-terminals"
+  },
+  {
+   "field": "terminals",
+   "value": [
+    {
+     "zone_id": 1,
+     "supply_flow_m3_s": 0.2,
+     "reheat": {
+      "source": "Electricity",
+      "efficiency": 1.0,
+      "capacity_w": 1500.0
+     }
+    },
+    {
+     "zone_id": 2,
+     "supply_flow_m3_s": 0.4,
+     "reheat": null
+    }
+   ],
+   "code": "air-design-flow"
+  },
+  {
+   "field": "economizer",
+   "value": null,
+   "code": "air-design-economizer"
+  },
+  {
+   "field": "heat_recovery_effectiveness",
+   "value": 1.0,
+   "code": "air-design-heat-recovery"
+  }
+ ],
+ "findings": [
+  {
+   "code": "air-loop",
+   "collection": "air_loops",
+   "level": "Ignored",
+   "entities": [
+    "Bare"
+   ]
+  },
+  {
+   "code": "outdoor-air-system",
+   "collection": "outdoor_air_systems",
+   "level": "Ignored",
+   "entities": [
+    "#76"
+   ]
+  },
+  {
+   "code": "setpoint-manager",
+   "collection": "setpoint_managers",
+   "level": "Ignored",
+   "entities": [
+    "Unused"
+   ]
+  },
+  {
+   "code": "air-loop-sensible",
+   "collection": "air_loops",
+   "level": "Approximated",
+   "entities": [
+    "Central"
+   ]
+  },
+  {
+   "code": "air-loop-cooling-constant",
+   "collection": "air_system_designs",
+   "level": "Approximated",
+   "entities": [
+    "Central"
+   ]
+  },
+  {
+   "code": "air-loop-heat-recovery",
+   "collection": "air_system_designs",
+   "level": "Approximated",
+   "entities": [
+    "Central"
+   ]
+  }
+ ]
+}

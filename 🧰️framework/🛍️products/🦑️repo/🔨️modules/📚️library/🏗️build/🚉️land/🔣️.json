@@ -28,6 +28,7 @@
   },
   "landings": {"file": "landings.md", "defaultWave": "Landing"},
   "rechecks": {"maximum": 3},
+  "recheck": {"narrow": true, "shadowLandings": 10, "ignored": [".🧬semio/🦑️repo/🎫️tickets/**", ".🧬semio/🦑️repo/🚧️blockers/**", ".cache/**"]},
   "verify": {"attempts": 5, "backoffMilliseconds": 40},
   "overlay": {
     "roots": ["🧰️framework", "🌎️hub", ".storybook"],

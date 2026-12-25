@@ -1,0 +1,92 @@
+{
+ "bases": [
+  {
+   "basis": {
+    "heating": {
+     "name": "Winter Design",
+     "month": 1,
+     "day": 21,
+     "dryBulbMaxC": -10.0,
+     "dailyRangeK": 6.0,
+     "humidity": {
+      "Relative": 0.8
+     },
+     "windSpeedMS": 3.0,
+     "solarModel": false
+    },
+    "cooling": {
+     "name": "Summer Design",
+     "month": 7,
+     "day": 21,
+     "dryBulbMaxC": 35.0,
+     "dailyRangeK": 10.0,
+     "humidity": {
+      "Wetbulb": 24.0
+     },
+     "windSpeedMS": 2.0,
+     "solarModel": true
+    },
+    "sizingFactor": 1.0,
+    "safetyFactor": 1.15,
+    "defaultConditions": true
+   },
+   "hex": "010d0057696e7465722044657369676e011500000000000024c00000000000001840029a9999999999e93f0000000000000840000d0053756d6d65722044657369676e071500000000008041400000000000002440000000000000003840000000000000004001000000000000f03f666666666666f23f01"
+  },
+  {
+   "basis": {
+    "heating": {
+     "name": "Zürich Winter Zürich Winter Zürich Winter Zürich Winter Zürich Winter Zürich Winter ",
+     "month": 2,
+     "day": 1,
+     "dryBulbMaxC": -12.5,
+     "dailyRangeK": 0.0,
+     "humidity": {
+      "Dewpoint": -15.0
+     },
+     "windSpeedMS": 4.5,
+     "solarModel": false
+    },
+    "cooling": {
+     "name": "Summer Design",
+     "month": 7,
+     "day": 21,
+     "dryBulbMaxC": 35.0,
+     "dailyRangeK": 10.0,
+     "humidity": {
+      "Wetbulb": 24.0
+     },
+     "windSpeedMS": 2.0,
+     "solarModel": true
+    },
+    "sizingFactor": 1.25,
+    "safetyFactor": 1.0,
+    "defaultConditions": false
+   },
+   "hex": "015a005ac3bc726963682057696e746572205ac3bc726963682057696e746572205ac3bc726963682057696e746572205ac3bc726963682057696e746572205ac3bc726963682057696e746572205ac3bc726963682057696e74657220020100000000000029c00000000000000000010000000000002ec00000000000001240000d0053756d6d65722044657369676e071500000000008041400000000000002440000000000000003840000000000000004001000000000000f43f000000000000f03f00"
+  },
+  {
+   "basis": null,
+   "hex": "00"
+  }
+ ],
+ "zones": [
+  {
+   "values": [
+    1234.5,
+    0.02,
+    987.25,
+    0.04
+   ],
+   "hex": "00000000004a93407b14ae47e17a943f0000000000da8e407b14ae47e17aa43f"
+  },
+  {
+   "values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+ ]
+}

@@ -1,7 +1,10 @@
 {
   "tools": [
     { "id": "select", "keys": "v", "scope": "app" },
-    { "id": "transform", "keys": "t", "scope": "app" }
+    { "id": "transform", "keys": "t", "scope": "app" },
+    { "id": "drawRectangle", "keys": "r", "scope": "app" },
+    { "id": "drawText", "keys": "shift+t", "scope": "app" },
+    { "id": "drawImage", "keys": "i", "scope": "app" }
   ],
-  "blueprintUtilityExcludes": ["select", "transform"]
+  "blueprintUtilityExcludes": ["select", "transform", "drawRectangle", "drawText", "drawImage"]
 }

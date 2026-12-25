@@ -1,8 +1,9 @@
 {
   "title": "GIS Plugin Production Ready",
   "emoji": "🌍️",
-  "status": "open",
+  "status": "closed",
   "description": "Get the GIS plugin (gismap and gisterrain) production-ready: feature complete, fully interactive, rich previews, fast, robust, bug-free. One child session per artifact, the main session coordinates, fixes shared issues and verifies end to end.",
+  "summary": "Map and terrain run as a static site (React, English and German) in ~/Documents/gis.semio-tech.com, checked in the browser: import and refusals, drawing, undo, autosave across reloads, two tabs, viewer, measuring, sculpting, phone layout. Fixed in the shared tree: freeze after a long refusal message, lost autosave wiring, stretched basemap tiles, double and unreadable captions, clusters and label decluttering, cut-off terrain labels, repeated fit view, overlapping overlays on phones. Tests: tiled map engine 98 passed, TiledMapHost 202 passed. Not run: gismap and gisterrain Rust suites, published-fault test. Not tested: WGPU, offline, keyboard only. Component ships without wasm-opt (35 MB compressed). Details, limits and the accident with the Pages folder: shared/REPORT.md.",
   "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-GIS",
   "interactions": [
     {
@@ -15,6 +16,53 @@
       "prompt": "Get the GIS plugin (gismap and gisterrain) production-ready: feature complete, fully interactive, rich previews, fast, robust, bug-free. One child session per artifact, the main session coordinates, fixes shared issues and verifies end to end.",
       "llm": "opus-5-6",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 21:01:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "Map and terrain run as a static site (React, English and German) in ~/Documents/gis.semio-tech.com, checked in the browser: import and refusals, drawing, undo, autosave across reloads, two tabs, viewer, measuring, sculpting, phone layout. Fixed in the shared tree: freeze after a long refusal message, lost autosave wiring, stretched basemap tiles, double and unreadable captions, clusters and label decluttering, cut-off terrain labels, repeated fit view, overlapping overlays on phones. Tests: tiled map engine 98 passed, TiledMapHost 202 passed. Not run: gismap and gisterrain Rust suites, published-fault test. Not tested: WGPU, offline, keyboard only. Component ships without wasm-opt (35 MB compressed). Details, limits and the accident with the Pages folder: shared/REPORT.md.",
+      "files": [
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🏗️builder/🌐️vite"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🗺️surface/🗺️tiled-map"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🛟️chrome-safe-area/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite"
+        }
+      ]
     }
   ]
 }

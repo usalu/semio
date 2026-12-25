@@ -13,7 +13,7 @@ where
     let Some(existing) = base.model.fenestrations.iter().find(|item| item.id == payload.id) else {
         return Vec::new();
     };
-    if !base.model.surfaces.iter().any(|item| item.id == payload.new_surface_id) || existing.surface_id == payload.new_surface_id {
+    if !base.model.surfaces.iter().any(|item| item.id == payload.new_surface_id && existing.polygon_fits(item)) || existing.surface_id == payload.new_surface_id {
         return Vec::new();
     }
     vec![vocabulary::change_fenestration_surface(payload.id, existing.surface_id)]

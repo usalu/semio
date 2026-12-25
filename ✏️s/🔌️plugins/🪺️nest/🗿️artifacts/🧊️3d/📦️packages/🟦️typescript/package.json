@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "projectType": "library",
+  "name": "@semio-tech/nest-3d",
+  "version": "0.1.0",
+  "description": "Three-dimensional nesting: document, mutations, examples and IO surface.",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/🟦️.d.ts",
+  "scripts": {
+    "build": "repo run @semio-tech/nest-3d:build",
+    "check": "repo run @semio-tech/nest-3d:check",
+    "test": "repo run @semio-tech/nest-3d:test"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/🟦️.d.ts",
+      "import": "./dist/🟦️.js"
+    }
+  },
+  "license": "LGPL-3.0-or-later",
+  "bundleKind": "library"
+}

@@ -1,0 +1,4 @@
+{
+  "problem": {"parts": [{"shape": {"mesh": {"vertices": [[0, 0, 0], [40, 0, 0], [0, 40, 0], [0, 0, 40]], "triangles": [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]}}, "quantity": 12}], "containers": [{"shape": {"box": {"size": [120, 120, 80]}}, "quantity": 1}], "rules": {"workLimit": 600}},
+  "expect": {"placed": 12, "maxHeight": 80}
+}

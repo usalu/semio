@@ -16,6 +16,7 @@ pub use set::{NumericSet,NumericSetIter};
 pub struct Node<K,V>{key:K,value:Option<V>,generation:u64,count_generation:u64,pub count:usize,height:u8,left:Option<usize>,right:Option<usize>,parent:Option<usize>}
 impl<K:RetireOwned,V:RetireOwned> RetireOwned for Node<K,V>{
  type RetirementCursor=crate::retirement_fields_type!(K,Option<V>,u64,u64,usize,u8,Option<usize>,Option<usize>,Option<usize>);
+ fn retirement_element_copy_bytes()->usize{let plain=|bytes:usize,size:usize|bytes!=0||size==0;if !std::mem::needs_drop::<Self>()&&plain(K::retirement_element_copy_bytes(),std::mem::size_of::<K>())&&plain(V::retirement_element_copy_bytes(),std::mem::size_of::<V>()){std::mem::size_of::<Self>()}else{0}}
  fn retirement_seed(self)->Self::RetirementCursor{crate::retirement_fields_seed!(self.key,self.value,self.generation,self.count_generation,self.count,self.height,self.left,self.right,self.parent)}
  fn retirement_birth_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self::RetirementCursor>())}
  fn controlled_retirement_supported()->bool{K::controlled_retirement_supported()&&V::controlled_retirement_supported()}
@@ -187,6 +188,7 @@ impl<K:RetireOwned,V:RetireOwned> RetireOwned for NumericIndex<K,V>{
  type RetirementCursor=crate::retirement_fields_type!(PagedList<Node<K,V>,{usize::MAX}>,Option<usize>,u64);
  fn retirement_seed(self)->Self::RetirementCursor{crate::retirement_fields_seed!(self.nodes,self.root,self.generation)}
  fn retirement_birth_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self::RetirementCursor>())}
+ fn retirement_cold_bytes(&self)->Option<usize>{self.nodes.retirement_cold_bytes()}
  fn controlled_retirement_supported()->bool{K::controlled_retirement_supported()&&V::controlled_retirement_supported()}
 }
 

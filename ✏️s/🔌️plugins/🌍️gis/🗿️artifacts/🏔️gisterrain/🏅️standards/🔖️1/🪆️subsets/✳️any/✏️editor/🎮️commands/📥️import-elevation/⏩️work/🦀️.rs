@@ -47,10 +47,9 @@ impl ArtifactCommandWork<App> for Work {
                 return Ok(pending);
             }
             let reader = ascii_grid::GridReader::new(&file.payload, MAX_FILE_BYTES as usize).map_err(ErrorNotice::fault)?;
-            let fuel = reader.offset() as u64;
             self.reader = Some(reader);
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })?;
-            cx.consume_fuel(fuel.max(1));
+            cx.consume_fuel(1);
             return Ok(progress);
         };
         let [columns, height] = reader.dimensions;
@@ -58,10 +57,9 @@ impl ArtifactCommandWork<App> for Work {
             let copy_bytes = columns * size_of::<i32>() + size_of::<Vec<i32>>();
             let outer_capacity = if rows.capacity() == 0 { height * size_of::<Vec<i32>>() } else { 0 };
             let capacity_bytes = columns * size_of::<i32>() + outer_capacity;
-            if !cx.retained_work_can_enter(RetirementDemand { copy_bytes, capacity_bytes, depth: 2, ..Default::default() }) {
+            if cx.fuel_remaining() < columns as u64 || !cx.retained_work_can_enter(RetirementDemand { copy_bytes, capacity_bytes, depth: 2, ..Default::default() }) {
                 return Ok(pending);
             }
-            let before = reader.offset();
             let row = reader.next_row(&file.payload).map_err(ErrorNotice::fault)?
                 .ok_or_else(|| ValueError::invariant("ASCII Grid reader ended before its last row"))?;
             let mut retained_capacity_bytes = row.capacity() * size_of::<i32>();
@@ -71,7 +69,7 @@ impl ArtifactCommandWork<App> for Work {
             }
             rows.push(row);
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, retained_capacity_bytes, ..Default::default() })?;
-            cx.consume_fuel((reader.offset() - before + columns * 4) as u64);
+            cx.consume_fuel(columns as u64);
             return Ok(progress);
         }
         let bounds = reader.bounds;
@@ -85,14 +83,15 @@ impl ArtifactCommandWork<App> for Work {
         let mask_bytes = reader.missing_samples.encoded_len();
         let copy_bytes = size_of::<Step>() + height * size_of::<Vec<i32>>() * 2 + mask_bytes;
         let capacity_bytes = size_of::<GisTerrainMutation>() + mask_bytes;
-        if !cx.retained_work_can_enter(RetirementDemand { copy_bytes, capacity_bytes, depth: 2, ..Default::default() }) {
+        let work = (height + mask_bytes.div_ceil(8)) as u64;
+        if cx.fuel_remaining() < work || !cx.retained_work_can_enter(RetirementDemand { copy_bytes, capacity_bytes, depth: 2, ..Default::default() }) {
             return Ok(pending);
         }
         rows.reverse();
         let source = ElevationSource { rows_millimetres: std::mem::take(rows), bounds, missing_samples: reader.missing_samples.encode() };
         let mutation = GisTerrainMutation::ReplaceElevationSource(ReplaceElevationSource { new_elevation_source: Some(source) });
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, retained_capacity_bytes: capacity_bytes, ..Default::default() })?;
-        cx.consume_fuel((height + mask_bytes) as u64);
+        cx.consume_fuel(work);
         Ok(Step::Complete(Emit::mutations(vec![mutation])))
     }
 

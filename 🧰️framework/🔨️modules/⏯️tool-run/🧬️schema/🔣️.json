@@ -4,6 +4,29 @@
   "title": "ToolRunSchema",
   "description": "Source of record for the ⏯️tool-run framework module: run identity, lifecycle states, events and the pure reducer transition, progress and step ring, trace pages, trace delta, ticks, the static ToolRunDefinition and the lifecycle, trace page and tick fixtures. Wire names are camelCase; u64 values are JSON integers; byte strings are lowercase hex.",
   "$defs": {
+    "ToolRunTraceVisibilityLaw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "cases"],
+      "properties": {
+        "schema": { "const": "semio.framework.tool-run.trace-visibility-law.v1" },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["state", "mutating", "published", "shown"],
+            "properties": {
+              "state": { "enum": ["starting", "running", "paused", "complete", "finalizing", "finalized", "aborting", "aborted", "faulted"] },
+              "mutating": { "type": "boolean" },
+              "published": { "type": "boolean" },
+              "shown": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
     "U16": {
       "type": "integer",
       "minimum": 0,
@@ -1015,7 +1038,9 @@
         "turnRefusedStep",
         "acceptStalledStep",
         "progressValueText",
-        "savingValueText"
+        "savingValueText",
+        "finishedOutcome",
+        "partlySolved"
       ]
     },
     "ToolRunSettingsPointer": {

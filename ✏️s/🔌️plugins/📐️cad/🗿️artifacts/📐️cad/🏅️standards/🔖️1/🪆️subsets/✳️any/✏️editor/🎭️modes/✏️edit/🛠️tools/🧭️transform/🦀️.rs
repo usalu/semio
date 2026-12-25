@@ -14,6 +14,7 @@ use semio_s_artifact_cad_cad_model::{snapshot::cad_pane_model, snapshot::cad_pan
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use machine::Command;
 use semio_framework_diagnostic::Fault;
+use semio_s_artifact_cad_cad_inferences::next_cad_id;
 use semio_plugin::app::ChildEmitPreparation;
 use semio_plugin::{ArtifactView, ChildContentView, Emit};
 use std::collections::VecDeque;
@@ -364,6 +365,11 @@ pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, en
     Ok(emit)
 }
 
+/// 🔢️ The most solids with a topology of their own one commit creates; the import keeps parts separate up to here.
+pub const CAD_OBJECTS_PER_COMMIT: usize = 512;
+/// 🗄️ The most topology children one document holds, below the framework's ceiling of declared children.
+pub const CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT: usize = 1_000;
+
 fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
     use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
@@ -371,23 +377,21 @@ fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entri
         return Ok(cad_transform_tool_emit(doc, verb, entries));
     }
     let refused = |message: &str| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.derived-object-refused"), message.to_string());
-    let operation = doc.operation_optional().filter(|operation| !operation.authoring_seed.is_empty()).ok_or_else(|| refused("a derived solid requires exact operation authoring authority"))?;
     let mut births: Vec<(String, SemioBrepSnapshot)> = Vec::new();
-    let mut own_topology = |pane: CadPaneId, index: usize, element: &mut SemioModelElement, geometry: SemioBrepSnapshot| {
-        let child_id = format!("brep-{}", semio_os_kernel::content_id("cad-geometry", format!("{}:{pane:?}:{index}", operation.authoring_seed).as_bytes()));
+    let mut own_topology = |element: &mut SemioModelElement, geometry: SemioBrepSnapshot| {
+        let child_id = next_cad_id("brep");
         element.geometry = GeometryRef::Brep { brep_id: child_id.clone() };
         births.push((child_id, geometry));
     };
     let entries: Vec<CadToolEntry> = entries
         .into_iter()
-        .enumerate()
-        .map(|(index, entry)| match entry {
+        .map(|entry| match entry {
             CadToolEntry::CreateDerived { pane, mut element, geometry } => {
-                own_topology(pane, index, &mut element, geometry);
+                own_topology(&mut element, geometry);
                 CadToolEntry::Create { pane, element }
             }
             CadToolEntry::Reshape { pane, mut element, geometry: Some(geometry) } => {
-                own_topology(pane, index, &mut element, geometry);
+                own_topology(&mut element, geometry);
                 CadToolEntry::Reshape { pane, element, geometry: None }
             }
             other => other,
@@ -395,6 +399,13 @@ fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entri
         .collect();
     if births.iter().any(|(child_id, _)| doc.snapshot.breps.iter().any(|child| child.child_id == *child_id)) {
         return Err(refused("a derived solid requires a fresh topology identity"));
+    }
+    if births.len() > CAD_OBJECTS_PER_COMMIT || doc.snapshot.breps.len() + births.len() > CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT {
+        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.document.too-many-objects"), "cad.document.too-many-objects")
+            .with_param("created", births.len().to_string())
+            .with_param("total", (doc.snapshot.breps.len() + births.len()).to_string())
+            .with_param("step", CAD_OBJECTS_PER_COMMIT.to_string())
+            .with_param("document", CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT.to_string()));
     }
     let mut emit = cad_transform_tool_emit(doc, verb, entries);
     if emit.child_preparations.is_empty() {
@@ -415,19 +426,17 @@ fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entri
 pub fn cad_import_objects_emit(doc: &ArtifactView<'_, CadSnapshot>, pane: CadPaneId, verb: &str, imported: Vec<semio_s_artifact_cad_cad_io::CadImportedObject>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
     let refused = |message| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.import.object-refused"), message);
-    let operation = doc.operation_optional().filter(|operation| !operation.authoring_seed.is_empty()).ok_or_else(|| refused("geometry import requires exact operation authoring authority"))?;
     let mut layers: Vec<(String, String)> = doc.snapshot.layers.iter().map(|layer| (layer.name.clone(), layer.id.clone())).collect();
     let mut births = Vec::new();
     let entries: Vec<CadToolEntry> = imported
         .into_iter()
-        .enumerate()
-        .map(|(index, mut object)| {
-            object.element.id = format!("object-{}", semio_os_kernel::content_id("cad-geometry", format!("{}:{pane:?}:{index}", operation.authoring_seed).as_bytes()));
+        .map(|mut object| {
+            object.element.id = next_cad_id("object");
             if let Some(layer) = object.layer {
                 let id = match layers.iter().find(|(name, _)| *name == layer.name) {
                     Some((_, id)) => id.clone(),
                     None => {
-                        let id = format!("layer-{}", semio_os_kernel::content_id("cad-layer", format!("{}:{}", operation.authoring_seed, layer.name).as_bytes()));
+                        let id = next_cad_id("layer");
                         layers.push((layer.name.clone(), id.clone()));
                         births.push(semio_s_artifact_cad_cad_model::snapshot::CadLayer { id: id.clone(), name: layer.name, color: layer.color, ..Default::default() });
                         id

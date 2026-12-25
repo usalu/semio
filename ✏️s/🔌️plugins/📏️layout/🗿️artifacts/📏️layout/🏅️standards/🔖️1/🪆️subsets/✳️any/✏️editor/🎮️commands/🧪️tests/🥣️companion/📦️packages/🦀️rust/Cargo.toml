@@ -38,6 +38,7 @@ semio-s-artifact-layout-layout-editor-commands = { workspace = true }
 semio-s-artifact-layout-layout-editor-panels = { workspace = true }
 semio-s-artifact-layout-layout-engine = { workspace = true }
 semio-s-artifact-layout-layout-engine-export = { workspace = true, features = ["testkit"] }
+semio-s-artifact-layout-layout-examples = { workspace = true }
 semio-s-artifact-layout-layout-model = { workspace = true, features = ["testkit"] }
 semio-s-artifact-layout-layout-mutations = { workspace = true, features = ["testkit"] }
 semio-s-artifact-layout-layout-mutations-frames = { workspace = true, features = ["testkit"] }

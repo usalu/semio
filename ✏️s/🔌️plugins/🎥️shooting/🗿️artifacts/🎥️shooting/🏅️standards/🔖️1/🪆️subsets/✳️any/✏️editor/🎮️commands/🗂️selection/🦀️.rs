@@ -13,9 +13,12 @@
 //! plain config field instead of joining the interaction domain.
 
 use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
-use crate::editor::shooting::ui_helpers_and_io::ShootingDispatchCtx;
+use crate::editor::shooting::ui_helpers_and_io::{next_fit_revision, ShootingDispatchCtx};
 use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
 use crate::ShootingSnapshot;
+use crate::editor::shooting::commands::asset::{duplicate_assets, remove_assets};
+use crate::editor::shooting::commands::shot::{delete_shots, duplicate_shots};
+use crate::editor::shooting::modes::edit::windows::scene::SHOOTING_PLAY_WINDOW_SCENE;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -34,6 +37,59 @@ pub mod set_shot_selection {
     }
 }
 //#endregion 🔖️SetShotSelection
+
+//#region 🔖️FocusedSelection
+/// 🎯️ Whether the scene window, where assets are picked, has the focus.
+fn scene_focused(ctx: &ShootingDispatchCtx) -> bool {
+    ctx.view.as_deref().is_some_and(|view| {
+        view.focused_window_id.as_deref().is_some_and(|focused| {
+            let kind = view.window_instances.iter().find(|window| window.id == focused).map_or(focused, |window| window.window_kind_id.as_str());
+            kind == SHOOTING_PLAY_WINDOW_SCENE
+        })
+    })
+}
+
+pub mod remove_selection {
+    use super::*;
+
+    /// ⌫️ Removes the picked assets while the scene has the focus, else the selected or active shots. A focused scene
+    /// without picked assets removes only shots selected on purpose.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "remove-selection")]
+    pub struct RemoveSelection {}
+
+    pub fn handle(_payload: &RemoveSelection, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let scene = scene_focused(ctx);
+        if scene && !ctx.selected_asset_ids.is_empty() {
+            return Ok(remove_assets(doc.snapshot, &ctx.selected_asset_ids, cfg.snapshot.fit_revision));
+        }
+        if scene && cfg.snapshot.selected_shot_ids.is_empty() {
+            return Ok(Emit::default());
+        }
+        delete_shots::handle(&delete_shots::DeleteShots { shot_ids: Vec::new() }, doc, cfg, ctx)
+    }
+}
+
+pub mod duplicate_selection {
+    use super::*;
+
+    /// 📑️ Copies the picked assets while the scene has the focus, else the selected or active shots.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "duplicate-selection")]
+    pub struct DuplicateSelection {}
+
+    pub fn handle(_payload: &DuplicateSelection, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let scene = scene_focused(ctx);
+        if scene && !ctx.selected_asset_ids.is_empty() {
+            return Ok(duplicate_assets(doc.snapshot, &ctx.selected_asset_ids));
+        }
+        if scene && cfg.snapshot.selected_shot_ids.is_empty() {
+            return Ok(Emit::default());
+        }
+        duplicate_shots::handle(&duplicate_shots::DuplicateShots { shot_ids: Vec::new() }, doc, cfg, ctx)
+    }
+}
+//#endregion 🔖️FocusedSelection
 
 //#region 🔖️WorldPointerDown
 pub mod world_pointer_down {
@@ -78,7 +134,7 @@ pub mod set_center_model {
         let next = payload.pressed.unwrap_or(!config.center_model);
         let mut config_mutations = vec![ShootingConfigMutation::SetCenterModel(crate::editor::shooting::config::SetCenterModel { value: next })];
         if next && !config.center_model {
-            config_mutations.push(ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: config.fit_revision + 1 }));
+            config_mutations.push(ShootingConfigMutation::SetFitRevision(crate::editor::shooting::config::SetFitRevision { value: next_fit_revision(config.fit_revision) }));
         }
         Ok(Emit::config(config_mutations))
     }

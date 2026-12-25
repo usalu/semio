@@ -28,13 +28,9 @@ impl LayoutExportJob {
             1 => match snapshot.pages.get(self.validation_index) {
                 Some(page) => {
                     if !self.validation_nested.started {
-                        let width = finite_dimension(page.width)?;
-                        let height = finite_dimension(page.height)?;
+                        finite_dimension(page.width)?;
+                        finite_dimension(page.height)?;
                         let request = self.request.as_ref().unwrap();
-                        let raster_page = request.kind == LayoutExportKind::Png && request.page_id.as_deref().map_or(self.validation_index == 0, |id| id == page.id);
-                        if raster_page && (width > MAX_LAYOUT_EXPORT_DIMENSION || height > MAX_LAYOUT_EXPORT_DIMENSION || u64::from(width) * u64::from(height) > MAX_LAYOUT_EXPORT_PIXELS) {
-                            return Err("layout-export-raster-dimension-limit".into());
-                        }
                         if page.guides.len() > MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE || page.layers.len() > MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE || page.layer_ids.len() > MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE
                             || !bounded_id(&page.id) || !bounded_string(&page.name) || !bounded_id(&page.spread_id) || page.parent_page_id.as_ref().is_some_and(|id| !bounded_id(id))
                             || [page.margins.top, page.margins.right, page.margins.bottom, page.margins.left, page.columns.gutter].iter().any(|value| !value.is_finite()) || page.columns.count == 0 {
@@ -42,7 +38,8 @@ impl LayoutExportJob {
                         }
                         let nested = page.frames.len() + page.overrides.len() + page.guides.len() + page.layers.len() + page.layer_ids.len() + page.layers.iter().map(|layer| layer.object_ids.len()).sum::<usize>();
                         add_validated_items(&mut self.validation_total_items, nested)?;
-                        if request.page_id.as_deref().is_some_and(|id| id == page.id) || request.page_id.is_none() && self.target_page.is_none() { self.target_page = Some(self.validation_index); }
+                        let chosen = if self.pages.is_empty() { request.page_id.as_deref().is_some_and(|id| id == page.id) || request.page_id.is_none() && self.target_page.is_none() } else { self.pages.nth(0) == Some(self.validation_index) };
+                        if chosen { self.target_page = Some(self.validation_index); }
                         self.validation_nested.started = true;
                     } else if validate_nested(&mut self.validation_nested, &page.frames, &page.overrides, &page.guides, &page.layers, &page.layer_ids).map_err(|_| "layout-export-page-envelope")? {
                         self.validation_nested = NestedValidationCursor::default();
@@ -54,7 +51,8 @@ impl LayoutExportJob {
             2 => match snapshot.stories.get(self.validation_index) {
                 Some(story) => {
                     if !self.validation_nested.started {
-                        if !bounded_id(&story.id) || !bounded_string(&story.content) { return Err("layout-export-story-envelope".into()); }
+                        if !bounded_id(&story.id) { return Err("layout-export-story-envelope".into()); }
+                        add_content(&mut self.content_bytes, story.content.len())?;
                         add_validated_items(&mut self.validation_total_items, story.style_runs.len())?;
                         self.validation_nested.started = true;
                     } else if let Some(run) = story.style_runs.get(self.validation_nested.index) {
@@ -67,17 +65,16 @@ impl LayoutExportJob {
             3 => match snapshot.links.get(self.validation_index) {
                 Some(link) => {
                     if !bounded_id(&link.id)
-                        || !bounded_string(&link.path)
                         || link.hash.len() > 256
                         || !bounded_string(&link.artifact_kind)
                         || !bounded_string(&link.artifact_ref)
                         || link.dpi > 9_600
-                        || link.proxy_data_url.as_ref().is_some_and(|value| !bounded_string(value))
                         || link.color_profile.as_ref().is_some_and(|value| !bounded_string(value))
                         || link.state.as_ref().is_some_and(|value| !bounded_string(value))
                     {
                         return Err("layout-export-link-envelope".into());
                     }
+                    add_content(&mut self.content_bytes, link.path.len() + link.proxy_data_url.as_ref().map_or(0, String::len))?;
                     self.validation_index += 1;
                 }
                 None => {
@@ -209,10 +206,10 @@ impl LayoutExportJob {
                 }
             }
             13 => {
-                if !matches!(self.request.as_ref().unwrap().kind, LayoutExportKind::Package) && self.target_page.is_none() {
+                if !self.request.as_ref().unwrap().kind.whole_document() && self.target_page.is_none() {
                     return Err("layout-export-page-missing".into());
                 }
-                if matches!(self.request.as_ref().unwrap().kind, LayoutExportKind::Package) {
+                if self.request.as_ref().unwrap().kind.whole_document() {
                     self.stage = ExportStage::BeginEncode;
                 } else if matches!(self.request.as_ref().unwrap().kind, LayoutExportKind::Step | LayoutExportKind::Idml | LayoutExportKind::Dxf | LayoutExportKind::Dwg) {
                     self.stage = ExportStage::BeginEncode;
@@ -234,7 +231,7 @@ impl LayoutExportJob {
         let entered=work.enter();
         let mut plan=|effect:&mut semio_framework_value::RetainedAllocationEffect<'_>|->Result<(),semio_framework_job::OriginalTurnFailure>{
             if entered.is_none(){return Ok(());}if !self.pdf_items.reserve_one_in(&mut work,effect)?||!self.pdf_pages.reserve_one_in(&mut work,effect)?{return Ok(());}
-            if self.pdf_items.len()>=MAX_LAYOUT_EXPORT_DECODED_ITEMS{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"layout-export-item-limit").into());}
+            if self.pdf_items.len()>=MAX_LAYOUT_EXPORT_PLAN_ITEMS{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"layout-export-item-limit").into());}
             if self.text.as_ref().is_some_and(ExportTextState::has_active){if let Some(item)=self.text.as_mut().unwrap().advance_one_in(&snapshot,&mut work,effect)?{self.push_plan_item(item,&mut work).map_err(Fault::from)?;}return Ok(());}
             self.plan_pdf_one(effect,&mut work,drawing_read)
         };
@@ -260,20 +257,18 @@ impl LayoutExportJob {
 
     pub(super) fn begin_encoder(&mut self,work:&mut OutputWork) -> Result<(), String> {
         match self.request.as_ref().unwrap().kind {
-            LayoutExportKind::Svg => {
-                let page = self.page()?;
-                let width = finite_dimension(page.width)?;
-                let height = finite_dimension(page.height)?;
-                self.output.append_format(format_args!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/>"),work)?;
-            }
             LayoutExportKind::Pdf => self.begin_pdf(work)?,
-            LayoutExportKind::Png => self.begin_png(work)?,
+            LayoutExportKind::Svg | LayoutExportKind::Png => {
+                self.pdf_cursor = 0;
+                if !self.bundled() { self.open_page(work)?; }
+            }
             LayoutExportKind::Step | LayoutExportKind::Idml | LayoutExportKind::Dxf | LayoutExportKind::Dwg => {
                 let kind = self.request.as_ref().unwrap().kind;
                 let session = InterchangeExportSession::new(kind.extension())?;
                 self.interchange_session = Some(if kind == LayoutExportKind::Step { session.with_selected_page(self.target_page.ok_or("layout-export-page-missing")?) } else { session });
             }
             LayoutExportKind::Package => self.begin_zip_entry(PackageMember::Document,work)?,
+            LayoutExportKind::Json => self.package_json = Some(TypedJsonCursor::document()),
         }
         Ok(())
     }
@@ -283,7 +278,10 @@ impl LayoutExportJob {
         let mut demand=RetirementDemand{copy_bytes:OUTPUT_COPY_BYTES,depth:output.write_depth()?.max(1),..Default::default()};
         if encoded&&self.stage==ExportStage::Base64&&(!self.projected_media()||self.media_projection_phase==5){demand.depth=demand.depth.max(self.output.read_depth(self.base64_cursor)?);}
         if !encoded&&self.stage==ExportStage::Encode&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Pdf){let child=self.pdf_offset_demand()?;demand.copy_bytes=demand.copy_bytes.checked_add(child.copy_bytes).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"layout output original copy quote overflow"))?;demand.capacity_bytes=child.capacity_bytes;demand.release_bytes=child.release_bytes;demand.depth=demand.depth.max(child.depth);}
-        if !encoded&&self.stage==ExportStage::Encode&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Png)&&self.png_row_section==PngRowSection::Initialize&&self.png_row.capacity()==0{let page=self.page().map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"layout output PNG page is missing"))?;let width=finite_dimension(page.width).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"layout output PNG width is invalid"))?;demand.capacity_bytes=width as usize*4+1;demand.copy_bytes+=size_of::<Vec<u8>>()*2;}
+        if !encoded&&self.stage==ExportStage::Encode&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Png)&&self.png_row_section==PngRowSection::Initialize&&self.png_row.capacity()==0{demand.capacity_bytes=self.raster_row_capacity();demand.copy_bytes+=size_of::<Vec<u8>>()*2;}
+        if !encoded&&self.stage==ExportStage::Encode&&self.bundled()&&self.page_records.capacity()==0{demand.capacity_bytes=demand.capacity_bytes.max(self.pages.count()*semio_s_artifact_layout_layout_engine_export_primitives::zip::PAGE_RECORD_BYTES);demand.copy_bytes+=size_of::<Vec<u8>>()*2;}
+        if !encoded&&self.stage==ExportStage::Encode&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Png)&&self.png_row_section==PngRowSection::Data&&self.png_page.capacity()==0{demand.capacity_bytes=semio_framework_pixels::png_encoding::PngRowEncoder::MAXIMUM_APPEND_BYTES;demand.copy_bytes+=size_of::<Vec<u8>>()*2;}
+        if !encoded&&self.stage==ExportStage::Encode&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Png)&&self.png_row_section==PngRowSection::Fill{demand.copy_bytes+=self.png_row.len();}
         if !encoded && self.stage == ExportStage::Encode {
             if let Some(request) = self.request.as_ref() {
                 demand.depth = demand.depth.max(self.raster_read_depth(request.kind)?);
@@ -306,6 +304,9 @@ impl LayoutExportJob {
         let demand=self.output_work_demand(encoded)?;let grant=context.retained_grant();if grant.maximum_items<32||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(false);}
         let mut work=OutputWork::new(grant);
         let result=emit(self,&mut work);context.consume_retained(work.receipt())?;
+        if result.as_ref().is_err_and(|error|error=="layout-export-png-download-cap"){return Err(self.raster_cap_fault().into());}
+        if result.as_ref().is_err_and(|error|error=="layout-export-output-limit"){return Err(output_fault(self.current_page()).into());}
+        if !encoded&&self.output.len>self.png_cap&&self.binary_output(){return Err(output_fault(self.current_page()).into());}
         result.map_err(|error| {
             if error == PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE {
                 Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE), "A linked original asset is unavailable for packaging.")
@@ -338,8 +339,14 @@ impl LayoutExportJob {
                 return Ok(true);
             }
         }
+        if self.discarded.is_some()||self.discarded_retirement.is_some(){
+            let demand=plan_storage::owner_close_demand(&self.discarded,&self.discarded_retirement)?;
+            semio_framework_job::close_original_effect_step(context,demand,|effect|plan_storage::close_owner_slot(&mut self.discarded,&mut self.discarded_retirement,effect))?;
+            return Ok(true);
+        }
         if matches!(self.request.as_ref().unwrap().kind,LayoutExportKind::Svg|LayoutExportKind::Png|LayoutExportKind::Pdf){
-            self.fidelity.get_or_insert_with(FidelityState::new);
+            let scale=if self.request.as_ref().unwrap().kind==LayoutExportKind::Png{self.raster_scale}else{1.0};
+            self.fidelity.get_or_insert_with(FidelityState::new).scale=scale;
             if self.required_original_image().is_some() { return Ok(false); }
             let fidelity=self.fidelity.as_mut().unwrap();
             if fidelity.paged_raster_demand(&self.pdf_items)?.is_some() {
@@ -349,7 +356,7 @@ impl LayoutExportJob {
                 fidelity.advance_paged_raster(raster, context)?;
                 return Ok(true);
             }
-            if !fidelity.prepared{if !fidelity.prepare_image_one(&mut self.pdf_items,&self.request.as_ref().unwrap().snapshot,context).map_err(Fault::from)?{return Ok(true);}let grant=context.retained_grant();let mut work=semio_framework_2d_text_font::work::RetainedWorkLedger::new(grant);let Some((result,performed))=context.with_original_effect(grant,|_,effect|{let result=fidelity.prepare_one(&self.pdf_items,self.text.as_ref(),self.drawing.as_ref(),&mut work,effect);semio_s_artifact_layout_layout_engine::scene::metadata_index::record_native_step(effect).map_err(|error|error.to_string())?;result})?else{return Ok(true)};context.consume_work(performed);context.consume_retained(work.receipt())?;result.map_err(Fault::from)?;return Ok(true);}
+            if !fidelity.prepared{let plan=fidelity.image_plan(self.request.as_ref().unwrap().kind,self.planned_images);if !fidelity.prepare_image_one(&mut self.pdf_items,&self.request.as_ref().unwrap().snapshot,plan,&mut self.discarded,context).map_err(Fault::from)?{return Ok(true);}let grant=context.retained_grant();let mut work=semio_framework_2d_text_font::work::RetainedWorkLedger::new(grant);let Some((result,performed))=context.with_original_effect(grant,|_,effect|{let result=fidelity.prepare_one(&self.pdf_items,self.text.as_ref(),self.drawing.as_ref(),&mut work,effect);semio_s_artifact_layout_layout_engine::scene::metadata_index::record_native_step(effect).map_err(|error|error.to_string())?;result})?else{return Ok(true)};context.consume_work(performed);context.consume_retained(work.receipt())?;result.map_err(Fault::from)?;return Ok(true);}
         }
         if self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Pdf)&&!self.prepare_pdf_offset_in(context)?{return Ok(false)}
         let graph=if self.required_step_drawing().is_some(){
@@ -369,7 +376,19 @@ impl LayoutExportJob {
         }).unwrap_or(0);
         if context.fuel_remaining() < svg_fuel { return Ok(false); }
         context.consume_fuel(svg_fuel);
-        self.emit_output_one(context,false,|job,work|match job.request.as_ref().unwrap().kind{LayoutExportKind::Svg=>job.encode_svg_one(work),LayoutExportKind::Pdf=>job.encode_pdf_one(work),LayoutExportKind::Png=>job.encode_png_one(work),LayoutExportKind::Package=>job.encode_package_one(work, assets.as_deref()),LayoutExportKind::Step|LayoutExportKind::Idml|LayoutExportKind::Dxf|LayoutExportKind::Dwg=>job.encode_interchange_one(work,graph)})
+        self.emit_output_one(context,false,|job,work|match job.request.as_ref().unwrap().kind{LayoutExportKind::Svg|LayoutExportKind::Png if job.bundled()&&!job.page_zip.open()=>job.encode_archive_one(work),LayoutExportKind::Svg=>job.encode_svg_one(work),LayoutExportKind::Pdf=>job.encode_pdf_one(work),LayoutExportKind::Png=>job.encode_png_one(work),LayoutExportKind::Package=>job.encode_package_one(work, assets.as_deref()),LayoutExportKind::Json=>job.encode_json_one(work),LayoutExportKind::Step|LayoutExportKind::Idml|LayoutExportKind::Dxf|LayoutExportKind::Dwg=>job.encode_interchange_one(work,graph)})
+    }
+
+    fn encode_json_one(&mut self, work: &mut OutputWork) -> Result<(), String> {
+        let (bytes, done) = self.package_json.as_mut().ok_or("layout-export-json-cursor")?.advance(&self.request.as_ref().unwrap().snapshot)?;
+        if !bytes.is_empty() {
+            self.output.append(&bytes, work)?;
+        }
+        if done {
+            self.package_json = None;
+            self.stage = ExportStage::PackageCommit;
+        }
+        Ok(())
     }
 
     fn encode_interchange_one(&mut self,work:&mut OutputWork,drawing:Option<&dyn semio_framework_io_ports::VectorGraphSourceV1>) -> Result<(), String> {
@@ -395,15 +414,16 @@ impl LayoutExportJob {
             InterchangeExportAdvance::Chunk(bytes) => self.output.append(&bytes,work),
             InterchangeExportAdvance::Progress { .. } => Ok(()),
             InterchangeExportAdvance::Done => {
-                self.stage = if self.request.as_ref().unwrap().kind.binary() { ExportStage::Base64 } else { ExportStage::PackageCommit };
+                self.stage = if self.binary_output() { ExportStage::Base64 } else { ExportStage::PackageCommit };
                 Ok(())
             }
         }
     }
 
     fn encode_svg_one(&mut self,work:&mut OutputWork) -> Result<(), String> {
+        let end = self.page_items().1;
         let fidelity = self.fidelity.as_mut().ok_or("layout-export-paint-plan-missing")?;
-        match fidelity.shape(self.encode_cursor) {
+        match fidelity.shape(self.encode_cursor).filter(|_| self.encode_cursor < end) {
             Some(PaintShape::Path(path)) => {
                 if fidelity.svg_phase == 0 { self.output.append_format(format_args!("<path transform=\"{}\" d=\"",faithful_primitives::affine::svg(path.affine)),work)?; fidelity.svg_phase = 1; return Ok(()); }
                 if let Some(segment) = path.segments.get(fidelity.svg_segment) { self.output.append_format(format_args!("{}",faithful_primitives::svg_segment(segment)?),work)?; fidelity.svg_segment += 1; return Ok(()); }
@@ -435,7 +455,7 @@ impl LayoutExportJob {
                 self.output.append(b"\"/>",work)?;
                 for _ in clips { self.output.append(b"</g>",work)?; }
             }
-            None => { self.output.append(b"</svg>",work)?; self.stage = if self.media_output_credit.is_some(){ExportStage::Base64}else{ExportStage::PackageCommit}; return Ok(()); }
+            None => { self.output.append(b"</svg>",work)?; let done = if self.media_output_credit.is_some(){ExportStage::Base64}else{ExportStage::PackageCommit}; return self.finish_page(done, work); }
         }
         self.encode_cursor += 1; fidelity.svg_phase = 0; fidelity.svg_segment = 0; fidelity.svg_byte = 0; Ok(())
     }
@@ -483,7 +503,7 @@ fn valid_frame(frame: &Frame) -> bool {
                 && bounded_string(wrap_mode)
         }
         Frame::Image { id, layer_id, bounds, link_id, .. } => bounded_id(id) && bounded_id(layer_id) && valid_bounds(bounds) && bounded_id(link_id),
-        Frame::Card { id, layer_id, bounds, card_kind, content, link_id, .. } => bounded_id(id) && bounded_id(layer_id) && valid_bounds(bounds) && bounded_id(card_kind) && bounded_string(content) && link_id.as_ref().is_none_or(|id| bounded_id(id)),
+        Frame::Card { id, layer_id, bounds, card_kind, content, link_id, .. } => bounded_id(id) && bounded_id(layer_id) && valid_bounds(bounds) && bounded_id(card_kind) && content.len() <= MAX_LAYOUT_EXPORT_CONTENT_BYTES && link_id.as_ref().is_none_or(|id| bounded_id(id)),
     }
 }
 
@@ -507,6 +527,11 @@ fn add_validated_items(total: &mut usize, count: usize) -> Result<(), String> {
     Ok(())
 }
 //#endregion 🔧️PlanPrimitives
+
+fn add_content(total: &mut usize, bytes: usize) -> Result<(), String> {
+    *total = total.checked_add(bytes).filter(|total| *total <= MAX_LAYOUT_EXPORT_CONTENT_BYTES).ok_or("layout-export-content-limit")?;
+    Ok(())
+}
 
 /// 🔍️ Validates one nested row per fuel unit, independent of sheet size.
 fn validate_nested(cursor: &mut NestedValidationCursor, frames: &[Frame], overrides: &[PageOverride], guides: &[semio_s_artifact_layout_layout_model::LayoutRect], layers: &[semio_s_artifact_layout_layout_model::Layer], layer_ids: &[String]) -> Result<bool, String> {

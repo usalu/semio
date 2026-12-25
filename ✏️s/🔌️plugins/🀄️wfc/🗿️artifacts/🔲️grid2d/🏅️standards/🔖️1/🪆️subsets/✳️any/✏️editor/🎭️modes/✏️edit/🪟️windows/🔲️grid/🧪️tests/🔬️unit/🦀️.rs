@@ -123,12 +123,13 @@ fn the_rendered_surface_is_non_empty_for_every_example() {
     }
 }
 
-/// ⚡️ A large grid renders every cell exactly once.
+/// ⚡️ The largest grid is drawn as runs of one path per colour, within what a surface can publish.
 #[test]
-fn a_large_grid_renders_every_cell() {
+fn a_large_grid_draws_runs_within_the_surface_budget() {
     let mut large = crate::examples::grid2d::pipes::document();
     large.width = 128;
     large.height = 128;
     let rendered = layers(&large);
-    assert_eq!(rendered.iter().filter(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("cell-") && id.matches('-').count() == 2)).count(), 128 * 128);
+    assert!(rendered.iter().any(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("board-ground-"))), "the grid is drawn");
+    assert!(layers_json(&large, Default::default(), 1.0).len() <= crate::editor::grid2d::board::BOARD_LAYERS_BUDGET_BYTES);
 }

@@ -116,8 +116,8 @@ fn registered_entries_run_on_snapshot_packs() {
     assert_eq!(routes, [("image", "*"), ("mesh", "*"), ("*", "image"), ("*", "mesh")]);
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 16 << 20, maximum_capacity_bytes: 16 << 20, maximum_release_bytes: 16 << 20, maximum_depth: 512 };
     let (mut receive, mut publish) = (|_| true, |_| true);
-    let mut decode = semio_framework_value::NativeDecodeControl::new_retained(&mut receive);
-    let mut encode = semio_framework_value::NativeEncodeControl::new_retained(&mut publish);
+    let mut decode = semio_framework_value::NativeDecodeControl::new(grant.maximum_capacity_bytes, &mut receive);
+    let mut encode = semio_framework_value::NativeEncodeControl::new(grant.maximum_capacity_bytes, &mut publish);
     let mut control = IoRunControl::new(&mut decode, &mut encode, grant);
     let native = IoPayload::Binary(<GisTerrainSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&terrain_fixture()));
     let mesh = (entries()[3].run)(&native, &mut control).unwrap();

@@ -150,9 +150,10 @@ impl EnergyJobAuthority {
         if let Some((released_items, released_bytes)) = close_string_step(&mut self.close_string_owner, maximum_bytes) {
             return Ok(energy_rung((released_items, released_bytes)));
         }
-        macro_rules! pop_owner {
+        macro_rules! clear_samples {
             ($owners:expr) => {
-                if $owners.pop().is_some() {
+                if !$owners.is_empty() {
+                    $owners.clear();
                     return Ok(energy_one());
                 }
             };
@@ -166,9 +167,9 @@ impl EnergyJobAuthority {
         if self.ledger.take().is_some() {
             return Ok(energy_one());
         }
-        pop_owner!(self.zone_temperature_history);
-        pop_owner!(self.previous_temperatures);
-        pop_owner!(self.previous_loads);
+        clear_samples!(self.zone_temperature_history);
+        clear_samples!(self.previous_temperatures);
+        clear_samples!(self.previous_loads);
         if let Some(work) = self.aggregate_zone_work.as_mut() {
             if let Some((released_items, released_bytes)) = close_aggregate_work_step(work, maximum_bytes) {
                 return Ok(energy_rung((released_items, released_bytes)));

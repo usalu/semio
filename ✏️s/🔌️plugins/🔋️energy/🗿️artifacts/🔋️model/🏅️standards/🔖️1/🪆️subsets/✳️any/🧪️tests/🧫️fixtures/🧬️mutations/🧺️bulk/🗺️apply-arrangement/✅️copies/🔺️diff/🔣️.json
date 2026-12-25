@@ -1,0 +1,308 @@
+{
+  "model": {
+    "zones": {
+      "inserted": [
+        {
+          "index": 3,
+          "row": {
+            "id": 72,
+            "name": "ZONE 1 72",
+            "volume_m3": 60.0,
+            "multiplier": 1,
+            "conditioned": true,
+            "part_of_total_floor_area": true
+          }
+        }
+      ]
+    },
+    "surfaces": {
+      "inserted": [
+        {
+          "index": 6,
+          "row": {
+            "id": 73,
+            "name": "South 1 73",
+            "zone_id": 72,
+            "class": "ExteriorWall",
+            "vertices_m": [
+              [
+                20.0,
+                0.0,
+                0.0
+              ],
+              [
+                24.0,
+                0.0,
+                0.0
+              ],
+              [
+                24.0,
+                0.0,
+                3.0
+              ],
+              [
+                20.0,
+                0.0,
+                3.0
+              ]
+            ],
+            "construction_id": 2,
+            "outside_boundary_condition": "OutdoorAir",
+            "sun_exposed": true,
+            "wind_exposed": true,
+            "multiplier": 1
+          }
+        },
+        {
+          "index": 7,
+          "row": {
+            "id": 75,
+            "name": "East 1 75",
+            "zone_id": 72,
+            "class": "ExteriorWall",
+            "vertices_m": [
+              [
+                24.0,
+                0.0,
+                0.0
+              ],
+              [
+                24.0,
+                5.0,
+                0.0
+              ],
+              [
+                24.0,
+                5.0,
+                3.0
+              ],
+              [
+                24.0,
+                0.0,
+                3.0
+              ]
+            ],
+            "construction_id": 2,
+            "outside_boundary_condition": "OutdoorAir",
+            "sun_exposed": true,
+            "wind_exposed": true,
+            "multiplier": 1
+          }
+        },
+        {
+          "index": 8,
+          "row": {
+            "id": 77,
+            "name": "North 1 77",
+            "zone_id": 72,
+            "class": "ExteriorWall",
+            "vertices_m": [
+              [
+                24.0,
+                5.0,
+                0.0
+              ],
+              [
+                20.0,
+                5.0,
+                0.0
+              ],
+              [
+                20.0,
+                5.0,
+                3.0
+              ],
+              [
+                24.0,
+                5.0,
+                3.0
+              ]
+            ],
+            "construction_id": 2,
+            "outside_boundary_condition": "OutdoorAir",
+            "sun_exposed": true,
+            "wind_exposed": true,
+            "multiplier": 1
+          }
+        },
+        {
+          "index": 9,
+          "row": {
+            "id": 78,
+            "name": "West 1 78",
+            "zone_id": 72,
+            "class": "ExteriorWall",
+            "vertices_m": [
+              [
+                20.0,
+                5.0,
+                0.0
+              ],
+              [
+                20.0,
+                0.0,
+                0.0
+              ],
+              [
+                20.0,
+                0.0,
+                3.0
+              ],
+              [
+                20.0,
+                5.0,
+                3.0
+              ]
+            ],
+            "construction_id": 2,
+            "outside_boundary_condition": "OutdoorAir",
+            "sun_exposed": true,
+            "wind_exposed": true,
+            "multiplier": 1
+          }
+        },
+        {
+          "index": 10,
+          "row": {
+            "id": 79,
+            "name": "Floor 1 79",
+            "zone_id": 72,
+            "class": "Floor",
+            "vertices_m": [
+              [
+                20.0,
+                0.0,
+                0.0
+              ],
+              [
+                20.0,
+                5.0,
+                0.0
+              ],
+              [
+                24.0,
+                5.0,
+                0.0
+              ],
+              [
+                24.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "construction_id": 2,
+            "outside_boundary_condition": "Ground",
+            "sun_exposed": false,
+            "wind_exposed": false,
+            "multiplier": 1
+          }
+        },
+        {
+          "index": 11,
+          "row": {
+            "id": 80,
+            "name": "Roof 1 80",
+            "zone_id": 72,
+            "class": "Roof",
+            "vertices_m": [
+              [
+                20.0,
+                0.0,
+                3.0
+              ],
+              [
+                24.0,
+                0.0,
+                3.0
+              ],
+              [
+                24.0,
+                5.0,
+                3.0
+              ],
+              [
+                20.0,
+                5.0,
+                3.0
+              ]
+            ],
+            "construction_id": 2,
+            "outside_boundary_condition": "OutdoorAir",
+            "sun_exposed": true,
+            "wind_exposed": true,
+            "multiplier": 1
+          }
+        }
+      ]
+    },
+    "fenestrations": {
+      "inserted": [
+        {
+          "index": 2,
+          "row": {
+            "u_value_w_m2k": 3.0,
+            "shgc": 0.787,
+            "vlt": 0.86,
+            "frame_conductance_w_k": 0.0,
+            "divider_conductance_w_k": 0.0,
+            "overhang_depth_m": 0.0,
+            "overhang_offset_m": 0.0,
+            "fin_depth_m": 0.0,
+            "fin_offset_m": 0.0,
+            "glazing_construction_id": null,
+            "id": 74,
+            "name": "WINDOW 70 74",
+            "surface_id": 73,
+            "area_m2": 2.0,
+            "height_m": 1.0,
+            "sill_height_m": 1.0,
+            "vertices_m": [
+              [
+                21.0,
+                0.0,
+                1.0
+              ],
+              [
+                23.0,
+                0.0,
+                1.0
+              ],
+              [
+                23.0,
+                0.0,
+                2.0
+              ],
+              [
+                21.0,
+                0.0,
+                2.0
+              ]
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "row": {
+            "u_value_w_m2k": 3.0,
+            "shgc": 0.787,
+            "vlt": 0.86,
+            "frame_conductance_w_k": 0.0,
+            "divider_conductance_w_k": 0.0,
+            "overhang_depth_m": 0.0,
+            "overhang_offset_m": 0.0,
+            "fin_depth_m": 0.0,
+            "fin_offset_m": 0.0,
+            "glazing_construction_id": null,
+            "id": 76,
+            "name": "WINDOW 71 76",
+            "surface_id": 75,
+            "area_m2": 2.0,
+            "height_m": 1.0,
+            "sill_height_m": 1.0,
+            "vertices_m": []
+          }
+        }
+      ]
+    }
+  }
+}

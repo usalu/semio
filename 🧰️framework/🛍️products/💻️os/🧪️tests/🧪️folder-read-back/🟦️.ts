@@ -9,9 +9,9 @@ import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1, type FolderReadBackMergeV1, type FolderReadBackOutcomeV1 } from "../../🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 
-type Merge = "unmergeable" | { readonly merged: number; readonly ahead: number };
+type Merge = "unmergeable" | "failed" | { readonly merged: number; readonly ahead: number };
 type Answers = { readonly merge?: Merge; readonly load?: "loaded" | "stale" | "cancelled" | "failed" };
-type Outcome = "adopted" | "reattached" | "failed" | FolderReadBackOutcomeV1;
+type Outcome = "adopted" | "reattached" | FolderReadBackOutcomeV1;
 type ReadBackEvent = { readonly absent: null } | { readonly reconnect: null } | { readonly archive: Answers };
 type Case = { readonly id: string; readonly events: readonly ReadBackEvent[]; readonly calls: readonly string[]; readonly outcomes: readonly Outcome[]; readonly holdsDocument?: boolean };
 type Run = { readonly calls: string[]; readonly outcomes: Outcome[] };
@@ -46,6 +46,7 @@ async function replay(testCase: Case): Promise<Run> {
       merge: async (archive): Promise<FolderReadBackMergeV1> => {
         calls.push("merge");
         if (archive.merge === undefined) throw new Error(`${testCase.id}: the route merged an archive the case scripts no merge for`);
+        if (archive.merge === "failed") throw new Error("plugin.document-load.history-invalid");
         return archive.merge === "unmergeable" ? { kind: "unmergeable" } : { kind: "merged", ...archive.merge };
       },
       load: async (archive) => {
@@ -62,9 +63,6 @@ async function replay(testCase: Case): Promise<Run> {
       },
       history: async () => { calls.push("history"); },
       refresh: async () => { calls.push("refresh"); },
-    }).then((ended): Outcome => ended, (error: unknown): Outcome => {
-      if (!(error instanceof Error) || error.message !== "plugin.document-load.history-invalid") throw error;
-      return "failed";
     });
     detached ||= outcome === "detached";
     outcomes.push(outcome);
@@ -100,6 +98,12 @@ function model(testCase: Case): Run {
     const { merge, load } = event.archive;
     if (adopted) {
       calls.push("merge");
+      if (merge === "failed") {
+        calls.push("detach");
+        detached = true;
+        outcomes.push("detached");
+        continue;
+      }
       if (merge !== "unmergeable" && merge !== undefined) {
         if (merge.merged > 0) calls.push("history", "refresh");
         if (merge.ahead > 0) calls.push("write");
@@ -120,12 +124,9 @@ function model(testCase: Case): Run {
       adopted = true;
       outcomes.push("held");
     } else if (load === "cancelled" || load === "failed") {
-      if (adopted) outcomes.push(load);
-      else {
-        calls.push("detach");
-        detached = true;
-        outcomes.push("detached");
-      }
+      calls.push("detach");
+      detached = true;
+      outcomes.push("detached");
     } else outcomes.push("superseded");
   }
   return { calls, outcomes };
@@ -141,6 +142,70 @@ test("every corpus case drives exactly its calls, in the route and in the reduce
     expect(model(testCase), `${testCase.id} (reducer)`).toEqual(scripted);
     expect(await replay(testCase), `${testCase.id} (route)`).toEqual(scripted);
   }
+});
+
+const refusals: readonly Readonly<{ name: string; holds: boolean; events: readonly Answers[] }>[] = [
+  { name: "a failed first load", holds: false, events: [{ load: "failed" }] },
+  { name: "a cancelled first load", holds: false, events: [{ load: "cancelled" }] },
+  { name: "an unmergeable first archive of a held document", holds: true, events: [{ merge: "unmergeable" }] },
+  { name: "a failed merge", holds: false, events: [{ load: "loaded" }, { merge: "failed" }] },
+  { name: "a failed later load", holds: false, events: [{ load: "loaded" }, { merge: "unmergeable", load: "failed" }] },
+  { name: "a cancelled later load", holds: false, events: [{ load: "loaded" }, { merge: "unmergeable", load: "cancelled" }] },
+];
+
+for (const refusal of refusals) {
+  test(`after ${refusal.name}, autosave, close and an explicit save leave the stored bytes identical`, async () => {
+    const original = Uint8Array.of(9, 8, 7, 6);
+    let stored: Uint8Array = original.slice();
+    const persistence = new FolderArchivePersistenceV1(async () => { stored = Uint8Array.of(0); });
+    const route = new FolderReadBackRouteV1<Answers>(persistence, refusal.holds);
+    for (const [index, answers] of refusal.events.entries()) {
+      if (index === refusal.events.length - 1) stored = original.slice();
+      await route.archive(answers, () => true, {
+        merge: async (archive): Promise<FolderReadBackMergeV1> => {
+          await persistence.published();
+          if (archive.merge === "failed") throw new Error("refused");
+          return { kind: "unmergeable" };
+        },
+        load: async (archive) => {
+          await persistence.published();
+          if (archive.load === "cancelled") throw cancel();
+          if (archive.load === "failed") throw new Error("refused");
+          return true;
+        },
+        cancelled,
+        detach: async () => {},
+        history: async () => {},
+        refresh: async () => {},
+      });
+    }
+    await persistence.published();
+    await persistence.merged(1);
+    await persistence.ingested(Promise.resolve());
+    await route.absent();
+    expect(persistence.writable).toBe(false);
+    expect(stored).toEqual(original);
+  });
+}
+
+test("a write asked for while a load runs is made once the program holds the document", async () => {
+  let writes = 0;
+  const persistence = new FolderArchivePersistenceV1(async () => { writes += 1; });
+  const route = new FolderReadBackRouteV1<string>(persistence);
+  let during = -1;
+  const outcome = await route.archive("archive", () => true, {
+    merge: async (): Promise<FolderReadBackMergeV1> => ({ kind: "unmergeable" }),
+    load: async () => {
+      await persistence.published();
+      during = writes;
+      return true;
+    },
+    cancelled,
+    detach: async () => {},
+    history: async () => {},
+    refresh: async () => {},
+  });
+  expect([outcome, during, writes]).toEqual(["held", 0, 1]);
 });
 
 test("a read-back that is no longer current re-reads and writes nothing", async () => {
@@ -191,4 +256,39 @@ test("only the load's own rejection is read as a cancel: a cancel-shaped failure
   const route = new FolderReadBackRouteV1<string>(new FolderArchivePersistenceV1(async () => {}));
   const ports = { merge: async (): Promise<FolderReadBackMergeV1> => ({ kind: "unmergeable" }), load: async () => true, cancelled, detach: async () => { throw new Error("a re-read that fails detaches nothing"); }, history: async () => { throw cancel(); }, refresh: async () => {} };
   await expect(route.archive("archive", () => true, ports)).rejects.toThrow("the person cancelled the load");
+});
+
+type WindowStep = "edit" | "announce" | { readonly archive: Answers } | "absent";
+type WindowCase = { readonly id: string; readonly steps: readonly WindowStep[]; readonly calls: readonly string[]; readonly writable: boolean };
+const windowCorpus = JSON.parse(readFileSync(new URL("../🧫️folder-open-window/🔣️.json", fixtures), "utf8")) as { readonly cases: readonly WindowCase[] };
+
+test("nothing is saved between a folder attach and its first read-back, and nothing edited there is dropped", async () => {
+  for (const testCase of windowCorpus.cases) {
+    const calls: string[] = [];
+    const persistence = new FolderArchivePersistenceV1(async () => { calls.push("write"); });
+    persistence.suspend();
+    const route = new FolderReadBackRouteV1<Answers>(persistence);
+    for (const step of testCase.steps) {
+      if (step === "edit") await persistence.published();
+      else if (step === "announce") await persistence.published(false);
+      else if (step === "absent") await route.absent();
+      else await route.archive(step.archive, () => true, {
+        merge: async (): Promise<FolderReadBackMergeV1> => {
+          calls.push("merge");
+          if (step.archive.merge === "failed") throw new Error("refused");
+          return step.archive.merge === undefined || step.archive.merge === "unmergeable" ? { kind: "unmergeable" } : { kind: "merged", ...step.archive.merge };
+        },
+        load: async () => {
+          calls.push("load");
+          if (step.archive.load === "cancelled") throw cancel();
+          return true;
+        },
+        cancelled,
+        detach: async (failure) => { calls.push(failure === null ? "detach cancelled" : "detach failed"); },
+        history: async () => {},
+        refresh: async () => {},
+      });
+    }
+    expect([testCase.id, calls, persistence.writable]).toEqual([testCase.id, [...testCase.calls], testCase.writable]);
+  }
 });

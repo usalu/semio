@@ -58,5 +58,5 @@ test("the every-kind form of the viewer is a valid definition", () => {
     if (key === "default" || key === "params" || (key === "value" && (this as { kind?: string }).kind === "const")) return lift(node);
     return node;
   }));
-  expect(new Set(parsed.steps.flatMap((step) => step.blocks.map((block) => block.kind))).size).toBe(24);
+  expect(new Set(parsed.steps.flatMap((step) => step.blocks.map((block) => block.kind))).size).toBe(25);
 });

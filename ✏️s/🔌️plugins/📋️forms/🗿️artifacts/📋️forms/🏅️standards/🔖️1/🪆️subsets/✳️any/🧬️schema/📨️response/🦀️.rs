@@ -73,13 +73,16 @@ pub fn answer_drift(seen: &crate::schema::definition::FormsDefinition, current: 
     let shown: std::collections::HashSet<&str> = current.steps.iter().flat_map(|step| crate::playbook::visible_blocks(step, &effective)).map(|question| question.id.as_str()).collect();
     let now: std::collections::HashMap<&str, &crate::FormQuestion> = after.iter().map(|question| (question.id.as_str(), question)).collect();
     let known: std::collections::HashSet<&str> = before.iter().map(|question| question.id.as_str()).collect();
+    let answered_on = crate::playbook::effective_values(&seen.steps, values);
+    let was_shown: std::collections::HashSet<&str> = seen.steps.iter().flat_map(|step| crate::playbook::visible_blocks(step, &answered_on)).map(|question| question.id.as_str()).collect();
     let drift = |question: &crate::FormQuestion, change: &str| FormsAnswerDrift { question_id: question.id.clone(), label: question.label.clone(), change: change.into() };
     let mut drifts = Vec::new();
     for question in &before {
         if values.get(&question.id).is_none_or(|value| crate::schema::validation::is_unanswered(question, value)) { continue; }
         match now.get(question.id.as_str()) {
             Some(next) if shown.contains(question.id.as_str()) => if asks_something_else(question, next) { drifts.push(drift(next, "changed")); },
-            _ => drifts.push(drift(question, "removed")),
+            None => drifts.push(drift(question, "removed")),
+            Some(_) => if was_shown.contains(question.id.as_str()) { drifts.push(drift(question, "removed")); },
         }
     }
     drifts.extend(after.iter().filter(|question| !known.contains(question.id.as_str()) && shown.contains(question.id.as_str())).map(|question| drift(question, "added")));

@@ -13,6 +13,9 @@ pub fn diff(payload: &super::CreateSpace, base: &EnergyModelSnapshot) -> protoco
     if payload.name.trim().is_empty() {
         return protocol::MutationOutcome::fatal("mutation.invariant", "A space name must not be blank.", [payload.id.0.to_string()]);
     }
+    if base.model.spaces.iter().any(|item| item.name == payload.name) {
+        return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("Another space is already named \"{}\".", payload.name), [payload.id.0.to_string()]);
+    }
     if !base.model.zones.iter().any(|item| item.id == payload.zone_id) {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Zone {} does not exist.", payload.zone_id.0), [payload.id.0.to_string()]);
     }

@@ -758,7 +758,7 @@ pub trait PluginApp: Send + 'static {
     /// 🧾️ Posts the original publication receipt once the document edit commits.
     fn observe_original_media_commit(&mut self, _picker: &mut semio_plugin_decl_media::original_media::RawMediaPicker, _cx: &semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> { Ok(()) }
     /// 🗂️ Advances one retained picker format operation on its original source.
-    async fn advance_original_media_format(&mut self, _picker: &mut semio_plugin_decl_media::original_media::RawMediaPicker, _identity: &mut store::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+    async fn advance_original_media_format(&mut self, _picker: &mut semio_plugin_decl_media::original_media::RawMediaPicker, _identity: &mut store::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, _view: Option<&ViewModel>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "original picker has no mounted format owner").into())
     }
 

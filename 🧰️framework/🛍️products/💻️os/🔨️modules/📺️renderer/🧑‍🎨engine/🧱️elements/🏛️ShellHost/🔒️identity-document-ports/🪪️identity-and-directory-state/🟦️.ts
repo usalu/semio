@@ -11,7 +11,7 @@ import { type BackboneWorkerResponse, encodeBackboneWorkerRequest, type Persiste
 import { type DirectorySessionAuthorityV1 } from "@semio-tech/framework/directory/schema/session-authority-v1";
 import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
 import { shellIdentityResolutionV1 } from "../../🔀️surface-switch/🟦️.ts";
-import { type Identity } from "@semio-tech/framework/config/mutations";
+import { type Identity, type LocalFolderBinding } from "@semio-tech/framework/config/mutations";
 import { builtinUiThemes, type ElementsSurfaceDevice, resolveUiDriver, semioTheme, type UiDriver, type UiTheme } from "@semio-tech/ui-react";
 import { type DocumentOpeningReference } from "../../🧭️opening/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -25,6 +25,8 @@ import { shellAppFault } from "@semio-tech/framework/mcp/channel";
 import type { BridgeInstanceRef } from "@semio-tech/framework/mcp/bridge";
 import { LOCAL_SESSION_RECLAIM_INTERVAL_MS } from "../../🎚️shell-model/🟦️.tsx";
 import { hubBootstrapOriginV1, hubSessionStorageV1, readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
+import { holdPluginRuntimeActor, setPluginRuntimeActor } from "../../../🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts";
+import { browserShellSessionPortsV1, openShellSessionV1 } from "../../🪪️shell-session/🟦️.ts";
 import { type DirectoryCommandResultSlotV1, type SpaceArtifactCreationOwnerV1 } from "../../🧾️space-artifact-creation/🟦️.ts";
 import { type ShellSpaceAdministrationStateV1 } from "../../🏠️space-administration/🟦️.ts";
 import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
@@ -37,7 +39,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
   const {
     measuredDevice, dispatch, historyStore, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale,
     uiTerminology, uiThemeId, uiCustomThemes, uiThemeDraft, refreshHistorySnapshot, dialogOpeningRef, liveDialogRef,
-    openSpaceId, sessionRef, hostPorts
+    openSpaceId, sessionRef, hostPorts, scope, ephemeral
   } = core;
   const documentAccess = hostPorts?.documentAccess;
   const uiDevice: ElementsSurfaceDevice = measuredDevice === "desktop" ? uiLayout : measuredDevice;
@@ -50,11 +52,10 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
   /** 🧵️ Lazily-created worker running `🟦️backbone-🟦️worker.ts` — one per shell instance, reused across `openDocument` calls. */
   const backboneWorkerRef = useRef<Worker | null>(null);
   const backboneWorkerStreamsDetachRef = useRef<(() => void) | null>(null);
-  /** 🪪️ Per-tab session id component of the actor (contract §C0 `user:{userId}#{shellSessionId}`) —
-   * stable for this tab's whole lifetime, shared by both the pre-identity `client-{id}` actor and the
-   * post-sign-in `user:{userId}#{id}` one, so a tab's actor id only ever changes its PREFIX on sign-in,
-   * never re-mints the suffix mid-session. */
-  const shellSessionIdRef = useRef<string>(Math.random().toString(36).slice(2));
+  /** 🪪️ The session id component of the actor (contract §C0 `user:{userId}#{shellSessionId}`): shells open at the same time have different ones, and a reload or a later visit claims the one it had, so the kept edits stay this shell's own to undo. */
+  const shellSessionRef = useRef<ReturnType<typeof openShellSessionV1> | null>(null);
+  shellSessionRef.current ??= openShellSessionV1(browserShellSessionPortsV1(scope.storage, ephemeral, scope.shellId));
+  const shellSessionIdRef = useRef<string>(shellSessionRef.current.sessionId);
   /** 🖋️ Stable per-tab actor id for hub `Hello`/presence frames and operation-origin filtering. */
   const shellActorIdRef = useRef<string>(`client-${shellSessionIdRef.current}`);
   /** 🎛️ This host's real chrome as the bridge sees it. `useAgentBridge` runs before `dispatch`/`dock`
@@ -101,7 +102,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
   /** 🎯️ Who this shell is for the agent-bridge offer — assigned once the hub connection port exists below. */
   const agentBridgeOfferScopeRef = useRef<(signal: AbortSignal) => Promise<AgentBridgeOfferScopeV1>>(async () => null);
   const agentBridge = useAgentBridge({
-    shellSessionId: shellSessionIdRef.current,
+    shellSessionId: shellSessionRef.current.sessionId,
     offerScope: useCallback((signal: AbortSignal) => agentBridgeOfferScopeRef.current(signal), []),
     instances: agentBridgeInstances,
     shellPort: useMemo(() => followAgentShellPortV1(applyAgentShellCommandRef), []),
@@ -113,6 +114,13 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
   const [identity, setIdentity] = useState<Identity | null>(null);
   const identityRef = useRef<Identity | null>(null);
   identityRef.current = identity;
+  useEffect(() => {
+    holdPluginRuntimeActor(shellSessionRef.current!.claimed.then((sessionId) => {
+      shellActorIdRef.current = `${shellActorIdRef.current.slice(0, -shellSessionIdRef.current.length)}${sessionId}`;
+      shellSessionIdRef.current = sessionId;
+      setPluginRuntimeActor(shellActorIdRef.current);
+    }));
+  }, []);
   /** 🪪️ True once a hub env is configured but the hub could not be reached (§C3 "keep the last
    * persisted identity, show an offline chip... never blocks the UI thread"). */
   const [identityOffline, setIdentityOffline] = useState(false);
@@ -233,6 +241,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
   const backgroundSpaceIndexSessionsRef = useRef(new BackgroundDocumentSessionsV1<BackgroundSpaceIndexSession>());
   const openDocumentRef = useRef<(ref: DocumentOpeningReference, bindings?: readonly PersistenceBinding[], target?: OpenDocumentSessionTarget) => Promise<DocumentOpeningReceiptV1 | null>>(async () => null);
   const persistProgramDocumentRef = useRef<(owner: ProgramRetirementOwnerV1, signal: AbortSignal) => Promise<void>>(async () => { throw new Error("program-retirement.persistence-unavailable"); });
+  const keptDocumentFolderRef = useRef<(binding: LocalFolderBinding, replacedDocumentId: string) => void>(() => {});
   const admitProgramRetirementRef = useRef<ProgramRetirementRequestV1>(async () => null);
   /** 🪦️ The program retirements running now (instance retired, documents closed, attachment drained). A document open waits for them: opening the same kept document while its previous program is still retiring re-focused or raced the retiring instance. */
   const programRetirementsInFlightRef = useRef(new Set<Promise<unknown>>());
@@ -309,5 +318,5 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
    * already erased, so an unmount, identity change, 401/403 or scoped 4401 clears the pane. */
   const [spaceAdministration, setSpaceAdministration] = useState<ShellSpaceAdministrationStateV1 | null>(null);
   const [hubWorkspaceOpen, setHubWorkspaceOpen] = useState(false);
-  return { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen };
+  return { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, keptDocumentFolderRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen };
 }

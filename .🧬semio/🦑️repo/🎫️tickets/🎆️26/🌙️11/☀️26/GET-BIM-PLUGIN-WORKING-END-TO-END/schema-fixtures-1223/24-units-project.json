@@ -1,0 +1,130 @@
+{
+ "item": 24,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "project": {
+   "name": "",
+   "description": "",
+   "author": "",
+   "organization": "",
+   "phase_names": [],
+   "number": "",
+   "client": "",
+   "address": "",
+   "status": "",
+   "issue_date": "",
+   "units": {
+    "length": "Metre",
+    "area": "SquareMetre",
+    "volume": "CubicMetre",
+    "angle": "Degree",
+    "slope": "Percent",
+    "length_precision": 2,
+    "area_precision": 2,
+    "volume_precision": 2,
+    "angle_precision": 2
+   },
+   "pen_widths": []
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "setProjectInfo",
+    "number": "2026-014",
+    "client": "Muster AG",
+    "issue_date": "2026-12-23",
+    "units": {
+     "length": "FootInch",
+     "area": "SquareFoot",
+     "volume": "CubicFoot",
+     "angle": "Degree",
+     "slope": "Percent",
+     "length_precision": 4,
+     "area_precision": 1,
+     "volume_precision": 2,
+     "angle_precision": 1
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "project": {
+     "number": "2026-014",
+     "client": "Muster AG",
+     "issue_date": "2026-12-23",
+     "units": {
+      "length": "FootInch",
+      "area": "SquareFoot",
+      "volume": "CubicFoot",
+      "angle": "Degree",
+      "slope": "Percent",
+      "length_precision": 4,
+      "area_precision": 1,
+      "volume_precision": 2,
+      "angle_precision": 1
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setProjectInfo",
+     "number": "",
+     "client": "",
+     "issue_date": "",
+     "units": {
+      "length": "Metre",
+      "area": "SquareMetre",
+      "volume": "CubicMetre",
+      "angle": "Degree",
+      "slope": "Percent",
+      "length_precision": 2,
+      "area_precision": 2,
+      "volume_precision": 2,
+      "angle_precision": 2
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setProjectInfo",
+    "issue_date": "23.12.2026"
+   },
+   "outcome": "rejected",
+   "code": "Invariant"
+  }
+ ],
+ "inference": {
+  "length_of_12.3456_m": "40' 6 1/16\"",
+  "area_of_20_m2": "215.3 ft²"
+ }
+}

@@ -7,6 +7,7 @@
  * Ticket 26/09/09/PROCEDURAL-3D-END-TO-END. */
 // #endregion 🧲️Header
 
+import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { dialectCoordinate, type AppRole, type ArtifactDialect } from "@semio-tech/framework";
 
@@ -259,7 +260,7 @@ export async function quiesceSessionWorkV1(
   const budgetMs = options?.budgetMs ?? SESSION_SWITCH_QUIESCE_BUDGET_MS;
   const pollMs = options?.pollMs ?? SESSION_SWITCH_QUIESCE_POLL_MS;
   const now = options?.now ?? (() => Date.now());
-  const sleep = options?.sleep ?? ((ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }));
+  const sleep = options?.sleep ?? unthrottledPause;
   const deadline = now() + budgetMs;
   let outstanding = pending();
   while (outstanding > 0 && now() < deadline) {

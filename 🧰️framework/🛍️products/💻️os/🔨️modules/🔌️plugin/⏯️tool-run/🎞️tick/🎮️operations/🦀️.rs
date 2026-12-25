@@ -46,6 +46,8 @@ pub fn tool_erased_retirement_demand(owner:&Option<Box<dyn store::ErasedSnapshot
  Ok({let mut demand=owner.next_demand(body)?;demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"tool retained close depth overflow"))?;demand})
 }
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
+/// 🚫️ The retained row at `index`; a finalization that outlives its rows is refused, never indexed.
+fn retained_row<T>(rows:&[T],index:usize)->Result<&T,ValueError>{rows.get(index).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original tool run operation row is no longer retained"))}
 fn header<T>()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<T>(),depth:1,..Default::default()}}
 fn fits(cx:&StepContext<'_>,d:RetirementDemand)->bool{semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),d)}
 pub fn paid(cx:&mut StepContext<'_>,d:RetirementDemand,run:impl FnOnce(RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>)->Result<bool,OriginalTurnFailure>{let grant=cx.retained_grant();let mut done=None;built(cx,&mut done,OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:d.release_bytes,depth:d.depth},||run(grant).map(|p|((),p)))?;Ok(done.is_some())}
@@ -171,7 +173,7 @@ impl<P,M> OriginalToolRunOperations<P,M> where P: semio_os_kernel::StoreState,M:
   if let Some(receiver)=self.receiver.as_mut(){if !self.taking&&!receiver.ready_for_owned()&&self.mutation.is_none(){let d=receiver.demands(4096)?;receive(cx,d,|native,maximum,grant|receiver.advance(native,4096,maximum,grant))?;return Ok(false)}if self.mutation.is_none(){self.taking=true;let d=receiver.take_owned_demands(4096)?;receive_effect(cx,d,|native,effect|receiver.take_owned_into(&mut self.mutation,native,4096,effect))?;return Ok(false)}receiver.begin_close();if !receiver.terminal_is_empty(){let d=receiver.close_demands(4096)?;{let w=semio_framework_job::unquoted_receiving_work(cx.fuel_remaining());close_native(cx,d,w,|native,effect|receiver.close_step(native,effect))?};return Ok(false)}let d=RetirementDemand{release_bytes:receiver.allocation_bytes(),..header::<Option<Receiver<M>>>()};paid(cx,d,|_|{self.receiver=None;self.taking=false;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()})})?;return Ok(false)}
   if self.mutation.is_some(){return Ok(true)}
   if self.projection.is_none(){
-   if !self.admitted{let d=self.projecting.demand(self.rows[self.index].try_borrow()?)?;paid_effect(cx,d,|effect|{let original=self.rows[self.index].try_borrow()?;let admission=&mut self.projecting;let Some(answer)=self.admit_reply.run(|reply,recover|(if recover{admission.recover_admit(reply)}else{admission.admit(original,effect,reply)}).map(drop))?else{return Ok(Default::default())};let step=answer?;if matches!(step,RetainedCloneStep::Complete(_)){self.admitted=true;}Ok(step.progress())})?;return Ok(false)}
+   if !self.admitted{let d=self.projecting.demand(retained_row(&self.rows,self.index)?.try_borrow()?)?;paid_effect(cx,d,|effect|{let original=retained_row(&self.rows,self.index)?.try_borrow()?;let admission=&mut self.projecting;let Some(answer)=self.admit_reply.run(|reply,recover|(if recover{admission.recover_admit(reply)}else{admission.admit(original,effect,reply)}).map(drop))?else{return Ok(Default::default())};let step=answer?;if matches!(step,RetainedCloneStep::Complete(_)){self.admitted=true;}Ok(step.progress())})?;return Ok(false)}
    let d=self.projecting.take_demand()?;paid_effect(cx,d,|effect|{let admission=&mut self.projecting;let slot=&mut self.projection;let Some(answer)=self.take_reply.run(|reply,recover|(if recover{admission.recover_take(reply)}else{admission.take(slot,effect,reply)}).map(drop))?else{return Ok(Default::default())};let step=answer?;if matches!(step,RetainedCloneStep::Complete(_)){self.admitted=false;}Ok(step.progress())})?;return Ok(false)
   }
   if self.factory.is_none(){let d=header::<Arc<dyn crate::store::ArtifactOwnedValueRetirementFactory<M>>>();paid(cx,d,|_|{self.factory=Some(Arc::clone(store.owned_mutation_retirement_factory()?));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})?;return Ok(false)}
@@ -264,3 +266,7 @@ pub use original_fold::OriginalToolOverlayFold;
 #[path="📖️source/🦀️.rs"]
 mod ledger_read;
 pub use ledger_read::{OriginalToolLedgerRead,OriginalToolLedgerWalk};
+
+#[cfg(test)]
+#[path="🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;

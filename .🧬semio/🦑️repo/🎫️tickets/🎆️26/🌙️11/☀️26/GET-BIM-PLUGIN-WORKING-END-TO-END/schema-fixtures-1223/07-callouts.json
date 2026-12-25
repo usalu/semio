@@ -1,0 +1,191 @@
+{
+ "item": 7,
+ "input": {
+  "sites": {
+   "site": {
+    "name": "Site",
+    "latitude": 47.0,
+    "longitude": 8.0,
+    "elevation": 0.0,
+    "true_north": 0.0,
+    "boundary": []
+   }
+  },
+  "buildings": {
+   "b1": {
+    "site": "site",
+    "name": "House",
+    "origin": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "rotation": 0.0,
+    "elevation": 0.0
+   }
+  },
+  "storeys": {
+   "s0": {
+    "building": "b1",
+    "name": "Ground",
+    "level": 0,
+    "height": 3.0
+   }
+  },
+  "views": {
+   "v1": {
+    "building": "b1",
+    "name": "Ground",
+    "kind": "Plan",
+    "storey": "s0",
+    "depth": 100.0,
+    "scale": 100,
+    "detail": "Medium"
+   },
+   "v2": {
+    "building": "b1",
+    "name": "Corner",
+    "detail_of": "v1",
+    "kind": "Plan",
+    "depth": 100.0,
+    "crop": {
+     "min": {
+      "x": 1.0,
+      "y": 1.0
+     },
+     "max": {
+      "x": 3.0,
+      "y": 2.0
+     }
+    },
+    "scale": 20,
+    "detail": "Fine"
+   }
+  },
+  "sheets": {
+   "sh1": {
+    "number": "A-501",
+    "name": "Details",
+    "paper": {
+     "Iso": {
+      "size": "A3"
+     }
+    },
+    "orientation": "Landscape",
+    "project": "",
+    "drawn_by": "",
+    "checked_by": "",
+    "date": "",
+    "revision": "",
+    "scale_label": ""
+   }
+  },
+  "viewports": {
+   "vp1": {
+    "sheet": "sh1",
+    "view": "v2",
+    "position": {
+     "x": 20.0,
+     "y": 20.0
+    },
+    "scale": 20
+   }
+  }
+ },
+ "steps": [
+  {
+   "mutation": {
+    "mutation": "setView",
+    "id": "v2",
+    "callout": {
+     "value": {
+      "head": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "corner_radius": 0.1
+     }
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "views": {
+     "v2": {
+      "entry": "Patched",
+      "value": {
+       "callout": {
+        "value": {
+         "head": {
+          "x": 0.5,
+          "y": 0.5
+         },
+         "corner_radius": 0.1
+        }
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setView",
+     "id": "v2",
+     "callout": {
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "mutation": {
+    "mutation": "setViewport",
+    "id": "vp1",
+    "detail_number": {
+     "value": "3"
+    }
+   },
+   "outcome": "applied",
+   "diff": {
+    "viewports": {
+     "vp1": {
+      "entry": "Patched",
+      "value": {
+       "detail_number": {
+        "value": "3"
+       }
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "setViewport",
+     "id": "vp1",
+     "detail_number": {
+      "value": null
+     }
+    }
+   ]
+  }
+ ],
+ "inference": {
+  "v1_markers": [
+   {
+    "view": "v2",
+    "min": {
+     "x": 1.0,
+     "y": 1.0
+    },
+    "max": {
+     "x": 3.0,
+     "y": 2.0
+    },
+    "head": {
+     "x": 3.5,
+     "y": 2.5
+    },
+    "number": "3",
+    "sheet": "A-501"
+   }
+  ]
+ }
+}

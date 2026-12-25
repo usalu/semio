@@ -72,9 +72,6 @@ use semio_s_artifact_stdio_dwg_snapshot_objects_xrecord::DwgObjectCategory;
 #[path = "🧮️geometry/🦀️.rs"]
 pub mod geometry;
 
-#[path = "🖼️preview/🦀️.rs"]
-pub mod preview;
-
 //#region 🔖️DrawingModel
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -765,7 +762,7 @@ impl DwgEntityProjection {
             DwgEntityBody::PolyfaceMesh(mesh) => (
                 &mesh.common, DwgGeometry::PolyfaceMesh { vertices: Vec::new(), faces: Vec::new() },
             ),
-            DwgEntityBody::BlockBegin(_) | DwgEntityBody::BlockEnd(_) | DwgEntityBody::Insert(_) | DwgEntityBody::DimensionLinear(_) | DwgEntityBody::Viewport(_) | DwgEntityBody::Vertex(_) | DwgEntityBody::PolyfaceFace(_) | DwgEntityBody::SequenceEnd(_) => return None,
+            _ => return None,
         };
         let color = match common.color.kind {
             DwgEntityColorKind::ByLayer => -1,

@@ -1,35 +1,35 @@
-# Live moves after the candidate (live of 19:28), as of 15:48
+# Live moves after the candidate (live of 19:28), as of 16:48
 
-9299 changed or new, 254 gone; 126 of them are files of our stage.
+9332 changed or new, 254 gone; 129 of them are files of our stage.
 
 | files | area |
 |---|---|
 | 796 | `✏️s/🔌️plugins/🗄️stdio` |
 | 709 | `✏️s/🔌️plugins/📐️cad` |
-| 663 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer` |
+| 666 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer` |
 | 558 | `✏️s/🔌️plugins/🔱️trinity` |
 | 499 | `✏️s/🔌️plugins/🌍️gis` |
+| 447 | `✏️s/🔌️plugins/🀄️wfc` |
 | 436 | `✏️s/🔌️plugins/📋️forms` |
-| 435 | `✏️s/🔌️plugins/🀄️wfc` |
 | 425 | `✏️s/🔌️plugins/💠️lowpoly` |
 | 405 | `✏️s/🔌️plugins/🏙️bim` |
 | 363 | `✏️s/🔌️plugins/📸️remodel` |
-| 319 | `✏️s/🔌️plugins/🔋️energy` |
+| 321 | `✏️s/🔌️plugins/🔋️energy` |
 | 270 | `✏️s/🔌️plugins/📕️norm` |
 | 265 | `✏️s/🔌️plugins/🏗️fem` |
 | 264 | `✏️s/🔌️plugins/📏️layout` |
-| 258 | `🧰️framework/🔨️modules/🖱️ui` |
+| 259 | `🧰️framework/🔨️modules/🖱️ui` |
 | 210 | `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library` |
-| 189 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin` |
+| 194 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin` |
 | 134 | `✏️s/🔌️plugins/🌊️flow` |
 | 116 | `✏️s/🔌️plugins/🧩️puzzle` |
 | 112 | `✏️s/🔌️plugins/🧱️block` |
 | 103 | `✏️s/🔌️plugins/🌀️procedural` |
-| 94 | `🧰️framework/🔨️modules/🧊️3d` |
+| 95 | `🧰️framework/🔨️modules/🧊️3d` |
 | 91 | `✏️s/🔌️plugins/🖍️draw` |
 | 87 | `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite` |
 | 87 | `✏️s/🔌️plugins/🖨️raster` |
-| 85 | `🧰️framework/🔨️modules/🗺️surface` |
+| 86 | `🧰️framework/🔨️modules/🗺️surface` |
 | 84 | `✏️s/🔌️plugins/➗️mathematical` |
 | 80 | `✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation` |
 | 67 | `✏️s/🔌️plugins/✒️writer` |
@@ -37,9 +37,9 @@
 | 62 | `✏️s/🔌️plugins/📖️playbook` |
 | 60 | `✏️s/🔌️plugins/🏛️architect` |
 | 54 | `✏️s/🔌️plugins/🏭️process` |
+| 53 | `🧰️framework/🔨️modules/🔲️pixels` |
 | 51 | `🧰️framework/🔨️modules/🏃️process` |
 | 50 | `🧰️framework/🔨️modules/🖼️assets` |
-| 50 | `🧰️framework/🔨️modules/🔲️pixels` |
 | 50 | `✏️s/🔌️plugins/📜️imperative` |
 | 49 | `✏️s/🔌️plugins/🎞️animate` |
 | 47 | `🌎️hub/🧩️compositions` |
@@ -58,34 +58,34 @@
 | 21 | `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting` |
 | 20 | `🧰️framework/🔨️modules/🎠️kernel` |
 | 16 | `🧰️framework/🔨️modules/🛂️manifest` |
+| 16 | `🧰️framework/🔨️modules/📡️replication` |
 | 16 | `🧰️framework/🔨️modules/🌱️value` |
 | 16 | `✏️s/🔌️plugins/🎥️shooting` |
-| 15 | `🧰️framework/🔨️modules/📡️replication` |
+| 15 | `🧰️framework/🔨️modules/📁️filesystem` |
 | 15 | `🌎️hub/🏗️bootstrap` |
 | 15 | `✏️s/🔌️plugins/🎪️demonstrator` |
 | 14 | `🧰️framework/🔨️modules/⏯️tool-run` |
-| 14 | `🧰️framework/🔨️modules/📁️filesystem` |
 | 14 | `🧰️framework/🛍️products/🦑️repo/🔨️modules/📮️agent-mesh` |
 | 13 | `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language` |
 | 12 | `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr` |
+| 11 | `🧰️framework/🔨️modules/🎭️actor` |
 | 11 | `✏️s/🔌️plugins/🗒️note` |
 | 11 | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🔨️modules/♻️rewriting` |
-| 10 | `🧰️framework/🔨️modules/🎭️actor` |
 | 10 | `🧰️framework/🛍️products` |
 | 10 | `✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔨️modules/🃏️card` |
 | 9 | `🧰️framework/🔨️modules/🖼️canvas` |
 | 9 | `🌎️hub/📇️directory` |
+| 7 | `🧰️framework/🔨️modules/◻️2d` |
 | 7 | `✏️s/🔌️plugins/🧩️puzzle/🔨️modules/🧩️assembly` |
 | 6 | `🧰️framework/🔨️modules/🚪️io` |
-| 6 | `🧰️framework/🔨️modules/◻️2d` |
 | 6 | `🌎️hub/🧪️tests` |
 | 6 | `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🎞️rule-media` |
 | 5 | `🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io` |
+| 5 | `🧰️framework/📦️packages` |
 | 5 | `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host` |
 | 4 | `🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference` |
 | 4 | `🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural` |
 | 4 | `🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook` |
-| 4 | `🧰️framework/📦️packages` |
 | 4 | `🌎️hub/💡️inference` |
 | 4 | `✏️s/🔨️modules/🌐️spatial-kernel` |
 | 4 | `✏️s/🧪️tests` |
@@ -192,6 +192,7 @@
 - `🧰️framework/📦️packages/🦀️rust/🦀️.rs`
 - `🧰️framework/🔨️modules/🎠️kernel/⚡️effect/🟦️.ts`
 - `🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧪️createturnoutcomebroadcast/🟦️.ts`
+- `🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🟦️.ts`
 - `🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts`
 - `🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts`
 - `🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css`
@@ -249,6 +250,7 @@
 - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🧪️tests/🧩️component/🟦️.tsx`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/fault-notices.test.ts`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🖼️surface-refresh/🟦️.ts`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx`
@@ -273,6 +275,7 @@
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs`

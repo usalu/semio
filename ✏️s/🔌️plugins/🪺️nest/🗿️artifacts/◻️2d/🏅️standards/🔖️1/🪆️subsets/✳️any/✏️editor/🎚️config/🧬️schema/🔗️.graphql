@@ -1,0 +1,10 @@
+"""🧬️ config schema of s.nest.nest2d."""
+type Nest2dConfig {
+  cameraX: Float!
+  cameraY: Float!
+  cameraZoom: Float!
+  pinOnDrop: Boolean!
+  snapping: Boolean!
+  showLabels: Boolean!
+  activeTool: String!
+}

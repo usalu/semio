@@ -68,6 +68,17 @@ export function useOpenEntriesState({ session, loadedPluginsRef, dispatch, plugi
     [dispatch],
   );
   core.showTransientNotice = showTransientNotice;
+  /** ⏳️ Shows the notice of work in progress, which stays until the answered release withdraws it; a notice shown since is left alone. */
+  const holdTransientNotice = useCallback(
+    (message: string, code: string) => {
+      transientNoticeIdRef.current += 1;
+      const id = transientNoticeIdRef.current;
+      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind: "info", code, held: true } });
+      return () => dispatch({ type: "WITHDRAW_TRANSIENT_NOTICE", id });
+    },
+    [dispatch],
+  );
+  core.holdTransientNotice = holdTransientNotice;
   showTransientNoticeRef.current = showTransientNotice;
   /** 🔒️ `true` for a `SemioFaultError` carrying `"viewer.read-only"` — the one host-raised fault this
    * lease knows to render as a notice instead of letting it crash into `ShellFaultBoundary`. */

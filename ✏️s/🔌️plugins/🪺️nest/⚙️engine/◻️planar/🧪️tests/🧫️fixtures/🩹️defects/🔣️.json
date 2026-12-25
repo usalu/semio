@@ -1,0 +1,9 @@
+{"description":"A sheet with a round and a triangular defect.","seed":7,
+"parts":[{"outline":{"rectangle":[18,18]},"quantity":12}],
+"stock":[{"outline":{"rectangle":[120,80]},"defects":[{"circle":{"centre":[30,20],"radius":6}},{"polygon":[[70,40],[90,40],[80,60]]}]}],
+"expect":{"placed":12,"unplaced":0,"usedStock":1},
+"checks":[
+{"name":"beside","layout":[{"part":0,"x":0,"y":40}],"violations":[]},
+{"name":"on the round defect","layout":[{"part":0,"x":20,"y":10}],"violations":["defect"]},
+{"name":"on the triangle","layout":[{"part":0,"x":75,"y":30}],"violations":["defect"]}
+]}

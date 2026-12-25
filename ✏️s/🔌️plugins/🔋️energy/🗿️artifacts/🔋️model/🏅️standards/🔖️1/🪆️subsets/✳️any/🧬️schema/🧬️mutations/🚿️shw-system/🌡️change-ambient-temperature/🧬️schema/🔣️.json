@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-shw-system-ambient-temperature/schema.json",
+  "title": "ChangeShwSystemAmbientTemperature",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newAmbientTemperatureC"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeShwSystemAmbientTemperature"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Hot water system",
+          "de": "Warmwassersystem"
+        },
+        "ref": {
+          "kind": "serviceHotWaterSystem"
+        },
+        "order": 10
+      }
+    },
+    "newAmbientTemperatureC": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Temperature around the tank",
+          "de": "Umgebungstemperatur des Speichers"
+        },
+        "unit": "°C",
+        "order": 20
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "scalar-row",
+    "row": "StateShwSystemConfig",
+    "branchType": "ModelGenerationState",
+    "branch": "generation",
+    "collection": "shw_systems",
+    "field": "ambient_temperature_c",
+    "input": "new_ambient_temperature_c",
+    "key": "id",
+    "labels": {
+      "en": "Change temperature around the tank",
+      "de": "Umgebungstemperatur des Speichers ändern"
+    },
+    "semantics": {
+      "verb": "change",
+      "entity": "service-hot-water-system",
+      "kind": "change-shw-system-ambient-temperature",
+      "record": "ChangedShwSystemAmbientTemperature"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

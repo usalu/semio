@@ -30,10 +30,10 @@
         let denied = RetainedCloneGrant { maximum_copy_bytes:0, ..stock };
         let turn = wallet.run(denied, 2, |effect| table.advance(false, effect)).unwrap().unwrap();
         assert!(turn.output.unwrap().unwrap().is_none());
-        assert_eq!(table.index, 0);
+        assert_eq!(table.core.index, 0);
         let turn = wallet.run(stock, 2, |effect| table.advance(true, effect)).unwrap().unwrap();
         assert!(matches!(turn.output.unwrap(), Err(HuffmanError::Cancelled)));
-        assert_eq!(table.index, 0);
+        assert_eq!(table.core.index, 0);
         while !table.ready() {
             let turn = wallet.run(stock, 2, |effect| table.advance(false, effect)).unwrap().unwrap();
             assert_eq!(turn.performed, 2);
@@ -72,3 +72,13 @@
         assert_eq!(table.alphabet_size(),3);assert_eq!(table.prefix_symbol(0,1),Some(0));assert_eq!(table.prefix_symbol(2,2),Some(1));assert_eq!(table.prefix_symbol(3,2),Some(2));
     }
 
+
+    #[test]
+    fn bounded_ordered_table_initialization_preserves_frontier(){
+        let law:serde_json::Value=serde_json::from_str(include_str!("../📦️container/paged-webp.json")).unwrap();let spec=&law["huffmanInitialization"];
+        let lengths=vec![0u8;spec["maxSymbols"].as_u64().unwrap()as usize];let stock=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<Vp8lHuffman<'_>>(),maximum_depth:1,..Default::default()};let mut wallet=AuthoringWallet::new(stock,1_000_000);
+        let denied=wallet.run(stock,spec["birthWork"].as_u64().unwrap()-1,|effect|Vp8lHuffman::admit(&lengths,false,effect)).unwrap().unwrap();assert!(denied.output.unwrap().unwrap().is_none());assert_eq!(denied.performed,0);
+        let birth=wallet.run(stock,spec["workBudget"].as_u64().unwrap(),|effect|Vp8lHuffman::admit(&lengths,false,effect)).unwrap().unwrap();assert_eq!(birth.performed,spec["birthWork"].as_u64().unwrap()as u128);let(mut table,_)=birth.output.unwrap().unwrap().unwrap();
+        let denied=RetainedCloneGrant{maximum_copy_bytes:0,..stock};let stopped=wallet.run(denied,64,|effect|table.advance(false,effect)).unwrap().unwrap();assert!(stopped.output.unwrap().unwrap().is_none());assert_eq!(table.core.index,0);assert_eq!(table.core.phase,4);
+        let mut initialized=0usize;while table.core.phase==4{let before=table.core.index;let turn=wallet.run(stock,64,|effect|table.advance(false,effect)).unwrap().unwrap();assert!(turn.performed<=64);let step=turn.output.unwrap().unwrap().unwrap();assert_eq!(step.status,HuffmanBuildStatus::Progress);let written=if table.core.phase==4{table.core.index-before}else{lengths.len()-before};assert!(written>0&&written<=spec["maxSymbolsPerTurn"].as_u64().unwrap()as usize);initialized+=written;}assert_eq!(initialized,lengths.len());assert!(!table.ready());
+    }

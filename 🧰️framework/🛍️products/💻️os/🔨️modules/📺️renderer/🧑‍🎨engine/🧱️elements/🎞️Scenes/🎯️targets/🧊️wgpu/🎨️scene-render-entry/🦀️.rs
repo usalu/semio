@@ -532,8 +532,7 @@ fn render_canvas_2d_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
                     ctx.draw.push_solid(ring, ctx.theme.text);
                 }
             }
-            if let Some((x, y, down)) = canvas_keyboard_cursor(&scene.host_id) {
-                let (x, y) = (bounds.x + x, bounds.y + y);
+            if let Some((x, y, down)) = canvas_keyboard_crosshair(scene, bounds) {
                 ctx.draw.push_solid([x - 12.0, y - 1.0, 24.0, 2.0], ctx.theme.text);
                 ctx.draw.push_solid([x - 1.0, y - 12.0, 2.0, 24.0], ctx.theme.text);
                 if down {

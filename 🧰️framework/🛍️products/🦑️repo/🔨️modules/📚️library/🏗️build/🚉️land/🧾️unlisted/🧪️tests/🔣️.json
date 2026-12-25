@@ -1,0 +1,125 @@
+{
+ "files": {
+  "m/a.rs": "",
+  "m/src/x.json": "{}",
+  "m/data/y.txt": "y",
+  "lib/crate/assets/z.bin": "z",
+  "m/🧪️tests/🧫️fixtures/f.json": "{}"
+ },
+ "rust": [
+  {
+   "file": "m/src/lib.rs",
+   "crate": "m",
+   "text": "const A:&str=include_str!(\"x.json\");",
+   "inputs": [
+    "m/src/x.json"
+   ],
+   "listed": true
+  },
+  {
+   "file": "m/src/lib.rs",
+   "crate": "m",
+   "text": "const A:&[u8]=include_bytes!(\n  \"../../lib/crate/assets/z.bin\",\n);",
+   "inputs": [
+    "lib/crate/assets/z.bin"
+   ],
+   "listed": true
+  },
+  {
+   "file": "m/src/lib.rs",
+   "crate": "m",
+   "text": "include!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/data/y.txt\"));",
+   "inputs": [
+    "m/data/y.txt"
+   ],
+   "listed": true
+  },
+  {
+   "file": "m/src/lib.rs",
+   "crate": "m",
+   "text": "include!(concat!(env!(\"OUT_DIR\"), \"/gen.rs\"));",
+   "inputs": [],
+   "listed": true
+  },
+  {
+   "file": "m/src/lib.rs",
+   "crate": "m",
+   "text": "#[path = \"../a.rs\"]\nmod a;",
+   "inputs": [
+    "m/a.rs"
+   ],
+   "listed": true
+  },
+  {
+   "file": "m/src/lib.rs",
+   "crate": "m",
+   "text": "const A:&str=include_str!(concat!(env!(\"DATA\"), \"/y\"));",
+   "inputs": [],
+   "listed": false
+  },
+  {
+   "file": "m/src/lib.rs",
+   "crate": "m",
+   "text": "macro_rules! m{($p:literal)=>{include_str!($p)}}",
+   "inputs": [],
+   "listed": false
+  },
+  {
+   "file": "m/build.rs",
+   "crate": "m",
+   "text": "fn main(){println!(\"cargo:rerun-if-changed=x\");}",
+   "inputs": [],
+   "listed": true
+  },
+  {
+   "file": "m/build.rs",
+   "crate": "m",
+   "text": "fn main(){for e in std::fs::read_dir(\"..\").unwrap(){}}",
+   "inputs": [],
+   "listed": false
+  }
+ ],
+ "script": [
+  {
+   "text": "import {join} from \"node:path\";\nreadFileSync(join(import.meta.dir,\"🧫️fixtures\",\"f.json\"));",
+   "inputs": [
+    "m/🧪️tests/🧫️fixtures/f.json"
+   ],
+   "listed": true
+  },
+  {
+   "text": "new URL(\"./🧫️fixtures\",import.meta.url)",
+   "inputs": [
+    "m/🧪️tests/🧫️fixtures/**"
+   ],
+   "listed": true
+  },
+  {
+   "text": "const p=join(import.meta.dir,name);",
+   "inputs": [],
+   "listed": false
+  },
+  {
+   "text": "const root=process.cwd();",
+   "inputs": [],
+   "listed": false
+  },
+  {
+   "text": "Bun.spawn([\"git\",\"ls-files\"])",
+   "inputs": [],
+   "listed": false
+  },
+  {
+   "text": "const m=await import(path);",
+   "inputs": [],
+   "listed": false
+  },
+  {
+   "text": "readFileSync(\"m/data/y.txt\",\"utf8\")",
+   "inputs": [
+    "m/data/y.txt"
+   ],
+   "listed": true
+  }
+ ]
+}

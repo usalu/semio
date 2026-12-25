@@ -1,0 +1,21 @@
+{
+  "channel": "semio.boot-progress",
+  "languages": {
+    "en": {
+      "loading": "Loading {title}",
+      "amount": "{loaded} of {total} MB",
+      "unsupported": "This browser cannot run {title}. Missing: {missing}. Use a current version of Chrome or Edge.",
+      "failed": "Loading {title} failed. Check the connection and reload.",
+      "reload": "Reload",
+      "requirements": { "webassembly": "WebAssembly", "jspi": "WebAssembly JavaScript Promise Integration (JSPI)", "workers": "Web Workers", "decompression": "DecompressionStream", "webgl2": "WebGL 2", "secure-context": "a secure connection (HTTPS)" }
+    },
+    "de": {
+      "loading": "{title} wird geladen",
+      "amount": "{loaded} von {total} MB",
+      "unsupported": "Dieser Browser kann {title} nicht ausführen. Es fehlt: {missing}. Verwenden Sie eine aktuelle Version von Chrome oder Edge.",
+      "failed": "{title} konnte nicht geladen werden. Prüfen Sie die Verbindung und laden Sie neu.",
+      "reload": "Neu laden",
+      "requirements": { "webassembly": "WebAssembly", "jspi": "WebAssembly JavaScript Promise Integration (JSPI)", "workers": "Web Workers", "decompression": "DecompressionStream", "webgl2": "WebGL 2", "secure-context": "eine sichere Verbindung (HTTPS)" }
+    }
+  }
+}

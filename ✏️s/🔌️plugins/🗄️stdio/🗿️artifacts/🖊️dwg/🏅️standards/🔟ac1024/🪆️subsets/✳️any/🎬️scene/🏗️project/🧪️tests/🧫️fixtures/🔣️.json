@@ -1,0 +1,12 @@
+{
+  "insertOnHiddenLayer": { "color": [1.0, 0.0, 0.0, 1.0], "width": 0.5, "dashes": [0.5, 0.25] },
+  "polylineWidths": [
+    { "constant": 1.0, "vertices": [[0, 0, 0, 0], [10, 0, 0, 0]], "bounds": [0.0, -0.5, 10.0, 0.5] },
+    { "constant": 1.0, "vertices": [[0, 0, 0, 0.5], [10, 0, 0, 0]], "bounds": [0.0, -0.25, 10.0, 0.25] },
+    { "constant": 0.0, "vertices": [[0, 0, 2, 2], [10, 0, 0, 0]], "bounds": [0.0, -1.0, 10.0, 1.0] }
+  ],
+  "viewportDashes": [
+    { "paperSpaceScaling": true, "runs": [0.5, 0.25] },
+    { "paperSpaceScaling": false, "runs": [0.05, 0.025] }
+  ]
+}

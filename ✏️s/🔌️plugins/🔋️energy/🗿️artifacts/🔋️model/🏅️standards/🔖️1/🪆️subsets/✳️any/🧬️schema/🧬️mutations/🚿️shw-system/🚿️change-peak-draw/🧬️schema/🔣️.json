@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-shw-system-peak-draw/schema.json",
+  "title": "ChangeShwSystemPeakDraw",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newPeakDrawLS"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeShwSystemPeakDraw"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Hot water system",
+          "de": "Warmwassersystem"
+        },
+        "ref": {
+          "kind": "serviceHotWaterSystem"
+        },
+        "order": 10
+      }
+    },
+    "newPeakDrawLS": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Peak hot water draw",
+          "de": "Maximale Warmwasserzapfung"
+        },
+        "unit": "l/s",
+        "order": 20
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "scalar-row",
+    "row": "StateShwSystemConfig",
+    "branchType": "ModelGenerationState",
+    "branch": "generation",
+    "collection": "shw_systems",
+    "field": "peak_draw_l_s",
+    "input": "new_peak_draw_l_s",
+    "key": "id",
+    "labels": {
+      "en": "Change peak hot water draw",
+      "de": "Maximale Warmwasserzapfung ändern"
+    },
+    "semantics": {
+      "verb": "change",
+      "entity": "service-hot-water-system",
+      "kind": "change-shw-system-peak-draw",
+      "record": "ChangedShwSystemPeakDraw"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

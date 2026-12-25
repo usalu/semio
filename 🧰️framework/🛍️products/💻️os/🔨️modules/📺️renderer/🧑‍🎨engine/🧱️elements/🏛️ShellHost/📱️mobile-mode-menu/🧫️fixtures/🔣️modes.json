@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "name": "forms in English",
+      "label": "App mode",
+      "modes": [
+        {
+          "id": "design",
+          "text": "Design"
+        },
+        {
+          "id": "fill",
+          "text": "Fill Form"
+        },
+        {
+          "id": "responses",
+          "text": "Responses"
+        }
+      ],
+      "activeModeId": "design",
+      "choose": "responses"
+    },
+    {
+      "name": "forms in German",
+      "label": "App-Modus",
+      "modes": [
+        {
+          "id": "design",
+          "text": "Entwerfen"
+        },
+        {
+          "id": "fill",
+          "text": "Formular ausfüllen"
+        },
+        {
+          "id": "responses",
+          "text": "Antworten"
+        }
+      ],
+      "activeModeId": "fill",
+      "choose": "design"
+    },
+    {
+      "name": "one mode needs no menu",
+      "label": "App mode",
+      "modes": [
+        {
+          "id": "design",
+          "text": "Design"
+        }
+      ],
+      "activeModeId": "design"
+    }
+  ]
+}

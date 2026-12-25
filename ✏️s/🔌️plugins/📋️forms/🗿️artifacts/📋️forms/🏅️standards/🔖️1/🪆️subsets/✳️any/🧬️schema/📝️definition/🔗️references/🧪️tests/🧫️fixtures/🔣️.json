@@ -1,0 +1,26 @@
+{
+  "steps": [
+    { "id": "one", "title": "One {{late}}", "blocks": [
+      { "id": "a", "label": "A", "kind": "number" },
+      { "id": "maybe", "label": "Maybe", "kind": "number", "condition": { "kind": "truthy", "expr": { "kind": "var", "name": "a" } } },
+      { "id": "sum", "label": "Sum of {{a}} and {{gone}}", "kind": "calculated", "expression": { "kind": "add", "left": { "kind": "var", "name": "maybe" }, "right": { "kind": "add", "left": { "kind": "var", "name": "late" }, "right": { "kind": "var", "name": "gone" } } } },
+      { "id": "late", "label": "Late {{late}}", "kind": "text" }
+    ] },
+    { "id": "two", "title": "Two {{a}}", "condition": { "kind": "truthy", "expr": { "kind": "var", "name": "a" } }, "blocks": [
+      { "id": "inner", "label": "Inner", "kind": "text" },
+      { "id": "next", "label": "After {{inner}}", "kind": "text", "description": "{{maybe}} {{}}" }
+    ] },
+    { "id": "three", "title": "Three", "blocks": [
+      { "id": "last", "label": "Last {{inner}}", "kind": "text", "condition": { "kind": "eq", "left": { "kind": "var", "name": "maybe" }, "right": { "kind": "var", "name": "gone" } } }
+    ] }
+  ],
+  "cases": [
+    { "target": { "step": "one" }, "issues": [{ "source": "text", "name": "late", "code": "later" }] },
+    { "target": { "step": "two" }, "issues": [] },
+    { "target": { "question": "a" }, "issues": [] },
+    { "target": { "question": "sum" }, "issues": [{ "source": "formula", "name": "maybe", "code": "hidden" }, { "source": "formula", "name": "late", "code": "later" }, { "source": "formula", "name": "gone", "code": "missing" }, { "source": "text", "name": "gone", "code": "missing" }] },
+    { "target": { "question": "late" }, "issues": [{ "source": "text", "name": "late", "code": "later" }] },
+    { "target": { "question": "next" }, "issues": [] },
+    { "target": { "question": "last" }, "issues": [{ "source": "text", "name": "inner", "code": "hidden" }, { "source": "condition", "name": "maybe", "code": "hidden" }, { "source": "condition", "name": "gone", "code": "missing" }] }
+  ]
+}

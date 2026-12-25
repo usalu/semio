@@ -16,6 +16,9 @@ maxActiveLines = 4000
 [lib]
 path = "../../🦀️.rs"
 [dependencies]
+semio-framework-3d-inertia = { path = "../../../../🛞️inertia/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-charts = { path = "../../../🎨️surface/📐️charts/📦️packages/🦀️rust" }
+semio-framework-3d-mesh-triangulation = { path = "../../🔺️polygon-triangulation/📦️packages/🦀️rust" }
 semio-framework-3d-mesh-contract = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-value.workspace = true

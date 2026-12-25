@@ -1,0 +1,151 @@
+{
+ "schema": "layout.group-selection",
+ "document": {
+  "schema": "layout.layout",
+  "name": "Groups",
+  "grid": {
+   "baselineGrid": 12,
+   "baselineOffset": 0,
+   "snapToBaseline": false
+  },
+  "paragraphStyles": [],
+  "characterStyles": [],
+  "stories": [],
+  "links": [],
+  "parentPages": [],
+  "spreads": [
+   {
+    "id": "spread-1",
+    "name": "One",
+    "pageIds": [
+     "page-1"
+    ]
+   }
+  ],
+  "pages": [
+   {
+    "id": "page-1",
+    "name": "Cover",
+    "spreadId": "spread-1",
+    "parentPageId": null,
+    "width": 200,
+    "height": 300,
+    "margins": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    },
+    "columns": {
+     "count": 1,
+     "gutter": 0
+    },
+    "guides": [],
+    "layerIds": [
+     "layer-1"
+    ],
+    "layers": [
+     {
+      "id": "layer-1",
+      "name": "Content",
+      "visible": true,
+      "locked": false,
+      "objectIds": [
+       "f-a",
+       "f-b",
+       "f-c",
+       "f-d"
+      ]
+     }
+    ],
+    "frames": [
+     {
+      "kind": "rect",
+      "id": "f-a",
+      "layerId": "layer-1",
+      "bounds": {
+       "x": 0,
+       "y": 0,
+       "w": 10,
+       "h": 10,
+       "rotation": 0
+      },
+      "visible": null,
+      "locked": null,
+      "fill": null,
+      "stroke": null
+     },
+     {
+      "kind": "rect",
+      "id": "f-b",
+      "layerId": "layer-1",
+      "bounds": {
+       "x": 0,
+       "y": 0,
+       "w": 10,
+       "h": 10,
+       "rotation": 0
+      },
+      "visible": null,
+      "locked": null,
+      "fill": null,
+      "stroke": null
+     },
+     {
+      "kind": "rect",
+      "id": "f-c",
+      "layerId": "layer-1",
+      "bounds": {
+       "x": 0,
+       "y": 0,
+       "w": 10,
+       "h": 10,
+       "rotation": 0
+      },
+      "visible": null,
+      "locked": null,
+      "fill": null,
+      "stroke": null
+     },
+     {
+      "kind": "rect",
+      "id": "f-d",
+      "layerId": "layer-1",
+      "bounds": {
+       "x": 0,
+       "y": 0,
+       "w": 10,
+       "h": 10,
+       "rotation": 0
+      },
+      "visible": null,
+      "locked": null,
+      "fill": null,
+      "stroke": null
+     }
+    ],
+    "overrides": [],
+    "groups": [
+     {
+      "id": "g1",
+      "name": "",
+      "parentId": "g2",
+      "frameIds": [
+       "f-a",
+       "f-b"
+      ]
+     },
+     {
+      "id": "g2",
+      "name": "",
+      "parentId": null,
+      "frameIds": [
+       "f-c"
+      ]
+     }
+    ]
+   }
+  ],
+  "printTarget": null
+ }
+}

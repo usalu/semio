@@ -263,4 +263,91 @@ async fn tool_run_job_port_hands_effects_to_the_host_and_a_waiting_job_keeps_not
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
 }
+
+/// ⚖️ LAW: a live run and a waiting typed operation take the publication units in turn — the operation publishes while the run
+/// is still running and the run still advances; without a waiting operation the run keeps its units.
+#[semio_framework_async_macros::async_test]
+async fn tool_run_and_a_waiting_command_take_the_units_in_turn() {
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original external fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+    let (mounted_policy,maximum_identity_bytes)=toy_fixture_caller_policy();
+    let mut observer=|_|true;
+    let identity:semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(maximum_identity_bytes,&mut observer).unwrap();
+    let mut caller=ToyFixtureCaller{context:cx,policy:mounted_policy,identity,receipts:Vec::new()};
+
+    let fixture = fixture();
+    let expected = &fixture["commandLane"];
+    let units = number(&expected["units"]) as usize;
+    let mut app = toy_app(number(&expected["target"]), &mut caller).await;
+    start(&mut app, text(&fixture["toolId"]), &mut caller).await;
+    pump_until(&mut app, "the run makes progress", |app| app.tool_runs.state() == Some(ToolRunState::Running) && !app.tool_runs.provisional().is_empty(), &mut caller).await;
+    let mut alone = 0;
+    for _ in 0..units {
+        advance_toy(&mut app, &mut caller).await.expect("run unit");
+        alone += usize::from(app.maintenance.extension_turn);
+    }
+    assert!(alone > units / 2, "without a waiting command the run keeps its units: {alone} of {units}");
+
+    let window_id = text(&fixture["windowSettingsReads"]["startWindowId"]);
+    let view = window_view(window_id, None);
+    let authority = app.stores.window_config_store.capture(Some(&view)).await.expect("window authority capture").expect("the world window owns a config partition");
+    let revision = app.stores.store.content_revision_now();
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap())), semio_framework_job::Generation(app.stores.store.generation_now()), 17);
+    semio_plugin_testing_laws::artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app,caller.context).unwrap();
+    let key=ToolOperationKey { app_instance_id: 7, document: ArtifactDocumentAuthority(7), operation_id: operation.operation, base_revision: operation.base_revision, generation: operation.generation };
+    let mut lease=None;
+    for _ in 0..4096 {lease=app.tools.tool_cancellations.begin(&key,caller.context).unwrap();if lease.is_some(){break}}
+    let mutation = WindowConfigMutation::of::<ToyWorldWindowConfig>(window_id, ChangeTestConfigSelection { selected: Some("5".into()) }.into());
+    let mut mounted = test_blank_mounted_operation::<ToyRunApp>();
+    mounted.source_identity=semio_framework_job::OriginalSourceBinding::borrow(caller.context);
+    mounted.verb = "setWorldSelection".into();
+    mounted.meta = ActionMeta { expected_document_revision:None, actor: text(&fixture["actor"]).into(), instance_id: 7, view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view, semio_plugin_testing_laws::OriginalWorkFixture::stock())) };
+    mounted.operation = operation;
+    mounted.canonical_revision = revision;
+    mounted.artifact_generation = operation.generation.0;
+    mounted.window_config_authority = Some(authority);
+    mounted.publication_lanes = &[ArtifactToolPublicationLane::WindowConfig];
+    mounted.cancellation_lease = Some(lease.expect("original cancellation lease"));
+    mounted.terminal_seen = true;
+    let mut authoring=|_|true;
+    mounted.identity = Some(semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(maximum_identity_bytes,&mut authoring).unwrap().pause().expect("original authoring receipt"));
+    mounted.publication = Some(ArtifactToolCompletionValue::Emit(Ok(Emit::<TestMutation, TestConfigMutation, NoDraftMutation> { window_config_mutations: vec![mutation], ..Default::default() }), EphemeralEmit::default()));
+    let id = operation.operation.0;
+    app.tools.tool_operations.insert_admitted(id, Box::new(mounted));
+
+    let provisional = app.tool_runs.provisional().len();
+    let (mut waited, mut taken, mut published) = (0, 0, false);
+    for _ in 0..units {
+        advance_toy(&mut app, &mut caller).await.expect("shared unit");
+        if !published {
+            waited += 1;
+            taken += usize::from(app.maintenance.extension_turn);
+            published = app.tools.tool_operations.get(id).is_none_or(|operation| operation.published_window_config);
+        }
+    }
+    assert!(published, "the waiting command publishes within {units} units of a live run");
+    assert!(taken <= waited / 2 + 1, "the run yields every other unit to a waiting command: {taken} of {waited}");
+    assert_eq!(app.tool_runs.state(), Some(ToolRunState::Running));
+    assert!(app.tool_runs.provisional().len() > provisional, "the run still advances");
+
+    let mut terminal = false;
+    for _ in 0..4096 {
+        let Some(mounted) = app.tools.tool_operations.get_mut(id) else { break };
+        if !terminal {
+            if let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::present_fixture_mounted_page::<ToyRunApp>(mounted, mounted_policy.maintenance, caller.context).unwrap() {
+                terminal = page.lane == TypedOperationResultLane::Terminal;
+                assert!(mounted.acknowledge_result_page(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close, caller.context).expect("original page closes")).expect("exact ACK"));
+                assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledged_mounted_page::<ToyRunApp>(mounted, mounted_policy.close, caller.context).unwrap());
+            }
+        }
+        advance_toy(&mut app, &mut caller).await.expect("settling unit");
+    }
+    assert!(app.tools.tool_operations.get(id).is_none(), "the published command retires");
+    pump_until(&mut app, "the shared run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && !app.tool_runs.is_refolding(), &mut caller).await;
+    assert_eq!(app.tool_runs.progress().map(|progress| progress.completed), Some(number(&expected["target"])), "the finished run's last tick is presented");
+    assert_eq!(app.tool_runs.provisional().len() as u64, number(&expected["target"]) * number(&fixture["opsPerUnit"]));
+    abort_and_close(&mut app, &mut caller).await;
+
+    }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
+}
 //#endregion 🔌️IntegrationSeams

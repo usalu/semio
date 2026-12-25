@@ -1,0 +1,8 @@
+{"description":"A filler leaves room for one group member only; both go to the next sheet.","seed":17,
+"parts":[{"outline":{"rectangle":[29,49]},"priority":1},{"outline":{"rectangle":[20,49]},"quantity":2,"group":1}],
+"stock":[{"outline":{"rectangle":[50,50]},"quantity":2}],
+"expect":{"placed":3,"unplaced":0,"usedStock":2},
+"checks":[
+{"name":"together","layout":[{"part":1,"x":0,"y":0},{"part":1,"copy":1,"x":25,"y":0}],"violations":[]},
+{"name":"split","layout":[{"part":1,"x":0,"y":0},{"part":1,"copy":1,"sheet":1,"x":0,"y":0}],"violations":["group"]}
+]}

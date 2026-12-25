@@ -1017,13 +1017,15 @@ impl Mounted {
         laws::dispatch_fixture_action(&mut self.app, action, args, &self.meta, &mut laws::fixture_identity(), self.scope.cx(), policy.close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
     }
 
-    /// 🧹️ Clears the selection from the grid pane, the one window that declares the `cell` domain.
-    async fn clear_selection(&mut self) {
+    /// 🧹️ Clears the selection as Escape does in the window `id`.
+    async fn clear_selection(&mut self, id: &str) {
         use semio_plugin::artifact_app_laws as laws;
-        let view = ViewModel { window_instances: self.view.window_instances.iter().cloned().chain([semio_plugin::ViewWindowInstance { id: "grid-1".into(), window_kind_id: grid::WINDOW_KIND_ID.into() }]).collect(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("grid-1").expect("declared grid window");
+        let windows = [("grid-1", grid::WINDOW_KIND_ID), ("preview-1", preview::WINDOW_KIND_ID)].map(|(id, kind)| semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: kind.into() });
+        let view = ViewModel { window_instances: windows.into(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance(id).expect("declared window");
         let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..self.meta.clone() };
         let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
-        laws::dispatch_fixture_action(&mut self.app, semio_framework::CLEAR_SELECTION_ACTION_ID, None, &meta, &mut laws::fixture_identity(), self.scope.cx(), policy.close).await.unwrap_or_else(|fault| panic!("clearSelection: {fault:?}"));
+        laws::dispatch_fixture_action(&mut self.app, semio_framework::CLEAR_SELECTION_ACTION_ID, None, &meta, &mut laws::fixture_identity(), self.scope.cx(), policy.close).await.unwrap_or_else(|fault| panic!("clearSelection in {id}: {fault:?}"));
+        self.turns(16).await;
     }
 
     async fn command(&mut self, command: &str, args: Option<semio_framework_value::DslValue>) {
@@ -1329,13 +1331,19 @@ fn offered_verbs(node: &serde_json::Value, controller: &str, into: &mut std::col
     }
 }
 
-/// 🔲️ Select All holds every cell of the grid: the inspector heads all of them, not the last one.
+/// 🔲️ Select All holds every cell of the grid, and Escape in either window lets go of them.
 #[semio_framework_async_macros::async_test]
 async fn select_all_holds_every_cell_of_the_grid() {
     let mut mounted = Mounted::open().await;
     mounted.command("select-all-cells", None).await;
     let inspector = mounted.body(inspection_panel::BODY_KEY).await;
     assert!(inspector.contains(&format!("{} cells", SIDE * SIDE)), "{inspector}");
+    for window in ["grid-1", "preview-1"] {
+        mounted.command("select-all-cells", None).await;
+        mounted.clear_selection(window).await;
+        let inspector = mounted.body(inspection_panel::BODY_KEY).await;
+        assert!(!inspector.contains(&format!("{} cells", SIDE * SIDE)), "Escape in {window} keeps the selection: {inspector}");
+    }
     mounted.close();
 }
 
@@ -1361,7 +1369,27 @@ async fn every_action_the_windows_and_panels_offer_is_accepted_by_the_ui_dispatc
             <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None).unwrap_or_else(|error| panic!("{id}: {error:?}"));
         }
     }
-    mounted.command("select-all-cells", None).await;
-    mounted.clear_selection().await;
     mounted.close();
+}
+
+/// 📏️ The largest file the picker hands over and a full part of a solve fit the wire of their command; one byte more of file is refused before any command is built.
+#[test]
+fn the_largest_file_and_solve_fit_their_command_wire() {
+    use crate::editor::grid2d::{grid2d_command_wire_maximum, Grid2dEditorCommand, Grid2dEditor};
+    let file = <Grid2dEditor as semio_plugin::ArtifactEditor>::import_maximum_bytes("importMediaFile");
+    let part = semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 4;
+    let commands = [
+        Grid2dEditorCommand::ImportMediaFile { name: "\u{1d538}".repeat(255), payload: "a".repeat(file) },
+        Grid2dEditorCommand::CommitFill { solve_json: "a".repeat((1 << 20) - 1024) },
+    ];
+    for command in commands {
+        let wire = protocol::OpBinary::encode_op(&command).expect("the command encodes").len();
+        assert!(wire > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM && wire <= grid2d_command_wire_maximum(&command), "{wire}");
+    }
+    let mut staging = semio_framework::kernel::ImportStaging::default();
+    let refusal = semio_framework::kernel::import_payload_chunks(&"a".repeat(file + 1))
+        .iter()
+        .find_map(|chunk| staging.admit_args(Some(&semio_framework::kernel::import_chunk_arguments("large.json", chunk, None)), file).err())
+        .expect("one byte more is refused");
+    assert_eq!(refusal.code(), "file-import.size");
 }

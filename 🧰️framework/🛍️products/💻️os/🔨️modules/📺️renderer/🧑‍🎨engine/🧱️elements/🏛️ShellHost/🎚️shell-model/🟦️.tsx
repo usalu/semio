@@ -55,18 +55,21 @@ export function shellCatalogProbePlugins(
  * `fatal` additionally bolded so a rejected dispatch's worst level reads as more severe than a
  * plain `error`. */
 export const TRANSIENT_NOTICE_TONE_CLASS: Record<Severity, string> = {
-  info: "border-border bg-background text-foreground",
-  warning: "border-warning bg-background text-warning-ink",
-  error: "border-destructive bg-background text-destructive-foreground",
-  fatal: "border-destructive bg-background text-destructive-foreground font-semibold",
+  info: "border-border bg-popover text-foreground",
+  warning: "border-warning bg-popover text-warning-ink",
+  error: "border-destructive bg-popover text-destructive-foreground",
+  fatal: "border-destructive bg-popover text-destructive-foreground font-semibold",
 };
 
 /** ⏰️ Browser timer duration shared with the native Shell chrome deadline contract. */
 export const SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS = 4000;
 
+/** ⏳️ How long a warning or an error stays: long enough to read the reason of a refusal. */
+export const SHELL_TRANSIENT_ALERT_AUTO_DISMISS_MS = 10_000;
+
 /** ⏰️ Arms the actual ShellHost notice dismissal timer. */
-export function scheduleShellTransientNoticeDismissV1(dismiss: () => void): ReturnType<typeof setTimeout> {
-  return setTimeout(dismiss, SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS);
+export function scheduleShellTransientNoticeDismissV1(dismiss: () => void, kind: Severity = "info"): ReturnType<typeof setTimeout> {
+  return setTimeout(dismiss, kind === "info" ? SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS : SHELL_TRANSIENT_ALERT_AUTO_DISMISS_MS);
 }
 
 /** ⚖️ `Fault.code` for a rejected local dispatch (contract freeze §C8/§C9) — never invented locally,

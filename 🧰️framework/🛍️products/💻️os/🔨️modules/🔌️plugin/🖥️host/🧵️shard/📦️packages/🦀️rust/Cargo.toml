@@ -55,6 +55,7 @@ semio-framework-trace = { workspace = true }
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 semio-plugin-host-guest-runtime = { path = "../../../🎭️guest-runtime/📦️packages/🦀️rust" }
+semio-plugin-job-ledger = { path = "../../💼️spawned-job-ledger/📦️packages/🦀️rust" }
 semio-plugin-host-process-transport = { path = "../../🚚️process-transport/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 

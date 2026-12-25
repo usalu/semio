@@ -1,0 +1,734 @@
+{
+  "model": {
+    "zones": [
+      1,
+      2,
+      3
+    ],
+    "surfaces": [
+      {
+        "id": 11,
+        "zone": 1,
+        "vertices": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            3,
+            3,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": 12,
+        "zone": 1,
+        "vertices": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ]
+      },
+      {
+        "id": 21,
+        "zone": 2,
+        "vertices": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            3,
+            0
+          ],
+          [
+            7,
+            3,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": 22,
+        "zone": 2,
+        "vertices": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            3
+          ],
+          [
+            4,
+            0,
+            3
+          ]
+        ]
+      },
+      {
+        "id": 31,
+        "zone": 3,
+        "vertices": [
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            3,
+            0
+          ],
+          [
+            11,
+            3,
+            0
+          ],
+          [
+            11,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": 32,
+        "zone": 3,
+        "vertices": [
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            3
+          ],
+          [
+            8,
+            0,
+            3
+          ]
+        ]
+      }
+    ],
+    "windows": [
+      {
+        "id": 101,
+        "surface": 12,
+        "vertices": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            1,
+            0,
+            2
+          ]
+        ]
+      },
+      {
+        "id": 102,
+        "surface": 22,
+        "vertices": [
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            6,
+            0,
+            1
+          ],
+          [
+            6,
+            0,
+            2
+          ],
+          [
+            5,
+            0,
+            2
+          ]
+        ]
+      },
+      {
+        "id": 103,
+        "surface": 32,
+        "vertices": [
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            10,
+            0,
+            1
+          ],
+          [
+            10,
+            0,
+            2
+          ],
+          [
+            9,
+            0,
+            2
+          ]
+        ]
+      }
+    ],
+    "shading": [
+      {
+        "id": 900,
+        "vertices": [
+          [
+            0,
+            -2,
+            3
+          ],
+          [
+            3,
+            -2,
+            3
+          ],
+          [
+            3,
+            -1,
+            3
+          ],
+          [
+            0,
+            -1,
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "snaps": [
+    {
+      "name": "a visible corner catches the point",
+      "at": [
+        7.04,
+        3.06
+      ],
+      "hidden": [],
+      "base": 0.0,
+      "reach": 0.2,
+      "expect": [
+        7,
+        3
+      ]
+    },
+    {
+      "name": "a hidden corner does not",
+      "at": [
+        7.04,
+        3.06
+      ],
+      "hidden": [
+        2
+      ],
+      "base": 0.0,
+      "reach": 0.2,
+      "expect": [
+        7.0,
+        3.1
+      ]
+    },
+    {
+      "name": "a visible edge catches the point",
+      "at": [
+        5.24,
+        3.06
+      ],
+      "hidden": [],
+      "base": 0.0,
+      "reach": 0.2,
+      "expect": [
+        5.24,
+        3.0
+      ]
+    },
+    {
+      "name": "a hidden edge does not",
+      "at": [
+        5.24,
+        3.06
+      ],
+      "hidden": [
+        2
+      ],
+      "base": 0.0,
+      "reach": 0.2,
+      "expect": [
+        5.2,
+        3.1
+      ]
+    },
+    {
+      "name": "hiding another zone keeps the corner",
+      "at": [
+        7.04,
+        3.06
+      ],
+      "hidden": [
+        1
+      ],
+      "base": 0.0,
+      "reach": 0.2,
+      "expect": [
+        7,
+        3
+      ]
+    }
+  ],
+  "overlaps": [
+    {
+      "name": "a footprint over a hidden zone",
+      "from": [
+        5.0,
+        2.0
+      ],
+      "to": [
+        7.5,
+        4.0
+      ],
+      "hidden": [
+        2
+      ],
+      "base": 0.0,
+      "height": 3.0,
+      "expect": {
+        "refusal": "energy.gesture.hidden-zone-overlaps",
+        "message": {
+          "en": "A hidden zone overlaps here.",
+          "de": "Hier überlappt eine ausgeblendete Zone."
+        }
+      }
+    },
+    {
+      "name": "the same footprint with every zone shown",
+      "from": [
+        5.0,
+        2.0
+      ],
+      "to": [
+        7.5,
+        4.0
+      ],
+      "hidden": [],
+      "base": 0.0,
+      "height": 3.0,
+      "expect": {
+        "refusal": "energy.gesture.zone-overlaps",
+        "message": {
+          "en": "Zones must not overlap.",
+          "de": "Zonen dürfen sich nicht überschneiden."
+        }
+      }
+    },
+    {
+      "name": "a footprint over a visible and a hidden zone",
+      "from": [
+        2.0,
+        2.0
+      ],
+      "to": [
+        5.0,
+        4.0
+      ],
+      "hidden": [
+        2
+      ],
+      "base": 0.0,
+      "height": 3.0,
+      "expect": {
+        "refusal": "energy.gesture.zone-overlaps",
+        "message": {
+          "en": "Zones must not overlap.",
+          "de": "Zonen dürfen sich nicht überschneiden."
+        }
+      }
+    },
+    {
+      "name": "a footprint beside the hidden zone",
+      "from": [
+        5.0,
+        5.0
+      ],
+      "to": [
+        7.5,
+        6.0
+      ],
+      "hidden": [
+        2
+      ],
+      "base": 0.0,
+      "height": 3.0,
+      "expect": {
+        "refusal": null,
+        "message": null
+      }
+    },
+    {
+      "name": "a footprint above the hidden zone",
+      "from": [
+        5.0,
+        2.0
+      ],
+      "to": [
+        7.5,
+        4.0
+      ],
+      "hidden": [
+        2
+      ],
+      "base": 3.5,
+      "height": 3.0,
+      "expect": {
+        "refusal": null,
+        "message": null
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "hide a selected zone",
+      "verb": "hide-zones",
+      "selection": [
+        2
+      ],
+      "hidden": [],
+      "expect": {
+        "hidden": [
+          2
+        ],
+        "drawn": [
+          1,
+          3,
+          11,
+          12,
+          31,
+          32,
+          101,
+          103,
+          900
+        ],
+        "grabbable": [],
+        "notice": {
+          "en": "1 zone hidden (Shift+H shows all)",
+          "de": "1 Zone ausgeblendet (Umschalt+H zeigt alle)"
+        }
+      }
+    },
+    {
+      "name": "hide through a surface adds to the hidden set",
+      "verb": "hide-zones",
+      "selection": [
+        31
+      ],
+      "hidden": [
+        1
+      ],
+      "expect": {
+        "hidden": [
+          1,
+          3
+        ],
+        "drawn": [
+          2,
+          21,
+          22,
+          102,
+          900
+        ],
+        "grabbable": [],
+        "notice": {
+          "en": "2 zones hidden (Shift+H shows all)",
+          "de": "2 Zonen ausgeblendet (Umschalt+H zeigt alle)"
+        }
+      }
+    },
+    {
+      "name": "hide through a window",
+      "verb": "hide-zones",
+      "selection": [
+        101
+      ],
+      "hidden": [],
+      "expect": {
+        "hidden": [
+          1
+        ],
+        "drawn": [
+          2,
+          3,
+          21,
+          22,
+          31,
+          32,
+          102,
+          103,
+          900
+        ],
+        "grabbable": [],
+        "notice": {
+          "en": "1 zone hidden (Shift+H shows all)",
+          "de": "1 Zone ausgeblendet (Umschalt+H zeigt alle)"
+        }
+      }
+    },
+    {
+      "name": "hiding drops deleted zones",
+      "verb": "hide-zones",
+      "selection": [
+        2
+      ],
+      "hidden": [
+        77
+      ],
+      "expect": {
+        "hidden": [
+          2
+        ],
+        "drawn": [
+          1,
+          3,
+          11,
+          12,
+          31,
+          32,
+          101,
+          103,
+          900
+        ],
+        "grabbable": [],
+        "notice": {
+          "en": "1 zone hidden (Shift+H shows all)",
+          "de": "1 Zone ausgeblendet (Umschalt+H zeigt alle)"
+        }
+      }
+    },
+    {
+      "name": "hide without a zone",
+      "verb": "hide-zones",
+      "selection": [
+        900
+      ],
+      "hidden": [],
+      "expect": {
+        "refusal": "energy.model.3d.visibility.no-zone"
+      }
+    },
+    {
+      "name": "isolate one zone",
+      "verb": "isolate-zones",
+      "selection": [
+        2
+      ],
+      "hidden": [],
+      "expect": {
+        "hidden": [
+          1,
+          3
+        ],
+        "drawn": [
+          2,
+          21,
+          22,
+          102,
+          900
+        ],
+        "grabbable": [
+          2
+        ],
+        "notice": {
+          "en": "2 zones hidden (Shift+H shows all)",
+          "de": "2 Zonen ausgeblendet (Umschalt+H zeigt alle)"
+        }
+      }
+    },
+    {
+      "name": "isolate reveals a hidden selected zone",
+      "verb": "isolate-zones",
+      "selection": [
+        12,
+        3
+      ],
+      "hidden": [
+        1
+      ],
+      "expect": {
+        "hidden": [
+          2
+        ],
+        "drawn": [
+          1,
+          3,
+          11,
+          12,
+          31,
+          32,
+          101,
+          103,
+          900
+        ],
+        "grabbable": [
+          12,
+          3
+        ],
+        "notice": {
+          "en": "1 zone hidden (Shift+H shows all)",
+          "de": "1 Zone ausgeblendet (Umschalt+H zeigt alle)"
+        }
+      }
+    },
+    {
+      "name": "isolate every zone hides nothing",
+      "verb": "isolate-zones",
+      "selection": [
+        1,
+        2,
+        3
+      ],
+      "hidden": [],
+      "expect": {
+        "hidden": [],
+        "drawn": [
+          1,
+          2,
+          3,
+          11,
+          12,
+          21,
+          22,
+          31,
+          32,
+          101,
+          102,
+          103,
+          900
+        ],
+        "grabbable": [
+          1,
+          2,
+          3
+        ],
+        "notice": {
+          "en": null,
+          "de": null
+        }
+      }
+    },
+    {
+      "name": "isolate without a selection",
+      "verb": "isolate-zones",
+      "selection": [],
+      "hidden": [
+        1
+      ],
+      "expect": {
+        "refusal": "energy.model.3d.visibility.no-zone"
+      }
+    },
+    {
+      "name": "show all",
+      "verb": "show-all-zones",
+      "selection": [],
+      "hidden": [
+        1,
+        3
+      ],
+      "expect": {
+        "hidden": [],
+        "drawn": [
+          1,
+          2,
+          3,
+          11,
+          12,
+          21,
+          22,
+          31,
+          32,
+          101,
+          102,
+          103,
+          900
+        ],
+        "grabbable": [],
+        "notice": {
+          "en": null,
+          "de": null
+        }
+      }
+    }
+  ]
+}

@@ -191,6 +191,7 @@ export function computeTabDockDropZone(pointerX: number, pointerY: number, rows:
       const button = buttons[index]!;
       const buttonRect = button.getBoundingClientRect();
       if (pointerX < buttonRect.left || pointerX > buttonRect.right) continue;
+      if (buttonRect.height > 0 && (pointerY < buttonRect.top || pointerY > buttonRect.bottom)) continue;
       const fraction = buttonRect.width > 0 ? (pointerX - buttonRect.left) / buttonRect.width : 0.5;
       if (button.dataset.tabKind === "branch" && fraction > chromeParityConstants.panelDrop.nestMinFraction && fraction < chromeParityConstants.panelDrop.nestMaxFraction) {
         return { kind: "child", anchor: row.anchor, parentId: button.dataset.tabId! };

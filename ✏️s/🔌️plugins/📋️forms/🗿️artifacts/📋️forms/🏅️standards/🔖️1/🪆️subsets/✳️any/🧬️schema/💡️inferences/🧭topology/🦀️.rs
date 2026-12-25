@@ -29,11 +29,11 @@ fn collect_condition_vars(expr: &FormExpr, names: &mut Vec<String>) {
     match expr {
         FormExpr::Const { .. } => {}
         FormExpr::Var { name } => names.push(name.clone()),
-        FormExpr::Eq { left, right } | FormExpr::Greater { left, right } | FormExpr::Less { left, right } | FormExpr::Contains { left, right } => {
+        FormExpr::Eq { left, right } | FormExpr::Greater { left, right } | FormExpr::Less { left, right } | FormExpr::Contains { left, right } | FormExpr::Add { left, right } | FormExpr::Subtract { left, right } | FormExpr::Multiply { left, right } | FormExpr::Divide { left, right } => {
             collect_condition_vars(left, names);
             collect_condition_vars(right, names);
         }
-        FormExpr::And { items } | FormExpr::Or { items } => {
+        FormExpr::And { items } | FormExpr::Or { items } | FormExpr::Concat { items } => {
             for item in items {
                 collect_condition_vars(item, names);
             }

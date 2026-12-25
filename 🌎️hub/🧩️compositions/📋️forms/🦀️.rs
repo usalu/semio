@@ -10,8 +10,8 @@ use semio_plugin::PluginBuilder;
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ Closed runtime app fleet for the forms editor and viewer surfaces.
     pub enum FormsApps: PluginApp {
-        Editor(VcsArtifactApp<EditorApp<crate::editor::forms::FormsPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>),
-        Viewer(VcsArtifactApp<ViewerApp<crate::viewer::forms::FormsViewer>, semio_s_artifact_stdio_semio::SemioMembers>),
+        Editor(VcsArtifactApp<EditorApp<crate::editor::forms::FormsPlayApp>, crate::artifacts::forms::FormsMembers>),
+        Viewer(VcsArtifactApp<ViewerApp<crate::viewer::forms::FormsViewer>, crate::artifacts::forms::FormsMembers>),
     }
 }
 //#endregion 🗃️Apps
@@ -34,7 +34,7 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 /// persists question/field edits back to the open document.
 pub fn plugin() -> Result<Plugin<FormsApps>, PluginAssemblyError> {
     PluginBuilder::<_, FormsApps>::new("forms")
-        .label(semio_plugin::LocalizedLabel::native("Forms", "Formen"))
+        .label(semio_plugin::LocalizedLabel::native("Forms", "Formulare"))
         .version("0.1.0")
         .package_id("semio:forms")
         .declare_artifact(crate::artifacts::forms::artifact())

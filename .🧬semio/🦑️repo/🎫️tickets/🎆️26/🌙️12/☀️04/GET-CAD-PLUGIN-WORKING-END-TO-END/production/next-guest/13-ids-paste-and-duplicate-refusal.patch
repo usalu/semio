@@ -1,0 +1,136 @@
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/📦️packages/🦀️rust/Cargo.toml	2026-12-25 06:34:42
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/📦️packages/🦀️rust/Cargo.toml	2026-12-25 06:34:42
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-cad-cad-inferences = { workspace = true }
+ machine = { workspace = true }
+ semio-framework = { workspace = true }
+ semio-framework-artifact-reference = { workspace = true }
+@@ -47,7 +48,6 @@
+ semio-framework-value-derive = { workspace = true }
+ semio-s-artifact-cad-cad-commands = { workspace = true }
+ semio-s-artifact-cad-cad-editor = { workspace = true }
+-semio-s-artifact-cad-cad-inferences = { workspace = true }
+ semio-s-artifact-cad-cad-interaction = { workspace = true }
+ semio-s-artifact-cad-cad-kit = { workspace = true }
+ semio-s-artifact-cad-cad-modes = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs	2026-12-25 06:34:42
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs	2026-12-25 06:34:42
+@@ -14,6 +14,7 @@
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+ use machine::Command;
+ use semio_framework_diagnostic::Fault;
++use semio_s_artifact_cad_cad_inferences::next_cad_id;
+ use semio_plugin::app::ChildEmitPreparation;
+ use semio_plugin::{ArtifactView, ChildContentView, Emit};
+ use std::collections::VecDeque;
+@@ -343,6 +344,10 @@
+ /// and every [`CadToolEntry::Reshape`] with geometry lands with a topology child of its own, published in the same exact tool transaction as the model leaves.
+ pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
++    let held = cad_pane_models(doc.snapshot, &doc.children);
++    if entries.iter().any(|entry| matches!(entry, CadToolEntry::Create { element, .. } | CadToolEntry::CreateDerived { element, .. } if held.pane_of(&element.id).is_some())) {
++        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("app.command.rejected"), "mutation.duplicate-id: an element of this id already exists".to_string()));
++    }
+     let (brep_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().filter(|entry| !matches!(entry, CadToolEntry::MovePrimitives { .. })).partition(|entry| matches!(entry, CadToolEntry::BrepLeaves { .. }));
+     let (document_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().partition(|entry| matches!(entry, CadToolEntry::Annotate(_) | CadToolEntry::Plane(_)));
+     let mut emit = if entries.is_empty() { Emit::default() } else { cad_model_entries_emit(doc, verb, entries)? };
+@@ -376,23 +381,21 @@
+         return Ok(cad_transform_tool_emit(doc, verb, entries));
+     }
+     let refused = |message: &str| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.derived-object-refused"), message.to_string());
+-    let operation = doc.operation_optional().filter(|operation| !operation.authoring_seed.is_empty()).ok_or_else(|| refused("a derived solid requires exact operation authoring authority"))?;
+     let mut births: Vec<(String, SemioBrepSnapshot)> = Vec::new();
+-    let mut own_topology = |pane: CadPaneId, index: usize, element: &mut SemioModelElement, geometry: SemioBrepSnapshot| {
+-        let child_id = format!("brep-{}", semio_os_kernel::content_id("cad-geometry", format!("{}:{pane:?}:{index}", operation.authoring_seed).as_bytes()));
++    let mut own_topology = |element: &mut SemioModelElement, geometry: SemioBrepSnapshot| {
++        let child_id = next_cad_id("brep");
+         element.geometry = GeometryRef::Brep { brep_id: child_id.clone() };
+         births.push((child_id, geometry));
+     };
+     let entries: Vec<CadToolEntry> = entries
+         .into_iter()
+-        .enumerate()
+-        .map(|(index, entry)| match entry {
++        .map(|entry| match entry {
+             CadToolEntry::CreateDerived { pane, mut element, geometry } => {
+-                own_topology(pane, index, &mut element, geometry);
++                own_topology(&mut element, geometry);
+                 CadToolEntry::Create { pane, element }
+             }
+             CadToolEntry::Reshape { pane, mut element, geometry: Some(geometry) } => {
+-                own_topology(pane, index, &mut element, geometry);
++                own_topology(&mut element, geometry);
+                 CadToolEntry::Reshape { pane, element, geometry: None }
+             }
+             other => other,
+@@ -427,19 +430,17 @@
+ pub fn cad_import_objects_emit(doc: &ArtifactView<'_, CadSnapshot>, pane: CadPaneId, verb: &str, imported: Vec<semio_s_artifact_cad_cad_io::CadImportedObject>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
+     let refused = |message| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.import.object-refused"), message);
+-    let operation = doc.operation_optional().filter(|operation| !operation.authoring_seed.is_empty()).ok_or_else(|| refused("geometry import requires exact operation authoring authority"))?;
+     let mut layers: Vec<(String, String)> = doc.snapshot.layers.iter().map(|layer| (layer.name.clone(), layer.id.clone())).collect();
+     let mut births = Vec::new();
+     let entries: Vec<CadToolEntry> = imported
+         .into_iter()
+-        .enumerate()
+-        .map(|(index, mut object)| {
+-            object.element.id = format!("object-{}", semio_os_kernel::content_id("cad-geometry", format!("{}:{pane:?}:{index}", operation.authoring_seed).as_bytes()));
++        .map(|mut object| {
++            object.element.id = next_cad_id("object");
+             if let Some(layer) = object.layer {
+                 let id = match layers.iter().find(|(name, _)| *name == layer.name) {
+                     Some((_, id)) => id.clone(),
+                     None => {
+-                        let id = format!("layer-{}", semio_os_kernel::content_id("cad-layer", format!("{}:{}", operation.authoring_seed, layer.name).as_bytes()));
++                        let id = next_cad_id("layer");
+                         layers.push((layer.name.clone(), id.clone()));
+                         births.push(semio_s_artifact_cad_cad_model::snapshot::CadLayer { id: id.clone(), name: layer.name, color: layer.color, ..Default::default() });
+                         id
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs	2026-12-25 06:34:42
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs	2026-12-25 07:07:04
+@@ -96,7 +96,7 @@
+ 
+ /// 📌️ The entries that paste `fragment` under fresh ids into `target`, or into each object's own pane without one. Objects
+ /// land in place, offset like a duplicate where their source still stands, or where `placement` says.
+-pub fn cad_clipboard_paste(snapshot: &CadSnapshot, children: &ChildContentView, fragment: &ClipboardFragment, placement: &PastePlacement, target: Option<CadPaneId>, seed: &str) -> Result<CadPaste, ClipboardError> {
++pub fn cad_clipboard_paste(snapshot: &CadSnapshot, children: &ChildContentView, fragment: &ClipboardFragment, placement: &PastePlacement, target: Option<CadPaneId>) -> Result<CadPaste, ClipboardError> {
+     if fragment.schema != CAD_CLIPBOARD_SCHEMA {
+         return Err(ClipboardError::IncompatibleMediaType(fragment.media_type.clone()));
+     }
+@@ -117,7 +117,7 @@
+     let offset = placement.point_translation(origins, if stands { [CAD_DUPLICATE_OFFSET, 0.0, 0.0] } else { [0.0; 3] });
+     let owned = |id: &str| snapshot.breps.iter().any(|child| child.child_id == id);
+     let mut paste = CadPaste { entries: Vec::new(), ids: Vec::new() };
+-    for (index, (pane, child_id, raw, portable)) in items.into_iter().enumerate() {
++    for (pane, child_id, raw, portable) in items {
+         let Some(handle) = cad_pane_model(snapshot, pane).filter(|_| models.model(pane).is_some()) else {
+             return Err(refused("cad.clipboard.uncomposed", "the addressed pane holds no model"));
+         };
+@@ -150,7 +150,7 @@
+         if !same_pane {
+             element.spatial_id = None;
+         }
+-        element.id = if seed.is_empty() { next_cad_id("object") } else { format!("object-{}", semio_os_kernel::content_id("cad-paste", format!("{seed}:{index}").as_bytes())) };
++        element.id = next_cad_id("object");
+         element.placement.translation.x += offset[0];
+         element.placement.translation.y += offset[1];
+         element.placement.translation.z += offset[2];
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 06:34:42
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs	2026-12-25 06:34:42
+@@ -434,8 +434,7 @@
+             let kind = window.window_kind_id();
+             [(shape::WINDOW_KIND_ID, CadPaneId::Shape), (building::WINDOW_KIND_ID, CadPaneId::Building), (energy::WINDOW_KIND_ID, CadPaneId::Energy), (structure_classic::WINDOW_KIND_ID, CadPaneId::StructureClassic)].into_iter().find(|(id, _)| *id == kind).map(|(_, pane)| pane)
+         });
+-        let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+-        let paste = cad_clipboard_paste(doc.snapshot, &doc.children, fragment, placement, target, seed)?;
++        let paste = cad_clipboard_paste(doc.snapshot, &doc.children, fragment, placement, target)?;
+         let mut emit = cad_tool_entries_emit(doc, "paste", paste.entries).map_err(ClipboardError::Refused)?;
+         emit.interaction_writes.push(semio_plugin::InteractionWrite::replace(CAD_INTERACTION_DOMAIN, "object", paste.ids));
+         Ok(emit)

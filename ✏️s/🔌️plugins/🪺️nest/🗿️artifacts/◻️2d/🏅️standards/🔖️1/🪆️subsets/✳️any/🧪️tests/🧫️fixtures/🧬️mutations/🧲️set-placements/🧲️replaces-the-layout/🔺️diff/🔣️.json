@@ -1,0 +1,59 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [
+      {
+        "id": "bracket#2",
+        "index": 1
+      },
+      {
+        "id": "washer#0",
+        "index": 2
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "bracket#0",
+        "patch": {
+          "stockId": null,
+          "stockCopy": null,
+          "pose": {
+            "x": 60.0,
+            "y": 20.0,
+            "angle": 0.0,
+            "mirrored": false
+          },
+          "pinned": null
+        }
+      },
+      {
+        "id": "washer#1",
+        "patch": {
+          "stockId": null,
+          "stockCopy": null,
+          "pose": {
+            "x": 20.0,
+            "y": 20.0,
+            "angle": 0.0,
+            "mirrored": false
+          },
+          "pinned": null
+        }
+      }
+    ]
+  }
+}

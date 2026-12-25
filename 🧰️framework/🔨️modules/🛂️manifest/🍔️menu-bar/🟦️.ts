@@ -12,10 +12,19 @@ export type MenuBarEntryV1 = { readonly id: string; readonly category: string };
 /** 📋️ One menu: its sections are divided by separators, each in the order the entries came in. */
 export type MenuBarMenuV1 = { readonly id: MenuBarMenuIdV1; readonly label: MenuBarLabelV1; readonly sections: readonly (readonly string[])[] };
 
+/** 🏷️ The names of the framework's command categories that are not themselves a menu. */
+export const COMMAND_CATEGORY_LABELS_V1: Readonly<Record<string, MenuBarLabelV1>> = {
+  open: { en: "Open", de: "Öffnen" }, artifact: { en: "Artifact", de: "Artefakt" }, document: { en: "Document", de: "Dokument" }, save: { en: "Save", de: "Speichern" },
+  transfer: { en: "Transfer", de: "Übertragen" }, export: { en: "Export", de: "Exportieren" }, sync: { en: "Sync", de: "Synchronisation" }, history: { en: "History", de: "Verlauf" },
+  selection: { en: "Selection", de: "Auswahl" }, lasso: { en: "Lasso", de: "Lasso" }, filter: { en: "Filter", de: "Filter" }, transform: { en: "Transform", de: "Transformieren" },
+  settings: { en: "Settings", de: "Einstellungen" }, hand: { en: "Hand", de: "Hand" }, mode: { en: "Mode", de: "Modus" }, utilities: { en: "Utilities", de: "Hilfsmittel" },
+  methods: { en: "Methods", de: "Methoden" }, targets: { en: "Targets", de: "Ziele" }, windows: { en: "Windows", de: "Fenster" }, panels: { en: "Panels", de: "Bedienfelder" },
+};
+
 /** 🗺️ Every menu with the categories it holds, in section order. A category no menu names is listed under `actions`. */
 export const MENU_BAR_LAYOUT_V1: readonly { readonly id: MenuBarMenuIdV1; readonly label: MenuBarLabelV1; readonly categories: readonly string[] }[] = [
   { id: "file", label: { en: "File", de: "Datei" }, categories: ["open", "artifact", "save", "transfer", "export", "sync", "general"] },
-  { id: "edit", label: { en: "Edit", de: "Bearbeiten" }, categories: ["history", "selection", "lasso", "filter", "transform", "settings"] },
+  { id: "edit", label: { en: "Edit", de: "Bearbeiten" }, categories: ["history", "edit", "selection", "lasso", "filter", "transform", "settings"] },
   { id: "view", label: { en: "View", de: "Ansicht" }, categories: ["view", "hand", "mode", "layout", "appearance", "language"] },
   { id: "create", label: { en: "Create", de: "Erstellen" }, categories: ["create"] },
   { id: "tools", label: { en: "Tools", de: "Werkzeuge" }, categories: ["tools", "utilities", "methods", "targets"] },

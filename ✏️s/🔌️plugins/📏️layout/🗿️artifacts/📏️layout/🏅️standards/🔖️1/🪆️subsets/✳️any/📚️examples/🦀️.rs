@@ -12,6 +12,12 @@ extern crate semio_framework_schema as schema;
 pub mod demo;
 #[path = "🔗️linked-asset/🦀️.rs"]
 pub mod linked_asset;
+#[path = "📖️brochure/🦀️.rs"]
+pub mod brochure;
+#[path = "🪧️poster/🦀️.rs"]
+pub mod poster;
+#[path = "🏋️performance/🦀️.rs"]
+pub mod performance;
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod document_tests;

@@ -44,7 +44,7 @@ static FIELDS: &[CardField] = &[
     },
     angle("yaw", label("Yaw", "Drehung"), "35"),
     angle("pitch", label("Pitch", "Neigung"), "25"),
-    angle("roll", label("Roll", "Rollen"), "0"),
+    angle("roll", label("Roll", "Rollwinkel"), "0"),
     CardField { key: "zoom", label: label("Zoom", "Vergrößerung"), kind: CardFieldKind::Number { minimum: 0.05, maximum: 20.0, step: 0.05 }, default: "1" },
     CardField {
         key: "style",
@@ -195,7 +195,7 @@ impl ModelJob {
     }
 
     fn picture(&self) -> CardImage {
-        CardImage { at: [0.0, 0.0], size: self.size, columns: self.raster.columns, rows: self.raster.rows, pixels: self.raster.pixels(self.look.color) }
+        CardImage { at: [0.0, 0.0], size: self.size, columns: self.raster.columns, rows: self.raster.rows, pixels: self.raster.pixels(self.look.color), window: [0.0, 0.0, 1.0, 1.0] }
     }
 
     fn drawing(&self, picture: Option<&CardImage>) -> CardDrawing {

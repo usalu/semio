@@ -1,10 +1,11 @@
 //! 🗃️ Symbol-table record writers: table controls and table records.
 
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relations;
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relation_handles;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::bits::DwgBitWriter;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_complex_color_value;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_eed;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::finish_r2010_object_frame;
-use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_handle;
 
 //#region 🔖️DwgStructuralCodec
 //#region DwgRead
@@ -32,13 +33,12 @@ pub fn encode_r2010_table_control_frame(object: &semio_s_artifact_stdio_dwg_snap
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     let entries = control.entry_handles();
     if matches!(object.type_code, 48 | 50 | 52 | 60) {
         data.write_bl(entries.len() as u32);
     } else {
-        data.write_bs(entries.len() as u16);
+        data.write_bs(u16::try_from(entries.len()).map_err(|_| format!("table control {:#x} has too many entries", object.handle))?);
     }
     if let DwgTableControlBody::DimensionStyle(value) = control {
         if value.additional_handles.len() > usize::from(u8::MAX) {
@@ -48,13 +48,7 @@ pub fn encode_r2010_table_control_frame(object: &semio_s_artifact_stdio_dwg_snap
     }
     data.write_b(false);
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(xdic) = object.extension_dictionary_handle {
-        handles.write_handle(3, xdic);
-    }
+    write_object_relation_handles(&mut handles, object);
     for entry in entries {
         handles.write_handle(2, entry.handle.unwrap_or_default());
     }
@@ -102,8 +96,7 @@ pub fn encode_r2010_table_record_frame(object: &semio_s_artifact_stdio_dwg_snaps
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bs(common.xref_resolution);
     let mut strings = DwgBitWriter::new();
     if let DwgTableRecordBody::BlockHeader(value) = body {
@@ -140,6 +133,7 @@ pub fn encode_r2010_table_record_frame(object: &semio_s_artifact_stdio_dwg_snaps
         DwgTableRecordBody::DimensionStyle(value) => write_dimension_style_record(value, &mut data, &mut strings),
     }
     let string_bits = strings.bit_len();
+    data.overflowed |= strings.overflowed;
     if string_bits > 0x7fff {
         return Err(format!("table record {:#x} strings exceed compact R2010 size", object.handle));
     }
@@ -148,13 +142,7 @@ pub fn encode_r2010_table_record_frame(object: &semio_s_artifact_stdio_dwg_snaps
     data.write_b(true);
 
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(xdic) = object.extension_dictionary_handle {
-        handles.write_handle(3, xdic);
-    }
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(5, common.xref_handle.unwrap_or_default());
     if let DwgTableRecordBody::Layer(value) = body {
         handles.write_handle(5, value.plot_style_handle.unwrap_or_default());

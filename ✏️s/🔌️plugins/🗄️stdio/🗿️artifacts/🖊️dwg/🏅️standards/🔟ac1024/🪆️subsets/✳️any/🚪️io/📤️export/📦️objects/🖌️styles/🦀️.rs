@@ -1,5 +1,7 @@
 //! 🖌️ Style object writers: visual, table, multiline and multileader styles and materials.
 
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relations;
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relation_handles;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::bits::DwgBitWriter;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::append_r2010_string_stream;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_cell_style;
@@ -7,7 +9,6 @@ use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any:
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::finish_r2010_object_frame;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_material_color;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_material_map;
-use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_handle;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_table_style_color;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_visual_style_color;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_visual_style_operation;
@@ -49,8 +50,7 @@ pub fn encode_r2010_visual_style_frame(object: &semio_s_artifact_stdio_dwg_snaps
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bl(style.style_type);
     data.write_bs(style.extension_lighting_model);
     data.write_b(style.internal_only);
@@ -105,13 +105,7 @@ pub fn encode_r2010_visual_style_frame(object: &semio_s_artifact_stdio_dwg_snaps
     bl!(display_shadow_type);
     append_r2010_string_stream(&mut data, &strings, "VISUALSTYLE", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(xdic) = object.extension_dictionary_handle {
-        handles.write_handle(4, xdic);
-    }
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -120,24 +114,18 @@ pub fn encode_r2010_table_style_frame(object: &semio_s_artifact_stdio_dwg_snapsh
     let Some(DwgLogicalObjectBody::TableStyle(body)) = object.body.as_ref() else {
         return Err(format!("TABLESTYLE {:#x} body missing", object.handle));
     };
-    if object.owner_handle.is_none() || object.reactor_handles.len() != 1 || object.extension_dictionary_handle.is_none() || !object.extended_data.is_empty() {
-        return Err(format!("TABLESTYLE {:#x} common state is invalid", object.handle));
-    }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(false);
+    write_object_relations(&mut data, object);
     data.write_rc(0);
     data.write_bl(0);
     data.write_bl(body.bit_flags);
     let mut strings = DwgBitWriter::new();
     strings.write_tu(&body.description);
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
-    handles.write_handle(3, object.extension_dictionary_handle.unwrap());
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(3, body.template_style_handle.unwrap_or_default());
     for (style, id, cell_type, name) in [(&body.table, 4, 2, "Table"), (&body.title, 1, 1, "_TITLE"), (&body.header, 2, 1, "_HEADER"), (&body.data, 3, 2, "_DATA")] {
         if id != 4 {
@@ -162,20 +150,14 @@ pub fn encode_r2010_mline_style_frame(object: &semio_s_artifact_stdio_dwg_snapsh
     if body.name.is_empty()
         || body.elements.is_empty()
         || body.elements.len() > u8::MAX as usize
-        || body.elements.windows(2).any(|pair| pair[0].offset <= pair[1].offset)
-        || object.owner_handle.is_none()
-        || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()]
-        || object.extension_dictionary_handle.is_some()
-        || !object.extended_data.is_empty()
-    {
+        || body.elements.windows(2).any(|pair| pair[0].offset <= pair[1].offset) {
         return Err(format!("MLINESTYLE {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     let mut flags = 0u16;
     flags |= u16::from(body.fill_enabled);
     flags |= u16::from(body.display_miters) << 1;
@@ -204,8 +186,7 @@ pub fn encode_r2010_mline_style_frame(object: &semio_s_artifact_stdio_dwg_snapsh
     strings.write_tu(&body.description);
     append_r2010_string_stream(&mut data, &strings, "MLINESTYLE", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -295,20 +276,14 @@ pub fn encode_r2010_mleader_style_frame(object: &semio_s_artifact_stdio_dwg_snap
     if body.leader.linetype_style_handle == 0
         || body.text.style_handle == 0
         || body.block.scale.len() != 3
-        || body.block.scale.iter().any(|value| !value.is_finite())
-        || object.owner_handle.is_none()
-        || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()]
-        || object.extension_dictionary_handle.is_some()
-        || !object.extended_data.is_empty()
-    {
+        || body.block.scale.iter().any(|value| !value.is_finite()) {
         return Err(format!("MLEADERSTYLE {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bs(2);
     data.write_bs(match body.content_type {
         DwgMLeaderContentType::None => 0,
@@ -373,8 +348,7 @@ pub fn encode_r2010_mleader_style_frame(object: &semio_s_artifact_stdio_dwg_snap
     strings.write_tu(&body.text.default_content);
     append_r2010_string_stream(&mut data, &strings, "MLEADERSTYLE", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(5, body.leader.linetype_style_handle);
     handles.write_handle(5, body.arrow.symbol_handle.unwrap_or_default());
     handles.write_handle(5, body.text.style_handle);
@@ -385,15 +359,14 @@ pub fn encode_r2010_mleader_style_frame(object: &semio_s_artifact_stdio_dwg_snap
 pub fn encode_r2010_material_frame(object: &semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<Vec<u8>, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
     let Some(DwgLogicalObjectBody::Material(body)) = object.body.as_ref() else { return Err(format!("MATERIAL {:#x} body missing", object.handle)) };
-    if body.name.is_empty() || object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] {
+    if body.name.is_empty() {
         return Err(format!("MATERIAL {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     let mut strings = DwgBitWriter::new();
     strings.write_tu(&body.name);
     strings.write_tu(&body.description);
@@ -418,11 +391,7 @@ pub fn encode_r2010_material_frame(object: &semio_s_artifact_stdio_dwg_snapshot_
     data.write_bl(0);
     append_r2010_string_stream(&mut data, &strings, "MATERIAL", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
-    if let Some(handle) = object.extension_dictionary_handle {
-        handles.write_handle(3, handle);
-    }
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 //#endregion DwgRead

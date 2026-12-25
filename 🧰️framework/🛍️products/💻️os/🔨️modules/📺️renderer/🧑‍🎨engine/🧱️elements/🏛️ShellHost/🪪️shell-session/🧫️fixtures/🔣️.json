@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "name": "edit, keep, reload, undo restores the content before",
+      "locks": true,
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 4", "in": "a"},
+        {"add": "Wall 5", "in": "a"},
+        {"close": "a"},
+        {"open": "a", "actor": "A"},
+        {"undo": "a", "walls": ["Wall 1", "Wall 4"]},
+        {"undo": "a", "walls": ["Wall 1"]}
+      ]
+    },
+    {
+      "name": "a closed tab's edits are undone from a new tab",
+      "locks": true,
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 5", "in": "a"},
+        {"close": "a"},
+        {"open": "b", "actor": "A"},
+        {"undo": "b", "walls": ["Wall 1"]}
+      ]
+    },
+    {
+      "name": "a second tab is another author and each keeps its own across a reload",
+      "locks": true,
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 4", "in": "a"},
+        {"open": "b", "actor": "B"},
+        {"add": "Wall 5", "in": "b"},
+        {"close": "a"},
+        {"close": "b"},
+        {"open": "b", "actor": "B"},
+        {"open": "a", "actor": "A"},
+        {"undo": "a", "walls": ["Wall 1", "Wall 5"]},
+        {"undo": "b", "walls": ["Wall 1"]}
+      ]
+    },
+    {
+      "name": "a duplicated tab is another author",
+      "locks": true,
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 5", "in": "a"},
+        {"open": "b", "actor": "B", "copiedFrom": "a"},
+        {"undo": "b", "walls": ["Wall 1", "Wall 5"]},
+        {"undo": "a", "walls": ["Wall 1"]}
+      ]
+    },
+    {
+      "name": "a tab closed while the other works on",
+      "locks": true,
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 4", "in": "a"},
+        {"open": "b", "actor": "B"},
+        {"close": "a"},
+        {"add": "Wall 5", "in": "b"},
+        {"undo": "b", "walls": ["Wall 1", "Wall 4"]},
+        {"open": "c", "actor": "A"},
+        {"undo": "c", "walls": ["Wall 1"]}
+      ]
+    },
+    {
+      "name": "a signed-in user stays that user and undoes their own edit after a reload",
+      "locks": true,
+      "user": "u1",
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 5", "in": "a"},
+        {"close": "a"},
+        {"open": "a", "actor": "A"},
+        {"undo": "a", "walls": ["Wall 1"]}
+      ]
+    },
+    {
+      "name": "without an exclusive hold every page is a new author",
+      "locks": false,
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 5", "in": "a"},
+        {"close": "a"},
+        {"open": "a", "actor": "B"},
+        {"undo": "a", "walls": ["Wall 1", "Wall 5"]},
+        {"open": "b", "actor": "C", "copiedFrom": "a"}
+      ]
+    },
+    {
+      "name": "a refused hold gives a new author, never a remembered one",
+      "locks": "refused",
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"open": "b", "actor": "B", "copiedFrom": "a"}
+      ]
+    },
+    {
+      "name": "a hold that never answers does not keep the shell waiting",
+      "locks": "silent",
+      "steps": [
+        {"open": "a", "actor": "A"},
+        {"add": "Wall 5", "in": "a"},
+        {"undo": "a", "walls": ["Wall 1"]}
+      ]
+    }
+  ]
+}

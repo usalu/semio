@@ -508,20 +508,38 @@ impl protocol::ColdMutationDiff<LowpolySnapshot> for LowpolyDiff {
     }
 
     fn apply(&self, unpublished: &mut LowpolySnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
-        let snapshot = &*unpublished;
-        snapshot.validate_paint_pixels().map_err(|error|paint_edit_error("lowpoly.paint.invalid-texture",&error.to_string(),0))?;
-        let mut next = snapshot.clone();
-        if let Some(schema) = &self.schema {
-            next.schema = schema.clone();
-        }
+        let invalid = |error: semio_s_artifact_lowpoly_lowpoly_model::paint_texture::PaintTextureError| paint_edit_error("lowpoly.paint.invalid-texture", &error.to_string(), 0);
+        unpublished.validate_paint_pixels().map_err(invalid)?;
+        let mut patched = None;
+        let mut replaced = None;
         if let Some(delta) = &self.objects {
-            next.objects = delta.commit_onto(&next.objects, capability).map_err(|error| error.under(["objects"]))?;
+            let parts = delta.clone().into_parts();
+            let staged = parts.stage_modifications(&unpublished.objects, capability);
+            parts.retire_cold();
+            match staged.map_err(|error| error.under(["objects"]))? {
+                Some(rows) => patched = Some(rows),
+                None => replaced = Some(delta.commit_onto(&unpublished.objects, capability).map_err(|error| error.under(["objects"]))?),
+            }
         }
-        if let Some(delta) = &self.groups {
-            next.groups = delta.commit_onto(&next.groups, capability).map_err(|error| error.under(["groups"]))?;
+        let groups = self.groups.as_ref().map(|delta| delta.commit_onto(&unpublished.groups, capability).map_err(|error| error.under(["groups"]))).transpose()?;
+        for object in patched.iter().flatten().map(|(_, object)| object).chain(replaced.iter().flatten()) {
+            let bytes = object.texture_side() * object.texture_side() * 4;
+            if let Some(layer) = object.paint_layers.iter().find(|layer| !layer.pixels.is_empty() && layer.pixels.len() != bytes) {
+                return Err(invalid(semio_s_artifact_lowpoly_lowpoly_model::paint_texture::PaintTextureError { actual_bytes: layer.pixels.len() }));
+            }
         }
-        next.validate_paint_pixels().map_err(|error|paint_edit_error("lowpoly.paint.invalid-texture",&error.to_string(),0))?;
-        *unpublished = next;
+        if let Some(schema) = &self.schema {
+            unpublished.schema = schema.clone();
+        }
+        for (at, object) in patched.into_iter().flatten() {
+            unpublished.objects[at] = object;
+        }
+        if let Some(objects) = replaced {
+            unpublished.objects = objects;
+        }
+        if let Some(groups) = groups {
+            unpublished.groups = groups;
+        }
         Ok(())
     }
 }
@@ -599,6 +617,12 @@ pub fn diff_remove_paint_layer(object_id: String, index: usize) -> LowpolyDiff {
 /// 🏗️ Move-paint-layer field delta.
 pub fn diff_move_paint_layer(object_id: String, index: usize, to: usize) -> LowpolyDiff {
     diff_paint_edit(object_id, paint_move(index as u32, to as u32))
+}
+
+/// 🏗️ Resize-paint-texture field delta: the object's new side and every repainted layer.
+pub fn diff_resize_paint_texture(object_id: String, size: u32, layers: Vec<(usize, LowpolyPaintLayer)>) -> LowpolyDiff {
+    let edits: Vec<LowpolyPaintEdit> = layers.into_iter().map(|(index, layer)| LowpolyPaintEdit::Replace { index: index as u32, layer }).collect();
+    diff_object_entry(object_id, LowpolyObjectPatchEntry { patch: LowpolyObjectPatch { texture_size: Some(size), ..Default::default() }, paint_layers: (!edits.is_empty()).then_some(LowpolyPaintLayersDelta { edits }), ..Default::default() })
 }
 
 /// 🏗️ Patch-paint-layer field delta.
@@ -685,18 +709,18 @@ impl LowpolySelectionMotion {
         narrowed.iter().all(|value| value.is_finite()).then_some(narrowed)
     }
 
-    /// 🏷️ The history label of moving `vertices` (every vertex when 0) of `object_id`: "Move 2 vertices of "obj-1" by
-    /// (0.5, 0, 0)" / "2 Eckpunkte von "obj-1" um (0,5; 0; 0) verschieben", and the rotate and scale twins.
-    pub fn label(&self, object_id: &str, vertices: usize) -> semio_ui_locale::LocalizedLabel {
+    /// 🏷️ The history label of moving `vertices` (the whole object when 0): "Move 2 vertices by (0.5, 0, 0)" /
+    /// "2 Eckpunkte um (0,5; 0; 0) verschieben", and the rotate and scale twins.
+    pub fn label(&self, vertices: usize) -> semio_ui_locale::LocalizedLabel {
         let number = |value: f32, german: bool| {
             let text = format!("{}", (f64::from(value) * 1_000.0).round() / 1_000.0);
             if german { text.replace('.', ",") } else { text }
         };
         let triple = |values: &[f32; 3], german: bool| values.iter().map(|value| number(*value, german)).collect::<Vec<_>>().join(if german { "; " } else { ", " });
         let (en, de) = match vertices {
-            0 => (format!("\"{object_id}\""), format!("\"{object_id}\"")),
-            1 => (format!("1 vertex of \"{object_id}\""), format!("1 Eckpunkt von \"{object_id}\"")),
-            count => (format!("{count} vertices of \"{object_id}\""), format!("{count} Eckpunkte von \"{object_id}\"")),
+            0 => ("object".to_string(), "Objekt".to_string()),
+            1 => ("1 vertex".to_string(), "1 Eckpunkt".to_string()),
+            count => (format!("{count} vertices"), format!("{count} Eckpunkte")),
         };
         match self {
             Self::Offset(offset) => semio_ui_locale::LocalizedLabel::native(&format!("Move {en} by ({})", triple(offset, false)), &format!("{de} um ({}) verschieben", triple(offset, true))),

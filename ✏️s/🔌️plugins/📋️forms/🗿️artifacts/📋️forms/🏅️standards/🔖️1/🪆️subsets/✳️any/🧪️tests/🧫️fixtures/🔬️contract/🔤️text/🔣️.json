@@ -105,7 +105,11 @@
        "max": 40,
        "step": 0.5,
        "unit": "m²",
-       "default": 2
+       "default": 2,
+       "score": {
+        "points": 2,
+        "correct": 2
+       }
       },
       {
        "id": "slider",
@@ -322,6 +326,53 @@
        "options": [],
        "fields": [],
        "rows": []
+      },
+      {
+       "id": "calculated",
+       "label": "calculated",
+       "kind": "calculated",
+       "unit": "CHF",
+       "expression": {
+        "kind": "concat",
+        "items": [
+         {
+          "kind": "const",
+          "value": "Total "
+         },
+         {
+          "kind": "add",
+          "left": {
+           "kind": "subtract",
+           "left": {
+            "kind": "multiply",
+            "left": {
+             "kind": "var",
+             "name": "number"
+            },
+            "right": {
+             "kind": "const",
+             "value": 2
+            }
+           },
+           "right": {
+            "kind": "const",
+            "value": 1
+           }
+          },
+          "right": {
+           "kind": "divide",
+           "left": {
+            "kind": "var",
+            "name": "slider"
+           },
+           "right": {
+            "kind": "const",
+            "value": 4
+           }
+          }
+         }
+        ]
+       }
       }
      ]
     },
@@ -406,8 +457,21 @@
     "showProgress": false,
     "review": true,
     "closed": false,
-    "responseLimit": 0
-   }
+    "responseLimit": 0,
+    "showAnswers": true
+   },
+   "results": [
+    {
+     "min": 0,
+     "max": 1,
+     "text": "Try again"
+    },
+    {
+     "min": 2,
+     "max": 2,
+     "text": "Well done"
+    }
+   ]
   },
   "responses": [
    {
@@ -580,6 +644,12 @@
         ]
        ]
       }
+     },
+     {
+      "questionId": "calculated",
+      "label": "calculated",
+      "kind": "calculated",
+      "value": "Total 3.75"
      }
     ]
    },
@@ -1546,6 +1616,96 @@
      "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
     }
    }
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "results",
+   "value": [
+    {
+     "min": 0,
+     "max": 1,
+     "text": "Try again"
+    },
+    {
+     "min": 2,
+     "max": 2,
+     "text": "Well done"
+    }
+   ]
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "theme",
+   "value": {
+    "accent": "#0a7d5c",
+    "scheme": "dark",
+    "font": "serif",
+    "corners": "rounded",
+    "logo": {
+     "src": "data:image/png;base64,iVBORw0KGgo=",
+     "alt": "Semio"
+    }
+   }
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "calculated",
+   "field": "expression",
+   "value": {
+    "kind": "concat",
+    "items": [
+     {
+      "kind": "const",
+      "value": "Total "
+     },
+     {
+      "kind": "add",
+      "left": {
+       "kind": "subtract",
+       "left": {
+        "kind": "multiply",
+        "left": {
+         "kind": "var",
+         "name": "number"
+        },
+        "right": {
+         "kind": "const",
+         "value": 2
+        }
+       },
+       "right": {
+        "kind": "const",
+        "value": 1
+       }
+      },
+      "right": {
+       "kind": "divide",
+       "left": {
+        "kind": "var",
+        "name": "slider"
+       },
+       "right": {
+        "kind": "const",
+        "value": 4
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "number",
+   "field": "score",
+   "value": {
+    "points": 2,
+    "correct": 2
+   }
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "showAnswers",
+   "value": true
   }
  ]
 }

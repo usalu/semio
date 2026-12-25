@@ -32,6 +32,10 @@
         "charge": {"startingBasisPoints": 6000, "measured": false, "source": "the scheduler charges a gate it just placed this share of its need until its first heartbeat reports the usage (a placed test file reaches its peak only after its snapshot is prepared), then the part of the need it has not grown into; the worker still judges every action by the memory physically free, so a charge that is too low costs one momentary refusal, never an overcommit"}
       }
     },
+    "OverGrant": {
+      "description": "When a running remote task that holds more than its grant is stopped: above `toleranceBasisPoints` of the grant, while the machine is short (less available than its floor, or critical pressure), for `strikes` samples in a row, one every `sampleMilliseconds`. A run above its grant on a machine that still has its floor finishes.",
+      "const": {"toleranceBasisPoints": 11000, "strikes": 3, "sampleMilliseconds": 2000}
+    },
     "Texts": {
       "const": {
         "en": {
@@ -42,7 +46,8 @@
           "pressure-critical": "memory pressure is critical: no action starts",
           "swap-activity": "the machine swaps out {swap} MB per second: no action starts",
           "warden": "the memory warden holds at level {level} ({trigger}): {class} needs {need} MB, {available} MB are available, its guard line is {guard} MB",
-   "ledger": "{class} needs {need} MB, the host capacity ledger of this machine would admit only {ledger} MB for a lent job now ({limit}); {room} MB are physically free above the floor of {floor} MB"
+   "ledger": "{class} needs {need} MB, the host capacity ledger of this machine would admit only {ledger} MB for a lent job now ({limit}); {room} MB are physically free above the floor of {floor} MB",
+          "over-grant": "stopped: the task holds {used} MB, its grant is {grant} MB, and only {available} MB are available, under the floor of {floor} MB"
         },
         "de": {
           "admit": "{class} braucht {need} MB, {room} MB sind über der Reserve von {floor} MB frei: {usable} MB bleiben frei",
@@ -52,7 +57,8 @@
           "pressure-critical": "der Speicherdruck ist kritisch: keine Aktion startet",
           "swap-activity": "der Rechner lagert {swap} MB pro Sekunde aus: keine Aktion startet",
           "warden": "der Speicherwächter hält auf Stufe {level} ({trigger}): {class} braucht {need} MB, {available} MB sind verfügbar, seine Wächterlinie liegt bei {guard} MB",
-   "ledger": "{class} braucht {need} MB, die Kapazitätsbuchung dieser Maschine ließe jetzt nur {ledger} MB für eine geliehene Arbeit zu ({limit}); {room} MB sind über der Reserve von {floor} MB physisch frei"
+   "ledger": "{class} braucht {need} MB, die Kapazitätsbuchung dieser Maschine ließe jetzt nur {ledger} MB für eine geliehene Arbeit zu ({limit}); {room} MB sind über der Reserve von {floor} MB physisch frei",
+          "over-grant": "angehalten: die Aufgabe hält {used} MB, zugesagt sind {grant} MB, und nur {available} MB sind verfügbar, unter der Reserve von {floor} MB"
         }
       }
     }

@@ -21,10 +21,10 @@ test("the Clipboard schema bounds its self-contained selection", () => {
   expect(valid(fixture.typedPacket)).toBe(true);
   const image = { kind: "image", id: "frame-image-1", layerId: "layer-1", bounds: rect.bounds, locked: null, visible: null, linkId: "link-missing" };
   const link = { id: "link-missing", path: fixture.expectedLink, hash: "sha256:missing", width: 100, height: 100, dpi: 300, colorProfile: null, state: "missing", proxyDataUrl: null };
-  expect(valid({ schema: fixture.schema, frames: [image], stories: [], links: [link], paragraphStyles: [], characterStyles: [] })).toBe(true);
-  expect(valid({ schema: fixture.schema, frames: [image], stories: [], links: [{ id: link.id }], paragraphStyles: [], characterStyles: [] })).toBe(false);
-  expect(valid({ schema: fixture.schema, frames: [{}], stories: [], links: [], paragraphStyles: [], characterStyles: [] })).toBe(false);
-  expect(valid({ schema: fixture.schema, frames: [], stories: [], links: [], paragraphStyles: [], characterStyles: [] })).toBe(false);
+  expect(valid({ schema: fixture.schema, frames: [image], stories: [], links: [link], paragraphStyles: [], characterStyles: [], groups: [] })).toBe(true);
+  expect(valid({ schema: fixture.schema, frames: [image], stories: [], links: [{ id: link.id }], paragraphStyles: [], characterStyles: [], groups: [] })).toBe(false);
+  expect(valid({ schema: fixture.schema, frames: [{}], stories: [], links: [], paragraphStyles: [], characterStyles: [], groups: [] })).toBe(false);
+  expect(valid({ schema: fixture.schema, frames: [], stories: [], links: [], paragraphStyles: [], characterStyles: [], groups: [] })).toBe(false);
 });
 
 for (const row of fixture.geometry) test(row.anchor, () => {

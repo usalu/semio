@@ -18,6 +18,8 @@ pub mod job;
 pub mod flatten;
 #[path = "⚖️laws/🦀️.rs"]
 pub mod laws;
+#[path = "✒️synthesis/🦀️.rs"]
+pub mod synthesis;
 
 pub use content::{CardContent, CardContentError, CardValue};
 pub use descriptor::{CardChoice, CardDescriptor, CardEntry, CardField, CardFieldKind, CardLabel, CardMedia};

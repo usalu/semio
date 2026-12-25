@@ -1,0 +1,94 @@
+{
+  "presets": [
+    {
+      "id": "fast",
+      "en": "Fast preview",
+      "de": "Schnelle Vorschau",
+      "helpEn": "A rough result to check that the pictures cover the object.",
+      "helpDe": "Ein grobes Ergebnis, um zu prüfen, ob die Bilder das Objekt abdecken.",
+      "settings": {
+        "ingest": {
+          "frameSampleStride": 10,
+          "maxFrames": 80,
+          "downscaleLongEdgePx": 1200
+        },
+        "feature": {
+          "targetCount": 2000
+        },
+        "sfm": {
+          "baMaxIterations": 30
+        },
+        "dense": {
+          "resolution": "low",
+          "maxPoints": 50000
+        },
+        "mesh": {
+          "tsdfVoxelSizeMm": 8.0,
+          "tsdfTruncationMm": 32.0,
+          "decimateTargetTriangles": 100000,
+          "textureSize": 1024
+        }
+      }
+    },
+    {
+      "id": "balanced",
+      "en": "Balanced",
+      "de": "Ausgewogen",
+      "helpEn": "Good detail in moderate time. The starting point.",
+      "helpDe": "Gute Details in angemessener Zeit. Der Ausgangspunkt.",
+      "settings": {
+        "ingest": {
+          "frameSampleStride": 5,
+          "maxFrames": 200,
+          "downscaleLongEdgePx": 1600
+        },
+        "feature": {
+          "targetCount": 4000
+        },
+        "sfm": {
+          "baMaxIterations": 50
+        },
+        "dense": {
+          "resolution": "medium",
+          "maxPoints": 100000
+        },
+        "mesh": {
+          "tsdfVoxelSizeMm": 5.0,
+          "tsdfTruncationMm": 20.0,
+          "decimateTargetTriangles": 200000,
+          "textureSize": 2048
+        }
+      }
+    },
+    {
+      "id": "detailed",
+      "en": "Detailed",
+      "de": "Detailliert",
+      "helpEn": "The finest surface. Takes several times longer and needs sharp, overlapping pictures.",
+      "helpDe": "Die feinste Oberfläche. Dauert um ein Mehrfaches länger und braucht scharfe, überlappende Bilder.",
+      "settings": {
+        "ingest": {
+          "frameSampleStride": 3,
+          "maxFrames": 300,
+          "downscaleLongEdgePx": 2400
+        },
+        "feature": {
+          "targetCount": 8000
+        },
+        "sfm": {
+          "baMaxIterations": 100
+        },
+        "dense": {
+          "resolution": "high",
+          "maxPoints": 400000
+        },
+        "mesh": {
+          "tsdfVoxelSizeMm": 3.0,
+          "tsdfTruncationMm": 12.0,
+          "decimateTargetTriangles": 600000,
+          "textureSize": 2048
+        }
+      }
+    }
+  ]
+}

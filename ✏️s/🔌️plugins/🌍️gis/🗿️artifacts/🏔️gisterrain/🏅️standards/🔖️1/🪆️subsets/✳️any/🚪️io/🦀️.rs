@@ -59,7 +59,7 @@ pub mod derived_composition {
                     };
                     let (snapshot, notices) = crate::standards::v1::subsets::any::io::exchange::import_snapshot(format, bytes, &GisTerrainSnapshot::default())
                         .map_err(|error| ComposeError { message: format!("GisTerrainComposerComposition: {error}"), diagnostics: Vec::new() })?;
-                    let diagnostics = notices.iter().map(|notice| semio_framework_diagnostic::Diagnostic::warning("import.mesh", semio_framework_diagnostic::TextSpan::at(1, 1), notice.text(false))).collect();
+                    let diagnostics = notices.iter().map(|notice| semio_framework_diagnostic::Diagnostic { severity: semio_framework_diagnostic::Severity::Warning, ..semio_framework_diagnostic::Diagnostic::error("import.mesh", semio_framework_diagnostic::TextSpan::at(1, 1), notice.text(false)) }).collect();
                     return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
                 }
                 if source.dialect == DEP_JSON {

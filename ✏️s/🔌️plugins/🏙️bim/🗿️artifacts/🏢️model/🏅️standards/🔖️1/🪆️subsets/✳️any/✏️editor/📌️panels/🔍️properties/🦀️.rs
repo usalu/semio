@@ -122,9 +122,15 @@ fn authored_row(windows: &semio_plugin::TreeWindows<'_>, snapshot: &ModelSnapsho
         let control = select.try_on_with(Trigger::Change, action, args).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())?;
         return control_row(&id, label.as_str(), control);
     }
+    let inherited = match ids {
+        [id] => semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::inherited_line(snapshot, id, field.key),
+        _ => None,
+    };
     let mut input = ui::input(field.input).value(ui_text(value.as_deref().unwrap_or(""))?).try_id(format!("{id}.input")).map_err(|_| ui_capacity_error())?.try_label(label.as_str()).map_err(|_| ui_capacity_error())?.commit(ui_text("blur")?);
     if value.is_none() {
         input = input.placeholder(ui::Label(ui_text(labels.field_mixed.as_str())?));
+    } else if let Some(inherited) = inherited {
+        input = input.placeholder(ui::Label(ui_text(&format!("{}: {inherited}", labels.field_from_project.as_str()))?));
     }
     if field.input == InputKind::Number {
         input = input.step(0.1);

@@ -42,6 +42,7 @@ const TEXTS = {
     measure: "Measure",
     invalid: "Enter latitude and longitude in degrees for both points.",
     clear: "Clear",
+    coordinates: "Enter coordinates",
   },
   de: {
     panel: "Geländemessung",
@@ -71,6 +72,7 @@ const TEXTS = {
     measure: "Messen",
     invalid: "Breitengrad und Längengrad beider Punkte in Grad eingeben.",
     clear: "Löschen",
+    coordinates: "Koordinaten eingeben",
   },
 } as const;
 
@@ -130,7 +132,7 @@ function Profile({ result, words }: { readonly result: TerrainMeasurement; reado
   };
   const samples = Array.from({ length: TABLE_STEPS + 1 }, (_, step) => result.distance * step / TABLE_STEPS);
   return (
-    <figure className="m-0">
+    <figure className="m-0 shrink-0">
       <figcaption className="font-medium">{words.text("profile")}</figcaption>
       <span>{words.metres(result.maximum)}</span>
       <svg
@@ -216,7 +218,7 @@ export function WorldTerrainMeasurePanel({ terrainJson, store, locale }: { reado
     <section
       data-slot="terrain-measure"
       aria-label={words.text("panel")}
-      className="pointer-events-auto absolute top-10 left-2 z-40 flex max-h-[calc(100%-9.5rem)] w-72 max-w-[calc(100%-1rem)] flex-col gap-1 overflow-auto bg-background/90 px-2 py-1 text-xs text-foreground"
+      className="pointer-events-auto absolute top-[calc(var(--window-chrome-top-end,0px)+0.25rem)] right-2 z-40 flex max-h-[calc(100%-var(--window-chrome-top-end,0px)-18rem)] min-h-24 w-72 max-w-[calc(100%-1rem)] flex-col gap-1 overflow-auto bg-background/90 px-2 py-1 text-xs text-foreground"
       onPointerDown={(event) => event.stopPropagation()}
       onPointerMove={(event) => event.stopPropagation()}
       onPointerUp={(event) => event.stopPropagation()}
@@ -225,19 +227,22 @@ export function WorldTerrainMeasurePanel({ terrainJson, store, locale }: { reado
     >
       {!grid ? <p className="m-0">{words.text("streamed")}</p> : <>
         <p className="m-0">{words.text(to ? "third" : from ? "second" : "first")}</p>
-        {pointer ? <p className="m-0" data-slot="terrain-measure-pointer">{words.point(words.text("pointer"), pointer, terrainElevationAt(grid, pointer))}</p> : null}
-        <div aria-live="polite">
-          {from ? <p className="m-0">{words.point("A", from, terrainElevationAt(grid, from))}</p> : null}
-          {to ? <p className="m-0">{words.point("B", to, terrainElevationAt(grid, to))}</p> : null}
-        </div>
         {result ? <>
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-2">
             {words.rows(result).map(([label, value]) => <div key={label} className="contents"><dt>{label}</dt><dd className="m-0 text-right">{value}</dd></div>)}
           </dl>
           {result.profile.length ? <Profile result={result} words={words} /> : null}
         </> : null}
+        <div aria-live="polite">
+          {from ? <p className="m-0">{words.point("A", from, terrainElevationAt(grid, from))}</p> : null}
+          {to ? <p className="m-0">{words.point("B", to, terrainElevationAt(grid, to))}</p> : null}
+        </div>
+        {pointer ? <p className="m-0" data-slot="terrain-measure-pointer">{words.point(words.text("pointer"), pointer, terrainElevationAt(grid, pointer))}</p> : null}
         {from ? <button type="button" className={`self-start ${BUTTON}`} onClick={store.clear}>{words.text("clear")}</button> : null}
-        <Coordinates store={store} words={words} />
+        <details className="shrink-0">
+          <summary className="pointer-coarse:py-3">{words.text("coordinates")}</summary>
+          <Coordinates store={store} words={words} />
+        </details>
       </>}
     </section>
   );

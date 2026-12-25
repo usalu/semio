@@ -1,6 +1,6 @@
 use semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane;
 #[doc(hidden)]
-pub async fn test_mounted_original_owned_publication<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, emit: Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>, meta: ActionMeta, parent_touched: bool, observe: impl Fn(&VcsArtifactApp<A, M>) -> Vec<bool>) -> (Vec<KernelMutation>, UndoGroup, u64,semio_framework_job::OriginalJobFixtureCaller) {
+pub async fn test_mounted_original_owned_publication<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, mut emit: Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>, meta: ActionMeta, parent_touched: bool, prepare: impl FnOnce(&mut VcsArtifactApp<A, M>, &mut Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>, semio_framework_job::Operation, &mut semio_framework_job::OriginalJobFixtureCaller, &mut semio_framework_job::OriginalJobDecodeOwner), observe: impl Fn(&VcsArtifactApp<A, M>) -> Vec<bool>) -> (Vec<KernelMutation>, UndoGroup, u64,semio_framework_job::OriginalJobFixtureCaller) {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     assert_eq!(fixture["acknowledgement"]["preserveOwnedChildDuringProducerRetirement"],true);
     assert_eq!(fixture["acknowledgement"]["chargeReceiptExactlyOnce"],true);
@@ -8,7 +8,13 @@ pub async fn test_mounted_original_owned_publication<A: ArtifactApp, M: Referenc
     let command_count = app.history.command_log.len();
         let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap())), semio_framework_job::Generation(app.stores.store.generation_now()), 17);
         let policy=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
-        let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,policy.preparation,||Some(1),1_000_000,1);
+        use semio_plugin_testing_laws::artifact_app_laws::{HostLifetimeStock, OriginalFixtureCaller};
+        let turn_fuel=OriginalFixtureCaller::turn_fuel();
+        let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,OriginalFixtureCaller::event_stock(),||Some(1),1_000_000,turn_fuel);
+        caller.renew_each_turn(turn_fuel,HostLifetimeStock::FUEL);
+        let mut decoder=caller.receipted_decoder(policy.preparation);
+        prepare(app,&mut emit,operation,&mut caller,&mut decoder);
+        caller.close_decoder(&mut decoder,policy.close);
         assert_eq!(policy.maintenance.maximum_items,fixture["acknowledgement"]["maximumItems"].as_u64().unwrap()as usize);
         let key=ToolOperationKey { app_instance_id: meta.instance_id, document: ArtifactDocumentAuthority(meta.instance_id), operation_id: operation.operation, base_revision: operation.base_revision, generation: operation.generation };
         let mut lease=None;

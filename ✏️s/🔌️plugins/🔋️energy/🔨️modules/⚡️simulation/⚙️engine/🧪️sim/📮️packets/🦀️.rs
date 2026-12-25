@@ -300,6 +300,9 @@ impl EnergyJobAuthority {
     }
 
     pub(super) fn begin_preview(&mut self, context: &mut StepContext<'_>) -> EnergyRun {
+        if !self.publishes_packets {
+            return EnergyRun::Yield;
+        }
         let sequence = match context.next_preview_sequence() {
             Ok(sequence) => sequence,
             Err(_) => return EnergyRun::Fault,

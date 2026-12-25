@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-bim-model-plan-drawing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-bim-model: plan-drawing"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-geometry = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-components = { path = "../../../../🪑️components/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-diff = { path = "../../../../../🔺️diff/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-formula = { path = "../../../../../📏️authored/📝️formula/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-quantities = { path = "../../../../🧮️quantities/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-ramp-runs = { path = "../../../../🛝️ramp-runs/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-schema = { path = "../../../../../📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-snapshot = { path = "../../../../../📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-spaces = { path = "../../../../🏠️spaces/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-storey-levels = { path = "../../../../🏢️storey-levels/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-wall-layout = { path = "../../../../🧱️wall-layout/📦️packages/🦀️rust" }
+
+[features]
+testkit = ["semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-wall-layout/testkit"]

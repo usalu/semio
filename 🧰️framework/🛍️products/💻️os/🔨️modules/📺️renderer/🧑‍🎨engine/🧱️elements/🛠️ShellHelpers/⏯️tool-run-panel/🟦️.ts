@@ -18,6 +18,12 @@ export function toolRunPanelReveal(seen: ReadonlySet<bigint>, body: BuiltNode | 
   return { runs: current, added };
 }
 
+/** 🤫️ Whether a started run of these tools opens the panel. A run that edits nothing is a live preview: the windows it names already show its state, so an app with only such runs keeps the user's panels as they are. */
+export function toolRunsRevealPanelV1(tools: readonly { readonly run?: { readonly mutating: boolean } | null }[] | undefined): boolean {
+  const runs = (tools ?? []).flatMap((tool) => (tool.run ? [tool.run] : []));
+  return runs.length === 0 || runs.some((run) => run.mutating);
+}
+
 /** ⏯️ One of a run's own panel controls, re-offered elsewhere: the binding its button fires and whether the run's state
  * allows it right now. */
 export interface ToolRunPanelControlV1 {

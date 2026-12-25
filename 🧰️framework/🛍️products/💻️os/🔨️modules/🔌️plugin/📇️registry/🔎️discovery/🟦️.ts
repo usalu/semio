@@ -2,7 +2,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
-import { parsePrototypeComponentV1, type PrototypeComponentV1 } from "../../../🧑‍💻dev/🧩️contribution/🧬️schema/🟦️.ts";
+import { parseDevVariantPluginV1, type DevVariantPluginV1, type SelectedVariantPluginV1 } from "../../../🧑‍💻dev/🧩️contribution/🧬️schema/🟦️.ts";
 import { type AreaState } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/📜️taxonomy-contracts/🟦️.ts";
 import { type DiscoveredPackage, declaredComponentKind } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/🪧️owner-markers/🟦️.ts";
 import { type RegistryCatalogInputView } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/📇️registry-catalog-inputs/🟦️.ts";
@@ -13,6 +13,7 @@ import { cargoDeclaredPackageSelectionsV1 } from "../../../../../🦑️repo/�
 import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { decodeRegistryDescriptorV1, InvalidDescriptorError, REGISTRY_HOST_APP_CHANNEL_VERSION, StaleChannelDescriptorError } from "../🧬️schema/🟦️.ts";
 import { closeProjectedPluginV1 } from "../📖️catalog-view/🟦️.ts";
+import { hostedPlaygroundOwnerV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs";
 
 
 
@@ -317,17 +318,18 @@ function parseComponentSourceTextV1(text: string, manifestPath: string, repoRoot
 }
 
 /** 🧪️ Binds a non-discovered alternate crate to its exact discovered production component. */
-export function parsePrototypeComponentSourceOwnerV1(manifestPath: string, repoRoot: string, value: PrototypeComponentV1): ComponentSourceOwnerV1 {
-  const selected = parsePrototypeComponentV1(value), root = resolve(repoRoot), manifest = resolve(root, selected.manifest);
-  if (resolve(manifestPath) !== manifest || realpathSync(manifest) !== resolve(realpathSync(root), selected.manifest)) throw Error("Exact captured prototype manifest required");
+export function parseVariantComponentSourceOwnerV1(manifestPath: string, repoRoot: string, value: DevVariantPluginV1 & Partial<SelectedVariantPluginV1>): ComponentSourceOwnerV1 {
+  const { variants: _variants, apps: _apps, ...plugin } = value, selected = parseDevVariantPluginV1(plugin), root = resolve(repoRoot), manifest = resolve(root, selected.manifest);
+  if (resolve(manifestPath) !== manifest || realpathSync(manifest) !== resolve(realpathSync(root), selected.manifest)) throw Error("Exact captured variant manifest required");
   const text = readFileSync(manifest, "utf8"), parsed: any = runtimeParseTomlV1(text);
-  if (declaredComponentKind(text) !== undefined || parsed.package?.name !== selected.alternatePackage || parsed.package?.metadata?.component?.package !== selected.componentPackageId || typeof parsed.package?.workspace !== "string" || !parsed.lib?.["crate-type"]?.includes("cdylib") || selected.outputName !== selected.alternatePackage.replace(/-/g, "_") + ".wasm") throw Error("Exact non-discovered prototype package required");
+  if (declaredComponentKind(text) !== undefined || parsed.package?.name !== selected.alternatePackage || parsed.package?.metadata?.component?.package !== selected.componentPackageId || typeof parsed.package?.workspace !== "string" || !parsed.lib?.["crate-type"]?.includes("cdylib") || selected.outputName !== selected.alternatePackage.replace(/-/g, "_") + ".wasm") throw Error("Exact non-discovered variant package required");
   const [productionMember, alternateMember] = cargoDeclaredPackageSelectionsV1(root, manifest, [selected.productionPackage, selected.alternatePackage]) ?? [];
   if (!productionMember || !alternateMember || resolve(root, alternateMember.manifest) !== manifest) throw Error("Exact production component owner required");
   const production = parseComponentSourceOwnerV1(resolve(root, productionMember.manifest), root);
   if (!production.directoryName || production.packageName !== selected.productionPackage || production.pluginId !== selected.pluginId || production.packageId !== selected.componentPackageId) throw Error("Exact production component owner required");
   const alternate = parseComponentSourceTextV1(text, manifest, root, production.role);
-  if (!isDeepStrictEqual({...alternate, cratePath:production.cratePath, packageName:production.packageName, wasmOut:production.wasmOut}, production)) throw Error("Prototype component contract differs from production");
+  if (!isDeepStrictEqual([...alternate.dependsOn].sort(), [...selected.dependencies].sort()) || selected.dependencies.some(id => !production.dependsOn.includes(id))) throw Error("Variant component dependencies differ from its declaration");
+  if (!isDeepStrictEqual({...alternate, cratePath:production.cratePath, packageName:production.packageName, wasmOut:production.wasmOut, dependsOn:production.dependsOn}, production)) throw Error("Variant component contract differs from production");
   return alternate;
 }
 
@@ -521,7 +523,7 @@ export const REGISTRY_DIAGNOSTICS_FILE = "🩺️diagnostics.json";
 /** 🎮️ The owning plugin id and the app scope of the playground row a variant/alias names, or
  * `undefined` for a filter that names no playground row. A row carrying `app` boots that ONE artifact
  * app; a row without one boots its crate's default session (the OS shell, for the host crate). */
-export function resolvePlaygroundFilterRow(pluginFilter: string, repoRoot = findWorkspaceRoot()): { readonly pluginId: string; readonly app?: string } | undefined {
+export function resolvePlaygroundFilterRow(pluginFilter: string, repoRoot = findWorkspaceRoot()): { readonly pluginId: string; readonly app?: string; readonly guests?: readonly string[] } | undefined {
   for (const manifestPath of findPluginCargoFiles(repoRoot)) {
     const text = readFileSync(manifestPath, "utf8");
     const componentPackage = parseComponentPackageId(text, manifestPath).slice("semio:".length);
@@ -531,7 +533,8 @@ export function resolvePlaygroundFilterRow(pluginFilter: string, repoRoot = find
       if (!variant) continue;
       const aliases = parseTomlStringArray(body, "aliases");
       const app = body.match(/^app\s*=\s*"([^"]+)"/m)?.[1];
-      if (variant === pluginFilter || aliases.includes(pluginFilter)) return { pluginId: componentPackage, ...(app ? { app } : {}) };
+      const hostedBy = body.match(/^hosted_by\s*=\s*"([^"]+)"/m)?.[1];
+      if (variant === pluginFilter || aliases.includes(pluginFilter)) return { ...hostedPlaygroundOwnerV1({ hosted_by: hostedBy, app }, componentPackage), ...(app ? { app } : {}) };
     }
   }
   return undefined;
@@ -561,14 +564,14 @@ export function pluginEntryHasHost(pluginId: string, repoRoot: string): boolean 
 export function isHostPluginFilter(pluginFilter?: string, repoRoot = findWorkspaceRoot()): boolean {
   if (!pluginFilter) return true;
   const row = resolvePlaygroundFilterRow(pluginFilter, repoRoot);
-  if (row?.app !== undefined) return false;
+  if (row?.app !== undefined || row?.guests !== undefined) return false;
   return pluginEntryHasHost(row?.pluginId ?? pluginFilter, repoRoot);
 }
 
 
 
 /** 🎯️ Resolves aliases and runtime dependencies within the supplied catalog, or discovers an omitted catalog. */
-export function resolveRegistryPluginIdsForFilter(filterPlaygroundPlugin: string, allEntries: readonly ComponentSourceOwnerV1[] = generateComponentSourceRegistry(findWorkspaceRoot()), playgrounds?: readonly { readonly variant: string; readonly aliases: readonly string[]; readonly pluginId: string; readonly app?: string }[]): readonly string[] {
+export function resolveRegistryPluginIdsForFilter(filterPlaygroundPlugin: string, allEntries: readonly ComponentSourceOwnerV1[] = generateComponentSourceRegistry(findWorkspaceRoot()), playgrounds?: readonly { readonly variant: string; readonly aliases: readonly string[]; readonly pluginId: string; readonly app?: string; readonly guests?: readonly string[] }[]): readonly string[] {
   const variantRow = playgrounds?.find((p) => p.variant === filterPlaygroundPlugin || p.aliases.includes(filterPlaygroundPlugin)) ?? (playgrounds === undefined ? resolvePlaygroundFilterRow(filterPlaygroundPlugin) : undefined);
   return closeProjectedPluginV1(filterPlaygroundPlugin, allEntries, variantRow);
 }

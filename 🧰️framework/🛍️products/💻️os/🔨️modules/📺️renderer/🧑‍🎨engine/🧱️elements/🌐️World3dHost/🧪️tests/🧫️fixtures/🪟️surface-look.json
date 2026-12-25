@@ -1,0 +1,27 @@
+{
+  "surfaces": [
+    { "id": "opaque", "vertexAlpha": [1, 1, 1, 1, 1, 1], "groups": [], "castsShadow": true },
+    { "id": "pane", "vertexAlpha": [0.35, 0.35, 0.35, 0.35, 0.35, 0.35], "groups": [[0, 6, 1]], "castsShadow": false },
+    { "id": "pane-in-frame", "vertexAlpha": [1, 1, 1, 0.35, 0.35, 0.35], "groups": [[0, 3, 0], [3, 3, 1]], "castsShadow": true },
+    { "id": "one-translucent-corner", "vertexAlpha": [1, 1, 0.5, 1, 1, 1], "groups": [[0, 3, 1], [3, 3, 0]], "castsShadow": true }
+  ],
+  "tints": [
+    { "kind": "neutral", "heatmap": false, "from": "neutral", "share": 0 },
+    { "kind": "disabled", "heatmap": false, "from": "neutral", "share": 0 },
+    { "kind": "provisional", "heatmap": false, "from": "neutral", "share": 0 },
+    { "kind": "hovered", "heatmap": false, "from": "highlighted", "share": 0.35 },
+    { "kind": "highlighted", "heatmap": false, "from": "highlighted", "share": 0.5 },
+    { "kind": "selected", "heatmap": false, "from": "selected", "share": 0.65 },
+    { "kind": "celebrated", "heatmap": false, "from": "celebrated", "share": 0.65 },
+    { "kind": "selected", "heatmap": true, "from": "selected", "share": 0.325 }
+  ],
+  "section": {
+    "normal": [1, 0, 0],
+    "origin": [1, 0, 0],
+    "points": [
+      { "at": [0, 0, 0], "cutAway": false },
+      { "at": [1, 0, 0], "cutAway": false },
+      { "at": [2, 0, 0], "cutAway": true }
+    ]
+  }
+}

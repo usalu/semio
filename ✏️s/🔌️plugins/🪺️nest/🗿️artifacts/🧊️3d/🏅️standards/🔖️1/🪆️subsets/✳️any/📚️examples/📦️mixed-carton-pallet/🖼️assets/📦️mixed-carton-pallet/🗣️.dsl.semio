@@ -1,0 +1,11 @@
+semio nest.nest3d.dsl v1
+rules {"clearance":0.0,"objective":"MinimiseExtent","minSupportRatio":0.8,"gravity":true,"balance":{"maxOffsetX":100.0,"maxOffsetY":75.0},"lifoUnload":false,"noInterlocking":false,"cavityNesting":false,"seed":7}
+part {"id":"carton-fragile","label":"Glassware carton","shape":{"kind":"box","width":400.0,"depth":400.0,"height":200.0},"quantity":2,"priority":0,"value":0.0,"mass":3.0,"orientation":"Upright","stackable":false,"fragile":true,"color":{"r":214,"g":92,"b":76,"a":255}}
+part {"id":"carton-large","label":"Large carton","shape":{"kind":"box","width":600.0,"depth":400.0,"height":300.0},"quantity":4,"priority":0,"value":0.0,"mass":12.0,"orientation":"Upright","stackable":true,"maxLoad":60.0,"fragile":false,"color":{"r":166,"g":124,"b":82,"a":255}}
+part {"id":"carton-medium","label":"Medium carton","shape":{"kind":"box","width":400.0,"depth":300.0,"height":250.0},"quantity":8,"priority":0,"value":0.0,"mass":6.0,"orientation":"Upright","stackable":true,"maxLoad":30.0,"fragile":false,"color":{"r":196,"g":160,"b":110,"a":255}}
+part {"id":"carton-small","label":"Small carton","shape":{"kind":"box","width":300.0,"depth":200.0,"height":150.0},"quantity":12,"priority":0,"value":0.0,"mass":2.5,"orientation":"Upright","stackable":true,"maxLoad":12.0,"fragile":false,"color":{"r":222,"g":196,"b":150,"a":255}}
+container {"id":"euro-pallet","label":"Euro pallet 1200 x 800","shape":{"kind":"box","width":1200.0,"depth":800.0,"height":1500.0},"obstacles":[],"quantity":1,"cost":0.0,"maxMass":1000.0,"wallClearance":0.0,"loadingSide":"Top"}
+placement {"partId":"carton-large","copy":0,"containerId":"euro-pallet","containerCopy":0,"pose":{"x":0.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":true}
+placement {"partId":"carton-large","copy":1,"containerId":"euro-pallet","containerCopy":0,"pose":{"x":600.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":true}
+placement {"partId":"carton-large","copy":2,"containerId":"euro-pallet","containerCopy":0,"pose":{"x":0.0,"y":400.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":true}
+placement {"partId":"carton-large","copy":3,"containerId":"euro-pallet","containerCopy":0,"pose":{"x":600.0,"y":400.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":true}

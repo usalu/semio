@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Authored for the semio energy import tests; dedicated to the public domain (CC0-1.0). -->
+<gbXML xmlns="http://www.gbxml.org/schema" version="7.03" temperatureUnit="C" lengthUnit="Meters" areaUnit="SquareMeters" volumeUnit="CubicMeters" useSIUnitsForResults="true">
+  <Campus id="campus">
+    <Name>Air changes</Name>
+    <Building id="building" buildingType="Office">
+      <Name>Air changes</Name>
+      <Space id="a" zoneIdRef="z1"><Name>a</Name><Area>10</Area><Volume>30</Volume><AirChangesPerHour>0.4</AirChangesPerHour></Space>
+      <Space id="b" zoneIdRef="z1"><Name>b</Name><Area>10</Area><Volume>90</Volume><AirChangesPerHour>0.8</AirChangesPerHour></Space>
+      <Space id="c" zoneIdRef="z2"><Name>c</Name><Area>10</Area><Volume>30</Volume><AirChangesPerHour>0.5</AirChangesPerHour></Space>
+      <Space id="d" zoneIdRef="z2"><Name>d</Name><Area>10</Area><Volume>30</Volume></Space>
+      <Space id="e" zoneIdRef="z3"><Name>e</Name><Area>10</Area><Volume>30</Volume><InfiltrationFlow type="Tight"><BlowerDoorValue unit="ACH">0.6</BlowerDoorValue></InfiltrationFlow></Space>
+      <Space id="f" zoneIdRef="z4"><Name>f</Name><Area>10</Area><AirChangesPerHour>0.3</AirChangesPerHour></Space>
+      <Space id="g" zoneIdRef="z4"><Name>g</Name><Area>10</Area><Volume>10</Volume><AirChangesPerHour>0.6</AirChangesPerHour></Space>
+    </Building>
+  </Campus>
+  <Zone id="z1"><Name>z1</Name></Zone>
+  <Zone id="z2"><Name>z2</Name></Zone>
+  <Zone id="z3"><Name>z3</Name></Zone>
+  <Zone id="z4"><Name>z4</Name></Zone>
+</gbXML>

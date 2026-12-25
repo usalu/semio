@@ -138,7 +138,8 @@ impl Tool for Sweeping {
         let Some(wall) = ctx.snapshot.walls.get(&candidate.sweep.host) else { return Preview::default() };
         let style = if candidate.valid { Style::Ghost } else { Style::Warning };
         let outward = if candidate.face < 0.0 { -1.0 } else { 1.0 };
-        let shown = (extents_of(&candidate.sweep).0 - candidate.sweep.inset).max(0.0) * outward;
+        let profiles = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::FamilyProfiles::of(ctx.inference.families.iter().map(|(id, family)| (id.as_str(), family)));
+        let shown = (extents_of(&profiles.resolve_sweep(&candidate.sweep)).0 - candidate.sweep.inset).max(0.0) * outward;
         let mut ring = face_line(wall, candidate.face);
         ring.extend(face_line(wall, candidate.face + shown).into_iter().rev());
         Preview::of(vec![Mark::path(&ring, true, style)])

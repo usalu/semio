@@ -27,7 +27,7 @@ fn live_intrinsic_value(value:&serde_json::Value)->DslValue{
  }
 }
 fn live_question(id:String,value:DslValue)->FormQuestion{
- FormQuestion{id,label:"Literal configured value".into(),kind:"text".into(),description:None,required:None,placeholder:None,default:Some(value),min:None,max:None,step:None,unit:None,text:None,options:None,fields:None,schema:None,src:None,accept:None,example_id:None,params:None,condition:None, rules: None, appearance: None, allow_other: None, rows: None, alt: None}
+ FormQuestion{id,label:"Literal configured value".into(),kind:"text".into(),description:None,required:None,placeholder:None,default:Some(value),min:None,max:None,step:None,unit:None,text:None,options:None,fields:None,schema:None,src:None,accept:None,example_id:None,params:None,condition:None, rules: None, appearance: None, allow_other: None, rows: None, alt: None, expression: None, score: None}
 }
 #[semio_framework_async_macros::async_test]
 async fn live_vcs_forms_dictionary_out_to_layout_fields_in_retains_complete_intrinsic_owner(){

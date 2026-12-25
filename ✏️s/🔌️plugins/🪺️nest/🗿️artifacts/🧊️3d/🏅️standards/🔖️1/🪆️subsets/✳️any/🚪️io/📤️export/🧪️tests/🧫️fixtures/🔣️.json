@@ -1,0 +1,179 @@
+{
+ "document": {
+  "parts": [
+   {
+    "id": "block",
+    "label": "Block, \"A\"",
+    "shape": {
+     "kind": "box",
+     "width": 20.0,
+     "depth": 10.0,
+     "height": 30.0
+    },
+    "quantity": 3,
+    "priority": 0,
+    "value": 0.0,
+    "mass": 2.0,
+    "orientation": "Upright",
+    "stackable": true,
+    "fragile": false
+   },
+   {
+    "id": "tetra",
+    "shape": {
+     "kind": "mesh",
+     "positions": [
+      0.0,
+      0.0,
+      0.0,
+      12.0,
+      0.0,
+      0.0,
+      0.0,
+      12.0,
+      0.0,
+      0.0,
+      0.0,
+      12.0
+     ],
+     "indices": [
+      0,
+      2,
+      1,
+      0,
+      1,
+      3,
+      0,
+      3,
+      2,
+      1,
+      2,
+      3
+     ]
+    },
+    "quantity": 2,
+    "priority": 0,
+    "value": 0.0,
+    "mass": 1.0,
+    "orientation": "Free",
+    "stackable": false,
+    "fragile": false
+   }
+  ],
+  "containers": [
+   {
+    "id": "bin",
+    "shape": {
+     "kind": "box",
+     "width": 100.0,
+     "depth": 80.0,
+     "height": 60.0
+    },
+    "obstacles": [],
+    "quantity": 2,
+    "cost": 1.0,
+    "maxMass": 2.5,
+    "wallClearance": 0.0,
+    "loadingSide": "Top"
+   },
+   {
+    "id": "drum",
+    "shape": {
+     "kind": "cylinder",
+     "radius": 30.0,
+     "height": 50.0
+    },
+    "obstacles": [],
+    "quantity": 1,
+    "cost": 1.0,
+    "wallClearance": 0.0,
+    "loadingSide": "Top"
+   }
+  ],
+  "rules": {
+   "clearance": 0.0,
+   "objective": "MinimiseCount",
+   "minSupportRatio": 0.8,
+   "gravity": true,
+   "lifoUnload": false,
+   "noInterlocking": false,
+   "cavityNesting": false,
+   "seed": 0
+  },
+  "placements": [
+   {
+    "partId": "block",
+    "copy": 0,
+    "containerId": "bin",
+    "containerCopy": 0,
+    "pose": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "qx": 0.0,
+     "qy": 0.0,
+     "qz": 0.0,
+     "qw": 1.0
+    },
+    "pinned": true
+   },
+   {
+    "partId": "block",
+    "copy": 1,
+    "containerId": "bin",
+    "containerCopy": 1,
+    "pose": {
+     "x": 10.0,
+     "y": 0.0,
+     "z": 0.0,
+     "qx": 0.0,
+     "qy": 0.0,
+     "qz": 0.7071067811865476,
+     "qw": 0.7071067811865476
+    },
+    "pinned": false
+   },
+   {
+    "partId": "block",
+    "copy": 2,
+    "containerId": "drum",
+    "containerCopy": 0,
+    "pose": {
+     "x": 20.0,
+     "y": 25.0,
+     "z": 0.0,
+     "qx": 0.0,
+     "qy": 0.0,
+     "qz": 0.0,
+     "qw": 1.0
+    },
+    "pinned": false
+   },
+   {
+    "partId": "tetra",
+    "copy": 0,
+    "containerId": "bin",
+    "containerCopy": 0,
+    "pose": {
+     "x": 50.0,
+     "y": 40.0,
+     "z": 0.0,
+     "qx": 0.0,
+     "qy": 0.0,
+     "qz": 0.0,
+     "qw": 1.0
+    },
+    "pinned": false
+   }
+  ]
+ },
+ "golden": {
+  "obj": "o block:0@bin:0\nv 0 0 0\nv 20 0 0\nv 20 10 0\nv 0 10 0\nv 0 0 30\nv 20 0 30\nv 20 10 30\nv 0 10 30\nf 1 3 2\nf 1 4 3\nf 5 6 7\nf 5 7 8\nf 1 2 6\nf 1 6 5\nf 2 3 7\nf 2 7 6\nf 3 4 8\nf 3 8 7\nf 4 1 5\nf 4 5 8\no block:1@bin:1\nv 210 0 0\nv 210 20.000000000000004 0\nv 200 20 0\nv 200 -0.000000000000002220446049250313 0\nv 210 0 30\nv 210 20.000000000000004 30\nv 200 20 30\nv 200 -0.000000000000002220446049250313 30\nf 9 11 10\nf 9 12 11\nf 13 14 15\nf 13 15 16\nf 9 10 14\nf 9 14 13\nf 10 11 15\nf 10 15 14\nf 11 12 16\nf 11 16 15\nf 12 9 13\nf 12 13 16\no block:2@drum:0\nv 420 25 0\nv 440 25 0\nv 440 35 0\nv 420 35 0\nv 420 25 30\nv 440 25 30\nv 440 35 30\nv 420 35 30\nf 17 19 18\nf 17 20 19\nf 21 22 23\nf 21 23 24\nf 17 18 22\nf 17 22 21\nf 18 19 23\nf 18 23 22\nf 19 20 24\nf 19 24 23\nf 20 17 21\nf 20 21 24\no tetra:0@bin:0\nv 50 40 0\nv 62 40 0\nv 50 52 0\nv 50 40 12\nf 25 27 26\nf 25 26 28\nf 25 28 27\nf 26 27 28\n",
+  "stl": "solid nest3d\nfacet normal 0 0 -1\nouter loop\nvertex 0 0 0\nvertex 20 10 0\nvertex 20 0 0\nendloop\nendfacet\nfacet normal 0 0 -1\nouter loop\nvertex 0 0 0\nvertex 0 10 0\nvertex 20 10 0\nendloop\nendfacet\nfacet normal 0 0 1\nouter loop\nvertex 0 0 30\nvertex 20 0 30\nvertex 20 10 30\nendloop\nendfacet\nfacet normal 0 0 1\nouter loop\nvertex 0 0 30\nvertex 20 10 30\nvertex 0 10 30\nendloop\nendfacet\nfacet normal 0 -1 0\nouter loop\nvertex 0 0 0\nvertex 20 0 0\nvertex 20 0 30\nendloop\nendfacet\nfacet normal 0 -1 0\nouter loop\nvertex 0 0 0\nvertex 20 0 30\nvertex 0 0 30\nendloop\nendfacet\nfacet normal 1 0 0\nouter loop\nvertex 20 0 0\nvertex 20 10 0\nvertex 20 10 30\nendloop\nendfacet\nfacet normal 1 0 0\nouter loop\nvertex 20 0 0\nvertex 20 10 30\nvertex 20 0 30\nendloop\nendfacet\nfacet normal 0 1 0\nouter loop\nvertex 20 10 0\nvertex 0 10 0\nvertex 0 10 30\nendloop\nendfacet\nfacet normal 0 1 -0\nouter loop\nvertex 20 10 0\nvertex 0 10 30\nvertex 20 10 30\nendloop\nendfacet\nfacet normal -1 0 0\nouter loop\nvertex 0 10 0\nvertex 0 0 0\nvertex 0 0 30\nendloop\nendfacet\nfacet normal -1 0 0\nouter loop\nvertex 0 10 0\nvertex 0 0 30\nvertex 0 10 30\nendloop\nendfacet\nfacet normal 0 0 -1\nouter loop\nvertex 210 0 0\nvertex 200 20 0\nvertex 210 20.000000000000004 0\nendloop\nendfacet\nfacet normal -0 0 -1\nouter loop\nvertex 210 0 0\nvertex 200 -0.000000000000002220446049250313 0\nvertex 200 20 0\nendloop\nendfacet\nfacet normal 0 -0 1\nouter loop\nvertex 210 0 30\nvertex 210 20.000000000000004 30\nvertex 200 20 30\nendloop\nendfacet\nfacet normal 0 0 1\nouter loop\nvertex 210 0 30\nvertex 200 20 30\nvertex 200 -0.000000000000002220446049250313 30\nendloop\nendfacet\nfacet normal 1 0 0\nouter loop\nvertex 210 0 0\nvertex 210 20.000000000000004 0\nvertex 210 20.000000000000004 30\nendloop\nendfacet\nfacet normal 1 0 0\nouter loop\nvertex 210 0 0\nvertex 210 20.000000000000004 30\nvertex 210 0 30\nendloop\nendfacet\nfacet normal -0.0000000000000003552713678800501 1 0\nouter loop\nvertex 210 20.000000000000004 0\nvertex 200 20 0\nvertex 200 20 30\nendloop\nendfacet\nfacet normal -0.0000000000000003552713678800501 1 0\nouter loop\nvertex 210 20.000000000000004 0\nvertex 200 20 30\nvertex 210 20.000000000000004 30\nendloop\nendfacet\nfacet normal -1 0 0\nouter loop\nvertex 200 20 0\nvertex 200 -0.000000000000002220446049250313 0\nvertex 200 -0.000000000000002220446049250313 30\nendloop\nendfacet\nfacet normal -1 0 0\nouter loop\nvertex 200 20 0\nvertex 200 -0.000000000000002220446049250313 30\nvertex 200 20 30\nendloop\nendfacet\nfacet normal 0.0000000000000002220446049250313 -1 0\nouter loop\nvertex 200 -0.000000000000002220446049250313 0\nvertex 210 0 0\nvertex 210 0 30\nendloop\nendfacet\nfacet normal 0.0000000000000002220446049250313 -1 0\nouter loop\nvertex 200 -0.000000000000002220446049250313 0\nvertex 210 0 30\nvertex 200 -0.000000000000002220446049250313 30\nendloop\nendfacet\nfacet normal 0 0 -1\nouter loop\nvertex 420 25 0\nvertex 440 35 0\nvertex 440 25 0\nendloop\nendfacet\nfacet normal 0 0 -1\nouter loop\nvertex 420 25 0\nvertex 420 35 0\nvertex 440 35 0\nendloop\nendfacet\nfacet normal 0 0 1\nouter loop\nvertex 420 25 30\nvertex 440 25 30\nvertex 440 35 30\nendloop\nendfacet\nfacet normal 0 0 1\nouter loop\nvertex 420 25 30\nvertex 440 35 30\nvertex 420 35 30\nendloop\nendfacet\nfacet normal 0 -1 0\nouter loop\nvertex 420 25 0\nvertex 440 25 0\nvertex 440 25 30\nendloop\nendfacet\nfacet normal 0 -1 0\nouter loop\nvertex 420 25 0\nvertex 440 25 30\nvertex 420 25 30\nendloop\nendfacet\nfacet normal 1 0 0\nouter loop\nvertex 440 25 0\nvertex 440 35 0\nvertex 440 35 30\nendloop\nendfacet\nfacet normal 1 0 0\nouter loop\nvertex 440 25 0\nvertex 440 35 30\nvertex 440 25 30\nendloop\nendfacet\nfacet normal 0 1 0\nouter loop\nvertex 440 35 0\nvertex 420 35 0\nvertex 420 35 30\nendloop\nendfacet\nfacet normal 0 1 -0\nouter loop\nvertex 440 35 0\nvertex 420 35 30\nvertex 440 35 30\nendloop\nendfacet\nfacet normal -1 0 0\nouter loop\nvertex 420 35 0\nvertex 420 25 0\nvertex 420 25 30\nendloop\nendfacet\nfacet normal -1 0 0\nouter loop\nvertex 420 35 0\nvertex 420 25 30\nvertex 420 35 30\nendloop\nendfacet\nfacet normal 0 0 -1\nouter loop\nvertex 50 40 0\nvertex 50 52 0\nvertex 62 40 0\nendloop\nendfacet\nfacet normal 0 -1 0\nouter loop\nvertex 50 40 0\nvertex 62 40 0\nvertex 50 40 12\nendloop\nendfacet\nfacet normal -1 0 0\nouter loop\nvertex 50 40 0\nvertex 50 40 12\nvertex 50 52 0\nendloop\nendfacet\nfacet normal 0.5773502691896257 0.5773502691896257 0.5773502691896257\nouter loop\nvertex 62 40 0\nvertex 50 52 0\nvertex 50 40 12\nendloop\nendfacet\nendsolid nest3d\n",
+  "csvEn": "part,copy,label,container,container copy,x mm,y mm,z mm,qx,qy,qz,qw,mass kg,pinned\r\nblock,0,\"Block, \"\"A\"\"\",bin,0,0,0,0,0,0,0,1,2,yes\r\nblock,1,\"Block, \"\"A\"\"\",bin,1,10,0,0,0,0,0.7071067811865476,0.7071067811865476,2,no\r\nblock,2,\"Block, \"\"A\"\"\",drum,0,20,25,0,0,0,0,1,2,no\r\ntetra,0,,bin,0,50,40,0,0,0,0,1,1,no\r\n",
+  "csvDe": "Teil,Kopie,Bezeichnung,Behälter,Behälterkopie,x mm,y mm,z mm,qx,qy,qz,qw,Masse kg,fixiert\r\nblock,0,\"Block, \"\"A\"\"\",bin,0,0,0,0,0,0,0,1,2,ja\r\nblock,1,\"Block, \"\"A\"\"\",bin,1,10,0,0,0,0,0.7071067811865476,0.7071067811865476,2,nein\r\nblock,2,\"Block, \"\"A\"\"\",drum,0,20,25,0,0,0,0,1,2,nein\r\ntetra,0,,bin,0,50,40,0,0,0,0,1,1,nein\r\n",
+  "json": "{\"placed\":4,\"totalMass\":7,\"containers\":[{\"containerId\":\"bin\",\"copy\":0,\"items\":2,\"mass\":3,\"overweight\":true,\"fillRatio\":0.0131,\"usedHeight\":30,\"centreOfMass\":[24.333333333333332,17.666666666666668,11]},{\"containerId\":\"bin\",\"copy\":1,\"items\":1,\"mass\":2,\"overweight\":false,\"fillRatio\":0.0125,\"usedHeight\":30,\"centreOfMass\":[4.9999999999999964,10,15]},{\"containerId\":\"drum\",\"copy\":0,\"items\":1,\"mass\":2,\"overweight\":false,\"fillRatio\":0.042441318157838755,\"usedHeight\":30,\"centreOfMass\":[30,30,15]}],\"unplaced\":[{\"partId\":\"tetra\",\"copy\":1}]}",
+  "textEn": "Packing report\nPlaced items: 4\nUnplaced items: 1\nTotal mass: 7.000 kg\n\nContainer bin #1\n  Items: 2\n  Fill rate: 1.3 %\n  Used height: 30.0 mm\n  Mass: 3.000 kg (exceeds limit)\n  Centre of mass: x 24.3, y 17.7, z 11.0 mm\n\nContainer bin #2\n  Items: 1\n  Fill rate: 1.2 %\n  Used height: 30.0 mm\n  Mass: 2.000 kg\n  Centre of mass: x 5.0, y 10.0, z 15.0 mm\n\nContainer drum #1\n  Items: 1\n  Fill rate: 4.2 %\n  Used height: 30.0 mm\n  Mass: 2.000 kg\n  Centre of mass: x 30.0, y 30.0, z 15.0 mm\n\nUnplaced items:\n  tetra #2\n",
+  "textDe": "Packbericht\nPlatzierte Teile: 4\nNicht platzierte Teile: 1\nGesamtmasse: 7,000 kg\n\nBehälter bin #1\n  Teile: 2\n  Füllgrad: 1,3 %\n  Genutzte Höhe: 30,0 mm\n  Masse: 3,000 kg (über dem Grenzwert)\n  Schwerpunkt: x 24,3, y 17,7, z 11,0 mm\n\nBehälter bin #2\n  Teile: 1\n  Füllgrad: 1,2 %\n  Genutzte Höhe: 30,0 mm\n  Masse: 2,000 kg\n  Schwerpunkt: x 5,0, y 10,0, z 15,0 mm\n\nBehälter drum #1\n  Teile: 1\n  Füllgrad: 4,2 %\n  Genutzte Höhe: 30,0 mm\n  Masse: 2,000 kg\n  Schwerpunkt: x 30,0, y 30,0, z 15,0 mm\n\nNicht platzierte Teile:\n  tetra #2\n"
+ }
+}

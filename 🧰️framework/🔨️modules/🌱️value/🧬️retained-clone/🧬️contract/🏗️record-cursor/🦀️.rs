@@ -204,7 +204,7 @@ impl<O:RetainedClone,R:RetainedRecordRows<O>> RetainedRecordCursor<O,R>{
   let n=R::ROWS;
   let code=if let Some((_,code))=self.route{code}else{
    if recover{return Err(ValueError::invariant("record recovery has no original advance"))}
-   let demand=RetainedCloneCursor::advance_demands(self,source,body,maximum)?;let work=RetainedCloneCursor::advance_work_demand(self,source,body,maximum)?;
+   let selection=RetainedCloneCursor::advance_selection(self,source,body,maximum)?;let(demand,work)=(selection.demand(),selection.work());
    if work==0&&!RetainedCloneCursor::output_ready(self)||effect.remaining_work_units()?<work||!retained_clone_grant_admits(effect.grant(),demand){return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
    if RetainedCloneCursor::output_ready(self){return Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}
    if self.source.is_none(){let turn=source.bind(&mut self.source,effect);return Ok(reply.complete(turn.result.map(|progress|RetainedCloneStep::Progress(progress.unwrap_or_default())).map_err(Into::into)))}

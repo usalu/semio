@@ -1,0 +1,458 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️history-names/🦀️.rs
+@@ -0,0 +1,221 @@
++//! 🪧️ The one place a history row of the model is named: a verb, then the kind and authored name of what the edit touched, or the count and kind of several. An unnamed element reads by its number, a name without digits is quoted. Internal ids never appear.
++
++use protocol::SemanticMutation;
++use semio_framework_value::{DslValue, ToValue};
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{naming, ModelSnapshot};
++use semio_ui_locale::LocalizedLabel;
++use std::cell::OnceCell;
++use std::collections::BTreeSet;
++
++/// 📖️ Per kind: English singular and plural, German singular and plural.
++const NOUNS: &[(&str, [&str; 4])] = &[
++    ("annotation-style", ["Annotation style", "annotation styles", "Beschriftungsstil", "Beschriftungsstile"]),
++    ("area-scheme", ["Area scheme", "area schemes", "Flächenschema", "Flächenschemata"]),
++    ("beam", ["Beam", "beams", "Träger", "Träger"]),
++    ("beam-type", ["Beam type", "beam types", "Trägertyp", "Trägertypen"]),
++    ("building", ["Building", "buildings", "Gebäude", "Gebäude"]),
++    ("building-pad", ["Building pad", "building pads", "Baugrubensohle", "Baugrubensohlen"]),
++    ("ceiling", ["Ceiling", "ceilings", "Unterdecke", "Unterdecken"]),
++    ("ceiling-type", ["Ceiling type", "ceiling types", "Unterdeckentyp", "Unterdeckentypen"]),
++    ("clash-set", ["Clash set", "clash sets", "Kollisionssatz", "Kollisionssätze"]),
++    ("classification-system", ["Classification system", "classification systems", "Klassifikationssystem", "Klassifikationssysteme"]),
++    ("column", ["Column", "columns", "Stütze", "Stützen"]),
++    ("column-type", ["Column type", "column types", "Stützentyp", "Stützentypen"]),
++    ("component", ["Component", "components", "Komponente", "Komponenten"]),
++    ("curtain-panel-override", ["Panel override", "panel overrides", "Paneelabweichung", "Paneelabweichungen"]),
++    ("curtain-wall", ["Curtain wall", "curtain walls", "Vorhangfassade", "Vorhangfassaden"]),
++    ("curtain-wall-type", ["Curtain wall type", "curtain wall types", "Fassadentyp", "Fassadentypen"]),
++    ("design-option", ["Design option", "design options", "Entwurfsoption", "Entwurfsoptionen"]),
++    ("detail", ["Detail", "details", "Detail", "Details"]),
++    ("dimension", ["Dimension", "dimensions", "Bemaßung", "Bemaßungen"]),
++    ("door", ["Door", "doors", "Tür", "Türen"]),
++    ("door-type", ["Door type", "door types", "Türtyp", "Türtypen"]),
++    ("element", ["Element", "elements", "Element", "Elemente"]),
++    ("family", ["Family", "families", "Familie", "Familien"]),
++    ("family-solid", ["Family solid", "family solids", "Familienkörper", "Familienkörper"]),
++    ("foundation", ["Foundation", "foundations", "Fundament", "Fundamente"]),
++    ("foundation-type", ["Foundation type", "foundation types", "Fundamenttyp", "Fundamenttypen"]),
++    ("grid-line", ["Grid line", "grid lines", "Rasterlinie", "Rasterlinien"]),
++    ("group", ["Group", "groups", "Gruppe", "Gruppen"]),
++    ("issue", ["Issue", "issues", "Hinweis", "Hinweise"]),
++    ("issue-comment", ["Comment", "comments", "Kommentar", "Kommentare"]),
++    ("keynote", ["Keynote", "keynotes", "Schlüsselnotiz", "Schlüsselnotizen"]),
++    ("leader", ["Leader", "leaders", "Hinweislinie", "Hinweislinien"]),
++    ("line-style", ["Line style", "line styles", "Linienstil", "Linienstile"]),
++    ("load", ["Load", "loads", "Last", "Lasten"]),
++    ("load-case", ["Load case", "load cases", "Lastfall", "Lastfälle"]),
++    ("material", ["Material", "materials", "Material", "Materialien"]),
++    ("mep-element", ["MEP element", "MEP elements", "TGA-Element", "TGA-Elemente"]),
++    ("opening", ["Opening", "openings", "Öffnung", "Öffnungen"]),
++    ("option-group", ["Option group", "option groups", "Optionsgruppe", "Optionsgruppen"]),
++    ("project", ["Project", "projects", "Projekt", "Projekte"]),
++    ("property-template", ["Property template", "property templates", "Eigenschaftsvorlage", "Eigenschaftsvorlagen"]),
++    ("railing", ["Railing", "railings", "Geländer", "Geländer"]),
++    ("ramp", ["Ramp", "ramps", "Rampe", "Rampen"]),
++    ("revision-cloud", ["Revision cloud", "revision clouds", "Revisionswolke", "Revisionswolken"]),
++    ("roof", ["Roof", "roofs", "Dach", "Dächer"]),
++    ("roof-type", ["Roof type", "roof types", "Dachtyp", "Dachtypen"]),
++    ("rule", ["Rule", "rules", "Regel", "Regeln"]),
++    ("schedule", ["Schedule", "schedules", "Bauteilliste", "Bauteillisten"]),
++    ("scope-box", ["Scope box", "scope boxes", "Ausschnittsbereich", "Ausschnittsbereiche"]),
++    ("sheet", ["Sheet", "sheets", "Blatt", "Blätter"]),
++    ("sheet-revision", ["Sheet revision", "sheet revisions", "Planrevision", "Planrevisionen"]),
++    ("site", ["Site", "sites", "Grundstück", "Grundstücke"]),
++    ("slab", ["Slab", "slabs", "Decke", "Decken"]),
++    ("slab-type", ["Slab type", "slab types", "Deckentyp", "Deckentypen"]),
++    ("space", ["Room", "rooms", "Raum", "Räume"]),
++    ("spot", ["Spot annotation", "spot annotations", "Höhenkote", "Höhenkoten"]),
++    ("stair", ["Stair", "stairs", "Treppe", "Treppen"]),
++    ("storey", ["Storey", "storeys", "Geschoss", "Geschosse"]),
++    ("support", ["Support", "supports", "Auflager", "Auflager"]),
++    ("tag", ["Tag", "tags", "Beschriftung", "Beschriftungen"]),
++    ("terrain", ["Terrain", "terrains", "Gelände", "Gelände"]),
++    ("terrain-points", ["Terrain points", "terrain points", "Geländepunkte", "Geländepunkte"]),
++    ("text-note", ["Text note", "text notes", "Textnotiz", "Textnotizen"]),
++    ("underlay", ["Underlay", "underlays", "Unterlage", "Unterlagen"]),
++    ("underlay-chunk", ["Underlay part", "underlay parts", "Unterlagenteil", "Unterlagenteile"]),
++    ("underlay-file", ["Underlay file", "underlay files", "Unterlagendatei", "Unterlagendateien"]),
++    ("view", ["View", "views", "Ansicht", "Ansichten"]),
++    ("view-filter", ["View filter", "view filters", "Ansichtsfilter", "Ansichtsfilter"]),
++    ("view-template", ["View template", "view templates", "Ansichtsvorlage", "Ansichtsvorlagen"]),
++    ("viewport", ["Viewport", "viewports", "Ansichtsfenster", "Ansichtsfenster"]),
++    ("wall", ["Wall", "walls", "Wand", "Wände"]),
++    ("wall-sweep", ["Wall sweep", "wall sweeps", "Wandleiste", "Wandleisten"]),
++    ("wall-type", ["Wall type", "wall types", "Wandtyp", "Wandtypen"]),
++    ("window", ["Window", "windows", "Fenster", "Fenster"]),
++    ("window-type", ["Window type", "window types", "Fenstertyp", "Fenstertypen"]),
++    ("workset", ["Workset", "worksets", "Arbeitsbereich", "Arbeitsbereiche"]),
++    ("zone", ["Zone", "zones", "Zone", "Zonen"]),
++];
++
++fn nouns(kind: &str) -> Option<&'static [&'static str; 4]> {
++    NOUNS.iter().find(|(key, _)| *key == kind).map(|(_, words)| words)
++}
++
++/// 🗣️ The English and German verb of a leaf: by its kind where the semantic verb says too little, else by the semantic verb. Removing a facet of an element changes it.
++fn verb_words(kind: &str, verb: &str) -> (&'static str, &'static str) {
++    match (kind, verb) {
++        ("pin-elements", _) => ("Pin", "fixieren"),
++        ("unpin-elements", _) => ("Unpin", "lösen"),
++        ("align-elements", _) => ("Align", "ausrichten"),
++        ("offset-wall", _) => ("Offset", "versetzen"),
++        ("array-elements", _) => ("Array", "anordnen"),
++        (_, "create") => ("Create", "anlegen"),
++        (_, "delete") => ("Delete", "löschen"),
++        (_, "move") => ("Move", "verschieben"),
++        (_, "rotate") => ("Rotate", "drehen"),
++        (_, "split") => ("Split", "teilen"),
++        (_, "duplicate") => ("Copy", "kopieren"),
++        (_, "replace") => ("Mirror", "spiegeln"),
++        (_, "rename") => ("Rename", "umbenennen"),
++        (_, "toggle") => ("Flip", "wenden"),
++        (_, "resize") => ("Trim or extend", "stutzen oder verlängern"),
++        _ => ("Change", "ändern"),
++    }
++}
++
++/// 🔎️ Whether `value` holds a field called `key` at any depth, ignoring case and underscores.
++fn mentions(value: &DslValue, key: &str) -> bool {
++    match value {
++        DslValue::Object(entries) => entries.iter().any(|(own, value)| own.replace('_', "").eq_ignore_ascii_case(key) || mentions(value, key)),
++        DslValue::Array(values) => values.iter().any(|value| mentions(value, key)),
++        _ => false,
++    }
++}
++
++/// 🔎️ The kind and authored name of the record a payload states beside the id `id`, keyed by a known kind.
++fn stated(value: &DslValue, id: &str) -> Option<(String, String)> {
++    match value {
++        DslValue::Object(entries) => {
++            if entries.iter().any(|(key, value)| key == "id" && matches!(value, DslValue::String(text) if text == id)) {
++                let record = entries.iter().find_map(|(key, value)| {
++                    let kind = key.replace('_', "-");
++                    match value {
++                        DslValue::Object(fields) if nouns(&kind).is_some() => fields.iter().find_map(|(field, held)| match held {
++                            DslValue::String(name) if field == "name" => {
++                                let opening = ["door", "window"].into_iter().filter(|_| kind == "opening").find(|part| mentions(value, &format!("{part}type")));
++                                Some((opening.map_or_else(|| kind.clone(), str::to_string), name.clone()))
++                            }
++                            _ => None,
++                        }),
++                        _ => None,
++                    }
++                });
++                if record.is_some() {
++                    return record;
++                }
++            }
++            entries.iter().find_map(|(_, value)| stated(value, id))
++        }
++        DslValue::Array(values) => values.iter().find_map(|value| stated(value, id)),
++        _ => None,
++    }
++}
++
++/// 🧱️ One touched row: its kind and authored name, else its number, from the model, else from what the edit's operations and their inverse state (a deleted row).
++fn subject(snapshot: &ModelSnapshot, stated_of: &dyn Fn(&str) -> Option<(String, String)>, id: &str) -> Option<(String, String)> {
++    let numbered = snapshot.numbers.get(id);
++    let (kind, name) = match naming::found(snapshot, id) {
++        Some((kind, name)) => (kind.to_string(), name.to_string()),
++        None => match stated_of(id) {
++            Some((kind, name)) => (numbered.map_or(kind, |row| row.kind.clone()), name),
++            None => (numbered?.kind.clone(), String::new()),
++        },
++    };
++    let name = match numbered.filter(|row| name.trim().is_empty() && row.kind == kind) {
++        Some(row) => row.number.to_string(),
++        None => name,
++    };
++    let kind = if kind.starts_with("view-") && nouns(&kind).is_none() { "view".to_string() } else { kind };
++    Some((kind, name))
++}
++
++/// 🪧️ The history row name of one edit or of one of its operations, in English and German; `command` is the label of the command that made the edit, which names an edit of mixed operations or of nothing nameable; creations accompanying a creation are named by the first.
++pub fn history_edit_label(snapshot: &ModelSnapshot, command: Option<&LocalizedLabel>, forwards: &[&ModelMutation], inverse: &[&ModelMutation]) -> Option<LocalizedLabel> {
++    let first = *forwards.first()?;
++    let semantics = SemanticMutation::<ModelSnapshot>::semantics(first);
++    let mixed = forwards.iter().any(|op| SemanticMutation::<ModelSnapshot>::semantics(*op).kind != semantics.kind);
++    let accompanied = mixed && forwards.iter().all(|op| SemanticMutation::<ModelSnapshot>::semantics(*op).verb == "create");
++    if mixed && !accompanied && command.is_some() {
++        return command.cloned();
++    }
++    let named = if accompanied { &forwards[..1] } else { forwards };
++    let payloads = OnceCell::new();
++    let stated_of = |id: &str| payloads.get_or_init(|| forwards.iter().chain(inverse).map(|op| op.to_value()).collect::<Vec<DslValue>>()).iter().find_map(|payload| stated(payload, id));
++    let mut seen = BTreeSet::new();
++    let subjects: Vec<(String, String)> = named.iter().flat_map(|op| SemanticMutation::<ModelSnapshot>::target(*op)).filter(|id| seen.insert(id.clone())).filter_map(|id| subject(snapshot, &stated_of, &id)).collect();
++    let entity = Some(semantics.entity).filter(|entity| *entity != "element" && *entity != "elements" && nouns(entity).is_some());
++    let shared = subjects.first().map(|(kind, _)| kind.as_str()).filter(|kind| subjects.iter().all(|(other, _)| other.as_str() == *kind));
++    let kind = match entity {
++        Some("opening") => shared.or(entity),
++        Some(_) => entity,
++        None => shared,
++    };
++    if kind.and_then(nouns).is_none() && subjects.is_empty() {
++        if let Some(command) = command {
++            return Some(command.clone());
++        }
++    }
++    let [en_one, en_many, de_one, de_many] = *kind.and_then(nouns).or_else(|| nouns("element"))?;
++    let (en_verb, de_verb) = verb_words(semantics.kind, semantics.verb);
++    let (en, de) = match subjects.as_slice() {
++        [_, _, ..] => (format!("{} {en_many}", subjects.len()), format!("{} {de_many}", subjects.len())),
++        one => {
++            let name = one.first().filter(|(own, _)| Some(own.as_str()) == kind).map(|(_, name)| name.trim()).filter(|name| !name.is_empty());
++            let mut letters = en_one.chars();
++            let lower = match (letters.next(), letters.next()) {
++                (Some(initial), Some(next)) if next.is_lowercase() => format!("{}{}", initial.to_lowercase(), &en_one[initial.len_utf8()..]),
++                _ => en_one.to_string(),
++            };
++            name.map_or_else(
++                || (lower.clone(), de_one.to_string()),
++                |name| match name.chars().any(|letter| letter.is_ascii_digit()) {
++                    true => (format!("{lower} {name}"), format!("{de_one} {name}")),
++                    false => (format!("{lower} “{name}”"), format!("{de_one} „{name}“")),
++                },
++            )
++        }
++    };
++    Some(LocalizedLabel::native(&format!("{en_verb} {en}"), &format!("{de} {de_verb}")))
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -616,6 +616,10 @@
+         picks::answer(snapshot, capability, payload, output, admit)
+     }
+ 
++    fn history_edit_label(snapshot: &ModelSnapshot, command: Option<&LocalizedLabel>, forwards: &[&ModelMutation], inverse: &[&ModelMutation]) -> Option<LocalizedLabel> {
++        crate::editor::bim::history_names::history_edit_label(snapshot, command, forwards, inverse)
++    }
++
+     fn entity_label(snapshot: &ModelSnapshot, _kinds: &[String], id: &str) -> Option<LocalizedLabel> {
+         Some(LocalizedLabel::native(&naming::shown_name(snapshot, id, Language::En)?, &naming::shown_name(snapshot, id, Language::De)?))
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -413,6 +413,10 @@
+ 
+ //#endregion 🔖️ActionBridge
+ 
++/// 🪧️ How the editor names its history rows.
++#[path = "🏷️history-names/🦀️.rs"]
++pub mod history_names;
++
+ #[path = "🗃️io-and-retained-commands/🦀️.rs"]
+ mod io_and_retained_commands;
+ pub use io_and_retained_commands::*;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -915,3 +915,29 @@
+     let lanes = |id: &str| semio_s_artifact_bim_model_bim::editor::bim::BIM_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == id).expect("a declared command").lanes;
+     assert!(lanes("gestureBack").iter().all(|lane| lanes("deleteSelection").contains(lane)));
+ }
++
++//#region 🔖️HistoryNames
++#[semio_framework_async_macros::async_test]
++async fn a_history_row_is_named_by_verb_kind_and_name_never_by_an_id() {
++    let rows: serde_json::Value = serde_json::from_str(include_str!("🪧️history-names.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let command = match row["case"].as_str().unwrap() {
++            "single" => BimCommand::FlipWalls(flip_walls::FlipWalls { ids: vec!["w-south".into()] }),
++            "several" => BimCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["w-south".into(), "w-east".into()] }),
++            "deleted" => BimCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["w-south".into()] }),
++            "unnamed" => BimCommand::CreateEntity(semio_s_artifact_bim_model_commands_core::editor::bim::commands::create_entity::CreateEntity { kind: "storey".into(), parent: "bldg-1".into(), name: String::new() }),
++            other => panic!("unknown case {other}"),
++        };
++        let mut app = bim_app_with_demo().await;
++        assert!(dispatch(&mut app, command).await.edited_document());
++        let history = app.0.render_ctx().test_history().await;
++        let label = &history.commands[0].label;
++        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
++            assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, locale), row[key].as_str().unwrap(), "{}", row["case"]);
++            if row["case"] == "single" {
++                assert_eq!(history.commands[0].mutations[0].label.resolve(semio_ui_locale::Terminology::Native, locale), row[key].as_str().unwrap(), "sub-row");
++            }
++        }
++    }
++}
++//#endregion 🔖️HistoryNames
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪧️history-names.json
+@@ -0,0 +1,6 @@
++[
++  { "case": "single", "en": "Flip wall “South”", "de": "Wand „South“ wenden" },
++  { "case": "several", "en": "Delete 2 walls", "de": "2 Wände löschen" },
++  { "case": "deleted", "en": "Delete wall “South”", "de": "Wand „South“ löschen" },
++  { "case": "unnamed", "en": "Create storey 3", "de": "Geschoss 3 anlegen" }
++]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🏷️naming/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🏷️naming/🦀️.rs
+@@ -219,7 +219,8 @@
+     Language::parse(&model.project.language).map_or(Cow::Borrowed(model), |language| named(model, language))
+ }
+ 
+-fn found<'a>(model: &'a ModelSnapshot, id: &str) -> Option<(&'static str, &'a str)> {
++/// 🔎️ The name kind and the authored name of the row `id` of any named collection.
++pub fn found<'a>(model: &'a ModelSnapshot, id: &str) -> Option<(&'static str, &'a str)> {
+     COLLECTIONS.iter().find_map(|collection| row_of(model, collection, id))
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🛬️lifted/⏪️time-travel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🛬️lifted/⏪️time-travel/🦀️.rs
+@@ -195,6 +195,12 @@
+     protocol::SemanticMutation::<A::Snapshot>::label(op)
+ }
+ 
++/// 🪧️ The label of one operation's row under a history row: the app's own name of it (`ArtifactApp::history_edit_label`,
++/// without a command), else its leaf's.
++fn history_app_mutation_label<'a, A: ArtifactApp>(snapshot: &'a A::Snapshot, inverse: Vec<&'a A::Mutation>) -> impl Fn(&A::Mutation) -> LocalizedLabel + 'a {
++    move |op: &A::Mutation| A::history_edit_label(snapshot, None, &[op], &inverse).unwrap_or_else(|| time_travel_mutation_label::<A>(op))
++}
++
+ /// ✏️ The mutation rows of one edit's applied `ops` (in op order): the first [`HISTORY_ROW_MUTATION_ROWS`], then at most as
+ /// many later ones carrying messages or a supersession, the most severe first — so the row's worst severity is always
+ /// among them (audit W2A-11) — labelled from their effective input (a label of `labelled`, the
+@@ -202,8 +208,8 @@
+ /// and `withdrawn` read the store's effective supersession: an input restored to its original (the undo of a history
+ /// edit) is not superseded.
+ #[doc(hidden)]
+-pub fn history_mutation_views<A: ArtifactApp>(ops: &[&store::AppliedMutation<'_, A::Mutation>], outcomes: &HashMap<&str, &protocol::MutationReplayOutcome>, labelled: &HashMap<&str, &MutationView>) -> Vec<MutationView> {
+-    history_mutation_views_of::<A::Snapshot, A::Mutation>(ops, outcomes, labelled, time_travel_mutation_label::<A>, A::ROLE == AppRole::Viewer, None)
++pub fn history_mutation_views<A: ArtifactApp>(snapshot: &A::Snapshot, inverse: &[&A::Mutation], ops: &[&store::AppliedMutation<'_, A::Mutation>], outcomes: &HashMap<&str, &protocol::MutationReplayOutcome>, labelled: &HashMap<&str, &MutationView>) -> Vec<MutationView> {
++    history_mutation_views_of::<A::Snapshot, A::Mutation>(ops, outcomes, labelled, history_app_mutation_label::<A>(snapshot, inverse.to_vec()), A::ROLE == AppRole::Viewer, None)
+ }
+ 
+ /// 💤️ The mutation rows of an edit that is not applied now (undone by a checkpoint checkout, an alternative switch or a
+@@ -211,8 +217,8 @@
+ /// and labelled by the artifact's own describer — except that nothing of it folds, so no row is editable or withdrawable and
+ /// none carries an outcome or a supersession. The operations not in `skip`, in op order, from the `from`-th on, at most `take`.
+ #[doc(hidden)]
+-pub fn history_undone_mutation_views<A: ArtifactApp>(edit: &protocol::Edit<A::Mutation>, labelled: &HashMap<&str, &MutationView>, skip: &HashSet<&str>, from: usize, take: usize) -> Vec<MutationView> {
+-    history_undone_mutation_views_of::<A::Snapshot, A::Mutation>(edit, labelled, skip, from, take, &time_travel_mutation_label::<A>, A::ROLE == AppRole::Viewer, None)
++pub fn history_undone_mutation_views<A: ArtifactApp>(snapshot: &A::Snapshot, edit: &protocol::Edit<A::Mutation>, labelled: &HashMap<&str, &MutationView>, skip: &HashSet<&str>, from: usize, take: usize) -> Vec<MutationView> {
++    history_undone_mutation_views_of::<A::Snapshot, A::Mutation>(edit, labelled, skip, from, take, &history_app_mutation_label::<A>(snapshot, edit.inverse.iter().collect()), A::ROLE == AppRole::Viewer, None)
+ }
+ 
+ /// 💤️ [`history_undone_mutation_views`] over any store's typed operations: the document's own or one composed member's
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -519,6 +519,12 @@
+     fn tool_intent_kinds(_tool: &str) -> &'static [&'static str] {
+         &[]
+     }
++    /// 🪧️ The app's own name of one edit's history row or of one operation's row below it, in every locale: `command` is the
++    /// registry label of the verb that authored the edit (none for an operation's row), `forwards` the row's operations, `inverse` their recorded inverse, `snapshot` the current document.
++    /// `None` (the default) keeps the framework's naming.
++    fn history_edit_label(_snapshot: &Self::Snapshot, _command: Option<&LocalizedLabel>, _forwards: &[&Self::Mutation], _inverse: &[&Self::Mutation]) -> Option<LocalizedLabel> {
++        None
++    }
+     /// 📢️ The localized notice of every fault code this app's guest refuses with (design §20.12): `(code, label)`, the code
+     /// `<app>.<area>.<name>`, the label complete in every locale × terminology with `{name}` placeholders filled from
+     /// `Fault.params`. Stamped into `AppDefinition::fault_notices` at registration (validated there) and resolved by both
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -170,6 +170,11 @@
+     /// `EditorApp<Self>`, where the contract lives (default: none, the first operation labels a transaction row).
+     fn tool_intent_kinds(_tool: &str) -> &'static [&'static str] {
+         &[]
++    }
++    /// 🪧️ This editor's name of one edit's history row — forwarded verbatim to `ArtifactApp::history_edit_label` by
++    /// `EditorApp<Self>`, where the contract lives (default: none, the framework names the row).
++    fn history_edit_label(_snapshot: &Self::Snapshot, _command: Option<&LocalizedLabel>, _forwards: &[&Self::Mutation], _inverse: &[&Self::Mutation]) -> Option<LocalizedLabel> {
++        None
+     }
+     /// 📣️ This editor's fault notices — forwarded verbatim to `ArtifactApp::fault_notices` by `EditorApp<Self>`, where the
+     /// contract lives (default: none).
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -277,6 +277,9 @@
+     fn tool_intent_kinds(tool: &str) -> &'static [&'static str] {
+         E::tool_intent_kinds(tool)
+     }
++    fn history_edit_label(snapshot: &Self::Snapshot, command: Option<&LocalizedLabel>, forwards: &[&Self::Mutation], inverse: &[&Self::Mutation]) -> Option<LocalizedLabel> {
++        E::history_edit_label(snapshot, command, forwards, inverse)
++    }
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         E::fault_notices()
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/📔️command-log-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/📔️command-log-laws/🦀️.rs
+@@ -239,6 +239,34 @@
+         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+     }
+ 
++    /// 🪧️ An app that gives no `history_edit_label` keeps the framework's naming: a one-operation edit reads as its leaf.
++    #[semio_framework_async_macros::async_test]
++    async fn an_app_without_its_own_row_name_keeps_the_leaf_label() {
++        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
++
++        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
++        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
++        let identity_started = std::time::Instant::now();
++        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
++            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
++        };
++        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
++
++        let mut app = contract_app(mounted_policy, &mut identity).await;
++        app.dispatch_typed(TestCommand::Increment, &meta(), &mut identity,cx).await.expect("increment");
++        let history = app.render_ctx().test_history().await;
++        let row = &history.commands[0];
++        for terminology in Terminology::ALL {
++            for locale in Locale::ALL {
++                assert_eq!(row.label.resolve(terminology, locale), row.mutations[0].label.resolve(terminology, locale), "{terminology:?}/{locale:?}");
++            }
++        }
++
++        artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
++    
++        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
++    }
++
+     /// 🙈️ A `View` verb that edited no store and carries no inverse is no history row, while a mutation next to it is.
+     #[semio_framework_async_macros::async_test]
+     async fn a_pure_view_verb_is_no_history_row() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/📨️dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/📨️dispatch/🦀️.rs
+@@ -147,9 +147,10 @@
+             op_lines.extend(child_edits.iter().flat_map(|child| child.op_lines.iter().cloned()));
+             op_lines.drain(..op_lines.len().saturating_sub(HISTORY_ROW_OPERATION_PREVIEW));
+         }
+-        let mut mutations = time_travel::history_mutation_views::<A>(&ops, &outcomes, &reads.labelled);
++        let inverse: Vec<&A::Mutation> = edit.map(|edit| edit.inverse.iter().collect()).unwrap_or_default();
++        let mut mutations = time_travel::history_mutation_views::<A>(stores.snapshot_ref(), &inverse, &ops, &outcomes, &reads.labelled);
+         if let Some(edit) = edit.filter(|_| position.is_none()) {
+-            mutations = time_travel::history_undone_mutation_views::<A>(edit, &reads.labelled, &std::collections::HashSet::new(), 0, time_travel::HISTORY_ROW_MUTATION_ROWS);
++            mutations = time_travel::history_undone_mutation_views::<A>(stores.snapshot_ref(), edit, &reads.labelled, &std::collections::HashSet::new(), 0, time_travel::HISTORY_ROW_MUTATION_ROWS);
+         }
+         mutations.extend(child_edits.iter().flat_map(|child| child.mutations.iter().cloned()));
+         let transaction = edit.and_then(|edit| edit.mutation_meta.first()).and_then(|meta| meta.transaction.clone()).or_else(|| child_edits.iter().find_map(|child| child.transaction.clone()));
+@@ -157,8 +158,13 @@
+         let leaf_label = ops.first().map(|op| op.operation).or_else(|| edit.and_then(|edit| edit.forwards.first())).map(|op| protocol::SemanticMutation::<A::Snapshot>::label(op));
+         let verb_label = edit.and_then(|edit| edit.verb.as_deref()).and_then(|verb| self.verb_label(verb));
+         let intent = transaction.as_ref().and_then(|transaction| history_intent_label::<A>(&transaction.tool, &ops, &mutations)).or_else(|| child_edits.iter().find_map(|child| child.intent_label.clone()));
++        let app_label = edit.filter(|_| tool_run_label.is_none()).and_then(|edit| {
++            let forwards: Vec<&A::Mutation> = if ops.is_empty() { edit.forwards.iter().collect() } else { ops.iter().map(|op| op.operation).collect() };
++            A::history_edit_label(stores.snapshot_ref(), verb_label.as_ref(), &forwards, &inverse)
++        });
+         let label = match (edit, mutations.first()) {
+             _ if tool_run_label.is_some() => tool_run_label.expect("tool run label checked above"),
++            _ if app_label.is_some() => app_label.expect("app label checked above"),
+             (Some(_), Some(first)) if transaction.is_some() => {
+                 history_leaf_row_label(intent.as_ref().unwrap_or(&first.label), op_count)
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/⏪️time-travel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/⏪️time-travel/🦀️.rs
+@@ -132,7 +132,7 @@
+                     let hint = entry.mutations.iter().find(|mutation| mutation.store.is_none()).map(|mutation| mutation.position as usize);
+                     let position = hint.filter(|position| stores.store.applied_edit_ids().get(*position).is_some_and(|held| held == edit_id)).or_else(|| stores.store.applied_edit_position(edit_id));
+                     if let Some(edit) = undone {
+-                        pages.insert(entry.seq, HistoryMutationPage { from, rows: history_undone_mutation_views::<A>(edit, &HashMap::new(), &shown, from, to - from) });
++                        pages.insert(entry.seq, HistoryMutationPage { from, rows: history_undone_mutation_views::<A>(stores.snapshot_ref(), edit, &HashMap::new(), &shown, from, to - from) });
+                         continue;
+                     }
+                     let ops = position.and_then(|position| stores.store.applied_edit_mutations(position).ok()).unwrap_or_default();

@@ -68,6 +68,7 @@ const KINDS: &[&str] = &[
     "delete-group",
     "rename-group",
     "change-group-members",
+    "resize-paint-texture",
 ];
 
 /// 🔀️ Snapshot field → the diff field(s) allowed to declare it. `LowpolyDiff` mirrors `LowpolySnapshot` name for name, so the table is empty and every field is matched by its own name; the sibling `🀄️wfc` and `🖐️5d`/`🧊️3d` block subsets, whose diffs split, rename or FOLD their fields, carry real rows here.

@@ -20,6 +20,7 @@ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../�
 semio-s-artifact-procedural-3d-editor-commands-2 = { workspace = true }
 pack = { workspace = true }
 semio-framework-artifact-flow-flow = { workspace = true }
+semio-framework-artifact-playbook-flow = { workspace = true }
 semio-framework-artifact-playbook-playbook = { workspace = true }
 semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }

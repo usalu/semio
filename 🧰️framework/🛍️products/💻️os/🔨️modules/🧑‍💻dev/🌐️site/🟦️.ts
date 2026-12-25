@@ -2,10 +2,20 @@
 
 export const SITE_ELEMENT_ID = "semio-site";
 export type SiteTextsV1 = Readonly<{ en: string; de: string }>;
-export type SiteEditorV1 = Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1 }>;
+export type SiteEditorV1 = Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; example?: string }>;
 export type SiteRecoveryV1 = Readonly<{ title: SiteTextsV1; message: SiteTextsV1; reload: SiteTextsV1; back: SiteTextsV1 }>;
 export type EmbeddedSiteV1 = Readonly<{ version: 1; current: string; title: SiteTextsV1; home: SiteTextsV1; switcher: SiteTextsV1; recovery: SiteRecoveryV1; editors: readonly SiteEditorV1[] }>;
 export type SitePlaygroundRowV1 = Readonly<{ variant: string; pluginId: string; aliases?: readonly string[] }>;
+
+/** 🏠️ Where an editor lives: a site with one editor is that editor, so its address is the root. */
+export function siteEditorAddressV1(editors: readonly unknown[], variant: string): string {
+  return editors.length === 1 ? "/" : `/${variant}/`;
+}
+
+/** 📚️ The example an editor page opens a new document with: the one its picture shows. */
+export function siteExampleV1(site: EmbeddedSiteV1 | undefined): string | undefined {
+  return site?.editors.find((editor) => editor.variant === site.current)?.example;
+}
 
 /** 📖️ Reads the declaration the site publication wrote into an editor page; absent on a development serve. */
 export function readEmbeddedSiteV1(source: Pick<Document, "getElementById">): EmbeddedSiteV1 | undefined {
@@ -37,6 +47,6 @@ export function siteNavigationV1(site: EmbeddedSiteV1) {
     label: site.switcher,
     home: { href: "/", name: site.home },
     recovery: site.recovery,
-    editors: site.editors.map((editor) => ({ href: `/${editor.variant}/`, name: editor.name, purpose: editor.purpose, current: editor.variant === site.current })),
+    editors: site.editors.map((editor) => ({ href: siteEditorAddressV1(site.editors, editor.variant), name: editor.name, purpose: editor.purpose, current: editor.variant === site.current })),
   };
 }

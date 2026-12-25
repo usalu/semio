@@ -1,0 +1,1499 @@
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+index 0000000..7f3ced4
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,33 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-replication-identity"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Paged identity table of one document: interned identities under 32-bit handles, a hash index of balanced trees, applied order and waiter queues."
++
++[package.metadata.semio]
++role = "framework"
++id = "replication-identity"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-value.workspace = true
++semio-framework-value-persistent.workspace = true
++
++[dev-dependencies]
++fnv = "1.0.7"
++indexmap = "2"
++serde_json = "1.0.140"
++semio-framework-trace = { workspace = true }
++semio-framework-value-testing-allocator = { path = "../../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/📦️packages/🦀️rust/📋️project.json b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/📦️packages/🦀️rust/📋️project.json
+new file mode 100644
+index 0000000..4dd74d2
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/replication-identity-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🦀️.rs
+new file mode 100644
+index 0000000..9825cfa
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🦀️.rs
+@@ -0,0 +1,374 @@
++//! 🌳️ One paged identity table of a document: every identity is interned once under a 32-bit handle, found through 4,096 fixed FNV-1a buckets of balanced trees ordered by length then bytes.
++//! 🧾️ Every backing byte is quoted by `demands` and admitted by the caller's effect one page at a time, and leaves one page at a time; the table never clones, rehashes or moves what it holds.
++//! 🛡️ A search borrows its identity and may be dropped after any step: an identity enters in one indivisible commit, or not at all.
++#![forbid(unsafe_code)]
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetirementDemand,ValueError,ValueRefusalKind};
++use semio_framework_value_persistent::list::{PagedList,PagedListError,PagedListRefusalKind,PagedListReleaseFailure,PagedListReleaseOutcome,PagedListReservationFailure,PagedListReservationOutcome};
++use std::{cmp::Ordering,mem::{size_of,ManuallyDrop}};
++
++/// 📏️ The longest identity the table holds, in bytes.
++pub const IDENTITY_BYTES:usize=256;
++/// 🪣️ Fixed number of buckets; the table never rehashes.
++pub const IDENTITY_BUCKETS:usize=4096;
++const NONE:u32=u32::MAX;
++const ARENA_BLOCK:usize=256;
++const SLOTS:usize=32;
++const WORDS:usize=64;
++const WIDE_PAGE_BLOCKS:usize=16;
++const SLOT_PAGE_BLOCKS:usize=10;
++
++/// 🔢️ Dense identity number in admission order.
++#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord,Hash)]
++pub struct IdentityHandle(u32);
++impl IdentityHandle{
++ pub fn index(self)->usize{self.0 as usize}
++}
++
++/// 🚦️ What a document knows about one identity.
++#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
++pub enum IdentityState{
++ /// ❔️ Named, for example as a dependency, and never delivered.
++ #[default]
++ Missing,
++ /// ⏳️ Delivered and waiting for a dependency.
++ Pending,
++ /// ✅️ Part of the applied order.
++ Applied,
++ /// ↩️ Withdrawn; it is admitted again when delivered anew.
++ Withdrawn,
++}
++
++/// 🪜️ Outcome of one bounded step.
++#[derive(Clone,Copy,Debug,PartialEq,Eq)]
++pub enum IdentityStep{
++ /// 🚫️ The grant does not cover the next action; nothing changed.
++ Blocked,
++ /// 🔁️ One action was performed and more remain.
++ Progress,
++ /// 🏁️ The operation is complete.
++ Done,
++ /// 🎯️ The identity was already held.
++ Found(IdentityHandle),
++ /// 🕳️ The identity is not held.
++ Absent,
++ /// 🆕️ The identity entered the table.
++ Admitted(IdentityHandle),
++ /// 🔓️ The dependency is applied, so nothing was queued.
++ Satisfied,
++ /// 🔔️ One waiter left the queue of its dependency.
++ Woken(IdentityHandle),
++}
++
++#[derive(Clone,Copy)]
++struct Record{offset:u32,place:u32,length:u16,state:IdentityState}
++#[derive(Clone,Copy,Default)]
++struct Node{branches:[u32;2],lean:i8}
++#[derive(Clone,Copy)]
++struct Link{tail:u32,next:u32}
++const VACANT_RECORD:Record=Record{offset:0,place:NONE,length:0,state:IdentityState::Missing};
++const VACANT_LINK:Link=Link{tail:NONE,next:NONE};
++
++type Blocks<T,const W:usize>=ManuallyDrop<PagedList<[T;W],{usize::MAX}>>;
++
++#[derive(Clone,Copy,Debug,PartialEq,Eq)]
++enum Phase{Begin,Raise,Digest,Seek,Room,Done}
++
++/// 🔎️ One resumable look-up or admission of a borrowed identity; dropping it cancels without a trace in the table.
++#[derive(Debug)]
++pub struct IdentitySearch<'a>{id:&'a [u8],admit:bool,digest:u64,byte:usize,at:u32,parent:u32,crown:u32,over:u32,path:u64,depth:u8,held:u32,phase:Phase}
++impl<'a> IdentitySearch<'a>{
++ fn new(id:&'a [u8],admit:bool)->Self{Self{id,admit,digest:0xcbf2_9ce4_8422_2325,byte:0,at:0,parent:0,crown:0,over:0,path:0,depth:0,held:0,phase:Phase::Begin}}
++ /// 🔎️ Looks the identity up without changing the table.
++ pub fn find(id:&'a [u8])->Self{Self::new(id,false)}
++ /// ➕️ Looks the identity up and admits it as [`IdentityState::Missing`] when it is new.
++ pub fn admit(id:&'a [u8])->Self{Self::new(id,true)}
++ /// 📊️ The identity whose bytes the next step compares, if the next step is a comparison.
++ pub fn comparing(&self)->Option<IdentityHandle>{(self.phase==Phase::Seek).then(||IdentityHandle(self.at-1))}
++ fn bucket(&self)->usize{((self.digest^(self.digest>>32))%IDENTITY_BUCKETS as u64)as usize}
++}
++
++fn refusal(error:PagedListError)->ValueError{ValueError::literal(match error.kind{PagedListRefusalKind::OwnershipLimit=>ValueRefusalKind::OwnershipLimit,PagedListRefusalKind::AllocationFailed=>ValueRefusalKind::AllocationFailed,PagedListRefusalKind::InvariantViolated=>ValueRefusalKind::InvariantViolated},error.reason)}
++fn invariant(message:&'static str)->ValueError{ValueError::invariant(message)}
++fn action()->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,..Default::default()}}
++
++fn growth_demands<T,const W:usize>(list:&PagedList<[T;W],{usize::MAX}>)->Result<RetirementDemand,ValueError>{
++ if list.has_reserved_slot(){return Ok(RetirementDemand{copy_bytes:size_of::<[T;W]>(),depth:list.next_push_depth_demand().map_err(refusal)?,..Default::default()})}
++ Ok(RetirementDemand{copy_bytes:list.next_reserve_copy_byte_demand().map_err(refusal)?,capacity_bytes:list.next_allocation_bytes().map_err(refusal)?,depth:list.next_reserve_depth_demand().map_err(refusal)?,..Default::default()})
++}
++
++fn release_demands<T,const W:usize>(list:&PagedList<[T;W],{usize::MAX}>)->Result<RetirementDemand,ValueError>{
++ if list.is_empty(){list.next_release_demand().map_err(refusal)}else{Ok(RetirementDemand{depth:list.next_pop_depth_demand().map_err(refusal)?,..Default::default()})}
++}
++
++fn release<T,const W:usize>(list:&mut PagedList<[T;W],{usize::MAX}>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
++ if !list.is_empty(){effect.performed(1)?;list.truncate_retired_last().map_err(refusal)?;return Ok(Some(action()))}
++ match list.release_empty_page(effect).result{
++  Ok(PagedListReleaseOutcome::Denied)=>Ok(None),
++  Ok(PagedListReleaseOutcome::Ready(page))=>Ok(Some(RetainedCloneProgress{copied_bytes:page.placed_bytes,released_bytes:page.released_allocation_bytes,..action()})),
++  Err(PagedListReleaseFailure::Work(error))=>Err(error),
++  Err(PagedListReleaseFailure::Release(error))=>Err(refusal(error)),
++ }
++}
++
++fn list_ceiling<T,const W:usize>(entries:usize,page_blocks:usize)->usize{
++ let pages=entries.div_ceil(W).div_ceil(page_blocks);if pages==0{return 0}
++ let header=PagedList::<[T;W],{usize::MAX}>::with_page_items(page_blocks).next_allocation_bytes().unwrap_or(0);
++ pages.saturating_mul(page_blocks*size_of::<[T;W]>()).saturating_add((pages+pages/15+usize::BITS as usize/4).saturating_mul(header))
++}
++
++/// 🌳️ Identity bytes, records, tree nodes, applied order and waiter queues of one document, each in its own pages.
++/// 🚫️ It is never cloned: a replacement is built beside it and swapped, and speculative work is the suffix after [`IdentityTable::mark`].
++pub struct IdentityTable{arena:Blocks<u8,ARENA_BLOCK>,records:Blocks<Record,SLOTS>,nodes:Blocks<Node,SLOTS>,buckets:Blocks<u32,WORDS>,order:Blocks<u32,WORDS>,links:Blocks<Link,SLOTS>,count:u32,used:u32,placed:u32,budget:usize,closing:bool}
++
++macro_rules! first_live{
++ ($table:ident,[$($borrow:tt)+] $list:ident=>$body:expr,$idle:expr)=>{
++  if !$table.links.terminal_is_empty(){let $list=$($borrow)+ $table.links;$body}
++  else if !$table.order.terminal_is_empty(){let $list=$($borrow)+ $table.order;$body}
++  else if !$table.nodes.terminal_is_empty(){let $list=$($borrow)+ $table.nodes;$body}
++  else if !$table.records.terminal_is_empty(){let $list=$($borrow)+ $table.records;$body}
++  else if !$table.arena.terminal_is_empty(){let $list=$($borrow)+ $table.arena;$body}
++  else if !$table.buckets.terminal_is_empty(){let $list=$($borrow)+ $table.buckets;$body}
++  else{$idle}
++ };
++}
++
++impl IdentityTable{
++ /// 🆕️ An empty table that owns nothing and never requests more than `budget` bytes.
++ pub fn new(budget:usize)->Self{Self{arena:ManuallyDrop::new(PagedList::with_page_items(WIDE_PAGE_BLOCKS)),records:ManuallyDrop::new(PagedList::with_page_items(SLOT_PAGE_BLOCKS)),nodes:ManuallyDrop::new(PagedList::with_page_items(SLOT_PAGE_BLOCKS)),buckets:ManuallyDrop::new(PagedList::with_page_items(WIDE_PAGE_BLOCKS)),order:ManuallyDrop::new(PagedList::with_page_items(WIDE_PAGE_BLOCKS)),links:ManuallyDrop::new(PagedList::with_page_items(WIDE_PAGE_BLOCKS)),count:0,used:0,placed:0,budget,closing:false}}
++ /// 🧮️ Bounds every byte requested for `ids` identities of `id_bytes` bytes in total, each applied once, waiter queues included.
++ pub fn ceiling(ids:usize,id_bytes:usize)->usize{
++  if ids==0{return 0}
++  [list_ceiling::<u8,ARENA_BLOCK>(id_bytes,WIDE_PAGE_BLOCKS),list_ceiling::<Record,SLOTS>(ids,SLOT_PAGE_BLOCKS),list_ceiling::<Node,SLOTS>(ids,SLOT_PAGE_BLOCKS),list_ceiling::<u32,WORDS>(IDENTITY_BUCKETS,WIDE_PAGE_BLOCKS),list_ceiling::<u32,WORDS>(ids,WIDE_PAGE_BLOCKS),list_ceiling::<Link,SLOTS>(ids,WIDE_PAGE_BLOCKS)].into_iter().fold(0,usize::saturating_add)
++ }
++ /// 🛂️ Whether `ids` more identities of `id_bytes` bytes stay within the budget: asked before an edit is recorded.
++ pub fn headroom(&self,ids:usize,id_bytes:usize)->bool{Self::ceiling((self.count as usize).saturating_add(ids),(self.used as usize).saturating_add(id_bytes)).saturating_add(list_ceiling::<u32,WORDS>(self.placed.saturating_sub(self.count) as usize,WIDE_PAGE_BLOCKS))<=self.budget}
++ /// 📏️ Bytes of backing the table holds.
++ pub fn allocated_bytes(&self)->usize{self.arena.allocated_bytes()+self.records.allocated_bytes()+self.nodes.allocated_bytes()+self.buckets.allocated_bytes()+self.order.allocated_bytes()+self.links.allocated_bytes()}
++ pub fn len(&self)->usize{self.count as usize}
++ pub fn is_empty(&self)->bool{self.count==0}
++ /// 🔖️ The handles of all identities admitted from now on start here.
++ pub fn mark(&self)->usize{self.count as usize}
++ pub fn handle(&self,index:usize)->Option<IdentityHandle>{(index<self.count as usize).then(||IdentityHandle(index as u32))}
++ /// 📜️ Length of the applied order, withdrawn places included.
++ pub fn order_len(&self)->usize{self.placed as usize}
++ /// 📍️ The identity applied at this place, unless it was withdrawn since.
++ pub fn applied_at(&self,place:usize)->Option<IdentityHandle>{
++  if place>=self.placed as usize{return None}
++  let index=self.order.get(place/WORDS)?[place%WORDS];let record=self.record(index).ok()?;
++  (record.state==IdentityState::Applied&&record.place as usize==place).then_some(IdentityHandle(index))
++ }
++ pub fn state(&self,handle:IdentityHandle)->Option<IdentityState>{self.record(handle.0).ok().map(|record|record.state)}
++ /// ✂️ The identity bytes as the at most two arena pieces that hold them.
++ pub fn pieces(&self,handle:IdentityHandle)->impl Iterator<Item=&[u8]>{
++  let record=self.record(handle.0).unwrap_or(VACANT_RECORD);let(start,end)=(record.offset as usize,record.offset as usize+record.length as usize);
++  (start/ARENA_BLOCK..end.div_ceil(ARENA_BLOCK)).filter_map(move|block|{let base=block*ARENA_BLOCK;self.arena.get(block).map(|bytes|&bytes[start.max(base)-base..end.min(base+ARENA_BLOCK)-base])})
++ }
++ fn record(&self,index:u32)->Result<Record,ValueError>{if index>=self.count{return Err(invariant("identity handle is absent"))}let index=index as usize;self.records.get(index/SLOTS).map(|block|block[index%SLOTS]).ok_or_else(||invariant("identity record is absent"))}
++ fn set_record(&mut self,index:u32,record:Record)->Result<(),ValueError>{let index=index as usize;self.records.get_mut(index/SLOTS).ok_or_else(||invariant("identity record is absent"))?[index%SLOTS]=record;Ok(())}
++ fn node(&self,link:u32)->Result<Node,ValueError>{let entry=(link as usize).checked_sub(1).ok_or_else(||invariant("identity link is absent"))?;self.nodes.get(entry/SLOTS).map(|block|block[entry%SLOTS]).ok_or_else(||invariant("identity node is absent"))}
++ fn set_node(&mut self,link:u32,node:Node)->Result<(),ValueError>{let entry=(link as usize).checked_sub(1).ok_or_else(||invariant("identity link is absent"))?;self.nodes.get_mut(entry/SLOTS).ok_or_else(||invariant("identity node is absent"))?[entry%SLOTS]=node;Ok(())}
++ fn root(&self,bucket:usize)->u32{self.buckets.get(bucket/WORDS).map_or(0,|block|block[bucket%WORDS])}
++ fn set_root(&mut self,bucket:usize,link:u32)->Result<(),ValueError>{self.buckets.get_mut(bucket/WORDS).ok_or_else(||invariant("identity bucket is absent"))?[bucket%WORDS]=link;Ok(())}
++ fn link(&self,index:u32)->Link{let index=index as usize;self.links.get(index/SLOTS).map_or(VACANT_LINK,|block|block[index%SLOTS])}
++ fn set_link(&mut self,index:u32,link:Link)->Result<(),ValueError>{let index=index as usize;self.links.get_mut(index/SLOTS).ok_or_else(||invariant("identity waiter queue is absent"))?[index%SLOTS]=link;Ok(())}
++ fn path_depth(&self)->Result<usize,ValueError>{
++  [self.arena.next_get_depth_demand(0),self.records.next_get_depth_demand(0),self.nodes.next_get_depth_demand(0),self.buckets.next_get_depth_demand(0),self.order.next_get_depth_demand(0),self.links.next_get_depth_demand(0)].into_iter().try_fold(1,|depth,next|Ok(depth.max(next.map_err(refusal)?)))
++ }
++ fn open(&self)->Result<(),ValueError>{if self.closing{Err(invariant("identity table is closing"))}else{Ok(())}}
++ fn lacks_arena(&self,bytes:usize)->bool{self.used as usize+bytes>self.arena.len()*ARENA_BLOCK}
++ fn lacks_records(&self)->bool{self.count as usize==self.records.len()*SLOTS}
++ fn lacks_nodes(&self)->bool{self.count as usize==self.nodes.len()*SLOTS}
++ fn stale(&self,search:&IdentitySearch<'_>)->bool{matches!(search.phase,Phase::Seek|Phase::Room)&&search.held!=self.count}
++
++ /// 📐️ Quotes the one next action of a search that compares at most `body` bytes a step.
++ pub fn demands(&self,search:&IdentitySearch<'_>,body:usize)->Result<RetirementDemand,ValueError>{
++  let remaining=match search.phase{
++   _ if self.stale(search)=>0,
++   Phase::Begin|Phase::Done=>0,
++   Phase::Raise if self.buckets.len()*WORDS<IDENTITY_BUCKETS=>return growth_demands(&self.buckets),
++   Phase::Raise|Phase::Digest=>search.id.len()-search.byte,
++   Phase::Seek=>if self.record(search.at-1)?.length as usize==search.id.len(){search.id.len()-search.byte}else{0},
++   Phase::Room if self.lacks_arena(search.id.len())=>return growth_demands(&self.arena),
++   Phase::Room if self.lacks_records()=>return growth_demands(&self.records),
++   Phase::Room if self.lacks_nodes()=>return growth_demands(&self.nodes),
++   Phase::Room=>return Ok(RetirementDemand{copy_bytes:search.id.len()+size_of::<Record>()+size_of::<Node>()*(search.depth as usize+5),depth:self.path_depth()?,..Default::default()}),
++  };
++  Ok(RetirementDemand{copy_bytes:body.min(remaining).max(usize::from(remaining>0)),depth:self.path_depth()?,..Default::default()})
++ }
++
++ /// 🪜️ Performs one bounded action: one page, one piece of the digest, one comparison with one identity, or the one commit.
++ pub fn step(&mut self,search:&mut IdentitySearch<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>{
++  self.open()?;
++  if search.id.is_empty()||search.id.len()>IDENTITY_BYTES{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"identity is empty or longer than the table holds"))}
++  if search.phase==Phase::Raise&&self.buckets.len()*WORDS>=IDENTITY_BUCKETS{search.phase=Phase::Digest}
++  let grant=effect.grant();let demand=self.demands(search,grant.maximum_copy_bytes)?;
++  let growing=search.phase==Phase::Raise||(search.phase==Phase::Room&&!self.stale(search)&&(self.lacks_arena(search.id.len())||self.lacks_records()||self.lacks_nodes()));
++  let units=if search.phase==Phase::Room&&!growing{u64::from(search.depth)+1}else{1};
++  if !effect.funds(demand,units)?{return Ok((IdentityStep::Blocked,Default::default()))}
++  if growing{return self.grow(search,demand,effect)}
++  effect.performed(units)?;
++  let mut progress=action();
++  if self.stale(search){*search=IdentitySearch::new(search.id,search.admit);return Ok((IdentityStep::Progress,progress))}
++  let step=match search.phase{
++   Phase::Begin=>{if self.buckets.len()*WORDS<IDENTITY_BUCKETS{if search.admit{search.phase=Phase::Raise;IdentityStep::Progress}else{search.phase=Phase::Done;IdentityStep::Absent}}else{search.phase=Phase::Digest;IdentityStep::Progress}},
++   Phase::Digest=>{
++    let end=search.byte.saturating_add(grant.maximum_copy_bytes).min(search.id.len());for byte in &search.id[search.byte..end]{search.digest=(search.digest^u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3)}progress.copied_bytes=end-search.byte;search.byte=end;
++    if end<search.id.len(){IdentityStep::Progress}else{search.byte=0;search.held=self.count;search.at=self.root(search.bucket());search.crown=search.at;if search.at==0{self.miss(search)}else{search.phase=Phase::Seek;IdentityStep::Progress}}
++   },
++   Phase::Seek=>{
++    let held=search.at-1;let length=self.record(held)?.length as usize;let mut order=search.id.len().cmp(&length);let mut found=false;
++    if order==Ordering::Equal{
++     let at=self.record(held)?.offset as usize+search.byte;let from=at%ARENA_BLOCK;let take=(length-search.byte).min(ARENA_BLOCK-from).min(grant.maximum_copy_bytes);let end=search.byte+take;
++     order=search.id[search.byte..end].cmp(&self.arena.get(at/ARENA_BLOCK).ok_or_else(||invariant("identity arena page is absent"))?[from..from+take]);progress.copied_bytes=take;
++     if order==Ordering::Equal{search.byte=end;found=end==length}
++    }
++    if found{search.phase=Phase::Done;IdentityStep::Found(IdentityHandle(held))}else if order==Ordering::Equal{IdentityStep::Progress}else{self.descend(search,order==Ordering::Greater)?}
++   },
++   Phase::Room=>{progress.copied_bytes=demand.copy_bytes;let handle=self.commit(search)?;search.phase=Phase::Done;IdentityStep::Admitted(handle)},
++   Phase::Raise|Phase::Done=>IdentityStep::Done,
++  };
++  Ok((step,progress))
++ }
++
++ fn grow(&mut self,search:&mut IdentitySearch<'_>,demand:RetirementDemand,effect:&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>{
++  if self.allocated_bytes().saturating_add(demand.capacity_bytes)>self.budget{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"identity table byte budget is exhausted"))}
++  let grown=match search.phase{
++   Phase::Raise=>{let grown=grow_list(&mut self.buckets,[0;WORDS],effect)?;if self.buckets.len()*WORDS>=IDENTITY_BUCKETS{search.phase=Phase::Digest}grown},
++   _ if self.lacks_arena(search.id.len())=>grow_list(&mut self.arena,[0;ARENA_BLOCK],effect)?,
++   _ if self.lacks_records()=>grow_list(&mut self.records,[VACANT_RECORD;SLOTS],effect)?,
++   _=>grow_list(&mut self.nodes,[Node::default();SLOTS],effect)?,
++  };
++  Ok(grown.map_or((IdentityStep::Blocked,Default::default()),|progress|(IdentityStep::Progress,progress)))
++ }
++
++ fn miss(&self,search:&mut IdentitySearch<'_>)->IdentityStep{if search.admit{search.phase=Phase::Room;IdentityStep::Progress}else{search.phase=Phase::Done;IdentityStep::Absent}}
++ fn descend(&self,search:&mut IdentitySearch<'_>,greater:bool)->Result<IdentityStep,ValueError>{
++  let node=self.node(search.at)?;
++  if node.lean!=0{search.crown=search.at;search.over=search.parent;search.path=0;search.depth=0}
++  search.path|=u64::from(greater)<<search.depth;search.depth+=1;search.parent=search.at;search.at=node.branches[usize::from(greater)];search.byte=0;
++  Ok(if search.at==0{self.miss(search)}else{IdentityStep::Progress})
++ }
++
++ /// 🧷️ Writes bytes, record and node and restores balance along one path, at most 1.44 log2 of the bucket, in one step.
++ fn commit(&mut self,search:&IdentitySearch<'_>)->Result<IdentityHandle,ValueError>{
++  let exhausted=||ValueError::literal(ValueRefusalKind::OwnershipLimit,"identity table handle space is exhausted");
++  let link=self.count.checked_add(1).filter(|link|*link<NONE).ok_or_else(exhausted)?;let length=search.id.len();let used=u32::try_from(self.used as usize+length).map_err(|_|exhausted())?;
++  let mut copied=0;while copied<length{let at=self.used as usize+copied;let from=at%ARENA_BLOCK;let take=(ARENA_BLOCK-from).min(length-copied);self.arena.get_mut(at/ARENA_BLOCK).ok_or_else(||invariant("identity arena page is absent"))?[from..from+take].copy_from_slice(&search.id[copied..copied+take]);copied+=take}
++  self.set_record(self.count,Record{offset:self.used,place:NONE,length:length as u16,state:IdentityState::Missing})?;self.set_node(link,Node::default())?;
++  if search.parent==0{self.set_root(search.bucket(),link)?}else{let mut parent=self.node(search.parent)?;parent.branches[((search.path>>(search.depth-1))&1)as usize]=link;self.set_node(search.parent,parent)?;self.balance(search,link)?}
++  let handle=IdentityHandle(self.count);self.count=link;self.used=used;Ok(handle)
++ }
++
++ fn balance(&mut self,search:&IdentitySearch<'_>,link:u32)->Result<(),ValueError>{
++  let side=(search.path&1)as usize;let lean:i8=if side==1{1}else{-1};let mut crown=self.node(search.crown)?;let mut at=crown.branches[side];let mut depth=1;
++  while at!=link{let branch=((search.path>>depth)&1)as usize;let mut node=self.node(at)?;node.lean=if branch==1{1}else{-1};self.set_node(at,node)?;at=node.branches[branch];depth+=1}
++  if crown.lean!=lean{crown.lean+=lean;return self.set_node(search.crown,crown)}
++  let heavy=crown.branches[side];let mut child=self.node(heavy)?;
++  let top=if child.lean==lean{crown.branches[side]=child.branches[1-side];child.branches[1-side]=search.crown;crown.lean=0;child.lean=0;heavy}else{
++   let bridge=child.branches[1-side];let mut middle=self.node(bridge)?;child.branches[1-side]=middle.branches[side];crown.branches[side]=middle.branches[1-side];middle.branches[side]=heavy;middle.branches[1-side]=search.crown;
++   crown.lean=if middle.lean==lean{-lean}else{0};child.lean=if middle.lean==-lean{lean}else{0};middle.lean=0;self.set_node(bridge,middle)?;bridge
++  };
++  self.set_node(search.crown,crown)?;self.set_node(heavy,child)?;
++  if search.over==0{return self.set_root(search.bucket(),top)}
++  let mut over=self.node(search.over)?;over.branches[usize::from(over.branches[1]==search.crown)]=top;self.set_node(search.over,over)
++ }
++
++ /// 📐️ Quotes the next action of [`IdentityTable::mark_state`].
++ pub fn mark_demands(&self,state:IdentityState)->Result<RetirementDemand,ValueError>{
++  if state==IdentityState::Applied&&self.placed as usize==self.order.len()*WORDS{return growth_demands(&self.order)}
++  Ok(RetirementDemand{copy_bytes:size_of::<Record>()+size_of::<u32>(),depth:self.path_depth()?,..Default::default()})
++ }
++ /// 🖋️ Moves one identity to a new state; applying appends it to the order, withdrawing only marks it.
++ pub fn mark_state(&mut self,handle:IdentityHandle,state:IdentityState,effect:&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>{
++  self.open()?;let mut record=self.record(handle.0)?;
++  if record.state==state{return Ok((IdentityStep::Done,Default::default()))}
++  if state==IdentityState::Missing||(state==IdentityState::Pending&&record.state==IdentityState::Applied){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"identity state cannot move backwards"))}
++  let demand=self.mark_demands(state)?;
++  if !effect.funds(demand,1)?{return Ok((IdentityStep::Blocked,Default::default()))}
++  if state==IdentityState::Applied&&self.placed as usize==self.order.len()*WORDS{
++   if self.allocated_bytes().saturating_add(demand.capacity_bytes)>self.budget{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"identity table byte budget is exhausted"))}
++   return Ok(grow_list(&mut self.order,[NONE;WORDS],effect)?.map_or((IdentityStep::Blocked,Default::default()),|progress|(IdentityStep::Progress,progress)));
++  }
++  effect.performed(1)?;
++  if state==IdentityState::Applied{
++   let place=self.placed as usize;self.placed=self.placed.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"identity applied order is exhausted"))?;
++   self.order.get_mut(place/WORDS).ok_or_else(||invariant("identity order page is absent"))?[place%WORDS]=handle.0;record.place=place as u32;
++  }
++  record.state=state;self.set_record(handle.0,record)?;
++  Ok((IdentityStep::Done,RetainedCloneProgress{copied_bytes:demand.copy_bytes,..action()}))
++ }
++
++ fn queue_length(&self)->usize{self.links.len()*SLOTS}
++ /// 📐️ Quotes the next action of [`IdentityTable::wait`] and [`IdentityTable::wake`].
++ pub fn queue_demands(&self,waiter:IdentityHandle,on:IdentityHandle)->Result<RetirementDemand,ValueError>{
++  if waiter.index().max(on.index())>=self.queue_length(){return growth_demands(&self.links)}
++  Ok(RetirementDemand{copy_bytes:3*size_of::<Link>(),depth:self.path_depth()?,..Default::default()})
++ }
++ /// 🛌️ Queues `waiter` behind the missing dependency `on`, first come first woken; an identity is queued at most once.
++ pub fn wait(&mut self,waiter:IdentityHandle,on:IdentityHandle,effect:&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>{
++  self.open()?;self.record(waiter.0)?;
++  if waiter==on{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"identity cannot wait for itself"))}
++  if self.record(on.0)?.state==IdentityState::Applied{return Ok((IdentityStep::Satisfied,Default::default()))}
++  if self.link(waiter.0).next!=NONE{return Ok((IdentityStep::Done,Default::default()))}
++  let demand=self.queue_demands(waiter,on)?;
++  if !effect.funds(demand,1)?{return Ok((IdentityStep::Blocked,Default::default()))}
++  if waiter.index().max(on.index())>=self.queue_length(){
++   if self.allocated_bytes().saturating_add(demand.capacity_bytes)>self.budget{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"identity table byte budget is exhausted"))}
++   return Ok(grow_list(&mut self.links,[VACANT_LINK;SLOTS],effect)?.map_or((IdentityStep::Blocked,Default::default()),|progress|(IdentityStep::Progress,progress)));
++  }
++  effect.performed(1)?;
++  let tail=self.link(on.0).tail;
++  let next=if tail==NONE{waiter.0}else{let mut last=self.link(tail);let head=last.next;last.next=waiter.0;self.set_link(tail,last)?;head};
++  let mut own=self.link(waiter.0);own.next=next;self.set_link(waiter.0,own)?;
++  let mut queue=self.link(on.0);queue.tail=waiter.0;self.set_link(on.0,queue)?;
++  Ok((IdentityStep::Done,RetainedCloneProgress{copied_bytes:demand.copy_bytes,..action()}))
++ }
++ /// 🔔️ Removes the longest waiting identity of `on`; `Done` once none is left. The caller reads its state and dependencies again.
++ pub fn wake(&mut self,on:IdentityHandle,effect:&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>{
++  self.open()?;self.record(on.0)?;
++  let tail=self.link(on.0).tail;
++  if tail==NONE{return Ok((IdentityStep::Done,Default::default()))}
++  let demand=self.queue_demands(on,on)?;
++  if !effect.funds(demand,1)?{return Ok((IdentityStep::Blocked,Default::default()))}
++  effect.performed(1)?;
++  let head=self.link(tail).next;let mut first=self.link(head);let next=first.next;first.next=NONE;self.set_link(head,first)?;
++  if head==tail{let mut queue=self.link(on.0);queue.tail=NONE;self.set_link(on.0,queue)?}else{let mut last=self.link(tail);last.next=next;self.set_link(tail,last)?}
++  Ok((IdentityStep::Woken(IdentityHandle(head)),RetainedCloneProgress{copied_bytes:demand.copy_bytes,..action()}))
++ }
++
++ /// 📉️ Quotes the next block or page that leaves the table.
++ pub fn close_demands(&self)->Result<RetirementDemand,ValueError>{
++  let table=self;let mut demand=first_live!(table,[&] list=>release_demands(list)?,RetirementDemand::default());demand.depth=demand.depth.max(1);Ok(demand)
++ }
++ /// ♻️ Releases one block or page; from the first call on the table admits and changes nothing.
++ pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>{
++  if self.terminal_is_empty(){return Ok((IdentityStep::Done,Default::default()))}
++  let demand=self.close_demands()?;
++  if !effect.funds(demand,1)?{return Ok((IdentityStep::Blocked,Default::default()))}
++  self.closing=true;self.count=0;self.used=0;self.placed=0;
++  let table=self;let released=first_live!(table,[&mut] list=>release(list,effect)?,None);
++  Ok(released.map_or((IdentityStep::Blocked,Default::default()),|progress|(IdentityStep::Progress,progress)))
++ }
++ pub fn terminal_is_empty(&self)->bool{self.arena.terminal_is_empty()&&self.records.terminal_is_empty()&&self.nodes.terminal_is_empty()&&self.buckets.terminal_is_empty()&&self.order.terminal_is_empty()&&self.links.terminal_is_empty()}
++}
++
++fn grow_list<T,const W:usize>(list:&mut PagedList<[T;W],{usize::MAX}>,vacant:[T;W],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
++ if list.has_reserved_slot(){
++  effect.performed(1)?;
++  return if list.push_reserved(vacant).is_ok(){Ok(Some(RetainedCloneProgress{copied_bytes:size_of::<[T;W]>(),..action()}))}else{Err(invariant("identity block lost its reserved slot"))};
++ }
++ match list.reserve_one_funded(effect).result{
++  Ok(PagedListReservationOutcome::Denied)=>Ok(None),
++  Ok(PagedListReservationOutcome::Ready(progress))=>Ok(Some(progress)),
++  Err(PagedListReservationFailure::Allocation{error,copied_bytes})=>Err(refusal(error.refusal()).with_retained_progress(RetainedCloneProgress{copied_items:usize::from(error.allocated_bytes!=0||copied_bytes!=0),copied_bytes,retained_capacity_bytes:error.allocated_bytes,..Default::default()})),
++  Err(PagedListReservationFailure::Work(error))=>Err(error),
++ }
++}
++
++impl Drop for IdentityTable{
++ fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"identity table abandoned native pages")}
++}
++
++#[cfg(test)]
++#[path="🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🐍️.py b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000..d4bd0ba
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🐍️.py
+@@ -0,0 +1,196 @@
++"""🐍️ Independent reference of the identity table: plain sets and lists for identities and states, a textbook height-balanced tree per bucket for the cost.
++
++It shares no representation with the Rust producer. Run it with `python3 -I <this file>`; it recomputes every expectation of the
++fixture, checks every delivery order against a least fixed point, and exits with 1 on the first difference. `--print` shows what it computes.
++"""
++import itertools
++import json
++import math
++import sys
++from pathlib import Path
++
++MASK = (1 << 64) - 1
++
++
++def load(folder, *names):
++    bare = lambda name: name.replace("\ufe0f", "")
++    for name in names:
++        folder = next(entry for entry in folder.iterdir() if bare(entry.name) == bare(name))
++    return json.loads(folder.read_text("utf8"))
++
++
++def bucket(identity, buckets):
++    value = 0xCBF29CE484222325
++    for byte in identity:
++        value = ((value ^ byte) * 0x100000001B3) & MASK
++    return (value ^ (value >> 32)) % buckets
++
++
++class Reference:
++    def __init__(self):
++        self.handles, self.state, self.order, self.queues, self.queued = [], {}, [], {}, set()
++
++    def admit(self, identity):
++        if identity not in self.state:
++            self.handles.append(identity)
++            self.state[identity] = "missing"
++
++    def apply(self, identity):
++        self.state[identity] = "applied"
++        self.order = [row for row in self.order if row != identity] + [identity]
++
++    def settle(self, identity, needs, ready):
++        for need in needs[identity]:
++            self.admit(need)
++            if self.state[need] != "applied":
++                if identity not in self.queued:
++                    self.queued.add(identity)
++                    self.queues.setdefault(need, []).append(identity)
++                return
++        self.apply(identity)
++        ready.append(identity)
++
++    def run(self, needs, script):
++        for operation, identity in script:
++            self.admit(identity)
++            if operation == "withdraw":
++                if self.state[identity] in ("applied", "pending"):
++                    self.state[identity] = "withdrawn"
++                continue
++            if self.state[identity] in ("applied", "pending"):
++                continue
++            self.state[identity] = "pending"
++            ready = []
++            self.settle(identity, needs, ready)
++            while ready:
++                released = ready.pop(0)
++                while self.queues.get(released):
++                    waiter = self.queues[released].pop(0)
++                    self.queued.discard(waiter)
++                    if self.state[waiter] == "pending":
++                        self.settle(waiter, needs, ready)
++        return self
++
++    def outcome(self):
++        live = [identity for identity in self.order if self.state[identity] == "applied"]
++        return {"handles": self.handles, "applied": live, "states": [self.state[identity] for identity in self.handles]}
++
++
++def closure(needs, delivered):
++    done = set()
++    while True:
++        more = {identity for identity in delivered if identity not in done and all(need in done for need in needs[identity])}
++        if not more:
++            return done
++        done |= more
++
++
++def every_order(case):
++    needs, delivered = case["needs"], [identity for operation, identity in case["script"] if operation == "deliver"]
++    expected = closure(needs, set(delivered))
++    for order in itertools.permutations(sorted(set(delivered))):
++        outcome = Reference().run(needs, [("deliver", identity) for identity in order]).outcome()
++        assert set(outcome["applied"]) == expected, (case["id"], order)
++        seen = set()
++        for identity in outcome["applied"]:
++            assert all(need in seen for need in needs[identity]), (case["id"], order, "applied before a dependency")
++            seen.add(identity)
++
++
++class Tree:
++    def __init__(self):
++        self.root = None
++
++    @staticmethod
++    def height(node):
++        return node[3] if node else 0
++
++    @classmethod
++    def fix(cls, node):
++        node[3] = 1 + max(cls.height(node[1]), cls.height(node[2]))
++        return node
++
++    @classmethod
++    def rotate(cls, node, side):
++        child = node[side]
++        node[side], child[3 - side] = child[3 - side], node
++        cls.fix(node)
++        return cls.fix(child)
++
++    def insert(self, key):
++        met, node = 0, self.root
++        while node:
++            met += 1
++            assert key != node[0], "a cost case lists each identity once"
++            node = node[1] if key < node[0] else node[2]
++        self.root = self.grow(self.root, key)
++        return met
++
++    def grow(self, node, key):
++        if node is None:
++            return [key, None, None, 1]
++        side = 1 if key < node[0] else 2
++        node[side] = self.grow(node[side], key)
++        other = 3 - side
++        if self.height(node[side]) - self.height(node[other]) == 2:
++            child = node[side]
++            if self.height(child[other]) > self.height(child[side]):
++                node[side] = self.rotate(child, other)
++            return self.rotate(node, side)
++        return self.fix(node)
++
++
++def identities(rule, buckets):
++    if not rule.get("oneBucket"):
++        return [f"{rule['prefix']}{(position * rule['multiplier']) % rule['count']}".encode() for position in range(rule["count"])]
++    rows, number = [], 0
++    while len(rows) < rule["count"]:
++        row = f"{rule['prefix']}{number}".encode()
++        if bucket(row, buckets) == 0:
++            rows.append(row)
++        number += 1
++    return rows
++
++
++def cost(rule, buckets):
++    forest, total, widest = {}, 0, 0
++    rows = identities(rule, buckets)
++    for row in rows:
++        met = forest.setdefault(bucket(row, buckets), Tree()).insert((len(row), row))
++        total += met
++        widest = max(widest, met)
++    largest = max(len(rows) // buckets, 1) if not rule.get("oneBucket") else len(rows)
++    assert widest <= 1.45 * math.log2(4 * largest + 2) + 1, (rule, widest, "a bucket tree is not balanced")
++    return {"comparisons": total, "widest": widest}
++
++
++def main():
++    law = load(Path(__file__).resolve().parent, "🧫️fixtures", "🔣️.json")
++    buckets = law["buckets"]
++    deliveries = {case["id"]: Reference().run(case["needs"], case["script"]).outcome() for case in law["deliveries"]}
++    costs = {case["id"]: cost(case["identities"], buckets) for case in law["costs"]}
++    if "--print" in sys.argv:
++        print(json.dumps({"deliveries": deliveries, "costs": costs}))
++        return 0
++    for case in law["deliveries"]:
++        if deliveries[case["id"]] != case["expected"]:
++            print(case["id"], "differs:", deliveries[case["id"]], "expected", case["expected"])
++            return 1
++        every_order(case)
++    plain = []
++    for case in law["costs"]:
++        if costs[case["id"]] != case["expected"]:
++            print(case["id"], "differs:", costs[case["id"]], "expected", case["expected"])
++            return 1
++        if not case["identities"].get("oneBucket"):
++            plain.append((case["identities"]["count"], costs[case["id"]]["comparisons"] / case["identities"]["count"]))
++    for (small, before), (large, after) in zip(plain, plain[1:]):
++        if after - before > math.log2(large / small) + 0.5:
++            print("comparisons per identity grow faster than the logarithm:", small, before, large, after)
++            return 1
++    print(len(deliveries), "delivery and", len(costs), "cost cases agree")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🔬️unit/🦀️.rs
+new file mode 100644
+index 0000000..da3442b
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,188 @@
++use super::*;
++use indexmap::IndexSet;
++use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
++use semio_framework_value_testing_allocator as _;
++use serde_json::Value;
++use std::{collections::VecDeque,hash::Hasher};
++
++fn law()->Value{serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap()}
++fn number(row:&Value,key:&str)->usize{usize::try_from(row[key].as_u64().unwrap()).unwrap()}
++fn grant(law:&Value)->RetainedCloneGrant{let row=&law["grant"];RetainedCloneGrant{maximum_items:number(row,"items"),maximum_copy_bytes:number(row,"copyBytes"),maximum_capacity_bytes:number(row,"capacityBytes"),maximum_release_bytes:number(row,"releaseBytes"),maximum_depth:number(row,"depth")}}
++fn funded<R>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{AuthoringWallet::new(grant,1<<24).run(grant,1<<12,run).ok().flatten().map(|authored|authored.output).expect("identity test work quote was not admitted")}
++
++/// 🧾️ Physical bytes of every step: each receipt equals what this thread really requested and returned.
++#[derive(Default)]
++struct Meter{born:usize,released:usize,actions:usize,largest:usize}
++impl Meter{
++ fn step(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>)->IdentityStep{
++  let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||funded(grant,run));let(step,paid)=result.unwrap();
++  assert!(!heap.overflowed&&paid.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(paid.retained_capacity_bytes,paid.released_bytes));assert_ne!(step,IdentityStep::Blocked);
++  self.born+=heap.requested_bytes;self.released+=heap.released_bytes;self.largest=self.largest.max(heap.requested_bytes);self.actions+=1;step
++ }
++}
++
++/// 🚫️ Every axis one unit below the quote is refused without work or allocation.
++fn refuse(table:&mut IdentityTable,search:&mut IdentitySearch<'_>,grant:RetainedCloneGrant){
++ let demand=table.demands(search,grant.maximum_copy_bytes).unwrap();let held=(table.len(),table.allocated_bytes());
++ let mut denied=vec![RetainedCloneGrant{maximum_items:0,..grant}];
++ if demand.depth>0{denied.push(RetainedCloneGrant{maximum_depth:demand.depth-1,..grant})}
++ if demand.copy_bytes>0{denied.push(RetainedCloneGrant{maximum_copy_bytes:0,..grant})}
++ if demand.capacity_bytes>0{denied.push(RetainedCloneGrant{maximum_capacity_bytes:demand.capacity_bytes-1,..grant})}
++ for grant in denied{assert_eq!(funded(grant,|effect|table.step(search,effect)).unwrap().0,IdentityStep::Blocked);assert_eq!((table.len(),table.allocated_bytes()),held)}
++}
++
++/// 🪜️ Drives one search to its end and counts the identities it was compared with; `None` once `cut` actions are spent.
++fn drive(table:&mut IdentityTable,mut search:IdentitySearch<'_>,grant:RetainedCloneGrant,meter:&mut Meter,strict:bool,cut:usize)->Option<(IdentityStep,usize)>{
++ let(mut met,mut last)=(0,None);
++ loop{
++  if meter.actions>=cut{return None}
++  let probe=search.comparing();if probe.is_some()&&probe!=last{met+=1}last=probe;
++  let demand=table.demands(&search,grant.maximum_copy_bytes).unwrap();assert!(demand.capacity_bytes<=4096);
++  let turn=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.max(demand.copy_bytes),..grant};
++  if strict{refuse(table,&mut search,turn)}
++  match meter.step(turn,|effect|table.step(&mut search,effect)){IdentityStep::Progress=>{},done=>return Some((done,met))}
++ }
++}
++
++fn settle_step(meter:&mut Meter,grant:RetainedCloneGrant,mut run:impl FnMut(&mut RetainedAllocationEffect<'_>)->Result<(IdentityStep,RetainedCloneProgress),ValueError>)->IdentityStep{loop{match meter.step(grant,&mut run){IdentityStep::Progress=>{},done=>return done}}}
++
++struct Document<'a>{needs:&'a Value,table:IdentityTable,names:Vec<String>,grant:RetainedCloneGrant,meter:Meter}
++impl<'a> Document<'a>{
++ fn new(needs:&'a Value,grant:RetainedCloneGrant)->Self{Self{needs,table:IdentityTable::new(usize::MAX),names:Vec::new(),grant,meter:Meter::default()}}
++ fn admit(&mut self,name:&str)->IdentityHandle{
++  match drive(&mut self.table,IdentitySearch::admit(name.as_bytes()),self.grant,&mut self.meter,false,usize::MAX).unwrap().0{
++   IdentityStep::Admitted(handle)=>{self.names.push(name.to_owned());handle},IdentityStep::Found(handle)=>handle,other=>panic!("{other:?}"),
++  }
++ }
++ fn mark(&mut self,handle:IdentityHandle,state:IdentityState){let table=&mut self.table;assert_eq!(settle_step(&mut self.meter,self.grant,|effect|table.mark_state(handle,state,effect)),IdentityStep::Done)}
++ fn settle(&mut self,handle:IdentityHandle,ready:&mut VecDeque<IdentityHandle>){
++  let needs=self.needs;let name=self.names[handle.index()].clone();
++  for need in needs[&name].as_array().unwrap(){
++   let on=self.admit(need.as_str().unwrap());
++   if self.table.state(on)!=Some(IdentityState::Applied){let table=&mut self.table;assert_eq!(settle_step(&mut self.meter,self.grant,|effect|table.wait(handle,on,effect)),IdentityStep::Done);return}
++  }
++  self.mark(handle,IdentityState::Applied);ready.push_back(handle);
++ }
++ fn run(&mut self,operation:&str,name:&str){
++  let handle=self.admit(name);let held=matches!(self.table.state(handle),Some(IdentityState::Applied|IdentityState::Pending));
++  if operation=="withdraw"{if held{self.mark(handle,IdentityState::Withdrawn)}return}
++  if held{return}
++  self.mark(handle,IdentityState::Pending);let mut ready=VecDeque::new();self.settle(handle,&mut ready);
++  while let Some(released)=ready.pop_front(){
++   loop{let table=&mut self.table;match settle_step(&mut self.meter,self.grant,|effect|table.wake(released,effect)){IdentityStep::Woken(waiter)=>if self.table.state(waiter)==Some(IdentityState::Pending){self.settle(waiter,&mut ready)},IdentityStep::Done=>break,other=>panic!("{other:?}")}}
++  }
++ }
++ fn bytes(&self,handle:IdentityHandle)->Vec<u8>{self.table.pieces(handle).flatten().copied().collect()}
++ fn outcome(&self)->Value{
++  let name=|handle:IdentityHandle|self.names[handle.index()].clone();let handles=(0..self.table.len()).map(|index|self.table.handle(index).unwrap()).collect::<Vec<_>>();
++  serde_json::json!({
++   "handles":handles.iter().map(|handle|String::from_utf8(self.bytes(*handle)).unwrap()).collect::<Vec<_>>(),
++   "applied":(0..self.table.order_len()).filter_map(|place|self.table.applied_at(place)).map(name).collect::<Vec<_>>(),
++   "states":handles.iter().map(|handle|format!("{:?}",self.table.state(*handle).unwrap()).to_lowercase()).collect::<Vec<_>>()
++  })
++ }
++ fn close(mut self){
++  while !self.table.terminal_is_empty(){
++   let demand=self.table.close_demands().unwrap();assert_eq!(funded(RetainedCloneGrant{maximum_depth:demand.depth-1,..self.grant},|effect|self.table.close_step(effect)).unwrap().0,IdentityStep::Blocked);
++   let table=&mut self.table;assert_eq!(self.meter.step(self.grant,|effect|table.close_step(effect)),IdentityStep::Progress);
++  }
++  assert_eq!(self.meter.born,self.meter.released);assert!(self.meter.largest<=4096);
++ }
++}
++
++/// ⚖️ LAW 1: insert, find, withdraw and re-admission equal the independent reference, and handles equal the order of a third-party set.
++#[test]
++fn deliveries_equal_the_reference_and_a_third_party_set(){
++ let law=law();let grant=grant(&law);
++ for case in law["deliveries"].as_array().unwrap(){
++  let mut document=Document::new(&case["needs"],grant);let mut set=IndexSet::<String>::new();
++  for row in case["script"].as_array().unwrap(){document.run(row[0].as_str().unwrap(),row[1].as_str().unwrap());for name in &document.names{set.insert(name.clone());}}
++  assert_eq!(document.outcome(),case["expected"],"{}",case["id"]);assert!(document.table.len()==set.len());
++  for(index,name)in set.iter().enumerate(){
++   let found=drive(&mut document.table,IdentitySearch::find(name.as_bytes()),grant,&mut document.meter,false,usize::MAX).unwrap().0;
++   assert_eq!(found,IdentityStep::Found(document.table.handle(index).unwrap()));
++  }
++  assert_eq!(drive(&mut document.table,IdentitySearch::find(b"never-named"),grant,&mut document.meter,false,usize::MAX).unwrap().0,IdentityStep::Absent);
++  document.close();
++ }
++}
++
++fn identities(rule:&Value)->Vec<Vec<u8>>{
++ let prefix=rule["prefix"].as_str().unwrap();let count=number(rule,"count");
++ if rule["oneBucket"].as_bool()!=Some(true){return(0..count).map(|position|format!("{prefix}{}",(position*number(rule,"multiplier"))%count).into_bytes()).collect()}
++ (0u64..).map(|value|format!("{prefix}{value}").into_bytes()).filter(|row|bucket(row)==0).take(count).collect()
++}
++
++/// 🧪️ The bucket of an identity as the third-party FNV-1a computes it.
++fn bucket(identity:&[u8])->usize{let mut hasher=fnv::FnvHasher::default();hasher.write(identity);let digest=hasher.finish();((digest^(digest>>32))%IDENTITY_BUCKETS as u64)as usize}
++
++/// ⚖️ LAWS 1 to 3 at any action: a dropped admission leaves no trace, and the same identities enter again with the same handles.
++#[test]
++fn a_dropped_search_leaves_no_trace_at_any_action(){
++ let law=law();let grant=RetainedCloneGrant{maximum_copy_bytes:number(&law,"narrowCopyBytes"),..grant(&law)};
++ let rows=identities(&law["costs"][4]["identities"]).into_iter().take(40).collect::<Vec<_>>();
++ let mut whole=IdentityTable::new(usize::MAX);let mut meter=Meter::default();
++ for row in &rows{drive(&mut whole,IdentitySearch::admit(row),grant,&mut meter,true,usize::MAX).unwrap();}
++ let needs=Value::Null;
++ let mut table=IdentityTable::new(usize::MAX);let mut cut_meter=Meter::default();
++ for(index,row)in rows.iter().enumerate(){
++  let before=table.len();
++  for spent in 1usize..{
++   let cut=cut_meter.actions+spent;
++   if let Some((step,_))=drive(&mut table,IdentitySearch::admit(row),grant,&mut cut_meter,false,cut){assert_eq!(step,IdentityStep::Admitted(table.handle(index).unwrap()));break}
++   assert_eq!(table.len(),before);
++  }
++ }
++ for(index,row)in rows.iter().enumerate(){assert_eq!(drive(&mut table,IdentitySearch::find(row),grant,&mut cut_meter,false,usize::MAX).unwrap().0,IdentityStep::Found(table.handle(index).unwrap()))}
++ let grant=self::grant(&law);for(table,meter)in [(whole,meter),(table,cut_meter)]{Document{needs:&needs,table,names:Vec::new(),grant,meter}.close()}
++}
++
++/// ⚖️ A search that another admission overtakes starts again and finds what entered meanwhile.
++#[test]
++fn an_overtaken_search_starts_again(){
++ let law=law();let grant=grant(&law);let mut table=IdentityTable::new(usize::MAX);let mut meter=Meter::default();
++ drive(&mut table,IdentitySearch::admit(b"first"),grant,&mut meter,false,usize::MAX).unwrap();
++ let mut early=IdentitySearch::admit(b"second");
++ for _ in 0..2{assert_eq!(meter.step(grant,|effect|table.step(&mut early,effect)),IdentityStep::Progress)}
++ let second=match drive(&mut table,IdentitySearch::admit(b"second"),grant,&mut meter,false,usize::MAX).unwrap().0{IdentityStep::Admitted(handle)=>handle,other=>panic!("{other:?}")};
++ assert_eq!(drive(&mut table,early,grant,&mut meter,false,usize::MAX).unwrap().0,IdentityStep::Found(second));assert_eq!(table.len(),2);
++ let needs=Value::Null;Document{needs:&needs,table,names:Vec::new(),grant,meter}.close();
++}
++
++/// ⚖️ A budget that is exhausted refuses before the identity enters; what entered stays readable and closes completely.
++#[test]
++fn an_exhausted_budget_refuses_before_anything_enters(){
++ let law=law();let grant=grant(&law);let budget=64*1024;let mut table=IdentityTable::new(budget);let mut meter=Meter::default();let rows=identities(&law["costs"][1]["identities"]);
++ let mut held=0;
++ 'rows:for row in &rows{
++  let mut search=IdentitySearch::admit(row);
++  loop{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||funded(grant,|effect|table.step(&mut search,effect)));meter.born+=heap.requested_bytes;match result{Ok((IdentityStep::Admitted(_),_))=>{held+=1;break},Ok(_)=>{},Err(error)=>{assert_eq!(error.kind,ValueRefusalKind::OwnershipLimit);break 'rows}}}
++ }
++ assert!(held>0&&held<rows.len()&&table.len()==held&&table.allocated_bytes()<=budget);assert!(!table.headroom(rows.len(),rows.len()*16));
++ assert_eq!(meter.born,table.allocated_bytes());let needs=Value::Null;Document{needs:&needs,table,names:Vec::new(),grant,meter}.close();
++}
++
++/// 🐘️ Admits one cost case and holds it against the reference, the third-party hash, the byte ceiling and 80 bytes an identity.
++fn cost(case:&Value,law:&Value){
++ let grant=grant(law);let rows=identities(&case["identities"]);let mut table=IdentityTable::new(usize::MAX);let mut meter=Meter::default();let(mut total,mut widest)=(0,0);
++ for row in &rows{let(step,met)=drive(&mut table,IdentitySearch::admit(row),grant,&mut meter,false,usize::MAX).unwrap();assert!(matches!(step,IdentityStep::Admitted(_)));total+=met;widest=widest.max(met)}
++ assert_eq!((total,widest),(number(&case["expected"],"comparisons"),number(&case["expected"],"widest")),"{}",case["id"]);
++ if case["identities"]["oneBucket"].as_bool()==Some(true){assert!(rows.iter().all(|row|bucket(row)==0))}
++ let text=rows.iter().map(Vec::len).sum::<usize>();assert!(table.allocated_bytes()<=IdentityTable::ceiling(rows.len(),text));
++ if rows.len()>=100_000{assert!(table.allocated_bytes()<=rows.len()*80)}
++ assert!(meter.largest<=4096&&meter.actions<=rows.len()*(widest+3)+64);
++ let needs=Value::Null;Document{needs:&needs,table,names:Vec::new(),grant,meter}.close();
++}
++
++/// ⚖️ LAWS 2 and 3: comparisons per identity follow the reference, spread or crafted into one bucket, and no step allocates more than one page.
++#[test]
++fn cost_grows_with_the_logarithm(){
++ let law=law();for case in law["costs"].as_array().unwrap().iter().filter(|case|number(&case["identities"],"count")<=10_000){cost(case,&law)}
++}
++
++/// 🐘️ The same law at 100,000 and 1,000,000 identities.
++#[test]
++#[ignore="measures one million identities"]
++fn cost_grows_with_the_logarithm_to_one_million(){
++ let law=law();for case in law["costs"].as_array().unwrap().iter().filter(|case|number(&case["identities"],"count")>10_000){let started=std::time::Instant::now();cost(case,&law);eprintln!("{}: {:?}",case["id"],started.elapsed())}
++}
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..385356a
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,580 @@
++{
++ "contract": "semio.replication.identity-table.v1",
++ "buckets": 4096,
++ "identityBytes": 256,
++ "pageBytes": 4096,
++ "allocationCeiling": 65536,
++ "grant": {
++  "items": 1,
++  "copyBytes": 8192,
++  "capacityBytes": 4096,
++  "releaseBytes": 4096,
++  "depth": 32
++ },
++ "narrowCopyBytes": 7,
++ "deliveries": [
++  {
++   "id": "causal-order",
++   "needs": {
++    "a": [],
++    "b": [
++     "a"
++    ],
++    "c": [
++     "b"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "a"
++    ],
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "deliver",
++     "c"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "a",
++     "b",
++     "c"
++    ],
++    "applied": [
++     "a",
++     "b",
++     "c"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "reverse-order",
++   "needs": {
++    "a": [],
++    "b": [
++     "a"
++    ],
++    "c": [
++     "b"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "c"
++    ],
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "deliver",
++     "a"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "c",
++     "b",
++     "a"
++    ],
++    "applied": [
++     "a",
++     "b",
++     "c"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "diamond",
++   "needs": {
++    "a": [],
++    "b": [
++     "a"
++    ],
++    "c": [
++     "a"
++    ],
++    "d": [
++     "b",
++     "c"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "d"
++    ],
++    [
++     "deliver",
++     "c"
++    ],
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "deliver",
++     "a"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "d",
++     "b",
++     "c",
++     "a"
++    ],
++    "applied": [
++     "a",
++     "c",
++     "b",
++     "d"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "one-dependency-many-waiters",
++   "needs": {
++    "root": [],
++    "w1": [
++     "root"
++    ],
++    "w2": [
++     "root"
++    ],
++    "w3": [
++     "root"
++    ],
++    "w4": [
++     "root"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "w3"
++    ],
++    [
++     "deliver",
++     "w1"
++    ],
++    [
++     "deliver",
++     "w4"
++    ],
++    [
++     "deliver",
++     "w2"
++    ],
++    [
++     "deliver",
++     "root"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "w3",
++     "root",
++     "w1",
++     "w4",
++     "w2"
++    ],
++    "applied": [
++     "root",
++     "w3",
++     "w1",
++     "w4",
++     "w2"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "never-delivered",
++   "needs": {
++    "a": [
++     "gone"
++    ],
++    "b": [
++     "a"
++    ],
++    "c": []
++   },
++   "script": [
++    [
++     "deliver",
++     "a"
++    ],
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "deliver",
++     "c"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "a",
++     "gone",
++     "b",
++     "c"
++    ],
++    "applied": [
++     "c"
++    ],
++    "states": [
++     "pending",
++     "missing",
++     "pending",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "withdraw-and-admit-again",
++   "needs": {
++    "a": [],
++    "b": [
++     "a"
++    ],
++    "c": [
++     "b"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "a"
++    ],
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "deliver",
++     "c"
++    ],
++    [
++     "withdraw",
++     "b"
++    ],
++    [
++     "deliver",
++     "b"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "a",
++     "b",
++     "c"
++    ],
++    "applied": [
++     "a",
++     "c",
++     "b"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "withdraw-while-waiting",
++   "needs": {
++    "a": [],
++    "b": [
++     "a"
++    ],
++    "c": [
++     "b"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "c"
++    ],
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "withdraw",
++     "c"
++    ],
++    [
++     "deliver",
++     "a"
++    ],
++    [
++     "deliver",
++     "c"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "c",
++     "b",
++     "a"
++    ],
++    "applied": [
++     "a",
++     "b",
++     "c"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "admit-again-while-queued",
++   "needs": {
++    "a": [],
++    "b": [
++     "a"
++    ],
++    "c": [
++     "b"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "c"
++    ],
++    [
++     "withdraw",
++     "c"
++    ],
++    [
++     "deliver",
++     "c"
++    ],
++    [
++     "deliver",
++     "a"
++    ],
++    [
++     "deliver",
++     "b"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "c",
++     "b",
++     "a"
++    ],
++    "applied": [
++     "a",
++     "b",
++     "c"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "duplicate-delivery",
++   "needs": {
++    "a": [],
++    "b": [
++     "a"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "deliver",
++     "b"
++    ],
++    [
++     "deliver",
++     "a"
++    ],
++    [
++     "deliver",
++     "a"
++    ],
++    [
++     "deliver",
++     "b"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "b",
++     "a"
++    ],
++    "applied": [
++     "a",
++     "b"
++    ],
++    "states": [
++     "applied",
++     "applied"
++    ]
++   }
++  },
++  {
++   "id": "long-identities-cross-blocks",
++   "needs": {
++    "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": [],
++    "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy": [
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++    ],
++    "short": [
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy"
++    ]
++   },
++   "script": [
++    [
++     "deliver",
++     "short"
++    ],
++    [
++     "deliver",
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy"
++    ],
++    [
++     "deliver",
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++    ]
++   ],
++   "expected": {
++    "handles": [
++     "short",
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy",
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++    ],
++    "applied": [
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
++     "edit/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy",
++     "short"
++    ],
++    "states": [
++     "applied",
++     "applied",
++     "applied"
++    ]
++   }
++  }
++ ],
++ "costs": [
++  {
++   "id": "spread-1000",
++   "identities": {
++    "prefix": "edit-",
++    "count": 1000,
++    "multiplier": 7
++   },
++   "expected": {
++    "comparisons": 96,
++    "widest": 2
++   }
++  },
++  {
++   "id": "spread-10000",
++   "identities": {
++    "prefix": "edit-",
++    "count": 10000,
++    "multiplier": 7
++   },
++   "expected": {
++    "comparisons": 9219,
++    "widest": 4
++   }
++  },
++  {
++   "id": "spread-100000",
++   "identities": {
++    "prefix": "edit-",
++    "count": 100000,
++    "multiplier": 7
++   },
++   "expected": {
++    "comparisons": 346488,
++    "widest": 7
++   }
++  },
++  {
++   "id": "spread-1000000",
++   "identities": {
++    "prefix": "edit-",
++    "count": 1000000,
++    "multiplier": 7
++   },
++   "expected": {
++    "comparisons": 6786630,
++    "widest": 10
++   }
++  },
++  {
++   "id": "one-bucket-1000",
++   "identities": {
++    "prefix": "crafted-",
++    "count": 1000,
++    "multiplier": 1,
++    "oneBucket": true
++   },
++   "expected": {
++    "comparisons": 8977,
++    "widest": 10
++   }
++  },
++  {
++   "id": "one-bucket-4000",
++   "identities": {
++    "prefix": "crafted-",
++    "count": 4000,
++    "multiplier": 1,
++    "oneBucket": true
++   },
++   "expected": {
++    "comparisons": 43905,
++    "widest": 12
++   }
++  }
++ ]
++}
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧬️schema/🔣️.json
+new file mode 100644
+index 0000000..5129c6e
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🌳️identity/🧬️schema/🔣️.json
+@@ -0,0 +1,79 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "semio.replication.identity-table.v1",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["contract", "buckets", "identityBytes", "pageBytes", "allocationCeiling", "grant", "narrowCopyBytes", "deliveries", "costs"],
++  "properties": {
++    "contract": { "const": "semio.replication.identity-table.v1" },
++    "buckets": { "const": 4096 },
++    "identityBytes": { "const": 256 },
++    "pageBytes": { "const": 4096 },
++    "allocationCeiling": { "const": 65536 },
++    "narrowCopyBytes": { "type": "integer", "minimum": 1 },
++    "grant": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["items", "copyBytes", "capacityBytes", "releaseBytes", "depth"],
++      "properties": {
++        "items": { "type": "integer", "minimum": 1 },
++        "copyBytes": { "type": "integer", "minimum": 1 },
++        "capacityBytes": { "type": "integer", "minimum": 1 },
++        "releaseBytes": { "type": "integer", "minimum": 1 },
++        "depth": { "type": "integer", "minimum": 1 }
++      }
++    },
++    "deliveries": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["id", "needs", "script", "expected"],
++        "properties": {
++          "id": { "type": "string" },
++          "needs": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/identity" } } },
++          "script": { "type": "array", "items": { "type": "array", "prefixItems": [{ "enum": ["deliver", "withdraw"] }, { "$ref": "#/$defs/identity" }], "items": false, "minItems": 2 } },
++          "expected": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": ["handles", "applied", "states"],
++            "properties": {
++              "handles": { "type": "array", "items": { "$ref": "#/$defs/identity" } },
++              "applied": { "type": "array", "items": { "$ref": "#/$defs/identity" } },
++              "states": { "type": "array", "items": { "enum": ["missing", "pending", "applied", "withdrawn"] } }
++            }
++          }
++        }
++      }
++    },
++    "costs": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["id", "identities", "expected"],
++        "properties": {
++          "id": { "type": "string" },
++          "identities": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": ["prefix", "count", "multiplier"],
++            "properties": {
++              "prefix": { "type": "string" },
++              "count": { "type": "integer", "minimum": 1 },
++              "multiplier": { "type": "integer", "minimum": 1 },
++              "oneBucket": { "type": "boolean" }
++            }
++          },
++          "expected": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": ["comparisons", "widest"],
++            "properties": { "comparisons": { "type": "integer" }, "widest": { "type": "integer" } }
++          }
++        }
++      }
++    }
++  },
++  "$defs": { "identity": { "type": "string", "minLength": 1, "maxLength": 256 } }
++}

@@ -84,7 +84,7 @@ fn rewriting_declared_json_mutations_and_sparse_deltas_preserve_roles(){
  for vector in vectors{
   let directory=vector["mutationDirectoryName"].as_str().unwrap();
   for scenario in vector["scenarios"].as_array().unwrap(){
-   let case=root.join("🧫️fixtures/🧬️mutations").join(directory).join(scenario["directoryName"].as_str().unwrap());
+   let case=root.join("🧪️tests/🧫️fixtures/🧬️mutations").join(directory).join(scenario["directoryName"].as_str().unwrap());
    let mutation_json=std::fs::read_to_string(case.join("🦠️mutation/🔣️.json")).unwrap();
    let mutation=crate::standards::v1::subsets::any::io::text::mutations::decode_rewriting_mutation_json(&mutation_json).unwrap();
    let encoded=crate::standards::v1::subsets::any::io::text::mutations::encode_rewriting_mutation_json(&mutation).unwrap();

@@ -1,5 +1,5 @@
 /** ✅️ Answer validation shared by preview, navigation and submission; the TypeScript twin of the sibling `🦀️.rs`. */
-import type { DslValue, FormQuestion, FormStep } from "../🧱️form-model/🟦️.ts";
+import { FORM_BUILTIN_KINDS, type DslValue, type FormQuestion, type FormStep } from "../🧱️form-model/🟦️.ts";
 import { formsValueNumber } from "../🌱️value/🟦️.ts";
 import { visibleQuestions } from "../🧮️condition/🟦️.ts";
 import { compilePattern, patternMatches } from "./🔤️pattern/🟦️.ts";
@@ -207,12 +207,18 @@ function refusal(question: FormQuestion, value: DslValue): Refusal {
 
 /** ❓️ The first refusal of `value` as the answer to `question`. */
 export function answerError(question: FormQuestion, value: DslValue): FormsAnswerError | null {
+  if (question.kind === "calculated") return null;
   const found = refusal(question, value);
   return found === null ? null : { questionId: question.id, ...found };
 }
-/** 📄️ The refusals of the shown questions of one page; `values` are the effective answers. */
-export function stepErrors(step: FormStep, values: Readonly<Record<string, DslValue>>): FormsAnswerError[] {
-  return visibleQuestions(step, values).flatMap(question => answerError(question, Object.hasOwn(values, question.id) ? values[question.id]! : { kind: "null" }) ?? []);
+/** 🧩️ Whether a host that offers the extension kinds `offered` can ask a question of `kind`; every built-in kind can be asked. */
+export function isAskable(kind: string, offered: readonly string[]): boolean {
+  return (FORM_BUILTIN_KINDS as readonly string[]).includes(kind) || offered.includes(kind);
+}
+/** 📄️ The refusals of the shown questions of one page; `values` are the effective answers. A question the host cannot ask (an
+ * extension kind outside `offered`, when given) never refuses anything. */
+export function stepErrors(step: FormStep, values: Readonly<Record<string, DslValue>>, offered?: readonly string[]): FormsAnswerError[] {
+  return visibleQuestions(step, values).filter(question => !offered || isAskable(question.kind, offered)).flatMap(question => answerError(question, Object.hasOwn(values, question.id) ? values[question.id]! : { kind: "null" }) ?? []);
 }
 /** ➡️ Whether the page may be left forwards. */
-export function canAdvance(step: FormStep, values: Readonly<Record<string, DslValue>>): boolean { return stepErrors(step, values).length === 0; }
+export function canAdvance(step: FormStep, values: Readonly<Record<string, DslValue>>, offered?: readonly string[]): boolean { return stepErrors(step, values, offered).length === 0; }

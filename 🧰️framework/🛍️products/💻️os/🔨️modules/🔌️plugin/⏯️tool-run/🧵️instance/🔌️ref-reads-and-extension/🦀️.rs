@@ -16,7 +16,8 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: I
             || self.tool_runs.is_ui_dirty()
             || self.tool_runs.entries.iter().any(|entry| {
                 matches!(entry.slot.state, ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete | ToolRunState::Finalizing)
-                    && (entry.base_generation != self.stores.store.generation()
+                    && (entry.owes_held(self.provisional_revisions)
+                        || entry.base_generation != self.stores.store.generation()
                         || entry.settings_generation != self.tool_run_settings_generation()
                         || entry.member.as_ref().is_some_and(|member| self.child_composition.children.get(&(member.slot.clone(), member.child_id.clone())).is_some_and(|child| child.member.visit_member(ToolRunMemberGeneration) != member.base_generation)))
             })
@@ -121,7 +122,7 @@ impl InstanceExtension for ToolRunExtension {
             return None;
         }
         let (registry, locale) = (&ctx.tools.registry, view_state.locale);
-        let ready_tool = tool_run_ready_tool(view_state.active_utility_id.as_deref(), view_state.active_tool_id.as_deref(), &registry.tool_run_ids());
+        let ready_tool = tool_run_ready_tool(view_state.active_utility_id.as_deref(), view_state.active_tool_id.as_deref(), &registry.mode_tool_ids(view_state.active_mode_id.as_deref()), &registry.tool_run_ids());
         let blocked = ready_tool.and_then(|tool_id| A::tool_run_blocker(tool_id, ctx.stores.store.snapshot_ref())).map(|reason| reason.resolve(Terminology::Native, locale).to_string());
         Some(ctx.tool_runs.panel(registry.controller_id(), locale, ready_tool, blocked.as_deref(), |tool_id| registry.tool_run(tool_id).map(|(label, _)| label.resolve(Terminology::Native, locale).to_string())))
     }

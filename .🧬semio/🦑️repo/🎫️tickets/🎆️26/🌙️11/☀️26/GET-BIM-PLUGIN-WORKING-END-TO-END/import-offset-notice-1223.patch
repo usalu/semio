@@ -1,0 +1,375 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🦀️.rs
+index 837712f..a932c39 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! zero is level 0); its height from `GrossHeight`, else from the distance to the storey above.
+ 
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::{bilingual, Note};
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::Rigid;
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{real, reals, text, Doc};
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+@@ -131,6 +132,65 @@ fn buildings(i: &mut Import<'_>) {
+     }
+ }
+ 
++/// 🔢️ A number of a note: micrometre noise and negative zero removed.
++fn figure(value: f64) -> String {
++    ((value * 1e6).round() / 1e6 + 0.0).to_string()
++}
++
++/// 📏️ The symbol of an `IfcSIUnit` or `IfcConversionBasedUnit` of length, `None` for any other unit.
++fn length_symbol(doc: &Doc<'_>, unit: &Part21Value) -> Option<String> {
++    if let Some(args) = doc.follow_args(unit, "IFCSIUNIT").filter(|args| args[1].as_enum() == Some("LENGTHUNIT")) {
++        let prefix = match args[2].as_enum() {
++            Some("MILLI") => "m",
++            Some("CENTI") => "c",
++            Some("DECI") => "d",
++            Some("KILO") => "k",
++            _ => "",
++        };
++        return Some(format!("{prefix}m"));
++    }
++    let args = doc.follow_args(unit, "IFCCONVERSIONBASEDUNIT").filter(|args| args[1].as_enum() == Some("LENGTHUNIT"))?;
++    Some(match text(args, 2).to_ascii_uppercase().as_str() {
++        "FOOT" => "ft".to_string(),
++        "INCH" => "in".to_string(),
++        other => other.to_ascii_lowercase(),
++    })
++}
++
++/// 📏️ The length unit the project states its numbers in (metres when it states none).
++fn file_unit(doc: &Doc<'_>) -> String {
++    let project = doc.rows("IFCPROJECT").into_iter().next();
++    let assignment = project.and_then(|(_, args)| doc.follow_args(&args[8], "IFCUNITASSIGNMENT"));
++    assignment.and_then(|args| args[0].as_list()).into_iter().flatten().find_map(|unit| length_symbol(doc, unit)).unwrap_or_else(|| "m".to_string())
++}
++
++/// 🌍️ Reports, with its numbers, every position in the world the file states and the model has no field for: the placement of a site whose buildings are taken relative to it, and `IfcMapConversion`.
++/// 📎 https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcrepresentationresource/lexical/ifcmapconversion.htm
++fn georeference(i: &mut Import<'_>) {
++    let unit = file_unit(&i.doc);
++    let mut found = Vec::new();
++    if !i.doc.rows("IFCBUILDING").is_empty() {
++        for (id, site) in &i.model.sites {
++            let Some(world) = i.site_world.get(id).filter(|_| i.model.buildings.values().any(|building| building.site == *id)) else { continue };
++            let [x, y, z] = world.origin;
++            let turn = world.heading().to_degrees();
++            if [x, y, turn].iter().all(|value| value.abs() <= 1e-6) && (z.abs() <= 1e-6 || (z - site.elevation).abs() <= 1e-6) {
++                continue;
++            }
++            let name = if site.name.is_empty() { id } else { &site.name };
++            found.push(Note::new("site-placement-dropped").arg(name.as_str()).arg(figure(x)).arg(figure(y)).arg(figure(z)).arg(unit.as_str()).arg(figure(turn)));
++        }
++    }
++    for (_, args) in i.doc.rows("IFCMAPCONVERSION") {
++        let target = i.doc.follow_args(&args[1], "IFCPROJECTEDCRS");
++        let name = target.map(|target| text(target, 0)).filter(|name| !name.is_empty()).unwrap_or_else(|| "-".to_string());
++        let map_unit = target.and_then(|target| length_symbol(&i.doc, &target[6])).unwrap_or_else(|| unit.clone());
++        let turn = real(args, 6).unwrap_or(0.0).atan2(real(args, 5).unwrap_or(1.0)).to_degrees();
++        found.push(Note::new("map-conversion-dropped").arg(name).arg(figure(real(args, 2).unwrap_or(0.0))).arg(figure(real(args, 3).unwrap_or(0.0))).arg(figure(real(args, 4).unwrap_or(0.0))).arg(map_unit).arg(figure(turn)).arg(figure(real(args, 7).unwrap_or(1.0))));
++    }
++    i.notes.extend(found.iter().map(bilingual));
++}
++
+ struct Found {
+     elevation: f64,
+     id: String,
+@@ -169,6 +229,7 @@ pub fn read(i: &mut Import<'_>) {
+     let true_north = project(i);
+     sites(i, true_north);
+     buildings(i);
++    georeference(i);
+     storeys(i);
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔬️unit/🦀️.rs
+index 55a28f6..2206d73 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔬️unit/🦀️.rs
+@@ -12,6 +12,8 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
+ use std::collections::BTreeMap;
+ use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::spatial::{degrees, number_of, string_of, phase};
+ use semio_s_artifact_stdio_contract::part21::Part21Decimal;
++use semio_framework_test_fixtures::fixture_text;
++use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::{import_ifc2x3, import_ifc4};
+ 
+ fn real(value: f64) -> Part21Value {
+     Part21Value::Real(Part21Decimal::from_f64(value))
+@@ -43,3 +45,15 @@ fn phases_map_by_name_and_default_to_new() {
+     assert_eq!(phase("New"), Phase::New);
+     assert_eq!(phase(""), Phase::New);
+ }
++
++#[test]
++fn a_position_in_the_world_the_model_cannot_hold_is_reported_with_its_numbers_in_both_languages() {
++    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🧫️fixtures/🌍️georeference/🔣️.json")).expect("the fixture");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let file: String = case["file"].as_array().expect("a file").iter().map(|line| format!("{}\n", line.as_str().expect("a line"))).collect();
++        let import = if case["schema"] == "IFC4" { import_ifc4 } else { import_ifc2x3 };
++        let (_, notes) = import(file.as_bytes()).expect("the file imports");
++        let expected: Vec<&str> = case["notes"].as_array().expect("notes").iter().map(|note| note["text"].as_str().expect("a text")).collect();
++        assert_eq!(notes, expected, "{}", case["name"]);
++    }
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
+index 7ea74b6..caf0b66 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🗒️ What an exporter left out or assumed, as a code with arguments. The words are resolved in the language of the reader at the edge (a
++//! 🗒️ What an exporter or importer left out or assumed, as a code with arguments. The words are resolved in the language of the reader at the edge (a
+ //! download report, a diagnostic); equal notes are grouped and the report is bounded.
+ 
+ use std::collections::BTreeMap;
+@@ -139,6 +139,8 @@ pub const SKIPPED: &[(&str, &str, &str)] = &[
+ ];
+ /// 📝️ The notes that are whole sentences: code, English, German.
+ pub const NOTES: &[(&str, &str, &str)] = &[
++    ("site-placement-dropped", "site {0}: the offset of its placement was not imported: x {1}, y {2}, z {3} {4}, rotation {5}°. The model has no map position yet.", "Grundstück {0}: der Versatz seiner Platzierung wurde nicht importiert: x {1}, y {2}, z {3} {4}, Drehung {5}°. Das Modell hat noch keine Kartenposition."),
++    ("map-conversion-dropped", "the map conversion to {0} was not imported: eastings {1}, northings {2}, height {3} {4}, rotation {5}°, scale {6}. The model has no map position yet.", "Die Kartenumrechnung nach {0} wurde nicht importiert: Ostwert {1}, Nordwert {2}, Höhe {3} {4}, Drehung {5}°, Massstab {6}. Das Modell hat noch keine Kartenposition."),
+     ("classification-code-twice", "classification {0}: the code {1} is listed twice", "Klassifizierung {0}: der Code {1} steht zweimal"),
+     ("classification-parent-missing", "classification {0}: the parent of {1} is no entry of the table", "Klassifizierung {0}: der Oberbegriff von {1} ist kein Eintrag der Tabelle"),
+     ("structural-needs-ifc4", "Structural analysis hooks require IFC4.", "Angaben zur Tragwerksanalyse erfordern IFC4."),
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
+index 0cda7b3..e190abd 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
+@@ -368,6 +368,14 @@
+   }
+  },
+  "notes": {
++  "site-placement-dropped": {
++   "en": "site {0}: the offset of its placement was not imported: x {1}, y {2}, z {3} {4}, rotation {5}°. The model has no map position yet.",
++   "de": "Grundstück {0}: der Versatz seiner Platzierung wurde nicht importiert: x {1}, y {2}, z {3} {4}, Drehung {5}°. Das Modell hat noch keine Kartenposition."
++  },
++  "map-conversion-dropped": {
++   "en": "the map conversion to {0} was not imported: eastings {1}, northings {2}, height {3} {4}, rotation {5}°, scale {6}. The model has no map position yet.",
++   "de": "Die Kartenumrechnung nach {0} wurde nicht importiert: Ostwert {1}, Nordwert {2}, Höhe {3} {4}, Drehung {5}°, Massstab {6}. Das Modell hat noch keine Kartenposition."
++  },
+   "classification-code-twice": {
+    "en": "classification {0}: the code {1} is listed twice",
+    "de": "Klassifizierung {0}: der Code {1} steht zweimal"
+diff --git b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧫️fixtures/🌍️georeference/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧫️fixtures/🌍️georeference/🔣️.json
+new file mode 100644
+index 0000000..c5ee1c6
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧫️fixtures/🌍️georeference/🔣️.json
+@@ -0,0 +1,179 @@
++{
++ "cases": [
++  {
++   "name": "site placement with offset and rotation, millimetre IFC 2x3",
++   "schema": "IFC2X3",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('g.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC2X3'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
++    "#2=IFCUNITASSIGNMENT((#1));",
++    "#3=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#2);",
++    "#4=IFCCARTESIANPOINT((2600000000.,1200000000.,500000.));",
++    "#5=IFCDIRECTION((0.,1.,0.));",
++    "#6=IFCAXIS2PLACEMENT3D(#4,$,#5);",
++    "#7=IFCLOCALPLACEMENT($,#6);",
++    "#8=IFCSITE('0000000000000000000002',$,'Plot',$,$,#7,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#9=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#10=IFCAXIS2PLACEMENT3D(#9,$,$);",
++    "#11=IFCLOCALPLACEMENT(#7,#10);",
++    "#12=IFCBUILDING('0000000000000000000003',$,'House',$,$,#11,$,$,.ELEMENT.,$,$,$);",
++    "#13=IFCRELAGGREGATES('0000000000000000000004',$,$,$,#8,(#12));",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": [
++    {
++     "code": "site-placement-dropped",
++     "args": [
++      "Plot",
++      "2600000000",
++      "1200000000",
++      "500000",
++      "mm",
++      "90"
++     ],
++     "text": "site Plot: the offset of its placement was not imported: x 2600000000, y 1200000000, z 500000 mm, rotation 90°. The model has no map position yet.\nGrundstück Plot: der Versatz seiner Platzierung wurde nicht importiert: x 2600000000, y 1200000000, z 500000 mm, Drehung 90°. Das Modell hat noch keine Kartenposition."
++    }
++   ]
++  },
++  {
++   "name": "map conversion of an IFC4 file with a zero site placement",
++   "schema": "IFC4",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('g.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC4'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
++    "#2=IFCUNITASSIGNMENT((#1));",
++    "#3=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#2);",
++    "#4=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#5=IFCDIRECTION((1.,0.,0.));",
++    "#6=IFCAXIS2PLACEMENT3D(#4,$,#5);",
++    "#7=IFCLOCALPLACEMENT($,#6);",
++    "#8=IFCSITE('0000000000000000000002',$,'Plot',$,$,#7,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#9=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#10=IFCAXIS2PLACEMENT3D(#9,$,$);",
++    "#11=IFCLOCALPLACEMENT(#7,#10);",
++    "#12=IFCBUILDING('0000000000000000000003',$,'House',$,$,#11,$,$,.ELEMENT.,$,$,$);",
++    "#13=IFCRELAGGREGATES('0000000000000000000004',$,$,$,#8,(#12));",
++    "#20=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#10,$);",
++    "#21=IFCPROJECTEDCRS('EPSG:2056',$,'CH1903+',$,$,$,$);",
++    "#22=IFCMAPCONVERSION(#20,#21,2600000.,1200000.,408.,0.866025403784,0.5,1.);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": [
++    {
++     "code": "map-conversion-dropped",
++     "args": [
++      "EPSG:2056",
++      "2600000",
++      "1200000",
++      "408",
++      "m",
++      "30",
++      "1"
++     ],
++     "text": "the map conversion to EPSG:2056 was not imported: eastings 2600000, northings 1200000, height 408 m, rotation 30°, scale 1. The model has no map position yet.\nDie Kartenumrechnung nach EPSG:2056 wurde nicht importiert: Ostwert 2600000, Nordwert 1200000, Höhe 408 m, Drehung 30°, Massstab 1. Das Modell hat noch keine Kartenposition."
++    }
++   ]
++  },
++  {
++   "name": "site offset and map conversion in one file",
++   "schema": "IFC4",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('g.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC4'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
++    "#2=IFCUNITASSIGNMENT((#1));",
++    "#3=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#2);",
++    "#4=IFCCARTESIANPOINT((1000.,-250.5,0.));",
++    "#5=IFCDIRECTION((1.,0.,0.));",
++    "#6=IFCAXIS2PLACEMENT3D(#4,$,#5);",
++    "#7=IFCLOCALPLACEMENT($,#6);",
++    "#8=IFCSITE('0000000000000000000002',$,'Plot',$,$,#7,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#9=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#10=IFCAXIS2PLACEMENT3D(#9,$,$);",
++    "#11=IFCLOCALPLACEMENT(#7,#10);",
++    "#12=IFCBUILDING('0000000000000000000003',$,'House',$,$,#11,$,$,.ELEMENT.,$,$,$);",
++    "#13=IFCRELAGGREGATES('0000000000000000000004',$,$,$,#8,(#12));",
++    "#20=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#10,$);",
++    "#21=IFCPROJECTEDCRS('EPSG:2056',$,'CH1903+',$,$,$,#1);",
++    "#22=IFCMAPCONVERSION(#20,#21,2600000.,1200000.,408.,0.866025403784,0.5,1.);",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": [
++    {
++     "code": "site-placement-dropped",
++     "args": [
++      "Plot",
++      "1000",
++      "-250.5",
++      "0",
++      "m",
++      "0"
++     ],
++     "text": "site Plot: the offset of its placement was not imported: x 1000, y -250.5, z 0 m, rotation 0°. The model has no map position yet.\nGrundstück Plot: der Versatz seiner Platzierung wurde nicht importiert: x 1000, y -250.5, z 0 m, Drehung 0°. Das Modell hat noch keine Kartenposition."
++    },
++    {
++     "code": "map-conversion-dropped",
++     "args": [
++      "EPSG:2056",
++      "2600000",
++      "1200000",
++      "408",
++      "m",
++      "30",
++      "1"
++     ],
++     "text": "the map conversion to EPSG:2056 was not imported: eastings 2600000, northings 1200000, height 408 m, rotation 30°, scale 1. The model has no map position yet.\nDie Kartenumrechnung nach EPSG:2056 wurde nicht importiert: Ostwert 2600000, Nordwert 1200000, Höhe 408 m, Drehung 30°, Massstab 1. Das Modell hat noch keine Kartenposition."
++    }
++   ]
++  },
++  {
++   "name": "site placed only at its reference elevation",
++   "schema": "IFC4",
++   "file": [
++    "ISO-10303-21;",
++    "HEADER;",
++    "FILE_DESCRIPTION((''),'2;1');",
++    "FILE_NAME('g.ifc','',(''),(''),'','','');",
++    "FILE_SCHEMA(('IFC4'));",
++    "ENDSEC;",
++    "DATA;",
++    "#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
++    "#2=IFCUNITASSIGNMENT((#1));",
++    "#3=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#2);",
++    "#4=IFCCARTESIANPOINT((0.,0.,408.));",
++    "#5=IFCDIRECTION((1.,0.,0.));",
++    "#6=IFCAXIS2PLACEMENT3D(#4,$,#5);",
++    "#7=IFCLOCALPLACEMENT($,#6);",
++    "#8=IFCSITE('0000000000000000000002',$,'Plot',$,$,#7,$,$,.ELEMENT.,$,$,408.,$,$);",
++    "#9=IFCCARTESIANPOINT((0.,0.,0.));",
++    "#10=IFCAXIS2PLACEMENT3D(#9,$,$);",
++    "#11=IFCLOCALPLACEMENT(#7,#10);",
++    "#12=IFCBUILDING('0000000000000000000003',$,'House',$,$,#11,$,$,.ELEMENT.,$,$,$);",
++    "#13=IFCRELAGGREGATES('0000000000000000000004',$,$,$,#8,(#12));",
++    "ENDSEC;",
++    "END-ISO-10303-21;"
++   ],
++   "notes": []
++  }
++ ]
++}
+diff --git b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔮️oracle/🐍️.py b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔮️oracle/🐍️.py
+new file mode 100644
+index 0000000..ddf9b61
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🧪️tests/🔮️oracle/🐍️.py
+@@ -0,0 +1,31 @@
++"""🔮️ IfcOpenShell reads the same files and finds the numbers the fixture expects the import to report."""
++import json
++import math
++import pathlib
++
++import ifcopenshell
++import ifcopenshell.util.placement
++
++FIXTURE = pathlib.Path(__file__).parents[2] / "🧫️fixtures" / "🌍️georeference" / "🔣️.json"
++
++for case in json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]:
++    model = ifcopenshell.file.from_string("\n".join(case["file"]))
++    expected = {note["code"]: note["args"] for note in case["notes"]}
++    site = model.by_type("IfcSite")[0]
++    matrix = ifcopenshell.util.placement.get_local_placement(site.ObjectPlacement)
++    x, y, z = (float(matrix[row][3]) for row in range(3))
++    turn = math.degrees(math.atan2(matrix[1][0], matrix[0][0]))
++    moved = any(abs(value) > 1e-6 for value in (x, y, turn)) or (abs(z) > 1e-6 and abs(z - site.RefElevation) > 1e-6)
++    assert moved == ("site-placement-dropped" in expected), case["name"]
++    if moved:
++        args = expected["site-placement-dropped"]
++        assert all(math.isclose(got, float(args[at]), abs_tol=1e-6) for got, at in ((x, 1), (y, 2), (z, 3), (turn, 5))), case["name"]
++    conversions = model.by_type("IfcMapConversion") if case["schema"] == "IFC4" else []
++    assert bool(conversions) == ("map-conversion-dropped" in expected), case["name"]
++    for conversion in conversions:
++        args = expected["map-conversion-dropped"]
++        turn = math.degrees(math.atan2(conversion.XAxisOrdinate, conversion.XAxisAbscissa))
++        got = (conversion.Eastings, conversion.Northings, conversion.OrthogonalHeight, turn, conversion.Scale)
++        assert conversion.TargetCRS.Name == args[0], case["name"]
++        assert all(math.isclose(value, float(args[at]), abs_tol=1e-6) for value, at in zip(got, (1, 2, 3, 5, 6))), case["name"]
++print("ok")

@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "revision": "stage-receive-only-20261225T080302-9670c0",
  "origin": "g1-m17",
- "atMs": 1798103900103,
- "digest": "3689bc620c1edde6",
+ "atMs": 1798194624653,
+ "digest": "027ff11d68a81c61",
  "firstError": {
   "code": "E0284",
   "target": "lib:semio_framework_repo_cargo_growth",
   "message": "type annotations needed",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/../../🔐️pending/🧪️tests/🦀️.rs",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🔐️pending/🧪️tests/🦀️.rs",
   "line": 88
  }
 }

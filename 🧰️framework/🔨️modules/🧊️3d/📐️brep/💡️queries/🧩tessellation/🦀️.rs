@@ -57,6 +57,7 @@ const ENDPOINT_TOL: f64 = 1e-9;
 const POLE_WELD_TOL: f64 = 1e-7;
 const POLE_BRANCH_TOL: f64 = 1e-9;
 const MAX_REFINE_ITERS: usize = 8;
+const MAX_SEED_STEPS: usize = 96;
 const MAX_CURVE_SUBDIV_DEPTH: u32 = 12;
 const MAX_INTERIOR_POINTS: usize = 20_000;
 const MAX_CURVE_SEGMENTS: usize = 200_000;
@@ -182,7 +183,7 @@ use face_meshing::collect_loop_uv;
 
 #[path = "🔺️triangulation-and-refinement/🦀️.rs"]
 mod triangulation_and_refinement;
-use triangulation_and_refinement::{Tri, build_constrained_triangulation, centroid3, flatten_tris, refine_adaptive, triangle_deviation};
+use triangulation_and_refinement::{Tri, build_constrained_triangulation, centroid3, flatten_tris, refine_adaptive, seed_interior, triangle_deviation};
 
 // #region 🔖️Tests
 

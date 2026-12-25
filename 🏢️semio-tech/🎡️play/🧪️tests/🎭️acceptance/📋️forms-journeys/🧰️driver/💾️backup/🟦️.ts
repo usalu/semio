@@ -34,3 +34,31 @@ export function journeyForm(language: Language, settings: Record<string, unknown
   const stored = localize(journeys.responses.slice(0, responses), language);
   return backup(form.id, form.title, { ...form.definition, settings: { ...form.definition.settings, ...settings } }, stored);
 }
+
+type Features = typeof journeys.features;
+type Definition = Backup["definition"];
+const titled = <T>(id: string, title: Features["quiz"]["title"], definition: T, language: Language, responses: unknown = []) => backup(id, title[language], localize(definition, language), responses);
+
+/** 🏆️ The scored quiz of the fixture. */
+export const quizForm = (language: Language): Backup => titled("quiz-journey", journeys.features.quiz.title, journeys.features.quiz.definition, language);
+
+/** 🧮️ One page with the numbers a calculated question is authored over. */
+export function calculationForm(language: Language): Backup {
+  const { title, factors } = journeys.features.calculation;
+  return titled("calculation", title, { steps: [{ id: "page", title, blocks: factors }] }, language);
+}
+
+/** ✒️ One required signature. */
+export function signatureForm(language: Language): Backup {
+  const { title, page, question } = journeys.features.signature;
+  return titled("signature", title, { steps: [{ id: "sign", title: page, blocks: [{ id: "signature", kind: "signature", label: question, required: true }] }] }, language);
+}
+
+/** 🗃️ Every answerable question kind with one stored response. */
+export function everyKindForm(language: Language): Backup {
+  const entries = journeys.features.everyKind;
+  const text = journeys.features.calculation.title;
+  const questions = entries.map(entry => entry.question);
+  const answers = entries.map(entry => ({ questionId: entry.question.id, label: entry.question.label, kind: entry.question.kind, value: entry.value }));
+  return titled("every-kind", text, { steps: [{ id: "all", title: text, blocks: questions }] } as unknown as Definition, language, localize([{ id: "every-1", submittedAt: 1700000000000, definitionVersion: "1", answers }], language));
+}

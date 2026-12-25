@@ -1,264 +1,223 @@
 {
- "window": "bim-edit-world",
- "surface": "world",
- "owner": "fe28ebe1e3b5d9c5",
- "contents": {
-  "wallA": "{\"positions\":[0,0,0,1,0,0,0,1,0],\"normals\":[0,0,1,0,0,1,0,0,1],\"indices\":[0,1,2]}",
-  "wallB": "{\"positions\":[0,0,0,2,0,0,0,2,0],\"normals\":[0,0,1,0,0,1,0,0,1],\"indices\":[0,1,2]}",
-  "wallC": "{\"positions\":[0,0,0,3,0,0,0,3,0],\"normals\":[0,0,1,0,0,1,0,0,1],\"indices\":[0,1,2]}",
-  "wallD": "{\"positions\":[0,0,0,4,0,0,0,4,0],\"normals\":[0,0,1,0,0,1,0,0,1],\"indices\":[0,1,2]}",
-  "label": "{\"positions\":[0],\"indices\":[],\"name\":\"Außenwand 🧱\"}"
- },
- "keys": {
-  "wallA": "c11b83e4af4efbae.81",
-  "wallB": "1bcead6d2546afae.81",
-  "wallC": "c407d98457dff36e.81",
-  "wallD": "7f18a0cf2e00e06e.81",
-  "label": "669fbc70ebd554b1.55"
- },
- "cases": [
-  {
-   "name": "only unknown keys are fetched and unreferenced content is released",
-   "steps": [
-    {
-     "scene": [
-      "wallA",
-      "wallB",
-      "label"
-     ],
-     "shows": null,
-     "requests": [
-      "wallA",
-      "wallB",
-      "label"
-     ]
-    },
-    {
-     "answer": [
-      "wallA",
-      "wallB",
-      "label"
-     ],
-     "shows": [
-      "wallA",
-      "wallB",
-      "label"
-     ],
-     "requests": []
-    },
-    {
-     "scene": [
-      "wallA",
-      "wallC",
-      "label"
-     ],
-     "shows": [
-      "wallA",
-      "wallB",
-      "label"
-     ],
-     "requests": [
-      "wallC"
-     ]
-    },
-    {
-     "answer": [
-      "wallC"
-     ],
-     "shows": [
-      "wallA",
-      "wallC",
-      "label"
-     ],
-     "requests": []
-    },
-    {
-     "scene": [
-      "wallB",
-      "wallA"
-     ],
-     "shows": [
-      "wallA",
-      "wallC",
-      "label"
-     ],
-     "requests": [
-      "wallB"
-     ]
-    },
-    {
-     "answer": [
-      "wallB"
-     ],
-     "shows": [
-      "wallB",
-      "wallA"
-     ],
-     "requests": []
-    }
-   ]
+  "window": "bim-edit-world",
+  "surface": "world",
+  "owner": "fe28ebe1e3b5d9c5",
+  "contents": {
+    "wallA": "{\"positions\":[0,0,0,1,0,0,0,1,0],\"indices\":[0,1,2]}",
+    "wallB": "{\"positions\":[0,0,0,2,0,0,0,0,3],\"indices\":[0,1,2],\"label\":\"Außenwand 🧱\"}",
+    "wallC": "{\"positions\":[0,0,0,0,4,0,0,0,4],\"indices\":[0,1,2]}"
   },
-  {
-   "name": "a partly served batch keeps the rest requested",
-   "steps": [
-    {
-     "scene": [
-      "wallA",
-      "wallB"
-     ],
-     "shows": null,
-     "requests": [
-      "wallA",
-      "wallB"
-     ]
-    },
-    {
-     "answer": [
-      "wallA"
-     ],
-     "shows": null,
-     "requests": [
-      "wallB"
-     ]
-    },
-    {
-     "answer": [
-      "wallB"
-     ],
-     "shows": [
-      "wallA",
-      "wallB"
-     ],
-     "requests": []
-    }
-   ]
+  "keys": {
+    "wallA": "416b9d3b94f40d61.51",
+    "wallB": "ec7d50cbc0bb8168.77",
+    "wallC": "8399c117df45b2a1.51"
   },
-  {
-   "name": "a newer scene drops the outdated requests",
-   "steps": [
+  "cases": [
     {
-     "scene": [
-      "wallA"
-     ],
-     "shows": null,
-     "requests": [
-      "wallA"
-     ]
+      "name": "asks for what a first scene lacks and shows it once all of it arrived",
+      "steps": [
+        {
+          "scene": [
+            "wallA",
+            "wallB"
+          ],
+          "requests": [
+            "wallA",
+            "wallB"
+          ],
+          "shows": null
+        },
+        {
+          "answer": [
+            "wallA"
+          ],
+          "requests": [
+            "wallB"
+          ],
+          "shows": null
+        },
+        {
+          "answer": [
+            "wallB"
+          ],
+          "requests": [],
+          "shows": [
+            "wallA",
+            "wallB"
+          ]
+        }
+      ]
     },
     {
-     "answer": [
-      "wallA"
-     ],
-     "shows": [
-      "wallA"
-     ],
-     "requests": []
+      "name": "keeps the shown scene while its successor is on the way and asks for the new content only",
+      "steps": [
+        {
+          "scene": [
+            "wallA",
+            "wallB"
+          ],
+          "requests": [
+            "wallA",
+            "wallB"
+          ],
+          "shows": null
+        },
+        {
+          "answer": [
+            "wallA",
+            "wallB"
+          ],
+          "requests": [],
+          "shows": [
+            "wallA",
+            "wallB"
+          ]
+        },
+        {
+          "scene": [
+            "wallA",
+            "wallC"
+          ],
+          "requests": [
+            "wallC"
+          ],
+          "shows": [
+            "wallA",
+            "wallB"
+          ]
+        },
+        {
+          "answer": [
+            "wallC"
+          ],
+          "requests": [],
+          "shows": [
+            "wallA",
+            "wallC"
+          ]
+        }
+      ]
     },
     {
-     "scene": [
-      "wallA",
-      "wallC"
-     ],
-     "shows": [
-      "wallA"
-     ],
-     "requests": [
-      "wallC"
-     ]
+      "name": "withdraws what a newer scene no longer names and keeps what it still names",
+      "steps": [
+        {
+          "scene": [
+            "wallA",
+            "wallB"
+          ],
+          "requests": [
+            "wallA",
+            "wallB"
+          ],
+          "shows": null
+        },
+        {
+          "answer": [
+            "wallA"
+          ],
+          "requests": [
+            "wallB"
+          ],
+          "shows": null
+        },
+        {
+          "scene": [
+            "wallA",
+            "wallC"
+          ],
+          "requests": [
+            "wallC"
+          ],
+          "shows": null
+        },
+        {
+          "answer": [
+            "wallC"
+          ],
+          "requests": [],
+          "shows": [
+            "wallA",
+            "wallC"
+          ]
+        }
+      ]
     },
     {
-     "scene": [
-      "wallA",
-      "wallD"
-     ],
-     "gone": [
-      "wallC"
-     ],
-     "shows": [
-      "wallA"
-     ],
-     "requests": [
-      "wallD"
-     ]
+      "name": "returns to the shown content without asking for it again",
+      "steps": [
+        {
+          "scene": [
+            "wallA"
+          ],
+          "requests": [
+            "wallA"
+          ],
+          "shows": null
+        },
+        {
+          "answer": [
+            "wallA"
+          ],
+          "requests": [],
+          "shows": [
+            "wallA"
+          ]
+        },
+        {
+          "scene": [
+            "wallB"
+          ],
+          "requests": [
+            "wallB"
+          ],
+          "shows": [
+            "wallA"
+          ]
+        },
+        {
+          "scene": [
+            "wallA"
+          ],
+          "requests": [],
+          "shows": [
+            "wallA"
+          ]
+        }
+      ]
     },
     {
-     "answer": [
-      "wallD"
-     ],
-     "shows": [
-      "wallA",
-      "wallD"
-     ],
-     "requests": []
+      "name": "waits quietly for content reported gone and takes it once it is held",
+      "steps": [
+        {
+          "scene": [
+            "wallC"
+          ],
+          "requests": [
+            "wallC"
+          ],
+          "shows": null
+        },
+        {
+          "gone": [
+            "wallC"
+          ],
+          "idle": true,
+          "requests": [
+            "wallC"
+          ],
+          "shows": null
+        },
+        {
+          "answer": [
+            "wallC"
+          ],
+          "requests": [],
+          "shows": [
+            "wallC"
+          ]
+        }
+      ]
     }
-   ]
-  },
-  {
-   "name": "a gone answer ends the wait without an error",
-   "steps": [
-    {
-     "scene": [
-      "wallA"
-     ],
-     "shows": null,
-     "requests": [
-      "wallA"
-     ]
-    },
-    {
-     "answer": [
-      "wallA"
-     ],
-     "shows": [
-      "wallA"
-     ],
-     "requests": []
-    },
-    {
-     "scene": [
-      "wallA",
-      "wallB"
-     ],
-     "shows": [
-      "wallA"
-     ],
-     "requests": [
-      "wallB"
-     ]
-    },
-    {
-     "gone": [
-      "wallB"
-     ],
-     "shows": [
-      "wallA"
-     ],
-     "requests": [],
-     "idle": true
-    },
-    {
-     "scene": [
-      "wallA",
-      "wallC"
-     ],
-     "shows": [
-      "wallA"
-     ],
-     "requests": [
-      "wallC"
-     ]
-    },
-    {
-     "answer": [
-      "wallC"
-     ],
-     "shows": [
-      "wallA",
-      "wallC"
-     ],
-     "requests": []
-    }
-   ]
-  }
- ]
+  ]
 }

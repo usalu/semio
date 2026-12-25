@@ -288,6 +288,7 @@ pub struct Inputs<'a> {
     pub components: BTreeMap<&'a str, &'a ComponentValue>,
     pub meps: BTreeMap<&'a str, &'a MepValue>,
     pub clashes: Option<&'a MepClashes>,
+    pub profiles: semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::FamilyProfiles<'a>,
 }
 
 /// 🪜️ The storeys of a building.
@@ -320,7 +321,7 @@ pub fn model_findings(view: &references::ReferenceView) -> Vec<Diagnostic> {
 //#region 🔖️Dependency
 /// 📖️ The snapshot collections the diagnostics read: all of them.
 pub const READS: &[&str] = &[
-    "project", "materials", "wall_types", "slab_types", "ceiling_types", "ceilings", "roof_types", "column_types", "beam_types", "window_types", "door_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "wall_sweeps", "stairs", "railings", "ramps", "spaces", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "sheets", "viewports", "sheet_revisions", "views", "properties", "classifications", "property_templates", "classification_systems",
+    "families", "family_parameters", "family_solids", "project", "materials", "wall_types", "slab_types", "ceiling_types", "ceilings", "roof_types", "column_types", "beam_types", "window_types", "door_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "wall_sweeps", "stairs", "railings", "ramps", "spaces", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "sheets", "viewports", "sheet_revisions", "views", "properties", "classifications", "property_templates", "classification_systems",
 ];
 
 fn present<'a, T>(ids: impl IntoIterator<Item = &'a String>, library: &semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap<String, T>) -> DslValue {
@@ -354,6 +355,7 @@ pub fn storey_dependency(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
         ("roof_types", present(roofs().map(|(_, row)| &row.roof_type), &snapshot.roof_types)),
         ("railings", dep_records(snapshot.railings.iter().filter(|(_, row)| row.storey == storey))),
         ("ramps", dep_records(snapshot.ramps.iter().filter(|(_, row)| row.storey == storey))),
+        ("ramp_materials", DslValue::object(snapshot.ramps.iter().filter(|(_, row)| row.storey == storey).map(|(id, row)| (id.clone(), DslValue::Bool(snapshot.materials.contains_key(&row.material)))))),
         ("railing_hosts", references::host_dependency(snapshot, storey)),
         ("ignored_stringers", DslValue::object(snapshot.stairs.iter().filter(|(_, row)| row.storey == storey && stringer_ignored(row)).map(|(id, _)| (id.clone(), DslValue::Bool(true))))),
         ("wall_depth", wall_depth::dependency(snapshot, storey)),
@@ -375,6 +377,7 @@ pub fn building_dependency(snapshot: &ModelSnapshot, building: &str) -> DslValue
         ("levels", DslValue::object(levels)),
         ("numbers", DslValue::object(numbers)),
         ("curtain_walls", dep_records(snapshot.curtain_walls.iter().filter(|(_, row)| of(&row.storey)))),
+        ("mullions", semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::mullion_dependency(snapshot, snapshot.curtain_walls.values().filter(|row| of(&row.storey)).map(|row| &row.curtain_wall_type))),
         ("columns", dep_records(columns())),
         ("column_types", dep_types(columns().map(|(_, row)| &row.column_type), &snapshot.column_types)),
         ("beams", dep_records(beams())),

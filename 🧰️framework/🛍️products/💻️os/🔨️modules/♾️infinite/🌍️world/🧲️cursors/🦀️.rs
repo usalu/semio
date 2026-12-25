@@ -136,6 +136,13 @@ pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &Wor
     let window = plan.push_string(window)?;
     let mut numbers = [0.0; 10];
     numbers.copy_from_slice(&[x, y, z, units_per_pixel.into(), u8::from(intent.shift).into(), u8::from(intent.ctrl).into(), u8::from(intent.alt).into(), u8::from(intent.meta).into(), u8::from(point.is_none()).into(), revision]);
+    let view = camera.orbit.to_camera();
+    let mut pose = [0.0; 10];
+    for (slot, value) in pose.iter_mut().zip([view.position, view.target, view.up].into_iter().flat_map(|vector| vector.to_array())) {
+        *slot = f64::from(value);
+    }
+    pose[9] = u8::from(ui_scene::math::projection_spec_family(camera.projection_spec).is_parallel()).into();
+    plan.engagement_camera = Some(pose);
     plan.push_action(WorldFlatAction { kind, strings: [Some(controller), Some(surface), Some(window), None, None, None, None, None], numbers }).then_some(plan)
 }
 
@@ -199,8 +206,11 @@ pub fn publish_world3d_engagement_pointer(session: &WorldSessionState, selection
         return Ok(false);
     }
     let modifiers = ["shiftKey", "ctrlKey", "altKey", "metaKey"];
+    let pose = plan.engagement_camera.expect("engagement camera accompanies its action");
+    let projection = if pose[9] == 0.0 { "perspective" } else { "orthographic" };
     let mut bytes = semio_ui_action::checked_action_string_bytes(&[controller, action_id, "surfaceId", surface, "windowId", window, "pane", pane, "position", "revision", "unitsPerPixel"])?;
     bytes += semio_ui_action::checked_action_string_bytes(&modifiers)?;
+    bytes += semio_ui_action::checked_action_string_bytes(&["camera", "position", "target", "up", "projection", projection])?;
     let mut reservation = input.reserve_action(controller, action_id, bytes)?;
     let builder = reservation.builder();
     builder.begin_object(None)?;
@@ -219,6 +229,16 @@ pub fn publish_world3d_engagement_pointer(session: &WorldSessionState, selection
     for (key, value) in modifiers.into_iter().zip(&action.numbers[4..8]) {
         builder.boolean(Some(key), *value != 0.0)?;
     }
+    builder.begin_object(Some("camera"))?;
+    for (key, vector) in ["position", "target", "up"].into_iter().zip(pose.chunks_exact(3)) {
+        builder.begin_array(Some(key))?;
+        for value in vector {
+            builder.number(None, *value)?;
+        }
+        builder.end_container()?;
+    }
+    builder.string(Some("projection"), projection)?;
+    builder.end_container()?;
     builder.end_container()?;
     reservation.publish()?;
     Ok(true)

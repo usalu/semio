@@ -34,8 +34,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: FORMS_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: crate::FORMS_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
-        import_stdio_kinds: crate::FORMS_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        export_stdio_kinds: crate::schema::snapshot::FORMS_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: crate::schema::snapshot::FORMS_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind
@@ -103,15 +103,15 @@ pub fn artifact<A: FormsApplication>() -> semio_plugin::app::declarations::Artif
 /// 📋️ Application variants required to assemble the Forms artifact.
 pub trait FormsApplication:
     semio_plugin::PluginApp
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::forms::FormsPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>>
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::forms::FormsViewer>, semio_s_artifact_stdio_semio::SemioMembers>>
+    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::forms::FormsPlayApp>, crate::FormsMembers>>
+    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::forms::FormsViewer>, crate::FormsMembers>>
 {
 }
 
 impl<A> FormsApplication for A where
     A: semio_plugin::PluginApp
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::forms::FormsPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>>
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::forms::FormsViewer>, semio_s_artifact_stdio_semio::SemioMembers>>
+        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<crate::editor::forms::FormsPlayApp>, crate::FormsMembers>>
+        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<crate::viewer::forms::FormsViewer>, crate::FormsMembers>>
 {
 }
 //#endregion 🔖️Declaration

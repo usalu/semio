@@ -1,0 +1,14 @@
+{
+  "index": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\" />\n<title>stand-in</title>\n</head>\n<body>\n<div id=\"root\"></div>\n<script type=\"module\" src=\"./assets/app.js\"></script>\n</body>\n</html>\n",
+  "app": "const key = \"/semio-backbone?uri=folder%3A%2F%2F%2Fsemio%2Fnote&documentId=note\";\nconst { instance } = await WebAssembly.instantiateStreaming(fetch(\"/assets/core.wasm\"));\nconst worker = new Worker(\"/assets/worker.js\", { type: \"module\" });\nconst text = async response => response.status === 204 ? null : response.text();\nwindow.standIn = {\n  answer: instance.exports.answer(),\n  load: async () => text(await fetch(key)),\n  save: async value => (await fetch(key, { method: \"PUT\", body: value })).status,\n  inWorker: () => new Promise(resolve => { worker.onmessage = event => resolve(event.data); worker.postMessage(key); }),\n  putBlob: async (hash, value) => (await fetch(`/semio-blob?hash=${hash}&mediaType=text%2Fplain`, { method: \"PUT\", body: value })).status,\n  getBlob: async hash => (await fetch(`/semio-blob/${hash}`)).text()\n};\n",
+  "worker": "onmessage = async event => { const response = await fetch(event.data); postMessage(response.status === 204 ? null : await response.text()); };\n",
+  "splitAboveBytes": 1000,
+  "partBytes": 256,
+  "padding": 4096,
+  "answer": 42,
+  "texts": [
+    { "languages": ["de-CH", "en"], "key": "retry", "text": "Erneut versuchen" },
+    { "languages": ["en-GB"], "key": "retry", "text": "Try again" },
+    { "languages": ["fr"], "key": "retry", "text": "Try again / Erneut versuchen" }
+  ]
+}

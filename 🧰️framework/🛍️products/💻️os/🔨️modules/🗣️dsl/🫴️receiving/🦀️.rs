@@ -89,7 +89,7 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants> OriginalOperationReceiving
   let record_ready=match self.record.as_ref(){Some(record)=>record.is_ready(),None=>false};
   let binding_ready=match self.binding.as_ref(){Some(binding)=>binding.is_ready(),None=>false};
   match self.phase{
-   4 if !record_ready=>{let record=self.record.as_mut().ok_or_else(||ValueError::invariant("record absent"))?;record.step(source,native,&mut effect.nested(child)).result},
+   4 if !record_ready=>{let record=self.record.as_mut().ok_or_else(||ValueError::invariant("record absent"))?;if effect.maximum_work_units()<=1{return record.step(source,native,&mut effect.nested(child)).result}let work=effect.remaining_work_units()?;record.advance(source,native,&mut effect.nested(child),work).result},
    5 if !binding_ready=>{
     let binding=self.binding.as_mut().ok_or_else(||ValueError::invariant("binding absent"))?;
     match binding.select_advance(&self.generic.value,body,effect.maximum_work_units())?{
@@ -195,6 +195,10 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants+OpBinaryReceiving<DomainFai
   }
  }
  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_inner(source,native,body,effect)}
+ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
+  if self.phase!=4||self.closing!=0||self.failed||self.record.as_ref().is_none_or(RetainedRecordReceiving::is_ready)||maximum_work_units<RetainedRecordReceiving::action_work_ceiling(){return self.step(source,native,body,grant)}
+  match native.with_effect(grant,maximum_work_units,|native,effect|self.step_in(source,native,body,effect)){Ok(Some(turn))=>turn,Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0}}
+ }
  fn domain_failure(&self)->Option<&ValueError>{None}
  fn domain_failure_demand(&self)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
  fn domain_failure_work_demand(&self)->Result<u64,ValueError>{Ok(0)}

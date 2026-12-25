@@ -1,0 +1,520 @@
+{
+ "cases": [
+  {
+   "name": "cycling ventilator cools with colder outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": null,
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.1,
+     "continuous_fan": false
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 16.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 600.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 600.0,
+    "part_load_ratio": 0.541907514450867,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 654.1907514450867,
+    "fan_w": 54.190751445086704,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "cycling ventilator heats with warmer outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": null,
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.1,
+     "continuous_fan": false
+    }
+   },
+   "request": {
+    "zone_temperature_c": 20.0,
+    "outdoor_temperature_c": 28.0,
+    "heating_load_w": 500.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 500.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.469148776459991,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": -453.0851223540009,
+    "fan_w": 46.9148776459991,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "cycling ventilator stays off under warmer outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": null,
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.1,
+     "continuous_fan": false
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 30.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 600.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": -0.0,
+    "part_load_ratio": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": -0.0,
+    "fan_w": 0.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "cycling unit without load brings no outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "Gas": {
+        "efficiency": 0.8
+       }
+      }
+     },
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05,
+     "continuous_fan": false
+    }
+   },
+   "request": {
+    "zone_temperature_c": 22.0,
+    "outdoor_temperature_c": 5.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": -0.0,
+    "part_load_ratio": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 0.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "continuous unit without load ventilates cold air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "Gas": {
+        "efficiency": 0.8
+       }
+      }
+     },
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 22.0,
+    "outdoor_temperature_c": 5.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 926.1199999999999,
+    "part_load_ratio": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 1026.12,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "continuous ventilator without load ventilates warm air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": null,
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.1,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 22.0,
+    "outdoor_temperature_c": 30.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 1065.76,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": -965.76,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "continuous unit heats the load and the outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "Gas": {
+        "efficiency": 0.8
+       }
+      }
+     },
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 20.0,
+    "outdoor_temperature_c": -5.0,
+    "heating_load_w": 800.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 800.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.7363333333333333,
+    "heating_coil_w": 2209.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 1509.0,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 2761.25
+   }
+  },
+  {
+   "name": "continuous heat pump at capacity still loses to outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "HeatPump": {
+        "cop": 3.2
+       }
+      }
+     },
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.2,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 20.0,
+    "outdoor_temperature_c": -20.0,
+    "heating_load_w": 500.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 6557.6,
+    "part_load_ratio": 1.0,
+    "heating_coil_w": 3000.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 9657.6,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 937.5,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "continuous unit keeps the coil off when warm air covers heating",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "Gas": {
+        "efficiency": 0.8
+       }
+      }
+     },
+     "cooler": null,
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.1,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 20.0,
+    "outdoor_temperature_c": 30.0,
+    "heating_load_w": 400.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 1307.2,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": -1207.2,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "continuous unit free cools without the compressor",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.1,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 14.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 900.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 1348.6399999999999,
+    "part_load_ratio": 0.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 1448.6399999999999,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "continuous unit tops up cooling with the compressor",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 18.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 1800.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 1800.0,
+    "part_load_ratio": 0.4723733333333333,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 1417.12,
+    "outdoor_air_loss_w": 482.88,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 629.8311111111111,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "continuous unit cools warm outdoor air and the load",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "Gas": {
+        "efficiency": 0.8
+       }
+      }
+     },
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05,
+     "continuous_fan": true
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 32.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 1800.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 1800.0,
+    "part_load_ratio": 0.7540533333333332,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 2262.16,
+    "outdoor_air_loss_w": -362.15999999999997,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 1005.4044444444444,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "cooling COP below one half is used as stated",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 0.4,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.0,
+     "continuous_fan": false
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 30.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 1500.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 1500.0000000000002,
+    "part_load_ratio": 0.5172413793103449,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 1551.7241379310346,
+    "outdoor_air_loss_w": -0.0,
+    "fan_w": 51.724137931034484,
+    "electric_heating_w": 0.0,
+    "compressor_w": 5172.413793103448,
+    "gas_w": 0.0
+   }
+  }
+ ]
+}

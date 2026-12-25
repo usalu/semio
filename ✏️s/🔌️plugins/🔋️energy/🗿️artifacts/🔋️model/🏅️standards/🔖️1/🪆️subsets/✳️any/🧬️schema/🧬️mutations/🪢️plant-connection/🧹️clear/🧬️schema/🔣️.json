@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/clear-plant-connection/schema.json",
+  "title": "ClearPlantConnection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "equipmentId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "clearPlantConnection"
+    },
+    "equipmentId": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Zone equipment",
+          "de": "Zonengerät"
+        },
+        "ref": {
+          "kind": "zoneEquipment"
+        },
+        "order": 10
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "clear-row",
+    "row": "StatePlantConnection",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "plant_connections",
+    "labels": {
+      "en": "Disconnect coils from loops",
+      "de": "Register von Kreisen trennen"
+    },
+    "semantics": {
+      "verb": "clear",
+      "entity": "plant-connection",
+      "kind": "clear-plant-connection",
+      "record": "ClearedPlantConnection"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

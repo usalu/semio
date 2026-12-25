@@ -72,7 +72,37 @@
       "required": true,
       "min": 3,
       "max": 12,
-      "step": 1
+      "step": 1,
+      "score": {
+       "points": 1,
+       "correct": 6
+      }
+     },
+     {
+      "id": "angles",
+      "label": {
+       "en": "Interior angles of a shape with {{sides}} sides, together (degrees)",
+       "de": "Summe der Innenwinkel einer Figur mit {{sides}} Seiten (Grad)"
+      },
+      "kind": "calculated",
+      "expression": {
+       "kind": "multiply",
+       "left": {
+        "kind": "subtract",
+        "left": {
+         "kind": "var",
+         "name": "sides"
+        },
+        "right": {
+         "kind": "const",
+         "value": 2
+        }
+       },
+       "right": {
+        "kind": "const",
+        "value": 180
+       }
+      }
      },
      {
       "id": "closest",
@@ -105,7 +135,11 @@
          "de": "Mars"
         }
        }
-      ]
+      ],
+      "score": {
+       "points": 1,
+       "correct": "mercury"
+      }
      }
     ]
    },
@@ -169,7 +203,15 @@
          "de": "Unsicher"
         }
        }
-      ]
+      ],
+      "score": {
+       "points": 2,
+       "correct": {
+        "sun": "true",
+        "moon": "false",
+        "venus": "true"
+       }
+      }
      },
      {
       "id": "order",
@@ -208,9 +250,44 @@
          "de": "Venus"
         }
        }
-      ]
+      ],
+      "score": {
+       "points": 2,
+       "correct": [
+        "venus",
+        "earth",
+        "mars",
+        "jupiter"
+       ]
+      }
      }
     ]
+   }
+  ],
+  "results": [
+   {
+    "min": 0,
+    "max": 2,
+    "text": {
+     "en": "Give it another try.",
+     "de": "Versuchen Sie es noch einmal."
+    }
+   },
+   {
+    "min": 3,
+    "max": 5,
+    "text": {
+     "en": "Well done.",
+     "de": "Gut gemacht."
+    }
+   },
+   {
+    "min": 6,
+    "max": 6,
+    "text": {
+     "en": "Full marks!",
+     "de": "Volle Punktzahl!"
+    }
    }
   ]
  }

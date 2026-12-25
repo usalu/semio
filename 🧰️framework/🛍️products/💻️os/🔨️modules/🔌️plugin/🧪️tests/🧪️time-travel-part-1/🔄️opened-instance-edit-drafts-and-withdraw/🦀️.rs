@@ -38,12 +38,12 @@ async fn an_opened_instance_acts_as_its_admitted_actor_across_reload_and_on_the_
     assert!(matches!(PluginApp::take_local_interaction_query_reply(&mut reader), Some(protocol::LocalInteractionQueryReply::Started { .. })));
     let incarnation = reader.child_composition.document_incarnation;
     hydrate_pure(&mut reader, &pure_head, cx).await;
-    assert_eq!(reader.child_composition.document_incarnation, incarnation.next().unwrap(), "head hydration changes incarnation");
+    assert_eq!(reader.child_composition.document_incarnation, incarnation + 1, "head hydration changes incarnation");
     assert!(PluginApp::take_local_interaction_query_reply(&mut reader).is_none(), "a replaced query must return its retained leases before replying");
     assert!(reader.interaction.local_interaction_query.as_ref().is_some_and(|query| query.is_closing()), "the actual guest reply path closes the stale query");
     let after_first = reader.child_composition.document_incarnation;
     hydrate_pure(&mut reader, &pure_head, cx).await;
-    assert_eq!(reader.child_composition.document_incarnation, after_first.next().unwrap(), "the same head still changes incarnation");
+    assert_eq!(reader.child_composition.document_incarnation, after_first + 1, "the same head still changes incarnation");
     assert_eq!(reader.stores.store.local_actor_id(), &protocol::ActorId("reader".into()), "a head-only hydrate keeps the instance's actor");
 
     let own = app.render_ctx().history_patch(true).await.expect("history patch").upserts.into_iter().find(|row| row.author.as_deref() == Some("ada")).expect("the instance's own row").seq;

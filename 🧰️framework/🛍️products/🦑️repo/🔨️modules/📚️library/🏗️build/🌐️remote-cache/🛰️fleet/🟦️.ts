@@ -12,7 +12,7 @@ import {fleetRoleAudienceV1,fleetSignedFetchV1,loadFleetSignerV1,readFleetOrigin
 import {cacheTransportV1} from "../🔌️keep-alive/🚇️relay/🟦️.ts";
 import {countRemoteCacheClientV1} from "./🧮️client-counters/🟦️.ts";
 import {REMOTE_CACHE_MISS_HEADER_V1} from "../🪦️dropped-keys/🟦️.ts";
-import {CACHE_VOLUME_HEALING_V1,cacheRefusalStampV1,cacheVolumeHealingWaitV1,cacheRequestClassV1,classifyCacheRefusalV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
+import {CACHE_VOLUME_HEALING_V1,cacheRefusalStampV1,cacheVolumeHealingWaitV1,cacheRefusalKeyV1,classifyCacheRefusalV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
 import {createSealedFetchV1} from "../🔐️sealed/🟦️.ts";
 import {fleetEndpointCandidatesV1,fleetTcpProbeV1,readFleetAddressMirrorV1,readFleetAddressSetV1,readFleetLastGoodV1,resolveFleetEndpointV1,type FleetAddressLanguageV1,type FleetResolutionPathV1} from "../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -174,7 +174,7 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
  return ((input:RequestInfo|URL,init?:RequestInit)=>{
   const target=typeof input==="string"||input instanceof URL?String(input):input.url;
   if(!credentialed(target))return counted(input,init);
-  const kind=cacheRequestClassV1((init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET").toUpperCase()),outage=`unreachable:${origin(target)}`,down=holds.held(outage);
+  const kind=cacheRefusalKeyV1(init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET",target),outage=`unreachable:${origin(target)}`,down=holds.held(outage);
   if(down!==undefined)return Promise.resolve(heldCacheRefusalResponseV1(down));
   const held=holds.held(kind);
   if(held!==undefined)return Promise.resolve(heldCacheRefusalResponseV1(held));

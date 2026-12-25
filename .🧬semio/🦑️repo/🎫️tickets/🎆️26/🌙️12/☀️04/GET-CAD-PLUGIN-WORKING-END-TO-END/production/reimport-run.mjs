@@ -1,0 +1,141 @@
+/** 📥️ Re-imports the CAD site's own exports (and given files) in an installed headless Chrome, one fresh store per file: time, new objects and bounds, notices, undo, redo and reload.
+ * usage: reimport-run.mjs <url> <formats,|-> [file…]   env PROFILE=<out.cpuprofile> records the guest worker's CPU during the import. */
+import { readFileSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
+import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
+
+const [url, formats = "-", ...files] = process.argv.slice(2);
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+async function session() {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+  await context.addInitScript(() => {
+    window.__toasts = [];
+    new MutationObserver(records => {
+      for (const record of records)
+        for (const node of record.type === "characterData" ? [record.target.parentElement?.parentElement] : record.addedNodes) {
+          const text = (node?.textContent ?? "").trim();
+          if (text.length < 900 && text.endsWith("Close") && window.__toasts.at(-1) !== text.slice(0, -5)) window.__toasts.push(text.slice(0, -5));
+        }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const page = await context.newPage();
+  const logs = [];
+  page.on("console", m => { if (m.type() === "error") logs.push(m.text().slice(0, 400)); });
+  const workers = [];
+  page.on("pageerror", e => logs.push("pageerror " + e.message));
+  return { context, page, logs, workers };
+}
+const count = page => page.evaluate(() => { const host = document.querySelector("#cad-play-shape .semio-world-3d-host"); return host ? JSON.parse(host.dataset.instancesJson ?? "[]").length : -1; });
+async function settled(page, ms = 240000) {
+  const start = Date.now();
+  let last = -2, since = Date.now();
+  for (;;) {
+    const n = await count(page);
+    if (n !== last) { last = n; since = Date.now(); }
+    else if (n > 0 && Date.now() - since > 2500) return n;
+    if (Date.now() - start > ms) return n;
+    await sleep(100);
+  }
+}
+async function reach(page, wanted, ms, dead) {
+  const start = Date.now();
+  for (;;) {
+    const n = await count(page);
+    if (n === wanted || (typeof wanted === "function" && wanted(n))) return { n, ms: Date.now() - start };
+    if (Date.now() - start > ms || dead?.()) return { n, ms: -1 };
+    await sleep(100);
+  }
+}
+async function open(page) {
+  await page.goto(url);
+  await page.waitForSelector("#cad-play-shape .semio-world-3d-host[data-instances-json]", { timeout: 120000 });
+  return settled(page);
+}
+async function actions(page) {
+  const search = page.locator("#cad-play-shape").getByPlaceholder("Search entries");
+  if (!(await search.isVisible().catch(() => false))) await page.locator("#cad-play-shape").getByText("Actions", { exact: true }).first().click();
+  await search.fill("port");
+}
+async function exported(page, label) {
+  await actions(page);
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByRole("button", { name: new RegExp(`^Export ${label} `) }).click()]);
+  return { name: download.suggestedFilename(), buffer: readFileSync(await download.path()) };
+}
+async function boxes(page) {
+  const { buffer } = await exported(page, "OBJ");
+  const corners = [], parts = [];
+  for (const line of buffer.toString().split("\n")) {
+    if (line.startsWith("v ")) corners.push(line.split(/\s+/).slice(1).map(Number));
+    else if (/^[og] /.test(line)) parts.push(new Set());
+    else if (line.startsWith("f ")) for (const at of line.split(/\s+/).slice(1)) parts.at(-1)?.add(parseInt(at) - 1);
+  }
+  return parts.map(part => { const own = [...part].map(i => corners[i]); return JSON.stringify([0, 1, 2].map(axis => [+Math.min(...own.map(p => p[axis])).toFixed(2), +Math.max(...own.map(p => p[axis])).toFixed(2)])); });
+}
+const without = (all, known) => { const rest = [...known]; return all.filter(part => { const at = rest.indexOf(part); if (at < 0) return true; rest.splice(at, 1); return false; }); };
+const union = parts => parts.length ? JSON.stringify([0, 1, 2].map(axis => [Math.min(...parts.map(p => JSON.parse(p)[axis][0])), Math.max(...parts.map(p => JSON.parse(p)[axis][1]))])) : "none";
+
+/** 🔬️ Samples the dedicated workers of the page (the guest runs in one) while `work` runs. */
+async function profiled(context, page, work) {
+  const cdp = await context.newCDPSession(page);
+  const sessions = [], waiting = new Map();
+  let next = 0;
+  cdp.on("Target.attachedToTarget", event => sessions.push(event.sessionId));
+  cdp.on("Target.receivedMessageFromTarget", event => { const message = JSON.parse(event.message); waiting.get(`${event.sessionId}:${message.id}`)?.(message.result); });
+  const send = (sessionId, method, params = {}) => new Promise(done => { const id = ++next; waiting.set(`${sessionId}:${id}`, done); cdp.send("Target.sendMessageToTarget", { sessionId, message: JSON.stringify({ id, method, params }) }).catch(() => done()); });
+  await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
+  await sleep(500);
+  for (const id of sessions) { await send(id, "Profiler.enable"); await send(id, "Profiler.setSamplingInterval", { interval: 1000 }); await send(id, "Profiler.start"); }
+  const result = await work();
+  const profiles = [];
+  for (const id of sessions) { const stopped = await send(id, "Profiler.stop"); if (stopped?.profile) profiles.push(stopped.profile); }
+  const busy = profile => profile.samples.length - profile.samples.filter(s => profile.nodes.find(n => n.id === s)?.callFrame.functionName === "(idle)").length;
+  profiles.sort((a, b) => busy(b) - busy(a));
+  writeFileSync(process.env.PROFILE, JSON.stringify(profiles[0] ?? {}));
+  return result;
+}
+
+async function run(label, source) {
+  const { context, page, logs } = await session();
+  try {
+    await open(page);
+    const file = typeof source === "string" ? { name: basename(source), buffer: readFileSync(source) } : await exported(page, source.format);
+    if (process.env.KEEP && typeof source !== "string") writeFileSync(`${process.env.KEEP}/${file.name}`, file.buffer);
+    const base = await boxes(page), before = await count(page);
+    await actions(page);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 20000 }), page.getByRole("button", { name: "Import CAD File" }).click()]);
+    await page.evaluate(() => { window.__toasts.length = 0; });
+    const dead = () => logs.some(line => /actor-trapped|import-failed/.test(line));
+    const load = async () => { await chooser.setFiles({ name: file.name, mimeType: "application/octet-stream", buffer: file.buffer }); return reach(page, n => n > before, 420000, dead); };
+    const landed = process.env.PROFILE ? await profiled(context, page, load) : await load();
+    if (landed.ms < 0) {
+      await sleep(1500);
+      console.log(label, JSON.stringify({ bytes: file.buffer.length, failed: true, toasts: await page.evaluate(() => window.__toasts.slice(-2)), errors: logs.slice(0, 2) }));
+      return;
+    }
+    const after = await settled(page);
+    const toasts = await page.evaluate(() => [...window.__toasts]);
+    const fresh = without(await boxes(page), base);
+    await sleep(500);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press("Meta+z");
+    const undo = await reach(page, before, 60000, dead);
+    await page.keyboard.press("Meta+Shift+z");
+    const redo = await reach(page, after, 60000, dead);
+    await sleep(2500);
+    const start = Date.now();
+    await page.reload();
+    await page.waitForSelector("#cad-play-shape .semio-world-3d-host[data-instances-json]", { timeout: 300000 });
+    const reloaded = await reach(page, after, 300000);
+    console.log(label, JSON.stringify({ bytes: file.buffer.length, importMs: landed.ms, objects: `${before}->${after}`, fresh: fresh.length, bounds: union(fresh), undo: undo.ms < 0 ? `stays ${undo.n}` : `${undo.n} in ${undo.ms} ms`, redo: redo.ms < 0 ? `stays ${redo.n}` : `${redo.n} in ${redo.ms} ms`, reload: reloaded.ms < 0 ? `shows ${reloaded.n}` : `${reloaded.n} in ${Date.now() - start} ms`, toasts: toasts.slice(-2), errors: logs.slice(0, 2) }));
+  } catch (error) {
+    console.log(label, "SCRIPT", error.message.slice(0, 300), logs.slice(0, 3));
+  } finally {
+    await context.close();
+  }
+}
+
+if (formats !== "-") for (const format of formats.split(",")) await run(format, { format });
+for (const file of files) await run(basename(file), file);
+await browser.close();

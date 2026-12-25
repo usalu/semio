@@ -5,4 +5,4 @@ import { specificOsDevBuildInventoryV1 } from "../../../../🧩️catalog/📦�
 import contribution from "../../🧬️schema/🏔️terrain.json" with { type: "json" };
 
 const workspace = fileURLToPath(new URL("../../../../../..", import.meta.url));
-export default createFrameworkOsDevConfig({ inventory: specificOsDevBuildInventoryV1(), brands: [], browserSessionFactories: [], browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/") });
+export default createFrameworkOsDevConfig({ engines: ["surface", "graph"], inventory: specificOsDevBuildInventoryV1(), brands: [], browserSessionFactories: [], browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/") });

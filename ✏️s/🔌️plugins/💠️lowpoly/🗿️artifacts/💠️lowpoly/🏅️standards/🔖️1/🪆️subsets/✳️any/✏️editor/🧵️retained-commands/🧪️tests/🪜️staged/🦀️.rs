@@ -2,7 +2,7 @@
 //! synchronous handler's, cancel at the first, middle and last turn publishes nothing, and neither a finished nor a restored work
 //! publishes twice.
 
-use super::tests::{close_grant, retained_context, retained_operation, UNBOUNDED_STEP_GRANT};
+use super::tests::{close_turn, retained_context, retained_operation, UNBOUNDED_STEP_GRANT};
 use super::*;
 use semio_framework_3d::mesh::operations::{self, MeshSelection, SubdivideParams};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandSnapshotRead};
@@ -131,7 +131,7 @@ fn cases() -> Vec<(String, u64)> {
 
 fn close(work: &mut LowpolyRetainedCommandWork) {
     work.begin_close();
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| work.close_step(cx)).expect("close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+    assert_eq!(close_turn(work, 1), InteractiveJobCloseStep::Complete { progress: Default::default() });
     assert!(work.terminal_is_empty() && work.staged.is_none());
 }
 
@@ -141,12 +141,51 @@ fn a_bucket_press_floods_in_turns() {
     let mut harness = Harness::new("paintFill");
     let once = harness.at_once();
     harness.config.paint_utility = "fill".into();
-    harness.command = LowpolyCommand::PaintAt(paint_at::PaintAt { object_id: None, u: Some(0.5), v: Some(0.5), x: None, y: None, phase: None, reason: None });
+    harness.command = LowpolyCommand::PaintAt(paint_at::PaintAt { object_id: None, u: Some(0.5), v: Some(0.5), x: None, y: None, samples: None, phase: None, reason: None });
     let mut work = harness.work();
     let (emit, turns) = harness.finish(&mut work, 4_096);
     assert!(turns >= 4);
     assert_eq!(emit.artifact_mutations, once.artifact_mutations);
     close(&mut work);
+}
+
+/// 🪣️ At the fuel the tool contract grants a worker step, a fill of the default texture ends within one turn per 4096 pixels:
+/// one pixel per turn never reached the host's completion watchdog.
+#[test]
+fn a_fill_under_the_contract_fuel_publishes_within_a_few_turns() {
+    for tool in ["paintFill", "fillBucket"] {
+        let harness = Harness::new(tool);
+        let mut work = harness.work();
+        let (emit, turns) = harness.finish(&mut work, lowpoly_contract().max_work_units_per_step);
+        assert_eq!(emit.artifact_mutations, harness.at_once().artifact_mutations, "{tool}");
+        assert!(turns <= 32, "{tool} took {turns} turns");
+        close(&mut work);
+    }
+}
+
+/// 🎯️ A fill without a named object floods the selected object, the same one every mesh edit applies to.
+#[test]
+fn a_fill_targets_the_selected_object() {
+    let mut harness = Harness::new("paintFill");
+    harness.interaction.selection.insert(MESH_INTERACTION_DOMAIN.into(), protocol::DomainSelection { granularity: "object".into(), ids: vec!["lowpoly-document.obj-2".into()], anchor_id: None });
+    let (emit, _) = harness.finish(&mut harness.work(), lowpoly_contract().max_work_units_per_step);
+    assert!(matches!(emit.artifact_mutations.as_slice(), [LowpolyMutation::EditPaintLayer(edit)] if edit.object_id == "obj-2"));
+    assert_eq!(emit.artifact_mutations, harness.at_once().artifact_mutations);
+}
+
+/// 🧹️ A typed line that was understood is emptied with its edit; any other text stays for the author to correct.
+#[test]
+fn a_taken_line_is_emptied_and_an_unknown_one_stays() {
+    for (typed, taken) in [("move x 0.5", true), ("subdivide", true), ("bogus", false)] {
+        let mut harness = Harness::new("subdivide");
+        harness.interaction.selection.insert(MESH_INTERACTION_DOMAIN.into(), protocol::DomainSelection { granularity: "object".into(), ids: vec!["lowpoly-document.obj-1".into()], anchor_id: None });
+        let doc = ArtifactView::with_operation(&harness.snapshot, &harness.history, harness.operation.clone());
+        let cfg = ConfigView { snapshot: &harness.config, window: None };
+        let mut scratch = LowpolyDispatch::new(&harness.snapshot, &harness.config, &harness.interaction).scratch(&harness.context);
+        let emit = engagement_submit::handle(&engagement_submit::EngagementSubmit { value: Some(typed.into()) }, &doc, &cfg, &mut scratch).expect("submit");
+        let emptied = matches!(emit.config_mutations.last(), Some(LowpolyConfigMutation::SetEngagementInput(edit)) if edit.value.is_empty());
+        assert_eq!((emptied, !emit.artifact_mutations.is_empty()), (taken, taken), "{typed}");
+    }
 }
 
 #[test]

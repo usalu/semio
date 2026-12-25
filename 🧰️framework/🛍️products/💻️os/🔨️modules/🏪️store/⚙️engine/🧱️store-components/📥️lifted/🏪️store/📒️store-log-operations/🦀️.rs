@@ -408,7 +408,7 @@ where
     pub async fn author_head_alternative(&self, name: String, clock: &mut HybridLogicalTimestamp, envelopes: &mut Vec<semio_os_spr::MutationEnvelope>, identity: &mut EntityIdentityAuthority<'_>) -> Result<String, VcsError> {
         let pending = uncommitted_edit_ids(&self.envelope, &*self.applied_edit_ids).await;
         let checkpoint_id = if !pending.is_empty() || self.envelope.vcs.checkpoints.is_empty() {
-            let (transition, dependencies, checkpoint_id) = if pending.is_empty() { self.baseline_checkpoint_transition(identity)? } else { self.pending_checkpoint_transition(None, Vec::new(), identity).await? };
+            let (transition, dependencies, checkpoint_id) = if pending.is_empty() { self.baseline_checkpoint_transition(None, Vec::new(), identity)? } else { self.pending_checkpoint_transition(None, Vec::new(), identity).await? };
             clock.tick(now_ms());
             envelopes.push(self.transition_envelope(&transition, dependencies, Vec::new(), *clock));
             checkpoint_id
@@ -477,15 +477,16 @@ where
         self.checkpoint_transition_of(pending, message, authors, identity)
     }
 
-    /// 🏁️ The `Commit` transition of a baseline checkpoint over the current head with no pending edit: the history position an alternative of a document that has no checkpoint yet branches from.
-    pub fn baseline_checkpoint_transition(&self, identity: &mut EntityIdentityAuthority<'_>) -> Result<(semio_os_spr::HistoryTransition, Vec<MutationId>, String), VcsError> {
-        self.checkpoint_transition_of(Vec::new(), None, Vec::new(), identity)
+    /// 🏁️ The `Commit` transition of a baseline checkpoint over the current head with no pending edit: the history position an alternative of a document that has no checkpoint yet branches from, or the one a composed checkpoint pins an unchanged document at.
+    pub fn baseline_checkpoint_transition(&self, message: Option<String>, authors: Vec<Author>, identity: &mut EntityIdentityAuthority<'_>) -> Result<(semio_os_spr::HistoryTransition, Vec<MutationId>, String), VcsError> {
+        self.checkpoint_transition_of(Vec::new(), message, authors, identity)
     }
 
     fn checkpoint_transition_of(&self, pending: Vec<String>, message: Option<String>, authors: Vec<Author>, identity: &mut EntityIdentityAuthority<'_>) -> Result<(semio_os_spr::HistoryTransition, Vec<MutationId>, String), VcsError> {
-        let change_id = identity.encode(|control|mint_change_id(&pending, message.as_deref(), control))?;
-        let saved_at = now_iso();
         let parent = self.current_checkpoint_id.as_ref().and_then(|id| self.envelope.vcs.checkpoints.iter().find(|checkpoint| checkpoint.id == *id));
+        let baseline = parent.filter(|_| pending.is_empty()).map(|checkpoint| vec![checkpoint.id.clone()]);
+        let change_id = identity.encode(|control|mint_change_id(baseline.as_ref().unwrap_or(&pending), message.as_deref(), control))?;
+        let saved_at = now_iso();
         let mut change_ids = parent.map(|checkpoint| checkpoint.change_ids.clone()).unwrap_or_default();
         let parent_id = parent.map(|checkpoint| checkpoint.id.clone());
         change_ids.push(change_id.clone());

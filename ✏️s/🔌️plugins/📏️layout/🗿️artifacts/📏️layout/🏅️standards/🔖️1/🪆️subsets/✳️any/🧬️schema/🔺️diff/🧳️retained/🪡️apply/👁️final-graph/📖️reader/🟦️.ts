@@ -4,7 +4,7 @@ import type {OwnedLayoutGraphRead} from '../../../../../✅️validation/🧳️
 import {FinalGraphSourceBindings} from '../../../../../✅️validation/👁️graph/🟦️.ts';
 import type {ValidationGrant} from '../../../../../✅️validation/🧳️retained/🟦️.ts';
 import type {ChildAdmissionProgress} from '../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🟦️.ts';
-export type ParagraphMeta=Pick<ParagraphStyle,'id'|'name'|'fontFamily'|'fontSize'|'fontWeight'|'leading'|'tracking'|'alignment'>;
+export type ParagraphMeta=Pick<ParagraphStyle,'id'|'name'|'fontFamily'|'fontSize'|'fontWeight'|'leading'|'tracking'|'alignment'|'spaceBefore'|'spaceAfter'|'firstLineIndent'|'leftIndent'|'rightIndent'|'listKind'|'listMarker'>;
 export type CharacterMeta=Pick<CharacterStyle,'id'|'fontSize'|'fontWeight'|'tracking'|'color'>;
 export interface ParentRow{base:ParentPage;read:Pick<ParentPage,'id'|'name'|'width'|'height'>}
 export interface SpreadRow{read:Pick<Spread,'id'|'name'>;pages:readonly string[]}

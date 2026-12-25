@@ -510,15 +510,17 @@ export function OrbitCameraViewSeed(props: { readonly camera: Camera | null; rea
 export function WorldOrbitCameraViewRig(props: { readonly state: WorldCameraState; readonly seedKey: string | number; readonly onCamera?: (camera: Camera | null) => void; readonly perspectiveFov?: number }): ReactElement {
   const projection = props.state.projection ?? "perspective";
   const up = cadVec3ToThree(props.state.up ?? ORBIT_CAMERA_Z_UP);
+  const height = useThree((s) => s.size.height);
+  const state = projection === "orthographic" ? worldParallelMountState(props.state, height, props.perspectiveFov) : props.state;
   const cameraKey = `${projection}:${props.seedKey}`;
   return (
     <>
       {projection === "orthographic" ? (
-        <OrthographicCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} zoom={props.state.zoom} />
+        <OrthographicCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} zoom={state.zoom} />
       ) : (
         <PerspectiveCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} fov={props.perspectiveFov ?? 50} zoom={props.state.zoom} />
       )}
-      <WorldOrbitCameraViewRigSeed state={props.state} seedKey={props.seedKey} />
+      <WorldOrbitCameraViewRigSeed state={state} seedKey={props.seedKey} />
     </>
   );
 }
@@ -584,6 +586,12 @@ function halfFovTan(fovDeg: number): number {
  * scale at `distance` from the target, so a persp→ortho snap doesn't jump to the legacy zoom-50 default. */
 export function worldProjectionMatchedOrthoZoom(fovDeg: number, distance: number, viewportHeight: number): number {
   return viewportHeight / (2 * Math.max(distance, ORBIT_CAMERA_VIEW_EPSILON) * halfFovTan(fovDeg));
+}
+
+/** 📐️ The pose a parallel camera mounts with: a pose that states no zoom (`1`, one pixel per unit) gets the zoom that shows
+ * what a perspective camera shows from the same place. */
+export function worldParallelMountState(state: WorldCameraState, viewportHeight: number, fovDeg = 45): WorldCameraState {
+  return state.zoom === 1 ? { ...state, zoom: worldProjectionMatchedOrthoZoom(fovDeg, orbitCameraDistance(state), Math.max(viewportHeight, 1)) } : state;
 }
 
 /** 📐️ Perspective orbit distance reproducing an orthographic zoom's apparent scale — inverse of {@link worldProjectionMatchedOrthoZoom}; used by automatic LOD so ortho scroll retunes the grid. */

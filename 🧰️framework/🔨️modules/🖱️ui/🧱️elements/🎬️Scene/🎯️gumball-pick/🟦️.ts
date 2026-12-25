@@ -59,7 +59,7 @@ export function gumballBindHandleRaycast(root: THREE.Object3D): void {
   });
 }
 
-/** 🎛️ Raycasts a gumball root subtree for a handle at a client-space pointer. */
+/** 🎛️ Raycasts a gumball root subtree for a handle at a client-space pointer. A grab band (`userData.gumballHandleBand`) yields to any handle whose own geometry is under the pointer, so a wide ring never steals an arrow it crosses. */
 export function gumballRaycastOwnedAtClientPoint(camera: THREE.Camera, canvas: HTMLElement, clientX: number, clientY: number, root: THREE.Object3D): { readonly kind: GumballHandleKind; readonly object: THREE.Object3D } | null {
   const rect = canvas.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return null;
@@ -68,11 +68,14 @@ export function gumballRaycastOwnedAtClientPoint(camera: THREE.Camera, canvas: H
   _gumballPickNdc.set(ndc.x, ndc.y);
   _gumballPickRaycaster.setFromCamera(_gumballPickNdc, camera);
   const hits = _gumballPickRaycaster.intersectObjects([root], true);
+  let band: { readonly kind: GumballHandleKind; readonly object: THREE.Object3D } | null = null;
   for (const hit of hits) {
     const kind = gumballKindFromRaycastObject(hit.object);
-    if (kind) return { kind, object: hit.object };
+    if (!kind) continue;
+    if (hit.object.userData.gumballHandleBand !== true) return { kind, object: hit.object };
+    band ??= { kind, object: hit.object };
   }
-  return null;
+  return band;
 }
 
 /** 🧲️ True while a gumball handle owns the active canvas pointer (blocks marquee / background pick). */

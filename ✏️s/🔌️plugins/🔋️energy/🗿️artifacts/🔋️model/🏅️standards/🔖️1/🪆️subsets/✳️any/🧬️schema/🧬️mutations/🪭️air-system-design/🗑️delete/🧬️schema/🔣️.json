@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/delete-air-system-design/schema.json",
+  "title": "DeleteAirSystemDesign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deleteAirSystemDesign"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Air system design",
+          "de": "Luftanlagenauslegung"
+        },
+        "ref": {
+          "kind": "airSystemDesign"
+        },
+        "order": 10
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "delete-row",
+    "row": "StateAirSystemDesign",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "air_system_designs",
+    "labels": {
+      "en": "Delete air system design",
+      "de": "Luftanlagenauslegung löschen"
+    },
+    "semantics": {
+      "verb": "delete",
+      "entity": "air-system-design",
+      "kind": "delete-air-system-design",
+      "record": "DeletedAirSystemDesign"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}

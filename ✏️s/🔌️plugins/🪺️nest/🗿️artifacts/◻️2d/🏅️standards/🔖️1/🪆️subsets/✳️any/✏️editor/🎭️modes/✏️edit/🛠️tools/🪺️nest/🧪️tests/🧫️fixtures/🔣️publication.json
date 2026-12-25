@@ -1,0 +1,8 @@
+{
+  "part": "square",
+  "placements": 600,
+  "columns": 40,
+  "pitch": 1.5,
+  "operationBytesMax": 4096,
+  "bareRefusal": "checksum mismatch in header at offset 20"
+}

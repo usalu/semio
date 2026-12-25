@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createWgpuPageHostIo } from "../../🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts";
 import { DOCUMENT_TRANSFER_NOTICE_LABELS_V1, documentTransferNoticeTextV1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { readSelectedFilesBoundedV1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import dropWire from "../🧫️fixtures/🛬️host-file-drop/🔣️.json";
 import sizeLimit from "../🧫️fixtures/📏️import-size-limit/🔣️.json";
-import { createWgpuPickedFiles, WGPU_PICKED_FILE_CAPACITY, WGPU_PICKED_FILE_RANGE_MAX_BYTES } from "../../🎯️targets/🧊️wgpu/🛬️picked-files/🟦️.ts";
+import { createWgpuPickedFiles, holdDroppedFilesV1, WGPU_PICKED_FILE_CAPACITY, WGPU_PICKED_FILE_RANGE_MAX_BYTES } from "../../🎯️targets/🧊️wgpu/🛬️picked-files/🟦️.ts";
 
 const file = (name: string, text: string, type = ""): File => new File([text], name, { type });
 
@@ -41,6 +42,13 @@ describe("the page's table of picked OS files", () => {
     expect(await io(JSON.stringify({ op: "read-picked-file", token, start: 1, end: 4 }), null)).toBe(btoa("ell"));
     expect(await io(JSON.stringify({ op: "release-picked-file", token }), null)).toBe("");
     await expect(io(JSON.stringify({ op: "read-picked-file", token, start: 0, end: 1 }), null)).rejects.toThrow("unknown-token");
+  });
+});
+
+describe("the drop the page hands to the Worker", () => {
+  it("names each held file with its canvas drop point, exactly as the shell reads it", () => {
+    const dropped = holdDroppedFilesV1(createWgpuPickedFiles(), dropWire.files.map((row) => file(row.name, "x".repeat(row.size), row.mime)), dropWire.client, dropWire.canvas);
+    expect(JSON.parse(JSON.stringify(dropped))).toEqual(dropWire.wire);
   });
 });
 

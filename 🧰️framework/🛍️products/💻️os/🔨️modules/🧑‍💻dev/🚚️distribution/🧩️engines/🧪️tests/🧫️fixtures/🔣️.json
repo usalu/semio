@@ -1,0 +1,36 @@
+{
+  "builds": [
+    {
+      "id": "undeclared",
+      "environment": {},
+      "engines": [
+        "surface",
+        "editor",
+        "graph",
+        "puzzle"
+      ],
+      "flow": true
+    },
+    {
+      "id": "forms",
+      "environment": {
+        "SEMIO_SITE_ENGINES": "editor,graph"
+      },
+      "engines": [
+        "editor",
+        "graph"
+      ],
+      "flow": false
+    },
+    {
+      "id": "flow",
+      "environment": {
+        "SEMIO_SITE_ENGINES": "flow,graph"
+      },
+      "engines": [
+        "graph"
+      ],
+      "flow": true
+    }
+  ]
+}

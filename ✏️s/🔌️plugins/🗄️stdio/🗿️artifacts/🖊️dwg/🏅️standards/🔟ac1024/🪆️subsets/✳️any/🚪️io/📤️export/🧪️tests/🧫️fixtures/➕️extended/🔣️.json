@@ -1,0 +1,1481 @@
+{
+ "comment": "Every entity body added for real-world drawings; handles of 0 are filled by the harness.",
+ "cases": [
+  {
+   "typeCode": 44,
+   "className": "MTEXT",
+   "body": {
+    "kind": "mText",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "insertion": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "xAxisDirection": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "rectangleWidth": 40.0,
+     "rectangleHeight": 0.0,
+     "height": 2.5,
+     "attachment": 1,
+     "drawingDirection": 1,
+     "extentsHeight": 2.5,
+     "extentsWidth": 20.0,
+     "value": "{\\fArial;Grundriss}\\PErdgeschoss",
+     "styleHandle": 0,
+     "lineSpacingStyle": 1,
+     "lineSpacingFactor": 1.0,
+     "reservedFlag": false,
+     "backgroundFlags": 0
+    }
+   }
+  },
+  {
+   "typeCode": 31,
+   "className": "SOLID",
+   "body": {
+    "kind": "solid",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "thickness": 0.0,
+     "elevation": 0.0,
+     "corners": [
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 32,
+   "className": "TRACE",
+   "body": {
+    "kind": "trace",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "thickness": 0.5,
+     "elevation": 2.0,
+     "corners": [
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 78,
+   "className": "HATCH",
+   "body": {
+    "kind": "hatch",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "gradient": {
+      "enabled": 0,
+      "reserved": 0,
+      "angle": 0.0,
+      "shift": 0.0,
+      "singleColor": 0,
+      "tint": 0.0,
+      "colors": [],
+      "name": ""
+     },
+     "elevation": 0.0,
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "patternName": "SOLID",
+     "solid": true,
+     "associative": false,
+     "paths": [
+      {
+       "flags": 1,
+       "edges": [
+        {
+         "kind": "line",
+         "points": [
+          0.0,
+          0.0,
+          4.0,
+          0.0
+         ],
+         "radius": 0.0,
+         "axisRatio": 0.0,
+         "startAngle": 0.0,
+         "endAngle": 0.0,
+         "counterClockwise": false,
+         "degree": 0,
+         "rational": false,
+         "periodic": false
+        },
+        {
+         "kind": "circularArc",
+         "points": [
+          4.0,
+          2.0
+         ],
+         "radius": 2.0,
+         "axisRatio": 0.0,
+         "startAngle": 4.71238898038469,
+         "endAngle": 1.5707963267948966,
+         "counterClockwise": true,
+         "degree": 0,
+         "rational": false,
+         "periodic": false
+        },
+        {
+         "kind": "ellipticalArc",
+         "points": [
+          2.0,
+          4.0,
+          2.0,
+          0.0
+         ],
+         "radius": 0.0,
+         "axisRatio": 0.5,
+         "startAngle": 0.0,
+         "endAngle": 3.141592653589793,
+         "counterClockwise": true,
+         "degree": 0,
+         "rational": false,
+         "periodic": false
+        },
+        {
+         "kind": "spline",
+         "points": [],
+         "radius": 0.0,
+         "axisRatio": 0.0,
+         "startAngle": 0.0,
+         "endAngle": 0.0,
+         "counterClockwise": false,
+         "degree": 3,
+         "rational": true,
+         "periodic": false,
+         "knots": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+         ],
+         "controlPoints": [
+          0.0,
+          4.0,
+          -1.0,
+          3.0,
+          -1.0,
+          1.0,
+          0.0,
+          0.0
+         ],
+         "weights": [
+          1.0,
+          0.5,
+          0.5,
+          1.0
+         ]
+        }
+       ],
+       "closed": false,
+       "hasBulges": false,
+       "vertices": [],
+       "boundaryHandles": []
+      }
+     ],
+     "style": 0,
+     "patternType": 1,
+     "patternAngle": 0.0,
+     "patternScale": 0.0,
+     "patternDouble": false,
+     "patternLines": [],
+     "pixelSize": 0.0,
+     "seeds": [
+      1.5,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 78,
+   "className": "HATCH",
+   "body": {
+    "kind": "hatch",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "gradient": {
+      "enabled": 0,
+      "reserved": 0,
+      "angle": 0.0,
+      "shift": 0.0,
+      "singleColor": 0,
+      "tint": 0.0,
+      "colors": [],
+      "name": ""
+     },
+     "elevation": 0.0,
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "patternName": "ANSI31",
+     "solid": false,
+     "associative": false,
+     "paths": [
+      {
+       "flags": 2,
+       "edges": [],
+       "closed": true,
+       "hasBulges": true,
+       "vertices": [
+        {
+         "point": [
+          1.0,
+          1.0
+         ],
+         "bulge": 0.0
+        },
+        {
+         "point": [
+          2.0,
+          1.0
+         ],
+         "bulge": 0.5
+        },
+        {
+         "point": [
+          2.0,
+          2.0
+         ],
+         "bulge": 0.0
+        }
+       ],
+       "boundaryHandles": []
+      }
+     ],
+     "style": 0,
+     "patternType": 1,
+     "patternAngle": 0.7853981633974483,
+     "patternScale": 2.0,
+     "patternDouble": false,
+     "patternLines": [
+      {
+       "angle": 0.7853981633974483,
+       "base": [
+        0.0,
+        0.0
+       ],
+       "offset": [
+        -2.0,
+        2.0
+       ],
+       "dashes": [
+        1.0,
+        -0.5
+       ]
+      }
+     ],
+     "pixelSize": 0.0,
+     "seeds": [
+      1.5,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 78,
+   "className": "HATCH",
+   "body": {
+    "kind": "hatch",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "gradient": {
+      "enabled": 1,
+      "reserved": 0,
+      "angle": 0.5,
+      "shift": 0.0,
+      "singleColor": 0,
+      "tint": 0.0,
+      "colors": [
+       {
+        "position": 0.0,
+        "color": {
+         "index": 0,
+         "rgb": 3254779904
+        }
+       },
+       {
+        "position": 1.0,
+        "color": {
+         "index": 0,
+         "rgb": 3254779903
+        }
+       }
+      ],
+      "name": "LINEAR"
+     },
+     "elevation": 0.0,
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "patternName": "SOLID",
+     "solid": true,
+     "associative": false,
+     "paths": [
+      {
+       "flags": 2,
+       "edges": [],
+       "closed": true,
+       "hasBulges": true,
+       "vertices": [
+        {
+         "point": [
+          1.0,
+          1.0
+         ],
+         "bulge": 0.0
+        },
+        {
+         "point": [
+          2.0,
+          1.0
+         ],
+         "bulge": 0.5
+        },
+        {
+         "point": [
+          2.0,
+          2.0
+         ],
+         "bulge": 0.0
+        }
+       ],
+       "boundaryHandles": []
+      }
+     ],
+     "style": 0,
+     "patternType": 1,
+     "patternAngle": 0.0,
+     "patternScale": 0.0,
+     "patternDouble": false,
+     "patternLines": [],
+     "pixelSize": 0.0,
+     "seeds": [
+      1.5,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 15,
+   "className": "POLYLINE_2D",
+   "body": {
+    "kind": "polyline2d",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "flags": 1,
+     "curveType": 0,
+     "startWidth": 0.0,
+     "endWidth": 0.0,
+     "thickness": 0.0,
+     "elevation": 0.0,
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "vertexHandles": [],
+     "sequenceEndHandle": 0
+    }
+   },
+   "children": [
+    {
+     "typeCode": 10,
+     "className": "VERTEX_2D",
+     "body": {
+      "kind": "vertex2d",
+      "value": {
+       "common": {
+        "mode": "modelSpace",
+        "color": {
+         "kind": "byLayer",
+         "index": 256,
+         "rgb": 0
+        },
+        "linetypeScale": 1.0,
+        "linetype": "byLayer",
+        "plotStyle": "byLayer",
+        "material": "byLayer",
+        "shadow": 0,
+        "invisible": 0,
+        "lineweight": 29,
+        "layerHandle": 0
+       },
+       "flags": 0,
+       "point": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "startWidth": 0.0,
+       "endWidth": 0.0,
+       "bulge": 0.0,
+       "vertexId": 0,
+       "tangent": 0.0
+      }
+     }
+    },
+    {
+     "typeCode": 10,
+     "className": "VERTEX_2D",
+     "body": {
+      "kind": "vertex2d",
+      "value": {
+       "common": {
+        "mode": "modelSpace",
+        "color": {
+         "kind": "byLayer",
+         "index": 256,
+         "rgb": 0
+        },
+        "linetypeScale": 1.0,
+        "linetype": "byLayer",
+        "plotStyle": "byLayer",
+        "material": "byLayer",
+        "shadow": 0,
+        "invisible": 0,
+        "lineweight": 29,
+        "layerHandle": 0
+       },
+       "flags": 0,
+       "point": [
+        10.0,
+        0.0,
+        0.0
+       ],
+       "startWidth": 0.0,
+       "endWidth": 0.0,
+       "bulge": 1.0,
+       "vertexId": 0,
+       "tangent": 0.0
+      }
+     }
+    },
+    {
+     "typeCode": 10,
+     "className": "VERTEX_2D",
+     "body": {
+      "kind": "vertex2d",
+      "value": {
+       "common": {
+        "mode": "modelSpace",
+        "color": {
+         "kind": "byLayer",
+         "index": 256,
+         "rgb": 0
+        },
+        "linetypeScale": 1.0,
+        "linetype": "byLayer",
+        "plotStyle": "byLayer",
+        "material": "byLayer",
+        "shadow": 0,
+        "invisible": 0,
+        "lineweight": 29,
+        "layerHandle": 0
+       },
+       "flags": 0,
+       "point": [
+        10.0,
+        5.0,
+        0.0
+       ],
+       "startWidth": 0.0,
+       "endWidth": 0.0,
+       "bulge": 0.0,
+       "vertexId": 0,
+       "tangent": 0.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "typeCode": 2,
+   "className": "ATTRIB",
+   "body": {
+    "kind": "attribute",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "elevation": 0.0,
+     "insertion": [
+      2.0,
+      3.0
+     ],
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "thickness": 0.0,
+     "obliqueAngle": 0.0,
+     "rotation": 0.5,
+     "height": 2.5,
+     "widthFactor": 1.0,
+     "value": "R-101",
+     "generation": 0,
+     "horizontalAlignment": 0,
+     "verticalAlignment": 0,
+     "styleHandle": 0,
+     "tag": "ROOM",
+     "fieldLength": 0,
+     "flags": 0,
+     "lockPosition": false,
+     "prompt": ""
+    }
+   }
+  },
+  {
+   "typeCode": 3,
+   "className": "ATTDEF",
+   "body": {
+    "kind": "attributeDefinition",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "elevation": 0.0,
+     "insertion": [
+      2.0,
+      3.0
+     ],
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "thickness": 0.0,
+     "obliqueAngle": 0.0,
+     "rotation": 0.5,
+     "height": 2.5,
+     "widthFactor": 1.0,
+     "value": "R-101",
+     "generation": 0,
+     "horizontalAlignment": 0,
+     "verticalAlignment": 0,
+     "styleHandle": 0,
+     "tag": "ROOM",
+     "fieldLength": 0,
+     "flags": 1,
+     "lockPosition": true,
+     "prompt": "Raum"
+    }
+   }
+  },
+  {
+   "typeCode": 20,
+   "className": "DIMENSION_ORDINATE",
+   "body": {
+    "kind": "dimensionOrdinate",
+    "value": {
+     "dimension": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "textMidpoint": [
+       5.0,
+       6.0
+      ],
+      "elevation": 0.0,
+      "status": {
+       "blockReferenceIsExclusive": true,
+       "userPositionedText": false
+      },
+      "userText": "<>",
+      "textRotation": 0.0,
+      "horizontalDirection": 0.0,
+      "insertionScale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "insertionRotation": 0.0,
+      "attachment": "middleCenter",
+      "lineSpacingStyle": "atLeast",
+      "lineSpacingFactor": 1.0,
+      "actualMeasurement": 10.0,
+      "flipArrow1": false,
+      "flipArrow2": false,
+      "cloneInsertionPoint": [
+       0.0,
+       0.0
+      ],
+      "dimensionStyleHandle": 0
+     },
+     "definitionPoint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "featureLocation": [
+      10.0,
+      0.0,
+      0.0
+     ],
+     "leaderEndpoint": [
+      12.0,
+      3.0,
+      0.0
+     ],
+     "flags": 1
+    }
+   }
+  },
+  {
+   "typeCode": 21,
+   "className": "DIMENSION_LINEAR",
+   "body": {
+    "kind": "dimensionLinear",
+    "value": {
+     "dimension": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "textMidpoint": [
+       5.0,
+       6.0
+      ],
+      "elevation": 0.0,
+      "status": {
+       "blockReferenceIsExclusive": true,
+       "userPositionedText": false
+      },
+      "userText": "<>",
+      "textRotation": 0.0,
+      "horizontalDirection": 0.0,
+      "insertionScale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "insertionRotation": 0.0,
+      "attachment": "middleCenter",
+      "lineSpacingStyle": "atLeast",
+      "lineSpacingFactor": 1.0,
+      "actualMeasurement": 10.0,
+      "flipArrow1": false,
+      "flipArrow2": false,
+      "cloneInsertionPoint": [
+       0.0,
+       0.0
+      ],
+      "dimensionStyleHandle": 0
+     },
+     "extensionLine1": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "extensionLine2": [
+      10.0,
+      0.0,
+      0.0
+     ],
+     "definitionPoint": [
+      10.0,
+      4.0,
+      0.0
+     ],
+     "obliqueAngle": 0.0,
+     "dimensionRotation": 0.0
+    }
+   }
+  },
+  {
+   "typeCode": 22,
+   "className": "DIMENSION_ALIGNED",
+   "body": {
+    "kind": "dimensionAligned",
+    "value": {
+     "dimension": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "textMidpoint": [
+       5.0,
+       6.0
+      ],
+      "elevation": 0.0,
+      "status": {
+       "blockReferenceIsExclusive": true,
+       "userPositionedText": false
+      },
+      "userText": "<>",
+      "textRotation": 0.0,
+      "horizontalDirection": 0.0,
+      "insertionScale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "insertionRotation": 0.0,
+      "attachment": "middleCenter",
+      "lineSpacingStyle": "atLeast",
+      "lineSpacingFactor": 1.0,
+      "actualMeasurement": 10.0,
+      "flipArrow1": false,
+      "flipArrow2": false,
+      "cloneInsertionPoint": [
+       0.0,
+       0.0
+      ],
+      "dimensionStyleHandle": 0
+     },
+     "extensionLine1": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "extensionLine2": [
+      6.0,
+      8.0,
+      0.0
+     ],
+     "definitionPoint": [
+      5.0,
+      9.0,
+      0.0
+     ],
+     "obliqueAngle": 0.0
+    }
+   }
+  },
+  {
+   "typeCode": 23,
+   "className": "DIMENSION_ANG3PT",
+   "body": {
+    "kind": "dimensionAngular3Point",
+    "value": {
+     "dimension": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "textMidpoint": [
+       5.0,
+       6.0
+      ],
+      "elevation": 0.0,
+      "status": {
+       "blockReferenceIsExclusive": true,
+       "userPositionedText": false
+      },
+      "userText": "<>",
+      "textRotation": 0.0,
+      "horizontalDirection": 0.0,
+      "insertionScale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "insertionRotation": 0.0,
+      "attachment": "middleCenter",
+      "lineSpacingStyle": "atLeast",
+      "lineSpacingFactor": 1.0,
+      "actualMeasurement": 10.0,
+      "flipArrow1": false,
+      "flipArrow2": false,
+      "cloneInsertionPoint": [
+       0.0,
+       0.0
+      ],
+      "dimensionStyleHandle": 0
+     },
+     "definitionPoint": [
+      3.0,
+      3.0,
+      0.0
+     ],
+     "extensionLine1": [
+      5.0,
+      0.0,
+      0.0
+     ],
+     "extensionLine2": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "vertex": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 24,
+   "className": "DIMENSION_ANG2LN",
+   "body": {
+    "kind": "dimensionAngular2Line",
+    "value": {
+     "dimension": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "textMidpoint": [
+       5.0,
+       6.0
+      ],
+      "elevation": 0.0,
+      "status": {
+       "blockReferenceIsExclusive": true,
+       "userPositionedText": false
+      },
+      "userText": "<>",
+      "textRotation": 0.0,
+      "horizontalDirection": 0.0,
+      "insertionScale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "insertionRotation": 0.0,
+      "attachment": "middleCenter",
+      "lineSpacingStyle": "atLeast",
+      "lineSpacingFactor": 1.0,
+      "actualMeasurement": 10.0,
+      "flipArrow1": false,
+      "flipArrow2": false,
+      "cloneInsertionPoint": [
+       0.0,
+       0.0
+      ],
+      "dimensionStyleHandle": 0
+     },
+     "arcPoint": [
+      3.0,
+      3.0
+     ],
+     "line1Start": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "line1End": [
+      5.0,
+      0.0,
+      0.0
+     ],
+     "line2Start": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "definitionPoint": [
+      0.0,
+      5.0,
+      0.0
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 25,
+   "className": "DIMENSION_RADIUS",
+   "body": {
+    "kind": "dimensionRadius",
+    "value": {
+     "dimension": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "textMidpoint": [
+       5.0,
+       6.0
+      ],
+      "elevation": 0.0,
+      "status": {
+       "blockReferenceIsExclusive": true,
+       "userPositionedText": false
+      },
+      "userText": "<>",
+      "textRotation": 0.0,
+      "horizontalDirection": 0.0,
+      "insertionScale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "insertionRotation": 0.0,
+      "attachment": "middleCenter",
+      "lineSpacingStyle": "atLeast",
+      "lineSpacingFactor": 1.0,
+      "actualMeasurement": 10.0,
+      "flipArrow1": false,
+      "flipArrow2": false,
+      "cloneInsertionPoint": [
+       0.0,
+       0.0
+      ],
+      "dimensionStyleHandle": 0
+     },
+     "definitionPoint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "chordPoint": [
+      5.0,
+      0.0,
+      0.0
+     ],
+     "leaderLength": 2.0
+    }
+   }
+  },
+  {
+   "typeCode": 26,
+   "className": "DIMENSION_DIAMETER",
+   "body": {
+    "kind": "dimensionDiameter",
+    "value": {
+     "dimension": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "textMidpoint": [
+       5.0,
+       6.0
+      ],
+      "elevation": 0.0,
+      "status": {
+       "blockReferenceIsExclusive": true,
+       "userPositionedText": false
+      },
+      "userText": "<>",
+      "textRotation": 0.0,
+      "horizontalDirection": 0.0,
+      "insertionScale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "insertionRotation": 0.0,
+      "attachment": "middleCenter",
+      "lineSpacingStyle": "atLeast",
+      "lineSpacingFactor": 1.0,
+      "actualMeasurement": 10.0,
+      "flipArrow1": false,
+      "flipArrow2": false,
+      "cloneInsertionPoint": [
+       0.0,
+       0.0
+      ],
+      "dimensionStyleHandle": 0
+     },
+     "definitionPoint": [
+      5.0,
+      0.0,
+      0.0
+     ],
+     "chordPoint": [
+      -5.0,
+      0.0,
+      0.0
+     ],
+     "leaderLength": 2.0
+    }
+   }
+  },
+  {
+   "typeCode": 45,
+   "className": "LEADER",
+   "body": {
+    "kind": "leader",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "annotationType": 3,
+     "pathType": 0,
+     "points": [
+      0.0,
+      0.0,
+      0.0,
+      3.0,
+      3.0,
+      0.0,
+      6.0,
+      3.0,
+      0.0
+     ],
+     "origin": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "extrusion": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "xDirection": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "blockOffset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "annotationOffset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "hooklineSameDirection": false,
+     "arrowhead": true,
+     "reservedBits": [
+      0,
+      0,
+      0
+     ],
+     "reservedShort": 0,
+     "dimensionStyleHandle": 0
+    }
+   }
+  },
+  {
+   "typeCode": 40,
+   "className": "RAY",
+   "body": {
+    "kind": "ray",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "point": [
+      1.0,
+      1.0,
+      0.0
+     ],
+     "direction": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 41,
+   "className": "XLINE",
+   "body": {
+    "kind": "xLine",
+    "value": {
+     "common": {
+      "mode": "modelSpace",
+      "color": {
+       "kind": "byLayer",
+       "index": 256,
+       "rgb": 0
+      },
+      "linetypeScale": 1.0,
+      "linetype": "byLayer",
+      "plotStyle": "byLayer",
+      "material": "byLayer",
+      "shadow": 0,
+      "invisible": 0,
+      "lineweight": 29,
+      "layerHandle": 0
+     },
+     "point": [
+      1.0,
+      1.0,
+      0.0
+     ],
+     "direction": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    }
+   }
+  },
+  {
+   "typeCode": 8,
+   "className": "MINSERT",
+   "body": {
+    "kind": "mInsert",
+    "value": {
+     "insert": {
+      "common": {
+       "mode": "modelSpace",
+       "color": {
+        "kind": "byLayer",
+        "index": 256,
+        "rgb": 0
+       },
+       "linetypeScale": 1.0,
+       "linetype": "byLayer",
+       "plotStyle": "byLayer",
+       "material": "byLayer",
+       "shadow": 0,
+       "invisible": 0,
+       "lineweight": 29,
+       "layerHandle": 0
+      },
+      "insertion": [
+       4.0,
+       4.0,
+       0.0
+      ],
+      "scale": [
+       2.0,
+       2.0,
+       2.0
+      ],
+      "rotation": 0.0,
+      "extrusion": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "blockHeaderHandle": 0,
+      "attributeHandles": []
+     },
+     "columns": 3,
+     "rows": 2,
+     "columnSpacing": 5.0,
+     "rowSpacing": 4.0
+    }
+   }
+  }
+ ]
+}

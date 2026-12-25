@@ -42,3 +42,16 @@ fn shared_report_fixture_matches_incrementally_and_at_once() {
         assert_eq!(readable_timestamp(at, true), case["de"].as_str().unwrap());
     }
 }
+
+#[test]
+fn many_distinct_numbers_fall_into_equal_width_bins() {
+    let fixture = fixture();
+    let definition: FormsDefinition = semio_framework_pack_json::from_json_str(r#"{"steps":[{"id":"s","title":"S","blocks":[{"id":"n","label":"N","kind":"number"}]}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let responses: Vec<FormsResponse> = fixture["histogram"]["values"].as_array().unwrap().iter().enumerate()
+        .map(|(index, value)| decode(&serde_json::json!({ "id": format!("h{index}"), "submittedAt": index, "definitionVersion": "v", "answers": [{ "questionId": "n", "label": "N", "kind": "number", "value": value }] })))
+        .collect();
+    let words = ReportWords { yes: "Yes", no: "No", signature: "Signed", day_first: false };
+    let summary = report(&definition, &responses, ReportQuery::default(), &words);
+    let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&summary.questions[0].bars)).unwrap();
+    assert_eq!(actual, fixture["histogram"]["bars"]);
+}

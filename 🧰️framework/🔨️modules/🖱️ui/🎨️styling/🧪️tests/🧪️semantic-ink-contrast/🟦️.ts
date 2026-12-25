@@ -4,7 +4,9 @@ import a11yPlugin from "colord/plugins/a11y";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Rgba8 } from "../../🌓️theme/🟦️.ts";
+import { resolveThemeAppearancePalettes, semioTheme, type Rgba8, type UiTheme } from "../../📦️packages/🟦️typescript/🟦️.ts";
+import { THEME_CHROME_CONTRAST_PAIRS, THEME_ELEMENT_INK_SHARE, themeContrastInk } from "../../🌓️theme/♿️contrast/🟦️.ts";
+import { oklabMix } from "../../🌗️mixing/🟦️.ts";
 import * as Projection from "../../📽️projection/🟦️.ts";
 
 extend([a11yPlugin]);
@@ -84,6 +86,39 @@ describe("semantic ink contrast on glass", () => {
             });
           }
         }
+      }
+    }
+  }
+});
+
+describe("element ink, the colour of ordinary chrome text", () => {
+  const mono = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../🌓️theme/🔣️.json"), "utf8")) as UiTheme;
+
+  it("is what text-element and popover text paint, mixed as the pair table states", () => {
+    expect(css).toContain("color: var(--hover-ink, var(--element-ink));");
+    expect(css).toContain("--color-popover-foreground: var(--element-ink);");
+    expect(css.match(new RegExp(`--element-ink: color-mix\\(in srgb, var\\(--element-paint\\) ${THEME_ELEMENT_INK_SHARE * 100}%, var\\(--foreground\\)\\);`, "gu"))).toHaveLength(2);
+    expect(css).toContain("--element-paint: var(--theme-light-chrome-border-element, var(--color-dark-5-9));");
+    expect(css).toContain("--element-paint: var(--theme-dark-chrome-border-element, var(--color-gray));");
+  });
+
+  it("has a text pair on every neutral chrome paint", () => {
+    expect(THEME_CHROME_CONTRAST_PAIRS.filter((pair) => pair.text === "borderElement" && pair.inkShare === THEME_ELEMENT_INK_SHARE && pair.minimum === undefined).map((pair) => pair.surface)).toEqual(["base", "panel", "muted"]);
+  });
+
+  for (const [name, theme] of [["semio", semioTheme()], ["mono", mono]] as const) {
+    for (const appearance of ["light", "dark"] as const) {
+      const chrome = resolveThemeAppearancePalettes(theme, appearance).chrome;
+      const ink = themeContrastInk(chrome, { text: "borderElement", surface: "base", inkShare: THEME_ELEMENT_INK_SHARE })!;
+      const surfaces: Readonly<Record<string, Rgba8>> = {
+        ...Object.fromEntries(levels.names.map((level, step) => [level, oklabMix(chrome.base!, chrome.foreground!, (step * levels.shadeStepPercent) / 100)])),
+        panelPaint: chrome.panel!,
+        mutedPaint: chrome.muted!,
+      };
+      for (const [surface, paint] of Object.entries(surfaces)) {
+        it(`${name} ${appearance} element ink on ${surface} reads at 4.5:1`, () => {
+          expect(colord(hex(ink)).contrast(hex(paint))).toBeGreaterThanOrEqual(AA);
+        });
       }
     }
   }

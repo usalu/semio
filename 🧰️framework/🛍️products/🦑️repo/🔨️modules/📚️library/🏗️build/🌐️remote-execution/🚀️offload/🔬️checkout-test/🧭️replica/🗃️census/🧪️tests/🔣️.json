@@ -1,0 +1,8 @@
+[
+ {"name": "without a record the census is read live and recorded", "record": null, "chosen": "g1-live", "recorded": "g1-live", "live": 1, "refresh": 0},
+ {"name": "a fresh record is chosen without reading the store", "record": {"ageMs": 1000}, "chosen": "g1-record", "recorded": "g1-record", "live": 0, "refresh": 0},
+ {"name": "an ageing record is chosen at once and read again in the background", "record": {"ageMs": 120000}, "chosen": "g1-record", "recorded": "g1-refresh", "live": 0, "refresh": 1},
+ {"name": "a record older than the offline window is not used", "record": {"ageMs": 600001}, "chosen": "g1-live", "recorded": "g1-live", "live": 1, "refresh": 0},
+ {"name": "a record of another store is not used", "record": {"ageMs": 1000, "store": "/other"}, "chosen": "g1-live", "recorded": "g1-live", "live": 1, "refresh": 0},
+ {"name": "a record from the future is not used", "record": {"ageMs": -1000}, "chosen": "g1-live", "recorded": "g1-live", "live": 1, "refresh": 0}
+]

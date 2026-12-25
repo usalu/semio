@@ -276,14 +276,14 @@ export function landPresentV1(changeset:LandChangesetV1,problems:readonly LandBa
  return {changeset:Object.freeze({stage:changeset.stage,entries:Object.freeze([...entries.values()]),bytes}),present:same.map(problem=>problem.path),remaining:problems.filter(problem=>!same.includes(problem))};
 }
 
-/** 🔁️ Rebases moved writes onto the live version by a three-way merge of (their base, our staged content, the live content); a new file of a chain (the stage names predecessors in `after`) that differs from the live file merges against an empty base; what merges cleanly gets the live hash as its new base, the rest stays a problem and a conflict names its first hunk. */
-export function landRebaseV1(root:string,directory:string,changeset:LandChangesetV1,problems:readonly LandBaseProblemV1[],merge:LandMergeV1=landMergeGitV1):Readonly<{changeset:LandChangesetV1;merged:readonly string[];remaining:readonly LandBaseProblemV1[];unavailable:boolean;hunks:ReadonlyMap<string,LandHunkV1>}>{
+/** 🔁️ Rebases moved writes onto the live version by a three-way merge of (their base, our staged content, the live content); a new file of a chain (the stage names predecessors in `after`) that differs from the live file merges against an empty base; what merges cleanly gets the live hash as its new base, the rest stays a problem and a conflict names its first hunk. A path in `held` (what the earlier stages of a chain leave) is merged onto those bytes instead of the live file. */
+export function landRebaseV1(root:string,directory:string,changeset:LandChangesetV1,problems:readonly LandBaseProblemV1[],merge:LandMergeV1=landMergeGitV1,held:ReadonlyMap<string,Uint8Array|null>=new Map()):Readonly<{changeset:LandChangesetV1;merged:readonly string[];remaining:readonly LandBaseProblemV1[];unavailable:boolean;hunks:ReadonlyMap<string,LandHunkV1>}>{
  const entries=new Map(changeset.entries.map(entry=>[entry.path,entry])),bytes=new Map(changeset.bytes),merged:string[]=[],remaining:LandBaseProblemV1[]=[],hunks=new Map<string,LandHunkV1>(),chained=(changeset.stage.after??[]).length>0;
  let unavailable=false;
  for(const problem of problems){
   const entry=entries.get(problem.path)!,fresh=problem.kind==="exists"&&chained,known=entry.base!==null&&existsSync(join(directory,"base",entry.base));
   if(!(problem.kind==="stale"||fresh)||entry.op!=="write"||problem.live===null||!(fresh||known)){remaining.push(problem);continue;}
-  const result=merge(fresh?new Uint8Array():readFileSync(join(directory,"base",entry.base!)),bytes.get(entry.path)!,landReadLiveBytesV1(resolve(root,entry.path))!);
+  const result=merge(fresh?new Uint8Array():readFileSync(join(directory,"base",entry.base!)),bytes.get(entry.path)!,held.get(entry.path)??landReadLiveBytesV1(resolve(root,entry.path))!);
   if(result===undefined){unavailable=true;remaining.push(problem);continue;}
   if(result.conflicts>0){remaining.push(problem);hunks.set(problem.path,landHunkV1(result.merged));continue;}
   const after=landHashV1(result.merged);

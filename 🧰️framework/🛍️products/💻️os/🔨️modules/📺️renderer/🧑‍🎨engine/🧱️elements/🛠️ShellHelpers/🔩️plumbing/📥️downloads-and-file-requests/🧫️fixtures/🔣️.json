@@ -1,0 +1,7 @@
+{
+  "offers": [
+    { "name": "one of several", "files": ["a.jpg", "b.jpg"], "multiple": false, "withdrawn": false, "selected": ["a.jpg"] },
+    { "name": "all of several", "files": ["a.jpg", "b.jpg"], "multiple": true, "withdrawn": false, "selected": ["a.jpg", "b.jpg"] },
+    { "name": "withdrawn", "files": ["a.jpg"], "multiple": true, "withdrawn": true, "selected": [] }
+  ]
+}

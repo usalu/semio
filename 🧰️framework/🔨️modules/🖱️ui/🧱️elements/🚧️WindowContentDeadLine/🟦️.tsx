@@ -25,6 +25,25 @@ function windowTopOverlays(body: Element): Element[] {
   return Array.from(body.querySelectorAll('[data-slot="window-engagement-overlay"], [data-slot="window-search-overlay"], [data-slot="window-measures-overlay"]')).filter((overlay) => overlay.closest('[data-slot="window-body"]') === body);
 }
 
+/** 🛟️ Every floating chrome row that may cover a window body, whichever edge it anchors to. */
+function windowFloatingOverlays(body: Element): Element[] {
+  return [...windowTopOverlays(body), ...Array.from(body.querySelectorAll('[data-slot="utility-bar-overlay"]')).filter((overlay) => overlay.closest('[data-slot="window-body"]') === body)];
+}
+
+/** 🏞️ True only when a body is one scene from the scroll host down: a lone chain of elements ending in an edgeless one. Text, lists or controls beside the scene make the body chrome-aware, whatever the window kind declares. */
+export function readWindowBodyEdgeless(host: Element): boolean {
+  const declared = host.closest<HTMLElement>("[data-window-content-layout]")?.dataset.windowContentLayout;
+  if (declared !== undefined && declared !== "edgeless") return false;
+  let node = host;
+  for (;;) {
+    const children = Array.from(node.children).filter((child) => !child.matches(".sr-only, [hidden]"));
+    if (children.length !== 1) return false;
+    node = children[0]!;
+    const layout = (node as HTMLElement).dataset?.windowContentLayout;
+    if (layout !== undefined) return layout === "edgeless";
+  }
+}
+
 /** 📐️ Resolves {@link windowChromeScrollClearanceVar} to px for layout math. */
 export function readWindowChromeScrollClearancePx(element?: Element | null, rootPx = STYLING_COMPACT_ROOT_PX): number {
   const measured = measureWindowChromeScrollClearancePx(element);
@@ -87,12 +106,18 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
     const previous = el.style.paddingBlockStart;
     const previousEnd = el.style.paddingBlockEnd;
     const apply = () => {
-      const owner = el.closest<HTMLElement>("[data-window-content-layout]");
-      const edgeless = owner ? owner.dataset.windowContentLayout === "edgeless" : !!el.querySelector(':scope > [data-window-content-layout="edgeless"]:only-child');
-      const bottom = windowTopOverlays(body).reduce((value, overlay) => Math.max(value, overlay.getBoundingClientRect().bottom), body.getBoundingClientRect().top);
+      const edgeless = readWindowBodyEdgeless(el);
+      const frame = body.getBoundingClientRect();
+      let top = frame.top;
+      let bottom = frame.bottom;
+      for (const overlay of windowFloatingOverlays(body)) {
+        const rect = overlay.getBoundingClientRect();
+        if (rect.top - frame.top <= frame.bottom - rect.bottom) top = Math.max(top, rect.bottom);
+        else bottom = Math.min(bottom, rect.top);
+      }
       const viewport = el.getBoundingClientRect();
-      el.style.paddingBlockStart = `${edgeless ? 0 : Math.max(0, Math.ceil(bottom - viewport.top))}px`;
-      const end = Math.max(0, Math.ceil(viewport.bottom - body.getBoundingClientRect().bottom));
+      el.style.paddingBlockStart = `${edgeless ? 0 : Math.max(0, Math.ceil(top - viewport.top))}px`;
+      const end = Math.max(0, Math.ceil(viewport.bottom - bottom));
       el.style.paddingBlockEnd = !edgeless && end > 0 ? `${end}px` : previousEnd;
     };
     const resize = new ResizeObserver(apply);
@@ -100,7 +125,7 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
       resize.disconnect();
       resize.observe(body);
       resize.observe(el);
-      for (const overlay of windowTopOverlays(body)) resize.observe(overlay);
+      for (const overlay of windowFloatingOverlays(body)) resize.observe(overlay);
       apply();
     };
     const mutations = new MutationObserver(observe);

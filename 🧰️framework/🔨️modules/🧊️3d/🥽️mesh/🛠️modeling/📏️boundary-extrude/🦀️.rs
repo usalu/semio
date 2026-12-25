@@ -5,19 +5,19 @@ use super::bridge::{RimIndex,WallChart,rim_edge,index_rim};
 use semio_framework_3d_mesh_reconstruction::MeshBoundarySweep;
 
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct BoundaryExtrude {
-    pub(super) snapshot:Snapshot,
+pub struct BoundaryExtrude {
+    pub snapshot:Snapshot,
     input:Vec<EdgeId>,selected:HistoryFoldSet<u32>,out:RimIndex,inc:RimIndex,
     chain:Vec<u32>,head:Option<u32>,cursor:usize,pair:usize,
     offset:[f64;3],sweep:Option<MeshBoundarySweep>,
     points:Vec<u32>,faces:Vec<u32>,corners:Vec<Option<u32>>,edges:Vec<Option<u32>>,
-    build:Option<Build>,pub(super) attributes:Option<SourceAttributeRemap>,chart:WallChart,pub(super) phase:u8,
+    build:Option<Build>,pub attributes:Option<SourceAttributeRemap>,chart:WallChart,pub phase:u8,
 }
 
 fn refuse(message:&str)->MeshKernelError {MeshKernelError::InvalidInput(message.into())}
 
 impl BoundaryExtrude {
-    pub(super) fn new(source:HalfedgeMesh,input:Vec<EdgeId>,offset:Vec3)->MeshResult<Self>{
+    pub fn new(source:HalfedgeMesh,input:Vec<EdgeId>,offset:Vec3)->MeshResult<Self>{
         if input.is_empty(){return Err(MeshKernelError::EmptySelection);}
         if !offset.0.iter().all(|v|v.is_finite())||offset.0==[0.0;3]{return Err(refuse("boundary offset must be finite and nonzero"));}
         let count=input.len();
@@ -29,7 +29,7 @@ impl BoundaryExtrude {
             points:Vec::new(),faces:Vec::new(),corners:Vec::new(),edges:Vec::new(),build:None,attributes:None,chart,phase:0})
     }
 
-    pub(super) fn phase(&self)->&'static str{
+    pub fn phase(&self)->&'static str{
         ["snapshot","boundary-extrude-selection","boundary-extrude-index","boundary-extrude-joins","boundary-extrude-chain",
             "boundary-extrude-plane","boundary-extrude-points","boundary-extrude-folds","boundary-extrude-rows","boundary-extrude-walls",
             "boundary-extrude-build","boundary-extrude-source","boundary-extrude-surface","boundary-extrude-attributes","boundary-extrude-uv"][self.phase as usize]
@@ -54,7 +54,7 @@ impl BoundaryExtrude {
         Ok(())
     }
 
-    pub(super) fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>>{
+    pub fn advance(&mut self,grant:RetainedCloneGrant,receipt:&mut RetainedCloneProgress)->MeshResult<Option<HalfedgeMesh>>{
         match self.phase {
             0=>if self.snapshot.complete(){self.next();},
             1=>{

@@ -1,0 +1,318 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/change-part/schema.json",
+  "title": "ChangePart",
+  "type": "object",
+  "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "fixed": 2
+  },
+  "required": [
+    "part"
+  ],
+  "properties": {
+    "part": {
+      "$ref": "#/definitions/Part",
+      "x-semio-ui": {
+        "widget": "record",
+        "role": "value",
+        "label": {
+          "en": "Part",
+          "de": "Teil"
+        },
+        "group": "value",
+        "order": 10
+      }
+    }
+  },
+  "definitions": {
+    "Part": {
+      "type": "object",
+      "description": "One part to nest.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "outline",
+        "holes",
+        "quantity",
+        "priority",
+        "value",
+        "orientation",
+        "mirrorable",
+        "allowedStockIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "outline": {
+          "$ref": "#/definitions/Contour"
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Contour"
+          }
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "value": {
+          "type": "number"
+        },
+        "orientation": {
+          "$ref": "#/definitions/Orientation"
+        },
+        "mirrorable": {
+          "type": "boolean"
+        },
+        "grainDegrees": {
+          "type": "number"
+        },
+        "material": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 0
+        },
+        "allowedStockIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "group": {
+          "type": "string"
+        },
+        "minimumGrade": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "Contour": {
+      "type": "object",
+      "description": "A closed outline.",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "segments"
+      ],
+      "properties": {
+        "start": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Segment"
+          }
+        }
+      }
+    },
+    "Segment": {
+      "description": "One contour edge.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Line"
+          ],
+          "properties": {
+            "Line": {
+              "$ref": "#/definitions/LineSegment"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Arc"
+          ],
+          "properties": {
+            "Arc": {
+              "$ref": "#/definitions/ArcSegment"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Cubic"
+          ],
+          "properties": {
+            "Cubic": {
+              "$ref": "#/definitions/CubicSegment"
+            }
+          }
+        }
+      ]
+    },
+    "LineSegment": {
+      "type": "object",
+      "description": "A straight edge to `to`.",
+      "additionalProperties": false,
+      "required": [
+        "to"
+      ],
+      "properties": {
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "ArcSegment": {
+      "type": "object",
+      "description": "A circular arc to `to` with the DXF bulge.",
+      "additionalProperties": false,
+      "required": [
+        "to",
+        "bulge"
+      ],
+      "properties": {
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "bulge": {
+          "type": "number"
+        }
+      }
+    },
+    "CubicSegment": {
+      "type": "object",
+      "description": "A cubic Bezier edge to `to`.",
+      "additionalProperties": false,
+      "required": [
+        "control1",
+        "control2",
+        "to"
+      ],
+      "properties": {
+        "control1": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "control2": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "Orientation": {
+      "description": "The rotations a part may take.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "Fixed",
+            "Free"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Step"
+          ],
+          "properties": {
+            "Step": {
+              "$ref": "#/definitions/StepOrientation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "List"
+          ],
+          "properties": {
+            "List": {
+              "$ref": "#/definitions/ListOrientation"
+            }
+          }
+        }
+      ]
+    },
+    "StepOrientation": {
+      "type": "object",
+      "description": "Rotations in multiples of `degrees`.",
+      "additionalProperties": false,
+      "required": [
+        "degrees"
+      ],
+      "properties": {
+        "degrees": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "ListOrientation": {
+      "type": "object",
+      "description": "An explicit list of rotations.",
+      "additionalProperties": false,
+      "required": [
+        "degrees"
+      ],
+      "properties": {
+        "degrees": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

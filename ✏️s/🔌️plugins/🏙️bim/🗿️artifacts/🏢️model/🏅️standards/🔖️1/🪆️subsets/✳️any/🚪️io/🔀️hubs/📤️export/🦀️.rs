@@ -8,7 +8,7 @@ use semio_framework_diagnostic::Diagnostic;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, IoRunControl, Serializer};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, kinds};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, FamilyCategory, OpeningKind, PropertyValue, SpaceBoundary};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, FamilyCategory, OpeningKind, Point2, PropertyValue, SpaceBoundary};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioQuaternion, SemioRgba, SemioTransform};
 use semio_s_artifact_stdio_semio_brep_snapshot::schema::snapshot::{BrepCurve, BrepEdge, BrepFace, BrepLoop, BrepLoopEdge, BrepShell, BrepShellFace, BrepSolid, BrepSolidShell, BrepSurface, BrepVertex, SemioBrepSnapshot};
@@ -269,7 +269,7 @@ pub fn to_model(model: &ModelSnapshot, control: &mut IoRunControl<'_, '_>) -> Re
         for (id, space) in model.spaces.iter() {
             let seed = match &space.boundary {
                 SpaceBoundary::Bounded { seed } => *seed,
-                SpaceBoundary::Explicit { outline } => outline.first().map_or_else(Default::default, |vertex| vertex.point),
+                SpaceBoundary::Explicit { outline } => outline.first().map_or(Point2 { x: 0.0, y: 0.0 }, |vertex| vertex.point),
             };
             let frame = Frame::of(model, inferred, &space.storey);
             spatial.push(SpatialNode { id: id.clone(), kind: SpatialKind::Space, name: space.name.clone(), parent_id: Some(space.storey.clone()), placement: transform(frame.place([seed.x, seed.y, 0.0]), frame.yaw) });

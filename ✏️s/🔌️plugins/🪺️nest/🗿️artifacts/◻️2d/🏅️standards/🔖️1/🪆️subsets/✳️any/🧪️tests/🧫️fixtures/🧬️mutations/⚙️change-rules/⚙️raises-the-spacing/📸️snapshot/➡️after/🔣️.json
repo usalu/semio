@@ -1,0 +1,273 @@
+{
+  "parts": [
+    {
+      "id": "bracket",
+      "outline": {
+        "start": [
+          0.0,
+          0.0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                120.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                120.0,
+                80.0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                0.0,
+                80.0
+              ]
+            }
+          }
+        ]
+      },
+      "holes": [],
+      "quantity": 3,
+      "priority": 0,
+      "value": 0.0,
+      "orientation": {
+        "Step": {
+          "degrees": 90.0
+        }
+      },
+      "mirrorable": false,
+      "allowedStockIds": [],
+      "label": "Bracket",
+      "material": "steel",
+      "thickness": 2.0
+    },
+    {
+      "id": "washer",
+      "outline": {
+        "start": [
+          10.0,
+          0.0
+        ],
+        "segments": [
+          {
+            "Arc": {
+              "to": [
+                -10.0,
+                0.0
+              ],
+              "bulge": 1.0
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                10.0,
+                0.0
+              ],
+              "bulge": 1.0
+            }
+          }
+        ]
+      },
+      "holes": [],
+      "quantity": 2,
+      "priority": 1,
+      "value": 2.5,
+      "orientation": "Free",
+      "mirrorable": false,
+      "allowedStockIds": []
+    }
+  ],
+  "stock": [
+    {
+      "id": "offcut",
+      "outline": {
+        "Rectangle": {
+          "width": 400.0,
+          "height": 300.0
+        }
+      },
+      "holes": [],
+      "zones": [
+        {
+          "id": "scratch",
+          "kind": "Defect",
+          "outline": {
+            "start": [
+              0.0,
+              0.0
+            ],
+            "segments": [
+              {
+                "Line": {
+                  "to": [
+                    20.0,
+                    0.0
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    20.0,
+                    10.0
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    0.0,
+                    10.0
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "soft",
+          "kind": {
+            "Quality": {
+              "grade": 2
+            }
+          },
+          "outline": {
+            "start": [
+              0.0,
+              0.0
+            ],
+            "segments": [
+              {
+                "Line": {
+                  "to": [
+                    50.0,
+                    0.0
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    50.0,
+                    50.0
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    0.0,
+                    50.0
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "quantity": 1,
+      "cost": 1.0,
+      "remnant": true,
+      "margin": {
+        "left": 5.0,
+        "right": 5.0,
+        "top": 5.0,
+        "bottom": 5.0
+      }
+    },
+    {
+      "id": "sheet",
+      "outline": {
+        "Rectangle": {
+          "width": 1000.0,
+          "height": 500.0
+        }
+      },
+      "holes": [],
+      "zones": [],
+      "quantity": 2,
+      "cost": 1.0,
+      "remnant": false,
+      "margin": {
+        "left": 5.0,
+        "right": 5.0,
+        "top": 5.0,
+        "bottom": 5.0
+      }
+    }
+  ],
+  "rules": {
+    "spacing": 5.0,
+    "kerf": 0.2,
+    "objective": "MinimiseCount",
+    "partInHole": true,
+    "commonLine": false,
+    "guillotine": false,
+    "startCorner": "BottomLeft",
+    "seed": 7,
+    "workLimit": 100000
+  },
+  "placements": [
+    {
+      "partId": "bracket",
+      "copy": 0,
+      "stockId": "sheet",
+      "stockCopy": 0,
+      "pose": {
+        "x": 5.0,
+        "y": 5.0,
+        "angle": 0.0,
+        "mirrored": false
+      },
+      "pinned": false
+    },
+    {
+      "partId": "bracket",
+      "copy": 2,
+      "stockId": "sheet",
+      "stockCopy": 1,
+      "pose": {
+        "x": 5.0,
+        "y": 5.0,
+        "angle": 90.0,
+        "mirrored": false
+      },
+      "pinned": true
+    },
+    {
+      "partId": "washer",
+      "copy": 0,
+      "stockId": "offcut",
+      "stockCopy": 0,
+      "pose": {
+        "x": 50.0,
+        "y": 50.0,
+        "angle": 0.0,
+        "mirrored": false
+      },
+      "pinned": false
+    },
+    {
+      "partId": "washer",
+      "copy": 1,
+      "stockId": "sheet",
+      "stockCopy": 0,
+      "pose": {
+        "x": 200.0,
+        "y": 200.0,
+        "angle": 0.0,
+        "mirrored": false
+      },
+      "pinned": false
+    }
+  ]
+}

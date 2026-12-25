@@ -24,7 +24,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "splice", entity: "mesh", kind: "splice-mesh", record: "SplicedMesh" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Edit the mesh of \"{}\"", self.object_id), &format!("Das Netz von \"{}\" bearbeiten", self.object_id))
+        semio_ui_locale::LocalizedLabel::native("Edit the mesh", "Das Netz bearbeiten")
     }
     fn target(&self) -> Vec<String> {
         vec![self.object_id.clone()]

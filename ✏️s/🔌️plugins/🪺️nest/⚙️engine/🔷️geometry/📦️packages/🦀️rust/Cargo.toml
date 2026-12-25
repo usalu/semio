@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-plugin-nest-geometry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Planar geometry of the nest engine: problem, shapes, compiled model, collision and overlap"
+
+[package.metadata.semio]
+role = "s-module"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+sabotage = []
+
+[dependencies]
+semio-s-plugin-nest-foundation = { workspace = true }

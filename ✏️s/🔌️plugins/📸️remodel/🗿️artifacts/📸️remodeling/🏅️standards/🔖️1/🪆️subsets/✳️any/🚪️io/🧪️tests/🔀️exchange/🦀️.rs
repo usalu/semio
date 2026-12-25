@@ -216,3 +216,21 @@ fn unreadable_and_unsupported_files_are_refused() {
     assert!(matches!(import_file("model.glb", b"not a model"), Err(ExchangeError::Codec(_))));
     assert!(matches!(export_file(&scene_with_points(), "stl"), Err(ExchangeError::Empty(_))));
 }
+
+/// 🧨️ Odd model files import their surface or points, or are refused with a reason.
+#[test]
+fn odd_model_files_import_or_are_refused() {
+    let corners = |name: &str, bytes: &[u8]| scene_mesh_data(&import_file(name, bytes).expect(name).scene).expect("a mesh result").indices.len();
+    assert_eq!(corners("Würfel 模型.obj", b"\xEF\xBB\xBFv 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\no T\xFCr\nf 1 2 3\n"), 6);
+    let cloud = b"ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 0\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n1 0 0\n0 1 0\n";
+    assert_eq!(import_file("cloud.ply", cloud).map(|imported| imported.kind), Ok(ImportedKind::Points));
+    let mut stl = vec![0u8; 134];
+    stl[..5].copy_from_slice(b"solid");
+    stl[80] = 1;
+    stl[108..112].copy_from_slice(&1f32.to_le_bytes());
+    stl[124..128].copy_from_slice(&1f32.to_le_bytes());
+    stl.push(0);
+    assert_eq!(corners("padded.stl", &stl), 3);
+    assert!(matches!(import_file("cut.stl", b"solid a\nfacet normal 0 0 1\n"), Err(ExchangeError::Codec(_))));
+    assert!(matches!(import_file("cut.glb", b"glTF\x02\0\0\0\x40\0\0\0\x20\0\0\0JSON{"), Err(ExchangeError::Codec(_))));
+}

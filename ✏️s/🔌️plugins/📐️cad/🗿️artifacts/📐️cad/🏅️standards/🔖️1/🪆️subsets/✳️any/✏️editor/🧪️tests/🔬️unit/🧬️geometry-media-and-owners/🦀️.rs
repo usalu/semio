@@ -353,3 +353,19 @@ fn cad_imported_geometry_parent_operation_pack_keeps_exact_forward_inverse_owner
         }
     }
 }
+
+/// 🗺️ LAW: the editor's own JSON export of the house is read back through `spatial:in` within the copy counters of one turn; on a
+/// refusal the copied bytes per consuming call site are printed, largest first.
+#[semio_framework_async_macros::async_test]
+async fn the_house_model_space_export_imports_and_names_its_copy_sites() {
+    let export: &[u8] = include_bytes!("../../../../🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json");
+    let media = Media { media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Value }, payload: MediaPayload::Intrinsic { schema: "spatial.modelspace".into(), value: semio_framework_value::DslValue::Bytes(export.to_vec()) } };
+    let mut app = new_app().await;
+    let before = pane_model(&app, CadPaneId::Shape).await.elements.len();
+    let outcome = import_media(&mut app.0, "spatial:in", media, &meta(semio_os_kernel::LOCAL_ACTOR_ID), app.1.cx()).await;
+    println!("copied bytes by call site:\n{}", semio_framework_job::StepLedger::retained_byte_sites_text());
+    outcome.expect("the house model space imports");
+    settle(&mut app).await;
+    assert!(pane_model(&app, CadPaneId::Shape).await.elements.len() >= before);
+    close(&mut app);
+}

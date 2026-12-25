@@ -21,4 +21,5 @@ semio-plugin-build-driver-stages = { path = "../../../../../../../🛍️product
 semio-plugin-describe-emitter = { path = "../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📦️packages/🦀️rust" }
 semio-framework-hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-repo-build-profile = { path = "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-request = { path = "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-generated-sources = { path = "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/📦️packages/🦀️rust" }

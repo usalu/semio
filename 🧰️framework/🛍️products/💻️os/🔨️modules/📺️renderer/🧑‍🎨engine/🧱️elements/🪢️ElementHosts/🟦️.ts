@@ -21,11 +21,17 @@ import { Paint2dHost } from "../🖌️Paint2dHost/🟦️.tsx";
 import { TableHost } from "../📊️Table/🟦️.tsx";
 import { TextEditorHost } from "../✏️TextEditor/🟦️.tsx";
 import { TiledMapHost } from "../🧭️TiledMapHost/🟦️.tsx";
+import { ThemeScopeHost } from "../🎨️ThemeScopeHost/🟦️.tsx";
+import { THEME_SCOPE_EXTENSION_ID } from "../🎨️ThemeScopeHost/🌈️scope/🟦️.ts";
 import { World3dHost } from "../🌐️World3dHost/🟦️.tsx";
 import { leftoverTreeItemSelectedV1, leftoverWorldSelectionOverlayV1, subscribeLeftoverWorldSelectionV1 } from "../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 
 function mediaTransportExtensionHost(extensionId: string): ExtensionHostV1 | undefined {
   return extensionId === MEDIA_TRANSPORT_EXTENSION_ID ? MediaTransportHost : undefined;
+}
+
+function themeScopeExtensionHost(extensionId: string): ExtensionHostV1 | undefined {
+  return extensionId === THEME_SCOPE_EXTENSION_ID ? ThemeScopeHost : undefined;
 }
 
 /** 🪢️ Registers every concrete element host with the Interpreter and returns the function that retires exactly these registrations; asking again replaces the scene hosts and the document selection and adds no second extension resolver. Every host and constant is read when a surface renders, so a root may call this while the host modules are still evaluating. */
@@ -46,6 +52,7 @@ export function registerElementHostsV1(): () => void {
     registerComponentSceneHostV1("diff-view", () => DiffViewHost),
     registerComponentSceneHostV1("event-feed", () => EventFeedHost),
     registerExtensionHostV1(mediaTransportExtensionHost),
+    registerExtensionHostV1(themeScopeExtensionHost),
     registerLeftoverSelectionPortV1({
       subscribe: (listener) => subscribeLeftoverWorldSelectionV1(listener),
       overlay: () => leftoverWorldSelectionOverlayV1(),

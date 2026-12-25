@@ -1,0 +1,50 @@
+{
+  "kinds": [
+    {
+      "kind": "wall-type",
+      "collection": "wall_types"
+    },
+    {
+      "kind": "slab-type",
+      "collection": "slab_types"
+    },
+    {
+      "kind": "ceiling-type",
+      "collection": "ceiling_types"
+    },
+    {
+      "kind": "roof-type",
+      "collection": "roof_types"
+    },
+    {
+      "kind": "column-type",
+      "collection": "column_types"
+    },
+    {
+      "kind": "beam-type",
+      "collection": "beam_types"
+    },
+    {
+      "kind": "curtain-wall-type",
+      "collection": "curtain_wall_types"
+    },
+    {
+      "kind": "window-type",
+      "collection": "window_types"
+    },
+    {
+      "kind": "door-type",
+      "collection": "door_types"
+    }
+  ],
+  "names": {
+    "en": [
+      "{name} copy",
+      "{name} copy 2"
+    ],
+    "de": [
+      "{name} Kopie",
+      "{name} Kopie 2"
+    ]
+  }
+}

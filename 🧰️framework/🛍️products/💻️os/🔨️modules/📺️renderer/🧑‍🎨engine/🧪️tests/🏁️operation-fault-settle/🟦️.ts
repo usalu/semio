@@ -7,6 +7,10 @@ import noticeFixture from "./🔣️.json" with { type: "json" };
 import { SemioFaultError } from "@semio-tech/framework";
 import { createInputLedgerV1, inputRefusedV1, type InputOriginV1, type InputRefusalReasonV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { dispatchDirectBrowserActorAction, dispatchProgramAction } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
+import { encodePackValue } from "@semio-tech/framework/packs";
+import { encodeAppFrame } from "@semio-tech/framework/app-channel";
+import { createStartedOperationObserverV1 } from "../../🧱️elements/🔌️PluginRuntime/📥️invocation-frames/started-operation.ts";
+import { noteStartedOperationV1, TypedOperationRouter } from "../../🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import { cancelOperationTaskV1, operationTasksSnapshotV1 } from "../../🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts";
 import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 
@@ -19,19 +23,21 @@ function harness(currentOwner = true) {
   const settlers = { get: (id: string): Settler | undefined => pending.get(id)?.shift() };
   const notices: string[] = [];
   const refusalLevels: string[] = [];
-  let throwStale = 0;
+  let throwStale = 0, invocations = 0;
   let throwNotice = false, earlyCompletion = false, live = currentOwner;
   const completions = new Set<(event: { instanceId: number; operation: bigint }) => void>();
   const cancellations: unknown[] = [];
   const emit = (operation: bigint) => { for (const listener of [...completions]) listener({ instanceId: 1, operation }); };
   const plugin = {
-    handleCommand: async (_instance: number, invocation: string) => { if (throwStale > 0) { throwStale -= 1; throw stale; } if (throwNotice) throw new SemioFaultError({ origin: "app", code: "sample.frame.invalid", severity: "error", message: "invalid frame", scope: {}, retryable: false }); if (earlyCompletion) emit(BigInt(JSON.parse(invocation).arguments.operation)); return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
+    handleCommand: async (_instance: number, invocation: string) => { invocations += 1; if (throwStale > 0) { throwStale -= 1; throw stale; } if (throwNotice) throw new SemioFaultError({ origin: "app", code: "sample.frame.invalid", severity: "error", message: "invalid frame", scope: {}, retryable: false }); if (earlyCompletion) emit(BigInt(JSON.parse(invocation).arguments.operation)); return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
     handleAction: async () => { throw new Error("commands only"); },
     subscribeOperationTerminals: () => () => {},
     subscribeOperationCompletions: (_instance: number, listener: (event: { instanceId: number; operation: bigint }) => void) => { completions.add(listener); return () => { completions.delete(listener); }; },
   };
-  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean, lifecycle?: ActionDispatchLifecycleV1) => {
-    const action = { controllerId: "c", action: "setFilterModule", commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: "setFilterModule" }, args: { operation } } as const;
+  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean, lifecycle?: ActionDispatchLifecycleV1, verb = "setFilterModule", historyMoves = true) => {
+    const stepApplied = verb !== "redo";
+    let rows = { "edit:1": { applied: stepApplied } };
+    const action = { controllerId: "c", action: verb, commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: verb }, args: { operation } } as const;
     const entry = ledger.issue(action, { windowId: null, origin });
     const outcomeOf = (outcome: Parameters<typeof ledger.settle>[0]) => { ledger.settle(outcome); return outcome; };
     return dispatchProgramAction({
@@ -39,13 +45,13 @@ function harness(currentOwner = true) {
       isCurrentEffectOwner: () => live,
       applyHistoryPatch: () => {},
       applyLeftoverInteractionView: () => {},
-      historyStore: { get: () => ({ entries: {} }) },
-      refreshHistorySnapshot: () => {},
+      historyStore: { get: () => ({ "sourcing#1": { entries: rows } }) },
+      refreshHistorySnapshot: async () => { if (historyMoves) rows = { "edit:1": { applied: !stepApplied } }; },
+      uiLocale: "en",
       applyHostEffects: async () => {},
       observeLocalInteraction: () => {},
       awaitOperationSettle: (_handle: unknown, _instance: number, id: bigint | undefined) => new Promise<never>(resolve => { const queue = pending.get(String(id)) ?? []; queue.push(resolve as Settler); pending.set(String(id), queue); }),
       uiTerminologyRef: { current: undefined },
-      uiLocale: "en",
       dropForSealedInstance: () => false,
       dropForRetiredInstance: () => false,
       targetSession: { pluginId: "sourcing", instanceId: 1, app: { id: "editor", windowKinds: [], faultNotices: [{ code: "sample.frame.invalid", label: { native: { en: "Frame invalid", de: "Rahmen ungültig" }, reuse: { en: "Frame invalid", de: "Rahmen ungültig" } } }] }, viewState: {} },
@@ -68,7 +74,7 @@ function harness(currentOwner = true) {
       propagateFailure: false,
     } as never);
   };
-  return { dispatch, settlers, ledger, notices, refusalLevels, cancellations, emit, retire: () => { live = false; }, completeEarly: () => { earlyCompletion = true; }, subscriptions: () => completions.size, failNotice: () => { throwNotice = true; }, failNextInvocations: (count: number) => { throwStale = count; } };
+  return { dispatch, settlers, ledger, notices, refusalLevels, cancellations, emit, retire: () => { live = false; }, completeEarly: () => { earlyCompletion = true; }, subscriptions: () => completions.size, failNotice: () => { throwNotice = true; }, failNextInvocations: (count: number) => { throwStale = count; }, invocations: () => invocations };
 }
 
 test("titled operation remains cancellable until its real completion", async () => {
@@ -135,6 +141,37 @@ test("completion arriving during dispatch does not leave a titled task", async (
 });
 
 describe("program route settlement", () => {
+  for (const row of noticeFixture.staleAfterCompletion) test(`${row.action} reported stale once it completed is sent ${row.sent} time(s)`, async () => {
+    const { dispatch, settlers, invocations } = harness();
+    const run = dispatch("500", "user", undefined, undefined, row.action);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    settlers.get("500")!({ operation: 500n, revision: 0n, fault: stale });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    settlers.get("500")?.({ operation: 500n, revision: 1n });
+    expect((await run).kind).toBe("applied");
+    expect(invocations()).toBe(row.sent);
+  });
+
+  for (const row of noticeFixture.staleAfterCompletion) test(`${row.action} whose invocation reports stale is sent ${row.sent} time(s)`, async () => {
+    const { dispatch, settlers, invocations, failNextInvocations } = harness();
+    failNextInvocations(1);
+    const run = dispatch("501", "user", undefined, undefined, row.action);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    settlers.get("501")?.({ operation: 501n, revision: 1n });
+    expect((await run).kind).toBe("applied");
+    expect(invocations()).toBe(row.sent);
+  });
+
+  for (const row of noticeFixture.staleAfterCompletion.filter(entry => entry.sent === 1)) test(`${row.action} reported stale with the history unchanged is not applied and not rerun`, async () => {
+    const { dispatch, settlers, invocations, notices } = harness();
+    const run = dispatch("502", "user", undefined, undefined, row.action, false);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    settlers.get("502")!({ operation: 502n, revision: 0n, fault: stale });
+    expect(await run).toMatchObject({ kind: "refused", reason: "not-applied" });
+    expect(invocations()).toBe(1);
+    expect(notices).toHaveLength(1);
+  });
+
   test("a stale second input reruns against the latest root and applies", async () => {
     const { dispatch, settlers, ledger } = harness();
     const first = dispatch("320");
@@ -181,6 +218,19 @@ describe("program route settlement", () => {
     settlers.get("1")!({ operation: 1n, revision: 6n });
     expect((await Promise.all([first, second])).map(outcome => outcome.kind)).toEqual(["applied", "applied"]);
   });
+});
+
+test("an operation a command answered with is never adopted by the call that sees its first page later", async () => {
+  const { instanceId, operationId, generation, fault } = noticeFixture.startedElsewhere;
+  const answer = { Invocation: { in_reply_to: 1, output: Array.from(encodePackValue({ operationId, generation })), diagnostics: [], ui_scope: [], history_patch: [], messages: [], mutations: [], inverse_group: [] } };
+  const reply = { tag: "send-message", val: { target: { tag: "shell", val: instanceId }, payload: Array.from(encodeAppFrame(answer)) } };
+  createStartedOperationObserverV1(instanceId, 1, ({ operationId: answered }) => noteStartedOperationV1(instanceId, BigInt(answered)), () => true)([reply]);
+  const settled: bigint[] = [];
+  const router = new TypedOperationRouter(() => {}, () => {}, () => true, (_receiver, operation) => { settled.push(operation); return true; });
+  const later = router.open("job-completion");
+  expect(later.fault({ receiver: instanceId, operation: BigInt(operationId), generation: BigInt(generation), sequence: 0, attempt: 1 }, JSON.stringify(fault))).toBe(false);
+  expect(settled).toEqual([BigInt(operationId)]);
+  expect(later.takeFault()).toBeNull();
 });
 
 for (const row of noticeFixture.unconfirmed) test(`an admitted operation without terminal confirmation settles as uncertain (current owner: ${row.currentOwner})`, async () => {

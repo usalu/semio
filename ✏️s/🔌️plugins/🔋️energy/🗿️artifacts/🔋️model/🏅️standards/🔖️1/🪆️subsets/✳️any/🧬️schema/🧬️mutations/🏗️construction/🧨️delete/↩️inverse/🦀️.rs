@@ -13,7 +13,9 @@ where
     let Some(index) = base.model.constructions.iter().position(|item| item.id == payload.id) else {
         return Vec::new();
     };
-    if base.model.surfaces.iter().any(|surface| surface.construction_id == payload.id) {
+    if base.model.surfaces.iter().any(|surface| surface.construction_id == payload.id)
+        || base.model.fenestrations.iter().any(|fenestration| fenestration.glazing_construction_id == Some(payload.id))
+    {
         return Vec::new();
     }
     let existing = &base.model.constructions[index];

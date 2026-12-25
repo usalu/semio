@@ -73,8 +73,8 @@ fn layers_rows(document: &RasterDocument) -> Vec<LayersRow<'_>> {
 fn reorder_data(layer_id: &str, group: bool) -> UiAssemblyResult<UiFixedMap<UiText>> {
     let json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("layerId".into(), semio_framework_pack_json::Value::String(layer_id.into()))]));
     let mut data = UiFixedMap::default();
-    data.try_push(row_text(ui::TREE_ROW_REORDER_MIME, "raster drag type admission failed")?, row_text(&json, "raster drag payload admission failed")?).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster drag data admission failed"))?;
-    if group { data.try_push(row_text(ui::TREE_ROW_NEST_MIME, "raster drag type admission failed")?, row_text("", "raster drag payload admission failed")?).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster drag data admission failed"))?; }
+    data.try_insert(row_text(ui::TREE_ROW_REORDER_MIME, "raster drag type admission failed")?, row_text(&json, "raster drag payload admission failed")?).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster drag data admission failed"))?;
+    if group { data.try_insert(row_text(ui::TREE_ROW_NEST_MIME, "raster drag type admission failed")?, row_text("", "raster drag payload admission failed")?).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster drag data admission failed"))?; }
     Ok(data)
 }
 

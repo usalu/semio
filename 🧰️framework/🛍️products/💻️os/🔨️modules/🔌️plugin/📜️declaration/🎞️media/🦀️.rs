@@ -41,7 +41,7 @@ pub const ARTIFACT_OUTPUT_CHUNK_BYTES: usize = 4_096;
 /// A producer that declares more than this is refused at construction
 /// ([`ArtifactOutputChunks::admit_maximum`]) rather than mid-drain, so an over-cap export becomes
 /// a notice in the app that asked for it and never a shard-worker fault.
-pub const ARTIFACT_SEGMENTED_DOWNLOAD_TOTAL_BYTES: usize = 33_554_432;
+pub const ARTIFACT_SEGMENTED_DOWNLOAD_TOTAL_BYTES: usize = 805_306_368;
 
 pub const ARTIFACT_OUTPUT_METADATA_BYTES: usize = 4_096;
 

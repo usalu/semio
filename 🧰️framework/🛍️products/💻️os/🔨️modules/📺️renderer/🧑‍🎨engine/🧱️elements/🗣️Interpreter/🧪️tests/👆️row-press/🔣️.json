@@ -1,0 +1,7 @@
+[
+  { "name": "a plain press activates", "modifiers": [], "pickable": true, "togglable": true, "press": "activate" },
+  { "name": "a control press picks a covered row", "modifiers": ["ctrlKey"], "pickable": true, "togglable": false, "press": "pick" },
+  { "name": "a command press flips the toggle of an uncovered row", "modifiers": ["metaKey"], "pickable": false, "togglable": true, "press": "toggle" },
+  { "name": "a shift press flips the toggle of an uncovered row", "modifiers": ["shiftKey"], "pickable": false, "togglable": true, "press": "toggle" },
+  { "name": "a modifier press on a row without selection activates", "modifiers": ["ctrlKey"], "pickable": false, "togglable": false, "press": "activate" }
+]

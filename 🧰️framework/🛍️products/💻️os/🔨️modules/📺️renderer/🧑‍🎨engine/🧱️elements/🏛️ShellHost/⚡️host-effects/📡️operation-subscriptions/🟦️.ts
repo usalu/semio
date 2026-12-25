@@ -13,6 +13,7 @@ import { typedOperationCompletionRefreshV1 } from "../../../🛠️ShellHelpers/
 import { operationProgressPartsV1, type OperationProgressV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+import { refusedCompletionNoticeV1 } from "../../🎯️input-ledger/🟦️.ts";
 
 /** 🧬️ Gives a completion's effects the input that started its operation, so what that input caused stays attributed. */
 function attributedEffectOwnerV1<Owner extends { inputSeq: number | null }>(owner: Owner, target: Readonly<{ pluginId: string; instanceId: number }>, operation: bigint): Owner {
@@ -51,6 +52,12 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
   readonly contributorRosterKey: string;
   readonly applyHostEffects: (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>) => Promise<void>;
 }) {
+  /** 🧯️ The one place every finished operation passes: a fault is never only a console line. */
+  const sayRefused = (completion: Parameters<typeof refusedCompletionNoticeV1>[0]): void => {
+    const text = refusedCompletionNoticeV1(completion, document.documentElement.lang);
+    if (text !== null) showTransientNoticeRef.current(text, "error", completion!.fault!.fault.code);
+  };
+
   useEffect(() => {
     if (!session) return;
     const plugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
@@ -59,6 +66,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
     try {
       return plugin.subscribeOperationCompletions(target.instanceId, (completion) => {
         settleOperation(plugin, completion);
+        sayRefused(completion);
         applyHistoryPatch(completion.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
         const refresh = typedOperationCompletionRefreshV1(completion);
         const owner = captureProgramEffectOwner(target);
@@ -85,6 +93,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
       try {
         const dispose = entry.handle.subscribeOperationCompletions(spawned.instanceId, (completion) => {
           settleOperation(entry.handle, completion);
+          sayRefused(completion);
           applyHistoryPatch(completion.historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
           const refresh = typedOperationCompletionRefreshV1(completion);
           const target = liveTarget();
@@ -116,6 +125,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         const owner = captureProgramEffectOwner(receiver);
         if (!isCurrentEffectOwner(owner)) return;
         settleOperation(entry.handle, completion);
+          sayRefused(completion);
         applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
         const refresh = typedOperationCompletionRefreshV1(completion);
         if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, attributedEffectOwnerV1(owner, receiver, completion.operation)).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));

@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "id": "change-camera",
+      "before": {
+        "cameraX": 0,
+        "cameraY": 0,
+        "cameraZoom": 1,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform"
+      },
+      "mutation": {
+        "ChangeCamera": {
+          "cameraX": 12,
+          "cameraY": -3,
+          "cameraZoom": 2
+        }
+      },
+      "after": {
+        "cameraX": 12,
+        "cameraY": -3,
+        "cameraZoom": 2,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform"
+      }
+    },
+    {
+      "id": "change-settings",
+      "before": {
+        "cameraX": 0,
+        "cameraY": 0,
+        "cameraZoom": 1,
+        "pinOnDrop": true,
+        "snapping": true,
+        "showLabels": true,
+        "activeTool": "transform"
+      },
+      "mutation": {
+        "ChangeSettings": {
+          "pinOnDrop": false,
+          "snapping": false,
+          "showLabels": true,
+          "activeTool": "measure"
+        }
+      },
+      "after": {
+        "cameraX": 0,
+        "cameraY": 0,
+        "cameraZoom": 1,
+        "pinOnDrop": false,
+        "snapping": false,
+        "showLabels": true,
+        "activeTool": "measure"
+      }
+    }
+  ]
+}

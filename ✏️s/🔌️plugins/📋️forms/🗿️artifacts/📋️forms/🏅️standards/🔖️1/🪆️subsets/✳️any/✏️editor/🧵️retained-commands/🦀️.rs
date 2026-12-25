@@ -38,7 +38,24 @@ pub const FORMS_RETAINED_TOOL_IDS: &[&str] = &[
     "discardResponse",
     "exportTable",
     "importTableRequest",
+    "openFill",
     "importTableFile",
+    "openSharedLink",
+    "showResponses",
+    "importForm",
+    "applyImport",
+    "cancelImport",
+    "patchForm",
+    "renameBlock",
+    "renameStep",
+    "removeBlocks",
+    "moveBlocks",
+    "duplicateBlocks",
+    "duplicateStep",
+    "showRows",
+    "selectRange",
+    "selectAllBlocks",
+    "searchOutline",
 ];
 
 pub const FORMS_STANDARD_TOOL_IDS: &[&str] = &[
@@ -71,12 +88,33 @@ pub const FORMS_STANDARD_TOOL_IDS: &[&str] = &[
     "discardResponse",
     "exportTable",
     "importTableRequest",
+    "openFill",
+    "showResponses",
+    "applyImport",
+    "cancelImport",
+    "renameBlock",
+    "renameStep",
+    "removeBlocks",
+    "moveBlocks",
+    "duplicateBlocks",
+    "duplicateStep",
+    "showRows",
+    "selectRange",
+    "selectAllBlocks",
+    "searchOutline",
 ];
 
-pub const FORMS_PAGED_VALUE_RAW_BYTES: usize = 131_072;
+pub const FORMS_PAGED_VALUE_RAW_BYTES: usize = crate::answering::ANSWER_WIRE_BYTES;
 
 pub fn forms_paged_value_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(FORMS_PAGED_VALUE_RAW_BYTES, 640, 64, 4_096, 7_500)
+}
+
+/// 🗃️ An import carries a whole picked file.
+pub const FORMS_IMPORT_RAW_BYTES: usize = super::import_form::plan::IMPORT_PAYLOAD_MAXIMUM_BYTES + 65_536;
+
+pub fn forms_import_bounded_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(FORMS_IMPORT_RAW_BYTES, 64, 64, 4_096, 7_500)
 }
 
 /// 📏️ The admitted wire of one imported file: its largest data url plus the name and framing.
@@ -91,8 +129,9 @@ pub fn forms_table_import_bounded_contract() -> ToolExecutionContract {
 
 pub fn forms_tool_raw_bytes(tool_id: &str) -> usize {
     match tool_id {
-        "patchQuestions" | "setTryValue" => FORMS_PAGED_VALUE_RAW_BYTES,
+        "patchQuestions" | "setTryValue" | "openSharedLink" | "patchForm" => FORMS_PAGED_VALUE_RAW_BYTES,
         "importTableFile" => FORMS_TABLE_IMPORT_RAW_BYTES,
+        "importForm" => FORMS_IMPORT_RAW_BYTES,
         _ => FORMS_RETAINED_RAW_BYTES,
     }
 }
@@ -107,12 +146,28 @@ pub fn forms_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(FORMS_RETAINED_RAW_BYTES, 64, 64, 4_096, 7_500)
 }
 
+pub const FORMS_REPORT_STEP: usize = 250;
+
+/// 🎯️ The framework selection of the form, which gestures without named ids act on.
+/// 🧩️ The extension kinds this host offers, so a question it cannot ask never blocks a page or a submission.
+fn offered_kinds(config: &crate::forms_config::FormsConfig) -> Vec<String> {
+    crate::answering::render::offered_kinds(&crate::editor::forms::contributions::parse_contributions(config))
+}
+
+fn selected(interaction: &protocol::InteractionState) -> &[String] {
+    interaction.selection.get(FORMS_INTERACTION_FIELDS).map_or(&[], |selection| selection.ids.as_slice())
+}
+
 pub struct FormsWindowCommandWork {
     pub tool_id: &'static str,
     completed: bool,
     response_export: Option<crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport>,
     table_export: Option<TableExport>,
     table_import: Option<FormsTableImport>,
+    backup_export: Option<export_snapshot::BackupExport>,
+    report: Option<(responses::results::transient::FormsResultsWindowTransient, crate::schema::response::report::ReportBuilder)>,
+    submission: Option<submit::SubmitWork>,
+    import_run: Option<import_form::ImportRun>,
 }
 
 /// 📥️ What an import holds between its progress steps.
@@ -122,7 +177,24 @@ pub enum FormsTableImport {
 }
 
 impl FormsWindowCommandWork {
-    pub fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false, response_export: None, table_export: None, table_import: None } }
+    pub fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false, response_export: None, table_export: None, table_import: None, backup_export: None, report: None, submission: None, import_run: None } }
+}
+
+/// 🚰️ The answers a navigation or submission must see: every edit still waiting is applied first. The second value is what
+/// still has to be published.
+fn drained_answers(
+    snapshot: &FormsSnapshot,
+    operation: &semio_plugin::AppOperationContext,
+    context: &semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<FormsPlayApp>>,
+) -> Result<(try_window::transient::FormsTryWindowTransient, Option<try_window::transient::FormsTryWindowTransient>), Fault> {
+    let lease = try_window::transient::FormsTryWindowLease::capture(context.window_transient.as_ref())?;
+    let published = try_window::transient::from_snapshot(context.window_transient.as_ref());
+    let window = try_window::config::from_snapshot(context.window_config.as_ref());
+    let restored = if published.try_values.is_empty() { try_window::persisted_answers(&window.answers_json) } else { Default::default() };
+    Ok(match set_try_value::drain(snapshot, operation, &lease, &published, &restored)? {
+        Some(values) => (values.clone(), Some(values)),
+        None => (published, None),
+    })
 }
 
 pub fn forms_try_view<'a>(view: &'a semio_plugin::ViewModel, window_id: &str, window_kind_id: &str) -> Result<&'a semio_plugin::ViewModel, Fault> {
@@ -154,13 +226,16 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
             FormsCommand::ExportResponses(_) => Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&snapshot.responses)),
             FormsCommand::ExportTable(_) => Some(TableExport::work_items(snapshot)),
             FormsCommand::ImportTableFile(_) => Some(FORMS_TABLE_IMPORT_STEPS),
+            FormsCommand::ExportSnapshot(_) => Some(export_snapshot::BackupExport::work_items(snapshot)),
+            FormsCommand::ImportForm(payload) => Some(import_form::ImportRun::work_items(payload.payload.len())),
+            FormsCommand::Submit(_) => context?.view_state.as_deref().map(|_| submit::SubmitWork::work_items(snapshot)),
             FormsCommand::SetTryValue(_)
             | FormsCommand::SetTryValues(_)
             | FormsCommand::SetTryValueStep(_)
             | FormsCommand::ResetTry(_)
             | FormsCommand::PreviousStep(_)
-            | FormsCommand::NextStep(_)
-            | FormsCommand::Submit(_) => context?.view_state.as_deref().map(|_| 1),
+            | FormsCommand::NextStep(_) => context?.view_state.as_deref().map(|_| 1),
+            FormsCommand::ShowResponses(_) => context?.view_state.as_deref().map(|_| snapshot.responses.len() / FORMS_REPORT_STEP + 2),
             _ => Some(1),
         }
     }
@@ -180,10 +255,10 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
         match input.command {
             FormsCommand::ExportResponses(payload) => {
                 if self.response_export.is_none() {
-                    self.response_export = Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::new(&payload.format).map_err(Fault::from)?);
+                    self.response_export = Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::new(&payload.format, &input.snapshot.definition).map_err(Fault::from)?);
                 }
                 let Some(data) = self.response_export.as_mut().expect("admitted response exporter").advance(&input.snapshot.responses) else {
-                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-export-responses", preview: br#"{"en":"Exporting answers","de":"Antworten werden exportiert"}"# });
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-export-responses", preview: br#"{"en":"Exporting responses","de":"Antworten werden exportiert"}"# });
                 };
                 emit = export_responses::download(payload, input.snapshot, data)?;
             }
@@ -207,6 +282,28 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
                 }
                 Some(FormsTableImport::Merged(merged)) => emit = import_table_file::edit(input.snapshot, &payload.name, &merged, input.context.and_then(|context| context.view_state.as_deref())),
             },
+            FormsCommand::ImportForm(payload) => {
+                let run = self.import_run.get_or_insert_with(Default::default);
+                match run.advance(payload, input.snapshot, input.config)? {
+                    import_form::ImportTurn::Done(done) => emit = done,
+                    import_form::ImportTurn::Working(stage) => {
+                        let (stage, preview): (&'static str, &'static [u8]) = match stage {
+                            "receiving" => ("forms-import-receiving", br#"{"en":"Receiving the file","de":"Datei wird empfangen"}"#),
+                            "responses" => ("forms-import-responses", b"{\"en\":\"Reading responses\",\"de\":\"Antworten werden gelesen\"}"),
+                            "planning" => ("forms-import-planning", b"{\"en\":\"Comparing with the form\",\"de\":\"Wird mit dem Formular verglichen\"}"),
+                            _ => ("forms-import-reading", br#"{"en":"Reading the file","de":"Datei wird gelesen"}"#),
+                        };
+                        return Ok(ArtifactCommandWorkStep::Progress { stage, preview });
+                    }
+                }
+            }
+            FormsCommand::ExportSnapshot(payload) => {
+                let export = self.backup_export.get_or_insert_with(|| export_snapshot::BackupExport::new(input.snapshot));
+                let Some(download) = export.advance(payload, input.snapshot)? else {
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-export-snapshot", preview: br#"{"en":"Preparing the form file","de":"Formulardatei wird vorbereitet"}"# });
+                };
+                emit = download;
+            }
             FormsCommand::SetTryValue(payload) => {
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
@@ -227,8 +324,14 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
                 let lease = try_window::transient::FormsTryWindowLease::capture(context.window_transient.as_ref())?;
-                let output = set_try_value::advance_window(input.snapshot, payload, input.operation, &try_window::transient::from_snapshot(context.window_transient.as_ref()), &lease)?;
+                let window = try_window::config::from_snapshot(context.window_config.as_ref());
+                let working = try_window::transient::from_snapshot(context.window_transient.as_ref());
+                let restored = if working.try_values.is_empty() { try_window::persisted_answers(&window.answers_json) } else { Default::default() };
+                let output = set_try_value::advance_restored(input.snapshot, payload, input.operation, &working, &lease, &restored)?;
                 emit = output.emit;
+                if let Some(next) = &output.transient {
+                    emit.window_config_mutations.extend(try_window::config::addressed(view, &window, try_window::persisted(&input.snapshot.definition, &window, next))?);
+                }
                 transient = output.transient.map(|state| try_window::transient::addressed(view, state)).transpose()?;
             }
             FormsCommand::ResetTry(payload) => {
@@ -243,23 +346,90 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
             FormsCommand::PreviousStep(payload) => {
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
-                let next = previous_step::handle_window(payload, &try_window::config::from_snapshot(context.window_config.as_ref()))?;
+                let (answers, unpublished) = drained_answers(input.snapshot, input.operation, context)?;
+                let mut next = previous_step::handle_window(payload, input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &answers, &offered_kinds(input.config))?;
+                if let Some(values) = unpublished {
+                    next = try_window::persisted(&input.snapshot.definition, &next, &values);
+                    transient = Some(try_window::transient::addressed(view, values)?);
+                }
                 emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::from_snapshot(context.window_config.as_ref()), next)?);
             }
             FormsCommand::NextStep(payload) => {
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
-                let next = next_step::handle_window(payload, input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &try_window::transient::from_snapshot(context.window_transient.as_ref()))?;
+                let (answers, unpublished) = drained_answers(input.snapshot, input.operation, context)?;
+                let mut next = next_step::handle_window(payload, input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &answers, &offered_kinds(input.config))?;
+                if let Some(values) = unpublished {
+                    next = try_window::persisted(&input.snapshot.definition, &next, &values);
+                    transient = Some(try_window::transient::addressed(view, values)?);
+                }
                 emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::from_snapshot(context.window_config.as_ref()), next)?);
             }
             FormsCommand::Submit(payload) => {
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
-                let (output, config) = submit::handle_window(input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &try_window::transient::from_snapshot(context.window_transient.as_ref()), input.operation.canonical_base_revision_hex())?;
+                let (answers, unpublished) = drained_answers(input.snapshot, input.operation, context)?;
+                let work = self.submission.get_or_insert_with(Default::default);
+                let Some((output, mut config)) = work.advance(input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &answers, &input.operation.canonical_base_revision_hex(), payload.retry == Some(true), &offered_kinds(input.config))? else {
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-submit", preview: br#"{"en":"Checking your response","de":"Ihre Antwort wird geprueft"}"# });
+                };
+                if let Some(work) = self.submission.take() { work.retire(); }
                 emit = output;
+                if let Some(values) = unpublished {
+                    if config.submitted_response_id.is_none() { config = try_window::persisted(&input.snapshot.definition, &config, &values); }
+                    transient = Some(try_window::transient::addressed(view, values)?);
+                }
                 emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::from_snapshot(context.window_config.as_ref()), config)?);
             }
+            FormsCommand::ShowResponses(payload) => {
+                let context = input.context.ok_or_else(|| Fault::from("forms-results-window-context-required"))?;
+                let view = context.view_state.as_deref().ok_or_else(|| Fault::from("forms-results-window-view-required"))?;
+                if view.window_id.as_deref() != Some(payload.window_id.as_str()) || payload.window_kind_id != responses::results::WINDOW { return Err(Fault::from("forms-results-window-route-stale")); }
+                let labels = forms_play_labels(view);
+                let words = responses::results::report_words(labels, view.locale);
+                let finished = if let Some((state, mut builder)) = self.report.take() {
+                    if builder.advance(&input.snapshot.responses, &words, FORMS_REPORT_STEP) {
+                        Some(responses::results::keep(input.snapshot, state, &builder.finish(), view.locale))
+                    } else {
+                        self.report = Some((state, builder));
+                        None
+                    }
+                } else {
+                    let state = responses::results::change(input.snapshot, responses::results::transient::from_snapshot(context.window_transient.as_ref()), payload.field.as_deref(), payload.value.as_deref(), payload.id.as_deref(), view.locale);
+                    if responses::results::needs_report(input.snapshot, &state, view.locale) {
+                        let builder = crate::schema::response::report::ReportBuilder::new(&input.snapshot.definition, responses::results::query_of(&state), &words);
+                        self.report = Some((state, builder));
+                        None
+                    } else {
+                        Some(state)
+                    }
+                };
+                let Some(state) = finished else {
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-response-statistics", preview: br#"{"en":"Calculating statistics","de":"Auswertung wird berechnet"}"# });
+                };
+                transient = Some(responses::results::transient::addressed(view, state)?);
+            }
+            FormsCommand::SetActiveExample(payload) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref());
+                let mut payload = payload.clone();
+                payload.language = payload.language.or_else(|| view.map(|view| view.locale.as_str().to_owned()));
+                emit = set_active_example::handle(&payload, &doc, &cfg)?;
+            }
+            FormsCommand::ShowRows(payload) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| support::forms_fault("forms.window.context-required"))?;
+                transient = Some(builder::transient::addressed(view, builder::transient::FormsBuilderWindowTransient::showing(payload.first, payload.count))?);
+            }
+            FormsCommand::AddQuestion(payload) => emit = add_question::plan(payload, input.snapshot, selected(input.interaction))?,
+            FormsCommand::AddStep(payload) => emit = add_step::plan(payload, input.snapshot, selected(input.interaction))?,
+            FormsCommand::RemoveBlocks(payload) => emit = remove_blocks::plan(payload, input.snapshot, selected(input.interaction))?,
+            FormsCommand::MoveBlocks(payload) => emit = move_blocks::plan(payload, input.snapshot, selected(input.interaction))?,
+            FormsCommand::DuplicateBlocks(payload) => emit = duplicate_blocks::plan(payload, input.snapshot, selected(input.interaction))?,
+            FormsCommand::DuplicateStep(payload) => emit = duplicate_step::plan(payload, input.snapshot, selected(input.interaction))?,
             _ => emit = input.command.dispatch(&doc, &cfg)?,
+        }
+        if matches!(input.command, FormsCommand::AddQuestion(_) | FormsCommand::AddStep(_) | FormsCommand::DropQuestionKind(_)) {
+            let german = input.context.and_then(|context| context.view_state.as_deref()).is_some_and(|view| view.locale == semio_ui_locale::Locale::De);
+            add_question::localize_seeds(&mut emit.artifact_mutations, german);
         }
         self.completed = true;
         match transient {
@@ -278,10 +448,14 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
         if let Some(work) = self.response_export.as_mut() { work.cancel(); }
         if let Some(work) = self.table_export.as_mut() { work.cancel(); }
         self.table_import = None;
+        if let Some(work) = self.backup_export.as_mut() { work.cancel(); }
+        if let Some(work) = self.import_run.as_mut() { work.cancel(); }
+        self.report = None;
+        if let Some(work) = self.submission.take() { work.retire(); }
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.response_export.as_ref().is_none_or(|work| work.is_empty()) && self.table_export.as_ref().is_none_or(TableExport::is_empty) && self.table_import.is_none()
+        self.report.is_none() && self.submission.is_none() && self.response_export.as_ref().is_none_or(|work| work.is_empty()) && self.backup_export.as_ref().is_none_or(export_snapshot::BackupExport::is_empty) && self.import_run.as_ref().is_none_or(import_form::ImportRun::is_empty) && self.table_export.as_ref().is_none_or(TableExport::is_empty) && self.table_import.is_none()
     }
 }
 
@@ -319,6 +493,24 @@ impl semio_framework::ToolJobFactory for FormsBoundedCommandJobFactory {
 
 }
 
+/// ⚖️ Whether every retained tool names its publication lanes: one contract per tool, none empty, and `HostOnly` never beside another lane.
+const fn publication_contracts_hold(tools: &[&str], contracts: &[ArtifactToolPublicationContract]) -> bool {
+    if tools.len() != contracts.len() { return false; }
+    let mut at = 0;
+    while at < contracts.len() {
+        let lanes = contracts[at].lanes;
+        if lanes.is_empty() { return false; }
+        let mut lane = 0;
+        while lane < lanes.len() {
+            if matches!(lanes[lane], ArtifactToolPublicationLane::HostOnly) && lanes.len() != 1 { return false; }
+            lane += 1;
+        }
+        at += 1;
+    }
+    true
+}
+const _: () = assert!(publication_contracts_hold(FORMS_STANDARD_TOOL_IDS, <FormsBoundedCommandJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS));
+
 impl semio_plugin::ArtifactOwnedToolJobFactory for FormsBoundedCommandJobFactory {
     type Owner = EditorApp<FormsPlayApp>;
     const TOOL_IDS: &'static [&'static str] = FORMS_STANDARD_TOOL_IDS;
@@ -326,9 +518,9 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FormsBoundedCommandJobFactory
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: "setTryValues", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "resetTry", lanes: &[ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "previousStep", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: "nextStep", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: "submit", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "previousStep", lanes: &[ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "nextStep", lanes: &[ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "submit", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "setContributions", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "addStep", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "patchStep", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -348,19 +540,71 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FormsBoundedCommandJobFactory
         ArtifactToolPublicationContract { tool_id: "setSpecJson", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "exportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "setTryValueStep", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "setTryValueStep", lanes: &[ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: "exportResponses", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "discardResponse", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "exportTable", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "importTableRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "openFill", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "showResponses", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "applyImport", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: "cancelImport", lanes: &[ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: "renameBlock", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "renameStep", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "removeBlocks", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "moveBlocks", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "duplicateBlocks", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "duplicateStep", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "showRows", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "selectRange", lanes: &[ArtifactToolPublicationLane::Interaction] },
+        ArtifactToolPublicationContract { tool_id: "selectAllBlocks", lanes: &[ArtifactToolPublicationLane::Interaction] },
+        ArtifactToolPublicationContract { tool_id: "searchOutline", lanes: &[ArtifactToolPublicationLane::Config] },
     ];
 }
 //#endregion 🧵️RetainedCommands
 
+/// 📥️ The import command takes a whole picked file, far more than any other command.
+pub struct FormsImportCommandJobFactory { keys: Vec<ToolFactoryKey> }
+
+impl FormsImportCommandJobFactory {
+    pub fn new(controller: &str) -> Self { Self { keys: vec![ToolFactoryKey::new(controller, "importForm")] } }
+}
+
+impl semio_framework::ToolJobFactory for FormsImportCommandJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<FormsPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<FormsPlayApp>>;
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { "forms.import-command.v1" }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract { forms_import_bounded_contract() }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: FORMS_IMPORT_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for FormsImportCommandJobFactory {
+    type Owner = EditorApp<FormsPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = &["importForm"];
+    const DOCUMENT_SCHEMA: &'static str = FORMS_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importForm", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] }];
+}
+
+struct FormsImportProofs;
+impl FormsImportProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<FormsPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.forms.forms@1/*#editor",
+        artifact_schema: "forms.form",
+        factory: "FormsImportCommandJobFactory",
+        factory_type: FormsImportCommandJobFactory,
+        contract: forms_import_bounded_contract(),
+        tools: ["importForm"]
+    }
+}
+
 pub struct FormsPagedValueCommandJobFactory { keys: Vec<ToolFactoryKey> }
 
 impl FormsPagedValueCommandJobFactory {
-    pub fn new(controller: &str) -> Self { Self { keys: vec![ToolFactoryKey::new(controller, "setTryValue"), ToolFactoryKey::new(controller, "patchQuestions")] } }
+    pub fn new(controller: &str) -> Self { Self { keys: vec![ToolFactoryKey::new(controller, "setTryValue"), ToolFactoryKey::new(controller, "patchQuestions"), ToolFactoryKey::new(controller, "openSharedLink"), ToolFactoryKey::new(controller, "patchForm")] } }
 }
 
 impl semio_framework::ToolJobFactory for FormsPagedValueCommandJobFactory {
@@ -375,9 +619,9 @@ impl semio_framework::ToolJobFactory for FormsPagedValueCommandJobFactory {
 
 impl semio_plugin::ArtifactOwnedToolJobFactory for FormsPagedValueCommandJobFactory {
     type Owner = EditorApp<FormsPlayApp>;
-    const TOOL_IDS: &'static [&'static str] = &["setTryValue", "patchQuestions"];
+    const TOOL_IDS: &'static [&'static str] = &["setTryValue", "patchQuestions", "openSharedLink", "patchForm"];
     const DOCUMENT_SCHEMA: &'static str = FORMS_DOCUMENT_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "setTryValue", lanes: &[ArtifactToolPublicationLane::WindowTransient] }, ArtifactToolPublicationContract { tool_id: "patchQuestions", lanes: &[ArtifactToolPublicationLane::Artifact] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "setTryValue", lanes: &[ArtifactToolPublicationLane::WindowTransient] }, ArtifactToolPublicationContract { tool_id: "patchQuestions", lanes: &[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id: "openSharedLink", lanes: &[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id: "patchForm", lanes: &[ArtifactToolPublicationLane::Artifact] }];
 }
 
 pub struct FormsTableImportJobFactory { keys: Vec<ToolFactoryKey> }
@@ -439,9 +683,23 @@ impl FormsStandardProofs {
             "exportSnapshot" => forms_bounded_contract(),
             "exportResponses" => forms_bounded_contract(),
             "discardResponse" => forms_bounded_contract(),
+            "showResponses" => forms_bounded_contract(),
+            "applyImport" => forms_bounded_contract(),
+            "cancelImport" => forms_bounded_contract(),
             "setTryValueStep" => forms_bounded_contract(),
             "exportTable" => forms_bounded_contract(),
             "importTableRequest" => forms_bounded_contract(),
+            "openFill" => forms_bounded_contract(),
+            "renameBlock" => forms_bounded_contract(),
+            "renameStep" => forms_bounded_contract(),
+            "removeBlocks" => forms_bounded_contract(),
+            "moveBlocks" => forms_bounded_contract(),
+            "duplicateBlocks" => forms_bounded_contract(),
+            "duplicateStep" => forms_bounded_contract(),
+            "showRows" => forms_bounded_contract(),
+            "selectRange" => forms_bounded_contract(),
+            "selectAllBlocks" => forms_bounded_contract(),
+            "searchOutline" => forms_bounded_contract(),
         }
     }
 }
@@ -456,7 +714,7 @@ impl FormsPagedValueProofs {
         factory: "FormsPagedValueCommandJobFactory",
         factory_type: FormsPagedValueCommandJobFactory,
         contract: forms_paged_value_bounded_contract(),
-        tools: ["setTryValue", "patchQuestions"]
+        tools: ["setTryValue", "patchQuestions", "openSharedLink", "patchForm"]
     }
 }
 
@@ -478,6 +736,7 @@ pub fn forms_command_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof
     let mut proofs = FormsStandardProofs::bounded_first_step_tool_proofs();
     proofs.extend(FormsPagedValueProofs::bounded_first_step_tool_proofs());
     proofs.extend(FormsTableImportProofs::bounded_first_step_tool_proofs());
+    proofs.extend(FormsImportProofs::bounded_first_step_tool_proofs());
     proofs.sort_by_key(|proof| FORMS_RETAINED_TOOL_IDS.iter().position(|id| *id == proof.tool_id()).unwrap());
     proofs
 }

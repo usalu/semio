@@ -152,7 +152,37 @@ semio_framework_dsl_record::native_field_receiving!(PropertyValue);
 
 impl semio_framework_dsl_record::BorrowedDslField for PropertyValue{const SHAPE:semio_framework_dsl_record::BorrowedShape=semio_framework_dsl_record::BorrowedShape::Value;}
 
+/// 🔎️ The nested value at an ordinal path, read from the original without a mirror.
+fn projection_node<'a>(value: &'a PropertyValue, path: &[usize]) -> Result<&'a PropertyValue, semio_framework_value::ValueError> {
+    path.iter().try_fold(value, |value, index| {
+        match value {
+            PropertyValue::Array(items) => items.get(*index),
+            PropertyValue::Object(members) => members.values().nth(*index),
+            _ => None,
+        }
+        .ok_or_else(semio_framework_dsl_record::native_encoding::projection_path_error)
+    })
+}
+
 impl semio_framework_dsl_record::DslField for PropertyValue {
+    fn projection_view(&self, path: &[usize]) -> Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>, semio_framework_value::ValueError> {
+        use semio_framework_dsl_record::native_encoding::FieldProjectionView as View;
+        Ok(match projection_node(self, path)? {
+            Self::Null => View::IntrinsicNull,
+            Self::Bool(value) => View::IntrinsicBool(*value),
+            Self::Number(value) => View::IntrinsicNumber(semio_framework_value::Number::Float(*value)),
+            Self::String(value) => View::IntrinsicText(value),
+            Self::Array(items) => View::IntrinsicArray(items.len()),
+            Self::Object(members) => View::IntrinsicObject(members.len()),
+        })
+    }
+    fn projection_key(&self, path: &[usize], index: usize) -> Result<&str, semio_framework_value::ValueError> {
+        match projection_node(self, path)? {
+            Self::Object(members) => members.keys().nth(index).map(String::as_str),
+            _ => None,
+        }
+        .ok_or_else(semio_framework_dsl_record::native_encoding::projection_path_error)
+    }
     fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,semio_framework_value::ValueError>{control.checkpoint()?;Ok(semio_framework_dsl_record::Shape::Value)}
     fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,semio_framework_value::ValueError>{property_control::encode(self,control).map(semio_framework_dsl_record::FieldValue::Value)}
     fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError>{match value{semio_framework_dsl_record::FieldValue::Value(value)=>property_control::decode(value,control),_=>Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"graph property requires intrinsic field value"))}}

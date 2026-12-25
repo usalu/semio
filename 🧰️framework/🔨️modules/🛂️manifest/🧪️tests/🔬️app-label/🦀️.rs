@@ -516,7 +516,7 @@ async fn resolve_layout_for_mode_prefers_named_then_default_then_none() {
     }
     let mut app = app_with(vec![], vec![]).await;
     app.modes.first_mut().layout_id = Some("named".into());
-    app.named_layouts.push(semio_ui_declaration::layout::NamedLayout { id: "named".into(), label: "Named".into(), icon_id: None, layout: stack_layout("main").await, origin: "app".into(), group_path: None });
+    app.named_layouts.push(semio_ui_declaration::layout::NamedLayout { id: "named".into(), label: semio_ui_locale::LocalizedLabel::data("Named"), icon_id: None, layout: stack_layout("main").await, origin: "app".into(), group_path: None });
     app.default_layout = Some(stack_layout("fallback").await);
 
     assert_eq!(resolve_layout_for_mode(&app, "edit"), Some(stack_layout("main").await), "named layout referenced by the mode wins");

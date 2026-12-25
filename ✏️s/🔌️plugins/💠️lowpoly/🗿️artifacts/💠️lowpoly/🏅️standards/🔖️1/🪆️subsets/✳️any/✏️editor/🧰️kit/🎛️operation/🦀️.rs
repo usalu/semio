@@ -96,6 +96,60 @@ impl OperationKind {
     }
 }
 
+/// 🪞️ The point the mirror plane passes through before its offset.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MirrorOrigin {
+    #[default]
+    Object,
+    Selection,
+    World,
+}
+
+impl MirrorOrigin {
+    pub const ALL: [Self; 3] = [Self::Object, Self::Selection, Self::World];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Object => "object",
+            Self::Selection => "selection",
+            Self::World => "world",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|origin| origin.id() == id)
+    }
+}
+
+/// 📏️ The range of the mirror plane's offset along its axis, in object units.
+pub const MIRROR_OFFSET_RANGE: OperationRange = OperationRange { minimum: -10.0, maximum: 10.0, step: 0.05, default: 0.0, integral: false };
+
+/// 🪞️ The mirror plane: where it passes through, its offset, and the selection centre it opened on.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MirrorPlane {
+    pub origin: MirrorOrigin,
+    pub offset: f64,
+    pub centre: [f64; 3],
+}
+
+/// 🔏️ A selection by size and digest, so an open operation recognises it without holding it in the config.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SelectionStamp {
+    pub count: usize,
+    pub digest: u64,
+}
+
+impl SelectionStamp {
+    /// 🔏️ The stamp of the set of `ids`, whatever their order.
+    pub fn of(ids: &[u32]) -> Self {
+        let mut held = ids.to_vec();
+        held.sort_unstable();
+        held.dedup();
+        let digest = held.iter().flat_map(|id| id.to_le_bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |digest, byte| (digest ^ u64::from(byte)).wrapping_mul(0x1000_0000_01b3));
+        Self { count: held.len(), digest }
+    }
+}
+
 /// 🤏️ Where a value drag started: the pointer in view space and the value it had.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OperationDrag {
@@ -116,13 +170,26 @@ pub struct LowpolyOperation {
     pub value: f64,
     pub segments: u32,
     pub object_id: String,
-    pub ids: Vec<u32>,
+    pub selection: SelectionStamp,
+    pub mirror: MirrorPlane,
     pub drag: Option<OperationDrag>,
 }
 
 impl LowpolyOperation {
-    pub fn new(kind: OperationKind, object_id: String, ids: Vec<u32>) -> Self {
-        Self { kind, value: kind.range().default, segments: 1, object_id, ids, drag: None }
+    pub fn new(kind: OperationKind, object_id: String, ids: &[u32]) -> Self {
+        Self { kind, value: kind.range().default, segments: 1, object_id, selection: SelectionStamp::of(ids), mirror: MirrorPlane::default(), drag: None }
+    }
+
+    /// ✏️ This operation with its mirror plane through `origin`.
+    pub fn with_mirror_origin(mut self, origin: MirrorOrigin) -> Self {
+        self.mirror.origin = origin;
+        self
+    }
+
+    /// ✏️ This operation with its mirror plane moved `offset` along the axis.
+    pub fn with_mirror_offset(mut self, offset: f64) -> Self {
+        self.mirror.offset = MIRROR_OFFSET_RANGE.clamp(offset);
+        self
     }
 
     /// ✏️ This operation with `value` clamped into its range.
@@ -176,19 +243,24 @@ impl LowpolyOperation {
 
     fn to_value(&self) -> Value {
         let drag = self.drag.map(|drag| json!({ "anchor": drag.anchor, "start": drag.start }));
-        json!({ "kind": self.kind.id(), "value": self.value, "segments": self.segments, "objectId": self.object_id, "ids": self.ids, "drag": drag })
+        let mirror = (self.kind == OperationKind::Mirror).then(|| json!({ "origin": self.mirror.origin.id(), "offset": self.mirror.offset, "centre": self.mirror.centre }));
+        json!({ "kind": self.kind.id(), "value": self.value, "segments": self.segments, "objectId": self.object_id, "selected": self.selection.count, "digest": format!("{:016x}", self.selection.digest), "mirror": mirror, "drag": drag })
     }
 
     fn from_value(value: &Value) -> Option<Self> {
         let kind = OperationKind::from_id(value.get("kind")?.as_str()?)?;
-        let ids = value.get("ids")?.as_array()?.iter().map(|id| id.as_u64().and_then(|id| u32::try_from(id).ok())).collect::<Option<Vec<_>>>()?;
-        let drag = value.get("drag").and_then(|drag| {
-            let anchor = drag.get("anchor")?.as_array()?;
-            Some(OperationDrag { anchor: [anchor.first()?.as_f64()?, anchor.get(1)?.as_f64()?, anchor.get(2)?.as_f64()?], start: drag.get("start")?.as_f64()? })
-        });
-        let mut operation = Self::new(kind, value.get("objectId")?.as_str()?.to_string(), ids)
+        let triple = |value: &Value| -> Option<[f64; 3]> {
+            let items = value.as_array()?;
+            Some([items.first()?.as_f64()?, items.get(1)?.as_f64()?, items.get(2)?.as_f64()?])
+        };
+        let drag = value.get("drag").and_then(|drag| Some(OperationDrag { anchor: triple(drag.get("anchor")?)?, start: drag.get("start")?.as_f64()? }));
+        let mut operation = Self::new(kind, value.get("objectId")?.as_str()?.to_string(), &[])
             .with_value(value.get("value")?.as_f64()?)
             .with_segments(u32::try_from(value.get("segments")?.as_u64()?).ok()?);
+        operation.selection = SelectionStamp { count: usize::try_from(value.get("selected")?.as_u64()?).ok()?, digest: u64::from_str_radix(value.get("digest")?.as_str()?, 16).ok()? };
+        if let Some(mirror) = value.get("mirror").filter(|mirror| !mirror.is_null()) {
+            operation.mirror = MirrorPlane { origin: MirrorOrigin::from_id(mirror.get("origin")?.as_str()?)?, offset: mirror.get("offset")?.as_f64()?, centre: triple(mirror.get("centre")?)? };
+        }
         operation.drag = drag;
         Some(operation)
     }
@@ -198,25 +270,21 @@ impl LowpolyOperation {
         params.get(key).and_then(Self::from_value)
     }
 
-    /// 🎯️ The component ids the operation applies to now. A selection that changed since the operation opened makes it
-    /// stale (`None`), so clearing the selection with Escape drops the preview. A loop cut opened with nothing selected
-    /// follows the selection, else the hovered edge.
+    /// 🎯️ The component ids the operation applies to now: the live selection while it is the one the operation opened on.
+    /// A changed selection makes it stale (`None`), so clearing the selection with Escape drops the preview. A loop cut
+    /// opened with nothing selected follows the selection, else the hovered edge.
     pub fn effective_ids(&self, selected: &[u32], hovered: Option<u32>) -> Option<Vec<u32>> {
         if self.kind.granularity().is_none() {
             return Some(Vec::new());
         }
-        if self.ids.is_empty() {
+        if self.selection.count == 0 {
             return match self.kind {
                 OperationKind::LoopCut if !selected.is_empty() => Some(selected.to_vec()),
                 OperationKind::LoopCut => hovered.map(|edge| vec![edge]),
                 _ => None,
             };
         }
-        let mut held = self.ids.clone();
-        let mut live = selected.to_vec();
-        held.sort_unstable();
-        live.sort_unstable();
-        (held == live).then(|| self.ids.clone())
+        (SelectionStamp::of(selected) == self.selection).then(|| selected.to_vec())
     }
 }
 

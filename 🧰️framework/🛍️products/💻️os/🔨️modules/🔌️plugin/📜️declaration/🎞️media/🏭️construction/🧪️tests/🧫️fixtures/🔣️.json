@@ -1,7 +1,7 @@
 {
   "schema": "semio.plugin.original-output-construction.v1",
   "chunkBytes": 4096,
-  "maximumTotalBytes": 33554432,
+  "maximumTotalBytes": 805306368,
   "cases": [
     {
       "maximum": 0,
@@ -34,17 +34,17 @@
       "slots": 2
     },
     {
-      "maximum": 33554431,
+      "maximum": 805306367,
       "accepted": true,
-      "slots": 8192
+      "slots": 196608
     },
     {
-      "maximum": 33554432,
+      "maximum": 805306368,
       "accepted": true,
-      "slots": 8192
+      "slots": 196608
     },
     {
-      "maximum": 33554433,
+      "maximum": 805306369,
       "accepted": false,
       "slots": null
     }

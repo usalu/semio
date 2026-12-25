@@ -120,7 +120,7 @@ fn apply(mesh: &HalfedgeMesh, case: &serde_json::Value) -> MeshOperationResult {
         "subdivide" => subdivide(mesh, &chosen, &SubdivideParams { levels: count("levels", 1), smooth: flag("smooth", false) }),
         "loop_cut" => loop_cut(mesh, &chosen, &LoopCutParams { cuts: count("cuts", 1) }),
         "triangulate" => triangulate(mesh, &chosen),
-        "mirror" => mirror(mesh, &chosen, &MirrorParams { bisect: flag("bisect", true), ..MirrorParams::default() }),
+        "mirror" => mirror(mesh, &chosen, &MirrorParams { bisect: flag("bisect", true), offset: number("offset", 0.0), ..MirrorParams::default() }),
         "delete" => delete(mesh, &chosen),
         "dissolve" => dissolve(mesh, &chosen),
         "merge" => {

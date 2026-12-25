@@ -284,7 +284,7 @@ pub fn test_retained_structural_refusal<A:ArtifactApp>(){
 }
 #[doc(hidden)]
 #[cfg(any(test, feature = "artifact-app-testing"))]
-pub fn test_original_mounted_child_frontier<A:ArtifactApp>(original:impl FnOnce()->Vec<A::Mutation>,grant:RetainedCloneGrant,policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1,close_result_page:impl FnOnce(&mut TypedOperationResultPage,RetainedCloneGrant)->TypedOperationResultToken){
+pub fn test_original_mounted_child_frontier<A:ArtifactApp>(original:impl FnOnce()->Vec<A::Mutation>,grant:RetainedCloneGrant,policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1,close_result_page:impl FnOnce(&mut TypedOperationResultPage,RetainedCloneGrant,&mut job::StepContext<'_>)->Result<TypedOperationResultToken,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>){
  let(mut caller,binding)=fixture_source_caller();
  let(mut mounted,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
   let mut child=PendingChildGroupPublication::<A>::new(original(),vec![ChildEmit::open("original","child",0)],Some(protocol::TransactionRef{id:"original".repeat(1171),tool:"original-tool".into()})).unwrap();child.begin_dispatch().unwrap();child.commit(ChildPublicationResultV1{invocation_id:"original-invocation".repeat(457),committed_members:1,child_content_generation:1}).unwrap();
@@ -303,7 +303,7 @@ pub fn test_original_mounted_child_frontier<A:ArtifactApp>(original:impl FnOnce(
   }).unwrap();
   if projected.is_some(){break}
  }
- let mut page=projected.expect("actual producer page presentation");assert!(mounted.acknowledge_result_page(close_result_page(&mut page,policy.close)).unwrap());
+ let mut page=projected.expect("actual producer page presentation");let token=caller.turn(policy.close,|cx|Ok(close_result_page(&mut page,policy.close,cx).expect("actual producer page closure"))).unwrap();assert!(mounted.acknowledge_result_page(token).unwrap());
  for _ in 0..100000 {
   if !mounted.result_page_retirement_pending(){break}
   let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(policy.close,|cx|mounted.advance_acknowledged_result_page(cx)).unwrap());

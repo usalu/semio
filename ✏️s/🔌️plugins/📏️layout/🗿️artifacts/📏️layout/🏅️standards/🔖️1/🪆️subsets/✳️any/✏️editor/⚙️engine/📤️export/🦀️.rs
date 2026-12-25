@@ -13,6 +13,7 @@ pub use semio_s_artifact_layout_layout_engine_json::PACKAGE_ORIGINAL_SOURCE_UNAV
 use semio_s_artifact_layout_layout_engine_json::JsonValidationCursor;
 use semio_s_artifact_layout_layout_engine_json::MAX_LAYOUT_EXPORT_DECODED_ITEMS;
 use semio_s_artifact_layout_layout_engine_json::MAX_LAYOUT_EXPORT_STRING_BYTES;
+use semio_s_artifact_layout_layout_engine_json::MAX_LAYOUT_EXPORT_CONTENT_BYTES;
 use semio_s_artifact_layout_layout_engine_json::StringSource;
 use semio_s_artifact_layout_layout_engine_json::{TypedJsonCursor,ChildJsonCursor};
 use semio_s_artifact_layout_layout_engine_json::TypedJsonNode;
@@ -41,7 +42,7 @@ use output::{OutputWork,OUTPUT_BODY_BYTES,OUTPUT_COPY_BYTES};
 
 #[path = "📜️export-contract-and-state/🦀️.rs"]
 mod export_contract_and_state;
-pub use export_contract_and_state::{LAYOUT_EXPORT_PAYLOAD_SCHEMA, LAYOUT_EXPORT_TOOL_IDS, LAYOUT_MEDIA_EXPORT_PAYLOAD_SCHEMA, LAYOUT_MEDIA_EXPORT_SCHEMA, LAYOUT_MEDIA_EXPORT_TOOL_ID, LayoutExportCheckpoint, LayoutExportKind, LayoutExportPublication, LayoutExportPublicationKind, LayoutExportRequest, LayoutExportTurn, LayoutPublicationSlot, MAX_LAYOUT_EXPORT_CHECKPOINT_BYTES, MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DIMENSION, MAX_LAYOUT_EXPORT_FILES, MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE, MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE, MAX_LAYOUT_EXPORT_LINKS, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, MAX_LAYOUT_EXPORT_PAGES, MAX_LAYOUT_EXPORT_PARENT_PAGES, MAX_LAYOUT_EXPORT_PIXELS, MAX_LAYOUT_EXPORT_RAW_BYTES, MAX_LAYOUT_EXPORT_SPREADS, MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS, MAX_LAYOUT_EXPORT_STORIES, MAX_LAYOUT_EXPORT_STYLES};
+pub use export_contract_and_state::{LAYOUT_EXPORT_PAYLOAD_SCHEMA, LAYOUT_EXPORT_TOOL_IDS, LAYOUT_MEDIA_EXPORT_PAYLOAD_SCHEMA, LAYOUT_MEDIA_EXPORT_SCHEMA, LAYOUT_MEDIA_EXPORT_TOOL_ID, LayoutExportCheckpoint, LayoutExportKind, LayoutExportPublication, LayoutExportPublicationKind, LayoutExportRequest, LayoutExportTurn, LayoutPublicationSlot, MAX_LAYOUT_EXPORT_CHECKPOINT_BYTES, MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DIMENSION, MAX_LAYOUT_EXPORT_IMAGE_PIXELS, MAX_LAYOUT_EXPORT_FILES, MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE, MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE, MAX_LAYOUT_EXPORT_LINKS, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, MAX_LAYOUT_EXPORT_PAGES, MAX_LAYOUT_EXPORT_PARENT_PAGES, MAX_LAYOUT_EXPORT_PIXELS, MAX_LAYOUT_EXPORT_PLAN_ITEMS, MAX_LAYOUT_EXPORT_RAW_BYTES, MAX_LAYOUT_EXPORT_SPREADS, MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS, MAX_LAYOUT_EXPORT_STORIES, MAX_LAYOUT_EXPORT_STYLES};
 pub use export_contract_and_state::LayoutPackageAssets;
 /// 📏️ Bounds the retained link and entry copied by one package lookup.
 pub const fn package_asset_lookup_copy_bytes() -> usize { std::mem::size_of::<Option<usize>>() + std::mem::size_of::<Option<semio_s_artifact_layout_layout_engine_export_primitives::zip::AssetEntry>>() }
@@ -60,6 +61,16 @@ pub use plan_storage::PlanOffsets;
 mod job_admission_and_close;
 pub use job_admission_and_close::LayoutExportJob;
 
+#[path = "🎯️options/🦀️.rs"]
+mod options;
+pub use options::{check_raster, max_side_scale, output_fault, PageSet, page_entry_name, page_progress_preview, page_selection, pages_fault, projected_scale, raster_fault, raster_scale, raster_size, resolution_fault, LAYOUT_EXPORT_OUTPUT_LIMIT, LAYOUT_EXPORT_FILE_TOO_LARGE, MAX_LAYOUT_EXPORT_PNG_BYTES, LAYOUT_EXPORT_DPI, LAYOUT_EXPORT_PAGES_INVALID, LAYOUT_EXPORT_RASTER_TOO_LARGE, LAYOUT_EXPORT_RESOLUTION_INVALID, MAX_LAYOUT_EXPORT_SCALE, PAGE_ENTRY_NAME_BYTES};
+
+#[path = "📚️pages/🦀️.rs"]
+mod pages;
+
+#[path = "🪆️reduce/🦀️.rs"]
+mod reduce;
+
 #[path = "🃏️cards/🦀️.rs"]
 mod cards;
 use cards::ExportCards;
@@ -75,7 +86,9 @@ mod pdf_png_and_package_encoding;
 #[path = "⏭️advance-commit-and-codec/🦀️.rs"]
 mod advance_commit_and_codec;
 pub use advance_commit_and_codec::{output_name, sanitize_filename};
-use advance_commit_and_codec::{crc32_update, decode_base64, encode_checkpoint, push_u16, push_u32};
+use advance_commit_and_codec::{decode_base64, encode_checkpoint, push_u16, push_u32};
+#[cfg(test)]
+use advance_commit_and_codec::crc32_update;
 #[cfg(any(test, feature = "testkit"))]
 use advance_commit_and_codec::decode_checkpoint;
 
@@ -85,7 +98,7 @@ use advance_commit_and_codec::decode_checkpoint;
 mod test_oracle;
 #[cfg(any(test, feature = "fidelity-tests"))]use semio_s_artifact_layout_layout_engine_export_primitives::test_oracle::{append_plan_fixture,close_plan_fixture,close_original_fixture,fixture_effect};
 #[cfg(any(test, feature = "testkit"))]
-pub use test_oracle::{encode_export_checkpoint_fixture,decode_export_checkpoint_fixture,append_offset_fixture,append_output_fixture,close_output_fixture,output_append_refused_fixture,LAYOUT_EXPORT_FIXTURE_STOCK, LAYOUT_EXPORT_FIXTURE_TURN, LAYOUT_EXPORT_FIXTURE_TURN_BUDGET, LayoutExportObserved, drive_job_batch, export_document_pdf_headless_batch, export_document_png_headless_batch, export_document_svg_headless_batch, export_package_zip_headless_batch, headless_batch_export, layout_export_fixture_caller, run_layout_export_headless_batch, begin_media_projection_fixture, media_projection_position_fixture, export_stage_fixture, stage_fault_publication_fixture, publication_slot_fixture};
+pub use test_oracle::{encode_export_checkpoint_fixture,decode_export_checkpoint_fixture,append_offset_fixture,append_output_fixture,close_output_fixture,output_append_refused_fixture,LAYOUT_EXPORT_FIXTURE_STOCK, LAYOUT_EXPORT_FIXTURE_TURN, LAYOUT_EXPORT_FIXTURE_TURN_BUDGET, LayoutExportObserved, drive_job_batch, export_document_pdf_headless_batch, export_document_png_headless_batch, export_document_svg_headless_batch, export_package_zip_headless_batch, headless_batch_export, headless_page_export, layout_export_fixture_caller, run_layout_export_headless_batch, begin_media_projection_fixture, media_projection_position_fixture, export_stage_fixture, stage_fault_publication_fixture, publication_slot_fixture};
 
 /// 🧪️ The white-box surface of the companion laws: every module the job record, its stages and its codecs live in.
 #[cfg(any(test, feature = "testkit"))]

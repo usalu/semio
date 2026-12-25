@@ -22,7 +22,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "delete", entity: "group", kind: "delete-group", record: "DeletedGroup" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Delete group \"{}\"", self.id), &format!("Gruppe \"{}\" löschen", self.id))
+        semio_ui_locale::LocalizedLabel::native("Delete group", "Gruppe löschen")
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone()]

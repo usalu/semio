@@ -12,7 +12,7 @@ import { GraphAccessibleOutline, graphOutline, outlineAnnouncement, outlineResul
 const labels: GraphOutlineLabels = {
   nodes: "Node list", wires: "Connection list", problems: "Problems", input: "input", output: "output", open: "not connected", value: "value", result: "result", items: "items", more: "more", previous: "Previous entries", next: "Next entries", of: "of", all: "All ports and connections",
   kinds: { node: "node", inputSlider: "slider", neuron: "operator" },
-  states: { ok: "ready", queued: "waiting", computing: "computing", error: "error", blocked: "blocked", skipped: "not computed" },
+  states: { ok: "ready", queued: "waiting", computing: "computing", error: "error", blocked: "blocked", skipped: "not computed", disabled: "disabled" },
 };
 
 afterEach(cleanup);
@@ -38,6 +38,16 @@ describe("node graph accessible outline", () => {
     expect(graphOutline(scene).nodes.map((node) => [node.state, node.results.length])).toEqual([["ok", 1], ["skipped", 0]]);
   });
 
+  it("states a disabled node and offers to turn it on again, and its reader off", () => {
+    const onEdit = vi.fn();
+    const scene = { ...fixture.scene, hostSnapshotJson: JSON.stringify({ widgets: [{ id: "n", kind: "neuron", neuronKind: "math.add", params: { $disabled: true } }, { id: "m", kind: "neuron", neuronKind: "math.add" }] }), statusJson: JSON.stringify({ n: { status: "disabled" }, m: { status: "disabled" } }) };
+    expect(graphOutline(scene).nodes.map((node) => [node.state, node.off, node.results.length, node.message])).toEqual([["disabled", true, 0, null], ["disabled", false, 0, null]]);
+    const actions = { labels: { duplicate: "Duplicate", group: "Group", ungroup: "Ungroup", rename: "Rename", openCluster: "Open", openDefinition: "Definition", disable: "Disable", enable: "Enable" }, editable: true, onOpen: () => {}, onRename: () => {}, onEdit };
+    const { getByRole } = render(<GraphAccessibleOutline scene={scene} labels={labels} actions={actions} onFocusNode={() => {}} />);
+    for (const name of ["Enable: Radius", "Disable: Double"]) fireEvent.click(getByRole("button", { name }));
+    expect(onEdit.mock.calls.map(([operations]) => operations[0])).toEqual([{ operation: "setNodeParam", nodeId: "n", key: "disabled", value: "false" }, { operation: "setNodeParam", nodeId: "m", key: "disabled", value: "true" }]);
+  });
+
   it("announces only settled changes, in one short batch", () => {
     for (const row of fixture.announcements) {
       const outline: GraphOutline = { wires: [], nodes: (row.nodes as [string, string, GraphNodeState, string | null, string | null][]).map(([id, name, state, sum, message]) => ({ id, name, kind: "neuron", operator: null, value: null, results: sum === null ? [] : [{ port: "sum", shown: [sum], items: null, type: null }], state, message, selected: false, ports: [] })) };
@@ -48,7 +58,7 @@ describe("node graph accessible outline", () => {
   it("offers the editing actions beside each node and for a selection", () => {
     const onEdit = vi.fn(), onOpen = vi.fn(), onRename = vi.fn();
     const scene = { nodes: [{ id: "c", label: "Sum", x: 0, y: 0, width: 1, height: 1, inputs: [], outputs: [] }, { id: "n", label: "Add", x: 0, y: 0, width: 1, height: 1, inputs: [], outputs: [] }], edges: [], selection: ["c", "n"], hostSnapshotJson: JSON.stringify({ widgets: [{ id: "c", kind: "cluster" }, { id: "n", kind: "neuron" }] }) };
-    const actions = { labels: { duplicate: "Duplicate", group: "Group", ungroup: "Ungroup", rename: "Rename", openCluster: "Open", openDefinition: "Definition" }, editable: true, onOpen, onRename, onEdit };
+    const actions = { labels: { duplicate: "Duplicate", group: "Group", ungroup: "Ungroup", rename: "Rename", openCluster: "Open", openDefinition: "Definition", disable: "Disable", enable: "Enable" }, editable: true, onOpen, onRename, onEdit };
     const { getByRole, queryByRole, rerender } = render(<GraphAccessibleOutline scene={scene} labels={labels} actions={actions} onFocusNode={() => {}} />);
     for (const name of ["Group", "Open: Sum", "Rename: Sum", "Ungroup: Sum", "Duplicate: Add"]) fireEvent.click(getByRole("button", { name }));
     expect(onEdit.mock.calls.map(([operations]) => operations[0])).toEqual([{ operation: "makeCluster", nodeIds: ["c", "n"], name: "" }, { operation: "dissolveCluster", nodeId: "c" }, { operation: "duplicate", nodeIds: ["n"] }]);

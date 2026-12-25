@@ -22,7 +22,7 @@ use semio_framework_value::DslValue;
 use std::collections::BTreeMap;
 
 /// 🗺️ The snapshot collections the clash sets read, directly or through the solids of the elements.
-pub const READS: &[&str] = &["clash_sets", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "storeys", "buildings", "sites"];
+pub const READS: &[&str] = &["families", "family_parameters", "family_solids", "clash_sets", "walls", "wall_sweeps", "wall_types", "curtain_walls", "curtain_wall_types", "curtain_panel_overrides", "openings", "window_types", "door_types", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "ceilings", "ceiling_types", "roofs", "roof_types", "stairs", "ramps", "railings", "storeys", "buildings", "sites"];
 
 //#region 🔖️Values
 /// 💥️ How two solids clash: they interpenetrate (hard) or stay closer than the clearance (soft).

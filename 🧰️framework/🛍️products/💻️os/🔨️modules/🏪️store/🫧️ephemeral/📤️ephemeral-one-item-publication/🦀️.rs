@@ -68,6 +68,14 @@ pub trait ArtifactEphemeralOneItemPreparation<P, Mutation>: Send {
     fn close_step(&mut self,_body:usize,effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll;
     fn close_step_controlled(&mut self,_body:usize,effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, _control: &mut dyn semio_framework_value::OriginalRetirementControl) -> semio_framework_value::OriginalRetirementPoll { let body = effect.grant().maximum_copy_bytes; self.close_step(body, effect) }
     fn requires_original_control(&self) -> bool { false }
+    /// 🛟️ Whether an original receiving frame must recover before this preparation can close.
+    fn has_pending_receiving_recovery(&self) -> bool { false }
+    /// 📏️ Quotes that recovery from the retained frame.
+    fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
+    /// 🔁️ Resumes the original producer on its original native decoder.
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+        semio_framework_value::RetainedWorkOutcome { result: Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "ephemeral preparation has no pending receiving recovery").into()), work: 0 }
+    }
     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError>;
     fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, ValueError>;
     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError>;
@@ -242,6 +250,22 @@ impl<P, Mutation> ArtifactEphemeralOneItemPublication<P, Mutation> {
         if self.root_retirement_factory.is_some() || self.owned_retirement_factory.is_some() || self.receipt.is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
         if let Some(fault) = self.fault.as_ref() { let release_bytes=match &fault.message{std::borrow::Cow::Borrowed(_)=>0,std::borrow::Cow::Owned(text)=>text.capacity()};return Ok(RetirementDemand { release_bytes, depth: 1, ..Default::default() }); }
         Ok(RetirementDemand { depth: usize::from(!self.terminal_is_empty()), ..Default::default() })
+    }
+
+    /// 🛟️ Reports a preparation whose original receiving frame must recover before the publication closes.
+    pub fn pending_preparation_recovery(&self) -> bool { self.preparation.as_ref().is_some_and(|owner| owner.has_pending_receiving_recovery()) }
+    /// 📏️ Quotes the pending preparation recovery from its retained frame, or from its next close demand.
+    pub fn preparation_recovery_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+        let owner = self.preparation.as_ref().filter(|owner| owner.has_pending_receiving_recovery()).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "ephemeral preparation has no pending receiving recovery"))?;
+        if let Some(demand) = owner.pending_receiving_demand() { return Ok(demand); }
+        Ok(semio_framework_value::RetirementDemand { copy_bytes: owner.next_close_copy_byte_demand()?, capacity_bytes: owner.next_close_capacity_byte_demand(body)?, release_bytes: owner.next_close_release_byte_demand()?, depth: owner.next_close_depth_demand()? })
+    }
+    /// 🧷️ Settles the pending preparation receiving frame through the original decoder before the owner closes.
+    pub fn recover_preparation_native(&mut self, control: &mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>, body: usize) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+        match self.preparation.as_mut().filter(|owner| owner.has_pending_receiving_recovery()) {
+            Some(owner) => owner.finish_receiving_recovery(body, control),
+            None => semio_framework_value::RetainedWorkOutcome { result: Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "ephemeral preparation has no pending receiving recovery").into()), work: 0 },
+        }
     }
 
     /// ♻️ Closes one original child or its separately admitted physical frame.

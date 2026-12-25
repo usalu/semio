@@ -1,0 +1,112 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs
+@@ -10,12 +10,13 @@
+ 
+ use crate::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_computed;
+ use crate::standards::v1::subsets::any::schema::inferences::model_graph::projection::{apply, project, rebuild_diagnostics, retract};
+-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelGraph, ModelNode, ModelValue, NodeKind, READS};
++use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Data, ModelGraph, ModelNode, ModelValue, NodeKind, READS};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::{touched_between, ModelDiff};
+ use crate::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use protocol::{ColdMutationDiff, DiffRegions, FieldChange, FieldDelta, FieldUpdate, InferenceCache, InferenceCacheConfig, InferenceError, InferenceFault, InferenceSession, InferenceWorkFailure, InferredField, TouchedPaths};
+ use protocol::os_inference::step_field_cold;
++use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::StoreyRooms;
+ use std::collections::{BTreeMap, BTreeSet, HashSet};
+ 
+ /// 📊️ What the last run did: the proof an edit recomputed only what it touched.
+@@ -703,6 +704,7 @@
+             self.inference = project(values.iter().filter(|(key, _)| !self.hidden.contains(*key)).map(|(key, value)| (key.clone(), value.clone())).collect());
+             return;
+         }
++        let rooms: Vec<&StoreyRooms> = values.iter().filter(|(key, _)| !dead(key)).filter_map(|(_, value)| if let Data::Rooms(rooms) = &value.data { Some(&**rooms) } else { None }).collect();
+         let mut diagnostics_moved = false;
+         for FieldChange { key, old } in delta.changes {
+             if dead(&key) {
+@@ -711,7 +713,7 @@
+             let Some(value) = values.get(&key) else {
+                 diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
+                 if let Some(old) = old {
+-                    retract(&mut self.inference, &old);
++                    vacate(&mut self.inference, &old, &rooms);
+                 }
+                 continue;
+             };
+@@ -719,7 +721,7 @@
+                 continue;
+             }
+             if let Some(old) = old.filter(|_| matches!(key, ModelNode::Room(_))) {
+-                retract(&mut self.inference, &old);
++                vacate(&mut self.inference, &old, &rooms);
+             }
+             diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
+             apply(&mut self.inference, value.clone());
+@@ -727,7 +729,7 @@
+         for (key, value) in values.iter().filter(|(key, _)| dead(key)) {
+             if self.hidden.insert(key.clone()) {
+                 diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
+-                retract(&mut self.inference, value);
++                vacate(&mut self.inference, value, &rooms);
+             }
+         }
+         let revived: Vec<ModelNode> = self.hidden.iter().filter(|key| !dead(key)).cloned().collect();
+@@ -743,3 +745,14 @@
+         }
+     }
+ }
++
++/// 🚚️ Retracts `old`; a space of it that the current `rooms` of another storey hold moved there and is written back from them, whichever of the two was adopted first.
++fn vacate(inference: &mut ModelInference, old: &ModelValue, rooms: &[&StoreyRooms]) {
++    retract(inference, old);
++    let Data::Rooms(vacated) = &old.data else { return };
++    for id in vacated.keys() {
++        if let Some(room) = rooms.iter().find_map(|held| held.get(id)) {
++            inference.spaces.insert(id.clone(), room.clone());
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🧪️tests/🔬️unit/🦀️.rs
+@@ -272,6 +272,42 @@
+     assert_eq!(session.finish_cold(run, &snapshot).err(), Some(InferenceError::Cancelled));
+     assert_eq!(session.sync(&snapshot), &fresh(&snapshot));
+     assert!(session.report().gated && session.report().computed == 0, "nothing was lost, so nothing is walked again");
++}
++
++/// 🏠️ Puts the space `id`, a three metre square at `x`, on `storey`.
++fn place(snapshot: &mut ModelSnapshot, id: &str, storey: &str, x: f64) {
++    let outline = [(x, 20.0), (x + 3.0, 20.0), (x + 3.0, 23.0), (x, 23.0)].map(|(x, y): (f64, f64)| format!(r#"{{"point":{{"x":{x:?},"y":{y:?}}},"bulge":0.0}}"#)).join(",");
++    let space = format!(r#"{{"storey":"{storey}","number":"{id}","name":"{id}","boundary":{{"Explicit":{{"outline":[{outline}]}}}},"usage":"Office","phase":"New"}}"#);
++    snapshot.spaces.cold_insert(id.into(), from_json_str(&space, JsonMemberPolicy::Reject).expect("the space decodes"));
++}
++
++/// ⚖️ A space that changes storey or is removed, also as the last one of its storey, leaves what a fresh inference holds, synced whole or one node per slice, and so does the undo.
++#[test]
++fn a_space_that_changes_or_empties_a_storey_ends_where_a_fresh_inference_does() {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::session::Demand;
++    for beside in [1, 2] {
++        let mut start = house();
++        for at in 0..beside {
++            place(&mut start, &format!("sp-low-{at}"), "st-basement", 4.0 * f64::from(at));
++            place(&mut start, &format!("sp-high-{at}"), "st-ground", 4.0 * f64::from(at) + 20.0);
++        }
++        for (id, to) in [("sp-low-0", Some("st-ground")), ("sp-high-0", Some("st-basement")), ("sp-low-0", None), ("sp-high-0", None)] {
++            let mut edited = start.clone();
++            match to {
++                Some(storey) => place(&mut edited, id, storey, 40.0),
++                None => {
++                    edited.spaces.cold_remove(id);
++                }
++            }
++            for fuel in [usize::MAX, 1] {
++                let mut session = ModelInferenceSession::new();
++                for (revision, snapshot) in [(1, &start), (2, &edited), (3, &start)] {
++                    while !session.try_toward(stamp(revision), snapshot, &Demand::all(), fuel).expect("a slice runs") {}
++                    assert_eq!(session.inference(), &fresh(snapshot), "{id} to {to:?} beside {beside}, revision {revision}, fuel {fuel}");
++                }
++            }
++        }
++    }
+ }
+ 
+ #[test]

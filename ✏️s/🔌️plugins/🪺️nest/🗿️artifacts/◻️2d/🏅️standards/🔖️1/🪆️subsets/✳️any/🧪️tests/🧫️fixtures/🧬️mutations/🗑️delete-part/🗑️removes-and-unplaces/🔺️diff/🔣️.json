@@ -1,0 +1,35 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [
+      {
+        "id": "bracket",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [
+      {
+        "id": "bracket#0",
+        "index": 0
+      },
+      {
+        "id": "bracket#2",
+        "index": 1
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/🌩️clear-imported-weather",
+  "semanticKind": "clear-imported-weather",
+  "displayName": "Clear Imported Weather",
+  "emoji": "🌩️",
+  "aggregateVariant": "ClearImportedWeather",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "clear-imported-weather",
+  "binaryTag": 315,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

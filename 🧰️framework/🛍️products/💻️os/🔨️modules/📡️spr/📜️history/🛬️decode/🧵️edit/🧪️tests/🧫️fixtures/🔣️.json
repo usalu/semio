@@ -1,7 +1,7 @@
 {
   "grant": {
     "items": 1,
-    "copyBytes": 98,
+    "copyBytes": 1760,
     "capacityBytes": 65536,
     "releaseBytes": 262144,
     "depth": 64

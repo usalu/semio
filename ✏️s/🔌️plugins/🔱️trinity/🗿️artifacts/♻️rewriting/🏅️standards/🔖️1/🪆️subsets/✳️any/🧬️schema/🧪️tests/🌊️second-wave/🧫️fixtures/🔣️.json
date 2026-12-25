@@ -1,0 +1,1626 @@
+{
+  "expressions": {
+    "x.y > 10": {
+      "binary": {
+        "operator": "greater",
+        "left": {
+          "property": {
+            "var": "x",
+            "property": "y"
+          }
+        },
+        "right": {
+          "literal": 10
+        }
+      }
+    },
+    "w.x > 10": {
+      "binary": {
+        "operator": "greater",
+        "left": {
+          "property": {
+            "var": "w",
+            "property": "x"
+          }
+        },
+        "right": {
+          "literal": 10
+        }
+      }
+    },
+    "1": {
+      "literal": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "new-kinds-and-port-roles",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": [
+              {
+                "id": "x",
+                "kind": "h",
+                "direction": "out",
+                "role": "delete"
+              },
+              {
+                "id": "y",
+                "kind": "h",
+                "direction": "out",
+                "newKind": "plug"
+              },
+              {
+                "id": "z",
+                "kind": "h",
+                "direction": "in",
+                "role": "create"
+              }
+            ],
+            "newKind": "Core"
+          },
+          {
+            "var": "b",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": [
+              {
+                "id": "in",
+                "kind": "h",
+                "direction": "in"
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "var": "r",
+            "kind": "Connection",
+            "role": "preserve",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a",
+              "port": "y"
+            },
+            "target": {
+              "node": "b",
+              "port": "in"
+            },
+            "newKind": "Link"
+          }
+        ],
+        "assignments": [],
+        "parameters": [],
+        "strategy": {
+          "mode": "once",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "kind": "Piece",
+            "ports": [
+              {
+                "id": "x",
+                "kind": "h",
+                "direction": "out"
+              },
+              {
+                "id": "y",
+                "kind": "h",
+                "direction": "out"
+              }
+            ]
+          },
+          {
+            "id": "n2",
+            "kind": "Piece",
+            "ports": [
+              {
+                "id": "in",
+                "kind": "h",
+                "direction": "in"
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1",
+            "kind": "Connection",
+            "source": {
+              "node": "n1",
+              "port": "y"
+            },
+            "target": {
+              "node": "n2",
+              "port": "in"
+            }
+          },
+          {
+            "id": "e2",
+            "kind": "Connection",
+            "source": {
+              "node": "n1",
+              "port": "x"
+            },
+            "target": {
+              "node": "n2",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "converged",
+        "steps": 1,
+        "nodes": [
+          {
+            "id": "n1",
+            "kind": "Core",
+            "ports": [
+              {
+                "id": "y",
+                "kind": "plug"
+              },
+              {
+                "id": "z",
+                "kind": "h"
+              }
+            ]
+          },
+          {
+            "id": "n2",
+            "kind": "Piece",
+            "ports": [
+              {
+                "id": "in",
+                "kind": "h"
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "kind": "Link",
+            "source": {
+              "node": "n1",
+              "port": "y"
+            },
+            "target": {
+              "node": "n2",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "left": {
+          "nodes": [
+            {
+              "var": "a",
+              "ports": [
+                {
+                  "id": "x",
+                  "any": false,
+                  "free": false,
+                  "kind": "h",
+                  "direction": "out"
+                },
+                {
+                  "id": "y",
+                  "any": false,
+                  "free": false,
+                  "kind": "h",
+                  "direction": "out"
+                }
+              ],
+              "ensure": false,
+              "kind": "Piece"
+            },
+            {
+              "var": "b",
+              "ports": [
+                {
+                  "id": "in",
+                  "any": false,
+                  "free": false,
+                  "kind": "h",
+                  "direction": "in"
+                }
+              ],
+              "ensure": false,
+              "kind": "Piece"
+            }
+          ],
+          "edges": [
+            {
+              "var": "r",
+              "source": {
+                "node": "a",
+                "port": "y"
+              },
+              "target": {
+                "node": "b",
+                "port": "in"
+              },
+              "directed": true,
+              "ensure": false,
+              "kind": "Connection"
+            }
+          ]
+        },
+        "forbidden": [],
+        "right": {
+          "nodes": [
+            {
+              "var": "a",
+              "ports": [
+                {
+                  "id": "y",
+                  "any": false,
+                  "free": false,
+                  "kind": "plug",
+                  "direction": "out"
+                },
+                {
+                  "id": "z",
+                  "any": false,
+                  "free": false,
+                  "kind": "h",
+                  "direction": "in"
+                }
+              ],
+              "ensure": false,
+              "kind": "Core"
+            },
+            {
+              "var": "b",
+              "ports": [
+                {
+                  "id": "in",
+                  "any": false,
+                  "free": false,
+                  "kind": "h",
+                  "direction": "in"
+                }
+              ],
+              "ensure": false,
+              "kind": "Piece"
+            }
+          ],
+          "edges": [
+            {
+              "var": "r",
+              "source": {
+                "node": "a",
+                "port": "y"
+              },
+              "target": {
+                "node": "b",
+                "port": "in"
+              },
+              "directed": true,
+              "ensure": false,
+              "kind": "Link"
+            }
+          ]
+        },
+        "assignments": [],
+        "strategy": {
+          "mode": "once",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      }
+    },
+    {
+      "name": "any-free-port-stops-after-times",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": [
+              {
+                "id": "s",
+                "kind": "h",
+                "direction": "out",
+                "any": true,
+                "free": true
+              }
+            ]
+          },
+          {
+            "var": "b",
+            "kind": "Cap",
+            "role": "create",
+            "ensure": false,
+            "ports": [
+              {
+                "id": "q",
+                "kind": "h",
+                "direction": "in"
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "var": "e",
+            "kind": "Connection",
+            "role": "create",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a",
+              "port": "s"
+            },
+            "target": {
+              "node": "b",
+              "port": "q"
+            }
+          }
+        ],
+        "assignments": [],
+        "parameters": [],
+        "strategy": {
+          "mode": "exhaustive",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          },
+          "times": 2
+        }
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "kind": "Piece",
+            "ports": [
+              {
+                "id": "p1",
+                "kind": "h",
+                "direction": "out"
+              },
+              {
+                "id": "p2",
+                "kind": "h",
+                "direction": "out"
+              },
+              {
+                "id": "p3",
+                "kind": "h",
+                "direction": "out"
+              }
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "expected": {
+        "outcome": "completed",
+        "steps": 2,
+        "nodes": [
+          {
+            "id": "b-1",
+            "kind": "Cap",
+            "ports": [
+              {
+                "id": "q",
+                "kind": "h"
+              }
+            ]
+          },
+          {
+            "id": "b-3",
+            "kind": "Cap",
+            "ports": [
+              {
+                "id": "q",
+                "kind": "h"
+              }
+            ]
+          },
+          {
+            "id": "n1",
+            "kind": "Piece",
+            "ports": [
+              {
+                "id": "p1",
+                "kind": "h"
+              },
+              {
+                "id": "p2",
+                "kind": "h"
+              },
+              {
+                "id": "p3",
+                "kind": "h"
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "kind": "Connection",
+            "source": {
+              "node": "n1",
+              "port": "p1"
+            },
+            "target": {
+              "node": "b-1",
+              "port": "q"
+            }
+          },
+          {
+            "kind": "Connection",
+            "source": {
+              "node": "n1",
+              "port": "p2"
+            },
+            "target": {
+              "node": "b-3",
+              "port": "q"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "left": {
+          "nodes": [
+            {
+              "var": "a",
+              "ports": [
+                {
+                  "id": "s",
+                  "any": true,
+                  "free": true,
+                  "kind": "h",
+                  "direction": "out"
+                }
+              ],
+              "ensure": false,
+              "kind": "Piece"
+            }
+          ],
+          "edges": []
+        },
+        "forbidden": [],
+        "right": {
+          "nodes": [
+            {
+              "var": "a",
+              "ports": [
+                {
+                  "id": "s",
+                  "any": false,
+                  "free": false,
+                  "kind": "h",
+                  "direction": "out"
+                }
+              ],
+              "ensure": false,
+              "kind": "Piece"
+            },
+            {
+              "var": "b",
+              "ports": [
+                {
+                  "id": "q",
+                  "any": false,
+                  "free": false,
+                  "kind": "h",
+                  "direction": "in"
+                }
+              ],
+              "ensure": false,
+              "kind": "Cap"
+            }
+          ],
+          "edges": [
+            {
+              "var": "e",
+              "source": {
+                "node": "a",
+                "port": "s"
+              },
+              "target": {
+                "node": "b",
+                "port": "q"
+              },
+              "directed": true,
+              "ensure": false,
+              "kind": "Connection"
+            }
+          ]
+        },
+        "assignments": [],
+        "strategy": {
+          "mode": "exhaustive",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          },
+          "times": 2
+        }
+      }
+    },
+    {
+      "name": "each-forbidden-group-has-its-condition",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "groups": [
+          {
+            "name": "tall",
+            "condition": "x.y > 10"
+          },
+          {
+            "name": "wide",
+            "condition": "w.x > 10"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "m1",
+            "kind": "Piece",
+            "ports": []
+          },
+          {
+            "id": "m2",
+            "kind": "Piece",
+            "ports": []
+          },
+          {
+            "id": "m3",
+            "kind": "Piece",
+            "ports": []
+          },
+          {
+            "id": "low",
+            "kind": "Piece",
+            "ports": []
+          },
+          {
+            "id": "tall",
+            "kind": "Piece",
+            "ports": [],
+            "y": 20
+          },
+          {
+            "id": "wide",
+            "kind": "Piece",
+            "ports": [],
+            "x": 20
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1",
+            "kind": "Connection",
+            "source": {
+              "node": "m1"
+            },
+            "target": {
+              "node": "low"
+            }
+          },
+          {
+            "id": "e2",
+            "kind": "Connection",
+            "source": {
+              "node": "m2"
+            },
+            "target": {
+              "node": "tall"
+            }
+          },
+          {
+            "id": "e3",
+            "kind": "Connection",
+            "source": {
+              "node": "m3"
+            },
+            "target": {
+              "node": "wide"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "converged",
+        "steps": 1,
+        "nodes": [
+          {
+            "id": "low",
+            "kind": "Piece",
+            "ports": [],
+            "tier": 1
+          },
+          {
+            "id": "m1",
+            "kind": "Piece",
+            "ports": [],
+            "tier": 1
+          },
+          {
+            "id": "m2",
+            "kind": "Piece",
+            "ports": []
+          },
+          {
+            "id": "m3",
+            "kind": "Piece",
+            "ports": []
+          },
+          {
+            "id": "tall",
+            "kind": "Piece",
+            "ports": [],
+            "tier": 1
+          },
+          {
+            "id": "wide",
+            "kind": "Piece",
+            "ports": [],
+            "tier": 1
+          }
+        ],
+        "edges": [
+          {
+            "kind": "Connection",
+            "source": {
+              "node": "m1"
+            },
+            "target": {
+              "node": "low"
+            }
+          },
+          {
+            "kind": "Connection",
+            "source": {
+              "node": "m2"
+            },
+            "target": {
+              "node": "tall"
+            }
+          },
+          {
+            "kind": "Connection",
+            "source": {
+              "node": "m3"
+            },
+            "target": {
+              "node": "wide"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "left": {
+          "nodes": [
+            {
+              "var": "a",
+              "ports": [],
+              "ensure": false,
+              "kind": "Piece"
+            }
+          ],
+          "edges": []
+        },
+        "forbidden": [
+          {
+            "group": "tall",
+            "pattern": {
+              "nodes": [
+                {
+                  "var": "x",
+                  "ports": [],
+                  "ensure": false,
+                  "kind": "Piece"
+                }
+              ],
+              "edges": [
+                {
+                  "var": "f",
+                  "source": {
+                    "node": "a"
+                  },
+                  "target": {
+                    "node": "x"
+                  },
+                  "directed": true,
+                  "ensure": false,
+                  "kind": "Connection"
+                }
+              ]
+            },
+            "condition": {
+              "binary": {
+                "operator": "greater",
+                "left": {
+                  "property": {
+                    "var": "x",
+                    "property": "y"
+                  }
+                },
+                "right": {
+                  "literal": 10
+                }
+              }
+            }
+          },
+          {
+            "group": "wide",
+            "pattern": {
+              "nodes": [
+                {
+                  "var": "w",
+                  "ports": [],
+                  "ensure": false,
+                  "kind": "Piece"
+                }
+              ],
+              "edges": [
+                {
+                  "var": "g",
+                  "source": {
+                    "node": "a"
+                  },
+                  "target": {
+                    "node": "w"
+                  },
+                  "directed": true,
+                  "ensure": false,
+                  "kind": "Connection"
+                }
+              ]
+            },
+            "condition": {
+              "binary": {
+                "operator": "greater",
+                "left": {
+                  "property": {
+                    "var": "w",
+                    "property": "x"
+                  }
+                },
+                "right": {
+                  "literal": 10
+                }
+              }
+            }
+          }
+        ],
+        "right": {
+          "nodes": [
+            {
+              "var": "a",
+              "ports": [],
+              "ensure": false,
+              "kind": "Piece"
+            }
+          ],
+          "edges": []
+        },
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "value": {
+              "literal": 1
+            }
+          }
+        ],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      }
+    }
+  ],
+  "mutations": [
+    {
+      "name": "writes-a-group-condition",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      },
+      "mutation": {
+        "mutation": "editCondition",
+        "group": "wide",
+        "newCondition": "w.x > 10"
+      },
+      "after": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        },
+        "groups": [
+          {
+            "name": "wide",
+            "condition": "w.x > 10"
+          }
+        ]
+      }
+    },
+    {
+      "name": "replaces-a-group-condition",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "groups": [
+          {
+            "name": "tall",
+            "condition": "x.y > 10"
+          },
+          {
+            "name": "wide",
+            "condition": "w.x > 10"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      },
+      "mutation": {
+        "mutation": "editCondition",
+        "group": "tall",
+        "newCondition": "w.x > 10"
+      },
+      "after": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        },
+        "groups": [
+          {
+            "name": "tall",
+            "condition": "w.x > 10"
+          },
+          {
+            "name": "wide",
+            "condition": "w.x > 10"
+          }
+        ]
+      }
+    },
+    {
+      "name": "clears-a-group-condition",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "groups": [
+          {
+            "name": "tall",
+            "condition": "x.y > 10"
+          },
+          {
+            "name": "wide",
+            "condition": "w.x > 10"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      },
+      "mutation": {
+        "mutation": "editCondition",
+        "group": "tall"
+      },
+      "after": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        },
+        "groups": [
+          {
+            "name": "wide",
+            "condition": "w.x > 10"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps-an-equal-condition",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "groups": [
+          {
+            "name": "tall",
+            "condition": "x.y > 10"
+          },
+          {
+            "name": "wide",
+            "condition": "w.x > 10"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      },
+      "mutation": {
+        "mutation": "editCondition",
+        "group": "tall",
+        "newCondition": "x.y > 10"
+      },
+      "refused": "mutation.no-op"
+    },
+    {
+      "name": "refuses-an-unknown-group",
+      "rule": {
+        "nodes": [
+          {
+            "var": "a",
+            "kind": "Piece",
+            "role": "preserve",
+            "ensure": false,
+            "ports": []
+          },
+          {
+            "var": "w",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "wide"
+          },
+          {
+            "var": "x",
+            "kind": "Piece",
+            "role": "forbid",
+            "ensure": false,
+            "ports": [],
+            "group": "tall"
+          }
+        ],
+        "edges": [
+          {
+            "var": "f",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "x"
+            },
+            "group": "tall"
+          },
+          {
+            "var": "g",
+            "kind": "Connection",
+            "role": "forbid",
+            "ensure": false,
+            "directed": true,
+            "source": {
+              "node": "a"
+            },
+            "target": {
+              "node": "w"
+            },
+            "group": "wide"
+          }
+        ],
+        "assignments": [
+          {
+            "var": "a",
+            "property": "tier",
+            "expression": "1"
+          }
+        ],
+        "parameters": [],
+        "strategy": {
+          "mode": "all",
+          "dangling": "delete",
+          "injective": true,
+          "limits": {
+            "steps": 1000,
+            "elements": 16384,
+            "matches": 4096
+          }
+        }
+      },
+      "mutation": {
+        "mutation": "editCondition",
+        "group": "deep",
+        "newCondition": "x.y > 10"
+      },
+      "refused": "mutation.target-missing"
+    }
+  ]
+}

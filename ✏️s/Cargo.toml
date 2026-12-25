@@ -262,6 +262,9 @@ exclude = [
     "🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust",
     "🧑‍💻dev/🧩️composition",
     "🧑‍💻dev/🧹️fixture-sweep",
+    "🔌️plugins/🪺️nest",
+    "🔌️plugins/🪺️nest/🗿️artifacts/◻️2d",
+    "🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d",
 ]
 
 [workspace.metadata.semio.repository]

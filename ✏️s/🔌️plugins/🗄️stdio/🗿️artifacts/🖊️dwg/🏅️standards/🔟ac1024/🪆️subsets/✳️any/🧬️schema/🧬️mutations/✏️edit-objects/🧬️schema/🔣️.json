@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/mutation/edit-objects/schema.json",
+  "title": "EditObjects",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "editObjects",
+      "description": "Aggregate discriminator spliced in by DwgMutation; absent when the payload stands alone."
+    },
+    "put": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "object": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/artifact.json#/definitions/object"
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Written objects",
+          "de": "Geschriebene Objekte"
+        },
+        "group": "value",
+        "order": 10
+      }
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Removed handles",
+          "de": "Entfernte Handles"
+        },
+        "group": "value",
+        "order": 20
+      }
+    },
+    "owned": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "owner",
+          "at",
+          "remove",
+          "insert"
+        ],
+        "properties": {
+          "owner": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "remove": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "insert": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Owned entity splices",
+          "de": "Änderungen der Besitzlisten"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/dwg/ac1024/any/artifact.json#/definitions/layer"
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Layers",
+          "de": "Layer"
+        },
+        "group": "value",
+        "order": 40
+      }
+    },
+    "handleSeed": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Next free handle",
+          "de": "Nächstes freies Handle"
+        },
+        "group": "value",
+        "order": 50
+      }
+    },
+    "currentLayer": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Current layer",
+          "de": "Aktueller Layer"
+        },
+        "group": "value",
+        "order": 60
+      }
+    }
+  }
+}

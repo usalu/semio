@@ -22,7 +22,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   }
 
   function bound(component: Component): UiNodeRecord {
-    return { id: 0, key: "field", component, layout: { kind: "leaf", width: "hug", height: "hug" }, style: STYLE, activity: "idle", disabled: false, transition: null, accessibility: ACCESSIBILITY, bindings: [{ trigger: "change", action: "setValue", args: null, capability: null }], menu: null, children: [] } as unknown as UiNodeRecord;
+    return { id: 0, key: "field", component, layout: { kind: "leaf", width: "hug", height: "hug" }, style: STYLE, activity: "idle", disabled: false, transition: null, accessibility: ACCESSIBILITY, bindings: [...(component.type === "input" && component.commit === "blur" ? [{ trigger: "commit", action: { surface: "s", name: "setValue", version: 1 }, args: null }] : []), { trigger: "change", action: "setValue", args: null, capability: null }], menu: null, children: [] } as unknown as UiNodeRecord;
   }
 
   async function mount(record: UiNodeRecord) {
@@ -69,6 +69,20 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       cleanup();
     });
 
+    it("a colour field that commits on blur also commits on its picker's native change, once", async () => {
+      const { act, fireEvent } = await import("@semio-tech/ui-react/test");
+      const { input, payloads, cleanup } = await mount(bound({ type: "input", kind: "color", value: "#336699", placeholder: null, commit: "blur", min: null, max: null, step: null, accept: null, precision: null, snaps: [] } as unknown as Component));
+      await act(async () => {
+        move(input, "#112233");
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      act(() => {
+        fireEvent.blur(input);
+      });
+      expect(payloads().length).toBe(1);
+      cleanup();
+    });
+
     it("a number field's keystrokes are ONE press released by its blur; unmounting an open press cancels it", async () => {
       const { act, fireEvent } = await import("@semio-tech/ui-react/test");
       const { input, payloads, cleanup } = await mount(field("number", "1"));
@@ -88,6 +102,21 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(cancel.abort, "an open press dies with its control").toBe("retired");
       expect(cancel.value).toBeUndefined();
       expect(cancel.gesture).toBe(payloads().at(-2)!.gesture);
+    });
+
+    it("typed text stays in the field while the program still publishes the old value, and blur shows the published one", async () => {
+      const { act, fireEvent } = await import("@semio-tech/ui-react/test");
+      const { input, payloads, cleanup } = await mount(field("number", "15"));
+      act(() => move(input, "2"));
+      expect(input.value).toBe("2");
+      act(() => move(input, `${input.value}7`));
+      expect(input.value).toBe("27");
+      expect(payloads().map(({ value }) => value)).toEqual([2, 27]);
+      act(() => {
+        fireEvent.blur(input);
+      });
+      expect(input.value).toBe("15");
+      cleanup();
     });
 
     it("a dragged ring orb is ONE press released by the pointer, and a cancelled pointer drops it", async () => {

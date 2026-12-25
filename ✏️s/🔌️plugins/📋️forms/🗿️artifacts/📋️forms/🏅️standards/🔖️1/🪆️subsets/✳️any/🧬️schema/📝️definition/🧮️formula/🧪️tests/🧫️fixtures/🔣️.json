@@ -1,0 +1,26 @@
+{
+  "steps": [
+    { "id": "a", "title": "A", "blocks": [
+      { "id": "price", "label": "Price", "kind": "number" },
+      { "id": "count", "label": "Count", "kind": "number" },
+      { "id": "first", "label": "First name", "kind": "text" },
+      { "id": "plan", "label": "Plan", "kind": "single", "options": [{ "value": "p", "label": "Professional" }] }
+    ] }
+  ],
+  "cases": [
+    { "text": "{price} * {count} + 5", "canonical": "{price} * {count} + 5", "expr": { "kind": "add", "left": { "kind": "multiply", "left": { "kind": "var", "name": "price" }, "right": { "kind": "var", "name": "count" } }, "right": { "kind": "const", "value": 5 } }, "values": { "price": 2.5, "count": 4 }, "result": 15 },
+    { "text": "({price}+{count})*2-1", "canonical": "({price} + {count}) * 2 - 1", "values": { "price": 1, "count": 2 }, "result": 5 },
+    { "text": "{price} - ({count} - 1)", "canonical": "{price} - ({count} - 1)", "values": { "price": 10, "count": 4 }, "result": 7 },
+    { "text": "{price} / {count} / 2", "canonical": "{price} / {count} / 2", "values": { "price": 12, "count": 3 }, "result": 2 },
+    { "text": "{price} / {count}", "canonical": "{price} / {count}", "values": { "price": 1, "count": 0 }, "result": null },
+    { "text": "{price} + 1", "canonical": "{price} + 1", "values": {}, "result": null },
+    { "text": "{price} + {first}", "canonical": "{price} + {first}", "values": { "price": 1, "first": "2" }, "result": null },
+    { "text": "-{price}", "canonical": "0 - {price}", "values": { "price": 3 }, "result": -3 },
+    { "text": "2 * -4", "canonical": "2 * -4", "values": {}, "result": -8 },
+    { "text": "{first} & \" chose \" & {plan}", "canonical": "{first} & \" chose \" & {plan}", "values": { "first": "Ada", "plan": "p" }, "result": "Ada chose Professional" },
+    { "text": "\"Total: \" & ({price} / 3)", "canonical": "\"Total: \" & {price} / 3", "values": { "price": 1 }, "result": "Total: 0.333333" },
+    { "text": "{first} & {plan}", "canonical": "{first} & {plan}", "values": {}, "result": null },
+    { "text": "\"a \\\"b\\\" \\\\\"", "canonical": "\"a \\\"b\\\" \\\\\"", "values": {}, "result": "a \"b\" \\" }
+  ],
+  "errors": ["", " ", "1 +", "* 2", "(1", "1)", "{", "{}", "\"open", "1 2", "price", "1..2", "((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))"]
+}

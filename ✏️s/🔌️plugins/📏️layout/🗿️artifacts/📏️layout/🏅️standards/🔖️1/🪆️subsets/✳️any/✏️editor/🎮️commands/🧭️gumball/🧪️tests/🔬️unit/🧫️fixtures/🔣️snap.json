@@ -1,0 +1,11 @@
+{
+  "frame": [100, 100, 60, 40],
+  "page": [600, 800],
+  "cases": [
+    { "phase": "stream", "snapping": true, "delta": [-97, -96], "expected": [-100, -100] },
+    { "phase": "stream", "snapping": false, "delta": [-97, -96], "expected": [-97, -96] },
+    { "phase": null, "snapping": true, "delta": [-97, -96], "expected": [-97, -96] },
+    { "phase": "stream", "snapping": true, "delta": [-97, 0], "expected": [-100, 0] },
+    { "phase": "stream", "snapping": true, "delta": [50, 57], "expected": [50, 57] }
+  ]
+}

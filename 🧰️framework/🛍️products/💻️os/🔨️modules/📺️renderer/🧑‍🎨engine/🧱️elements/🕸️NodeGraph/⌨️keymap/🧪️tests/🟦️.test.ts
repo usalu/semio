@@ -4,7 +4,7 @@
 import { fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import fixture from "../🧫️fixtures/🔣️.json";
-import { graphKeyIntent, previewToggleArgs } from "../🟦️.ts";
+import { disableToggleRows, graphKeyIntent, previewToggleArgs } from "../🟦️.ts";
 
 describe("node graph keys", () => {
   it.each(fixture.presses)("$press", ({ press, intent }) => {
@@ -19,5 +19,12 @@ describe("node graph keys", () => {
     const oracle = targets.length === 0 ? null : targets.some((id) => !off.includes(id));
     expect(oracle).toEqual(value);
     expect(previewToggleArgs(JSON.stringify(off), targets)?.value ?? null).toEqual(value);
+  });
+
+  it.each(fixture.disableToggles)("disable $targets", ({ widgets, targets, value, nodes }) => {
+    const oracle = widgets.filter((widget) => targets.includes(widget.id) && (widget.kind === "cluster" || (widget.kind === "neuron" && widget.neuronKind !== "input" && widget.neuronKind !== "output")));
+    expect(oracle.map((widget) => widget.id)).toEqual(nodes);
+    if (nodes.length) expect(String(oracle.some((widget) => (widget.params as { $disabled?: boolean } | undefined)?.$disabled !== true))).toEqual(value);
+    expect(disableToggleRows(JSON.stringify({ widgets }), targets)).toEqual(nodes.map((nodeId) => ({ operation: "setNodeParam", nodeId, key: "disabled", value })));
   });
 });

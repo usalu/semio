@@ -1,6 +1,8 @@
 //! 🖼️ Remodeling play app — the Frames window: a Canvas2d view of the currently cursored frame, with any
 //! ground control point observations planted on it.
 
+use crate::editor::remodeling::modes::capture::windows::frames::inspection;
+use crate::editor::remodeling::transient::RemodelingTransient;
 use crate::editor::remodeling::modes::capture::windows::frames::config::{RemodelingFrameCursor, RemodelingFramesWindowConfig};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaStream;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
@@ -17,7 +19,8 @@ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::{kit::{r
 // (re-exported by the SDK root), while `scene_surface` takes the semantic contract's — same spelling,
 // different types, so both are imported explicitly.
 use semio_framework_pack_json::Value;
-use semio_ui_contract::{Buildable, HasBase, HasChildren, HasStackLayout};
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::remodeling_downscaled_picture;
+use semio_ui_contract::{Buildable, EdgeSpace, HasBase, HasChildren, HasStackLayout, SpaceToken};
 use semio_ui_contract::SurfaceKind as ContractSurfaceKind;
 
 //#region 🔖️Constants
@@ -67,6 +70,13 @@ pub fn window_measures(scene: &RemodelingSnapshot, config: &RemodelingFramesWind
 /// 🎯️ Half-side of a ground-control-point marker, in frame pixels. The host draws a `circle` layer
 /// from its bounds rectangle, so the marker is a square box centred on the observed pixel.
 const GCP_MARKER_RADIUS_PX: f64 = 6.0;
+
+/// 🪶️ Longest edges the frame picture is tried at, finest first: as stored, then ever smaller copies.
+const PICTURE_EDGES: [u32; 7] = [u32::MAX, 2048, 1024, 512, 256, 128, 64];
+/// 📏️ No surface holds a longer layer payload, so a longer one is not even assembled.
+const LAYERS_BYTES_MAX: usize = 1 << 20;
+/// 📍️ Most records drawn on one frame picture.
+const OVERLAYS_MAX: usize = 1000;
 
 /// ▶️ Whether the addressed window plays and the generation of its timer.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -121,10 +131,12 @@ fn play_button(playing: bool, labels: &RemodelingLabels) -> semio_plugin::UiAsse
 /// `polyline` of segment end-point pairs) and a circle where the point is now. The frame is laid out centred on the canvas origin (the host's own
 /// camera transform centres the viewport there), and observation markers share that origin so their
 /// document pixel coordinates land on the pixels they annotate. Keypoint circles and match lines are not in
-/// the document, so they are not drawn.
-fn frames_layers_json(scene: &RemodelingSnapshot, cursor: &RemodelingFrameCursor) -> String {
+/// the document, so they are not drawn. The picture is at most `max_edge` pixels wide and high and at
+/// most `overlays` records are drawn on it; the second value is how many were.
+fn frames_layers_json(scene: &RemodelingSnapshot, cursor: &RemodelingFrameCursor, max_edge: u32, overlays: usize) -> (String, usize) {
     let mut layers: Vec<Value> = Vec::new();
-    let Some((stream, frame_index)) = cursored_frame(scene, cursor) else { return "[]".into() };
+    let mut pictures = 0;
+    let Some((stream, frame_index)) = cursored_frame(scene, cursor) else { return ("[]".into(), 0) };
     let stream_id = &stream.id;
     let mut origin = (0.0_f64, 0.0_f64);
     let mut extent = None;
@@ -134,16 +146,21 @@ fn frames_layers_json(scene: &RemodelingSnapshot, cursor: &RemodelingFrameCursor
             let height = f64::from(asset.height);
             origin = (-width / 2.0, -height / 2.0);
             extent = Some((asset.width, asset.height));
-            layers.push(semio_framework_pack_json::object([
+            let data = match max_edge {
+                u32::MAX => Some(asset.data),
+                edge => remodeling_downscaled_picture(&asset.data, edge),
+            };
+            pictures = usize::from(data.is_some());
+            layers.extend(data.map(|data| semio_framework_pack_json::object([
                 ("kind".to_string(), Value::from("image")),
                 ("id".to_string(), Value::from(frame.asset_id.as_str())),
                 ("name".to_string(), Value::from(frame.asset_id.as_str())),
-                ("dataUrl".to_string(), Value::from(format!("data:{};base64,{}", asset.mime, asset.data))),
+                ("dataUrl".to_string(), Value::from(format!("data:{};base64,{data}", asset.mime))),
                 ("x".to_string(), Value::from(origin.0)),
                 ("y".to_string(), Value::from(origin.1)),
                 ("width".to_string(), Value::from(width)),
                 ("height".to_string(), Value::from(height)),
-            ]));
+            ])));
         }
     }
     for gcp in &scene.gcps {
@@ -189,7 +206,32 @@ fn frames_layers_json(scene: &RemodelingSnapshot, cursor: &RemodelingFrameCursor
             }
         }
     }
-    semio_framework_pack_json::to_string(&semio_framework_pack_json::array(layers))
+    layers.truncate(pictures.saturating_add(overlays));
+    let drawn = layers.len() - pictures;
+    (semio_framework_pack_json::to_string(&semio_framework_pack_json::array(layers)), drawn)
+}
+
+/// 🚧️ The finest frame surface one publication holds for any document: every picture size with all overlays first, then
+/// every size again with half of them each time, so overlays never cost the picture.
+fn frames_surface(scene: &RemodelingSnapshot, cursor: &RemodelingFrameCursor, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let mut overlays = OVERLAYS_MAX;
+    loop {
+        let mut drawn = 0;
+        for max_edge in PICTURE_EDGES {
+            let (layers_json, records) = frames_layers_json(scene, cursor, max_edge, overlays);
+            drawn = records;
+            if layers_json.len() <= LAYERS_BYTES_MAX {
+                let scene_2d = Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() };
+                if let Some(surface) = semio_plugin::scene_surface_within_credits(REMODELING_PLAY_SURFACE_FRAMES, ContractSurfaceKind::Canvas2d, &scene_2d, semio_plugin::surface_name(locale, "Frames", "Bilder"), None)? {
+                    return Ok(surface);
+                }
+            }
+        }
+        if drawn == 0 {
+            return Err(semio_plugin::PluginAssemblyError::new("ui.frames-surface", "the frames view does not fit one publication"));
+        }
+        overlays = drawn / 2;
+    }
 }
 
 /// 🎯️ The stream and frame index this window shows. A cursor that names no stream at all — the shape a
@@ -207,24 +249,60 @@ pub fn cursored_frame<'a>(scene: &'a RemodelingSnapshot, cursor: &RemodelingFram
     Some((stream, frame_index))
 }
 
-/// 📭️ A document without media offers both imports where its frames would be.
-fn empty_state(labels: &RemodelingLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let rows = semio_plugin::ui_node_list([
-        semio_plugin::tree_item("remodeling-frames.empty", labels.no_streams.as_str()),
-        semio_plugin::tree_item_with_action("remodeling-frames.import-photos", labels.import_photos.as_str(), None, remodeling_action("importFrames", None)?),
-        semio_plugin::tree_item_with_action("remodeling-frames.import-video", labels.import_video.as_str(), None, remodeling_action("importVideo", None)?),
-    ])?;
-    semio_plugin::PanelTreeBuilder::new("remodeling-frames")?.section("remodeling-frames.media", Some(ui_label(labels.streams.as_str())?), true, rows)?.build()
+/// 🤝️ The cursor a Frames window shows: the picture selected anywhere (the time cursor, moved by a camera picked in
+/// the Model window too), else the window's own.
+pub fn followed(own: &RemodelingFrameCursor, selected_stream: Option<&str>, selected_frame: u32) -> RemodelingFrameCursor {
+    selected_stream.map_or_else(|| own.clone(), |stream| RemodelingFrameCursor { stream_id: Some(stream.to_string()), frame_index: selected_frame })
+}
+
+/// 🕳️ Room around an empty state, so the window tabs and the Actions button do not cover its first line.
+pub const EMPTY_STATE_PADDING: EdgeSpace = EdgeSpace::Each { top: SpaceToken::Xxl, right: SpaceToken::Md, bottom: SpaceToken::Md, left: SpaceToken::Md };
+
+/// 📥️ The buttons of an empty `window` that start a photo import and a video import, labelled `photos` and `video`.
+pub fn import_buttons(window: &str, photos: &str, video: &str) -> semio_plugin::UiAssemblyResult<Vec<semio_plugin::BuiltNode>> {
+    let failed = || semio_plugin::PluginAssemblyError::new("ui.import-button", "an import button could not be assembled");
+    [("import-photos", photos, "importFrames"), ("import-video", video, "importVideo")]
+        .into_iter()
+        .map(|(id, label, command)| {
+            let (action, _) = remodeling_action(command, None)?;
+            semio_ui_contract::button(ui_label(label)?).try_id(format!("{window}.{id}")).map_err(|_| failed())?.try_on(semio_ui_contract::Trigger::Activate, action).map_err(|_| failed())?.try_build().map_err(|_| failed())
+        })
+        .collect()
+}
+
+/// 📭️ A document without media says what to do next and offers both imports where its frames would be.
+fn empty_state(locale: semio_plugin::Locale, labels: &RemodelingLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let failed = || semio_plugin::PluginAssemblyError::new("ui.frames-empty", "the empty frames view could not be assembled");
+    let line = |id: &str, message: &str| semio_ui_contract::text(ui_label(message)?).try_id(id).map_err(|_| failed())?.try_build().map_err(|_| failed());
+    let next = semio_plugin::surface_name(locale, "Import photos or a video to start. Take overlapping pictures all around the object, then run the reconstruction.", "Zuerst Fotos oder ein Video importieren. Das Objekt rundherum mit Überlappung aufnehmen, dann die Rekonstruktion starten.");
+    let mut body = semio_ui_contract::column().grow(true).gap(SpaceToken::Sm).padding(EMPTY_STATE_PADDING).try_id("remodeling-frames.media").map_err(|_| failed())?;
+    let lines = [line("remodeling-frames.empty", labels.no_streams.as_str())?, line("remodeling-frames.next", next)?];
+    for child in lines.into_iter().chain(import_buttons("remodeling-frames", labels.import_photos.as_str(), labels.import_video.as_str())?) {
+        body = body.try_child(child).map_err(|_| failed())?;
+    }
+    body.try_build().map_err(|_| failed())
 }
 
 pub fn render(scene: &RemodelingSnapshot, config: &RemodelingFramesWindowConfig, playing: bool, locale: semio_plugin::Locale, labels: &RemodelingLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    render_inspected(scene, config, playing, &Default::default(), locale, labels)
+}
+
+/// 🔎️ [`render`] with what the window inspects: the picture, its depth or confidence, or the matches of two pictures.
+pub fn render_inspected(scene: &RemodelingSnapshot, config: &RemodelingFramesWindowConfig, playing: bool, chosen: &RemodelingTransient, locale: semio_plugin::Locale, labels: &RemodelingLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     if scene.streams.is_empty() {
-        return empty_state(labels);
+        return empty_state(locale, labels);
     }
-    let scene_2d = Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: frames_layers_json(scene, &config.frame_cursor), snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() };
-    let surface = semio_plugin::scene_surface(REMODELING_PLAY_SURFACE_FRAMES, ContractSurfaceKind::Canvas2d, &scene_2d, semio_plugin::surface_name(locale, "Frames", "Bilder"), None)?;
+    let (inspected, controls) = inspection::inspection(scene, &config.frame_cursor, chosen, locale)?.map_or((None, Vec::new()), |shown| (shown.surface, shown.controls));
+    let surface = match inspected {
+        Some(surface) => surface,
+        None => frames_surface(scene, &config.frame_cursor, locale)?,
+    };
     let failed = || semio_plugin::PluginAssemblyError::new("ui.frames-body", "the frames view could not be assembled");
-    semio_ui_contract::column().grow(true).try_id("remodeling-frames.body").map_err(|_| failed())?.try_child(play_button(playing, labels)?).map_err(|_| failed())?.try_child(surface).map_err(|_| failed())?.try_build().map_err(|_| failed())
+    let mut body = semio_ui_contract::column().grow(true).try_id("remodeling-frames.body").map_err(|_| failed())?;
+    for child in [play_button(playing, labels)?, surface].into_iter().chain(controls) {
+        body = body.try_child(child).map_err(|_| failed())?;
+    }
+    body.try_build().map_err(|_| failed())
 }
 //#endregion 🔖️Scene
 

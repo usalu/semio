@@ -10,12 +10,13 @@
 
 use crate::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_computed;
 use crate::standards::v1::subsets::any::schema::inferences::model_graph::projection::{apply, project, rebuild_diagnostics, retract};
-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelGraph, ModelNode, ModelValue, NodeKind, READS};
+use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Data, ModelGraph, ModelNode, ModelValue, NodeKind, READS};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::{touched_between, ModelDiff};
 use crate::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use protocol::{ColdMutationDiff, DiffRegions, FieldChange, FieldDelta, FieldUpdate, InferenceCache, InferenceCacheConfig, InferenceError, InferenceFault, InferenceSession, InferenceWorkFailure, InferredField, TouchedPaths};
 use protocol::os_inference::step_field_cold;
+use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::StoreyRooms;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// 📊️ What the last run did: the proof an edit recomputed only what it touched.
@@ -473,7 +474,7 @@ impl ModelInferenceSession {
         let (mut run, compared, held, changed) = match self.previous.as_ref() {
             Some(previous) if !self.stale && previous == snapshot => {
                 let changed = pending.is_some();
-                (self.begin(&Touches(TouchedPaths::new(pending.into_iter().flat_map(|diff| diff.touches().paths).collect()))), 1, true, changed)
+                (self.begin(&Touches(TouchedPaths::new(pending.into_iter().flat_map(|diff| diff.touches().paths)))), 1, true, changed)
             }
             Some(previous) if !self.stale => {
                 let mut paths = touched_between(previous, snapshot);
@@ -703,6 +704,7 @@ impl ModelInferenceSession {
             self.inference = project(values.iter().filter(|(key, _)| !self.hidden.contains(*key)).map(|(key, value)| (key.clone(), value.clone())).collect());
             return;
         }
+        let rooms: Vec<&StoreyRooms> = values.iter().filter(|(key, _)| !dead(key)).filter_map(|(_, value)| if let Data::Rooms(rooms) = &value.data { Some(&**rooms) } else { None }).collect();
         let mut diagnostics_moved = false;
         for FieldChange { key, old } in delta.changes {
             if dead(&key) {
@@ -711,7 +713,7 @@ impl ModelInferenceSession {
             let Some(value) = values.get(&key) else {
                 diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
                 if let Some(old) = old {
-                    retract(&mut self.inference, &old);
+                    vacate(&mut self.inference, &old, &rooms);
                 }
                 continue;
             };
@@ -719,7 +721,7 @@ impl ModelInferenceSession {
                 continue;
             }
             if let Some(old) = old.filter(|_| matches!(key, ModelNode::Room(_))) {
-                retract(&mut self.inference, &old);
+                vacate(&mut self.inference, &old, &rooms);
             }
             diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
             apply(&mut self.inference, value.clone());
@@ -727,7 +729,7 @@ impl ModelInferenceSession {
         for (key, value) in values.iter().filter(|(key, _)| dead(key)) {
             if self.hidden.insert(key.clone()) {
                 diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
-                retract(&mut self.inference, value);
+                vacate(&mut self.inference, value, &rooms);
             }
         }
         let revived: Vec<ModelNode> = self.hidden.iter().filter(|key| !dead(key)).cloned().collect();
@@ -740,6 +742,17 @@ impl ModelInferenceSession {
         }
         if diagnostics_moved {
             self.inference.diagnostics = rebuild_diagnostics(values.iter().filter(|(key, _)| !self.hidden.contains(*key)).map(|(_, value)| value));
+        }
+    }
+}
+
+/// 🚚️ Retracts `old`; a space of it that the current `rooms` of another storey hold moved there and is written back from them, whichever of the two was adopted first.
+fn vacate(inference: &mut ModelInference, old: &ModelValue, rooms: &[&StoreyRooms]) {
+    retract(inference, old);
+    let Data::Rooms(vacated) = &old.data else { return };
+    for id in vacated.keys() {
+        if let Some(room) = rooms.iter().find_map(|held| held.get(id)) {
+            inference.spaces.insert(id.clone(), room.clone());
         }
     }
 }

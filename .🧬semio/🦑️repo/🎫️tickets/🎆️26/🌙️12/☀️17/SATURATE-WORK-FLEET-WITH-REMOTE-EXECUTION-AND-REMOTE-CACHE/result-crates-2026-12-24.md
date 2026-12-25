@@ -58,3 +58,110 @@ broken 41, blocked 410, blocked explained by a broken dependency 394
 
 ## Progress
 - 16:19 one hub check of the root-workspace broken crates started; three Sonnet agents repairing disjoint groups.
+
+## Final state, 25 December 04:40
+
+**42 crates compiled, 4 still broken, 0 unproven.** `run N` is `🗑️generated/crates/check-root-N.log`. A crate counts as compiled from the latest run that has its own `Checking` line.
+
+| crate | verdict |
+|---|---|
+| `semio-os-vcs` | compiled, run 8 |
+| `semio-os-store-sync-folder` | compiled, run 8 |
+| `semio-os-store-sync-native` | compiled, run 8 |
+| `semio-plugin-ownership` | compiled, run 8 |
+| `semio-plugin-decl-natural-file-media` | compiled, run 8 |
+| `semio-plugin-interaction` | compiled, run 8 |
+| `semio-plugin-original-turn-output` | compiled, run 8 |
+| `semio-plugin-publication-mounted` | compiled, run 8 |
+| `semio-os-kernel-neural-engine` | compiled, run 8 |
+| `semio-os-infinite-world-scene` | compiled, run 8 |
+| `semio-os-infinite-world-model` | compiled, run 8 |
+| `semio-os-flow-host-core` | compiled, run 8 |
+| `semio-plugin-host-operation` | compiled, run 8 |
+| `semio-plugin-host-wake-driver` | compiled, run 8 |
+| `semio-os-flow-drawing` | compiled, run 8 |
+| `semio-os-flow-host-session` | compiled, run 8 |
+| `semio-renderer-wgpu-pending-raster` | compiled, run 8 |
+| `semio-renderer-wgpu-program-bridge` | **still broken**, run 8 |
+| `semio-os-mcp-schema` | compiled, run 8 |
+| `semio-plugin-host-poll-events` | compiled, run 8 |
+| `semio-os-mcp-guest-document-codec` | compiled, run 8 |
+| `semio-s-artifact-writer-writer-inferences` | compiled, `check-writer-1.log` |
+| `semio-plugin-tests-05-4` | compiled, run 8 |
+| `semio-framework-pixels-vp8l-huffman` | compiled, run 8 |
+| `semio-os-space-testing-sqlite-native-caller` | compiled, run 8 |
+| `semio-renderer-wgpu-dock-laws` | compiled, run 8 |
+| `semio-plugin-host-imports` | compiled, run 8 |
+| `semio-os-store-durable-group-tests` | compiled, run 8 |
+| `semio-os-flow-host-laws` | compiled, run 8 |
+| `semio-plugin-describe` | compiled, run 8 |
+| `semio-plugin-job-ledger` | compiled, run 8 |
+| `semio-plugin-declared-capture-command-tests` | compiled, run 8 |
+| `semio-plugin-declared-capture-tests` | compiled, run 8 |
+| `semio-plugin-tests-07-2` | compiled, run 8 |
+| `semio-plugin-tests-09` | compiled, run 8 |
+| `semio-plugin-tests-11` | compiled, run 8 |
+| `semio-plugin-tests-16` | **still broken**, run 8 |
+| `semio-s-fem-analyses` | **still broken**, `check-fem-1.log` |
+| `semio-s-fem-mesh` | compiled, `check-fem-1.log` |
+| `semio-plugin-host-shard` | compiled, run 8 |
+| `semio-plugin-tests-02` | **still broken**, run 8 |
+| `semio-plugin-plugin-program` | compiled, run 8 |
+| `semio-plugin-instance-jobs` | compiled, run 8 |
+| `semio-plugin-document-media` | compiled, run 8 |
+| `semio-os-store-ephemeral` | compiled, run 8 |
+| `semio-plugin-tool-run` | compiled, run 8 |
+
+`semio-framework-capacity-ledger` and `-sampling` are lane native's.
+
+## Handover
+
+### Next check
+Refresh the lock first; workers' manifest changes make it stale within minutes.
+
+```bash
+repo cargo --store=shared --configuration=prototype --language=en -- update --workspace
+```
+
+```bash
+repo cargo --store=shared --configuration=prototype --language=en -- check --tests --keep-going -p semio-renderer-wgpu-program-bridge -p semio-plugin-tests-02 -p semio-plugin-tests-16
+```
+
+```bash
+repo cargo --store=shared --configuration=prototype --language=en -- check --tests --keep-going --manifest-path ✏️s/Cargo.toml -p semio-s-fem-analyses
+```
+
+On a worker instead (passed for `wfc` on g1-m02 according to the coordinator; not tried from this lane):
+
+```bash
+repo fleet run --on=any --memory=2560 --seconds=3600 cargo check --language=en -- ✏️s
+```
+
+Add every "unproven" crate above with `-p` to the second command to settle it. zsh does not split an unquoted variable: pass the `-p` list literally or with `${=var}`.
+
+### Open crates by blocked dependents (16:15 ranking)
+| crate | dependents | what fails |
+|---|---|---|
+| `semio-renderer-wgpu-program-bridge` | 40 | `head_edit_id` on `HistoryPatch`, duplicate `transaction_turn`, missing field `operation`; probably the author's original arrived beside the `gateway-exchange` module restored here, then theirs wins |
+| `semio-plugin-tests-02` | 0 | `ChildContentRoot` has private fields |
+| `semio-plugin-tests-16` | 0 | one call with 5 of 6 arguments; `witness_pages` missing on `TypedOperationFixtureReceipt` (added here on 24 December, likely overwritten) |
+| `semio-s-fem-analyses` | 0 | two calls in `🥓️static-solve-and-rejection-laws` (lines 105 and 150) pass one argument too few |
+
+### Files the coordinator listed as unsent at 00:08
+| file | answer at 04:13 |
+|---|---|
+| `fem/…/🧮️analyses/🧪️tests/🔺️quadratic-triangle/🦀️.rs` | sent (in the hub journal). Crate still fails elsewhere, see above |
+| `fem/…/🕸️mesh/🧮️quality/🦀️.rs` | sent. `semio-s-fem-mesh` compiled |
+| `fem/…/🕸️mesh/📦️packages/🦀️rust/Cargo.toml` | sent. `semio-s-fem-mesh` compiled |
+| WFC `3d` and `grid3d` bridge `Cargo.lock` | not in the hub journal, and stale again (`cargo metadata --locked` exits 101): do not send as they are. Refresh with `update --workspace --manifest-path <bridge>/Cargo.toml`, then verify; not compiled |
+
+`backbone-commits/🦀️.rs` and `energy … 📚️sources/🦀️.rs` were not edited by this lane.
+
+### Not done
+- No `REPAIR-*-TEST-BUILD` ticket was reopened or closed. This page is the evidence for closing those whose crate reads "compiled".
+- Tests were compiled, not run.
+- `lifecycle-batch.json` (ownership) and `projection-birth.json` (tests-16) were written here without a published original; an author's file should replace them.
+- The other `vp8l` files (job tests, job decoder, entropy outputs, `subtract-green`) are still older than g1-m17's 16 December versions.
+
+### Counts
+Before (24 December 16:15): 41 distinct broken crates, 410 blocked. After: not measured by compile health; worker records made before 20:56 describe the old tree.

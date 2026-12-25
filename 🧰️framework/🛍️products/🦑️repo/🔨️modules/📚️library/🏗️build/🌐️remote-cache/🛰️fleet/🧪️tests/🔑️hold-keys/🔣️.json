@@ -1,0 +1,39 @@
+{
+ "asks": [
+  {
+   "method": "GET",
+   "url": "http://192.168.178.70:6094/ac/aa",
+   "key": "read:http://192.168.178.70:6094"
+  },
+  {
+   "method": "head",
+   "url": "http://192.168.178.70:6094/cas/bb",
+   "key": "read:http://192.168.178.70:6094"
+  },
+  {
+   "method": "PUT",
+   "url": "http://192.168.178.70:6094/ac/aa",
+   "key": "write:http://192.168.178.70:6094"
+  },
+  {
+   "method": "GET",
+   "url": "http://192.168.178.70:6095/status",
+   "key": "read:http://192.168.178.70:6095"
+  },
+  {
+   "method": "POST",
+   "url": "http://192.168.178.70:6095/v1/workers",
+   "key": "write:http://192.168.178.70:6095"
+  },
+  {
+   "method": "GET",
+   "url": "https://Cache.Local:443/ac/aa?x=1",
+   "key": "read:https://cache.local"
+  },
+  {
+   "method": "GET",
+   "url": "http://cache.local:80/",
+   "key": "read:http://cache.local"
+  }
+ ]
+}

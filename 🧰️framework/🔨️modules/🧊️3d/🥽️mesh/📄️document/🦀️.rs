@@ -4,8 +4,7 @@
 use semio_framework_test_fixtures::fixture_path;
 
 extern crate semio_framework_value_derive as value_derive;
-#[path = "../../🛞️inertia/🦀️.rs"]
-pub mod inertia;
+pub use semio_framework_3d_inertia as inertia;
 #[cfg(test)]
 pub(crate) use semio_framework_3d_testing_support as test_support;
 
@@ -70,10 +69,8 @@ mod halfedge_mesh_operations;
 mod surface;
 pub use surface::{MeshSurfaceJob, UvAlign, UvAxis, UvPackOptions, UvProjection, UvTransform, UvView};
 
-#[path = "🔺️polygon-triangulation/🦀️.rs"]
-mod polygon_triangulation;
-use polygon_triangulation::{EAR_EPSILON, Vec3f64, cross2, normalize3, plane_basis, point_in_triangle, triangulate_indexed_polygon_with_holes};
-pub use polygon_triangulation::{cross3, dot3, length3, newell_normal, sub3, triangulate_polygon};
+use semio_framework_3d_mesh_triangulation::{EAR_EPSILON, Vec3f64, cross2, normalize3, plane_basis, point_in_triangle, triangulate_indexed_polygon_with_holes};
+pub use semio_framework_3d_mesh_triangulation::{cross3, dot3, length3, newell_normal, sub3, triangulate_polygon};
 
 #[path = "⏱️tessellation-job-and-obj-export/🦀️.rs"]
 mod tessellation_job_and_obj_export;

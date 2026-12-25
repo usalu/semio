@@ -1,0 +1,83 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
+@@ -190,6 +190,16 @@
+   takeDiagnosticEffects(): WireVariant[] { return this.diagnostics.splice(0).map(val => ({ tag: TYPED_OPERATION_DIAGNOSTIC, val })); }
+   takeFault(): string | null { return this.router.takeFault(this); }
+   close(): void { this.router.close(this); }
++}
++
++/** 🎟️ How many started operations {@link startedOperations} remembers before it forgets the oldest. */
++export const STARTED_OPERATION_CAPACITY = 256;
++const startedOperations = new Set<string>();
++
++/** 🎟️ Remembers that a command already answered with the handle of `operation`: its pages belong to whoever awaits that operation, never to a later command that observes them first. */
++export function noteStartedOperationV1(receiver: number, operation: bigint): void {
++  startedOperations.add(`${receiver}/${operation}`);
++  if (startedOperations.size > STARTED_OPERATION_CAPACITY) startedOperations.delete(startedOperations.values().next().value!);
+ }
+ 
+ /** 🧭️ Per-instance owner ledger routing typed-operation result pages to the host call that owns their
+@@ -222,7 +232,7 @@
+   observe(call: TypedOperationCall, token: TypedOperationToken): boolean {
+     const key = typedOperationOwnerKey(token), owner = this.owners.get(key);
+     if (owner) return owner === call;
+-    if (token.sequence !== 0 || !call.adopts || !this.live.has(call)) return false;
++    if (token.sequence !== 0 || !call.adopts || !this.live.has(call) || startedOperations.has(`${token.receiver}/${token.operation}`)) return false;
+     this.owners.set(key, call);
+     return true;
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -24,7 +24,7 @@
+ } from "../🪝️wire-codec/🟦️.ts";
+ import { createOriginalMediaExchange, withOriginalMediaDocumentTurnV1 } from "./original-media-exchange.ts";
+ import { originalMediaRequest } from "./original-media-wire.ts";
+-import { consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
++import { consumeTypedOperationEffects, noteStartedOperationV1, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+ import {
+   beginIsolatedJobDrive,
+   DEFAULT_SHARD_BUDGET,
+@@ -37,6 +37,7 @@
+ } from "../🛰️runtime-singletons/🟦️.ts";
+ import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1, watchPluginTurnIngressV1 } from "../🧵️turn-dispatch/🟦️.ts";
+ import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
++import { createStartedOperationObserverV1 } from "../📥️invocation-frames/started-operation.ts";
+ import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
+ import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
+ import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+@@ -605,6 +606,7 @@
+         if (exportTiming) exportTiming.settling = performance.now();
+         const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => acceptUiPatches(instanceId, turn), activation, call);
+         importSignal?.throwIfAborted();
++        createStartedOperationObserverV1(instanceId, inspected.seq, ({ operationId }) => noteStartedOperationV1(instanceId, BigInt(operationId)), () => true)(settled.effects);
+         await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined, activation);
+         if (exportTiming) exportTiming.settled = performance.now();
+         return settled;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/started-operation-owner.test.ts
+@@ -0,0 +1,25 @@
++import { describe, expect, test } from "bun:test";
++import { noteStartedOperationV1, STARTED_OPERATION_CAPACITY, TypedOperationRouter } from "./🟦️.ts";
++
++describe("the first page of an operation an earlier command started", () => {
++  const started = (operation: bigint) => ({ receiver: 7, operation, generation: 1n, sequence: 0, attempt: 1 });
++  test("settles whoever awaits that operation and leaves the running command alone", () => {
++    const settled: bigint[] = [];
++    const router = new TypedOperationRouter(() => {}, () => {}, () => true, (_receiver, operation) => { settled.push(operation); return true; });
++    noteStartedOperationV1(7, 900_001n);
++    const running = router.open("photo import");
++    expect(running.fault(started(900_001n), JSON.stringify({ code: "interactive-job.stale", message: "stale" }))).toBe(false);
++    expect(settled).toEqual([900_001n]);
++    expect(running.takeFault()).toBeNull();
++  });
++  test("still belongs to the running command when no earlier command answered with its handle", () => {
++    const router = new TypedOperationRouter(() => {}, () => {}, () => true, () => true);
++    expect(router.open("own").fault(started(900_002n), "own fault")).toBe(true);
++  });
++  test("is remembered for a bounded number of operations", () => {
++    noteStartedOperationV1(8, 1n);
++    for (let next = 0; next < STARTED_OPERATION_CAPACITY; next += 1) noteStartedOperationV1(8, BigInt(next + 2));
++    const router = new TypedOperationRouter(() => {}, () => {}, () => true, () => true);
++    expect(router.open("later").fault({ ...started(1n), receiver: 8 }, "forgotten")).toBe(true);
++  });
++});

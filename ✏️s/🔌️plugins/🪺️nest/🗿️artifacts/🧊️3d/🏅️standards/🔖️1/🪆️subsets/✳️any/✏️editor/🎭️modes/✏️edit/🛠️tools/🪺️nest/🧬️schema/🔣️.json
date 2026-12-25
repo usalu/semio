@@ -1,0 +1,359 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "s.nest.nest3d.nest.tick.v1",
+  "title": "Nest3dRunView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "phase",
+    "live",
+    "best",
+    "placed",
+    "unplaced",
+    "utilisation",
+    "usedContainers",
+    "height",
+    "iterations",
+    "workUnits",
+    "history",
+    "unplacedKeys",
+    "overlapping",
+    "containers",
+    "sequence",
+    "conflicts"
+  ],
+  "properties": {
+    "phase": {
+      "enum": [
+        "constructing",
+        "improving",
+        "compressing",
+        "done"
+      ]
+    },
+    "live": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy",
+          "containerId",
+          "containerCopy",
+          "pose",
+          "pinned"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "containerCopy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pose": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z",
+              "qx",
+              "qy",
+              "qz",
+              "qw"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              },
+              "qx": {
+                "type": "number"
+              },
+              "qy": {
+                "type": "number"
+              },
+              "qz": {
+                "type": "number"
+              },
+              "qw": {
+                "type": "number"
+              }
+            }
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "best": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy",
+          "containerId",
+          "containerCopy",
+          "pose",
+          "pinned"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "containerCopy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pose": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z",
+              "qx",
+              "qy",
+              "qz",
+              "qw"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              },
+              "qx": {
+                "type": "number"
+              },
+              "qy": {
+                "type": "number"
+              },
+              "qz": {
+                "type": "number"
+              },
+              "qw": {
+                "type": "number"
+              }
+            }
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "placed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unplaced": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "utilisation": {
+      "type": "number",
+      "minimum": 0
+    },
+    "usedContainers": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "height": {
+      "type": "number"
+    },
+    "iterations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "workUnits": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "history": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "number"
+      }
+    },
+    "unplacedKeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "overlapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "containers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "containerId",
+          "containerCopy",
+          "mass",
+          "centreOfMass",
+          "height",
+          "fill"
+        ],
+        "properties": {
+          "containerId": {
+            "type": "string"
+          },
+          "containerCopy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mass": {
+            "type": "number"
+          },
+          "centreOfMass": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "height": {
+            "type": "number"
+          },
+          "fill": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "sequence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "instances"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "instances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "partId",
+                "copy"
+              ],
+              "properties": {
+                "partId": {
+                  "type": "string"
+                },
+                "copy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "containerCopy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "refusal": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

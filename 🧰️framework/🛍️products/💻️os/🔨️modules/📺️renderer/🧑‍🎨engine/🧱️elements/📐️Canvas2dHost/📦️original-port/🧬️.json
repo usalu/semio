@@ -24,7 +24,7 @@
       "pattern": "^([0-9a-f]{2})+$"
     },
     "maximumBytes": {
-      "const": 1048576
+      "const": 67108864
     },
     "pageBytes": {
       "const": 16384

@@ -60,9 +60,9 @@ impl LayoutExportReport {
         let mut lines = vec![heading.to_owned()];
         for row in &self.losses {
             if let Some(issue) = row.code.strip_prefix("layout.export.card-refused.") {
-                let label = pick("Card could not be drawn, exported as a grey cross", "Karte konnte nicht gezeichnet werden, als graues Kreuz exportiert");
+                let label = pick("Card could not be drawn, exported as a gray cross", "Karte konnte nicht gezeichnet werden, als graues Kreuz exportiert");
                 let reason = match if matches!(locale, semio_plugin::Locale::De) { &row.de } else { &row.en } {
-                    text if text.is_empty() => format!("{} {issue}", pick("reason code", "Fehlercode")),
+                    text if text.is_empty() => format!("{} {issue}", pick("error code", "Fehlercode")),
                     text => text.clone(),
                 };
                 let others = if row.count > 1 { format!(" (+{})", row.count - 1) } else { String::new() };
@@ -71,11 +71,14 @@ impl LayoutExportReport {
             }
             let label = match row.code.as_str() {
                 "layout.export.image-placeholder" => pick("Image without preview, shown as a placeholder", "Bild ohne Vorschau, als Platzhalter dargestellt"),
+                "layout.export.image-downscaled" => pick("Image reduced to the resolution of the export", "Bild auf die Auflösung des Exports verkleinert"),
+                "layout.export.image-unreadable" => pick("Image could not be read at export, shown as a placeholder", "Bild konnte beim Export nicht gelesen werden, als Platzhalter dargestellt"),
                 "layout.export.image-dropped" => pick("Image not carried by this format", "Bild wird von diesem Format nicht übernommen"),
                 "layout.export.card-geometry-only" => pick("Card exported as geometry only", "Karte nur als Geometrie exportiert"),
                 "layout.export.card-outlines" => pick("Card exported as outlines", "Karte als Umrisse exportiert"),
                 "layout.export.card-picture" => pick("Card exported as a picture", "Karte als Bild exportiert"),
                 "layout.export.original-unavailable" => pick("Original unavailable, exported from the preview", "Original nicht verfügbar, aus der Vorschau exportiert"),
+                "layout.export.groups-labelled" => pick("Groups are kept as page labels, other applications show the frames ungrouped", "Gruppen bleiben als Seitenbezeichnung erhalten, andere Programme zeigen die Rahmen ungruppiert"),
                 "layout.export.layers-flattened" => pick("The layers of a page are merged into one", "Die Ebenen einer Seite werden zu einer zusammengeführt"),
                 "layout.export.other-pages-omitted" => pick("Only one page exported, the others are left out", "Nur eine Seite exportiert, die übrigen fehlen"),
                 "layout.import.drawing-as-picture" => pick("Drawing placed as a vector picture, its objects cannot be edited", "Zeichnung als Vektorbild platziert, ihre Objekte sind nicht bearbeitbar"),
@@ -93,9 +96,11 @@ impl LayoutExportReport {
                 "layout.idml.subset" => pick("Only the supported IDML content was taken", "Nur unterstützte IDML-Inhalte wurden übernommen"),
                 "layout.idml.unsupported-item" => pick("An IDML object was left out", "Ein IDML-Objekt wurde ausgelassen"),
                 "layout.idml.geometry" => pick("IDML geometry was simplified", "IDML-Geometrie wurde vereinfacht"),
+                "layout.idml.groups-dropped" => pick("The frame groups of a page could not be read", "Die Rahmengruppen einer Seite konnten nicht gelesen werden"),
+                "layout.idml.groups-pruned" => pick("Frames that were not imported left their groups", "Nicht importierte Rahmen wurden aus ihren Gruppen entfernt"),
                 "layout.step.annotation" => pick("STEP annotations were taken as text", "STEP-Anmerkungen wurden als Text übernommen"),
                 "layout.step.edge-projection" | "layout.step.xy-projection" => pick("STEP geometry was projected onto the page", "STEP-Geometrie wurde auf die Seite projiziert"),
-                "layout.step.geometry" => pick("Some STEP geometry was left out", "Einige STEP-Geometrie wurde ausgelassen"),
+                "layout.step.geometry" => pick("Some STEP geometry was left out", "Ein Teil der STEP-Geometrie wurde ausgelassen"),
                 "layout.step.source-schema" => pick("Unfamiliar STEP schema, please check the result", "Unbekanntes STEP-Schema, bitte Ergebnis prüfen"),
                 other => other,
             };

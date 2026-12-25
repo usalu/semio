@@ -9,7 +9,8 @@
     "ordinaryBytes",
     "count",
     "refusalCode",
-    "invalidMaximumKinds"
+    "invalidMaximumKinds",
+    "declared"
   ],
   "properties": {
     "version": {
@@ -35,6 +36,15 @@
         "zero",
         "usizeMaximum"
       ]
+    },
+    "declared": {
+      "const": {
+        "maximumBytes": 58785792,
+        "commands": 200,
+        "payloadBytes": 1024,
+        "largePayloadBytes": 41943040,
+        "ledgerSlackBytes": 262144
+      }
     }
   }
 }

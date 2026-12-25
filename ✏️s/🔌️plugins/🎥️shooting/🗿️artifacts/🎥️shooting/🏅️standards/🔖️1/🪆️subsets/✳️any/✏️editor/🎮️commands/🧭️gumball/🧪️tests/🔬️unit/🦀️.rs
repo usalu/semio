@@ -183,3 +183,21 @@ async fn a_gumball_drag_edited_in_history_replays_its_downstream() {
     }
     assert!(disposer.terminal_is_empty(&store), "the standalone store retires to its terminal-empty shell");
 }
+
+/// 🧲️ LAW: a turn keeps the centre of a model that lies away from its origin, in one edit.
+#[semio_framework_async_macros::async_test]
+async fn a_turn_keeps_the_model_under_its_handles() {
+    use crate::editor::shooting::ui_helpers_and_io::model_center;
+    let mut app = shooting_app().await;
+    let asset = app.snapshot().expect("snapshot").assets[0].clone();
+    let token = crate::editor::shooting::transient::layers_token(&asset.url);
+    let bounds = vec![0.0, 0.0, 400.0, 2.0, 2.0, 420.0];
+    dispatch(&mut app, ShootingCommand::RegisterSourceLayers(crate::editor::shooting::commands::asset::register_source_layers::RegisterSourceLayers { token: token.clone(), layers: Vec::new(), truncated: false, bounds: bounds.clone() })).await;
+    let models = crate::editor::shooting::transient::ShootingTransient::default().with_report(&token, &[], false, &bounds).models;
+    let before = model_center(&asset, &models);
+    dispatch(&mut app, ShootingCommand::RotateSelection(rotate_selection::RotateSelection { asset_ids: vec![asset.id.clone()], ax: 1.0, ay: 0.0, az: 0.0, angle: 1.0 })).await;
+    let turned = app.snapshot().expect("snapshot").assets[0].clone();
+    assert_ne!(turned.orientation, asset.orientation);
+    let after = model_center(&turned, &models);
+    assert!((0..3).all(|axis| (after[axis] - before[axis]).abs() < 1.0e-9), "{before:?} {after:?}");
+}

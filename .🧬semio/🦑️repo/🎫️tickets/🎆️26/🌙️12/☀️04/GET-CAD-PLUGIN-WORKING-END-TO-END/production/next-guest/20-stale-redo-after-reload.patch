@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/📨️dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/📨️dispatch/🦀️.rs
+@@ -20,10 +20,10 @@
+ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
+ use semio_ui_contract::*;
+ 
+-/// ⏩️ Every edit id the command log names, and those of them redo may still return: a new edit abandons whatever was
+-/// undone before it, in every member, not only in the one it touches.
+-fn logged_redo_stack<A: ArtifactApp>(history: &CommandHistory<A>) -> (std::collections::HashSet<&str>, std::collections::HashSet<&str>) {
+-    let mut logged = std::collections::HashSet::new();
++/// ⏩️ The edits this log saw abandoned: undone, and then followed by a new edit, which abandons redo in every member,
++/// not only in the one it touches. A log that holds no undo, as after a reload, abandons nothing.
++fn logged_abandoned_edits<A: ArtifactApp>(history: &CommandHistory<A>) -> std::collections::HashSet<&str> {
++    let mut abandoned = std::collections::HashSet::new();
+     let (mut applied, mut undone): (Vec<Vec<&str>>, Vec<Vec<&str>>) = (Vec::new(), Vec::new());
+     for entry in history.command_log.iter() {
+         let ids: Vec<&str> = entry.edit_id.iter().map(String::as_str).chain(entry.child_edit_ids.iter().map(String::as_str)).collect();
+@@ -31,14 +31,13 @@
+             "undo" => undone.extend(applied.pop()),
+             "redo" => applied.extend(undone.pop()),
+             _ if !ids.is_empty() => {
+-                logged.extend(ids.iter().copied());
+                 applied.push(ids);
+-                undone.clear();
++                abandoned.extend(undone.drain(..).flatten());
+             }
+             _ => {}
+         }
+     }
+-    (logged, undone.into_iter().flatten().collect())
++    abandoned
+ }
+ 
+ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
+@@ -99,8 +98,8 @@
+         }
+         candidates.extend(parent_redo);
+         if action != "undo" {
+-            let (logged, open) = logged_redo_stack(history);
+-            candidates.retain(|(edit_id, _)| !logged.contains(edit_id.as_str()) || open.contains(edit_id.as_str()));
++            let abandoned = logged_abandoned_edits(history);
++            candidates.retain(|(edit_id, _)| !abandoned.contains(edit_id.as_str()));
+         }
+         let matched = |entry: &CommandLogEntry| candidates.iter().find(|(edit_id, _)| entry.edit_id.as_ref() == Some(edit_id) || entry.child_edit_ids.iter().any(|logged| logged == edit_id)).map(|(_, group_id)| group_id.clone());
+         let ordered = if action == "undo" { history.command_log.iter().rev().find_map(matched) } else { history.command_log.iter().find_map(matched) };

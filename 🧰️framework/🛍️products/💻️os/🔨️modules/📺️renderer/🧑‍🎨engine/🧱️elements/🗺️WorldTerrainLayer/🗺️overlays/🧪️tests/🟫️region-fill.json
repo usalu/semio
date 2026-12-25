@@ -1,0 +1,10 @@
+{
+  "grid": { "size": 5, "spacing": 10 },
+  "lift": 0.5,
+  "cases": [
+    { "name": "a square inside the grid", "rings": [[[5, 5], [35, 5], [35, 25], [5, 25]]], "area": 600 },
+    { "name": "a region with a hole", "rings": [[[0, 0], [40, 0], [40, 40], [0, 40]], [[10, 10], [30, 10], [30, 30], [10, 30]]], "area": 1200 },
+    { "name": "a region reaching outside the grid", "rings": [[[20, -30], [90, -30], [90, 90], [20, 90]]], "area": 800 },
+    { "name": "a region smaller than one cell", "rings": [[[2, 2], [7, 2], [7, 7], [2, 7]]], "area": 25 }
+  ]
+}

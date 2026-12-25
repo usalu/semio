@@ -12,13 +12,16 @@ use semio_framework_value::sort::{HeapSortCursor,HeapSortWork};
 use semio_framework_value_persistent::list::PagedList;
 use semio_framework_2d_engine::PathSegment;
 use crate::scene::drawing_planning::composition::DrawingCompositionState;
-use crate::text_edit::TextEditStops;
+use crate::text_edit::{TextEditStops,TextHighlight};
 #[path="🖼️drawing/🦀️.rs"]mod drawing;
 use drawing::LiveDrawingPiece;
 use crate::scene::drawing_planning::source::OriginalPageDrawingSource;
 use semio_s_artifact_layout_layout_model::{DrawingSourceAddress,FrameBoundsPreview};
 type List<T>=PagedList<T,{usize::MAX}>;
 const BACKDROP_PHASE:u8=18;
+const OVERSET_PHASE:u8=19;
+/// 📐️ The side of the overset mark in screen pixels.
+const OVERSET_MARK: f64 = 10.0;
 /// 🎟️ Card job turns one render spends before it paints what the unfinished cards show and asks to be repeated; every card gets at least one.
 const CARD_TURNS_PER_RENDER:u32=32;
 const BACKDROP_ROW_BYTES:usize=1024;
@@ -31,7 +34,7 @@ struct Chunk{value:String,start:usize,end:usize}
 /// 📦️ Output bytes one join step copies; a turn's copy grant, not a per-byte item, bounds the pace.
 const JOIN_BYTES:usize=16_384;
 #[derive(semio_framework_value::RetireOwned)]
-pub struct Owners{drawing:DrawingCompositionState,document_drawing_read:Option<OriginalPageDrawingSource>,page_drawing_read:Option<OriginalPageDrawingSource>,drawing_image:String,text:LayoutParagraphState,list:Option<DisplayList>,preview:Option<FrameBoundsPreview>,keys:List<Key>,chunks:List<Chunk>,output:String,overlay:String,edit:Option<TextEditStops>}
+pub struct Owners{drawing:DrawingCompositionState,document_drawing_read:Option<OriginalPageDrawingSource>,page_drawing_read:Option<OriginalPageDrawingSource>,drawing_image:String,text:LayoutParagraphState,list:Option<DisplayList>,preview:Option<FrameBoundsPreview>,keys:List<Key>,chunks:List<Chunk>,output:String,overlay:String,edit:Option<TextEditStops>,highlight:Option<TextHighlight>}
 /// 🎛️ Concrete canvas inputs supplied by its owning surface.
 pub struct CanvasRenderInput<'a> {
     pub page_id: &'a str,
@@ -44,20 +47,22 @@ pub struct CanvasRenderInput<'a> {
     pub overlay: String,
     /// 🔤️ The window's text edit session, empty while nothing is typed.
     pub text_edit: String,
+    /// 🖍️ A story id and the bytes `from..to` of it to mark in every frame that shows them.
+    pub highlight: Option<(String, usize, usize)>,
     pub framing: Option<semio_plugin::Canvas2dFraming>,
 }
 
 impl<'a> CanvasRenderInput<'a> {
     /// 👁️ A page projection without authoring chrome.
     pub fn preview(page_id: &'a str, camera: [f64; 3]) -> Self {
-        Self { page_id, camera, selected_ids: &[], hovered_id: None, blueprint: false, chrome: CanvasChrome::default(), preview: None, overlay: String::new(), text_edit: String::new(), framing: None }
+        Self { page_id, camera, selected_ids: &[], hovered_id: None, blueprint: false, chrome: CanvasChrome::default(), preview: None, overlay: String::new(), text_edit: String::new(), highlight: None, framing: None }
     }
 }
 
 pub struct LayoutRenderWork{drawing_source:Option<DrawingSourceAddress>,drawing_work_demand:u64,drawing_fragment_byte:usize,drawing_demand:semio_framework_value::RetirementDemand,drawing_page:Option<usize>,drawing_background:u8,backdrop_rows:usize,backdrop_byte:usize,drawing_resume:u8,drawing_piece:Option<LiveDrawingPiece>,drawing_segment:usize,drawing_id:usize,owners:Owners,flow_demand:Option<semio_framework_value::RetirementDemand>,source:usize,blueprint:bool,chrome:CanvasChrome,phase:u8,bucket:u8,index:usize,sort:Option<HeapSortCursor>,piece:usize,glyph:Option<LayoutParagraphGlyph>,segment:usize,bytes:usize,join:usize,join_byte:usize,camera:[f64;3],framing:Option<semio_plugin::Canvas2dFraming>,work:u64,card_turns:u32}
 impl RetireOwned for LayoutRenderWork{type RetirementCursor=<Owners as RetireOwned>::RetirementCursor;fn retirement_seed(self)->Self::RetirementCursor{self.owners.retirement_seed()}fn retirement_birth_bytes(&self)->Option<usize>{self.owners.retirement_birth_bytes()}fn controlled_retirement_supported()->bool{true}}
 impl LayoutRenderWork{
- pub fn new()->Self{Self{drawing_source:None,drawing_work_demand:0,drawing_fragment_byte:0,drawing_demand:semio_framework_value::RetirementDemand{depth:1,..Default::default()},drawing_page:None,drawing_background:0,backdrop_rows:1,backdrop_byte:0,drawing_resume:11,drawing_piece:None,drawing_segment:0,drawing_id:0,owners:Owners{drawing:DrawingCompositionState::new(),document_drawing_read:None,page_drawing_read:None,drawing_image:String::new(),text:LayoutParagraphState::new(),list:None,preview:None,keys:List::new(),chunks:List::new(),output:String::new(),overlay:String::new(),edit:None},flow_demand:None,source:0,blueprint:false,chrome:CanvasChrome::default(),phase:0,bucket:0,index:0,sort:None,piece:0,glyph:None,segment:0,bytes:0,join:0,join_byte:0,camera:[0.0,0.0,1.0],framing:None,work:0,card_turns:0}}
+ pub fn new()->Self{Self{drawing_source:None,drawing_work_demand:0,drawing_fragment_byte:0,drawing_demand:semio_framework_value::RetirementDemand{depth:1,..Default::default()},drawing_page:None,drawing_background:0,backdrop_rows:1,backdrop_byte:0,drawing_resume:11,drawing_piece:None,drawing_segment:0,drawing_id:0,owners:Owners{drawing:DrawingCompositionState::new(),document_drawing_read:None,page_drawing_read:None,drawing_image:String::new(),text:LayoutParagraphState::new(),list:None,preview:None,keys:List::new(),chunks:List::new(),output:String::new(),overlay:String::new(),edit:None,highlight:None},flow_demand:None,source:0,blueprint:false,chrome:CanvasChrome::default(),phase:0,bucket:0,index:0,sort:None,piece:0,glyph:None,segment:0,bytes:0,join:0,join_byte:0,camera:[0.0,0.0,1.0],framing:None,work:0,card_turns:0}}
  pub fn needs_inputs(&self)->bool{self.phase==0}
  pub fn prepare(&mut self, snapshot: &LayoutSnapshot, input: CanvasRenderInput<'_>) -> Result<(), String> {
      if self.phase != 0 { return Err("layout-render-inputs-already-captured".into()); }
@@ -81,6 +86,7 @@ impl LayoutRenderWork{
      let list = build_deferred_display_list(snapshot, page, &page.id, input.selected_ids, input.hovered_id, input.blueprint, x, y, zoom, self.owners.preview.as_ref());
      self.owners.overlay = input.overlay;
      self.owners.edit = TextEditStops::open(snapshot, &input.text_edit);
+     self.owners.highlight = input.highlight.as_ref().and_then(|highlight| TextHighlight::open(snapshot, highlight));
      self.owners.list = Some(list);
      Ok(())
  }
@@ -141,13 +147,16 @@ impl LayoutRenderWork{
     self.bytes = bytes;
     Ok(())
  }
- /// 📍️ Hands a painted glyph of the edited story to the caret stops.
+ /// 📍️ Hands a painted glyph to the caret stops of the edited story and to the mark of the highlighted one.
  fn gather(&mut self,snapshot:&LayoutSnapshot,glyph:LayoutParagraphGlyph)->Result<(),String>{
     let Some(key)=self.owners.keys.get(self.piece).copied()else{return Ok(())};
-    let(Some(edit),Some(list))=(self.owners.edit.as_mut(),self.owners.list.as_ref())else{return Ok(())};
-    if list.text_runs[key.index].deferred.is_none_or(|run|!edit.wants(run.story)){return Ok(());}
+    let Some(run)=self.owners.list.as_ref().and_then(|list|list.text_runs[key.index].deferred)else{return Ok(())};
+    let edited=self.owners.edit.as_ref().is_some_and(|edit|edit.wants(run.story));
+    let marked=!run.bars&&self.owners.highlight.as_ref().is_some_and(|highlight|highlight.wants(run.story));
+    if !edited&&!marked{return Ok(());}
     let place=self.owners.text.glyph_place(snapshot,glyph)?;
-    if let Some(region)=self.owners.text.glyph_region(glyph.source,glyph.glyph)?{edit.push(key.index,&place,region.rect.x);}
+    if let Some(highlight)=self.owners.highlight.as_mut().filter(|_|marked){highlight.push(&place);}
+    if let Some(edit)=self.owners.edit.as_mut().filter(|_|edited){if let Some(region)=self.owners.text.glyph_region(glyph.source,glyph.glyph)?{edit.push(key.index,&place,region.rect.x);}}
     Ok(())
  }
  fn fragment(&mut self,value:String)->Result<(),String>{let end=value.len();self.push(value,0,end)}
@@ -155,16 +164,17 @@ impl LayoutRenderWork{
  fn step(&mut self,snapshot:&LayoutSnapshot,paragraph:Option<LayoutParagraphTurn>)->Result<(),String>{if snapshot as*const LayoutSnapshot as usize!=self.source{return Err("layout-render-original-source-changed".into());}match self.phase{
   1=>{if self.bucket==6{self.sort=Some(HeapSortCursor::new(self.owners.keys.len()));self.phase=2;return Ok(());}let list=self.owners.list.as_ref().unwrap();let stack=match self.bucket{0=>list.strokes.get(self.index).map(|x|x.stack),1=>list.rects.get(self.index).map(|x|x.stack),2=>list.images.get(self.index).map(|x|x.stack),3=>list.frame_strokes.get(self.index).map(|x|x.stack),4=>list.text_runs.get(self.index).map(|x|x.stack),_=>list.cards.get(self.index).map(|x|x.stack)};if let Some(stack)=stack{self.owners.keys.try_push(Key{stack,bucket:self.bucket,index:self.index}).map_err(|_|"layout-render-key-reservation")?;self.index+=1;}else{self.index=0;self.bucket+=1;}},
   2=>{let sort=self.sort.as_mut().unwrap();match sort.next(){HeapSortWork::Advance=>sort.advance(None).map_err(|_|"layout-render-sort")?,HeapSortWork::Compare{left,right}=>{let a=*self.owners.keys.get(left).unwrap();let b=*self.owners.keys.get(right).unwrap();sort.advance(Some((a.stack,a.bucket,a.index).cmp(&(b.stack,b.bucket,b.index)))).map_err(|_|"layout-render-sort")?;},HeapSortWork::Swap{left,right}=>{let a=*self.owners.keys.get(left).unwrap();let b=*self.owners.keys.get(right).unwrap();*self.owners.keys.get_mut(left).unwrap()=b;*self.owners.keys.get_mut(right).unwrap()=a;sort.advance(None).map_err(|_|"layout-render-sort")?;},HeapSortWork::Complete=>self.phase=11}},
-  3=>{let Some(key)=self.owners.keys.get(self.piece).copied()else{if !self.owners.overlay.is_empty(){self.fragment(",".into())?;let overlay=std::mem::take(&mut self.owners.overlay);let end=overlay.len()-1;self.push(overlay,1,end)?;}let edit=match self.owners.edit.take(){Some(edit)=>edit.layer(snapshot),None=>None};self.fragment(edit.map_or_else(||"]".into(),|layer|format!(",{layer}]")))?;self.phase=8;return Ok(());};if key.bucket==4{let run=&mut self.owners.list.as_mut().unwrap().text_runs[key.index];if let Some(region)=run.deferred{if region.width<=0.0||region.height<=0.0{self.piece+=1;return Ok(());}if !self.owners.text.flow_projection_ready(){self.flow_demand=Some(self.owners.text.flow_projection_demand(snapshot).map_err(|error|error.to_string())?);return Ok(());}self.owners.text.begin_addressed_frame(snapshot,region.page_index.ok_or("layout-render-page-address")?,region.parent,region.frame_index,region.bars)?;}else{let content=std::mem::take(&mut run.content);if let Err((error,content))=self.owners.text.begin_label(content,run.origin_x,run.origin_y,run.font_size,run.color,run.rotation,run.center,1e9){run.content=content;return Err(error.into());}}self.phase=4;return Ok(());}if key.bucket==5{let card=&self.owners.list.as_ref().unwrap().cards[key.index];let view=crate::scene::cards::advance(card);if !view.status.done(){self.card_turns=self.card_turns.saturating_add(1);if self.card_turns<CARD_TURNS_PER_RENDER{return Ok(());}crate::scene::cards::request_refresh();}let nodes=crate::scene::cards::view_layers(card,&view);if !nodes.is_empty(){self.fragment(",".into())?;self.fragment(nodes.join(","))?;}self.piece+=1;self.work+=1;return Ok(());}let drawing_bounds=if key.bucket==2{self.owners.list.as_ref().unwrap().images[key.index].drawing_bounds}else{None};let list=self.owners.list.as_ref().unwrap();let mut layers=Vec::new();let mut plan_index=key.index;let mut frame_index=key.index;append_piece_layers(&mut layers,Self::piece_ref(list,key),self.blueprint,self.chrome,&mut plan_index,&mut frame_index);if !layers.is_empty(){let raw=serde_json::to_string(&layers).map_err(|e|e.to_string())?;self.fragment(",".into())?;let end=raw.len()-1;self.push(raw,1,end)?;}self.piece+=1;if let Some([x,y,width,height,rotation])=drawing_bounds{self.owners.drawing.begin(crate::scene::drawing_planning::DrawingSourceAddress::Document,crate::scene::drawing_planning::DrawingPlacement::Content,semio_s_artifact_layout_layout_model::LayoutBounds{x,y,width,height,rotation})?;self.drawing_source=Some(DrawingSourceAddress::Document);self.drawing_demand=Default::default();self.drawing_resume=3;self.phase=11;}},
-  4=>{match paragraph.ok_or("layout-render-funded-paragraph-turn-required")?{LayoutParagraphTurn::Pending=>{},LayoutParagraphTurn::Complete=>{self.piece+=1;self.phase=3;},LayoutParagraphTurn::Glyph(glyph)=>{self.gather(snapshot,glyph)?;self.glyph=Some(glyph);self.segment=0;self.phase=5;}}},
+  3=>{let Some(key)=self.owners.keys.get(self.piece).copied()else{if let Some(mark)=self.owners.highlight.take().and_then(|highlight|highlight.layer()){self.fragment(format!(",{mark}"))?;}if !self.owners.overlay.is_empty(){self.fragment(",".into())?;let overlay=std::mem::take(&mut self.owners.overlay);let end=overlay.len()-1;self.push(overlay,1,end)?;}let edit=match self.owners.edit.take(){Some(edit)=>edit.layer(snapshot),None=>None};self.fragment(edit.map_or_else(||"]".into(),|layer|format!(",{layer}]")))?;self.phase=8;return Ok(());};if key.bucket==4{let run=&mut self.owners.list.as_mut().unwrap().text_runs[key.index];if let Some(region)=run.deferred{if region.width<=0.0||region.height<=0.0{self.piece+=1;return Ok(());}if !self.owners.text.flow_projection_ready(){self.flow_demand=Some(self.owners.text.flow_projection_demand(snapshot).map_err(|error|error.to_string())?);return Ok(());}self.owners.text.begin_addressed_frame(snapshot,region.page_index.ok_or("layout-render-page-address")?,region.parent,region.frame_index,region.bars)?;}else{let content=std::mem::take(&mut run.content);if let Err((error,content))=self.owners.text.begin_label(content,run.origin_x,run.origin_y,run.font_size,run.color,run.rotation,run.center,1e9){run.content=content;return Err(error.into());}}self.phase=4;return Ok(());}if key.bucket==5{let card=&self.owners.list.as_ref().unwrap().cards[key.index];let view=crate::scene::cards::advance(card);if !view.status.done(){self.card_turns=self.card_turns.saturating_add(1);if self.card_turns<CARD_TURNS_PER_RENDER{return Ok(());}crate::scene::cards::request_refresh();}let nodes=crate::scene::cards::view_layers(card,&view);if !nodes.is_empty(){self.fragment(",".into())?;self.fragment(nodes.join(","))?;}self.piece+=1;self.work+=1;return Ok(());}let drawing_bounds=if key.bucket==2{self.owners.list.as_ref().unwrap().images[key.index].drawing_bounds}else{None};let list=self.owners.list.as_ref().unwrap();let mut layers=Vec::new();let mut plan_index=key.index;let mut frame_index=key.index;append_piece_layers(&mut layers,Self::piece_ref(list,key),self.blueprint,self.chrome,&mut plan_index,&mut frame_index);if !layers.is_empty(){let raw=serde_json::to_string(&layers).map_err(|e|e.to_string())?;self.fragment(",".into())?;let end=raw.len()-1;self.push(raw,1,end)?;}self.piece+=1;if let Some([x,y,width,height,rotation])=drawing_bounds{self.owners.drawing.begin(crate::scene::drawing_planning::DrawingSourceAddress::Document,crate::scene::drawing_planning::DrawingPlacement::Content,semio_s_artifact_layout_layout_model::LayoutBounds{x,y,width,height,rotation})?;self.drawing_source=Some(DrawingSourceAddress::Document);self.drawing_demand=Default::default();self.drawing_resume=3;self.phase=11;}},
+  4=>{match paragraph.ok_or("layout-render-funded-paragraph-turn-required")?{LayoutParagraphTurn::Pending=>{},LayoutParagraphTurn::Complete=>{self.phase=OVERSET_PHASE;},LayoutParagraphTurn::Glyph(glyph)=>{self.gather(snapshot,glyph)?;self.glyph=Some(glyph);self.segment=0;self.phase=5;}}},
+  OVERSET_PHASE=>{let key=*self.owners.keys.get(self.piece).ok_or("layout-render-piece-missing")?;if self.blueprint{let run=&self.owners.list.as_ref().unwrap().text_runs[key.index];if let Some(region)=run.deferred{let page=region.page_index.ok_or("layout-render-page-address")?;if let Some(bounds)=self.owners.text.overset_bounds(snapshot,self.owners.preview.as_ref(),page,region.parent,region.frame_index)?{let mark=overset_mark(&run.object_id,[bounds.x,bounds.y,bounds.width,bounds.height,bounds.rotation],self.camera[2])?;self.fragment(format!(",{mark}"))?;}}}self.piece+=1;self.phase=3;},
   5=>{let row=self.glyph.unwrap();let key=*self.owners.keys.get(self.piece).unwrap();let id=&self.owners.list.as_ref().unwrap().text_runs[key.index].object_id;let id=serde_json::to_string(&format!("{id}.glyph.{}",row.glyph)).map_err(|e|e.to_string())?;self.fragment(format!(r#",{{"id":{id},"kind":"path","fillRule":"nonzero","segments":["#))?;self.phase=6;},
-  6=>{let row=self.glyph.unwrap();if let Some(segment)=self.owners.text.segment(row.source,row.glyph,self.segment)?{let glyph=self.owners.text.glyph(row.source,row.glyph)?;let value=segment_json(segment,glyph.origin[1],row.italic,row.rotation,row.center)?;self.fragment(if self.segment==0{value}else{format!(",{value}")})?;self.segment+=1;}else{self.phase=7;}},
+  6=>{let row=self.glyph.unwrap();if let Some(segment)=self.owners.text.segment(row.source,row.glyph,self.segment)?{let glyph=self.owners.text.glyph(row.source,row.glyph)?;let value=segment_json(&segment,glyph.origin[1],row.italic,row.rotation,row.center)?;self.fragment(if self.segment==0{value}else{format!(",{value}")})?;self.segment+=1;}else{self.phase=7;}},
   7=>{let color=self.glyph.unwrap().color;self.fragment(format!(r#"],"fill":{{"color":[{},{},{},{}]}}}}"#,color[0],color[1],color[2],color[3]))?;self.glyph=None;self.phase=4;},
   8=>{self.owners.output.try_reserve_exact(self.bytes).map_err(|_|"layout-render-output-admission")?;self.phase=9;},
   9=>{let Some(chunk)=self.owners.chunks.get(self.join)else{self.phase=10;return Ok(());};let at=chunk.start+self.join_byte;if at==chunk.end{self.join+=1;self.join_byte=0;return Ok(());}let mut end=(at+JOIN_BYTES).min(chunk.end);while !chunk.value.is_char_boundary(end){end-=1;}self.owners.output.push_str(&chunk.value[at..end]);self.join_byte+=end-at;},
   _=>return Err("layout-render-stage-invalid".into()),
  }self.work+=1;Ok(())}
- fn page_reservation(&self)->Option<(bool,usize)>{if self.phase==1&&!self.owners.keys.has_reserved_slot(){return Some((true,usize::MAX));}if (3..=7).contains(&self.phase)&&self.owners.chunks.capacity()-self.owners.chunks.len()<3{return Some((false,usize::MAX));}None}
+ fn page_reservation(&self)->Option<(bool,usize)>{if self.phase==1&&!self.owners.keys.has_reserved_slot(){return Some((true,usize::MAX));}if ((3..=7).contains(&self.phase)||self.phase==OVERSET_PHASE)&&self.owners.chunks.capacity()-self.owners.chunks.len()<4{return Some((false,usize::MAX));}None}
  pub fn demand(&self,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{use semio_framework_value::RetirementDemand;if self.phase==BACKDROP_PHASE{return self.backdrop_demand(maximum_body_bytes);}if (11..=17).contains(&self.phase){return self.drawing_publication_demand(maximum_body_bytes);}if let Some(demand)=self.flow_demand{return Ok(demand);}if self.phase==4{return self.owners.text.next_demand();}if let Some((keys,limit))=self.page_reservation(){let demand=if keys{RetirementDemand{copy_bytes:self.owners.keys.next_capacity_copy_byte_demand(limit)?,capacity_bytes:self.owners.keys.next_capacity_allocation_bytes(limit)?.unwrap_or(0),depth:self.owners.keys.next_capacity_depth_demand(limit)? ,..Default::default()}}else{RetirementDemand{copy_bytes:self.owners.chunks.next_capacity_copy_byte_demand(limit)?,capacity_bytes:self.owners.chunks.next_capacity_allocation_bytes(limit)?.unwrap_or(0),depth:self.owners.chunks.next_capacity_depth_demand(limit)?,..Default::default()}};return Ok(demand);}Ok(match self.phase{8=>RetirementDemand{capacity_bytes:self.bytes.saturating_sub(self.owners.output.capacity()),depth:1,..Default::default()},9=>{let bytes=self.owners.chunks.get(self.join).map_or(0,|chunk|{let at=chunk.start+self.join_byte;let text=&chunk.value[at..chunk.end];let first=text.chars().next().map_or(0,char::len_utf8);let mut bytes=text.len().min(JOIN_BYTES).min(maximum_body_bytes).max(first);while !text.is_char_boundary(bytes){bytes-=1;}bytes});RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()}},_=>RetirementDemand{depth:1,..Default::default()}})}
  pub fn advance(&mut self,snapshot:&LayoutSnapshot,artifact:Option<&semio_plugin::ArtifactView<'_,LayoutSnapshot>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
     self.advance_from_source(snapshot,artifact,cx,#[cfg(test)] None)
@@ -180,6 +190,19 @@ impl LayoutRenderWork{
      let node = semio_plugin::scene_surface(surface, semio_plugin::app::SurfaceKind::Canvas2d, &self.take_scene(), name, None)?;
      Ok(semio_plugin::built_to_component_tree(node))
  }
+}
+/// 🚩️ The canvas-only mark of a story that does not fit its last frame: a red square with a cut-out plus in the frame's lower
+/// right corner, the same size on screen at every zoom.
+fn overset_mark(object_id:&str,[x,y,width,height,rotation]:[f64;5],zoom:f64)->Result<String,String>{
+    let side=OVERSET_MARK/zoom.max(0.0001);
+    let(sin,cos)=rotation.sin_cos();
+    let(cx,cy)=(x+width*0.5,y+height*0.5);
+    let(left,top)=(x+width-side,y+height-side);
+    let turned=|[u,v]:[f64;2]|{let(px,py)=(left+u*side-cx,top+v*side-cy);[cx+px*cos-py*sin,cy+px*sin+py*cos]};
+    let square=[[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,1.0]];
+    let plus=[[0.4,0.2],[0.4,0.4],[0.2,0.4],[0.2,0.6],[0.4,0.6],[0.4,0.8],[0.6,0.8],[0.6,0.6],[0.8,0.6],[0.8,0.4],[0.6,0.4],[0.6,0.2]];
+    let segments:Vec<_>=[&square[..],&plus[..]].into_iter().flat_map(|ring|ring.iter().enumerate().map(|(at,point)|json!({"kind":if at==0{"move"}else{"line"},"to":turned(*point)})).chain([json!({"kind":"close"})])).collect();
+    serde_json::to_string(&json!({"id":format!("{object_id}.overset"),"kind":"path","fillRule":"nonzero","segments":segments,"fill":{"color":[0.86,0.15,0.15,1.0]}})).map_err(|error|error.to_string())
 }
 fn segment_json(segment:&PathSegment,baseline:f64,italic:bool,rotation:f32,center:[f32;2])->Result<String,String>{let map=|point:[f64;2]|{let x=point[0]-if italic{(point[1]-baseline)*0.22}else{0.0};let y=point[1];let(sin,cos)=f64::from(rotation).sin_cos();[f64::from(center[0])+(x-f64::from(center[0]))*cos-(y-f64::from(center[1]))*sin,f64::from(center[1])+(x-f64::from(center[0]))*sin+(y-f64::from(center[1]))*cos]};let value=match segment{PathSegment::Move{to}=>json!({"kind":"move","to":map(*to)}),PathSegment::Line{to}=>json!({"kind":"line","to":map(*to)}),PathSegment::Quad{ctrl,to}=>json!({"kind":"quad","ctrl":map(*ctrl),"to":map(*to)}),PathSegment::Cubic{ctrl1,ctrl2,to}=>json!({"kind":"cubic","ctrl1":map(*ctrl1),"ctrl2":map(*ctrl2),"to":map(*to)}),PathSegment::Close=>json!({"kind":"close"}),_=>return Err("layout-render-outline-not-resolved".into())};serde_json::to_string(&value).map_err(|e|e.to_string())}
 

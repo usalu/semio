@@ -66,6 +66,7 @@ impl Drift for Replica {
                     if follow::keep_lost(self, &path, &target, &head.hlc).is_err() { state.pending += 1; continue; }
                     self.files.insert(path.clone(), Known { entry: head, mtime_ms: mtime_of(&meta), seen_ms: Some(now as f64), unverified: false });
                     self.echo_restores.insert(path.clone());
+                    self.stats.unsaved_events += 1;
                     self.queue.insert(path);
                     state.restored += 1;
                     state.restored_total += 1;

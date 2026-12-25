@@ -1,0 +1,899 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 1108dea..6aa0ed3 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -4432,6 +4432,7 @@ dependencies = [
+  "semio-framework-2d-engine",
+  "semio-framework-2d-path-flatten",
+  "semio-framework-2d-retire",
++ "semio-framework-geometry-vector",
+  "semio-framework-value",
+ ]
+ 
+@@ -4477,6 +4478,7 @@ dependencies = [
+  "semio-framework-2d-booleans",
+  "semio-framework-2d-engine",
+  "semio-framework-2d-retire",
++ "semio-framework-geometry-vector",
+  "semio-framework-value",
+ ]
+ 
+diff --git a/🧰️framework/🔨️modules/◻️2d/🔀️booleans/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/◻️2d/🔀️booleans/📦️packages/🦀️rust/Cargo.toml
+index 0257f27..2c28af3 100644
+--- a/🧰️framework/🔨️modules/◻️2d/🔀️booleans/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/◻️2d/🔀️booleans/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀
+ semio-framework-2d-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
+ semio-framework-2d-retire = { path = "../../../🧹️retire/📦️packages/🦀️rust" }
+ semio-framework-2d-path-flatten = { path = "../../../🛤️path/📏️flatten/📦️packages/🦀️rust" }
++semio-framework-geometry-vector = { path = "../../../../📐️geometry/➗️vector/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ tiny-skia = "0.11.4"
+diff --git a/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🦀️.rs b/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🦀️.rs
+index 9d51843..9311350 100644
+--- a/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🦀️.rs
++++ b/🧰️framework/🔨️modules/◻️2d/🔀️booleans/🦀️.rs
+@@ -8,10 +8,7 @@ use semio_framework_value::{work::RetainedWorkLedger,RetirementDemand};
+ #[path="🛤️paths/🦀️.rs"]
+ pub mod paths;
+ type Box2=[f64;4];
+-/// 🧭️ Inputs that reach no farther than this from the origin are arranged where they are.
+-pub const NEAR_ORIGIN:f64=65536.0;
+-/// 🏔️ The own origin of an input with bounds `[x0, y0, x1, y1]`: per axis zero near the origin, else the bound nearest to it, so that subtracting it is exact for inputs smaller than their distance.
+-pub fn local_origin(bounds:[f64;4])->Vec2 {[0,1].map(|axis|if bounds[axis]>NEAR_ORIGIN{bounds[axis]}else if bounds[axis+2]< -NEAR_ORIGIN{bounds[axis+2]}else{0.0})}
++pub use semio_framework_geometry_vector::local_origin;
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub enum BooleanOperation {Union,Difference,Intersection,Xor}
+ impl BooleanOperation {
+diff --git a/🧰️framework/🔨️modules/◻️2d/🧱️regions/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/◻️2d/🧱️regions/📦️packages/🦀️rust/Cargo.toml
+index 14f1862..2b46e91 100644
+--- a/🧰️framework/🔨️modules/◻️2d/🧱️regions/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀
+ semio-framework-2d-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
+ semio-framework-2d-booleans = { path = "../../../🔀️booleans/📦️packages/🦀️rust" }
+ semio-framework-2d-retire = { path = "../../../🧹️retire/📦️packages/🦀️rust" }
++semio-framework-geometry-vector = { path = "../../../../📐️geometry/➗️vector/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json = { workspace = true }
+diff --git a/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs
+index 140d696..2faf9c2 100644
+--- a/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs
+@@ -99,9 +99,7 @@ impl From<BooleanError> for OffsetError {
+ }
+ 
+ fn signed_area(ring: &[Vec2]) -> f64 {
+-    let n = ring.len();
+-    let [x, y] = ring.first().map_or([0.0; 2], |p| local_origin([p[0], p[1], p[0], p[1]]));
+-    (0..n).map(|i| (ring[i][0] - x) * (ring[(i + 1) % n][1] - y) - (ring[(i + 1) % n][0] - x) * (ring[i][1] - y)).sum::<f64>() / 2.0
++    semio_framework_geometry_vector::signed_area(ring.iter().copied())
+ }
+ 
+ fn oriented(ring: &[Vec2], ccw: bool) -> Vec<Vec2> {
+diff --git a/🧰️framework/🔨️modules/📐️geometry/➗️vector/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🦀️.rs
+index 74aaa9f..d38c2fa 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/➗️vector/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🦀️.rs
+@@ -77,6 +77,58 @@ pub fn normalize3(a: Xyz) -> Xyz {
+     }
+ }
+ 
++/// ⚓️ Coordinates within this distance of zero are used as they are.
++pub const NEAR_ORIGIN: f64 = 65_536.0;
++
++/// 🧲️ The origin to compute about for the bounds `[min x, min y, max x, max y]`: zero within [`NEAR_ORIGIN`], so near results keep their bits, else per axis the bound nearest to zero, so that subtracting it is exact.
++pub fn local_origin(bounds: [f64; 4]) -> [f64; 2] {
++    [0, 1].map(|axis| if bounds[axis] > NEAR_ORIGIN { bounds[axis] } else if bounds[axis + 2] < -NEAR_ORIGIN { bounds[axis + 2] } else { 0.0 })
++}
++
++/// 🗺️ The bounds `[min x, min y, max x, max y]` of points, inverted infinities for none.
++pub fn bounds_of(points: impl IntoIterator<Item = [f64; 2]>) -> [f64; 4] {
++    points.into_iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])])
++}
++
++/// 📐️ Signed area of a closed straight ring (positive counter-clockwise), measured from its first point. Every area, volume and area vector of the workspace is measured from a corner of the shape itself,
++/// so that a shape in national coordinates measures the same as at the origin.
++pub fn signed_area(ring: impl IntoIterator<Item = [f64; 2]>) -> f64 {
++    let mut ring = ring.into_iter();
++    let Some(origin) = ring.next() else { return 0.0 };
++    let (mut last, mut twice) = ([0.0; 2], 0.0);
++    for point in ring {
++        let next = [point[0] - origin[0], point[1] - origin[1]];
++        twice += last[0] * next[1] - next[0] * last[1];
++        last = next;
++    }
++    twice / 2.0
++}
++
++/// 🧭️ Twice the area vector of a closed ring in space (Newell), measured from its first point.
++pub fn twice_area_vector(ring: impl IntoIterator<Item = Xyz>) -> Xyz {
++    let mut ring = ring.into_iter();
++    let Some(origin) = ring.next() else { return [0.0; 3] };
++    let (mut last, mut sum) = ([0.0; 3], [0.0; 3]);
++    for point in ring {
++        let next = sub3(point, origin);
++        sum = add3(sum, cross3(last, next));
++        last = next;
++    }
++    sum
++}
++
++/// 🔻️ Signed volume of the tetrahedron from `origin` over one triangle; sums over a surface need one common `origin` on it.
++pub fn signed_tetrahedron(origin: Xyz, [a, b, c]: [Xyz; 3]) -> f64 {
++    dot3(sub3(a, origin), cross3(sub3(b, origin), sub3(c, origin))) / 6.0
++}
++
++/// 📦️ Signed volume enclosed by the triangles of a closed surface, measured from its first corner.
++pub fn signed_volume(triangles: impl IntoIterator<Item = [Xyz; 3]>) -> f64 {
++    let mut triangles = triangles.into_iter().peekable();
++    let origin = triangles.peek().map_or([0.0; 3], |triangle| triangle[0]);
++    triangles.map(|triangle| signed_tetrahedron(origin, triangle)).sum()
++}
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
+diff --git b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/📍️origin/🐍️.py b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/📍️origin/🐍️.py
+new file mode 100644
+index 0000000..2ec3bdb
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/📍️origin/🐍️.py
+@@ -0,0 +1,81 @@
++#!/usr/bin/env python3
++"""📍️ Independent reference of the measures of one shape at the origin and in national coordinates, in exact rational arithmetic.
++
++    python 🐍️.py write
++    python 🐍️.py check
++"""
++import json, sys
++from fractions import Fraction
++from pathlib import Path
++
++FIXTURE = Path(__file__).resolve().parents[1] / "🧫️fixtures/📍️origin/🔣️.json"
++OFFSETS = [[0.0, 0.0, 0.0], [2600000.0, 1200000.0, 400.0], [-2600000.0, -1200000.0, 0.0], [12000000.0, 5000000.0, 0.0]]
++RINGS = {"room": [[0, 0], [4.6, 0], [4.6, 3.6], [0, 3.6]], "clockwise-ell": [[1, 1], [1, 6], [3, 6], [3, 3], [7, 3], [7, 1]], "sliver": [[0.1, 0.2], [5.1, 0.3], [5.1, 0.301], [0.1, 0.201]]}
++FACES = {"wall-face": [[0, 0, 0], [6, 8, 0], [6, 8, 3], [0, 0, 3]], "member-end": [[0, 0, 0], [0.0625, 0, 0], [0.0625, 0.0625, 0], [0, 0.0625, 0]]}
++BOX = [4.6, 0.3, 2.7]
++QUADS = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]
++
++
++def cross(a, b):
++    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
++
++
++def edges(ring):
++    return zip(ring, ring[1:] + ring[:1])
++
++
++def area(ring):
++    return float(sum(Fraction(a[0]) * Fraction(b[1]) - Fraction(b[0]) * Fraction(a[1]) for a, b in edges(ring)) / 2)
++
++
++def area_vector(ring):
++    terms = [cross([Fraction(v) for v in a], [Fraction(v) for v in b]) for a, b in edges(ring)]
++    return [float(sum(term[k] for term in terms)) for k in range(3)]
++
++
++def volume(triangles):
++    total = Fraction(0)
++    for a, b, c in triangles:
++        a, b, c = ([Fraction(v) for v in p] for p in (a, b, c))
++        total += sum(x * y for x, y in zip(a, cross(b, c))) / 6
++    return float(total)
++
++
++def box():
++    corners = [[BOX[0] * (i & 1), BOX[1] * (i >> 1 & 1), BOX[2] * (i >> 2 & 1)] for i in range(8)]
++    return [[corners[i] for i in corner] for q in QUADS for corner in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]
++
++
++def moved(point, offset):
++    return [v + o for v, o in zip(point, offset)]
++
++
++def document():
++    return {
++        "offsets": OFFSETS,
++        "rings": [{"name": n, "points": r, "area": area(r)} for n, r in RINGS.items()],
++        "faces": [{"name": n, "points": f, "twiceAreaVector": area_vector(f)} for n, f in FACES.items()],
++        "solids": [{"name": "box", "triangles": box(), "volume": volume(box())}],
++    }
++
++
++def check(stored):
++    assert stored == document(), "the fixture differs from the reference; run write"
++    for offset in OFFSETS:
++        for row in stored["rings"]:
++            assert abs(area([moved(p, offset[:2]) for p in row["points"]]) - row["area"]) <= 1e-8, row["name"]
++        for row in stored["faces"]:
++            assert all(abs(a - b) <= 1e-8 for a, b in zip(area_vector([moved(p, offset) for p in row["points"]]), row["twiceAreaVector"])), row["name"]
++        for row in stored["solids"]:
++            assert abs(volume([[moved(p, offset) for p in t] for t in row["triangles"]]) - row["volume"]) <= 1e-8, row["name"]
++    room = [moved(p, OFFSETS[1][:2]) for p in RINGS["room"]]
++    naive = sum(a[0] * b[1] - b[0] * a[1] for a, b in edges(room)) / 2
++    assert abs(naive - area(RINGS["room"])) > 1e-6, "the fixture must tell an absolute shoelace apart"
++
++
++if __name__ == "__main__":
++    if sys.argv[1:] == ["write"]:
++        FIXTURE.parent.mkdir(parents=True, exist_ok=True)
++        FIXTURE.write_text(json.dumps(document(), indent=1) + "\n")
++    check(json.loads(FIXTURE.read_text()))
++    print("ok")
+diff --git b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/📍️origin/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/📍️origin/🧬️schema/🔣️.json
+new file mode 100644
+index 0000000..9e4c6e8
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/📍️origin/🧬️schema/🔣️.json
+@@ -0,0 +1,14 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "📍️ Measures far from the origin",
++  "type": "object",
++  "required": ["offsets", "rings", "faces", "solids"],
++  "additionalProperties": false,
++  "properties": {
++    "offsets": { "type": "array", "items": { "$ref": "#/$defs/point3" } },
++    "rings": { "type": "array", "items": { "type": "object", "required": ["name", "points", "area"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "points": { "type": "array", "minItems": 3, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } }, "area": { "type": "number" } } } },
++    "faces": { "type": "array", "items": { "type": "object", "required": ["name", "points", "twiceAreaVector"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "points": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/point3" } }, "twiceAreaVector": { "$ref": "#/$defs/point3" } } } },
++    "solids": { "type": "array", "items": { "type": "object", "required": ["name", "triangles", "volume"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "triangles": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/point3" }, "minItems": 3, "maxItems": 3 } }, "volume": { "type": "number" } } } }
++  },
++  "$defs": { "point3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 } }
++}
+diff --git a/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/🔬️unit/🦀️.rs
+index cdb7e7d..d6519c7 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/🔬️unit/🦀️.rs
+@@ -22,3 +22,29 @@ fn spatial_helpers_obey_cross_product_identities() {
+     assert_eq!(sub3(add3(a, b), b), a);
+     assert_eq!(scale3(a, 2.0), [2.0, 4.0, 6.0]);
+ }
++
++#[test]
++fn a_shape_measures_the_same_at_the_origin_and_in_national_coordinates() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📍️origin/🔣️.json")).expect("the fixture decodes");
++    let numbers = |value: &serde_json::Value| value.as_array().expect("numbers").iter().map(|n| n.as_f64().expect("number")).collect::<Vec<f64>>();
++    let rows = |key: &str| fixture[key].as_array().expect("rows").clone();
++    let point = |value: &serde_json::Value, offset: &[f64]| {
++        let n = numbers(value);
++        [0, 1, 2].map(|k| n.get(k).map_or(0.0, |v| v + offset[k]))
++    };
++    for offset in rows("offsets").iter().map(numbers) {
++        for row in rows("rings") {
++            let ring = row["points"].as_array().expect("points").iter().map(|p| point(p, &offset)).map(|p| [p[0], p[1]]);
++            assert!((super::signed_area(ring) - row["area"].as_f64().expect("area")).abs() <= 1e-8, "{} at {offset:?}", row["name"]);
++        }
++        for row in rows("faces") {
++            let found = super::twice_area_vector(row["points"].as_array().expect("points").iter().map(|p| point(p, &offset)));
++            let want = numbers(&row["twiceAreaVector"]);
++            assert!((0..3).all(|k| (found[k] - want[k]).abs() <= 1e-8), "{} at {offset:?}: {found:?}", row["name"]);
++        }
++        for row in rows("solids") {
++            let triangles = row["triangles"].as_array().expect("triangles").iter().map(|t| [0, 1, 2].map(|k| point(&t[k], &offset)));
++            assert!((super::signed_volume(triangles) - row["volume"].as_f64().expect("volume")).abs() <= 1e-8, "{} at {offset:?}", row["name"]);
++        }
++    }
++}
+diff --git b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/🧫️fixtures/📍️origin/🔣️.json b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/🧫️fixtures/📍️origin/🔣️.json
+new file mode 100644
+index 0000000..0ce7316
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📐️geometry/➗️vector/🧪️tests/🧫️fixtures/📍️origin/🔣️.json
+@@ -0,0 +1,374 @@
++{
++ "offsets": [
++  [
++   0.0,
++   0.0,
++   0.0
++  ],
++  [
++   2600000.0,
++   1200000.0,
++   400.0
++  ],
++  [
++   -2600000.0,
++   -1200000.0,
++   0.0
++  ],
++  [
++   12000000.0,
++   5000000.0,
++   0.0
++  ]
++ ],
++ "rings": [
++  {
++   "name": "room",
++   "points": [
++    [
++     0,
++     0
++    ],
++    [
++     4.6,
++     0
++    ],
++    [
++     4.6,
++     3.6
++    ],
++    [
++     0,
++     3.6
++    ]
++   ],
++   "area": 16.56
++  },
++  {
++   "name": "clockwise-ell",
++   "points": [
++    [
++     1,
++     1
++    ],
++    [
++     1,
++     6
++    ],
++    [
++     3,
++     6
++    ],
++    [
++     3,
++     3
++    ],
++    [
++     7,
++     3
++    ],
++    [
++     7,
++     1
++    ]
++   ],
++   "area": -18.0
++  },
++  {
++   "name": "sliver",
++   "points": [
++    [
++     0.1,
++     0.2
++    ],
++    [
++     5.1,
++     0.3
++    ],
++    [
++     5.1,
++     0.301
++    ],
++    [
++     0.1,
++     0.201
++    ]
++   ],
++   "area": 0.0050000000000000044
++  }
++ ],
++ "faces": [
++  {
++   "name": "wall-face",
++   "points": [
++    [
++     0,
++     0,
++     0
++    ],
++    [
++     6,
++     8,
++     0
++    ],
++    [
++     6,
++     8,
++     3
++    ],
++    [
++     0,
++     0,
++     3
++    ]
++   ],
++   "twiceAreaVector": [
++    48.0,
++    -36.0,
++    0.0
++   ]
++  },
++  {
++   "name": "member-end",
++   "points": [
++    [
++     0,
++     0,
++     0
++    ],
++    [
++     0.0625,
++     0,
++     0
++    ],
++    [
++     0.0625,
++     0.0625,
++     0
++    ],
++    [
++     0,
++     0.0625,
++     0
++    ]
++   ],
++   "twiceAreaVector": [
++    0.0,
++    0.0,
++    0.0078125
++   ]
++  }
++ ],
++ "solids": [
++  {
++   "name": "box",
++   "triangles": [
++    [
++     [
++      0.0,
++      0.0,
++      0.0
++     ],
++     [
++      0.0,
++      0.3,
++      0.0
++     ],
++     [
++      4.6,
++      0.3,
++      0.0
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.0,
++      0.0
++     ],
++     [
++      4.6,
++      0.3,
++      0.0
++     ],
++     [
++      4.6,
++      0.0,
++      0.0
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.0,
++      2.7
++     ],
++     [
++      4.6,
++      0.0,
++      2.7
++     ],
++     [
++      4.6,
++      0.3,
++      2.7
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.0,
++      2.7
++     ],
++     [
++      4.6,
++      0.3,
++      2.7
++     ],
++     [
++      0.0,
++      0.3,
++      2.7
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.0,
++      0.0
++     ],
++     [
++      4.6,
++      0.0,
++      0.0
++     ],
++     [
++      4.6,
++      0.0,
++      2.7
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.0,
++      0.0
++     ],
++     [
++      4.6,
++      0.0,
++      2.7
++     ],
++     [
++      0.0,
++      0.0,
++      2.7
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.3,
++      0.0
++     ],
++     [
++      0.0,
++      0.3,
++      2.7
++     ],
++     [
++      4.6,
++      0.3,
++      2.7
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.3,
++      0.0
++     ],
++     [
++      4.6,
++      0.3,
++      2.7
++     ],
++     [
++      4.6,
++      0.3,
++      0.0
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.0,
++      0.0
++     ],
++     [
++      0.0,
++      0.0,
++      2.7
++     ],
++     [
++      0.0,
++      0.3,
++      2.7
++     ]
++    ],
++    [
++     [
++      0.0,
++      0.0,
++      0.0
++     ],
++     [
++      0.0,
++      0.3,
++      2.7
++     ],
++     [
++      0.0,
++      0.3,
++      0.0
++     ]
++    ],
++    [
++     [
++      4.6,
++      0.0,
++      0.0
++     ],
++     [
++      4.6,
++      0.3,
++      0.0
++     ],
++     [
++      4.6,
++      0.3,
++      2.7
++     ]
++    ],
++    [
++     [
++      4.6,
++      0.0,
++      0.0
++     ],
++     [
++      4.6,
++      0.3,
++      2.7
++     ],
++     [
++      4.6,
++      0.0,
++      2.7
++     ]
++    ]
++   ],
++   "volume": 3.726
++  }
++ ]
++}
+diff --git a/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs
+index 090b296..a41ba0e 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/➰️loops/🦀️.rs
+@@ -58,7 +58,7 @@ pub fn signed_area(vertices: &[Vertex]) -> f64 {
+     if n < 2 {
+         return 0.0;
+     }
+-    local_segments(vertices).iter().map(|s| 0.5 * (s.start.x * s.end.y - s.end.x * s.start.y) + s.segment_area()).sum()
++    crate::vector::signed_area(vertices.iter().map(|v| [v.point.x, v.point.y])) + segments(vertices).iter().map(BulgeSeg::segment_area).sum::<f64>()
+ }
+ 
+ /// ▭️ Absolute area.
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🌙️bulge/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🌙️bulge/🦀️.rs
+index f8021f4..4704208 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🌙️bulge/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🌙️bulge/🦀️.rs
+@@ -74,11 +74,12 @@ impl BulgeSeg {
+         if orientation.abs() <= 1e-12 * scale * scale {
+             return None;
+         }
+-        let d = 2.0 * (a.x * (through.y - b.y) + through.x * (b.y - a.y) + b.x * (a.y - through.y));
+-        let (a2, m2, b2) = (a.x * a.x + a.y * a.y, through.x * through.x + through.y * through.y, b.x * b.x + b.y * b.y);
+-        let center = Point::new((a2 * (through.y - b.y) + m2 * (b.y - a.y) + b2 * (a.y - through.y)) / d, (a2 * (b.x - through.x) + m2 * (a.x - b.x) + b2 * (through.x - a.x)) / d);
++        let (m, n) = (through - a, b - a);
++        let d = 2.0 * cross(m, n);
++        let (m2, n2) = (m.dot(m), n.dot(n));
++        let center = Vec2::new((n.y * m2 - m.y * n2) / d, (m.x * n2 - n.x * m2) / d);
+         let direction = orientation.signum();
+-        let sweep = (angle_between(a - center, b - center) * direction).rem_euclid(TAU) * direction;
++        let sweep = (angle_between(Vec2::new(-center.x, -center.y), n - center) * direction).rem_euclid(TAU) * direction;
+         Some(Self { start: a, end: b, bulge: bulge_from_sweep(sweep) })
+     }
+ 
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🏠️roof/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🏠️roof/🦀️.rs
+index 0ae0698..d853521 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🏠️roof/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🏠️roof/🦀️.rs
+@@ -11,7 +11,7 @@
+ use crate::mesh::TriMesh;
+ use crate::skeleton::{straight_skeleton_until, Ring, Skeleton, SkeletonError};
+ use crate::triangulation::{triangulate, TriangulationRefusal};
+-use crate::vector::Xyz;
++use crate::vector::{bounds_of, local_origin, signed_area, Xyz};
+ use crate::Point;
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::f64::consts::FRAC_PI_2;
+@@ -180,6 +180,15 @@ fn collect(skeleton: &Skeleton, rings: &[Vec<Point>], zone: u8, lift: f64, surfa
+ /// ⭕️ The roof surface of `footprint` (outer ring first, then holes, either orientation) for `roof`; `control` is polled per skeleton
+ /// event and returns `false` to cancel.
+ pub fn roof_surface_controlled(footprint: &[Vec<Point>], roof: &Roof, control: &mut dyn FnMut() -> bool) -> Result<RoofSurface, RoofError> {
++    let [x, y] = local_origin(bounds_of(footprint.iter().flatten().map(|p| [p.x, p.y])));
++    if x != 0.0 || y != 0.0 {
++        let local: Vec<Vec<Point>> = footprint.iter().map(|ring| ring.iter().map(|p| Point::new(p.x - x, p.y - y)).collect()).collect();
++        let mut surface = roof_surface_controlled(&local, roof, control)?;
++        let back = |p: &mut Xyz| *p = [p[0] + x, p[1] + y, p[2]];
++        surface.faces.iter_mut().flat_map(|face| face.vertices.iter_mut()).for_each(back);
++        surface.lines.iter_mut().for_each(|line| [&mut line.from, &mut line.to].into_iter().for_each(back));
++        return Ok(surface);
++    }
+     let mut surface = RoofSurface { faces: Vec::new(), lines: Vec::new(), height: 0.0 };
+     match roof {
+         Roof::Mansard { lower_pitch, upper_pitch, break_height } => {
+@@ -293,7 +302,7 @@ impl RoofSurface {
+ }
+ 
+ fn plan_area_of(vertices: &[Xyz]) -> f64 {
+-    (0..vertices.len()).map(|i| vertices[i][0] * vertices[(i + 1) % vertices.len()][1] - vertices[(i + 1) % vertices.len()][0] * vertices[i][1]).sum::<f64>() / 2.0
++    signed_area(vertices.iter().map(|v| [v[0], v[1]]))
+ }
+ 
+ #[cfg(test)]
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
+index 03bca81..468d581 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
+@@ -5,7 +5,7 @@
+ //! Rings may come in either orientation; the outer ring is normalised to counter-clockwise and holes to clockwise internally. Output triangles are counter-clockwise.
+ //! A ring set that no triangulation can cover exactly is refused with a [`TriangulationRefusal`] and no triangle at all.
+ 
+-use crate::vector::cross;
++use crate::vector::{cross, signed_area};
+ use crate::Point;
+ 
+ const DISTANCE_TOLERANCE: f64 = 1e-9;
+@@ -76,9 +76,7 @@ fn cross2(a: Point, b: Point, c: Point) -> f64 {
+ }
+ 
+ fn ring_area(points: &[Point], ring: &[usize]) -> f64 {
+-    let n = ring.len();
+-    let origin = points[ring[0]];
+-    (0..n).map(|i| cross(points[ring[i]] - origin, points[ring[(i + 1) % n]] - origin)).sum::<f64>() / 2.0
++    signed_area(ring.iter().map(|&i| [points[i].x, points[i].y]))
+ }
+ 
+ fn enclosed_area(ring: &[Point]) -> f64 {
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs
+index 120a66a..cb10563 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🕸️mesh/🦀️.rs
+@@ -10,7 +10,7 @@ use crate::bulge::BulgeSeg;
+ use crate::loops::{self, Vertex};
+ use crate::placement::{Affine3, ZPlane};
+ use crate::triangulation::{triangulate, Triangulation};
+-use crate::vector::{add3, cross, cross3, dot3, length3, normalize3, perp, scale3, sub3, Xyz};
++use crate::vector::{add3, cross, cross3, dot3, length3, normalize3, perp, scale3, signed_area, signed_volume, sub3, twice_area_vector, Xyz};
+ use crate::{Point, Vec2};
+ use std::collections::BTreeMap;
+ 
+@@ -92,13 +92,7 @@ impl TriMesh {
+ 
+     /// 📦️ Signed volume (positive for outward-wound closed meshes).
+     pub fn signed_volume(&self) -> f64 {
+-        let origin = if self.indices.is_empty() { [0.0; 3] } else { self.triangle(0)[0] };
+-        (0..self.indices.len())
+-            .map(|i| {
+-                let [a, b, c] = self.triangle(i).map(|p| sub3(p, origin));
+-                dot3(a, cross3(b, c)) / 6.0
+-            })
+-            .sum()
++        signed_volume((0..self.indices.len()).map(|i| self.triangle(i)))
+     }
+ 
+     /// 🧊️ Absolute volume in cubic metres.
+@@ -121,15 +115,16 @@ impl TriMesh {
+         if self.positions.is_empty() {
+             return None;
+         }
++        let origin = self.positions[0];
+         let (mut sum, mut total) = ([0.0; 3], 0.0);
+         for i in 0..self.indices.len() {
+-            let [a, b, c] = self.triangle(i);
++            let [a, b, c] = self.triangle(i).map(|p| sub3(p, origin));
+             let v = dot3(a, cross3(b, c)) / 6.0;
+             sum = add3(sum, scale3(add3(add3(a, b), c), v / 4.0));
+             total += v;
+         }
+         if total.abs() > 1e-18 {
+-            return Some(scale3(sum, 1.0 / total));
++            return Some(add3(origin, scale3(sum, 1.0 / total)));
+         }
+         let n = self.positions.len() as f64;
+         Some(scale3(self.positions.iter().fold([0.0; 3], |s, &p| add3(s, p)), 1.0 / n))
+@@ -259,8 +254,7 @@ fn cap(outer: &[Point], holes: &[Vec<Point>]) -> Option<Triangulation> {
+ }
+ 
+ fn oriented(points: &[Point], want_ccw: bool) -> Vec<Point> {
+-    let n = points.len();
+-    let area: f64 = (0..n).map(|i| cross(points[i] - Point::ZERO, points[(i + 1) % n] - Point::ZERO)).sum();
++    let area = signed_area(points.iter().map(|p| [p.x, p.y]));
+     let mut ring = points.to_vec();
+     if (area > 0.0) != want_ccw {
+         ring.reverse();
+@@ -319,11 +313,6 @@ pub fn extrude_loops(outer: &[Vertex], holes: &[Vec<Vertex>], tolerance: f64, bo
+     }
+ }
+ 
+-fn newell(ring: &[Xyz]) -> Xyz {
+-    let n = ring.len();
+-    (0..n).fold([0.0; 3], |s, i| add3(s, cross3(ring[i], ring[(i + 1) % n])))
+-}
+-
+ fn mean(ring: &[Xyz]) -> Xyz {
+     scale3(ring.iter().fold([0.0; 3], |s, &p| add3(s, p)), 1.0 / ring.len() as f64)
+ }
+@@ -335,13 +324,13 @@ pub fn prism_between(lower: &[Xyz], upper: &[Xyz]) -> TriMesh {
+         return mesh;
+     }
+     let n = lower.len();
+-    let normal = newell(lower);
++    let normal = twice_area_vector(lower.iter().copied());
+     let mut order: Vec<usize> = (0..n).collect();
+     if dot3(normal, sub3(mean(upper), mean(lower))) < 0.0 {
+         order.reverse();
+     }
+     let (lo, up): (Vec<Xyz>, Vec<Xyz>) = (order.iter().map(|&i| lower[i]).collect(), order.iter().map(|&i| upper[i]).collect());
+-    let axis_n = normalize3(newell(&lo));
++    let axis_n = normalize3(twice_area_vector(lo.iter().copied()));
+     let seed = if axis_n[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+     let u = normalize3(cross3(axis_n, seed));
+     let v = cross3(axis_n, u);
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/🦀️.rs
+index d64d392..d1f7dd5 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/🦀️.rs
+@@ -17,7 +17,7 @@
+ //! pieces of the horizon, so a face of an edge is the exact region swept by it. Related:
+ //! <https://en.wikipedia.org/wiki/Straight_skeleton>, Aichholzer et al., "A novel type of skeleton for polygons" (1995).
+ 
+-use semio_framework_geometry_vector::{perp, unit, LENGTH_EPS};
++use semio_framework_geometry_vector::{bounds_of, local_origin, perp, signed_area, unit, LENGTH_EPS};
+ use semio_framework_geometry_primitives::{Point, Vec2};
+ use std::cmp::Ordering;
+ use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+@@ -126,8 +126,7 @@ pub struct Skeleton {
+ impl Skeleton {
+     /// 📐️ Plan area of the polygon of a face, zero for a vertical face.
+     pub fn face_area(&self, face: &SkeletonFace) -> f64 {
+-        let points: Vec<V2> = face.nodes.iter().map(|&n| xy(self.nodes[n as usize].point)).collect();
+-        (0..points.len()).map(|i| cross2(points[i], points[(i + 1) % points.len()])).sum::<f64>() / 2.0
++        signed_area(face.nodes.iter().map(|&n| xy(self.nodes[n as usize].point)))
+     }
+ 
+     /// 🏔️ The latest time of any node: the height of the highest ridge.
+@@ -436,10 +435,6 @@ struct Prepared {
+     vertex_of: Vec<Vec<usize>>,
+ }
+ 
+-fn signed_area(points: &[V2]) -> f64 {
+-    (0..points.len()).map(|i| cross2(points[i], points[(i + 1) % points.len()])).sum::<f64>() / 2.0
+-}
+-
+ fn segments_cross(a: (V2, V2), b: (V2, V2), eps: f64) -> bool {
+     let side = |p: V2, q: V2, r: V2| cross2(sub(q, p), sub(r, p));
+     let (d1, d2, d3, d4) = (side(b.0, b.1, a.0), side(b.0, b.1, a.1), side(a.0, a.1, b.0), side(a.0, a.1, b.1));
+@@ -467,7 +462,7 @@ fn prepare(rings: &[Ring], eps: f64) -> Result<Prepared, SkeletonError> {
+         if let Some(edge) = (0..n).position(|i| dist(points[i], points[(i + 1) % n]) <= eps) {
+             return Err(SkeletonError::DegenerateEdge { ring: r, edge });
+         }
+-        let area = signed_area(&points);
++        let area = signed_area(points.iter().copied());
+         let wanted_ccw = r == 0;
+         if (area > 0.0) == wanted_ccw {
+             out.rings.push(points);
+@@ -513,6 +508,15 @@ pub fn straight_skeleton(rings: &[Ring]) -> Result<Skeleton, SkeletonError> {
+ /// ⏱️ The skeleton up to `horizon` (the whole skeleton when `None`); the wavefront at the horizon is returned beside the faces swept
+ /// until then. `control` is polled once per event; returning `false` cancels with [`SkeletonError::Cancelled`].
+ pub fn straight_skeleton_until(rings: &[Ring], horizon: Option<f64>, control: &mut dyn FnMut() -> bool) -> Result<Skeleton, SkeletonError> {
++    let [x, y] = local_origin(bounds_of(rings.iter().flat_map(|ring| ring.points.iter()).map(|p| [p.x, p.y])));
++    if x != 0.0 || y != 0.0 {
++        let local: Vec<Ring> = rings.iter().map(|ring| Ring { points: ring.points.iter().map(|p| Point::new(p.x - x, p.y - y)).collect(), speeds: ring.speeds.clone(), tags: ring.tags.clone() }).collect();
++        let mut skeleton = straight_skeleton_until(&local, horizon, control)?;
++        let back = |p: &mut Point| *p = Point::new(p.x + x, p.y + y);
++        skeleton.nodes.iter_mut().for_each(|node| back(&mut node.point));
++        skeleton.wavefront.iter_mut().flat_map(|ring| ring.points.iter_mut()).for_each(back);
++        return Ok(skeleton);
++    }
+     let extent = rings.iter().flat_map(|ring| ring.points.iter()).fold(1.0_f64, |acc, p| acc.max(p.x.abs()).max(p.y.abs()));
+     let eps = LENGTH_EPS * extent;
+     let prepared = prepare(rings, eps)?;

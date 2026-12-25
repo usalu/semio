@@ -18,3 +18,8 @@ export function useInitialExampleReadiness(instanceId: string | null, enabled: b
   },[instanceId,enabled,start,publish]);
   return !enabled || (instanceId !== null && ready === instanceId && owner.current?.instance === instanceId);
 }
+
+/** 🛟️ Runs the automatic attach of a program's stored copy only once its initial example is in: attached earlier, the empty start state would be kept and restored in place of the example. */
+export function useAfterInitialExampleV1(ready: boolean, attach: () => void): void {
+  useEffect(() => { if (ready) attach(); }, [ready, attach]);
+}

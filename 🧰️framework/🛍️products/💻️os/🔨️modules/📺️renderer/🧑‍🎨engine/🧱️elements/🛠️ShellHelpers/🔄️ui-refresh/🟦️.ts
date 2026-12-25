@@ -324,6 +324,8 @@ export function uiRefreshAlreadyAnsweredV1(
  * carries) so this lane owns sequencing only and knows nothing about sessions or window instances.
  */
 export interface UiRefreshCoalescerV1<TRequest> {
+  /** 🖼️ Resolves once every refresh asked for until now has been applied. */
+  readonly published: () => Promise<void>;
   /** 🤝️ Asks for a pass covering `next`; resolves once a pass that covered it has settled. A `none` scope asks for nothing and resolves at once. */
   readonly request: (next: TRequest) => Promise<void>;
   /** 🩺️ Whether the drain loop owns the lane right now. */
@@ -396,6 +398,10 @@ export function createUiRefreshCoalescerV1<TRequest extends { readonly scope: Ui
         });
       }
       return joined;
+    },
+    published: () => {
+      const covering = owed ? waiters : running ? runningWaiters : null;
+      return covering === null ? Promise.resolve() : new Promise<void>((resolve, reject) => covering.push({ resolve, reject }));
     },
     busy: () => draining,
     owedScope: () => owed?.scope ?? null,

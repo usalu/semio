@@ -271,11 +271,22 @@ impl Default for ChildContentPage {
 pub struct ChildContentRoot {
     pub pages: [Option<std::sync::Arc<ChildContentPage>>; CHILD_CONTENT_PAGES],
     pub len: usize,
+    identity: ChildContentIdentityMemo,
+}
+
+/// 🧠️ The identity digest of a root once it was read. A copy starts empty, as it is copied to be changed.
+#[derive(Default)]
+struct ChildContentIdentityMemo(std::sync::OnceLock<u64>);
+
+impl Clone for ChildContentIdentityMemo {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
 }
 
 impl Default for ChildContentRoot {
     fn default() -> Self {
-        Self { pages: std::array::from_fn(|_| None), len: 0 }
+        Self { pages: std::array::from_fn(|_| None), len: 0, identity: Default::default() }
     }
 }
 
@@ -312,6 +323,7 @@ impl ChildContentView {
         if slot.visibility.committed() { return Err(plugin_sdk_fault("prepared child extraction cannot change a committed view")); }
         if !grant.permits_one() || grant.maximum_depth < 3 || grant.maximum_release_bytes < Self::prepared_entry_release_bytes() { return Ok(None); }
         let Some(root) = self.root.as_mut().and_then(std::sync::Arc::get_mut) else { return Ok(None); };
+        root.identity = Default::default();
         let Some(page) = root.pages[slot.index / CHILD_CONTENT_PAGE_SLOTS].as_mut().and_then(std::sync::Arc::get_mut) else { return Ok(None); };
         let retained = page.entries[slot.index % CHILD_CONTENT_PAGE_SLOTS].as_ref().ok_or_else(|| plugin_sdk_fault("prepared child slot lost its exact entry"))?;
         if std::sync::Arc::as_ptr(retained) as usize != slot.identity { return Err(plugin_sdk_fault("prepared child slot belongs to a different exact entry")); }
@@ -342,19 +354,20 @@ impl ChildContentView {
         }
     }
 
-    /// 🧭️ Borrows the known view retaining the exact current root, page, or entry frontier.
-    pub fn prepared_structure_retainer<'a>(&self, first: &'a Self, second: &'a Self) -> Option<&'a Self> {
-        let Some(root) = self.root.as_ref() else { return Some(first); };
+    /// 🧭️ Borrows the known view retaining the exact current root, page, or entry frontier. `candidates` are every view its owner still
+    /// holds: the live root, the future root and the other intermediate roots, which share the pages earlier insertions built.
+    pub fn prepared_structure_retainer<'a>(&self, mut candidates: impl Iterator<Item = &'a Self>) -> Option<&'a Self> {
+        let Some(root) = self.root.as_ref() else { return candidates.next(); };
         if std::sync::Arc::strong_count(root) != 1 {
-            return [first, second].into_iter().find(|view| view.root.as_ref().is_some_and(|retained| std::sync::Arc::ptr_eq(root, retained)));
+            return candidates.find(|view| view.root.as_ref().is_some_and(|retained| std::sync::Arc::ptr_eq(root, retained)));
         }
-        let Some(index) = root.pages.iter().position(Option::is_some) else { return Some(first); };
+        let Some(index) = root.pages.iter().position(Option::is_some) else { return candidates.next(); };
         let page = root.pages[index].as_ref().unwrap();
         if std::sync::Arc::strong_count(page) != 1 {
-            return [first, second].into_iter().find(|view| ChildContentOwners::view_retains_page(view, index, page));
+            return candidates.find(|view| ChildContentOwners::view_retains_page(view, index, page));
         }
-        let Some(entry) = page.entries.iter().flatten().next() else { return Some(first); };
-        [first, second].into_iter().find(|view| view.contains_entry_owner(entry))
+        let Some(entry) = page.entries.iter().flatten().next() else { return candidates.next(); };
+        candidates.find(|view| view.contains_entry_owner(entry))
     }
 
     /// 🪵️ Frees one private view alias or empty scaffold while another exact view retains all remaining entries.
@@ -368,6 +381,7 @@ impl ChildContentView {
             return Ok(handoff);
         }
         let Some(root) = self.root.as_mut().and_then(std::sync::Arc::get_mut) else { return Ok(yielded); };
+        root.identity = Default::default();
         if let Some(index) = root.pages.iter().position(Option::is_some) {
             let page = root.pages[index].as_mut().unwrap();
             if std::sync::Arc::strong_count(page) != 1 {
@@ -486,6 +500,10 @@ impl ChildContentView {
     /// 🪪 Stable identity of the immutable child-resolution root retained by one job request.
     pub fn identity_digest(&self) -> u64 {
         let Some(root) = self.root.as_deref() else { return 0xcbf2_9ce4_8422_2325 };
+        *root.identity.0.get_or_init(|| Self::root_identity_digest(root))
+    }
+
+    fn root_identity_digest(root: &ChildContentRoot) -> u64 {
         let mut digest = 0xcbf2_9ce4_8422_2325_u64;
         for entry in root.pages.iter().flatten().flat_map(|page| page.entries.iter().flatten()) {
             for byte in entry
@@ -543,6 +561,7 @@ impl ChildContentView {
         if self.root.is_none() { return ChildContentTake::Complete(0); }
         if self.same_owner(current)||owners.retains_root(self){drop(self.root.take());return ChildContentTake::Complete(0)}
         let Some(root) = self.root.as_mut().and_then(std::sync::Arc::get_mut) else { return ChildContentTake::Blocked };
+        root.identity = Default::default();
         let Some(page_index) = root.pages.iter().position(Option::is_some) else {
             drop(self.root.take());
             return ChildContentTake::Complete(child_content_arc_bytes::<ChildContentRoot>());

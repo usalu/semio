@@ -4,9 +4,9 @@ use super::*;
 use crate::editor::rewriting::modes::edit;
 use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::preview::run;
-use crate::editor::rewriting::retained_document_commands::{REWRITING_DOCUMENT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS};
+use crate::editor::rewriting::retained_document_commands::{REWRITING_CHILD_EDIT_TOOL_IDS, REWRITING_DOCUMENT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS};
 use crate::editor::rewriting::commands::graph_files::{graph_file_extensions, REWRITING_GRAPH_FILE_RAW_BYTES};
-use semio_plugin::CommandDefinition;
+use semio_plugin::{CommandDefinition, FRAMEWORK_PANEL_TAB_ARTIFACT_ID, FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, FRAMEWORK_PANEL_TAB_CATALOGUE_ID, FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_INSPECTION_LABEL};
 use semio_s_artifact_stdio_exchange_graph::{GraphFormat, Language};
 
 //#region 🔖️Manifest
@@ -26,9 +26,10 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .default_mode_id(edit::TRINITY_REWRITING_MODE_EDIT)
             .window_kind(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, LocalizedLabel::native("Before", "Vorher"), TRINITY_REWRITING_PLAY_BODY_BEFORE, SemanticSurfaceKind::NodeGraph, "git-branch")
             .window_kind(TRINITY_REWRITING_PLAY_WINDOW_AFTER, LocalizedLabel::native("After", "Nachher"), TRINITY_REWRITING_PLAY_BODY_AFTER, SemanticSurfaceKind::NodeGraph, "arrow-right")
-            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_LHS, LocalizedLabel::native("LHS", "LHS"), TRINITY_REWRITING_PLAY_BODY_LHS, SemanticSurfaceKind::NodeGraph, "trinity-lhs")
-            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_RHS, LocalizedLabel::native("RHS", "RHS"), TRINITY_REWRITING_PLAY_BODY_RHS, SemanticSurfaceKind::NodeGraph, "trinity-rhs")
-            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_JACK, LocalizedLabel::native("Jack", "Jack"), TRINITY_REWRITING_PLAY_BODY_JACK, SemanticSurfaceKind::TextEditor, "document-jack")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_LHS, LocalizedLabel::native("Rule: find", "Regel: suchen"), TRINITY_REWRITING_PLAY_BODY_LHS, SemanticSurfaceKind::NodeGraph, "trinity-lhs")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_RHS, LocalizedLabel::native("Rule: replace", "Regel: ersetzen"), TRINITY_REWRITING_PLAY_BODY_RHS, SemanticSurfaceKind::NodeGraph, "trinity-rhs")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_JACK, LocalizedLabel::native("Rule text", "Regeltext"), TRINITY_REWRITING_PLAY_BODY_JACK, SemanticSurfaceKind::TextEditor, "document-jack")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_EXPRESSION, LocalizedLabel::native("Expression", "Ausdruck"), TRINITY_REWRITING_PLAY_BODY_EXPRESSION, SemanticSurfaceKind::TextEditor, "pencil")
             .window_kind(
                 TRINITY_REWRITING_PLAY_WINDOW_PARAMETERS,
                 LocalizedLabel::native("Parameters", "Parameter"),
@@ -71,8 +72,8 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .command(CommandDefinition::new("importGraphRequest", LocalizedLabel::native("Import Graph…", "Graph importieren…"), "transfer", "upload", ActionKind::Shell))
             .command(CommandDefinition::bounded_catalog("importGraph", LocalizedLabel::native("Import Graph File", "Graphdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
             .action_destructive("importGraph");
-    let editor = VERBS.iter().fold(editor, |editor, verb| editor.action_with(semio_plugin::ActionDefinition::bounded_catalog(verb.id, verb.message.label(), if verb.mutation { ActionKind::Mutation } else { ActionKind::View }).with_category(verb.category)));
-    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_IMPORT_TOOL_IDS).chain(&["nodeGraphViewport", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
+    let editor = VERBS.iter().fold(editor, |editor, verb| editor.action_with(semio_plugin::ActionDefinition::bounded_catalog(verb.id, verb.message.label(), if verb.mutation { ActionKind::Mutation } else { ActionKind::View }).with_category(verb.category).with_in_palette(!INTERNAL.contains(&verb.id))));
+    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_CHILD_EDIT_TOOL_IDS).chain(REWRITING_IMPORT_TOOL_IDS).chain(&["nodeGraphViewport", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
     let editor = VERBS.iter().filter_map(|verb| verb.key.map(|key| (key, verb.id))).fold(editor, |editor, (key, id)| editor.keybinding(key, id));
     let editor = SHORTCUTS.iter().fold(editor, |editor, (key, action, name, value)| editor.keybinding_with_args(*key, *action, semio_framework_value::DslValue::object([((*name).to_owned(), semio_framework_value::DslValue::String((*value).to_owned()))])));
     editor
@@ -82,6 +83,12 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_AFTER, vec![InteractionRef::new(GRAPH_DOMAIN)])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_LHS, vec![InteractionRef::new(RULE_DOMAIN)])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_RHS, vec![InteractionRef::new(RULE_DOMAIN)])
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_LHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "nodeGraphEdit", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_RHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "nodeGraphEdit", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, ["selectMatch", "ruleFromSelection", "addWorkingNode", "nodeGraphEdit", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_AFTER, ["scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_EXPRESSION, ["textEdit", "textSelect", "submit", "revertExpression"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_PARAMETERS, ["setStrategy", "setCondition", "editExpression", "setParameter", "addParameter", "removeParameter"].map(Into::into).into())
             .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", Message::Examples.label(), crate::editor::rewriting::examples::all().into_iter().map(|example| ActionArgOption::new(example.id, example.label)).collect()).required(),
             ])
@@ -106,10 +113,31 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .action_describe("exportGraph", LocalizedLabel::native("Writes the example graph as a file in the chosen format to a download; JSON, text and GraphML also hold the rule.", "Schreibt den Beispielgraphen als Datei im gewählten Format in einen Download; JSON, Text und GraphML enthalten auch die Regel."))
             .action_describe("importGraphRequest", LocalizedLabel::native("Opens the host's file picker for a graph file whose graph then replaces the example graph.", "Öffnet die Dateiauswahl des Hosts für eine Graphdatei, deren Graph dann den Beispielgraphen ersetzt."))
             .action_describe("importGraph", LocalizedLabel::native("Replaces the rule's example graph with the graph of an imported JSON, text or GraphML file, as one undoable edit.", "Ersetzt den Beispielgraphen der Regel durch den einer importierten JSON-, Text- oder GraphML-Datei, als eine rückgängig machbare Änderung."))
-            .action_args("addRuleNode", vec![ActionArgDef::text("kind", Message::Kind.label())])
-            .action_args("addConnectedNode", vec![ActionArgDef::text("kind", Message::Kind.label())])
+            .action_args("addRuleNode", vec![ActionArgDef::text("kind", Message::Kind.label()), side_argument()])
+            .action_args("addConnectedNode", vec![ActionArgDef::text("kind", Message::Kind.label()), side_argument()])
+            .action_args("connectSelected", vec![side_argument()])
+            .action_args("setRole", vec![options("role", Message::Role, &[("preserve", Message::Preserve), ("delete", Message::Delete), ("create", Message::Create), ("forbid", Message::Forbid)]).required()])
             .action_args("renameVariable", vec![ActionArgDef::text("name", Message::Name.label()).required()])
-            .action_args("changeKind", vec![ActionArgDef::text("kind", Message::Kind.label())])
+            .action_args("changeKind", vec![ActionArgDef::text("kind", Message::Kind.label()), options("after", Message::Side, &[("false", Message::KindMatched), ("true", Message::NewKind)])])
+            .action_args("addPort", vec![ActionArgDef::text("name", Message::Name.label()).required(), options("direction", Message::Direction, &[("in", Message::PortIn), ("out", Message::PortOut), ("undirected", Message::PortUndirected)])])
+            .action_args("removePort", vec![ActionArgDef::text("port", Message::Name.label()).required()])
+            .action_args("setPort", vec![
+                ActionArgDef::text("port", Message::Name.label()).required(),
+                options("field", Message::ChangePort, &[("kind", Message::PortKind), ("newKind", Message::PortNewKind), ("role", Message::Role), ("any", Message::AnyPort), ("free", Message::FreePort)]).required(),
+                ActionArgDef::text("value", LocalizedLabel::native("Value (role: preserve, delete or create; any and free: true or false)", "Wert (Rolle: preserve, delete oder create; beliebig und frei: true oder false)")),
+            ])
+            .action_args("setAssignment", vec![ActionArgDef::text("value", Message::AddAssignment.label()).required()])
+            .action_args("removeAssignment", vec![ActionArgDef::text("property", Message::Name.label()).required()])
+            .action_args("setCondition", vec![ActionArgDef::text("value", Message::Condition.label()), ActionArgDef::text("group", Message::Forbid.label())])
+            .action_args("setStrategy", vec![
+                options("field", Message::Strategy, &[("mode", Message::Strategy), ("steps", Message::StepLimitField), ("elements", Message::ElementLimitField), ("matches", Message::MatchLimitField), ("times", Message::TimesField)]).required(),
+                ActionArgDef::text("value", LocalizedLabel::native("Value (mode: once, all or exhaustive; repetitions: empty for no limit)", "Wert (Strategie: once, all oder exhaustive; Wiederholungen: leer für unbegrenzt)")),
+            ])
+            .action_args("setParameter", vec![ActionArgDef::text("name", Message::Name.label()).required(), ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
+            .action_args("addParameter", vec![ActionArgDef::text("name", Message::Name.label()).required(), options("kind", Message::Kind, &[("string", Message::TextValue), ("number", Message::NumberValue), ("boolean", Message::SwitchValue)])])
+            .action_args("removeParameter", vec![ActionArgDef::text("name", Message::Name.label()).required()])
+            .action_args("selectMatch", vec![options("to", Message::Match, &[("next", Message::NextMatch), ("previous", Message::PreviousMatch), ("all", Message::EveryMatch)]).required()])
+            .action_args("scrubStep", vec![options("to", Message::NextStep, &[("next", Message::NextStep), ("previous", Message::PreviousStep), ("latest", Message::LatestStep)]).required()])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .keybinding("mod+alt+s", "commitCheckpoint")
@@ -125,15 +153,29 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .build_definition()
 }
 
+/// 🎚️ An argument chosen from named values.
+fn options(id: &str, name: Message, values: &[(&str, Message)]) -> ActionArgDef {
+    ActionArgDef::select(id, name.label(), values.iter().map(|(value, message)| ActionArgOption::new(*value, message.label())).collect())
+}
+
+/// ↔️ The rule side a drawing verb draws on.
+fn side_argument() -> ActionArgDef {
+    options("side", Message::Side, &[("left", Message::LeftSide), ("right", Message::RightSide)])
+}
+
 /// 🕹️ One flat pick domain.
 fn graph_interaction(id: &str, label: LocalizedLabel) -> InteractionDefinition {
     InteractionDefinition {
         id: id.into(),
         label,
-        granularities: vec![GranularityDefinition { id: "node".into(), label: LocalizedLabel::native("Node", "Knoten"), icon_id: "circle".into() }],
+        granularities: vec![
+            GranularityDefinition { id: "node".into(), label: LocalizedLabel::native("Node", "Knoten"), icon_id: "circle".into() },
+            GranularityDefinition { id: "edge".into(), label: LocalizedLabel::native("Edge", "Kante"), icon_id: "minus".into() },
+            GranularityDefinition { id: "handle".into(), label: LocalizedLabel::native("Port", "Port"), icon_id: "circle".into() },
+        ],
         hierarchy: HierarchyProvider::Topology,
         hover: HoverSpec::default(),
-        selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true },
+        selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive], transitive: false, broadcast: true },
     }
 }
 
@@ -163,9 +205,15 @@ pub const VERBS: &[Verb] = &[
     verb("toggleEnsure", Message::Ensure, true, "transform", None),
     verb("addPort", Message::AddPort, true, "transform", None),
     verb("removePort", Message::RemovePort, true, "transform", None),
+    verb("setPort", Message::ChangePort, true, "transform", None),
     verb("setAssignment", Message::AddAssignment, true, "transform", None),
     verb("removeAssignment", Message::RemoveAssignment, true, "transform", None),
     verb("setCondition", Message::Condition, true, "transform", None),
+    verb("editExpression", Message::EditExpression, false, "view", None),
+    verb("textEdit", Message::Condition, false, "view", None),
+    verb("textSelect", Message::Condition, false, "view", None),
+    verb("submit", Message::SaveExpression, true, "transform", None),
+    verb("revertExpression", Message::RevertExpression, false, "view", None),
     verb("setStrategy", Message::Strategy, true, "settings", None),
     verb("setParameter", Message::Parameters, true, "settings", None),
     verb("addParameter", Message::NewParameter, true, "settings", None),
@@ -177,6 +225,9 @@ pub const VERBS: &[Verb] = &[
     verb("restartPreview", Message::Restart, false, "view", None),
     verb("applyRewrite", Message::Apply, true, "transform", Some("mod+enter")),
 ];
+
+/// 🙈️ Verbs that only a surface or a panel row can send, because they carry offsets or the ids of what is pointed at.
+const INTERNAL: &[&str] = &["textEdit", "textSelect", "editExpression", "deleteRuleElements"];
 
 /// ⌨️ Keys of the verbs that carry one fixed argument: the four roles, the match and the step.
 pub const SHORTCUTS: &[(&str, &str, &str, &str)] = &[

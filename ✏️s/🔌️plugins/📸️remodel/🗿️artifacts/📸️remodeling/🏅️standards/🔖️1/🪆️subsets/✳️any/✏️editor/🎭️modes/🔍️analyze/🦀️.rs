@@ -21,7 +21,7 @@ pub fn definition() -> ModeDefinition {
 pub fn layout() -> NamedLayout {
     create_named_layout(
         REMODELING_PLAY_LAYOUT_ANALYZE,
-        "Analyze",
+        LocalizedLabel::native("Analyze", "Analyse"),
         create_default_layout(&[model::REMODELING_PLAY_WINDOW_MAIN.into(), report::REMODELING_PLAY_WINDOW_REPORT.into()], Axis::Horizontal, Some(&[0.6, 0.4]), Some(&["Model".into(), "Report".into()])),
         "builtin",
         Some("table-2".into()),

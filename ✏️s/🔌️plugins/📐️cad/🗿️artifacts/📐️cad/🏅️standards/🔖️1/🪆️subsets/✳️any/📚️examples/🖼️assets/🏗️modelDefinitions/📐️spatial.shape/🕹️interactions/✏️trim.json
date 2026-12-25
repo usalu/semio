@@ -200,7 +200,7 @@
       {
         "name": "select_object_to_trim",
         "selection": {
-          "accept": ["edge", "wire", "face"],
+          "accept": ["edge", "wire", "face", "solid"],
           "multiple": true,
           "prompt": {
             "native": {"en": "Select the objects to trim", "de": "Zu stutzende Objekte auswählen"},

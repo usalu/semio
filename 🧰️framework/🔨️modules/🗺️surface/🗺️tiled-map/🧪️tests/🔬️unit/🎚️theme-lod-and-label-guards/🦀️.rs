@@ -53,9 +53,9 @@ fn weighted_opaque_fill_keeps_alpha_solid() {
 #[test]
 fn label_declutter_rejects_when_over_capacity_or_offscreen() {
     let viewport = Viewport { width: 200, height: 200, dpr: 1.0 };
-    let mut declutter = super::LabelDeclutter::for_viewport(&viewport, 20.0, 1);
+    let mut declutter = super::LabelDeclutter::for_viewport(&viewport, 1, super::BoxGrid::default());
     assert!(declutter.try_place("first", super::Point::new(50.0, 50.0), 12.0));
     assert!(!declutter.try_place("second", super::Point::new(150.0, 150.0), 12.0), "max_count of 1 must reject a second label");
-    let mut roomy = super::LabelDeclutter::for_viewport(&viewport, 20.0, 10);
+    let mut roomy = super::LabelDeclutter::for_viewport(&viewport, 10, super::BoxGrid::default());
     assert!(!roomy.try_place("offscreen", super::Point::new(10_000.0, 10_000.0), 12.0));
 }

@@ -16,7 +16,7 @@ function shell() {
   const app = { id: start.appId, role: "editor", controllerId: "c", io: { artifactSchema: start.schema }, windowKinds: [{ id: "w" }] };
   const handle = { pluginId: start.pluginId, readAppDocumentIdentity: async () => ({ parent_document_id: start.documentId }), readAppDocumentArchive: async () => archive };
   const session = { pluginId: start.pluginId, instanceId: 1, app, viewState: {} };
-  const open = new Map<string, unknown>([[start.documentId, { documentId: start.documentId, clientInstanceId: "autosave", plugin: handle, session, openingReference: {}, persistenceBindings: [] }]]);
+  const open = new Map<string, unknown>([[start.documentId, { documentId: start.documentId, clientInstanceId: "autosave", plugin: handle, session, openingReference: {}, persistenceBindings: [], persistence: { writable: true } }]]);
   const catalog: { current: { documents: Record<string, unknown>[] } } = { current: { documents: [] } };
   const written: string[] = [];
   const notices: string[] = [];

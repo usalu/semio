@@ -1,9 +1,9 @@
 import{parseChangeBlockField,type ChangeBlockField,type BlockField}from"../../../../../🧬️schema/🧬️mutations/🎛️change-block-field/🦠️mutation/🟦️.ts";
 import{parseSchemaRecord}from"@semio-tech/framework/schema/record";
-import {parseFormsJsonValue,formsValueJsonProjection,parseFormsJsonCondition,formsConditionJson} from "../../../📸️snapshot/🔣️json/🟦️.ts";
+import {parseFormsJsonValue,formsValueJsonProjection,parseFormsJsonCondition,formsConditionJson,parseFormsJsonScore,formsScoreJson} from "../../../📸️snapshot/🔣️json/🟦️.ts";
 
-const literal = (field: unknown, value: unknown): unknown => value === null || value === undefined ? value : field === "default" || field === "params" ? parseFormsJsonValue(value) : field === "condition" ? parseFormsJsonCondition(value) : value;
-const projected = (change: BlockField): unknown => change.value === null ? null : change.field === "default" || change.field === "params" ? formsValueJsonProjection(change.value) : change.field === "condition" ? formsConditionJson(change.value) : change.value;
+const literal = (field: unknown, value: unknown): unknown => value === null || value === undefined ? value : field === "default" || field === "params" ? parseFormsJsonValue(value) : field === "condition" || field === "expression" ? parseFormsJsonCondition(value) : field === "score" ? parseFormsJsonScore(value) : value;
+const projected = (change: BlockField): unknown => change.value === null ? null : change.field === "default" || change.field === "params" ? formsValueJsonProjection(change.value) : change.field === "condition" || change.field === "expression" ? formsConditionJson(change.value) : change.field === "score" ? formsScoreJson(change.value) : change.value;
 
 /** 🎛️ Decode only the literal payload fields of the JSON mutation transport, the written value and the replaced one. */
 export function parseFormsJsonChangeBlockField(input: unknown): ChangeBlockField {

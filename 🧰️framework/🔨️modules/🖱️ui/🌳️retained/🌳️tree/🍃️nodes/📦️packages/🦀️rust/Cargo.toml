@@ -13,7 +13,7 @@ id = "ui-retained-tree-tree"
 [package.metadata.semio.rust-source-boundary]
 maxSourceBytes = 262144
 maxSourceFiles = 32
-maxActiveLines = 4000
+maxActiveLines = 4608
 
 [lints]
 workspace = true

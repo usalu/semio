@@ -87,11 +87,11 @@ fn fill_args() -> Vec<ActionArgDef> {
 /// 🎨️ One palette entry — index plus the four 0..255 channels.
 fn palette_color_args() -> Vec<ActionArgDef> {
     vec![
-        ActionArgDef::number("index", LocalizedLabel::native("Index", "Index")).required().default_value(&0.0),
-        ActionArgDef::number("r", LocalizedLabel::native("Red", "Rot")).required().default_value(&0.0),
-        ActionArgDef::number("g", LocalizedLabel::native("Green", "Grün")).required().default_value(&0.0),
-        ActionArgDef::number("b", LocalizedLabel::native("Blue", "Blau")).required().default_value(&0.0),
-        ActionArgDef::number("a", LocalizedLabel::native("Alpha", "Alpha")).required().default_value(&255.0),
+        ActionArgDef::number("index", LocalizedLabel::native("Index", "Index")).required(),
+        ActionArgDef::number("r", LocalizedLabel::native("Red", "Rot")).required(),
+        ActionArgDef::number("g", LocalizedLabel::native("Green", "Grün")).required(),
+        ActionArgDef::number("b", LocalizedLabel::native("Blue", "Blau")).required(),
+        ActionArgDef::number("a", LocalizedLabel::native("Alpha", "Alpha")).required(),
     ]
 }
 //#endregion 🔖️ActionArgs
@@ -109,7 +109,7 @@ pub fn definition() -> WindowKindDefinition {
         options: WindowOptions::default(),
         actions: Vec::new(),
         utilities: vec![semio_plugin::UtilityRef::new(super::utilities::brush::UTILITY_ID)],
-        interactions: Vec::new(),
+        interactions: vec![semio_plugin::InteractionRef::new(crate::editor::bitmap::interaction::DOMAIN)],
         params_schema: None,
         artifact_snapshot_schema: None,
         input_event_schema: None,
@@ -133,6 +133,8 @@ pub fn definition() -> WindowKindDefinition {
 }
 
 /// 🧱️ The whole-artifact verbs of this window: commands every window of the artifact resolves, every one `Migrated`.
+/// A field that stands for a value of the document declares no default: a form cannot read the document, so a made-up value
+/// would overwrite it when executed unchanged.
 pub fn commands() -> Vec<CommandDefinition> {
     let mut commands = vec![
         CommandDefinition {
@@ -147,28 +149,28 @@ pub fn commands() -> Vec<CommandDefinition> {
         },
         CommandDefinition {
             args: vec![
-                ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&16.0),
-                ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&16.0),
+                ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required(),
+                ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required(),
             ],
             ..CommandDefinition::bounded_catalog("resize-input", LocalizedLabel::native("Resize Input", "Eingabe skalieren"), "document", ActionKind::Mutation)
         },
         CommandDefinition { args: palette_color_args(), ..CommandDefinition::bounded_catalog("add-palette-color", LocalizedLabel::native("Add Palette Colour", "Palettenfarbe hinzufügen"), "document", ActionKind::Mutation) },
         CommandDefinition { args: palette_color_args(), ..CommandDefinition::bounded_catalog("change-palette-color", LocalizedLabel::native("Change Palette Colour", "Palettenfarbe ändern"), "document", ActionKind::Mutation) },
         CommandDefinition {
-            args: vec![ActionArgDef::number("index", LocalizedLabel::native("Index", "Index")).required().default_value(&0.0)],
+            args: vec![ActionArgDef::number("index", LocalizedLabel::native("Index", "Index")).required()],
             ..CommandDefinition::bounded_catalog("remove-palette-color", LocalizedLabel::native("Remove Palette Colour", "Palettenfarbe entfernen"), "document", ActionKind::Mutation)
         },
         CommandDefinition {
             args: vec![
-                ActionArgDef::number("patternSize", LocalizedLabel::native("Pattern Size", "Mustergröße")).required().default_value(&3.0),
-                ActionArgDef::number("symmetry", LocalizedLabel::native("Symmetry", "Symmetrie")).required().default_value(&8.0),
-                ActionArgDef::toggle("periodicInput", LocalizedLabel::native("Periodic Input", "Periodische Eingabe")).default_value(&true),
+                ActionArgDef::number("patternSize", LocalizedLabel::native("Pattern Size", "Mustergröße")).required(),
+                ActionArgDef::number("symmetry", LocalizedLabel::native("Symmetry", "Symmetrie")).required(),
+                ActionArgDef::toggle("periodicInput", LocalizedLabel::native("Periodic Input", "Periodische Eingabe")),
                 ActionArgDef::number("ground", LocalizedLabel::native("Ground", "Boden")),
             ],
             ..CommandDefinition::bounded_catalog("change-model", LocalizedLabel::native("Change Model", "Modell ändern"), "document", ActionKind::Mutation)
         },
         CommandDefinition {
-            args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required().default_value(&1.0)],
+            args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required()],
             ..CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Startwert ändern"), "document", ActionKind::Mutation)
         },
         CommandDefinition {
@@ -177,17 +179,17 @@ pub fn commands() -> Vec<CommandDefinition> {
                     ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
                     ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
                     ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
-                ]).required().default_value(&"weighted-entropy".to_string()),
+                ]).required(),
                 ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack budget (empty = unlimited)", "Rücksprungbudget (leer = unbegrenzt)")),
                 ActionArgDef::select("restart", LocalizedLabel::native("Restart schedule", "Neustartplan"), vec![
                     ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
                     ActionArgOption::new("fixed", LocalizedLabel::native("Fixed", "Fest")),
                     ActionArgOption::new("geometric", LocalizedLabel::native("Geometric", "Geometrisch")),
                     ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby-Folge")),
-                ]).required().default_value(&"never".to_string()),
+                ]).required(),
                 ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base", "Neustart-Basis")),
                 ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor", "Neustart-Faktor")),
-                ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1.0),
+                ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required(),
             ],
             ..CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Löser ändern"), "document", ActionKind::Mutation)
         }

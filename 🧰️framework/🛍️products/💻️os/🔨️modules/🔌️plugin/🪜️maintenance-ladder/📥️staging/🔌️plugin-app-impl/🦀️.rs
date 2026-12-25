@@ -16,7 +16,7 @@ use semio_ui_contract::*;
 /// 🕰️ Length of [`PluginApp::maintenance_step`]'s fixed cooperative round robin. Every stage
 /// runs at most one bounded unit per call, so a step-budget law needs exactly this many calls
 /// to observe each stage once.
-pub const MAINTENANCE_STAGES: u8 = 27;
+pub const MAINTENANCE_STAGES: u8 = 28;
 
 /// 🧹️ The rotation stage that drains the document store's displaced-owner queue.
 pub const MAINTENANCE_DOCUMENT_DISPLACED_STAGE: u8 = 9;
@@ -29,3 +29,6 @@ pub(super) const MAINTENANCE_CHILD_ROOT_STAGE: u8 = 4;
 
 /// 🥀️ The rotation stage that closes retired child members, also run out of turn under child pressure.
 pub(super) const MAINTENANCE_CHILD_MEMBER_STAGE: u8 = 20;
+
+/// 🪣️ The rotation stage that takes reads returned to the live children's stores.
+pub(super) const MAINTENANCE_CHILD_SNAPSHOT_RETURN_STAGE: u8 = 27;

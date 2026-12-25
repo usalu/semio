@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/nest/3d/config/schema.json",
+  "title": "Nest3dConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orbitTargetX",
+    "orbitTargetY",
+    "orbitTargetZ",
+    "orbitYaw",
+    "orbitPitch",
+    "orbitDistance",
+    "pinOnDrop",
+    "snapping",
+    "showLabels",
+    "activeTool",
+    "sectionAxis",
+    "sectionFraction",
+    "loadStep"
+  ],
+  "properties": {
+    "orbitTargetX": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "orbitTargetY": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "orbitTargetZ": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "orbitYaw": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "orbitPitch": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "orbitDistance": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "pinOnDrop": {
+      "type": "boolean",
+      "x-semio-state": "config"
+    },
+    "snapping": {
+      "type": "boolean",
+      "x-semio-state": "config"
+    },
+    "showLabels": {
+      "type": "boolean",
+      "x-semio-state": "config"
+    },
+    "activeTool": {
+      "type": "string",
+      "x-semio-state": "config"
+    },
+    "sectionAxis": {
+      "type": "string",
+      "x-semio-state": "config"
+    },
+    "sectionFraction": {
+      "type": "number",
+      "x-semio-state": "config"
+    },
+    "loadStep": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-state": "config"
+    }
+  }
+}

@@ -65,7 +65,10 @@ export type GestureKeyDecisionV1 =
   | { readonly kind: "dispatch" | "tap"; readonly actionId: string }
   | { readonly kind: "cancel-then-disarm"; readonly actionId: string };
 
-/** 🧭️ Routes one keydown by the gesture state. */
+/** 🔢️ A key that starts or continues a typed value. */
+const ENTRY_VALUE_KEY = /^[\d.,-]$/u;
+
+/** 🧭️ Routes one keydown by the gesture state. While a gesture runs, a digit, point, comma or minus is its typed value, not a shortcut. */
 export function resolveGestureKeyV1(state: GestureKeyStateV1): GestureKeyDecisionV1 {
   const { key, running, bound } = state;
   if (state.editable) {
@@ -75,6 +78,7 @@ export function resolveGestureKeyV1(state: GestureKeyStateV1): GestureKeyDecisio
     }
     if (!(running && state.entry && key === "Escape")) return { kind: "native" };
   }
+  if (running && !state.modified && ENTRY_VALUE_KEY.test(key)) return { kind: "native" };
   if (key === "Escape" && !state.modified && state.declaresEscape) {
     if (running) return { kind: "dispatch", actionId: "canvasEscape" };
     if (state.utility !== "" && state.utility !== "select") return { kind: "cancel-then-disarm", actionId: "canvasEscape" };

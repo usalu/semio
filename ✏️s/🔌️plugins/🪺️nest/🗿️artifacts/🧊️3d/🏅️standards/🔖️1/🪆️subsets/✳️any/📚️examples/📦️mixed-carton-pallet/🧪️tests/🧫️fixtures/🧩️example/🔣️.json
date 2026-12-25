@@ -1,0 +1,21 @@
+{
+  "schema": "s.nest.nest3d.example-outcome/v1",
+  "example": "mixed-carton-pallet",
+  "seed": 7,
+  "parts": [
+    "carton-fragile",
+    "carton-large",
+    "carton-medium",
+    "carton-small"
+  ],
+  "containers": [
+    "euro-pallet"
+  ],
+  "copies": 26,
+  "placed": 4,
+  "pinned": 4,
+  "placedMass": 48.0,
+  "placedVolume": 288000000.0,
+  "fillRatio": 0.2,
+  "usedHeight": 300.0
+}

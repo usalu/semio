@@ -38,8 +38,11 @@ for base in ["🧰️framework", "✏️s", "🌎️hub", "🏢️semio-tech", o
         folders[:] = [f for f in folders if f not in {"node_modules", "target", ".git", ".cache", "🗑️generated"}]
         if "Cargo.toml" in files and (row := manifest(os.path.join(folder, "Cargo.toml"))):
             manifests[row[0]] = row
-for line in open("Cargo.toml", encoding="utf-8"):
-    if row := re.match(r'([\w-]+)\s*=.*package\s*=\s*"(.*?)"', line):
+for workspace in ["Cargo.toml", "🧰️framework/Cargo.toml", os.path.join(os.path.dirname(lock_path), "Cargo.toml")]:
+    text = open(workspace, encoding="utf-8").read()
+    for row in re.finditer(r'^([\w-]+)\s*=.*package\s*=\s*"(.*?)"', text, re.M):
+        aliases[row[1]] = row[2]
+    for row in re.finditer(r'^\[workspace\.dependencies\.([\w-]+)\]\n(?:(?!\[).*\n)*?package\s*=\s*"(.*?)"', text, re.M):
         aliases[row[1]] = row[2]
 
 head, *blocks = open(lock_path, encoding="utf-8").read().split("[[package]]")

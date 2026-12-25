@@ -19,6 +19,10 @@ test("construction grant distinguishes remaining turn stock from impossible dema
       const [copyDemand, capacityDemand, releaseDemand, depthDemand] = row.demand;
       const accepted = (admits.get(items, copy, copyDemand, capacity, capacityDemand, release, releaseDemand, depth, depthDemand) as { value: number }).value;
       expect(accepted ? "grant" : "ownership-limit").toBe(row.outcome);
+      if (!accepted) {
+        const excess = ([["copy bytes", copyDemand, copy], ["capacity bytes", capacityDemand, capacity], ["release bytes", releaseDemand, release], ["depth", depthDemand, depth]] as const).find(([, demanded, granted]) => demanded > granted) ?? ["items", 1, items];
+        expect(row.refusal).toBe(`native construction exceeds original Job grant: ${excess[0]} demanded ${excess[1]}, granted ${excess[2]}`);
+      }
     }
   } finally { db.close(); }
 });

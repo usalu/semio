@@ -10,6 +10,9 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import attestSchema from "../../🩺️attest/🧬️schema/🔣️.json" with {type:"json"};
 import replicaSchema from "../../🔁️replica/🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import findingsFixture from "./🧫️fixtures/🩺️findings/🔣️.json" with {type:"json"};
+import {siftFindingsV1,type HealthV1} from "../🟦️.ts";
+import {driftFindingV1} from "../../🔁️replica/🟦️.ts";
 import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
 import {STORE_DEADLINE_POLICY_V1,storeDeadlineV1,healthPulseV1,codeDirectoryV1,sealCompanionsExecutableV1,sealCompanionsV1,codeSnapshotDirectoryV1,codeSnapshotKeyV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
 import {roleClosureV1,sealRoleClosureV1,sealRoleEntriesV1,sealRolesV1,snapshotRoleHolesV1} from "../🟦️.ts";
@@ -370,6 +373,36 @@ test("the health file round-trips and a torn or invalid copy reads as absent",as
  writeFileSync(healthPathV1(root),"{\"version\":1,");
  expect(await readHealthV1(root)).toBeUndefined();
  await expect(writeHealthV1(root,{...health,store:"x" as never})).rejects.toThrow("Closed health required");
+});
+
+const expanded=(value:string|{unit:string;repeat:number;tail?:string}):string=>typeof value==="string"?value:value.unit.repeat(value.repeat)+(value.tail??"");
+
+for(const row of findingsFixture.sift)test(`health findings vector: ${row.name}`,async()=>{
+ const root=temp("findings"),health={...findingsFixture.record,findings:row.findings.map(finding=>({...finding,de:expanded(finding.de)}))} as unknown as HealthV1;
+ const sifted=siftFindingsV1(health);
+ expect((sifted.health.findings??[]).map(finding=>finding.kind)).toEqual(row.kept);
+ expect(sifted.dropped.map(line=>Number(/^findings\[(\d+)\]/u.exec(line)?.[1]))).toEqual(row.dropped);
+ expect(await writeHealthV1(root,health)).toEqual(sifted.dropped);
+ expect(await readHealthV1(root)).toEqual(sifted.health);
+ const oracle=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Health"});
+ expect(oracle(sifted.health),JSON.stringify(oracle.errors)).toBe(true);
+ const finding=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Finding"});
+ expect((health.findings??[]).flatMap((entry,index)=>finding(entry)?[]:[index])).toEqual(row.dropped);
+});
+
+test("a long finding text is cut at a character boundary in both languages and marked",()=>{
+ const {cut}=findingsFixture,path=expanded(cut.path),limit=schema.definitions.Finding.properties.de.maxLength;
+ const found=driftFindingV1("m",cut.count,1,[path]);
+ for(const language of ["en","de"] as const){
+  const text=found[language];
+  expect(Array.from(text).length).toBe(limit);
+  expect(text).toContain("…");
+  expect(text.isWellFormed()).toBe(true);
+  expect(text.startsWith(cut[language].head)).toBe(true);
+  expect(text.endsWith(cut[language].tail)).toBe(true);
+ }
+ const oracle=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Finding"});
+ expect(oracle(found),JSON.stringify(oracle.errors)).toBe(true);
 });
 
 test("a sealed snapshot is published to the store with the per-file hashes of the language-agnostic fixture, replaced when damaged, listed, pruned and never half written",async()=>{

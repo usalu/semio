@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "selection": "space,remodel", "profileId": "local-space-remodel-open-v1", "applicable": [], "notApplicable": [{ "pluginId": "gis", "proof": "gis-map" }] },
+    { "selection": "stdio,gis,space,remodel", "profileId": "local-stdio-gis-space-remodel-open-v1", "applicable": [{ "pluginId": "gis", "proof": "gis-map" }], "notApplicable": [] },
+    { "selection": "stdio,stdio-text,gis", "profileId": "local-stdio-stdio-text-gis-open-v1", "applicable": [{ "pluginId": "gis", "proof": "gis-map" }], "notApplicable": [] }
+  ],
+  "notices": [
+    "[publish-proof] gis-map: not applicable, package gis is not in the selected closure",
+    "[Veröffentlichungsnachweis] gis-map: nicht anwendbar, Paket gis ist nicht in der gewählten Hülle"
+  ],
+  "unlinked": { "selection": "space,remodel", "replaces": { "fixture-base": "space", "fixture-editor": "remodel" } }
+}

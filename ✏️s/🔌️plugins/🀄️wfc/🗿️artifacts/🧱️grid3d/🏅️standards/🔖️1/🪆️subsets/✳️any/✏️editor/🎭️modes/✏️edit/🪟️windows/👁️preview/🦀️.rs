@@ -54,11 +54,11 @@ pub fn definition() -> WindowKindDefinition {
 /// 🪪️ A result is visible only at its exact canonical render revision.
 pub fn source_matches(source:&[u8],revision:Option<&[u8;32]>)->bool {revision.is_some_and(|revision|source==revision.as_slice())}
 
-/// 🪣️ Only a running fill at the current document revision supplies a live preview.
+/// 🪣️ A fill at the current document revision supplies the preview unless it was aborted; a finalized one keeps what it shows.
 pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R,revision:Option<&[u8;32]>)->Option<Grid3dFillPayload>{
     if tool_id!=fill::TOOL_ID||matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted)||!source_matches(base_revision,revision){return None;}
     let payload:Grid3dFillPayload=serde_json::from_reader(reader).ok()?;
-    ((state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done)&&source_matches(&payload.source_revision,revision)).then_some(payload)
+    source_matches(&payload.source_revision,revision).then_some(payload)
 }
 pub fn live_fill_payload(tool_run:Option<semio_plugin::OriginalToolRunView<'_>>,revision:Option<&[u8;32]>)->Option<Grid3dFillPayload>{
     let run=tool_run?;select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?,revision)

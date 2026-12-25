@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/energy/model/config/mutation/change-parametric-hold/schema.json",
+  "title": "ChangeParametricHold",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "window"
+  ],
+  "properties": {
+    "window": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Window holding the simulation",
+          "de": "Fenster, das die Simulation zurückhält"
+        },
+        "group": "display",
+        "order": 30
+      }
+    }
+  }
+}

@@ -44,12 +44,22 @@ fn request(open: Option<bool>, offset: u32, rows: u32) -> TreeWindowRequest {
     TreeWindowRequest { body_key: GIS2D_PLAY_BODY_ARTIFACT.into(), node_key: GIS2D_PLAY_DOCUMENT_LAYERS.into(), open, offset, rows }
 }
 
+/// 🪗️ The host opening one layer row: layer rows start closed and build their features only when asked.
+fn layer_request(layer: &str) -> TreeWindowRequest {
+    TreeWindowRequest { node_key: format!("{GIS2D_PLAY_DOCUMENT_LAYERS}{}{layer}", semio_ui_contract::TREE_WINDOW_PATH_SEPARATOR), ..request(Some(true), 0, 48) }
+}
+
 fn build(view: &ViewModel) -> BuiltNode {
     render(&GisMapSnapshot::default(), &MapWindowConfig::default(), gis2d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(view, GIS2D_PLAY_BODY_ARTIFACT)).expect("gis2d document tree assembly")
 }
 
 fn projection(node: BuiltNode) -> String {
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("gis2d document tree projection")
+}
+
+/// 🧹️ Returns a rendered tree's arena pages before the arena closes.
+fn retire(tree: BuiltNode) {
+    drop(projection(tree));
 }
 
 fn layers_section(tree: &BuiltNode) -> &BuiltNode {
@@ -71,6 +81,7 @@ fn row_keys(parent: &BuiltNode) -> Vec<&str> {
 /// slice it was given, and never invents a `+N` row to stand in for the remainder.
 #[semio_framework_async_macros::async_test]
 async fn an_oversized_roster_stamps_its_extent_and_materialises_one_viewport() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = viewport(4, Vec::new());
     let tree = build(&view);
     let section = layers_section(&tree);
@@ -80,34 +91,40 @@ async fn an_oversized_roster_stamps_its_extent_and_materialises_one_viewport() {
     let json = projection(build(&view));
     assert!(!json.contains(".more"), "a windowed container never mints a continuation key: {json}");
     assert!(!json.contains("\"+"), "a windowed container never mints a `+N` label: {json}");
+    retire(tree);
 }
 
 /// 🪟️ Law (b): a container the user closed is announced, not built.
 #[semio_framework_async_macros::async_test]
 async fn a_closed_section_stamps_its_extent_and_builds_no_child() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = viewport(48, vec![request(Some(false), 0, 48)]);
     let tree = build(&view);
     let section = layers_section(&tree);
     assert_eq!(window_of(section).total as usize, GIS_MAP_LAYER_IDS.len(), "a closed section still announces its extent");
     assert!(section.children.is_empty(), "a closed section builds no row");
+    retire(tree);
 }
 
 /// 🪟️ Law (c): the host names `{offset, rows}` and the guest materialises exactly that half-open
 /// range, still keyed by the raw layer id.
 #[semio_framework_async_macros::async_test]
 async fn a_window_request_materialises_exactly_its_own_range() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = viewport(48, vec![request(None, 4, 3)]);
     let tree = build(&view);
     let section = layers_section(&tree);
     assert_eq!(window_of(section), TreeWindow { row_extent: Default::default(), total: GIS_MAP_LAYER_IDS.len() as u32, offset: 4 });
     let expected: Vec<&str> = GIS_MAP_LAYER_IDS[4..7].iter().map(|(id, _, _)| *id).collect();
     assert_eq!(row_keys(section), expected, "exactly entries [4, 7) keyed by the raw layer id");
+    retire(tree);
 }
 
 /// 🪟️ Law (d): a domain-bound tree declares its picks on the rows and binds exactly once at the
 /// root — no row carries an activate binding or an argument map of its own.
 #[semio_framework_async_macros::async_test]
 async fn rows_declare_their_granularity_while_the_tree_binds_the_one_interaction_select() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = viewport(48, vec![request(None, 0, 48)]);
     let tree = build(&view);
     let Component::Tree(props) = &tree.component else { panic!("panel tree") };
@@ -123,15 +140,17 @@ async fn rows_declare_their_granularity_while_the_tree_binds_the_one_interaction
     }
     let json = projection(build(&view));
     assert_eq!(json.matches(INTERACTION_SELECT_ACTION_ID).count(), 1, "the select is authored once for the whole tree: {json}");
+    retire(tree);
 }
 
 /// 🌳️ The layer rows are the map's entities: localized names (never the raw id as description), the per-entity
 /// visibility verb on the row, and the document's features nested under their own layer.
 #[semio_framework_async_macros::async_test]
 async fn layer_rows_carry_localized_names_a_visibility_row_action_and_their_features() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = GisMapSnapshot { positions: vec![MapFeature { id: "pos-1".into(), data: semio_framework_value::DslValue::Null }], routes: vec![MapFeature { id: "route-1".into(), data: semio_framework_value::DslValue::Null }], ..Default::default() };
     let german = ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
-    let tree = render(&snapshot, &MapWindowConfig::default(), gis2d_labels(&german), &TreeWindows::for_body(&viewport(48, vec![request(None, 0, 48)]), GIS2D_PLAY_BODY_ARTIFACT)).expect("gis2d document tree assembly");
+    let tree = render(&snapshot, &MapWindowConfig::default(), gis2d_labels(&german), &TreeWindows::for_body(&viewport(48, vec![request(None, 0, 48), layer_request("positions"), layer_request("routes")]), GIS2D_PLAY_BODY_ARTIFACT)).expect("gis2d document tree assembly");
     let layers = layers_section(&tree);
     let water = layers.children.iter().find(|row| row.key.as_str() == "water").expect("the water layer row");
     let Component::TreeItem(props) = &water.component else { panic!("tree item") };
@@ -147,11 +166,13 @@ async fn layer_rows_carry_localized_names_a_visibility_row_action_and_their_feat
     assert_eq!(feature.granularity.as_ref().map(|text| text.as_str()), Some(GIS2D_FEATURE_GRANULARITY));
     let routes = layers.children.iter().find(|row| row.key.as_str() == "routes").expect("the routes layer row");
     assert_eq!(row_keys(routes), ["route-1"]);
+    retire(tree);
 }
 
 /// 🌳️ A hidden layer is dimmed and its row action offers to show it again.
 #[semio_framework_async_macros::async_test]
 async fn a_hidden_layer_row_is_dimmed_and_offers_show() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut config = MapWindowConfig::default();
     config.layer_visibility.cold_insert("water".into(), false);
     let english = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
@@ -160,6 +181,7 @@ async fn a_hidden_layer_row_is_dimmed_and_offers_show() {
     let Component::TreeItem(props) = &water.component else { panic!("tree item") };
     assert_eq!(props.dimmed, Some(true));
     assert_eq!(props.row_actions.iter().next().and_then(|action| action.label.as_ref()).map(|label| label.0.as_str()), Some("Show"));
+    retire(tree);
 }
 
 /// 🌳️ The artifact panel is the entity tree only — no action-bound row constructors, buttons or controls.
@@ -213,6 +235,7 @@ async fn the_inspector_always_summarises_the_schema_and_visible_count() {
 /// feature's id and its document kind, and an empty domain renders the summary alone.
 #[semio_framework_async_macros::async_test]
 async fn the_inspector_detail_section_follows_the_features_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::default_document();
     let cfg = MapWindowConfig::default();
     let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
@@ -243,6 +266,7 @@ async fn the_inspector_detail_section_follows_the_features_selection() {
 /// each collection's own extent, so a per-feature verb is visible in the UI it dispatched from.
 #[semio_framework_async_macros::async_test]
 async fn the_inspector_summary_projects_each_document_collection_extent() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let cfg = MapWindowConfig::default();
     let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let json = |document: &GisMapSnapshot| -> String {
@@ -266,6 +290,7 @@ async fn the_inspector_summary_projects_each_document_collection_extent() {
 
 #[test]
 fn selected_position_details_project_exact_payload_and_localized_labels() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🧪️tests/🧫️fixtures/position-details.json")).unwrap();
     let config = MapWindowConfig::default();
     for case in fixture["cases"].as_array().unwrap() {
@@ -305,6 +330,7 @@ fn selected_position_details_project_exact_payload_and_localized_labels() {
                     None => assert!(row.is_none(), "unexpected row {key} for {}", case["id"]),
                 }
             }
+            semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).expect("inspector projection");
         }
     }
 }
@@ -312,6 +338,7 @@ fn selected_position_details_project_exact_payload_and_localized_labels() {
 /// 🧮️ Every case of the neutral inspector fixture renders the named rows with the localized values and verbs.
 #[test]
 fn inspector_rows_follow_the_neutral_fixture_in_english_and_german() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let document = semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&fixture["document"].to_string());
     for case in fixture["cases"].as_array().unwrap() {

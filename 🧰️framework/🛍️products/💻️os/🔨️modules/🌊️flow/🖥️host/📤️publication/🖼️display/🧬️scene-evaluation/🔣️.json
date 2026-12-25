@@ -23,6 +23,9 @@
               },
               "error": {
                 "type": "string"
+              },
+              "disabled": {
+                "const": true
               }
             },
             "required": [

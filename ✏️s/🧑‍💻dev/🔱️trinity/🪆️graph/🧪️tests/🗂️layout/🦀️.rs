@@ -23,7 +23,7 @@ use std::collections::BTreeMap;
 
 /// 🧩️ Members-aware (`SemioMembers`): the snapshot composes an `s.stdio.semio` content child, which a
 /// `NoMembers` roster refuses at genesis (`derived child dialect ... is not declared by this app's member roster`).
-type JackApp = VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>;
+type JackApp = VcsArtifactApp<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>;
 
 const FIXTURE: &str = include_str!("../../../../../🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🗂️reorganize/🧪️tests/🧫️fixtures/🎞️layout-run.json");
 
@@ -234,7 +234,7 @@ fn history_len(app: &mut JackApp) -> usize {
 }
 
 fn nakagin_app() -> JackApp {
-    let mut app = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::new_app_with_registry_and_members::<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio::SemioMembers>(|| App { definition: create_trinity_jack_app(), examples: Vec::new() }, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy(),&mut semio_plugin::artifact_app_laws::fixture_identity()));
+    let mut app = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::new_app_with_registry_and_members::<EditorApp<TrinityJackPlayApp<SemioJackComposition>>, semio_s_artifact_stdio_semio_graph_member::SemioGraphMember>(|| App { definition: create_trinity_jack_app(), examples: Vec::new() }, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy(),&mut semio_plugin::artifact_app_laws::fixture_identity()));
     ::semio_framework_async::poll::resolve_ready(app.bind_instance_id(meta("local").instance_id));
     app
 }

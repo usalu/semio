@@ -1,0 +1,27 @@
+{
+  "mutation": "applyBatch",
+  "groups": [
+    {
+      "mutation": "deleteFenestration",
+      "count": 2,
+      "shared": {},
+      "columns": {
+        "id": [
+          70,
+          71
+        ]
+      }
+    },
+    {
+      "mutation": "deleteSurface",
+      "count": 2,
+      "shared": {},
+      "columns": {
+        "id": [
+          10,
+          11
+        ]
+      }
+    }
+  ]
+}

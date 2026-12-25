@@ -1,0 +1,13 @@
+{
+  "name": "shapes0",
+  "stripHeight": 40,
+  "publishedBestDensity": 69.98,
+  "publishedBestLength": 56.996,
+  "source": "https://raw.githubusercontent.com/Oscar-Oliveira/OR-Datasets/master/Cutting-and-Packing/2D-Irregular/Datasets/SHAPES/json/shapes0.json",
+  "items": [
+    {"id":0,"quantity":15,"orientationsDegrees":[0],"outline":[[0,0],[2,0],[2,3],[12,3],[12,0],[14,0],[14,5],[0,5]]},
+    {"id":1,"quantity":7,"orientationsDegrees":[0],"outline":[[0,0],[6,-6],[12,0],[6,6]]},
+    {"id":2,"quantity":9,"orientationsDegrees":[0],"outline":[[0,0],[6,0],[6,-2],[7,-2],[11,2],[11,4],[8,4],[8,1],[2,1],[2,4],[0,4]]},
+    {"id":3,"quantity":12,"orientationsDegrees":[0],"outline":[[0,0],[2,0],[2,-2],[4,-2],[4,0],[6,0],[6,2],[4,2],[4,4],[2,4],[2,2],[0,2]]}
+  ]
+}

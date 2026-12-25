@@ -274,7 +274,7 @@ impl<M: SpaceMember> SpaceHost<M> {
         let mut pins = Vec::with_capacity(document_ids.len());
         for document_id in &document_ids {
             let member = self.members.get_mut(document_id).expect("just collected from members");
-            if member.is_dirty().await {
+            if member.is_dirty().await || member.current_checkpoint_id().await.is_none() {
                 member.commit_checkpoint(message.clone(), authors.clone(), identity).await?;
             }
             let checkpoint_id = member.current_checkpoint_id().await.ok_or(VcsError::NoCheckpoint)?;

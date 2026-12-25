@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Graph rewriting",
+    "de": "Graphumschreibung"
+  },
+  "purpose": {
+    "en": "Draw a rule, see where it matches and watch it rewrite the graph, right in your browser.",
+    "de": "Eine Regel zeichnen, ihre Treffer sehen und zuschauen, wie sie den Graphen umschreibt, direkt im Browser."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "engines": [
+    "surface",
+    "editor",
+    "graph"
+  ],
+  "editors": [
+    {
+      "variant": "trinity-rewriting",
+      "name": {
+        "en": "Graph rewriting",
+        "de": "Graphumschreibung"
+      },
+      "purpose": {
+        "en": "Draw a rule, see where it matches and watch it rewrite the graph.",
+        "de": "Eine Regel zeichnen, ihre Treffer sehen und zuschauen, wie sie den Graphen umschreibt."
+      },
+      "picture": "rewriting.svg",
+      "example": "demo"
+    }
+  ]
+}

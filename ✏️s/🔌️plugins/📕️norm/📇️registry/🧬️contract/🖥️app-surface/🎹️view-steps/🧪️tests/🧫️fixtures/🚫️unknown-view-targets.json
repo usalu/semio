@@ -1,0 +1,13 @@
+{
+  "layers": ["members", "loads"],
+  "loadCases": [{"en": "ULS", "de": "GZT"}, {"en": "Fire", "de": "Fire"}],
+  "rows": [
+    {"layer": "members", "refusal": null},
+    {"layer": "roof", "refusal": {"code": "norm.view.unknown-layer", "valid": "members, loads"}},
+    {"loadCase": "1", "refusal": null},
+    {"loadCase": "GZT", "refusal": null},
+    {"loadCase": "Fire", "refusal": null},
+    {"loadCase": "2", "refusal": {"code": "norm.view.unknown-load-case", "valid": "0 (ULS / GZT), 1 (Fire)"}},
+    {"loadCase": "SLS", "refusal": {"code": "norm.view.unknown-load-case", "valid": "0 (ULS / GZT), 1 (Fire)"}}
+  ]
+}

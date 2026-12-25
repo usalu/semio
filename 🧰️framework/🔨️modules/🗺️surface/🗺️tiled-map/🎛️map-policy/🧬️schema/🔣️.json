@@ -20,6 +20,7 @@
     "layers",
     "defaultDrawRank",
     "featureKeys",
+    "iceClasses",
     "roadSpans",
     "roadWidths",
     "boundaryWidths",
@@ -72,6 +73,13 @@
     "defaultDrawRank": {
       "type": "integer",
       "minimum": 0
+    },
+    "iceClasses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Land cover classes painted as ice."
     },
     "featureKeys": {
       "$ref": "#/definitions/MapFeatureKeys"
@@ -707,7 +715,8 @@
         "positionFill",
         "positionStroke",
         "selectionStroke",
-        "hoverStroke"
+        "hoverStroke",
+        "iceFill"
       ],
       "description": "🎨️ One colour slot of the host's map palette."
     },
@@ -844,6 +853,11 @@
         },
         "stroke": {
           "$ref": "#/definitions/MapPaletteSlot"
+        },
+        "cluster": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether markers closer than one diameter merge into a counted cluster."
         },
         "styleFills": {
           "type": "array",

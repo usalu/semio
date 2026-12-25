@@ -92,3 +92,15 @@ async fn only_the_requested_rows_are_delivered_with_their_badges_and_previews() 
     assert!(scene.commands.iter().flatten().any(|command| command == "moveBlocks"));
     assert!(scene.palette.iter().all(|entry| entry.group.is_some()));
 }
+
+#[test]
+fn every_block_list_host_event_becomes_its_forms_command() {
+    use semio_plugin::ArtifactEditor;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️events.json")).unwrap();
+    for event in fixture["events"].as_array().unwrap() {
+        let action = event["action"].as_str().unwrap();
+        let mut args = Some(semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&event["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+        let command = crate::editor::forms::FormsPlayApp::command_from_action(action, &mut args, &mut None).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+        assert_eq!(command.command_id(), action);
+    }
+}

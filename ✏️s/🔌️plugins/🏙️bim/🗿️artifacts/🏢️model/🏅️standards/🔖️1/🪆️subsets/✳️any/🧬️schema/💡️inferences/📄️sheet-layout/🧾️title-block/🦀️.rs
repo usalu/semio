@@ -35,6 +35,12 @@ pub fn scale_text(scales: &[u32]) -> String {
     distinct.into_iter().map(|scale| format!("1:{scale}")).collect::<Vec<_>>().join(", ")
 }
 
+/// 🪪️ The sheet as its title block prints it: a project line left empty takes the name of the project, a drawn by line left empty its author.
+pub fn inheriting(sheet: &Sheet, project: &str, author: &str) -> Sheet {
+    let line = |own: &str, inherited: &str| if own.trim().is_empty() { inherited.to_string() } else { own.to_string() };
+    Sheet { project: line(&sheet.project, project), drawn_by: line(&sheet.drawn_by, author), ..sheet.clone() }
+}
+
 /// 🧾️ The title block of `sheet` in the bottom right corner of `frame`. An empty scale line prints the scales of the viewports, an empty revision mark the mark of the last row of the revision table.
 pub fn title_block(frame: &PaperRect, sheet: &Sheet, scales: &[u32], last_mark: Option<&str>) -> TitleBlock {
     let width = TITLE_BLOCK_WIDTH.min(frame.width);

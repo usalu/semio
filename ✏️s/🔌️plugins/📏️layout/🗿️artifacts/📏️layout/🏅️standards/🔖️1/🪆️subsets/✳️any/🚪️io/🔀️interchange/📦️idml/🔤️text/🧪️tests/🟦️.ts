@@ -75,5 +75,12 @@ export function verifyIdmlText(oracle: TextXmlOracle): { cases: number } {
     if (entry?.kind !== "element") throw new Error("missing paragraph property");
     assert.equal(entry.children.map((child: XmlNode) => child.kind === "text" ? child.text : "").join(""), expected);
   }
-  return { cases: 7 + witness.invalidStyles.length + witness.invalidRuns.length + 1 };
+  const listed: text.ParagraphStyle[] = witness.layoutStyles.map(({ spaceBefore, spaceAfter, firstLineIndent, leftIndent, rightIndent, ...style }) => ({ ...paragraphStyles[0]!, ...style, ...Object.fromEntries(Object.entries({ spaceBefore, spaceAfter, firstLineIndent, leftIndent, rightIndent }).flatMap(([key, value]) => (value === undefined ? [] : [[key, binary64(value)]]))) }));
+  const laid: XmlNode = { kind: "element", name: "Styles", attrs: [], children: listed.map(text.paragraphNode) };
+  assert.deepEqual(text.readStyles(oracle.read(oracle.write(laid)), colors).paragraphStyles, listed);
+  const paged: text.TextStory = { id: "paged", content: witness.pageFields.content, styleRuns: [] };
+  const written = oracle.write(text.storyNode(paged));
+  assert.ok(written.includes("<?ACE 18?>"), written);
+  assert.equal(text.readStory(oracle.read(written), styles, colors).story.content, paged.content);
+  return { cases: 9 + witness.invalidStyles.length + witness.invalidRuns.length + 1 };
 }

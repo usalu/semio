@@ -2,7 +2,8 @@
 //! cantilever hanging off the middle storey, which no regular grid can express.
 //!
 //! Five slots, five edges over two relations (`above` up the core, `beside` out to the cantilever),
-//! and differently-sized boxes (the cantilever is a third the height of a core storey). `cap` is
+//! and differently-sized boxes (the cantilever is a third the height of a core storey). The core stands along +z, which
+//! is up in every 3d view. `cap` is
 //! admitted ONLY `above` something, so it can never land on the cantilever — the one slot every path
 //! reaches through a `beside` edge — and `pier` above `pier` is admitted for every relation and then
 //! DENIED for `above`, which forces the storey over the pinned base to be a deck. This is the example
@@ -34,11 +35,11 @@ pub fn snapshot() -> Wfc3dSnapshot {
         seed: SEED,
         solver: Default::default(),
         slots: vec![
-            Slot3d { id: "cantilever".into(), x: 1.5, y: 3.0, z: 0.0, width: 2.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
-            Slot3d { id: "storey-0".into(), x: 0.0, y: 0.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: Some("pier".into()), restricted_tile_ids: Vec::new() },
-            Slot3d { id: "storey-1".into(), x: 0.0, y: 3.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
-            Slot3d { id: "storey-2".into(), x: 0.0, y: 6.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
-            Slot3d { id: "storey-3".into(), x: 0.0, y: 9.0, z: 0.0, width: 2.0, height: 1.0, depth: 2.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "cantilever".into(), x: 2.0, y: 0.0, z: 3.0, width: 2.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-0".into(), x: 0.0, y: 0.0, z: 0.0, width: 2.0, height: 2.0, depth: 3.0, pinned_tile_id: Some("pier".into()), restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-1".into(), x: 0.0, y: 0.0, z: 3.0, width: 2.0, height: 2.0, depth: 3.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-2".into(), x: 0.0, y: 0.0, z: 6.0, width: 2.0, height: 2.0, depth: 3.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-3".into(), x: 0.0, y: 0.0, z: 9.0, width: 2.0, height: 2.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
         ],
         edges: vec![
             SlotEdge { id: "edge-0-1".into(), from_slot_id: "storey-0".into(), to_slot_id: "storey-1".into(), relation: "above".into() },

@@ -1,7 +1,7 @@
 //! 📚️ The examples of the picker: the shipped documents, among them the chain that never stops growing, a rule that
-//! oscillates on the demo's working graph, and the blank rule.
+//! oscillates and the blank rule.
 
-use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleAssignment, RuleEdge, RuleEndpoint, RuleMode, RuleNode, RuleRole, RuleStrategy};
+use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleEdge, RuleEndpoint, RuleMode, RuleNode, RuleRole, RuleStrategy};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_ui_locale::LocalizedLabel;
 use store::snapshot::ArtifactDsl;
@@ -12,19 +12,16 @@ pub struct Example {
     pub label: LocalizedLabel,
 }
 
-pub const OSCILLATING_ID: &str = "oscillating";
-pub const BLANK_ID: &str = "blank";
-
 /// 🗂️ Every example in picker order.
 pub fn all() -> Vec<Example> {
-    use crate::examples::{cap_open_ports, demo, grow_chain, prune_stubs};
+    use crate::examples::{blank, cap_open_ports, demo, grow_chain, oscillating, prune_stubs};
     vec![
         Example { id: demo::ID, label: demo::label() },
         Example { id: prune_stubs::ID, label: prune_stubs::label() },
         Example { id: cap_open_ports::ID, label: cap_open_ports::label() },
         Example { id: grow_chain::ID, label: grow_chain::label() },
-        Example { id: OSCILLATING_ID, label: LocalizedLabel::native("Oscillates", "Schwingt") },
-        Example { id: BLANK_ID, label: LocalizedLabel::native("Blank rule", "Leere Regel") },
+        Example { id: oscillating::ID, label: oscillating::label() },
+        Example { id: blank::ID, label: blank::label() },
     ]
 }
 
@@ -46,26 +43,23 @@ pub fn growing_rule() -> Rule {
     })
 }
 
-/// 🔁️ Mirrors a piece's height, again and again.
+/// 🔁️ The rule of the shipped example that mirrors a piece's height, again and again.
 pub fn oscillating_rule() -> Rule {
-    exhaustive(Rule {
-        nodes: vec![piece("a", RuleRole::Preserve)],
-        assignments: vec![RuleAssignment { var: "a".into(), property: "y".into(), expression: "1000 - a.y".into() }],
-        ..Rule::default()
-    })
+    document(crate::examples::oscillating::ID).map(|document| document.rule).unwrap_or_default()
 }
 
-/// 📄️ The document of an example; `None` for an unknown id.
-pub fn document(id: &str) -> Option<RewritingSnapshot> {
-    use crate::examples::{cap_open_ports, demo, grow_chain, prune_stubs};
-    let shipped = |text: &str| RewritingSnapshot::parse_dsl(text).ok();
+/// 📄️ The document of an example, or why there is none.
+pub fn document(id: &str) -> Result<RewritingSnapshot, String> {
+    use crate::examples::{blank, cap_open_ports, demo, grow_chain, oscillating, prune_stubs};
+    let shipped = |text: &str| RewritingSnapshot::parse_dsl(text).map_err(|error| format!("the example {id:?} cannot be read: {error}"));
     match id {
-        "" | "default" | BLANK_ID => Some(crate::editor::rewriting::document::default_rule_state()),
+        "" | "default" => Ok(crate::editor::rewriting::document::default_rule_state()),
+        blank::ID => shipped(blank::PRIMARY_TEXT),
         demo::ID => shipped(demo::PRIMARY_TEXT),
         prune_stubs::ID => shipped(prune_stubs::PRIMARY_TEXT),
         cap_open_ports::ID => shipped(cap_open_ports::PRIMARY_TEXT),
         grow_chain::ID => shipped(grow_chain::PRIMARY_TEXT),
-        OSCILLATING_ID => shipped(demo::PRIMARY_TEXT).map(|demo| RewritingSnapshot { rule: oscillating_rule(), parameter_bindings: Default::default(), rule_layout: Default::default(), ..demo }),
-        _ => None,
+        oscillating::ID => shipped(oscillating::PRIMARY_TEXT),
+        _ => Err(format!("there is no example {id:?}")),
     }
 }

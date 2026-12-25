@@ -90,10 +90,7 @@ use rule::Rule;
 //#endregion 🔖️RuleApplication
 
 //#region 📐️RuleGraphSlots
-/// 📐️ Every rule node variable with its default position: key order, four per row, 220 units apart and 160 between rows.
-pub fn rule_graph_slots(rule: &Rule) -> Vec<(String, LayoutPoint)> {
-    rule.nodes.iter().enumerate().map(|(index, node)| (node.var.clone(), LayoutPoint { x: (index % 4) as f64 * 220.0, y: (index / 4) as f64 * 160.0 })).collect()
-}
+pub use semio_s_artifact_trinity_rewriting_inferences::rule_graph_slots;
 
 /// 📍️ Where the rule node `var` sits on `snapshot`: its `rule_layout` point, else its default slot; `None` for a variable that
 /// names no node of the rule.

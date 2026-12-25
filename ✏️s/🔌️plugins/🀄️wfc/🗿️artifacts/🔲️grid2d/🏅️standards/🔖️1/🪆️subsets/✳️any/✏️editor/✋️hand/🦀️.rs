@@ -24,6 +24,8 @@ pub struct Situation<'a> {
     pub revision: Option<[u8; 32]>,
     /// 🏃️ The fill run that is not over yet: its app instance, its number and its state.
     pub live: Option<(u32, u64, semio_framework_tool_run::ToolRunState)>,
+    /// 🪪️ The app instance a run started by this command belongs to.
+    pub instance: u32,
 }
 
 impl Situation<'_> {

@@ -3046,6 +3046,61 @@
       }
     },
     {
+      "name": "refuses-a-value-source-without-a-pointer",
+      "expectedError": {
+        "code": "uiInvalid",
+        "pointer": "/count"
+      },
+      "input": {
+        "leafSchema": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "number",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Count",
+                  "de": "Anzahl"
+                },
+                "step": 1,
+                "valueSource": {
+                  "snapshot": "count"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "refuses-a-value-source-with-an-unknown-key",
+      "expectedError": {
+        "code": "uiInvalid",
+        "pointer": "/count"
+      },
+      "input": {
+        "leafSchema": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "number",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Count",
+                  "de": "Anzahl"
+                },
+                "step": 1,
+                "valueSource": {
+                  "snapshot": "/count",
+                  "config": "count"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "refuses-an-option-source-on-a-number",
       "expectedError": {
         "code": "uiInvalid",

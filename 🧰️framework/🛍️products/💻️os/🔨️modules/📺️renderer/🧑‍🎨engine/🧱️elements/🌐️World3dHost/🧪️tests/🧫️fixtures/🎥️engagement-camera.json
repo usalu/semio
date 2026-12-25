@@ -1,0 +1,4 @@
+[
+  { "id": "a perspective camera looking down", "camera": { "position": [4, -4, 6], "target": [1, 0, 0], "up": [0, 0, 1], "projection": "perspective" } },
+  { "id": "an orthographic camera looking down", "camera": { "position": [10, 2, 8], "target": [2, 2, 1], "up": [0, 0, 1], "projection": "orthographic" } }
+]

@@ -37,6 +37,21 @@ export function blockListKeyIntentV1({ key, altKey, shiftKey, ctrlKey, metaKey }
 export type BlockListPlaceV1 = { readonly toStepId: string; readonly index: number };
 export type BlockListEventV1 = { readonly action: string; readonly args: Readonly<Record<string, unknown>> };
 
+/** 🏷️ The selection key of a step row. */
+export function blockListStepKeyV1(stepId: string): string {
+  return `step:${stepId}`;
+}
+
+/** 🔑️ Whether a selection entry names a step: its step key, or its bare id where no block shares it. */
+export function blockListNamesStepV1(entry: string, steps: readonly { readonly id: string; readonly blocks: readonly { readonly id: string }[] }[]): boolean {
+  return steps.some((step) => entry === blockListStepKeyV1(step.id) || (entry === step.id && !steps.some((other) => other.blocks.some((block) => block.id === entry))));
+}
+
+/** 🎯️ Whether the selection holds this step: rows are addressed by kind and id, so a block with the step's id does not select it. */
+export function blockListStepSelectedV1(selected: ReadonlySet<string>, stepId: string, steps: readonly { readonly id: string; readonly blocks: readonly { readonly id: string }[] }[]): boolean {
+  return selected.has(blockListStepKeyV1(stepId)) || (selected.has(stepId) && blockListNamesStepV1(stepId, steps));
+}
+
 /** 🗂️ Every block id in document order. */
 export function blockListOrderV1(steps: readonly BlockListStep[]): readonly string[] {
   return steps.flatMap((step) => step.blocks.map((block) => block.id));

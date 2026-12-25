@@ -132,7 +132,7 @@ export function createBuiltNodeStoreCacheV1(): BuiltNodeStoreCacheV1 {
         if (!entry) continue;
         entry.revision += 1;
         entry.node = node;
-        entry.store.loadSnapshot(builtNodeToSnapshot(entry.store.getState().surface, node, entry.revision));
+        entry.store.loadSnapshot(builtNodeToSnapshot(entry.store.getState().surface, node, entry.revision, 0n, entry.store.getState()));
       }
       pending.clear();
     },

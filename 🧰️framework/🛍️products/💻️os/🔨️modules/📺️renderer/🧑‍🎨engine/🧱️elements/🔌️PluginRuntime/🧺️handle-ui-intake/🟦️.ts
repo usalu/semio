@@ -24,7 +24,8 @@ import { retainedUiRefreshEffects, sectionValueFromBuiltNode, uiRefreshSectionTa
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
 import {createAcknowledgedUiSurfaceLeases} from './lease.ts';
 import { renderFaultNodeV1, renderFaultOfV1, takeSurfaceAnewV1 } from "./render-fault.ts";
-import { createPluginUiIntakeRejectionLedgerV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
+import { createPluginUiIntakeRejectionLedgerV1, PluginUiIntakeRejectedError, pluginUiIntakeRejectionNoticeV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
+import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { collectUiAcknowledgementTurnsV1 } from "./acknowledgement-order.ts";
 
 const UI_INTAKE_GRANT=Object.freeze({maxItems:256,maxBytes:65536});
@@ -175,15 +176,20 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
           const intakes = uiIntakesByInstance.get(instanceId) ?? new Set<OwnedUiPatchIntake>();
           intakes.add(intake); uiIntakesByInstance.set(instanceId, intakes);
           let token: OwnedUiPatchAcknowledgement | null = null;
-          for (let step = 1; token === null; step += 1) {
+          let refused = false;
+          for (let step = 1; token === null && !refused; step += 1) {
             if (step > PLUGIN_UI_INTAKE_STEP_CEILING) throw new Error(`plugin-ui.intake-budget-exhausted:${surfaceId}:${PLUGIN_UI_INTAKE_STEP_CEILING}`);
             const current = intake.advance(uiGrant);
             token = intake.peekAcknowledgement();
-            if (current.kind === "rejected") throw rejections.record(instanceId, pluginUiIntakeRejectionV1(surfaceId, current.phase, intake.failure), !ownsUi(instanceId, lease, owner));
-            if (current.kind === "blocked" && token === null) throw new Error(`plugin-ui.intake-blocked:${current.phase}`);
+            if (current.kind === "rejected") {
+              const error = rejections.record(instanceId, pluginUiIntakeRejectionV1(surfaceId, current.phase, intake.failure), !ownsUi(instanceId, lease, owner));
+              if (!(error instanceof PluginUiIntakeRejectedError)) throw error;
+              refused = true;
+            } else if (current.kind === "blocked" && token === null) throw new Error(`plugin-ui.intake-blocked:${current.phase}`);
             if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
           }
-          admitted.push({ surfaceId, intake, entry: { source, token }, startedMs });
+          if (token === null || refused) await closeIntake(instanceId, intake);
+          else admitted.push({ surfaceId, intake, entry: { source, token }, startedMs });
           pending = null;
         }
       } catch (error) {
@@ -191,6 +197,7 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
         await retireAdmittedUiPatches(instanceId, lease, owner, admitted);
         throw error;
       }
+      if (admitted.length === 0) continue;
       const acknowledgedTurns = await installUiPatchRound(instanceId, lease, owner, admitted);
       supplemental.push(...acknowledgedTurns);
     }
@@ -324,6 +331,13 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
       const noticed = (targets: PluginUiRefreshRequest["windows"], responses: PluginUiRefreshSectionResponse[]): PluginUiRefreshSectionResponse[] =>
         (targets ?? []).flatMap((target) => {
           const surfaceId = retainedSurfaceId(instanceId, target.key), fault = faulted.get(surfaceId);
+          const rejection = admission.rejections.read(instanceId, surfaceId);
+          if (rejection) {
+            const { en, de } = pluginUiIntakeRejectionNoticeV1(rejection);
+            const { reason } = localizedTextsV1<"reason">({ en: { reason: en }, de: { reason: de } }, locale);
+            const hash = `intake-refused:${locale}:${reason}`;
+            return [target.hash === hash ? { key: target.key, hash } : { key: target.key, hash, value: renderFaultNodeV1(locale, reason, target.key) }];
+          }
           if (fault && surfaces.get(surfaceId)?.view !== fault.view) faulted.delete(surfaceId);
           const current = faulted.get(surfaceId);
           if (!current) {

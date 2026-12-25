@@ -37,11 +37,13 @@ pub enum BlockField {
     AllowOther(Option<bool>),
     Rows(Option<Vec<FormQuestionOption>>),
     Alt(Option<String>),
+    Expression(Option<FormExpr>),
+    Score(Option<crate::playbook::PlaybookBlockScore>),
 }
 
 impl BlockField {
     /// 🗂️ One empty value per field, in declaration order — the field catalog [`BlockField::changes`] walks.
-    fn catalog() -> [Self; 23] {
+    fn catalog() -> [Self; 25] {
         [
             Self::Label(String::new()),
             Self::Description(None),
@@ -66,6 +68,8 @@ impl BlockField {
             Self::AllowOther(None),
             Self::Rows(None),
             Self::Alt(None),
+            Self::Expression(None),
+            Self::Score(None),
         ]
     }
 
@@ -95,6 +99,8 @@ impl BlockField {
             Self::AllowOther(_) => ("other option", "Sonstiges-Option"),
             Self::Rows(_) => ("rows", "Zeilen"),
             Self::Alt(_) => ("alternative text", "Alternativtext"),
+            Self::Expression(_) => ("formula", "Formel"),
+            Self::Score(_) => ("quiz points", "Quizpunkte"),
         }
     }
 
@@ -124,6 +130,8 @@ impl BlockField {
             Self::AllowOther(_) => Self::AllowOther(question.allow_other),
             Self::Rows(_) => Self::Rows(question.rows.clone()),
             Self::Alt(_) => Self::Alt(question.alt.clone()),
+            Self::Expression(_) => Self::Expression(question.expression.clone()),
+            Self::Score(_) => Self::Score(question.score.clone()),
         }
     }
 
@@ -153,6 +161,8 @@ impl BlockField {
             Self::AllowOther(value) => next.allow_other = value,
             Self::Rows(value) => next.rows = value,
             Self::Alt(value) => next.alt = value,
+            Self::Expression(value) => next.expression = value,
+            Self::Score(value) => next.score = value,
         }
     }
 

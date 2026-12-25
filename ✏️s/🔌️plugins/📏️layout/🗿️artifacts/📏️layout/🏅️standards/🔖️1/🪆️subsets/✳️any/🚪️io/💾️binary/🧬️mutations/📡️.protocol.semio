@@ -131,3 +131,13 @@ record update-card-frame tag=60
 field payload bytes
 record delete-layer tag=61
 field payload bytes
+record group-frames tag=62
+field payload bytes
+record ungroup-frames tag=63
+field payload bytes
+record rename-group tag=64
+field payload bytes
+record set-page-groups tag=65
+field payload bytes
+record add-group-frames tag=66
+field payload bytes

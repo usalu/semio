@@ -9,6 +9,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {processHolderAliveV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {machinePathV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {rotateLogV1} from "../../🛡️resilience/🟦️.ts";
+import {followRepoInstallationEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️reexec/🟦️.ts";
 
 /** 🧷️ One child the replica daemon supervises, as the topology declares it: a script below `root` (`worktree`: the replicated checkout, `code`: the tree of the code this daemon runs, see `sidecarCodeRootV1`) with its arguments, the machines it runs on (`member`: every machine, `server`: the group server only) and what it needs (`platform-peer`: at least one other machine of the same platform has attested). */
 export type SidecarChildV1=Readonly<{name:string;script:string;arguments:readonly string[];roles:readonly ("member"|"server")[];requires:"none"|"platform-peer";enabled:boolean;root:"worktree"|"code";onRetired:"stop"|"run"|"execute-only";outlives:boolean}>;
@@ -271,7 +272,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
    log=logFile(slot.spec.name);
    const files=sidecarFilesV1(options.facts.worktree,slot.spec.name);
    rmSync(files.record,{force:true});revoke(slot,null);
-   const env:NodeJS.ProcessEnv={...environment,SEMIO_FLEET_ROOT:options.facts.worktree,SEMIO_WORKSPACE_ROOT:options.facts.worktree,SEMIO_FLEET_ORIGIN:options.facts.originId,SEMIO_FLEET_GROUP:options.facts.groupId,SEMIO_FLEET_STORE_ROOT:options.facts.storeRoot,SEMIO_FLEET_SIDECAR:slot.spec.name,SEMIO_FLEET_SIDECAR_RECORD:files.record,SEMIO_FLEET_SIDECAR_LEASE:files.lease,SEMIO_FLEET_SIDECAR_LEASE_MS:String(protocol.leaseMilliseconds)};
+   const env:NodeJS.ProcessEnv={...followRepoInstallationEnvironmentV1({...environment}),SEMIO_FLEET_ROOT:options.facts.worktree,SEMIO_WORKSPACE_ROOT:options.facts.worktree,SEMIO_FLEET_ORIGIN:options.facts.originId,SEMIO_FLEET_GROUP:options.facts.groupId,SEMIO_FLEET_STORE_ROOT:options.facts.storeRoot,SEMIO_FLEET_SIDECAR:slot.spec.name,SEMIO_FLEET_SIDECAR_RECORD:files.record,SEMIO_FLEET_SIDECAR_LEASE:files.lease,SEMIO_FLEET_SIDECAR_LEASE_MS:String(protocol.leaseMilliseconds)};
    const proc=launch(process.execPath,[entryOf(slot),...slot.spec.arguments],env,log);
    slot.proc=proc;slot.pid=proc.pid??null;slot.startedMs=now();slot.nextStartMs=null;set(slot,"running");renew(slot);
    const done=new Promise<void>(finish=>{

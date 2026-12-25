@@ -1,0 +1,92 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs
+@@ -3,6 +3,10 @@
+ use super::*;
+ 
+ pub const ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES: usize = 262_144;
++
++/// 🧩️ The most bytes one composed member's envelope may hold in a document archive. Only ceilings derive from it: every
++/// buffer on the member path is sized to the member's real length, never to this bound.
++pub const ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
+ 
+ /// 📏️ The most retained bytes one document snapshot may hold so its whole encoded envelope still opens: half the member envelope
+ /// maximum. An encoded snapshot is about 1.1 times its retained size, and the other half stays for the edit history the envelope
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/🦀️.rs
+@@ -45,7 +45,7 @@
+ mod decode_page_state_and_authority;
+ pub use decode_page_state_and_authority::{
+     artifact_envelope_decode_record, ArtifactEnvelopeDecodeAuthority, ArtifactEnvelopeDecodePage,
+-    ArtifactEnvelopeDecodeState, ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES, ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES,
++    ArtifactEnvelopeDecodeState, ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES, ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES, ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES,
+     ARTIFACT_ENVELOPE_DECODE_MAXIMUM_CLOSE_ALLOCATION_BYTES, ARTIFACT_ENVELOPE_DECODE_MAXIMUM_PAGES,
+     ARTIFACT_ENVELOPE_DECODE_MAXIMUM_RETAINED_FIELD_BYTES,
+     ARTIFACT_ENVELOPE_DECODE_MAXIMUM_RETAINED_VCS_BYTES,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -675,7 +675,7 @@
+   if !archive_admission_charge(cx,std::mem::size_of::<Self>())?{return Ok(false)}
+   if self.source.is_none(){if members.len()>protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_MANY_MEMBERS_CODE,"archive member count exceeds its declared bound").with_param("count",members.len().to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS.to_string()).into())}if spr_len == 0{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_INCOMPLETE_CODE,"archive parent pair must hold its content and its history").into())}self.source=Some(identity);self.donor=donor;self.operation=operation;self.members=members.len();self.payload=pack_len.checked_add(spr_len).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.phase=1;return Ok(false)}
+   match self.phase{
+-   1=>{if self.row<self.members{let(ordinal,bytes)=(members[self.row].ordinal,members[self.row].envelope_pack.len());if bytes>store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_TOO_LARGE_CODE,"archive member envelope exceeds the store's member envelope bound").with_param("ordinal",(u64::from(ordinal)+1).to_string()).with_param("bytes",bytes.to_string()).with_param("maximum",store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES.to_string()).into())}self.payload=self.payload.checked_add(members[self.row].envelope_pack.len()).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.row+=1;}else{if self.payload>protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE,"archive exceeds its declared byte bound").with_param("bytes",self.payload.to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.to_string()).into())}self.row=0;self.search=0;self.phase=2;}},
++   1=>{if self.row<self.members{let(ordinal,bytes)=(members[self.row].ordinal,members[self.row].envelope_pack.len());if bytes>store::os_store::owned_schema_decode::ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_TOO_LARGE_CODE,"archive member envelope exceeds the store's member envelope bound").with_param("ordinal",(u64::from(ordinal)+1).to_string()).with_param("bytes",bytes.to_string()).with_param("maximum",store::os_store::owned_schema_decode::ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES.to_string()).into())}self.payload=self.payload.checked_add(members[self.row].envelope_pack.len()).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.row+=1;}else{if self.payload>protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE,"archive exceeds its declared byte bound").with_param("bytes",self.payload.to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.to_string()).into())}self.row=0;self.search=0;self.phase=2;}},
+    2=>{if self.row==self.members{self.row=0;self.field=0;self.offset=0;self.phase=3;}else if self.search==self.members{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member ordinals must be unique and contiguous").with_param("ordinal",(self.row+1).to_string()).into())}else if members[self.search].ordinal as usize==self.row{let bytes=std::mem::size_of::<protocol::OwnedDocumentMemberPackEntry>()*2;if !archive_admission_charge(cx,bytes)?{return Ok(false)}members.swap(self.row,self.search);self.row+=1;self.search=self.row;}else{self.search+=1;}},
+    3=>{if self.row==self.members{self.row=0;self.phase=4;}else{let entry=&members[self.row];if entry.envelope_pack.is_empty(){return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member envelope must be present").with_param("ordinal",(self.row+1).to_string()).into())}let fields=[entry.reference.artifact_id.as_str(),entry.reference.artifact_kind.as_str(),entry.reference.standard.as_str(),entry.reference.subset.as_str(),entry.owner.parent.artifact_id.as_str(),entry.owner.parent.artifact_kind.as_str(),entry.owner.parent.standard.as_str(),entry.owner.parent.subset.as_str(),entry.owner.slot.as_str(),entry.owner.child_id.as_str()];let field=fields[self.field];if field.is_empty()||field.len()>store::MEMBER_OPEN_IDENTITY_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member identity exceeds its declared bounds").with_param("ordinal",(self.row+1).to_string()).into())}while self.offset<field.len()&&!cx.should_yield(){let character=field[self.offset..].chars().next().ok_or_else(||archive_admission_fault("archive member identity lost its character frontier"))?;cx.consume_fuel(1);if character.is_control(){return Err(archive_admission_fault("archive member identity contains a control character").into())}self.offset+=character.len_utf8();}if self.offset==field.len(){self.offset=0;self.field+=1;if self.field==fields.len(){self.field=0;self.row+=1;}}}},
+    4=>{if self.row<self.members/2{if !archive_admission_charge(cx,std::mem::size_of::<protocol::OwnedDocumentMemberPackEntry>()*2)?{return Ok(false)}members.swap(self.row,self.members-1-self.row);self.row+=1;}else{self.phase=5;self.ready=true;}},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🔁️store-replacement-admission-and-member-drive/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🔁️store-replacement-admission-and-member-drive/🦀️.rs
+@@ -170,7 +170,7 @@
+         let Some(registry) = self.member_ingress.as_ref() else { return Ok(0); };
+         if self.next_member_ordinal != registry.expected { return Ok(0); }
+         let bytes = registry.retirement_demands(0).map_err(|_|store::MemberOpenDiagnostic::Capacity)?.release_bytes;
+-        if bytes > store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES { return Err(store::MemberOpenDiagnostic::Capacity); }
++        if bytes > store::os_store::owned_schema_decode::ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES { return Err(store::MemberOpenDiagnostic::Capacity); }
+         Ok(bytes)
+     }
+ 
+@@ -252,7 +252,7 @@
+         if admission.source_loan.is_none() { return Ok(item); }
+         let request = admission.request().ok_or_else(|| ValueError::invariant("member constructor lost its admitted request"))?;
+         let birth = M::open_birth_demand(request).map_err(refused)?;
+-        if birth.capacity_bytes > store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES || birth.depth > 64 {
++        if birth.capacity_bytes > store::os_store::owned_schema_decode::ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES || birth.depth > 64 {
+             return Err(refused(store::MemberOpenDiagnostic::Capacity));
+         }
+         Ok(RetirementDemand {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🦀️.rs
+@@ -13,7 +13,7 @@
+ 
+ /// 💰️ The close caller admits the exact physical release against the declared store allocation ceiling.
+ pub fn artifact_close_release_grant(demand: usize, ordinary_bytes: usize) -> Result<usize, Fault> {
+-    if demand > store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_CLOSE_ALLOCATION_BYTES {
++    if demand > 4 * store::os_store::owned_schema_decode::ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES {
+         return Err(plugin_sdk_fault("artifact close physical allocation exceeds its declared admission"));
+     }
+     Ok(ordinary_bytes.max(demand))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs
+@@ -15,7 +15,7 @@
+ 
+ pub fn hydration_fold_byte_grant(logical_bytes: usize, demand: usize) -> Option<usize> {
+     let grant = logical_bytes.max(demand);
+-    (grant <= semio_os_store_owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES).then_some(grant)
++    (grant <= semio_os_store_owned_schema_decode::ARTIFACT_MEMBER_ENVELOPE_MAXIMUM_BYTES).then_some(grant)
+ }
+ 
+ /// 🎫️ Debits nested depth and clips logical work without enlarging physical authority.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🦀️.rs
+@@ -116,10 +116,10 @@
+ impl<P,M> SemioMemberStoreProducer<P,M> {pub const fn new()->Self{Self(::std::marker::PhantomData)}}
+ 
+ /// 📏️ The history read limits every semio member declares: one authority for the member groups that expand [`space_members!`](semio_os_kernel::space_members).
+-pub const SEMIO_MEMBER_HISTORY_LIMITS: semio_os_kernel::os_store::HistoryReadLimits = semio_os_kernel::os_store::HistoryReadLimits { file_bytes: 67108864, frame_body_bytes: 1048576, records: 8192, maximum_fields: 128, maximum_text_bytes: 1048576, maximum_binary_bytes: 1048576, maximum_json_bytes: 1048576, maximum_json_allocation_bytes: 8388608, maximum_json_items: 65536, maximum_json_depth: 64 };
++pub const SEMIO_MEMBER_HISTORY_LIMITS: semio_os_kernel::os_store::HistoryReadLimits = semio_os_kernel::os_store::HistoryReadLimits { file_bytes: 67108864, frame_body_bytes: 67108864, records: 1_000_000, maximum_fields: 128, maximum_text_bytes: 1048576, maximum_binary_bytes: 67108864, maximum_json_bytes: 1048576, maximum_json_allocation_bytes: 8388608, maximum_json_items: 65536, maximum_json_depth: 64 };
+ 
+ /// 📏️ The history allocation ceiling every semio member declares next to [`SEMIO_MEMBER_HISTORY_LIMITS`].
+-pub const SEMIO_MEMBER_HISTORY_ALLOCATION_BYTES: usize = 8388608;
++pub const SEMIO_MEMBER_HISTORY_ALLOCATION_BYTES: usize = 134_217_728;
+ 
+ /// 🌱️ Implements the native default of snapshot types whose omitted field receives their `Default` value; it copies no bytes
+ /// beyond the value itself. The crate that owns each type invokes it.

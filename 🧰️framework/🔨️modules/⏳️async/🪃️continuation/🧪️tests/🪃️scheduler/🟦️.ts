@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createContinuationScheduler, type ContinuationCancel } from "../../🟦️.ts";
+import { describe, expect, it, vi } from "vitest";
+import { createContinuationScheduler, createUnthrottledTimeoutV1, type ContinuationCancel, type TimerWorkerV1 } from "../../🟦️.ts";
 import { continuationCaseFaults, runContinuationCase, runContinuationCaseLive, createVirtualContinuationHost, type ContinuationSuite } from "../⚖️oracle/🟦️.ts";
 
 const { readFileSync } = await import("node:fs");
@@ -91,5 +91,38 @@ describe("🪃️ continuation scheduler", () => {
     order.push("yield");
     expect(order).toEqual(["yield"]);
     scheduler.dispose();
+  });
+});
+
+describe("⏲️ timers that keep their pace in a hidden page", () => {
+  const fakeWorker = () => {
+    const posted: { id: number; ms: number }[] = [];
+    const worker: TimerWorkerV1 = { postMessage: (message) => void posted.push(message), onmessage: null, onerror: null };
+    return { worker, posted };
+  };
+
+  it("times the delay in the worker, never on the page, and forgets a cancelled call", () => {
+    const { worker, posted } = fakeWorker(), ran: string[] = [];
+    const pageTimer = vi.spyOn(globalThis, "setTimeout");
+    const later = createUnthrottledTimeoutV1(() => worker);
+    later(() => ran.push("first"), 32);
+    const cancel = later(() => ran.push("second"), 250);
+    cancel();
+    for (const { id } of posted) worker.onmessage!({ data: id });
+    expect([posted.map((message) => message.ms), ran, pageTimer.mock.calls.length]).toEqual([[32, 250], ["first"], 0]);
+    pageTimer.mockRestore();
+  });
+
+  it("finishes on the page's timers without a worker and after a worker fails", async () => {
+    vi.useFakeTimers();
+    const { worker } = fakeWorker(), ran: string[] = [];
+    const failing = createUnthrottledTimeoutV1(() => worker);
+    failing(() => ran.push("failed worker"), 32);
+    worker.onerror!(new Error("refused"));
+    createUnthrottledTimeoutV1(() => null)(() => ran.push("no worker"), 32);
+    createUnthrottledTimeoutV1(() => { throw new Error("blocked"); })(() => ran.push("blocked worker"), 32);
+    await vi.advanceTimersByTimeAsync(32);
+    expect(ran.sort()).toEqual(["blocked worker", "failed worker", "no worker"]);
+    vi.useRealTimers();
   });
 });

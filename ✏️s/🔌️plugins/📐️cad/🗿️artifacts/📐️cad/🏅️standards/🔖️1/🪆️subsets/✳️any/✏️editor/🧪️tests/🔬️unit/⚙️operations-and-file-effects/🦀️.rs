@@ -371,7 +371,7 @@ async fn forest_transformation_uses_live_shape_pane() {
 #[semio_framework_async_macros::async_test]
 async fn save_selected_emits_download_effect() {
     let app = CadPlayApp::default();
-    let scene = default_document();
+    let scene = semio_s_artifact_cad_cad_inferences::forest_play_scene();
     let config = CadConfig::default();
     let emit = drive_in_window(&app, &scene, "saveSelected", None, &config, "cad-shape-secondary", shape::WINDOW_KIND_ID).expect("addressed CAD window export");
     assert!(emit.artifact_mutations.is_empty(), "export must not mutate the document");
@@ -433,7 +433,7 @@ async fn save_current_refuses_an_unknown_format_with_a_localized_notice() {
     let app = CadPlayApp::default();
     let scene = semio_s_artifact_cad_cad_inferences::forest_play_scene();
     let config = CadConfig::default();
-    for unknown in ["iges", "STEP", "glb"] {
+    for unknown in ["iges", "STEP", "glb2"] {
         let fault = drive_in_window(&app, &scene, "saveCurrent", Some(json!({ "format": unknown })), &config, "building-right", building::WINDOW_KIND_ID).err().unwrap_or_else(|| panic!("{unknown:?}: expected a refusal"));
         assert_eq!(fault.code.0, "cad.export.unknown-format");
         assert_eq!(fault.param("format"), Some(unknown));

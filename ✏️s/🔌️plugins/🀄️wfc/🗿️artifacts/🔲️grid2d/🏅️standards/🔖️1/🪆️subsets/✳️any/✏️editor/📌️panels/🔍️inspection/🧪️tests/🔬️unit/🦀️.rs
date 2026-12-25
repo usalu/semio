@@ -50,7 +50,7 @@ fn a_tile_a_restriction_excludes_is_listed_as_unavailable_without_a_pin() {
 fn the_candidate_list_says_what_it_computes_in_both_languages() {
     let complete = Consistent::default();
     let contradicted = Consistent { unsatisfiable: true, ..Consistent::default() };
-    for (locale, open, broken) in [(Locale::En, "not yet solved", "incomplete"), (Locale::De, "noch nicht gelöst", "unvollständig")] {
+    for (locale, open, broken) in [(Locale::En, "by the rules", "contradict"), (Locale::De, "nach Regeln", "widerspruch")] {
         assert!(candidates_heading(&complete, locale).contains(open));
         assert!(candidates_heading(&contradicted, locale).contains(broken));
     }
@@ -190,3 +190,77 @@ fn every_kind_of_mark_the_board_draws_has_a_legend_row() {
     }
 }
 
+
+fn rows(sections: &[Section], slug: &str) -> Vec<(String, String)> {
+    sections.iter().filter(|section| section.0 == slug).flat_map(|section| section.2.iter()).map(|row| (row.key.trim_start_matches(&format!("{ROOT}.")).to_string(), row.value.clone())).collect()
+}
+
+#[test]
+fn a_grid_without_an_open_cell_reads_solved_and_keeping_needs_a_shown_tile() {
+    let mut document = solving();
+    let unsolved = summary_sections(&document, None, None, Locale::En);
+    assert_eq!(value(&rows(&unsolved, "run"), "result"), Some("Not solved yet"));
+    assert!(value(&rows(&unsolved, "run"), "keep-all").is_none());
+    assert!(value(&rows(&cell_sections(&document, &[(0, 0)], None, None, Locale::En).1, "actions"), "keep").is_none());
+    let tile = document.tiles.iter().find(|tile| tile.id == "empty").expect("the empty pipes tile").id.clone();
+    document.pinned = (0..document.height).flat_map(|y| (0..document.width).map(move |x| (x, y))).map(|(x, y)| crate::schema::snapshot::WfcPinnedCell2d { x, y, tile_id: tile.clone() }).collect();
+    for (locale, solved) in [(Locale::En, "Solved, every cell decided"), (Locale::De, "Gelöst, jede Zelle festgelegt")] {
+        assert_eq!(value(&rows(&summary_sections(&document, None, None, locale), "run"), "result"), Some(solved));
+    }
+}
+
+#[test]
+fn a_cell_no_tile_fits_names_its_cause_in_both_languages() {
+    let mut document = solving();
+    let tile = document.tiles.iter().find(|tile| tile.id == "pipe-h").expect("the horizontal pipe").id.clone();
+    let other = document.tiles.iter().find(|tile| tile.id == "pipe-v").expect("the vertical pipe").id.clone();
+    document.pinned = vec![crate::schema::snapshot::WfcPinnedCell2d { x: 0, y: 0, tile_id: tile }, crate::schema::snapshot::WfcPinnedCell2d { x: 1, y: 0, tile_id: other }];
+    let consistent = cells::consistent(&document);
+    let index = consistent.domains.iter().position(|domain| domain.count == 0).expect("the two pins contradict") as u32;
+    let cell = (index % document.width, index / document.width);
+    for (locale, pin, around) in [(Locale::En, "Its pin", "around it"), (Locale::De, "Ihre Anheftung", "ringsum")] {
+        let expected = if Hand::of(&document).pinned.contains_key(&cell) { pin } else { around };
+        let cause = rows(&cell_sections(&document, &[cell], None, None, locale).1, "identity");
+        assert!(value(&cause, "cause").is_some_and(|cause| cause.contains(expected)), "{cause:?}");
+    }
+}
+
+#[test]
+fn every_tile_action_carries_the_value_it_sets_because_a_row_press_opens_no_form() {
+    let document = crate::examples::grid2d::terrain::document();
+    let sections = tile_sections(&document, 0, Locale::En);
+    let actions: Vec<_> = sections.iter().flat_map(|(_, _, rows)| rows).flat_map(|row| &row.actions).collect();
+    let required = [("change-tile-weight", "weight"), ("change-tile-symmetry", "symmetry"), ("change-rule", "allowed")];
+    for (_, _, command, values) in actions {
+        assert!(!matches!(*command, "change-tile-label" | "change-tile-media"), "{command} has no value a row could carry");
+        for (_, name) in required.iter().filter(|(verb, _)| verb == command) {
+            assert!(values.iter().any(|(key, value)| key == name && !value.is_empty()), "{command} without {name}");
+        }
+    }
+    let weight = &sections[0].2[1];
+    let heavier = (document.tiles[0].weight + 1.0).to_string();
+    assert_eq!(weight.actions[0].3.iter().find(|(key, _)| *key == "weight").map(|(_, value)| value.as_str()), Some(heavier.as_str()));
+}
+
+#[test]
+fn an_unfinished_run_is_never_summed_up_as_a_solve() {
+    let document = solving();
+    let live = tick(&document);
+    assert!(!live.done);
+    let commit = live.as_commit();
+    for (locale, opening) in [(Locale::En, "Partly solved · "), (Locale::De, "Teilweise gelöst · ")] {
+        let summary = summary_sections(&document, Some(&commit), Some(&live), locale);
+        let shown = value(&rows(&summary, "run"), "result").map(str::to_string);
+        assert!(shown.as_deref().is_some_and(|shown| shown.starts_with(opening) && shown[opening.len()..].starts_with(&live.decided_count().to_string())), "{shown:?}");
+    }
+}
+
+#[test]
+fn a_finalized_run_that_did_not_finish_still_shows_what_it_decided() {
+    use crate::editor::grid2d::modes::edit::{tools::fill, windows::preview};
+    use semio_framework_tool_run::ToolRunState;
+    let bytes = tick(&solving()).encode();
+    let selected = |state| preview::select_fill_payload(fill::TOOL_ID, state, &[0; 32], bytes.as_slice(), Some([0; 32]));
+    assert!(selected(ToolRunState::Finalized).is_some(), "finalize keeps what is shown");
+    assert!(selected(ToolRunState::Aborted).is_none(), "abort discards");
+}

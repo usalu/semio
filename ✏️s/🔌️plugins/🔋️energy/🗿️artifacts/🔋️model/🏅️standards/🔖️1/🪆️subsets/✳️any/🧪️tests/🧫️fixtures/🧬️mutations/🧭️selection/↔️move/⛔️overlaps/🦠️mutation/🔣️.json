@@ -1,0 +1,11 @@
+{
+  "mutation": "moveSelection",
+  "ids": [
+    2
+  ],
+  "offsetM": [
+    -1.0,
+    0.0,
+    0.0
+  ]
+}

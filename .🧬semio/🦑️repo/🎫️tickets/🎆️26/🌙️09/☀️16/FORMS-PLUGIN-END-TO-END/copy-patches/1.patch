@@ -1,0 +1,22 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -55,6 +55,7 @@
+ import { parsePanelState } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { clipboardWriteFragmentFromEffect, writeSystemClipboardText } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+ import { mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1 } from "../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
++import { copyLaunchLink, launchLinkNotice } from "../../🛠️ShellHelpers/🔗️launch-link/🟦️.ts";
+ // #endregion 🔌️Adapters
+ import {
+   captureSpaceArtifactCreationCatalogAuthorityV1,
+@@ -130,6 +131,11 @@
+           continue;
+         }
+         if ("clipboardWrite" in effect) {
++          if (copyLaunchLink(effect.clipboardWrite.fragment, {
++            page: window.location,
++            write: (text) => writeSystemClipboardText({ dslText: text }),
++            notify: (notice, kind) => showTransientNoticeRef.current(launchLinkNotice(notice, uiLocaleRef.current), kind, `launch-link.${notice}`),
++          })) continue;
+           clipboardFragmentRef.current = clipboardWriteFragmentFromEffect(effect);
+           void writeSystemClipboardText(clipboardFragmentRef.current, (notice) => showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)));
+           continue;

@@ -1,6 +1,6 @@
 /** 📤️ Text editor outbox and scene packets: the edit outbox, the echoed lane, the scene without echoed text and the scene packet with its equality test. */
 import { TEXT_EDITOR_SCENE_LANES, type TextEditorScene } from "@semio-tech/framework";
-import { encodePackValue } from "@semio-tech/framework/packs";
+import { encodePackValue, packUInt } from "@semio-tech/framework/packs";
 import { parseSceneJsonField } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 
 //#region 🔖️TextEditorHost
@@ -66,6 +66,14 @@ function editorEngineSettingsV1(settings: Record<string, unknown> | undefined): 
   return own.length === 0 ? undefined : Object.fromEntries(own);
 }
 
+/** 🔢️ Offsets and counts travel as exact integers: the engine refuses a float where it reads one, and reads an integer where it reads a float. */
+function exactIntegersV1(value: unknown): unknown {
+  if (typeof value === "number") return Number.isSafeInteger(value) && value >= 0 ? packUInt(BigInt(value)) : value;
+  if (Array.isArray(value)) return value.map(exactIntegersV1);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, exactIntegersV1(item)]));
+}
+
 /** 📦️ The pack the editor syncs for `scene`: the whole scene when it is external (another author's text), else the
  * scene without the echo of its own state (ticket 26/09/23 F3: the buffer's lane ref made every echo re-sync). */
 export function textEditorScenePacket(scene: TextEditorScene, external: boolean): Uint8Array {
@@ -93,7 +101,7 @@ export function textEditorScenePacket(scene: TextEditorScene, external: boolean)
     overlays: overlays === undefined ? undefined : { deadLineY: overlays.deadLineY },
     hover: hover === undefined ? undefined : hover === null ? { kind: "clear" } : { kind: "range", start: hover.start, end: hover.end },
   };
-  return new Uint8Array(encodePackValue(Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined))));
+  return new Uint8Array(encodePackValue(exactIntegersV1(Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)))));
 }
 
 /** 🟰️ Whether two encoded scene packs carry the same bytes. */

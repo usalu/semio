@@ -28,7 +28,7 @@ export function MapPlaceFinder({ places, onPick }: { places: readonly MapFinderP
     onPick(place);
   };
   return (
-    <Surface overlay level="menu" fill="glass" data-glass-chip="" data-map-place-finder="" className={`absolute top-1 right-1 z-20 flex w-56 max-w-[calc(100%-0.5rem)] flex-col text-xs select-text ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <Surface overlay level="menu" fill="glass" data-glass-chip="" data-map-place-finder="" className={`absolute top-[calc(var(--window-chrome-top-end,0px)+0.25rem)] right-1 z-20 flex w-56 @max-md:w-full max-w-[calc(100%-0.5rem)] flex-col text-xs select-text ${MAP_CHIP_CONTRAST_CLASS}`}>
       <input
         type="search"
         role="combobox"

@@ -220,3 +220,20 @@ fn a_main_update_after_a_heartbeat_keeps_its_state_without_reversing_time() {
     assert_eq!(latest["trust"]["verifiedMs"], case["verifiedMs"]);
     assert_eq!(latest["wallMs"], case["heartbeatWallMs"]);
 }
+
+#[test]
+fn a_broken_finding_is_dropped_and_the_others_are_written() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🛡️resilience/🧪️tests/🧫️fixtures/🩺️findings/🔣️.json")).unwrap();
+    let expanded = |value: &Value| value.as_str().map_or_else(|| value["unit"].as_str().unwrap().repeat(value["repeat"].as_u64().unwrap() as usize) + value["tail"].as_str().unwrap_or(""), str::to_owned);
+    for (number, case) in fixture["sift"].as_array().unwrap().iter().enumerate() {
+        let local = paths(&scratch(&format!("findings-{number}")));
+        let mut record = fixture["record"].clone();
+        record["findings"] = case["findings"].as_array().unwrap().iter().map(|finding| { let mut finding = finding.clone(); finding["de"] = Value::from(expanded(&finding["de"])); finding }).collect();
+        let dropped = health::write(&local, &record).unwrap();
+        let written = health::read(&local).unwrap();
+        let kinds: Vec<Value> = written["findings"].as_array().into_iter().flatten().map(|finding| finding["kind"].clone()).collect();
+        assert_eq!(Value::Array(kinds), case["kept"], "{}", case["name"]);
+        assert_eq!(dropped.len(), case["dropped"].as_array().unwrap().len(), "{}", case["name"]);
+        for (line, index) in dropped.iter().zip(case["dropped"].as_array().unwrap()) { assert!(line.starts_with(&format!("findings[{index}] ")), "{line}"); }
+    }
+}

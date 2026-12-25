@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/unpin-placements/schema.json",
+  "title": "UnpinPlacements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keys"
+  ],
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/InstanceKey"
+      },
+      "x-semio-ui": {
+        "widget": "record",
+        "role": "target",
+        "label": {
+          "en": "Copies",
+          "de": "Kopien"
+        },
+        "group": "value",
+        "order": 10
+      }
+    }
+  },
+  "definitions": {
+    "InstanceKey": {
+      "type": "object",
+      "description": "One copy of one part.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    }
+  }
+}

@@ -191,8 +191,9 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
       await click(input);
       await settle(400);
       const option = page.getByRole("option", { name: value, exact: true }).first();
-      if (await option.count()) await click(option);
-      else if (await visible(page.getByRole("listbox").first())) { await press("Escape"); note(`${id} offers no ${value} for ${argument}`); return; }
+      const choice = (await input.getAttribute("role")) === "combobox";
+      if (choice ? await option.waitFor({ state: "visible", timeout: 3000 }).then(() => true, () => false) : await option.count()) await click(option);
+      else if (choice || await visible(page.getByRole("listbox").first())) { await press("Escape"); throw new Error(`${id} offers no ${value} for ${argument}`); }
       else { await press("ControlOrMeta+a"); await type(value); await press("Tab"); }
     }
     const execute = page.locator(`[id$=".${id}.execute"], [id$=".${id}-execute"]`).first();
@@ -207,8 +208,15 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
     const step = frame(window).locator('[data-slot="window-tool-announcement"]');
     if ((await step.count()) && !(await step.first().innerText()).trim()) note(`key ${key} armed no tool the status line names`);
   };
+  /** 🖱️ Gives a window the keyboard, so that tool keys reach it: no tool armed, then one click on its empty ground (its tab would leave the focus in the search field). The click drops the selection. */
+  const focus = async (window: Window) => {
+    await show(window);
+    await idle();
+    await click(await within(window, ...(window === "world" ? [0.12, 0.3] as const : [0.96, 0.2] as const)));
+    await settle(800);
+  };
   const enter = async (line: string, window: Window = "plan") => {
-    const field = page.locator('[data-slot="window-search-body"] input:visible').first();
+    const field = page.locator(`[id="${WINDOWS[window]}.entry"]:visible`).first();
     for (let tries = 0; tries < 4; tries += 1) {
       await field.waitFor({ state: "visible", timeout: 1500 }).catch(() => undefined);
       if (!(await visible(field))) { await click(byId(`framework.window.${camel[window]}.search.toggle`)); await settle(500); }
@@ -425,6 +433,6 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   return {
     page, out, language, word, part, visibleAfterRelease, audit, begin, note, expect, get effort() { return effort; }, get notes() { return notes; },
     settle, click, clickWith, doubleClick, rightClick, rightDrag, longPress, hover, drag, press, type, undo, visible, surface, frame, node, byId, tab, show, idle, panel, properties, counts, inferred, pickWith, selectedCount,
-    commandRow, command, action, arm, enter, at, within, picture, underPointer, same, changes, restores, download, chooseFile, ready, boot, reload, addStorey, drawStoreys, drawOuterWalls, drawInnerWalls, placeOpenings, fitPlan, makeRoom, downFromEmpty, house,
+    commandRow, command, action, arm, focus, enter, at, within, picture, underPointer, compare, same, changes, restores, download, chooseFile, ready, boot, reload, addStorey, drawStoreys, drawOuterWalls, drawInnerWalls, placeOpenings, fitPlan, makeRoom, downFromEmpty, house,
   };
 }

@@ -5,7 +5,8 @@
   "additionalProperties": false,
   "properties": {
     "marks": {"type": "array", "items": {"$ref": "#/definitions/mark"}},
-    "editRows": {"$ref": "#/definitions/editRows"}
+    "editRows": {"$ref": "#/definitions/editRows"},
+    "wiring": {"enum": ["dataflow", "free"]}
   },
   "definitions": {
     "tone": {"enum": ["focused", "forbidden", "removed", "added", "matched", "kept", "muted"]},

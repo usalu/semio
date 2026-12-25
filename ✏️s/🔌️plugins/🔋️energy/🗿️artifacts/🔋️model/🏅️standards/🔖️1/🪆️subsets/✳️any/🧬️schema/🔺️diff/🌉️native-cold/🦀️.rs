@@ -16,7 +16,7 @@ impl ColdMutationDiff<Native> for ReferenceEnergyModelDiff {
     }
 
     fn apply(&self, base: &mut Native, capability: ApplyCapability) -> MutationApplyResult<()> {
-        let refuse = |error: semio_framework_value::ValueError| protocol::MutationApplyError { code: "mutation.native-bridge".into(), message: error.to_string(), target: Vec::new() };
+        let refuse = |error: semio_framework_value::ValueError| protocol::MutationApplyError { code: "mutation.invariant".into(), message: error.to_string(), target: Vec::new() };
         let mut reference = base.to_reference().map_err(refuse)?;
         <Self as ColdMutationDiff<EnergyModelSnapshot>>::apply(self, &mut reference, capability)?;
         let next = Native::from_reference(&reference).map_err(refuse)?;

@@ -321,12 +321,13 @@ pub fn hosted_dependency(snapshot: &ModelSnapshot, host: &AnnotationHost) -> Dsl
         ("leaders", DslValue::object(leaders.into_iter().map(|(id, row)| (id.clone(), dep_value(row))))),
         ("styles", DslValue::object(styles.into_iter().map(|id| (id.clone(), dep_value(&snapshot.annotation_styles.get(id).cloned()))))),
         ("elements", DslValue::object(elements.into_iter().map(|id| (id.to_string(), element_input(snapshot, id))))),
+        ("texts", DslValue::object(snapshot.tags.iter().filter(|(_, row)| row.on == *host).map(|(id, row)| (id.clone(), dep_value(&texts::tag_text(snapshot, row, &marks_of(snapshot, &row.style, 1))))))),
     ])
 }
 
 /// 📖️ The snapshot collections the annotations read.
 pub const READS: &[&str] = &[
-    "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "walls", "wall_types", "curtain_walls", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "roofs", "roof_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "grids",
+    "family_parameters", "family_solids", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "walls", "wall_types", "curtain_walls", "curtain_wall_types", "ramps", "wall_sweeps", "components", "families", "mep_elements", "columns", "column_types", "beams", "beam_types", "slabs", "slab_types", "roofs", "roof_types", "openings", "window_types", "door_types", "stairs", "railings", "spaces", "grids",
 ];
 //#endregion 🔖️Dependency
 

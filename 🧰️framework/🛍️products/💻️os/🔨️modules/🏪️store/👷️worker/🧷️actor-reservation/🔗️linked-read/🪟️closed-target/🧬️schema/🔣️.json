@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.linked-read.closed-target/v1",
+  "type": "object",
+  "required": ["maximumActors", "refusals"],
+  "additionalProperties": false,
+  "properties": {
+    "maximumActors": { "type": "integer", "minimum": 1 },
+    "refusals": {
+      "type": "object",
+      "propertyNames": { "pattern": "^link-read\\.[a-z-]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["en", "de"],
+        "additionalProperties": false,
+        "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

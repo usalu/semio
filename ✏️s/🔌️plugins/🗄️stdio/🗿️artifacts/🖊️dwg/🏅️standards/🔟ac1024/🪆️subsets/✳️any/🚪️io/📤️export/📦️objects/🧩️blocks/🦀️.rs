@@ -1,5 +1,7 @@
 //! 🧩️ Dynamic-block object writers: parameters, grips, actions, proxies and representation data.
 
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relations;
+use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_relation_handles;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::bits::DwgBitWriter;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::append_r2010_string_stream;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_block_action;
@@ -8,7 +10,6 @@ use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any:
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_eed;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::encode_r2010_two_point_parameter;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::finish_r2010_object_frame;
-use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_object_handle;
 use semio_s_artifact_stdio_dwg_write_records::standards::v_ac1024::subsets::any::io::export::records::fields::write_r2010_action_connection;
 
 //#region 🔖️DwgStructuralCodec
@@ -28,8 +29,7 @@ pub fn encode_r2010_block_grip_location_component_frame(object: &semio_s_artifac
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bl(expression.parent_id as u32);
     data.write_bl(expression.major_version);
     data.write_bl(expression.minor_version);
@@ -67,13 +67,7 @@ pub fn encode_r2010_block_grip_location_component_frame(object: &semio_s_artifac
     strings.write_tu(&grip.grip_expression);
     append_r2010_string_stream(&mut data, &strings, "BLOCKGRIPLOCATIONCOMPONENT", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(extension_dictionary) = object.extension_dictionary_handle {
-        handles.write_handle(4, extension_dictionary);
-    }
+    write_object_relation_handles(&mut handles, object);
     if let DwgEvaluationExpressionValue::ObjectReference(reference) = &expression.value {
         handles.write_handle(5, *reference);
     }
@@ -97,8 +91,7 @@ pub fn encode_r2010_dynamic_block_proxy_node_frame(object: &semio_s_artifact_std
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(object.extension_dictionary_handle.is_none());
+    write_object_relations(&mut data, object);
     data.write_bl(expression.parent_id as u32);
     data.write_bl(expression.major_version);
     data.write_bl(expression.minor_version);
@@ -134,13 +127,7 @@ pub fn encode_r2010_dynamic_block_proxy_node_frame(object: &semio_s_artifact_std
     }
     append_r2010_string_stream(&mut data, &strings, "ACDB_DYNAMICBLOCKPROXYNODE", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
-    if let Some(extension_dictionary) = object.extension_dictionary_handle {
-        handles.write_handle(4, extension_dictionary);
-    }
+    write_object_relation_handles(&mut handles, object);
     if let DwgEvaluationExpressionValue::ObjectReference(reference) = &expression.value {
         handles.write_handle(5, *reference);
     }
@@ -151,15 +138,11 @@ pub fn encode_r2010_block_parameter_dependency_body_frame(object: &semio_s_artif
     let Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::BlockParameterDependencyBody(body)) = object.body.as_ref() else {
         return Err(format!("BLOCKPARAMDEPENDENCYBODY {:#x} body missing", object.handle));
     };
-    if !object.extended_data.is_empty() || !object.reactor_handles.is_empty() || object.extension_dictionary_handle.is_some() {
-        return Err(format!("BLOCKPARAMDEPENDENCYBODY {:#x} unsupported common state", object.handle));
-    }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(0);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_bs(1);
     data.write_bs(0);
@@ -167,7 +150,7 @@ pub fn encode_r2010_block_parameter_dependency_body_frame(object: &semio_s_artif
     strings.write_tu(&body.name);
     append_r2010_string_stream(&mut data, &strings, "BLOCKPARAMDEPENDENCYBODY", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -175,20 +158,18 @@ pub fn encode_r2010_block_representation_data_frame(object: &semio_s_artifact_st
     let Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::BlockRepresentationData(body)) = object.body.as_ref() else {
         return Err(format!("ACDB_BLOCKREPRESENTATION_DATA {:#x} body missing", object.handle));
     };
-    if !object.extended_data.is_empty() || object.extension_dictionary_handle.is_some() || object.owner_handle != Some(object.handle - 1) || object.reactor_handles.as_slice() != [object.handle - 1] || body.represented_block_header_handle == 0 {
+    if body.represented_block_header_handle == 0 {
         return Err(format!("ACDB_BLOCKREPRESENTATION_DATA {:#x} common or graph state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_b(false);
     let mut handles = DwgBitWriter::new();
-    handles.write_handle(8, 0);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(5, body.represented_block_header_handle);
     finish_r2010_object_frame(&data, handles)
 }
@@ -197,20 +178,18 @@ pub fn encode_r2010_dynamic_block_purge_preventer_frame(object: &semio_s_artifac
     let Some(semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody::DynamicBlockPurgePreventer(body)) = object.body.as_ref() else {
         return Err(format!("ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION {:#x} body missing", object.handle));
     };
-    if !object.extended_data.is_empty() || object.extension_dictionary_handle.is_some() || object.owner_handle.is_none() || object.reactor_handles.as_slice() != [object.owner_handle.unwrap_or_default()] || body.protected_block_header_handle == 0 {
+    if body.protected_block_header_handle == 0 {
         return Err(format!("ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION {:#x} common or graph state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(1);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bs(1);
     data.write_b(false);
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    handles.write_handle(4, object.reactor_handles[0]);
+    write_object_relation_handles(&mut handles, object);
     handles.write_handle(5, body.protected_block_header_handle);
     finish_r2010_object_frame(&data, handles)
 }
@@ -225,11 +204,7 @@ pub fn encode_r2010_block_flip_parameter_frame(object: &semio_s_artifact_stdio_d
     if body.properties.len() != 4
         || body.definition_base.len() != 3
         || body.definition_end.len() != 3
-        || body.label_point.len() != 3
-        || object.owner_handle.is_none()
-        || !object.reactor_handles.is_empty()
-        || object.extension_dictionary_handle.is_some()
-    {
+        || body.label_point.len() != 3 {
         return Err(format!("BLOCKFLIPPARAMETER {:#x} logical state is invalid", object.handle));
     }
     let expression = &body.evaluation_expression;
@@ -237,8 +212,7 @@ pub fn encode_r2010_block_flip_parameter_frame(object: &semio_s_artifact_stdio_d
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(0);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bl(expression.parent_id as u32);
     data.write_bl(expression.major_version);
     data.write_bl(expression.minor_version);
@@ -305,7 +279,7 @@ pub fn encode_r2010_block_flip_parameter_frame(object: &semio_s_artifact_stdio_d
     strings.write_tu(&body.updated_flip.expression_name);
     append_r2010_string_stream(&mut data, &strings, "BLOCKFLIPPARAMETER", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
+    write_object_relation_handles(&mut handles, object);
     if let DwgEvaluationExpressionValue::ObjectReference(reference) = &expression.value {
         handles.write_handle(5, *reference);
     }
@@ -323,9 +297,6 @@ pub fn encode_r2010_block_visibility_parameter_frame(object: &semio_s_artifact_s
         || body.properties.len() != 2
         || body.eligible_entity_handles.contains(&0)
         || body.states.iter().any(|state| state.name.is_empty() || state.visible_entity_handles.iter().any(|handle| !body.eligible_entity_handles.contains(handle)))
-        || object.owner_handle.is_none()
-        || !object.reactor_handles.is_empty()
-        || object.extension_dictionary_handle.is_some()
     {
         return Err(format!("BLOCKVISIBILITYPARAMETER {:#x} logical state is invalid", object.handle));
     }
@@ -334,8 +305,7 @@ pub fn encode_r2010_block_visibility_parameter_frame(object: &semio_s_artifact_s
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(0);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bl(expression.parent_id as u32);
     data.write_bl(expression.major_version);
     data.write_bl(expression.minor_version);
@@ -400,7 +370,7 @@ pub fn encode_r2010_block_visibility_parameter_frame(object: &semio_s_artifact_s
     }
     append_r2010_string_stream(&mut data, &strings, "BLOCKVISIBILITYPARAMETER", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
+    write_object_relation_handles(&mut handles, object);
     if let DwgEvaluationExpressionValue::ObjectReference(reference) = &expression.value {
         handles.write_handle(5, *reference);
     }
@@ -436,19 +406,14 @@ pub fn encode_r2010_block_move_action_frame(object: &semio_s_artifact_stdio_dwg_
         || !body.distance_multiplier.is_finite()
         || body.distance_multiplier <= 0.0
         || !body.angle_offset.is_finite()
-        || !matches!(body.coordinate_mode, DwgBlockMoveCoordinateMode::CartesianXy)
-        || object.owner_handle.is_none()
-        || !object.reactor_handles.is_empty()
-        || object.extension_dictionary_handle.is_some()
-    {
+        || !matches!(body.coordinate_mode, DwgBlockMoveCoordinateMode::CartesianXy) {
         return Err(format!("BLOCKMOVEACTION {:#x} logical state is invalid", object.handle));
     }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(0);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     data.write_bl(expression.parent_id as u32);
     data.write_bl(expression.major_version);
     data.write_bl(expression.minor_version);
@@ -474,7 +439,7 @@ pub fn encode_r2010_block_move_action_frame(object: &semio_s_artifact_stdio_dwg_
     strings.write_tu(&body.y_connection.name);
     append_r2010_string_stream(&mut data, &strings, "BLOCKMOVEACTION", object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
+    write_object_relation_handles(&mut handles, object);
     for dependency in &action.dependencies {
         handles.write_handle(4, dependency.object_handle);
     }
@@ -484,15 +449,11 @@ pub fn encode_r2010_block_move_action_frame(object: &semio_s_artifact_stdio_dwg_
 pub fn encode_r2010_dynamic_block_frame(object: &semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<Vec<u8>, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects_blocks::DwgBlockParameterBaseLocation;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
-    if !object.extended_data.is_empty() || object.owner_handle.is_none() || !object.reactor_handles.is_empty() || object.extension_dictionary_handle.is_some() {
-        return Err(format!("{} {:#x} common state is invalid", object.class_name, object.handle));
-    }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(0);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     let mut strings = DwgBitWriter::new();
     match object.body.as_ref() {
         Some(DwgLogicalObjectBody::BlockLinearParameter(body)) if object.type_code == 527 => {
@@ -563,7 +524,7 @@ pub fn encode_r2010_dynamic_block_frame(object: &semio_s_artifact_stdio_dwg_snap
     }
     append_r2010_string_stream(&mut data, &strings, &object.class_name, object.handle)?;
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
+    write_object_relation_handles(&mut handles, object);
     finish_r2010_object_frame(&data, handles)
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -571,18 +532,14 @@ pub fn encode_r2010_alignment_action_frame(object: &semio_s_artifact_stdio_dwg_s
     use semio_s_artifact_stdio_dwg_snapshot_objects_blocks::DwgBlockActionCoordinateMode;
     use semio_s_artifact_stdio_dwg_snapshot_objects_blocks::DwgBlockScaleMode;
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
-    if !object.extended_data.is_empty() || object.owner_handle.is_none() || !object.reactor_handles.is_empty() || object.extension_dictionary_handle.is_some() {
-        return Err(format!("{} {:#x} common state is invalid", object.class_name, object.handle));
-    }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(0);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     let mut strings = DwgBitWriter::new();
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
+    write_object_relation_handles(&mut handles, object);
     match object.body.as_ref() {
         Some(DwgLogicalObjectBody::BlockAlignmentParameter(body)) if object.type_code == 533 => {
             if body.updated_grip_node_id == 0 || !body.parameter.property_expression_references.is_empty() {
@@ -676,31 +633,22 @@ pub fn encode_r2010_alignment_action_frame(object: &semio_s_artifact_stdio_dwg_s
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_r2010_final_parameter_frame(object: &semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObject) -> Result<Vec<u8>, String> {
     use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
-    if !object.extended_data.is_empty() || object.owner_handle.is_none() || object.extension_dictionary_handle.is_some() {
-        return Err(format!("{} {:#x} common state is invalid", object.class_name, object.handle));
-    }
     let mut data = DwgBitWriter::new();
     data.write_bot(object.type_code);
     data.write_handle(0, object.handle);
     encode_r2010_eed(&mut data, object.handle, &object.extended_data)?;
-    data.write_bl(object.reactor_handles.len() as u32);
-    data.write_b(true);
+    write_object_relations(&mut data, object);
     let mut strings = DwgBitWriter::new();
     let mut handles = DwgBitWriter::new();
-    write_object_handle(&mut handles, object.handle, object.owner_handle);
-    for reactor in &object.reactor_handles {
-        handles.write_handle(4, *reactor);
-    }
+    write_object_relation_handles(&mut handles, object);
     match object.body.as_ref() {
         Some(DwgLogicalObjectBody::BlockBasePointParameter(body)) if object.type_code == 538 => {
             let parameter = &body.parameter;
-            if !object.reactor_handles.is_empty()
-                || parameter.definition_point.len() != 3
+            if parameter.definition_point.len() != 3
                 || body.point.len() != 3
                 || body.base_point.len() != 3
                 || parameter.properties.len() != 2
-                || parameter.definition_point.iter().chain(&body.point).chain(&body.base_point).any(|value| !value.is_finite())
-            {
+                || parameter.definition_point.iter().chain(&body.point).chain(&body.base_point).any(|value| !value.is_finite()) {
                 return Err(format!("BLOCKBASEPOINTPARAMETER {:#x} logical state is invalid", object.handle));
             }
             encode_r2010_block_element(&mut data, &mut strings, &parameter.element, "BLOCKBASEPOINTPARAMETER")?;
@@ -719,16 +667,14 @@ pub fn encode_r2010_final_parameter_frame(object: &semio_s_artifact_stdio_dwg_sn
             data.write_3bd([body.base_point[0], body.base_point[1], body.base_point[2]]);
         }
         Some(DwgLogicalObjectBody::BlockVerticalConstraintParameter(body) | DwgLogicalObjectBody::BlockHorizontalConstraintParameter(body)) if matches!(object.type_code, 546 | 548) => {
-            if object.reactor_handles.len() != 3
-                || body.displacement_grip_node_id == 0
+            if body.displacement_grip_node_id == 0
                 || body.dependency_handle == 0
                 || body.expression_name.is_empty()
                 || !body.value.is_finite()
                 || body.allowed_values.values.is_empty()
                 || body.allowed_values.values.len() > u16::MAX as usize
                 || body.allowed_values.values.iter().any(|value| !value.is_finite())
-                || !body.parameter.property_expression_references.is_empty()
-            {
+                || !body.parameter.property_expression_references.is_empty() {
                 return Err(format!("{} {:#x} logical state is invalid", object.class_name, object.handle));
             }
             encode_r2010_two_point_parameter(&mut data, &mut strings, &body.parameter, [0, body.displacement_grip_node_id, 0, 0], &object.class_name)?;

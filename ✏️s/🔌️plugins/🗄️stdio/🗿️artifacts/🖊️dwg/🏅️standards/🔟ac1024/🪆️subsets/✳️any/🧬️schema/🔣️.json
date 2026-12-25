@@ -1437,6 +1437,310 @@
             "value"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mText"
+            },
+            "value": {
+              "$ref": "#/definitions/mTextEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "hatch"
+            },
+            "value": {
+              "$ref": "#/definitions/hatchEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "solid"
+            },
+            "value": {
+              "$ref": "#/definitions/solidEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "trace"
+            },
+            "value": {
+              "$ref": "#/definitions/solidEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "polyline2d"
+            },
+            "value": {
+              "$ref": "#/definitions/polyline2dEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "vertex2d"
+            },
+            "value": {
+              "$ref": "#/definitions/vertex2dEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "attribute"
+            },
+            "value": {
+              "$ref": "#/definitions/attributeEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "attributeDefinition"
+            },
+            "value": {
+              "$ref": "#/definitions/attributeEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimensionAligned"
+            },
+            "value": {
+              "$ref": "#/definitions/alignedDimensionEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimensionAngular3Point"
+            },
+            "value": {
+              "$ref": "#/definitions/angular3PointDimensionEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimensionAngular2Line"
+            },
+            "value": {
+              "$ref": "#/definitions/angular2LineDimensionEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimensionRadius"
+            },
+            "value": {
+              "$ref": "#/definitions/radialDimensionEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimensionDiameter"
+            },
+            "value": {
+              "$ref": "#/definitions/radialDimensionEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimensionOrdinate"
+            },
+            "value": {
+              "$ref": "#/definitions/ordinateDimensionEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "leader"
+            },
+            "value": {
+              "$ref": "#/definitions/leaderEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "ray"
+            },
+            "value": {
+              "$ref": "#/definitions/rayEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "xLine"
+            },
+            "value": {
+              "$ref": "#/definitions/rayEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mInsert"
+            },
+            "value": {
+              "$ref": "#/definitions/mInsertEntity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "opaque"
+            },
+            "value": {
+              "$ref": "#/definitions/opaqueEntity"
+            }
+          }
         }
       ]
     },
@@ -4932,6 +5236,22 @@
             "value"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "opaque"
+            },
+            "value": {
+              "$ref": "#/definitions/opaqueRecord"
+            }
+          }
         }
       ]
     },
@@ -6495,6 +6815,1097 @@
         "localeId"
       ],
       "additionalProperties": false
+    },
+    "opaqueReason": {
+      "type": "string",
+      "enum": [
+        "unknownClass",
+        "unsupportedContent",
+        "damaged"
+      ]
+    },
+    "hatchEdgeKind": {
+      "type": "string",
+      "enum": [
+        "line",
+        "circularArc",
+        "ellipticalArc",
+        "spline"
+      ]
+    },
+    "opaqueRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "detail",
+        "verbatim",
+        "dataBits",
+        "stringBits",
+        "handleBits"
+      ],
+      "properties": {
+        "reason": {
+          "$ref": "#/definitions/opaqueReason"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "verbatim": {
+          "type": "boolean"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "dataBits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "strings": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "stringBits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "handles": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "handleBits": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "opaqueEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "record"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "graphic": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "record": {
+          "$ref": "#/definitions/opaqueRecord"
+        }
+      }
+    },
+    "mTextEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "rectangleWidth",
+        "rectangleHeight",
+        "height",
+        "attachment",
+        "drawingDirection",
+        "extentsHeight",
+        "extentsWidth",
+        "value",
+        "styleHandle",
+        "lineSpacingStyle",
+        "lineSpacingFactor",
+        "reservedFlag",
+        "backgroundFlags"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "insertion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "extrusion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "xAxisDirection": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "rectangleWidth": {
+          "type": "number"
+        },
+        "rectangleHeight": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "attachment": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "drawingDirection": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extentsHeight": {
+          "type": "number"
+        },
+        "extentsWidth": {
+          "type": "number"
+        },
+        "value": {
+          "type": "string"
+        },
+        "styleHandle": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lineSpacingStyle": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lineSpacingFactor": {
+          "type": "number"
+        },
+        "reservedFlag": {
+          "type": "boolean"
+        },
+        "backgroundFlags": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "background": {
+          "$ref": "#/definitions/mTextBackground"
+        }
+      }
+    },
+    "mTextBackground": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scale",
+        "color",
+        "transparency"
+      ],
+      "properties": {
+        "scale": {
+          "type": "number"
+        },
+        "color": {
+          "$ref": "#/definitions/hatchColor"
+        },
+        "transparency": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "hatchColor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "rgb"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rgb": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "bookName": {
+          "type": "string"
+        }
+      }
+    },
+    "hatchGradientColor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "color"
+      ],
+      "properties": {
+        "position": {
+          "type": "number"
+        },
+        "color": {
+          "$ref": "#/definitions/hatchColor"
+        }
+      }
+    },
+    "hatchGradient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "reserved",
+        "angle",
+        "shift",
+        "singleColor",
+        "tint",
+        "name"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "angle": {
+          "type": "number"
+        },
+        "shift": {
+          "type": "number"
+        },
+        "singleColor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tint": {
+          "type": "number"
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/hatchGradientColor"
+          }
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "hatchEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "radius",
+        "axisRatio",
+        "startAngle",
+        "endAngle",
+        "counterClockwise",
+        "degree",
+        "rational",
+        "periodic"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/hatchEdgeKind"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "radius": {
+          "type": "number"
+        },
+        "axisRatio": {
+          "type": "number"
+        },
+        "startAngle": {
+          "type": "number"
+        },
+        "endAngle": {
+          "type": "number"
+        },
+        "counterClockwise": {
+          "type": "boolean"
+        },
+        "degree": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rational": {
+          "type": "boolean"
+        },
+        "periodic": {
+          "type": "boolean"
+        },
+        "knots": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "controlPoints": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "weights": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "fitPoints": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "tangents": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "hatchVertex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bulge"
+      ],
+      "properties": {
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "bulge": {
+          "type": "number"
+        }
+      }
+    },
+    "hatchPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flags",
+        "closed",
+        "hasBulges"
+      ],
+      "properties": {
+        "flags": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/hatchEdge"
+          }
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "hasBulges": {
+          "type": "boolean"
+        },
+        "vertices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/hatchVertex"
+          }
+        },
+        "boundaryHandles": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "hatchPatternLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "angle"
+      ],
+      "properties": {
+        "angle": {
+          "type": "number"
+        },
+        "base": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "offset": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "dashes": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "hatchEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "gradient",
+        "elevation",
+        "patternName",
+        "solid",
+        "associative",
+        "style",
+        "patternType",
+        "patternAngle",
+        "patternScale",
+        "patternDouble",
+        "pixelSize"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "gradient": {
+          "$ref": "#/definitions/hatchGradient"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "extrusion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "patternName": {
+          "type": "string"
+        },
+        "solid": {
+          "type": "boolean"
+        },
+        "associative": {
+          "type": "boolean"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/hatchPath"
+          }
+        },
+        "style": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "patternType": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "patternAngle": {
+          "type": "number"
+        },
+        "patternScale": {
+          "type": "number"
+        },
+        "patternDouble": {
+          "type": "boolean"
+        },
+        "patternLines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/hatchPatternLine"
+          }
+        },
+        "pixelSize": {
+          "type": "number"
+        },
+        "seeds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "solidEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "thickness",
+        "elevation"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "corners": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "extrusion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "polyline2dEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "flags",
+        "curveType",
+        "startWidth",
+        "endWidth",
+        "thickness",
+        "elevation",
+        "sequenceEndHandle"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "curveType": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startWidth": {
+          "type": "number"
+        },
+        "endWidth": {
+          "type": "number"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "extrusion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "vertexHandles": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "sequenceEndHandle": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "vertex2dEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "flags",
+        "startWidth",
+        "endWidth",
+        "bulge",
+        "vertexId",
+        "tangent"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "startWidth": {
+          "type": "number"
+        },
+        "endWidth": {
+          "type": "number"
+        },
+        "bulge": {
+          "type": "number"
+        },
+        "vertexId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tangent": {
+          "type": "number"
+        }
+      }
+    },
+    "attributeEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "elevation",
+        "thickness",
+        "obliqueAngle",
+        "rotation",
+        "height",
+        "widthFactor",
+        "value",
+        "generation",
+        "horizontalAlignment",
+        "verticalAlignment",
+        "styleHandle",
+        "tag",
+        "fieldLength",
+        "flags",
+        "lockPosition",
+        "prompt"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "insertion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "alignment": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "extrusion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "obliqueAngle": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "widthFactor": {
+          "type": "number"
+        },
+        "value": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "horizontalAlignment": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verticalAlignment": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "styleHandle": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tag": {
+          "type": "string"
+        },
+        "fieldLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lockPosition": {
+          "type": "boolean"
+        },
+        "prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "alignedDimensionEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "obliqueAngle"
+      ],
+      "properties": {
+        "dimension": {
+          "$ref": "#/definitions/dimensionEntityCommon"
+        },
+        "extensionLine1": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "extensionLine2": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "definitionPoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "obliqueAngle": {
+          "type": "number"
+        }
+      }
+    },
+    "angular3PointDimensionEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension"
+      ],
+      "properties": {
+        "dimension": {
+          "$ref": "#/definitions/dimensionEntityCommon"
+        },
+        "definitionPoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "extensionLine1": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "extensionLine2": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "vertex": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "angular2LineDimensionEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension"
+      ],
+      "properties": {
+        "dimension": {
+          "$ref": "#/definitions/dimensionEntityCommon"
+        },
+        "arcPoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "line1Start": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "line1End": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "line2Start": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "definitionPoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "radialDimensionEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "leaderLength"
+      ],
+      "properties": {
+        "dimension": {
+          "$ref": "#/definitions/dimensionEntityCommon"
+        },
+        "definitionPoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "chordPoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "leaderLength": {
+          "type": "number"
+        }
+      }
+    },
+    "ordinateDimensionEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "flags"
+      ],
+      "properties": {
+        "dimension": {
+          "$ref": "#/definitions/dimensionEntityCommon"
+        },
+        "definitionPoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "featureLocation": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "leaderEndpoint": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "leaderEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common",
+        "annotationType",
+        "pathType",
+        "hooklineSameDirection",
+        "arrowhead",
+        "reservedShort",
+        "dimensionStyleHandle"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "annotationType": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pathType": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "extrusion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "xDirection": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "blockOffset": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "annotationOffset": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "hooklineSameDirection": {
+          "type": "boolean"
+        },
+        "arrowhead": {
+          "type": "boolean"
+        },
+        "reservedBits": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "reservedShort": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "annotationHandle": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dimensionStyleHandle": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "rayEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common"
+      ],
+      "properties": {
+        "common": {
+          "$ref": "#/definitions/entityCommon"
+        },
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "direction": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "mInsertEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "insert",
+        "columns",
+        "rows",
+        "columnSpacing",
+        "rowSpacing"
+      ],
+      "properties": {
+        "insert": {
+          "$ref": "#/definitions/insertEntity"
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "columnSpacing": {
+          "type": "number"
+        },
+        "rowSpacing": {
+          "type": "number"
+        }
+      }
     }
   }
 }

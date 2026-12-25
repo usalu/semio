@@ -1,0 +1,88 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/site/storage-worker.ts
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/site/storage-worker.ts
+@@ -1,31 +1,37 @@
+ /** 🗄️ The document store of the static site: a service worker that answers the shell's document and picture requests from IndexedDB, with the
+  * answers of the development server (`🧱️backbone-vite-plugin`, `🫧️blob-vite-plugin`), so that everything stays in the visitor's browser. */
+ import { blake3Hex } from "semio:blake3";
+-type Stored = { readonly bytes: ArrayBuffer; readonly changedAtMs: number; readonly mediaType?: string };
++type Stored = { readonly bytes: ArrayBuffer; readonly changedAtMs: number; readonly mediaType?: string; readonly version?: number };
++/** 👀️ The version of each document each tab last read or wrote; empty again after the worker restarts. */
++const seen = new Map<string, number>();
+ const worker = globalThis as unknown as { addEventListener(type: string, handler: (event: any) => void): void; skipWaiting(): Promise<void>; clients: { claim(): Promise<void> }; location: Location };
+ const documents = "documents", pictures = "pictures", noStore = { "cache-control": "no-store" };
+ let opened: Promise<IDBDatabase> | undefined;
+ const database = () => opened ??= new Promise<IDBDatabase>((resolve, reject) => {
+   const request = indexedDB.open("semio-site", 1);
+   request.onupgradeneeded = () => { request.result.createObjectStore(documents); request.result.createObjectStore(pictures); };
+-  request.onsuccess = () => { request.result.onversionchange = () => { request.result.close(); opened = undefined; }; resolve(request.result); };
++  request.onsuccess = () => { request.result.onversionchange = () => { request.result.close(); opened = undefined; }; request.result.onclose = () => { opened = undefined; }; resolve(request.result); };
+   request.onerror = () => { opened = undefined; reject(request.error); };
+ });
+ const read = async (store: string, key: string) => { const db = await database(); return new Promise<Stored | undefined>((resolve, reject) => { const request = db.transaction(store).objectStore(store).get(key); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); };
+ const write = async (store: string, key: string, value: Stored) => { const db = await database(); return new Promise<void>((resolve, reject) => { const change = db.transaction(store, "readwrite", { durability: "strict" }); change.objectStore(store).put(value, key); change.oncomplete = () => resolve(); change.onerror = change.onabort = () => reject(change.error); }); };
++/** 🔏️ Replaces a document only if it is still the version this tab saw, compared and written in one transaction, so two tabs never overwrite each other. */
++const replace = async (key: string, mine: string, bytes: ArrayBuffer) => { const db = await database(); return new Promise<boolean>((resolve, reject) => { const change = db.transaction(documents, "readwrite", { durability: "strict" }), store = change.objectStore(documents), request = store.get(key); let next: number | null = null; request.onsuccess = () => { const kept = request.result as Stored | undefined; if (kept && (kept.version ?? 0) !== seen.get(mine)) return; next = (kept?.version ?? 0) + 1; store.put({ bytes, changedAtMs: Date.now(), version: next }, key); }; change.oncomplete = () => { if (next !== null) seen.set(mine, next); resolve(next !== null); }; change.onerror = change.onabort = () => reject(change.error); }); };
+ const refuse = (status: number, code: string) => new Response(JSON.stringify({ code }), { status, headers: { "content-type": "application/json" } });
+ const failed = (error: unknown) => (error as { name?: string } | null)?.name === "QuotaExceededError" ? refuse(507, "storage.full") : new Response(String(error), { status: 500 });
+ 
+-async function documentRequest(request: Request, url: URL): Promise<Response> {
++async function documentRequest(request: Request, url: URL, client: string): Promise<Response> {
+   const uri = url.searchParams.get("uri");
+   if (!uri) return new Response("missing uri", { status: 400 });
+   if (url.pathname !== "/semio-backbone") return new Response("no hub on this site", { status: 400 });
+   const key = JSON.stringify([uri, url.searchParams.get("documentId")]);
+-  if (request.method === "PUT") { await write(documents, key, { bytes: await request.arrayBuffer(), changedAtMs: Date.now() }); return new Response(new Uint8Array(), { status: 200, headers: { "content-type": "application/octet-stream" } }); }
++  const mine = `${client}\n${key}`;
++  if (request.method === "PUT") { if (!await replace(key, mine, await request.arrayBuffer())) return refuse(409, "document.changed"); return new Response(new Uint8Array(), { status: 200, headers: { "content-type": "application/octet-stream" } }); }
+   if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405 });
+   const kept = await read(documents, key);
+   if (!kept) return new Response(null, { status: 204, headers: noStore });
+   if (request.method === "HEAD") return new Response(null, { status: 200, headers: { ...noStore, "x-semio-changed-at-ms": String(kept.changedAtMs) } });
++  seen.set(mine, kept.version ?? 0);
+   return new Response(kept.bytes, { status: 200, headers: { ...noStore, "content-type": "application/octet-stream" } });
+ }
+ 
+@@ -48,6 +54,6 @@
+ worker.addEventListener("fetch", event => {
+   const url = new URL(event.request.url);
+   if (url.origin !== worker.location.origin) return;
+-  if (url.pathname.startsWith("/semio-backbone")) event.respondWith(documentRequest(event.request, url).catch(failed));
++  if (url.pathname.startsWith("/semio-backbone")) event.respondWith(documentRequest(event.request, url, event.clientId).catch(failed));
+   else if (url.pathname.startsWith("/semio-blob")) event.respondWith(pictureRequest(event.request, url).catch(failed));
+ });
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/site/finish.mjs
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/site/finish.mjs
+@@ -24,6 +24,7 @@
+       if (store) try {
+         await store.register("/storage-worker.js", { scope: "/" });
+         await store.ready;
++        navigator.storage?.persist?.().catch(() => {});
+         if (!store.controller) await new Promise(resolve => { store.addEventListener("controllerchange", resolve, { once: true }); setTimeout(resolve, 4000); });
+       } catch (error) { console.error("[site] documents cannot be kept in this browser", error); }
+       await import(${JSON.stringify(entry[1])});
+--- /dev/null
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/site/storage-worker.test.ts
+@@ -0,0 +1,23 @@
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++test("two tabs: the second writer of an unseen version is refused, a re-read lets it through, a restarted worker refuses until a read", async () => {
++  const rows = new Map<string, any>(), handlers: any = {};
++  (globalThis as any).addEventListener = (type: string, handler: any) => (handlers[type] = handler);
++  const later = (request: any, result: unknown) => queueMicrotask(() => { request.result = result; request.onsuccess?.(); });
++  (globalThis as any).indexedDB = { open: () => { const request: any = {}; later(request, { transaction: () => { const change: any = {}; change.objectStore = () => ({ get: (key: string) => { const got: any = {}; queueMicrotask(() => { got.result = rows.get(key); got.onsuccess?.(); change.oncomplete?.(); }); return got; }, put: (value: any, key: string) => void rows.set(key, value) }); return change; } }); return request; } };
++  (globalThis as any).location = new URL("https://site.test/");
++  const source = readFileSync(new URL("./storage-worker.ts", import.meta.url), "utf8").replace('import { blake3Hex } from "semio:blake3";', "const blake3Hex = () => '';");
++  const code = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
++  new Function(code)();
++  const call = async (clientId: string, method: string, body?: string) => { let reply!: Promise<Response>; handlers.fetch({ clientId, request: new Request("https://site.test/semio-backbone?uri=a&documentId=d", { method, body }), respondWith: (value: Promise<Response>) => (reply = value) }); const response = await reply; return [response.status, await response.text()]; };
++  expect((await call("A", "PUT", "one"))[0]).toBe(200);
++  expect((await call("B", "PUT", "two"))[0]).toBe(409);
++  expect((await call("B", "GET"))[1]).toBe("one");
++  expect((await call("B", "PUT", "two"))[0]).toBe(200);
++  expect((await call("A", "PUT", "three"))[0]).toBe(409);
++  expect((await call("A", "GET"))[1]).toBe("two");
++  new Function(code)();
++  expect((await call("A", "PUT", "three"))[0]).toBe(409);
++  expect((await call("A", "GET"))[1]).toBe("two");
++  expect((await call("A", "PUT", "three"))[0]).toBe(200);
++});

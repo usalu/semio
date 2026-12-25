@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 
 /// 🧱️ The name of the state memo that keeps the bases of kept local files.
 pub const KEPT_MEMO: &str = "kept";
+pub const ALIVE_MEMO: &str = "alive";
 use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, fs, io, path::{Path, PathBuf}};
 
 #[path = "🛬️follow/🦀️.rs"]
@@ -77,6 +78,10 @@ pub struct Replica {
     pub started_ms: u64,
     /// 🔁️ The wall time from which this replica has watched the tree: a file stamped before it was written while the replica was down or stalled, so it proves no edit and known earlier content found in it is a stale copy.
     pub watching_ms: u64,
+    /// ⛳️ The window a resume did not watch starts here: the last turn before it.
+    pub unwatched_ms: u64,
+    /// 💓️ The wall time of the last follow turn or publish pass.
+    pub alive_ms: u64,
     pub durability: durable::Durability,
     pub torn: durable::TornLedger,
     pub faults: faults::Faults,
@@ -194,22 +199,25 @@ impl Replica {
         fs::create_dir_all(&tmp)?;
         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
         let (now, started_ms) = (settings.now.clone(), (settings.now)());
-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, unchecked: BTreeMap::new(), ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, unchecked: BTreeMap::new(), ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, unwatched_ms: 0, alive_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
         let loaded = restored.is_some();
+        let mut restores = BTreeSet::new();
         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
-        if let Some(state) = restored { (replica.files, replica.manifest, replica.cursors, replica.clock, replica.memos, replica.generation) = (state.files, state.manifest, state.cursors, state.clock, state.memos, state.generation); }
+        if let Some(state) = restored { (replica.files, replica.manifest, restores, replica.cursors, replica.clock, replica.memos, replica.generation) = (state.files, state.manifest, state.queue, state.cursors, state.clock, state.memos, state.generation); }
         replica.checkpoint_good.store(loaded && !recovered, std::sync::atomic::Ordering::SeqCst);
         replica.journaled = !loaded;
         if loaded { replica.judge_loaded_manifest()?; }
         if !loaded && replica.compacted_origin().is_some() { replica.start_seed("cold"); while replica.seed.is_some() { replica.seed_step(std::time::Duration::from_millis(500)); } }
         replica.refresh_previous = recovered;
         replica.load_ring();
+        replica.unwatched_ms = replica.memos.get(ALIVE_MEMO).and_then(|bytes| String::from_utf8_lossy(bytes).parse().ok()).unwrap_or(0);
         replica.refresh()?;
         if let Some(head) = semio_framework_replica_journal::read::read_head(&replica.settings.store, &replica.settings.origin)? {
             replica.clock = hlc::merge(replica.clock, &head.hlc, wall(&replica.settings).saturating_add(policy("futureMilliseconds")))?;
         }
         if !loaded { replica.adopt_worktree(); }
+        replica.resume_restores(restores);
         replica.requeue();
         if recovered { replica.save_state(&|| false)?; }
         Ok(replica)
@@ -753,7 +761,7 @@ impl Replica {
         Ok(won.len())
     }
 
-    /// 🧮️ Computes the apply queue again from the register against the fleet head folded.
+    /// 🧮️ Computes the apply queue again from the register against the fleet head folded. A pending restore stays queued: it has the head as its register row while the file still holds other bytes.
     pub fn requeue(&mut self) {
         let settled = |path: &str, hlc: &str| self.dropped.get(path).is_some_and(|held| held == hlc);
         let (mut matched, mut queue) = (0usize, BTreeSet::new());
@@ -764,6 +772,7 @@ impl Replica {
             }
         }
         if matched < self.manifest.len() { queue.extend(self.manifest.iter().filter(|(path, entry)| !self.files.contains_key(*path) && !settled(path, &entry.hlc)).map(|(path, _)| path.clone())); }
+        queue.extend(std::mem::take(&mut self.queue).into_iter().filter(|path| self.echo_restores.contains(path) && self.manifest.get(path).is_some_and(|entry| !settled(path, &entry.hlc))));
         self.queue = queue;
     }
 
@@ -833,8 +842,15 @@ impl Replica {
     }
 
 
-    /// 🔁️ Declares that this replica was stalled and resumes now: files stamped before this moment were not watched.
-    pub fn mark_resumed(&mut self) { self.watching_ms = wall(&self.settings); }
+    /// 🔁️ Declares that this replica was stalled and resumes now: files stamped between its last turn and this moment were not watched.
+    pub fn mark_resumed(&mut self) { (self.unwatched_ms, self.watching_ms) = (self.alive_ms, wall(&self.settings)); }
+
+    /// 🪃️ A path that was queued when the state was saved while its register row is the verified head waits for a restore: its file may hold other bytes.
+    fn resume_restores(&mut self, queued: BTreeSet<String>) {
+        for path in queued {
+            if self.files.get(&path).is_some_and(|known| !known.unverified && self.manifest.get(&path).is_some_and(|entry| entry.hlc == known.entry.hlc)) { self.echo_restores.insert(path.clone()); self.queue.insert(path); }
+        }
+    }
 
 
 

@@ -1,0 +1,8 @@
+{"spec":{"accept":[".json"],"mediaType":"application/json","maximumBytes":16},
+"attempts":[
+ {"case":"the program refuses the board","file":"board.json","bytes":2,"end":"refused","notices":["action-file-failed"]},
+ {"case":"the transfer breaks","file":"board.json","bytes":2,"end":"error","notices":["action-file-failed"]},
+ {"case":"a file of another kind","file":"board.txt","bytes":2,"end":"taken","notices":["action-file-failed"]},
+ {"case":"a file too large","file":"board.json","bytes":32,"end":"taken","notices":["import-size-limit"]},
+ {"case":"a good board","file":"board.json","bytes":2,"end":"taken","notices":[]}
+]}

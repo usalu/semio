@@ -3,7 +3,7 @@
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 use crate::export::serializers::artifacts as export;
 use crate::import::deserializers::artifacts as import;
-use crate::scene::{export_objects, objects_from_scene, ExportOptions, Scene, SceneError, SceneObject, UpAxis, MAXIMUM_IMPORT_FACES, MAXIMUM_OBJECTS};
+use crate::scene::{export_objects, import_ids, objects_from_scene, ExportOptions, Scene, SceneError, SceneObject, UpAxis, MAXIMUM_IMPORT_FACES, MAXIMUM_OBJECTS};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{managed_mesh_child_handle, LowpolyObject, LowpolySnapshot, LowpolyTransform};
 use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{decode_zip, encode_zip};
 use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::schema::snapshot::{ZipEntry, ZipSnapshot};
@@ -173,13 +173,29 @@ pub struct Imported {
     pub losses: Vec<ImportLoss>,
 }
 
-/// 📄️ The objects of a lowpoly document file, whole, with ids and names unused by `existing`.
-fn document_objects(extension: &str, bytes: &[u8], existing: &[LowpolyObject]) -> Result<Vec<LowpolyObject>, SceneError> {
-    let document = match extension {
+/// 📖️ A read file, not yet placed beside a document.
+#[derive(Clone, Debug)]
+pub enum Parsed {
+    Scene(Scene, Vec<(String, usize)>),
+    Document(LowpolySnapshot),
+}
+
+/// 📖️ Reads `name` in any format of [`IMPORT_EXTENSIONS`].
+pub fn read_import(name: &str, bytes: &[u8]) -> Result<Parsed, SceneError> {
+    let extension = split_name(name).1;
+    if !matches!(extension.as_str(), "json" | "txt") {
+        return read_model(name, bytes).map(|(scene, skipped)| Parsed::Scene(scene, skipped));
+    }
+    let document = match extension.as_str() {
         "json" => import::json::v_rfc8259::any::deserialize_bytes(bytes),
         _ => import::txt::v_utf_8::any::deserialize_bytes(bytes),
     }
     .map_err(|error| SceneError::unreadable(error.to_string()))?;
+    Ok(Parsed::Document(document))
+}
+
+/// 📄️ The objects of a lowpoly document file, whole, with ids minted from `seed` and names unused by `existing`.
+fn document_objects(document: LowpolySnapshot, existing: &[LowpolyObject], seed: &str) -> Result<Vec<LowpolyObject>, SceneError> {
     if document.objects.is_empty() {
         return Err(SceneError::new(LowpolyFaultKind::MediaEmpty, "the document holds no object"));
     }
@@ -192,18 +208,14 @@ fn document_objects(extension: &str, bytes: &[u8], existing: &[LowpolyObject]) -
     }
     let mut ids: std::collections::HashSet<String> = existing.iter().map(|object| object.id.clone()).collect();
     let mut names: std::collections::HashSet<String> = existing.iter().map(|object| object.name.clone()).collect();
-    let mut next = 1;
+    let mut mint = import_ids(seed)?;
     Ok(document
         .objects
         .into_iter()
-        .map(|mut object| {
-            if !ids.insert(object.id.clone()) {
-                while !ids.insert(format!("obj-{next}")) {
-                    next += 1;
-                }
-                object.id = format!("obj-{next}");
-                object.mesh = object.mesh_state.as_ref().map(|state| managed_mesh_child_handle(&object.id, state)).or(object.mesh);
-            }
+        .enumerate()
+        .map(|(index, mut object)| {
+            object.id = mint(index, &mut ids);
+            object.mesh = object.mesh_state.as_ref().map(|state| managed_mesh_child_handle(&object.id, state)).or(object.mesh);
             let (base, mut suffix) = (object.name.clone(), 2);
             while !names.insert(object.name.clone()) {
                 object.name = format!("{base} {suffix}");
@@ -214,16 +226,15 @@ fn document_objects(extension: &str, bytes: &[u8], existing: &[LowpolyObject]) -
         .collect())
 }
 
-/// 📥️ The objects `name` adds beside `existing`, from any format in [`IMPORT_EXTENSIONS`].
-pub fn import_objects(name: &str, bytes: &[u8], existing: &[LowpolyObject]) -> Result<Imported, SceneError> {
-    let extension = split_name(name).1;
-    if matches!(extension.as_str(), "json" | "txt") {
-        return Ok(Imported { objects: document_objects(&extension, bytes, existing)?, losses: Vec::new() });
-    }
-    let (scene, skipped) = read_model(name, bytes)?;
+/// 📥️ The objects `parsed` adds beside `existing`, their ids minted from `seed` ([`objects_from_scene`]).
+pub fn place_import(parsed: Parsed, existing: &[LowpolyObject], seed: &str) -> Result<Imported, SceneError> {
+    let (scene, skipped) = match parsed {
+        Parsed::Document(document) => return Ok(Imported { objects: document_objects(document, existing, seed)?, losses: Vec::new() }),
+        Parsed::Scene(scene, skipped) => (scene, skipped),
+    };
     let parts = scene.objects.iter().filter(|part| !part.faces.is_empty()).count();
     let faces: usize = scene.objects.iter().map(|part| part.faces.len()).sum();
-    let objects = objects_from_scene(scene, existing)?;
+    let objects = objects_from_scene(scene, existing, seed)?;
     let kept: usize = objects.iter().filter_map(|object| object.mesh_state.as_ref()).map(|state| state.faces.len()).sum();
     let mut losses = Vec::new();
     if !skipped.is_empty() {
@@ -236,6 +247,11 @@ pub fn import_objects(name: &str, bytes: &[u8], existing: &[LowpolyObject]) -> R
         losses.push(ImportLoss::MergedParts(parts - objects.len() + 1));
     }
     Ok(Imported { objects, losses })
+}
+
+/// 📥️ [`read_import`] and [`place_import`] in one.
+pub fn import_objects(name: &str, bytes: &[u8], existing: &[LowpolyObject], seed: &str) -> Result<Imported, SceneError> {
+    place_import(read_import(name, bytes)?, existing, seed)
 }
 
 /// 🏷️ A portable file stem from the first exported object.

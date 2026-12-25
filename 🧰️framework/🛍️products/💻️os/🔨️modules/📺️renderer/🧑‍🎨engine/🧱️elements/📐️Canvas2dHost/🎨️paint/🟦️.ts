@@ -50,8 +50,11 @@ export type CanvasSceneNode = {
   /** 📌️ `x`/`y` and lengths are CSS px from the viewport's top left corner, whatever the camera shows. */
   readonly viewportAnchored?: boolean;
   readonly text?: { readonly content?: string; readonly size?: number; readonly fontFamily: "Anta"|"Kelly Slab"|"Share Tech Mono"|"Noto Emoji" };
-  /** `crop` is the shown part `[left, top, width, height]` of the image as fractions of its pixels. */
-  readonly image?: { readonly assetId?: string; readonly src?: string; readonly width?: number; readonly height?: number; readonly crop?: readonly [number, number, number, number] };
+  /** `crop` is the shown part `[left, top, width, height]` of the image as fractions of its pixels; `originalWindow` is the
+   * same for the stored original `src` was cut from. */
+  readonly image?: { readonly assetId?: string; readonly src?: string; readonly width?: number; readonly height?: number; readonly crop?: readonly [number, number, number, number]; readonly originalWindow?: readonly [number, number, number, number] };
+  /** 📷️ The stored original of this picture, and how its preview's pixels were treated. */
+  readonly documentOriginal?: { readonly linkId: string; readonly hash: string; readonly grayscale?: boolean; readonly opacity?: number };
 };
 
 function rgbaToCss(color: readonly number[] | undefined, opacity = 1): string {
@@ -160,6 +163,17 @@ function screenSpaceStrokeScale(ctx: CanvasRenderingContext2D, pixelRatio: numbe
 export function canvasImageSource(layer: CanvasSceneNode, rasterSources?: ReadonlyMap<string, string>): string | undefined {
   const image = layer.image;
   return image?.assetId === undefined ? image?.src : rasterSources?.get(image.assetId);
+}
+
+/** 🔍️ Draws an image node from its stored original in place of its preview: the part the node shows, gray and faded as
+ * the preview's pixels are. */
+export function drawCanvasOriginalV1(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, original: HTMLImageElement, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio?: number, rasterSources?: ReadonlyMap<string, string>, inks?: CanvasInkPalette): void {
+  const look = layer.documentOriginal;
+  const node = { ...layer, image: { ...layer.image, crop: layer.image?.originalWindow ?? layer.image?.crop }, opacity: (layer.opacity ?? 1) * (look?.opacity ?? 1) };
+  ctx.save();
+  if (look?.grayscale) ctx.filter = "grayscale(1)";
+  drawSceneNode(ctx, node, new Map(imageCache).set(layer.image!.src!, original), pixelRatio, rasterSources, inks);
+  ctx.restore();
 }
 
 export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>, inks?: CanvasInkPalette): void {

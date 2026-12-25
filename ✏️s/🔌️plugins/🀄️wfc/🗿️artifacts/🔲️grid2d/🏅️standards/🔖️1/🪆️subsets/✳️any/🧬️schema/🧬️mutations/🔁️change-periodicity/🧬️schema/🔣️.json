@@ -12,6 +12,7 @@
     "periodicX": {
       "type": "boolean",
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/periodicX" },
         "widget": "toggle",
         "role": "value",
         "label": {
@@ -29,6 +30,7 @@
     "periodicY": {
       "type": "boolean",
       "x-semio-ui": {
+        "valueSource": { "snapshot": "/periodicY" },
         "widget": "toggle",
         "role": "value",
         "label": {

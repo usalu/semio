@@ -16,7 +16,7 @@ use unwrap::{Mode, Unwrap};
 pub use unwrap::UvPackOptions;
 pub use uv_tools::{UvAlign, UvAxis, UvProjection, UvTransform, UvView};
 
-const CHUNK: usize = 256;
+use semio_framework_3d_mesh_charts::CHUNK;
 
 /// 🧵️ A budgeted surface job; completed geometry is transferred exactly once.
 pub struct MeshSurfaceJob {

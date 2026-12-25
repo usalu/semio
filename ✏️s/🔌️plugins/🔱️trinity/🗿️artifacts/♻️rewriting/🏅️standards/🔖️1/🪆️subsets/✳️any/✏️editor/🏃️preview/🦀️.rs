@@ -5,7 +5,8 @@ use std::sync::Arc;
 use std::task::Poll;
 
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
-use semio_s_artifact_trinity_rewriting_inferences::{compile_rule, effective_bindings, Rule};
+use semio_s_artifact_trinity_rewriting_layout::standards::v1::subsets::any::schema::layout::RuleLayout;
+use semio_s_artifact_trinity_rewriting_inferences::{compile_placed_rule, effective_bindings, Rule};
 use semio_s_trinity_port_graph_rewriting as engine;
 use semio_s_trinity_port_graph_rewriting::{Diagnostic, Explanation, Match, MatchSearch, Outcome, PortGraph, Progress, Properties, Rewrite, Step};
 
@@ -23,6 +24,7 @@ use working_graph::{engine_edge, engine_node};
 #[derive(Clone, Debug)]
 pub struct PreviewRequest {
     pub rule: Rule,
+    pub layout: RuleLayout,
     pub bindings: Properties,
     pub selected: Option<Match>,
     pub graph: Arc<SemioGraphSnapshot>,
@@ -30,9 +32,14 @@ pub struct PreviewRequest {
 }
 
 /// 🔑️ A fingerprint of a request's inputs; `graph_identity` changes whenever the working graph does.
-pub fn request_digest(rule: &Rule, bindings: &Properties, selected: Option<&Match>, graph_identity: (usize, usize, usize, u64), epoch: u32) -> u64 {
+pub fn request_digest(rule: &Rule, bindings: &Properties, selected: Option<&Match>, graph_identity: owner::GraphIdentity, epoch: u32) -> u64 {
     let text = format!("{rule:?}|{bindings:?}|{selected:?}|{graph_identity:?}|{epoch}");
     text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3))
+}
+
+/// 🗺️ A fingerprint of where the rule draws its nodes, which decides where created nodes land.
+pub fn layout_digest(layout: &RuleLayout) -> u64 {
+    format!("{layout:?}").bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3))
 }
 
 /// 📊️ What a finished or running preview has found; render, the inspector and apply read only this.
@@ -85,7 +92,7 @@ impl PreviewSession {
     pub fn new(request: PreviewRequest) -> Self {
         let bindings = effective_bindings(&request.rule, &request.bindings);
         let mut result = PreviewResult { digest: request.digest, selected: request.selected.clone(), ..PreviewResult::default() };
-        let rule = match compile_rule(&request.rule) {
+        let rule = match compile_placed_rule(&request.rule, &request.layout) {
             Ok(mut rule) => {
                 if request.selected.is_some() {
                     rule.strategy.mode = engine::Mode::Once;
@@ -207,6 +214,7 @@ pub struct PreviewStore {
     pub epoch: u32,
     pub overrides: Properties,
     pub draft: crate::editor::rewriting::expression_editor::Draft,
+    drafted_over: Option<Rule>,
     inputs: u64,
     cancel_requested: bool,
 }
@@ -247,13 +255,18 @@ impl PreviewStore {
         self.owes_work()
     }
 
-    /// 🔄️ Records the rule and graph now in front of the user; a change drops the selection and step, which named the old ones.
-    pub fn observe_inputs(&mut self, inputs: u64) {
+    /// 🔄️ Records the rule and graph now in front of the user; a change drops the selection and step, which named the old
+    /// ones. An expression draft stays unless the committed text under it or the elements it speaks about changed.
+    pub fn observe_inputs(&mut self, inputs: u64, rule: &Rule) {
         if std::mem::replace(&mut self.inputs, inputs) != inputs {
             self.selected = None;
             self.step = None;
-            self.overrides.clear();
-            self.draft = crate::editor::rewriting::expression_editor::Draft::of(self.draft.target.clone());
+            self.overrides = Properties::new();
+            let target = &self.draft.target;
+            if !self.drafted_over.as_ref().is_some_and(|before| target.committed(before) == target.committed(rule) && before.nodes == rule.nodes && before.edges == rule.edges) {
+                self.draft = crate::editor::rewriting::expression_editor::Draft::of(target.clone());
+            }
+            self.drafted_over = Some(rule.clone());
         }
     }
 

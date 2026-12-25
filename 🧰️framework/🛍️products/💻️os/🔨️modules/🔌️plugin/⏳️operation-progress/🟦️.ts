@@ -6,10 +6,11 @@ export function decodeOperationCancellation(value:unknown):{operationId:bigint;g
   const valid=(part:unknown):part is string=>typeof part==="string"&&/^[0-9a-f]{16}$/.test(part);
   return valid(row.operationId)&&valid(row.generation)?{operationId:BigInt("0x"+row.operationId),generation:BigInt("0x"+row.generation)}:null;
 }
-/** 📶️ Describe measured work without inventing a percentage or selecting a default language. */
-export function operationProgressText(locale:"en"|"de",completed:bigint,cancelling:boolean):string {
+/** 📶️ Describe measured work, as a percentage only against a declared total, without selecting a default language. */
+export function operationProgressText(locale:"en"|"de",completed:bigint,total:bigint|null,cancelling:boolean):string {
   if(completed<0n||completed>0xffffffffffffffffn)throw new RangeError("Operation progress exceeds its counter width");
   const state=locale==="en"?(cancelling?"Cancelling":"Working"):(cancelling?"Wird abgebrochen":"Wird ausgeführt");
+  if(total!==null&&total>0n)return `${state} · ${(completed<total?completed:total)*100n/total} %`;
   return `${state} · ${locale==="en"?"Completed units":"Abgeschlossene Schritte"}: ${completed}`;
 }
 /** 🏁️ A requested stop ends normally while an actual worker failure remains visible. */

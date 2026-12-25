@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/delete-plant-equipment/schema.json",
+  "title": "DeletePlantEquipment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deletePlantEquipment"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Plant equipment",
+          "de": "Erzeuger"
+        },
+        "ref": {
+          "kind": "plantComponent"
+        },
+        "order": 10
+      }
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "delete-row",
+    "row": "StatePlantEquipment",
+    "branchType": "ModelSystemState",
+    "branch": "systems",
+    "collection": "plant_equipment",
+    "labels": {
+      "en": "Delete plant equipment",
+      "de": "Erzeuger löschen"
+    },
+    "semantics": {
+      "verb": "delete",
+      "entity": "plant-equipment",
+      "kind": "delete-plant-equipment",
+      "record": "DeletedPlantEquipment"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The authored values violate their declared bounds."
+      },
+      "missing": {
+        "level": "error",
+        "code": "mutation.target-missing",
+        "message": "The addressed object does not exist."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The model already carries these values."
+      }
+    }
+  }
+}
